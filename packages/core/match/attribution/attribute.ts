@@ -4,6 +4,7 @@ import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
+import { LANERS } from "../map-state";
 import { ROAMERS } from "../roamers";
 import type { Lane, MatchState } from "../state";
 import { FIGHT, GANK, HUNT, INVADE, type ProPlay, ROAM } from "./pro-plays";
@@ -76,13 +77,6 @@ function drawSet(
 		];
 	return (set?.roles ?? []).filter((role) => can.includes(role));
 }
-
-/** The laners of each lane: the ADC and the support share the bot lane. */
-const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
-	top: ["top"],
-	mid: ["mid"],
-	bot: ["bot", "support"],
-};
 
 /**
  * Who can take part in a gank: the jungler, then the lane's laners and, as in

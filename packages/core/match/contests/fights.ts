@@ -5,6 +5,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
+import { meleeSupport, withMarks } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
 import { KILL_BASE } from "../attribution/weights";
 import { aliveRoles, gameSecond } from "../player-state";
@@ -213,8 +214,8 @@ export const FIGHT_CONTEST: Contest = {
 		// The winner's deaths are the loser's kills 0 to `lost`, the loser's
 		// deaths the winner's kills after them.
 		const victims = {
-			winner: fightVictims(state, slot(0), up.winner, lost),
-			loser: fightVictims(state, slot(lost), up.loser, won),
+			winner: fightVictims(state, winner, slot(0), up.winner, lost),
+			loser: fightVictims(state, loser, slot(lost), up.loser, won),
 		};
 		const standing = up.winner.filter((role) => !victims.winner.includes(role));
 		const streaker = rampage(state, winner, won, standing);
@@ -280,7 +281,10 @@ export const FIGHT_CONTEST: Contest = {
 					winner === "blue"
 						? { blue: wonGold, red: lostGold }
 						: { blue: lostGold, red: wonGold },
-				...outcome(result, winner),
+				...withMarks(
+					outcome(result, winner),
+					meleeSupport(state, loser, victims.loser),
+				),
 			},
 		];
 	},

@@ -18,8 +18,6 @@ const FIGHT_GAP = 15;
 const PHASES = [120, 840, 1500] as const;
 const BARON_BUFF = 180;
 
-type Status = "holds" | "misses";
-
 const second = (e: MatchEvent, extra = 0) =>
 	(e.minute - 1) * 60 + e.second + extra;
 
@@ -103,37 +101,32 @@ const games = lazy(() =>
 );
 
 describe("the pro rhythm of the fights (plan 45)", () => {
-	// Before 14:00 the roams of E6 finish a second enemy after a kill, so
-	// more lone deaths become fights of two (1.47 against 1.18 per 10
-	// minutes): expected to fail until #1536 (user, 13-12).
-	const status: readonly Status[] = ["misses", "holds", "holds"];
+	// Before 14:00 it missed with the roams of E6 (1.47 against 1.18 per 10
+	// minutes) and holds again since the gank trades of #1535 leave no trade
+	// after a gank on a jungler (user, 14-12).
 	const names = ["before 14:00", "from 14:00 to 25:00", "from 25:00"];
 	plays.fightRate.forEach(([proFights, , proSeconds], phase) => {
-		(status[phase] === "misses" ? it.fails : it)(
-			`fights of two or more deaths come as often as with the pros, ${names[phase]} (#1465)`,
-			() => {
-				const from = PHASES[phase] as number;
-				let fights = 0;
-				let seconds = 0;
-				for (const game of games()) {
-					const to = min(PHASES[phase + 1] ?? game.end, game.end);
-					seconds += max(0, to - from);
-					fights += game.starts.filter((s) => s >= from && s < to).length;
-				}
-				// Fights per 10 minutes, each count a Poisson one.
-				const mine = (fights * 600) / seconds;
-				const pro = ((proFights as number) * 600) / (proSeconds as number);
-				const variance =
-					(fights * 600 * 600) / (seconds * seconds) +
-					((proFights as number) * 600 * 600) /
-						((proSeconds as number) * (proSeconds as number));
-				expect(
-					(mine - pro) ** 2,
-					`phase ${phase}: ${mine} against ${pro}`,
-				).toBeLessThanOrEqual(16 * variance);
-			},
-			600_000,
-		);
+		it(`fights of two or more deaths come as often as with the pros, ${names[phase]} (#1465)`, () => {
+			const from = PHASES[phase] as number;
+			let fights = 0;
+			let seconds = 0;
+			for (const game of games()) {
+				const to = min(PHASES[phase + 1] ?? game.end, game.end);
+				seconds += max(0, to - from);
+				fights += game.starts.filter((s) => s >= from && s < to).length;
+			}
+			// Fights per 10 minutes, each count a Poisson one.
+			const mine = (fights * 600) / seconds;
+			const pro = ((proFights as number) * 600) / (proSeconds as number);
+			const variance =
+				(fights * 600 * 600) / (seconds * seconds) +
+				((proFights as number) * 600 * 600) /
+					((proSeconds as number) * (proSeconds as number));
+			expect(
+				(mine - pro) ** 2,
+				`phase ${phase}: ${mine} against ${pro}`,
+			).toBeLessThanOrEqual(16 * variance);
+		}, 600_000);
 	});
 
 	it("a first inhibitor with the baron's buff falls five against five as often as with the pros (K19)", () => {

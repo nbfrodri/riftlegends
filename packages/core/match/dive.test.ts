@@ -12,7 +12,14 @@ import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
 import { TODAY, VARIABLE } from "./schedule";
-import { createMatch, LANES, type Lane, type MatchState, other } from "./state";
+import {
+	applyEvents,
+	createMatch,
+	LANES,
+	type Lane,
+	type MatchState,
+	other,
+} from "./state";
 
 // Plan 45, E4 (#1398): dives (`dive`, stream 42) under a standing outer or
 // inner tower, without the jungler and outside a fight; and the other kills
@@ -80,6 +87,31 @@ describe("V14 · dives", () => {
 			expect(e.kills.every((k) => sides.get(k.victim) === e.initiator)).toBe(
 				true,
 			);
+	});
+
+	it("a traded dive: the diver kills his victim, then a defender still up takes him; nobody kills after falling (#528)", () => {
+		// Minute 20, every tower up: 20,000 draws of seed 7's game.
+		const state = { ...createMatch(matchSetup({ seed: 7 })), minute: 20 };
+		let traded = 0;
+		for (let seed = 0; seed < 20_000; seed++) {
+			const [e] = DIVE_CONTEST.resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(deriveSeed(seed, SCOPES.match, 1, 20, CONTEST_IDS.dive)),
+				20,
+			);
+			if (!e || e.side !== e.initiator || e.kills.length < 2) continue;
+			traded++;
+			const [won, lost] = e.kills;
+			expect(won?.fightSecond ?? 0).toBeLessThan(lost?.fightSecond ?? 0);
+			expect(lost?.victim).toBe(won?.killer);
+			expect([lost?.killer, ...(lost?.assists ?? [])]).not.toContain(
+				won?.victim,
+			);
+			// Each kill pays its killer and its assistants' bag (review of #1557).
+			const { kill, assist } = state.context.rules.economy;
+			expect(e.gold[other(e.side)]).toBe(kill + assist);
+		}
+		expect(traded).toBeGreaterThan(10);
 	});
 
 	it("never have the attacker's jungler as killer or victim", () => {
@@ -281,6 +313,72 @@ describe("the kills under a tower (K68)", () => {
 			}
 		}
 		expect(marked).toBeGreaterThan(100);
+	});
+});
+
+describe("a kill under a tower counts the towers down at its second (#1548)", () => {
+	// Seed 28: a hunt at 23:42 resolves after the structures of minute 23,
+	// where the bot outer tower falls at 23:43. The hunt must still see it
+	// standing, so its mark is the outer tier, not the inner one.
+	const tower = (
+		zone: MatchEvent["zone"],
+		tier: number,
+		minute: number,
+		second: number,
+	) =>
+		({
+			kind: "tower",
+			side: "blue",
+			zone,
+			tier,
+			minute,
+			second,
+			game: 1,
+			kills: [],
+			gold: { blue: 0, red: 0 },
+			causes: [],
+			chance: 5000,
+		}) as MatchEvent;
+
+	it("a tower of the same minute that falls after the kill does not move its tier", () => {
+		const base = createMatch(matchSetup({ seed: 28 }));
+		const state: MatchState = {
+			...applyEvents(base, [
+				tower("lane-top", 1, 15, 0),
+				tower("lane-top", 2, 22, 43),
+				tower("lane-mid", 1, 22, 43),
+				tower("lane-top", 3, 23, 18),
+				tower("lane-bot", 1, 23, 43),
+			]),
+			minute: 23,
+		};
+		const victim = state.context.red.players.mid;
+		const hunt = {
+			id: CONTEST_IDS.hunt,
+			due: () => true,
+			resolve: () => [
+				{
+					kind: "kill" as const,
+					side: "blue" as const,
+					zone: "jungle-red-top" as const,
+					second: 42,
+					kills: [{ killer: "b", victim, assists: [] }],
+					gold: { blue: 0, red: 0 },
+					causes: [],
+					chance: 5000,
+				},
+			],
+		};
+		const tiers = new Set<number | undefined>();
+		for (let seed = 0; seed < 400; seed++) {
+			const [e] = markUnderTower(hunt).resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(seed),
+				42,
+			);
+			tiers.add(e?.tier);
+		}
+		expect([...tiers].sort()).toEqual([1, undefined]);
 	});
 });
 

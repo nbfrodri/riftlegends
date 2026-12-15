@@ -3,6 +3,7 @@ import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
+import { lowMobility, withMarks } from "../attribution/champion-weights";
 import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { laneGold } from "../lane-pressure";
@@ -156,8 +157,9 @@ const gank = (calendar: Calendar): Contest => ({
 		const slot = { contest: CONTEST_IDS.gank, event: 0, kill: 0 };
 		// A gank needs the winner's jungler and, of the loser, a laner of the
 		// lane or the jungler up: either may die (#1227).
+		const loser = other(winner);
 		const victim = mine.includes("jungle")
-			? gankVictim(state, lane, slot, aliveRoles(state, other(winner), at))
+			? gankVictim(state, loser, lane, slot, aliveRoles(state, loser, at))
 			: undefined;
 		const kills =
 			victim === undefined
@@ -180,7 +182,10 @@ const gank = (calendar: Calendar): Contest => ({
 				second,
 				kills,
 				gold: gold(state, winner, kills, true),
-				...outcome(result, winner),
+				...withMarks(
+					outcome(result, winner),
+					lowMobility(state, loser, victim),
+				),
 			},
 		];
 	},

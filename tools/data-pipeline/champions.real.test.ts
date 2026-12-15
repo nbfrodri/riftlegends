@@ -44,6 +44,7 @@ it("the committed real champion files satisfy the core content contracts", () =>
 					cc: _cc,
 					mobility: _mobility,
 					frontline: _frontline,
+					melee: _melee,
 					...rest
 				}: Record<string, unknown>) => rest,
 			),
@@ -57,11 +58,12 @@ it("the committed real champion files satisfy the core content contracts", () =>
 	expect(
 		matchContent.shape.champions.safeParse(
 			champions.map(
-				({ id, cc, mobility, frontline }: Record<string, unknown>) => ({
+				({ id, cc, mobility, frontline, melee }: Record<string, unknown>) => ({
 					id,
 					cc,
 					mobility,
 					frontline,
+					melee,
 				}),
 			),
 		).error,

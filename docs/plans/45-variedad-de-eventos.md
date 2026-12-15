@@ -538,6 +538,80 @@ En el CI (tres bloques de 4.000 partidas por pool): K70 da 1,27 / 1,28 / 1,28 en
 
 **Roamer libre (#1539, `SIM_VERSION` 55 → 56).** En el CI, K70 baja de 1,27 / 1,28 / 1,28 a 1,23 / 1,25 / 1,24 en el pool real (banda 1,08–1,46) y K63 (real) sube de 3,11 a 3,13 (techo 3,42). Solo cambia un veredicto del informe: la P10 de participación del top del pool packaged en el bloque 4.000 (8,7 → 9,1; límite 9). El test la mide en el bloque 0 (7,7) y pasa. El usuario aprobó el 14-12 exigir que el roamer salga libre (en vez de recortar su ausencia) y dejar esa fila sin fallo esperado; se vigila en #1536.
 
+**Respuestas a los ganks (#1535, `SIM_VERSION` 56 → 57).** En el pro (1.721 timelines), el 54,5 % de las bajas de gank (contadas como K65 del pro: laner muerto en una línea antes del 14:00 con el jungla del asesino) es la única muerte de su momento; en el sim era el 81 %. De los 2.875 momentos de gank, 1.126 (39 %) tienen una baja de roam: son de los roams de E6, que ya dan K70. Opción elegida por el usuario (14-12, opción A, junto con el ritmo temprano de #1536):
+
+- **Datos.** `pro-ganks.json` (`gankTrades`, con su contrato y su test de tamaño: menos de 1.400 caracteres; ocupa 1.326) publica los momentos de gank **sin baja de roam** (1.749; el 70,6 % es un 1-0) por bajas del lado cazado y del que gankea, el rol de las demás muertes de cada lado por línea del gank y rol de su primera víctima, y dónde caen. Va aparte de `pro-plays.json`, que no pasa de 6.000 caracteres (usuario, 14-12). Tras un gank al ADC, la siguiente muerte del lado cazado es casi siempre su support (92 de 132), y al revés (82 de 117). `earlyTrades` ya no cuenta los momentos con baja de gank. `timelines.json` (`variety.loneGanks`) da el valor pro de K72.
+- **Respuesta.** Tras un gank con baja antes del 14:00, el flujo 56 saca el marcador del momento y añade peleas (`fight`) en los segundos siguientes, con los huecos pro entre muertes. Cada muerte cae donde caen las de esos momentos pro (`gankTrades.zones`, desde el lado de la víctima): su línea 64 %, río 19 %, foso 1 %, jungla propia 8 % y rival 7 %. El río va al foso de su mitad, porque el mapa no tiene río (como en E5); las muertes seguidas en una zona son una pelea (usuario, 14-12). Un laner de otra línea cae en la suya, en su mitad del mapa (usuario, 14-12). No hay respuesta si en el momento ya hay un roam o un mid o support fuera de su línea, ni si la primera muerte del gank es un jungla: las bajas de gank pro nunca lo son, así que sus tablas no describen ese momento (usuario, 14-12; que el sim mate antes a un jungla en el 33 % de sus ganks es #1567). En una muerte en una línea solo matan o asisten los laners de esa línea y los junglas (usuario, 14-12); en el río, un foso o la jungla, cualquiera salvo un mid o support que estaría de roam (fuera de la línea de esa muerte). Cada pelea ve las muertes y los recursos gastados de las anteriores, y cada muerte llega en un segundo posterior a la anterior, dentro del minuto (revisión del PR #1557). Solo con el calendario real; el evento del gank no cambia (K65, #1227).
+- **Peleas tempranas.** Su tasa antes del 14:00 sale de las escaramuzas pro fuera de las líneas y sin baja de gank (1.167 momentos), en vez de las 1.597 de antes.
+- **Tests de zona.** La prueba de zona de las peleas tempranas (E5: 3 de cada 10 en la jungla, el resto en los fosos) mide las partidas sin respuestas, y la de `fights.test.ts` admite la línea antes del 14:00 (aceptado por el usuario el 14-12).
+- **Dive cambiado.** En un dive ganado y cambiado, la víctima moría y después mataba al que buceaba (#528). Ahora el que bucea cae un segundo después de su baja, a manos de un defensor en pie, y esa baja paga también la bolsa de sus asistentes.
+
+En el CI (tres bloques de 4.000 partidas por pool; bloques 0 / 4.000 / 8.000, pool real salvo donde se dice):
+
+| Medida | `main` (56) | #1535 (57) | Pro / banda |
+| --- | --- | --- | --- |
+| K72 bajas de gank solas en su momento | — | 61,6 / 62,2 / 62,1 % | 54,5 % (±10 pp) |
+| K70 bajas de roam antes del 14:00 | 1,23 / 1,25 / 1,24 | 1,25 / 1,27 / 1,26 | 1,08–1,46 |
+| K69 bajas en la jungla de la víctima antes del 14:00 | 0,84 / 0,80 / 0,80 | 0,71 / 0,69 / 0,67 | 0,65–0,89 |
+| K62 momentos antes del 14:00 | 4,81 / 4,79 / 4,77 | 4,54 / 4,51 / 4,51 | 4,25 (±0,75) |
+| K63 muertes sueltas antes del 14:00 | 3,13 / 3,11 / 3,13 | 2,96 / 2,96 / 2,96 | 2,82 (techo 3,42) |
+| K65 bajas de gank | 1,90 / 1,89 / 1,89 | 1,90 / 1,89 / 1,90 | 1,90 (±15 %) |
+| K71 partidas con el número de líneas más repetido, todos los pools | 93,2–94,5 % | — | Fuera de K71 (usuario, 14-12) |
+| K18 partidas con pentakill, bloque 0: control / packaged / real-champions | 1,32 / 1,32 / 1,30 % | 1,13 / 1,18 / 1,10 % | ≥ 1,2 %: fallo esperado hasta #1536 |
+| K47 mediana del daño por minuto del ADC, real-champions (bloques 4.000 y 8.000) | 703 / 701 | 693 / 694 | 732 ±5 %: fallo esperado hasta #1536 |
+| K47 P10 del daño por minuto del jungla, real-champions | 229 / 226 / 228 | 227 / 225 / 228 | 248 ±10 %; con 4.000 partidas (10,006 % en las 1.000 del test; usuario, 14-12) |
+
+En local (semillas 0–999), las muertes antes del 14:00 bajan de 7,77 a 7,28 por partida (pro 6,71) y las peleas de dos o más muertes antes del 14:00, de 1,73 a 1,68 (pro 1,42). Sin respuesta tras un gank a un jungla, el test lento de su ritmo (fight-rate, cuatro errores estándar) vuelve a pasar y el tope baja a 20. Vuelven a pasar los tres fallos esperados de #1536 que dejaron los roams: la media de bajas del jungla del pool control, el mid tanque del pool real y lo que pierde el equipo del mid de poca compostura (K30, medido en 2.400 pares: 1,08 pp; 0,83 en 600). El tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 22 a 21 (usuario, 14-12).
+
+**Movilidad y alcance (E10, #1548, `SIM_VERSION` 57 → 58).** En el pro (1.703 timelines con sus picks), un laner con movilidad 7–10 muere menos por pick que uno de 0–6, y un support melee muere más en las peleas. Son razones de tasas por pick, estratificadas por rol y por el otro atributo (`timeline-mobility.ts`, publicadas en `pro-champions.json`). Aprobado por el usuario (14-12): solo lo que muestra el pro.
+
+| Comparación (pro) | Razón por pick (IC 95 %) |
+| --- | --- |
+| Movilidad 7–10 frente a 0–6, bajas de gank antes del 14:00 | 0,86 (0,79–0,93) |
+| 7–10 frente a 0–6, muertes bajo la torre propia, toda la partida | 0,87 (0,80–0,91) |
+| … de ellas, bajas de gank | 0,90 (0,81–1,01) |
+| … de ellas, las demás | 0,85 (0,78–0,92) |
+| Support melee frente a ranged, muertes en peleas (momentos de 2 o más), toda la partida | 1,38 (1,32–1,45) |
+| 4–6 frente a 0–3 en ganks (por eso el corte en 7) | 1,01 (0,92–1,11) |
+| Movilidad en peleas; melee en los demás roles | 1,01 y 1,00: sin efecto |
+
+Diseño:
+
+- **Melee:** campo `melee` de cada campeón (alcance de ataque de Riot ≤ 250), con migración v11 de la copia del contenido de las carreras guardadas (`schema-v10.sql`).
+- **Pesos por pick:** cada efecto es un peso sobre quién muere, no una probabilidad nueva. Sobre los picks pro de cada rol el peso medio es el de antes, así que el total del rol no cambia. El jungla no cambia.
+- **Ganks:** el gank elige antes la línea con laners menos móviles (media de los dos lados) y, dentro de ella, la víctima. El calendario de hoy no cambia.
+- **Bajo la torre (revisión del 15-12, decisión del usuario):** gank y dive no se suman sobre la misma muerte. Una baja de gank ya pesa por movilidad en el gank, así que `markUnderTower` la marca bajo torre con la cuota pro sin peso: en el pro, las bajas de gank bajo la torre mantienen la razón del gank (0,90). Las demás bajas bajo torre pesan con la razón pro de esas bajas (`towerOther`, 0,85). Una jugada con varios muertos pesa el producto de sus pesos, así que cada laner mantiene su razón muera con quien muera. El dive elige línea y víctima como antes (al azar, y en bot por las muertes pro de ADC y support) y sigue con el peso de la víctima frente al de su equipo (sus laners, cada uno por su probabilidad de salir en el sorteo, desde el draft); la tasa sube en el mayor cociente posible, así que contra cualquier equipo el total de dives es el pro, también en los pools sin la mezcla pro (opción B, 15-12). Antes, el peso por línea y la media de los muertos diluían la razón (dive 0,96, peleas 0,94) y la doble cuenta bajaba la de los ganks (0,75): el total salía en banda solo porque los errores se compensaban.
+- **Peleas:** el support melee pesa más al sortear quién muere, también en las respuestas a los ganks (#1535). Como el sorteo es sin repetición, con 2 o más muertos un peso mueve menos las muertes por pick. Por eso el peso de un sorteo (`fight-draw.ts`) se calcula una vez, en enteros, a partir de los momentos pro de 2 o más muertes (`trades`, `earlyTrades`) y `FIGHT_DEATHS`, para que el support melee muera 1,38 veces más por pick que el ranged. Sale 1,56 frente a 0,78 (razón 2,0). Ninguna semilla interviene.
+- **Desglose:** una baja de gank o dive de un laner de movilidad 0–6 lleva la causa «Poca movilidad», y una pelea en la que murió el support melee del perdedor, «Support melee». Las dos valen 0 puntos, como el ace: explican quién murió, no quién ganó.
+- **Flash y alcance en asedios:** sin cambio. El pro no los muestra.
+
+Medida (pool real, bloques 0 / 4.000 / 8.000 de 4.000 partidas en Actions, con todo #1548):
+
+| K73 | Sin pesos | Con pesos | Pro (IC 95 %) |
+| --- | --- | --- | --- |
+| Bajas de gank por pick, móvil frente a inmóvil | 1,03 | 0,90 / 0,93 / 0,88 | 0,86 (0,79–0,93) |
+| Muertes bajo la torre propia por pick, móvil frente a inmóvil | 1,05 | 0,88 / 0,90 / 0,84 | 0,87 (0,80–0,91) |
+| … de ellas, bajas de gank | — | 0,90 / 0,92 / 0,86 | 0,90 (0,81–1,01) |
+| … de ellas, las demás | — | 0,87 / 0,89 / 0,83 | 0,85 (0,78–0,92) |
+| Muertes en peleas por pick, support melee frente a ranged | 1,03 | 1,38 / 1,36 / 1,44 | 1,38 (1,32–1,45) |
+
+K68: 2,90 / 2,89 / 2,84 bajas de dive por partida (pro 3,04) y 90,2 / 91,0 / 90,6 % de éxito (pro 89,7). K72: 62,1 / 61,7 / 62,9 %.
+
+Con solo el peso en la disputa de dive y el de la pelea igual a la razón pro, salían 0,95 y 1,15. La mayoría de las muertes bajo torre no son de la disputa de dive, y el sorteo sin repetición diluía el peso (decisión del usuario, 14-12, opción B).
+
+**Torres del mismo minuto (#1548).** Las cazadas, los asedios y los dives se resuelven después de las estructuras de su minuto. Antes, una baja en el 23:42 se marcaba bajo la torre interior si la exterior caía en el 23:43 (semilla 28). Ahora cada lado guarda el segundo en que cayó cada torre (`towerSeconds`), y la marca solo cuenta las caídas hasta el segundo de la baja.
+
+**Bandas de la serie lenta con E10 (decisiones del usuario, 14-12).** El mid tanque del pool real cae en un escalón (3,59 pp en 1.000 partidas): se mide en 4.000, como el de campeones reales. Los fallos esperados que pasan en el bloque medido vuelven a `holds` y el tope del [inventario](../audits/2026-12-09-fallos-esperados.md) baja de 20 a 19:
+
+| Banda | Bloque 0 / 4.000 / 8.000 | Límite |
+| --- | --- | --- |
+| K18 partidas con pentakill, pools control y empaquetado | 1,20 / 1,60 / 1,35 y 1,20 / 1,57 / 1,38 % | ≥ 1,2 |
+| K16 P90 de la ventaja del ganador, campeones reales (4.000 partidas) | 19.994 / 19.653 / 19.562 | ≤ 20.000 |
+| K6 jungla asesino, campeones reales | 3,33 / 3,13 / 3,33 pp | ≤ 3,5 |
+| K40 del primer inhibidor del ganador al final, pool real | 2,0 / 2,1 / 2,0 min | ≤ 2 |
+
+K18 sigue fallando en campeones reales (1,13), en el mismo sitio. **El P90 de K16 se mide en 12.000 partidas** (decisión del usuario, 15-12): en 4.000 cambiaba de veredicto con cada paso. Las partidas de las semillas 4.000 a 11.999 se juegan en partes de 500, cada una un test. Da 19.425 (control), 19.543 (empaquetado), 19.789 (campeones reales) y 19.823 (real): pasa en todos y #1390 se cierra. **La cuota de muertes del support del pool control** baja al 18,0 % (3,53 pp; límite 3,5) porque sus supports son todos carries ranged y el peso melee es el de la mezcla pro: fallo esperado hasta #1571. El tope queda en 19. La comparación de notas de K30 (el mid de poca compostura frente a sus compañeros) pasa a fallo esperado hasta #1568: en 2.400 pares la diferencia es +0,01 ± 0,07, y cambia de signo con cualquier cambio en quién muere.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
@@ -612,7 +686,9 @@ Los límites son una propuesta: cada paso los fija con el ruido de su muestra (1
 | K68 | Bajas en dive por partida y éxito del atacante | 3,04 (1–6), 1,61 antes del 14:00; 0,35 muertes del atacante; éxito 89,7 % | Media a ±15 %; éxito a ±8 pp | E4 |
 | K69 | Partidas con una muerte antes del 2:00 (nivel 1); bajas en la jungla de la víctima antes del 14:00, de cualquier jugada | 4,5 % (98 muertes en 77 partidas); 0,77 (0–2) | ±2 pp; media a ±15 % | E5 |
 | K70 | Bajas de roam antes del 14:00 | 1,27 (0–3) | Media a ±15 % | E6 |
-| K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
+| K71 | Variedad: ningún tipo sale el mismo número de veces en el 95 % de las partidas, salvo `nexus`, `herald` y `grub` (D4 de E6, usuario 13-12) y `lane` (usuario 14-12, #1535); mediana de tipos distintos por partida ≥ 13 | Suelo de diseño, no pro | — | Tras E6 |
+| K72 | Bajas de gank (como K65 del pro) que son la única muerte de su momento | 54,5 % | ±10 pp | #1535 |
+| K73 | Muertes por pick según el campeón: bajas de gank y bajo la torre propia de los laners móviles (7–10) frente a los inmóviles (0–6), estas también separadas en bajas de gank y las demás, y muertes en peleas del support melee frente al ranged | 0,86; 0,87 (0,90 y 0,85); 1,38 | Dentro del IC 95 % pro (0,79–0,93; 0,80–0,91, 0,81–1,01 y 0,78–0,92; 1,32–1,45), en 4.000 partidas | #1548 |
 
 ## 8. Troceado
 

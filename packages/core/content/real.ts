@@ -43,8 +43,13 @@ function load(): PackagedContent {
 	const spells = championSpells();
 	const draft = aiContent.parse({
 		champions: champions.map(
-			({ cc: _cc, mobility: _mobility, frontline: _frontline, ...rest }) =>
-				rest,
+			({
+				cc: _cc,
+				mobility: _mobility,
+				frontline: _frontline,
+				melee: _melee,
+				...rest
+			}) => rest,
 		),
 		matchups,
 		counters,
@@ -67,13 +72,14 @@ function load(): PackagedContent {
 			mastery,
 		})),
 		teams,
-		champions: champions.map(({ id, cc, mobility, frontline }) => {
+		champions: champions.map(({ id, cc, mobility, frontline, melee }) => {
 			const pairs = spells.get(id);
 			return {
 				id,
 				cc,
 				mobility,
 				frontline,
+				melee,
 				...(pairs ? { spells: pairs } : {}),
 			};
 		}),

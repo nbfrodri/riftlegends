@@ -3,11 +3,18 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import {
+	CareerUnreadable,
+	careerLibrary,
+	openCareer,
+} from "@rift-legends/persistence";
 import { describe, expect, it } from "vitest";
+import { careerModule } from "./career";
 import {
 	careerFolder,
 	careerId,
@@ -15,6 +22,7 @@ import {
 	forge,
 	playFirstDay,
 } from "./career.fixtures";
+import { careersOperation } from "./careers";
 import { MAX_MESSAGE_BYTES } from "./host";
 
 // Plan 28, #805 and #809: the host's `library` operation, which lists,
@@ -190,6 +198,11 @@ describe("career.load through the library (L6)", () => {
 			"malformed JSON in a loaded fact",
 			"UPDATE facts SET fact = '{' WHERE position = (SELECT last_expected FROM state)",
 		],
+		["malformed JSON in the state", "UPDATE state SET state = '{'"],
+		[
+			"a broken $map tag in the state",
+			"UPDATE state SET state = '{\"$map\":1}'",
+		],
 		[
 			"a last command whose facts are not facts",
 			"UPDATE facts SET fact = '[]' WHERE position >= (SELECT last_expected FROM state)",
@@ -310,10 +323,256 @@ const copyCareer = (id: string, copy: string) => {
 	copyFileSync(fileOf(id), join(backupsOf(id), `${copy}.sqlite`));
 };
 
+describe("deep damage with intact metadata (#1549)", () => {
+	const corrupt = (path: string, sql: string) => {
+		const db = new DatabaseSync(path);
+		db.exec(sql);
+		db.close();
+	};
+
+	it.each([
+		["invalid state", "UPDATE state SET state = '{}'"],
+		["fact gap", "DELETE FROM facts WHERE position = 0"],
+		["broken $map tag", "UPDATE state SET state = '{\"$map\":1}'"],
+	])(
+		"marks %s on load and recovers only the newest valid ironman copy",
+		async (_, sql) => {
+			const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
+			core.close();
+			for (const month of ["01", "02", "03"]) {
+				const copy = `month-2026-${month}`;
+				copyCareer(id, copy);
+				const path = join(backupsOf(id), `${copy}.sqlite`);
+				if (month === "03") corrupt(path, sql);
+				const time = new Date(`2026-${month}-01T00:00:00Z`);
+				utimesSync(path, time, time);
+			}
+			corrupt(fileOf(id), sql);
+			const game = client(host());
+			expect(game.attempt("career.load", { id })).toMatchObject({
+				ok: false,
+				error: { code: "career-damaged" },
+			});
+			expect(await game.library({ action: "list" })).toMatchObject({
+				careers: [{ id, status: "damaged", copies: 3 }],
+			});
+			const copy = "month-2026-02";
+			expect(await game.library({ action: "backups", id })).toMatchObject({
+				backups: [{ copy }],
+			});
+			expect(
+				await game.library({ action: "restore", id, copy: "month-2026-01" }),
+			).toMatchObject({
+				ok: false,
+				error: { code: "ironman" },
+			});
+			expect(await game.library({ action: "restore", id, copy })).toEqual({
+				ok: true,
+			});
+			expect(await game.library({ action: "list" })).toMatchObject({
+				careers: [{ id, status: "ok" }],
+			});
+			expect(await game.library({ action: "backups", id })).toMatchObject({
+				ok: false,
+				error: { code: "ironman" },
+			});
+			expect(game.attempt("career.load", { id })).toMatchObject({ ok: true });
+		},
+	);
+
+	it("preserves safety on direct restore over invalid state", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		copyCareer(id, "safety");
+		copyCareer(id, "month-2026-01");
+		const safety = join(backupsOf(id), "safety.sqlite");
+		const before = readFileSync(safety);
+		corrupt(fileOf(id), "UPDATE state SET state = '{}'");
+		expect(
+			await client(host()).library({
+				action: "restore",
+				id,
+				copy: "month-2026-01",
+			}),
+		).toEqual({ ok: true });
+		expect(readFileSync(safety).equals(before)).toBe(true);
+	});
+});
+
+/** Locks the career at `path` as a program holding it would, readers too. */
+const lockFile = (path: string) => {
+	const holder = new DatabaseSync(path);
+	holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
+	return () => {
+		holder.exec("COMMIT");
+		holder.close();
+	};
+};
+
+/** The error SQLite throws when another connection holds the career. */
+const lockError = () =>
+	Object.assign(new Error("database is locked"), {
+		code: "ERR_SQLITE_ERROR",
+		errcode: 5,
+	});
+
+/** What `run` throws. */
+const thrown = (run: () => unknown) => {
+	try {
+		run();
+	} catch (error) {
+		return error;
+	}
+	throw new Error("It did not throw");
+};
+
+const ironmanRefusal = { ok: false, error: { code: "ironman", params: {} } };
+
+describe("a career another program holds through the host (#1549)", () => {
+	const busy = { ok: false, error: { code: "career-busy", params: {} } };
+
+	it("neither lists nor restores the copies of a locked ironman career", async () => {
+		const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
+		core.close();
+		copyCareer(id, "month-2026-01");
+		const before = readFileSync(fileOf(id));
+		const library = client(host()).library;
+		const release = lockFile(fileOf(id));
+		try {
+			expect(await library({ action: "backups", id })).toEqual(busy);
+			expect(
+				await library({ action: "restore", id, copy: "month-2026-01" }),
+			).toEqual(busy);
+		} finally {
+			release();
+		}
+		expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+		expect(readdirSync(backupsOf(id))).toEqual(["month-2026-01.sqlite"]);
+		expect(await library({ action: "list" })).toMatchObject({
+			careers: [{ id, status: "ok" }],
+		});
+		expect(await library({ action: "backups", id })).toEqual(ironmanRefusal);
+	});
+
+	it("never loses a locked career that is not ironman", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		copyCareer(id, "month-2026-01");
+		const before = readFileSync(fileOf(id));
+		const library = client(host()).library;
+		const release = lockFile(fileOf(id));
+		try {
+			expect(
+				await library({ action: "restore", id, copy: "month-2026-01" }),
+			).toEqual(busy);
+		} finally {
+			release();
+		}
+		expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+		expect(client(host()).attempt("career.load", { id })).toMatchObject({
+			ok: true,
+		});
+	});
+});
+
+describe("reading a career for the library keeps the cause (#1549)", () => {
+	const missing = () => {
+		throw new Error("The packaged content was loaded");
+	};
+	const { readable } = careerModule({
+		gameVersion: "0.1.0-test",
+		content: { fictional: missing, real: missing },
+	});
+	/** What `readable` throws for career `id` when loading it throws `error`. */
+	const readError = (id: string, error: unknown) => {
+		const store = openCareer(fileOf(id));
+		try {
+			return thrown(() =>
+				readable(id, {
+					...store,
+					load: () => {
+						throw error;
+					},
+				}),
+			);
+		} finally {
+			store.close();
+		}
+	};
+
+	it.each([
+		["a lock", lockError()],
+		["a bug", new TypeError("a bug")],
+	])("passes on %s as it is", (_, error) => {
+		const { core, id } = newCareer();
+		core.close();
+		expect(readError(id, error)).toBe(error);
+	});
+
+	it("answers career-invalid for rows this build does not write", () => {
+		const { core, id } = newCareer();
+		core.close();
+		expect(readError(id, new CareerUnreadable("rows"))).toMatchObject({
+			code: "career-invalid",
+		});
+	});
+});
+
+describe("an ironman career that is not damaged keeps its copies closed (#1549)", () => {
+	it.each([
+		["a newer schema", "UPDATE meta SET schema_version = 1000000"],
+		[
+			"newer rules",
+			"UPDATE state SET state = json_set(state, '$.versions.sim', 1000000)",
+		],
+	])("answers ironman for %s", async (_, sql) => {
+		const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
+		core.close();
+		copyCareer(id, "month-2026-01");
+		const db = new DatabaseSync(fileOf(id));
+		db.exec(sql);
+		db.close();
+		const before = readFileSync(fileOf(id));
+		const library = client(host()).library;
+		expect(await library({ action: "backups", id })).toEqual(ironmanRefusal);
+		expect(
+			await library({ action: "restore", id, copy: "month-2026-01" }),
+		).toEqual(ironmanRefusal);
+		expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+	});
+
+	it.each([false, true])(
+		"answers save-failed when the disk fails the read (ironman %s), and restores nothing",
+		async (ironman) => {
+			const { core, id } = newCareer(host(), { name: "Lleno", ironman });
+			core.close();
+			copyCareer(id, "month-2026-01");
+			const before = readFileSync(fileOf(id));
+			const full = () => {
+				throw Object.assign(new Error("no space left"), { code: "ENOSPC" });
+			};
+			const operation = careersOperation(
+				careerLibrary(folder()),
+				() => {},
+				full,
+			);
+			expect(
+				await operation({ action: "restore", id, copy: "month-2026-01" }),
+			).toEqual({
+				ok: false,
+				error: { code: "save-failed", params: { reason: "disk-full" } },
+			});
+			expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+			expect(readdirSync(backupsOf(id))).toEqual(["month-2026-01.sqlite"]);
+		},
+	);
+});
+
 describe("the copies of a career through the host (B4)", () => {
 	it.each([
 		["state", "UPDATE state SET state = '{}'", "unknown-backup"],
 		["series", "UPDATE series SET record = '{}'", "unknown-backup"],
+		["$map tag", "UPDATE state SET state = '{\"$map\":1}'", "unknown-backup"],
 		[
 			"earlier fact",
 			"UPDATE facts SET fact = json_set(fact, '$.position', 99) WHERE position = 0",

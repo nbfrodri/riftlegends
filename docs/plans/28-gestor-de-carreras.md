@@ -21,7 +21,7 @@ El usuario tiene **todas las carreras que quiera**, cada una en su fichero, y la
 
 ## Cómo se le explica al jugador
 
-Puedes tener todas las carreras que quieras; cada una se guarda sola y no hay guardado manual. El juego hace una copia al empezar cada mes del juego (guarda las 3 últimas) y otra antes de actualizar o restaurar. Si la copia del mes falla (por ejemplo, disco lleno), Inicio lo avisa con el motivo. Restaurar una copia reemplaza la carrera, pero guarda la actual como copia, así que se puede deshacer. Con **ironman** no se pueden restaurar copias, salvo para recuperar una carrera dañada. Exportar crea un fichero `.rlcareer` para guardarlo o pasarlo a otro ordenador; importarlo crea siempre una carrera nueva.
+Puedes tener todas las carreras que quieras y cada una se guarda sola. El juego conserva las 3 últimas copias mensuales y avisa en Inicio si falla una. Hace una copia antes de actualizar la carrera y, si está sana, también antes de restaurar. Con **ironman** solo puedes restaurar la última copia válida para recuperar una carrera dañada. Exportar crea un fichero `.rlcareer` para guardarlo o pasarlo a otro ordenador e importarlo crea siempre una carrera nueva.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -71,7 +71,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | B2 | Antes de migrar o subir de versión (plan 13, #730) y antes de restaurar, se hace una copia de seguridad aparte, que no rota con las mensuales; se guarda la última | La migración falla: el fichero original no cambia y la copia está |
 | B3 | Una copia pasa `quick_check` y, abierta, da los mismos hechos y estado que la carrera en esa posición | Copia hecha con la serie del usuario a medias |
 | B4 | «Copias» lista las de una carrera con fecha del juego y fecha real; «Restaurar» guarda la actual como copia de seguridad y pone la elegida en su lugar ([P2](#5-decisiones-del-usuario-01-12-2026)) | Copia de un esquema anterior: se migra al abrirla |
-| B5 | Ironman: ni «Copias» ni «Restaurar» en la interfaz, y el host rechaza `careers.restore` con `ironman` | Excepción: una carrera ironman `damaged` ofrece su última copia para recuperarla |
+| B5 | Ironman impide restaurar una carrera sana. Si la carga rechaza el estado o faltan hechos, la lista la marca como dañada y solo se puede restaurar la última copia válida | Se salta una copia más reciente dañada. Si se repara o se sustituye el fichero, vuelve a regir el bloqueo. Una carrera bloqueada por otro programa da `career-busy` y no se toca. Sin ironman, restaurar sobre una carrera dañada conserva `safety` incluso sin abrirla antes (#1549) |
 | B6 | «Borrar» pide confirmación (`AlertDialog` del ui-kit) y borra el fichero, `-wal`, `-shm` y sus copias | No se puede borrar la carrera abierta: «Cargar» solo existe fuera de la carrera |
 
 ### Exportar e importar
@@ -160,7 +160,7 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 
 ### Restaurar
 
-Cierra la sesión, hace la copia de seguridad de la actual, reemplaza el fichero por la copia elegida y reabre con `career.load`. Así un restaurar se puede deshacer restaurando `safety.sqlite`, que una migración no pisa (#809).
+Cierra la sesión, guarda la carrera actual en `safety.sqlite` si está sana, reemplaza el fichero por la copia elegida y reabre con `career.load`. Ni una migración ni la recuperación de una carrera dañada pisan esa copia (#809, #1549).
 
 ### Ironman
 
@@ -220,7 +220,9 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 - **Lista de copias:** las de `backups/<id>/` cuya `meta` se lee, de la última guardada a la primera, con la fecha del juego y la de escritura del fichero (`savedAt`). Una carrera dañada dice en la lista cuántas copias tiene (`copies`).
 - **Restaurar:** el host cierra la sesión y espera a las copias en curso. Valida la copia temporal como al importar, incluidos el estado y las series (#1550). Si falla la validación, conserva la carrera y `safety`. Si pasa, guarda la carrera actual en `safety` salvo que esté dañada y reemplaza el fichero con el escritor atómico (#1163). Restaurar `safety` deshace la última restauración.
 - **Historial:** al abrir, se comprueba que las posiciones cubran desde 0 hasta la posición del estado menos uno y se coteja el JSON del último comando. Al importar o restaurar se coteja todo el historial (#1551). Un fallo da `career-damaged` al abrir, `career-invalid` al importar y `unknown-backup` al restaurar. Si el esquema o las reglas son posteriores, se devuelve `career-too-new`.
-- **Ironman:** `backups` y `restore` responden `ironman`. Si la carrera está dañada (su `meta` no se lee o no pasa `quick_check`) y sus copias son ironman, solo ofrece la última guardada.
+- **Detección de daños (#1549, aprobada por el usuario el 14-12).** Para mantener el coste de L1, no se leen todas las carreras al arrancar. La lista recuerda durante la sesión los daños detectados al abrir la carrera o sus «Copias», atados al fichero (tamaño, fecha de cambio e inodo): si el fichero cambia, la marca deja de valer. Al reiniciar, el daño vuelve a verse al hacer una de esas operaciones.
+- **Qué es daño.** Solo lo que dice el contenido: `quick_check` falla, la `meta` no se lee, faltan hechos o hay filas que esta versión no escribe (`CareerUnreadable`), o el estado o las series guardadas no son válidos. Un bloqueo de otro programa es `career-busy`; un fallo del disco, `save-failed`; un esquema o reglas posteriores, `career-too-new`. Ninguno cuenta como daño.
+- **Ironman.** `restore` vuelve a leer la carrera, con el estado, las series y las posiciones de los hechos. Si está sana, responde `ironman`. Si está dañada, comprueba las copias de la más reciente a la más antigua y solo permite la primera que supera la validación de restauración. `backups` hace lo mismo, pero solo si la carrera o alguna copia es ironman; si no, lista las copias sin leer la carrera.
 - **Borrar** también espera a las copias en curso, así que `remove` y `restore` son asíncronos y el host atiende `library` en su cola, como exportar. Una carrera jugada en esta sesión de la app se puede borrar desde «Cargar» (decisión del usuario del 02-12), porque «Menú principal» cierra su sesión al salir (plan 14, M5). Borrar no cierra sesiones: si una aún tiene la carrera abierta, `career-busy` y no se borra nada.
 - **Dos copias de seguridad** (decisión del usuario del 02-12): `safety` antes de restaurar y `safety-migrate` antes de migrar o subir de versión. Cada una guarda la última, así que abrir una copia restaurada de una versión anterior ya no pisa el deshacer. «Copias» muestra las dos («Copia de seguridad» y «Copia antes de actualizar»).
 - **Pantalla:** «Copias» (no en ironman) y, en una carrera dañada con copias, «Restaurar copia» abren un diálogo con las copias; «Restaurar» pide confirmación en un segundo diálogo. Al restaurar, el diálogo se cierra y la fila muestra la fecha de la copia (desde #1490, la carrera se abre). Los rechazos salen en el diálogo. Con las 5 copias posibles cabe en 1280×720.

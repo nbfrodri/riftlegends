@@ -2,13 +2,33 @@ import { MATCH_EVENTS, ROLES } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { at, f, mean, rate, within } from "./band-math";
 import type { BandRow, Game } from "./bands";
+import {
+	championRatios,
+	K73_BANDS,
+	K73_LABELS,
+	K73_RATIOS,
+} from "./champion-deaths";
 
-// K62–K71 of `calibration.test.ts` (plan 45, #1395 to #1400) as report rows
+// K62–K73 of `calibration.test.ts` (plan 45, #1395 to #1400, #1535, #1548) as report rows
 // (#1373): each value within its tolerance of the pro one. Gank kills, plates
 // dives, invades and roam kills only on the real pool, as in the tests; since E3 (#1397) K66
 // judges the plates per game and keeps the E1 guard on those before 15:00.
 
 type Variety = Game["variety"];
+
+/** K73's rows (#1548): each ratio within the pros' 95 % interval. */
+function k73Rows(games: readonly Game[]): BandRow[] {
+	const ratios = championRatios(games.map((g) => g.championDeaths));
+	return K73_RATIOS.map((ratio) => {
+		const limits = K73_BANDS[ratio];
+		return {
+			band: `K73 ${K73_LABELS[ratio]}`,
+			measured: f(ratios[ratio], 2),
+			limit: `${f(limits.min, 2)}–${f(limits.max, 2)}`,
+			holds: within(ratios[ratio], limits),
+		};
+	});
+}
 
 /**
  * A row for a value that must sit within `tolerance` of the pro `centre`,
@@ -43,8 +63,12 @@ function spreadRows(
 	];
 }
 
-/** Kinds K71 does not judge: the nexus, the herald and the grubs (D4, user 13-12). */
-const FIXED_KINDS = new Set<string>(["nexus", "herald", "grub"]);
+/**
+ * Kinds K71 does not judge: the nexus, the herald and the grubs (D4, user
+ * 13-12), and the lanes, 12 a game by design and skipped only when nobody of
+ * one is up (user, 14-12, #1535).
+ */
+const FIXED_KINDS = new Set<string>(["nexus", "herald", "grub", "lane"]);
 
 /**
  * K71 (after E6): the share of games with the most common count of each kind
@@ -179,6 +203,14 @@ export function varietyBandRows(
 						pro.invades.kills.per100 / 100,
 						(pro.invades.kills.per100 / 100) * 0.15,
 					),
+					around(
+						"K72 gank kills alone in their moment, %",
+						(sum(values((v) => v.loneGankKills)) * 100) /
+							sum(values((v) => v.proGankKills)),
+						pro.loneGanks.bp / 100,
+						10,
+					),
+					...k73Rows(games),
 					around(
 						"K70 roam kills before 14:00 per game, mean",
 						mean(values((v) => v.roamKills)),

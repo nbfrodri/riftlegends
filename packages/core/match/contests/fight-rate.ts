@@ -15,14 +15,18 @@ const REFERENCE = {
 	seconds: (mid[2] as number) + (late[2] as number),
 };
 
+/** The pros' early skirmishes: off the lanes and without a gank kill (K20, #1535). */
+const EARLY_FIGHTS = plays.earlyTrades.flat().reduce((sum, n) => sum + n, 0);
+
 /**
  * The fight chance at second `now` of the game, per 10,000 of the base: the
  * pros' fights of two or more deaths per minute in its phase (from 2:00, from
  * 14:00 and from 25:00) over their rate from 14:00 on (plan 45, #1465). The
  * base keeps the level of the fights from 14:00; the phases give their shape.
- * Before 14:00 the fights all in a lane are left out: the lanes and the
- * ganks already make them (the sim had 0.35–0.40 per 10 minutes before this
- * contest started at 2:00; the pros, 0.41).
+ * Before 14:00 only the skirmishes of `earlyTrades` count: the lanes make
+ * the fights all in a lane (the sim had 0.35–0.40 per 10 minutes before this
+ * contest started at 2:00; the pros, 0.41) and the ganks' trades those with
+ * a gank kill (#1535).
  */
 export function phaseShape(now: number): number {
 	let phase = -1;
@@ -31,7 +35,7 @@ export function phaseShape(now: number): number {
 	});
 	const row = plays.fightRate[phase];
 	if (!row) return 0;
-	const [fights = 0, inLanes = 0, seconds = 1] = row;
-	const own = phase === 0 ? fights - inLanes : fights;
+	const [fights = 0, , seconds = 1] = row;
+	const own = phase === 0 ? EARLY_FIGHTS : fights;
 	return idiv(own * REFERENCE.seconds * SCALE, seconds * REFERENCE.fights);
 }

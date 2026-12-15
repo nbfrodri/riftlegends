@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
-import { pressureProbes, pressureSetups } from "./pressure";
+import { pressureProbes, pressureSample, pressureSetups } from "./pressure";
 import { scenario } from "./scenarios";
 import { skirmishingProbes } from "./skirmishing";
 
@@ -149,10 +149,21 @@ describe("pressureProbes (K30)", () => {
 	// a paired game only changes where the roll falls in between: team a's
 	// result or a rating of its five in about one pair in seven, the mid's own
 	// in one in ten (200 pairs, #1475). A few pairs often see nothing; 25 leave
-	// about 3 %. How much and which way the ratings move is K30's, over 600.
+	// about 3 %. How much and which way the ratings move is K30's, over 2,400.
 	it("sees the paired games change when the probed mid's composure drops", () => {
 		const probe = pressureProbes(25, 0, context);
 		expect(probe).not.toEqual({ loss: 0, probed: 0, mates: 0 });
 		expectPoints(probe.loss);
+	});
+
+	// K30 plays its pairs in parts, one test each, so no test plays them all.
+	it("gives in parts the same probes as one run over the same seeds", () => {
+		const sample = pressureSample(7, 0, context, 3);
+		expect(sample.parts.map(({ from, to }) => [from, to])).toEqual([
+			[0, 3],
+			[3, 6],
+			[6, 7],
+		]);
+		expect(sample.probes()).toEqual(pressureProbes(7, 0, context));
 	});
 });

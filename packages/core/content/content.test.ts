@@ -256,3 +256,8 @@ it("plan 40 C3: gives every fictional player a nature, some with a secondary", (
 	expect(players.filter((player) => !player.nature)).toEqual([]);
 	expect(players.some((player) => player.nature?.secondary)).toBe(true);
 });
+
+it("says of each fictional champion whether it is melee: those with a frontline of 4 or more (#1548)", () => {
+	for (const { id, frontline, melee } of packagedMatchContent.champions)
+		expect(melee, id).toBe(frontline >= 4);
+});
