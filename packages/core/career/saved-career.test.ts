@@ -79,7 +79,7 @@ const reread = (state: CareerState) => {
 };
 
 describe("last season in the career copy (plan 42, C3 and H3)", () => {
-	it("keeps all real cohorts without consulting a later build, with no row for a regen", () => {
+	it("keeps all real cohorts without consulting a later build", () => {
 		const expected = {
 			year: playerStats.provenance.season,
 			players: playerStats.players,
@@ -90,28 +90,28 @@ describe("last season in the career copy (plan 42, C3 and H3)", () => {
 		game.send("career.create", { team: "T1", seed: 9 });
 		const copy = reread(game.session().state).career?.content.previousSeason;
 		expect(copy).toEqual(expected);
-		expect(
-			copy?.players.find(({ player }) => player === "regen-1"),
-		).toBeUndefined();
 	});
 
-	it("accepts a missing season and rejects inconsistent sums in a save", () => {
+	it("accepts a missing season and rejects more wins than games in a save", () => {
 		const game = careerCore();
 		game.send("career.create", forge);
 		const state = game.session().state;
 		expect(reread(state).career?.content.previousSeason).toBeUndefined();
-		const previousSeason = {
-			year: 2026,
-			players: [{ ...playerStats.players[0], wins: 3, games: 2 }],
-			teams: [],
+		const [row] = playerStats.players;
+		if (!row) throw new Error("Expected a player with games");
+		const checkWins = (wins: number) => {
+			const content = JSON.stringify({
+				...state.career?.content,
+				previousSeason: {
+					year: playerStats.provenance.season,
+					players: [{ ...row, wins }],
+					teams: [],
+				},
+			});
+			return checkSavedCareer(parseCareer({ content, ...saveCareer(state) }));
 		};
-		const content = JSON.stringify({
-			...state.career?.content,
-			previousSeason,
-		});
-		expect(
-			checkSavedCareer(parseCareer({ content, ...saveCareer(state) })),
-		).toBeUndefined();
+		expect(checkWins(row.games)).toBeDefined();
+		expect(checkWins(row.games + 1)).toBeUndefined();
 	});
 });
 

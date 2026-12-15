@@ -22,7 +22,7 @@ import { championSpells } from "./summoners";
 
 export interface PackagedContent {
 	readonly season: number;
-	readonly previousSeason?: PreviousSeason;
+	readonly previousSeason: PreviousSeason;
 	/** Exhibition seasons only load the draft and match data. */
 	readonly exhibitionVersion: number;
 	readonly draft: AiContent;
@@ -121,10 +121,12 @@ export const loadRealContent = (): PackagedContent => {
 export function loadRealCareerContent() {
 	const {
 		draft: content,
-		exhibitionVersion: _exhibition,
-		...rest
+		match,
+		version,
+		previousSeason,
+		season,
 	} = loadRealContent();
-	return { content, ...rest };
+	return { content, match, version, previousSeason, season };
 }
 
 export function loadRealExhibitionContent() {

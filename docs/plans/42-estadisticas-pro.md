@@ -1,6 +1,6 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
-- **Estado (15-12-2026):** hechos E1 (#1329), E2 (#1330), E3 (#1331) y E5 (#1333). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
+- **Estado (15-12-2026):** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331) y E5 (#1333). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
 - **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (estadísticas de la partida), [plan 11](11-datos-reales.md) (Leaguepedia), [plan 13](13-persistencia.md) (hechos compactos y proyecciones) y [plan 14](14-carrera.md).
