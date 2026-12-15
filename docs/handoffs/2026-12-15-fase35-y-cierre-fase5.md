@@ -6,20 +6,17 @@ Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [
 
 ## ▶ Estado para retomar (15-12)
 
-`main` está en `SIM_VERSION` 58 (E10, #1573). El tope de fallos esperados es **19** ([inventario](../audits/2026-12-09-fallos-esperados.md)); la salida de la 3.5 lo exige en 0 con las bandas en verde.
+`main` está en `SIM_VERSION` 60 (E12, #1584). El tope de fallos esperados es **19** ([inventario](../audits/2026-12-09-fallos-esperados.md)); la salida de la 3.5 lo exige en 0 con las bandas en verde.
 
 | Frente | Dónde está |
 | --- | --- |
-| Fase 3.5 | E9 (#1557) y E10 (#1548, #1573) fusionados. E11 (#1567 y #1568, rama `sim/1567-gank-first-victim`, `SIM_VERSION` 59) en curso, apilada sobre E10. Seguimientos: #1570 y #1571. [Orden completo](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026) |
-| Cierre de la Fase 5 (#1454) | Turno 1 de la auditoría hecho (#1554). Quedan #1252 y #1574 |
-| Fase 6 | En espera hasta cerrar la 3.5 |
+| Fase 3.5 | E11 (#1578) y E12 (#1584) fusionados. E13 (#1596, asedios, `SIM_VERSION` 61) en la cola. E14 (#1597, conversiones y ventajas con las estructuras de su segundo) apilada sobre E13, en la rama `sim/1597-structures-at-second`. Seguimiento: #1571. [Orden completo](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026) |
+| Cierre de la Fase 5 (#1454) | Turno 1 de la auditoría hecho (#1554) y #1574 cerrado (#1576). Queda #1252 |
+| Fase 6 | En paralelo desde el 15-12, sin tocar la partida ([estado](../plans/00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). En cola: #1586 (#1331), #1585 (#1430), #1589 (#1436). Segunda temporada (#1592) pendiente del visto bueno |
 
 **Cierre de la Fase 5**
 
-- #1252, mutación completa del núcleo. La primera pasada (14-12) canceló 4 trozos por el límite de 6 h. El PR #1572 los reparte en 21 y está abierto.
-- #1574. Reabrir la carrera da `database is locked` en Windows mientras corre la copia mensual.
-
-**PR abiertos:** #1572 (trozos de mutación) y #1569 (#1566, `dive.test` por lotes para que no expire bajo carga).
+- #1252, mutación completa del núcleo: 59 trozos, como mucho 12 a la vez (#1593). Pasada relanzada el 15-12 (run 49602394125). Al acabar, la nota va al [plan 05](../plans/05-rng-determinismo.md#mutación) y se cierra #1454.
 
 ## Avisos
 
@@ -41,5 +38,5 @@ Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [
 - Visto bueno del usuario (con capturas, o vídeo si hay animación) antes de encolar; **encolar cada PR en cuanto se aprueba**. Un PR `sim:` limpio se encola sin esperar ([registro](../decisions/README.md#repositorio-y-proceso)).
 - Vigilar el CI de cada PR y el de `main` tras cada fusión; diagnosticar cada fallo.
 - No ensanchar bandas, no subir límites de tests ni reducir muestras; no ajustar constantes a la semilla.
-- Subagentes: como máximo 4 a la vez y solo con 6 GB libres (portátil de 16 GB); la cola con `systemd-run --user ... -p MemoryMax=3G`.
-- Modelos: Opus high para la cadena `sim:`, la calibración y el núcleo; Sonnet medium para UI pequeña, tests y refactors. El diseño visual va a Codex, con el modelo y el effort que elija el usuario.
+- Subagentes: los que hagan falta (15-12); las ejecuciones pesadas pasan por `heavy.sh` (2 a la vez, con control de memoria). La cola con `systemd-run --user ... -p MemoryMax=3G`, y pequeña: con unas 8 PR esperando no se abre trabajo nuevo (salvo la cadena `sim:`).
+- Modelos: Opus high para la cadena `sim:`, la calibración y el núcleo; Sonnet medium para UI pequeña, tests y refactors. Codex se usa libremente (15-12) con `gpt-6.3-astra`, effort medium (high en revisiones grandes); si se agota su límite, se sigue con subagentes de Claude.
