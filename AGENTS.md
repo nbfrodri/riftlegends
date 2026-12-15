@@ -4,7 +4,7 @@ Juego de gestión de esports de LoL para Windows y Linux. **Al empezar una sesi�
 
 ## Delegación en Codex
 
-El diseño visual y el trabajo mecánico o de mucha lectura se delegan en Codex. **El usuario elige el modelo y el effort:** antes de delegar, preséntale las opciones (los niveles de `tack models`; por ejemplo `gpt-6-luna`, `gpt-6.2-sol` o `gpt-6.2-astra`, con effort low, medium o high) junto con una recomendación. Para no arrastrar historial largo, abre una sesión nueva con un encargo resumido en vez de retomar una sesión pesada.
+El diseño visual y el trabajo mecánico o de mucha lectura se delegan en Codex. Desde el 15-12 se delega sin preguntar el modelo: `gpt-6.3-astra` con effort medium (high en revisiones grandes); si se agota su límite, se sigue con subagentes de Claude. Para no arrastrar historial largo, abre una sesión nueva con un encargo resumido en vez de retomar una sesión pesada.
 
 ## App de escritorio
 
