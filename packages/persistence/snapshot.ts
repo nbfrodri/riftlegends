@@ -13,13 +13,16 @@ export const LOCK_TIMEOUT = 5_000;
 // Monthly readers use the same lock timeout; missing the pin drops the copy.
 const PIN_TIMEOUT = 100;
 
+const Pin = { pending: 0, pinned: 1, abandoned: 2 };
+const Reader = { pending: 0, reading: 1, closed: 2 };
+
 /** The evaluated worker needs no entry of its own in the app's build. */
 const WORKER = `
 const { parentPort, workerData } = require("node:worker_threads");
 const { DatabaseSync } = require("node:sqlite");
-const { path, timeout, flag: pin } = workerData;
+const { path, timeout, flag: pin, Pin, Reader } = workerData;
 function read() {
-	if (pin && Atomics.load(pin, 0) !== 0) return;
+	if (pin && Atomics.load(pin, 0) !== Pin.pending) return;
 	let db;
 	let bytes;
 	try {
@@ -29,13 +32,13 @@ function read() {
 			// BEGIN is deferred: the first read fixes the WAL view.
 			db.prepare("SELECT id FROM meta").get();
 			// A writer that timed out may already have abandoned this copy.
-			if (Atomics.compareExchange(pin, 0, 0, 1) !== 0) return;
+			if (Atomics.compareExchange(pin, 0, Pin.pending, Pin.pinned) !== Pin.pending) return;
 			Atomics.notify(pin, 0);
 		}
 		bytes = db.serialize();
 	} catch (error) {
 		if (pin) {
-			Atomics.store(pin, 0, 2);
+			Atomics.store(pin, 0, Pin.abandoned);
 			Atomics.notify(pin, 0);
 		}
 		throw error;
@@ -44,7 +47,20 @@ function read() {
 	}
 	return bytes;
 }
-const bytes = read();
+// Slot 0 tracks the pin, slot 1 owns the connection.
+// Claim it before opening SQLite, even if the next save gave up on the pin.
+function snapshot() {
+	if (pin && Atomics.compareExchange(pin, 1, Reader.pending, Reader.reading) !== Reader.pending) return;
+	try {
+		return read();
+	} finally {
+		if (pin) {
+			Atomics.store(pin, 1, Reader.closed);
+			Atomics.notify(pin, 1);
+		}
+	}
+}
+const bytes = snapshot();
 if (bytes) parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
@@ -57,7 +73,7 @@ export const snapshot = (
 	new Promise<Uint8Array>((resolve, reject) => {
 		const worker = new Worker(WORKER, {
 			eval: true,
-			workerData: { path, timeout, flag },
+			workerData: { path, timeout, flag, Pin, Reader },
 		});
 		worker.once("message", resolve);
 		worker.once("error", reject);
@@ -88,24 +104,69 @@ export async function writePaced(path: string, bytes: Uint8Array) {
  * writer waits for the pin, and the worker releases it once it has the bytes.
  */
 export function pinCopy(career: string) {
-	const flag = new Int32Array(new SharedArrayBuffer(4));
+	const flag = new Int32Array(new SharedArrayBuffer(8));
 	let timedOut = false;
 	const busy = () =>
 		Object.assign(new Error("Timed out pinning the monthly backup"), {
 			code: "ERR_SQLITE_ERROR",
 			errcode: 5,
 		});
-	const result = snapshot(career, PIN_TIMEOUT, flag).then(
-		(bytes) => ({ bytes }),
-		(error: unknown) => ({ error: timedOut ? busy() : error }),
-	);
+	// A cancelled worker may never start, so settle without waiting for exit.
+	let cancel: (publish: boolean) => void;
+	const result = new Promise<
+		{ bytes: Uint8Array } | { error: unknown } | undefined
+	>((resolve) => {
+		cancel = (publish) =>
+			resolve(publish || timedOut ? { error: busy() } : undefined);
+		void snapshot(career, PIN_TIMEOUT, flag).then(
+			(bytes) => resolve({ bytes }),
+			(error: unknown) => resolve({ error: timedOut ? busy() : error }),
+		);
+	});
+	const abandonPin = () => {
+		if (
+			Atomics.compareExchange(flag, 0, Pin.pending, Pin.abandoned) ===
+			Pin.pending
+		) {
+			timedOut = true;
+			Atomics.notify(flag, 0);
+		}
+	};
 	const beforeSave = () => {
 		if (
-			Atomics.load(flag, 0) === 0 &&
-			Atomics.wait(flag, 0, 0, PIN_TIMEOUT) === "timed-out" &&
-			Atomics.compareExchange(flag, 0, 0, 2) === 0
+			Atomics.load(flag, 0) === Pin.pending &&
+			Atomics.wait(flag, 0, Pin.pending, PIN_TIMEOUT) === "timed-out"
 		)
-			timedOut = true;
+			abandonPin();
 	};
-	return { beforeSave, result };
+	// Close is synchronous. Only the worker can release a live connection,
+	// so wait for its finally, never for a message on this thread's event loop.
+	const close = (publish: boolean) => {
+		// Restore relies on an already started copy. Bound startup in case
+		// the worker failed before entering the script and cannot notify.
+		const startupTimedOut =
+			publish &&
+			Atomics.load(flag, 1) === Reader.pending &&
+			Atomics.wait(flag, 1, Reader.pending, LOCK_TIMEOUT) === "timed-out";
+		const state = Atomics.compareExchange(
+			flag,
+			1,
+			Reader.pending,
+			Reader.closed,
+		);
+		if (state === Reader.pending) {
+			Atomics.store(flag, 0, Pin.abandoned);
+			Atomics.notify(flag, 0);
+			cancel(publish);
+		} else if (state === Reader.reading) {
+			// A pinned reader can finish from the WAL after close. A late pin
+			// must never see changes made by the next session.
+			if (
+				startupTimedOut ||
+				Atomics.wait(flag, 1, Reader.reading, LOCK_TIMEOUT) === "timed-out"
+			)
+				abandonPin();
+		}
+	};
+	return { beforeSave, result, close };
 }

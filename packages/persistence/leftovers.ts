@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { careerId } from "@rift-legends/contracts";
+import { isWriting } from "./atomic";
 
 // What a process killed in the middle of a write leaves in the careers folder,
 // and the start of the app sweeps away (#810, #1164, #1366). Each name below
@@ -77,6 +78,7 @@ const sweep = (dir: string, owns: (name: string) => boolean) => {
 	for (const entry of entriesOf(dir))
 		if (entry.isFile() && owns(entry.name)) {
 			const path = join(dir, entry.name);
+			if (isWriting(path)) continue;
 			bestEffort(path, () => rmSync(path, { force: true }));
 		}
 };

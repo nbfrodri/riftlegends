@@ -13,7 +13,7 @@ import {
 	careerLibrary,
 	openCareer,
 } from "@rift-legends/persistence";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { careerModule } from "./career";
 import {
 	careerFolder,
@@ -430,6 +430,22 @@ const ironmanRefusal = { ok: false, error: { code: "ironman", params: {} } };
 
 describe("a career another program holds through the host (#1549)", () => {
 	const busy = { ok: false, error: { code: "career-busy", params: {} } };
+
+	it("reports WAL recovery contention during career.load (#1574)", () => {
+		const { core, id } = newCareer();
+		core.close();
+		const game = client(host());
+		const exec = DatabaseSync.prototype.exec;
+		using _ = vi
+			.spyOn(DatabaseSync.prototype, "exec")
+			.mockImplementation(function (this: DatabaseSync, sql) {
+				if (sql === "PRAGMA journal_mode = WAL")
+					throw Object.assign(lockError(), { errcode: 261 });
+				return exec.call(this, sql);
+			});
+		expect(game.attempt("career.load", { id })).toEqual(busy);
+		expect(game.position()).toBe(0);
+	});
 
 	it("neither lists nor restores the copies of a locked ironman career", async () => {
 		const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
