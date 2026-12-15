@@ -131,14 +131,16 @@ test("an option's description describes its radio and keeps its name", () => {
 	).toBe(false);
 });
 
-test("#1008: an outlined segment frames the checked option on a dark fill", () => {
+test("#1008, #1583: segments with a logo frame the checked option on a dark fill without asking", () => {
 	render(
 		<SegmentedControl
 			label="Format"
-			options={options}
+			options={options.map((option) => ({
+				...option,
+				icon: <img src={`${option.value}.png`} alt="" />,
+			}))}
 			value="bo3"
 			onChange={() => {}}
-			selection="outline"
 		/>,
 	);
 	for (const name of ["Bo1", "Bo3", "Bo5"]) {
@@ -149,4 +151,18 @@ test("#1008: an outlined segment frames the checked option on a dark fill", () =
 		// Each segment keeps its four borders, so the checked one is fully framed.
 		expect(segment?.classList).not.toContain("border-l-0");
 	}
+});
+
+test("#1583: text-only segments stay filled", () => {
+	render(
+		<SegmentedControl
+			label="Format"
+			options={options}
+			value="bo3"
+			onChange={() => {}}
+		/>,
+	);
+	const segment = screen.getByRole("radio", { name: "Bo3" }).nextElementSibling;
+	expect(segment?.classList).toContain("peer-checked:bg-action");
+	expect(segment?.classList).not.toContain("peer-checked:text-action");
 });

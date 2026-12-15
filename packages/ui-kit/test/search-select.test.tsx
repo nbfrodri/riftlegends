@@ -27,9 +27,19 @@ const groups: SearchSelectGroup[] = [
 	},
 ];
 
+/** The same teams, each with a logo. */
+const logoGroups: SearchSelectGroup[] = groups.map((group) => ({
+	...group,
+	items: group.items.map((item) => ({
+		...item,
+		icon: <img src={`${item.value}.png`} alt="" />,
+	})),
+}));
+
 function Picker(props: {
 	onChange?: (value: string) => void;
-	selection?: "fill" | "outline";
+	/** Items carry a logo (#1583). */
+	logos?: boolean;
 }) {
 	const [value, setValue] = useState("geng");
 	return (
@@ -37,9 +47,8 @@ function Picker(props: {
 			label="My team"
 			searchLabel="Search team"
 			empty="No team found"
-			groups={groups}
+			groups={props.logos ? logoGroups : groups}
 			value={value}
-			selection={props.selection}
 			onChange={(next) => {
 				setValue(next);
 				props.onChange?.(next);
@@ -80,6 +89,15 @@ test("the selected search result uses the high-contrast Caja selection fill", as
 	expect(selected.classList).toContain("data-selected:text-on-action");
 	// The detail too, even when it has its own colour (a rating in #858).
 	expect(selected.classList).toContain("data-selected:**:text-on-action");
+});
+
+test("#1583: a text-only list stays filled, not framed", async () => {
+	const user = userEvent.setup();
+	render(<Picker />);
+	await user.click(screen.getByRole("combobox", { name: "My team" }));
+	const { classList } = await screen.findByRole("option", { selected: true });
+	expect(classList).not.toContain("data-selected:border-action");
+	expect(classList).toContain("data-selected:bg-action");
 });
 
 test("filters by typing and selects with the keyboard", async () => {
@@ -216,9 +234,9 @@ test("shows the suggestions until the search has text, then searches every item"
 	expect(onChange).toHaveBeenCalledWith("t1");
 });
 
-test("#1008: an outlined selection keeps the item dark, framed and in the action colour", async () => {
+test("#1008, #1583: an item with a logo is framed without asking, keeping the item dark, framed and in the action colour", async () => {
 	const user = userEvent.setup();
-	render(<Picker selection="outline" />);
+	render(<Picker logos />);
 	await user.click(screen.getByRole("combobox", { name: "My team" }));
 	const selected = await screen.findByRole("option", { selected: true });
 
@@ -253,7 +271,7 @@ function token(classes: DOMTokenList, variant: string, utility: "bg" | "text") {
 
 test("#1494: the outlined selection reads at AA on its own fill and on the hovered fill", async () => {
 	const user = userEvent.setup();
-	render(<Picker selection="outline" />);
+	render(<Picker logos />);
 	await user.click(screen.getByRole("combobox", { name: "My team" }));
 	const { classList } = await screen.findByRole("option", { selected: true });
 
@@ -269,7 +287,7 @@ test("#1494: the outlined selection reads at AA on its own fill and on the hover
 
 test("#1494: the hovered option and the selected one are framed differently", async () => {
 	const user = userEvent.setup();
-	render(<Picker selection="outline" />);
+	render(<Picker logos />);
 	await user.click(screen.getByRole("combobox", { name: "My team" }));
 	const { classList } = await screen.findByRole("option", { selected: true });
 
