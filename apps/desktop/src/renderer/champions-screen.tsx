@@ -7,6 +7,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "./assets/game-role-icon";
+import { useCareerSession } from "./careers/career-session";
 import { ChampionFilters } from "./champion-filters";
 import { ChampionCard } from "./draft/board/champion-card";
 import { ChampionPortrait } from "./draft/champion-portrait";
@@ -153,6 +154,8 @@ function ChampionsCatalog() {
 	const { t, i18n } = useTranslation();
 	const { options, content, sessionId } = useDraftSession();
 	const block = useRealBlock(sessionId);
+	// Inside a career the tiers are the career's own, so the note would be wrong.
+	const inCareer = useCareerSession() !== null;
 	const [role, setRole] = useState<Role>("top");
 	const [query, setQuery] = useState("");
 	const [view, setView] = useState<View>("tiers");
@@ -211,7 +214,9 @@ function ChampionsCatalog() {
 						</div>
 						<div className="flex min-w-0 items-center gap-3 text-right text-sm text-muted">
 							{empty && <span role="status">{t("draft.board.noMatches")}</span>}
-							{view === "tiers" && <p>{t("champions.tiersNote")}</p>}
+							{view === "tiers" && !inCareer && (
+								<p>{t("champions.tiersNote")}</p>
+							)}
 						</div>
 					</div>
 					<div className="min-h-0 flex-1 scroll-edge-gutter">
