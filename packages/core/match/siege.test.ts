@@ -1,4 +1,4 @@
-import type { Side } from "@rift-legends/contracts";
+import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
@@ -195,6 +195,46 @@ describe("V13 · nothing to siege", () => {
 		const pokes = resolveAll(POKE_CONTEST, dragon);
 		expect(pokes.length).toBeGreaterThan(20);
 		for (const e of pokes) expect(["lane-bot", "lane-mid"]).toContain(e.zone);
+	});
+});
+
+describe("the siege rate counts the lanes with a tower up at its second (#1588)", () => {
+	const tower = (side: Side, lane: Lane, tier: number, second: number) =>
+		({
+			kind: "tower",
+			side,
+			zone: `lane-${lane}`,
+			tier,
+			minute: second < 60 ? 20 : 19,
+			second: second % 60,
+			game: 1,
+			kills: [],
+			gold: { blue: 0, red: 0 },
+			causes: [],
+			chance: 5000,
+		}) as MatchEvent;
+	const bare = (side: Side, lanes: readonly Lane[]) =>
+		lanes.flatMap((lane) =>
+			[1, 2, 3].map((tier) => tower(side, lane, tier, 60)),
+		);
+	/**
+	 * Minute 20: red's mid towers all stand and every other lane tower has
+	 * fallen, blue's third top one at second `fell` of the minute. A tower
+	 * event's side is the one that takes it.
+	 */
+	const at20 = (fell: number): MatchState =>
+		applyEvents(late(), [
+			...bare("blue", ["top", "bot"]),
+			...bare("red", ["mid", "bot"]),
+			tower("red", "top", 1, 60),
+			tower("red", "top", 2, 60),
+			tower("red", "top", 3, fell),
+		]);
+	const sieges = (state: MatchState) =>
+		resolveAll(SIDE_PRESSURE_CONTEST, state, 2000).length;
+
+	it("a lane whose last tower falls later in the minute still counts", () => {
+		expect(sieges(at20(50))).toBeGreaterThan(sieges(at20(10)));
 	});
 });
 
