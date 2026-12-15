@@ -622,6 +622,36 @@ K65 y K72 cuentan las mismas bajas de cualquier jugada antes del 14:00 en una l�
 
 En K73, la razón de muertes por gank de laners móviles frente a inmóviles pasa en el bloque del test y supera el límite de 0,93 solo en los bloques 4.000 y 8.000 (0,93 / 0,94 / 0,93 redondeados). Se acepta en E11 y se sigue en [#1577](https://github.com/nbfrodri/riftlegends/issues/1577). La movilidad sigue pesando al elegir la línea y al elegir entre ADC y support. En top y mid solo hay una víctima posible.
 
+**Dives con las torres de su segundo (E12, #1570, `SIM_VERSION` 60).** La disputa de dive usa la regla de #1548: cuenta solo las torres caídas hasta su segundo (`towersDownAt`, común con la marca bajo torre). Una torre que cae más tarde en el mismo minuto sigue en pie: abre su calle, entra en la tasa y da el `tier` del dive. Pasaba cuando un empuje resuelto antes en el minuto tiraba la torre en un segundo posterior (semilla 1.723 del montaje ficticio: dive en el 34:44 bajo la torre interior de bot, con la exterior cayendo en el 34:54), en 1 de cada 1.567 dives. En la calibración de tres bloques ninguna banda cambia de veredicto.
+
+**Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
+
+- **Orden de muertes en un dive con intercambio:** el que bucea cae 1 s después de su baja (`fightSecond`), ya desde la revisión de #1557.
+- **K6, cuotas por tipo:** la participación del top del pool empaquetado está en banda en los bloques 0, 4.000 y 8.000 (3,3 / 6,1 / 0,0; 3,7 / 6,1 / 0,0; 3,5 / 6,1 / 0,0 pp). El support asesino de campeones reales da 8,8 / 10,1 / 9,5 % (pro 12,31; límite 8,81): sale solo en el bloque 0 del informe, por unas 0,01 pp, y E12 no lo mueve. Se acepta y la fila queda como está.
+- **Atacante por calle:** el pro reparte los dives según las torres de los dos lados, como el sim. Casi nadie bucea al equipo que va por delante. No cambia nada.
+
+| Dives por minuto de calle desde el 14:00 (calles con torre del defensor / del atacante) | Sim (real) | Pro |
+| --- | --- | --- |
+| 3 / 3 | 0,0024 | 0,0030 |
+| 3 / 0 | 0,0004 | 0,0007 |
+| 1 / 3 | 0,0051 | 0,0051 |
+
+- **El jungla en las bajas de dive (K68), sin banda:**
+
+| Bajas de dive con el jungla del atacante, % | Sim real / campeones reales | Pro |
+| --- | --- | --- |
+| Antes del 14:00, total | 72,8 / 69,5 | 64,4 |
+| … de gank | 100 / 100 | 100 |
+| … de pelea | 82 / 83 | 20 |
+| … de línea | 0 / 0 | 34 |
+| … de dive (`JUNGLER_HELP`) | 13 / 13 | 0 (el pro define el dive sin jungla) |
+| Desde el 14:00, total | 70,8 / 70,8 | 68,0 |
+| … de pelea | 71 / 72 | 70 |
+| … de cazada | 71 / 70 | 100 |
+| … de dive | 71 / 67 | 0 |
+
+La ayuda del jungla en los dives (decisión del 12-12) mantiene su nota (K8). El exceso antes del 14:00 viene sobre todo de las peleas tempranas bajo torre.
+
 **Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
 
 | Medida pro | Valor |
