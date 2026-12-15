@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
@@ -23,6 +24,12 @@ import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
+import {
+	melee,
+	mobility,
+	mobilityPicksOf,
+	type PickedChampion,
+} from "./timeline-mobility.ts";
 import { paceAggregate } from "./timeline-pace.ts";
 import {
 	digestPlayers,
@@ -1060,7 +1067,7 @@ export async function acquireTimelines(
 }
 
 export function serializeTimelines(
-	file: RealTimelines | RealProPlays | RealProGanks,
+	file: RealTimelines | RealProPlays | RealProGanks | RealProChampions,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1081,7 +1088,7 @@ interface TimelineOptions extends ClientOptions {
 
 /**
  * The champions `pnpm data:champions` wrote: each pick's kind, for the roams
- * (E6). Without them every kind would quietly keep its role's rate, so a
+ * (E6), and its mobility and range (#1548). Without them every kind would quietly keep its role's rate, so a
  * missing file stops the run before any request (#1539).
  */
 async function readChampions(outputDir: string) {
@@ -1094,7 +1101,8 @@ async function readChampions(outputDir: string) {
 			);
 		},
 	);
-	const champions: (RoamChampion & { id: string })[] = JSON.parse(data);
+	const champions: (RoamChampion & PickedChampion & { id: string })[] =
+		JSON.parse(data);
 	return champions;
 }
 
@@ -1128,17 +1136,18 @@ export async function writeTimelines(
 			),
 		),
 	);
+	const byId = new Map(champions.map((champion) => [champion.id, champion]));
 	const plays: RealProPlays = {
 		provenance,
 		games: counts,
-		...proPlays(
-			digests,
-			roamerKindsOf(
-				games,
-				snapshots,
-				new Map(champions.map((champion) => [champion.id, champion])),
-			),
-		),
+		...proPlays(digests, roamerKindsOf(games, snapshots, byId)),
+	};
+	const picks = mobilityPicksOf(games, snapshots, byId);
+	const byChampion: RealProChampions = {
+		provenance,
+		games: counts,
+		mobility: mobility(digests, picks),
+		melee: melee(digests, picks),
 	};
 	const file: RealTimelines = {
 		provenance,
@@ -1154,6 +1163,10 @@ export async function writeTimelines(
 	await writeFile(
 		join(options.outputDir, "pro-plays.json"),
 		serializeTimelines(plays),
+	);
+	await writeFile(
+		join(options.outputDir, "pro-champions.json"),
+		serializeTimelines(byChampion),
 	);
 	// The gank moments, apart: pro-plays.json stays under 6,000 (#1535).
 	await writeFile(

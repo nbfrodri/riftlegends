@@ -1,8 +1,10 @@
+import { ROLES } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import { idiv } from "../../math/int";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
+import { towerWeight } from "../attribution/champion-weights";
 import { LANES, type Lane } from "../map-state";
 import { gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
@@ -17,6 +19,8 @@ import { MID_GAME } from "./edge";
 // game is the same without it (V2).
 
 type Kind = keyof typeof plays.dives.under;
+
+const ONE = 10_000;
 
 /** The outer and inner towers make a dive; past them, no lane has one. */
 const INNER = 2;
@@ -55,16 +59,34 @@ const lanesOf = (zone: string): readonly Lane[] =>
 	zone.startsWith("lane-") ? [zone.slice("lane-".length) as Lane] : LANES;
 
 /**
- * The tier of the loser's outermost tower standing in the event's lanes, if
- * it is the outer or the inner one.
+ * The tier of the loser's outermost tower standing in the event's lanes at
+ * its second, if it is the outer or the inner one: a tower that falls later
+ * in the minute still stands (#1548).
  */
 function towerTier(state: MatchState, event: ContestEvent) {
-	const { towers } = state[other(event.side)];
-	const fallen = lanesOf(event.zone).reduce(
-		(least, lane) => (towers[lane] < least ? towers[lane] : least),
-		INNER,
-	);
+	const { towerSeconds } = state[other(event.side)];
+	const at = gameSecond(state.minute, event.second);
+	const fallen = lanesOf(event.zone).reduce((least, lane) => {
+		const down = towerSeconds[lane].filter((fell) => fell <= at).length;
+		return down < least ? down : least;
+	}, INNER);
 	return fallen < INNER ? ((fallen + 1) as 1 | 2) : undefined;
+}
+
+/**
+ * Weight, per 10,000, of `event`'s kills being under the loser's tower: the
+ * tower weight of the loser's dead by their champions' mobility (#1548). A
+ * gank weighs none: its victim already weighs by mobility in the gank, and
+ * the pros' gank deaths under the tower keep that ratio (user, 15-12).
+ */
+function mobilityOf(state: MatchState, event: ContestEvent, kind: Kind) {
+	if (kind === "gank") return ONE;
+	const loser = other(event.side);
+	const { players } = state.context[loser];
+	const dead = ROLES.filter((role) =>
+		event.kills.some((k) => k.victim === players[role]),
+	);
+	return towerWeight(state, loser, dead);
 }
 
 /** `event`, marked under the loser's tower when the draw says so. */
@@ -72,7 +94,8 @@ function marked(state: MatchState, event: ContestEvent, rng: Rng) {
 	const kind = kindOf(event, gameSecond(state.minute, event.second));
 	const tier = towerTier(state, event);
 	if (!kind || !tier || event.kills.length === 0) return event;
-	return roll(rng, SHARES[kind]) ? { ...event, tier } : event;
+	const chance = idiv(SHARES[kind] * mobilityOf(state, event, kind), ONE);
+	return roll(rng, chance) ? { ...event, tier } : event;
 }
 
 /**

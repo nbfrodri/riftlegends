@@ -11,7 +11,14 @@ import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
 import { TODAY, VARIABLE } from "./schedule";
-import { createMatch, LANES, type Lane, type MatchState, other } from "./state";
+import {
+	applyEvents,
+	createMatch,
+	LANES,
+	type Lane,
+	type MatchState,
+	other,
+} from "./state";
 
 // Plan 45, E4 (#1398): dives (`dive`, stream 42) under a standing outer or
 // inner tower, without the jungler and outside a fight; and the other kills
@@ -300,6 +307,72 @@ describe("the kills under a tower (K68)", () => {
 			}
 		}
 		expect(marked).toBeGreaterThan(100);
+	});
+});
+
+describe("a kill under a tower counts the towers down at its second (#1548)", () => {
+	// Seed 28: a hunt at 23:42 resolves after the structures of minute 23,
+	// where the bot outer tower falls at 23:43. The hunt must still see it
+	// standing, so its mark is the outer tier, not the inner one.
+	const tower = (
+		zone: MatchEvent["zone"],
+		tier: number,
+		minute: number,
+		second: number,
+	) =>
+		({
+			kind: "tower",
+			side: "blue",
+			zone,
+			tier,
+			minute,
+			second,
+			game: 1,
+			kills: [],
+			gold: { blue: 0, red: 0 },
+			causes: [],
+			chance: 5000,
+		}) as MatchEvent;
+
+	it("a tower of the same minute that falls after the kill does not move its tier", () => {
+		const base = createMatch(matchSetup({ seed: 28 }));
+		const state: MatchState = {
+			...applyEvents(base, [
+				tower("lane-top", 1, 15, 0),
+				tower("lane-top", 2, 22, 43),
+				tower("lane-mid", 1, 22, 43),
+				tower("lane-top", 3, 23, 18),
+				tower("lane-bot", 1, 23, 43),
+			]),
+			minute: 23,
+		};
+		const victim = state.context.red.players.mid;
+		const hunt = {
+			id: CONTEST_IDS.hunt,
+			due: () => true,
+			resolve: () => [
+				{
+					kind: "kill" as const,
+					side: "blue" as const,
+					zone: "jungle-red-top" as const,
+					second: 42,
+					kills: [{ killer: "b", victim, assists: [] }],
+					gold: { blue: 0, red: 0 },
+					causes: [],
+					chance: 5000,
+				},
+			],
+		};
+		const tiers = new Set<number | undefined>();
+		for (let seed = 0; seed < 400; seed++) {
+			const [e] = markUnderTower(hunt).resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(seed),
+				42,
+			);
+			tiers.add(e?.tier);
+		}
+		expect([...tiers].sort()).toEqual([1, undefined]);
 	});
 });
 

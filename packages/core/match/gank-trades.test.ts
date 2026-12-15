@@ -5,6 +5,7 @@ import plays from "../content/real/pro-plays.json";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { meleeWeighted } from "./attribution/champion-weights";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { phaseShape } from "./contests/fight-rate";
 import { withGankTrades } from "./contests/gank-trades";
@@ -351,8 +352,12 @@ describe("a gank's moment (#1535)", () => {
 			if (k) next[i] = (next[i] ?? 0) + 1;
 		}
 		const support = ROLES.indexOf("support");
-		const shareOf = (row: readonly number[]) =>
-			(row[support] ?? 0) / row.reduce((a, b) => a + b, 0);
+		// Each role's count weighs by its champion's range, as every draw of
+		// who dies: a melee support more, a ranged one less (#1548).
+		const shareOf = (row: readonly number[]) => {
+			const weights = meleeWeighted(state, "red", ROLES, row);
+			return (weights[support] ?? 0) / weights.reduce((a, b) => a + b, 0);
+		};
 		const all = next.reduce((a, b) => a + b, 0);
 		const mine = (next[support] ?? 0) / all;
 		const byFirst = ganks.gankTrades.victims[2] ?? [];

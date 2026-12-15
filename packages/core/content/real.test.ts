@@ -74,3 +74,20 @@ it("plan 40 C3: gives every real player a nature", () => {
 		players.filter((player) => !player.nature).map((player) => player.id),
 	).toEqual([]);
 });
+
+it("says of each champion whether it is melee, from Riot's attack range (#1548)", () => {
+	const melee = (id: string) =>
+		real.match.champions.find((champion) => champion.id === id)?.melee;
+	expect(["Leona", "Nautilus", "Alistar", "Yasuo"].map(melee)).toEqual([
+		true,
+		true,
+		true,
+		true,
+	]);
+	expect(["Lulu", "Thresh", "Rakan", "Jinx"].map(melee)).toEqual([
+		false,
+		false,
+		false,
+		false,
+	]);
+});

@@ -17,6 +17,7 @@ import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
+import { championDeathsOf, picksOf } from "./champion-deaths";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
 import { pitCounts } from "./sides";
@@ -40,7 +41,7 @@ const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
 		}),
 	) as MatchSetup["blue"]["roles"],
 });
-type Pool = "control" | "packaged" | "real-champions" | "real";
+export type Pool = "control" | "packaged" | "real-champions" | "real";
 const laneOf = (role: Role) => (role === "support" ? "bot" : role);
 const primaryPools = (draft: typeof packagedDraftContent) =>
 	ROLES.map((role) =>
@@ -278,6 +279,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			streaks,
 			plays: playsOf(events),
 			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
+			championDeaths: championDeathsOf(events, picksOf(state)),
 			teams,
 			winner: state.winner as Side,
 			minutes: state.minute,

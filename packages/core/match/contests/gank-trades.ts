@@ -137,6 +137,7 @@ function tradeAfter(
 				(role) => !fell.has(state.context[s].players[role]),
 			);
 		const victim = victimOf(
+			state,
 			rng,
 			side,
 			winner,
