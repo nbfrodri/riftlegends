@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Session } from "@rift-legends/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CareerFile, careerLibrary, persistCommand } from "../index";
+import { LOCK_TIMEOUT } from "../snapshot";
 import {
 	add,
 	emit,
@@ -385,6 +386,41 @@ describe("the monthly copy on the disk (#1200)", () => {
 		}
 	});
 
+	it("reopens in the same library without waiting on a cancelled pin (#1574)", async () => {
+		const errors: unknown[] = [];
+		const { careers, store, session } = bigCareer((error) =>
+			errors.push(error),
+		);
+		disk.holdWorker = true;
+		save(store, session, "2026-02-01");
+		store.close();
+		using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+		careers.open("c1").close();
+		disk.startWorker();
+		await store.backedUp();
+		expect(errors).toEqual([]);
+		expect(wait).not.toHaveBeenCalled();
+	});
+
+	it("reports a publishing copy dropped on worker startup timeout (#1574)", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		disk.holdWorker = true;
+		save(store, session, "2026-02-01");
+		// Let the publication queue take the copy before closing.
+		await Promise.resolve();
+		using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+		store.close();
+		disk.startWorker();
+		await store.backedUp();
+		expect(wait).toHaveBeenCalledOnce();
+		expect(errors).toEqual([
+			expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
+		]);
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		expect(existsSync(copyOf("2026-02"))).toBe(false);
+	});
+
 	it("releases the WAL reader before the closing checkpoint (#1574)", async () => {
 		const { store, session } = bigCareer();
 		Atomics.store(disk.reader, 0, 1);
@@ -396,8 +432,9 @@ describe("the monthly copy on the disk (#1200)", () => {
 		try {
 			Atomics.wait(disk.reader, 0, 1, HANG_GUARD);
 			expect(Atomics.load(disk.reader, 0)).toBe(2);
-			using _ = waitForPin(release);
+			using wait = waitForPin(release);
 			store.close();
+			expect(wait).toHaveBeenCalledWith(expect.anything(), 1, 1, LOCK_TIMEOUT);
 			expect(existsSync(join(folder(), "c1.sqlite-wal"))).toBe(false);
 			const reopened = careerLibrary(folder()).open("c1");
 			try {
