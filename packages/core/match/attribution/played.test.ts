@@ -25,8 +25,9 @@ const teamsOf = (state: ReturnType<typeof playMatch>["state"]) => ({
 	},
 });
 
-// Keep 40 random games per property, eight per test (#1566).
-const batches = [1, 2, 3, 4, 5];
+// Eight games exceeded 5 s under load after E10 (#1566).
+const batchSize = 4;
+const batches = Array.from({ length: 40 / batchSize }, (_, i) => i + 1);
 
 it.each(batches)(
 	"R1: every kill has a killer and its assistants on one side and a victim on the other (batch %i)",
@@ -59,7 +60,7 @@ it.each(batches)(
 					}
 				}
 			}),
-			{ numRuns: 8 },
+			{ numRuns: batchSize },
 		);
 	},
 );
@@ -101,12 +102,12 @@ it.each(batches)(
 					expect(scored).toBe(conceded);
 				}
 			}),
-			{ numRuns: 8 },
+			{ numRuns: batchSize },
 		);
 	},
 );
 
-const sample = sampleGames(150, 8);
+const sample = sampleGames(150, batchSize);
 
 it.each(sample.parts)(
 	"plays the sample games from seed $from up to but excluding $to",

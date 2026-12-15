@@ -26,7 +26,7 @@ import {
 // marked under a tower at the pros' shares, from a stream of their own, so
 // K68 counts them as the pros do (user, 11-12).
 
-const sample = sampleGames(120, 8);
+const sample = sampleGames(120, 4);
 const { games } = sample;
 const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
 
