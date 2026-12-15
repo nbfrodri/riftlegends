@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { CONTRACT_VERSION, type PreviousSeason } from "@rift-legends/contracts";
 import {
 	CONTENT_VERSION,
+	loadRealCareerContent,
 	packagedDraftContent,
 	packagedMatchContent,
 } from "@rift-legends/core";
@@ -57,14 +58,17 @@ export function careerFolder() {
 	};
 	/**
 	 * A host on the folder; `packaged: false` gives it no content to load,
-	 * and `previousSeason` adds the last real season to the fictional set.
+	 * `previousSeason` adds the last real season to the fictional set and
+	 * `real` lets it load the real set.
 	 */
 	const host = ({
 		packaged = true,
 		previousSeason,
+		real = false,
 	}: {
 		packaged?: boolean;
 		previousSeason?: PreviousSeason;
+		real?: boolean;
 	} = {}) => {
 		const created = createCoreHost({
 			careers: folder(),
@@ -75,7 +79,7 @@ export function careerFolder() {
 							...fictional(),
 							...(previousSeason && { previousSeason }),
 						}),
-						real: missing,
+						real: real ? loadRealCareerContent : missing,
 					}
 				: { fictional: missing, real: missing },
 		});

@@ -168,6 +168,15 @@ describe("player stat lines (plan 42, E6)", () => {
 			percentile: null,
 			reason: "international",
 		});
+		// A neutral stat or one with no figure keeps its own reason.
+		expect(lineOf(lines, "m6", "Worlds").stats.damageTakenShare).toMatchObject({
+			percentile: null,
+			reason: "neutral",
+		});
+		expect(lineOf(lines, "m6", "Worlds").stats.wpm).toMatchObject({
+			percentile: null,
+			reason: "no-data",
+		});
 	});
 
 	it("do not depend on the order of the rows", () => {

@@ -1,4 +1,7 @@
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import type { PreviousSeason, StatSums } from "@rift-legends/contracts";
+import { loadRealContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import {
 	careerFolder,
@@ -8,11 +11,12 @@ import {
 	forge,
 	simulateFirstSeries,
 } from "./career.fixtures";
+import { createCoreHost } from "./host";
 
 // Plan 42, E6 (H1–H3): `career.stats` and `career.leaders` from the career's
 // projections, and the previous season from the career's content copy.
 
-const { host } = careerFolder();
+const { folder, host } = careerFolder();
 
 interface Line {
 	player: string;
@@ -269,5 +273,134 @@ describe("previous season in a career (plan 42, H3)", () => {
 				}),
 			),
 		).toEqual({ year: null, view: "teams", lines: [] });
+	});
+});
+
+/**
+ * Adds player rows to the projections of career `id`, through its own
+ * connection, every sum not given at 0.
+ */
+function seed(id: string, rows: readonly Record<string, string | number>[]) {
+	const db = new DatabaseSync(join(folder(), `${id}.sqlite`));
+	try {
+		const columns = db
+			.prepare("SELECT name FROM pragma_table_info('projections_players')")
+			.all()
+			.map(({ name }) => String(name));
+		const insert = db.prepare(
+			`INSERT INTO projections_players (${columns.join(", ")})
+			VALUES (${columns.map(() => "?").join(", ")})`,
+		);
+		for (const row of rows)
+			insert.run(...columns.map((column) => row[column] ?? 0));
+	} finally {
+		db.close();
+	}
+}
+
+/** `games` games of `player` in `competition` with `gold` gold, as mid. */
+const midRow = (
+	year: number,
+	competition: string,
+	player: string,
+	games: number,
+	gold: number,
+) => ({
+	year,
+	competition,
+	player,
+	role: "mid",
+	champion: "ahri",
+	games,
+	seconds: games * 1_800,
+	gold,
+	teamGold: games * 55_000,
+	teamKills: games * 15,
+	teamDeaths: games * 12,
+	teamDamage: games * 80_000,
+});
+
+/** Six mids with 10 games, `p1` with the least gold and `p6` with the most. */
+const cohort = (year: number, competition: string) =>
+	[1, 2, 3, 4, 5, 6].map((n) =>
+		midRow(year, competition, `p${n}`, 10, 90_000 + n * 10_000),
+	);
+
+const lineOf = (stats: Stats, league: string) => {
+	const line = stats.lines.find((l) => l.league === league);
+	if (!line) throw new Error(`no line in ${league}`);
+	return line;
+};
+
+describe("career.stats ranks in the whole cohort (plan 42, H1)", () => {
+	it("reads the cohort mates of a player that were not asked", () => {
+		const game = client(host());
+		const id = careerId(game.send("career.create", forge));
+		const year = yearOf(game);
+		seed(id, cohort(year, "rift-league"));
+		const ask = (player: string) =>
+			view(
+				game.ask("career.stats", { season: year, players: [player] }),
+			) as Stats;
+		expect(lineOf(ask("p6"), "rift-league").stats.gpm).toMatchObject({
+			percentile: 100,
+			cohort: 6,
+		});
+		expect(lineOf(ask("p1"), "rift-league").stats.gpm).toMatchObject({
+			percentile: 0,
+			cohort: 6,
+		});
+		expect(ask("p6").lines).toHaveLength(1);
+	});
+
+	it("gives no percentile in an international of the career's formats (P4)", () => {
+		const game = client(host({ real: true }));
+		const id = careerId(
+			game.send("career.create", { ...forge, team: "Gen.G", content: "real" }),
+		);
+		const year = yearOf(game);
+		seed(id, [...cohort(year, "LCK"), ...cohort(year, "worlds")]);
+		const stats = view(
+			game.ask("career.stats", { season: year, players: ["p6"] }),
+		) as Stats;
+		expect(lineOf(stats, "LCK").stats.gpm).toMatchObject({ percentile: 100 });
+		expect(lineOf(stats, "worlds").stats.gpm).toMatchObject({
+			percentile: null,
+			reason: "international",
+		});
+		const leaders = view(
+			game.ask("career.leaders", {
+				season: year,
+				league: "worlds",
+				view: "players",
+			}),
+		) as Stats;
+		expect(leaders.lines).toHaveLength(6);
+		for (const line of leaders.lines)
+			expect(line.stats.gpm).toMatchObject({ reason: "international" });
+	});
+});
+
+describe("previous season outside a career (plan 42, H4)", () => {
+	it("comes from the packaged real content", () => {
+		const quick = client(createCoreHost(), "quick");
+		const [player] = loadRealContent().previousSeason.players;
+		if (!player) throw new Error("no previous season");
+		const stats = view(
+			quick.ask("content.previousStats", { players: [player.player] }),
+		) as Stats;
+		expect(stats.year).toBe(2026);
+		expect(stats.lines[0]).toMatchObject({
+			player: player.player,
+			games: player.games,
+		});
+		expect(
+			view(
+				quick.ask("content.previousLeaders", {
+					league: player.league,
+					view: "teams",
+				}),
+			),
+		).toMatchObject({ year: 2026, view: "teams" });
 	});
 });

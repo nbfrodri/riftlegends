@@ -123,7 +123,7 @@ describe("previous season outside a career (plan 42, H4)", () => {
 		).toEqual({ ok: true, view: { year: null, view: "teams", lines: [] } });
 	});
 
-	it("rejects a season or an empty list of players", () => {
+	it("rejects a season, an empty list of players or a role for teams", () => {
 		const parse = (kind: string, params: object) =>
 			parseQuery(draftQueries, {
 				v: CONTRACT_VERSION,
@@ -136,5 +136,19 @@ describe("previous season outside a career (plan 42, H4)", () => {
 			parse("content.previousStats", { players: ["faker"], season: 2027 }),
 		).toBe(false);
 		expect(parse("content.previousLeaders", { view: "players" })).toBe(false);
+		expect(
+			parse("content.previousLeaders", {
+				league: "LCK",
+				role: "mid",
+				view: "teams",
+			}),
+		).toBe(false);
+		expect(
+			parse("content.previousLeaders", {
+				league: "LCK",
+				role: "mid",
+				view: "players",
+			}),
+		).toBe(true);
 	});
 });
