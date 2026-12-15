@@ -171,6 +171,7 @@ describe("career.nextSeason after the final stop", () => {
 		expect(game.season()?.human).toBeUndefined();
 		expect(game.season()?.season?.records.size).toBe(0);
 		expect(game.query("season.seriesInPlay", {})).toBeNull();
+		expect(game.query("career.overview", {})).not.toHaveProperty("sacked");
 	});
 
 	it("keeps the closed season's verdicts in the history, protected as the career's first (D10)", () => {
@@ -219,6 +220,11 @@ describe("the board in the second season (plan 14 §6)", () => {
 		expect(facts.filter(({ type }) => type === "career.sacked")).toMatchObject([
 			{ season: 2027, reason: "grave" },
 		]);
+		// Inicio reads it to say why «Continuar» is off.
+		expect(game.query("career.overview", {}).sacked).toEqual({
+			season: 2027,
+			reason: "grave",
+		});
 		expect(game.attempt("career.nextSeason", {})).toMatchObject({
 			ok: false,
 			error: { code: "wrong-action" },
