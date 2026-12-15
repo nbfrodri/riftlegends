@@ -4,6 +4,7 @@ import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
+import { LANERS } from "../map-state";
 import type { Lane, MatchState } from "../state";
 import type { KillSlot } from "./attribute";
 import { meleeWeighted, mobilityWeight } from "./champion-weights";
@@ -41,13 +42,6 @@ const HUNT_DEATHS: Readonly<Record<Role, number>> = {
 	mid: 1550,
 	bot: 872,
 	support: 1310,
-};
-
-/** The laners of each lane: the ADC and the support share the bot lane. */
-const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
-	top: ["top"],
-	mid: ["mid"],
-	bot: ["bot", "support"],
 };
 
 /**
@@ -118,36 +112,6 @@ export function gankVictim(
 			roles.map(
 				(role) =>
 					GANK_DEATHS[role] * mobilityWeight("gank", role, mobility[role]),
-			),
-		)
-	];
-}
-
-/**
- * Who of `side` dies in a dive of `lane` the attacker won, among the
- * `alive`: the laner in top and mid; in the bot lane the ADC or the support,
- * by their pro deaths and their mobility (#1548). None when nobody of that
- * lane is up.
- */
-export function diveVictim(
-	state: MatchState,
-	side: Side,
-	lane: Lane,
-	slot: KillSlot,
-	alive: readonly Role[],
-): Role | undefined {
-	if (lane !== "bot") return alive.includes(lane) ? lane : undefined;
-	const roles = (["bot", "support"] as const).filter((role) =>
-		alive.includes(role),
-	);
-	if (roles.length < 2) return roles[0];
-	const { mobility } = state.context[side];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map(
-				(role) =>
-					BOT_LANE_DEATHS[role] * mobilityWeight("dive", role, mobility[role]),
 			),
 		)
 	];

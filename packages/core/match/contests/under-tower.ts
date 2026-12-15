@@ -4,7 +4,7 @@ import { idiv } from "../../math/int";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
-import { laneMobility } from "../attribution/champion-weights";
+import { towerWeight } from "../attribution/champion-weights";
 import { LANES, type Lane } from "../map-state";
 import { gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
@@ -75,22 +75,18 @@ function towerTier(state: MatchState, event: ContestEvent) {
 
 /**
  * Weight, per 10,000, of `event`'s kills being under the loser's tower: the
- * mean weight of the loser's dead by their champions' mobility, as the pros'
- * deaths under their own tower per pick (#1548); 10,000 with none of them
- * dead.
+ * tower weight of the loser's dead by their champions' mobility (#1548). A
+ * gank weighs none: its victim already weighs by mobility in the gank, and
+ * the pros' gank deaths under the tower keep that ratio (user, 15-12).
  */
-function mobilityOf(state: MatchState, event: ContestEvent) {
+function mobilityOf(state: MatchState, event: ContestEvent, kind: Kind) {
+	if (kind === "gank") return ONE;
 	const loser = other(event.side);
 	const { players } = state.context[loser];
 	const dead = ROLES.filter((role) =>
 		event.kills.some((k) => k.victim === players[role]),
 	);
-	if (dead.length === 0) return ONE;
-	return laneMobility(
-		state,
-		"dive",
-		dead.map((role) => [loser, role] as const),
-	);
+	return towerWeight(state, loser, dead);
 }
 
 /** `event`, marked under the loser's tower when the draw says so. */
@@ -98,7 +94,7 @@ function marked(state: MatchState, event: ContestEvent, rng: Rng) {
 	const kind = kindOf(event, gameSecond(state.minute, event.second));
 	const tier = towerTier(state, event);
 	if (!kind || !tier || event.kills.length === 0) return event;
-	const chance = idiv(SHARES[kind] * mobilityOf(state, event), ONE);
+	const chance = idiv(SHARES[kind] * mobilityOf(state, event, kind), ONE);
 	return roll(rng, chance) ? { ...event, tier } : event;
 }
 

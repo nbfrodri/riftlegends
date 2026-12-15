@@ -11,9 +11,11 @@ import { meleeDrawWeights } from "./fight-draw";
 // than a ranged one in the fights. Each is a weight, per 10,000, of who dies
 // among those who can, or of a kill being under his tower: over the pros'
 // picks of a role it keeps the role's total, and only who of it dies moves.
+// A death under the tower in a gank already weighs in the gank, so the tower
+// weight is the pros' for the other deaths under the tower (user, 15-12).
 
-/** The plays the mobility weighs in. */
-export type MobilityPlay = "gank" | "dive";
+/** The plays the mobility weighs in: the ganks, and the other deaths under the own tower. */
+export type MobilityPlay = "gank" | "tower";
 
 const ONE = 10_000;
 const { mobility, melee } = pro;
@@ -32,17 +34,30 @@ function groupWeights([reference, compared]: readonly number[], ratio: number) {
 	return [idiv(ONE * ONE, mean), idiv(ratio * ONE, mean)] as const;
 }
 
+/** The pros' ratio of each play. */
+const RATIOS: Readonly<Record<MobilityPlay, number>> = {
+	gank: mobility.gank,
+	tower: mobility.towerOther,
+};
+
 const MOBILITY = Object.fromEntries(
-	(["gank", "dive"] as const).map((play) => [
+	(["gank", "tower"] as const).map((play) => [
 		play,
 		Object.fromEntries(
 			Object.entries(mobility.picks).map(([role, picks]) => [
 				role,
-				groupWeights(picks, mobility[play]),
+				groupWeights(picks, RATIOS[play]),
 			]),
 		),
 	]),
 ) as Record<MobilityPlay, Partial<Record<Role, readonly [number, number]>>>;
+
+/** The largest tower weight of any laner, per 10,000. */
+export const TOWER_MOST = Object.values(MOBILITY.tower).reduce(
+	(most, weights) =>
+		(weights ?? []).reduce((top, w) => (w > top ? w : top), most),
+	ONE,
+);
 
 const MELEE_SUPPORT = meleeDrawWeights(melee.picks, melee.fight);
 
@@ -82,6 +97,25 @@ export function meleeWeighted(
 	const { melee: ranges } = state.context[side];
 	return roles.map(
 		(role, i) => (weights[i] ?? 0) * meleeWeight(role, ranges[role]),
+	);
+}
+
+/**
+ * Weight, per 10,000, of `roles` of `side`, all dead in one play, being under
+ * their tower: the product of their tower weights, so that each laner's
+ * deaths under it per pick keep the pros' ratio whoever falls with him, and
+ * over the pros' picks the total stays (#1548, user 15-12).
+ */
+export function towerWeight(
+	state: MatchState,
+	side: Side,
+	roles: readonly Role[],
+): number {
+	const { mobility: own } = state.context[side];
+	return roles.reduce(
+		(product, role) =>
+			idiv(product * mobilityWeight("tower", role, own[role]), ONE),
+		ONE,
 	);
 }
 
@@ -137,7 +171,7 @@ export function meleeSupport(
  * An outcome with `marks` after its causes: causes of no points that say
  * what moved who died, not who won (#1548), as the ace.
  */
-export function marked<T extends { causes: readonly MatchCause[] }>(
+export function withMarks<T extends { causes: readonly MatchCause[] }>(
 	result: T,
 	marks: readonly MatchCause[],
 ): T {

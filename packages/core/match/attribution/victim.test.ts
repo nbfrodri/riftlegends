@@ -111,7 +111,7 @@ describe("#1227 · gank victims: a laner of the lane or the jungler", () => {
 		);
 	});
 
-	it("the jungler dies in 40 % of top ganks and 15 % of bot ganks, as in the pros' early skirmishes, by the laners' mobility", () => {
+	it("each role of a gank dies its share of the pros' early skirmish deaths, weighted by the laners' mobility (the jungler about 40 % of top ganks and 15 % of bot ones)", () => {
 		// Pro deaths before 14:00 within 15 s of another: top 812, jungle 1,639,
 		// mid 1,041, ADC 1,405 and support 1,702. The jungler can die in any of
 		// the three lanes, so each laner counts three times; each laner weighs
@@ -119,14 +119,24 @@ describe("#1227 · gank victims: a laner of the lane or the jungler", () => {
 		const { mobility } = state().context.blue;
 		const laner = (role: Role, deaths: number) =>
 			deaths * 3 * mobilityWeight("gank", role, mobility[role]);
-		const jungle = 1639 * 10_000;
-		const topJungle = (jungle / (jungle + laner("top", 812))) * 100;
-		const top = shares(victims("top") as Role[]);
-		expect(top.jungle).toBeCloseTo(topJungle, 0);
-		const botJungle =
-			(jungle / (jungle + laner("bot", 1405) + laner("support", 1702))) * 100;
-		const bot = shares(victims("bot") as Role[]);
-		expect(bot.jungle).toBeCloseTo(botJungle, 0);
+		const weights = {
+			top: { top: laner("top", 812) },
+			mid: { mid: laner("mid", 1041) },
+			bot: { bot: laner("bot", 1405), support: laner("support", 1702) },
+		};
+		for (const lane of ["top", "mid", "bot"] as const) {
+			const each: Partial<Record<Role, number>> = {
+				...weights[lane],
+				jungle: 1639 * 10_000,
+			};
+			const total = Object.values(each).reduce((a, b) => a + (b ?? 0), 0);
+			const got = shares(victims(lane) as Role[]);
+			for (const [role, weight] of Object.entries(each))
+				expect(got[role as Role], `${lane} ${role}`).toBeCloseTo(
+					((weight ?? 0) / total) * 100,
+					0,
+				);
+		}
 	});
 
 	it("with the laner down, the jungler still dies", () => {

@@ -6,7 +6,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { laneMobility } from "./attribution/champion-weights";
 import { roll } from "./contests/contest";
-import { LANES, type Lane } from "./map-state";
+import { LANERS, LANES, type Lane } from "./map-state";
 import { gameSecond } from "./player-state";
 import type { MatchState } from "./state";
 
@@ -102,13 +102,6 @@ function gankChance(state: MatchState) {
 	const chance = idiv(GANK_CHANCE * (scale < 0 ? 0 : scale), 10_000);
 	return chance > 10_000 ? 10_000 : chance;
 }
-
-/** The laners of each lane, of both sides. */
-const LANERS = {
-	top: ["top"],
-	mid: ["mid"],
-	bot: ["bot", "support"],
-} as const;
 
 /**
  * Weight of each lane to be ganked: the mean weight of both sides' laners in

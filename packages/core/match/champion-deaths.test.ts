@@ -10,9 +10,12 @@ import {
 	meleeWeight,
 	meleeWeighted,
 	mobilityWeight,
+	TOWER_MOST,
+	towerWeight,
 } from "./attribution/champion-weights";
-import { diveVictim, fightVictims, gankVictim } from "./attribution/victim";
+import { fightVictims, gankVictim } from "./attribution/victim";
 import type { Contest } from "./contests/contest";
+import { diveGoesOn } from "./contests/dive";
 import { markUnderTower } from "./contests/under-tower";
 import { matchSetup } from "./fixtures/setup";
 import { matchContests, playMatch } from "./loop";
@@ -106,8 +109,12 @@ const count = (draws: readonly (Role | undefined)[], role: Role) =>
 	draws.filter((drawn) => drawn === role).length;
 
 describe("#1548 · the weights by mobility and range", () => {
-	it("a laner of mobility 7-10 weighs the pros' ratio of one of 0-6 in ganks and dives; 4-6 weighs as 0-3", () => {
-		for (const play of ["gank", "dive"] as const)
+	// The tower weight is the pros' for the deaths under the own tower that
+	// are no gank kills: a gank's victim already weighs in the gank (15-12).
+	const RATIO = { gank: pro.mobility.gank, tower: pro.mobility.towerOther };
+
+	it("a laner of mobility 7-10 weighs the pros' ratio of one of 0-6 in ganks and under the tower; 4-6 weighs as 0-3", () => {
+		for (const play of ["gank", "tower"] as const)
 			for (const role of LANERS) {
 				const low = mobilityWeight(play, role, 0);
 				expect(mobilityWeight(play, role, 6)).toBe(low);
@@ -115,12 +122,12 @@ describe("#1548 · the weights by mobility and range", () => {
 					mobilityWeight(play, role, 7),
 				);
 				const ratio = (mobilityWeight(play, role, 7) * 10_000) / low;
-				near(ratio, pro.mobility[play], 2);
+				near(ratio, RATIO[play], 2);
 			}
 	});
 
 	it("keeps each laner role's total: over the pros' picks the weights average 10,000", () => {
-		for (const play of ["gank", "dive"] as const)
+		for (const play of ["gank", "tower"] as const)
 			for (const role of LANERS) {
 				const [low = 0, high = 0] = pro.mobility.picks[role];
 				const mean =
@@ -131,9 +138,36 @@ describe("#1548 · the weights by mobility and range", () => {
 			}
 	});
 
-	it("leaves the jungler at 10,000 in ganks and dives", () => {
+	it("leaves the jungler at 10,000 in ganks and under the tower", () => {
 		expect(mobilityWeight("gank", "jungle", 10)).toBe(10_000);
-		expect(mobilityWeight("dive", "jungle", 0)).toBe(10_000);
+		expect(mobilityWeight("tower", "jungle", 0)).toBe(10_000);
+	});
+
+	it("weighs a play under the tower by the product of its dead laners' weights, so each keeps his ratio whoever falls with him", () => {
+		const state = withChampions(base(), "red", {
+			mobility: { top: 10, mid: 0 },
+		});
+		const top = mobilityWeight("tower", "top", 10);
+		const mid = mobilityWeight("tower", "mid", 0);
+		expect(towerWeight(state, "red", [])).toBe(10_000);
+		expect(towerWeight(state, "red", ["top"])).toBe(top);
+		expect(towerWeight(state, "red", ["top", "jungle"])).toBe(top);
+		near(towerWeight(state, "red", ["top", "mid"]), (top * mid) / 10_000, 1);
+	});
+
+	it("a dive drawn on a laner goes on at his tower weight over the largest, so the rate times the largest keeps the pros' total", () => {
+		for (const role of LANERS) {
+			const goes = (mobility: number) =>
+				diveGoesOn(
+					withChampions(base(), "red", { mobility: { [role]: mobility } }),
+					"red",
+					role,
+				);
+			near((goes(10) * 10_000) / goes(0), RATIO.tower, 3);
+			const [low = 0, high = 0] = pro.mobility.picks[role];
+			const mean = (low * goes(0) + high * goes(10)) / (low + high);
+			near((mean * TOWER_MOST) / 10_000, 10_000, 3);
+		}
 	});
 
 	it("a melee support dies the pros' ratio of a ranged one per pick in the pros' fights, keeping the support's total; other roles weigh 10,000", () => {
@@ -185,7 +219,7 @@ describe("#1548 · the weights by mobility and range", () => {
 			(mobilityWeight("gank", "top", 10) + mobilityWeight("gank", "top", 0)) /
 			2;
 		near(both, expected, 2);
-		expect(laneMobility(state, "dive", [])).toBe(0);
+		expect(laneMobility(state, "gank", [])).toBe(0);
 	});
 });
 
@@ -209,23 +243,6 @@ describe("#1548 · who dies", () => {
 		const immobile = draw(2);
 		expect(count(mobile, "top")).toBeLessThan(count(immobile, "top"));
 		expect(count(mobile, "jungle")).toBeGreaterThan(count(immobile, "jungle"));
-	});
-
-	it("in a dive of the bot lane the mobile one of the ADC and the support dies less", () => {
-		const draw = (bot: number, support: number) => {
-			const state = withChampions(base(), "blue", {
-				mobility: { bot, support },
-			});
-			return Array.from({ length: DRAWS }, (_, kill) =>
-				diveVictim(state, "blue", "bot", slot(CONTEST_IDS.dive)(kill), ROLES),
-			);
-		};
-		expect(count(draw(9, 2), "bot")).toBeLessThan(count(draw(2, 2), "bot"));
-		// Top and mid have one laner: he is the victim, whatever his mobility.
-		const state = withChampions(base(), "blue", { mobility: { top: 10 } });
-		expect(
-			diveVictim(state, "blue", "top", slot(CONTEST_IDS.dive)(0), ROLES),
-		).toBe("top");
 	});
 
 	it("a melee support dies in more fights than a ranged one, and the rest in fewer", () => {
@@ -277,13 +294,13 @@ describe("#1548 · who dies", () => {
 });
 
 describe("#1548 · kills under a tower", () => {
-	it("a mobile laner's kill is marked under his tower less often than an immobile one's", () => {
-		const gank: Contest = {
+	const markedOf = (kind: "gank" | "kill") => (mobility: number) => {
+		const play: Contest = {
 			id: CONTEST_IDS.gank,
 			due: () => true,
 			resolve: () => [
 				{
-					kind: "gank",
+					kind,
 					side: "blue",
 					zone: "lane-top",
 					second: 30,
@@ -294,35 +311,41 @@ describe("#1548 · kills under a tower", () => {
 				},
 			],
 		};
-		const marked = (mobility: number) => {
-			let under = 0;
-			for (let seed = 0; seed < 4000; seed++) {
-				const state = withChampions(base(), "red", {
-					mobility: { top: mobility },
-				});
-				const victim = state.context.red.players.top;
-				const contest: Contest = {
-					...gank,
-					resolve: (s, rng, second) =>
-						gank.resolve(s, rng, second).map((e) => ({
-							...e,
-							kills: e.kills.map((k) => ({ ...k, victim })),
-						})),
-				};
-				const [e] = markUnderTower(contest).resolve(
-					{ ...state, context: { ...state.context, seed } },
-					createRng(seed),
-					30,
-				);
-				if (e?.tier !== undefined) under++;
-			}
-			return under;
-		};
+		let under = 0;
+		for (let seed = 0; seed < 4000; seed++) {
+			const state = withChampions(base(), "red", {
+				mobility: { top: mobility },
+			});
+			const victim = state.context.red.players.top;
+			const contest: Contest = {
+				...play,
+				resolve: (s, rng, second) =>
+					play.resolve(s, rng, second).map((e) => ({
+						...e,
+						kills: e.kills.map((k) => ({ ...k, victim })),
+					})),
+			};
+			const [e] = markUnderTower(contest).resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(seed),
+				30,
+			);
+			if (e?.tier !== undefined) under++;
+		}
+		return under;
+	};
+
+	it("a mobile laner's hunt kill is marked under his tower less often than an immobile one's, at the pros' ratio for the deaths that are no gank kills", () => {
+		const marked = markedOf("kill");
 		const mobile = marked(9);
 		const immobile = marked(2);
 		expect(mobile).toBeLessThan(immobile);
-		// The pros' ratio under the own tower: 0.87 per pick (dive).
-		near((mobile * 10_000) / immobile, pro.mobility.dive, 1_000);
+		near((mobile * 10_000) / immobile, pro.mobility.towerOther, 1_000);
+	});
+
+	it("a gank kill is marked at the same share whatever the victim's mobility: it already weighs in the gank (user, 15-12)", () => {
+		const marked = markedOf("gank");
+		expect(marked(9)).toBe(marked(2));
 	});
 });
 

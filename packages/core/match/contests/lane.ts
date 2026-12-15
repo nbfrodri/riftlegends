@@ -3,7 +3,7 @@ import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
-import { lowMobility, marked } from "../attribution/champion-weights";
+import { lowMobility, withMarks } from "../attribution/champion-weights";
 import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { laneGold } from "../lane-pressure";
@@ -182,7 +182,10 @@ const gank = (calendar: Calendar): Contest => ({
 				second,
 				kills,
 				gold: gold(state, winner, kills, true),
-				...marked(outcome(result, winner), lowMobility(state, loser, victim)),
+				...withMarks(
+					outcome(result, winner),
+					lowMobility(state, loser, victim),
+				),
 			},
 		];
 	},

@@ -1,16 +1,17 @@
 import type { Role, Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import { idiv } from "../../math/int";
-import { weighted } from "../../rng/helpers";
+import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import {
-	laneMobility,
 	lowMobility,
-	marked,
+	TOWER_MOST,
+	towerWeight,
+	withMarks,
 } from "../attribution/champion-weights";
-import { diveVictim } from "../attribution/victim";
-import { LANES, type Lane } from "../map-state";
+import { laneVictim } from "../attribution/victim";
+import { LANERS, LANES, type Lane } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
 import { type MatchState, other } from "../state";
@@ -53,13 +54,6 @@ const TRADE_SHARE = idiv(traded * 10_000, won + traded);
  * dive kills outside a fight (66.8 %). He is never the killer or the victim.
  */
 const JUNGLER_HELP = [1_200, 6_680] as const;
-
-/** The laners of each lane: the ADC and the support share the bot lane. */
-const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
-	top: ["top"],
-	mid: ["mid"],
-	bot: ["bot", "support"],
-};
 
 /**
  * Chance, per 10,000, of a dive in one minute of one lane with the
@@ -114,28 +108,14 @@ function targets(state: MatchState, defender: Side, at: number) {
 	);
 }
 
+const ONE = 10_000;
+
 /**
- * Weight of each lane of `open` to be dived: the mean weight of the
- * defender's laners up in it by their mobility, as the pros' deaths under
- * their tower per pick (#1548).
+ * Chance, per 10,000, that a dive drawn on `victim` of `defender` goes on:
+ * his tower weight over the largest one (#1548, user 15-12).
  */
-const diveWeights = (
-	state: MatchState,
-	defender: Side,
-	open: readonly Lane[],
-	at: number,
-) => {
-	const up = aliveRoles(state, defender, at);
-	return open.map((lane) =>
-		laneMobility(
-			state,
-			"dive",
-			LANERS[lane]
-				.filter((role) => up.includes(role))
-				.map((role) => [defender, role] as const),
-		),
-	);
-};
+export const diveGoesOn = (state: MatchState, defender: Side, victim: Role) =>
+	idiv(towerWeight(state, defender, [victim]) * ONE, TOWER_MOST);
 
 export const DIVE_CONTEST: Contest = {
 	id: CONTEST_IDS.dive,
@@ -144,7 +124,10 @@ export const DIVE_CONTEST: Contest = {
 		const at = gameSecond(state.minute, second);
 		const lanes =
 			towerLanes(state, "blue").length + towerLanes(state, "red").length;
-		if (!roll(rng, laneRate(at) * lanes)) return [];
+		// The rate goes up by the largest tower weight and each dive goes on
+		// at its victim's weight over it, so that a laner is dived his
+		// weight's share per pick and the total stays the pros' (#1548).
+		if (!roll(rng, idiv(laneRate(at) * lanes * TOWER_MOST, ONE))) return [];
 		const fight = edge(state, "fight", {}, undefined, at);
 		const attacker: Side = roll(rng, fight.blue) ? "blue" : "red";
 		const defender = other(attacker);
@@ -152,18 +135,16 @@ export const DIVE_CONTEST: Contest = {
 		const divers = diversOf(state, attacker, at);
 		// A dive needs a defender's tower and laner up, and someone to dive.
 		if (open.length === 0 || divers.length === 0) return [];
-		const lane = open[
-			weighted(rng, diveWeights(state, defender, open, at))
-		] as Lane;
+		const lane = pick(rng, open);
 		const slot = { contest: CONTEST_IDS.dive, event: 0, kill: 0 };
-		const victim = diveVictim(
+		const victim = laneVictim(
 			state,
-			defender,
 			lane,
 			slot,
 			aliveRoles(state, defender, at),
 		);
 		if (victim === undefined) return [];
+		if (!roll(rng, diveGoesOn(state, defender, victim))) return [];
 		const { killer: diver, assists } = attribute(
 			state,
 			attacker,
@@ -234,7 +215,7 @@ export const DIVE_CONTEST: Contest = {
 					...(dies && !won ? [kill(state, defender, victim, diver, [])] : []),
 				],
 				gold,
-				...marked(
+				...withMarks(
 					outcome(result, winner),
 					won ? lowMobility(state, defender, victim) : [],
 				),

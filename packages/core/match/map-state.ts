@@ -1,8 +1,15 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import type { MatchEvent, Role } from "@rift-legends/contracts";
 import { gameSecond } from "./player-state";
 
 export type Lane = "top" | "mid" | "bot";
 export const LANES: readonly Lane[] = ["top", "mid", "bot"];
+
+/** The laners of each lane: the ADC and the support share the bot lane. */
+export const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
+	top: ["top"],
+	mid: ["mid"],
+	bot: ["bot", "support"],
+};
 
 export interface SideMap {
 	/** Towers this side has lost in each lane (0–3). */

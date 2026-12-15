@@ -5,7 +5,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
-import { marked, meleeSupport } from "../attribution/champion-weights";
+import { meleeSupport, withMarks } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
 import { KILL_BASE } from "../attribution/weights";
 import { aliveRoles, gameSecond } from "../player-state";
@@ -281,7 +281,7 @@ export const FIGHT_CONTEST: Contest = {
 					winner === "blue"
 						? { blue: wonGold, red: lostGold }
 						: { blue: lostGold, red: wonGold },
-				...marked(
+				...withMarks(
 					outcome(result, winner),
 					meleeSupport(state, loser, victims.loser),
 				),
