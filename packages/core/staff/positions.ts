@@ -27,21 +27,22 @@ export interface Assignment {
 }
 
 /** Someone the AI moved to head coach, and the post they left empty. */
-interface Promotion {
+export interface Promotion {
 	readonly person: StaffId;
 	readonly from: Post;
 }
 
 /** The positions the AI leaves, with its promotion if it made one. */
-interface Staffing {
+export interface Staffing {
 	readonly positions: StaffPositions;
 	readonly promoted: Promotion | null;
 }
 
-export const EMPTY_POSITIONS: StaffPositions = {
+/** A team with every post empty; new each time, so nobody shares it. */
+export const emptyPositions = (): StaffPositions => ({
 	analysts: [],
 	positionalCoaches: {},
-};
+});
 
 const HEAD_COACH: Post = { role: "headCoach" };
 
@@ -89,7 +90,7 @@ const holdersOf = (positions: StaffPositions): Map<string, StaffId> =>
 
 /** The positions of these holders; the analysts close any gap. */
 function positionsOf(holders: ReadonlyMap<string, StaffId>): StaffPositions {
-	const positions: StaffPositions = { analysts: [], positionalCoaches: {} };
+	const positions = emptyPositions();
 	for (const post of POSTS) {
 		const person = holders.get(keyOf(post));
 		if (person === undefined) continue;

@@ -11,11 +11,13 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { positionLevel } from "./level";
 import {
 	aiPositions,
 	assignPost,
-	EMPTY_POSITIONS,
+	emptyPositions,
 	type Post,
+	type Promotion,
 	postOf,
 	promoteHeadCoach,
 } from "./positions";
@@ -142,6 +144,15 @@ describe("empty a post (P3)", () => {
 	});
 });
 
+describe("empty positions", () => {
+	it("are new each time, so no caller changes the next ones", () => {
+		const first = emptyPositions();
+		first.analysts.push(id("a"));
+		first.headCoach = id("hc");
+		expect(emptyPositions()).toEqual({ analysts: [], positionalCoaches: {} });
+	});
+});
+
 describe("one post per person (P4)", () => {
 	it("assigning someone who holds another post empties that one", () => {
 		const before = positions({
@@ -203,7 +214,7 @@ describe("one post per person (P4)", () => {
 	it("no sequence of assignments puts anyone in two posts", () => {
 		fc.assert(
 			fc.property(fc.array(assignmentArb, { maxLength: 40 }), (steps) => {
-				let state = EMPTY_POSITIONS;
+				let state = emptyPositions();
 				for (const step of steps) {
 					const before = holders(state);
 					state = assignPost(state, step);
@@ -307,6 +318,72 @@ describe("the AI fills by known role and promotes (P8)", () => {
 		);
 	});
 
+	const headCoachLevel = (person: StaffMember) =>
+		positionLevel(person.attributes, "headCoach");
+
+	it("promotes the best head coach level among the assistant and the analysts", () => {
+		fc.assert(
+			fc.property(staffArb, (staff) => {
+				const { positions: filled, promoted } = aiPositions(staff);
+				const left = staff.filter((person) => {
+					const role = postOf(filled, person.id)?.role;
+					return role === "assistantCoach" || role === "analyst";
+				});
+				if (!promoted) {
+					// Nobody promoted: a head coach was known, or nobody could be.
+					expect(filled.headCoach !== undefined || left.length === 0).toBe(
+						true,
+					);
+					return;
+				}
+				const chosen = staff.find(({ id }) => id === promoted.person);
+				if (!chosen) throw new Error("Promoted someone unknown");
+				expect(filled.headCoach).toBe(chosen.id);
+				for (const other of left)
+					expect(headCoachLevel(chosen)).toBeGreaterThanOrEqual(
+						headCoachLevel(other),
+					);
+			}),
+		);
+	});
+
+	/** Free posts of a known role; the one a promotion left is not free. */
+	const freePosts = (
+		filled: StaffPositions,
+		role: KnownRole,
+		promotion: Promotion | null,
+	): number => {
+		const promoted = promotion?.from;
+		const left =
+			promoted &&
+			promoted.role === role.role &&
+			(promoted.role !== "positionalCoach" ||
+				(role.role === "positionalCoach" &&
+					promoted.position === role.position))
+				? 1
+				: 0;
+		switch (role.role) {
+			case "analyst":
+				return 3 - filled.analysts.length - left;
+			case "positionalCoach":
+				return filled.positionalCoaches[role.position] ? 0 : 1 - left;
+			default:
+				return filled[role.role] === undefined ? 1 - left : 0;
+		}
+	};
+
+	it("leaves nobody without a post while a post of their role is free", () => {
+		fc.assert(
+			fc.property(staffArb, (staff) => {
+				const { positions: filled, promoted } = aiPositions(staff);
+				for (const person of staff) {
+					if (postOf(filled, person.id)) continue;
+					expect(freePosts(filled, person.knownRole, promoted)).toBe(0);
+				}
+			}),
+		);
+	});
+
 	it("keeps a known head coach and promotes nobody", () => {
 		const staff = [
 			member("ast", { role: "assistantCoach" }, draftOf(90)),
@@ -372,7 +449,7 @@ describe("the AI fills by known role and promotes (P8)", () => {
 			promoted: null,
 		});
 		expect(aiPositions([])).toEqual({
-			positions: EMPTY_POSITIONS,
+			positions: emptyPositions(),
 			promoted: null,
 		});
 	});
