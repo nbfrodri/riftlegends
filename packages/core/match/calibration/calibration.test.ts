@@ -16,6 +16,7 @@ import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
+import { leadSample } from "./leads";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureSample, pressureSetups } from "./pressure";
@@ -1599,17 +1600,33 @@ describe.each(POOLS)(
 				expect(median).toBeLessThanOrEqual(13_000);
 			});
 
-			// The real-champions pool, over from #1227 (20,393 and 20,209 in two
-			// of three blocks), holds again with the mobility of #1548, on its
-			// limit: 19,994 in block 0, 19,653 in 4,000 and 19,562 in 8,000. The
-			// real pool, which held since #1397, goes over in block 0 (20,003;
-			// 19,918 and 19,663 in the others): expected to fail until #1390
-			// (user, 14-12).
+			// The P90 sits on its limit in the pools with real champions and the
+			// 4,000 games flipped its verdict with every change (#1227, #1397,
+			// #1548), so it is read on 12,000: the 4,000 and seeds 4,000 to
+			// 11,999 in parts, each a test of its own (user, 15-12).
+			const more = leadSample(pool, 4000, 12_000, 500);
+			it.each(more.parts)(
+				"K16 · plays seeds $from to $to for the P90 lead",
+				({ from, to, games }) => {
+					expect(games()).toHaveLength(to - from);
+				},
+				60_000,
+			);
 			bandTest(
-				"the winner's P90 lead stays under 20,000",
-				() => at(longLeads(), 0.9),
+				"the winner's P90 lead stays under 20,000 (12,000 games)",
+				() =>
+					at(
+						[
+							...longLeads(),
+							...more
+								.games()
+								.filter((g) => g.minutes >= 30 && g.minutes <= 34)
+								.map((g) => g.lead),
+						],
+						0.9,
+					),
 				{ max: 20_000 },
-				pool === "real" ? "misses" : "holds",
+				"holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",

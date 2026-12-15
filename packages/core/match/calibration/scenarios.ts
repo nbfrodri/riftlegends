@@ -41,7 +41,7 @@ const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
 		}),
 	) as MatchSetup["blue"]["roles"],
 });
-type Pool = "control" | "packaged" | "real-champions" | "real";
+export type Pool = "control" | "packaged" | "real-champions" | "real";
 const laneOf = (role: Role) => (role === "support" ? "bot" : role);
 const primaryPools = (draft: typeof packagedDraftContent) =>
 	ROLES.map((role) =>
