@@ -30,21 +30,31 @@ export function careersCore() {
 
 	return {
 		folder,
-		/** Creates closed careers in order and returns their ids. */
-		create(...labels: { name: string; ironman?: boolean; team?: string }[]) {
-			const core = host();
-			const ids = labels.map(({ name, ironman = false, team = "forge" }) =>
-				careerId(
+		/**
+		 * Creates closed careers in order and returns their ids. With `league`,
+		 * the career copies a fictional league of that many teams.
+		 */
+		create(
+			...labels: {
+				name: string;
+				ironman?: boolean;
+				team?: string;
+				league?: number;
+			}[]
+		) {
+			return labels.map(({ name, ironman = false, team = "forge", league }) => {
+				const core = host(league ? { league } : {});
+				const id = careerId(
 					client(core).send("career.create", {
 						...forge,
 						team,
 						name,
 						ironman,
 					}),
-				),
-			);
-			core.close();
-			return ids;
+				);
+				core.close();
+				return id;
+			});
 		},
 		/** Sets when the host last opened the career. */
 		opened: (id: string, iso: string) =>

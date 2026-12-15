@@ -9,7 +9,10 @@ import {
 	packagedMatchContent,
 } from "@rift-legends/core";
 import { afterEach } from "vitest";
-import { draftTurn } from "../../../../packages/core/career/career.fixtures";
+import {
+	draftTurn,
+	shortLeague,
+} from "../../../../packages/core/career/career.fixtures";
 import { tempRoot } from "../../../../packages/persistence/test/toy";
 import { createCoreHost } from "./host";
 
@@ -30,6 +33,12 @@ const fictional = () => ({
 	content: packagedDraftContent,
 	match: packagedMatchContent,
 	version: CONTENT_VERSION,
+});
+
+/** The fictional content with its first `teams` teams: a shorter season. */
+export const fictionalLeagueOf = (teams: number) => () => ({
+	...fictional(),
+	match: shortLeague(teams),
 });
 
 /** Packaged sets that fail: a career read back must use its own copy (P6). */
@@ -58,13 +67,25 @@ export function careerFolder() {
 		dir ??= mkdtempSync(join(tempRoot(), "rift-careers-"));
 		return dir;
 	};
-	/** A host on the folder; `packaged: false` gives it no content to load. */
-	const host = ({ packaged = true } = {}) => {
+	/**
+	 * A host on the folder; `packaged: false` gives it no content to load, and
+	 * `league` the fictional content with that many teams.
+	 */
+	const host = ({
+		packaged = true,
+		league,
+	}: {
+		packaged?: boolean;
+		league?: number;
+	} = {}) => {
 		const created = createCoreHost({
 			careers: folder(),
 			gameVersion: GAME_VERSION,
 			content: packaged
-				? { fictional, real: missing }
+				? {
+						fictional: league ? fictionalLeagueOf(league) : fictional,
+						real: missing,
+					}
 				: { fictional: missing, real: missing },
 		});
 		hosts.push(created);

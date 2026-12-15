@@ -1,12 +1,17 @@
 import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import type { SeasonContent } from "../competition/handlers";
-import { packagedDraftContent, packagedMatchContent } from "../content";
+import { packagedDraftContent } from "../content";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { CONTENT_VERSION } from "../version";
 import type { CareerState } from "./career";
-import { careerCore, type Fact, playToTheEnd } from "./career.fixtures";
+import {
+	careerCore,
+	type Fact,
+	playToTheEnd,
+	shortLeague,
+} from "./career.fixtures";
 import {
 	careerContent,
 	parseCareer,
@@ -32,27 +37,20 @@ const flat = <P extends { attributes: Record<string, number> }>(
 	) as P["attributes"],
 });
 
-/** The four first teams of the fictional content: a short league to play. */
-const FOUR = new Set(
-	packagedMatchContent.teams.slice(0, 4).map(({ id }) => id),
-);
-/** The team of a player of the fictional content, whose id starts with it. */
-const teamOf = (player: string) => player.slice(0, player.indexOf("-"));
 /**
- * The fictional content with four teams, Forge's players at `forge` and the
- * rest at `rivals` (as they are, if absent): Forge at 0 misses every
- * objective, and at 100 against 0 meets them all. The content, not a seed,
- * sets the verdicts.
+ * A league of four teams, Forge's players at `forge` and the rest at `rivals`
+ * (as they are, if absent): Forge at 0 misses every objective, and at 100
+ * against 0 meets them all. The content, not a seed, sets the verdicts.
  */
-const forgeAt = (forge?: number, rivals?: number) => (): SeasonContent => ({
-	content: packagedDraftContent,
-	match: {
-		...packagedMatchContent,
-		teams: packagedMatchContent.teams.filter(({ id }) => FOUR.has(id)),
-		players: packagedMatchContent.players
-			.filter(({ id }) => FOUR.has(teamOf(id)))
-			.map((player) =>
-				teamOf(player.id) === "forge"
+const forgeAt = (forge?: number, rivals?: number) => (): SeasonContent => {
+	const match = shortLeague(4);
+	const forgeOf = (id: string) => id.startsWith("forge-");
+	return {
+		content: packagedDraftContent,
+		match: {
+			...match,
+			players: match.players.map((player) =>
+				forgeOf(player.id)
 					? forge === undefined
 						? player
 						: flat(player, forge)
@@ -60,9 +58,10 @@ const forgeAt = (forge?: number, rivals?: number) => (): SeasonContent => ({
 						? player
 						: flat(player, rivals),
 			),
-	},
-	version: CONTENT_VERSION,
-});
+		},
+		version: CONTENT_VERSION,
+	};
+};
 
 type Variant = "fictional" | "winning" | "losing";
 const contents = {

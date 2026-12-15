@@ -228,7 +228,9 @@ test("A2: while it plays the button says Parar and the date goes up; Parar stops
 
 test("A3 and A4: with Simular it plays to the end; the final stop sums up the objectives, also after reopening, and Continuar opens the next year's preseason (#1429)", async () => {
 	mySeries.set("simulate");
-	careers.create({ name: "Forge 2026" });
+	// Six teams: a shorter season, in which Forge still plays more than five
+	// series (#1429).
+	careers.create({ name: "Forge 2026", league: 6 });
 	const apis = careers.apis();
 	const { user, sidebar, ask, router } = await openCareer("es-ES", apis);
 	// A board verdict may stop it before the end (A1).
