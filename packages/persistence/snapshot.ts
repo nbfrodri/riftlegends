@@ -44,7 +44,20 @@ function read() {
 	}
 	return bytes;
 }
-const bytes = read();
+// Slot 1 owns the connection: 0 pending, 1 reading, 2 closed or cancelled.
+// Claim it before opening SQLite, even if the next save gave up on the pin.
+function snapshot() {
+	if (pin && Atomics.compareExchange(pin, 1, 0, 1) !== 0) return;
+	try {
+		return read();
+	} finally {
+		if (pin) {
+			Atomics.store(pin, 1, 2);
+			Atomics.notify(pin, 1);
+		}
+	}
+}
+const bytes = snapshot();
 if (bytes) parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
@@ -88,8 +101,9 @@ export async function writePaced(path: string, bytes: Uint8Array) {
  * writer waits for the pin, and the worker releases it once it has the bytes.
  */
 export function pinCopy(career: string) {
-	const flag = new Int32Array(new SharedArrayBuffer(4));
+	const flag = new Int32Array(new SharedArrayBuffer(8));
 	let timedOut = false;
+	let cancelled = false;
 	const busy = () =>
 		Object.assign(new Error("Timed out pinning the monthly backup"), {
 			code: "ERR_SQLITE_ERROR",
@@ -97,7 +111,8 @@ export function pinCopy(career: string) {
 		});
 	const result = snapshot(career, PIN_TIMEOUT, flag).then(
 		(bytes) => ({ bytes }),
-		(error: unknown) => ({ error: timedOut ? busy() : error }),
+		(error: unknown) =>
+			cancelled && !timedOut ? undefined : { error: timedOut ? busy() : error },
 	);
 	const beforeSave = () => {
 		if (
@@ -107,5 +122,16 @@ export function pinCopy(career: string) {
 		)
 			timedOut = true;
 	};
-	return { beforeSave, result };
+	// Close is synchronous. Only the worker can release a live connection,
+	// so wait for its finally, never for a message on this thread's event loop.
+	const close = (publish: boolean) => {
+		// Restore relies on an already started copy. Bound startup in case
+		// the worker failed before entering the script and cannot notify.
+		if (publish && Atomics.load(flag, 1) === 0)
+			Atomics.wait(flag, 1, 0, LOCK_TIMEOUT);
+		const state = Atomics.compareExchange(flag, 1, 0, 2);
+		if (state === 0) cancelled = true;
+		if (state === 1) Atomics.wait(flag, 1, 1);
+	};
+	return { beforeSave, result, close };
 }

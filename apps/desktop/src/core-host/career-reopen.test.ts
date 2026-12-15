@@ -41,7 +41,7 @@ describe("a career closed and reopened at random points (P2)", () => {
 					expect(reopened.saved()).toEqual(reference.saved());
 				},
 			),
-			{ numRuns: 3, examples: [[2407564348, [true, true, false, false]]] },
+			{ numRuns: 4, examples: [[2407564348, [true, true, false, false]]] },
 		);
 	}, 600_000);
 });

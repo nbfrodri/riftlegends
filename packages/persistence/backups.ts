@@ -50,6 +50,8 @@ export function monthlyCopies(
 	let month = monthOf(gameDate);
 	let copying = previous;
 	let beforeSave: (() => void) | undefined;
+	const readers = new Set<ReturnType<typeof pinCopy>>();
+	let publishing: ReturnType<typeof pinCopy> | undefined;
 	let pending = 0;
 	let failed: SaveFailure | null = null;
 	let closed = false;
@@ -75,15 +77,20 @@ export function monthlyCopies(
 			month = reached;
 			pending++;
 			const pinned = pin();
+			readers.add(pinned);
 			beforeSave = pinned.beforeSave;
 			const result = pinned.result.then((snapshot) => {
+				readers.delete(pinned);
 				if (beforeSave === pinned.beforeSave) beforeSave = undefined;
 				return snapshot;
 			});
 			copying = copying
 				.then(async () => {
 					const publish = !closed;
+					if (publish) publishing = pinned;
 					const snapshot = await result;
+					publishing = undefined;
+					if (!snapshot) return;
 					if ("error" in snapshot) throw snapshot.error;
 					if (publish) {
 						await copy(reached, snapshot.bytes);
@@ -107,6 +114,7 @@ export function monthlyCopies(
 		/** The career closed: skip copies still queued for writing. */
 		close: () => {
 			closed = true;
+			for (const reader of readers) reader.close(reader === publishing);
 		},
 	};
 }

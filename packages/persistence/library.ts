@@ -557,9 +557,11 @@ export function careerLibrary(
 				throw new CareerFileError("career-too-new", id);
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
-			if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
-				safetyCopy(path, backupsOf(id), "safety-migrate");
-			const store = openCareer(path);
+			const store = unlessLocked(id, () => {
+				if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
+					safetyCopy(path, backupsOf(id), "safety-migrate");
+				return openCareer(path);
+			});
 			try {
 				unlessLocked(id, () => {
 					accept?.(store);
