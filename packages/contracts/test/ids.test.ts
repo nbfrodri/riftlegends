@@ -10,8 +10,10 @@ import {
 	playerId,
 	type SeriesId,
 	type StageId,
+	type StaffId,
 	seriesId,
 	stageId,
+	staffId,
 	type TeamId,
 	teamId,
 } from "../ids";
@@ -28,6 +30,7 @@ const schemas = {
 	competition: [competitionId, 64],
 	stage: [stageId, 64],
 	series: [seriesId, 256],
+	staff: [staffId, 64],
 } as const;
 
 const takesTeam = (team: TeamId) => team;
@@ -62,6 +65,8 @@ describe("each id is its own type (T1)", () => {
 		expectTypeOf<StageId>().not.toExtend<CompetitionId>();
 		expectTypeOf<SeriesId>().not.toExtend<CompetitionId>();
 		expectTypeOf<SeriesId>().not.toExtend<TeamId>();
+		expectTypeOf<StaffId>().not.toExtend<PlayerId>();
+		expectTypeOf<PlayerId>().not.toExtend<StaffId>();
 	});
 
 	it("rejects one kind where another goes", () => {
