@@ -1,0 +1,200 @@
+import {
+	ROLES,
+	type Role,
+	type StaffId,
+	type StaffMember,
+	type StaffPositions,
+} from "@rift-legends/contracts";
+import { positionLevel } from "./level";
+
+// Plan 29, §3: who holds each position of a team. The posts are the quotas
+// (one head coach, one assistant, three analyst slots, one coach per position
+// and one psychologist), and one person holds one post at most (P4). The AI
+// fills them by known role and promotes when its head coach is missing (P8).
+// The career command that stores them is #1600.
+
+/** One post of a team; analysts have three slots, in order. */
+export type Post =
+	| { readonly role: "headCoach" | "assistantCoach" | "psychologist" }
+	| { readonly role: "analyst"; readonly slot: 0 | 1 | 2 }
+	| { readonly role: "positionalCoach"; readonly position: Role };
+
+/** Who goes to a post; `null` empties it, and `swap` sends its holder back. */
+export interface Assignment {
+	readonly post: Post;
+	readonly person: StaffId | null;
+	readonly swap: boolean;
+}
+
+/** Someone the AI moved to head coach, and the post they left empty. */
+interface Promotion {
+	readonly person: StaffId;
+	readonly from: Post;
+}
+
+/** The positions the AI leaves, with its promotion if it made one. */
+interface Staffing {
+	readonly positions: StaffPositions;
+	readonly promoted: Promotion | null;
+}
+
+export const EMPTY_POSITIONS: StaffPositions = {
+	analysts: [],
+	positionalCoaches: {},
+};
+
+const HEAD_COACH: Post = { role: "headCoach" };
+
+/** Every post, in the order the positions keep and the AI fills them. */
+const POSTS: readonly Post[] = [
+	HEAD_COACH,
+	{ role: "assistantCoach" },
+	{ role: "analyst", slot: 0 },
+	{ role: "analyst", slot: 1 },
+	{ role: "analyst", slot: 2 },
+	...ROLES.map((position): Post => ({ role: "positionalCoach", position })),
+	{ role: "psychologist" },
+];
+
+const keyOf = (post: Post): string => {
+	switch (post.role) {
+		case "analyst":
+			return `analyst:${post.slot}`;
+		case "positionalCoach":
+			return `positionalCoach:${post.position}`;
+		default:
+			return post.role;
+	}
+};
+
+function holderIn(positions: StaffPositions, post: Post): StaffId | undefined {
+	switch (post.role) {
+		case "analyst":
+			return positions.analysts[post.slot];
+		case "positionalCoach":
+			return positions.positionalCoaches[post.position];
+		default:
+			return positions[post.role];
+	}
+}
+
+/** Who holds each post, by its key. */
+const holdersOf = (positions: StaffPositions): Map<string, StaffId> =>
+	new Map(
+		POSTS.flatMap((post) => {
+			const person = holderIn(positions, post);
+			return person === undefined ? [] : [[keyOf(post), person] as const];
+		}),
+	);
+
+/** The positions of these holders; the analysts close any gap. */
+function positionsOf(holders: ReadonlyMap<string, StaffId>): StaffPositions {
+	const positions: StaffPositions = { analysts: [], positionalCoaches: {} };
+	for (const post of POSTS) {
+		const person = holders.get(keyOf(post));
+		if (person === undefined) continue;
+		switch (post.role) {
+			case "analyst":
+				positions.analysts.push(person);
+				break;
+			case "positionalCoach":
+				positions.positionalCoaches[post.position] = person;
+				break;
+			default:
+				positions[post.role] = person;
+		}
+	}
+	return positions;
+}
+
+/** The post `person` holds, if any. */
+export const postOf = (
+	positions: StaffPositions,
+	person: StaffId,
+): Post | undefined =>
+	POSTS.find((post) => holderIn(positions, post) === person);
+
+/**
+ * Puts `person` in `post`, out of the post they held (P4). The holder it
+ * displaces is left without a post or, with `swap`, takes the post `person`
+ * left (P2). The post they already hold, or emptying an empty one, returns
+ * the same positions.
+ */
+export function assignPost(
+	positions: StaffPositions,
+	{ post, person, swap }: Assignment,
+): StaffPositions {
+	const holders = holdersOf(positions);
+	const target = keyOf(post);
+	const displaced = holders.get(target);
+	if ((person ?? undefined) === displaced) return positions;
+	if (person === null) {
+		holders.delete(target);
+		return positionsOf(holders);
+	}
+	const left = postOf(positions, person);
+	if (left) holders.delete(keyOf(left));
+	holders.set(target, person);
+	if (swap && left && displaced !== undefined)
+		holders.set(keyOf(left), displaced);
+	return positionsOf(holders);
+}
+
+const fits = (post: Post, { knownRole }: StaffMember): boolean =>
+	post.role === knownRole.role &&
+	(post.role !== "positionalCoach" ||
+		(knownRole.role === "positionalCoach" &&
+			post.position === knownRole.position));
+
+/**
+ * How the AI staffs a team from its members, in their order: each takes the
+ * first free post of their known role, and whoever does not fit has none
+ * (P5). Without a head coach, it promotes one (P8).
+ */
+export function aiPositions(members: readonly StaffMember[]): Staffing {
+	const holders = new Map<string, StaffId>();
+	for (const member of members) {
+		const free = POSTS.find(
+			(post) => fits(post, member) && !holders.has(keyOf(post)),
+		);
+		if (free) holders.set(keyOf(free), member.id);
+	}
+	return promoteHeadCoach(positionsOf(holders), members);
+}
+
+/**
+ * With the head coach post empty, the assistant or analyst with the best
+ * head coach level takes it; a tie goes to more Experience, then to the
+ * assistant and the analysts in order. Nobody to promote leaves it empty.
+ */
+export function promoteHeadCoach(
+	positions: StaffPositions,
+	members: readonly StaffMember[],
+): Staffing {
+	if (positions.headCoach !== undefined) return { positions, promoted: null };
+	const byId = new Map(members.map((member) => [member.id, member]));
+	let best: { readonly member: StaffMember; readonly from: Post } | undefined;
+	for (const from of POSTS.filter(isPromotable)) {
+		const holder = holderIn(positions, from);
+		const member = holder === undefined ? undefined : byId.get(holder);
+		if (member && (!best || outranks(member, best.member)))
+			best = { member, from };
+	}
+	if (!best) return { positions, promoted: null };
+	const person = best.member.id;
+	return {
+		positions: assignPost(positions, { post: HEAD_COACH, person, swap: false }),
+		promoted: { person, from: best.from },
+	};
+}
+
+const isPromotable = ({ role }: Post) =>
+	role === "assistantCoach" || role === "analyst";
+
+/** Strictly better as head coach: level first, then Experience. */
+function outranks(a: StaffMember, b: StaffMember): boolean {
+	const level = (member: StaffMember) =>
+		positionLevel(member.attributes, "headCoach");
+	if (level(a) !== level(b)) return level(a) > level(b);
+	return a.attributes.experience > b.attributes.experience;
+}

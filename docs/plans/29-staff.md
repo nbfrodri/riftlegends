@@ -1,6 +1,6 @@
 # Plan 29: staff
 
-- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
+- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 4 dividido en la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
 - **Fase:** 6.
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)), carrera ([plan 14](14-carrera.md)), meta ([plan 18](18-meta-y-parches.md), entrada `analysis`), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y la ficha de jugador con radar ([#858](https://github.com/nbfrodri/riftlegends/issues/858)).
 - **Ya decidido y no se reabre:** los cinco roles del staff y que cada uno mejora un sistema visible en su desglose (22-11; el head coach es la excepción desde el 11-12); el manager no tiene atributos (05-12); nacionalidad e idioma también para el staff (22-11); la IA de cada equipo sale de su coach y su staff (21-11); lo no medido se estima y se marca (22-11); la propuesta de 25 atributos de #1060 (aprobada en líneas generales el 04-12).
@@ -184,6 +184,12 @@ Las tablas de pesos van como datos en `packages/core/staff`; los números finale
 - **Estimado:** `estimated` marca atributos y también `role`, `languages` y `birthDate` (D1, D2 y E6).
 - **Idiomas:** códigos ISO 639-1, al menos uno; nacionalidad y nacimiento, opcionales como en los jugadores.
 
+**Hecho en #1439.** La lógica pura de los puestos está en `packages/core/staff/positions.ts` (P2–P5 y P8); el comando `staff.assign` y sus hechos, que la guardan en la carrera, son [#1600](https://github.com/nbfrodri/riftlegends/issues/1600).
+
+- **Plazas:** head coach, assistant, tres plazas de analista en orden, un coach por posición y psicólogo. Vaciar una plaza de analista corre las siguientes; asignar a una plaza libre la pone tras las ocupadas.
+- **IA:** reparte a su staff en el orden del contenido; cada uno toma la primera plaza libre de su rol conocido.
+- **Ascenso:** con empate de nivel y de Experiencia, gana el assistant y después los analistas en su orden.
+
 ## 4. Qué sistema lee cada atributo
 
 Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quien ocupa el puesto. Con varios candidatos cuenta el mejor (S5). Con el puesto vacío, el valor base (S4). Esta tabla es la interfaz para los planes que aún no existen, como hizo el plan 18 con `analysis`. El head coach es el único puesto que mejora varios sistemas, cada uno con su línea en el desglose (decisión 1).
@@ -253,11 +259,12 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 | 1 | [#1436](https://github.com/nbfrodri/riftlegends/issues/1436) `feat(contracts)`: staff attributes, known roles, team positions and position level | `area:core` | C1–C3, R1–R4 |
 | 2 | [#1437](https://github.com/nbfrodri/riftlegends/issues/1437) `data`: real staff roles, nationality, birth date and estimated attributes | `area:data-pipeline` | D1–D4, C4 |
 | 3 | [#1438](https://github.com/nbfrodri/riftlegends/issues/1438) `feat(persistence)`: migrate saved careers to staff attributes and positions | `area:persistence` | M1–M2 |
-| 4 | [#1439](https://github.com/nbfrodri/riftlegends/issues/1439) `feat(core)`: assign staff positions, one per person, and AI promotion to head coach | `area:career` | P1–P8 |
+| 4 | [#1439](https://github.com/nbfrodri/riftlegends/issues/1439) `feat(core)`: assign staff positions, one per person, and AI promotion to head coach | `area:career` | P2–P5, P8 (lógica pura) |
+| 4b | [#1600](https://github.com/nbfrodri/riftlegends/issues/1600) `feat(core)`: staff.assign command and staff position facts | `area:career` | P1, P6, P7 |
 | 5 | [#1440](https://github.com/nbfrodri/riftlegends/issues/1440) `feat(desktop)`: staff table and card with radar | `area:ui` | U1–U5, U7, U8 (ficha y tabla) |
 | 6 | [#1441](https://github.com/nbfrodri/riftlegends/issues/1441) `feat(desktop)`: career Staff screen to assign positions | `area:ui` | U6, U7, U8 (pantalla y E2E) |
 | 7 | [#1442](https://github.com/nbfrodri/riftlegends/issues/1442) `sim`: head coach draft quality and creativity drive the AI | `area:draft` | C5, S1–S3, S6–S7 |
 | 8 | [#1443](https://github.com/nbfrodri/riftlegends/issues/1443) `sim`: head coach adaptation between games | `area:match` | S1, S3–S6 (adaptación). La lectura del meta de los analistas sale a [#1455](https://github.com/nbfrodri/riftlegends/issues/1455), en la Fase 7 |
 | 9 | [#1444](https://github.com/nbfrodri/riftlegends/issues/1444) `feat(core)`: staff age curves and known role update at season close | `area:core` | E1–E6, P9 |
 
-Dependencias: 1 antes de todo; 2, 3 y 4 tras 1; 5 tras 2; 6 tras 4 y 5; 7 y 8 tras 4 y van a la cadena `sim:` cuando la Fase 6 se abra; 9 tras 4.
+Dependencias: 1 antes de todo; 2, 3 y 4 tras 1; 4b tras 2, 3 y 4; 5 tras 2; 6 tras 4b y 5; 7 y 8 tras 4 y van a la cadena `sim:` cuando la Fase 6 se abra; 9 tras 4.
