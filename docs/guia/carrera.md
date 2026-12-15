@@ -29,7 +29,7 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 ## Despido y ofertas (próximamente)
 
-En camino (plan 14, §6, #1059). Al crear la carrera, en «Ajustes de la carrera», eliges «Despido y cambios de club», **activado por defecto**; no se cambia después. Ya se guarda con la carrera, pero el despido necesita una temporada anterior, así que no llega hasta la segunda temporada.
+En camino (plan 14, §6, #1059). Al crear la carrera, en «Ajustes de la carrera», eliges «Despido y cambios de club», **activado por defecto**; no se cambia después. Ya se guarda con la carrera. El despido necesita una temporada anterior, así que no llega hasta la segunda temporada; desde #1429 la segunda temporada ya se juega.
 
 - **Confianza de la directiva:** un medidor en Inicio. Sube con cada objetivo cumplido y baja con cada incumplido. A cero, te despiden. Solo llega a cero con un fallo grave (todos los objetivos de una temporada) o repetido (más de la mitad dos temporadas seguidas). No hay despido en tu primera temporada ni en la primera con un club nuevo.
 - **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. A mitad de temporada solo llegan de clubes que acaban de despedir a su manager. En otra región, el idioma de trabajo cuenta. Con club, puedes ignorarlas.
@@ -48,6 +48,8 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Reunión de la directiva | Los objetivos (al empezar) o el veredicto («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros») |
 | Tu serie | La previa |
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
+
+En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga. Las plantillas siguen igual hasta que lleguen el mercado y la offseason. Lo jugado en la temporada anterior se conserva.
 
 Tu serie para el día en su sitio: las series de ese día que van detrás de la tuya no se juegan hasta que juegues la tuya o la delegues; el siguiente «Continuar» las juega.
 
@@ -74,6 +76,6 @@ En camino: la previa con la forma de los dos equipos y el cara a cara (#816) y l
 | --- | --- |
 | Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, Mercado, Competición, Campeones y Base de datos; Plantilla, Entrenamiento, Noticias e Historial, «Próximamente» |
 | Inicio | Próxima serie (clic para ver al rival), objetivos con su estado y puesto, últimas 5 series y tu clasificación |
-| Fin de temporada | La segunda temporada llega con la offseason (Fase 6) |
+| Fin de temporada | El resumen de objetivos; «Continuar» abre la pretemporada del año siguiente |
 
 Siguiente: [competición](competicion.md) y [copias y guardado](copias.md).

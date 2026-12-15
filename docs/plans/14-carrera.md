@@ -62,7 +62,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | A1 | «Continuar» juega día a día, en lotes como hoy, hasta la siguiente parada: un sorteo, una reunión de la directiva, tu serie o el fin de la temporada | Varias paradas el mismo día: sorteo, después directiva, después tu serie. Las series del día que van detrás de la tuya esperan a que la juegues (#1035). «Un día» (#1074), bajo «Continuar», juega solo el día actual con el modo `step` y para en tu serie y en un sorteo igual |
 | A2 | Mientras avanza, la fecha de la cabecera sube y el botón pasa a «Parar», que detiene al acabar el lote en curso | Cerrar la app durante el avance: al reabrir, la carrera está en el último lote guardado (plan 13, P2) |
 | A3 | Con «Al llegar tu serie: Simular» (plan 32), tu serie no para el avance: la juega el coach | El resultado sale en Inicio |
-| A4 | Tras la última serie del año, parada «Temporada terminada» con el resumen de objetivos; «Continuar» queda desactivado y su tooltip dice por qué ([P3](#5-decisiones-del-usuario-01-12-2026)) | Reabrir una carrera terminada lleva a ese resumen |
+| A4 | Tras la última serie del año, parada «Temporada terminada» con el resumen de objetivos; desde #1429, «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)) | Reabrir una carrera terminada lleva a ese resumen |
 | A5 | Misma semilla, equipo y decisiones dan los mismos hechos, se avance con «Continuar» o día a día (test del núcleo) | Lotes de distinto tamaño (`maxSeries`) |
 | A6 | Dentro de la carrera, el hub de Competición no tiene controles de avance propios: solo se avanza con «Continuar» ([P2](#5-decisiones-del-usuario-01-12-2026)) | En Sandbox y Torneo los controles siguen como hoy |
 
@@ -287,7 +287,7 @@ El usuario aceptó las seis recomendaciones.
 | --- | --- | --- |
 | P1 | Fuera de la carrera | Menú principal a pantalla completa, sin barra lateral. Cada modo lleva «Menú principal»; Campeones, Base de datos, Ajustes y Salir son accesos secundarios del menú; «Salir» cierra la app sin confirmación por el mismo camino que la X (#862) |
 | P2 | Dónde se avanza | Un solo botón «Continuar» en la cabecera de la barra lateral, visible en toda la carrera, hasta la siguiente parada. Sandbox y Torneo conservan sus tres botones |
-| P3 | Fin de la temporada | Parada final con el resumen de objetivos; la segunda temporada llega con la offseason (Fase 6) |
+| P3 | Fin de la temporada | Parada final con el resumen de objetivos; la segunda temporada llega con la offseason (Fase 6). **Hecho en #1429:** desde la parada final, «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)) |
 | P4 | Consecuencias de los objetivos | Solo el veredicto, en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) |
 | P5 | Editor de formatos al crear la carrera | En la Fase 6, con la segunda temporada; en la Fase 5, los formatos reales |
 | P6 | Temporada de exhibición | Pasa a «Sandbox» en el menú principal: es el primer paso del Sandbox de la Fase 10 |
@@ -455,3 +455,16 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas-próximamente)
 | S7 | Responder ofertas | Con club, se pueden ignorar y caducan; tras un despido, «Continuar» se para en cada oferta hasta responder |
 | S8 | Tu trayectoria | Página del manager, enlazada con el historial del plan 27: clubes y fechas, resultados por temporada, trofeos, despidos y reputación |
 | S9 | Perfil del manager | Sin estadísticas ni atributos propios: las mejoras vienen del staff (22-11). Como mucho, al crear la carrera, nombre, nacionalidad e idioma; el idioma cuenta para el idioma de trabajo (IDEA §7). «Tu trayectoria» es su ficha |
+
+## 7. Segunda temporada (#1429)
+
+**Hecho en #1429** (Fase 6, sin cambiar la partida ni `SIM_VERSION`):
+
+| Tema | Cómo |
+| --- | --- |
+| Comando | `career.nextSeason {}`, solo en la parada final y con club (si no, `wrong-action`). Crea la temporada del año siguiente con `season.create`, los formatos y equipos con que empezó la carrera y `career.team` como equipo del usuario, y emite `career.objectivesSet` con los objetivos del año. Es la **pretemporada**: la temporada creada, sin días jugados. Ahí se engancharán las curvas de edad (plan 16) y la offseason (plan 17) |
+| Semilla | `deriveSeed(semilla de la temporada cerrada, SCOPES.season, año)`, un flujo nuevo (`season: 14`); no cambia ningún flujo existente ni los goldens |
+| Directiva | La temporada cerrada pasa a `history` con sus veredictos; la primera de la carrera (o con la opción apagada) va con `protected: true` (D10, #1159), así que el despido de la segunda solo llega con un fallo grave. Los veredictos vuelven a empezar |
+| Series | Los ids de serie no llevan el año ([plan 13](13-persistencia.md#persistencia-packagespersistence)): el guardado que cierra una temporada (`closedSeason` en el registro del comando) mueve sus filas de `series` a `<año>:<id>` en la misma transacción. Las de la temporada en juego siguen con el id tal cual y la carga solo lee esas. Sin migración: ninguna carrera anterior tiene filas de una temporada cerrada |
+| Pantalla | En la parada final, «Continuar» envía `career.nextSeason` y abre la reunión de los objetivos del año nuevo en Inicio. La reunión y los sorteos vistos se guardan por año, así que los del año nuevo se abren otra vez |
+| Tests | `career/career-next-season.test.ts` y `next-season.test.ts` (núcleo), `persistence/test/series.test.ts` (filas de la temporada cerrada) y `core-host/career-seasons.test.ts` (grupo lento): dos temporadas en SQLite real, sin perder ni pisar ninguna serie de la primera, y cerrar en la pretemporada y a mitad de la segunda da lo mismo que seguir sin cerrar. En pantalla, `career-home.test.tsx` y `e2e/career-home.spec.ts` |
