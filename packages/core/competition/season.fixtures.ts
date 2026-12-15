@@ -7,7 +7,7 @@ import {
 } from "@rift-legends/contracts";
 import { expect } from "vitest";
 import {
-	loadRealContent,
+	loadRealExhibitionContent,
 	packagedDraftContent,
 	packagedMatchContent,
 } from "../content";
@@ -80,8 +80,7 @@ export function client() {
 				match: packagedMatchContent,
 				version: CONTENT_VERSION,
 			};
-			const { draft: content, match, version } = loadRealContent();
-			yield { content, match, version };
+			yield loadRealExhibitionContent();
 		}),
 	);
 	const envelope = (kind: string, fields: object): unknown =>

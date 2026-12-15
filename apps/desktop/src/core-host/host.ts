@@ -12,7 +12,9 @@ import {
 	draftStateWith,
 	type Fact,
 	initialDebugState,
+	loadRealCareerContent,
 	loadRealContent,
+	loadRealExhibitionContent,
 	packagedDraftContent,
 	packagedMatchContent,
 	seasonDispatcher,
@@ -257,10 +259,7 @@ const packagedSets = {
 		match: packagedMatchContent,
 		version: CONTENT_VERSION,
 	}),
-	real: () => {
-		const { draft: content, match, version, season } = loadRealContent();
-		return { content, match, version, season };
-	},
+	real: loadRealCareerContent,
 };
 
 /**
@@ -298,8 +297,7 @@ export const createCoreHost = ({
 						match: packagedMatchContent,
 						version: CONTENT_VERSION,
 					};
-					const { draft: content, match, version } = loadRealContent();
-					yield { content, match, version };
+					yield loadRealExhibitionContent();
 				}, draftState()),
 			),
 			career,
