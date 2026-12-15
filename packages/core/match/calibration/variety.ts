@@ -216,7 +216,8 @@ export function varietyLines(
 			spread((v) => v.singleFrom14),
 			proSpread(pro.single.from14),
 		],
-		["K65 gank kills", spread((v) => v.gankKills), proSpread(pro.ganks)],
+		["K65 gank kills", spread((v) => v.proGankKills), proSpread(pro.ganks)],
+		["Tagged gank kills", spread((v) => v.gankKills), "—"],
 		loneGanksLine(
 			sum((v) => v.loneGankKills),
 			sum((v) => v.proGankKills),

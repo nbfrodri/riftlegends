@@ -29,6 +29,8 @@ export const realProGanksSchema = z.strictObject({
 	 * with a roam kill, the roams' (E6).
 	 */
 	gankTrades: z.strictObject({
+		/** First K65 victims in bot, including roam moments. */
+		firstBot: z.strictObject({ bot: count, support: count }),
 		score: z.array(z.array(count).length(6)).length(5),
 		victims: z.array(byFirst).length(3),
 		gankers: z.array(byFirst).length(3),
