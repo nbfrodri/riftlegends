@@ -1326,7 +1326,7 @@ Por qué así: el formato no marca la final, pero el cuadro sí sabe qué serie 
 
 | Banda | Comprobación |
 | --- | --- |
-| K30: presión individual (nueva, estimada) | 600 pares con la misma semilla, 300 por lado: game decisivo de una final, equipos iguales salvo el temple de un solo jugador (30 frente a 60). El equipo de temple bajo gana **1–6 pp** menos, y la nota de ese jugador baja más que la media de sus cuatro compañeros. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
+| K30: presión individual (#1568, estimada) | 7.200 pares en tres bloques de 2.400 (semillas iniciales 0, 4.000 y 8.000), con la misma semilla dentro de cada par y lados alternos en la partida decisiva de una final. Con temple 30 frente a 60 en el mid, su equipo gana **1–6 pp** menos. El IC normal del 95 % de la diferencia media de notas del mid queda bajo cero. En 300 semillas baja solo su probabilidad de ganar la línea. Al bajar el temple del top en vez del mid, solo baja la probabilidad de ganar top. En game 1 de fase regular no cambia nada: la ventaja mental es la misma con los dos temples (se comprueba en ella, sin partidas; [#1205](https://github.com/nbfrodri/riftlegends/issues/1205)). |
 
 ### Diseño
 
@@ -2154,7 +2154,7 @@ En las peleas y los ganks la víctima ya no se sortea por igual: cada rol muere 
 
 | Pieza | Valor |
 | --- | --- |
-| Gank | Muere un jugador de la línea atacada o el jungla del que pierde. Pesos: muertes pro antes del 14:00 a 15 s o menos de otra muerte (gank o escaramuza, no un solo kill): top 812, jungla 1.639, mid 1.041, ADC 1.405 y apoyo 1.702 (1.721 timelines de 2026). El jungla puede morir en las tres líneas y cada jugador de línea solo en la suya, así que cada jugador de línea cuenta tres veces |
+| Gank | Solo cae un laner vivo de la línea atacada. Véase [plan 45, #1567](45-variedad-de-eventos.md) |
 | Pelea | Las víctimas, sin repetir, con el peso de las muertes pro desde el 14:00: top 7.689, jungla 8.173, mid 7.120, ADC 6.597 y apoyo 7.653 |
 | Duelo de línea | Sin cambios: muere el de la línea (en el bot, el ADC o el apoyo, #410) |
 | Azar | El flujo `matchVictim` de #410. El barajado que elegía las víctimas de la pelea se sigue tirando y se descarta, así que las demás tiradas no se mueven |

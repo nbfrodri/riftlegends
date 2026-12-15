@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { realProGanksSchema } from "../draft/real-pro-ganks";
 
 const gankTrades = {
+	firstBot: { bot: 2, support: 1 },
 	score: [
 		[1785, 321, 74, 15, 2, 1],
 		[320, 131, 33, 14, 9, 0],

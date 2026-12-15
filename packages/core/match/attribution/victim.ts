@@ -1,10 +1,10 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
+import ganks from "../../content/real/pro-ganks.json";
 import plays from "../../content/real/pro-plays.json";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
-import { LANERS } from "../map-state";
 import type { Lane, MatchState } from "../state";
 import type { KillSlot } from "./attribute";
 import { meleeWeighted, mobilityWeight } from "./champion-weights";
@@ -15,22 +15,7 @@ import { FIGHT_DEATHS } from "./fight-draw";
  * before 14:00, the lane phase (Leaguepedia, 1,721 Riot timelines of 2026).
  * The support dies a little more often (#410).
  */
-const BOT_LANE_DEATHS = { bot: 2271, support: 2589 } as const;
-
-/**
- * Weight of each role to die in a gank: its pro deaths before 14:00 within
- * 15 s of another death, a gank or a skirmish rather than a solo kill
- * (Leaguepedia, 1,721 Riot timelines of 2026). The jungler can die in a gank
- * of any of the three lanes and a laner only in his own, so each laner counts
- * three times (#1227).
- */
-const GANK_DEATHS: Readonly<Record<Role, number>> = {
-	top: 812 * 3,
-	jungle: 1639,
-	mid: 1041 * 3,
-	bot: 1405 * 3,
-	support: 1702 * 3,
-};
+export const BOT_LANE_DEATHS = { bot: 2271, support: 2589 } as const;
 
 /**
  * Weight of each role to die in a hunt: its pro deaths from 14:00 with no
@@ -88,12 +73,7 @@ export function laneVictim(
 	];
 }
 
-/**
- * Who of `side`, which lost a gank, dies in it, among the `alive`: a laner of
- * the ganked lane or the jungler, by their pro deaths in early skirmishes
- * (`GANK_DEATHS`) and the laners' mobility (#1548). None when none of them is
- * up.
- */
+/** First living laner taken by a gank, by pro openings and mobility in bot. */
 export function gankVictim(
 	state: MatchState,
 	side: Side,
@@ -101,7 +81,8 @@ export function gankVictim(
 	slot: KillSlot,
 	alive: readonly Role[],
 ): Role | undefined {
-	const roles = [...LANERS[lane], "jungle" as const].filter((role) =>
+	if (lane !== "bot") return alive.includes(lane) ? lane : undefined;
+	const roles = (["bot", "support"] as const).filter((role) =>
 		alive.includes(role),
 	);
 	if (roles.length < 2) return roles[0];
@@ -111,7 +92,8 @@ export function gankVictim(
 			victimRng(state, slot),
 			roles.map(
 				(role) =>
-					GANK_DEATHS[role] * mobilityWeight("gank", role, mobility[role]),
+					ganks.gankTrades.firstBot[role] *
+					mobilityWeight("gank", role, mobility[role]),
 			),
 		)
 	];

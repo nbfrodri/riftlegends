@@ -1261,7 +1261,7 @@ test("the real pro ganks file validates, comes from the same games as timelines.
 	);
 	expect(ganks.provenance).toEqual(timelines.provenance);
 	expect(ganks.games).toEqual(timelines.games);
-	// Just above what it needs, 1,326 (user, 14-12).
+	expect(ganks.gankTrades.firstBot).toEqual({ bot: 668, support: 404 });
 	expect(text.length).toBeLessThan(1_400);
 	// The gank moments without a roam kill are fewer than all of them (K72).
 	const { score, victims, gankers } = ganks.gankTrades;

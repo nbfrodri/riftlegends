@@ -155,8 +155,7 @@ const gank = (calendar: Calendar): Contest => ({
 		pick(rng, GANK_LANES);
 		const mine = aliveRoles(state, winner, at);
 		const slot = { contest: CONTEST_IDS.gank, event: 0, kill: 0 };
-		// A gank needs the winner's jungler and, of the loser, a laner of the
-		// lane or the jungler up: either may die (#1227).
+		// A kill needs the winner's jungler and a living enemy laner (#1567).
 		const loser = other(winner);
 		const victim = mine.includes("jungle")
 			? gankVictim(state, loser, lane, slot, aliveRoles(state, loser, at))

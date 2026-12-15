@@ -166,7 +166,7 @@ export function varietyBandRows(
 			? [
 					around(
 						"K65 gank kills per game, mean",
-						mean(values((v) => v.gankKills)),
+						mean(values((v) => v.proGankKills)),
 						ganks,
 						ganks * 0.15,
 					),
