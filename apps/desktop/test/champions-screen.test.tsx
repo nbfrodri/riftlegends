@@ -62,6 +62,12 @@ it("orders all six tiers and ranks flex champions for the chosen role", async ()
 	expect(screen.getByText("No matches")).toBeTruthy();
 });
 
+it("#1580: the main menu explains that the tiers are the quick draft's", async () => {
+	await open();
+	await screen.findByRole("region", { name: "Tier S" });
+	expect(screen.getByText(/Quick draft tier list/)).toBeTruthy();
+});
+
 it("shows portraits without names: the name is the label and the tooltip", async () => {
 	const user = await open();
 	const tile = await screen.findByRole("button", { name: "Cragbell" });
