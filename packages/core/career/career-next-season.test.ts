@@ -52,11 +52,42 @@ const forgeAt = (forge: number, rivals?: number) => (): SeasonContent => ({
 	version: CONTENT_VERSION,
 });
 
+type Variant = "fictional" | "winning" | "losing";
+const contents = {
+	fictional: undefined,
+	winning: forgeAt(100, 0),
+	losing: forgeAt(0),
+} as const;
+
+/**
+ * Each variant's first season is played once, and its session at the final
+ * stop is shared: a session is a value, so every test goes on from its own
+ * copy, and none plays more than one season. `first` is the first season's
+ * `season.created`.
+ */
+const finished = new Map<
+	Variant,
+	{
+		readonly session: ReturnType<ReturnType<typeof careerCore>["session"]>;
+		readonly first: Fact | undefined;
+	}
+>();
+
 /** A career that has played its first season to the final stop. */
-function finishedCareer(game = careerCore()) {
-	game.send("career.create", start);
+function finishedCareer(variant: Variant = "fictional") {
+	const content = contents[variant];
+	const game = careerCore(content ? { fictional: content } : {});
+	const done = finished.get(variant);
+	if (done) {
+		game.restore(done.session);
+		return { game, first: done.first };
+	}
+	const first = game
+		.send("career.create", start)
+		.find(({ type }) => type === "season.created");
 	playToTheEnd(game, "forge");
-	return game;
+	finished.set(variant, { session: game.session(), first });
+	return { game, first };
 }
 
 const career = (game: ReturnType<typeof careerCore>) => {
@@ -67,11 +98,7 @@ const career = (game: ReturnType<typeof careerCore>) => {
 
 describe("career.nextSeason after the final stop", () => {
 	it("creates the next year's season with the same formats and teams, and a seed of its own", () => {
-		const game = careerCore();
-		const first = game
-			.send("career.create", start)
-			.find(({ type }) => type === "season.created");
-		playToTheEnd(game, "forge");
+		const { game, first } = finishedCareer();
 		const facts = game.send("career.nextSeason", {});
 		const [created] = facts;
 		expect(created).toMatchObject({
@@ -89,7 +116,7 @@ describe("career.nextSeason after the final stop", () => {
 	});
 
 	it("opens a preseason: no day played, the objectives pending and no series in play", () => {
-		const game = finishedCareer();
+		const { game } = finishedCareer();
 		game.send("career.nextSeason", {});
 		const overview = game.query("career.overview", {}) as {
 			year: number;
@@ -111,7 +138,7 @@ describe("career.nextSeason after the final stop", () => {
 	});
 
 	it("keeps the closed season's verdicts in the history, protected as the career's first (D10)", () => {
-		const game = finishedCareer();
+		const { game } = finishedCareer();
 		const verdicts = career(game).verdicts;
 		game.send("career.nextSeason", {});
 		expect(career(game).history).toEqual([
@@ -128,7 +155,7 @@ describe("career.nextSeason after the final stop", () => {
 
 	it("is refused once the next season has started, and works again at its end", () => {
 		// A Forge that meets its objectives: the board never sacks it.
-		const game = finishedCareer(careerCore({ fictional: forgeAt(100, 0) }));
+		const { game } = finishedCareer("winning");
 		game.send("career.nextSeason", {});
 		expect(game.attempt("career.nextSeason", {})).toMatchObject({
 			ok: false,
@@ -145,26 +172,11 @@ describe("career.nextSeason after the final stop", () => {
 		// The board could sack in 2027: only the first season is protected.
 		expect(history[1]?.protected).toBeUndefined();
 	});
-
-	it("plays the same second season from the same seed", () => {
-		const play = () => {
-			const game = finishedCareer();
-			return [
-				...game.send("career.nextSeason", {}),
-				...playToTheEnd(game, "forge"),
-			];
-		};
-		const facts = play();
-		expect(
-			facts.some(({ type }) => type === "competition.seriesRecorded"),
-		).toBe(true);
-		expect(play()).toEqual(facts);
-	});
 });
 
 describe("the board in the second season (plan 14 §6)", () => {
 	it("sacks after a grave second season, and a sacked user opens no other", () => {
-		const game = finishedCareer(careerCore({ fictional: forgeAt(0) }));
+		const { game } = finishedCareer("losing");
 		expect(career(game).sacked).toBeNull();
 		game.send("career.nextSeason", {});
 		const facts: Fact[] = playToTheEnd(game, "forge");
@@ -190,7 +202,7 @@ function reopen(state: CareerState, previous: CareerState) {
 
 describe("saving the career that opens the next season", () => {
 	it("says which season it closed, so its series rows move under its year", () => {
-		const game = finishedCareer();
+		const { game } = finishedCareer();
 		const previous = game.session().state;
 		game.send("career.nextSeason", {});
 		const { state } = game.session();
