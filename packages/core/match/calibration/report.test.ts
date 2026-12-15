@@ -4,10 +4,24 @@ import { lazy } from "../../test/lazy";
 import { bandRows } from "./bands";
 import { formatPaceReport } from "./report";
 import { sample } from "./scenarios";
+import { varietyBandRows } from "./variety-bands";
 
 // The report of `pnpm calibrate:match` (plan 38, #1114). Small samples: the
 // same seeds give the same report, and playing games for it changes nothing.
 const small = lazy(() => sample(6, 0, "control"));
+
+describe("varietyBandRows", () => {
+	it("K65 uses the same kills as K72 across event kinds", () => {
+		const games = small().map((g) => ({
+			...g,
+			variety: { ...g.variety, gankKills: 0, proGankKills: 2 },
+		}));
+		expect(
+			varietyBandRows("real", games).find((r) => r.band.startsWith("K65"))
+				?.holds,
+		).toBe(true);
+	});
+});
 
 describe("bandRows", () => {
 	it("measures the bands of plan 38 §4, each with a finite value", () => {
