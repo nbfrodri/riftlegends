@@ -1,5 +1,4 @@
 import { competitionCommands } from "@rift-legends/contracts";
-import { seasonBody } from "../competition/exhibition";
 import { createSeason, type RunningSeason } from "../competition/handlers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
@@ -10,9 +9,9 @@ import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 
 // The preseason (plan 14, P3; #1429): after the final stop, the career opens
-// the next year with the formats and teams it started with. The rosters stay
-// as they are; the age curves (plan 16) and the offseason (plan 17) hook in
-// here.
+// the next year with the formats and teams of the season it closes. The
+// rosters stay as they are; the age curves (plan 16) and the offseason
+// (plan 17) hook in here.
 
 const wrongAction = {
 	ok: false as const,
@@ -47,7 +46,10 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		return wrongAction;
 	const year = closed.year + 1;
 	const payload = competitionCommands.kinds["season.create"].parse({
-		...seasonBody(career.set, career.content),
+		// The formats and teams the career saved: an update of the app that
+		// ships other formats changes no running career (plan 14, P3).
+		competitions: closed.formats,
+		teams: [...closed.graph.teams.values()],
 		year,
 		seed: deriveSeed(closed.seed, SCOPES.season, year),
 		humanTeam: career.team,
