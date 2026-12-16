@@ -96,22 +96,17 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		.click();
 	await appWindow.getByRole("button", { name: "Back" }).click();
 
-	// A board verdict may stop it before the end (A1): Continue until over,
-	// closing its meeting. Past the final stop, Continue opens the next season.
+	// A board verdict may stop it before the end (A1), and the last one opens its
+	// meeting a moment after the run ends: after each click, wait for the summary
+	// or a meeting (never act while one may still open), closing it. Past the
+	// final stop, Continue opens the next season.
 	const over = home.getByText(/^Season \d+ over$/);
-	await expect(async () => {
-		if (await meeting.isVisible())
-			await meeting.getByRole("button", { name: "Close" }).click();
-		const button = sidebar.getByRole("button", { name: "Continue" });
-		if (
-			!(await over.isVisible()) &&
-			(await button.getAttribute("aria-disabled")) !== "true"
-		)
-			await button.click();
-		await expect(home.getByText(/^Season \d+ over$/)).toBeVisible({
-			timeout: 2_000,
-		});
-	}).toPass({ timeout: 60_000 });
+	for (;;) {
+		await sidebar.getByRole("button", { name: "Continue" }).click();
+		await expect(meeting.or(over).first()).toBeVisible({ timeout: 60_000 });
+		if (await over.isVisible()) break;
+		await meeting.getByRole("button", { name: "Close" }).click();
+	}
 	await expect(home.getByText(/^Season \d+ over$/)).toBeVisible();
 	await expect(home.getByText(/^Objectives met: \d of \d\.$/)).toBeVisible();
 	await expect(

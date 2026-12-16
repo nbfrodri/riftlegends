@@ -1,13 +1,8 @@
+import { MIN_COHORT, MIN_GAMES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DerivedStat } from "./derive";
-import {
-	bestInRow,
-	MIN_COHORT,
-	MIN_GAMES,
-	type Percentile,
-	percentiles,
-} from "./percentile";
+import { bestInRow, type Percentile, percentiles } from "./percentile";
 
 const ranked = (...values: number[]): DerivedStat[] =>
 	values.map((value) => ({ value, sample: MIN_GAMES }));
@@ -124,6 +119,25 @@ describe("percentiles", () => {
 					expect(after?.percentile).toBeLessThanOrEqual(
 						before?.percentile ?? Number.NaN,
 					);
+				},
+			),
+		);
+	});
+
+	it("gives 100 to the best of the cohort and 0 to the worst, either way (#1634)", () => {
+		fc.assert(
+			fc.property(
+				fc.uniqueArray(fc.integer({ min: -40, max: 40 }), {
+					minLength: MIN_COHORT,
+					maxLength: 14,
+				}),
+				fc.constantFrom("high" as const, "low" as const),
+				(values, better) => {
+					const results = shown(percentiles(better, ranked(...values)));
+					const sign = better === "high" ? 1 : -1;
+					const order = [...values].sort((a, b) => sign * (a - b));
+					expect(results[values.indexOf(order.at(-1) ?? Number.NaN)]).toBe(100);
+					expect(results[values.indexOf(order[0] ?? Number.NaN)]).toBe(0);
 				},
 			),
 		);
