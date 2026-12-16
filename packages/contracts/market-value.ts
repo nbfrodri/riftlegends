@@ -5,7 +5,25 @@ import type { StaffRole } from "./staff";
 // (M2, M3) changes them without touching the rule. Dollars are whole; the
 // factors are fixed point, 10,000 being 1.
 
-export const MARKET_VALUE = {
+type Row = readonly [level: number, dollars: number];
+
+/** Plain numbers, not literals: calibration changes them. */
+interface MarketValueTables {
+	/** At least one row, in rising level. */
+	readonly base: readonly [Row, ...Row[]];
+	readonly limits: { readonly min: number; readonly max: number };
+	readonly league: { readonly floor: number; readonly span: number };
+	readonly role: Readonly<Record<Role, number>>;
+	readonly form: number;
+	readonly titles: {
+		readonly league: number;
+		readonly international: number;
+		readonly max: number;
+	};
+	readonly staffPosition: Readonly<Record<StaffRole, number>>;
+}
+
+export const MARKET_VALUE: MarketValueTables = {
 	/** Level and whole dollars; linear in between, the minimum below 50. */
 	base: [
 		[50, 20_000],
@@ -44,12 +62,4 @@ export const MARKET_VALUE = {
 		positionalCoach: 2000,
 		psychologist: 2000,
 	},
-} as const satisfies {
-	base: readonly (readonly [number, number])[];
-	limits: { min: number; max: number };
-	league: { floor: number; span: number };
-	role: Record<Role, number>;
-	form: number;
-	titles: { league: number; international: number; max: number };
-	staffPosition: Record<StaffRole, number>;
 };

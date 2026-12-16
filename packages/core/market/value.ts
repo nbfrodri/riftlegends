@@ -55,7 +55,8 @@ const PROJECTED_YEARS = 2;
 /**
  * Mean of today's level and the next two years', in fixed point. Each year's
  * level comes from all the change since today, rounded once: rounding year by
- * year, as the career does, could make a better prospect worth a dollar less.
+ * year, as the career does, could put a better prospect up to a third of a
+ * level below a worse one, tens of thousands of dollars.
  */
 function expectedLevel(input: PlayerValueInput, careerSeed: number): number {
 	const peak = agePeak(careerSeed, input.id);
