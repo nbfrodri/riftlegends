@@ -10,7 +10,7 @@ import { historySpan, leagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
 
 /** Main leagues, as they were called each year (LTA, PCS, VCS and LJL included). */
-const domesticLeagues = [
+export const domesticLeagues = [
 	"LoL Champions Korea",
 	"Tencent LoL Pro League",
 	"LoL EMEA Championship",

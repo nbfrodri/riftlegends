@@ -249,12 +249,12 @@ export function staffTeams(
 	const liftsOf = new Map<string, ReturnType<typeof draftLifts>>();
 	for (const snapshot of snapshots) {
 		const lifts = draftLifts(snapshot.games);
+		for (const team of snapshot.teams) liftsOf.set(team.id, lifts);
 		for (const game of snapshot.games)
 			for (const { id } of game.teams) {
 				const played = games.get(id) ?? [];
 				played.push(game);
 				games.set(id, played);
-				liftsOf.set(id, lifts);
 			}
 	}
 	return teams.map(({ id, league }) => {

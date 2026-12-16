@@ -1,4 +1,5 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
+import type { RealStaffSource } from "@rift-legends/contracts/real-staff";
 import type { StaffMember } from "@rift-legends/contracts/staff";
 import { buildBirthDates } from "./birthdate.ts";
 import type { CargoRow } from "./client.ts";
@@ -21,22 +22,7 @@ export type StaffSnapshot = Pick<
 >;
 
 /** One person on a real staff, as `staff-roles.json` keeps it. */
-export interface StaffSource {
-	id: string;
-	name: string;
-	team: string;
-	/** Place in the roster of Leaguepedia; `unlisted` when it does not say. */
-	order: number;
-	/** The concrete role Leaguepedia gives, if it gives one. */
-	role?: KnownRole;
-	/** First year on any staff. */
-	since?: number;
-	/** League playoffs won, as a player or on a staff. */
-	titles: number;
-	internationalTitles: number;
-	nationality?: string;
-	birthDate?: string;
-}
+export type StaffSource = RealStaffSource;
 
 /** The rows of the four queries of `acquireStaff`. */
 export interface StaffRows {
@@ -170,7 +156,14 @@ export function buildStaffSources(
 	const titles = new Map<string, Set<string>>();
 	for (const row of rows.titles) {
 		const id = idOf(row);
-		if (!id || !row.Page || notFinal.test(row.Page)) continue;
+		// `Road to MSI` is a league's qualifier, not its title.
+		if (
+			!id ||
+			!row.Page ||
+			notFinal.test(row.Page) ||
+			/Road to/i.test(row.Page)
+		)
+			continue;
 		const won = titles.get(id) ?? new Set<string>();
 		won.add(`${row.League ?? ""}\u0000${row.Page}`);
 		titles.set(id, won);

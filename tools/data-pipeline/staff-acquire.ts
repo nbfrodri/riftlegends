@@ -1,15 +1,17 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { COUNTRY_CODES } from "@rift-legends/contracts/country-codes";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
-import { staffRole } from "@rift-legends/contracts/staff";
-import { parseBirthDate } from "./birthdate.ts";
+import {
+	type RealStaffRoles,
+	realStaffRoles,
+} from "@rift-legends/contracts/real-staff";
 import { type CargoRow, Client, type ClientOptions } from "./client.ts";
-import { internationalLeagues } from "./history.ts";
+import { domesticLeagues, internationalLeagues } from "./history.ts";
 import { acquireNationalities } from "./nationality.ts";
 import { person } from "./normalization.ts";
 import { compare, inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
+import { seasonOf } from "./season.ts";
 import {
 	buildStaffSources,
 	type StaffRows,
@@ -31,6 +33,8 @@ const coaching = (role: string) => `${role} LIKE '%Coach%'`;
 export async function acquireStaff(
 	client: Client,
 	pages: readonly string[],
+	/** Titles count up to the season before this one, as the players' record. */
+	season: number,
 ): Promise<StaffRows> {
 	const order = await client.cargo(
 		"TournamentPlayers",
@@ -54,7 +58,7 @@ export async function acquireStaff(
 	const titles = await client.cargo(
 		"TournamentPlayers=TP,TournamentPlayers=WP,TournamentResults=TR,Tournaments=T",
 		"TP.Link=Link,T.OverviewPage=Page,T.League=League",
-		`${staffOf} AND TR.Place_Number='1' AND T.IsOfficial='1' AND T.TournamentLevel='Primary' AND (T.IsPlayoffs='1' OR ${inList("T.League", internationalLeagues)})`,
+		`${staffOf} AND T.Year < '${season}' AND TR.Place_Number='1' AND T.IsOfficial='1' AND T.TournamentLevel='Primary' AND ${inList("T.League", [...domesticLeagues, ...internationalLeagues])} AND (T.IsPlayoffs='1' OR ${inList("T.League", internationalLeagues)})`,
 		"TP.Link,T.OverviewPage",
 		{
 			join_on:
@@ -67,64 +71,16 @@ export async function acquireStaff(
 	return { order, changes, titles, people };
 }
 
-export interface StaffRolesFile {
-	provenance: {
-		source: string;
-		domain: string;
-		retrievedAt: string;
-		licence: string;
-		attribution: string;
-		queries: { url: string; retrievedAt: string }[];
-	};
-	staff: StaffSource[];
-}
+export type StaffRolesFile = RealStaffRoles;
 
 export function serializeStaffRoles(file: StaffRolesFile) {
 	const rows = file.staff.map((row) => `\t\t${JSON.stringify(row)}`);
 	return `{\n\t"provenance": ${JSON.stringify(file.provenance)},\n\t"staff": ${rows.length ? `[\n${rows.join(",\n")}\n\t]` : "[]"}\n}\n`;
 }
 
-const FIELDS = new Set([
-	"id",
-	"name",
-	"team",
-	"order",
-	"role",
-	"since",
-	"titles",
-	"internationalTitles",
-	"nationality",
-	"birthDate",
-]);
-const text = (value: unknown) => typeof value === "string" && value !== "";
-const count = (value: unknown) =>
-	Number.isSafeInteger(value) && Number(value) >= 0;
-
 /** Reads staff-roles.json; throws on a malformed file or an unknown field. */
-export function parseStaffRoles(body: string): StaffRolesFile {
-	const file = JSON.parse(body) as StaffRolesFile;
-	if (!file || typeof file !== "object" || !Array.isArray(file.staff))
-		throw new Error("Invalid staff roles file");
-	for (const row of file.staff) {
-		const unknown = Object.keys(row).find((field) => !FIELDS.has(field));
-		if (
-			unknown ||
-			!text(row.id) ||
-			!text(row.name) ||
-			!text(row.team) ||
-			![row.order, row.titles, row.internationalTitles].every(count) ||
-			(row.since !== undefined && !count(row.since)) ||
-			(row.role !== undefined && !staffRole.safeParse(row.role).success) ||
-			(row.nationality !== undefined && !COUNTRY_CODES.has(row.nationality)) ||
-			(row.birthDate !== undefined &&
-				parseBirthDate(row.birthDate) === undefined)
-		)
-			throw new Error(
-				`Invalid staff row ${row.id}${unknown ? `: ${unknown}` : ""}`,
-			);
-	}
-	return file;
-}
+export const parseStaffRoles = (body: string): StaffRolesFile =>
+	realStaffRoles.parse(JSON.parse(body));
 
 const withoutDates = (file: StaffRolesFile) =>
 	JSON.stringify({
@@ -172,7 +128,12 @@ export async function staffRoles(
 	const pages = snapshots
 		.flatMap((snapshot) => snapshot.tournaments.map(({ id }) => id))
 		.sort(compare);
-	const staff = buildStaffSources(snapshots, await acquireStaff(client, pages));
+	const season = seasonOf(snapshots);
+	if (!season) throw new Error("The league snapshots have no season");
+	const staff = buildStaffSources(
+		snapshots,
+		await acquireStaff(client, pages, season),
+	);
 	const file: StaffRolesFile = {
 		provenance: {
 			source: "Leaguepedia",
