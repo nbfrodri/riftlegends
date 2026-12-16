@@ -1,6 +1,6 @@
 # Plan 37: probabilidad de victoria
 
-- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §7](#7-preguntas-para-el-usuario).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado).
 - **Fase:** 7 (antes de la serie y tras el draft); la gráfica en directo, en la Fase 9.
 - **Depende de:** simulación ([plan 08](08-simulacion-de-partida.md)), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), RNG ([plan 05](05-rng-determinismo.md)), staff ([plan 29](29-staff.md): el analista) y la previa de la serie ([plan 14](14-carrera.md)).
 - **Ya decidido y no se reabre:** estimación Monte Carlo con semillas distintas de la real, para no adelantar el resultado; antes de la serie, un **rango del analista**, más estrecho cuanto mejor es, y sin analista solo «favorito» o «igualado»; **nunca una cifra exacta**; tras el draft, cuánto lo movió el draft; en la Fase 9, gráfica en directo y en el resultado (03-12, [simulacion.md](../decisions/simulacion.md)).
@@ -14,11 +14,11 @@ Antes de la serie, el analista dice **entre qué valores** está tu probabilidad
 | Estimación Monte Carlo de la serie y del game, en el núcleo | Gráfica en directo y momentos clave del resultado (Fase 9) |
 | Rango según el analista; palabras sin analista | Que la IA decida con la estimación |
 | Efecto del draft en cada game | Apuestas, cuotas o cualquier cifra exacta |
-| Previa de la serie y pantalla Plan de partida | |
+| Previa de la serie y pantalla Plan de partida, en carrera, Torneo y draft rápido ([P1](#7-decisiones-del-usuario-16-12-2026)) | |
 
 ## Cómo se le explica al jugador
 
-En la previa de cada serie, tu analista te dice tus opciones: «Entre el 55 y el 70 %». No es una cifra exacta: sale de simular la serie muchas veces, y cuanto mejor es tu analista, más estrecho es el rango. Sin analista solo sabes si eres favorito, no favorito o si está igualado. Después del draft de cada game, el analista te dice cuánto ha cambiado tu probabilidad de ganar ese game: «El draft te favorece: de 50–65 % a 60–75 %». El resultado real se decide aparte; la estimación nunca lo conoce.
+En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu analista te dice tus opciones: «Entre el 55 y el 70 %». No es una cifra exacta: sale de simular la serie muchas veces, y cuanto mejor es tu analista, más estrecho es el rango. Sin analista solo sabes si eres favorito, no favorito o si está igualado. Después del draft de cada game, el analista te dice cuánto ha cambiado tu probabilidad de ganar ese game: «El draft te favorece: de 50–65 % a 60–75 %». El resultado real se decide aparte; la estimación nunca lo conoce.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -49,12 +49,13 @@ En la previa de cada serie, tu analista te dice tus opciones: «Entre el 55 y el
 | R3 | La estimación no está en el centro del rango: el desplazamiento sale del ámbito `odds` y es estable | Rango en el borde |
 | R4 | Sin analista: «Favorito» por encima del 60 %, «No favorito» por debajo del 40 % e «Igualado» entre medias | Exactamente 60 % |
 | R5 | Las vistas nunca devuelven la estimación exacta, solo el rango o la palabra | Todos los DTO de la previa y del plan |
+| R6 | Sale en carrera, Torneo y draft rápido con el analista del equipo; fuera de la carrera, el del contenido | Equipo del contenido ficticio sin analista: palabras |
 
 ### Interfaz
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | La previa muestra el rango sin bloquear: se calcula en el `utilityProcess` y aparece al terminar | Serie que se empieza antes de que termine: se cancela |
+| U1 | La previa muestra el rango siempre al abrirse ([P3](#7-decisiones-del-usuario-16-12-2026)), sin bloquear: se calcula en el `utilityProcess` y aparece al terminar | Serie que se empieza antes de que termine: se cancela |
 | U2 | Plan de partida muestra el antes y el después del draft; textos en ES y EN, lector de pantalla | Draft que no mueve nada: «El draft no cambia mucho» |
 | U3 | Capturas de la previa y del Plan de partida con el rango | 1280×720 |
 
@@ -67,14 +68,15 @@ En la previa de cada serie, tu analista te dice tus opciones: «Entre el 55 y el
 - **`SIM_VERSION`:** no cambia; la estimación usa la partida tal cual y no toca la real (W1).
 - **Coste:** `N` a fijar con el bench del PC medio; el objetivo es que la previa muestre el rango en un par de segundos.
 
-## 4. Troceado propuesto (tras aprobar)
+## 4. Troceado
 
-| # | Entrega | Tests |
+Issues del milestone de la Fase 7, en el tablero. Ninguno cambia la partida, así que ninguno espera al cierre de la 3.5.
+
+| # | Issue | Tests |
 | --- | --- | --- |
-| 1 | Estimación Monte Carlo en el núcleo | W1–W6 |
-| 2 | Rango del analista y palabras | R1–R5 |
-| 3 | Previa y Plan de partida | U1–U3 |
-| 4 | Bench de la estimación en `bench.yml` | W6 |
+| 1 | [#1656](https://github.com/nbfrodri/riftlegends/issues/1656) `core`: Monte Carlo win probability with its own seeds (con su bench en `bench.yml`) | W1–W6 |
+| 2 | [#1657](https://github.com/nbfrodri/riftlegends/issues/1657) `core`: the analyst's range and the words without an analyst | R1–R6 |
+| 3 | [#1658](https://github.com/nbfrodri/riftlegends/issues/1658) `ui`: win probability in the series preview and the game plan | U1–U3 |
 
 ## 5. Riesgos
 
@@ -89,10 +91,12 @@ En la previa de cada serie, tu analista te dice tus opciones: «Entre el 55 y el
 - [Plan 29](29-staff.md): el analista gana una fila (Análisis) en la tabla de §4.
 - [Plan 14](14-carrera.md): la previa de la serie muestra el rango.
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿En qué modos sale? | **A.** En todos (carrera, Torneo y draft rápido), con el analista del equipo. **B.** Solo en la carrera | **A**: el draft rápido es donde más se practica el draft y el contenido ya trae staff |
-| P2 | ¿Cómo se ve lo que movió el draft? | **A.** Rango antes y después. **B.** Solo una frase («te favorece mucho»). **C.** Puntos de diferencia («+5 a +10») | **A**: se entiende sin cuentas y no da cifra exacta |
-| P3 | ¿Cuándo se calcula antes de la serie? | **A.** Siempre, al abrir la previa. **B.** Solo si el usuario lo pide («Preguntar al analista») | **A**: es la información clave de la previa |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿En qué modos sale? | **En todos** (carrera, Torneo y draft rápido), con el analista del equipo |
+| P2 | ¿Cómo se ve lo que movió el draft? | **Rango antes y después** del draft |
+| P3 | ¿Cuándo se calcula antes de la serie? | **Siempre, al abrir la previa** |

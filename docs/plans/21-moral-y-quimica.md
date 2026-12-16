@@ -1,6 +1,6 @@
 # Plan 21: moral, química e idioma
 
-- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §7](#7-preguntas-para-el-usuario). Issue [#1055](https://github.com/nbfrodri/riftlegends/issues/1055).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1055](https://github.com/nbfrodri/riftlegends/issues/1055).
 - **Fase:** 7.
 - **Depende de:** forma ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453), Fase 6), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): personalidad, minutos y peticiones), staff ([plan 29](29-staff.md): psicólogo), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)), la capa mental de la partida ([plan 08](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762)) y la pantalla Plantilla (plan 15).
 - **Ya decidido y no se reabre:** nacionalidad e idioma: quien no habla el idioma de trabajo comunica peor y baja la química hasta que lo aprende; compartir nacionalidad suma química (22-11, [índice](../decisions/README.md#producto-y-alcance)); el psicólogo mejora moral y química con Motivación, Manejo de egos, Temple, Disciplina e Idiomas ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); la presión por ofertas rechazadas ya existe y este plan le da efecto ([plan 17](17-decisiones-de-jugadores.md), P5); las plazas de importados son del plan 17; la forma va aparte, en #1453.
@@ -16,12 +16,12 @@ La **moral** de cada jugador y la **química** de cada pareja pasan a ser un est
 | Idioma de trabajo, aprenderlo y su efecto en la comunicación | Plazas de importados y residencia ([plan 17](17-decisiones-de-jugadores.md)) |
 | Conflictos por minutos y peticiones rechazadas | Prensa y declaraciones (Fase 8) |
 | Psicólogo como calidad del sistema | |
-| Acciones del usuario, si se aprueba [P3](#7-preguntas-para-el-usuario) B | |
+| Charla del equipo en la preparación de cada serie ([P3](#7-decisiones-del-usuario-16-12-2026)) | |
 | La IA con las mismas reglas | |
 
 ## Cómo se le explica al jugador
 
-Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con victorias, buenas actuaciones y minutos, y baja con derrotas, el banquillo o una oferta rechazada que quería; al pasar el ratón ves por qué. Una moral alta ayuda un poco a mantener la calma en la partida; una muy baja hace que pida salir o renueve peor. La **química** de las parejas clave (top y jungla, mid y jungla, ADC y support) crece jugando juntos, en partidas y scrims, más rápido si comparten nacionalidad. Quien no habla el **idioma de trabajo** de tu equipo comunica peor hasta que lo aprende, y lo aprende antes si un compañero habla el suyo. Tu psicólogo hace que la moral se recupere antes y que haya menos conflictos.
+Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con victorias, buenas actuaciones y minutos, y baja con derrotas, el banquillo o una oferta rechazada que quería; al pasar el ratón ves por qué. Una moral alta ayuda un poco a mantener la calma en la partida; una muy baja hace que pida salir o renueve peor. La **química** de las parejas clave (top y jungla, mid y jungla, ADC y support) crece jugando juntos, en partidas y scrims, más rápido si comparten nacionalidad. Quien no habla el **idioma de trabajo** de tu equipo comunica peor hasta que lo aprende, y lo aprende antes si un compañero habla el suyo. Tu psicólogo hace que la moral se recupere antes y que haya menos conflictos. En la preparación de cada serie puedes dar una **charla** al equipo: animar, calmar o exigir; según cómo vaya el equipo, sube o baja la moral.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -29,6 +29,7 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | Tooltip de la moral | Lo que la movió en las últimas semanas, con flecha y palabra («Derrota en la final», «Dos semanas sin jugar») |
 | Ficha del jugador | Moral, idiomas que habla y «Aprendiendo coreano: a medias» |
 | Inicio | Avisos: un jugador descontento, un conflicto o una petición |
+| Preparación de la serie | La charla del equipo con sus tres tonos y lo que espera el staff de cada uno |
 | Registro de la partida | Causas «la moral del equipo» y «la química del equipo», como hoy la química |
 | Guía | Se amplía [Idioma y química](../guia/idioma-y-quimica.md) con la moral, al implementar |
 
@@ -72,7 +73,7 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | --- | --- | --- |
 | K1 | Un suplente con moral baja y personalidad ambiciosa pide minutos; si no los recibe en 4 semanas, conflicto: baja su moral y la química de su pareja con el titular | Suplente sin titular en su posición |
 | K2 | Mejor Manejo de egos del psicólogo, menos conflictos (fast-check) | Sin psicólogo |
-| K3 | Con [P3](#7-preguntas-para-el-usuario) B: la charla del equipo en la preparación cambia la moral según el tono y la situación, con su desglose; una por serie | Charla tras perder una final |
+| K3 | La charla del equipo en la preparación cambia la moral según el tono y la situación, con su desglose; una por serie | Charla tras perder una final |
 
 ### IA, persistencia e interfaz
 
@@ -89,13 +90,13 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 ### Moral
 
 - Estado entero 0–100 por jugador, base 60. Se ve en cinco palabras (cortes a calibrar).
-- **Motivos** con su peso: resultado de la serie (más en playoffs, finales e internacionales), nota del jugador, minutos (titular o no), contrato y peticiones (plan 17), charla (P3). La personalidad multiplica cada peso (O4).
+- **Motivos** con su peso: resultado de la serie (más en playoffs, finales e internacionales), nota del jugador, minutos (titular o no), contrato y peticiones (plan 17), charla de la preparación (P3). La personalidad multiplica cada peso (O4).
 - **Vuelta al centro** semanal hacia la base; la calidad del psicólogo (Motivación, Temple) la acelera desde abajo.
-- **En la partida:** la media de la moral del equipo, centrada en 60, ajusta temple y concentración de cada jugador con un tope pequeño ([P1](#7-preguntas-para-el-usuario)). Causa nueva `morale`.
+- **En la partida:** la media de la moral del equipo, centrada en 60, ajusta temple y concentración de cada jugador con un tope pequeño ([P1](#7-decisiones-del-usuario-16-12-2026)). Causa nueva `morale`.
 
 ### Química
 
-- Se mantienen las **tres parejas** del plan 08 ([P4](#7-preguntas-para-el-usuario)); hoy salen de los mapas jugados juntos en 2026 y pasan a ser estado de la carrera.
+- Se mantienen las **tres parejas** del plan 08 ([P4](#7-decisiones-del-usuario-16-12-2026)); hoy salen de los mapas jugados juntos en 2026 y pasan a ser estado de la carrera.
 - Sube por partida y scrim juntos, más con nacionalidad compartida; tope bajo con barrera de idioma (Q3).
 
 ### Idioma
@@ -114,17 +115,19 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 
 - **`SIM_VERSION`:** sube al entrar la moral en la partida y al cambiar la química y el idioma (O5, Q5, L2). Van por la cadena `sim:` tras cerrar la Fase 3.5, con calibración.
 
-## 4. Troceado propuesto (tras aprobar)
+## 4. Troceado
 
-| # | Entrega | Tests |
-| --- | --- | --- |
-| 1 | Moral: hechos, motivos y vuelta al centro | O1–O4, O6, O7 |
-| 2 | Química de la carrera | Q1, Q2, Q4, Q6 |
-| 3 | Idioma de trabajo y aprenderlo | L1, L3, L4 |
-| 4 | Moral, química e idioma en la partida (`sim:`) | O5, Q3, Q5, L2 |
-| 5 | Conflictos y charla | K1–K3 |
-| 6 | IA, migración y bandas | I1–I3 |
-| 7 | Plantilla, ficha y avisos | U1, U2 |
+Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre de la 3.5; **`sim:`** = va por la cadena y sube `SIM_VERSION`.
+
+| # | Issue | Tests | Espera |
+| --- | --- | --- | --- |
+| 1 | [#1649](https://github.com/nbfrodri/riftlegends/issues/1649) `morale`: facts, reasons and the weekly pull back to the base | O1–O4, O6, O7 | No |
+| 2 | [#1650](https://github.com/nbfrodri/riftlegends/issues/1650) `morale`: career chemistry for the three key pairs | Q1, Q2, Q4, Q6 | La lógica pura no; aplicarla en la carrera, sí (la partida ya lee la química) |
+| 3 | [#1651](https://github.com/nbfrodri/riftlegends/issues/1651) `morale`: working language and learning it | L1, L3, L4 | No |
+| 4 | [#1652](https://github.com/nbfrodri/riftlegends/issues/1652) `sim`: morale, chemistry and language in the match | O5, Q3, Q5, L2 | `sim:` |
+| 5 | [#1653](https://github.com/nbfrodri/riftlegends/issues/1653) `morale`: squad conflicts and the team talk | K1–K3 | No |
+| 6 | [#1654](https://github.com/nbfrodri/riftlegends/issues/1654) `morale`: AI rules, saved career migration and season bands | I1–I3 | No |
+| 7 | [#1655](https://github.com/nbfrodri/riftlegends/issues/1655) `ui`: morale and chemistry in Squad, the player card and Home alerts | U1, U2 | No |
 
 ## 5. Riesgos
 
@@ -141,11 +144,13 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 - [Plan 08](08-simulacion-de-partida.md): causa `morale`, química de la carrera y rebaja de Comunicación por idioma.
 - [Plan 20](20-entrenamiento-y-scrims.md): los scrims suben la química (Q1).
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿Cuánto pesa la moral en la partida? | **A.** Poco, por temple y concentración, con tope. **B.** Nada: solo fuera de la partida. **C.** Mucho, como un atributo más | **A**: se nota y se explica sin tapar el nivel |
-| P2 | ¿Cómo se ve la moral? | **A.** Cinco palabras con los motivos en el tooltip. **B.** Número de 0 a 100 | **A**: como la confianza del plan 18; un número invita a contar puntos |
-| P3 | ¿Qué puede hacer el usuario? | **A.** Nada directo: resultados, minutos y psicólogo. **B.** Una charla del equipo en la preparación (animar, calmar o exigir). **C.** Charla del equipo y conversaciones con cada jugador | **B**: una decisión por serie, sin microgestión |
-| P4 | ¿Qué parejas tienen química? | **A.** Las tres clave de hoy. **B.** Las diez parejas del equipo | **A**: ya está calibrado y se entiende de un vistazo |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Cuánto pesa la moral en la partida? | **Poco**, por temple y concentración, con tope |
+| P2 | ¿Cómo se ve la moral? | **Cinco palabras** con los motivos en el tooltip, sin número |
+| P3 | ¿Qué puede hacer el usuario? | **Una charla del equipo** por serie, en la preparación: animar, calmar o exigir |
+| P4 | ¿Qué parejas tienen química? | **Las tres clave de hoy**: top y jungla, mid y jungla, ADC y support |

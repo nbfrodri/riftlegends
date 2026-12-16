@@ -1,6 +1,6 @@
 # Plan 48: hechizos de invocador según el enfrentamiento
 
-- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §7](#7-preguntas-para-el-usuario). Issue [#1267](https://github.com/nbfrodri/riftlegends/issues/1267).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1267](https://github.com/nbfrodri/riftlegends/issues/1267).
 - **Fase:** 7 (va a la cadena `sim:` cuando se apruebe y cierre la 3.5).
 - **Depende de:** hechizos como recursos ([plan 08](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374), #374), pares pro por campeón y rol ([datos-reales.md](../decisions/datos-reales.md), #622), identidades y arquetipos (plan 08) y la pantalla de roles y Plan de partida ([plan 09](../archive/plans/09-draft-rapido-en-la-app.md)).
 - **Ya decidido y no se reabre:** cada jugador lleva dos hechizos con su recarga real, que cuentan como la ulti solo donde ayudan y se gastan en los dos lados (28-11, [simulacion.md](../decisions/simulacion.md)); Exhaust vale más contra `dive` y `engage` y Cleanse contra dos tipos de CC duro o más (valores aprobados el 28-11); hechizos en el cara a cara y en el registro ([estilo-visual.md](../decisions/estilo-visual.md)); el par se elige según el rival y Ghost tiene jugada propia (petición del usuario del 09-12, #1267).
@@ -11,7 +11,7 @@ Hoy el par de hechizos es el más usado por el campeón en su rol, sin mirar al 
 
 | Entra | Queda fuera |
 | --- | --- |
-| Elección del par por reglas del enfrentamiento, con el par pro como punto de partida | Runas y objetos |
+| Elección del par por reglas del enfrentamiento, con el par pro como punto de partida; la hace el staff en todos los equipos | Runas y objetos |
 | Jugada propia de Ghost | Castigo: sigue fijo en el jungla |
 | Motivo en el desglose y en la pantalla de roles | Hechizos raros fuera del meta (Clarividencia, Bola de nieve fuera de ARAM) |
 | Cuota de cada hechizo por rol calibrada contra Leaguepedia 2026 | |
@@ -22,7 +22,7 @@ Antes de cada game, cada jugador lleva los hechizos que mejor le van **contra su
 
 | Dónde | Qué ve |
 | --- | --- |
-| Roles (tras el draft) | Los dos hechizos de cada jugador con el motivo en el tooltip («Exhaust: su rival es un asesino que se lanza») y, si se aprueba P1 B, un selector |
+| Roles (tras el draft) | Los dos hechizos de cada jugador con el motivo en el tooltip («Exhaust: su rival es un asesino que se lanza»); los elige el staff, sin selector ([P1](#7-decisiones-del-usuario-16-12-2026)) |
 | Cara a cara y registro | Como hoy; Ghost aparece cuando decide una persecución o una huida |
 | Guía | Se amplía [Cómo se decide una partida](../guia/partida.md), al implementar |
 
@@ -58,7 +58,7 @@ Antes de cada game, cada jugador lleva los hechizos que mejor le van **contra su
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | Roles muestra el par y el motivo; con P1 B, el usuario lo cambia y el cambio llega a la partida | Cambiar y volver al sugerido |
+| U1 | Roles muestra el par y el motivo, sin selector: lo elige el staff | Jugador con el par habitual: «el par habitual» |
 | U2 | Capturas de Roles con los hechizos | 1280×720 |
 
 ## 3. Diseño
@@ -84,13 +84,15 @@ Antes de cada game, cada jugador lleva los hechizos que mejor le van **contra su
 
 Cambia los pares y Ghost ya cuenta: sube la versión y se regeneran los goldens, en un solo paso `sim:`.
 
-## 4. Troceado propuesto (tras aprobar)
+## 4. Troceado
 
-| # | Entrega | Tests | `sim:` |
+Issues del milestone de la Fase 7, en el tablero. Los `sim:` esperan al cierre de la 3.5 y van por la cadena.
+
+| # | Issue | Tests | `sim:` |
 | --- | --- | --- | --- |
-| 1 | Elección del par y su motivo | H1–H6 | Sí |
-| 2 | Jugada de Ghost y calibración | G1–G3, K1, K2 | Sí |
-| 3 | Hechizos en Roles | U1, U2 | No |
+| 1 | [#1267](https://github.com/nbfrodri/riftlegends/issues/1267) `sim`: pick summoner spells by matchup | H1–H6 | Sí |
+| 2 | [#1667](https://github.com/nbfrodri/riftlegends/issues/1667) `sim`: Ghost chases and escapes, calibrated against pro spell shares | G1–G3, K1, K2 | Sí |
+| 3 | [#1668](https://github.com/nbfrodri/riftlegends/issues/1668) `ui`: summoner spells and their reason in Roles | U1, U2 | No |
 
 ## 5. Riesgos
 
@@ -103,9 +105,11 @@ Cambia los pares y Ghost ya cuenta: sube la versión y se regeneran los goldens,
 
 - [Plan 08](08-simulacion-de-partida.md): la sección de hechizos pasa de «par más usado» a «par elegido» y Ghost gana fila.
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿Quién elige el par del equipo del usuario? | **A.** El staff, solo; el usuario lo ve con su motivo. **B.** El staff lo sugiere y el usuario puede cambiarlo en Roles. **C.** Siempre el par pro, como hoy; las reglas solo para la IA | **A**: decisión pequeña que no merece otro selector; se puede pasar a B si se pide |
-| P2 | ¿Cuántos hechizos cambia una regla? | **A.** Uno; Flash casi siempre se queda. **B.** Los dos, si hay dos reglas | **A**: como en el pro, donde Flash casi nunca sale |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Quién elige el par del equipo del usuario? | **El staff, solo**; el usuario lo ve con su motivo en Roles |
+| P2 | ¿Cuántos hechizos cambia una regla? | **Uno**; Flash casi siempre se queda |

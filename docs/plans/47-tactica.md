@@ -1,6 +1,6 @@
 # Plan 47: táctica, plan de partida en vivo y adaptación
 
-- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §7](#7-preguntas-para-el-usuario). Issue [#1048](https://github.com/nbfrodri/riftlegends/issues/1048), con sus partes [#1307](https://github.com/nbfrodri/riftlegends/issues/1307), [#1308](https://github.com/nbfrodri/riftlegends/issues/1308) y [#1309](https://github.com/nbfrodri/riftlegends/issues/1309).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1048](https://github.com/nbfrodri/riftlegends/issues/1048), con sus partes [#1307](https://github.com/nbfrodri/riftlegends/issues/1307), [#1308](https://github.com/nbfrodri/riftlegends/issues/1308) y [#1309](https://github.com/nbfrodri/riftlegends/issues/1309).
 - **Fase:** 7.
 - **Depende de:** Plan de partida ([plan 09](../archive/plans/09-draft-rapido-en-la-app.md#plan-de-partida-q7): ritmo, objetivos y riesgo), staff ([plan 29](29-staff.md): head coach y analista), simulación ([plan 08](08-simulacion-de-partida.md), [plan 45](45-variedad-de-eventos.md)), scouting ([plan 19](19-scouting.md): plan del rival) y entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)).
 - **Ya decidido y no se reabre:** el único equipo humano consulta y cambia su plan de partida antes de cada game ([draft.md](../decisions/draft.md), 21-11); el equipo se adapta solo a mitad de mapa según los atributos de sus jugadores (09-12, #1309) **y además** el usuario puede pausar y cambiar el plan (11-12, #1048); el head coach mejora el plan de partida con Plan de partida, Pausas tácticas, Fases tardías y Macro, y las partidas decisivas con Experiencia y Temple ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); el plan se ve actuar durante el mapa y el analista deduce el del rival (09-12, #1308); las razones del plan salen del desglose del núcleo (09-12, #1307).
@@ -21,7 +21,7 @@ El plan de partida deja de ser una elección fija antes del game. El **head coac
 
 ## Cómo se le explica al jugador
 
-Antes de cada game, tu **head coach** te sugiere un plan (ritmo, objetivos, riesgo y, ahora, dónde juega tu jungla, si invadís y si hacéis split o vais juntos) y te dice por qué; un coach mejor acierta más. Tus jugadores lo **ejecutan** mejor o peor según su shotcalling y su comunicación: lo ves como «Plan ejecutado: bien». Durante el mapa ves tu plan actuar en el registro («Plan: Barón») y lo que tu analista cree que hace el rival. En las **pausas tácticas** puedes cambiar el plan; si no pausas, tu equipo también se adapta solo, mejor cuanto mejores sean su macro y su comunicación. En una final o un quinto game, un coach con experiencia y temple ayuda a que el equipo no se hunda.
+Antes de cada game, tu **head coach** te sugiere un plan (ritmo, objetivos, riesgo y, ahora, dónde juega tu jungla, si invadís y si hacéis split o vais juntos) y te dice por qué; un coach mejor acierta más. Tus jugadores lo **ejecutan** mejor o peor según su shotcalling y su comunicación: lo ves como «Plan ejecutado: bien». Durante el mapa ves tu plan actuar en el registro («Plan: Barón») y lo que tu analista cree que hace el rival. En las **pausas tácticas**, en los minutos 15 y 25, puedes cambiar el plan, y lo que cambias se cumple; si no pausas, tu equipo también se adapta solo, mejor cuanto mejores sean su macro y su comunicación. En una final o un quinto game, un coach con experiencia y temple ayuda a que el equipo no se hunda.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -39,7 +39,7 @@ Antes de cada game, tu **head coach** te sugiere un plan (ritmo, objetivos, ries
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | A1 | Cada razón aparece solo si se da su condición y con su sentido: composición propia y rival, lado del mapa, jungla, línea de bot, forma, maestría, química, estilo del rival (si el analista lo conoce) y diferencia de nivel en el riesgo | Draft simétrico: sin razones de composición |
-| A2 | **La calidad del coach nunca empeora la sugerencia** (fast-check): con más Plan de partida, la probabilidad de sugerir la mejor opción por las reglas no baja | Calidad 0 y 100 |
+| A2 | **La calidad del coach nunca empeora la sugerencia** (fast-check): con más Plan de partida, la probabilidad de sugerir la mejor opción por las reglas no baja; un coach peor sugiere a veces una opción peor y su confianza baja se ve ([P4](#7-decisiones-del-usuario-16-12-2026)) | Calidad 0 y 100 |
 | A3 | La sugerencia sale de un flujo propio por (serie, game); misma entrada, misma sugerencia | Coach que cambia entre games |
 | A4 | Con el draft delegado, el coach elige el plan con la misma regla | Draft rápido sin coach: la mejor opción por las reglas |
 
@@ -58,11 +58,11 @@ Antes de cada game, tu **head coach** te sugiere un plan (ritmo, objetivos, ries
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| P1 | El mapa se detiene en los momentos de pausa ([P1](#7-preguntas-para-el-usuario)); el comando `match.replan` cambia el plan con `expectedPosition` y la partida sigue | Pausa con el nexo cayendo: se omite |
+| P1 | El mapa se detiene en los minutos 15 y 25 ([P1](#7-decisiones-del-usuario-16-12-2026)); el comando `match.replan` cambia el plan con `expectedPosition` y la partida sigue | Pausa con el nexo cayendo: se omite |
 | P2 | **Determinista:** misma semilla y mismos cambios, mismos hechos; sin cambios, los mismos hechos que sin pausas | Cerrar la app en la pausa y reabrir |
 | P3 | El cambio se aplica con la ejecución de E1: un equipo con mal shotcalling tarda más en cumplir el nuevo plan | Cambio en el último minuto |
 | P4 | **Adaptación:** en cada punto de control, el equipo cambia su plan si el estado lo pide (ventana perdida, rival escalando, objetivo clave); **mejor macro y comunicación del líder, antes y con más acierto** (fast-check) | Estado sin motivo: no cambia |
-| P5 | Convivencia según [P2](#7-preguntas-para-el-usuario): el cambio del usuario manda en las palancas que tocó; el registro dice quién cambió cada una | Usuario y equipo cambian la misma palanca en el mismo minuto |
+| P5 | Convivencia ([P2](#7-decisiones-del-usuario-16-12-2026)): el cambio del usuario manda en las palancas que tocó; el registro dice quién cambió cada una | Usuario y equipo cambian la misma palanca en el mismo minuto |
 | P6 | Simulación instantánea o draft delegado: las pausas las hace el head coach con sus Pausas tácticas; la IA, igual | «Al llegar tu serie: simular» |
 | P7 | Partidas decisivas (final o último game): Experiencia y Temple del head coach reducen la presión de la fase (#760); nunca la suben | Sin head coach: como hoy |
 
@@ -97,27 +97,29 @@ ejecución = 60 % + 40 % × media(shotcalling del líder, comunicación media, P
 
 - El bucle ya juega minuto a minuto (`playMinute` en `match/loop.ts`). La pausa corta el mapa en tramos: el plan es una entrada de cada tramo y el cambio, un hecho `match.replanned`.
 - **Adaptación:** puntos de control cada 5 minutos desde el 10; una regla por motivo y una tirada del flujo del mapa con la calidad del líder.
-- **Convivencia** (si se aprueba P2 A): lo que el usuario cambió en una pausa queda fijo hasta la siguiente pausa; la adaptación solo toca las demás palancas.
+- **Convivencia** (P2): lo que el usuario cambió en una pausa queda fijo hasta la siguiente pausa; la adaptación solo toca las demás palancas.
 
 ### `SIM_VERSION`
 
 Todo lo que cambia la partida (E1–E6, P1–P7) va por la cadena `sim:` tras cerrar la Fase 3.5, un paso por palanca, con su calibración. #1307 y la parte de interfaz de #1308 no suben la versión.
 
-## 4. Troceado propuesto (tras aprobar)
+## 4. Troceado
 
-| # | Entrega | Tests | `sim:` |
+Issues del milestone de la Fase 7, en el tablero. Los `sim:` esperan al cierre de la 3.5 y van por la cadena, en este orden.
+
+| # | Issue | Tests | `sim:` |
 | --- | --- | --- | --- |
-| 1 | Más razones del plan (#1307) | A1 | No |
-| 2 | Sugerencia con la calidad del coach | A2–A4 | No |
-| 3 | Ejecución del plan | E1, E2 | Sí |
-| 4 | Foco del jungla | E3–E6 | Sí |
-| 5 | Invadir o defender | E3–E6 | Sí |
-| 6 | Split o agruparse | E3–E6 | Sí |
-| 7 | Plan visible y plan del rival (#1308) | E5, V1, V2 | Sí, si marca eventos |
-| 8 | Pausas tácticas | P1–P3, P6 | Sí |
-| 9 | Adaptación del equipo (#1309) y convivencia | P4, P5 | Sí |
-| 10 | Partidas decisivas | P7 | Sí |
-| 11 | Pantallas de pausa y plan | V3 | No |
+| 1 | [#1307](https://github.com/nbfrodri/riftlegends/issues/1307) `draft`: more reasons behind each game plan suggestion | A1 | No |
+| 2 | [#1659](https://github.com/nbfrodri/riftlegends/issues/1659) `draft`: the head coach suggests the game plan with his quality | A2–A4 | Sí (cambia el plan de la IA) |
+| 3 | [#1660](https://github.com/nbfrodri/riftlegends/issues/1660) `sim`: game plan execution from shotcalling, communication and the coach | E1, E2 | Sí |
+| 4 | [#1661](https://github.com/nbfrodri/riftlegends/issues/1661) `sim`: jungle focus lever | E3–E6 | Sí |
+| 5 | [#1662](https://github.com/nbfrodri/riftlegends/issues/1662) `sim`: invade or defend the jungle lever | E3–E6 | Sí |
+| 6 | [#1663](https://github.com/nbfrodri/riftlegends/issues/1663) `sim`: split push or group lever | E3–E6 | Sí |
+| 7 | [#1308](https://github.com/nbfrodri/riftlegends/issues/1308) `ui`: show the game plan acting during the map | E5, V1, V2 | La parte del núcleo |
+| 8 | [#1664](https://github.com/nbfrodri/riftlegends/issues/1664) `sim`: tactical pauses at minutes 15 and 25 | P1–P3, P6 | Sí |
+| 9 | [#1309](https://github.com/nbfrodri/riftlegends/issues/1309) `sim`: teams adapt their game plan mid-map from their players' attributes | P4, P5 | Sí |
+| 10 | [#1665](https://github.com/nbfrodri/riftlegends/issues/1665) `sim`: the head coach's experience and composure in decisive games | P7 | Sí |
+| 11 | [#1666](https://github.com/nbfrodri/riftlegends/issues/1666) `ui`: tactical pause screen and the new levers in the game plan | V3 | No |
 
 ## 5. Riesgos
 
@@ -134,11 +136,13 @@ Todo lo que cambia la partida (E1–E6, P1–P7) va por la cadena `sim:` tras ce
 - [Plan 29](29-staff.md): el head coach pasa a mover el plan de partida y las partidas decisivas.
 - [Plan 08](08-simulacion-de-partida.md): términos y causas de las palancas, pausas y adaptación.
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿Cuándo hay pausa táctica? | **A.** En los minutos 15 y 25. **B.** En momentos clave (tras un barón, un anciano, un inhibidor o una pelea perdida), hasta dos por mapa. **C.** Las dos cosas | **A**: previsible, fácil de calibrar y sin parar a cada rato |
-| P2 | Si el usuario y el equipo cambian el plan, ¿quién manda? | **A.** El usuario en lo que tocó; el equipo se adapta en el resto. **B.** Un equipo con muy buen shotcalling puede saltarse al usuario. **C.** Se mezclan los dos | **A**: el usuario siempre ve que su decisión se cumple, y el resto lo hace el equipo |
-| P3 | ¿Qué palancas nuevas entran? | **A.** Las tres (foco del jungla, invadir, split). **B.** Solo foco del jungla y split. **C.** Solo foco del jungla | **A**: las tres tienen jugadas que ya existen; van en pasos separados |
-| P4 | ¿Cómo se equivoca un coach malo? | **A.** A veces sugiere una opción peor, con baja confianza visible. **B.** Siempre la mejor, pero con menos razones | **A**: es lo que pide #1048 y el usuario aprende a fiarse o no |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Cuándo hay pausa táctica? | **En los minutos 15 y 25** |
+| P2 | Si el usuario y el equipo cambian el plan, ¿quién manda? | **El usuario en lo que tocó**; el equipo se adapta en el resto |
+| P3 | ¿Qué palancas nuevas entran? | **Las tres**: foco del jungla, invadir o defender, split o agruparse; un paso `sim:` por palanca |
+| P4 | ¿Cómo se equivoca un coach malo? | **A veces sugiere una opción peor**, con su baja confianza visible |

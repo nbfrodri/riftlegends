@@ -1,6 +1,6 @@
 # Plan 20: entrenamiento, maestría y scrims
 
-- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §7](#7-preguntas-para-el-usuario). Issues [#1096](https://github.com/nbfrodri/riftlegends/issues/1096) (parada de preparación) y [#1489](https://github.com/nbfrodri/riftlegends/issues/1489) (scrims fuera de las estadísticas).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issues [#1096](https://github.com/nbfrodri/riftlegends/issues/1096) (parada de preparación) y [#1489](https://github.com/nbfrodri/riftlegends/issues/1489) (scrims fuera de las estadísticas).
 - **Fase:** 7.
 - **Depende de:** staff ([plan 29](29-staff.md): coach de posición), curvas de edad ([plan 16](16-curvas-de-edad.md): la cuota entrenada), forma ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), meta ([plan 18](18-meta-y-parches.md): entrada `practice` y `meta.patched`), scouting ([plan 19](19-scouting.md)), carrera ([plan 14](14-carrera.md): paradas de «Continuar») y estadísticas ([plan 42](42-estadisticas-pro.md), E5).
 - **Ya decidido y no se reabre:** los atributos se entrenan con coste de oportunidad, límites por edad y potencial, rendimientos decrecientes y los mentales más despacio (21-11, [simulacion.md](../decisions/simulacion.md)); maestría 0–100 por jugador y campeón, que sube con partidas oficiales, scrims y entrenamiento, pocos campeones por semana, baja despacio sin jugar, con techo por rol y versatilidad y que un parche fuerte puede bajar (22-11, [plan general](00-plan-general.md#fase-7--profundidad-de-gestión)); scrims por bloques y peticiones, solo con tu región en la temporada y con clasificados y sede en un internacional, desde Entrenamiento y «Pedir scrim» (04-12, [índice](../decisions/README.md#producto-y-alcance)); información en ambos sentidos y draft del scrim opcional ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)); Ética de trabajo solo cuenta aquí ([plan 34](34-atributos-nuevos.md)).
@@ -11,7 +11,7 @@ Entre series, el usuario decide **en qué trabaja cada jugador** y **con quién 
 
 | Entra | Queda fuera |
 | --- | --- |
-| Plan semanal: foco por jugador (área y campeones) con el coste de oportunidad | Intensidad y carga de trabajo, si se aprueba [P2](#7-preguntas-para-el-usuario) A |
+| Plan semanal: foco por jugador (área y campeones) con el coste de oportunidad | Intensidad y carga de trabajo: no en esta versión ([P2](#7-decisiones-del-usuario-16-12-2026)) |
 | Mejora de atributos, techo y rendimientos decrecientes; enganche con el plan 16 | Crear regens y su potencial (plan 16) |
 | Maestría que sube, baja y se ve | Campeones nuevos y reworks: la carrera usa su copia del contenido |
 | Scrims: bloques, peticiones, aceptación, simulación, efectos e información | Moral y química por los scrims: solo la entrada para el [plan 21](21-moral-y-quimica.md) |
@@ -63,13 +63,13 @@ Cada semana tus jugadores tienen unas sesiones de entrenamiento, menos si la sem
 | --- | --- | --- |
 | C1 | **Con quién:** en la temporada, solo equipos de tu región; en un internacional, sus clasificados y los de la región sede | Equipo de la sede que no va al torneo |
 | C2 | **Aceptación** por nivel, reputación, relación y si os enfrentáis en los próximos días; misma petición, misma respuesta; el motivo sale en la respuesta | Rival de la siguiente serie oficial: rechaza |
-| C3 | Un bloque ocupa sus sesiones de entrenamiento ([P4](#7-preguntas-para-el-usuario)); no se puede pedir en un día con serie oficial | Bloque el día antes de una serie |
+| C3 | Un bloque ocupa las sesiones de entrenamiento de ese día ([P4](#7-decisiones-del-usuario-16-12-2026)); no se puede pedir en un día con serie oficial | Bloque el día antes de una serie |
 | C4 | Los games del scrim del usuario se simulan con la partida normal, con flujos propios del ámbito `scrim`; ningún flujo de la competición se mueve | Scrim el mismo día que series de la IA |
 | C5 | **Efectos:** forma (entrada de #1453), maestría (M1), avance de la lectura del meta (`practice` del plan 18) y química (entrada del plan 21) | Scrim perdido 0–3: los efectos también cuentan |
 | C6 | **Información:** cada campeón jugado en un scrim sube el conocimiento del otro equipo (plan 19) en los dos sentidos; con «Esconder pockets» no se juegan y no suben su maestría | Pocket del rival visto en scrim: sale en el informe |
 | C7 | El draft del scrim lo hace el coach; si el usuario quiere, lo juega él | Draft a medias: el coach termina |
 | C8 | **Fuera de las estadísticas** (#1489): los games de un scrim seguidos de una serie oficial no cambian `projections_players` ni `projections_teams` | Scrim entre dos series de la misma competición |
-| C9 | La IA pide y acepta scrims con las mismas reglas; sus scrims entre sí ([P3](#7-preguntas-para-el-usuario)) cuestan como mucho un 5 % más al año IA contra IA | Bench semanal |
+| C9 | La IA pide y acepta scrims con las mismas reglas; sus scrims entre sí solo aplican sus efectos, sin simular los games ([P3](#7-decisiones-del-usuario-16-12-2026)), y cuestan como mucho un 5 % más al año IA contra IA | Bench semanal |
 
 ### Parada de preparación (#1096, `career`)
 
@@ -78,6 +78,7 @@ Cada semana tus jugadores tienen unas sesiones de entrenamiento, menos si la sem
 | D1 | El día antes de tu serie, «Continuar» se para en la preparación **solo si hay algo que decidir**: informe nuevo, petición de scrim pendiente, foco sin confirmar o un aviso del plan 21 | Nada que decidir: no se para |
 | D2 | Determinista; «Un día» y «Continuar» la respetan; reabrir la carrera en la parada vuelve a ella | Series en dos días seguidos |
 | D3 | Varias paradas el mismo día: el orden del plan 14 con la preparación antes de la serie | Sorteo y preparación el mismo día |
+| D4 | La parada se puede quitar en Ajustes, junto a «Al llegar tu serie»; activada por defecto ([P6](#7-decisiones-del-usuario-16-12-2026)) | Quitarla con la parada abierta: «Continuar» sigue |
 
 ### Persistencia e interfaz
 
@@ -135,18 +136,21 @@ mejora = base × sesiones × calidad_coach × ética × edad × (techo − valor
 
 - **`SIM_VERSION`:** sube cuando la partida lee la maestría de la carrera (M6) y cuando la IA entrena; van por la cadena `sim:` tras cerrar la Fase 3.5.
 
-## 4. Troceado propuesto (tras aprobar)
+## 4. Troceado
 
-| # | Entrega | Tests |
-| --- | --- | --- |
-| 1 | Sesiones, foco y mejora de atributos | T1–T7 |
-| 2 | Maestría de la carrera (`sim:`) | M1–M6 |
-| 3 | Scrims: con quién, aceptación y registro | C1–C3, C8 |
-| 4 | Scrims: simulación, efectos e información | C4–C7 |
-| 5 | La IA entrena y scrimea; bandas (`sim:`) | C9, B1, B2 |
-| 6 | Parada de preparación | D1–D3 |
-| 7 | Migración | H1, H2 |
-| 8 | Pantallas de Entrenamiento, scrims y preparación | U1–U3 |
+Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre de la 3.5; **`sim:`** = va por la cadena y sube `SIM_VERSION`.
+
+| # | Issue | Tests | Espera |
+| --- | --- | --- | --- |
+| 1 | [#1642](https://github.com/nbfrodri/riftlegends/issues/1642) `training`: weekly sessions, focus and attribute gains | T1–T7 | La lógica pura no; aplicarla en la carrera, sí |
+| 2 | [#1643](https://github.com/nbfrodri/riftlegends/issues/1643) `sim`: career mastery that rises, decays and drives the match | M1–M6 | `sim:` |
+| 3 | [#1644](https://github.com/nbfrodri/riftlegends/issues/1644) `scrims`: who can scrim, acceptance and their own series record | C1–C3 | No |
+| 4 | [#1489](https://github.com/nbfrodri/riftlegends/issues/1489) `career`: keep scrim games out of the competition stat projections | C8 | No |
+| 5 | [#1645](https://github.com/nbfrodri/riftlegends/issues/1645) `scrims`: simulate the user's scrims, their effects and the information both ways | C4–C7 | No; sus efectos llegan con sus pasos `sim:` |
+| 6 | [#1646](https://github.com/nbfrodri/riftlegends/issues/1646) `sim`: AI teams train and scrim, with 10-season bands | C9, B1, B2 | `sim:` |
+| 7 | [#1096](https://github.com/nbfrodri/riftlegends/issues/1096) `career`: a preparation stop the day before your series | D1–D4 | No |
+| 8 | [#1647](https://github.com/nbfrodri/riftlegends/issues/1647) `persistence`: migrate saved careers to training and mastery | H1, H2 | No |
+| 9 | [#1648](https://github.com/nbfrodri/riftlegends/issues/1648) `ui`: Training screen, scrims and the preparation stop | U1–U3 | No |
 
 ## 5. Riesgos
 
@@ -154,7 +158,7 @@ mejora = base × sesiones × calidad_coach × ética × edad × (techo − valor
 | --- | --- |
 | Microgestión semanal pesada | «Lo decide el coach» por defecto; el usuario solo cambia lo que quiera |
 | Atributos que se disparan en 10 temporadas | Techo del plan 16 y B1 en el grupo lento |
-| Scrims que alargan el año simulado | La IA no simula sus scrims si se aprueba P3 A; C9 lo mide |
+| Scrims que alargan el año simulado | La IA no simula sus scrims (P3); C9 lo mide |
 | Scrims que cuentan como partidas oficiales | C8 y la marca `kind` |
 
 ## 6. Qué cambia en otros planes
@@ -164,13 +168,15 @@ mejora = base × sesiones × calidad_coach × ética × edad × (techo − valor
 - [Plan 42](42-estadisticas-pro.md): el pliegue salta los scrims (C8).
 - [Plan 14](14-carrera.md): una parada nueva (D1–D3).
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿A qué nivel se elige qué entrenar? | **A.** Un área de atributos y hasta dos campeones por jugador. **B.** Atributos concretos por jugador. **C.** Un foco para todo el equipo | **A**: decisión real sin microgestión de 25 atributos |
-| P2 | ¿Hay intensidad y carga de trabajo? | **A.** No en esta versión. **B.** Tres intensidades: más mejora a cambio de forma y moral | **A**: más simple; la carga se puede añadir con el plan 21 si hace falta |
-| P3 | ¿La IA scrimea entre sí? | **A.** Sí, solo con sus efectos y sin simular los games. **B.** Sí, simulando cada game. **C.** No | **A**: mismas ventajas para todos sin alargar el año simulado |
-| P4 | ¿Un scrim cuesta entrenamiento? | **A.** Sí: el bloque ocupa las sesiones de ese día. **B.** No, es gratis | **A**: mantiene el coste de oportunidad decidido el 21-11 |
-| P5 | ¿Se pueden esconder estrategias en un scrim? | **A.** Interruptor «Esconder pockets» por scrim. **B.** No, se ve todo lo que juegas | **A**: es la decisión que pide la IDEA, con su coste (no se practican) |
-| P6 | ¿Cuándo es la parada de preparación? | **A.** El día antes de tu serie, solo si hay algo que decidir, con opción para quitarla en Ajustes. **B.** Dos días antes. **C.** El día antes, sin opción | **A**: es lo que pide #1096 y deja quitarla a quien no la quiera |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿A qué nivel se elige qué entrenar? | **Un área de atributos y hasta dos campeones por jugador**, o «Lo decide el coach» |
+| P2 | ¿Hay intensidad y carga de trabajo? | **No en esta versión**; se puede añadir con el plan 21 si hace falta |
+| P3 | ¿La IA scrimea entre sí? | **Sí, solo con sus efectos**, sin simular los games |
+| P4 | ¿Un scrim cuesta entrenamiento? | **Sí**: el bloque ocupa las sesiones de ese día |
+| P5 | ¿Se pueden esconder estrategias en un scrim? | **Sí**, con el interruptor «Esconder pockets» por scrim; lo escondido no se practica |
+| P6 | ¿Cuándo es la parada de preparación? | **El día antes de tu serie**, solo si hay algo que decidir, y se puede quitar en Ajustes |
