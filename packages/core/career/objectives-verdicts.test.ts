@@ -382,32 +382,91 @@ describe("who is asked for what at each boundary (O1)", () => {
 });
 
 describe("what a new club's board inherits (C7, decision of 16-12)", () => {
-	/** A season of "L" whose stages have played this many series each. */
-	const played = (stages: Record<string, number>, split?: string) =>
-		({
-			formats: [format(Object.keys(stages), split)],
+	type Progress = number | "done";
+	/** Team "a" plays league "L"; each stage has played so many series, or is done. */
+	function seasonWith(
+		leagues: Record<string, Competition["stages"]>,
+		progress: Record<string, Progress>,
+	) {
+		return {
+			formats: Object.entries(leagues).map(([id, stages]) => ({ id, stages })),
+			graph: { teams: new Map([["a", { id: "a", competition: "L" }]]) },
 			stages: new Map(
-				Object.entries(stages).map(([stage, count]) => [
-					stageKey({ competition: "L", stage }),
-					{ done: false, played: Array.from({ length: count }, () => ({})) },
-				]),
+				Object.entries(leagues).flatMap(([competition, stages]) =>
+					stages.map(({ id }) => {
+						const at = progress[`${competition}/${id}`] ?? 0;
+						return [
+							stageKey({ competition, stage: id }),
+							{
+								done: at === "done",
+								played: Array.from(
+									{ length: at === "done" ? 0 : at },
+									() => ({}),
+								),
+							},
+						] as const;
+					}),
+				),
 			),
-		}) as unknown as RunningSeason;
+		} as unknown as RunningSeason;
+	}
+	const stage = (id: string, split?: string) =>
+		({
+			id,
+			...(split && { name: { split } }),
+		}) as Competition["stages"][number];
+	const oneSplit = { L: [stage("regular"), stage("playoffs")] };
 	const worlds: BoardObjective = {
 		id: "qualify",
 		kind: "qualify",
 		to: ["worlds"],
 	};
+	const inherits = (season: RunningSeason, objective: BoardObjective) =>
+		inheritedOnArrival(season, "a", objective);
 
 	it("inherits the split and the season once a series is played", () => {
-		const season = played({ regular: 1, playoffs: 0 });
-		expect(inheritedOnArrival(season, placement("final"))).toBe(true);
-		expect(inheritedOnArrival(season, worlds)).toBe(true);
+		const season = seasonWith(oneSplit, { "L/regular": 1 });
+		expect(inherits(season, placement("final"))).toBe(true);
+		expect(inherits(season, worlds)).toBe(true);
 	});
 
 	it("inherits nothing before the first series", () => {
-		const season = played({ regular: 0, playoffs: 0 });
-		expect(inheritedOnArrival(season, placement("final"))).toBe(false);
-		expect(inheritedOnArrival(season, worlds)).toBe(false);
+		const season = seasonWith(oneSplit, {});
+		expect(inherits(season, placement("final"))).toBe(false);
+		expect(inherits(season, worlds)).toBe(false);
+	});
+
+	it("inherits nothing while only another league has started", () => {
+		const season = seasonWith(
+			{ ...oneSplit, M: [stage("regular")] },
+			{ "M/regular": 3 },
+		);
+		expect(inherits(season, placement("final"))).toBe(false);
+		expect(inherits(season, worlds)).toBe(false);
+	});
+
+	it("between two splits, inherits the season but not the next split", () => {
+		const season = seasonWith(
+			{
+				L: [
+					stage("spring-regular", "spring"),
+					stage("spring-playoffs", "spring"),
+					stage("summer-regular", "summer"),
+				],
+			},
+			{ "L/spring-regular": "done", "L/spring-playoffs": "done" },
+		);
+		const summer: BoardObjective = {
+			...placement("final"),
+			id: "L/summer",
+			split: "summer",
+		};
+		expect(inherits(season, summer)).toBe(false);
+		expect(inherits(season, worlds)).toBe(true);
+	});
+
+	it("counts a stage done with no series of its own as started", () => {
+		const season = seasonWith(oneSplit, { "L/regular": "done" });
+		expect(inherits(season, placement("final"))).toBe(true);
 	});
 });

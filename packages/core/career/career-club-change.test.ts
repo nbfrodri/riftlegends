@@ -162,4 +162,30 @@ describe("C7 a change of club in the middle of a season", () => {
 			{ season: 2027, reason: "grave" },
 		]);
 	});
+
+	it("inherits the season's objective once the new club's league has started (real formats)", () => {
+		const game = careerCore();
+		game.send("career.create", { team: "Hanwha Life Esports", seed: 5 });
+		const lckPlayed = () =>
+			[...(game.season()?.season?.stages ?? [])].some(
+				([key, progress]) =>
+					JSON.parse(key)[0] === "LCK" &&
+					(progress.done || progress.played.length > 0),
+			);
+		while (!lckPlayed()) {
+			const pending = game.season()?.season?.pending;
+			if (pending) game.send("season.simulateSeries", { series: pending });
+			else {
+				const { day } = game.query("season.overview", {}) as { day: number };
+				game.send("season.playDay", { day });
+			}
+		}
+		const pending = game.season()?.season?.pending;
+		if (pending) game.send("season.simulateSeries", { series: pending });
+		withCareer(game, { offers: [{ ...offer, team: "Gen.G" }] });
+		game.send("career.acceptOffer", { offerId: offer.offerId });
+		expect(careerOf(game).objectives).toContainEqual(
+			expect.objectContaining({ kind: "qualify", inherited: true }),
+		);
+	});
 });
