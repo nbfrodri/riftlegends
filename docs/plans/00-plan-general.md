@@ -251,7 +251,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 24 | Ligas menores y Sandbox | 10 |
 | 25 | Empaquetado y publicación de releases | 11 |
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
-| 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
+| 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; troceado en #1714–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
 | 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); contratación, roles y draft delegado, en ampliaciones | 6 |
 | 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623) | 6 |
@@ -273,6 +273,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 46 | [Objetos reales en pantalla](46-objetos-reales.md) (aprobado, #1498; troceado en #1526–#1528) | Mantenimiento |
 | 47 | [Táctica: plan de partida en vivo, palancas, pausas y adaptación](47-tactica.md) (aprobado, #1048; troceado en #1307–#1309 y #1659–#1666) | 7 |
 | 48 | [Hechizos de invocador según el enfrentamiento](48-hechizos-por-enfrentamiento.md) (aprobado; troceado en #1267, #1667 y #1668) | 7 |
+| 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (aprobado; troceado en #1709–#1713, #1715 y #1717–#1719) | 6 y 7 |
+| 50 | [Jugadores con varios roles y cambios de rol](50-roles-del-jugador.md) (aprobado, #1684; troceado en #1700–#1708) | 6 |
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (aprobado; troceado en #1731–#1736): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
 
 ## Riesgos y dependencias clave
