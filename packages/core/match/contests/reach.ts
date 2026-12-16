@@ -125,7 +125,7 @@ function goesForInhibitor(state: MatchState, side: Side) {
 export function pushReach(
 	state: MatchState,
 	side: Side,
-	loser: Pick<MatchState["blue"], "inhibitors">,
+	loser: Pick<MatchState["blue"], "inhibitors" | "inhibitorFalls">,
 	at: number,
 ): Reach {
 	return state.minute >= state.context.rules.conversion.nexusFrom &&
