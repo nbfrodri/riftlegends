@@ -29,6 +29,7 @@ const LAST_DAY = 8;
  * from day 0 to 3 and a bracket from day 4 to 8.
  */
 function scriptedCore({ draws = {}, pending }: Script = {}) {
+	let year = 2026;
 	let day = 0;
 	let batch = 0;
 	let position = 0;
@@ -42,7 +43,7 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 		endDay,
 	});
 	const overview = () => ({
-		year: 2026,
+		year,
 		day: day > LAST_DAY ? null : day,
 		competitions: [
 			{
@@ -91,7 +92,13 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 		api.send.mock.calls.map(
 			([command]) => (command.payload as { day: number }).day,
 		);
-	return { api, playedDays };
+	/** The career's next season (#1429): the same stages, from day 0. */
+	const nextSeason = () => {
+		year += 1;
+		day = 0;
+		batch = 0;
+	};
+	return { api, playedDays, nextSeason };
 }
 
 /** `client` is the renderer's session: what it has seen outlives the screen. */
@@ -183,6 +190,26 @@ describe("SV20: the advance stops on the day a draw becomes known", () => {
 		await play(again, "day");
 		expect(again.result.current.draw).toBeNull();
 		expect(playedDays()).toEqual([0, 0, 1, 1]);
+	});
+
+	test("the same stage's draw of the career's next season opens again (#1429)", async () => {
+		const { api, nextSeason } = scriptedCore({
+			draws: { "msi/bracket": { day: 0, batch: 0 } },
+		});
+		const client = new QueryClient();
+		const season = { sessionId: 1, position: { current: 0 } };
+		const first = advance(api, client, season);
+		await play(first, "day");
+		act(() => first.result.current.closeDraw());
+		await waitFor(() => expect(first.result.current.busy).toBe(false));
+		first.unmount();
+		nextSeason();
+		const again = advance(api, client, season);
+		await play(again, "day");
+		expect(again.result.current.draw).toEqual({
+			competition: "msi",
+			stage: "bracket",
+		});
 	});
 
 	test("two draws on the same day open one ceremony after the other", async () => {

@@ -11,6 +11,7 @@ import {
 	createCareer,
 	enableSacking,
 } from "./career";
+import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
 import { careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
@@ -103,6 +104,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 		commands: {
 			"career.create": createCareer,
 			"career.enableSacking": enableSacking,
+			"career.nextSeason": nextSeason,
 			"season.playDay": inSeason(commands["season.playDay"]),
 			"season.playSeries": inSeason(commands["season.playSeries"]),
 			"season.simulateSeries": inSeason(commands["season.simulateSeries"]),
