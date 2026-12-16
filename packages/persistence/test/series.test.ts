@@ -97,3 +97,51 @@ describe("series table", () => {
 		expect(storedSeries()).toEqual([{ id: "day-1", record: "{}" }]);
 	});
 });
+
+// #1429: a second season repeats the series ids of the first. The command that
+// closes a season moves the rows it holds under that season's year, so the new
+// season's rows never replace them and a load reads only the season in play.
+describe("series rows of a closed season", () => {
+	/** Plays days 2 and 3, then closes 2026 with a new season's first row. */
+	function closeSeason() {
+		let { store, session } = start();
+		({ session } = persistCommand(
+			store,
+			toy.handle,
+			session,
+			add(session, 2),
+			withSeries,
+		));
+		const next = toy.handle(session, add(session, 3)).session;
+		store.save({
+			...recordOf(next, snapshot, session.state),
+			closedSeason: 2026,
+			series: [{ id: "day-1", record: '{"season":2027}' }],
+		});
+		return store;
+	}
+
+	it("keeps every row of the closed season under its year", () => {
+		closeSeason().close();
+		expect(storedSeries()).toEqual([
+			{ id: "2026:day-1", record: '{"day":1,"total":1}' },
+			{ id: "2026:day-2", record: '{"day":2,"total":3}' },
+			{ id: "day-1", record: '{"season":2027}' },
+		]);
+	});
+
+	it("loads the rows of the closed season too, for the host to check them", () => {
+		closeSeason().close();
+		const reopened = openCareer(file());
+		const loaded = reopened.load();
+		reopened.close();
+		expect(loaded.series).toEqual(storedSeries());
+	});
+
+	it("moves nothing in a command that does not close a season", () => {
+		const { store, session } = start();
+		persistCommand(store, toy.handle, session, add(session, 2), withSeries);
+		store.close();
+		expect(storedSeries().map(({ id }) => id)).toEqual(["day-1", "day-2"]);
+	});
+});

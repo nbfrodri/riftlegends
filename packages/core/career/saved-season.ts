@@ -24,6 +24,12 @@ export interface SavedSeason {
 	readonly state: string;
 	/** The records that are new or changed since the previous save. */
 	readonly series: readonly SeriesRow[];
+	/**
+	 * The year of the season this save closed, when it opens the next one: the
+	 * rows already saved are that season's, and the new season repeats their
+	 * ids (plan 13, «Ids de serie sin año»; #1429).
+	 */
+	readonly closedSeason?: number;
 }
 
 /** Records of `next` that `before` does not hold as they are. */
@@ -51,10 +57,19 @@ const withContent = (
 	library: { fictional: () => ({ content, match }) },
 });
 
+/** The year of `previous`'s season when `state` plays a later one. */
+function closedSeason(state: CareerSeason, previous?: CareerSeason) {
+	const before = previous?.season?.year;
+	const now = state.season?.year;
+	return before !== undefined && now !== undefined && now > before
+		? { closedSeason: before }
+		: {};
+}
+
 /**
  * What `saveSeason` writes before it becomes JSON, for a module that saves the
- * season inside its own state: the state without content or records, and the
- * records that are new or changed since `previous`.
+ * season inside its own state: the state without content or records, the
+ * records that are new or changed since `previous`, and the season it closed.
  */
 export function keepSeason(state: CareerSeason, previous?: CareerSeason) {
 	const { season, human, dayLog } = state;
@@ -82,7 +97,7 @@ export function keepSeason(state: CareerSeason, previous?: CareerSeason) {
 				([id, record]) => ({ id, record: writeState(record) }),
 			)
 		: [];
-	return { kept, series };
+	return { kept, series, ...closedSeason(state, previous) };
 }
 
 /** Saves `state`; with the state of the last save, only its new records. */
@@ -90,8 +105,8 @@ export function saveSeason(
 	state: CareerSeason,
 	previous?: CareerSeason,
 ): SavedSeason {
-	const { kept, series } = keepSeason(state, previous);
-	return { state: writeState(kept), series };
+	const { kept, ...rows } = keepSeason(state, previous);
+	return { state: writeState(kept), ...rows };
 }
 
 type Saved<T> = T extends RunningSeason

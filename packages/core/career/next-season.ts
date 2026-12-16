@@ -1,0 +1,86 @@
+import { competitionCommands } from "@rift-legends/contracts";
+import { createSeason, type RunningSeason } from "../competition/handlers";
+import { SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
+import type { Outcome } from "../server/dispatcher";
+import type { Career, CareerState } from "./career";
+import { boardObjectives } from "./objectives";
+import type { SeasonResult } from "./sacking";
+import { currentSeason } from "./sacking-state";
+
+// The preseason (plan 14, P3; #1429): after the final stop, the career opens
+// the next year with the formats and teams of the season it closes. The
+// rosters stay as they are; the age curves (plan 16) and the offseason
+// (plan 17) hook in here.
+
+const damaged = {
+	ok: false as const,
+	error: { code: "career-damaged" as const, params: {} },
+};
+
+const wrongAction = {
+	ok: false as const,
+	error: { code: "wrong-action" as const, params: {} },
+};
+
+/** Every stage of the season has its outcome: the final stop (A4). */
+const finished = (season: RunningSeason) =>
+	season.outcomes.size === season.graph.nodes.size;
+
+/**
+ * The closed season as the board's history keeps it. The board could not
+ * sack in the career's first season nor with the option off (D10), so it
+ * never counts towards the trust (#1159).
+ */
+function closedResult(career: Career): SeasonResult | null {
+	const result = currentSeason(career);
+	if (!result) return null;
+	const forgiven = career.history.length === 0 || !career.sacking;
+	return forgiven ? { ...result, protected: true } : result;
+}
+
+/**
+ * The `career.nextSeason` command: only at the final stop and with a club.
+ * Its facts are the new season's, then `career.objectivesSet`. Its seed comes
+ * from the closed season's by its own stream, so every year draws apart.
+ */
+export function nextSeason(state: CareerState): Outcome<CareerState> {
+	const { career } = state;
+	const closed = career?.season.season;
+	if (!career || !closed || career.sacked || !finished(closed))
+		return wrongAction;
+	const year = closed.year + 1;
+	const parsed = competitionCommands.kinds["season.create"].safeParse({
+		// The formats and teams the career saved: an update of the app that
+		// ships other formats changes no running career (plan 14, P3).
+		competitions: closed.formats,
+		teams: [...closed.graph.teams.values()],
+		year,
+		seed: deriveSeed(closed.seed, SCOPES.season, year),
+		humanTeam: career.team,
+	});
+	// The host checks them when it reads the career: only a state it did not
+	// read gets here, and the career stays as it is.
+	if (!parsed.success) return damaged;
+	const payload = parsed.data;
+	// The user's last series and the last day's log belong to the closed season.
+	const { human: _human, dayLog: _dayLog, ...season } = career.season;
+	const created = createSeason(season, payload);
+	if (!created.ok) return created;
+	const board = boardObjectives(payload, career.team);
+	const result = closedResult(career);
+	return {
+		ok: true,
+		state: {
+			...state,
+			career: {
+				...career,
+				season: created.state,
+				objectives: board.objectives,
+				verdicts: [],
+				history: result ? [...career.history, result] : career.history,
+			},
+		},
+		facts: [...created.facts, { type: "career.objectivesSet", ...board }],
+	};
+}
