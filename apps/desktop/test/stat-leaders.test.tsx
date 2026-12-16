@@ -36,7 +36,7 @@ function line(
 		stats: Object.fromEntries(
 			(Object.keys(PLAYER_STATS) as PlayerStatKey[]).map((key) => [
 				key,
-				figure(stats[key] ?? 100),
+				figure(key in stats ? (stats[key] ?? null) : 100),
 			]),
 		) as Record<PlayerStatKey, StatFigure>,
 		...rest,
@@ -73,7 +73,7 @@ async function show(
 			season="previous"
 			leagues={["LCK", "LPL"]}
 			league="LCK"
-			role="mid"
+			roleFilter="mid"
 			lines={lines}
 			players={players}
 			{...handlers}
@@ -114,7 +114,7 @@ describe("leaders table (U7)", () => {
 	});
 
 	test("with every role it adds the role of each line", async () => {
-		await show({ role: null });
+		await show({ roleFilter: null });
 		expect(headers().slice(0, 3)).toEqual(["Player", "Role", "Team"]);
 	});
 
@@ -154,11 +154,15 @@ describe("leaders table (U7)", () => {
 
 	test("shows the figures in their units and the team of each player", async () => {
 		await show();
-		const chovy = within(body()).getAllByRole("row")[1] as HTMLElement;
+		// The most games first.
+		const chovy = within(body()).getAllByRole("row")[0] as HTMLElement;
 		const cells = within(chovy)
 			.getAllByRole("cell")
 			.map((cell) => cell.textContent);
-		expect(cells.slice(0, 3)).toEqual(["Chovy", "Gen.G", "30"]);
+		expect(cells[0]).toBe("Chovy");
+		// The crest's initial comes before the name.
+		expect(cells[1]).toMatch(/Gen\.G$/);
+		expect(cells[2]).toBe("30");
 		expect(cells[6]).toBe("+480");
 		const gone = within(body()).getAllByRole("row")[2] as HTMLElement;
 		expect(within(gone).getAllByRole("cell")[6]?.textContent).toBe("—");
@@ -167,7 +171,7 @@ describe("leaders table (U7)", () => {
 	test("a click opens the card of a player in the content; one who left has no card", async () => {
 		const { user, onOpen } = await show();
 		const rows = within(body()).getAllByRole("row");
-		await user.click(rows[1] as HTMLElement);
+		await user.click(rows[0] as HTMLElement);
 		expect(onOpen).toHaveBeenCalledWith(
 			players.get("Chovy"),
 			expect.anything(),

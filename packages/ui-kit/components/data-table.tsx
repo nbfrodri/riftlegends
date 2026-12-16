@@ -23,6 +23,7 @@ import {
 } from "react";
 import { cn } from "../lib/utils";
 import { ScrollArea } from "./scroll-area";
+import { Tooltip } from "./tooltip";
 
 // Dense Caja table: click or Enter/Space on a header sorts, the filter box
 // narrows rows by text, and Arrow Up/Down, Home and End move between rows with
@@ -37,12 +38,19 @@ import { ScrollArea } from "./scroll-area";
 export type DataTableColumn<Row extends RowData> = {
 	id: string;
 	header: string;
-	/** Raw value: what sorting and the text filter read. */
-	value: (row: Row) => string | number;
+	/** What the header's Caja tooltip says, such as an abbreviation's full name. */
+	headerHelp?: { heading: string; content?: string };
+	/**
+	 * Raw value: what sorting and the text filter read. `null` has no value:
+	 * it sorts last both ways and the filter skips it.
+	 */
+	value: (row: Row) => string | number | null;
 	/** What the cell shows; defaults to the raw value. */
 	cell?: (row: Row) => ReactNode;
 	/** Centred tabular figures, for amounts and counts. */
 	numeric?: boolean;
+	/** The first click sorts from the highest, as for a stat where more is better. */
+	descFirst?: boolean;
 	/**
 	 * Fixed CSS width, such as "6rem". Columns without one share what is left.
 	 * When every column has one, the table spreads what is left over all of
@@ -162,10 +170,11 @@ export function DataTable<Row extends RowData>({
 			(column): ColumnDef<typeof features, Row> => ({
 				id: column.id,
 				header: column.header,
-				accessorFn: column.value,
+				accessorFn: (row) => column.value(row) ?? undefined,
 				cell: ({ row }) =>
 					column.cell ? column.cell(row.original) : column.value(row.original),
-				sortDescFirst: false,
+				sortDescFirst: column.descFirst ?? false,
+				sortUndefined: "last",
 				sortFn: (a, b, id) => {
 					const [x, y] = [a.getValue(id), b.getValue(id)];
 					return typeof x === "number" && typeof y === "number"
@@ -182,12 +191,20 @@ export function DataTable<Row extends RowData>({
 		data,
 		getRowId,
 		enableMultiSort: false,
-		globalFilterFn: (row, columnId, filter) =>
-			fold(String(row.getValue(columnId))).includes(fold(String(filter))),
+		globalFilterFn: (row, columnId, filter) => {
+			const value = row.getValue(columnId);
+			return (
+				value !== undefined &&
+				fold(String(value)).includes(fold(String(filter)))
+			);
+		},
 	});
 
 	const rows = table.getRowModel().rows;
 	const numeric = new Set(columns.filter((c) => c.numeric).map((c) => c.id));
+	const helpOf = new Map(
+		columns.flatMap((c) => (c.headerHelp ? [[c.id, c.headerHelp]] : [])),
+	);
 	// The tab stop falls back to the first row when the active one is filtered out.
 	const tabStopId = rows.some((row) => row.id === activeId)
 		? activeId
@@ -319,6 +336,25 @@ export function DataTable<Row extends RowData>({
 							<tr key={group.id}>
 								{group.headers.map(({ column }) => {
 									const sorted = column.getIsSorted();
+									const help = helpOf.get(column.id);
+									const sortButton = (
+										<button
+											type="button"
+											onClick={column.getToggleSortingHandler()}
+											className={cn(
+												"inline-flex w-full cursor-pointer items-center gap-1 font-[inherit]",
+												numeric.has(column.id) && "justify-center",
+											)}
+										>
+											{column.columnDef.header as string}
+											{sorted === "asc" && (
+												<ArrowUp aria-hidden className="size-3" />
+											)}
+											{sorted === "desc" && (
+												<ArrowDown aria-hidden className="size-3" />
+											)}
+										</button>
+									);
 									return (
 										<th
 											key={column.id}
@@ -329,22 +365,13 @@ export function DataTable<Row extends RowData>({
 												cellAlign(column.id),
 											)}
 										>
-											<button
-												type="button"
-												onClick={column.getToggleSortingHandler()}
-												className={cn(
-													"inline-flex w-full cursor-pointer items-center gap-1 font-[inherit]",
-													numeric.has(column.id) && "justify-center",
-												)}
-											>
-												{column.columnDef.header as string}
-												{sorted === "asc" && (
-													<ArrowUp aria-hidden className="size-3" />
-												)}
-												{sorted === "desc" && (
-													<ArrowDown aria-hidden className="size-3" />
-												)}
-											</button>
+											{help ? (
+												<Tooltip heading={help.heading} content={help.content}>
+													{sortButton}
+												</Tooltip>
+											) : (
+												sortButton
+											)}
 										</th>
 									);
 								})}
