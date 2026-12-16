@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
+import { staffMember } from "@rift-legends/contracts/staff";
 import { parseBirthDates } from "./birthdate.ts";
 import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
@@ -12,6 +13,8 @@ import { assignNatures, type ChampionTraits } from "./natures.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { leagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
+import { parseStaffRoles } from "./staff-acquire.ts";
+import { buildStaff, staffTeams } from "./staff-content.ts";
 
 const dir = fileURLToPath(
 	new URL("../../packages/core/content/real/", import.meta.url),
@@ -95,9 +98,25 @@ export async function buildContent(inputDir = dir) {
 		ofSeason(natureData ? parseNatureTimelines(natureData) : undefined),
 		traits,
 	);
+	// Written by `pnpm data:staff` (plan 29): without it the content has no staff.
+	const staffData = await readFile(
+		join(inputDir, "staff-roles.json"),
+		"utf8",
+	).catch((error: NodeJS.ErrnoException) => {
+		if (error.code !== "ENOENT") throw error;
+	});
+	const staff =
+		staffData === undefined || season === undefined
+			? []
+			: buildStaff(
+					parseStaffRoles(staffData).staff,
+					staffTeams(snapshots, teams, players),
+					season,
+				).map((row) => staffMember.parse(row));
 	return {
 		"players.json": serializeRows(assignNatures(players, traits, measured)),
 		"teams.json": serializeRows(teams),
+		"staff.json": serializeRows(staff),
 		"provenance.json": `${JSON.stringify(provenance, null, "\t")}\n`,
 	};
 }
