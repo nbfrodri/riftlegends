@@ -395,7 +395,9 @@ test.describe("with the real content", () => {
 				.getByRole("navigation", { name: "Main menu" })
 				.getByRole("button", { name: "Database" })
 				.click();
-			await appWindow.getByRole("row", { name: /^Faker/ }).click();
+			// The table is virtualised: filter so the row is mounted.
+			await appWindow.getByPlaceholder("Player or team").fill("Faker");
+			await appWindow.getByRole("row", { name: /Faker/ }).click();
 			const card = appWindow.getByRole("dialog", {
 				name: "Player card: Faker",
 			});
@@ -450,4 +452,38 @@ test.describe("with the real content", () => {
 			).toBe(true);
 		});
 	}
+
+	// The Spanish axis names are longer ("Supervivencia"): the radar shrinks so
+	// that none is cut at the smallest window.
+	test.describe("in Spanish", () => {
+		test.use({ systemLocale: "es-ES" });
+
+		test("the stat radar keeps its labels inside at 1280x720", async ({
+			appWindow,
+		}) => {
+			await appWindow.setViewportSize({ width: 1280, height: 720 });
+			await appWindow
+				.getByRole("button", { name: "Continuar", exact: true })
+				.click({ timeout: 15_000 });
+			await appWindow
+				.getByRole("navigation", { name: "Menú principal" })
+				.getByRole("button", { name: "Base de datos" })
+				.click();
+			await appWindow.getByPlaceholder("Jugador o equipo").fill("Faker");
+			await appWindow.getByRole("row", { name: /Faker/ }).click();
+			const card = appWindow.getByRole("dialog", {
+				name: "Ficha de jugador: Faker",
+			});
+			await card
+				.getByRole("radiogroup", { name: "Vista de la ficha" })
+				.getByText("Estadísticas")
+				.click();
+			await expect(
+				card.getByRole("list", { name: "Percentiles: Faker" }),
+			).toBeAttached();
+			await expect
+				.poll(async () => (await measureCard(card)).labelsOutside)
+				.toEqual([]);
+		});
+	});
 });
