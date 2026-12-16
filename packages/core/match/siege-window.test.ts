@@ -244,10 +244,10 @@ describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
 			"top",
 			"blue",
 			{
+				...createMatch(matchSetup()).red,
 				towers: { top: tier - 1, mid: 0, bot: 0 },
-				inhibitors: { top: 0, mid: 0, bot: 0 },
+				towerSeconds: { top: [60, 120].slice(0, tier - 1), mid: [], bot: [] },
 				nexusTowers,
-				plates: { top: 0, mid: 0, bot: 0 },
 			},
 			30,
 			economy,

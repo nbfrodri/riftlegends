@@ -2,7 +2,9 @@ import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { animate } from "motion/mini";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { ChampionPortrait } from "../champion-portrait";
 import { championLabel, teamName, useDraftSession } from "../session";
+import { TeamCrest } from "../team-crest";
 import { pacing } from "./pacing";
 
 function Sweep({ position }: { position: number | undefined }) {
@@ -98,6 +100,7 @@ export function BroadcastScene() {
 		<>
 			<div
 				data-draft-lock={current?.position}
+				data-lock-action={current?.champion ? current.action : undefined}
 				data-side={side}
 				className={`relative min-w-0 overflow-hidden ${current ? `bg-panel bg-linear-to-r to-transparent px-3 py-1 ${GRADIENT[side ?? "blue"]}` : "w-0"}`}
 			>
@@ -110,18 +113,32 @@ export function BroadcastScene() {
 					{message}
 				</span>
 				{current && (
-					<div aria-hidden="true" className="grid">
-						<strong className="truncate font-display text-lg leading-tight">
-							{champion || team}
-						</strong>
-						<span
-							key={`${current.position}-${reduced}`}
-							ref={caption}
-							className="text-xs text-muted"
-						>
-							{current.champion
-								? t(`draft.broadcast.caption.${current.action}`, { team })
-								: t("draft.broadcast.noBan")}
+					<div aria-hidden="true" className="flex items-center gap-2">
+						{current.champion && (
+							<span data-lock-champion className="flex">
+								<ChampionPortrait id={current.champion} size="ban" />
+							</span>
+						)}
+						<div className="grid min-w-0 flex-1">
+							<strong className="truncate font-display text-lg leading-tight">
+								{champion || team}
+							</strong>
+							<span
+								key={`${current.position}-${reduced}`}
+								ref={caption}
+								className="text-xs text-muted"
+							>
+								{current.champion
+									? t(`draft.broadcast.caption.${current.action}`, { team })
+									: t("draft.broadcast.noBan")}
+							</span>
+						</div>
+						<span data-lock-team className="flex">
+							<TeamCrest
+								id={current.team}
+								name={team}
+								className="size-8 shrink-0 object-contain"
+							/>
 						</span>
 					</div>
 				)}

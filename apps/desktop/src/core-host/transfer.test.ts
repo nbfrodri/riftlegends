@@ -266,6 +266,18 @@ describe("files the core refuses to import (X2, X5)", () => {
 			"UPDATE state SET state = '{\"$map\":1}'",
 		],
 		[
+			"an archived series that is not a series record",
+			"INSERT INTO series SELECT '2025:' || id, '{}' FROM series LIMIT 1",
+		],
+		[
+			"an archived series that names another series",
+			"INSERT INTO series SELECT '2025:' || id, json_set(record, '$.id', 'other') FROM series LIMIT 1",
+		],
+		[
+			"an archived series of the season in play",
+			"INSERT INTO series SELECT '2026:' || id, record FROM series LIMIT 1",
+		],
+		[
 			"a broken $set tag in a series",
 			"UPDATE series SET record = '{\"$set\":1}'",
 		],

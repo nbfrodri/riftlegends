@@ -107,7 +107,11 @@ async function playToTheEnd(page: Page) {
 			await meeting.getByRole("button", { name: "Cerrar" }).click();
 		}
 		const next = sidebar.getByRole("button", { name: "Continuar" });
-		if ((await next.getAttribute("aria-disabled")) !== "true")
+		// Past the final stop, «Continuar» opens the next season (#1429).
+		if (
+			!(await over.isVisible()) &&
+			(await next.getAttribute("aria-disabled")) !== "true"
+		)
 			await next.click();
 		await expect(over).toBeVisible({ timeout: 2_000 });
 		expect(verdict).toBe(true);
