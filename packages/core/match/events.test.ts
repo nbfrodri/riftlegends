@@ -83,7 +83,6 @@ test("first blood pays the killer and a single shared extra assist bag", () => {
 
 test("shutdown gold grows with a surviving spree and resets on death", () => {
 	fc.assert(
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		fc.property(fc.integer({ min: 1, max: 12 }), (length) => {
 			let state = base();
 			for (let count = 1; count <= length; count++) {

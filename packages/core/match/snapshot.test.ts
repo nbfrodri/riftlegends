@@ -87,7 +87,6 @@ describe("map snapshots (Q4)", () => {
 		).toBe(true);
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("never decreases any player's K/D/A, gold or CS", () => {
 		for (const seed of SEEDS) {
 			const { snapshots } = playGame(matchSetup({ seed }));
@@ -263,7 +262,6 @@ describe("map snapshots (Q4)", () => {
 		);
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("never lowers lane towers, kills, gold or objectives from one minute to the next", () => {
 		for (const seed of SEEDS) {
 			const { snapshots } = playGame(matchSetup({ seed }));
@@ -288,7 +286,6 @@ describe("map snapshots (Q4)", () => {
 		}
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("shows a fallen inhibitor with the second it is back until then (#904)", () => {
 		let seen = 0;
 		for (const seed of SEEDS) {
@@ -314,7 +311,6 @@ describe("map snapshots (Q4)", () => {
 		expect(seen).toBeGreaterThan(0);
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("marks the soul at four dragons and keeps active buffs only until they end", () => {
 		for (const seed of SEEDS) {
 			const { snapshots } = playGame(matchSetup({ seed }));

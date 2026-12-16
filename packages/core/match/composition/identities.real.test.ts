@@ -41,7 +41,6 @@ function score(picks: readonly IdentityPick[], id: string) {
 }
 
 /** Coordinate ascent over legal picks (one champion per role), no randomness. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function draftFor(champions: readonly IdentityChampion[], id: string) {
 	const pickable = (role: Role) =>
 		champions.filter((c) => c.positions?.includes(role));

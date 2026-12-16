@@ -30,7 +30,6 @@ async function measure(confirm: Locator, champion: string) {
 						let first: number | undefined;
 						let previous = 0;
 						let latency = 0;
-						// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 						const frame = (now: number) => {
 							if (first !== undefined) {
 								const from = previous - first;

@@ -39,7 +39,6 @@ function Driver({ mine }: { mine: string }) {
 	useEffect(() => {
 		if (busy.current) return;
 		busy.current = true;
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		const step = async () => {
 			if (!view) {
 				const [a, b] = options.teams.map((team) => team.id);

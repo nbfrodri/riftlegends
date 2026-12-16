@@ -79,7 +79,6 @@ export const playQuickDraftBo5 = (
 ) => playQuickDraft(app, page, 5, capture, inspectChoices, names);
 
 /** Plays a whole quick-draft series of 1, 3 or 5 maps with the real core. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function playQuickDraft(
 	app: ElectronApplication,
 	page: Page,

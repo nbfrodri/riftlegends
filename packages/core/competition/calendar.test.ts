@@ -298,7 +298,6 @@ describe("calendar properties", () => {
 		"determinism",
 	] as const)("preserves %s across league calendars", (property) => {
 		fc.assert(
-			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			fc.property(alternatives, ({ size, rounds, leagues }) => {
 				const rosters = Array.from({ length: leagues }, (_, i) =>
 					roster(size, `league-${i}`),

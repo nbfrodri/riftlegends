@@ -346,7 +346,6 @@ describe("decision 2 · a fight in the jungle before 20:00 is small (#908)", () 
 		const low = fights(0);
 		const high = fights(100);
 		let jungle = 0;
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		low.forEach((events, seed) => {
 			const other = high[seed] ?? [];
 			expect(other.length).toBe(events.length);

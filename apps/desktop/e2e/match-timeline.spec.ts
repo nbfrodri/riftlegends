@@ -337,7 +337,6 @@ async function expectPhotoVisible(page: Page) {
 	const shares = await page.evaluate(() => {
 		const table = document.querySelector("table[aria-label='Cara a cara']");
 		if (!table) throw new Error("Missing face to face");
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		return [...table.querySelectorAll("[data-lane-player]")].map((cell) => {
 			const photo = cell
 				.querySelector("[data-part=photo] [data-dim]")
@@ -494,7 +493,6 @@ async function expectColumnsAligned(page: Page) {
 			const player = index === 0 || index === headers.length - 1;
 			const lane = index === (headers.length - 1) / 2;
 			const label = header.textContent;
-			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			const cells = rows.map((row, rowIndex) => {
 				const cell = row.children[index];
 				if (!cell) throw new Error(`Missing cell ${index}`);

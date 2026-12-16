@@ -344,7 +344,6 @@ describe("K19: structures by players up", () => {
 			rowsOf(
 				[
 					game({
-						// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 						takes: Array.from({ length: 10 }, (_, i) =>
 							take(
 								"inhibitor",

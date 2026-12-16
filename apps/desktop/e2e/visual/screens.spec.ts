@@ -230,7 +230,6 @@ test.describe("Quick draft", () => {
 		// A whole Bo5 with the AI pauses takes over a minute; leave room for slow CI.
 		test.setTimeout(240_000);
 		await appWindow.emulateMedia({ reducedMotion: "reduce" });
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		await playQuickDraftBo5(electronApp, appWindow, async (screen) => {
 			if (screen === "game-result") {
 				// Wait for the series summary to populate all five roles.

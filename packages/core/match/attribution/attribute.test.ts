@@ -209,7 +209,6 @@ describe("assistants as a set the pros played (#1396)", () => {
 		return out;
 	}
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	function check(
 		engagement: Engagement,
 		pro: (killer: Role) => readonly number[],

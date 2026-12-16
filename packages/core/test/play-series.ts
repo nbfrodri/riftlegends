@@ -38,7 +38,6 @@ export const playSeries = (options: PlayOptions): Fact[] =>
 /** `playSeries`, with the finished session for the queries that read it. */
 export const playSeriesSession = (
 	options: PlayOptions,
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 ): { facts: Fact[]; session: Session<SeriesState> } => {
 	const rng = createRng(options.seed);
 	const facts: Fact[] = [];

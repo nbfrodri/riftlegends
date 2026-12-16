@@ -179,7 +179,6 @@ describe("pit timers (#886)", () => {
 			fc.property(fc.integer({ min: 0, max: 100_000 }), (seed) => {
 				const { minutes, end } = minutesOf(seed);
 				const { snapshots } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
-				// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 				minutes.forEach(({ before, events }, index) => {
 					const pits = pitTimers(before);
 					// The map the screen reads carries the same timers.

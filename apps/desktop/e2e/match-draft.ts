@@ -8,7 +8,6 @@ declare const riftCore: CoreBridge;
 // The renderer then starts at the game plan screen.
 export function prepareDraft() {
 	const { send, query } = riftCore;
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const draft = async (body: string) => {
 		const start = JSON.parse(body);
 		start.payload.ai = [null, "coach"];

@@ -33,7 +33,6 @@ export const cargo = (rows: Record<string, unknown>[]) => ({
 });
 
 export type TestRow = Record<string, string>;
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function responses(
 	options: {
 		transfer?: "later" | "earlier" | "tie";

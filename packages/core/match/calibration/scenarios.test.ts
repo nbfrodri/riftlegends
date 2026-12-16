@@ -121,7 +121,6 @@ describe("sample", () => {
 		expect(sample(0, 0, "control")).toEqual([]);
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("keeps what the bands read, consistent within each game", () => {
 		for (const game of two()) {
 			const [blue, red] = game.teams;

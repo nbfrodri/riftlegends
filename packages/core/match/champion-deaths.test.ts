@@ -72,7 +72,6 @@ const allOf = (mobility: number) =>
  * in the pros' moments of two deaths or more, drawing who dies without
  * repeating by the pros' fight deaths of each role.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function supportDeaths(weight: number) {
 	const others = [7689, 8173, 7120, 6597];
 	const support = (7653 * weight) / 10_000;
@@ -403,7 +402,6 @@ describe("#1548 · the breakdown says it", () => {
 			),
 		);
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("a gank or a dive kill of a laner of mobility 0-6 marks his low mobility, and no other", () => {
 		let marked = 0;
 		for (const { state, events } of games()) {

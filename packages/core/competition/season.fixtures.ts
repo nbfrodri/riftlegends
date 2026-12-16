@@ -146,7 +146,6 @@ export const draftView = (core: Driver) => {
 };
 
 /** The user's team picks the first free champion and takes the first side. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function playHuman(core: Driver, series: string): Fact[] {
 	const facts = factsOf(core, "season.playSeries", { series });
 	for (let guard = 0; guard < 400; guard++) {

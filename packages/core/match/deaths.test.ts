@@ -99,7 +99,6 @@ describe("D2 · every kill sets when the victim comes back (#528)", () => {
 });
 
 describe("D3 · victims, killers and assistants are always alive (#528)", () => {
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("holds over many games, rebuilt from the facts alone", () => {
 		let checked = 0;
 		for (const seed of SEEDS) {
@@ -267,7 +266,6 @@ describe("a dead player loses the passive gold of the time he is down (#528)", (
 });
 
 describe("D10 · the facts reproduce each player's state (#528)", () => {
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("every snapshot lists the second each player comes back", () => {
 		for (const seed of SEEDS.slice(0, 12)) {
 			const { state, events, snapshots } = playMatch(

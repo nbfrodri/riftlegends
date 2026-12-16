@@ -301,7 +301,6 @@ describe("stage names (#583)", () => {
 		const query = api.query.getMockImplementation() as (
 			q: unknown,
 		) => Promise<{ ok: boolean; view?: unknown }>;
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		api.query.mockImplementation((async (q: { kind: string }) => {
 			const result = await query(q);
 			if (q.kind === "season.overview" && result.ok) {

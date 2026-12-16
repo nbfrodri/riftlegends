@@ -10,7 +10,6 @@ const clickable =
 	/<(button|summary|label|ButtonPrimitive|Primitive\.Trigger|Primitive\.Item|Combobox\.Trigger|Combobox\.Item)\b/g;
 
 /** The opening tag starting at `from`, up to its closing `>` outside braces. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function openingTag(source: string, from: number) {
 	let depth = 0;
 	let quote: string | undefined;

@@ -27,7 +27,6 @@ type Pick = {
 describe("series (P1)", () => {
 	it("any legal sequence ends in a valid series", () => {
 		fc.assert(
-			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			fc.property(options, (o) => {
 				const facts = playSeries({ ...o, pool: POOL });
 				for (const fact of facts) {

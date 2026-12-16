@@ -348,7 +348,6 @@ describe("P6 · monotonicity with mental values (D5)", () => {
 				fc.constantFrom(...ROLES),
 				name,
 				fc.boolean(),
-				// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 				(blueValues, redValues, downBlue, downRed, extra, contest, forBlue) => {
 					const minds = withMinds(base(), mind(blueValues), mind(redValues));
 					const state = without(

@@ -181,7 +181,6 @@ export function player(team: string, seasons = 1, size = 2) {
 	let batch: number | undefined;
 	/** Whether the last command opened a season's preseason. */
 	let preseason = false;
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const step = (game: Client): Fact[] | null => {
 		batch = undefined;
 		preseason = false;
@@ -265,7 +264,6 @@ interface Closes {
  * packaged content loads the career by its id and the play goes on there.
  * Returns every fact, without the id that `career.created` carries.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function playCareer(
 	hosts: Hosts,
 	options: {

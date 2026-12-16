@@ -33,7 +33,6 @@ async function advanceAndStop(
 					cleanup();
 					resolve({ values, visible, frameWhileRunning });
 				};
-				// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 				const check = () => {
 					const bar = main.querySelector(
 						'[role="progressbar"][aria-label="Season progress"]',

@@ -98,7 +98,6 @@ function withDown(state: MatchState, down: Record<Side, readonly Role[]>) {
  * The victims of the bot lane, by role, over `seeds`: the bot lane contest and
  * the ganks that land in the bot lane, at minute 3.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function botVictims(state: MatchState, seeds: Iterable<number>) {
 	const roleOf = new Map(
 		(["blue", "red"] as const).flatMap((side) =>
@@ -164,7 +163,6 @@ describe("#410 · bot-lane victims by role, not always the ADC", () => {
 });
 
 describe("#1567 · first victims", () => {
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("neither lane nor gank kills take a jungler (4,000 seeds)", () => {
 		const roleOf = new Map(
 			(["blue", "red"] as const).flatMap((side) =>

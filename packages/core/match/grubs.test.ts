@@ -37,7 +37,6 @@ it("plays the 120 sample games", () => {
 }, 60_000);
 
 describe("void grubs (#361)", () => {
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("are one group: a single contest at the pit, three grubs split 3-0 or 2-1", () => {
 		const { first, despawn } = rules.objectives.grub;
 		let splits = 0;

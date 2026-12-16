@@ -212,7 +212,6 @@ async function expectKeyMomentsWhole(page: Page) {
 async function expectSummaryFacing(page: Page) {
 	const problems = await page
 		.getByRole("table", { name: "Resumen de equipo" })
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		.evaluate((table) => {
 			const panel = table.closest("section")?.getBoundingClientRect();
 			const out: string[] = [];
@@ -284,7 +283,6 @@ async function expectSummaryHeadersCentred(page: Page) {
 async function expectDamageColumnsCentred(page: Page) {
 	const problems = await page
 		.getByRole("list", { name: "Daño a campeones" })
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		.evaluate((list) => {
 			const centre = (el: Element) => {
 				const range = document.createRange();
@@ -345,7 +343,6 @@ async function expectDamageColumnsCentred(page: Page) {
  * row (1 px). `summary` reads the team summary rows, `dialog` the label row
  * of each team of the full table.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function centringProblems(table: Element, kind: string) {
 	const mid = (box: DOMRect) => (box.top + box.bottom) / 2;
 	const boxOf = (el: Node) => {
@@ -481,7 +478,6 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 	await playQuickDraftBo5(
 		electronApp,
 		appWindow,
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		async (screen) => {
 			if (screen === "setup") {
 				await expectToFit(appWindow);

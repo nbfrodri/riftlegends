@@ -130,7 +130,6 @@ describe("a gank's moment (#1535)", () => {
 				expect(e.kind).toBe("fight");
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("a trade follows only a gank with a kill, in its half of the map, from its kill on and within the minute", () => {
 		for (const events of traded) {
 			const [gank, ...trade] = events;
@@ -150,7 +149,6 @@ describe("a gank's moment (#1535)", () => {
 		}
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("each death of a trade falls where the pros' do: its lane, a pit (the river too, the map has none) or either jungle", () => {
 		const places = [0, 0, 0, 0];
 		for (const events of traded) {
@@ -271,7 +269,6 @@ describe("a gank's moment (#1535)", () => {
 		expect(kills).toBeGreaterThan(SEEDS / 10);
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("nobody dies in a trade in another lane than his own, nor in the gank's as a mid or support away from his (user, 14-12)", () => {
 		let deaths = 0;
 		let home = 0;
@@ -292,7 +289,6 @@ describe("a gank's moment (#1535)", () => {
 		expect(home).toBeGreaterThan(0);
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("in a lane, only its own laners and the junglers kill or assist in a trade (user, 14-12)", () => {
 		let kills = 0;
 		for (const events of traded)
@@ -382,7 +378,6 @@ describe("a gank's moment (#1535)", () => {
 		);
 	});
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("the deaths of each side follow the pros' roles in those moments, by the gank's lane and its first victim's role (user, 14-12)", () => {
 		const lanes = ["lane-top", "lane-mid", "lane-bot"];
 		const counts = lanes.map(() =>

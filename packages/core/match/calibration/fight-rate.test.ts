@@ -52,7 +52,6 @@ function fightStarts(events: readonly MatchEvent[]) {
 }
 
 /** Each side's first inhibitor taken with the baron's buff: its players up against the rival's. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function buffedFirstInhibitors(
 	state: MatchState,
 	events: readonly MatchEvent[],

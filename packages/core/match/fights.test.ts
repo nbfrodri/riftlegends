@@ -18,7 +18,6 @@ const ZONES = [
 	"baron-pit",
 ];
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () => {
 	let fights = 0;
 	let traded = 0;

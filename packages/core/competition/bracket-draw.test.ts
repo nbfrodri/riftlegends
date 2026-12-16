@@ -269,7 +269,6 @@ describe("drawBracket", () => {
 						seed: fc.integer({ min: 0, max: 2 ** 32 - 1 }),
 					}),
 				),
-				// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 				({ n, cuts, regions, met, meetFirst, avoid, seed }) => {
 					const bounds = [0, ...[...cuts].sort((a, b) => a - b), n];
 					const tiers = bounds

@@ -71,7 +71,6 @@ const structural = (e: MatchEvent) =>
 describe("plays read the nexus towers and inhibitors at their second (#1597)", () => {
 	it.each(PARTS)(
 		"a structure is taken only when its way is open at its second (part %i)",
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		(part) => {
 			for (const { events, rules } of gamesOf(part)) {
 				const bases: Record<Side, Base> = { blue: new Base(), red: new Base() };
