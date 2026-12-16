@@ -3,7 +3,7 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
-import { rebuiltNexusTower } from "../map-state";
+import { nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	inhibitorDown,
@@ -86,7 +86,8 @@ function costOf(
 	if (taken.kind === "objective") return cost[taken.objective];
 	const { next } = taken;
 	if (next.kind !== "tower") return structureSeconds(cost[next.kind], at);
-	const rebuilt = next.tier === 4 && rebuiltNexusTower(loser.nexusTowers, at);
+	const rebuilt =
+		next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
 	return siegeSeconds(cost.tower, effectiveHealth(next.tier, at, rebuilt), at);
 }
 
