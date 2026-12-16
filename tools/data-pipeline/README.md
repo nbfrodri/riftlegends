@@ -65,6 +65,26 @@ Datos de los colaboradores de Leaguepedia, **CC BY-SA 3.0 Unported**. El [aviso 
 mise exec -- pnpm data:snapshot && mise exec -- pnpm data:content
 ```
 
+## Staff (plan 29)
+
+`pnpm data:snapshot` también escribe `staff-roles.json`; `pnpm data:staff` lo rehace solo, desde los snapshots publicados. El staff de cada equipo son los coaches de su última plantilla del snapshot ([staff-roles.ts](staff-roles.ts)). Las consultas filtran por torneo, nunca por persona, así que ningún enlace con desambiguador llega a una URL, a la caché ni a la procedencia ([staff-acquire.ts](staff-acquire.ts)).
+
+| Dato | De dónde |
+| --- | --- |
+| Rol conocido | `RosterChanges`: la última incorporación al equipo hasta el final del torneo de esa plantilla. Solo cuenta un rol concreto (head coach, assistant, analista, coach de posición con su línea o psicólogo); «Coach» a secas no |
+| Orden en la plantilla | `TournamentPlayers.N_PlayerInTeam` |
+| Primer año en un staff | La primera incorporación con un rol de staff, en cualquier equipo |
+| Títulos | Playoffs de liga e internacionales ganados, como jugador o en el staff, hasta la temporada anterior y en las mismas ligas que el palmarés de los jugadores ([history.ts](history.ts)); sin clasificatorios ni «Road to» |
+| Nacionalidad y nacimiento | La consulta de `Players` de las nacionalidades |
+
+`pnpm data:content` escribe `staff.json` con la forma de `staffMember` ([staff-content.ts](staff-content.ts)). Todo lo que no consta va en `estimated`:
+
+- **Rol sin dato:** por orden de la plantilla, head coach y assistant si nadie los tiene; el resto, analistas. Un equipo cuyos roles conocidos no incluyen head coach se queda sin él (la IA asciende al crear la carrera).
+- **Idiomas:** el de su país; sin país, el de su liga.
+- **Atributos:** el nivel del equipo es la media de sus titulares. Draft: ese nivel más hasta ±15 por el % de victorias suavizado (6 y 6 previas) y hasta +10 por su señal de draft sobre la media de la liga (lectura del meta: `meta`; preparación: `star-ban` o `pool-drain`; gestión de pools: `comfort`; creatividad: `pocket` o `flex`), ±4 por persona. Experiencia: 35 + 3 por año + 3 por título + 6 por título internacional. Reputación: 25 + 2 por año + 5 por título + 10 por título internacional. Ambas con tope de 95. El resto: el nivel del equipo ±8 por persona. La variación sale de un hash del id, así que dos ejecuciones dan los mismos bytes.
+
+El staff aún no cambia ninguna partida: solo entra en la versión de contenido de la carrera.
+
 ## Logos de equipos
 
 ```sh
