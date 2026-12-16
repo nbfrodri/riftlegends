@@ -1912,6 +1912,49 @@ Medido con #363 en `SIM_VERSION` 46 sobre la base #1227 (`SIM_VERSION` 45), bloq
 - **El ruido sí:** solo en 1 de cada 40 pares cambia el ganador, así que 600 pares son unos 15 pares que deciden; el error típico es de 0,5–0,65 pp. La propia base da +0,7 pp en las semillas 2.600–4.599, fuera del 1–5.
 - Con #363 en `SIM_VERSION` 46 sobre la base #1227 (45), K31 pasa con los 600 pares del test, así que su muestra no cambia.
 
+## Ampliación 16-12: campeones fuera de sus posiciones (#1289)
+
+- **Estado:** propuesta (16-12-2026), pendiente de las [preguntas](#preguntas-para-el-usuario-1289). Fase 7; entra en la cadena `sim:` cuando se apruebe y cierre la 3.5.
+- **Ya decidido y no se reabre:** un campeón se puede poner en una posición en la que no se juega, pero rinde mucho peor en su línea y en lo propio del rol, además del −6 del meta; qué posiciones se juegan sale de los datos pro; la pantalla de roles avisa con el coste antes de confirmar; la IA casi nunca lo hace (petición del usuario del 09-12, #1289).
+
+Hoy un campeón fuera de sus posiciones solo pierde en la causa del meta (−6 frente a −4 de un D, `OFF_ROLE` en `match/profile/factors.ts`). Un Lucian de jungla juega casi como un jungla D. Con esta ampliación, además, **rinde peor en lo propio del rol**.
+
+### Cómo se le explica al jugador
+
+Cada campeón se juega en unas posiciones: las que usan los pros. Puedes poner a un campeón en otra, pero le cuesta mucho: rinde peor en su línea y en lo que pide el rol (un jungla que no es jungla farmea y gankea peor; un support que no es support da menos visión y protección). Antes de confirmar los roles, la pantalla te avisa y te dice cuánto pierdes. La IA solo lo hace si no le queda otra.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Roles | Aviso junto al jugador («Lucian no se juega de jungla») con el coste en el tooltip, antes de confirmar |
+| Registro de la partida | Causa «fuera de su posición» en las disputas del rol |
+| Guía | Se amplía [Meta y parches](../guia/meta.md), al implementar |
+
+### Lista de tests
+
+| # | Comportamiento | Casos límite |
+| --- | --- | --- |
+| F1 | **Qué se juega:** un campeón se juega en una posición si tiene tier en ella en el contenido; si no, está fuera de posición | Campeón sin ninguna posición: la de más partidas pro de cualquier año |
+| F2 | **Coste claro:** a igual resto, el mismo jugador con un campeón fuera de posición gana al menos los puntos de la [pregunta 1](#preguntas-para-el-usuario-1289) menos que con uno de su posición y el mismo tier (Monte Carlo, 600 pares por lado) | Jugador con Versatilidad 100 |
+| F3 | El coste toca lo propio del rol: jungla (farmeo, ganks y objetivos), support (visión y protección), líneas (duelo de línea); cada uno con su causa | Campeón de top en mid: el coste de línea, menor que el de un jungla en bot |
+| F4 | **A igual resto, poner a un campeón en su posición nunca empeora** frente a ponerlo fuera (fast-check) | Las 5 posiciones |
+| F5 | La IA no asigna un campeón fuera de posición si tiene una asignación legal sin hacerlo | Fearless que deja solo opciones fuera de posición |
+| F6 | Roles avisa con el coste antes de confirmar; confirmar lo permite | ES y EN; lector de pantalla |
+| F7 | Bandas K1–K5 sin ensanchar (la IA casi nunca lo hace) | — |
+
+### Diseño
+
+- **Coste:** en las disputas del rol, los atributos del área del rol del jugador cuentan como si fueran un porcentaje más bajo (valor inicial a calibrar con F2). Se suma al −6 del meta, que se mantiene.
+- **Causa:** `offPosition`, con el campeón y la posición.
+- **IA:** el reparto de roles (`ai/positions.ts`) suma una penalización grande a cualquier asignación fuera de posición.
+- **`SIM_VERSION`:** sube; un paso `sim:` con goldens y F2 en el grupo lento.
+
+### Preguntas para el usuario (#1289)
+
+| # | Pregunta | Opciones | Recomendación |
+| --- | --- | --- | --- |
+| 1 | ¿Cuánto pierde, en victorias, el mismo jugador con un campeón fuera de posición? | **A.** Unos 10 puntos. **B.** Unos 20 puntos. **C.** Unos 30 puntos | **B**: «sale caro» sin que sea imposible ganar con un pick sorpresa |
+| 2 | ¿La Versatilidad del jugador lo suaviza? | **A.** Sí, hasta la mitad del coste con 100. **B.** No, el coste es igual para todos | **A**: da sentido a la Versatilidad y a los jugadores flexibles |
+
 ## Detalle movido del registro de decisiones
 
 Detalle de implementación y cifras que estaban en el [registro de decisiones](../decisions/README.md) hasta el 28-11-2026 (#658). La decisión vigente sigue en el registro; aquí queda el detalle.

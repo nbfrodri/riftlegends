@@ -174,6 +174,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 - **Propuesta del usuario para el plan 17 (21-11-2026):** ventanas de fichajes durante la temporada (entre fases) y en la offseason. En la lista del mercado, al pulsar un jugador su fila se despliega hacia abajo con la ficha (los 25 atributos), sus estadísticas y las acciones: hacer una oferta, seguirle o pedir un informe de scouting. Alternativa a valorar: un panel lateral fijo. Se decide al redactar el plan.
 
 ### Fase 7 — Profundidad de gestión
+- **Estado (16-12-2026):** planes escritos, pendientes de aprobar: scouting y SoloQ ([plan 19](19-scouting.md), #1056), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309), hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267) y campeones fuera de posición ([plan 08](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289), #1289). Aprobados y troceados: meta ([plan 18](18-meta-y-parches.md), #993–#1002, #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - Meta y parches entre splits (tiers dinámicos, notas de parche generadas).
 - **Petición del usuario (22-11-2026), parches y maestría:**
   - **Parches:** cada cierto tiempo, un parche sube o baja el tier de algunos campeones y cambia sus counters y sinergias. Las notas del parche explican qué cambió.
@@ -231,7 +232,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 05 | [RNG, determinismo y golden tests](05-rng-determinismo.md) (hecho) | 2 |
 | 06 | [Reglas de draft y series (fearless)](../archive/plans/06-reglas-de-draft.md) (hecho) | 2 |
 | 07 | [IA de draft explicable y personalidades](../archive/plans/07-ia-de-draft.md) (hecho) | 2 |
-| 08 | [Simulación de partida v1 y timeline](08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (aprobada, en curso) · [Tiempos de muerte y disponibilidad por jugador](08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (aprobada, en curso) y [Definitivas y hechizos como recursos](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada; definitivas y hechizos, hechos) y [Atributos por jugador](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762) (aprobada) | 2–3 |
+| 08 | [Simulación de partida v1 y timeline](08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (aprobada, en curso) · [Tiempos de muerte y disponibilidad por jugador](08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (aprobada, en curso) y [Definitivas y hechizos como recursos](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada; definitivas y hechizos, hechos) y [Atributos por jugador](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762) (aprobada) · [Campeones fuera de sus posiciones](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289) (propuesta, #1289, Fase 7) | 2–3 y 7 |
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
@@ -242,9 +243,9 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
 | 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; troceado en #1614–#1620 y #1624); la pantalla del Mercado y sus acciones, por escribir | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
-| 19 | Scouting e información imperfecta | 7 |
-| 20 | Entrenamiento y scrims | 7 |
-| 21 | Moral y química | 7 |
+| 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (propuesto, #1056) | 7 |
+| 20 | [Entrenamiento, maestría y scrims](20-entrenamiento-y-scrims.md) (propuesto, #1096, #1489) | 7 |
+| 21 | [Moral, química e idioma](21-moral-y-quimica.md) (propuesto, #1055) | 7 |
 | 22 | Narrativa, noticias y premios | 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
@@ -260,7 +261,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (aprobado, en curso) | 3.5 y 5 |
 | 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado, en curso) | 3.5 |
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado; a la Fase 7 por el triaje del 11-12) | 7 |
-| 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
+| 37 | [Probabilidad de victoria (Monte Carlo): rango del analista y efecto del draft](37-probabilidad-de-victoria.md) (propuesto); gráfica en directo, en la Fase 9 | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
@@ -270,6 +271,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 44 | [Invariantes de coherencia con fast-check](44-invariantes.md) (en curso, #1292) | Mantenimiento |
 | 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; troceado en #1394–#1401) | 3.5 |
 | 46 | [Objetos reales en pantalla](46-objetos-reales.md) (aprobado, #1498; troceado en #1526–#1528) | Mantenimiento |
+| 47 | [Táctica: plan de partida en vivo, palancas, pausas y adaptación](47-tactica.md) (propuesto, #1048) | 7 |
+| 48 | [Hechizos de invocador según el enfrentamiento](48-hechizos-por-enfrentamiento.md) (propuesto, #1267) | 7 |
 
 ## Riesgos y dependencias clave
 

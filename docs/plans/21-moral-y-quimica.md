@@ -1,0 +1,151 @@
+# Plan 21: moral, química e idioma
+
+- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §7](#7-preguntas-para-el-usuario). Issue [#1055](https://github.com/nbfrodri/riftlegends/issues/1055).
+- **Fase:** 7.
+- **Depende de:** forma ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453), Fase 6), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): personalidad, minutos y peticiones), staff ([plan 29](29-staff.md): psicólogo), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)), la capa mental de la partida ([plan 08](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762)) y la pantalla Plantilla (plan 15).
+- **Ya decidido y no se reabre:** nacionalidad e idioma: quien no habla el idioma de trabajo comunica peor y baja la química hasta que lo aprende; compartir nacionalidad suma química (22-11, [índice](../decisions/README.md#producto-y-alcance)); el psicólogo mejora moral y química con Motivación, Manejo de egos, Temple, Disciplina e Idiomas ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); la presión por ofertas rechazadas ya existe y este plan le da efecto ([plan 17](17-decisiones-de-jugadores.md), P5); las plazas de importados son del plan 17; la forma va aparte, en #1453.
+
+## 1. Objetivo y alcance
+
+La **moral** de cada jugador y la **química** de cada pareja pasan a ser un estado que cambia con lo que pasa en la carrera y se ve en **Plantilla**. Las dos suman o restan en la partida, poco y con su causa en el desglose. El **idioma** de trabajo frena a quien no lo habla hasta que lo aprende.
+
+| Entra | Queda fuera |
+| --- | --- |
+| Moral por jugador: qué la mueve, cómo se ve y su efecto | Forma reciente (#1453, Fase 6) |
+| Química por pareja que evoluciona, con nacionalidad e idioma | Química por naturalezas (descartada en el [plan 40](40-naturalezas-de-jugador.md)) |
+| Idioma de trabajo, aprenderlo y su efecto en la comunicación | Plazas de importados y residencia ([plan 17](17-decisiones-de-jugadores.md)) |
+| Conflictos por minutos y peticiones rechazadas | Prensa y declaraciones (Fase 8) |
+| Psicólogo como calidad del sistema | |
+| Acciones del usuario, si se aprueba [P3](#7-preguntas-para-el-usuario) B | |
+| La IA con las mismas reglas | |
+
+## Cómo se le explica al jugador
+
+Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con victorias, buenas actuaciones y minutos, y baja con derrotas, el banquillo o una oferta rechazada que quería; al pasar el ratón ves por qué. Una moral alta ayuda un poco a mantener la calma en la partida; una muy baja hace que pida salir o renueve peor. La **química** de las parejas clave (top y jungla, mid y jungla, ADC y support) crece jugando juntos, en partidas y scrims, más rápido si comparten nacionalidad. Quien no habla el **idioma de trabajo** de tu equipo comunica peor hasta que lo aprende, y lo aprende antes si un compañero habla el suyo. Tu psicólogo hace que la moral se recupere antes y que haya menos conflictos.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Plantilla | Columnas Moral (palabra e icono) y Forma (#1453); bajo la tabla, las tres parejas con su química y su tendencia |
+| Tooltip de la moral | Lo que la movió en las últimas semanas, con flecha y palabra («Derrota en la final», «Dos semanas sin jugar») |
+| Ficha del jugador | Moral, idiomas que habla y «Aprendiendo coreano: a medias» |
+| Inicio | Avisos: un jugador descontento, un conflicto o una petición |
+| Registro de la partida | Causas «la moral del equipo» y «la química del equipo», como hoy la química |
+| Guía | Se amplía [Idioma y química](../guia/idioma-y-quimica.md) con la moral, al implementar |
+
+## 2. Lista de tests
+
+### Moral (`packages/core/morale`, puro)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| O1 | Cada cambio de moral es un hecho con su motivo; la moral es el pliegue de esos hechos, entre 0 y 100 | Muchos motivos el mismo día: se suman con tope diario |
+| O2 | Victoria y buena nota suben; derrota, banquillo y oferta rechazada que quería bajan; una final pesa más que la fase regular | Victoria con nota muy baja |
+| O3 | **Vuelta al centro:** sin motivos, la moral se acerca a su base cada semana; **mejor psicólogo, vuelta más rápida desde abajo** (fast-check sobre Motivación) | Sin psicólogo: valor base del plan 29 |
+| O4 | La personalidad del plan 17 pesa los motivos: al ambicioso le pesan más las derrotas; al mercenario, el contrato | Personalidad estimada |
+| O5 | **Efecto en la partida:** a igual resto, más moral nunca baja la probabilidad de ganar una disputa (fast-check); el efecto entra en temple y concentración con tope | Moral 0 y 100 |
+| O6 | Moral «Muy baja» durante 4 semanas: el jugador pide salir (petición del plan 17) | Jugador con contrato que acaba ese año |
+| O7 | Determinista y sin azar: mismos hechos, misma moral | Reabrir el día de un cambio |
+
+### Química (`packages/core/morale`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| Q1 | Las tres parejas clave del plan 08 suben con cada partida oficial juntos y menos con cada game de scrim; con tope | Pareja que ya está en 80 |
+| Q2 | Misma nacionalidad: subida más rápida | Doble nacionalidad: cuenta cualquiera |
+| Q3 | Si uno de los dos no habla el idioma de trabajo y no comparten idioma, la química de la pareja tiene un tope más bajo hasta que lo aprende | Comparten un idioma que no es el de trabajo: sin tope |
+| Q4 | Una pareja nueva empieza con la química de lo que jugaron juntos antes (dato real o carrera); si nunca, el mínimo | Vuelve un excompañero |
+| Q5 | **A igual resto, más química nunca baja la probabilidad** (fast-check), como hoy | Química media exacta en 50 |
+| Q6 | Moral muy baja de los dos: la química de la pareja deja de subir | Uno muy bajo y otro alto |
+
+### Idioma (`packages/core/morale`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| L1 | El idioma de trabajo es el de la región del equipo (dato de la liga) | Equipo de LCP con varios idiomas: el de la liga |
+| L2 | Quien no lo habla cuenta su Comunicación con una rebaja en las disputas, menor según aprende; al aprenderlo, sin rebaja | Comunicación 30 y sin idioma: eslabón débil de #762 con la rebaja |
+| L3 | **Aprender:** cada semana en el equipo sube el progreso; más con Comunicación alta, con un compañero que habla su idioma y con Idiomas del psicólogo (fast-check: ninguno lo frena) | Jugador que se va a mitad del aprendizaje: lo conserva |
+| L4 | Un idioma aprendido pasa a sus idiomas y cuenta en futuros equipos | Vuelve a su región |
+
+### Conflictos y acciones
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| K1 | Un suplente con moral baja y personalidad ambiciosa pide minutos; si no los recibe en 4 semanas, conflicto: baja su moral y la química de su pareja con el titular | Suplente sin titular en su posición |
+| K2 | Mejor Manejo de egos del psicólogo, menos conflictos (fast-check) | Sin psicólogo |
+| K3 | Con [P3](#7-preguntas-para-el-usuario) B: la charla del equipo en la preparación cambia la moral según el tono y la situación, con su desglose; una por serie | Charla tras perder una final |
+
+### IA, persistencia e interfaz
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| I1 | Los equipos de la IA siguen las mismas reglas; la IA elige sus charlas, si existen, con una regla fija | Equipo sin psicólogo |
+| I2 | Cerrar y reabrir da la misma moral, química e idiomas | Carrera guardada antes del plan: moral en su base y química del contenido |
+| I3 | Bandas en 10 temporadas: la moral media de los equipos queda en su banda y la química no sube sin límite | Equipo que gana todo |
+| U1 | Plantilla con moral y química cabe a 1280×720; tooltip con los motivos | ES y EN; lector de pantalla |
+| U2 | Capturas de Plantilla y del aviso en Inicio; E2E de un fichaje que no habla el idioma y su progreso | |
+
+## 3. Diseño
+
+### Moral
+
+- Estado entero 0–100 por jugador, base 60. Se ve en cinco palabras (cortes a calibrar).
+- **Motivos** con su peso: resultado de la serie (más en playoffs, finales e internacionales), nota del jugador, minutos (titular o no), contrato y peticiones (plan 17), charla (P3). La personalidad multiplica cada peso (O4).
+- **Vuelta al centro** semanal hacia la base; la calidad del psicólogo (Motivación, Temple) la acelera desde abajo.
+- **En la partida:** la media de la moral del equipo, centrada en 60, ajusta temple y concentración de cada jugador con un tope pequeño ([P1](#7-preguntas-para-el-usuario)). Causa nueva `morale`.
+
+### Química
+
+- Se mantienen las **tres parejas** del plan 08 ([P4](#7-preguntas-para-el-usuario)); hoy salen de los mapas jugados juntos en 2026 y pasan a ser estado de la carrera.
+- Sube por partida y scrim juntos, más con nacionalidad compartida; tope bajo con barrera de idioma (Q3).
+
+### Idioma
+
+- Cada jugador gana `languages`, los de su nacionalidad (como el staff del plan 29; hoy solo tiene nacionalidad), y un progreso 0–100 en el idioma de trabajo de su equipo si no lo habla.
+- **Rebaja de Comunicación** en las disputas: hasta un tercio sin idioma, 0 al aprenderlo. Valor a calibrar.
+
+### Hechos y estado
+
+| Hecho | Campos |
+| --- | --- |
+| `morale.changed` | `player`, `delta`, `reason` |
+| `chemistry.changed` | `a`, `b`, `delta`, `reason` |
+| `language.learned` | `player`, `language` |
+| `squad.conflict` | `player`, `with`, `reason` |
+
+- **`SIM_VERSION`:** sube al entrar la moral en la partida y al cambiar la química y el idioma (O5, Q5, L2). Van por la cadena `sim:` tras cerrar la Fase 3.5, con calibración.
+
+## 4. Troceado propuesto (tras aprobar)
+
+| # | Entrega | Tests |
+| --- | --- | --- |
+| 1 | Moral: hechos, motivos y vuelta al centro | O1–O4, O6, O7 |
+| 2 | Química de la carrera | Q1, Q2, Q4, Q6 |
+| 3 | Idioma de trabajo y aprenderlo | L1, L3, L4 |
+| 4 | Moral, química e idioma en la partida (`sim:`) | O5, Q3, Q5, L2 |
+| 5 | Conflictos y charla | K1–K3 |
+| 6 | IA, migración y bandas | I1–I3 |
+| 7 | Plantilla, ficha y avisos | U1, U2 |
+
+## 5. Riesgos
+
+| Riesgo | Mitigación |
+| --- | --- |
+| La moral decide más que el nivel | Tope pequeño (O5) y bandas K sin ensanchar |
+| Bucle: perder baja la moral y la moral hace perder | Vuelta al centro semanal y tope del efecto |
+| Avisos constantes | Solo cambios de palabra y conflictos van a Inicio |
+| Plantilla sin suplentes en muchos equipos | Los conflictos por minutos solo se dan con suplentes |
+
+## 6. Qué cambia en otros planes
+
+- [Plan 17](17-decisiones-de-jugadores.md): la moral entra como factor de sus decisiones y la petición de salir sale de O6.
+- [Plan 08](08-simulacion-de-partida.md): causa `morale`, química de la carrera y rebaja de Comunicación por idioma.
+- [Plan 20](20-entrenamiento-y-scrims.md): los scrims suben la química (Q1).
+
+## 7. Preguntas para el usuario
+
+| # | Pregunta | Opciones | Recomendación |
+| --- | --- | --- | --- |
+| P1 | ¿Cuánto pesa la moral en la partida? | **A.** Poco, por temple y concentración, con tope. **B.** Nada: solo fuera de la partida. **C.** Mucho, como un atributo más | **A**: se nota y se explica sin tapar el nivel |
+| P2 | ¿Cómo se ve la moral? | **A.** Cinco palabras con los motivos en el tooltip. **B.** Número de 0 a 100 | **A**: como la confianza del plan 18; un número invita a contar puntos |
+| P3 | ¿Qué puede hacer el usuario? | **A.** Nada directo: resultados, minutos y psicólogo. **B.** Una charla del equipo en la preparación (animar, calmar o exigir). **C.** Charla del equipo y conversaciones con cada jugador | **B**: una decisión por serie, sin microgestión |
+| P4 | ¿Qué parejas tienen química? | **A.** Las tres clave de hoy. **B.** Las diez parejas del equipo | **A**: ya está calibrado y se entiende de un vistazo |
