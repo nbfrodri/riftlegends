@@ -40,7 +40,12 @@ describe("knownRole (D2)", () => {
 
 const tournaments = [
 	{ id: "LCK/Spring", name: "Spring", startsOn: "2026-01-10" },
-	{ id: "LCK/Summer", name: "Summer", startsOn: "2026-06-10" },
+	{
+		id: "LCK/Summer",
+		name: "Summer",
+		startsOn: "2026-06-10",
+		endsOn: "2026-09-01",
+	},
 ];
 const coach = (id: string, name = id) => ({ id, name, role: "Coach" });
 const snapshot: StaffSnapshot = {
@@ -142,6 +147,27 @@ describe("buildStaffSources (D1, D2)", () => {
 		expect(of("Ryu")?.role).toEqual({ role: "headCoach" });
 		expect(of("Lyn")?.role).toBeUndefined();
 		expect(of("Mover")?.role).toBeUndefined();
+	});
+
+	test("a role taken after the season does not count: the roster is the season's", () => {
+		const changes = [
+			{
+				Link: "Lyn",
+				Team: "Gen.G",
+				Date: "2025-11-27 00:00:00",
+				Direction: "Join",
+				Role: "Coach",
+			},
+			{
+				Link: "Lyn",
+				Team: "Gen.G",
+				Date: "2026-11-17 00:00:00",
+				Direction: "Join",
+				Role: "Head Coach",
+			},
+		];
+		const rows = buildStaffSources([snapshot], { ...none, changes });
+		expect(rows.find(({ id }) => id === "Lyn")?.role).toBeUndefined();
 	});
 
 	test("the first year on any staff, not as a player, is when the career started", () => {

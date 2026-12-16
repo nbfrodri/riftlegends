@@ -16,6 +16,7 @@ import { writePhotos } from "./photos.ts";
 import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
 import { snapshot } from "./snapshot.ts";
+import { staffRoles } from "./staff-acquire.ts";
 import { staleLeagues } from "./summary.ts";
 import { writeSummoners } from "./summoners.ts";
 import { writeTimelines } from "./timelines.ts";
@@ -34,6 +35,12 @@ async function snapshotSeason(dir: string) {
 	return season;
 }
 
+function logStaff(result: Awaited<ReturnType<typeof staffRoles>>) {
+	console.error(
+		`Staff: ${result.staff} people, ${result.roles} with a known role, ${result.nationalities} with a nationality`,
+	);
+}
+
 try {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
@@ -47,7 +54,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -186,6 +193,18 @@ try {
 			console.log(
 				`${result.matches} series in ${result.events.join(", ")} (${season})`,
 			);
+		} else if (positionals[0] === "staff") {
+			logStaff(
+				await staffRoles({
+					...imageOptions,
+					fetch: (input, init) => {
+						console.error(
+							`Fetching ${new URL(String(input)).searchParams.get("tables")}`,
+						);
+						return fetch(input, init);
+					},
+				}),
+			);
 		} else if (positionals[0] === "leagues") {
 			const result = await writeLeagueLogos(imageOptions);
 			console.log(`${result.logos} of ${result.total} league logos`);
@@ -235,6 +254,7 @@ try {
 			console.error(
 				`Birth dates: ${countries.birthDates} of ${countries.ids} players`,
 			);
+			logStaff(await staffRoles(options, client.withCache(options.cacheDir)));
 			if (result.stale.length) {
 				const warning = staleLeagues(result.stale);
 				console.error(warning);

@@ -1,4 +1,4 @@
-import { STAFF_ATTRIBUTES, staffMember } from "@rift-legends/contracts";
+import { STAFF_ATTRIBUTES, staffMember } from "@rift-legends/contracts/staff";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { buildStaff, type StaffTeam } from "./staff-content.ts";

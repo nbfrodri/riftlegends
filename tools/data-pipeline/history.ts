@@ -24,14 +24,14 @@ const domesticLeagues = [
 	"League of Legends Championship of The Americas North",
 	"League of Legends Championship of The Americas South",
 ] as const;
-const internationalLeagues = [
+export const internationalLeagues = [
 	"World Championship",
 	"Mid-Season Invitational",
 	"First Stand",
 ] as const;
 /** Regional qualifiers are filed under the Worlds league; they are not international events. */
 const notInternational = /Regional Finals|Qualif/i;
-const notFinal = /Regional Finals|Play-?In|Qualif/i;
+export const notFinal = /Regional Finals|Play-?In|Qualif/i;
 
 const quote = (values: readonly string[]) =>
 	values.map((value) => `'${value}'`).join(",");

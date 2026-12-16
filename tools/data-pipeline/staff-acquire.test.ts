@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Client } from "./client.ts";
+import { type CargoRow, Client } from "./client.ts";
 import { person } from "./normalization.ts";
 import {
 	acquireStaff,
@@ -45,7 +45,9 @@ test("the queries name tournaments, never people, and keep no legal names", asyn
 		expect(url.toString()).not.toContain("Legal");
 	}
 	for (const list of Object.values(rows))
-		expect(list.map((row) => row.Link)).toContain(person(disambiguated).id);
+		expect(list.map((row: CargoRow) => row.Link)).toContain(
+			person(disambiguated).id,
+		);
 	expect(JSON.stringify(rows)).not.toContain("Legal");
 	const calls = fetch.mock.calls.length;
 	await acquireStaff(client, ["LCK/Cup"]);
