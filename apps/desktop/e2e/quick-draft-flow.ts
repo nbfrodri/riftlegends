@@ -275,7 +275,7 @@ export async function playQuickDraft(
 		await expect(heading("Plan de partida")).toBeVisible();
 		if (game === 1) await capture?.("game-plan");
 		// The core simulates the game while the loading screen shows (#1630).
-		await afterCore(button("Jugar"), answered("match.view"));
+		const played = await afterCore(button("Jugar"), answered("match.view"));
 		await expect(heading("Partida en curso")).toBeVisible();
 		await button("Saltar al final").click();
 		await expect(button("Ver resultado")).toBeVisible();
@@ -321,7 +321,10 @@ export async function playQuickDraft(
 			page.getByText(`Ganador del mapa ${game}`, { exact: true }),
 		).toBeVisible();
 		if (game === 1) await capture?.("game-result");
-		await afterCore(button("Siguiente mapa"), viewAt(["side"], true));
+		await button("Siguiente mapa").click();
+		// The core may have shown the user's side turn already, while this map
+		// ended, or the AI chooses first once the draft screen is back.
+		await core.served(played, viewAt(["side"], true));
 	}
 	throw new Error(`The Bo${bestOf} should end once a team wins ${needed}`);
 }
