@@ -1207,18 +1207,29 @@ test("the games by their base turrets, and those that fell before 25:00 (#1474)"
 	expect(plays.baseTurrets).toEqual({ all: [0, 1, 1], before25: 2 });
 });
 
-test("the games that end within 60 s of the winner's first inhibitor, by the loser's players up (#1474)", () => {
+test("the inhibitors taken with the rival's base open and no reach, and the seconds it stood so (#1474)", () => {
 	const plays = proPlays([
-		// Red has its top laner (6) dead: four up, and the game ends 30 s later.
+		// Blue opens red's base at 30:00 against five up and takes another at
+		// 31:00 against five: one inhibitor. A third at 32:00 against two up
+		// has the reach and does not count, nor do the seconds red has three
+		// dead. The base stays open from 30:01 to 36:59.
 		game({
-			end: 1830,
-			deaths: [[1790, 6]],
-			objectives: [[1800, "inhibitor", 100]],
+			end: 2400,
+			deaths: [
+				[1915, 6],
+				[1915, 7],
+				[1915, 8],
+			],
+			objectives: [
+				[1800, "inhibitor", 100],
+				[1860, "inhibitor", 100],
+				[1920, "inhibitor", 100],
+			],
 		}),
-		// Five up, and the game goes on for two minutes.
-		game({ end: 1920, objectives: [[1800, "inhibitor", 100]] }),
 	]);
-	expect(plays.baseEnds).toEqual([0, 0, 0, 0, 10000, 0]);
+	expect(plays.openBase.inhibitors).toBe(1);
+	expect(plays.openBase.seconds).toBeGreaterThan(1915 - 1801);
+	expect(plays.openBase.seconds).toBeLessThan(2220 - 1801);
 });
 
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
@@ -1278,9 +1289,8 @@ test("the real pro plays file validates, comes from the same games as timelines.
 		plays.baseTurrets.all,
 	])
 		expect(counts.reduce((all, n) => all + n, 0)).toBe(total);
-	// The same shares as the winner's first inhibitor of timelines.json.
-	expect(plays.baseEnds).toEqual(
-		timelines.base.firstInhibitor.byAlive.map(({ end60Bp }) => end60Bp),
+	expect(plays.openBase.inhibitors).toBeLessThan(
+		plays.inhibitors.later.reduce((all, n, later) => all + n * later, 0),
 	);
 	// Every converted K20 fight has its delay.
 	expect(

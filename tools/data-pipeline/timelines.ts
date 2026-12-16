@@ -408,9 +408,7 @@ export function proPlays(
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
 		inhibitors: inhibitorCounts(games),
 		baseTurrets: baseTurrets(games),
-		baseEnds: firstInhibitorDefenders(games).byAlive.map(
-			({ end60Bp }) => end60Bp,
-		),
+		openBase: openBase(games),
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
@@ -523,6 +521,68 @@ function fightRate(games: readonly GameDigest[]): RealProPlays["fightRate"] {
 
 /** How long the baron's buff lasts, in seconds. */
 const baronBuff = 180;
+
+/**
+ * Whether `team` has the reach of the simulation's push at `second` (E8,
+ * C1): the rival with `closeWithUp` players up or fewer, one more against a
+ * lead of two, or the baron's buff.
+ */
+function hasReach(
+	game: GameDigest,
+	up: (team: Team, second: number) => number,
+	team: Team,
+	second: number,
+) {
+	const { closeWithUp } = rules.conversion;
+	const defenders = up(other(team), second);
+	const ahead = up(team, second) - defenders >= 2;
+	const buffed = game.objectives.some(
+		([at, what, by]) =>
+			what === "baron" &&
+			by === team &&
+			at <= second &&
+			second - at <= baronBuff,
+	);
+	return (
+		defenders <= closeWithUp ||
+		(ahead && defenders <= closeWithUp + 1) ||
+		buffed
+	);
+}
+
+/**
+ * The seconds each team had the rival's base open (an inhibitor of it down)
+ * without the reach of a push, and the inhibitors it took in them (#1474).
+ */
+function openBase(games: readonly GameDigest[]): RealProPlays["openBase"] {
+	let inhibitors = 0;
+	let seconds = 0;
+	for (const game of games) {
+		const away = absences(game);
+		const up = (team: Team, second: number) =>
+			5 -
+			away.filter(
+				({ pid, from, to }) =>
+					teamOf(pid) === team && from <= second && second < to,
+			).length;
+		for (const team of [100, 200] as const) {
+			const taken = game.objectives
+				.filter(([, kind, by]) => kind === "inhibitor" && by === team)
+				.map(([second]) => second);
+			const open = (second: number) =>
+				taken.some(
+					(fell) => fell < second && second - fell < rules.inhibitorRespawn,
+				);
+			for (let second = 0; second < game.end; second++) {
+				if (open(second) && !hasReach(game, up, team, second)) seconds++;
+			}
+			for (const second of taken) {
+				if (open(second) && !hasReach(game, up, team, second)) inhibitors++;
+			}
+		}
+	}
+	return { inhibitors, seconds };
+}
 
 /**
  * Each team's first inhibitor, with the baron's buff or not, by its players

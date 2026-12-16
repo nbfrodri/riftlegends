@@ -134,10 +134,10 @@ export const realProPlaysSchema = z.strictObject({
 		before25: count,
 	}),
 	/**
-	 * Share, per 10,000, of the winner's first inhibitors after which the game
-	 * ended within 60 s, by the loser's players up: 0 to 5 (#1474).
+	 * The seconds a team had the rival's base open without the reach of a
+	 * push, and the inhibitors it took in them (#1474).
 	 */
-	baseEnds: z.array(z.number().int().min(0).max(10_000)).length(6),
+	openBase: z.strictObject({ inhibitors: count, seconds: count }),
 	/**
 	 * The sieges of plan 45, E3: a team's plates of one lane tower, each 30 s
 	 * or less after the last, from 14:00, that leave the tower up (the last
