@@ -12,11 +12,7 @@ import { person } from "./normalization.ts";
 import { compare, inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
-import {
-	buildStaffSources,
-	type StaffRows,
-	type StaffSource,
-} from "./staff-roles.ts";
+import { buildStaffSources, type StaffRows } from "./staff-roles.ts";
 
 // Plan 29, D1–D2: `pnpm data:snapshot` (or `data:staff` alone) asks
 // Leaguepedia for the staff of the published league snapshots and writes

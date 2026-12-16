@@ -11,7 +11,7 @@ const text = z.string().min(1);
 const count = z.int().min(0);
 
 /** One person on a real staff. */
-export const realStaffSource = z.strictObject({
+const realStaffSource = z.strictObject({
 	id: text,
 	name: text,
 	team: text,
