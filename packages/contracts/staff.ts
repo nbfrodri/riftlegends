@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { isBirthDate } from "./age";
-import { COUNTRY_CODES } from "./country-codes";
-import { staffId, teamId } from "./ids";
-import { ROLES } from "./roles";
+import { isBirthDate } from "./age.ts";
+import { COUNTRY_CODES } from "./country-codes.ts";
+import { staffId, teamId } from "./ids.ts";
+import { ROLES } from "./roles.ts";
 
-export { type StaffId, staffId } from "./ids";
+export { type StaffId, staffId } from "./ids.ts";
 
 // Plan 29: the staff card. Twenty-five ratings, the role Leaguepedia knows
 // and the positions of a team. The manager decides who holds each position
