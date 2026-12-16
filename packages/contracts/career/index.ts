@@ -46,6 +46,11 @@ export const careerCommands = defineCommands({
 	 * (plan 14 §6, D11 and I6). No command turns it off.
 	 */
 	"career.enableSacking": z.strictObject({}),
+	/**
+	 * After the final stop, opens the next year's preseason: its season with
+	 * the career's formats and teams, and the board's objectives (#1429).
+	 */
+	"career.nextSeason": z.strictObject({}),
 	...seasonCommands,
 });
 
