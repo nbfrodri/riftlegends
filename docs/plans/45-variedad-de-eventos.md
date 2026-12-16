@@ -631,7 +631,7 @@ En K73, la razón de muertes por gank de laners móviles frente a inmóviles pas
 **Segundos inhibidores y torres de base como los pros (E15, #1474, `SIM_VERSION` 63).** Con los primeros inhibidores ya en el ritmo pro (K19), los siguientes caían el doble (1,23 por partida; pro 0,63). La causa estaba antes: las torres de base caían pronto y a menudo, así que la base quedaba abierta mucho tiempo. Cambia esto:
 
 - **Torre de base camino de su inhibidor:** un empuje solo tira la torre de base si presiona (el mismo alcance que el inhibidor), y si la tira sigue a por el inhibidor de esa calle. En el pro, el 96 % de las torres de base cae en el mismo empuje que su inhibidor.
-- **El siguiente inhibidor con la base abierta:** con el alcance de un empuje (defensores para cerrar, uno más con dos de ventaja o el barón) cae como antes. Sin ese alcance, un bando va a por él en un minuto con la probabilidad con que el pro lo toma: 0,11 por minuto de base abierta sin alcance (`openBase` en `pro-plays.json`: 200 inhibidores en 105.025 s).
+- **El siguiente inhibidor con la base abierta:** con el alcance de un empuje (defensores para cerrar, uno más con dos de ventaja o el barón) cae como antes. Sin ese alcance, un bando va a por él en un minuto con la probabilidad con que el pro lo toma (y aún tiene que ganar el empuje): 0,11 por minuto de base abierta sin alcance (`openBase` en `pro-plays.json`: 200 inhibidores en 105.025 s).
 - **Un inhibidor por bando y minuto** en los empujes, y una ventana con la base abierta va a por las torres del nexo antes que a por un barón.
 
 | Real, 1.000 partidas | Antes | E15 | Pro |
