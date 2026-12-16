@@ -1,6 +1,6 @@
 # Plan 50: jugadores con varios roles y cambios de rol
 
-- **Estado:** propuesto, issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684). Falta que el usuario conteste las [preguntas](#9-preguntas-para-el-usuario).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
 - **Fase:** 6. Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:` ([§7](#7-qué-cambia-la-partida-y-qué-espera)).
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md): `history.ts`), campeones fuera de posición ([plan 08, #1289](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289)), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), curvas de edad ([plan 16](16-curvas-de-edad.md)), staff ([plan 29](29-staff.md): coach de posición), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md)), scouting ([plan 19](19-scouting.md)) y regens y retiradas (ampliación del plan 16, en redacción en paralelo; [§6](#6-relación-con-regens-y-retiradas)).
 - **Ya decidido y no se reabre:** un campeón fuera de sus posiciones cuesta unos 20 puntos de victorias y la Versatilidad lo reduce hasta la mitad (16-12, [simulacion.md](../decisions/simulacion.md)); la mejora se entrena con coste de oportunidad, coach de posición, ética y edad (16-12, [plan 20](20-entrenamiento-y-scrims.md#7-decisiones-del-usuario-16-12-2026)); support +1 año en la curva de edad (11-12, [plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026)); un puesto de coach por posición (11-12, [plan 29](29-staff.md#7-decisiones-del-usuario-11-12-2026)); los atributos de los rivales se ven como rangos ([plan 19](19-scouting.md)).
@@ -59,7 +59,7 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 
 | # | Comportamiento | Casos límite |
 | --- | --- | --- |
-| S1 | A igual resto, el mismo jugador con dominio 0 y Versatilidad 0 gana unos [P1](#9-preguntas-para-el-usuario) puntos menos que en su principal (Monte Carlo, 600 pares por lado, como F2 del plan 08) | Dominio 64: proporcional a R3 |
+| S1 | A igual resto, el mismo jugador con dominio 0 y Versatilidad 0 gana unos 15 puntos menos ([P1](#9-decisiones-del-usuario-16-12-2026)) que en su principal (Monte Carlo, 600 pares por lado, como F2 del plan 08) | Dominio 64: proporcional a R3 |
 | S2 | El coste toca los atributos clave de la posición (los de `player-level.ts`) en las disputas de esa posición, no la maestría de campeones, que ya cuenta aparte | Mid de ADC con un ADC que nunca jugó: coste de posición más la reserva de maestría de hoy (`versatility / 2`) |
 | S3 | Causa `offRole` con la posición y el dominio; ninguna en el principal | ES y EN |
 | S4 | Con todos en su principal, la partida da los mismos bytes que antes | Golden de temporada |
@@ -75,7 +75,7 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 | C4 | **IA con hueco:** sin nadie en una posición, mueve al mejor candidato | Equipo sin ADC y con un suplente mid con ADC 64: juega él de ADC |
 | C5 | **Sube jugando:** cada partida oficial en la posición suma `k × (100 − dominio) / 100`; un game de scrim, la mitad | Principal a 100: no cambia |
 | C6 | **Sube entrenando:** foco «Posición» del plan 20, con la calidad del coach de **esa** posición, la ética y la edad; el entrenamiento solo llega a 90; de 90 a 100, solo con partidas oficiales | Sin coach de esa posición: valor base |
-| C7 | Más ética, mejor coach o menos edad nunca dan menos subida (fast-check); el ritmo cumple [P2](#9-preguntas-para-el-usuario) | Ética 0 |
+| C7 | Más ética, mejor coach o menos edad nunca dan menos subida (fast-check); de 0 a 60 en un split ([P2](#9-decisiones-del-usuario-16-12-2026)) | Ética 0 |
 | C8 | **Baja sin jugar:** desde la cuarta semana sin jugar ni entrenar, 1 punto cada 2 semanas, hasta la mitad de su máximo; vale también para el principal | Perkz un año de ADC: mid de 100 a 76 |
 | C9 | En la pretemporada aplica R6 y emite `player.mainRoleChanged`; la curva de edad usa el principal nuevo (support +1) | Reconvertido a support |
 | C10 | Determinista: mismos hechos, mismo dominio y misma alineación de la IA | Reabrir a mitad de semana |
@@ -144,8 +144,8 @@ Ghost y Kakkun son reconversiones recientes: el principal es la posición de la 
 ### Coste en la partida
 
 - Usa el mismo camino que el campeón fuera de posición del plan 08: en las disputas de la posición, los atributos clave de esa posición cuentan como un porcentaje más bajo. Los dos costes se multiplican (R5).
-- `MÁX` se calibra para que S1 dé lo que diga P1. La Versatilidad lo reduce hasta la mitad, igual que en el plan 08.
-- La maestría de campeones no cambia: un mid de ADC con Jinx, que nunca jugó, ya pierde por la reserva de maestría. Por eso el coste de posición es menor que el de campeón (P1).
+- `MÁX` se calibra para que S1 dé lo que fijó P1 (unos 15 puntos). La Versatilidad lo reduce hasta la mitad, igual que en el plan 08.
+- La maestría de campeones no cambia: un mid de ADC con Jinx, que nunca jugó, ya pierde por la reserva de maestría. Por eso el coste de posición es menor que el de campeón (P1: unos 15 puntos frente a 20).
 
 ### Alineación
 
@@ -215,12 +215,30 @@ Si los regens llegan antes, G1 se añade a su generador; si llega antes este pla
 | Microgestión de la alineación | Por defecto, los titulares del contenido; solo se toca si el usuario quiere |
 | Caché del historial invalidada | 14 peticiones al ritmo de Cargo; `--offline` falla hasta que el workflow guarde la caché nueva |
 
-## 9. Preguntas para el usuario
+## 9. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿Cuánto pierde, en victorias, un jugador en una posición que nunca jugó (dominio 0, Versatilidad 0)? | **A.** Unos 10 puntos. **B.** Unos 15. **C.** Unos 20, como un campeón fuera de posición | **B**: la maestría de campeones ya le cuesta aparte; con Versatilidad 70 se queda en unos 10, y Caps de ADC (64, Versatilidad 85), en unos 3 |
-| P2 | ¿Cuánto tarda una reconversión, de una posición nunca jugada a dominio 60, entrenándola y jugando en ella? | **A.** Un split (unas 12 semanas). **B.** Media temporada. **C.** Una temporada entera | **A**: Perkz pasó a ADC en la pretemporada de 2019 y ganó esa primavera; en 2020 Caps y Perkz se cambiaron la posición; con P1 en B, antes de llegar a 60 ya juega con un coste razonable |
-| P3 | ¿Cómo cambia el rol principal? | **A.** Solo, en la pretemporada: la posición con más dominio (R6). **B.** Lo decide el usuario con sus jugadores; la IA, sola. **C.** Nunca: se queda el del contenido | **A**: es lo que hicieron Ghost y Kakkun, y el usuario ya lo decide al alinearlo y entrenarlo |
-| P4 | ¿Dónde se cambia la alineación? | **A.** En Plantilla, y vale hasta que la cambies; la preparación la muestra. **B.** Solo en la preparación de cada serie. **C.** En Plantilla y también en la pantalla de la serie antes del draft | **A**: un solo sitio; la preparación avisa si alguien juega fuera de su principal |
-| P5 | ¿Hasta dónde llega la IA? | **A.** Solo mueve a alguien cuando le falta una posición y lo entrena mientras tanto. **B.** Además planea reconversiones (por ejemplo, de un suplente) para la temporada siguiente | **A**: cubre los huecos sin que la IA cambie equipos que funcionan; el mercado es quien rellena |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Cuánto pierde, en victorias, un jugador en una posición que nunca jugó (dominio 0, Versatilidad 0)? | **Unos 15 puntos**: la maestría de campeones ya le cuesta aparte; con Versatilidad 70, unos 10, y Caps de ADC (64, Versatilidad 85), unos 3 |
+| P2 | ¿Cuánto tarda una reconversión, de una posición nunca jugada a dominio 60? | **Un split** (unas 12 semanas) entrenándola y jugando en ella |
+| P3 | ¿Cómo cambia el rol principal? | **Solo, en la pretemporada:** la posición con más dominio (R6) |
+| P4 | ¿Dónde se cambia la alineación? | **En Plantilla**, y vale hasta que la cambies; la preparación la muestra y avisa |
+| P5 | ¿Hasta dónde llega la IA? | **Solo mueve a alguien cuando le falta una posición** y lo entrena mientras tanto; el mercado rellena |
+
+## 10. Troceado
+
+Issues del milestone de la Fase 6, en el tablero. **Espera** = espera al cierre de la 3.5; **`sim:`** = va por la cadena y sube `SIM_VERSION`.
+
+| # | Issue | Tests | Depende de | Espera |
+| --- | --- | --- | --- | --- |
+| 1 | [#1700](https://github.com/nbfrodri/riftlegends/issues/1700) `data`: games per position in the player history (IngameRole) | D1 | — | No |
+| 2 | [#1701](https://github.com/nbfrodri/riftlegends/issues/1701) `data`: secondary positions with mastery in the player content | D2–D5 | #1700 | No; solo `content_version` |
+| 3 | [#1702](https://github.com/nbfrodri/riftlegends/issues/1702) `core`: position mastery, level in a position and off-role cost | R1–R6 | #1701 | No (lógica pura) |
+| 4 | [#1703](https://github.com/nbfrodri/riftlegends/issues/1703) `ui`: positions on the player card and secondary positions in filters | U1, U3 | #1701, #1702 | No |
+| 5 | [#1704](https://github.com/nbfrodri/riftlegends/issues/1704) `sim`: off-role cost in the match with its cause | S1–S5 | #1702, #1289 | `sim:` |
+| 6 | [#1705](https://github.com/nbfrodri/riftlegends/issues/1705) `career`: lineup for the user and the AI, with saved-career migration | C1–C4, C10, H1, H2, B1, B2 | #1702, #1704 | Sí |
+| 7 | [#1706](https://github.com/nbfrodri/riftlegends/issues/1706) `ui`: lineup in the squad screen with the off-role warning | U2 | #1705 | Sí, para guardarla |
+| 8 | [#1707](https://github.com/nbfrodri/riftlegends/issues/1707) `training`: position mastery rises, decays and changes the main role | C5–C9 | #1702, #1642 | La lógica pura no; aplicarla, sí |
+| 9 | [#1708](https://github.com/nbfrodri/riftlegends/issues/1708) `core`: regens born with a secondary position | G1, G2 | #1702, plan de regens | Con los regens |
