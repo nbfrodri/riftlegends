@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones irán en otra sección de este plan.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) espera las [preguntas de §8](#8-preguntas-para-el-usuario-calendario-de-las-ventanas). Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones irán en otra sección de este plan.
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -88,6 +88,18 @@ Sin números en punto fijo ni signos: los factores se dicen con palabras y barra
 | M3 | Mismo resultado con la misma semilla, con o sin cerrar la app entre días | Ventana que cruza una parada |
 | M4 | **Bandas:** 10 temporadas con varias semillas; parte de jugadores que cambian de club por año, edad de los fichajes, importados por liga y agentes libres sin club, dentro de bandas realistas fijadas con datos de Leaguepedia | Contenido ficticio |
 
+### Ventanas (`packages/core/market`, `career`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| W1 | Las ventanas de cada liga **salen de sus formatos**, sin fechas escritas a mano: la de la offseason abre el tercer martes de noviembre (o el día siguiente a la parada final, si es después) y cierra `rosterLockDays` antes de la primera fase de la liga; cada ventana entre splits abre el día siguiente al final de un split y cierra igual antes del siguiente | Formato personalizado; dos splits con 3 días o menos entre ellos: sin ventana |
+| W2 | Fuera de una ventana no se puede fichar a un agente libre, traspasar, pagar un buyout ni rescindir (`window-closed`); **renovar se puede siempre** | Oferta hecha el último día y sin responder: caduca al cerrar (`expired`) |
+| W3 | Un equipo en un internacional no cambia su plantilla desde `rosterLockDays` antes de su primera serie allí hasta que queda eliminado | Eliminado en el play-in con la ventana de su liga abierta |
+| W4 | La IA actúa el día que abre la ventana, cada 7 días y el día que cierra; cerrar y reabrir a mitad de ventana da lo mismo | Ventana de menos de una semana |
+| W5 | Al cerrar, toda plantilla de la IA cumple el mínimo de su liga: ficha al mejor agente libre que pueda pagar | Liga sin agentes libres suficientes |
+| W6 | «Continuar» llega a los días de mercado aunque no haya series y para según [§8](#8-preguntas-para-el-usuario-calendario-de-las-ventanas) | Ventana que abre el mismo día que una serie |
+| W7 | Los días de la offseason anteriores al 1 de enero son días negativos de la temporada nueva; fecha, edad y contratos los leen bien (si se elige A en Q1) | Año bisiesto |
+
 ### UI (`apps/desktop`)
 
 | # | Comportamiento | Caso límite |
@@ -148,8 +160,54 @@ acepta    si utilidad ≥ listón
 
 ### Ventanas y mercado de la IA
 
-- **Ventanas:** en la offseason y entre splits ([P6](#7-decisiones-del-usuario-16-12-2026)). En cada una, los clubes de la IA buscan huecos y ofertan por orden de necesidad; cada oferta pasa por el club dueño y por el jugador con estas funciones.
+- **Ventanas:** en la offseason y entre splits ([P6](#7-decisiones-del-usuario-16-12-2026)); fechas en el [calendario](#calendario-de-las-ventanas). En cada una, los clubes de la IA buscan huecos y ofertan por orden de necesidad; cada oferta pasa por el club dueño y por el jugador con estas funciones.
 - **Agentes libres:** al abrir la ventana, cada uno elige entre sus ofertas (P7).
+
+### Calendario de las ventanas
+
+**Propuesta:** una ventana global en la offseason, con las fechas reales de noviembre, y una por cada hueco entre splits de cada liga. Todas cierran 3 días (72 h) antes de la fase siguiente, que es el bloqueo de plantilla. Las fechas no se escriben a mano: salen de los formatos, así que un formato personalizado también tiene sus ventanas.
+
+**Lo real** (temporadas 2025 y 2026):
+
+| Regla | Fuente |
+| --- | --- |
+| Todos los contratos acaban el mismo día: el lunes anterior al tercer martes de noviembre, 23:59 UTC (17-11-2025, 16-11-2026) | [Reglamento LEC 2025](https://cdn.sanity.io/files/dsfx7636/news_live/4e1b1ac22cbf1429fd81b44c689f094de452b7f6.pdf), definiciones; [Sheep Esports](https://www.sheepesports.com/articles/lol-all-lec-free-agents-players-and-coaches/en) |
+| La agencia libre abre a la vez en todas las regiones, el tercer martes de noviembre a las 00:00 UTC (18-11-2025, 17-11-2026) | Reglamento LEC 2025, definiciones; [LCK, Sheep Esports](https://www.sheepesports.com/articles/lol-all-lck-free-agents-players-and-coaches-in-november-2025/en) |
+| LEC: se ficha hasta el cierre de su ventana (21-08-2025); desde ahí hasta noviembre nadie que jugó el split se compromete con otro club. **Renovar se puede siempre** | Reglamento LEC 2025, 3.7.1, 3.7.5 y 3.8.2 |
+| LEC: un cambio de plantilla se pide 72 h antes de la semana de competición; para los playoffs, 72 h antes, y queda fija hasta el final del split | Reglamento LEC 2025, 3.4.8 |
+| LCK: plantillas declaradas por tramo (Cup, rondas 1–2 y rondas 3–4); la liga puede bloquear el traspaso de un jugador inscrito en un internacional | [Inven Global (2026)](https://www.invenglobal.com/articles/20340/lck-reveals-2026-regular-season-rosters-as-brion-and-drx-rebrand), [Inven Global (reglas)](https://www.invenglobal.com/articles/23470/lck-revises-regulations-ahead-of-regular-season-round-3) |
+| Cesiones entre equipos de primera división, prohibidas | [Política de cesiones de Riot (RFT)](https://rft.gg/news/loan-policy-in-the-lol-esports-ecosystem-explained) |
+| Entre splits se mueve poco: cero cambios en la LCS 2026 y una docena en la LEC entre Spring y Summer | [LCS, Sheep Esports](https://www.sheepesports.com/us/articles/lcs-reports-first-zero-roster-changes-between-splits-in-13-year-history/en), [LEC, Sheep Esports](https://www.sheepesports.com/us/articles/all-lec-roster-moves-before-summer/en) |
+| LPL, LCS, CBLOL y LCP: no se encontraron fechas oficiales de sus ventanas entre splits; comparten el fin de contrato y la ventana de noviembre | — |
+
+**Fechas en el juego** con los formatos reales de 2026 (año no bisiesto; el día 0 es el 1 de enero, [plan 12](12-formatos-de-competicion.md)):
+
+| Liga | Offseason | Entre splits 1 | Entre splits 2 |
+| --- | --- | --- | --- |
+| LCK | 17-11 → 5-1 | 5-3 → 23-3 | 18-6 → 20-7 |
+| LPL | 17-11 → 5-1 | 12-3 → 30-3 | 18-6 → 13-7 |
+| LEC | 17-11 → 12-1 | 5-3 → 23-3 | 11-6 → 20-7 |
+| LCS | 17-11 → 19-1 | 5-3 → 30-3 | 18-6 → 20-7 |
+| CBLOL | 17-11 → 12-1 | 5-3 → 23-3 | 11-6 → 20-7 |
+| LCP | 17-11 → 12-1 | 5-3 → 30-3 | 11-6 → 20-7 |
+
+La offseason dura de 7 a 9 semanas, como la real (el 17-11 se retrasa si la final de Worlds del calendario cae después). Las de entre splits, de 2 a 5 semanas; la segunda incluye el MSI, y los equipos que lo juegan tienen la plantilla fija mientras sigan en él (W3). Desde el cierre de la última ventana hasta noviembre no se ficha.
+
+| Qué | Dentro de una ventana | Fuera |
+| --- | --- | --- |
+| Fichar a un agente libre | Sí | No |
+| Traspaso o buyout | Sí | No |
+| Rescindir un contrato | Sí | No |
+| Renovar | Sí | Sí |
+| Cesión | No: prohibida entre primeras divisiones y aún no hay academias (plan 16) | No |
+| Elegir titulares dentro de la plantilla | Siempre: no es un fichaje | Siempre |
+
+- **Datos:** `rosterLockDays` (3 por defecto) va con las reglas de cada liga del [plan 30](30-finanzas.md) (C2). La apertura de noviembre es una regla común: el tercer martes de noviembre, y los contratos acaban el día antes.
+- **Pretemporada antes del 1 de enero:** `career.nextSeason` sigue en la parada final, y la temporada nueva empieza en la apertura de la ventana con días negativos (−45 es el 17-11). Respeta el orden H1 del plan de regens y retiradas ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685)): retiradas y regens, después la apertura (los contratos acaban, R5) y la evolución (plan 16).
+- **Días sin series:** hoy «Continuar» salta de un día con series al siguiente. Antes de jugar un día, la carrera procesa en orden los días de mercado anteriores (apertura, rondas semanales y cierre), como hará el entrenamiento semanal ([plan 20](20-entrenamiento-y-scrims.md)).
+- **IA:** el día de apertura, primero los contratos acaban (R5) y los agentes libres eligen (P7); después, una ronda cada 7 días y otra el día del cierre, que completa las plantillas cortas (W5). Entre splits solo ficha con un hueco real, para quedar en las bandas de M4.
+- **Hechos:** abrir y cerrar no dejan hechos: se calculan desde los formatos y el día. Una oferta sin responder al cerrar deja `market.offerAnswered` con `answer: "expired"`.
+- **Paradas** ([plan 14](14-carrera.md#avance-continuar-y-sus-paradas)): una parada nueva, «Mercado», al abrir cada ventana, con quién queda libre, tus contratos que acaban y tu presupuesto. El resto, según Q2 y Q3.
 
 ### Hechos y estado
 
@@ -192,7 +250,8 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 ## 6. Qué cambia en otros planes
 
 - [Plan 30](30-finanzas.md): el director deportivo negocia con estas funciones.
-- [Plan 14](14-carrera.md): «Continuar» para en las ofertas por tus jugadores y en las peticiones con plazo.
+- [Plan 14](14-carrera.md): «Continuar» para en las ofertas por tus jugadores, en las peticiones con plazo y en la parada «Mercado» del [calendario de las ventanas](#calendario-de-las-ventanas); llega a los días de mercado sin series.
+- [Plan 30](30-finanzas.md): `rosterLockDays` se suma a las reglas de cada liga (C2).
 - Plan 21 (moral, Fase 7): leerá la presión y las peticiones rechazadas.
 
 ## 7. Decisiones del usuario (16-12-2026)
@@ -207,3 +266,11 @@ Todas las recomendaciones, aprobadas por el usuario.
 | P4 | ¿Hay azar en la decisión? | **Listón con un margen oculto** por jugador, fijo en cada ventana: repetir la oferta no cambia nada |
 | P5 | ¿Qué pasa si rechazas una oferta que el jugador quería? | **Pide salir y le cuesta más renovar**; la moral llega con el plan 21 |
 | P6 | ¿Cuándo hay ventanas de fichajes? | **En la offseason y entre splits** (propuesta del 21-11) |
+
+## 8. Preguntas para el usuario (calendario de las ventanas)
+
+| # | Pregunta | Opciones | Recomendación |
+| --- | --- | --- | --- |
+| Q1 | ¿Cuánto dura la offseason? | **A.** Fechas reales: del 17-11 al bloqueo de tu liga (7–9 semanas), con días antes del 1 de enero. **B.** Solo desde el 1 de enero hasta el bloqueo (1–3 semanas). **C.** 4 semanas fijas antes del primer split de cada liga | **A**: coincide con las fechas que el jugador conoce y da tiempo a negociar sin prisas |
+| Q2 | ¿La pretemporada espera al usuario con la ventana abierta? | **A.** Para al abrir («Mercado») y después solo cuando algo te toca (una oferta por un jugador tuyo, una respuesta, un agente libre que elige); la IA sigue con «Continuar». **B.** Para cada semana de la ventana. **C.** Una pantalla: haces tus movimientos y «Cerrar mercado» resuelve el resto de golpe | **A**: no hace perder tiempo y no se pierde nada que te afecte |
+| Q3 | ¿Qué pasa el último día? | **A.** Parada «Último día del mercado» solo si tienes negociaciones abiertas o la plantilla bajo el mínimo; con menos del mínimo no se pasa del cierre; lo pendiente caduca. **B.** Sin día especial: lo pendiente caduca y, si falta gente, el director deportivo (o la liga) ficha al agente libre más barato. **C.** La ventana se alarga para ti hasta que completes la plantilla | **A**: el usuario decide siempre sobre su plantilla y nunca juega un split sin jugadores |
