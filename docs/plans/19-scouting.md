@@ -2,7 +2,7 @@
 
 - **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1056](https://github.com/nbfrodri/riftlegends/issues/1056) (SoloQ).
 - **Fase:** 7.
-- **Depende de:** staff ([plan 29](29-staff.md): el analista y su Detectar talento), finanzas ([plan 30](30-finanzas.md): el coste de los ojeadores), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): la personalidad), regens (ampliación del [plan 16](00-plan-general.md#índice-de-planes-específicos-docsplansnn-md), por escribir), meta ([plan 18](18-meta-y-parches.md), decisión 4) y persistencia ([plan 13](13-persistencia.md)).
+- **Depende de:** staff ([plan 29](29-staff.md): el analista y su Detectar talento), finanzas ([plan 30](30-finanzas.md): el coste de los ojeadores), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): la personalidad), regens ([plan 16, regens y retiradas](16-regens-y-retiradas.md)), meta ([plan 18](18-meta-y-parches.md), decisión 4) y persistencia ([plan 13](13-persistencia.md)).
 - **Ya decidido y no se reabre:** lista abierta con todos los jugadores conocidos y atributos aproximados, ojeadores por región que afinan los rangos y son la única forma de descubrir regens, y que cuestan dinero (23-11, [IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)); los atributos de los rivales se ven según el scouting (21-11, [simulacion.md](../decisions/simulacion.md)); la naturaleza se ve siempre ([plan 40](40-naturalezas-de-jugador.md), D11); el scouting lo mejora el analista con Detectar talento ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); la lectura del meta de otras regiones solo llega como estimación con error ([plan 18](18-meta-y-parches.md#9-decisiones-del-usuario-03-12-2026), decisión 4); sin SoloQ real ni red (#1056).
 
 ## 1. Objetivo y alcance
@@ -147,7 +147,7 @@ Issues del milestone de la Fase 7, en el tablero. Ninguno cambia la partida, as�
 ## 6. Qué cambia en otros planes
 
 - [Plan 17](17-decisiones-de-jugadores.md): la personalidad se ve según el conocimiento (S7).
-- [Plan 16](00-plan-general.md#índice-de-planes-específicos-docsplansnn-md): los regens nacen en el SoloQ de su región; el pico propio se ve según el conocimiento.
+- [Plan 16](16-regens-y-retiradas.md): los regens nacen en el SoloQ de su región; el pico propio se ve según el conocimiento.
 - [Plan 30](30-finanzas.md): el coste de los ojeadores sale del presupuesto de fichajes (P3).
 - [Plan 18](18-meta-y-parches.md): la decisión 4 llega con R4.
 
