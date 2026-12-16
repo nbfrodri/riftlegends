@@ -5,7 +5,12 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
-import { confirm, firstAvailable, toBoard } from "./draft-board-kit";
+import {
+	confirm,
+	firstAvailable,
+	toBoard,
+	toFirstPick,
+} from "./draft-board-kit";
 import { renderWithDraftCore } from "./draft-core";
 
 afterEach(cleanup);
@@ -39,6 +44,40 @@ test("the notice of each lock fades from its side's colour, with no stripe", asy
 	expect(
 		screen.getByRole("status", { name: "Draft confirmation" }),
 	).toBeTruthy();
+});
+
+// #1290: the notice also shows, decorative, the icon of the champion and the
+// logo of the team that picks or bans it (the name is already in the text).
+test("the notice of a ban shows the champion icon and the team logo", async () => {
+	const user = userEvent.setup();
+	await renderWithDraftCore(<DraftScreen />);
+	await toBoard(user);
+	await user.click(firstAvailable());
+	fireEvent.click(confirm());
+	await waitFor(() => expect(caption().dataset.side).toBe("blue"), {
+		timeout: 3000,
+	});
+	const icon = caption().querySelector("[data-lock-champion]");
+	const logo = caption().querySelector("[data-lock-team]");
+	expect(icon).toBeTruthy();
+	expect(logo).toBeTruthy();
+	for (const node of [icon, logo]) {
+		expect(node?.closest("[aria-hidden='true']")).toBeTruthy();
+		expect(node?.querySelector("[aria-label]")).toBeNull();
+	}
+});
+
+test("the notice of a pick shows the champion icon and the team logo", async () => {
+	const user = userEvent.setup();
+	await renderWithDraftCore(<DraftScreen />);
+	await toFirstPick(user);
+	await user.click(firstAvailable());
+	fireEvent.click(confirm());
+	await waitFor(() => expect(caption().dataset.lockAction).toBe("pick"), {
+		timeout: 3000,
+	});
+	expect(caption().querySelector("[data-lock-champion]")).toBeTruthy();
+	expect(caption().querySelector("[data-lock-team]")).toBeTruthy();
 });
 
 // WCAG relative luminance and contrast of two #rrggbb colours.
