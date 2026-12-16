@@ -1,6 +1,6 @@
 # Plan 52: clubes de la IA que gestionan como el usuario
 
-- **Estado:** propuesto (16-12-2026), con las [preguntas de §8](#8-preguntas-para-el-usuario) abiertas. Principio pedido por el usuario el 16-12. Sin troceado en issues todavía.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Principio pedido por el usuario el 16-12.
 - **Fase:** 6 (manager de la IA, despidos, relevos, mercado, renovaciones, staff y presupuesto) y 7 (ojeadores, esconder pockets en los scrims y lo que recuerdan los jugadores). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - **Depende de:** carrera, despido y ofertas ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059), [#1101](https://github.com/nbfrodri/riftlegends/issues/1101), [#1604](https://github.com/nbfrodri/riftlegends/issues/1604)), decisiones de los jugadores y ventanas ([plan 17](17-decisiones-de-jugadores.md)), finanzas ([plan 30](30-finanzas.md)), staff ([plan 29](29-staff.md)), regens y staff nuevo ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685)), personalidad ([#1697](https://github.com/nbfrodri/riftlegends/pull/1697)), roles ([#1699](https://github.com/nbfrodri/riftlegends/pull/1699)), scouting ([plan 19](19-scouting.md)), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)) y moral ([plan 21](21-moral-y-quimica.md)).
 - **Ya decidido y no se reabre:** la IA de draft de cada equipo sale de su head coach, sin dificultad que elegir (21-11, plan 29); mercado vivo en el que la IA ficha, vende, paga buyouts y renueva (23-11, plan 17); la IA cumple los mismos límites de dinero (plan 30, L5); los scrims entre clubes de la IA solo aplican sus efectos (plan 20, P3); las decisiones de la IA traen desglose (pilar 2, [AGENTS.md](../../AGENTS.md#reglas-del-núcleo-packagescore)).
@@ -48,7 +48,7 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | G1 | Cada club de la IA tiene un manager al crear la carrera; el del usuario, ninguno | Carrera ficticia |
-| G2 | El perfil de un club real sale de sus datos con la tabla de §4.2; sin señal, de la semilla; siempre marcado | Dos señales a la vez: la de más peso |
+| G2 | Nombre, nacionalidad y perfil salen de la semilla con el flujo `managers`; misma semilla, mismos managers; otra semilla, otros | Manager generado a mitad de temporada para un relevo |
 | G3 | Ningún nick de manager coincide con uno real (N2 de #1685) | Contenido real entero |
 | G4 | La reputación de un manager de la IA es `reputation` sobre su trayectoria, como la del usuario | Manager generado sin trayectoria |
 
@@ -62,6 +62,8 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 | K4 | «Pedir más» como mucho una vez por pretemporada, con la función A1 | Ahorrador: nunca pide |
 | K5 | Tras la ventana de la offseason, ningún club de la IA tiene puestos vacíos si hay staff libre que quepa en su tope | Ningún candidato asequible: queda vacío |
 | K6 | Objetivos y veredictos de cada club de la IA salen de `boardObjectives` y `resolveObjectives`, sin hechos propios | Club que cambia de manager a mitad de temporada: sus objetivos siguen |
+| K7 | Cada club de la IA tiene como mucho un encargo de ojeador por región, según su perfil y pagado de su presupuesto de fichajes (L1); con encargo, su error de valoración en esa región baja y descubre antes a los regens | Club sin presupuesto: sin encargo |
+| K8 | La IA esconde sus pockets en un scrim contra un rival con el que tiene una serie oficial en los próximos días (la ventana de C2 del plan 20) | Scrim el día antes de la serie |
 
 ### Despido y relevo
 
@@ -69,11 +71,23 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 | --- | --- | --- |
 | D1 | Misma semilla y mismos hechos dan los mismos despidos, relevos y perfiles, con o sin cerrar la app | Cierre entre `vacancyOpened` y `managerHired` |
 | D2 | Un manager de la IA solo es despedido con la calibración T2; nunca en su primera temporada en el club | Fallo aislado: sigue |
+| D4 | **La directiva mira la confianza en cada veredicto de split**, del usuario y de la IA, con la misma función: con la temporada anterior con más de la mitad incumplida, un primer split incumplido de la siguiente despide a mitad de temporada | Un solo split incumplido sin temporada anterior mala: no despide (fast-check sobre secuencias de veredictos) |
+| D5 | En la primera temporada de la carrera y en la primera con un club nuevo, nunca hay despido (D10 del plan 14) | Confianza a cero en el primer split |
+| D6 | Un despido a mitad de temporada abre la vacante ese mismo día y su oferta llega al usuario (O12) | Vacante en la liga del usuario el día de su serie |
 | D3 | Sin la opción «Despido y cambios de club», ningún manager es despedido (como D2 del plan 14) | Cinco temporadas fallando |
 | H1 | El usuario deja un club: ese club contrata un manager de la bolsa (o generado) cuando ya no hay oferta abierta para el usuario | Oferta de esa vacante al usuario, rechazada |
 | H2 | El usuario llega a un club: su manager de la IA pasa a la bolsa | Llegada a mitad de temporada |
 | H3 | Al relevar, objetivos, presupuesto, staff y contratos del club no cambian | Negociación abierta: sigue con el manager nuevo |
 | H4 | Un manager tres pretemporadas sin club se retira | Contratado en la tercera: no se retira |
+
+### Lo que recuerdan los jugadores
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| J1 | **Factor «conoce al manager»:** con 2 o más temporadas juntos, la oferta del club de ese manager da más utilidad que la misma oferta de otro club; con menos, igual (fast-check) | Juntos en dos clubes distintos: cuentan las temporadas sumadas |
+| J2 | El factor sale en el desglose con su línea y lo pesa la personalidad como los demás; nunca cambia por sí solo la decisión de un Leal de quedarse en su club sin oferta | Leal con contrato y su antiguo manager sin ofrecerle nada |
+| J3 | Nadie sigue al manager solo: sin oferta de su nuevo club, ningún jugador cambia de club ni pide salir por su marcha | Manager despedido a mitad de temporada |
+| J4 | Cuando el manager se va, sus jugadores reciben un motivo de moral de una vez, más fuerte con más temporadas juntos | Jugador fichado esa misma temporada: motivo mínimo |
 
 ### Interfaz
 
@@ -145,19 +159,17 @@ decide(club, opciones, perfil) = la opción con más puntos,
 
 ### 4.2 Manager de la IA y su perfil
 
-- **Identidad:** nick y nacionalidad generados con las reglas de los regens (#1685, N1–N6: nunca un nick real) y la nacionalidad de la región del club. Leaguepedia no lista managers de forma fiable (en `staff-roles.json` no hay ningún rol «Manager»), así que nadie real ([pregunta 1](#8-preguntas-para-el-usuario)).
+- **Identidad generada** ([P1](#8-decisiones-del-usuario-16-12-2026)): nombre (nick) y nacionalidad con las reglas de los regens y del staff nuevo ([plan 16, regens](16-regens-y-retiradas.md), N1–N6: nunca uno real), con la nacionalidad de la región del club. Leaguepedia no lista managers de forma fiable (en `staff-roles.json` no hay ningún rol «Manager»).
 - **Reputación:** la misma función que la del usuario (`career/reputation.ts`) sobre la trayectoria de ese manager. Al crear la carrera, la del nivel de su club, marcada como estimada.
-- **Perfil:** un catálogo de cinco, como datos con pesos enteros (como las personalidades de draft y de los jugadores):
+- **Perfil:** un catálogo de cinco, como datos con pesos enteros (como las personalidades de draft y de los jugadores). Sale de la semilla con el flujo `managers` (P1), uno por manager, y no cambia. Se ve en la ficha del club con su frase.
 
-| Perfil | Qué pesa más | Se le asigna a un club real si… |
-| --- | --- | --- |
-| Comprador | Fichar aunque no haya hueco, pagar buyouts, gastar todo el presupuesto | Muchas llegadas en su último año (Leaguepedia) |
-| Cantera | Jóvenes con margen y regens; renovar jóvenes pronto | Plantilla más joven que la media de su liga |
-| Ganar ya | Nivel actual y veteranos; contratos cortos | Sembrado entre los primeros de su liga |
-| Ahorrador | Renovar barato, dejar ir a los caros, guardar saldo; «Pedir más» | Menos ingresos que la media de su liga (plan 30) |
-| Estable | Pesos neutros: lo que el desglose pone primero | Sin señal clara |
-
-  Sin señal o con empate, el perfil sale de la semilla entre Estable y el más cercano. Siempre marcado como estimado. Visible en la ficha del club, como la personalidad del jugador.
+| Perfil | Qué pesa más |
+| --- | --- |
+| Comprador | Fichar aunque no haya hueco, pagar buyouts, gastar todo el presupuesto |
+| Cantera | Jóvenes con margen y regens; renovar jóvenes pronto |
+| Ganar ya | Nivel actual y veteranos; contratos cortos |
+| Ahorrador | Renovar barato, dejar ir a los caros, guardar saldo; «Pedir más» |
+| Estable | Pesos neutros: lo que el desglose pone primero |
 - **Qué toca el perfil:** mercado (8, 9), renovaciones (15), rescisiones (16), peticiones (17), «Pedir más» (18), contratación de staff (21, 22), ojeadores (13) y cuántos scrims pide (11). **No toca** el draft, la partida, la alineación, el foco ni la charla.
 
 ### 4.3 Cómo se cierra cada hueco
@@ -180,10 +192,11 @@ decide(club, opciones, perfil) = la opción con más puntos,
 
 ### 4.4 Despido de managers de la IA (#1604)
 
-- Cada club de la IA tiene la **confianza de su directiva** con `boardTrust`, la misma función y calibración que la del usuario (T1, T2): ningún fallo aislado despide.
-- Sin despido en la primera temporada de un manager en su club (como D10).
-- El despido emite `career.managerLeft { team, manager, reason: "sacked" }` y `career.vacancyOpened { team }`, que ya lee `vacancyOffers` (O12).
-- **Cuándo:** el del usuario se evalúa al resolver el último objetivo de la temporada (D7), pero #1604 pide vacantes a mitad de temporada. Con la paridad, la regla tiene que ser la misma para los dos ([pregunta 2](#8-preguntas-para-el-usuario)).
+- Cada club de la IA tiene la **confianza de su directiva** con `boardTrust`, la misma función y calibración que la del usuario (T1, T2).
+- **En cada veredicto de split, para todos** ([P2](#8-decisiones-del-usuario-16-12-2026)): la directiva mira la confianza cada vez que se resuelve un objetivo, del usuario y de la IA. Cambia D7 del plan 14 (antes, solo al resolver el último objetivo de la temporada).
+- **Nunca por un fallo aislado:** la confianza se calcula con la temporada anterior y los veredictos de la actual resueltos hasta ese día. La temporada en curso solo cuenta como fallo grave con dos o más objetivos resueltos, todos incumplidos; con uno solo, cuenta como mucho como «más de la mitad», que solo despide si la temporada anterior también lo fue (T2).
+- Sin despido en la primera temporada de la carrera ni en la primera de un manager en su club (D10, igual para la IA).
+- El despido emite `career.managerLeft { team, manager, reason: "sacked" }` y `career.vacancyOpened { team }`, que ya lee `vacancyOffers`: así llegan las vacantes y ofertas de mitad de temporada (O12, #1604).
 
 ### 4.5 Relevo cuando el usuario cambia de club
 
@@ -195,7 +208,10 @@ Hoy C3 del plan 14 (#1101) solo devuelve el club anterior a la IA. Con managers 
 4. **El club al que llega el usuario** pierde a su manager de la IA, que pasa a la bolsa (`career.managerLeft { reason: "replaced" }`).
 5. **El club cuyo manager de la IA es despedido** sigue los mismos pasos 1 a 3.
 6. **Lo ve el usuario:** aviso en Inicio si es su antiguo club o un club de su liga; la ficha del club muestra al manager nuevo; su trayectoria guarda el paso.
-7. **Los jugadores que dejó atrás** lo recuerdan ([pregunta 3](#8-preguntas-para-el-usuario)). Ojo: el plan 49 (#1697, efectos por personalidad) dice hoy que el Leal es leal al club y no al manager, sin regla nueva para el despido.
+7. **Los jugadores que dejó atrás** lo recuerdan ([P3](#8-decisiones-del-usuario-16-12-2026)), sin que nadie le siga solo:
+   - **Factor «conoce al manager»** en las decisiones del [plan 17](17-decisiones-de-jugadores.md): con 2 o más temporadas juntos en un club, la oferta del club de ese manager suma en su utilidad, con su línea en el desglose («A favor: ya jugó con él»). Vale para cualquier manager, del usuario o de la IA, y la personalidad lo pesa como los demás factores.
+   - **Motivo de moral de una vez** cuando el manager se va ([plan 21](21-moral-y-quimica.md)), más fuerte cuantas más temporadas juntos; decae como los demás motivos.
+   - El Leal sigue leal al club, como dice el plan 49: el factor no le hace pedir salir.
 
 La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas se retira, en el paso de retiradas de #1685 (H1).
 
@@ -234,17 +250,24 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 - Estado: catálogo `managers` de la carrera (id, nick, nacionalidad, perfil, reputación base) y el club de cada uno, plegado de los hechos. Unos 60 managers más la bolsa: pocos KB.
 - Migración: una carrera guardada genera sus managers al abrir con el flujo `managers` desde su semilla, sin tocar sus hechos.
 
-## 5. Fases y orden
+## 5. Troceado
 
-| Parte | Fase | Espera al cierre de la 3.5 |
-| --- | --- | --- |
-| Manager, perfil, reputación y ficha del club (G1–G4, V1) | 6 | No |
-| Objetivos, confianza y despido de la IA (K6, D1–D3), que es #1604 | 6 | No |
-| Relevo al cambiar de club (H1–H4, V3), tras #1101 | 6 | No |
-| Mercado con perfil, renovaciones, rescisiones y peticiones (K1–K3), con el plan 17 | 6 | No |
-| «Pedir más» y contratación de staff y director (K4, K5), con el plan 30 y la ampliación de contratación del plan 29 | 6 | Solo si cambia el head coach de un club: con la cadena `sim:` |
-| Ojeadores y esconder pockets | 7 | Esconder pockets, sí |
-| Recuerdo de los jugadores (pregunta 3) | 7, con la moral | Si toca la moral en partida, sí |
+Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó para seguir este plan.
+
+| # | Issue | Tests | Fase | Espera a la 3.5 | Depende de |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [#1758](https://github.com/nbfrodri/riftlegends/issues/1758) `feat(core)`: AI managers with generated identity, seed profile and reputation | F1–F4, G1–G4 | 6 | No | #1101 (esquema) |
+| 2 | [#1760](https://github.com/nbfrodri/riftlegends/issues/1760) `feat(career)`: board checks trust at each split verdict, for the user and the AI | D2–D5, K6 | 6 | No | 1 |
+| 3 | [#1604](https://github.com/nbfrodri/riftlegends/issues/1604) `feat(career)`: AI managers can be sacked mid-season and open vacancies | D3, D6 | 6 | No | 1, 2, #1101 |
+| 4 | [#1761](https://github.com/nbfrodri/riftlegends/issues/1761) `feat(career)`: a new AI manager takes over the club the user leaves | H1–H4, D1 | 6 | No | 1, 3, #1101 |
+| 5 | [#1762](https://github.com/nbfrodri/riftlegends/issues/1762) `feat(desktop)`: AI manager on the club page and takeover notices in Inicio | V1, V3, V4 | 6 | No | 1, 4 |
+| 6 | [#1763](https://github.com/nbfrodri/riftlegends/issues/1763) `feat(core)`: AI clubs renew, release and answer requests with their manager's profile | K1–K3, V2 | 6 | No | 1, #1616–#1620 |
+| 7 | [#1764](https://github.com/nbfrodri/riftlegends/issues/1764) `feat(core)`: knows-the-manager factor in player decisions | J1–J3 | 6 | No | 1, #1616 |
+| 8 | [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) `feat(core)`: AI clubs ask the board for more and hire staff and a sporting director | K4, K5, B3 | 6 | **Sí** (cambia el head coach) | 1, #1612, #1621 |
+| 9 | [#1766](https://github.com/nbfrodri/riftlegends/issues/1766) `test(calibration)`: AI manager sackings, profiles and CPU over 10 seasons | B1, B2, R1, R2 | 6 | No | 2, 3, 4, 6, 8 |
+| 10 | [#1767](https://github.com/nbfrodri/riftlegends/issues/1767) `morale`: one-off reason when the manager leaves | J4 | 7 | No | 1, 4, #1649 |
+| 11 | [#1768](https://github.com/nbfrodri/riftlegends/issues/1768) `scouting`: AI scouting assignments by manager profile | K7 | 7 | No | 1, #1640 |
+| 12 | [#1769](https://github.com/nbfrodri/riftlegends/issues/1769) `sim`: AI clubs hide pockets in scrims before an official series | K8 | 7 | **Sí** (cadena `sim:`) | #1646 |
 
 ## 6. Riesgos
 
@@ -257,18 +280,19 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 
 ## 7. Qué cambia en otros planes
 
-- [Plan 14](14-carrera.md): C3 pasa a «el club anterior contrata un manager de la IA» (§4.5); #1604 sigue §4.4.
-- [Plan 17](17-decisiones-de-jugadores.md): M1 lee el perfil; la IA renueva, rescinde y responde peticiones (K1–K3).
+- [Plan 14](14-carrera.md): D7 cambia (la confianza se mira en cada veredicto de split, [P2](#8-decisiones-del-usuario-16-12-2026)), ya escrito en su §6; C3 pasa a «el club anterior contrata un manager de la IA» (§4.5); #1604 sigue §4.4.
+- [Plan 17](17-decisiones-de-jugadores.md): M1 lee el perfil; la IA renueva, rescinde y responde peticiones (K1–K3); factor nuevo «conoce al manager» (J1–J3).
+- [Plan 21](21-moral-y-quimica.md): motivo de moral de una vez cuando se va el manager (J4).
 - [Plan 19](19-scouting.md): I1 suma el ojeador de la IA en su región.
 - [Plan 20](20-entrenamiento-y-scrims.md): la IA esconde pockets (§4.3).
 - [Plan 29](29-staff.md): la ampliación de contratación usa la misma función para el usuario y la IA.
 - [Plan 30](30-finanzas.md): la IA pide más (A1) y contrata director.
-- Plan 49 (#1697): «Despido del manager», en los efectos por personalidad, depende de la pregunta 3.
+- Plan 49 (#1697): «Despido del manager», en los efectos por personalidad, sigue valiendo (el Leal es leal al club); el factor «conoce al manager» es aparte (P3).
 
-## 8. Preguntas para el usuario
+## 8. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| 1 | ¿Quiénes son los managers de la IA? | **A.** Personas generadas (nick y nacionalidad, como los regens). **B.** El head coach hace también de manager, como hoy. **C.** Managers reales de Leaguepedia donde consten y generados en el resto | **A:** el contenido no trae managers fiables (C quedaría casi vacío) y B mezcla dos puestos que el usuario sí separa |
-| 2 | ¿Cuándo despide la directiva, a la IA y al usuario? | **A.** Igual para todos: en cada veredicto (fin de split), con la calibración T2; cambia D7 del plan 14 para el usuario. **B.** Igual para todos: solo al cerrar la temporada; no habría vacantes a mitad de temporada (O12 quedaría vacío). **C.** La IA a mitad de temporada y el usuario al final, como pide #1604 | **A:** cumple la paridad y da vacantes a mitad de temporada; T2 y D10 siguen evitando despidos por un fallo aislado |
-| 3 | ¿Qué recuerdan los jugadores del manager que se va? | **A.** Nada, como dice hoy el plan 49 (leales al club). **B.** Un factor «conoce al manager» en el plan 17: con 2 o más temporadas juntos, la oferta de su nuevo club les atrae más, y su marcha es un motivo de moral de una vez; la personalidad lo pesa (Leal sigue atado al club). **C.** Los Leal siguen al manager o piden salir | **B:** se nota sin romper lo decidido del Leal; C choca con el plan 49 |
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Quiénes son los managers de la IA? | **Generados:** nombre, nacionalidad y perfil por semilla; se ven en la ficha del club |
+| P2 | ¿Cuándo mira la directiva la confianza? | **En cada veredicto de split, para todos**, usuario e IA. Cambia D7 del 05-12 (antes, al final de la temporada). Se mantiene: nunca en el primer año del usuario ni por un fallo aislado. Permite vacantes y ofertas a mitad de temporada (#1604) |
+| P3 | ¿Qué recuerdan los jugadores del manager que se va? | **Factor «conoce al manager»** en sus decisiones (plan 17) y un **motivo de moral de una vez** cuando se va; nadie le sigue solo |
