@@ -406,6 +406,7 @@ export function proPlays(
 		fightRate: fightRate(games),
 		firstInhibitors: firstInhibitors(games),
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
+		inhibitors: inhibitorCounts(games),
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
@@ -441,6 +442,30 @@ function firstInhibitorMinutes(
 		}
 	}
 	return { taken, seconds };
+}
+
+/**
+ * The games by how many inhibitors fell in them, in all and only each team's
+ * second or later (#1474): a histogram, so the sim can compare the mean and
+ * its spread.
+ */
+function inhibitorCounts(
+	games: readonly GameDigest[],
+): RealProPlays["inhibitors"] {
+	const all = [0];
+	const later = [0];
+	const tally = (counts: number[], n: number) => {
+		while (counts.length <= n) counts.push(0);
+		counts[n] = (counts[n] ?? 0) + 1;
+	};
+	for (const game of games) {
+		const takers = game.objectives
+			.filter(([, kind]) => kind === "inhibitor")
+			.map(([, , team]) => team);
+		tally(all, takers.length);
+		tally(later, takers.length - new Set(takers).size);
+	}
+	return { all, later };
 }
 
 /** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */

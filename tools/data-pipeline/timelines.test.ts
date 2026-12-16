@@ -1172,6 +1172,25 @@ test("each team's first inhibitor by minute from 20:00 to 29:59, and the seconds
 	});
 });
 
+test("the games by how many inhibitors fell in them, and how many of those were a team's second or later (#1474)", () => {
+	const plays = proPlays([
+		game({ objectives: [] }),
+		game({
+			objectives: [
+				// Blue's first and second, red's first, blue's third.
+				[1500, "inhibitor", 100],
+				[1520, "inhibitor", 100],
+				[1600, "inhibitor", 200],
+				[2000, "inhibitor", 100],
+			],
+		}),
+	]);
+	expect(plays.inhibitors).toEqual({
+		all: [1, 0, 0, 0, 1],
+		later: [1, 0, 1],
+	});
+});
+
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
 	const file = {
 		provenance: {
@@ -1221,6 +1240,10 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	// 6,000 since #1467, approved by the user on 11-12: the order and spacing
 	// of fight deaths did not fit in 4,000 with their full names.
 	expect(text.length).toBeLessThan(6_000);
+	// Every game counts once by its inhibitors (#1474).
+	const total = timelines.bands.k38.games;
+	for (const counts of [plays.inhibitors.all, plays.inhibitors.later])
+		expect(counts.reduce((all, n) => all + n, 0)).toBe(total);
 	// Every converted K20 fight has its delay.
 	expect(
 		plays.conversionDelays.map((delays) =>
