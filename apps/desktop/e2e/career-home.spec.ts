@@ -165,14 +165,24 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		rounds += 1;
 		mark(`season loop round ${rounds}`);
 		await dumpCore(electronApp, `round ${rounds}`);
-		if (await meeting.isVisible())
+		const dialogs = await appWindow.getByRole("dialog").allInnerTexts();
+		mark(
+			`round ${rounds} state: dialogs=${JSON.stringify(dialogs.map((d) => d.slice(0, 40)))}`,
+		);
+		if (await meeting.isVisible()) {
+			mark(`round ${rounds}: closing the meeting`);
 			await meeting.getByRole("button", { name: "Close" }).click();
+			mark(`round ${rounds}: meeting closed`);
+		}
 		const button = sidebar.getByRole("button", { name: "Continue" });
 		if (
 			!(await over.isVisible()) &&
 			(await button.getAttribute("aria-disabled")) !== "true"
-		)
+		) {
+			mark(`round ${rounds}: clicking Continue`);
 			await button.click();
+			mark(`round ${rounds}: Continue clicked`);
+		}
 		await expect(home.getByText(/^Season \d+ over$/)).toBeVisible({
 			timeout: 2_000,
 		});
