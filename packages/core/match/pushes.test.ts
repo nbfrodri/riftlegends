@@ -12,6 +12,7 @@ import {
 import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
+import { fellNexusTower } from "./map-state";
 import { createMatch, type MatchState } from "./state";
 
 // Plan 38, E4, E5 and C2 (#1115): the pushes of the minute start when the
@@ -99,6 +100,15 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 		const whole = chance(withBase([0, 0]), 4, at(30, 0));
 		const rebuilt = chance(withBase([at(25, 0), 0]), 4, at(30, 0));
 		expect(rebuilt).toBeGreaterThan(whole);
+	});
+
+	it("the second nexus tower of a push reads its own history, not the first's (#1597)", () => {
+		const state = withBase([at(25, 0), 0]);
+		// The push took the rebuilt first tower at 30:10; the whole one is next.
+		const loser = fellNexusTower(state.red, at(30, 10), at(31, 0));
+		expect(
+			pushChance(state, "blue", { kind: "tower", tier: 4 }, at(30, 20), loser),
+		).toBe(chance(withBase([0, 0]), 4, at(30, 20)));
 	});
 
 	it("never goes over 10,000, however many buffs the side has (property)", () => {

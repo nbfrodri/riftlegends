@@ -264,6 +264,30 @@ describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
 		expect(fell(4, [0, 0])).toBe(economy.tower);
 		expect(fell(4, [at(25, 0), 0])).toBe(economy.rebuiltNexusTower);
 	});
+
+	it("reads the nexus towers at its second: a rebuilt one a later play of the minute fells still pays the rebuilt bounty (#1597)", () => {
+		// The rebuilt first tower falls at 30:40, after this play at 30:10.
+		const later = at(30, 40);
+		const gold = structureEvent(
+			{ kind: "tower", tier: 4 },
+			"top",
+			"blue",
+			{
+				...createMatch(matchSetup()).red,
+				towers: { top: 3, mid: 0, bot: 0 },
+				towerSeconds: { top: [60, 120, 180], mid: [], bot: [] },
+				nexusTowers: [later + 180, 0],
+				nexusTowerFalls: [
+					{ second: later, before: at(25, 0) },
+					{ second: 0, before: 0 },
+				],
+			},
+			30,
+			economy,
+			{ side: "blue", second: 10, kills: [], chance: 5000, causes: [] },
+		).event.gold.blue;
+		expect(gold).toBe(economy.rebuiltNexusTower);
+	});
 });
 
 describe("E8 · the window takes the first inhibitor only when it nearly closes (#1115)", () => {
