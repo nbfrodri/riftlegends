@@ -14,7 +14,7 @@ export function currentSeason({
 	if (!season.season || verdicts.length === 0) return null;
 	const inherited = new Set(
 		objectives.flatMap((objective) =>
-			"inherited" in objective && objective.inherited ? [objective.id] : [],
+			objective.inherited ? [objective.id] : [],
 		),
 	);
 	return {

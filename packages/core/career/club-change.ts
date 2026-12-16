@@ -37,7 +37,7 @@ function arrivalObjectives(season: RunningSeason, team: string) {
 		objectives: board.objectives
 			.filter(({ id }) => !decided.has(id))
 			.map((objective) =>
-				inheritedOnArrival(season, objective)
+				inheritedOnArrival(season, team, objective)
 					? { ...objective, inherited: true as const }
 					: objective,
 			),

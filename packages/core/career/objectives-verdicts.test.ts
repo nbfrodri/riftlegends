@@ -457,9 +457,11 @@ describe("what a new club's board inherits (C7, decision of 16-12)", () => {
 			{ "L/spring-regular": "done", "L/spring-playoffs": "done" },
 		);
 		const summer: BoardObjective = {
-			...placement("final"),
 			id: "L/summer",
+			kind: "placement",
+			competition: "L",
 			split: "summer",
+			target: "final",
 		};
 		expect(inherits(season, summer)).toBe(false);
 		expect(inherits(season, worlds)).toBe(true);
