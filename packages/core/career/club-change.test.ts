@@ -338,6 +338,29 @@ describe("C7 a split already under way when the user arrives", () => {
 		expect(met.trust).toBeLessThan(10000);
 	});
 
+	it("treats the season's objective the same: missed, it takes no trust", () => {
+		const game = newCareer();
+		game.send("career.acceptOffer", { offerId: "offer-2026-0-shoal" });
+		withCareer(game, {
+			objectives: [
+				{ id: "qualify", kind: "qualify", to: ["worlds"], inherited: true },
+			],
+			verdicts: [{ objective: "qualify", met: false, qualified: null }],
+		});
+		const { board } = game.query("career.overview", {}) as {
+			board: { trust: number };
+		};
+		expect(board.trust).toBe(10000);
+		// The saved career keeps the mark.
+		const { state } = game.session();
+		const checked = checkSavedCareer(
+			parseCareer({ content: careerContent(state), ...saveCareer(state) }),
+		);
+		expect(
+			checked && readCareer(state.setup, checked).career?.objectives,
+		).toEqual(careerOf(game).objectives);
+	});
+
 	it("marks no objective when nothing of the season is played", () => {
 		const game = newCareer();
 		game.send("career.acceptOffer", { offerId: "offer-2026-0-shoal" });

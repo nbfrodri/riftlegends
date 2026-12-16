@@ -2,7 +2,11 @@ import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import type { RunningSeason } from "../competition/handlers";
 import { stageKey } from "../competition/stage-model";
-import { boardObjectives, resolveObjectives } from "./objectives";
+import {
+	boardObjectives,
+	inheritedOnArrival,
+	resolveObjectives,
+} from "./objectives";
 
 // Plan 14, O1, O3 and O4 at their boundaries (#942): who is asked for what,
 // where a split leaves each team and when a qualification is lost. Built from
@@ -374,5 +378,36 @@ describe("who is asked for what at each boundary (O1)", () => {
 		expect(() => boardObjectives(lost, "lost")).toThrow(
 			"lost plays in no league",
 		);
+	});
+});
+
+describe("what a new club's board inherits (C7, decision of 16-12)", () => {
+	/** A season of "L" whose stages have played this many series each. */
+	const played = (stages: Record<string, number>, split?: string) =>
+		({
+			formats: [format(Object.keys(stages), split)],
+			stages: new Map(
+				Object.entries(stages).map(([stage, count]) => [
+					stageKey({ competition: "L", stage }),
+					{ done: false, played: Array.from({ length: count }, () => ({})) },
+				]),
+			),
+		}) as unknown as RunningSeason;
+	const worlds: BoardObjective = {
+		id: "qualify",
+		kind: "qualify",
+		to: ["worlds"],
+	};
+
+	it("inherits the split and the season once a series is played", () => {
+		const season = played({ regular: 1, playoffs: 0 });
+		expect(inheritedOnArrival(season, placement("final"))).toBe(true);
+		expect(inheritedOnArrival(season, worlds)).toBe(true);
+	});
+
+	it("inherits nothing before the first series", () => {
+		const season = played({ regular: 0, playoffs: 0 });
+		expect(inheritedOnArrival(season, placement("final"))).toBe(false);
+		expect(inheritedOnArrival(season, worlds)).toBe(false);
 	});
 });
