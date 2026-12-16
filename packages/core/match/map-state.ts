@@ -12,7 +12,11 @@ export const LANERS: Readonly<Record<Lane, readonly Role[]>> = {
 };
 
 export interface SideMap {
-	/** Towers this side has lost in each lane (0–3). */
+	/**
+	 * Towers this side has lost in each lane (0–3), counting those that fall
+	 * later in the current minute; a play at a given second reads
+	 * `towersDownAt` instead (#1548, #1588).
+	 */
 	readonly towers: Readonly<Record<Lane, number>>;
 	/**
 	 * Second of the game each lost tower of a lane fell, in order: a play

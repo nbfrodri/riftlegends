@@ -1,4 +1,4 @@
-import type { Side } from "@rift-legends/contracts";
+import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
@@ -70,8 +70,7 @@ describe("V13 · sieges", () => {
 		"leave each tower at least its last plate, which falls with it (part %i)",
 		(part) => {
 			for (const { events } of gamesOf(part)) {
-				// A push takes its lanes at once, so a tower may fall later in the
-				// minute than a siege of the next one: count by tier.
+				// Count by tier: the tower a siege or a fall is of.
 				const taken = new Map<string, number>();
 				for (const e of events) {
 					if (e.kind !== "siege" && e.kind !== "tower") continue;
@@ -82,6 +81,32 @@ describe("V13 · sieges", () => {
 					taken.set(key, total);
 					if (e.kind === "siege") expect(total).toBeLessThanOrEqual(4);
 				}
+			}
+		},
+	);
+
+	// A push resolved earlier in the minute may fell a tower at a later
+	// second: the siege before it is of that tower, which still stands, and
+	// takes none of its plates, all paid with its fall (#1588). In seed 4, a
+	// siege at 17:07 took plates of red's bot inner tower while its outer one
+	// fell at 17:11.
+	it.each(PARTS)(
+		"siege the tower standing at their second (part %i, #1588)",
+		(part) => {
+			for (const { events } of gamesOf(part)) {
+				events.forEach((e, i) => {
+					if (e.kind !== "siege") return;
+					const down = events
+						.slice(0, i)
+						.filter(
+							(t) =>
+								t.kind === "tower" &&
+								t.side === e.side &&
+								t.zone === e.zone &&
+								(t.tier ?? 4) <= 3,
+						).length;
+					expect(e.tier, `${e.minute}:${e.second} ${e.zone}`).toBe(down + 1);
+				});
 			}
 		},
 	);
@@ -170,6 +195,46 @@ describe("V13 · nothing to siege", () => {
 		const pokes = resolveAll(POKE_CONTEST, dragon);
 		expect(pokes.length).toBeGreaterThan(20);
 		for (const e of pokes) expect(["lane-bot", "lane-mid"]).toContain(e.zone);
+	});
+});
+
+describe("the siege rate counts the lanes with a tower up at its second (#1588)", () => {
+	const tower = (side: Side, lane: Lane, tier: number, second: number) =>
+		({
+			kind: "tower",
+			side,
+			zone: `lane-${lane}`,
+			tier,
+			minute: second < 60 ? 20 : 19,
+			second: second % 60,
+			game: 1,
+			kills: [],
+			gold: { blue: 0, red: 0 },
+			causes: [],
+			chance: 5000,
+		}) as MatchEvent;
+	const bare = (side: Side, lanes: readonly Lane[]) =>
+		lanes.flatMap((lane) =>
+			[1, 2, 3].map((tier) => tower(side, lane, tier, 60)),
+		);
+	/**
+	 * Minute 20: red's mid towers all stand and every other lane tower has
+	 * fallen, blue's third top one at second `fell` of the minute. A tower
+	 * event's side is the one that takes it.
+	 */
+	const at20 = (fell: number): MatchState =>
+		applyEvents(late(), [
+			...bare("blue", ["top", "bot"]),
+			...bare("red", ["mid", "bot"]),
+			tower("red", "top", 1, 60),
+			tower("red", "top", 2, 60),
+			tower("red", "top", 3, fell),
+		]);
+	const sieges = (state: MatchState) =>
+		resolveAll(SIDE_PRESSURE_CONTEST, state, 2000).length;
+
+	it("a lane whose last tower falls later in the minute still counts", () => {
+		expect(sieges(at20(50))).toBeGreaterThan(sieges(at20(10)));
 	});
 });
 
