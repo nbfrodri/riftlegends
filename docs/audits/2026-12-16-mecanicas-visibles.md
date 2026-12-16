@@ -62,9 +62,8 @@ Quedan fuera del recuento porque nada los lee aún: el estilo regional (`core/me
 | 49 (rama `docs/personality`) | Personalidad | Sí: icono, rasgos y causas | La de un jugador ajeno hereda el «Desconocida» del plan 19 |
 | 50 (rama `docs/1684-multi-role`) | Varias posiciones | Sí: dominio (rango si no es tuyo) y causa | — |
 | 52 (rama `docs/ai-clubs`) | IA de los clubes | Sí: perfil del manager y motivo de cada fichaje | — |
+| 21 ampliación (rama `docs/chemistry-staff`, #1759) | Confianza con el staff y el manager | Sí: palabra, tendencia, motivos y líneas en los desgloses | — |
 | #1453 (sin plan) | Forma persistente | El título dice «en la Plantilla»; falta el plan | Que el plan diga valor y desglose |
-
-No hay rama de la ampliación de química con el staff.
 
 ## Issues propuestos (sin crear)
 
