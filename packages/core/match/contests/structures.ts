@@ -157,7 +157,7 @@ export function structureEvent(
 	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
 	const gold = paid(
 		winner,
-		rebuiltNexusTower(loss.nexusTowers, fell)
+		rebuiltNexusTower(nexusTowersAt(loss, fell), fell)
 			? economy.rebuiltNexusTower
 			: economy.tower,
 	);
@@ -180,21 +180,21 @@ export function takeChance(state: MatchState, winner: Side) {
 
 /**
  * Chance, per 10,000, that a push won by `winner` takes `next` at second `at`
- * of the game: a tower's goes with the inverse of its effective health (E5)
- * and none goes over 10,000.
+ * of the game from `loser`, as the push has left it: a tower's goes with the
+ * inverse of its effective health (E5) and none goes over 10,000.
  */
 export function pushChance(
 	state: MatchState,
 	winner: Side,
 	next: Target,
 	at: number,
+	loser: Loss = state[other(winner)],
 ) {
 	const chance = takeChance(state, winner);
 	if (next.kind === "inhibitor") return (chance * INHIBITOR_PERCENT) / 100;
 	if (next.kind === "tower") {
 		const rebuilt =
-			next.tier === 4 &&
-			rebuiltNexusTower(nexusTowersAt(state[other(winner)], at), at);
+			next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
 		const reference = effectiveHealth(REFERENCE_TIER, at);
 		return min(
 			SCALE,
@@ -243,7 +243,9 @@ const push: Contest = {
 				fall,
 				pushReach(state, winner, lost[loser], lane, fall),
 			);
-			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
+			if (!next) continue;
+			if (!roll(rng, pushChance(state, winner, next, fall, lost[loser])))
+				continue;
 			const taken = structureEvent(
 				next,
 				lane,
