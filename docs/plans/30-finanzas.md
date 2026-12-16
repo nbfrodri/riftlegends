@@ -1,6 +1,6 @@
 # Plan 30: finanzas sencillas que lleva la directiva
 
-- **Estado:** propuesto (16-12-2026), pendiente de aprobación. Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). Las preguntas abiertas están en [§7](#7-preguntas-para-el-usuario).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061).
 - **Fase:** 6.
 - **Depende de:** carrera y directiva ([plan 14](14-carrera.md): reuniones, veredictos, confianza y reputación), staff ([plan 29](29-staff.md): puestos), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): aceptar o no una oferta), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y la segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 - **Ya decidido y no se reabre:** finanzas con sueldos, traspasos y reglas salariales por liga (22-11); la directiva fija el presupuesto de cada temporada ([IDEA §7](../../IDEA.md#finanzas)); dinero en enteros y como hechos append-only (IDEA §7); con contrato en vigor se negocia con el club, y pagar el buyout fuerza la salida (IDEA §7); el despido sale de la confianza, y el presupuesto es otra consecuencia aparte ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)); lo no medido se estima y se marca (22-11). Petición del usuario del 04-12: que sea simple.
@@ -52,7 +52,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | B2 | En la pretemporada, `finance.budgetSet` fija presupuesto de fichajes y tope de sueldos con su desglose | Club recién llegado a mitad de temporada: sus números siguen |
 | B3 | **Monótono:** más ingresos o más objetivos cumplidos nunca bajan ninguno de los dos números (fast-check) | Todos cumplidos y todos incumplidos |
 | B4 | Los objetivos incumplidos recortan el presupuesto de fichajes como mucho lo que diga §3; el tope de sueldos nunca baja de lo que exigen las reglas de la liga | Liga con sueldo mínimo alto |
-| B5 | Lo no gastado se trata según la respuesta a [P1](#7-preguntas-para-el-usuario) | Temporada sin fichajes |
+| B5 | La mitad del presupuesto de fichajes no gastado pasa a la temporada siguiente, con el tope de §3 ([P1](#7-decisiones-del-usuario-16-12-2026)) | Temporada sin fichajes; saldo ya en el tope |
 
 ### Límites (`packages/core/finance`, `market`)
 
@@ -68,7 +68,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| A1 | «Pedir más» se resuelve como diga [P3](#7-preguntas-para-el-usuario), sin RNG, con el motivo en una frase | Reputación mínima |
+| A1 | «Pedir más» solo se puede una vez por temporada, en la reunión de pretemporada; se resuelve sin RNG según reputación y confianza, con el motivo en una frase, y negarlo no cambia nada más ([P3](#7-decisiones-del-usuario-16-12-2026)) | Reputación mínima; segunda petición: `wrong-action` |
 | A2 | Más reputación o más confianza de la directiva nunca empeoran la respuesta (propiedad) | Confianza a cero con despido desactivado |
 | A3 | Idempotente por `expectedPosition`; un hecho `finance.requestResolved` con lo pedido y lo concedido | Reintento del mismo comando |
 
@@ -98,7 +98,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | U1 | Finanzas: ingresos y gastos por tipo, sueldos por persona con fin de contrato, margen frente al tope; nada se edita | Contrato estimado: marca y tooltip |
 | U2 | Reunión de pretemporada con los dos números, su desglose y «Pedir más» | Petición ya hecha: el botón dice la respuesta |
 | U3 | En el Mercado, una oferta que se pasa desactiva «Ofrecer» con el motivo en el tooltip | ES y EN; lector de pantalla |
-| U4 | Instrucciones del director: un diálogo con los límites de [P5](#7-preguntas-para-el-usuario) | Límite vacío: usa el tope |
+| U4 | Instrucciones del director: sueldo máximo, años y traspaso máximo por operación ([P5](#7-decisiones-del-usuario-16-12-2026)) | Límite vacío: usa el tope |
 | U5 | Cabe a 1280×720 sin scroll de página; capturas visuales; E2E de una pretemporada con petición y un fichaje que se pasa | |
 
 ## 3. Diseño
@@ -120,13 +120,15 @@ fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 - **Tamaño del club:** su sembrado en la liga, como ya usan los objetivos y la reputación ([plan 14](14-carrera.md#directiva)).
 - **Recorte:** sale de los veredictos de la temporada anterior, como la confianza ([plan 14 §6](14-carrera.md#63-diseño)): ninguno incumplido, sin recorte; todos, el máximo. Valor inicial a calibrar: hasta un 50 %.
 - **Staff:** sus sueldos cuentan en el tope, como los de los jugadores.
-- **Saldo:** el que acumula cada club sale de [P1](#7-preguntas-para-el-usuario). El tope de lo que puede acumular, en M1.
+- **Saldo:** pasa la mitad del presupuesto de fichajes no gastado, con un tope (valor inicial a calibrar: un presupuesto anual) ([P1](#7-decisiones-del-usuario-16-12-2026)). Lo comprueba M1.
+- **Topes de liga:** duros; no hay impuesto de lujo ([P2](#7-decisiones-del-usuario-16-12-2026)).
+- **Si el tope baja:** los contratos firmados se respetan y solo se bloquean fichajes y renovaciones hasta bajar del tope ([P6](#7-decisiones-del-usuario-16-12-2026)).
 
 ### Director deportivo
 
-- **Puesto nuevo** del staff, con la forma que decida [P4](#7-preguntas-para-el-usuario). Un solo director por club; vacío por defecto en los equipos reales (Leaguepedia no lo lista como staff de juego), como el psicólogo.
+- **Sexto puesto** del staff (`sportingDirector`) con atributos que ya existen: su nivel es la media de Comunicación, Reputación y Análisis ([P4](#7-decisiones-del-usuario-16-12-2026)). Un solo director por club; vacío por defecto en los equipos reales (Leaguepedia no lo lista como staff de juego), como el psicólogo.
 - **Negocia** con las funciones de decisión del [plan 17](17-decisiones-de-jugadores.md): su nivel mejora la oferta de partida y lo que cede en cada ronda. Nunca acepta fuera de sus instrucciones (D1).
-- **Instrucciones:** las de [P5](#7-preguntas-para-el-usuario); el usuario las cambia en Staff.
+- **Instrucciones:** límites por operación: sueldo máximo, años y traspaso máximo ([P5](#7-decisiones-del-usuario-16-12-2026)); el usuario las cambia en Staff.
 
 ### Hechos y estado
 
@@ -140,21 +142,21 @@ fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 - Contratos en el estado de la carrera, migrados al abrir (H4). Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)).
 - **`SIM_VERSION` y goldens:** sin cambios. El dinero no toca la partida (C4).
 
-## 4. Troceado propuesto
+## 4. Troceado
 
-Se crean al aprobar el plan, con `area:market` y el milestone de la Fase 6.
+Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`.
 
 | # | Issue | Tests |
 | --- | --- | --- |
-| 1 | `feat(contracts)`: contracts, money and league salary rules | C1, C2 |
-| 2 | `data`: estimated real contracts and league rules | C3, C4 |
-| 3 | `feat(core)`: club income, transfer budget and wage cap | B1–B5 |
-| 4 | `feat(core)`: budget and wage cap limits on every operation | L1–L5 |
-| 5 | `feat(career)`: budget at preseason, ask for more, facts and reopen | A1–A3, H1–H3 |
-| 6 | `feat(persistence)`: migrate saved careers to contracts | H4 |
-| 7 | `feat(core)`: sporting director position and negotiation within instructions | D1–D4 (tras el plan 17) |
-| 8 | `feat(desktop)`: finances screen, preseason meeting and limits in the market | U1–U5 |
-| 9 | `test(calibration)`: club balance bands over 10 seasons | M1 |
+| 1 | [#1608](https://github.com/nbfrodri/riftlegends/issues/1608) `feat(contracts)`: contracts, money and league salary rules | C1, C2 |
+| 2 | [#1609](https://github.com/nbfrodri/riftlegends/issues/1609) `data`: estimated real contracts and league rules | C3, C4 |
+| 3 | [#1610](https://github.com/nbfrodri/riftlegends/issues/1610) `feat(core)`: club income, transfer budget and wage cap | B1–B5 |
+| 4 | [#1611](https://github.com/nbfrodri/riftlegends/issues/1611) `feat(core)`: budget and wage cap limits on every operation | L1–L5 |
+| 5 | [#1612](https://github.com/nbfrodri/riftlegends/issues/1612) `feat(career)`: preseason budget, ask for more, facts and reopen | A1–A3, H1–H3 |
+| 6 | [#1613](https://github.com/nbfrodri/riftlegends/issues/1613) `feat(persistence)`: migrate saved careers to contracts | H4 |
+| 7 | [#1621](https://github.com/nbfrodri/riftlegends/issues/1621) `feat(core)`: sporting director position and negotiation within instructions | D1–D4 (tras el plan 17) |
+| 8 | [#1622](https://github.com/nbfrodri/riftlegends/issues/1622) `feat(desktop)`: finances screen, preseason meeting and limits in the market | U1–U5 |
+| 9 | [#1623](https://github.com/nbfrodri/riftlegends/issues/1623) `test(calibration)`: club balance bands over 10 seasons | M1 |
 
 ## 5. Riesgos
 
@@ -170,13 +172,15 @@ Se crean al aprobar el plan, con `area:market` y el milestone de la Fase 6.
 - [Plan 29](29-staff.md): un puesto nuevo (P4) y los sueldos del staff.
 - [Plan 17](17-decisiones-de-jugadores.md): sus ofertas respetan L1–L3.
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿Lo no gastado pasa a la temporada siguiente? | **A.** No: cada temporada empieza de cero. **B.** Pasa la mitad del presupuesto de fichajes no gastado, con un tope. **C.** Todo, como una caja del club | **B**: premia ahorrar sin que un club acumule sin límite |
-| P2 | ¿Cómo se aplican los topes salariales de las ligas que lo tienen (p. ej. impuesto de lujo en la LCK)? | **A.** Como tope duro: no se puede pasar. **B.** Se puede pasar pagando un impuesto que sale del presupuesto de fichajes | **A**: es lo más simple y cumple la petición del 04-12; el impuesto se puede añadir después |
-| P3 | ¿Cuándo y cómo se pide más? | **A.** Una vez por temporada, en la reunión de pretemporada; sin azar, según reputación y confianza; si se niega, no pasa nada. **B.** En cada reunión de la directiva; si se niega, baja algo la confianza. **C.** No se puede pedir | **A**: una decisión clara al año, sin castigo oculto |
-| P4 | ¿Cómo es el director deportivo? | **A.** Un sexto puesto del staff que usa atributos que ya existen (Comunicación, Reputación y Análisis). **B.** Un sexto puesto con un atributo nuevo, Negociación (rompe las cinco áreas de cinco). **C.** No es una persona: una opción «Delegar negociaciones» con calidad fija | **A**: encaja con los puestos del plan 29 sin tocar el catálogo de 25 atributos |
-| P5 | ¿Qué instrucciones le da el usuario? | **A.** Límites por operación: sueldo máximo, años y traspaso máximo. **B.** Una política general (ahorrar, equilibrado, ganar ya). **C.** Las dos: política por defecto y límites por operación | **A**: lo que el director nunca puede pasar es justo lo que hay que probar (D1) |
-| P6 | ¿Qué pasa si los sueldos ya firmados superan el tope nuevo? | **A.** Se respetan los contratos; solo se bloquean fichajes y renovaciones hasta bajar del tope. **B.** La directiva obliga a vender antes de que cierre la ventana | **A**: nunca deja al usuario sin plantilla y es fácil de explicar |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Lo no gastado pasa a la temporada siguiente? | **Pasa la mitad** del presupuesto de fichajes no gastado, con un tope |
+| P2 | ¿Cómo se aplican los topes salariales de las ligas? | **Tope duro**: no se puede pasar; sin impuesto de lujo por ahora |
+| P3 | ¿Cuándo y cómo se pide más? | **Una vez por temporada**, en la reunión de pretemporada, sin azar, según reputación y confianza; si se niega, no pasa nada |
+| P4 | ¿Cómo es el director deportivo? | **Sexto puesto del staff** con atributos que ya existen (Comunicación, Reputación y Análisis) |
+| P5 | ¿Qué instrucciones le da el usuario? | **Límites por operación**: sueldo máximo, años y traspaso máximo |
+| P6 | ¿Qué pasa si los sueldos firmados superan el tope nuevo? | **Se respetan los contratos** y se bloquean fichajes y renovaciones hasta bajar del tope |

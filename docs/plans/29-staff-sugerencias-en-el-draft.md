@@ -1,8 +1,8 @@
 # Plan 29, ampliación: sugerencias del staff en el draft
 
-- **Estado:** propuesto (16-12-2026), pendiente de aprobación. Issue [#1089](https://github.com/nbfrodri/riftlegends/issues/1089). Ampliación del [plan 29](29-staff.md) (§4, fila «Sugerencias en el draft»), prevista en el triaje del 11-12. Las preguntas abiertas están en [§6](#6-preguntas-para-el-usuario).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §6](#6-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1089](https://github.com/nbfrodri/riftlegends/issues/1089). Ampliación del [plan 29](29-staff.md) (§4, fila «Sugerencias en el draft»), prevista en el triaje del 11-12.
 - **Fase:** 6.
-- **Depende de:** [#1276](https://github.com/nbfrodri/riftlegends/issues/1276) (botón «Pedir ayuda» con su desglose en todos los modos, hoy en la Fase 7; ver [P1](#6-preguntas-para-el-usuario)), puestos del staff ([plan 29](29-staff.md), [#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), lectura del meta de cada equipo ([plan 18](18-meta-y-parches.md#lectura-de-cada-equipo)) e IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)).
+- **Depende de:** [#1276](https://github.com/nbfrodri/riftlegends/issues/1276) (botón «Pedir ayuda» con su desglose en todos los modos, adelantado a la Fase 6 por [P1](#6-decisiones-del-usuario-16-12-2026)), puestos del staff ([plan 29](29-staff.md), [#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), lectura del meta de cada equipo ([plan 18](18-meta-y-parches.md#lectura-de-cada-equipo)) e IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)).
 - **Ya decidido y no se reabre:** el assistant coach sugiere picks y bans con su razón, que es el desglose de la IA de draft ([IDEA §7](../../IDEA.md#staff)); la sugerencia usa sus atributos Preparación, Lectura en vivo y Gestión de pools ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); un puesto vacío no aporta (11-12); cada equipo draftea con la lectura del meta de su staff (03-12); en draft rápido y Torneo, sin staff, la ayuda es la de #1276.
 
 ## 1. Objetivo y alcance
@@ -23,9 +23,9 @@ Cuando draftees tú en la carrera, en tu turno puedes pulsar «Pedir ayuda» y t
 | Dónde | Qué ve |
 | --- | --- |
 | Tablero del draft, tu turno | «Pedir ayuda» junto a confirmar |
-| Panel de la sugerencia | Los campeones propuestos según [P2](#6-preguntas-para-el-usuario), cada uno con «Motivos» y «En contra» en palabras y barras, como la lectura de la IA |
+| Panel de la sugerencia | Tres campeones, ordenados, cada uno con «Motivos» y «En contra» en palabras y barras, como la lectura de la IA |
 | Cabecera del panel | «Tu assistant coach, *nombre*», su nivel en el puesto y «Lee el meta según tu staff» |
-| Sin assistant | El botón desactivado con el motivo en el tooltip, según [P6](#6-preguntas-para-el-usuario) |
+| Sin assistant | El botón desactivado, con «Sin assistant coach» en el tooltip |
 | Guía | La sección de la ayuda en `docs/guia/draft.md` y en `docs/guia/staff.md`, al implementar |
 
 ## 2. Lista de tests
@@ -41,16 +41,16 @@ Cuando draftees tú en la carrera, en tu turno puedes pulsar «Pedir ayuda» y t
 | T5 | **Solo lee sus tres atributos:** cambiar cualquier otro atributo del assistant no cambia la sugerencia (fast-check) | Assistant con Creatividad extrema |
 | T6 | **Pedir ayuda no cambia nada:** con y sin pedirla, mismos hechos del rival, del draft y de la partida | Pedirla en todos los turnos |
 | T7 | Nunca sugiere un campeón ilegal (vetado, elegido o bloqueado por fearless) | Último pick con pocos campeones libres |
-| T8 | Sin assistant en la carrera, se cumple [P6](#6-preguntas-para-el-usuario) | Assistant ascendido a head coach a mitad de serie: cuenta desde la siguiente serie |
+| T8 | Sin assistant en la carrera no hay ayuda: el botón se desactiva y nadie la sustituye ([P6](#6-decisiones-del-usuario-16-12-2026)) | Assistant ascendido a head coach a mitad de serie: cuenta desde la siguiente serie |
 | T9 | En draft rápido y Torneo, la ayuda es la de #1276, sin cambios | Equipo sin coach |
 
 ### UI (`apps/desktop`)
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | «Pedir ayuda» abre el panel con las opciones de [P2](#6-preguntas-para-el-usuario); elegir una la deja como vista previa, sin confirmarla | Cambiar de turno con el panel abierto: se cierra |
+| U1 | «Pedir ayuda» abre el panel con tres opciones ordenadas ([P2](#6-decisiones-del-usuario-16-12-2026)); elegir una la deja como vista previa, sin confirmarla | Cambiar de turno con el panel abierto: se cierra |
 | U2 | La cabecera nombra al assistant y su nivel; las razones salen en palabras y barras, sin cifras en punto fijo ni signos | ES y EN; lector de pantalla |
-| U3 | Límite de consultas según [P3](#6-preguntas-para-el-usuario), visible junto al botón | Límite agotado |
+| U3 | Sin límite de consultas ni sugerencia que salga sola: solo al pulsar ([P3 y P4](#6-decisiones-del-usuario-16-12-2026)) | Pulsar dos veces en el mismo turno: la misma sugerencia |
 | U4 | Cabe en el tablero a los cuatro tamaños de #503 sin mover el tablero; capturas visuales; E2E de pedir ayuda en una serie de la carrera | |
 
 ## 3. Diseño
@@ -59,40 +59,42 @@ La sugerencia es la **IA de draft del propio equipo** ejecutada para el turno de
 
 | Ajuste | De dónde sale |
 | --- | --- |
-| Dificultad | Del assistant, según [P5](#6-preguntas-para-el-usuario) |
+| Dificultad | La media de Preparación, Lectura en vivo y Gestión de pools da uno de los tres niveles, con los umbrales del head coach ([P5](#6-decisiones-del-usuario-16-12-2026)) |
 | Lectura del meta | La del staff del equipo ([plan 18](18-meta-y-parches.md#lectura-de-cada-equipo)); hasta #1455, la entrada provisional `analysis` |
 | Personalidad | La del equipo, la misma que usa el draft delegado (plan 29 §4: los atributos dicen cuánto sabe; la personalidad, cómo draftea) |
-| Opciones | La elegida y sus alternativas de `ai.decided`, según [P2](#6-preguntas-para-el-usuario) |
+| Opciones | La elegida y sus dos primeras alternativas de `ai.decided` |
 
 - **RNG:** un flujo propio (`assist`, derivado de semilla, serie, game y turno), separado del de la IA rival, así que pedir ayuda no cambia nada más (T6).
-- **Sin hecho nuevo** si no hay límite de consultas: la sugerencia se recalcula igual. Con límite, un hecho `draft.adviceRequested` por consulta, para que el contador sobreviva a cerrar la app.
+- **Sin hecho nuevo:** no hay límite de consultas y la sugerencia se recalcula igual tras reabrir.
 - **Desglose:** las causas son las de la IA; la cabecera nombra al assistant y su puesto, como pide el plan 29 (S6).
 - **`SIM_VERSION` y goldens:** sin cambios. La IA rival y la partida no cambian.
 
-## 4. Troceado propuesto
+## 4. Troceado
 
-Se crean al aprobar el plan, con `area:draft` y el milestone de la Fase 6, tras #1276.
+Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`. Van tras #1276.
 
 | # | Issue | Tests |
 | --- | --- | --- |
-| 1 | `feat(core)`: draft advice quality from the assistant coach and the staff meta reading | T1–T9 |
-| 2 | `feat(desktop)`: advice panel names the assistant and respects the query limit | U1–U4 |
+| 1 | [#1625](https://github.com/nbfrodri/riftlegends/issues/1625) `feat(core)`: draft advice quality from the assistant coach and the staff meta reading | T1–T9 |
+| 2 | [#1626](https://github.com/nbfrodri/riftlegends/issues/1626) `feat(desktop)`: advice panel names the assistant | U1–U4 |
 
 ## 5. Riesgos
 
 | Riesgo | Mitigación |
 | --- | --- |
-| #1276 está en la Fase 7 y esto en la 6 | [P1](#6-preguntas-para-el-usuario) |
+| #1276 iba en la Fase 7 | Adelantado a la Fase 6 ([P1](#6-decisiones-del-usuario-16-12-2026)) |
 | Una sugerencia mala parece un fallo del juego | La cabecera dice quién la da y su nivel; el desglose enseña por qué |
 | Con la lectura provisional, todos los assistants leen el meta igual | Cambia sola con #1455; T2 ya prueba el enganche |
 
-## 6. Preguntas para el usuario
+## 6. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | #1276 está en la Fase 7. ¿Qué se mueve? | **A.** Adelantar #1276 a la Fase 6. **B.** Pasar esta ampliación a la Fase 7, tras #1276 | **A**: la ayuda y el draft delegado son la base del staff en el draft, y #1276 no toca la simulación |
-| P2 | ¿Cuántas opciones da? | **A.** Una. **B.** Tres, ordenadas, cada una con su desglose. **C.** Según el nivel del assistant, de una a tres | **B**: la IA ya calcula las alternativas y el usuario sigue decidiendo |
-| P3 | ¿Hay límite de consultas por draft? | **A.** Sin límite: una por turno, que siempre da lo mismo. **B.** Un número por draft según el nivel del assistant | **A**: pedirla otra vez no da nada nuevo (T1), así que un límite solo añade un contador |
-| P4 | ¿Aparece sola? | **A.** Solo al pedirla. **B.** Un ajuste «Mostrar siempre la sugerencia», apagado por defecto | **A**: es lo que pide el issue; el ajuste se puede añadir después |
-| P5 | ¿Cómo decide el assistant la calidad? | **A.** La media de sus tres atributos da uno de los tres niveles de dificultad, como el head coach. **B.** Cada atributo afina su parte: Preparación los counters y vetos dirigidos, Lectura en vivo mirar adelante, Gestión de pools la maestría | **A**: igual que el head coach (decisión del 11-12) y fácil de explicar |
-| P6 | ¿Qué pasa sin assistant en la carrera? | **A.** No hay ayuda: el botón se desactiva («Sin assistant coach»). **B.** Ayuda el head coach con su calidad. **C.** Ayuda genérica de nivel Normal | **A**: un puesto vacío no aporta (11-12) y así contratar un assistant se nota |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | #1276 estaba en la Fase 7. ¿Qué se mueve? | **#1276 se adelanta a la Fase 6** |
+| P2 | ¿Cuántas opciones da? | **Tres**, ordenadas, cada una con su desglose |
+| P3 | ¿Límite de consultas por draft? | **Sin límite**: pedirla otra vez da lo mismo |
+| P4 | ¿Aparece sola? | **Solo al pedirla** |
+| P5 | ¿Cómo decide el assistant la calidad? | **La media de sus tres atributos** da uno de los tres niveles de dificultad, como el head coach |
+| P6 | ¿Qué pasa sin assistant en la carrera? | **No hay ayuda**: el botón se desactiva («Sin assistant coach») |

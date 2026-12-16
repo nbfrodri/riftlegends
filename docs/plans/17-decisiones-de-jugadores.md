@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** propuesto (16-12-2026), pendiente de aprobación. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones irán en otra sección de este plan. Las preguntas abiertas están en [§7](#7-preguntas-para-el-usuario).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones irán en otra sección de este plan.
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -26,7 +26,7 @@ Cada jugador decide por sí mismo. Mira el dinero, las opciones de ganar del equ
 
 | Dónde | Qué ve |
 | --- | --- |
-| Ficha de jugador | Su personalidad con icono y tooltip (qué le importa más), si se ve según [P1](#7-preguntas-para-el-usuario) |
+| Ficha de jugador | Su personalidad con icono y tooltip (qué le importa más), siempre visible |
 | Respuesta a una oferta | Acepta, rechaza o pide más, con «A favor» y «En contra» en palabras y una barra corta por factor, como la lectura de la IA de draft |
 | Oferta por un jugador tuyo | Club, cantidad, si es buyout, qué opina el jugador y «Rechazar», «Negociar» o «Vender» |
 | Peticiones | En Inicio, una lista de lo que piden tus jugadores, con plazo y «Atender» o «Rechazar» |
@@ -53,7 +53,7 @@ Sin números en punto fijo ni signos: los factores se dicen con palabras y barra
 | P1 | **A igual resto, más sueldo nunca baja la probabilidad de aceptar** (fast-check) | Sueldo en el mínimo de la liga |
 | P2 | Lo mismo con cada factor en su sentido: ser titular, equipo mejor, su región o idioma, más años para un veterano (fast-check) | Joven que prefiere contrato corto |
 | P3 | **Nunca acepta una oferta que viola las reglas de la liga** (sueldo mínimo, tope, plazas de importados): esas ofertas no llegan al jugador (`league-rule`) | Importado que ya cuenta como residente |
-| P4 | **Determinista:** misma semilla, mismo estado y misma oferta dan la misma respuesta; repetir la oferta no cambia la tirada ([P4](#7-preguntas-para-el-usuario)) | Reabrir la carrera entre oferta y respuesta |
+| P4 | **Determinista:** misma semilla, mismo estado y misma oferta dan la misma respuesta; repetir la oferta en la misma ventana no cambia su listón ([P4](#7-decisiones-del-usuario-16-12-2026)) | Reabrir la carrera entre oferta y respuesta |
 | P5 | **El desglose suma la decisión:** la suma de los puntos de los factores es la utilidad, y la respuesta sale de compararla con su listón | Todos los factores a cero |
 | P6 | La personalidad solo cambia los pesos: dos jugadores iguales con distinta personalidad difieren solo en los factores que pesa distinto | Personalidad equilibrada |
 | P7 | Siendo agente libre, elige la oferta con más utilidad; empate, la de más sueldo y después la de su región | Una sola oferta por debajo de su listón: sigue libre |
@@ -62,10 +62,10 @@ Sin números en punto fijo ni signos: los factores se dicen con palabras y barra
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| N1 | Una oferta del usuario recibe aceptar, rechazar o pedir más (la cifra que le haría aceptar), con el formato de [P3](#7-preguntas-para-el-usuario) | Última ronda: solo aceptar o rechazar |
+| N1 | Una oferta del usuario recibe aceptar, rechazar o pedir más (la cifra que le haría aceptar), en hasta tres rondas ([P3](#7-decisiones-del-usuario-16-12-2026)) | Tercera ronda: solo aceptar o rechazar |
 | N2 | Por un jugador con contrato, primero acepta el club y después el jugador; con buyout pagado, el club no puede negarse, pero el jugador sí | Buyout de un jugador que no quiere irse |
 | N3 | Una oferta de otro club por un jugador tuyo admite «Rechazar», «Negociar» (contraoferta) o «Vender»; el jugador dice si quiere irse, con su desglose | Oferta por encima del buyout: se trata como buyout |
-| N4 | Rechazar una oferta que el jugador quería genera su presión según [P5](#7-preguntas-para-el-usuario) | Jugador leal: no presiona |
+| N4 | Rechazar una oferta que el jugador quería hace que pida salir y le cueste más renovar; sin efecto en la partida hasta el plan 21 ([P5](#7-decisiones-del-usuario-16-12-2026)) | Jugador leal: no presiona |
 | N5 | Toda oferta respeta el presupuesto y el tope de sueldos del [plan 30](30-finanzas.md) (L1–L3) | Club IA sin presupuesto |
 | N6 | Comandos idempotentes por `expectedPosition`; cada paso es un hecho con su desglose; cerrar y reabrir da lo mismo | Cerrar a mitad de una negociación |
 
@@ -134,7 +134,7 @@ utilidad  = Σ peso(personalidad, factor) × puntos(factor, oferta, situación)
 acepta    si utilidad ≥ listón
 ```
 
-- **Listón:** el del jugador, con lo que decida [P4](#7-preguntas-para-el-usuario). Con un flujo de RNG propio (`market`, derivado de semilla, temporada, jugador y club), así que repetir la misma oferta da la misma respuesta.
+- **Listón:** el del jugador más un margen oculto, fijo en cada ventana ([P4](#7-decisiones-del-usuario-16-12-2026)). Sale de un flujo de RNG propio (`market`, derivado de semilla, temporada, jugador y club), así que repetir la misma oferta da la misma respuesta.
 - **Pedir más:** el jugador dice la cifra de sueldo que haría la utilidad igual al listón con el resto igual. Si no existe (p. ej. no quiere ser suplente a ningún precio), lo dice.
 - **Reglas de la liga:** una oferta ilegal no llega a decidirse (P3).
 
@@ -144,11 +144,11 @@ acepta    si utilidad ≥ listón
 | --- | --- | --- | --- |
 | Renovar | Última temporada de contrato | Abre la negociación | Más probable que se vaya libre |
 | Jugar más | Suplente más de la mitad del split | Pasa a titular | Baja su `loyalty` |
-| Salir | Tras N4, o si su utilidad cae bajo el listón | Se pone a la venta | Según [P5](#7-preguntas-para-el-usuario) |
+| Salir | Tras N4, o si su utilidad cae bajo el listón | Se pone a la venta | Le cuesta más renovar y la petición vuelve en la siguiente ventana |
 
 ### Ventanas y mercado de la IA
 
-- **Ventanas:** las de [P6](#7-preguntas-para-el-usuario). En cada una, los clubes de la IA buscan huecos y ofertan por orden de necesidad; cada oferta pasa por el club dueño y por el jugador con estas funciones.
+- **Ventanas:** en la offseason y entre splits ([P6](#7-decisiones-del-usuario-16-12-2026)). En cada una, los clubes de la IA buscan huecos y ofertan por orden de necesidad; cada oferta pasa por el club dueño y por el jugador con estas funciones.
 - **Agentes libres:** al abrir la ventana, cada uno elige entre sus ofertas (P7).
 
 ### Hechos y estado
@@ -165,20 +165,20 @@ acepta    si utilidad ≥ listón
 - **`SIM_VERSION` y goldens:** sin cambios. Cambiar de plantilla cambia las partidas siguientes, pero no las reglas.
 - **Tamaño:** el mercado de la IA añade hechos cada ventana; se mide con `season-size.bench` (64 MB por año real).
 
-## 4. Troceado propuesto
+## 4. Troceado
 
-Se crean al aprobar el plan, con `area:market` y el milestone de la Fase 6.
+Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`.
 
 | # | Issue | Tests |
 | --- | --- | --- |
-| 1 | `feat(contracts)`: decision factors and player personalities | C1, C2 |
-| 2 | `data`: estimated personalities of real players | C3, C4 |
-| 3 | `feat(core)`: player decision with its breakdown | P1–P7 |
-| 4 | `feat(career)`: offers, negotiation and buyouts | N1–N6 (tras el plan 30, paso 4) |
-| 5 | `feat(career)`: player requests, contract end and free agency | R1–R5 |
-| 6 | `feat(core)`: AI clubs trade in each window | M1–M3 |
-| 7 | `feat(desktop)`: answer breakdown, received offers and requests | U1–U4 |
-| 8 | `test(calibration)`: transfer bands over 10 seasons | M4 |
+| 1 | [#1614](https://github.com/nbfrodri/riftlegends/issues/1614) `feat(contracts)`: decision factors and player personalities | C1, C2 |
+| 2 | [#1615](https://github.com/nbfrodri/riftlegends/issues/1615) `data`: estimated personalities of real players | C3, C4 |
+| 3 | [#1616](https://github.com/nbfrodri/riftlegends/issues/1616) `feat(core)`: player decision with its breakdown | P1–P7 |
+| 4 | [#1617](https://github.com/nbfrodri/riftlegends/issues/1617) `feat(career)`: offers, negotiation and buyouts | N1–N6 (tras el plan 30, paso 4) |
+| 5 | [#1618](https://github.com/nbfrodri/riftlegends/issues/1618) `feat(career)`: player requests, contract end and free agency | R1–R5 |
+| 6 | [#1619](https://github.com/nbfrodri/riftlegends/issues/1619) `feat(core)`: AI clubs trade in each window | M1–M3 |
+| 7 | [#1620](https://github.com/nbfrodri/riftlegends/issues/1620) `feat(desktop)`: answer breakdown, received offers and requests | U1–U4 |
+| 8 | [#1624](https://github.com/nbfrodri/riftlegends/issues/1624) `test(calibration)`: transfer bands over 10 seasons | M4 |
 
 ## 5. Riesgos
 
@@ -187,7 +187,7 @@ Se crean al aprobar el plan, con `area:market` y el milestone de la Fase 6.
 | Personalidades reales estimadas con poca señal | Marcadas como estimadas; sin señal, por semilla |
 | Mercado de la IA demasiado quieto o demasiado loco | Bandas M4 con datos reales de cambios de club por año |
 | El tamaño de la carrera crece con los hechos de cada oferta | Solo las ofertas que llegan a responderse dejan hecho; se mide con el bench semanal |
-| La presión del jugador sin moral aún no tiene efecto en la partida | [P5](#7-preguntas-para-el-usuario): hasta el plan 21, efecto solo en peticiones y renovaciones |
+| La presión del jugador sin moral aún no tiene efecto en la partida | [P5](#7-decisiones-del-usuario-16-12-2026): hasta el plan 21, efecto solo en peticiones y renovaciones |
 
 ## 6. Qué cambia en otros planes
 
@@ -195,13 +195,15 @@ Se crean al aprobar el plan, con `area:market` y el milestone de la Fase 6.
 - [Plan 14](14-carrera.md): «Continuar» para en las ofertas por tus jugadores y en las peticiones con plazo.
 - Plan 21 (moral, Fase 7): leerá la presión y las peticiones rechazadas.
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| P1 | ¿Se ve la personalidad del jugador? | **A.** Siempre, en la ficha, como la naturaleza. **B.** Oculta hasta que el scouting (plan 19) la revele o el jugador responda a una oferta tuya. **C.** Nunca: solo se intuye por los desgloses | **A**: es lo que hace legibles los desgloses; el scouting puede ocultarla después |
-| P2 | ¿De dónde sale la personalidad de los jugadores reales? | **A.** De su historial en Leaguepedia (años en el club, cambios, regiones), marcada como estimada. **B.** Por semilla de la carrera: cambia en cada carrera | **A**: un jugador que nunca dejó su club se reconoce como leal |
-| P3 | ¿Cómo se negocia? | **A.** Hasta tres rondas: ofreces, el jugador acepta, rechaza o dice cuánto pide, y vuelves a ofrecer. **B.** El jugador dice su precio desde el principio y solo aceptas o no. **C.** Regateo libre con un medidor de paciencia | **A**: hay negociación sin volverse un minijuego |
-| P4 | ¿Hay azar en la decisión? | **A.** No: listón fijo, se puede calcular exacto. **B.** Probabilidad según la utilidad, con una tirada en cada oferta. **C.** Listón con un margen oculto por jugador, fijo en cada ventana | **C**: varía entre jugadores pero no premia repetir la misma oferta |
-| P5 | ¿Qué pasa si rechazas una oferta que el jugador quería? | **A.** Hasta el plan 21, solo pide salir y pone más difícil renovar; la moral llega con su plan. **B.** Ya ahora baja su forma en la partida. **C.** Nada | **A**: tiene consecuencia sin adelantar el plan de moral ni tocar la simulación |
-| P6 | ¿Cuándo hay ventanas de fichajes? | **A.** Solo en la offseason. **B.** En la offseason y entre splits (propuesta del 21-11). **C.** Siempre abierta | **B**: es la propuesta del usuario y da vida al mercado a mitad de año |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Se ve la personalidad? | **Siempre**, en la ficha, como la naturaleza; el scouting puede ocultarla después |
+| P2 | ¿De dónde sale la de los jugadores reales? | **De su historial en Leaguepedia** (años en el club, cambios, regiones), marcada como estimada |
+| P3 | ¿Cómo se negocia? | **Hasta tres rondas**: ofreces, el jugador acepta, rechaza o dice cuánto pide, y vuelves a ofrecer |
+| P4 | ¿Hay azar en la decisión? | **Listón con un margen oculto** por jugador, fijo en cada ventana: repetir la oferta no cambia nada |
+| P5 | ¿Qué pasa si rechazas una oferta que el jugador quería? | **Pide salir y le cuesta más renovar**; la moral llega con el plan 21 |
+| P6 | ¿Cuándo hay ventanas de fichajes? | **En la offseason y entre splits** (propuesta del 21-11) |

@@ -159,7 +159,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 - **Salida:** jugar un split completo y playoffs; cerrar y reabrir la carrera con un resultado idéntico al de continuar sin cerrar.
 
 ### Fase 6 — Jugadores, mercado y temporadas
-- **Estado (15-12-2026):** en curso en paralelo a la 3.5, decisión del usuario del 15-12. Avanza en cuatro carriles que no tocan la partida: carrera (#1429, #1101, #1102, #1105, #1104), staff (#1436–#1441, #1444), edad (#1430, #1431, #1435) y estadísticas (#1331, #1334–#1338). Espera a la 3.5 lo que sube `SIM_VERSION`, toca `core/match`, los goldens de partida o las bandas, o lo que lee la simulación. Recibe del triaje del 11-12 las naturalezas ([plan 40](40-naturalezas-de-jugador.md)) y las estadísticas pro ([plan 42](42-estadisticas-pro.md)), salvo lo que ya tenía PR. Hecho el despido: opción, confianza, reputación, ofertas y trayectoria (#1097 a #1100, #1103). Curvas de edad en el [plan 16](16-curvas-de-edad.md) y fichas del staff en el [plan 29](29-staff.md). Propuestos, pendientes de aprobación: finanzas ([plan 30](30-finanzas.md), #1061), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md), #1062) y sugerencias del staff en el draft ([plan 29](29-staff-sugerencias-en-el-draft.md), #1089).
+- **Estado (15-12-2026):** en curso en paralelo a la 3.5, decisión del usuario del 15-12. Avanza en cuatro carriles que no tocan la partida: carrera (#1429, #1101, #1102, #1105, #1104), staff (#1436–#1441, #1444), edad (#1430, #1431, #1435) y estadísticas (#1331, #1334–#1338). Espera a la 3.5 lo que sube `SIM_VERSION`, toca `core/match`, los goldens de partida o las bandas, o lo que lee la simulación. Recibe del triaje del 11-12 las naturalezas ([plan 40](40-naturalezas-de-jugador.md)) y las estadísticas pro ([plan 42](42-estadisticas-pro.md)), salvo lo que ya tenía PR. Hecho el despido: opción, confianza, reputación, ofertas y trayectoria (#1097 a #1100, #1103). Curvas de edad en el [plan 16](16-curvas-de-edad.md) y fichas del staff en el [plan 29](29-staff.md). Aprobados el 16-12 y troceados: finanzas ([plan 30](30-finanzas.md), #1061), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md), #1062) y sugerencias del staff en el draft ([plan 29](29-staff-sugerencias-en-el-draft.md), #1089); para estas, #1276 se adelanta de la Fase 7.
 - Evolución por edad y forma, pools de campeones, contratos, renovaciones, agentes libres, academias, **regens**, offseason y bucle de varias temporadas.
 - **Segundas divisiones y leyendas (23-11-2026):** jugadores de LCK CL, LDL, ERL, NACL y Circuito Desafiante en el snapshot (plan 11), que sirven también de liga de academias; **leyendas** históricas como agentes libres al empezar la carrera, con atributos que mezclan su prime y su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - **Staff** (plan 29): head coach, assistant coach, analistas, coaches por posición y psicólogo, con mercado y contratos. Cada rol mejora un solo sistema y su efecto se ve en el desglose. El usuario es el manager: draftea él (con sugerencias del assistant coach) o delega en el head coach.
@@ -240,7 +240,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
-| 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (propuesto, #1062); la pantalla del Mercado y sus acciones, por escribir | 6 |
+| 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; troceado en #1614–#1620 y #1624); la pantalla del Mercado y sus acciones, por escribir | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | Scouting e información imperfecta | 7 |
 | 20 | Entrenamiento y scrims | 7 |
@@ -252,8 +252,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (propuesto, #1089); contratación, roles y draft delegado, en ampliaciones | 6 |
-| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (propuesto, #1061) | 6 |
+| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); contratación, roles y draft delegado, en ampliaciones | 6 |
+| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |

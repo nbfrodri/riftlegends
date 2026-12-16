@@ -159,6 +159,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 
 - **Rol conocido:** dato de la persona. Sale de Leaguepedia (§6), se ve en la ficha y en la Base de datos y es el que usa la IA para ocupar los puestos de sus equipos. Al cerrar la temporada pasa a ser el puesto que ocupa (P9): así un assistant ascendido queda como head coach.
 - **Puesto:** dato del equipo. Cupos: 1 head coach, 1 assistant, hasta 3 analistas, 1 coach por posición y 1 psicólogo (P5). Quien no cabe queda sin puesto.
+- **Director deportivo:** sexto puesto, uno por club, decidido el 16-12 en el [plan 30](30-finanzas.md#director-deportivo); vacío al empezar, como el psicólogo.
 - **Una persona, un solo puesto** (P4). Que alguien cubra dos puestos a la vez esconde el hueco de un puesto vacío y hace ilegible el desglose; para eso está ascender o, con la ampliación, contratar.
 - **Cuándo cuenta:** un cambio vale desde la siguiente serie; una serie empezada no cambia de staff.
 - **IA:** ocupa los puestos con el rol conocido y no reordena su staff. Si queda vacío el de head coach (al crear la carrera, o con despidos y salidas en la ampliación de contratación), asciende al de más nivel de head coach entre su assistant y sus analistas (P8).
