@@ -198,8 +198,9 @@ describe("a change of club (#1101)", () => {
 	});
 
 	it("gives the season to the club the user ends it with, and its titles only", () => {
-		const [created2026, played, ...finished] = season(2026, ["me", "a"], true);
-		const facts = [created, created2026, played, accepted, ...finished];
+		const year = season(2026, ["me", "a"], true);
+		// The offer is taken after the first game, before any stage ends.
+		const facts = [created, ...year.slice(0, 2), accepted, ...year.slice(2)];
 		const [one] = seasonRecords(facts);
 		expect(one).toMatchObject({ season: 2026, placement: 2, teams: 2 });
 		// Me won the league and MSI: none of them is A's.
@@ -212,9 +213,9 @@ describe("a change of club (#1101)", () => {
 	});
 
 	it("starts from the club the user has in the first season", () => {
-		const [created2026] = season(2026, ["me", "a"], false);
-		expect(reputationOfFacts([created, created2026, accepted])).toEqual(
-			reputationOfFacts([fact("career.created", { team: "a" }), created2026]),
+		const opened = season(2026, ["me", "a"], false).slice(0, 1);
+		expect(reputationOfFacts([created, ...opened, accepted])).toEqual(
+			reputationOfFacts([fact("career.created", { team: "a" }), ...opened]),
 		);
 	});
 });

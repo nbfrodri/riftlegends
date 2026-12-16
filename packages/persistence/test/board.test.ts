@@ -51,7 +51,13 @@ describe("a saved career of schema v6", () => {
 		const after = read(path);
 		expect(after.schema).toBe(SCHEMA_VERSION);
 		expect(SCHEMA_VERSION).toBe(14);
-		expect(after.state).toEqual({ ...before.state, history: [], sacked: null });
+		expect(after.state).toEqual({
+			...before.state,
+			history: [],
+			sacked: null,
+			offers: [],
+			records: [],
+		});
 		expect(after.facts).toEqual(before.facts);
 	});
 

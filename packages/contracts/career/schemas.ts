@@ -19,6 +19,14 @@ export const version = z.int().min(1);
 export const competitionId = z.string().min(1).max(64);
 
 /**
+ * An offer of a club (plan 14 §6, O9): `offer-<year>-<day>-<team>`, so it
+ * holds a team id and a little more.
+ */
+export const offerId = z.string().min(1).max(128);
+/** Drawn in the preseason, or by a club that just sacked its manager. */
+export const offerKind = z.enum(["preseason", "vacancy"]);
+
+/**
  * What the board asks of a split of the team's league (plan 14, O1): reach the
  * final, finish in the top 4, reach the playoffs or not finish last.
  */

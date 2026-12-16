@@ -18,9 +18,12 @@ import { boardObjectives } from "./objectives";
 
 type Game = ReturnType<typeof careerCore>;
 
-/** A league of four where Shoal's players are at 0: it misses every objective. */
+/**
+ * A league of six where Shoal's players are at 0. Shoal is the second seed,
+ * so its board asks for the final, which it misses: a grave season.
+ */
 const shoalAtZero = (): SeasonContent => {
-	const match = shortLeague(4);
+	const match = shortLeague(6);
 	return {
 		content: packagedDraftContent,
 		match: {
@@ -61,26 +64,25 @@ const offer = {
 	kind: "vacancy",
 } as const;
 
-/** Plays `days` days, the user's series simulated, and leaves none in play. */
-function playDays(game: Game, days: number) {
-	for (let played = 0; played < days; ) {
-		const pending = game.season()?.season?.pending;
+/** Plays until `count` series are recorded, the user's simulated, none in play. */
+function playSeries(game: Game, count: number) {
+	const season = () => game.season()?.season;
+	while ((season()?.records.size ?? 0) < count || season()?.pending) {
+		const pending = season()?.pending;
 		if (pending) game.send("season.simulateSeries", { series: pending });
 		else {
 			const { day } = game.query("season.overview", {}) as { day: number };
 			game.send("season.playDay", { day });
-			played++;
 		}
 	}
-	const pending = game.season()?.season?.pending;
-	if (pending) game.send("season.simulateSeries", { series: pending });
 }
 
 /** A career in the middle of its regular season, with an offer from Shoal. */
 function midSeason() {
 	const game = careerCore({ fictional: shoalAtZero });
 	game.send("career.create", { team: "forge", content: "fictional", seed: 5 });
-	playDays(game, 2);
+	// Two days of the league of six: every team has played.
+	playSeries(game, 6);
 	withCareer(game, {
 		offers: [offer],
 		// A season the old board would sack after: the new one does not know it.
@@ -108,6 +110,7 @@ describe("C7 a change of club in the middle of a season", () => {
 			"shoal",
 		);
 		expect(set).toMatchObject(board);
+		expect(board.objectives).toMatchObject([{ target: "final" }]);
 		const rest = playToTheEnd(game, "shoal");
 		const resolved = rest.filter(
 			({ type }) => type === "career.objectiveResolved",

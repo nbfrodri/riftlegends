@@ -26,3 +26,18 @@ export const withBoardHistory = (state: string): string => {
 	if ("history" in saved) return state;
 	return JSON.stringify({ ...saved, history: [], sacked: null });
 };
+
+// The v14 migration (plan 14 §6, #1101): the open offers of other clubs and
+// the closed seasons the reputation reads. A career saved before has no offer
+// open and no closed season kept, so its reputation starts from its club. A
+// state that has them is returned as it is, so it does nothing twice.
+
+/** The state's JSON with `offers` and `records`, which it lacked. */
+export const withOffers = (state: string): string => {
+	if (state === "") return state;
+	const saved: unknown = JSON.parse(state);
+	if (typeof saved !== "object" || saved === null || Array.isArray(saved))
+		return state;
+	if ("offers" in saved) return state;
+	return JSON.stringify({ ...saved, offers: [], records: [] });
+};

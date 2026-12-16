@@ -240,7 +240,17 @@ describe("O11 an offer lapses on its day", () => {
 		withCareer(game, {
 			offers: [offer("shoal", { expires: day }), offer("breakwater")],
 		});
-		const facts: Fact[] = game.send("season.playDay", { day });
+		const facts: Fact[] = [];
+		// The day, Forge's series in it included, until the next one is due.
+		for (let next = day; next === day; ) {
+			const pending = game.season()?.season?.pending;
+			facts.push(
+				...(pending
+					? game.send("season.simulateSeries", { series: pending })
+					: game.send("season.playDay", { day })),
+			);
+			next = (game.query("season.overview", {}) as { day: number }).day;
+		}
 		expect(
 			facts.filter(({ type }) => type === "career.offerExpired"),
 		).toMatchObject([{ offerId: "offer-2026-0-shoal" }]);

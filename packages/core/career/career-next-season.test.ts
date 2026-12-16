@@ -292,7 +292,7 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 				return expected.length;
 			},
 		);
-		expect(Math.max(...drawn)).toBeGreaterThan(0);
+		expect(drawn.some((count) => count > 0)).toBe(true);
 	});
 
 	it("draws none with the sacking option off (D2)", () => {
@@ -309,7 +309,12 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		const { game } = finishedCareer();
 		const session = game.session();
 		const saved = career(game);
-		const old = { offerId: "old", team: "shoal", expires: 999, kind: "vacancy" } as const;
+		const old = {
+			offerId: "old",
+			team: "shoal",
+			expires: 999,
+			kind: "vacancy",
+		} as const;
 		game.restore({
 			...session,
 			state: { ...session.state, career: { ...saved, offers: [old] } },

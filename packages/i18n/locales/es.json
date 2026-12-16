@@ -491,6 +491,7 @@
 	"errors.export-failed": "No se pudo exportar la carrera.",
 	"errors.ironman": "Una carrera ironman no puede restaurar copias.",
 	"errors.unknown-backup": "Esa copia ya no existe o no se puede leer.",
+	"errors.offer-expired": "Esa oferta ya no está disponible.",
 	"exportFailed.reason.disk-full": "El disco está lleno.",
 	"exportFailed.reason.read-only": "No se puede escribir en esa carpeta.",
 	"exportFailed.reason.disk-error": "El disco falló al escribir.",
