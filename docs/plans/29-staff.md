@@ -12,8 +12,8 @@ Hoy un coach es un nombre, una personalidad de draft y una nota de 0 a 5 que sol
 | Entra | Queda fuera |
 | --- | --- |
 | Catálogo de 25 atributos y su peso en cada puesto | Contratar, despedir, sueldos y contratos del staff (ampliación de este plan, con los planes 17 y 30) |
-| Staff real desde Leaguepedia: rol conocido, nacionalidad, nacimiento y atributos estimados | Director deportivo (#1061) |
-| Puestos del equipo; el usuario los asigna en la pantalla Staff de la carrera | Botón de recomendación en el draft (#1089) |
+| Staff real desde Leaguepedia: rol conocido, nacionalidad, nacimiento y atributos estimados | Director deportivo (#1061, en el [plan 30](30-finanzas.md#director-deportivo)) |
+| Puestos del equipo; el usuario los asigna en la pantalla Staff de la carrera | Botón de recomendación en el draft (#1089, [ampliación propuesta](29-staff-sugerencias-en-el-draft.md)) |
 | La IA mantiene los roles conocidos y asciende al cubrir un head coach vacante | Efectos en entrenamiento, scouting, moral y fichajes: solo la interfaz (§4); cada efecto llega con su plan |
 | Ficha, radar y comparación en la Base de datos y en el perfil de equipo | Atributos del manager |
 | Curvas de edad del staff al cerrar cada temporada | |
