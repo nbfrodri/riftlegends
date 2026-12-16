@@ -65,15 +65,17 @@ Quedan fuera del recuento porque nada los lee aún: el estilo regional (`core/me
 | 21 ampliación (rama `docs/chemistry-staff`, #1759) | Confianza con el staff y el manager | Sí: palabra, tendencia, motivos y líneas en los desgloses | — |
 | #1453 (sin plan) | Forma persistente | El título dice «en la Plantilla»; falta el plan | Que el plan diga valor y desglose |
 
-## Issues propuestos (sin crear)
+## Issues
 
-| Título | Pantalla | Cubre |
-| --- | --- | --- |
-| `ui(draft): show each team's composition and the off-position cost` | Tablero del draft y Roles | P1, P2 |
-| `ui(career): series and game preview with rival coach, pressure, side and team profile` | Previa de la serie y del game | P5, P6, P7, P9, O1 (junto a #1658) |
-| `ui(result): say why the game was won, with each player's form of the day` | Resultado del mapa | P4, hallazgo de #1140, y la química de P3 en la causa |
-| `ui(competition): key-pair chemistry on the team profile` | Ficha del equipo | P3 (antes de #1655, que la hará evolucionar) |
-| `fix(ui): teamwork tooltip says it does not count in the match yet` | Ficha del jugador | P10 |
-| `docs(plans): show the own peak and an unknown personality as estimates` | Planes 16, 19 y 49 | O3 y S7 del plan 19 |
+Aprobados por el usuario el 16-12.
+
+| Issue | Título | Pantalla | Cubre |
+| --- | --- | --- | --- |
+| [#1782](https://github.com/nbfrodri/riftlegends/issues/1782) | `ui(draft): show each team's composition and the off-position cost` | Tablero del draft y Roles | P1, P2 |
+| [#1783](https://github.com/nbfrodri/riftlegends/issues/1783) | `ui(career): series and game preview with rival coach, pressure, side and team profile` | Previa de la serie y del game | P5, P6, P7, P9, O1 (junto a #1658) |
+| [#1784](https://github.com/nbfrodri/riftlegends/issues/1784) | `ui(result): say why the game was won, with each player's form of the day` | Resultado del mapa | P4, hallazgo de #1140, y la química de P3 en la causa |
+| [#1785](https://github.com/nbfrodri/riftlegends/issues/1785) | `ui(competition): key-pair chemistry on the team profile` | Ficha del equipo | P3 (antes de #1655, que la hará evolucionar) |
+| [#1786](https://github.com/nbfrodri/riftlegends/issues/1786) | `fix(ui): teamwork tooltip says it does not count in the match yet` | Ficha del jugador | P10 |
+| [#1787](https://github.com/nbfrodri/riftlegends/issues/1787) | `docs(plans): show the own peak and an unknown personality as estimates` | Planes 16, 19 y 49 | O3 y S7 del plan 19 |
 
 Ya existen: #1104 (confianza de la directiva), #1453 (forma persistente), #1655 (moral y química), #1658 (probabilidad de victoria), #1666 (plan del rival) y #1000 (meta del staff).
