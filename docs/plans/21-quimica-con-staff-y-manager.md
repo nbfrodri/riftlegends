@@ -28,7 +28,7 @@ Tus jugadores confían más o menos en su head coach, en su coach de posición y
 | Plantilla | Columna «Confía en ti» (palabra e icono) junto a Moral |
 | Ficha del jugador | Sección «Confianza»: en ti, en su head coach y en su coach de posición, con palabra y tendencia |
 | Tooltip de la confianza | Lo que la movió en las últimas semanas («Atendiste su petición», «Tres semanas en el banquillo», «Ganasteis la final») |
-| Staff (pantalla de la carrera) | Por miembro, «Confía en ti»; en el head coach y los coaches de posición, «Vestuario»: la confianza media de los titulares en él |
+| Staff (pantalla de la carrera) | «Vestuario»: en el head coach, la confianza media de los titulares en él; en un coach de posición, la de los jugadores de su posición. «Confía en ti» por miembro, con la contratación (S2) |
 | Inicio | Avisos: «Faker no confía en tu head coach», una promesa rota |
 | Desgloses | «Confianza en el head coach» en la ejecución del plan; «Confianza con su coach» en el entrenamiento; «Confía en ti» en la charla y en la respuesta a una renovación |
 | Guía | Se amplía [Idioma y química](../guia/idioma-y-quimica.md) con la confianza, al implementar |
