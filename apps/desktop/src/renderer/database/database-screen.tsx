@@ -7,11 +7,14 @@ import { useContentDatabase } from "./content-database";
 import type { DatabasePlayer } from "./database-filters";
 import { CoachTable, PlayerTable } from "./database-tables";
 import { type OpenPlayer, PlayerDialog } from "./player-dialog";
+import { StatLeaders } from "./stat-leaders";
+import { useStatsSource } from "./stats-queries";
 import { TeamList } from "./team-list";
 
-// The database section (#443): every player, team and coach of the content.
+// The database section (#443): every player, team and coach of the content,
+// and the stat leaders of each league and season (plan 42, E9).
 
-type Tab = "players" | "teams" | "coaches";
+type Tab = "players" | "teams" | "coaches" | "leaders";
 
 /** The `/base-de-datos` screen: the career's session inside one, its own outside. */
 export function DatabaseScreen() {
@@ -28,6 +31,7 @@ function Database() {
 		useContentDatabase();
 	const [tab, setTab] = useState<Tab>("players");
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
+	const stats = useStatsSource();
 	const openPlayer = (player: DatabasePlayer, trigger: HTMLElement | null) =>
 		setOpen({ player, trigger });
 
@@ -45,6 +49,7 @@ function Database() {
 						{ value: "players", label: t("database.tab.players") },
 						{ value: "teams", label: t("database.tab.teams") },
 						{ value: "coaches", label: t("database.tab.coaches") },
+						{ value: "leaders", label: t("database.tab.leaders") },
 					]}
 					className="text-[13px]"
 				/>
@@ -66,6 +71,15 @@ function Database() {
 								<TeamList teams={teams} players={players} onOpen={openPlayer} />
 							)}
 							{tab === "coaches" && <CoachTable teams={teams} />}
+							{tab === "leaders" && (
+								<StatLeaders
+									players={players}
+									teams={teams}
+									onOpen={(player, trigger, season) =>
+										setOpen({ player, trigger, view: "stats", season })
+									}
+								/>
+							)}
 						</>
 					)}
 			{error && <CoreErrorMessage error={error} />}
@@ -76,6 +90,7 @@ function Database() {
 					players={players}
 					averages={data?.averages ?? []}
 					championNames={championNames}
+					stats={stats}
 					onClose={() => setOpen(null)}
 				/>
 			)}

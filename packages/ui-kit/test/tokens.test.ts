@@ -66,6 +66,23 @@ test("T2: every Caja text/background pair meets AA for normal text", () => {
 	}
 });
 
+// Plan 42, E7: a radar draws up to four series, each with its own colour,
+// and its axis labels show their values in it.
+test("the four radar series are AA text on every background and differ from each other", () => {
+	const tokens = readTokens();
+	const series = ["action", "warn", "series-3", "series-4"].map(
+		(name) => tokens[`color-${name}`] ?? "",
+	);
+	expect(series.every((value) => value.startsWith("#"))).toBe(true);
+	expect(new Set(series).size).toBe(4);
+	for (const colour of series)
+		for (const background of BACKGROUNDS)
+			expect(
+				contrast(colour, tokens[`color-${background}`] ?? ""),
+				`${colour} on ${background}`,
+			).toBeGreaterThanOrEqual(4.5);
+});
+
 // Plan 32, A3 and A4: Settings > Accessibility marks <html data-palette="cvd">
 // and that block swaps only the red side for an orange one.
 describe("colour-blind side palette", () => {
