@@ -391,9 +391,9 @@ describe("a dive counts the towers down at its second (#1570)", () => {
 	// Dives resolve after the structures of their minute (in seed 1,723 of the
 	// sample setup, a dive at 34:44 went under the inner bot tower because
 	// the outer one, felled by a push resolved at 34:00, falls at 34:54).
-	// At 23:42, red's
-	// only lane with a tower to dive is the bot: blue has lost its outer and
-	// inner towers everywhere, and red its top and mid ones before minute 23.
+	// At 23:42, red's only lane with a tower to dive is the bot: blue has lost
+	// its outer and inner towers everywhere, and red its top and mid ones
+	// before minute 23.
 	const tower = (
 		side: Side,
 		lane: Lane,

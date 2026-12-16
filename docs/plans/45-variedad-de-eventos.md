@@ -624,6 +624,8 @@ En K73, la razón de muertes por gank de laners móviles frente a inmóviles pas
 
 **Dives con las torres de su segundo (E12, #1570, `SIM_VERSION` 60).** La disputa de dive usa la regla de #1548: cuenta solo las torres caídas hasta su segundo (`towersDownAt`, común con la marca bajo torre). Una torre que cae más tarde en el mismo minuto sigue en pie: abre su calle, entra en la tasa y da el `tier` del dive. Pasaba cuando un empuje resuelto antes en el minuto tiraba la torre en un segundo posterior (semilla 1.723 del montaje ficticio: dive en el 34:44 bajo la torre interior de bot, con la exterior cayendo en el 34:54), en 1 de cada 1.567 dives. En la calibración de tres bloques ninguna banda cambia de veredicto.
 
+**Asedios con las torres de su segundo (E13, #1588, `SIM_VERSION` 61).** El asedio aplica la regla de E12: la tasa, el `tier` y las calles que puede asediar cuentan solo las torres caídas hasta su segundo (`towersDownAt`). Si la torre en pie cae más tarde en el mismo minuto, no se asedia. Su caída, resuelta antes, ya pagó todas sus placas. Pasaba cuando un empuje resuelto antes en el minuto tiraba la torre en un segundo posterior. Por ejemplo, en la semilla 4 del montaje ficticio, un asedio del 17:07 quitó placas a la torre interior de bot de red, y la exterior cayó en el 17:11. Eran 21 asedios en 300 partidas.
+
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 
 - **Orden de muertes en un dive con intercambio:** el que bucea cae 1 s después de su baja (`fightSecond`), ya desde la revisión de #1557.
