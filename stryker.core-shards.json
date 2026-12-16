@@ -12,7 +12,7 @@
 		"packages/core/draft-rules/**/*.ts"
 	],
 	"draft-n-z": ["packages/core/draft/[n-z]*.ts", "packages/core/meta/**/*.ts"],
-	"career": ["packages/core/career/**/*.ts"],
+	"career": ["packages/core/career/**/*.ts", "packages/core/players/**/*.ts"],
 	"staff": ["packages/core/staff/**/*.ts"],
 	"match-a-economy": [
 		"packages/core/match/[a-d]*.ts",
