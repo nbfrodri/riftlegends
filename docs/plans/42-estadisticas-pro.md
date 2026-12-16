@@ -236,6 +236,7 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 - La cohorte son los jugadores del mismo rol, en la misma liga y temporada, con 8 partidas o más (P3). Hacen falta al menos 5. El primero da 100, el último 0 y si todos empatan, 50.
 - En las estadísticas en las que bajo es mejor, se invierte la comparación.
 - Las internacionales no cuentan para la liga (P4).
+- Comprobado con datos reales (#1634): el 0 de Faker en KP % (59,18 %) y DTH % (21,56 %) es correcto, porque es el último de los 12 mid de la LCK 2026 en las dos (gol.gg también le da el KP más bajo). Lo fija `real-percentiles.test.ts`.
 
 ### 3.5 Temporada anterior real (E1, E3)
 
