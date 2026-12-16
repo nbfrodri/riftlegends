@@ -1,22 +1,19 @@
-import type {
-	PlayerStatKey,
-	PlayerStatLine,
-	PreviousSeason,
-	SeasonStats,
-	StatFigure,
-	StatLeaders,
-	StatRank,
-	StatSums,
-	TeamStatLine,
-	TeamStatSums,
-} from "@rift-legends/contracts";
 import {
-	type DerivedStat,
-	derivePlayerStats,
-	deriveTeamStats,
+	MIN_GAMES,
 	PLAYER_STATS,
-} from "./derive";
-import { MIN_GAMES, percentiles } from "./percentile";
+	type PlayerStatKey,
+	type PlayerStatLine,
+	type PreviousSeason,
+	type SeasonStats,
+	type StatFigure,
+	type StatLeaders,
+	type StatRank,
+	type StatSums,
+	type TeamStatLine,
+	type TeamStatSums,
+} from "@rift-legends/contracts";
+import { type DerivedStat, derivePlayerStats, deriveTeamStats } from "./derive";
+import { percentiles } from "./percentile";
 
 // The lines the stats queries answer (plan 42, E6, §3.6): each player's and
 // team's sums of a season derived into pro stats, and each player stat

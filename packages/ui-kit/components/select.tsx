@@ -1,7 +1,7 @@
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Select as Primitive } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { cn, withState } from "../lib/utils";
 
 // Pass `items` to <Select> so <SelectValue> shows labels, not raw values. An
@@ -60,10 +60,19 @@ export function SelectContent({
 	children,
 	...props
 }: Primitive.Popup.Props) {
+	// Inside a modal <dialog> (the top layer), the list must live in it, or it
+	// opens behind; the hidden mark finds the dialog where the select sits.
+	const [dialog, setDialog] = useState<HTMLElement | null>(null);
+	const findDialog = useCallback(
+		(element: HTMLElement | null) =>
+			setDialog(element?.closest<HTMLElement>("dialog") ?? null),
+		[],
+	);
 	// The renderer CSP (style-src 'self') blocks the <style> Base UI would inject.
 	return (
 		<CSPProvider disableStyleElements>
-			<Primitive.Portal>
+			<span ref={findDialog} hidden />
+			<Primitive.Portal container={dialog ?? undefined}>
 				<Primitive.Positioner
 					side="bottom"
 					align="start"
