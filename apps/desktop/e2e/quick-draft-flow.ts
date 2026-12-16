@@ -3,6 +3,7 @@ import type { CoreBridge } from "../src/main/core-bridge";
 import { expect } from "./fixtures";
 
 declare const riftCore: CoreBridge;
+declare const matchViewServed: Promise<void>;
 
 const escapePattern = (text: string) =>
 	text.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
@@ -30,6 +31,31 @@ export async function seedNextSeries(app: ElectronApplication, seed: number) {
 			return send(JSON.stringify(command));
 		};
 	}, seed);
+}
+
+/**
+ * Arms a watch on the next `match.view` answer, the data the match screen
+ * waits for after «Jugar» (#1630). Await the returned function after the
+ * click: it settles once the core has simulated and served the game, so the
+ * heading check afterwards only waits for the paint, not for the core, which
+ * is slower on a loaded Windows runner.
+ */
+export async function watchMatchView(app: ElectronApplication) {
+	await app.evaluate(() => {
+		const { query } = riftCore;
+		const served = new Promise<void>((resolve) => {
+			riftCore.query = async (body) => {
+				const result = await query(body);
+				if (JSON.parse(body).kind === "match.view") {
+					riftCore.query = query;
+					resolve();
+				}
+				return result;
+			};
+		});
+		Object.assign(globalThis, { matchViewServed: served });
+	});
+	return () => app.evaluate(() => matchViewServed);
 }
 
 /**
@@ -133,8 +159,11 @@ export async function playQuickDraft(
 
 		await expect(heading("Plan de partida")).toBeVisible();
 		if (game === 1) await capture?.("game-plan");
+		const matchServed = await watchMatchView(app);
 		await button("Jugar").click();
 
+		// The core simulates the game while the loading screen shows (#1630).
+		await matchServed();
 		await expect(heading("Partida en curso")).toBeVisible();
 		await button("Saltar al final").click();
 		await expect(button("Ver resultado")).toBeVisible();
