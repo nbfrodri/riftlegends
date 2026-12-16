@@ -71,6 +71,16 @@ export const careerViews = {
 				),
 			})
 			.optional(),
+		/**
+		 * Set once the board sacked the user (plan 14 §6, D8): they have no club
+		 * to play with until an offer comes (#1101).
+		 */
+		sacked: z
+			.strictObject({
+				season: z.int(),
+				reason: z.enum(["grave", "repeated"]),
+			})
+			.optional(),
 	}),
 	/** Won by the user's team first, then by the rival, in the season `year`. */
 	headToHead: z.strictObject({

@@ -116,6 +116,10 @@ UPDATE meta SET
 	// v12 (#1331): older readers reject previousSeason. Advance the schema
 	// without backfilling stats that were never part of the frozen copy.
 	{},
+	// v13 (#1429): the series rows of a closed season stay under its year,
+	// `<year>:<id>`, and the host checks them. Older builds would read them as
+	// series of the season in play: they refuse the career as too new.
+	{},
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
