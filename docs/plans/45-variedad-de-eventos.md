@@ -628,6 +628,22 @@ En K73, la razón de muertes por gank de laners móviles frente a inmóviles pas
 
 **Torres del nexo e inhibidores de su segundo (E14, #1597, `SIM_VERSION` 62).** La regla de #1548 llega a lo que quedaba: la ventaja por estructuras abiertas (`edge`), el alcance de un empuje o una ventana (`reach`), el objetivo de una conversión (`target`) y el compromiso de la ventana con un inhibidor caído. Cada torre del nexo y cada inhibidor guardan su última caída y cuándo volvían antes de ella (`LastFall`), así que uno que cae más tarde en el mismo minuto sigue en pie. Pasaba cuando un empuje resuelto antes en el minuto tiraba la estructura en un segundo posterior. Por ejemplo, en la semilla 62 del montaje ficticio, un asedio del 28:16 contó la torre del nexo que cayó en el 28:19. Eran 23 de las 469 jugadas con ventaja por estructuras en 300 partidas. `towersDownAt` resta ahora las torres que caen después de su segundo: con el estado de una partida da lo mismo.
 
+**Segundos inhibidores y torres de base como los pros (E15, #1474, `SIM_VERSION` 63).** Con los primeros inhibidores ya en el ritmo pro (K19), los siguientes caían el doble (1,23 por partida; pro 0,63). La causa estaba antes: las torres de base caían pronto y a menudo, así que la base quedaba abierta mucho tiempo. Cambia esto:
+
+- **Torre de base camino de su inhibidor:** un empuje solo tira la torre de base si presiona (el mismo alcance que el inhibidor), y si la tira sigue a por el inhibidor de esa calle. En el pro, el 96 % de las torres de base cae en el mismo empuje que su inhibidor.
+- **El final con la base abierta:** con un inhibidor rival caído, un bando va a por el nexo cada minuto con la probabilidad de que una partida pro acabara en 60 s tras su primer inhibidor, según los defensores vivos (`baseEnds` en `pro-plays.json`; de 94 % con 0 vivos a 29 % con 5).
+- **Un inhibidor por bando y minuto** en los empujes, y una ventana con la base abierta va a por las torres del nexo antes que a por un barón.
+
+| Real, 1.000 partidas | Antes | E15 | Pro |
+| --- | --- | --- | --- |
+| Inhibidores por partida | 2,24 | 1,76 | 1,69 |
+| Segundos o posteriores | 1,23 | 0,75 | 0,63 |
+| Torres de base por partida | 2,57 | 1,66 | 1,76 |
+| Torres de base antes del 25:00 | 47 % | 13 % | 12 % |
+| Barones con la base abierta | 0,26 | 0,12 | 0,10 |
+
+Las bandas nuevas (inhibidores por partida, segundos inhibidores, torres de base por partida y antes del 25:00) comparan 600 partidas del pool real con el pro a 4 errores estándar.
+
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 
 - **Orden de muertes en un dive con intercambio:** el que bucea cae 1 s después de su baja (`fightSecond`), ya desde la revisión de #1557.
