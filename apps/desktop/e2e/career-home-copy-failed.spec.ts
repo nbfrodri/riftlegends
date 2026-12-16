@@ -85,14 +85,18 @@ test("Home fits 1280×720 with the warning of a failed monthly copy, in Spanish"
 		const warning = home
 			.getByRole("status")
 			.filter({ hasText: "No se pudo hacer la copia de este mes." });
-		await expect(async () => {
-			for (const dialog of await appWindow.getByRole("dialog").all())
+		const dialogs = appWindow.getByRole("dialog");
+		for (;;) {
+			for (const dialog of await dialogs.all())
 				await dialog.getByRole("button", { name: "Cerrar" }).click();
-			const button = sidebar.getByRole("button", { name: "Continuar" });
-			if ((await button.getAttribute("aria-disabled")) !== "true")
-				await button.click();
-			await expect(warning).toBeVisible({ timeout: 2_000 });
-		}).toPass({ timeout: 60_000 });
+			await sidebar.getByRole("button", { name: "Continuar" }).click();
+			// A stop opens a dialog a moment after the run ends: wait for it, or
+			// for the warning, before acting again.
+			await expect(warning.or(dialogs).first()).toBeVisible({
+				timeout: 60_000,
+			});
+			if (await warning.isVisible()) break;
+		}
 		await expect(sidebar.getByRole("button", { name: "Parar" })).toHaveCount(
 			0,
 			{ timeout: 60_000 },
