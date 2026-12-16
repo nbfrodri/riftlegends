@@ -102,13 +102,26 @@ interface DrawRef {
 	readonly stage: string;
 }
 
-/** The draws already known, by `competition/stage`. */
+/**
+ * A draw by `year/competition/stage`: a career's next season repeats the
+ * stages, and its draws are new (#1429).
+ */
+const drawKey = (
+	{ year }: SeasonOverview,
+	competition: string,
+	stage: string,
+) => `${year}/${competition}/${stage}`;
+
+/** The draws already known, by `drawKey`. */
 const readyDraws = (overview: SeasonOverview) =>
 	new Map(
 		overview.competitions.flatMap(({ id, draws }) =>
 			draws
 				.filter(({ status }) => status === "ready")
-				.map(({ stage }) => [`${id}/${stage}`, { competition: id, stage }]),
+				.map(({ stage }) => [
+					drawKey(overview, id, stage),
+					{ competition: id, stage },
+				]),
 		),
 	);
 
@@ -128,7 +141,7 @@ const startedDraws = (overview: SeasonOverview) =>
 								stages.find((s) => s.stage === stage)?.status !== "pending",
 						),
 				)
-				.map(({ stage }) => `${id}/${stage}`),
+				.map(({ stage }) => drawKey(overview, id, stage)),
 		),
 	);
 
@@ -137,7 +150,7 @@ const isVerdict = ({ type }: { type: string }) =>
 	type === "career.objectiveResolved";
 
 /**
- * The draws whose ceremony this session has opened, by `competition/stage`.
+ * The draws whose ceremony this session has opened, by `drawKey`.
  * They live in the query cache, like the tournament (U10): while the app is
  * open, leaving the screen keeps them; no fact records them.
  */

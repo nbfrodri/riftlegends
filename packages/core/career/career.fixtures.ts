@@ -28,6 +28,22 @@ const packaged: Record<ContentSet, () => SeasonContent> = {
 	real: loadRealCareerContent,
 };
 
+/** The team of a fictional player, whose id starts with it. */
+const teamOf = (player: string) => player.slice(0, player.indexOf("-"));
+
+/**
+ * The fictional match content with only its first `teams` teams and their
+ * players: a shorter league, for tests that play whole seasons (#1429).
+ */
+export function shortLeague(teams: number, match = packagedMatchContent) {
+	const kept = new Set(match.teams.slice(0, teams).map(({ id }) => id));
+	return {
+		...match,
+		teams: match.teams.filter(({ id }) => kept.has(id)),
+		players: match.players.filter(({ id }) => kept.has(teamOf(id))),
+	};
+}
+
 export const GAME_VERSION = "0.1.0-test";
 export const CAREER_ID = "career-1";
 export const SCHEMA_VERSION = 1;

@@ -226,9 +226,11 @@ test("A2: while it plays the button says Parar and the date goes up; Parar stops
 	expect(((await ask("career.overview")) as Overview).day).not.toBeNull();
 });
 
-test("A3 and A4: with Simular it plays to the end; the final stop sums up the objectives and Continuar says why it is off, also after reopening", async () => {
+test("A3 and A4: with Simular it plays to the end; the final stop sums up the objectives, also after reopening, and Continuar opens the next year's preseason (#1429)", async () => {
 	mySeries.set("simulate");
-	careers.create({ name: "Forge 2026" });
+	// Six teams: a shorter season, in which Forge still plays more than five
+	// series (#1429).
+	careers.create({ name: "Forge 2026", league: 6 });
 	const apis = careers.apis();
 	const { user, sidebar, ask, router } = await openCareer("es-ES", apis);
 	// A board verdict may stop it before the end (A1).
@@ -242,11 +244,11 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 		name: `Temporada ${year} terminada`,
 	});
 	expect(screen.getByText(/^Objetivos cumplidos: \d de \d\.$/)).toBeTruthy();
-	const continueButton = sidebar.getByRole("button", {
-		name: "Continuar",
-		description: "La temporada ha terminado.",
-	});
-	expect(continueButton.getAttribute("aria-disabled")).toBe("true");
+	expect(
+		sidebar
+			.getByRole("button", { name: "Continuar" })
+			.getAttribute("aria-disabled"),
+	).not.toBe("true");
 	for (const item of within(
 		screen.getByRole("region", { name: "Objetivos" }),
 	).getAllByRole("listitem"))
@@ -281,11 +283,70 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 		).findByRole("button", { name: "Continuar" }),
 	);
 	await screen.findByRole("heading", { name: `Temporada ${year} terminada` });
+
+	// «Continuar» opens the next year's preseason with the board's meeting (P3).
+	const reopened = within(screen.getByRole("complementary"));
+	await user.click(reopened.getByRole("button", { name: "Continuar" }));
+	const meeting = await screen.findByRole("dialog", {
+		name: "Reunión con la directiva",
+	});
 	expect(
-		within(screen.getByRole("complementary"))
-			.getByRole("button", { name: "Continuar" })
-			.getAttribute("aria-disabled"),
-	).toBe("true");
+		within(meeting).getByRole("heading", {
+			name: `Objetivos de la temporada ${year + 1}`,
+		}),
+	).toBeTruthy();
+	await user.click(within(meeting).getByRole("button", { name: "Cerrar" }));
+	expect(
+		screen.queryByRole("heading", { name: `Temporada ${year} terminada` }),
+	).toBeNull();
+	expect(
+		await screen.findByText("Aún no has jugado ninguna serie."),
+	).toBeTruthy();
+});
+
+test("a sacked manager has no club to continue with, and Continuar says why (#1429)", async () => {
+	careers.create({ name: "Forge 2026" });
+	const apis = careers.apis();
+	// The board sacked the user at the end of a season (plan 14 §6, D8).
+	const query = apis.core.query.getMockImplementation();
+	if (!query) throw new Error("no query");
+	apis.core.query.mockImplementation(async (request) => {
+		const result = (await query(request)) as { ok: boolean; view?: unknown };
+		if (request.kind !== "career.overview" || !result.ok || !result.view)
+			return result as never;
+		const sacked = { season: 2026, reason: "grave" };
+		return { ...result, view: { ...result.view, sacked } } as never;
+	});
+	const router = createAppRouter();
+	await renderWithCore(
+		<AssetsProvider api={fakeAssets().api}>
+			<RouterProvider router={router} />
+		</AssetsProvider>,
+		apis.core,
+		"es-ES",
+		"fictional",
+		apis.careers,
+	);
+	const user = userEvent.setup();
+	await user.click(
+		await within(
+			await screen.findByRole("region", { name: "Carrera" }),
+		).findByRole("button", { name: "Continuar" }),
+	);
+	const sidebar = within(
+		await screen.findByRole("complementary", { name: "Barra lateral" }),
+	);
+	const button = await sidebar.findByRole("button", {
+		name: "Continuar",
+		description: "La directiva te ha despedido.",
+	});
+	expect(button.getAttribute("aria-disabled")).toBe("true");
+	await user.click(button);
+	expect(
+		apis.core.send.mock.calls.filter(
+			([command]) => command.kind === "career.nextSeason",
+		),
+	).toEqual([]);
 });
 
 test("the English home and Continue", async () => {
