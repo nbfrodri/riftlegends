@@ -1,13 +1,8 @@
+import { MIN_COHORT, MIN_GAMES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DerivedStat } from "./derive";
-import {
-	bestInRow,
-	MIN_COHORT,
-	MIN_GAMES,
-	type Percentile,
-	percentiles,
-} from "./percentile";
+import { bestInRow, type Percentile, percentiles } from "./percentile";
 
 const ranked = (...values: number[]): DerivedStat[] =>
 	values.map((value) => ({ value, sample: MIN_GAMES }));
