@@ -16,7 +16,9 @@ test("V10: no core module outside market imports it", () => {
 				!file.replaceAll("\\", "/").startsWith("market/"),
 		)
 		.filter((file) =>
-			/from\s+["'][./]*\/?market\//.test(readFileSync(join(core, file), "utf8")),
+			/from\s+["'][./]*\/?market\//.test(
+				readFileSync(join(core, file), "utf8"),
+			),
 		);
 	expect(importers).toEqual([]);
 });

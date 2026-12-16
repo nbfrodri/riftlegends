@@ -7,6 +7,7 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { max, min } from "../math/int";
 import { agePeak } from "../players/age";
 import { type PlayerValueInput, playerMarketValue } from "./value";
 
@@ -40,12 +41,18 @@ const attributesArb = fc.record(
 		PLAYER_ATTRIBUTES.map((key) => [key, fc.integer({ min: 0, max: 100 })]),
 	) as Record<PlayerAttribute, fc.Arbitrary<number>>,
 );
+const remaindersArb = fc.record(
+	Object.fromEntries(
+		PLAYER_ATTRIBUTES.map((key) => [key, fc.integer({ min: -99, max: 99 })]),
+	) as Record<PlayerAttribute, fc.Arbitrary<number>>,
+	{ requiredKeys: [] },
+);
 const inputArb: fc.Arbitrary<PlayerValueInput> = fc.record({
 	id: fc.constantFrom("p1", "p2", "faker", "x"),
 	role: fc.constantFrom<Role>(...ROLES),
 	age: fc.integer({ min: 15, max: 40 }),
 	attributes: attributesArb,
-	remainders: fc.constant({}),
+	remainders: remaindersArb,
 	level: fc.integer({ min: 0, max: 100 }),
 	leagueLevel: fc.integer({ min: 0, max: 10_000 }),
 	form: fc.option(
@@ -103,7 +110,7 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 	test("V2: one more level point never lowers the value", () => {
 		fc.assert(
 			fc.property(inputArb, seedArb, (input, seed) => {
-				const level = Math.min(input.level, 99);
+				const level = min(input.level, 99);
 				const lower = playerMarketValue({ ...input, level }, seed);
 				const higher = playerMarketValue({ ...input, level: level + 1 }, seed);
 				expect(higher.value).toBeGreaterThanOrEqual(lower.value);
@@ -130,7 +137,7 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 						playerMarketValue({ ...input, ...changes }, seed).value;
 					const now = value({});
 					expect(
-						value({ leagueLevel: Math.max(input.leagueLevel, league) }),
+						value({ leagueLevel: max(input.leagueLevel, league) }),
 					).toBeGreaterThanOrEqual(now);
 					if (input.form) {
 						const rating = input.form.rating + step;
@@ -203,15 +210,19 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 
 	test("V4: more work ethic never lowers the value", () => {
 		fc.assert(
-			fc.property(inputArb, seedArb, (input, seed) => {
-				const ethic = Math.min(input.attributes.workEthic, 99);
-				const value = (workEthic: number) =>
-					playerMarketValue(
-						{ ...input, attributes: { ...input.attributes, workEthic } },
-						seed,
-					).value;
-				expect(value(ethic + 1)).toBeGreaterThanOrEqual(value(ethic));
-			}),
+			fc.property(
+				inputArb,
+				seedArb,
+				fc.integer({ min: 0, max: 99 }),
+				(input, seed, ethic) => {
+					const value = (workEthic: number) =>
+						playerMarketValue(
+							{ ...input, attributes: { ...input.attributes, workEthic } },
+							seed,
+						).value;
+					expect(value(ethic + 1)).toBeGreaterThanOrEqual(value(ethic));
+				},
+			),
 		);
 	});
 

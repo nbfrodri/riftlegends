@@ -7,6 +7,7 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { max } from "../math/int";
 import { positionLevel } from "../staff/level";
 import { type StaffValueInput, staffMarketValue } from "./staff-value";
 
@@ -121,7 +122,7 @@ describe("T6: the staff value", () => {
 					expect(
 						staffMarketValue({
 							...input,
-							leagueLevel: Math.max(league, input.leagueLevel),
+							leagueLevel: max(league, input.leagueLevel),
 						}).value,
 					).toBeGreaterThanOrEqual(now);
 					expect(
