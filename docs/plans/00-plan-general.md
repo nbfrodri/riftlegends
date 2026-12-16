@@ -273,6 +273,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 46 | [Objetos reales en pantalla](46-objetos-reales.md) (aprobado, #1498; troceado en #1526–#1528) | Mantenimiento |
 | 47 | [Táctica: plan de partida en vivo, palancas, pausas y adaptación](47-tactica.md) (aprobado, #1048; troceado en #1307–#1309 y #1659–#1666) | 7 |
 | 48 | [Hechizos de invocador según el enfrentamiento](48-hechizos-por-enfrentamiento.md) (aprobado; troceado en #1267, #1667 y #1668) | 7 |
+| 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (propuesto): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
 
 ## Riesgos y dependencias clave
 
