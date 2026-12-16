@@ -74,7 +74,7 @@ mise exec -- pnpm data:snapshot && mise exec -- pnpm data:content
 | Rol conocido | `RosterChanges`: la última incorporación al equipo hasta el final del torneo de esa plantilla. Solo cuenta un rol concreto (head coach, assistant, analista, coach de posición con su línea o psicólogo); «Coach» a secas no |
 | Orden en la plantilla | `TournamentPlayers.N_PlayerInTeam` |
 | Primer año en un staff | La primera incorporación con un rol de staff, en cualquier equipo |
-| Títulos | Playoffs de liga e internacionales ganados, como jugador o en el staff; sin clasificatorios |
+| Títulos | Playoffs de liga e internacionales ganados, como jugador o en el staff, hasta la temporada anterior y en las mismas ligas que el palmarés de los jugadores ([history.ts](history.ts)); sin clasificatorios ni «Road to» |
 | Nacionalidad y nacimiento | La consulta de `Players` de las nacionalidades |
 
 `pnpm data:content` escribe `staff.json` con la forma de `staffMember` ([staff-content.ts](staff-content.ts)). Todo lo que no consta va en `estimated`:

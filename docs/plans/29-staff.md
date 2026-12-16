@@ -243,6 +243,7 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 
 - **Quién:** los coaches de la última plantilla de cada equipo; 149 personas en los 58 equipos.
 - **Rol conocido:** la última incorporación al equipo en `RosterChanges` hasta el final de esa plantilla; un rol posterior a la temporada no cuenta. «Coach» a secas no es un rol concreto.
+- **Títulos:** como el palmarés de los jugadores: hasta la temporada anterior, ligas principales e internacionales, sin clasificatorios.
 - **Puestos:** el contenido no los guarda; salen de `aiPositions` con el rol conocido.
 - **Versión:** el staff entra en la versión de contenido de la carrera, no en la de exhibición (draft rápido, Torneo y la temporada de exhibición), porque ninguna partida lo lee. Entra en ella con el primer paso `sim:` que lo lea ([#1442](https://github.com/nbfrodri/riftlegends/issues/1442)).
 - **Ficticio:** sigue sin staff hasta C5 (#1442).
