@@ -27,6 +27,7 @@ import {
 	type LostPlates,
 	markPlates,
 	markStructure,
+	NO_FALL,
 	type SideMap,
 } from "./map-state";
 import type { MentalEdge } from "./mental";
@@ -148,7 +149,9 @@ export function createMatch(setup: MatchSetup): MatchState {
 		towers: { top: 0, mid: 0, bot: 0 },
 		towerSeconds: { top: [], mid: [], bot: [] },
 		nexusTowers: [0, 0],
+		nexusTowerFalls: [NO_FALL, NO_FALL],
 		inhibitors: { top: 0, mid: 0, bot: 0 },
+		inhibitorFalls: { top: NO_FALL, mid: NO_FALL, bot: NO_FALL },
 		plates: { top: 0, mid: 0, bot: 0 },
 		buffs: { herald: 0, baron: 0, elder: 0 },
 	};

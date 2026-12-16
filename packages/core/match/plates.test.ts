@@ -13,15 +13,18 @@ import { applyEvents, createMatch, LANES, type Lane } from "./state";
 const { economy } = fictionalMatchContent.rules;
 const PLATE_GOLD = 120;
 
+/** A side's map as the game starts. */
+const { red: intact } = createMatch(matchSetup());
+
 const fell = (tier: 1 | 2 | 3 | 4, platesLost: number) =>
 	structureEvent(
 		{ kind: "tower", tier },
 		"top",
 		"blue",
 		{
+			...intact,
 			towers: { top: tier - 1, mid: 0, bot: 0 },
-			inhibitors: { top: 0, mid: 0, bot: 0 },
-			nexusTowers: [0, 0],
+			towerSeconds: { top: [60, 120].slice(0, tier - 1), mid: [], bot: [] },
 			plates: { top: platesLost, mid: 0, bot: 0 },
 		},
 		30,
@@ -63,9 +66,8 @@ describe("V10 · plates over whole games", () => {
 			for (let seed = part * PART; seed < (part + 1) * PART; seed++) {
 				const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
 				let state = createMatch(matchSetup({ seed }));
-				// A push takes its lanes at once, so a tower may fall later in the
-				// minute than a siege of the next one: count by tier. A lane contest
-				// takes plates of the loser's standing tower.
+				// Count by tier: a siege or a fall says the tower it is of, and a
+				// lane contest takes plates of the loser's standing tower.
 				const taken = new Map<string, number>();
 				for (const e of events) {
 					const lane = e.zone.slice("lane-".length) as Lane;
