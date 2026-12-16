@@ -288,8 +288,9 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 - **Cuatro grupos, no tres:** Línea, Oro y daño, Peleas y Visión, de 6 cifras como mucho. Son los mismos en la ficha y en Líderes, y así la tabla cabe junto a la barra lateral a 1280 px (jugador, rol, equipo, partidas y 6 × 84 px).
 - **XPD también con signo**, como GD y CSD: las tres son diferencias con el rival de línea. Daño recibido es «DTK%».
 - **Ficha:** el radar de estadísticas tiene una columna más ancha que el de atributos y encoge si una etiqueta no cabe («Supervivencia»). «Comparar con» solo ofrece jugadores en «Estadísticas»: las medias del rol no tienen cifras. El botón «Comparar» llega con el comparador (E8).
-- **Líderes:** abre en la temporada en curso y en la liga del equipo del usuario dentro de una carrera; fuera, en la anterior de la LCK. Las filas empiezan por las de más partidas. Un clic abre la ficha en «Estadísticas» y en la misma temporada.
+- **Líderes:** abre en la temporada en curso y en la liga del equipo del usuario dentro de una carrera; fuera, en la real de la LCK. Las filas empiezan por las de más partidas. Un clic abre la ficha en «Estadísticas» y en la misma temporada.
 - **Tokens nuevos:** `--color-series-3` y `--color-series-4` para la tercera y cuarta serie del radar. `DataTable` acepta tooltip en la cabecera, orden descendente primero y celdas sin cifra al final.
+- **«Temporada real 2026»**, aprobado por el usuario (16-12): la temporada de los datos reales se llama así, con el año de los datos, en la ficha y en Líderes, en lugar de «Temporada anterior (2026)», porque la primera temporada de la carrera puede tener el mismo año. «Sin datos de la temporada real» y «Ver la temporada real» siguen el mismo nombre.
 - **Selects dentro de la ficha:** el `Select` del ui-kit abre su lista dentro del `<dialog>` modal, como el `SearchSelect` (#858).
 
 ### 3.8 Qué entra en MVP y forma

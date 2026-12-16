@@ -9,12 +9,12 @@ Cada jugador tiene las estadísticas que se usan en las retransmisiones: ventaja
 | Ficha del jugador, «Estadísticas» | Selector de temporada, partidas y victorias, cuatro grupos con la cifra y la barra de percentil, y el radar de percentiles a la derecha |
 | Base de datos, «Líderes» | Los jugadores con 8 partidas o más de una liga, por temporada y rol, en una tabla que se ordena por cualquier columna. Un clic abre la ficha en esa temporada |
 
-Fuera de una carrera solo está la **temporada anterior** real. Dentro, también cada temporada de la carrera.
+Fuera de una carrera solo está la **temporada real**, la de los datos de Leaguepedia. Dentro, también cada temporada de la carrera.
 
 ## Temporadas
 
-- **Temporada anterior:** las cifras reales de la última temporada, de Leaguepedia (CC BY-SA 3.0); el tooltip del selector lo recuerda. Quedan guardadas en la carrera al crearla, así que una actualización de datos no las cambia. Quien no jugó (regens, segundas divisiones, suplentes sin partidas) muestra «Sin datos de la temporada anterior».
-- **Temporada de la carrera:** se llena desde la primera partida, con las tuyas y las de la IA. La ficha la muestra en cuanto el jugador lleva 8 partidas; antes abre la anterior.
+- **Temporada real (por ejemplo, «Temporada real 2026»):** las cifras reales de la última temporada jugada, de Leaguepedia (CC BY-SA 3.0), con su año; el tooltip del selector lo recuerda. Quedan guardadas en la carrera al crearla, así que una actualización de datos no las cambia. Quien no jugó (regens, segundas divisiones, suplentes sin partidas) muestra «Sin datos de la temporada real».
+- **Temporada de la carrera:** se llena desde la primera partida, con las tuyas y las de la IA. La ficha la muestra en cuanto el jugador lleva 8 partidas; antes abre la real.
 - Quien jugó en dos ligas o en dos roles tiene una línea por cada una; la ficha deja elegir «Liga y rol» y empieza por la de más partidas.
 
 ## Las cifras
@@ -59,10 +59,10 @@ Seis ejes de percentil: Línea (GD@15), Farmeo (CSPM), Daño (DPM), Participaci�
 
 ## Líderes
 
-- Filtros: temporada, liga (en una temporada de la carrera, también los internacionales) y rol. Dentro de una carrera abre en la temporada en curso y en la liga de tu equipo; fuera, en la temporada anterior de la LCK.
+- Filtros: temporada, liga (en una temporada de la carrera, también los internacionales) y rol. Dentro de una carrera abre en la temporada en curso y en la liga de tu equipo; fuera, en la temporada real de la LCK.
 - «Línea», «Oro y daño», «Peleas» y «Visión» cambian las columnas de cifras. El tooltip de cada cabecera da su nombre y su fórmula.
 - Cada columna ordena al pulsar su cabecera; un jugador sin esa cifra va al final.
-- Al empezar una temporada nadie tiene aún 8 partidas: la tabla lo dice y ofrece «Ver la temporada anterior».
+- Al empezar una temporada nadie tiene aún 8 partidas: la tabla lo dice y ofrece «Ver la temporada real».
 
 ## En camino
 
