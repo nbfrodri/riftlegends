@@ -1,4 +1,4 @@
-import type { ElectronApplication, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 
@@ -29,66 +29,12 @@ const fits = (page: Page) =>
 		return true;
 	});
 
-// #1669 timing probe: milliseconds since the test began, one line per mark.
-let t0 = 0;
-const mark = (label: string) =>
-	process.stderr.write(
-		`[1669] ${label} +${Math.round(performance.now() - t0)}ms\n`,
-	);
-
-interface Probe {
-	[kind: string]: { n: number; ms: number; max: number };
-}
-declare const riftCore: Record<string, (body: string) => unknown>;
-
-/** Wraps the core bridge in main to time every request by kind. */
-const probeCore = (app: ElectronApplication) =>
-	app.evaluate(() => {
-		const stats: Probe = {};
-		for (const method of ["send", "query"] as const) {
-			const original = riftCore[method]?.bind(riftCore);
-			if (!original) continue;
-			riftCore[method] = async (body) => {
-				const began = performance.now();
-				try {
-					return await original(body);
-				} finally {
-					const ms = performance.now() - began;
-					const kind = /"kind":"([^"]+)"/.exec(body)?.[1] ?? "?";
-					const entry = stats[`${method}:${kind}`] ?? { n: 0, ms: 0, max: 0 };
-					stats[`${method}:${kind}`] = entry;
-					entry.n += 1;
-					entry.ms += ms;
-					entry.max = Math.max(entry.max, ms);
-				}
-			};
-		}
-		Object.assign(globalThis, { __probe1669: stats });
-	});
-
-/** Prints what the core spent per request kind so far. */
-const dumpCore = async (app: ElectronApplication, label: string) => {
-	const stats = await app.evaluate(
-		() => (globalThis as unknown as { __probe1669: Probe }).__probe1669,
-	);
-	const rows = Object.entries(stats)
-		.sort(([, a], [, b]) => b.ms - a.ms)
-		.slice(0, 6)
-		.map(
-			([kind, { n, ms, max }]) =>
-				`${kind} n=${n} total=${Math.round(ms)}ms max=${Math.round(max)}ms`,
-		);
-	mark(`core by kind (${label}): ${rows.join(" | ")}`);
-};
-
 /** Clicks «Continue» and waits until the run is over. */
 async function next(sidebar: ReturnType<Page["getByRole"]>) {
 	await sidebar.getByRole("button", { name: "Continue" }).click();
-	mark("next: clicked");
 	await expect(sidebar.getByRole("button", { name: "Stop" })).toHaveCount(0, {
 		timeout: 60_000,
 	});
-	mark("next: stopped");
 }
 
 test.use({ appEnv: { RIFT_E2E_CORE: "1" } });
@@ -97,8 +43,6 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	appWindow,
 	electronApp,
 }) => {
-	t0 = performance.now();
-	mark("start");
 	await appWindow
 		.getByRole("navigation", { name: "Main menu" })
 		.getByRole("region", { name: "Career" })
@@ -112,12 +56,9 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	await expect(
 		appWindow.getByRole("heading", { name: "Home", level: 1 }),
 	).toBeVisible();
-	mark("career entered");
-	await probeCore(electronApp);
 	const sidebar = appWindow.getByRole("complementary", { name: "Sidebar" });
 	const home = appWindow.getByRole("main");
 	await expect(home.getByRole("region", { name: "Next series" })).toBeVisible();
-	mark("home ready");
 
 	for (const size of [
 		{ width: 1280, height: 720 },
@@ -130,7 +71,6 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		expect(await fits(appWindow)).toBe(true);
 	}
 
-	mark("sizes checked");
 	// The season opens with the board's meeting (#817), before any day.
 	await next(sidebar);
 	const meeting = appWindow.getByRole("dialog", { name: "Board meeting" });
@@ -156,39 +96,17 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		.click();
 	await appWindow.getByRole("button", { name: "Back" }).click();
 
-	// A board verdict may stop it before the end (A1): Continue until over,
-	// closing its meeting. Past the final stop, Continue opens the next season.
+	// A board verdict may stop it before the end (A1), and the last one opens its
+	// meeting a moment after the run ends: after each click, wait for the summary
+	// or a meeting (never act while one may still open), closing it. Past the
+	// final stop, Continue opens the next season.
 	const over = home.getByText(/^Season \d+ over$/);
-	mark("settings done, season loop begins");
-	let rounds = 0;
-	await expect(async () => {
-		rounds += 1;
-		mark(`season loop round ${rounds}`);
-		await dumpCore(electronApp, `round ${rounds}`);
-		const dialogs = await appWindow.getByRole("dialog").allInnerTexts();
-		mark(
-			`round ${rounds} state: dialogs=${JSON.stringify(dialogs.map((d) => d.slice(0, 40)))}`,
-		);
-		if (await meeting.isVisible()) {
-			mark(`round ${rounds}: closing the meeting`);
-			await meeting.getByRole("button", { name: "Close" }).click();
-			mark(`round ${rounds}: meeting closed`);
-		}
-		const button = sidebar.getByRole("button", { name: "Continue" });
-		if (
-			!(await over.isVisible()) &&
-			(await button.getAttribute("aria-disabled")) !== "true"
-		) {
-			mark(`round ${rounds}: clicking Continue`);
-			await button.click();
-			mark(`round ${rounds}: Continue clicked`);
-		}
-		await expect(home.getByText(/^Season \d+ over$/)).toBeVisible({
-			timeout: 2_000,
-		});
-	}).toPass({ timeout: 60_000 });
-	mark(`season over after ${rounds} rounds`);
-	await dumpCore(electronApp, "season over");
+	for (;;) {
+		await sidebar.getByRole("button", { name: "Continue" }).click();
+		await expect(meeting.or(over).first()).toBeVisible({ timeout: 60_000 });
+		if (await over.isVisible()) break;
+		await meeting.getByRole("button", { name: "Close" }).click();
+	}
 	await expect(home.getByText(/^Season \d+ over$/)).toBeVisible();
 	await expect(home.getByText(/^Objectives met: \d of \d\.$/)).toBeVisible();
 	await expect(
