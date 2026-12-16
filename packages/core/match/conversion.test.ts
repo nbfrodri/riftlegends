@@ -399,6 +399,24 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		expect(end.winner).toBe("blue");
 	});
 
+	// #1474: the pros take 0.10 barons a game with the base open; going for
+	// the baron first, the sim took 0.26 and left the base open longer.
+	it("with the base open, goes for the nexus towers before a baron that is up (#1474)", () => {
+		const state: MatchState = {
+			...openBase(base(), 30),
+			objectives: { ...NEVER, baron: at(21, 0) },
+			window: {
+				side: "blue",
+				at: at(30, 0),
+				until: at(30, 0) + 300,
+				lead: 5,
+				started: false,
+			},
+		};
+		const { events } = stepWindow(dead(state), createRng(1));
+		expect(events[0]).toMatchObject({ kind: "tower", tier: 4, side: "blue" });
+	});
+
 	it("cannot take the nexus while no inhibitor is down", () => {
 		const closed = {
 			...openBase(base(), 29),

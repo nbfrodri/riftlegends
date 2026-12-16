@@ -12,6 +12,7 @@ import {
 import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
+import { fellNexusTower } from "./map-state";
 import { createMatch, type MatchState } from "./state";
 
 // Plan 38, E4, E5 and C2 (#1115): the pushes of the minute start when the
@@ -99,6 +100,15 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 		const whole = chance(withBase([0, 0]), 4, at(30, 0));
 		const rebuilt = chance(withBase([at(25, 0), 0]), 4, at(30, 0));
 		expect(rebuilt).toBeGreaterThan(whole);
+	});
+
+	it("the second nexus tower of a push reads its own history, not the first's (#1597)", () => {
+		const state = withBase([at(25, 0), 0]);
+		// The push took the rebuilt first tower at 30:10; the whole one is next.
+		const loser = fellNexusTower(state.red, at(30, 10), at(31, 0));
+		expect(
+			pushChance(state, "blue", { kind: "tower", tier: 4 }, at(30, 20), loser),
+		).toBe(chance(withBase([0, 0]), 4, at(30, 20)));
 	});
 
 	it("never goes over 10,000, however many buffs the side has (property)", () => {
@@ -208,25 +218,100 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(inhibitors(closeWithUp + 2)).toBe(0);
 	});
 
-	it("takes the next one against any number of defenders once one is down", () => {
-		let taken = 0;
+	/** Inhibitors blue takes from red in the push of minute 31 with red's `fell` inhibitor of top down since `fell`. */
+	const after = (alive: number, fell: number) => {
+		const perSeed: number[] = [];
 		for (let seed = 1; seed <= 150; seed++) {
-			const state = open(seed, ROLES.length, 30);
+			const state = open(seed, alive, 30);
 			const { events } = playMinute(
 				{
 					...state,
 					red: {
 						...state.red,
-						inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+						inhibitors: { ...state.red.inhibitors, top: fell + 300 },
+						inhibitorFalls: {
+							...state.red.inhibitorFalls,
+							top: { second: fell, before: 0 },
+						},
 					},
 				},
 				STRUCTURE_CONTESTS,
 			);
-			taken += events.filter(
-				(e) => e.kind === "inhibitor" && e.side === "blue",
-			).length;
+			perSeed.push(
+				events.filter((e) => e.kind === "inhibitor" && e.side === "blue")
+					.length,
+			);
 		}
-		expect(taken).toBeGreaterThan(0);
+		return perSeed;
+	};
+	const sum = (values: readonly number[]) =>
+		values.reduce((all, n) => all + n, 0);
+
+	it("takes the next one against any number of defenders once one is down", () => {
+		expect(sum(after(ROLES.length, at(28, 0)))).toBeGreaterThan(0);
+	});
+
+	/** Blue's structures from red in the push of the minute after `minute`, with red's inner towers down. */
+	const fromInner = (alive: number, minute: number) =>
+		Array.from({ length: 150 }, (_, i) => {
+			const state = open(i + 1, alive, minute);
+			return playMinute(
+				{
+					...state,
+					red: { ...state.red, towers: { top: 2, mid: 2, bot: 2 } },
+				},
+				STRUCTURE_CONTESTS,
+			).events.filter((e) => e.side === "blue");
+		});
+
+	// #1474: the pros take a base turret on the way to its inhibitor (96 %
+	// fall in the same push); the sim took them alone, early and often.
+	it("takes a base turret only when it presses: none before the nexus can fall (#1474)", () => {
+		const taken = fromInner(0, nexusFrom - 2)
+			.flat()
+			.filter((e) => e.kind === "tower" && e.tier === 3);
+		expect(taken).toEqual([]);
+		const later = fromInner(0, 30)
+			.flat()
+			.filter((e) => e.kind === "tower" && e.tier === 3);
+		expect(later.length).toBeGreaterThan(0);
+	});
+
+	it("a push that takes a base turret goes on to its inhibitor in the same push (#1474)", () => {
+		const pushes = fromInner(0, 30);
+		const goesOn = pushes.filter((events) =>
+			events.some(
+				(e, i) =>
+					e.kind === "tower" &&
+					e.tier === 3 &&
+					events[i + 1]?.kind === "inhibitor" &&
+					events[i + 1]?.zone === e.zone &&
+					events[i + 1]?.second === e.second,
+			),
+		);
+		expect(goesOn.length).toBeGreaterThan(0);
+	});
+
+	it("presses one inhibitor a minute: never two in one push, and none after one fell earlier in the minute (#1474)", () => {
+		// Nobody defends and blue has the baron's buff: every won push takes.
+		const fresh = Array.from({ length: 150 }, (_, i) => {
+			const state = open(i + 1, 0, 30);
+			const { events } = playMinute(
+				{
+					...state,
+					blue: {
+						...state.blue,
+						buffs: { ...state.blue.buffs, baron: 33 },
+					},
+				},
+				STRUCTURE_CONTESTS,
+			);
+			return events.filter((e) => e.kind === "inhibitor" && e.side === "blue")
+				.length;
+		});
+		expect(sum(fresh)).toBeGreaterThan(0);
+		expect(fresh.filter((n) => n > 1)).toEqual([]);
+		expect(sum(after(closeWithUp, at(30, 0)))).toBe(0);
 	});
 
 	it("with the baron's buff, takes it against any number of defenders: the pros take a third of their first inhibitors with the buff five against five (K19)", () => {
