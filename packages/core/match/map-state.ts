@@ -29,29 +29,70 @@ export interface SideMap {
 	 * while that is later. They rebuild since season 2025 (#883).
 	 */
 	readonly nexusTowers: readonly [number, number];
+	/** The last fall of each nexus tower, in the order of `nexusTowers`. */
+	readonly nexusTowerFalls: readonly [LastFall, LastFall];
 	/** Second of the game each lost inhibitor is back; it is down until then. */
 	readonly inhibitors: Readonly<Record<Lane, number>>;
+	/** The last fall of each lane's inhibitor. */
+	readonly inhibitorFalls: Readonly<Record<Lane, LastFall>>;
 }
 
+/**
+ * The last fall of a structure that rebuilds: the second of the game it fell
+ * and the second it was back before it. A play earlier than the fall, later
+ * in the same minute, reads it as it was (#1597).
+ */
+export interface LastFall {
+	readonly second: number;
+	readonly before: number;
+}
+
+/** A structure that has not fallen. */
+export const NO_FALL: LastFall = { second: 0, before: 0 };
+
+/** The second a structure that is back at `back` is back, as seen at `at`. */
+const backAt = (back: number, fall: LastFall, at: number) =>
+	at < fall.second ? fall.before : back;
+
+type NexusTowers = Pick<SideMap, "nexusTowers" | "nexusTowerFalls">;
+type Inhibitors = Pick<SideMap, "inhibitors" | "inhibitorFalls">;
+
+/** Second each of `side`'s nexus towers is back, as seen at second `at`. */
+export const nexusTowersAt = (
+	side: NexusTowers,
+	at: number,
+): SideMap["nexusTowers"] => [
+	backAt(side.nexusTowers[0], side.nexusTowerFalls[0], at),
+	backAt(side.nexusTowers[1], side.nexusTowerFalls[1], at),
+];
+
+/** Whether `side`'s inhibitor of `lane` is down at second `at` of the game. */
+export const inhibitorDownIn = (side: Inhibitors, lane: Lane, at: number) =>
+	backAt(side.inhibitors[lane], side.inhibitorFalls[lane], at) > at;
+
 /** Whether one of `side`'s inhibitors is down at second `at` of the game. */
-export const inhibitorDown = (side: Pick<SideMap, "inhibitors">, at: number) =>
-	LANES.some((lane) => side.inhibitors[lane] > at);
+export const inhibitorDown = (side: Inhibitors, at: number) =>
+	LANES.some((lane) => inhibitorDownIn(side, lane, at));
+
+/** How many of `side`'s inhibitors are down at second `at` of the game. */
+export const inhibitorsDown = (side: Inhibitors, at: number) =>
+	LANES.filter((lane) => inhibitorDownIn(side, lane, at)).length;
 
 /**
  * How many of `side`'s towers of `lane` are down at second `at` of the game:
  * one that falls later in the minute still stands (#1548, #1570).
  */
 export const towersDownAt = (
-	side: Pick<SideMap, "towerSeconds">,
+	side: Pick<SideMap, "towers" | "towerSeconds">,
 	lane: Lane,
 	at: number,
-) => side.towerSeconds[lane].filter((fell) => fell <= at).length;
+) =>
+	side.towers[lane] -
+	side.towerSeconds[lane].filter((fell) => fell > at).length;
 
 /** How many nexus towers of `side` are down at second `at` of the game. */
-export const nexusTowersDown = (
-	side: Pick<SideMap, "nexusTowers">,
-	at: number,
-) => side.nexusTowers.filter((back) => back > at).length;
+export const nexusTowersDown = (side: NexusTowers, at: number) =>
+	nexusTowersAt(side, at).filter((back) => back > at).length;
 
 /** Health, in percent, a nexus tower is back with (wiki, patch V26.01). */
 export const REBUILT_HEALTH = 40;
@@ -67,10 +108,8 @@ export function rebuiltNexusTower(towers: SideMap["nexusTowers"], at: number) {
 }
 
 /** How many nexus towers of `side` stand at `at` after a rebuild. */
-export const rebuiltNexusTowers = (
-	side: Pick<SideMap, "nexusTowers">,
-	at: number,
-) => side.nexusTowers.filter((back) => back > 0 && back <= at).length;
+export const rebuiltNexusTowers = (side: NexusTowers, at: number) =>
+	nexusTowersAt(side, at).filter((back) => back > 0 && back <= at).length;
 
 /** The nexus towers once one that stands at `at` falls, down until `back`. */
 export function felledNexusTower(
@@ -80,6 +119,63 @@ export function felledNexusTower(
 ): SideMap["nexusTowers"] {
 	const [first, second] = towers;
 	return first <= at ? [back, second] : [first, back];
+}
+
+/**
+ * `side` once the nexus tower that stands at `at` falls, down until `back`;
+ * the fall is kept for the plays earlier in its minute (#1597).
+ */
+export function fellNexusTower<T extends NexusTowers>(
+	side: T,
+	at: number,
+	back: number,
+): T {
+	const [first, second] = side.nexusTowers;
+	const [firstFall, secondFall] = side.nexusTowerFalls;
+	return {
+		...side,
+		nexusTowers: felledNexusTower(side.nexusTowers, at, back),
+		nexusTowerFalls:
+			first <= at
+				? [{ second: at, before: first }, secondFall]
+				: [firstFall, { second: at, before: second }],
+	};
+}
+
+/** `side` once its standing tower of `lane` falls at `at` (#1548). */
+export function fellTower<T extends Pick<SideMap, "towers" | "towerSeconds">>(
+	side: T,
+	lane: Lane,
+	at: number,
+): T {
+	return {
+		...side,
+		towers: { ...side.towers, [lane]: side.towers[lane] + 1 },
+		towerSeconds: {
+			...side.towerSeconds,
+			[lane]: [...side.towerSeconds[lane], at],
+		},
+	};
+}
+
+/**
+ * `side` once its inhibitor of `lane` falls at `at`, down until `back`; the
+ * fall is kept for the plays earlier in its minute (#1597).
+ */
+export function fellInhibitor<T extends Inhibitors>(
+	side: T,
+	lane: Lane,
+	at: number,
+	back: number,
+): T {
+	return {
+		...side,
+		inhibitors: { ...side.inhibitors, [lane]: back },
+		inhibitorFalls: {
+			...side.inhibitorFalls,
+			[lane]: { second: at, before: side.inhibitors[lane] },
+		},
+	};
 }
 
 const lane = (event: MatchEvent) => event.zone.slice("lane-".length) as Lane;
@@ -130,29 +226,9 @@ export function markStructure<T extends SideMap>(
 ): T {
 	const fell = gameSecond(e.minute, e.second);
 	if (e.kind === "inhibitor") {
-		return {
-			...lost,
-			inhibitors: {
-				...lost.inhibitors,
-				[lane(e)]: fell + rules.inhibitorRespawn,
-			},
-		};
+		return fellInhibitor(lost, lane(e), fell, fell + rules.inhibitorRespawn);
 	}
 	return e.tier === 4
-		? {
-				...lost,
-				nexusTowers: felledNexusTower(
-					lost.nexusTowers,
-					fell,
-					fell + rules.nexusTowerRespawn,
-				),
-			}
-		: {
-				...lost,
-				towers: { ...lost.towers, [lane(e)]: lost.towers[lane(e)] + 1 },
-				towerSeconds: {
-					...lost.towerSeconds,
-					[lane(e)]: [...lost.towerSeconds[lane(e)], fell],
-				},
-			};
+		? fellNexusTower(lost, fell, fell + rules.nexusTowerRespawn)
+		: fellTower(lost, lane(e), fell);
 }
