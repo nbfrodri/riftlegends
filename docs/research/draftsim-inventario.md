@@ -105,7 +105,7 @@ Qué funciones de DraftSim se mantienen, cuáles se adaptan y cuáles se descart
 | **Title Playground**: títulos por equipo o jugador, filtros por región, competición y años, línea acumulada y tarta | ✅ | Plan 27 |
 | Estadísticas por evento: ranking por rol, most picked y banned, presencia | ✅ | |
 | Perfiles de jugador y equipo con tarjetas al pasar el ratón | ✅ | |
-| Premios: All-Pro, MVP de split, Rookie of the Year y notas de temporada por equipo | ✅ | Plan 22 |
+| Premios: All-Pro, MVP de split, Rookie of the Year y notas de temporada por equipo | ✅ | MVP y equipo ideal, [plan 27](../plans/27-historial.md); Rookie y notas, plan 22 |
 | Power rankings y "season story" | ✅ | Base de la narrativa emergente (plan 22) |
 | Feed de noticias de movimientos | ✅ | Noticias y titulares (plan 22) |
 | Export XLSX del historial | ⏸ | |
