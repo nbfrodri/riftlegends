@@ -272,7 +272,7 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 				.length;
 		});
 		expect(sum(fresh)).toBeGreaterThan(0);
-		expect(Math.max(...fresh)).toBe(1);
+		expect(fresh.filter((n) => n > 1)).toEqual([]);
 		expect(sum(after(closeWithUp, at(30, 0)))).toBe(0);
 	});
 
