@@ -2,9 +2,10 @@ import { mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { CONTRACT_VERSION, type PreviousSeason } from "@rift-legends/contracts";
 import {
 	CONTENT_VERSION,
+	loadRealCareerContent,
 	packagedDraftContent,
 	packagedMatchContent,
 } from "@rift-legends/core";
@@ -68,14 +69,19 @@ export function careerFolder() {
 		return dir;
 	};
 	/**
-	 * A host on the folder; `packaged: false` gives it no content to load, and
-	 * `league` the fictional content with that many teams.
+	 * A host on the folder; `packaged: false` gives it no content to load,
+	 * `previousSeason` adds the last real season to the fictional set, `real`
+	 * lets it load the real set and `league` keeps that many fictional teams.
 	 */
 	const host = ({
 		packaged = true,
+		previousSeason,
+		real = false,
 		league,
 	}: {
 		packaged?: boolean;
+		previousSeason?: PreviousSeason;
+		real?: boolean;
 		league?: number;
 	} = {}) => {
 		const created = createCoreHost({
@@ -83,8 +89,11 @@ export function careerFolder() {
 			gameVersion: GAME_VERSION,
 			content: packaged
 				? {
-						fictional: league ? fictionalLeagueOf(league) : fictional,
-						real: missing,
+						fictional: () => ({
+							...(league ? fictionalLeagueOf(league) : fictional)(),
+							...(previousSeason && { previousSeason }),
+						}),
+						real: real ? loadRealCareerContent : missing,
 					}
 				: { fictional: missing, real: missing },
 		});
@@ -362,4 +371,19 @@ export function playFirstDay(game: Client) {
 	const first = today();
 	const { step } = player(forge.team);
 	while (today() === first) step(game);
+}
+
+/** Plays days until the user's series is pending and simulates it. */
+export function simulateFirstSeries(game: Client) {
+	for (let guard = 0; guard < 200; guard++) {
+		const { day } = game.query("season.overview", {}) as { day: number };
+		const pending = game
+			.send("season.playDay", { day, maxSeries: 2 })
+			.find(({ type }) => type === "competition.seriesPending");
+		if (pending)
+			return game.send("season.simulateSeries", {
+				series: pending.series as string,
+			});
+	}
+	throw new Error("no series of the user");
 }

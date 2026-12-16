@@ -1,7 +1,14 @@
 import { existsSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
-import type { Fact, Projections, SeriesRow, Session } from "@rift-legends/core";
+import type {
+	Fact,
+	PlayerSums,
+	Projections,
+	SeriesRow,
+	Session,
+	TeamSums,
+} from "@rift-legends/core";
 import { z } from "zod";
 import {
 	createProjections,
@@ -19,6 +26,7 @@ import {
 	SCHEMA_V1,
 	schemaVersionOf,
 } from "./schema";
+import { readStatSums, readTeamSums, type StatFilter } from "./season-stats";
 
 /** The last applied command, kept to answer a retry after reopening. */
 type LastCommand = NonNullable<Session<unknown>["last"]>;
@@ -82,6 +90,10 @@ export interface CareerStore {
 	playerStats(players: readonly string[]): Projections["players"];
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	/** Players' sums of season `year` per competition and role (plan 42, E6). */
+	statSums(year: number, filter: StatFilter): PlayerSums[];
+	/** Teams' sums of season `year` in `competition` (plan 42, E6). */
+	teamSums(year: number, competition: string): TeamSums[];
 	close(): void;
 }
 
@@ -326,6 +338,8 @@ export const storeOf = (db: DatabaseSync): CareerStore => ({
 	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 	playerStats: (players) => readPlayerStats(db, players),
 	trajectoryRows: () => readTrajectoryRows(db),
+	statSums: (year, filter) => readStatSums(db, year, filter),
+	teamSums: (year, competition) => readTeamSums(db, year, competition),
 	close: () => close(db),
 });
 
