@@ -161,6 +161,11 @@ export interface CareerLibrary {
 	 * career whose file is gone (#1366). A link is never followed.
 	 */
 	removeLeftovers(): void;
+	/**
+	 * Settles when the copies its careers started are written or have failed:
+	 * a closed career may still be writing one (#1429).
+	 */
+	settled(): Promise<void>;
 }
 
 const EXTENSION = ".sqlite";
@@ -680,5 +685,11 @@ export function careerLibrary(
 		},
 
 		removeLeftovers: () => removeLeftovers(folder),
+
+		settled: async () => {
+			await Promise.all(
+				[...copying.values()].map((months) => months.settled()),
+			);
+		},
 	};
 }

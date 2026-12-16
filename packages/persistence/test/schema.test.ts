@@ -46,10 +46,11 @@ describe("schema v1", () => {
 		// inhibitor in the content copy (#1133); v9, the elder after the soul in
 		// it (#905); v10, the levels and items of each player in it (#338); v11,
 		// whether each champion is melee in it (#1548); v12, optional stats from
-		// the previous season (#1331).
-		expect(SCHEMA_VERSION).toBe(12);
+		// the previous season (#1331); v13, the series rows of closed seasons
+		// under their year, which older builds would not check (#1429).
+		expect(SCHEMA_VERSION).toBe(13);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 12,
+			schemaVersion: 13,
 			...meta,
 			gameDate: "2026-01-02",
 		});

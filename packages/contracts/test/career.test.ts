@@ -27,9 +27,7 @@ const create = (payload: object) =>
 
 describe("the career catalog", () => {
 	const shared = (kinds: object) =>
-		Object.keys(kinds).filter(
-			(kind) => kind !== "career.create" && kind !== "career.enableSacking",
-		);
+		Object.keys(kinds).filter((kind) => !kind.startsWith("career."));
 
 	it.each(shared(careerCommands.kinds))("%s is the season's schema", (kind) => {
 		const career: Record<string, unknown> = careerCommands.kinds;
@@ -45,10 +43,11 @@ describe("the career catalog", () => {
 		expect(career[kind]).toBe(season[kind]);
 	});
 
-	it("runs the season's commands and the draft flow, but creates no other season", () => {
+	it("runs the season's commands and the draft flow, and opens only its own next season", () => {
 		expect(Object.keys(careerCommands.kinds)).toEqual(
 			expect.arrayContaining([
 				"career.create",
+				"career.nextSeason",
 				"season.playDay",
 				"season.playSeries",
 				"season.simulateSeries",

@@ -10,7 +10,10 @@ import type { CareerStore, CommandRecord } from "./store";
 export type Snapshot<S> = (
 	state: S,
 	previous?: S,
-) => Pick<CommandRecord, "state" | "gameDate" | "series" | "simVersion">;
+) => Pick<
+	CommandRecord,
+	"state" | "gameDate" | "series" | "closedSeason" | "simVersion"
+>;
 
 type Handled<S> = { session: Session<S>; response: Response<Fact> };
 
