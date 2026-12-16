@@ -273,6 +273,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 46 | [Objetos reales en pantalla](46-objetos-reales.md) (aprobado, #1498; troceado en #1526–#1528) | Mantenimiento |
 | 47 | [Táctica: plan de partida en vivo, palancas, pausas y adaptación](47-tactica.md) (aprobado, #1048; troceado en #1307–#1309 y #1659–#1666) | 7 |
 | 48 | [Hechizos de invocador según el enfrentamiento](48-hechizos-por-enfrentamiento.md) (aprobado; troceado en #1267, #1667 y #1668) | 7 |
+| 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (propuesto, pendiente de las preguntas) | 6 y 7 |
 
 ## Riesgos y dependencias clave
 
