@@ -1,11 +1,12 @@
 import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
+import plays from "../content/real/pro-plays.json";
 import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
-import { firstInhibitorChance } from "./contests/reach";
+import { firstInhibitorChance, reach } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -143,8 +144,51 @@ describe("E6 · the window goes to the nexus towers only if it can close", () =>
 		expect(taken(open(closeWithUp))).toContain("tower4");
 	});
 
-	it("leaves them with one defender more: the window would not close", () => {
-		expect(taken(open(closeWithUp + 1))).toEqual([]);
+	/** `state` as the match of `seed` would have it. */
+	const seeded = (state: MatchState, seed: number): MatchState => ({
+		...state,
+		context: { ...state.context, seed },
+	});
+
+	// #1474: with the base open the pros end within a minute in a share of
+	// the games that falls with the defenders up; the sim never closed
+	// against one more without the baron's buff.
+	it("with one defender more takes them only in the minutes it goes for the end (#1474)", () => {
+		const closes = Array.from({ length: 40 }, (_, seed) => {
+			const state = seeded(open(closeWithUp + 1), seed + 1);
+			const tower4 = taken(state).includes("tower4");
+			expect(tower4).toBe(reach(state, "blue", at(30, 5)).closing);
+			return tower4;
+		});
+		expect(closes).toContain(true);
+		expect(closes).toContain(false);
+	});
+
+	it("goes for the end with the base open as often as the pros' games ended, by the defenders up (#1474)", () => {
+		const games = 400;
+		for (const alive of [closeWithUp + 1, ROLES.length]) {
+			const pro = plays.baseEnds[alive] ?? 0;
+			const share =
+				Array.from(
+					{ length: games },
+					(_, seed) =>
+						reach(seeded(open(alive), seed + 1), "blue", at(30, 5)).closing,
+				).filter(Boolean).length / games;
+			const p = pro / 10_000;
+			expect((share - p) ** 2, `${alive} up: ${share}`).toBeLessThanOrEqual(
+				(16 * p * (1 - p)) / games,
+			);
+		}
+	});
+
+	it("never goes for the end against one more with the base shut", () => {
+		const shut = open(closeWithUp + 1);
+		const state = {
+			...shut,
+			red: { ...shut.red, inhibitors: { top: 0, mid: 0, bot: 0 } },
+		};
+		for (let seed = 1; seed <= 40; seed++)
+			expect(reach(seeded(state, seed), "blue", at(30, 5)).closing).toBe(false);
 	});
 
 	it("still takes the rest of the structures with the defenders up", () => {
@@ -346,15 +390,12 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		},
 	});
 
-	// #1474: an inhibitor down opens the base to its super minions, not to the
-	// team: the next ones need the reach of the first.
-	it("takes the next one with the reach of the first once one is down: five against three, not against five (#1474)", () => {
-		expect(kinds(topDown(open(closeWithUp + 1)))).toContain("inhibitor");
-		expect(kinds(topDown(open(ROLES.length)))).toEqual([]);
+	it("takes the next one against any number of defenders once one is down", () => {
+		expect(kinds(topDown(open(ROLES.length)))).toContain("inhibitor");
 	});
 
 	it("goes on for sure with an inhibitor down, whatever the lead says", () => {
-		const state = open(closeWithUp + 1);
+		const state = open(ROLES.length);
 		const { conversion } = state.context.rules;
 		const never = {
 			...state,
