@@ -103,6 +103,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/career-objectives.test.ts",
 		"packages/core/career/projections.test.ts",
 		"packages/core/career/trajectory.test.ts",
+		// Careers played to the end of their second season (#1429).
+		"packages/core/career/career-next-season.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).
@@ -123,6 +125,8 @@ const slow: Record<string, string[]> = {
 	],
 	desktop: [
 		"apps/desktop/src/core-host/career-reopen.test.ts",
+		// Two seasons of a career, played three times (#1429).
+		"apps/desktop/src/core-host/career-seasons.test.ts",
 		// Whole series read as the result screen reads them (plan 44).
 		"apps/desktop/test/result-consistency.test.ts",
 	],

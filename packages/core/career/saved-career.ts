@@ -57,7 +57,7 @@ export function saveCareer(
 		sacked,
 		season,
 	} = careerOf(state);
-	const { kept, series } = keepSeason(season, previous?.career?.season);
+	const { kept, ...rows } = keepSeason(season, previous?.career?.season);
 	return {
 		state: writeState({
 			id,
@@ -72,7 +72,7 @@ export function saveCareer(
 			sacked,
 			season: kept,
 		}),
-		series,
+		...rows,
 	};
 }
 

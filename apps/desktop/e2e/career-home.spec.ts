@@ -5,7 +5,8 @@ import { expect, test } from "./fixtures";
 // Plan 14, #815, with the real core: the career's home fits 1280×720 and
 // 1366×768 (I3); «Continuar» stops at the user's series, opens its pre-series
 // (#816) and says why it waits (A1); with «Simular» it plays to the final
-// stop, which sums up the objectives and leaves «Continuar» off (A3, A4).
+// stop, which sums up the objectives (A3, A4); there it opens the next
+// year's preseason (#1429).
 
 /**
  * No page scroll: nothing between Home's heading and the window scrolls. A box
@@ -38,7 +39,7 @@ async function next(sidebar: ReturnType<Page["getByRole"]>) {
 
 test.use({ appEnv: { RIFT_E2E_CORE: "1" } });
 
-test("Home fits, Continue stops at the user's series and, with Simulate, at the end of the season", async ({
+test("Home fits, Continue stops at the user's series and, with Simulate, at the end of the season, then opens the next one", async ({
 	appWindow,
 	electronApp,
 }) => {
@@ -96,12 +97,16 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	await appWindow.getByRole("button", { name: "Back" }).click();
 
 	// A board verdict may stop it before the end (A1): Continue until over,
-	// closing its meeting.
+	// closing its meeting. Past the final stop, Continue opens the next season.
+	const over = home.getByText(/^Season \d+ over$/);
 	await expect(async () => {
 		if (await meeting.isVisible())
 			await meeting.getByRole("button", { name: "Close" }).click();
 		const button = sidebar.getByRole("button", { name: "Continue" });
-		if ((await button.getAttribute("aria-disabled")) !== "true")
+		if (
+			!(await over.isVisible()) &&
+			(await button.getAttribute("aria-disabled")) !== "true"
+		)
 			await button.click();
 		await expect(home.getByText(/^Season \d+ over$/)).toBeVisible({
 			timeout: 2_000,
@@ -109,9 +114,6 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	}).toPass({ timeout: 60_000 });
 	await expect(home.getByText(/^Season \d+ over$/)).toBeVisible();
 	await expect(home.getByText(/^Objectives met: \d of \d\.$/)).toBeVisible();
-	await expect(
-		sidebar.getByRole("button", { name: "Continue" }),
-	).toHaveAccessibleDescription("The season is over.");
 	await expect(
 		home.getByRole("region", { name: "Latest series" }).getByRole("button"),
 	).toHaveCount(5);
@@ -210,4 +212,29 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		await expect(
 			item.locator('[aria-hidden="true"] :is([role="img"], img)').first(),
 		).toBeVisible();
+
+	// #1429: Continue opens the next year's preseason, with its board meeting.
+	const year = Number(
+		/\d+/.exec((await over.textContent()) ?? "")?.[0] ?? Number.NaN,
+	);
+	// The last verdict's meeting may open a moment after the summary: close
+	// it first, since Continue waits for it.
+	await expect(async () => {
+		if (await meeting.isVisible())
+			await meeting.getByRole("button", { name: "Close" }).click();
+		await sidebar
+			.getByRole("button", { name: "Continue" })
+			.click({ timeout: 2_000 });
+		await expect(
+			meeting.getByRole("heading", {
+				name: `Objectives for the ${year + 1} season`,
+			}),
+		).toBeVisible({ timeout: 2_000 });
+	}).toPass({ timeout: 30_000 });
+	await meeting.getByRole("button", { name: "Close" }).click();
+	await expect(over).toHaveCount(0);
+	await expect(
+		home.getByText("You have not played a series yet."),
+	).toBeVisible();
+	expect(await fits(appWindow)).toBe(true);
 });

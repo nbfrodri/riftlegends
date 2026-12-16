@@ -31,6 +31,8 @@ export const SCOPES = {
 	matchUnderTower: 13,
 	/** Personal peak shift by career seed and player (plan 16). */
 	agePeak: 14,
+	/** The seed of each season of a career after its first, by year (#1429). */
+	season: 15,
 } as const;
 
 /**
