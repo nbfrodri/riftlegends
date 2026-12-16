@@ -1207,6 +1207,20 @@ test("the games by their base turrets, and those that fell before 25:00 (#1474)"
 	expect(plays.baseTurrets).toEqual({ all: [0, 1, 1], before25: 2 });
 });
 
+test("the games that end within 60 s of the winner's first inhibitor, by the loser's players up (#1474)", () => {
+	const plays = proPlays([
+		// Red has its top laner (6) dead: four up, and the game ends 30 s later.
+		game({
+			end: 1830,
+			deaths: [[1790, 6]],
+			objectives: [[1800, "inhibitor", 100]],
+		}),
+		// Five up, and the game goes on for two minutes.
+		game({ end: 1920, objectives: [[1800, "inhibitor", 100]] }),
+	]);
+	expect(plays.baseEnds).toEqual([0, 0, 0, 0, 10000, 0]);
+});
+
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
 	const file = {
 		provenance: {
@@ -1264,6 +1278,10 @@ test("the real pro plays file validates, comes from the same games as timelines.
 		plays.baseTurrets.all,
 	])
 		expect(counts.reduce((all, n) => all + n, 0)).toBe(total);
+	// The same shares as the winner's first inhibitor of timelines.json.
+	expect(plays.baseEnds).toEqual(
+		timelines.base.firstInhibitor.byAlive.map(({ end60Bp }) => end60Bp),
+	);
 	// Every converted K20 fight has its delay.
 	expect(
 		plays.conversionDelays.map((delays) =>

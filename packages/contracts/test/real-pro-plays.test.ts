@@ -80,6 +80,7 @@ const file = {
 	},
 	inhibitors: { all: [0, 940, 490, 200], later: [980, 470, 200] },
 	baseTurrets: { all: [0, 800, 580, 300], before25: 360 },
+	baseEnds: [9400, 8500, 6400, 4700, 3200, 2900],
 	sieges: {
 		rate: [
 			[10375, 3716654],
@@ -216,6 +217,17 @@ describe("realProPlaysSchema (#1396)", () => {
 					...file.firstInhibitorMinutes,
 					taken: file.firstInhibitorMinutes.taken.slice(0, 9),
 				},
+			}),
+		).toThrow();
+	});
+	it("gives a share of games that end for each number of defenders up, 0 to 5 (#1474)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({ ...file, baseEnds: [9400, 8500] }),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				baseEnds: [10001, 8500, 6400, 4700, 3200, 2900],
 			}),
 		).toThrow();
 	});

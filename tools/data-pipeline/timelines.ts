@@ -408,6 +408,9 @@ export function proPlays(
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
 		inhibitors: inhibitorCounts(games),
 		baseTurrets: baseTurrets(games),
+		baseEnds: firstInhibitorDefenders(games).byAlive.map(
+			({ end60Bp }) => end60Bp,
+		),
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
