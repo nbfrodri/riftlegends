@@ -5,6 +5,7 @@ import {
 	type SearchSelectGroup,
 	type SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
+import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,13 +22,23 @@ import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
 import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge } from "../player-age";
+import { CardStats } from "./card-stats";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
+import { CARD_COLUMNS, STATS_COLUMNS } from "./player-stats";
+import type { StatSeason } from "./stat-text";
+import type { StatsSource } from "./stats-queries";
+
+/** What the card shows beside the radar (plan 42, E7). */
+export type CardView = "attributes" | "stats";
 
 export interface OpenPlayer {
 	player: DatabasePlayer;
 	/** Gets the focus back when the card closes. */
 	trigger: HTMLElement | null;
+	/** The view to open on, and its season: the leaders open the stats. */
+	view?: CardView;
+	season?: StatSeason;
 }
 
 /** A player in the comparison search: crest, name, team and rating (#858). */
@@ -132,9 +143,12 @@ export function PlayerDialog({
 	players,
 	averages,
 	championNames,
+	stats,
 	onClose,
 }: {
 	open: OpenPlayer;
+	/** Where the stats view reads; without it the card has only attributes. */
+	stats?: StatsSource | undefined;
 	/** Who the radar can compare the player with. */
 	players: readonly DatabasePlayer[];
 	/** The averages of every role, from `content.database` (#865). */
@@ -144,6 +158,9 @@ export function PlayerDialog({
 }) {
 	const { t } = useTranslation();
 	const [compareId, setCompareId] = useState("");
+	const [view, setView] = useState<CardView>(
+		stats ? (open.view ?? "attributes") : "attributes",
+	);
 	const dialog = useRef<HTMLDialogElement>(null);
 	// Only a press that starts and ends on the backdrop closes (not a drag out).
 	const pressedBackdrop = useRef(false);
@@ -164,9 +181,11 @@ export function PlayerDialog({
 		() => roleReferences(player, averages, players),
 		[player, averages, players],
 	);
+	// Role averages have no stats: the stats view compares with players only.
 	const options = useMemo(
-		() => compareOptions(player, players, references, t),
-		[player, players, references, t],
+		() =>
+			compareOptions(player, players, view === "stats" ? [] : references, t),
+		[player, players, references, view, t],
 	);
 	const reference = references.find(
 		(average) => averageValue(average.reference) === compareId,
@@ -175,9 +194,14 @@ export function PlayerDialog({
 		name: averageName(reference, t),
 		attributes: reference.attributes,
 	};
+	const comparedPlayer = players.find((other) => other.id === compareId);
 	const compared: RadarPlayer | undefined = average
 		? { handle: average.name, attributes: average.attributes }
-		: players.find((other) => other.id === compareId);
+		: comparedPlayer;
+	const changeView = (next: CardView) => {
+		if (next === "stats" && reference) setCompareId("");
+		setView(next);
+	};
 	return (
 		<dialog
 			ref={dialog}
@@ -273,7 +297,21 @@ export function PlayerDialog({
 					</button>
 				</header>
 				{/* "Compare with" has a row of its own, above the stats and over the radar's column (#1076). */}
-				<div className="-mb-[clamp(4px,1vh,16px)] grid grid-cols-[minmax(0,1fr)_clamp(240px,19vw,360px)] gap-[clamp(24px,2.4vw,44px)]">
+				<div
+					className={`-mb-[clamp(4px,1vh,16px)] ${view === "stats" ? STATS_COLUMNS : CARD_COLUMNS}`}
+				>
+					{stats && (
+						<SegmentedControl
+							label={t("database.card.view")}
+							value={view}
+							onChange={changeView}
+							options={[
+								{ value: "attributes", label: t("database.card.attributes") },
+								{ value: "stats", label: t("database.card.stats") },
+							]}
+							className="self-center text-[clamp(13px,2vh,17px)]"
+						/>
+					)}
 					<div className="col-start-2 flex items-center gap-2 text-[clamp(13px,2vh,17px)]">
 						<span aria-hidden="true" className="shrink-0 text-muted">
 							{t("playerRadar.compare")}
@@ -290,29 +328,40 @@ export function PlayerDialog({
 						/>
 					</div>
 				</div>
-				<div className="grid flex-1 grid-cols-[minmax(0,1fr)_clamp(240px,19vw,360px)] gap-[clamp(24px,2.4vw,44px)]">
-					<div className="flex flex-col justify-between gap-[clamp(12px,2.2vh,32px)]">
-						<PlayerAttributes
-							attributes={player.attributes}
-							role={player.role}
-							estimated={player.estimated}
-							size="dialog"
-							average={average}
-						/>
-						<PlayerPool
-							pool={player.pool}
-							names={championNames}
-							size="dialog"
-						/>
-					</div>
-					{/* The radar takes the height of the attributes and pool beside it,
+				{stats && view === "stats" ? (
+					<CardStats
+						source={stats}
+						player={player}
+						compare={comparedPlayer}
+						initialSeason={open.season}
+					/>
+				) : (
+					<div className={`flex-1 ${CARD_COLUMNS}`}>
+						<div className="flex flex-col justify-between gap-[clamp(12px,2.2vh,32px)]">
+							<PlayerAttributes
+								attributes={player.attributes}
+								role={player.role}
+								estimated={player.estimated}
+								size="dialog"
+								average={average}
+							/>
+							<PlayerPool
+								pool={player.pool}
+								names={championNames}
+								size="dialog"
+							/>
+						</div>
+						{/* The radar takes the height of the attributes and pool beside it,
 					    never more, so the card still fits without scrolling (#858). */}
-					<div className="relative min-h-[clamp(220px,36vh,420px)]">
-						<div className="absolute inset-0">
-							<AttributeRadar player={player} compare={compared} />
+						<div className="relative min-h-[clamp(220px,36vh,420px)]">
+							<div className="absolute inset-0">
+								<AttributeRadar
+									players={compared ? [player, compared] : [player]}
+								/>
+							</div>
 						</div>
 					</div>
-				</div>
+				)}
 			</div>
 		</dialog>
 	);
