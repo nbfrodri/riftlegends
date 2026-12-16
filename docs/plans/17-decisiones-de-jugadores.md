@@ -105,7 +105,7 @@ Cada factor puntúa la oferta frente a seguir como está (su contrato y club act
 
 | Factor | Qué compara | Ejemplo en el desglose |
 | --- | --- | --- |
-| `money` | Sueldo anual y años, frente al actual y a su valor de mercado | «A favor: cobraría bastante más» |
+| `money` | Sueldo anual y años, frente al actual y a su valor de mercado ([plan 30 §8](30-finanzas.md#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670)) | «A favor: cobraría bastante más» |
 | `ambition` | Nivel del equipo y sus opciones de títulos e internacionales | «A favor: equipo candidato a Worlds» |
 | `minutes` | Titular o suplente en su posición, por el nivel de quien ya está | «En contra: sería suplente» |
 | `home` | Región, idioma de trabajo e importado o no | «A favor: su misma región» |

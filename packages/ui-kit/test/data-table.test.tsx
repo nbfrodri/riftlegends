@@ -443,3 +443,82 @@ test("a short table can ask for taller rows, which replace the default height", 
 		expect(row.className).not.toContain("h-[clamp(24px");
 	}
 });
+
+describe("stat columns (plan 42, U7)", () => {
+	type Line = { id: string; name: string; kda: number | null };
+	const lines: Line[] = [
+		{ id: "a", name: "Aurora", kda: 31 },
+		{ id: "b", name: "Bruma", kda: null },
+		{ id: "c", name: "Cobalto", kda: 52 },
+		{ id: "d", name: "Duna", kda: 18 },
+	];
+	const statColumns: DataTableColumn<Line>[] = [
+		{ id: "name", header: "Player", value: (row) => row.name },
+		{
+			id: "kda",
+			header: "KDA",
+			headerHelp: { heading: "Kills and assists per death", content: "Sample" },
+			value: (row) => row.kda,
+			cell: (row) => (row.kda === null ? "—" : String(row.kda)),
+			numeric: true,
+			descFirst: true,
+		},
+	];
+	const names = () =>
+		rows().map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+
+	test("a header can explain its column in the Caja tooltip", () => {
+		render(
+			<DataTable
+				label="Leaders"
+				data={lines}
+				columns={statColumns}
+				getRowId={(row) => row.id}
+				filterable={false}
+				emptyText="None"
+			/>,
+		);
+		const button = sortButton("KDA");
+		expect(button.dataset.tooltipHeading).toBe("Kills and assists per death");
+		expect(button.dataset.tooltip).toBe("Sample");
+		expect(sortButton("Player").dataset.tooltip).toBeUndefined();
+	});
+
+	test("a column can sort the highest first, and rows without a value go last both ways", async () => {
+		const user = userEvent.setup();
+		render(
+			<DataTable
+				label="Leaders"
+				data={lines}
+				columns={statColumns}
+				getRowId={(row) => row.id}
+				filterable={false}
+				emptyText="None"
+			/>,
+		);
+		await user.click(sortButton("KDA"));
+		expect(header("KDA").getAttribute("aria-sort")).toBe("descending");
+		expect(names()).toEqual(["Cobalto", "Aurora", "Duna", "Bruma"]);
+		await user.click(sortButton("KDA"));
+		expect(header("KDA").getAttribute("aria-sort")).toBe("ascending");
+		expect(names()).toEqual(["Duna", "Aurora", "Cobalto", "Bruma"]);
+	});
+
+	test("the text filter skips cells without a value", async () => {
+		const user = userEvent.setup();
+		render(
+			<DataTable
+				label="Leaders"
+				data={lines}
+				columns={statColumns}
+				getRowId={(row) => row.id}
+				filterLabel="Filter"
+				filterPlaceholder="Player"
+				emptyText="None"
+				countLabel={(shown, total) => `${shown} of ${total}`}
+			/>,
+		);
+		await user.type(screen.getByRole("searchbox"), "null");
+		expect(screen.getByText("None")).toBeTruthy();
+	});
+});

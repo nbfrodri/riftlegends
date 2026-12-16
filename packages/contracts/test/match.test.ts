@@ -15,6 +15,7 @@ import {
 	PLAYER_ATTRIBUTES,
 	parseCommand,
 	parseQuery,
+	STAFF_ATTRIBUTES,
 	seriesSummary,
 } from "../index";
 
@@ -632,6 +633,37 @@ describe("MatchContent", () => {
 
 	it("accepts what the simulation reads", () => {
 		expect(matchContent.parse(content)).toEqual(content);
+	});
+
+	describe("staff (plan 29, C3, #1437)", () => {
+		const member = {
+			id: "kkOma",
+			team: "t1",
+			name: "kkOma",
+			knownRole: { role: "headCoach" },
+			attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 70])),
+			estimated: [...STAFF_ATTRIBUTES],
+			nationality: "KR",
+			languages: ["ko"],
+		};
+
+		it("carries the staff of the teams, or none", () => {
+			const staffed = { ...content, staff: [member] };
+			expect(matchContent.parse(staffed)).toEqual(staffed);
+			expect(matchContent.parse(content)).not.toHaveProperty("staff");
+		});
+
+		it("rejects a person twice or on a team the content lacks", () => {
+			expect(
+				matchContent.safeParse({ ...content, staff: [member, member] }).success,
+			).toBe(false);
+			expect(
+				matchContent.safeParse({
+					...content,
+					staff: [{ ...member, team: "nobody" }],
+				}).success,
+			).toBe(false);
+		});
 	});
 
 	it("gives the herald a despawn and no respawn: it comes once (#904)", () => {

@@ -1,4 +1,8 @@
-import type { PreviousSeason, StatSums } from "@rift-legends/contracts";
+import {
+	MIN_GAMES,
+	type PreviousSeason,
+	type StatSums,
+} from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { derivePlayerStats, deriveTeamStats } from "./derive";
@@ -11,7 +15,6 @@ import {
 	type TeamSums,
 	teamStatLines,
 } from "./lines";
-import { MIN_GAMES } from "./percentile";
 
 // Plan 42, E6 (§3.6): the lines `career.stats`, `career.leaders` and the
 // queries of the previous season answer, derived from their sums.

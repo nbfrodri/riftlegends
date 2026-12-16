@@ -60,7 +60,11 @@ const tags: Readonly<Record<string, readonly Tag[]>> = {
 const minDrafts = 8;
 const minLift = 0.06;
 
-export function coachStyles(games: readonly Game[]) {
+/**
+ * How far each draft signal of a team sits above its league's average rate,
+ * or nothing with fewer than `minDrafts` drafts of known order.
+ */
+export function draftLifts(games: readonly Game[]) {
 	const ordered = games.filter((game) => game.draftOrder);
 	const lines = games.flatMap((game) => game.lines);
 	const playerPools = new Map(
@@ -201,13 +205,26 @@ export function coachStyles(games: readonly Game[]) {
 				(rated.length || 1),
 		]),
 	);
-	return (team: string): Personality => {
+	return (team: string) => {
 		const drafts = evidence.get(team) ?? [];
-		if (drafts.length < minDrafts) return "balanced";
+		if (drafts.length < minDrafts) return undefined;
+		return new Map(
+			priority.map((personality) => [
+				personality,
+				rate(drafts, personality) - (average.get(personality) ?? 0),
+			]),
+		);
+	};
+}
+
+export function coachStyles(games: readonly Game[]) {
+	const liftsOf = draftLifts(games);
+	return (team: string): Personality => {
+		const lifts = liftsOf(team);
+		if (!lifts) return "balanced";
 		let style: Personality = "balanced";
 		let highest = minLift;
-		for (const personality of priority) {
-			const lift = rate(drafts, personality) - (average.get(personality) ?? 0);
+		for (const [personality, lift] of lifts) {
 			if (lift > highest) {
 				style = personality;
 				highest = lift;

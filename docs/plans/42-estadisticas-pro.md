@@ -1,6 +1,6 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
-- **Estado (15-12-2026):** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333) y E6 (#1334). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
+- **Estado (15-12-2026):** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333), E6 (#1334), E7 (#1335) y E9 (#1337). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
 - **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (estadísticas de la partida), [plan 11](11-datos-reales.md) (Leaguepedia), [plan 13](13-persistencia.md) (hechos compactos y proyecciones) y [plan 14](14-carrera.md).
@@ -236,6 +236,7 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 - La cohorte son los jugadores del mismo rol, en la misma liga y temporada, con 8 partidas o más (P3). Hacen falta al menos 5. El primero da 100, el último 0 y si todos empatan, 50.
 - En las estadísticas en las que bajo es mejor, se invierte la comparación.
 - Las internacionales no cuentan para la liga (P4).
+- Comprobado con datos reales (#1634): el 0 de Faker en KP % (59,18 %) y DTH % (21,56 %) es correcto, porque es el último de los 12 mid de la LCK 2026 en las dos (gol.gg también le da el KP más bajo). Lo fija `real-percentiles.test.ts`.
 
 ### 3.5 Temporada anterior real (E1, E3)
 
@@ -282,6 +283,16 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
   - Arriba, el texto «Jugadores con 8 partidas o más».
   - La vista «Equipos» muestra FB %, FT %, FD %, heraldo %, FBN %, control de dragones, duración y victorias.
 - **GD y CSD con signo** (+/−), como el oro (excepción aprobada el 21-11). El resto, sin signo.
+
+#### Hecho en E7 y E9 (#1335, #1337)
+
+- **Cuatro grupos, no tres:** Línea, Oro y daño, Peleas y Visión, de 6 cifras como mucho. Son los mismos en la ficha y en Líderes, y así la tabla cabe junto a la barra lateral a 1280 px (jugador, rol, equipo, partidas y 6 × 84 px).
+- **XPD también con signo**, como GD y CSD: las tres son diferencias con el rival de línea. Daño recibido es «DTK%».
+- **Ficha:** el radar de estadísticas tiene una columna más ancha que el de atributos y encoge si una etiqueta no cabe («Supervivencia»). «Comparar con» solo ofrece jugadores en «Estadísticas»: las medias del rol no tienen cifras. El botón «Comparar» llega con el comparador (E8).
+- **Líderes:** abre en la temporada en curso y en la liga del equipo del usuario dentro de una carrera; fuera, en la real de la LCK. Las filas empiezan por las de más partidas. Un clic abre la ficha en «Estadísticas» y en la misma temporada.
+- **Tokens nuevos:** `--color-series-3` y `--color-series-4` para la tercera y cuarta serie del radar. `DataTable` acepta tooltip en la cabecera, orden descendente primero y celdas sin cifra al final.
+- **«Temporada real 2026»**, aprobado por el usuario (16-12): la temporada de los datos reales se llama así, con el año de los datos, en la ficha y en Líderes, en lugar de «Temporada anterior (2026)», porque la primera temporada de la carrera puede tener el mismo año. «Sin datos de la temporada real» y «Ver la temporada real» siguen el mismo nombre.
+- **Selects dentro de la ficha:** el `Select` del ui-kit abre su lista dentro del `<dialog>` modal, como el `SearchSelect` (#858).
 
 ### 3.8 Qué entra en MVP y forma
 
