@@ -43,7 +43,7 @@ const items = (list: HTMLElement) =>
 
 describe("attribute radar (#858)", () => {
 	test("reads each area with its average, one axis per area of the card", async () => {
-		await renderWithDraftCore(<AttributeRadar player={faker} />);
+		await renderWithDraftCore(<AttributeRadar players={[faker]} />);
 		const list = screen.getByRole("list", { name: "Profile by area: Faker" });
 		expect(items(list)).toEqual([
 			"Lane: 71",
@@ -57,9 +57,7 @@ describe("attribute radar (#858)", () => {
 	});
 
 	test("compares with a second player, reading both values and a legend", async () => {
-		await renderWithDraftCore(
-			<AttributeRadar player={faker} compare={chovy} />,
-		);
+		await renderWithDraftCore(<AttributeRadar players={[faker, chovy]} />);
 		const list = screen.getByRole("list", {
 			name: "Profile by area: Faker and Chovy",
 		});
@@ -75,9 +73,32 @@ describe("attribute radar (#858)", () => {
 		expect(items(legend)).toEqual(["Faker", "Chovy"]);
 	});
 
+	test("draws up to four players, each with its own colour in the legend (plan 42, E7)", async () => {
+		const others = ["Zeka", "Bdd"].map((handle, index) => ({
+			handle,
+			attributes: attributes(50 + index * 10),
+		}));
+		const { container } = await renderWithDraftCore(
+			<AttributeRadar players={[faker, chovy, ...others]} size={300} />,
+		);
+		const list = screen.getByRole("list", {
+			name: "Profile by area: Faker, Chovy, Zeka, and Bdd",
+		});
+		expect(items(list)[1]).toBe("Map: Faker 80, Chovy 60, Zeka 50, Bdd 60");
+		const legend = screen.getByRole("list", { name: "Legend" });
+		expect(items(legend)).toEqual(["Faker", "Chovy", "Zeka", "Bdd"]);
+		const swatches = [
+			...legend.querySelectorAll('[data-slot="series-swatch"]'),
+		].map((swatch) => swatch.className);
+		expect(new Set(swatches).size).toBe(4);
+		expect(container.querySelectorAll(".recharts-radar-polygon").length).toBe(
+			4,
+		);
+	});
+
 	test("reads the same in Spanish", async () => {
 		await renderWithDraftCore(
-			<AttributeRadar player={faker} compare={chovy} />,
+			<AttributeRadar players={[faker, chovy]} />,
 			"es-ES",
 		);
 		const list = screen.getByRole("list", {
@@ -90,7 +111,7 @@ describe("attribute radar (#858)", () => {
 
 	test("hides the drawing from screen readers, which read the list instead", async () => {
 		const { container } = await renderWithDraftCore(
-			<AttributeRadar player={faker} compare={chovy} />,
+			<AttributeRadar players={[faker, chovy]} />,
 		);
 		const chart = container.querySelector('[data-slot="radar-chart"]');
 		expect(chart?.getAttribute("aria-hidden")).toBe("true");
@@ -100,7 +121,7 @@ describe("attribute radar (#858)", () => {
 describe("radar axis tooltips (#858)", () => {
 	test("each axis names the attributes it averages and which are estimated", async () => {
 		const { container } = await renderWithDraftCore(
-			<AttributeRadar player={faker} compare={chovy} size={300} />,
+			<AttributeRadar players={[faker, chovy]} size={300} />,
 		);
 		const ticks = [
 			...container.querySelectorAll('[data-slot="radar-axis"]'),
@@ -133,7 +154,7 @@ describe("radar axis tooltips (#858)", () => {
 			{ ...chovy, estimated: [...mental, "lanes"] as const },
 		] as const;
 		const { container } = await renderWithDraftCore(
-			<AttributeRadar player={both[0]} compare={both[1]} size={300} />,
+			<AttributeRadar players={both} size={300} />,
 			"es-ES",
 		);
 		const ticks = [

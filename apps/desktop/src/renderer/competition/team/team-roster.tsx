@@ -6,6 +6,7 @@ import {
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
+import { useCareerSession } from "../../careers/career-session";
 import {
 	type DatabasePlayer,
 	databasePlayers,
@@ -51,6 +52,9 @@ export function TeamRoster({
 		[champions],
 	);
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
+	// Only a career's session answers the stats; a tournament's does not.
+	const career = useCareerSession();
+	const stats = career ? { sessionId, career: true } : undefined;
 	const rows = useMemo<Row[]>(
 		() =>
 			[...profile.players]
@@ -182,6 +186,7 @@ export function TeamRoster({
 					players={comparable}
 					averages={database.data?.averages ?? []}
 					championNames={championNames}
+					stats={stats}
 					onClose={() => setOpen(null)}
 				/>
 			)}
