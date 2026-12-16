@@ -1172,6 +1172,66 @@ test("each team's first inhibitor by minute from 20:00 to 29:59, and the seconds
 	});
 });
 
+test("the games by how many inhibitors fell in them, and how many of those were a team's second or later (#1474)", () => {
+	const plays = proPlays([
+		game({ objectives: [] }),
+		game({
+			objectives: [
+				// Blue's first and second, red's first, blue's third.
+				[1500, "inhibitor", 100],
+				[1520, "inhibitor", 100],
+				[1600, "inhibitor", 200],
+				[2000, "inhibitor", 100],
+			],
+		}),
+	]);
+	expect(plays.inhibitors).toEqual({
+		all: [1, 0, 0, 0, 1],
+		later: [1, 0, 1],
+	});
+});
+
+test("the games by their base turrets, and those that fell before 25:00 (#1474)", () => {
+	const plays = proPlays([
+		game({
+			turrets: [
+				[1400, 200, "mid", 3],
+				// Outer and inner turrets do not count.
+				[900, 200, "top", 1],
+				[1100, 200, "top", 2],
+				[1800, 100, "bot", 3],
+			],
+		}),
+		game({ turrets: [[1499, 100, "top", 3]] }),
+	]);
+	expect(plays.baseTurrets).toEqual({ all: [0, 1, 1], before25: 2 });
+});
+
+test("the inhibitors taken with the rival's base open and no reach, and the seconds it stood so (#1474)", () => {
+	const plays = proPlays([
+		// Blue opens red's base at 30:00 against five up and takes another at
+		// 31:00 against five: one inhibitor. A third at 32:00 against two up
+		// has the reach and does not count, nor do the seconds red has three
+		// dead. The base stays open from 30:01 to 36:59.
+		game({
+			end: 2400,
+			deaths: [
+				[1915, 6],
+				[1915, 7],
+				[1915, 8],
+			],
+			objectives: [
+				[1800, "inhibitor", 100],
+				[1860, "inhibitor", 100],
+				[1920, "inhibitor", 100],
+			],
+		}),
+	]);
+	expect(plays.openBase.inhibitors).toBe(1);
+	expect(plays.openBase.seconds).toBeGreaterThan(1915 - 1801);
+	expect(plays.openBase.seconds).toBeLessThan(2220 - 1801);
+});
+
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
 	const file = {
 		provenance: {
@@ -1221,6 +1281,17 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	// 6,000 since #1467, approved by the user on 11-12: the order and spacing
 	// of fight deaths did not fit in 4,000 with their full names.
 	expect(text.length).toBeLessThan(6_000);
+	// Every game counts once by its inhibitors (#1474).
+	const total = timelines.bands.k38.games;
+	for (const counts of [
+		plays.inhibitors.all,
+		plays.inhibitors.later,
+		plays.baseTurrets.all,
+	])
+		expect(counts.reduce((all, n) => all + n, 0)).toBe(total);
+	expect(plays.openBase.inhibitors).toBeLessThan(
+		plays.inhibitors.later.reduce((all, n, later) => all + n * later, 0),
+	);
 	// Every converted K20 fight has its delay.
 	expect(
 		plays.conversionDelays.map((delays) =>
