@@ -1,13 +1,10 @@
+import {
+	MIN_COHORT,
+	MIN_GAMES,
+	type StatBetter,
+} from "@rift-legends/contracts";
 import { idiv } from "../math/int";
-import type { DerivedStat, StatBetter } from "./derive";
-
-/**
- * Games a stat's sample needs to rank and to show in the leaders (plan 42,
- * P3). Each stat counts its own sample: CSPM needs 8 games with CS.
- */
-export const MIN_GAMES = 8;
-/** Players with `MIN_GAMES` a cohort needs before anyone gets a percentile. */
-export const MIN_COHORT = 5;
+import type { DerivedStat } from "./derive";
 
 /**
  * Where a player ranks in a cohort of `cohort` players with `MIN_GAMES`, from
