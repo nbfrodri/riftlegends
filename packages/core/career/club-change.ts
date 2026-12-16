@@ -2,7 +2,11 @@ import type { CoreError } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import type { Outcome } from "../server/dispatcher";
 import type { CareerState } from "./career";
-import { boardObjectives, resolveObjectives } from "./objectives";
+import {
+	boardObjectives,
+	resolveObjectives,
+	splitUnderWay,
+} from "./objectives";
 
 // Taking or turning down an offer (plan 14 §6, C1 to C5 and C7; #1101). The
 // career is kept: the same file, season and series. Only its club changes,
@@ -15,7 +19,8 @@ const reject = (code: CoreError["code"]) => ({
 
 /**
  * What the new club's board asks of the user (C7): its objectives for the
- * season, but those the season has already decided.
+ * season, but those the season has already decided. The split under way is
+ * marked inherited: missed, it takes no trust (decision of 16-12).
  */
 function arrivalObjectives(season: RunningSeason, team: string) {
 	const board = boardObjectives(
@@ -29,7 +34,13 @@ function arrivalObjectives(season: RunningSeason, team: string) {
 	);
 	return {
 		...board,
-		objectives: board.objectives.filter(({ id }) => !decided.has(id)),
+		objectives: board.objectives
+			.filter(({ id }) => !decided.has(id))
+			.map((objective) =>
+				objective.kind === "placement" && splitUnderWay(season, objective)
+					? { ...objective, inherited: true as const }
+					: objective,
+			),
 	};
 }
 

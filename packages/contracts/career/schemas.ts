@@ -39,6 +39,11 @@ export const placementObjective = z.strictObject({
 	/** Absent when the league has no splits: the whole competition counts. */
 	split: stageNameSchema.shape.split,
 	target: z.enum(OBJECTIVE_TARGETS),
+	/**
+	 * Set on the split already under way when the user took over the club
+	 * (plan 14, C7): met, it adds trust; missed, it takes none.
+	 */
+	inherited: z.literal(true).optional(),
 });
 export const qualifyObjective = z.strictObject({
 	id: z.string().min(1).max(64),

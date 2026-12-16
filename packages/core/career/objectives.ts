@@ -138,6 +138,19 @@ function splitPlacement(
 	};
 }
 
+/** Whether a series of the split of `objective` was played already (C7). */
+export function splitUnderWay(
+	season: RunningSeason,
+	{ competition, split }: Placement,
+) {
+	const format = season.formats.find(({ id }) => id === competition);
+	const stages = format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
+	return stages.some(({ id }) => {
+		const progress = season.stages.get(stageKey({ competition, stage: id }));
+		return progress?.done || (progress?.played.length ?? 0) > 0;
+	});
+}
+
 const PLACEMENT_MET: Record<
 	Placement["target"],
 	(at: NonNullable<ReturnType<typeof splitPlacement>>) => boolean
