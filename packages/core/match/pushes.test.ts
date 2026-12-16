@@ -208,25 +208,62 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(inhibitors(closeWithUp + 2)).toBe(0);
 	});
 
-	it("takes the next one against any number of defenders once one is down", () => {
-		let taken = 0;
+	/** Inhibitors blue takes from red in the push of minute 31 with red's `fell` inhibitor of top down since `fell`. */
+	const after = (alive: number, fell: number) => {
+		const perSeed: number[] = [];
 		for (let seed = 1; seed <= 150; seed++) {
-			const state = open(seed, ROLES.length, 30);
+			const state = open(seed, alive, 30);
 			const { events } = playMinute(
 				{
 					...state,
 					red: {
 						...state.red,
-						inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+						inhibitors: { ...state.red.inhibitors, top: fell + 300 },
+						inhibitorFalls: {
+							...state.red.inhibitorFalls,
+							top: { second: fell, before: 0 },
+						},
 					},
 				},
 				STRUCTURE_CONTESTS,
 			);
-			taken += events.filter(
-				(e) => e.kind === "inhibitor" && e.side === "blue",
-			).length;
+			perSeed.push(
+				events.filter((e) => e.kind === "inhibitor" && e.side === "blue")
+					.length,
+			);
 		}
-		expect(taken).toBeGreaterThan(0);
+		return perSeed;
+	};
+	const sum = (values: readonly number[]) =>
+		values.reduce((all, n) => all + n, 0);
+
+	// #1474: the open base let the next ones fall against five defenders and
+	// the sim took twice the pros' second and later inhibitors.
+	it("takes the next one with the reach of the first: against as many defenders as it closes with, not against five, once one is down (#1474)", () => {
+		expect(sum(after(closeWithUp, at(28, 0)))).toBeGreaterThan(0);
+		expect(sum(after(ROLES.length, at(28, 0)))).toBe(0);
+	});
+
+	it("presses one inhibitor a minute: never two in one push, and none after one fell earlier in the minute (#1474)", () => {
+		// Nobody defends and blue has the baron's buff: every won push takes.
+		const fresh = Array.from({ length: 150 }, (_, i) => {
+			const state = open(i + 1, 0, 30);
+			const { events } = playMinute(
+				{
+					...state,
+					blue: {
+						...state.blue,
+						buffs: { ...state.blue.buffs, baron: 33 },
+					},
+				},
+				STRUCTURE_CONTESTS,
+			);
+			return events.filter((e) => e.kind === "inhibitor" && e.side === "blue")
+				.length;
+		});
+		expect(sum(fresh)).toBeGreaterThan(0);
+		expect(Math.max(...fresh)).toBe(1);
+		expect(sum(after(closeWithUp, at(30, 0)))).toBe(0);
 	});
 
 	it("with the baron's buff, takes it against any number of defenders: the pros take a third of their first inhibitors with the buff five against five (K19)", () => {
