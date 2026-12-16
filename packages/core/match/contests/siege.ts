@@ -5,7 +5,13 @@ import { pick, weighted } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { MatchCause } from "../cause-keys";
-import { LANES, type Lane, PLATE_GOLD, platesLeft } from "../map-state";
+import {
+	LANES,
+	type Lane,
+	PLATE_GOLD,
+	platesLeft,
+	towersDownAt,
+} from "../map-state";
 import { gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { lanesNextTo, type PitArea } from "../siege-priority";
@@ -62,13 +68,24 @@ function siegeRate(at: number) {
 	return seconds > 0 ? idiv(sieges * 60 * 10_000, seconds) : 0;
 }
 
-/** Lanes, of both sides, that still have a lane tower up. */
-const standing = (state: MatchState) =>
+/** Lanes, of both sides, that have a lane tower up at second `at`. */
+const standing = (state: MatchState, at: number) =>
 	(["blue", "red"] as const).reduce(
 		(sum, side) =>
-			sum + LANES.filter((lane) => state[side].towers[lane] < 3).length,
+			sum +
+			LANES.filter((lane) => towersDownAt(state[side], lane, at) < 3).length,
 		0,
 	);
+
+/**
+ * Plates left at second `at` on the tower of `lane` that stands then. One
+ * that falls later in the minute has none: its fall, resolved earlier, paid
+ * them all (#1588).
+ */
+function platesAt(lost: MatchState["blue"], lane: Lane, at: number) {
+	if (towersDownAt(lost, lane, at) < lost.towers[lane]) return 0;
+	return platesLeft(lost.towers, lost.plates, lane);
+}
 
 /** The lane pressure a side brings to a siege, on top of its profile. */
 function causes(state: MatchState, side: Side): MatchCause[] {
@@ -92,7 +109,7 @@ const siege = (id: number, poke: boolean): Contest => ({
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		const share = poke ? POKE_SHARE : 10_000 - POKE_SHARE;
-		const chance = idiv(siegeRate(at) * standing(state) * share, 10_000);
+		const chance = idiv(siegeRate(at) * standing(state, at) * share, 10_000);
 		if (!roll(rng, chance)) return [];
 		const result = edge(
 			state,
@@ -110,18 +127,16 @@ const siege = (id: number, poke: boolean): Contest => ({
 		const lost = state[other(winner)];
 		const lanes = poke ? nextToLivePits(state, at) : LANES;
 		// The last plate falls with the tower (V13).
-		const targets = lanes.filter(
-			(lane) => platesLeft(lost.towers, lost.plates, lane) >= 2,
-		);
+		const targets = lanes.filter((lane) => platesAt(lost, lane, at) >= 2);
 		if (targets.length === 0) return [];
 		const lane = pick(rng, targets);
-		const taken = platesOf(rng, platesLeft(lost.towers, lost.plates, lane) - 1);
+		const taken = platesOf(rng, platesAt(lost, lane, at) - 1);
 		return [
 			{
 				kind: "siege",
 				side: winner,
 				zone: `lane-${lane}`,
-				tier: (lost.towers[lane] + 1) as 1 | 2 | 3,
+				tier: (towersDownAt(lost, lane, at) + 1) as 1 | 2 | 3,
 				second,
 				kills: [],
 				plates: paid(winner, taken),
