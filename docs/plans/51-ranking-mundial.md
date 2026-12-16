@@ -1,6 +1,6 @@
 # Plan 51: ranking mundial de equipos
 
-- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §4](#4-preguntas-para-el-usuario). Petición del usuario del 16-12: en la carrera, una sección con el ranking mundial de todos los equipos y las flechas de siempre, verde si sube y roja si baja.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §4](#4-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Petición del usuario del 16-12: en la carrera, una sección con el ranking mundial de todos los equipos y las flechas de siempre, verde si sube y roja si baja.
 - **Fase:** 6. Solo lee resultados: no toca la partida, ni `SIM_VERSION`, ni los goldens de partida.
 - **Depende de:** proyecciones de la carrera ([plan 13](13-persistencia.md#persistencia-packagespersistence), #731), formatos y fases ([plan 12](12-formatos-de-competicion.md)), calendario y segunda temporada ([plan 14](14-carrera.md#7-segunda-temporada-1429)), perfil del equipo (`competition/team-profile.ts`) y las flechas de la tier list ([#1580](https://github.com/nbfrodri/riftlegends/issues/1580)).
 - **Ya decidido y no se reabre:** las proyecciones son una caché de los hechos que se rehace al abrir y no va en el `.rlcareer` (02-12, 08-12); flecha verde si sube y roja si baja, con tooltip, solo en lo que cambió (#1580, 15-12); lo elegido con logo va enmarcado (15-12); sin raya de color en un lado (02-12); sin signos ni «Δ» en la UI.
@@ -22,7 +22,8 @@ Cada equipo tiene unos puntos de ranking. Al ganar una serie, los gana el venced
 
 | Dónde | Qué ve |
 | --- | --- |
-| Barra lateral de la carrera | «Ranking», tras «Competición» ([P1](#4-preguntas-para-el-usuario)) |
+| Barra lateral de la carrera | «Ranking», tras «Competición» ([D1](#4-decisiones-del-usuario-16-12-2026)) |
+| Inicio | Tarjeta «Ranking mundial»: tu puesto con su flecha y el top 5; un clic abre el Ranking |
 | Ranking | Tabla: puesto, flecha y puestos que cambió, escudo y nombre, región, puntos, cambio de puntos, forma (5 últimas series) y mejor puesto. Filtro de región; tu equipo resaltado |
 | Tooltip de la flecha | «Subió del 8.º al 5.º esta semana» |
 | Tooltip de los puntos | Las series de la semana: «Ganó 3–1 a T1 en Worlds, eliminatorias: 41 puntos» |
@@ -41,7 +42,7 @@ Cada equipo tiene unos puntos de ranking. Al ganar una serie, los gana el venced
 | G4 | **Peso:** a igual resto, Worlds > MSI = First Stand > playoffs de liga > fase regular; Bo5 > Bo3 > Bo1; una barrida da algo más que un 3–2 | Serie de desempate: pesa como su fase |
 | G5 | **Esperado en punto fijo:** la tabla entera del esperado (escala 10.000) coincide con `1/(1+10^(−d/400))` con un error de 1 punto en toda la tabla (el test usa `Math`; el núcleo, solo la tabla) | d = 0: 5.000 exacto |
 | G6 | **Determinista:** las mismas series en el mismo orden dan los mismos puntos en Linux y Windows; sin RNG ni reloj | Dos series del mismo día: orden de los hechos |
-| G7 | **Pretemporada:** al crear la temporada siguiente, cada equipo se acerca a la media de su liga ([P2](#4-preguntas-para-el-usuario)); la media de cada liga no cambia | Liga de un solo equipo |
+| G7 | **Pretemporada:** al crear la temporada siguiente, cada equipo se acerca un 25 % a la media de su liga ([D2](#4-decisiones-del-usuario-16-12-2026)); la media de cada liga no cambia (con el redondeo, como mucho 1 punto) | Liga de un solo equipo |
 | G8 | **Puestos:** orden por puntos; empate por puesto anterior, después sembrado del contenido y después id | Todos empatados al empezar |
 | G9 | **Calibración entre regiones:** con hechos sintéticos, la región que gana sus series internacionales sube su media y la que las pierde la baja; sin internacionales, las medias de región no cambian | Internacional entre dos equipos de la misma región |
 | G10 | **Inicio:** cada equipo empieza con el rating del contenido (prior de liga + % de victorias real, [plan 11](11-datos-reales.md)); una carrera cuya copia del contenido no lo trae lo deduce del sembrado global, en el mismo orden | Carrera creada antes de este plan |
@@ -62,7 +63,7 @@ Cada equipo tiene unos puntos de ranking. Al ganar una serie, los gana el venced
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| H1 | `career.ranking { region? }`: la última semana cerrada, con puesto, puestos que cambió frente a la anterior (o «nuevo»), puntos, cambio de puntos, forma y mejor puesto | Primera semana de la carrera: sin flechas |
+| H1 | `career.ranking { region?, limit? }`: la última semana cerrada, con puesto, puestos que cambió frente a la anterior (o «nuevo»), puntos, cambio de puntos, forma y mejor puesto; con `limit`, los primeros más la fila de tu equipo | Primera semana de la carrera: sin flechas; tu equipo dentro del top 5: no se repite |
 | H2 | `career.teamRanking { team }`: puesto de cada semana de todos los años y las últimas series con su desglose | Equipo que no jugó nunca: solo su puesto inicial |
 | H3 | La vista nunca devuelve signos: dirección (`up`, `down`, `same`, `new`) y valor absoluto | Cambio de 0 puntos con cambio de puesto |
 | H4 | Lecturas selectivas (como #1166): por semana o por equipo, con `WHERE` | Cinco temporadas |
@@ -76,6 +77,7 @@ Cada equipo tiene unos puntos de ranking. Al ganar una serie, los gana el venced
 | U3 | El lector oye «Sube 3 puestos, del 8.º al 5.º» y «Gana 41 puntos» | ES y EN |
 | U4 | Una fila abre el perfil del equipo; la gráfica pone el 1 arriba, separa las temporadas y su tooltip dice semana y puesto | Una sola semana |
 | U5 | Cabe sin scroll horizontal a 1280×720, 1366×768 y 1920×1080 (`DataTable` con anchos fijos); capturas visuales | 60 equipos |
+| U7 | Tarjeta de Inicio: tu puesto con su flecha y el top 5 con las suyas; un clic abre el Ranking | Tu equipo en el top 5: resaltado en la lista, sin fila aparte; despedido sin club: solo el top 5 |
 | U6 | E2E (`_electron`): carrera ficticia hasta cerrar dos semanas; el ranking muestra flechas, y al reabrir se ve igual | Repetido con la CPU cargada (`--repeat-each`) |
 
 ## 3. Diseño
@@ -97,12 +99,12 @@ Cada equipo tiene unos puntos de ranking. Al ganar una serie, los gana el venced
 - **Cambio:** `round(K × M × (10.000 − E) / 10.000)`, mitad hacia par ([plan 05](05-rng-determinismo.md)); el ganador suma y el perdedor resta lo mismo (G1).
 - **K por fase** (a calibrar con P7): fase regular de liga 16; playoffs de liga 24; First Stand y MSI 32; Worlds, fase previa 32 y eliminatorias 40. Desempates, como su fase.
 - **M por formato:** Bo1 1; Bo3 1,25; Bo5 1,5; barrida ×1,2. En décimas, sin decimales.
-- **Pretemporada** (`season.created` de un año posterior): `R = media de la liga + 3/4 × (R − media de la liga)`. La distancia entre regiones que dieron los internacionales se conserva; la de dentro de cada liga se encoge un poco, porque las plantillas cambian ([P2](#4-preguntas-para-el-usuario)).
+- **Pretemporada** (`season.created` de un año posterior): `R = media de la liga + 3/4 × (R − media de la liga)`. La distancia entre regiones que dieron los internacionales se conserva; la de dentro de cada liga se encoge un poco, porque las plantillas cambian ([D2](#4-decisiones-del-usuario-16-12-2026)).
 - **Desglose:** cada fila de P1 guarda esperado, K y M, así que el tooltip explica cada cambio sin recalcular.
 
 ### 3.3 Cuándo se actualiza y qué comparan las flechas
 
-- Los puntos se mueven tras cada serie (P1), pero el ranking que se ve es el de la **última semana cerrada**: se actualiza cada lunes ([P3](#4-preguntas-para-el-usuario)).
+- Los puntos se mueven tras cada serie (P1), pero el ranking que se ve es el de la **última semana cerrada**: se actualiza cada lunes ([D3](#4-decisiones-del-usuario-16-12-2026)).
 - La flecha y «puestos que cambió» comparan con la semana cerrada anterior que tuvo series. Así, en la offseason no hay flechas vacías.
 - Forma: las 5 últimas series oficiales (victoria o derrota), de las filas de P1. Mejor puesto: el mínimo de las filas de P2 de toda la carrera.
 
@@ -122,6 +124,7 @@ El contexto del pliegue guarda los puntos actuales de cada equipo (unos 60 enter
 - **Ranking:** `DataTable` virtualizada, columnas numéricas centradas y anchos fijos. La fila de tu equipo lleva fondo resaltado, sin raya lateral. Orden fijo por puesto.
 - **Filtro de región:** selector con el logo de cada liga, como el de la Base de datos (#1008); filtra filas sin renumerar.
 - **Flechas:** el componente de la tier list (#1580). Si este plan llega antes, se crea en `packages/ui-kit` y la tier list lo usa.
+- **Inicio:** tarjeta con tu puesto, su flecha y el top 5 (U7), con `career.ranking { limit: 5 }`.
 - **Perfil del equipo:** sección «Ranking» con la gráfica del puesto (recharts, ya en el catálogo) y sus últimas series con el desglose.
 
 ### 3.6 Ganchos para la IA
@@ -142,10 +145,25 @@ El sembrado de los internacionales sigue la regla real de cada liga (plan 12): e
 
 Ni la partida, ni `SIM_VERSION`, ni los hechos. El pipeline guarda el `rating` que ya calcula: sube `content_version` y regenera solo la cabecera de los goldens con datos reales (#656), permitido entre dos PR `sim:` (15-12).
 
-## 4. Preguntas para el usuario
+## 4. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
+El usuario aceptó las tres recomendaciones.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Dónde va el ranking? | Sección propia «Ranking» en la barra lateral, tras «Competición», más una tarjeta en Inicio con tu puesto, su flecha y el top 5 |
+| D2 | ¿Qué pasa en la pretemporada? | Solo resultados: cada equipo se acerca un 25 % a la media de su liga. El ajuste por la plantilla llega con los traspasos (plan 17), en una ampliación |
+| D3 | ¿Cada cuánto se actualiza? | Cada semana, el lunes; las flechas comparan con la semana anterior que tuvo series |
+
+## 5. Troceado
+
+Issues del milestone de la Fase 6, en el tablero. Ninguno cambia la partida, así que ninguno espera al cierre de la 3.5.
+
+| # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| P1 | ¿Dónde va el ranking? | **A.** Sección propia «Ranking» en la barra lateral, tras «Competición». **B.** Pestaña dentro de «Competición». **C.** A, más una tarjeta en Inicio con tu puesto y su flecha | **C:** se encuentra solo y tu puesto se ve sin entrar |
-| P2 | ¿Qué pasa en la pretemporada, cuando cambian las plantillas? | **A.** Solo resultados: cada equipo se acerca un 25 % a la media de su liga. **B.** A, más un ajuste por el nivel de los titulares nuevos (lee la plantilla, no solo hechos). **C.** Nada: los puntos siguen igual | **A** ahora; **B** cuando haya traspasos (plan 17), en una ampliación |
-| P3 | ¿Cada cuánto se actualiza lo que se ve? | **A.** Cada semana (lunes). **B.** Tras cada día con series. **C.** Cada mes | **A:** flechas con sentido y sin ruido día a día |
+| 1 | [#1731](https://github.com/nbfrodri/riftlegends/issues/1731) `data`: keep each team's starting rating in the content | §3.1, G10 (contenido) | — |
+| 2 | [#1732](https://github.com/nbfrodri/riftlegends/issues/1732) `core`: world ranking points from official series | G1–G10 | G10, tras #1731 |
+| 3 | [#1733](https://github.com/nbfrodri/riftlegends/issues/1733) `persistence`: world ranking projections by series and week | P1–P7 | #1732 |
+| 4 | [#1734](https://github.com/nbfrodri/riftlegends/issues/1734) `career`: world ranking and team ranking queries | H1–H4 | #1733 |
+| 5 | [#1735](https://github.com/nbfrodri/riftlegends/issues/1735) `ui`: world ranking section and home card | U1–U3, U5–U7 | #1734; flechas con #1580 |
+| 6 | [#1736](https://github.com/nbfrodri/riftlegends/issues/1736) `ui`: ranking chart in the team profile | U4 | #1734; en paralelo con #1735 |
