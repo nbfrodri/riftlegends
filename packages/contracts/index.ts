@@ -9,6 +9,7 @@ export * from "./draft/real-logos";
 export * from "./envelope";
 export * from "./errors";
 export * from "./facts";
+export * from "./market-value";
 export * from "./modules";
 export * from "./player-development";
 export * from "./player-level";
