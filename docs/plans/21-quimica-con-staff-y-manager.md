@@ -1,6 +1,6 @@
 # Plan 21, ampliación: química con el staff y el manager
 
-- **Estado:** propuesto (16-12-2026), con las [preguntas de §7](#7-preguntas-para-el-usuario) abiertas. Petición del usuario del 16-12: «la química entre jugadores, manager y staff es importante». Sin troceado en issues todavía.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Petición del usuario del 16-12: «la química entre jugadores, manager y staff es importante».
 - **Fase:** 7, con el [plan 21](21-moral-y-quimica.md). La confianza del staff en el manager llega con la ampliación de contratación del [plan 29](29-staff.md), porque solo tiene efecto en contratos. Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - **Depende de:** moral, química e idioma ([plan 21](21-moral-y-quimica.md)), puestos del staff ([plan 29](29-staff.md), [#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): factor `loyalty` y peticiones), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), táctica ([plan 47](47-tactica.md): ejecución del plan de partida), personalidad ([plan 49](https://github.com/nbfrodri/riftlegends/pull/1697), en revisión), clubes de la IA ([plan 52](https://github.com/nbfrodri/riftlegends/pull/1749), en revisión: managers de la IA) y perfil y reputación del manager ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)).
 - **Ya decidido y no se reabre:** la química entre jugadores es la de las tres parejas clave (plan 21, P4); el manager no tiene atributos (05-12, plan 14 S9); su idioma cuenta en el idioma de trabajo (plan 14, P2); el psicólogo mejora moral y química con Motivación, Manejo de egos, Temple, Disciplina e Idiomas ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); el head coach es el único puesto con varios sistemas (11-12); la personalidad se lee por filas de un catálogo, una por sistema (plan 49); la ejecución del plan de partida sale del shotcalling, la comunicación y el coach (plan 47, E1); paridad: la IA toma las mismas decisiones con las mismas reglas (usuario, 16-12, plan 52).
@@ -29,6 +29,7 @@ Tus jugadores confían más o menos en su head coach, en su coach de posición y
 | Ficha del jugador | Sección «Confianza»: en ti, en su head coach y en su coach de posición, con palabra y tendencia |
 | Tooltip de la confianza | Lo que la movió en las últimas semanas («Atendiste su petición», «Tres semanas en el banquillo», «Ganasteis la final») |
 | Staff (pantalla de la carrera) | «Vestuario»: en el head coach, la confianza media de los titulares en él; en un coach de posición, la de los jugadores de su posición. «Confía en ti» por miembro, con la contratación (S2) |
+| Previa de la serie | «Vestuario»: la confianza media de los titulares en tu head coach |
 | Inicio | Avisos: «Faker no confía en tu head coach», una promesa rota |
 | Desgloses | «Confianza en el head coach» en la ejecución del plan; «Confianza con su coach» en el entrenamiento; «Confía en ti» en la charla y en la respuesta a una renovación |
 | Guía | Se amplía [Idioma y química](../guia/idioma-y-quimica.md) con la confianza, al implementar |
@@ -59,6 +60,7 @@ Tus jugadores confían más o menos en su head coach, en su coach de posición y
 | J4 | Sin head coach, la ejecución no tiene esta línea | Puesto vacío a mitad de temporada |
 | J5 | Un titular con confianza «Ninguna» 4 semanas: aviso en Inicio y motivo de moral semanal «No confía en su coach» (plan 21, O1) | Cambias de head coach: el aviso se cierra |
 | J6 | El cambio de head coach vale desde la siguiente serie, como el resto del staff (plan 29) | Cambio a mitad de serie |
+| J7 | Cuando el head coach se va (quitado, despedido o a otro club), quien confiaba en él «Buena» o más recibe un motivo de moral de una vez, «Se fue su coach»; la confianza se recuerda (F9) | Vuelve la temporada siguiente: parte de lo recordado |
 
 ### Jugador y coach de posición
 
@@ -77,6 +79,8 @@ Tus jugadores confían más o menos en su head coach, en su coach de posición y
 | G4 | **Charla** (plan 21, K3): con más confianza, el efecto bueno es mayor (×0,5 a ×1,25); el malo no cambia. Una charla que le baja la moral baja algo su confianza | Charla neutra: nada |
 | G5 | `loyalty` del plan 17 lee la confianza en el manager como «trato recibido»; a igual resto, más confianza nunca baja la probabilidad de renovar (fast-check) | Jugador recién fichado |
 | G6 | Tu idioma y nacionalidad (plan 14, P1) cuentan como los de un compañero (F5, F8) | Manager sin idioma elegido: el de la región |
+| G7 | **Conoce al manager:** si un manager en quien confía «Buena» o más (recordado, F9) le ofrece desde otro club, el desglose de `loyalty` suma la línea «Conoce al manager»; a igual resto, nunca baja la probabilidad de aceptar (fast-check) | Leal con su club actual: su apego sigue pesando |
+| G8 | Cuando el manager se va (cambio de club o despido), quien confiaba en él «Buena» o más recibe un motivo de moral de una vez, «Se fue su manager» | Manager de la IA relevado (plan 52) |
 
 ### Staff y manager (con la ampliación de contratación del plan 29)
 
@@ -114,7 +118,7 @@ Tus jugadores confían más o menos en su head coach, en su coach de posición y
 | --- | --- | --- | --- |
 | Jugador | Head coach | Ejecución del plan de partida (J3) y conflictos (J5) | **Sí** (J3), por la cadena `sim:` |
 | Jugador | Coach de su posición | Mejora del entrenamiento (E2) | No: estado de la carrera |
-| Jugador | Manager (usuario o IA) | Charla (G4), renovar o irse (G5) y «Conoce al manager» ([pregunta 3](#7-preguntas-para-el-usuario)) | No (la charla llega por la moral) |
+| Jugador | Manager (usuario o IA) | Charla (G4), renovar o irse (G5) y «Conoce al manager» (G7, [P3](#7-decisiones-del-usuario-16-12-2026)) | No (la charla llega por la moral) |
 | Staff | Manager | Renovar o irse (S2) | No |
 
 - **Sin valor de equipo guardado:** el «Vestuario» de un coach es la media de los titulares, calculada al mostrarla.
@@ -145,13 +149,16 @@ Valores de partida; se calibran con B1. Todos enteros.
 
 ### Efectos
 
-| Efecto | Regla | Tope |
-| --- | --- | --- |
-| Ejecución (J3) | `(media de los titulares − 50) / 10` puntos sobre el porcentaje de ejecución del plan 47 | ±5 puntos |
-| Entrenamiento (E2) | Multiplica la mejora semanal del plan 20: ×0,9 con confianza 0, ×1 con 50 y ×1,1 con 100, en línea recta | ×0,9 a ×1,1 |
-| Charla (G4) | Multiplica el efecto bueno de la charla del plan 21: ×0,5 con confianza 0, ×1 con 50 y ×1,25 con 100 | ×0,5 a ×1,25 |
-| Renovar o irse (G5, S2) | Parte «trato recibido» del factor `loyalty` del plan 17 | La del factor |
-| Conflicto con el coach (J5) | Moral −2 por semana mientras dure | Tope diario del plan 21 |
+Todo efecto en el rendimiento se ve: pantalla, palabra o valor y línea en el desglose ([P4](#7-decisiones-del-usuario-16-12-2026)).
+
+| Efecto | Regla | Tope | Dónde se ve |
+| --- | --- | --- | --- |
+| Ejecución (J3) | `(media de los titulares − 50) / 10` puntos sobre el porcentaje de ejecución del plan 47 | ±5 puntos | «Vestuario» del head coach en Staff y en la previa de la serie; línea «Confianza en el head coach» en la ejecución del recuadro del plan y en el registro de la partida |
+| Entrenamiento (E2) | Multiplica la mejora semanal del plan 20: ×0,9 con confianza 0, ×1 con 50 y ×1,1 con 100, en línea recta | ×0,9 a ×1,1 | Confianza en su coach en la ficha; línea «Confianza con su coach» en lo ganado la semana, en Entrenamiento |
+| Charla (G4) | Multiplica el efecto bueno de la charla del plan 21: ×0,5 con confianza 0, ×1 con 50 y ×1,25 con 100 | ×0,5 a ×1,25 | «Confía en ti» en Plantilla; línea «Confía en ti» en lo que espera el staff de cada tono y en el tooltip de la moral |
+| Renovar o irse (G5, G7, S2) | Parte «trato recibido» del factor `loyalty` del plan 17; «Conoce al manager» en una oferta | La del factor | Línea «Confía en ti» o «Conoce al manager» en la respuesta a una oferta |
+| Conflicto con el coach (J5) | Moral −2 por semana mientras dure | Tope diario del plan 21 | Aviso en Inicio; motivo «No confía en su coach» en el tooltip de la moral |
+| Se fue su coach o su manager (J7, G8) | Motivo de moral de una vez | Tope diario del plan 21 | Motivo en el tooltip de la moral; aviso en Inicio si es tu jugador |
 
 ### Cuándo se calcula
 
@@ -178,18 +185,20 @@ Valores de partida; se calibran con B1. Todos enteros.
 | Cambiar de head coach | Suma la línea «Vestuario» (A3) | Plan 52, K5 |
 | Ofertas a jugadores y staff | La misma función con `loyalty` | Plan 17 |
 
-## 4. Fases y orden
+## 4. Troceado
 
-| Parte | Tests | Espera al cierre de la 3.5 |
-| --- | --- | --- |
-| Lógica pura de la confianza y sus motivos | F1–F9 | No |
-| Jugador y head coach, salvo la partida | J1, J2, J4–J6 | No |
-| Confianza en la ejecución | J3, B2 | `sim:`, tras la ejecución del plan 47 |
-| Coach de posición y entrenamiento | E1, E2 | La lógica no; aplicarla en la carrera, sí, como [#1642](https://github.com/nbfrodri/riftlegends/issues/1642) |
-| Jugador y manager | G1–G6 | No; la charla, tras [#1653](https://github.com/nbfrodri/riftlegends/issues/1653); los clubes de la IA, tras el plan 52 |
-| Staff y manager | S1, S2 | Con la ampliación de contratación del plan 29 |
-| IA, persistencia, coste y bandas | A1–A3, H1, H2, B1 | No |
-| Interfaz | U1–U4 | No |
+Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre de la 3.5; **`sim:`** = va por la cadena y sube `SIM_VERSION`.
+
+| # | Issue | Tests | Depende de | Espera |
+| --- | --- | --- | --- | --- |
+| 1 | [#1770](https://github.com/nbfrodri/riftlegends/issues/1770) `morale`: trust relations, their reasons and the weekly pass | F1–F9 | #1649 | No |
+| 2 | [#1772](https://github.com/nbfrodri/riftlegends/issues/1772) `morale`: player trust in the head coach, departures and conflicts | J1, J2, J4–J7 | 1, #1600 | No |
+| 3 | [#1774](https://github.com/nbfrodri/riftlegends/issues/1774) `sim`: trust in the head coach in game plan execution | J3, B2 | 2, #1660 | `sim:` |
+| 4 | [#1775](https://github.com/nbfrodri/riftlegends/issues/1775) `training`: trust in the positional coach scales weekly gains | E1, E2 | 1, #1642 | La lógica no; aplicarla en la carrera, sí, como #1642 |
+| 5 | [#1777](https://github.com/nbfrodri/riftlegends/issues/1777) `morale`: player trust in the manager, promises, team talk and loyalty | G1–G8 | 1, #1653, #1616, #1618; clubes de la IA, tras el plan 52 | No |
+| 6 | [#1778](https://github.com/nbfrodri/riftlegends/issues/1778) `morale`: staff trust in the manager for renewals and offers | S1, S2 | 1, ampliación de contratación del plan 29 | No |
+| 7 | [#1779](https://github.com/nbfrodri/riftlegends/issues/1779) `morale`: trust for AI clubs, saved careers, cost and season bands | A1–A3, H1, H2, B1 | 2, 4, 5; A2 y A3, tras el plan 52 | No |
+| 8 | [#1780](https://github.com/nbfrodri/riftlegends/issues/1780) `ui`: trust in Squad, the player card, the Staff screen and Home alerts | U1–U4 | 2, 5, #1441, #1655 | No |
 
 ## 5. Riesgos
 
@@ -209,13 +218,16 @@ Valores de partida; se calibran con B1. Todos enteros.
 - [Plan 20](20-entrenamiento-y-scrims.md): la mejora semanal multiplica por E2.
 - [Plan 17](17-decisiones-de-jugadores.md): «trato recibido» de `loyalty` es la confianza en el manager.
 - Plan 49 (#1697): fila `confianza` del catálogo.
-- Plan 52 (#1749): A2, A3 y su pregunta 3, que aquí se concreta.
+- Plan 52 (#1749): A2, A3 y su pregunta 3, que aquí se concreta (P3).
 - [Plan 14](14-carrera.md): la reputación y el idioma del manager fijan su confianza inicial.
 
-## 7. Preguntas para el usuario
+## 7. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| 1 | ¿Qué relaciones nuevas hay? | **A.** Confianza de cada jugador en su head coach, su coach de posición y su manager, y del staff en el manager. **B.** Solo jugador en head coach y en manager. **C.** A, más relaciones entre miembros del staff y química entre todas las parejas de jugadores | **A:** cada relación tiene un efecto visible; C añade parejas sin decisión que las use y reabre P4 |
-| 2 | ¿Llega a la partida la confianza en el head coach? | **A.** Sí, en la ejecución del plan de partida, hasta ±5 puntos, por la cadena `sim:`. **B.** No: solo entrenamiento, charla y contratos. **C.** Sí, en la ejecución y en la adaptación entre games | **A:** se nota en la partida con un solo enganche y tope; C cuenta dos veces lo mismo |
-| 3 | ¿Qué pasa cuando el manager o un coach se va? | **A.** La confianza se recuerda (F9); quien confiaba mucho recibe un motivo de moral de una vez y, si ese manager le ofrece desde su nuevo club, «Conoce al manager» en el desglose (opción B de la pregunta 3 del plan 52). **B.** Se pierde y no tiene efectos (opción A del plan 52). **C.** Los de confianza «Total» piden salir para seguirle | **A:** da sentido a cuidar al vestuario sin chocar con el Leal del plan 49; C rompe la regla de las peticiones del plan 17 |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P1 | ¿Qué relaciones hay? | **Las cuatro de confianza** (jugador en head coach, coach de posición y manager; staff en manager), más las tres parejas de jugadores y el **«Vestuario»** como media visible. Sin relaciones entre el staff |
+| P2 | ¿Llega a la partida la confianza en el head coach? | **Sí, en la ejecución del plan, hasta ±5 puntos**, por la cadena `sim:` tras la 3.5; fuera de la partida, entrenamiento (×0,9 a ×1,1) y fuerza de la charla |
+| P3 | ¿Qué pasa cuando el manager o un coach se va? | **La confianza se recuerda**: motivo de moral de una vez y «Conoce al manager» si le ofrece desde su nuevo club |
+| P4 | Principio del usuario (16-12) | **Todo lo que cambia el rendimiento se ve**: pantalla, palabra o valor y línea en el desglose (§3, columna «Dónde se ve») |

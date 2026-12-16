@@ -207,6 +207,7 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 | Jóvenes y regens (plan 16) | Coach de posición | Trabajo con jóvenes | — | Plan 16 |
 | Scouting (plan 19) | Analista | Detectar talento | — | Plan 19 |
 | Moral y química (plan 21) | Psicólogo | Motivación, Manejo de egos, Temple, Disciplina, Idiomas | — | Plan 21 |
+| Confianza de los jugadores en su coach | Head coach y coach de posición | Comunicación (acelera la confianza en él; entra en su sistema de plan de partida o de entrenamiento) | — | Ampliación [química con el staff y el manager](21-quimica-con-staff-y-manager.md) |
 | Atraer fichajes (plan 17) | Head coach | Reputación | — | Plan 17 |
 | Partidas decisivas | Head coach | Experiencia, Temple | — | Plan de táctica |
 
