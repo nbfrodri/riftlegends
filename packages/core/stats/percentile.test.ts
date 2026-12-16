@@ -129,6 +129,25 @@ describe("percentiles", () => {
 		);
 	});
 
+	it("gives 100 to the best of the cohort and 0 to the worst, either way (#1634)", () => {
+		fc.assert(
+			fc.property(
+				fc.uniqueArray(fc.integer({ min: -40, max: 40 }), {
+					minLength: MIN_COHORT,
+					maxLength: 14,
+				}),
+				fc.constantFrom("high" as const, "low" as const),
+				(values, better) => {
+					const results = shown(percentiles(better, ranked(...values)));
+					const sign = better === "high" ? 1 : -1;
+					const order = [...values].sort((a, b) => sign * (a - b));
+					expect(results[values.indexOf(order.at(-1) ?? Number.NaN)]).toBe(100);
+					expect(results[values.indexOf(order[0] ?? Number.NaN)]).toBe(0);
+				},
+			),
+		);
+	});
+
 	it("gives the same percentile to a tie (P5)", () => {
 		fc.assert(
 			fc.property(qualified, (values) => {
