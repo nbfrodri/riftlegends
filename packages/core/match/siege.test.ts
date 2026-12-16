@@ -147,6 +147,8 @@ describe("V13 · nothing to siege", () => {
 			return {
 				...s,
 				towers: { top: 3, mid: 0, bot: 1 },
+				// Fallen one a minute from 1:00, long before the minute played.
+				towerSeconds: { top: [60, 120, 180], mid: [], bot: [60] },
 				plates: { top: 0, mid: 4, bot: 4 },
 			};
 		};
