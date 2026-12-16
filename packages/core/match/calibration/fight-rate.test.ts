@@ -90,6 +90,9 @@ const games = lazy(() =>
 		);
 		const firsts = new Map<Side, number>();
 		let inhibitors = 0;
+		const baseTurrets = events
+			.filter((e) => e.kind === "tower" && e.tier === 3)
+			.map((e) => second(e));
 		for (const e of events) {
 			if (e.kind !== "inhibitor") continue;
 			inhibitors++;
@@ -101,6 +104,7 @@ const games = lazy(() =>
 			firsts: [...firsts.values()],
 			inhibitors,
 			later: inhibitors - firsts.size,
+			baseTurrets,
 		};
 	}),
 );
@@ -201,4 +205,30 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 		},
 		600_000,
 	);
+
+	// #1474: the base turrets fell earlier and more often than the pros'
+	// (2.6 a game, half before 25:00), so the base stood open longer.
+	it("base turrets per game fall as often as with the pros (#1474)", () => {
+		const mine = sample(games().map((game) => game.baseTurrets.length));
+		const theirs = histogram(plays.baseTurrets.all);
+		const variance =
+			mine.variance / mine.games + theirs.variance / theirs.games;
+		expect(
+			(mine.mean - theirs.mean) ** 2,
+			`${mine.mean} against ${theirs.mean}`,
+		).toBeLessThanOrEqual(16 * variance);
+	}, 600_000);
+
+	it("base turrets fall before 25:00 as often as with the pros (#1474)", () => {
+		const seconds = games().flatMap((game) => game.baseTurrets);
+		const { all, before25 } = plays.baseTurrets;
+		const total = all.reduce((sum, n, turrets) => sum + n * turrets, 0);
+		const pro = before25 / total;
+		const mine = seconds.filter((at) => at < 1500).length / seconds.length;
+		const variance =
+			(pro * (1 - pro)) / seconds.length + (pro * (1 - pro)) / total;
+		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
+			16 * variance,
+		);
+	}, 600_000);
 });
