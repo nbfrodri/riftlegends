@@ -39,6 +39,8 @@ const PUSH_FROM = 16;
  * down with their health (E5). A balance constant.
  */
 const TAKE = 1800;
+/** The tier of the base turret, the one before the inhibitor. */
+const BASE_TIER = 3;
 /** The structure a push chance is scaled from: the inner tower, in tier 2. */
 const REFERENCE_TIER = 2;
 /** Share of that chance, in percent, that a push takes an inhibitor. */
@@ -75,11 +77,12 @@ export type Target =
 
 /**
  * The next structure of `loser` the push in `lane` reaches at second `at` of
- * the game, if any, as far as its `reach` goes: the inhibitor only when
- * `pressing` (E8) and the nexus towers and the nexus only when `closing`
- * (E6), so a push of the minute never ends the game by itself (plan 08,
- * #530). It counts the structures down at `at`: one that falls later in the
- * minute still stands (#1597).
+ * the game, if any, as far as its `reach` goes: the base turret and the
+ * inhibitor only when `pressing` (E8): the pros take nearly every base turret
+ * on the way to its inhibitor (#1474); the nexus towers and the nexus only
+ * when `closing` (E6), so a push of the minute never ends the game by itself
+ * (plan 08, #530). It counts the structures down at `at`: one that falls
+ * later in the minute still stands (#1597).
  */
 export function target(
 	loser: Loss,
@@ -88,7 +91,10 @@ export function target(
 	reach: Reach = SHORT,
 ): Target | null {
 	const down = towersDownAt(loser, lane, at);
-	if (down < 3) return { kind: "tower", tier: (down + 1) as 1 | 2 | 3 };
+	if (down < BASE_TIER - 1) return { kind: "tower", tier: (down + 1) as 1 | 2 };
+	if (down < BASE_TIER) {
+		return reach.pressing ? { kind: "tower", tier: BASE_TIER } : null;
+	}
 	if (!inhibitorDownIn(loser, lane, at)) {
 		return reach.pressing ? { kind: "inhibitor" } : null;
 	}
@@ -157,7 +163,7 @@ export function structureEvent(
 	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
 	const gold = paid(
 		winner,
-		rebuiltNexusTower(loss.nexusTowers, fell)
+		rebuiltNexusTower(nexusTowersAt(loss, fell), fell)
 			? economy.rebuiltNexusTower
 			: economy.tower,
 	);
@@ -180,21 +186,21 @@ export function takeChance(state: MatchState, winner: Side) {
 
 /**
  * Chance, per 10,000, that a push won by `winner` takes `next` at second `at`
- * of the game: a tower's goes with the inverse of its effective health (E5)
- * and none goes over 10,000.
+ * of the game from `loser`, as the push has left it: a tower's goes with the
+ * inverse of its effective health (E5) and none goes over 10,000.
  */
 export function pushChance(
 	state: MatchState,
 	winner: Side,
 	next: Target,
 	at: number,
+	loser: Loss = state[other(winner)],
 ) {
 	const chance = takeChance(state, winner);
 	if (next.kind === "inhibitor") return (chance * INHIBITOR_PERCENT) / 100;
 	if (next.kind === "tower") {
 		const rebuilt =
-			next.tier === 4 &&
-			rebuiltNexusTower(nexusTowersAt(state[other(winner)], at), at);
+			next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
 		const reference = effectiveHealth(REFERENCE_TIER, at);
 		return min(
 			SCALE,
@@ -237,31 +243,34 @@ const push: Contest = {
 			// The second this lane's structure would fall at.
 			const second = seconds[events.length] ?? 59;
 			const fall = gameSecond(state.minute, second);
-			const next = target(
-				lost[loser],
-				lane,
-				fall,
-				pushReach(state, winner, lost[loser], fall),
-			);
-			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
-			const taken = structureEvent(
-				next,
-				lane,
-				winner,
-				lost[loser],
-				state.minute,
-				economy,
-				{
-					side: winner,
-					second,
-					kills: [],
-					...outcome(result, winner),
-				},
-			);
-			lost[loser] = taken.loss;
-			// One push uses the ultimates once, on the first structure it takes.
-			const { spent: _, ...rest } = taken.event;
-			events.push(events.length === 0 ? taken.event : rest);
+			const take = () => {
+				const next = target(
+					lost[loser],
+					lane,
+					fall,
+					pushReach(state, winner, lost[loser], lane, fall),
+				);
+				if (!next) return null;
+				if (!roll(rng, pushChance(state, winner, next, fall, lost[loser])))
+					return null;
+				const taken = structureEvent(
+					next,
+					lane,
+					winner,
+					lost[loser],
+					state.minute,
+					economy,
+					{ side: winner, second, kills: [], ...outcome(result, winner) },
+				);
+				lost[loser] = taken.loss;
+				// One push uses the ultimates once, on the first structure it takes.
+				const { spent: _, ...rest } = taken.event;
+				events.push(events.length === 0 ? taken.event : rest);
+				return next;
+			};
+			const taken = take();
+			// A push that takes the base turret goes on to its inhibitor (#1474).
+			if (taken?.kind === "tower" && taken.tier === BASE_TIER) take();
 		}
 		return events;
 	},

@@ -63,6 +63,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/invade.test.ts",
 		// 160 whole games and 2,000-seed lane contests (plan 45, E6).
 		"packages/core/match/roam.test.ts",
+		// 120 whole games, as the siege tests (#1597).
+		"packages/core/match/structures-at-second.test.ts",
 		// 60 whole games, 4,000 marks under a tower and 20,000-draw victims
 		// (#1548).
 		"packages/core/match/champion-deaths.test.ts",

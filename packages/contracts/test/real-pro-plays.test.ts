@@ -78,6 +78,9 @@ const file = {
 			102000, 101000, 100000, 99000, 98000, 96000, 93000, 90000, 86000, 82000,
 		],
 	},
+	inhibitors: { all: [0, 940, 490, 200], later: [980, 470, 200] },
+	baseTurrets: { all: [0, 800, 580, 300], before25: 360 },
+	openBase: { inhibitors: 200, seconds: 105_000 },
 	sieges: {
 		rate: [
 			[10375, 3716654],
@@ -214,6 +217,36 @@ describe("realProPlaysSchema (#1396)", () => {
 					...file.firstInhibitorMinutes,
 					taken: file.firstInhibitorMinutes.taken.slice(0, 9),
 				},
+			}),
+		).toThrow();
+	});
+	it("counts the open-base inhibitors and seconds, never negative (#1474)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				openBase: { inhibitors: -1, seconds: 0 },
+			}),
+		).toThrow();
+	});
+	it("counts the games by their base turrets, never empty (#1474)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				baseTurrets: { all: [], before25: 0 },
+			}),
+		).toThrow();
+	});
+	it("counts the games by their inhibitors, never empty or negative (#1474)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				inhibitors: { all: [], later: [1] },
+			}),
+		).toThrow();
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				inhibitors: { all: [1], later: [-1] },
 			}),
 		).toThrow();
 	});
