@@ -68,6 +68,27 @@ function newCareer(offers: readonly OpenOffer[] = [offer("shoal")]) {
 	return game;
 }
 
+/** Sends the same command twice with the same expected position (C4). */
+function sentTwice(
+	game: Game,
+	kind: "career.acceptOffer" | "career.declineOffer",
+) {
+	const first = game.session();
+	const command = parseCommand(careerCommands, {
+		v: 1,
+		sessionId: 1,
+		kind,
+		expectedPosition: first.position,
+		payload: { offerId: "offer-2026-0-shoal" },
+	});
+	if (!command.ok) throw new Error("not a command");
+	const once = careerDispatcher.handle(first, command.command);
+	return {
+		once,
+		again: careerDispatcher.handle(once.session, command.command),
+	};
+}
+
 const expired = { ok: false, error: { code: "offer-expired" } };
 const wrongAction = { ok: false, error: { code: "wrong-action" } };
 
@@ -198,18 +219,10 @@ describe("C4 an offer is taken once", () => {
 	});
 
 	it("answers a retry of the same command with the same facts, once", () => {
-		const game = newCareer([offer("shoal"), offer("breakwater")]);
-		const first = game.session();
-		const command = parseCommand(careerCommands, {
-			v: 1,
-			sessionId: 1,
-			kind: "career.acceptOffer",
-			expectedPosition: first.position,
-			payload: { offerId: "offer-2026-0-shoal" },
-		});
-		if (!command.ok) throw new Error("not a command");
-		const once = careerDispatcher.handle(first, command.command);
-		const again = careerDispatcher.handle(once.session, command.command);
+		const { once, again } = sentTwice(
+			newCareer([offer("shoal"), offer("breakwater")]),
+			"career.acceptOffer",
+		);
 		expect(again.response).toEqual(once.response);
 		expect(again.session.position).toBe(once.session.position);
 		expect(again.session.state.career?.team).toBe("shoal");
@@ -247,6 +260,17 @@ describe("C5 declining an offer", () => {
 		expect(careerFacts.schema.safeParse(facts[0]).success).toBe(true);
 		expect(careerOf(game).team).toBe("forge");
 		expect(careerOf(game).offers).toEqual([offer("breakwater")]);
+	});
+
+	it("answers a retry of the same command with the same facts, once", () => {
+		const { once, again } = sentTwice(
+			newCareer([offer("shoal"), offer("breakwater")]),
+			"career.declineOffer",
+		);
+		expect(once.response).toMatchObject({ ok: true });
+		expect(again.response).toEqual(once.response);
+		expect(again.session.position).toBe(once.session.position);
+		expect(again.session.state.career?.offers).toEqual([offer("breakwater")]);
 	});
 
 	it("keeps a sacked user waiting", () => {
