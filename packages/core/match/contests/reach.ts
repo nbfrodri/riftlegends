@@ -24,7 +24,7 @@ import { roll } from "./contest";
 export interface Reach {
 	/** The game can end: the nexus towers and the nexus are open (E6). */
 	readonly closing: boolean;
-	/** The inhibitor can fall: the rival is nearly beaten or the side has the baron's buff (E8, K19, #1474). */
+	/** The base turret and the inhibitor can fall: the rival is nearly beaten or already has one down (E8, #1474). */
 	readonly pressing: boolean;
 }
 
@@ -47,9 +47,10 @@ const LEAD = 2;
  * that has a lead of two players: five against three. With the baron's buff
  * a first inhibitor falls against any number: the pros take a third of those
  * five against five (K19). Before 25:00 a side goes for its first one only
- * as often as the pros (`firstInhibitorChance`). The next ones need the
- * same reach, without that wait: an inhibitor down opens the base to the
- * super minions of its lane, not to the team in the others (#1474).
+ * as often as the pros (`firstInhibitorChance`). With one inhibitor down
+ * already, the base is open and the rest fall as they come, and the side
+ * goes for the end as often as the pros' games ended within a minute of
+ * their first inhibitor, by the defenders up (`goesForEnd`, #1474).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
@@ -65,13 +66,15 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 	const { closeWithUp } = state.context.rules.conversion;
 	const buffed = state[side].buffs.baron > state.minute + 1;
 	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
-	const presses =
+	const first =
 		defenders <= closes || (ahead && defenders <= closeWithUp + 1) || buffed;
 	return {
-		closing: defenders <= closes,
+		closing:
+			defenders <= closes ||
+			(inhibitorDown(state[rival], at) && goesForEnd(state, side, defenders)),
 		pressing:
-			presses &&
-			(inhibitorDown(state[rival], at) || goesForInhibitor(state, side)),
+			inhibitorDown(state[rival], at) ||
+			(first && goesForInhibitor(state, side)),
 	};
 }
 
@@ -104,6 +107,28 @@ export function firstInhibitorChance(minute: number): number {
 		(seconds[index] as number) * sum(taken),
 	);
 	return min(rate, SCALE);
+}
+
+/**
+ * Whether `side`, with the rival's base open, goes for the end this minute
+ * against `defenders` up: as often as the pros' games ended within 60 s of
+ * the winner's first inhibitor with that many up (#1474). The chance is per
+ * 10,000, the scale of `roll`.
+ */
+function goesForEnd(state: MatchState, side: Side, defenders: number) {
+	const chance = plays.baseEnds[defenders] ?? 0;
+	const { seed, game } = state.context;
+	const rng = createRng(
+		deriveSeed(
+			seed,
+			SCOPES.match,
+			game,
+			state.minute,
+			CONTEST_IDS.baseEnd,
+			side === "blue" ? 0 : 1,
+		),
+	);
+	return roll(rng, chance);
 }
 
 /** Whether `side` goes for its first inhibitor this minute: one draw per side and minute (K19). */
