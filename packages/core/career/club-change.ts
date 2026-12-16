@@ -4,8 +4,8 @@ import type { Outcome } from "../server/dispatcher";
 import type { CareerState } from "./career";
 import {
 	boardObjectives,
+	inheritedOnArrival,
 	resolveObjectives,
-	splitUnderWay,
 } from "./objectives";
 
 // Taking or turning down an offer (plan 14 §6, C1 to C5 and C7; #1101). The
@@ -19,8 +19,8 @@ const reject = (code: CoreError["code"]) => ({
 
 /**
  * What the new club's board asks of the user (C7): its objectives for the
- * season, but those the season has already decided. The split under way is
- * marked inherited: missed, it takes no trust (decision of 16-12).
+ * season, but those the season has already decided. Those under way are
+ * marked inherited: missed, they take no trust (decision of 16-12).
  */
 function arrivalObjectives(season: RunningSeason, team: string) {
 	const board = boardObjectives(
@@ -37,7 +37,7 @@ function arrivalObjectives(season: RunningSeason, team: string) {
 		objectives: board.objectives
 			.filter(({ id }) => !decided.has(id))
 			.map((objective) =>
-				objective.kind === "placement" && splitUnderWay(season, objective)
+				inheritedOnArrival(season, objective)
 					? { ...objective, inherited: true as const }
 					: objective,
 			),

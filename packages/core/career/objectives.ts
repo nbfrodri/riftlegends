@@ -138,17 +138,35 @@ function splitPlacement(
 	};
 }
 
-/** Whether a series of the split of `objective` was played already (C7). */
-export function splitUnderWay(
+/** Whether `stages` of `competition` have played a series, or finished. */
+function underWay(
 	season: RunningSeason,
-	{ competition, split }: Placement,
+	competition: string,
+	stages: readonly { readonly id: string }[],
 ) {
-	const format = season.formats.find(({ id }) => id === competition);
-	const stages = format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
 	return stages.some(({ id }) => {
 		const progress = season.stages.get(stageKey({ competition, stage: id }));
 		return progress?.done || (progress?.played.length ?? 0) > 0;
 	});
+}
+
+/**
+ * Whether a board that takes over now inherits `objective` (C7, decision of
+ * 16-12): a split once a series of it is played; the season's objective once
+ * any series of the season is.
+ */
+export function inheritedOnArrival(
+	season: RunningSeason,
+	objective: BoardObjective,
+) {
+	if (objective.kind === "qualify")
+		return season.formats.some(({ id, stages }) =>
+			underWay(season, id, stages),
+		);
+	const { competition, split } = objective;
+	const format = season.formats.find(({ id }) => id === competition);
+	const stages = format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
+	return underWay(season, competition, stages);
 }
 
 const PLACEMENT_MET: Record<
