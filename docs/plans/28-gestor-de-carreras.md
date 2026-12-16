@@ -89,7 +89,8 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | ID | Comportamiento |
 | --- | --- |
 | V1 | `careers.list` con 20 carreras de un año tarda menos de 500 ms |
-| V2 | Una copia mensual de una carrera de 64 MB no retrasa el siguiente comando más de 100 ms (copia asíncrona y escritura en partes sincronizadas, #1200) |
+| V2 | Una copia mensual de una carrera de 64 MB o de 5 temporadas (262 MB) no retrasa el siguiente comando más de 100 ms (copia asíncrona y escritura en partes sincronizadas, #1200) |
+| V3 | La memoria extra de la copia mensual no pasa de 1,25 veces el fichero más 32 MB, y la de exportar, de eso más 64 MB (aceptado el 16-12, [#1417](https://github.com/nbfrodri/riftlegends/issues/1417)) |
 
 ### E2E (`_electron`)
 
@@ -142,7 +143,7 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 
 - **Cómo:** la mensual fija una instantánea al guardar y la escribe en partes de 1 MB con `datasync` (#1200, #1470). La de seguridad usa `VACUUM INTO` y la exportación toma su propia instantánea en un worker (#1406).
 - **Cuándo:** al cruzar el primer día de un mes del juego (B1) y antes de cada operación que reemplaza el fichero (B2).
-- **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). La memoria que usan la copia mensual y la exportación crece con el tamaño de la carrera. Se revisa en la Fase 6 ([#1417](https://github.com/nbfrodri/riftlegends/issues/1417)).
+- **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). La copia mensual y la exportación tienen la carrera entera en memoria: unas 1,05 veces el fichero (73 MB con 65 MB y 268 MB con 262 MB, medido el 16-12). Se acepta y lo vigila V3 cada semana; se revisa con la compactación de temporadas ([#1452](https://github.com/nbfrodri/riftlegends/issues/1452)). Acotarla exige copiar fila a fila desde la lectura fijada (el SQLite de Node no trae `sqlite_dbpage` y `VACUUM INTO` no cabe en esa lectura), unas 3,4 veces más lento y con la lectura abierta toda la copia ([#1417](https://github.com/nbfrodri/riftlegends/issues/1417)).
 
 **Hecho en #808** (`packages/persistence/backups.ts`):
 
@@ -150,7 +151,7 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - La copia se escribe en el temporal del helper atómico, que la sincroniza y la renombra. `backedUp()` espera a las copias en curso y a las que están en cola. #809 lo usa antes de restaurar.
 - Al cerrar se cancelan las lecturas en cola. El cierre espera hasta 5 s por lector antes del checkpoint (#1574). Si la copia en curso no arranca, se registra el fallo. Si una lectura ya fijada sigue activa, SQLite puede conservar `-wal` y `-shm` y la copia puede terminar después del cierre. Si el núcleo se reinicia en el mismo proceso, respeta su temporal. Borrar y restaurar esperan también a las copias de aperturas anteriores.
 - **Por qué por partes (#1200):** al usar `backup()` para escribir directamente a disco, el `fsync` del siguiente comando se retrasaba de 200 a 650 ms en el runner de `bench.yml`. Cada parte se sincroniza antes de escribir la siguiente.
-- V2 lo mide `backups.bench` (cifras en el [plan 13, §7](13-persistencia.md#7-medidas-720)).
+- V2 y V3 los mide `backups.bench` (cifras en el [plan 13, §7](13-persistencia.md#7-medidas-720)).
 - Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`). Desde #1367, Inicio avisa con el motivo (ver «Hecho en #1365, #1366 y #1367»).
 - **Copia de seguridad:** `open` la hace (desde #809 se llama `safety-migrate`) con `VACUUM INTO`, síncrona y con `fsync`, si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
 - Cada copia se escribe con la escritura atómica común (#973): un temporal con nombre único en la misma carpeta, `fsync` y renombrado. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
