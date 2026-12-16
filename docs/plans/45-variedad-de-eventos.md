@@ -631,18 +631,21 @@ En K73, la razón de muertes por gank de laners móviles frente a inmóviles pas
 **Segundos inhibidores y torres de base como los pros (E15, #1474, `SIM_VERSION` 63).** Con los primeros inhibidores ya en el ritmo pro (K19), los siguientes caían el doble (1,23 por partida; pro 0,63). La causa estaba antes: las torres de base caían pronto y a menudo, así que la base quedaba abierta mucho tiempo. Cambia esto:
 
 - **Torre de base camino de su inhibidor:** un empuje solo tira la torre de base si presiona (el mismo alcance que el inhibidor), y si la tira sigue a por el inhibidor de esa calle. En el pro, el 96 % de las torres de base cae en el mismo empuje que su inhibidor.
-- **El final con la base abierta:** con un inhibidor rival caído, un bando va a por el nexo cada minuto con la probabilidad de que una partida pro acabara en 60 s tras su primer inhibidor, según los defensores vivos (`baseEnds` en `pro-plays.json`; de 94 % con 0 vivos a 29 % con 5).
+- **El siguiente inhibidor con la base abierta:** con el alcance de un empuje (defensores para cerrar, uno más con dos de ventaja o el barón) cae como antes. Sin ese alcance, un bando va a por él en un minuto con la probabilidad con que el pro lo toma: 0,11 por minuto de base abierta sin alcance (`openBase` en `pro-plays.json`: 200 inhibidores en 105.025 s).
 - **Un inhibidor por bando y minuto** en los empujes, y una ventana con la base abierta va a por las torres del nexo antes que a por un barón.
 
 | Real, 1.000 partidas | Antes | E15 | Pro |
 | --- | --- | --- | --- |
-| Inhibidores por partida | 2,24 | 1,76 | 1,69 |
-| Segundos o posteriores | 1,23 | 0,75 | 0,63 |
-| Torres de base por partida | 2,57 | 1,66 | 1,76 |
-| Torres de base antes del 25:00 | 47 % | 13 % | 12 % |
-| Barones con la base abierta | 0,26 | 0,12 | 0,10 |
+| Inhibidores por partida | 2,24 | 1,84 | 1,69 |
+| Segundos o posteriores | 1,23 | 0,83 | 0,63 |
+| Torres de base por partida | 2,57 | 1,68 | 1,76 |
+| Torres de base antes del 25:00 | 47 % | 12 % | 12 % |
+| Barones con la base abierta | 0,26 | 0,16 | 0,10 |
+| K19, inhibidores con más vivos | 70,7 % | 75,8 % | 67,7 % |
 
 Las bandas nuevas (inhibidores por partida, segundos inhibidores, torres de base por partida y antes del 25:00) comparan 600 partidas del pool real con el pro a 4 errores estándar.
+
+Probado y descartado: ir a por el nexo con la base abierta según cuántas partidas pro acabaron en 60 s tras su primer inhibidor. Cerraba partidas con los cinco defensores vivos y K21 (perdedor con 3 o más muertos al final) bajaba de 70–75 % a 59–63 % (pro 79,1). Con E15 cambian los fallos esperados, aprobados por el usuario (16-12). Salen K4 de la partida suelta con contenido ficticio, porque solo 1.413 de 4.900 partidas van 3.000 abajo en el 20:00 (mínimo 1.500; tasa 27,0 %; #1672), K40 del pool real (133 s en 4.000 partidas, máximo 120; ya fuera en `main` en los bloques 4.000 y 8.000; #1673) y K18 del pool empaquetado (1,175 %, mínimo 1,2; #1536). Vuelven a pasar K18 de control y de campeones reales y la mediana del daño del ADC de campeones reales. El tope sigue en 19. En el informe, K4 de control y empaquetado queda en 30,3–30,9 % (máximo 30) en los bloques de 4.000; con las torres de base camino de su inhibidor, el que va por delante ya no gana oro tirándolas sin alcance.
 
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 
