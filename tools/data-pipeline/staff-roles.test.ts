@@ -213,6 +213,11 @@ describe("buildStaffSources (D1, D2)", () => {
 				Page: "LCK/2019 Season/Regional Finals",
 				League: "World Championship",
 			},
+			{
+				Link: "Ryu",
+				Page: "LCK/2025 Season/Road to MSI",
+				League: "LoL Champions Korea",
+			},
 		];
 		const rows = buildStaffSources([snapshot], { ...none, titles });
 		expect(rows.find(({ id }) => id === "Ryu")).toMatchObject({

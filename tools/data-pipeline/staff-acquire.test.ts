@@ -31,7 +31,7 @@ test("the queries name tournaments, never people, and keep no legal names", asyn
 		});
 	});
 	const client = new Client({ cacheDir: dir, fetch, sleep: async () => {} });
-	const rows = await acquireStaff(client, ["LCK/Cup"]);
+	const rows = await acquireStaff(client, ["LCK/Cup"], 2026);
 	const tables = urls.map((url) => url.searchParams.get("tables"));
 	expect(tables).toEqual(
 		expect.arrayContaining([
@@ -49,8 +49,18 @@ test("the queries name tournaments, never people, and keep no legal names", asyn
 			person(disambiguated).id,
 		);
 	expect(JSON.stringify(rows)).not.toContain("Legal");
+	// Titles, as the players' record: past seasons and main leagues only.
+	const titles = urls
+		.find((url) =>
+			url.searchParams.get("tables")?.includes("TournamentResults"),
+		)
+		?.searchParams.get("where");
+	expect(titles).toContain("T.Year < '2026'");
+	expect(titles).toContain("'LoL Champions Korea'");
+	expect(titles).toContain("'World Championship'");
+	expect(titles).toMatch(/T\.League IN \(/);
 	const calls = fetch.mock.calls.length;
-	await acquireStaff(client, ["LCK/Cup"]);
+	await acquireStaff(client, ["LCK/Cup"], 2026);
 	expect(fetch).toHaveBeenCalledTimes(calls);
 });
 
