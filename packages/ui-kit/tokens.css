@@ -12,6 +12,9 @@
 	--color-bad: #ff8f8f;
 	--color-warn: #ffd27a;
 	--color-line: #3c455b;
+	/* The third and fourth series of a radar (plan 42); action and warn are the first two. */
+	--color-series-3: #c9a5ff;
+	--color-series-4: #ff9ad5;
 
 	--font-display: "Unbounded Variable", sans-serif;
 	--font-sans: "Archivo Variable", sans-serif;

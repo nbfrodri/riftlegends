@@ -85,6 +85,73 @@ export type TeamStatKey =
 	| "dragonControl"
 	| "averageDuration";
 
+/** Which way a stat is better: `neutral` has no best (plan 42, §3.4). */
+export type StatBetter = "high" | "low" | "neutral";
+
+/**
+ * How to read a derived stat. `scale` is the units in 1: 1 is a whole number,
+ * 10 tenths and 100 hundredths, all shown as plain numbers. 10,000 is a share
+ * shown as a percentage (2,345 is 23.45 %).
+ */
+export interface StatDefinition {
+	readonly scale: 1 | 10 | 100 | 10_000;
+	readonly better: StatBetter;
+}
+
+const whole = { scale: 1, better: "high" } as const;
+const tenths = { scale: 10, better: "high" } as const;
+const hundredths = { scale: 100, better: "high" } as const;
+const share = { scale: 10_000, better: "high" } as const;
+
+/**
+ * The player stats of plan 42, §3.4. The core derives them; the screens
+ * read them with the same scale and direction.
+ */
+export const PLAYER_STATS = {
+	gd10: whole,
+	csd10: tenths,
+	xpd10: whole,
+	gd15: whole,
+	csd15: tenths,
+	xpd15: whole,
+	gpm: tenths,
+	cspm: tenths,
+	goldShare: share,
+	dpm: tenths,
+	damageShare: share,
+	damageTakenShare: { scale: 10_000, better: "neutral" },
+	kda: tenths,
+	killParticipation: share,
+	deathShare: { scale: 10_000, better: "low" },
+	soloKills: whole,
+	soloKillsPerGame: hundredths,
+	firstBloodRate: share,
+	vspm: tenths,
+	// Wards per minute in hundredths (user decision, 10-12).
+	wpm: hundredths,
+	wcpm: hundredths,
+	cwpm: hundredths,
+} as const satisfies Record<PlayerStatKey, StatDefinition>;
+
+/** The team stats of plan 42, §3.4. */
+export const TEAM_STATS = {
+	firstBloodRate: share,
+	firstTowerRate: share,
+	firstDragonRate: share,
+	heraldRate: share,
+	firstBaronRate: share,
+	dragonControl: share,
+	averageDuration: { scale: 1, better: "neutral" },
+} as const satisfies Record<TeamStatKey, StatDefinition>;
+
+/**
+ * Games a stat's sample needs to rank and to show in the leaders (plan 42,
+ * P3). Each stat counts its own sample: CSPM needs 8 games with CS.
+ */
+export const MIN_GAMES = 8;
+/** Players with `MIN_GAMES` a cohort needs before anyone gets a percentile. */
+export const MIN_COHORT = 5;
+
 /**
  * A derived stat: its integer figure (`null` with no divisor) and the games
  * it is measured over.
