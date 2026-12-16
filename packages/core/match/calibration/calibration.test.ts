@@ -108,10 +108,11 @@ it("A4 · uses real teams, players and champions", () => {
 // noise and the rate sits near the floor, so it takes 4,900 (4,000 before #1115, when 1,500 trailed), as K5 (#770,
 // approved by the user). 4,500 until #1397: sieges spread the gold, so fewer
 // games trail by 3,000 (1,405 of 4,500); 4,900 keep 1,500 (user, 12-12).
-// Since E15 (#1474) base turrets fall only to a push with reach, and 1,413
-// of 4,900 trail (rate 27.0 %): expected to fail until #1672 (user, 16-12).
-it.fails("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 4,900 games)", () => {
-	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 4900);
+// Since E15 (#1474) base turrets fall only to a push with reach and fewer
+// games trail: 1,413 of 4,900. 5,400 keep 1,568 (5,200 give 1,502, too near
+// the floor), rate 27.2 % (user, 16-12).
+it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 5,400 games)", () => {
+	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 5400);
 	expect(trailed).toBeGreaterThan(1500);
 	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
 	expect(won / trailed).toBeLessThanOrEqual(0.3);
