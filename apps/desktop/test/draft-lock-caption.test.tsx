@@ -5,7 +5,12 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
-import { confirm, firstAvailable, toBoard, toFirstPick } from "./draft-board-kit";
+import {
+	confirm,
+	firstAvailable,
+	toBoard,
+	toFirstPick,
+} from "./draft-board-kit";
 import { renderWithDraftCore } from "./draft-core";
 
 afterEach(cleanup);
