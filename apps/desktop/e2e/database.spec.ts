@@ -377,4 +377,77 @@ test.describe("with the real content", () => {
 			await region.evaluate((el) => el.scrollWidth <= el.clientWidth),
 		).toBe(true);
 	});
+	// Plan 42, E7 and E9: the card's stats and the leaders fit without any
+	// scroll of the page, nor sideways, at the three window sizes.
+	for (const [width, height] of [
+		[1280, 720],
+		[1366, 768],
+		[1920, 1080],
+	] as const) {
+		test(`the card's stats and the leaders fit at ${width}x${height}`, async ({
+			appWindow,
+		}) => {
+			await appWindow.setViewportSize({ width, height });
+			await appWindow
+				.getByRole("button", { name: "Continue", exact: true })
+				.click({ timeout: 15_000 });
+			await appWindow
+				.getByRole("navigation", { name: "Main menu" })
+				.getByRole("button", { name: "Database" })
+				.click();
+			await appWindow.getByRole("row", { name: /^Faker/ }).click();
+			const card = appWindow.getByRole("dialog", {
+				name: "Player card: Faker",
+			});
+			await card
+				.getByRole("radiogroup", { name: "Card view" })
+				.getByText("Stats")
+				.click();
+			await expect(
+				card.getByRole("list", { name: "Percentiles: Faker" }),
+			).toBeAttached();
+			await expect(card).toBeInViewport({ ratio: 1 });
+			const fit = await measureCard(card);
+			expect(fit.brokenNames).toEqual([]);
+			expect(new Set(fit.rowHeights).size).toBe(1);
+			expect(fit.labelsOutside).toEqual([]);
+			expect(fit.radarGap).toBeGreaterThanOrEqual(12);
+			expect(fit.overflow).toBeLessThanOrEqual(0);
+			await appWindow.keyboard.press("Escape");
+
+			await appWindow
+				.getByRole("radiogroup", { name: "Section" })
+				.getByText("Leaders")
+				.click();
+			const table = appWindow.getByRole("table", { name: "Stat leaders" });
+			await expect(
+				table.locator("tbody tr[data-row-id]").first(),
+			).toBeVisible();
+			const region = appWindow.getByRole("region", { name: "Stat leaders" });
+			expect(
+				await region.evaluate((el) => el.scrollWidth <= el.clientWidth),
+			).toBe(true);
+			// Narrow enough to fit beside the career's sidebar at 1280 px too.
+			expect(
+				await table.evaluate((el) => {
+					const rem = Number.parseFloat(
+						getComputedStyle(document.documentElement).fontSize,
+					);
+					return [...el.querySelectorAll("col")].reduce(
+						(sum, col) => sum + Number.parseFloat(col.style.width) * rem,
+						0,
+					);
+				}),
+			).toBeLessThanOrEqual(1000);
+			expect(
+				await appWindow.evaluate(() => {
+					const page = document.scrollingElement ?? document.documentElement;
+					return (
+						page.scrollHeight <= page.clientHeight &&
+						page.scrollWidth <= page.clientWidth
+					);
+				}),
+			).toBe(true);
+		});
+	}
 });

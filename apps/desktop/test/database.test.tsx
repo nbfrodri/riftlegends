@@ -1,8 +1,12 @@
-import { loadRealContent } from "@rift-legends/core";
+import {
+	loadRealContent,
+	previousLeaders,
+	previousStats,
+} from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { AssetsProvider } from "../src/renderer/assets";
 import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
@@ -495,4 +499,69 @@ it("gives every column a width so the spacing between columns is even", async ()
 	await user.click(tab("Coaches"));
 	expect(widths().length).toBeGreaterThan(0);
 	expect(widths().every(Boolean)).toBe(true);
+});
+
+describe("pro stats outside a career (plan 42, E7 and E9)", () => {
+	const faker = previousStats(real.previousSeason, ["Faker"]).lines[0];
+	const kda = new Intl.NumberFormat("en-US", {
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+	});
+
+	it("U1: the card's Stats view shows last season's real figures, the only season offered", async () => {
+		const user = await open();
+		await user.click(rowOf("Faker"));
+		const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
+		const card = within(dialog);
+		await user.click(
+			within(card.getByRole("radiogroup", { name: "Card view" })).getByText(
+				"Stats",
+			),
+		);
+		const season = await card.findByRole("combobox", { name: "Season" });
+		expect(season.textContent).toContain(
+			`Last season (${real.previousSeason.year})`,
+		);
+		await user.click(season);
+		expect(screen.getAllByRole("option")).toHaveLength(1);
+		await user.keyboard("{Escape}");
+		const value = faker?.stats.kda.value ?? 0;
+		const term = card.getByText("KDA", { selector: "dt, dt *" }).closest("dt");
+		expect(term?.nextElementSibling?.textContent).toContain(
+			kda.format(value / 10),
+		);
+		expect(card.getByRole("list", { name: "Percentiles: Faker" })).toBeTruthy();
+		// The attributes are back with their tab.
+		await user.click(
+			within(card.getByRole("radiogroup", { name: "Card view" })).getByText(
+				"Attributes",
+			),
+		);
+		expect(card.getByRole("region", { name: "Champion pool" })).toBeTruthy();
+	});
+
+	it("U7: Leaders lists last season's players of a league; a row opens the card on its stats", async () => {
+		const user = await open();
+		await user.click(tab("Leaders"));
+		const table = await screen.findByRole("table", { name: "Stat leaders" });
+		const lck = previousLeaders(real.previousSeason, {
+			league: "LCK",
+			view: "players",
+		});
+		expect(
+			within(screen.getByRole("region", { name: "Leaders" })).getByRole(
+				"status",
+			).textContent,
+		).toBe(
+			`${lck.lines.length} of ${lck.lines.length} players with 8 games or more`,
+		);
+		const row = within(table)
+			.getAllByText("Faker", { selector: "td, td *" })[0]
+			?.closest("tr") as HTMLElement;
+		await user.click(row);
+		const card = within(
+			screen.getByRole("dialog", { name: "Player card: Faker" }),
+		);
+		expect(card.getByRole("combobox", { name: "Season" })).toBeTruthy();
+	});
 });
