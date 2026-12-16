@@ -3,13 +3,11 @@ import { describe, expect, it } from "vitest";
 import { max, min } from "../math/int";
 import {
 	expiredFacts,
-	type NewFact,
 	type OfferClub,
 	type OfferContext,
 	type OpenOffer,
 	offerClubs,
 	offersToAnswer,
-	openOffers,
 	preseasonOffers,
 	receivedFact,
 	vacancyOffers,
@@ -322,33 +320,15 @@ describe("expiry (O11)", () => {
 		{ offerId: "b", team: "t2", expires: 12, kind: "vacancy" },
 	];
 
-	it("expires an offer on its day and takes it off the list", () => {
+	// The career's state takes them off the list (`club-change.test.ts`).
+	it("expires an offer on its day", () => {
 		expect(expiredFacts(open, 10)).toEqual([
 			{ type: "career.offerExpired", offerId: "a" },
 		]);
-		const facts: NewFact[] = [
-			...open.map((offer) => receivedFact(offer)),
-			...expiredFacts(open, 10),
-		];
-		expect(openOffers(facts).map(({ offerId }) => offerId)).toEqual(["b"]);
 	});
 
 	it("keeps the offers that have not reached their day", () => {
 		expect(expiredFacts(open, 9)).toEqual([]);
-	});
-
-	it("expires one the day another arrives", () => {
-		const facts: NewFact[] = [
-			...open.map((offer) => receivedFact(offer)),
-			...expiredFacts(open, 10),
-			receivedFact({
-				offerId: "c",
-				team: "t3",
-				expires: 20,
-				kind: "preseason",
-			}),
-		];
-		expect(openOffers(facts).map(({ offerId }) => offerId)).toEqual(["b", "c"]);
 	});
 });
 
@@ -366,9 +346,9 @@ describe("ignoring offers with a club (C6)", () => {
 	});
 
 	it("lets an offer that expires before the next stop go", () => {
-		const facts: NewFact[] = [receivedFact(open[0] as OpenOffer)];
-		const later = [...facts, ...expiredFacts(openOffers(facts), 11)];
-		expect(openOffers(later)).toEqual([]);
-		expect(offersToAnswer(openOffers(later), true)).toEqual([]);
+		expect(expiredFacts(open, 11)).toEqual([
+			{ type: "career.offerExpired", offerId: "a" },
+		]);
+		expect(offersToAnswer(open, true)).toEqual([]);
 	});
 });

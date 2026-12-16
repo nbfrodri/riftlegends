@@ -30,15 +30,18 @@ const finished = (season: RunningSeason) =>
 	season.outcomes.size === season.graph.nodes.size;
 
 /**
- * The closed season as the board's history keeps it. The board could not
- * sack in the career's first season nor with the option off (D10), so it
- * never counts towards the trust (#1159).
+ * The closed season `year` as the board's history keeps it. The board could
+ * not sack in the first season of the career or of the club, nor with the
+ * option off (D10), so it never counts towards the trust (#1159). It is kept
+ * even without verdicts, as when the user took the club with every objective
+ * decided: the next season is no longer the board's first.
  */
-function closedResult(career: Career): SeasonResult | null {
-	const result = currentSeason(career);
-	if (!result) return null;
+function closedResult(career: Career, year: number): SeasonResult | null {
 	const forgiven = career.history.length === 0 || !career.sacking;
-	return forgiven ? { ...result, protected: true } : result;
+	const result =
+		currentSeason(career) ??
+		(forgiven ? { season: year, objectives: [] } : null);
+	return result && forgiven ? { ...result, protected: true } : result;
 }
 
 /**
@@ -74,7 +77,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const opened = created.state.season;
 	if (!opened) return damaged;
 	const board = boardObjectives(payload, career.team);
-	const result = closedResult(career);
+	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career.records, closed, career.team);
 	const offers = preseasonDraw({ ...career, records }, opened);
 	return {

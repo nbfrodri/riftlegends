@@ -210,19 +210,6 @@ export const expiredFacts = (
 		.filter(({ expires }) => expires <= day)
 		.map(({ offerId }) => ({ type: "career.offerExpired", offerId }));
 
-/** The offers still open: what the facts received minus what expired. */
-export function openOffers(facts: readonly NewFact[]): OpenOffer[] {
-	const open = new Map<string, OpenOffer>();
-	for (const fact of facts) {
-		if (fact.type === "career.offerReceived") {
-			const { offerId, team, expires, kind } = fact as unknown as OpenOffer;
-			open.set(offerId, { offerId, team, expires, kind });
-		} else if (fact.type === "career.offerExpired")
-			open.delete((fact as unknown as { offerId: string }).offerId);
-	}
-	return [...open.values()];
-}
-
 /**
  * The offers «Continuar» must stop at (C6): with a club they can be ignored
  * and lapse, so none; without one, every open offer.
