@@ -91,3 +91,18 @@ it("says of each champion whether it is melee, from Riot's attack range (#1548)"
 		false,
 	]);
 });
+
+it("plan 29 D2: brings the real staff, with known roles and no more than one head coach a team", () => {
+	const staff = real.match.staff ?? [];
+	const teams = new Set(real.match.teams.map(({ id }) => id));
+	expect(new Set(staff.map(({ team }) => team))).toEqual(teams);
+	for (const id of teams) {
+		const heads = staff.filter(
+			(member) => member.team === id && member.knownRole.role === "headCoach",
+		);
+		expect(heads.length, id).toBeLessThanOrEqual(1);
+	}
+	expect(
+		staff.filter(({ estimated }) => !estimated?.includes("role")).length,
+	).toBeGreaterThan(0);
+});

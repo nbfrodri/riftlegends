@@ -1,6 +1,6 @@
 # Plan 29: staff
 
-- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 4 dividido en la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
+- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 2 hecho ([#1437](https://github.com/nbfrodri/riftlegends/issues/1437), ver [§6](#6-staff-real-y-ficticio)); paso 4 dividido en la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
 - **Fase:** 6.
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)), carrera ([plan 14](14-carrera.md)), meta ([plan 18](18-meta-y-parches.md), entrada `analysis`), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y la ficha de jugador con radar ([#858](https://github.com/nbfrodri/riftlegends/issues/858)).
 - **Ya decidido y no se reabre:** los cinco roles del staff y que cada uno mejora un sistema visible en su desglose (22-11; el head coach es la excepción desde el 11-12); el manager no tiene atributos (05-12); nacionalidad e idioma también para el staff (22-11); la IA de cada equipo sale de su coach y su staff (21-11); lo no medido se estima y se marca (22-11); la propuesta de 25 atributos de #1060 (aprobada en líneas generales el 04-12).
@@ -238,6 +238,15 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 - **Puestos sin datos:** Leaguepedia no lista psicólogos ni, casi nunca, coaches de posición. Esos puestos empiezan vacíos («Sin contratar») y no aportan; con la ampliación de contratación, la IA los cubre y el usuario los contrata.
 - **Contenido ficticio:** atributos escritos a mano para los 8 coaches, con la media de Draft que da su dificultad actual (C5).
 - **Carreras guardadas:** su copia del contenido no tiene staff; al abrir se genera con esta misma regla (M1).
+
+**Hecho en #1437.** El staff real va en `match.staff` del contenido real (`staff.json`); el detalle de las fuentes y las fórmulas está en el [README del pipeline](../../tools/data-pipeline/README.md#staff-plan-29).
+
+- **Quién:** los coaches de la última plantilla de cada equipo; 149 personas en los 58 equipos.
+- **Rol conocido:** la última incorporación al equipo en `RosterChanges` hasta el final de esa plantilla; un rol posterior a la temporada no cuenta. «Coach» a secas no es un rol concreto.
+- **Títulos:** como el palmarés de los jugadores: hasta la temporada anterior, ligas principales e internacionales, sin clasificatorios.
+- **Puestos:** el contenido no los guarda; salen de `aiPositions` con el rol conocido.
+- **Versión:** el staff entra en la versión de contenido de la carrera, no en la de exhibición (draft rápido, Torneo y la temporada de exhibición), porque ninguna partida lo lee. Entra en ella con el primer paso `sim:` que lo lea ([#1442](https://github.com/nbfrodri/riftlegends/issues/1442)).
+- **Ficticio:** sigue sin staff hasta C5 (#1442).
 
 ## 7. Decisiones del usuario (11-12-2026)
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
 	seriesId as seriesText,
 	stageId as stageText,
-} from "./competition/format";
+} from "./competition/format.ts";
 
 // Plan 43 (#1291): one branded schema per kind of id, so one kind where
 // another goes does not compile. Zod brands only what `parse` gives: the IPC
