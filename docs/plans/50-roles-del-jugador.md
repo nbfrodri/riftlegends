@@ -1,4 +1,4 @@
-# Plan 49: jugadores con varios roles y cambios de rol
+# Plan 50: jugadores con varios roles y cambios de rol
 
 - **Estado:** propuesto, issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684). Falta que el usuario conteste las [preguntas](#9-preguntas-para-el-usuario).
 - **Fase:** 6. Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:` ([§7](#7-qué-cambia-la-partida-y-qué-espera)).
