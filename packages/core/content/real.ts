@@ -15,6 +15,7 @@ import provenance from "./real/champions/provenance.json";
 import synergies from "./real/champions/synergies.json";
 import playerStats from "./real/player-stats.json";
 import players from "./real/players.json";
+import staff from "./real/staff.json";
 import summoners from "./real/summoners.json";
 import teamStats from "./real/team-stats.json";
 import teams from "./real/teams.json";
@@ -86,6 +87,7 @@ function load(): PackagedContent {
 			mastery,
 		})),
 		teams,
+		staff,
 		champions: champions.map(({ id, cc, mobility, frontline, melee }) => {
 			const pairs = spells.get(id);
 			return {
@@ -104,7 +106,9 @@ function load(): PackagedContent {
 		draft,
 		match,
 		exhibitionVersion: contentVersionOf(source),
-		version: contentVersionOf({ ...source, previousSeason }),
+		// Only careers read the staff (plan 29): it joins the exhibition version
+		// with the first `sim:` step whose games read it (#1442).
+		version: contentVersionOf({ ...source, staff, previousSeason }),
 		previousSeason,
 		season: provenance.tierSeasons.current,
 	};

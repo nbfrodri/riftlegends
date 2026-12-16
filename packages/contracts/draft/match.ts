@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { position } from "../envelope";
+import { staffMember } from "../staff";
 import { PERSONALITIES } from "./ai";
 import { checkChampionReference, checkDuplicates } from "./content-validation";
 import { teamStrategy } from "./plan";
@@ -512,6 +513,11 @@ export const matchContent = z
 				spells: rolePairs(false).optional(),
 			}),
 		),
+		/**
+		 * The staff of the teams (plan 29, #1437). Nothing reads it yet, so it
+		 * changes no game; content without it has no staff.
+		 */
+		staff: z.array(staffMember).optional(),
 		/** Cooldown of each summoner spell in seconds, from the game data (#374). */
 		spellCooldowns: z.strictObject(
 			Object.fromEntries(
@@ -632,6 +638,17 @@ export const matchContent = z
 		checkDuplicates(ctx, "players", content.players, (row) => row.id, "id");
 		checkDuplicates(ctx, "teams", content.teams, (row) => row.id, "id");
 		checkDuplicates(ctx, "teams", content.teams, (row) => row.seed, "seed");
+		checkDuplicates(ctx, "staff", content.staff ?? [], (row) => row.id, "id");
+
+		const teams = new Set<string>(content.teams.map((row) => row.id));
+		content.staff?.forEach(({ team }, index) => {
+			if (!teams.has(team))
+				ctx.addIssue({
+					code: "custom",
+					path: ["staff", index, "team"],
+					message: `Unknown team: ${team}`,
+				});
+		});
 
 		const champions = new Set(content.champions.map((row) => row.id));
 		content.players.forEach(({ mastery }, index) => {
