@@ -5,8 +5,16 @@ import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
+import { inhibitorDownIn } from "../map-state";
+import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
-import { inhibitorDown, type MatchState, other } from "../state";
+import {
+	inhibitorDown,
+	LANES,
+	type Lane,
+	type MatchState,
+	other,
+} from "../state";
 import { roll } from "./contest";
 
 /**
@@ -16,7 +24,7 @@ import { roll } from "./contest";
 export interface Reach {
 	/** The game can end: the nexus towers and the nexus are open (E6). */
 	readonly closing: boolean;
-	/** The inhibitor can fall: the rival is nearly beaten or already has one down (E8). */
+	/** The inhibitor can fall: the rival is nearly beaten or the side has the baron's buff (E8, K19, #1474). */
 	readonly pressing: boolean;
 }
 
@@ -39,9 +47,9 @@ const LEAD = 2;
  * that has a lead of two players: five against three. With the baron's buff
  * a first inhibitor falls against any number: the pros take a third of those
  * five against five (K19). Before 25:00 a side goes for its first one only
- * as often as the pros (`firstInhibitorChance`). With one inhibitor down
- * already, the base is open
- * and the rest fall as they come.
+ * as often as the pros (`firstInhibitorChance`). The next ones need the
+ * same reach, without that wait: an inhibitor down opens the base to the
+ * super minions of its lane, not to the team in the others (#1474).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
@@ -57,13 +65,13 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 	const { closeWithUp } = state.context.rules.conversion;
 	const buffed = state[side].buffs.baron > state.minute + 1;
 	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
-	const first =
+	const presses =
 		defenders <= closes || (ahead && defenders <= closeWithUp + 1) || buffed;
 	return {
 		closing: defenders <= closes,
 		pressing:
-			inhibitorDown(state[rival], at) ||
-			(first && goesForInhibitor(state, side)),
+			presses &&
+			(inhibitorDown(state[rival], at) || goesForInhibitor(state, side)),
 	};
 }
 
@@ -117,19 +125,27 @@ function goesForInhibitor(state: MatchState, side: Side) {
 }
 
 /**
- * The reach of a push of `side` at second `at` against `loser`, as the
- * minute's pushes have left it: with an inhibitor of the rival down, its
- * super minions are at the walls of the base and nobody who defends it stops
- * them (E9, #1133).
+ * The reach of a push of `side` in `lane` at second `at` against `loser`, as
+ * the minute's pushes have left it: with the rival's inhibitor of that lane
+ * down, its super minions are at the walls of the base and nobody who
+ * defends it stops them (E9, #1133). Elsewhere it is the side's own reach,
+ * and the team presses one inhibitor a minute: with one of the rival's
+ * already down this minute, it is there and presses no other (#1474).
  */
 export function pushReach(
 	state: MatchState,
 	side: Side,
 	loser: Pick<MatchState["blue"], "inhibitors" | "inhibitorFalls">,
+	lane: Lane,
 	at: number,
 ): Reach {
-	return state.minute >= state.context.rules.conversion.nexusFrom &&
-		inhibitorDown(loser, at)
-		? OPEN
-		: reach(state, side, at);
+	const own = reach(state, side, at);
+	const late = state.minute >= state.context.rules.conversion.nexusFrom;
+	if (late && inhibitorDownIn(loser, lane, at)) return OPEN;
+	const start = gameSecond(state.minute, 0);
+	const pressed = LANES.some((each) => {
+		const fell = loser.inhibitorFalls[each].second;
+		return fell >= start && fell <= at;
+	});
+	return pressed ? { ...own, pressing: false } : own;
 }

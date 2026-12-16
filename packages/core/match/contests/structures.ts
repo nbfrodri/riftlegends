@@ -241,7 +241,7 @@ const push: Contest = {
 				lost[loser],
 				lane,
 				fall,
-				pushReach(state, winner, lost[loser], fall),
+				pushReach(state, winner, lost[loser], lane, fall),
 			);
 			if (!next || !roll(rng, pushChance(state, winner, next, fall))) continue;
 			const taken = structureEvent(

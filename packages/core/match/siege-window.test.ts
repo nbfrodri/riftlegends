@@ -313,20 +313,24 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(kinds(open(ROLES.length))).toEqual([]);
 	});
 
-	it("takes the next one against any number of defenders once one is down", () => {
-		const state = open(ROLES.length);
-		const down = {
-			...state,
-			red: {
-				...state.red,
-				inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
-			},
-		};
-		expect(kinds(down)).toContain("inhibitor");
+	/** `state` with red's top inhibitor down until 45:00. */
+	const topDown = (state: MatchState): MatchState => ({
+		...state,
+		red: {
+			...state.red,
+			inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+		},
+	});
+
+	// #1474: an inhibitor down opens the base to its super minions, not to the
+	// team: the next ones need the reach of the first.
+	it("takes the next one with the reach of the first once one is down: five against three, not against five (#1474)", () => {
+		expect(kinds(topDown(open(closeWithUp + 1)))).toContain("inhibitor");
+		expect(kinds(topDown(open(ROLES.length)))).toEqual([]);
 	});
 
 	it("goes on for sure with an inhibitor down, whatever the lead says", () => {
-		const state = open(ROLES.length);
+		const state = open(closeWithUp + 1);
 		const { conversion } = state.context.rules;
 		const never = {
 			...state,
@@ -339,15 +343,8 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 			},
 			window: { ...window(30, 5, 400), started: false },
 		};
-		const down = {
-			...never,
-			red: {
-				...never.red,
-				inhibitors: { ...never.red.inhibitors, top: at(45, 0) },
-			},
-		};
 		expect(kinds(never)).toEqual([]);
-		expect(kinds(down)).toContain("inhibitor");
+		expect(kinds(topDown(never))).toContain("inhibitor");
 	});
 
 	it("takes none before the nexus can fall, with nobody defending", () => {
