@@ -2,7 +2,6 @@ import {
 	type CoreError,
 	competitionCommands,
 	competitionQueries,
-	type PreviousSeason,
 } from "@rift-legends/contracts";
 import { viewDatabase } from "../draft/database";
 import { viewOptions } from "../draft/options";
@@ -56,7 +55,6 @@ export type ScheduleQuery = Extract<
 >["params"];
 
 export interface SeasonContent extends LoadedContent {
-	readonly previousSeason?: PreviousSeason;
 	readonly version: number;
 }
 
