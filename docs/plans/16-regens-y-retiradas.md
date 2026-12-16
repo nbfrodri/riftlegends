@@ -1,13 +1,13 @@
 # Plan 16 (ampliación): regens y retiradas de jugadores y staff
 
-- **Estado:** propuesto (16-12-2026), pendiente de las [preguntas de §9](#9-preguntas-para-el-usuario). Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado) (#1686–#1696). Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse. El palmarés frena la retirada y la popularidad se ve en la ficha (D11 y D12).
 - **Fase:** 6. Segunda parte del plan 16 (jugadores, evolución y regens); la primera son las [curvas de edad](16-curvas-de-edad.md).
 - **Depende de:** curvas de edad y pico propio ([plan 16](16-curvas-de-edad.md)), segunda temporada ([plan 14 §7](14-carrera.md#7-segunda-temporada-1429)), contratos, agentes libres y personalidad ([plan 17](17-decisiones-de-jugadores.md)), SoloQ y ojeadores ([plan 19](19-scouting.md)), staff ([plan 29](29-staff.md)), finanzas ([plan 30](30-finanzas.md); el valor de mercado de su ampliación §8, #1670, en revisión), naturalezas ([plan 40](40-naturalezas-de-jugador.md)), estadísticas pro ([plan 42](42-estadisticas-pro.md)), meta y estilos regionales ([plan 18](18-meta-y-parches.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** jugadores reales al inicio y regens después (19-11); regens del SoloQ con potencial oculto, y solo los ojeadores los descubren ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11; [plan 19](19-scouting.md#7-decisiones-del-usuario-16-12-2026)); sin potencial oculto ni retiradas hasta los regens ([plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026), D6); el pico propio sale de la semilla y está oculto (D3, D4); el staff no decae por físico y su retirada llega con la contratación ([plan 29 §5](29-staff.md#5-edad)); al acabar el contrato, agente libre ([plan 17](17-decisiones-de-jugadores.md), R5); regens y ficticios con silueta en vez de foto ([plan 11](11-datos-reales.md), «Ficha de jugador»); naturaleza de los regens por sorteo según su rol ([plan 40](40-naturalezas-de-jugador.md)); los regens no tienen estadísticas pro hasta que juegan ([plan 42](42-estadisticas-pro.md), «Sin datos»).
 
 ## 1. Objetivo y alcance
 
-Cada año salen jugadores de las ligas y entran otros. Un jugador **se retira** según su edad, su nivel, los años sin equipo y su personalidad. Antes puede pasar años como **agente libre activo**: juega SoloQ, hace streaming y se le puede fichar. Cada región recibe una **hornada de regens** que nace en su SoloQ, con potencial oculto, para que las ligas no se vacíen ni se inflen. El staff también se retira, y cada año aparece staff nuevo: exjugadores y gente nueva.
+Cada año salen jugadores de las ligas y entran otros. Un jugador **se retira** según su edad, su nivel, los años sin equipo, su personalidad y su palmarés. Antes puede pasar años como **agente libre activo**: juega SoloQ, hace streaming y se le puede fichar. Cada región recibe una **hornada de regens** que nace en su SoloQ, con potencial oculto, para que las ligas no se vacíen ni se inflen. El staff también se retira, y cada año aparece staff nuevo: exjugadores y gente nueva.
 
 | Entra | Queda fuera |
 | --- | --- |
@@ -15,18 +15,20 @@ Cada año salen jugadores de las ligas y entran otros. Un jugador **se retira** 
 | Estado «agente libre activo en SoloQ» y cómo cambia su nivel | Ladder del SoloQ y ojeadores ([plan 19](19-scouting.md)): aquí, quién está en él |
 | Regens: cuántos, de qué rol, con qué nivel y potencial, identidad y pool | Segundas divisiones y academias (snapshot de la Fase 6, [plan 24](00-plan-general.md#índice-de-planes-específicos-docsplansnn-md)): cuando existan, los regens fichados pueden ir ahí |
 | Crecimiento de los regens hacia su potencial | Contratar y despedir staff (ampliación del plan 29): aquí, quién entra en el mercado de staff |
+| Palmarés y **popularidad** de cada jugador, desde los datos reales y la carrera | Usar la popularidad en el valor de mercado ([plan 30 §8](30-finanzas.md)) y en la afición del club: solo el enganche (§7) |
 | Exjugadores que pasan al staff, con atributos de su carrera | Hall of Fame y récords ([plan 27](00-plan-general.md#fase-8--narrativa-e-historial)): aquí, solo los hechos que leerá |
 | Staff nuevo cada año | Noticias de retiradas (plan 22): aquí, solo los hechos |
 | Bandas de 10 temporadas: edad, nivel, entradas y salidas | Vueltas de retirados: no hay, salvo las leyendas |
 
 ## Cómo se le explica al jugador
 
-Cada fin de temporada algunos jugadores se retiran. Pesa sobre todo la edad, pero también el nivel, los años sin equipo, la personalidad y la ética de trabajo; quien tiene contrato lo cumple ([P1](#9-preguntas-para-el-usuario)). Un jugador sin equipo no se retira enseguida: sigue en el SoloQ de su región y hace streaming, así que puedes ficharlo, aunque pierde algo de juego en equipo y pide menos cada año que pasa. Cada año nace en el SoloQ de cada región una hornada de jóvenes (regens) con un potencial oculto: solo tus ojeadores los descubren, y con buen staff de desarrollo y minutos crecen antes. Algunos retirados pasan al staff como analistas o coaches de su posición, con atributos que salen de su carrera, y cada año llega también staff nuevo.
+Cada fin de temporada algunos jugadores se retiran. Pesa sobre todo la edad, pero también el nivel, los años sin equipo, la personalidad y la ética de trabajo. El palmarés pesa según la personalidad: a un competidor sus títulos le hacen seguir, y un jugador equilibrado puede retirarse en lo más alto tras ganar Worlds; quien tiene contrato lo cumple ([D1](#9-decisiones-del-usuario-16-12-2026)). Cada jugador tiene una **popularidad**, que sale de sus títulos, premios, años de titular y mejor nivel. Un jugador sin equipo no se retira enseguida: sigue en el SoloQ de su región, y si es popular hace streaming y tarda más en retirarse; así que puedes ficharlo, aunque pierde algo de juego en equipo y pide menos cada año que pasa. Cada año nace en el SoloQ de cada región una hornada de jóvenes (regens) con un potencial oculto: solo tus ojeadores los descubren, y con buen staff de desarrollo y minutos crecen antes. Algunos retirados pasan al staff como analistas o coaches de su posición, con atributos que salen de su carrera, y cada año llega también staff nuevo.
 
 | Dónde | Qué ve |
 | --- | --- |
 | Inicio, en la pretemporada | Tarjeta «Retiradas y nuevos talentos»: quién se retiró (los tuyos primero), con edad y motivo, y cuántos regens nacieron en tu región |
-| Ficha de un jugador tuyo en su último año de contrato | «Se plantea retirarse», con el motivo en el tooltip («31 años y nivel por debajo de su liga») ([P10](#9-preguntas-para-el-usuario)) |
+| Ficha de un jugador tuyo en su último año de contrato | «Se plantea retirarse», con el motivo en el tooltip («31 años y nivel por debajo de su liga») ([D10](#9-decisiones-del-usuario-16-12-2026)) |
+| Ficha de cualquier jugador | «Popularidad» en palabras (de «Desconocido» a «Leyenda»), con el desglose en el tooltip: títulos, premios, años de titular y mejor nivel |
 | Ficha de un agente libre | «Agente libre desde 2028», «Juega SoloQ» o «Hace streaming», su rango del SoloQ y «Pierde juego en equipo» en el tooltip |
 | Ficha de un regen | Silueta, nick, bandera, edad, rango del SoloQ, campeones más jugados y «Potencial: 78–88» según tu ojeo |
 | Ficha de un retirado | «Retirado en 2029» y su carrera: temporadas, clubes, títulos y partidas; si pasó al staff, enlace a su ficha de staff |
@@ -44,11 +46,16 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 | R1 | **Más edad nunca baja la probabilidad de retirarse** (fast-check, a igual resto) | Edad efectiva 21 y 32; pico propio −2 y +2 |
 | R2 | **Más años sin equipo nunca la bajan**; más nivel frente a su liga y más ética de trabajo nunca la suben (fast-check) | Ética 0 y 100; nivel 0 y 100 |
 | R3 | La personalidad solo cambia su multiplicador (tabla de §4): dos jugadores iguales con distinta personalidad difieren solo en esa parte | Equilibrado: ×1 |
-| R4 | **Quién se mira:** solo quien acaba contrato esa temporada o está sin equipo ([P1](#9-preguntas-para-el-usuario)); con contrato en vigor, nunca | Contrato que acaba el día del cierre |
+| R4 | **Quién se mira:** solo quien acaba contrato esa temporada o está sin equipo ([D1](#9-decisiones-del-usuario-16-12-2026)); con contrato en vigor, nunca | Contrato que acaba el día del cierre |
 | R5 | **Determinista:** la tirada sale del ámbito `retirement` con (semilla de la carrera, temporada, jugador); mismo estado, misma lista; ningún otro flujo se mueve | Linux y Windows; reabrir antes y después del cierre |
-| R6 | La probabilidad queda entre 0 y el tope de §4, en punto fijo; el desglose (edad, nivel, años sin equipo, personalidad, ética, streaming) multiplica exactamente la probabilidad | Todo en el máximo: el tope, nunca 100 % |
-| R7 | El primer año sin equipo no se retira nadie menor de 27 ([P2](#9-preguntas-para-el-usuario)) | 26 años con ética 0 |
+| R6 | La probabilidad queda entre 0 y el tope de §4, en punto fijo; el desglose (edad, nivel, años sin equipo, personalidad, ética, palmarés, streaming) multiplica exactamente la probabilidad | Todo en el máximo: el tope, nunca 100 % |
+| R7 | El primer año sin equipo no se retira nadie menor de 27 ([D2](#9-decisiones-del-usuario-16-12-2026)) | 26 años con ética 0 |
 | R8 | El aviso «Se plantea retirarse» sale de la misma función, con los valores que tendrá al cierre; no hace ninguna tirada | Renovar al jugador: el aviso desaparece |
+| R9 | **Competidor y Ambicioso:** más palmarés nunca sube la probabilidad (fast-check, a igual resto); el factor nunca baja del suelo de §4 | Sin títulos: ×1; tres Worlds: el suelo |
+| R10 | **Leal:** más palmarés con su club (el actual o el último) nunca la sube; los títulos con otros clubes no la cambian (fast-check) | Leal que ganó Worlds en otro club |
+| R11 | **Equilibrado y Casero:** fuera del año siguiente a un título grande, más palmarés nunca la sube; el cierre siguiente a ganar Worlds, MSI o First Stand, su factor sube según §4 («en lo más alto») y solo ese año | Título grande y fin de contrato el mismo año; un año después |
+| R12 | **Mercenario:** el palmarés no cambia la probabilidad; más popularidad nunca la sube (fast-check) | Mercenario con tres Worlds y poca popularidad |
+| R13 | El palmarés cuenta siempre que se mira al jugador, con o sin streaming; su línea del desglose dice el motivo en palabras según la personalidad (D11) | ES y EN |
 
 ### Agente libre activo (`packages/core/players`, `market`)
 
@@ -58,13 +65,23 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 | L2 | Cada pretemporada sin equipo suma 1 a «años sin equipo»; firmar lo pone a 0 | Firma y lo sueltan en la misma ventana |
 | L3 | **Sin equipo, la curva del plan 16 sigue** y además: el grupo Mecánicas baja como con entrenamiento 0,25 (el SoloQ mantiene las manos), y Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos bajan 1 punto por año, con la ética del plan 16 | Atributo a 0; regen de 17 años (no le baja nada por juego en equipo hasta que ha tenido equipo) |
 | L4 | Cada año sin equipo baja un paso su listón del plan 17 (pide menos); nunca por debajo del sueldo mínimo de su liga | Cinco años sin equipo |
-| L5 | «Hace streaming» si su popularidad (títulos y nivel máximo de su carrera) pasa el umbral de §5; si no, «Juega SoloQ» ([P3](#9-preguntas-para-el-usuario)) | Exjugador sin títulos con nivel máximo 85 |
+| L5 | «Hace streaming» si su popularidad (§5) llega al umbral; si no, «Juega SoloQ». Es solo un estado que retrasa la retirada: no da ingresos ni cambia lo que pide (D3) | Popularidad justo en el umbral |
+
+### Palmarés y popularidad (`packages/core/players/popularity.ts`, puro; `tools/data-pipeline`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| F1 | **Monótona:** un título más, un premio más, un año más de titular o más nivel máximo nunca bajan el palmarés ni la popularidad (fast-check) | Todo a cero: «Desconocido» |
+| F2 | **Orden de los títulos:** a igual resto, un Worlds pesa más que un MSI o un First Stand, y estos más que una liga; una final perdida pesa la mitad que el título | Subcampeón de Worlds frente a campeón de liga |
+| F3 | Pros reales: títulos por torneo y con qué club, finales, premios y años de titular salen de Leaguepedia con la consulta de `history.json`, solo esos campos y con su atribución; dos ejecuciones sin red dan los mismos bytes | Premio que no consta: 0 y marcado como estimado |
+| F4 | En la carrera se acumulan desde las proyecciones (palmarés, plan 13) y los premios cuando existan (plan 22); el nivel máximo es el mayor tras cada pretemporada | Regen sin títulos; retirado: su popularidad queda fija |
+| F5 | El nivel de popularidad en palabras sale de la misma función que el umbral del streaming | ES y EN |
 
 ### Regens: cuántos y cómo nacen (`packages/core/players/regens.ts`, puro)
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| G1 | **Hornada por región** = máx(mínimo, objetivo − activos), con objetivo y mínimo de §5 ([P4](#9-preguntas-para-el-usuario)) | Región por encima del objetivo: solo el mínimo |
+| G1 | **Hornada por región** = máx(mínimo, objetivo − activos), con objetivo y mínimo de §5 ([D4](#9-decisiones-del-usuario-16-12-2026)) | Región por encima del objetivo: solo el mínimo |
 | G2 | El rol de cada regen va al rol con más hueco en su región frente a objetivo/5; empate por semilla | Todos los roles iguales |
 | G3 | **Determinista:** cada regen sale del ámbito `regen` con (semilla de la carrera, temporada, región, índice); misma entrada, mismo regen byte a byte | Hornada de 0 |
 | G4 | Nace con 16–18 años y no puede jugar en una liga hasta la edad mínima de esa liga (dato, 17 por defecto) | Fichado a los 16: suplente hasta cumplirla; la alineación lo rechaza |
@@ -79,8 +96,8 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 | --- | --- | --- |
 | N1 | **Nick** de un generador con fragmentos inventados (datos del contenido), 3–12 caracteres ASCII; único en la carrera | 10.000 regens de una carrera: ninguno repetido |
 | N2 | **Nunca un nick real:** ninguno coincide, sin distinguir mayúsculas ni símbolos, con un `handle` del contenido ni de las leyendas | Contenido real entero; nick «Faker» en la lista de fragmentos: se descarta y se tira el siguiente |
-| N3 | Sin nombre real: solo nick, como los jugadores del contenido ([P7](#9-preguntas-para-el-usuario)) | — |
-| N4 | **Nacionalidad** por el reparto local de su región (sin importados, §3) e idiomas los de su país, como los reales ([P6](#9-preguntas-para-el-usuario)) | Región LCP con varios países |
+| N3 | Sin nombre real: solo nick, como los jugadores del contenido ([D7](#9-decisiones-del-usuario-16-12-2026)) | — |
+| N4 | **Nacionalidad** por el reparto local de su región (sin importados, §3) e idiomas los de su país, como los reales ([D6](#9-decisiones-del-usuario-16-12-2026)) | Región LCP con varios países |
 | N5 | Foto: silueta siempre ([plan 11](11-datos-reales.md)); ninguna petición de red para un regen | Sin red |
 | N6 | Ids `regen-<año>-<región>-<n>`, dentro del límite de ids de jugador | Temporada 2099, índice 999 |
 
@@ -97,7 +114,7 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| S1 | Al retirarse, un jugador pasa al mercado de staff con la probabilidad de §6 ([P5](#9-preguntas-para-el-usuario)); la tirada es del ámbito `retirement` con otro índice | Retirado a los 21 |
+| S1 | Al retirarse, un jugador pasa al mercado de staff con la probabilidad de §6 ([D5](#9-decisiones-del-usuario-16-12-2026)); la tirada es del ámbito `retirement` con otro índice | Retirado a los 21 |
 | S2 | Su rol conocido es analista o coach de su posición según §6; sus 25 atributos salen de la tabla de §6 y se marcan «desde su carrera», no estimados | Jugador sin títulos ni partidas internacionales |
 | S3 | **Retirada del staff:** solo al acabar contrato o sin club; más edad o más años sin club nunca bajan la probabilidad; más Reputación nunca la sube (fast-check) | 70 años; 3 años sin club |
 | S4 | **Staff nuevo** por región hasta el objetivo de §6, primero los exjugadores y después generados; roles por hueco, primero los puestos vacíos de los clubes de la región (psicólogo, coach de posición, analista) | Región por encima del objetivo: nadie nuevo |
@@ -122,7 +139,7 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 | M1 | Una carrera guardada antes del plan migra con todos «con club» o «agente libre» según su contrato, 0 años sin equipo y sin regens hasta su primer cierre; migrar dos veces no hace nada | Fixture del esquema anterior |
 | M2 | Un año añade como mucho 300 KB al fichero (unos 70 regens y 20 miembros del staff nuevos); lo mide `season-size.bench` | 10 temporadas |
 | U1 | Tarjeta «Retiradas y nuevos talentos» en la pretemporada, con los tuyos primero, motivo en palabras y enlace a la ficha | Ninguna retirada tuya |
-| U2 | Ficha: estado, años sin equipo, «Se plantea retirarse», rango y pool del SoloQ y «Potencial» como rango según el conocimiento (plan 19) | ES y EN; lector de pantalla: «potencial entre 78 y 88» |
+| U2 | Ficha: popularidad en palabras con su desglose, estado, años sin equipo, «Se plantea retirarse», rango y pool del SoloQ y «Potencial» como rango según el conocimiento (plan 19) | ES y EN; lector de pantalla: «potencial entre 78 y 88» |
 | U3 | Filtro «Estado» en Base de datos y Mercado; un retirado no sale en el Mercado | Regen sin descubrir: no sale en ninguno |
 | U4 | Cabe a 1280×720; capturas visuales; E2E de cerrar una temporada y ver la tarjeta | Nick de 12 caracteres |
 
@@ -138,6 +155,7 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 | B6 | Jugadores del contenido real entre los titulares de la temporada 10: entre el 5 y el 30 % | De los titulares de 2026, el 21 % ya jugaba en 2019 |
 | B7 | Titulares con nivel ≥ 85 por liga dentro de ±50 % de los iniciales | Siguen saliendo estrellas |
 | B8 | Entre los agentes libres que vuelven a firmar, al menos un 5 % lleva un año o más sin equipo; la mediana de años sin equipo al retirarse, 1–2 | Petición del usuario: unos años activo antes de retirarse |
+| B10 | Competidores y Ambiciosos que ganaron un Worlds se retiran, en mediana, al menos 1 año más tarde que el resto; en 10 temporadas y 20 semillas hay algún Equilibrado o Casero que se retira justo tras ganar un título grande | D11: el palmarés frena la retirada según la personalidad |
 | B9 | Staff activo de cada región dentro de ±10 % de su objetivo; mediana de edad del staff entre 30 y 40 | Coaches mayores que los jugadores |
 
 ## 3. Datos
@@ -150,6 +168,7 @@ Contenido real (`packages/core/content/real`, 07-12-2026): 385 jugadores de las 
 | Edad de esos debutantes | Mediana 20; de 17 a 23 casi todos (uno de 25 y otro de 30) | Edad al nacer y al debutar (G4, B4) |
 | Nivel de esos debutantes | Mediana 68 (frente a 76 de todos), P90 76, máximo 82 | Nivel al nacer y potencial (G5, B4) |
 | Años desde el debut en una liga principal | 0: 60; 1: 48; 2: 35; 3: 43; 4: 34; 5: 44; 6: 40; 7 o más: 81 | B6 |
+| Títulos en `history.json` (2019–2025) | 341 de liga y 57 internacionales, sin separar Worlds, MSI y First Stand; sin finales ni premios | F3: el pipeline los separa con la misma consulta de resultados |
 | Nacionalidad por liga | LCK 65 de 66 KR; LPL 71 CN y 16 KR; LCS 19 US y 17 KR; CBLOL 40 BR y 12 KR; LEC 15 KR y el resto europeos; LCP 23 VN y 17 TW | Reparto local de los regens (N4): sin los importados, que llegan por el mercado |
 
 Cálculo: `players.json`, `history.json`, `birthdates.json` y `nationalities.json`; edad a 15-01-2026 como en el plan 16. Leaguepedia no da quién se retiró, así que la tasa de retiradas no se mide directamente: se calibra con B1–B3. Las edades de retirada públicas están en el [plan 16 §3](16-curvas-de-edad.md#3-datos).
@@ -157,7 +176,7 @@ Cálculo: `players.json`, `history.json`, `birthdates.json` y `nationalities.jso
 ## 4. Retiradas de jugadores
 
 - **Cuándo:** una vez al año, al cierre de la temporada, dentro de `career.nextSeason` (H1). Se mira a quien acaba contrato esa temporada y a los agentes libres (R4).
-- **Probabilidad** = base por edad × nivel × años sin equipo × personalidad × ética × streaming, con un tope del 95 %. Punto fijo, escala 10.000.
+- **Probabilidad** = base por edad × nivel × años sin equipo × personalidad × ética × palmarés × streaming, con un tope del 95 %. Punto fijo, escala 10.000.
 - **Tirada:** una por jugador mirado, del ámbito nuevo `retirement`. El desglose va en el hecho.
 
 | Edad efectiva (edad − pico propio − ajuste del rol, plan 16) | ≤ 21 | 22–23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | ≥ 32 |
@@ -170,11 +189,22 @@ Cálculo: `players.json`, `history.json`, `birthdates.json` y `nationalities.jso
 | Años sin equipo | 0 y 1: ×1 (R7); 2: ×1,5; 3: ×2,5; 4 o más: ×4 |
 | Personalidad (plan 17) | Competidor ×0,75; Mercenario ×0,85; Equilibrado y Casero ×1; Leal ×1,1; Ambicioso ×1,15 |
 | Ética de trabajo | El factor de bajada del plan 16, limitado a 0,75–1,25: más ética, menos retirada |
-| Streaming (solo sin equipo, [P3](#9-preguntas-para-el-usuario)) | ×0,7 |
+| Palmarés (§5, siempre que se le mira, D11) | Según la personalidad, tabla siguiente |
+| Streaming (solo sin equipo, D3) | ×0,7 |
 
-Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin equipo desde hace dos años y Competidor: 24 % × 1 × 1,5 × 0,75 ≈ 27 %.
+**Palmarés por personalidad** (valores de partida, a calibrar con B3 y B10). «Punto» es un punto de palmarés de §5.
 
-- **Aviso** ([P10](#9-preguntas-para-el-usuario)): en el último año de contrato de un jugador tuyo, con una probabilidad del 25 % o más al cierre, su ficha dice «Se plantea retirarse» con los motivos que más pesan (R8). Renovarlo lo quita, porque con contrato no se mira (R4).
+| Personalidad | Factor | Suelo | Línea del desglose |
+| --- | --- | --- | --- |
+| Competidor, Ambicioso | ×(1 − 3 % por punto) | ×0,5 | «Sus títulos le hacen seguir compitiendo» |
+| Leal | ×(1 − 3 % por punto ganado con su club); los demás títulos no cuentan | ×0,5 | «Sus títulos con su club lo retienen» |
+| Equilibrado, Casero | ×(1 − 1 % por punto) | ×0,8 | «Su palmarés lo retiene un poco» |
+| Equilibrado, Casero, el cierre siguiente a ganar Worlds, MSI o First Stand | El factor anterior × 1,25 | — | «Quiere retirarse en lo más alto» |
+| Mercenario | El palmarés no cuenta; ×(1 − 1 % por punto de popularidad) | ×0,6 | «Su popularidad lo mantiene» |
+
+Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin equipo desde hace dos años, Competidor y sin títulos: 24 % × 1 × 1,5 × 0,75 ≈ 27 %. Con un Worlds (10 puntos), su palmarés lo deja en ×0,7: unos 19 %.
+
+- **Aviso** ([D10](#9-decisiones-del-usuario-16-12-2026)): en el último año de contrato de un jugador tuyo, con una probabilidad del 25 % o más al cierre, su ficha dice «Se plantea retirarse» con los motivos que más pesan (R8). Renovarlo lo quita, porque con contrato no se mira (R4).
 
 ## 5. Agentes libres y regens
 
@@ -184,12 +214,27 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **Dónde está:** en el ladder del SoloQ de su región ([plan 19](19-scouting.md#soloq)); su rango sale de su nivel y su forma, como el de los pros.
 - **Cómo cambia (L3):** curva del plan 16 con el grupo Mecánicas a cuota de entrenamiento 0,25, y −1 al año en Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos, con la ética. Al firmar, deja de bajar; recuperarlo es cosa del entrenamiento (plan 20).
 - **Mercado (L4):** su listón del plan 17 baja un paso por año sin equipo.
-- **Streaming (L5):** popularidad = títulos × 3 + máx(0, nivel máximo de su carrera − 75). Con 6 o más, «Hace streaming». Valores a calibrar con B8.
+- **Streaming (L5):** con popularidad 12 o más, «Hace streaming». Solo estado: retrasa la retirada (§4) y nada más (D3).
+
+### Palmarés y popularidad (D11, D12)
+
+| Pieza | Puntos (valores de partida, a calibrar con B3, B8 y B10) |
+| --- | --- |
+| **Palmarés** | Worlds 10; MSI o First Stand 5; liga 3. Final perdida: la mitad |
+| Premios | MVP de liga 3; MVP de una final 2; equipo ideal de la liga 1 (cuando existan, plan 22; los reales, si constan en Leaguepedia) |
+| Años de titular | 1 por temporada con 20 o más partidas en una liga principal |
+| Nivel máximo | máx(0, nivel máximo de su carrera − 75) / 2 |
+| **Popularidad** | Palmarés + premios + años de titular + nivel máximo |
+
+- **Pros reales (F3):** títulos, finales y años de titular desde `history.json`, ampliado para separar Worlds, MSI y First Stand, con el club de cada título, y para traer las finales; premios, si constan. Su nivel máximo de partida es el del contenido. Lo que no consta va a 0 y marcado.
+- **Carrera (F4):** se suma desde las proyecciones; no se guarda aparte.
+- **En palabras:** Desconocido (< 4), Conocido (4–11), Popular (12–24), Estrella (25–49), Leyenda (≥ 50).
+- **Enganches:** el valor de mercado ([plan 30 §8](30-finanzas.md)) y la afición del club ([plan 30](30-finanzas.md), ingresos) podrán leer la popularidad; sus planes deciden cómo.
 
 ### Hornada de regens
 
 - **Cuándo:** al cierre, tras las retiradas (H1). Nacen en el SoloQ de las seis regiones (KR, CN, EUW, NA, BR y LCP).
-- **Cuántos ([P4](#9-preguntas-para-el-usuario)):** objetivo = plazas de plantilla de las ligas de la región × 1,25; activos = jugadores con club en esas ligas y agentes libres de la región; hornada = máx(6, objetivo − activos). El 25 % de margen da agentes libres y regens donde elegir. El primer cierre llena ese margen (unos 96 regens entre todas las regiones, de 6 a 23 por región); después entra más o menos lo que se retira.
+- **Cuántos ([D4](#9-decisiones-del-usuario-16-12-2026)):** objetivo = plazas de plantilla de las ligas de la región × 1,25; activos = jugadores con club en esas ligas y agentes libres de la región; hornada = máx(6, objetivo − activos). El 25 % de margen da agentes libres y regens donde elegir. El primer cierre llena ese margen (unos 96 regens entre todas las regiones, de 6 a 23 por región); después entra más o menos lo que se retira.
 - **Rol (G2):** al de más hueco en la región.
 - **Nivel al nacer y potencial** (relativos a M, la mediana de titulares de la liga de la región):
 
@@ -202,7 +247,7 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **Atributos:** el perfil de su rol (media de los titulares reales de ese rol) escalado a su nivel, con ruido por semilla de ±6 y los clave del rol por encima (G6). Mismos pesos de nivel que el plan 16.
 - **Pool (G8):** 1–2 mains y 2–4 secundarios entre los campeones de su rol del estilo de su región, ponderados por su sesgo; maestría 40–65.
 - **Identidad:** nick generado (N1, N2), sin nombre real (N3), nacionalidad local e idiomas (N4), fecha de nacimiento con día por semilla, silueta (N5).
-- **SoloQ ([P8](#9-preguntas-para-el-usuario)):** rango, LP y campeones más jugados, del ladder del plan 19; se ven según el conocimiento. Estadísticas pro solo tras jugar partidas oficiales ([plan 42](42-estadisticas-pro.md), «Sin datos»).
+- **SoloQ ([D8](#9-decisiones-del-usuario-16-12-2026)):** rango, LP y campeones más jugados, del ladder del plan 19; se ven según el conocimiento. Estadísticas pro solo tras jugar partidas oficiales ([plan 42](42-estadisticas-pro.md), «Sin datos»).
 - **La IA** descubre a los regens de su región cuando llegan a Challenger, o antes según su analista (Detectar talento). El usuario solo con ojeadores (plan 19, G4).
 
 ### Crecimiento hacia el potencial
@@ -228,7 +273,7 @@ Solo al acabar contrato o sin club (S3), al cierre.
 
 Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del 95 %.
 
-### Exjugadores al staff ([P5](#9-preguntas-para-el-usuario))
+### Exjugadores al staff ([D5](#9-decisiones-del-usuario-16-12-2026))
 
 - **Probabilidad:** 30 %; 60 % si la media de Liderazgo en partida, Comunicación, Experiencia y Macro es 75 o más.
 - **Rol conocido:** analista si Macro + Anticipación supera a Comunicación + Liderazgo en partida; si no, coach de su posición. Llega como agente libre del staff; el head coach sale de ascensos ([plan 29](29-staff.md), P8).
@@ -254,7 +299,7 @@ Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del
 
 | Hecho | Campos |
 | --- | --- |
-| `players.retired` | `season`, `players`: [{`player`, `age`, `chance`, `causes`: {`age`, `level`, `free`, `personality`, `ethic`, `stream`}, `toStaff?`}] |
+| `players.retired` | `season`, `players`: [{`player`, `age`, `chance`, `causes`: {`age`, `level`, `free`, `personality`, `ethic`, `honours`, `stream`}, `toStaff?`}] |
 | `regens.born` | `season`, `regens`: [{`player`, `region`, `role`}] |
 | `staff.retired` | `season`, `staff`: [{`person`, `age`, `chance`}] |
 | `staff.joined` | `season`, `staff`: [{`person`, `region`, `role`, `from` (`player` o `new`)}] |
@@ -262,7 +307,7 @@ Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del
 - **Estado:** el regen entero (identidad, atributos, potencial, pool) va en el estado de la carrera, como los jugadores del contenido, porque evoluciona. Los hechos solo dicen quién y cuándo. Estado del jugador y `freeSince`, en el estado.
 - **Ámbitos RNG nuevos** en el registro: `retirement` y `regen` (este último también para el staff generado). No se mueve ningún flujo existente.
 - **`SIM_VERSION`:** sube, porque la misma carrera da otros hechos al cierre. Los pasos que la suben siguen la regla de la Fase 6 del 15-12 (esperan al cierre de la 3.5 o van por la cadena `sim:`); las funciones puras van antes. El golden de la temporada no cambia; un golden nuevo cubre el primer cierre.
-- **Historial ([plan 27](00-plan-general.md#fase-8--narrativa-e-historial)):** `players.retired` y las proyecciones de carrera bastan para la despedida, el Hall of Fame y los récords. El retirado nunca se borra (H3).
+- **Historial ([plan 27](00-plan-general.md#fase-8--narrativa-e-historial)):** `players.retired`, el palmarés, la popularidad y las proyecciones de carrera bastan para la despedida, el Hall of Fame y los récords. El retirado nunca se borra (H3).
 
 ## 8. Riesgos
 
@@ -274,17 +319,41 @@ Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del
 | Sin segundas divisiones, los regens van directos a las plantillas de las ligas top | Se ven como suplentes jóvenes; las academias llegan con el snapshot de segundas divisiones |
 | El fichero crece con los regens de cada año | M2 en el bench semanal |
 
-## 9. Preguntas para el usuario
+## 9. Decisiones del usuario (16-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
+Recomendaciones aprobadas por el usuario, salvo P3, que se simplifica, y dos peticiones nuevas (D11 y D12).
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Puede retirarse un jugador con contrato en vigor? | **No:** solo al acabar su contrato o sin equipo (R4) |
+| D2 | ¿Cuánto puede seguir un agente libre? | **Sin tope fijo:** la probabilidad sube cada año sin equipo, y en el primero no se retira nadie menor de 27 (R7) |
+| D3 | ¿Qué hace el streaming? | **Solo un estado visible que retrasa la retirada**; sin ingresos ni efecto en el sueldo (L5) |
+| D4 | ¿Cuántos regens entran al año? | **Objetivo por región:** lo que falta hasta las plazas × 1,25, con un mínimo de 6 (G1) |
+| D5 | ¿Pueden los retirados pasar al staff? | **Sí, una parte**, al mercado de staff como analista o coach de su posición, con atributos de su carrera (S1, S2) |
+| D6 | ¿De dónde son los regens? | **Nacionalidad local de su región**; los importados llegan por el mercado (N4) |
+| D7 | ¿Llevan nombre real? | **Solo nick**, como los jugadores del contenido (N3) |
+| D8 | ¿Qué datos de SoloQ tiene un regen? | **Rango, LP y campeones más jugados** (§5) |
+| D9 | ¿Cómo se ve el potencial? | **Como rango según el ojeo** («Potencial: 78–88») (U2) |
+| D10 | ¿Se avisa de una retirada propia? | **Sí:** «Se plantea retirarse» en su último año de contrato, con el motivo (R8) |
+| D11 | Petición del usuario | **El palmarés cambia la retirada según la personalidad**, cada vez que se mira al jugador: Competidor y Ambicioso siguen; Leal, por los títulos con su club; Equilibrado y Casero pueden retirarse en lo más alto tras un título grande; al Mercenario le cuenta la popularidad (§4, R9–R13, B10) |
+| D12 | Petición del usuario | **Popularidad completa:** títulos por importancia (Worlds > MSI y First Stand > liga; finales a la mitad), premios, años de titular y nivel máximo; real desde Leaguepedia y acumulada en la carrera; visible en la ficha y usada por el umbral del streaming (§5, F1–F5) |
+
+## 10. Troceado
+
+Issues del milestone de la Fase 6, en el tablero.
+
+| # | Issue | Tests | Depende de (paso o issue) |
 | --- | --- | --- | --- |
-| P1 | ¿Puede retirarse un jugador con contrato en vigor? | **A.** No: solo al acabar su contrato o sin equipo. **B.** Sí, con una probabilidad baja (un cuarto de la normal). **C.** Sí, igual que sin contrato | **A**: el usuario lo controla renovando, y el aviso de P10 le da tiempo |
-| P2 | ¿Cuánto puede seguir un agente libre sin retirarse? | **A.** Sin tope fijo: la probabilidad sube cada año sin equipo, y en el primero no se retira nadie menor de 27. **B.** Tope de 3 años sin equipo; al cuarto se retira. **C.** Se retira en su primer año sin equipo | **A**: cumple «unos años activo» sin un corte artificial; B8 lo comprueba |
-| P3 | ¿Qué hace el streaming? | **A.** Estado visible que retrasa la retirada de los populares. **B.** Además le da ingresos y pide más sueldo. **C.** Solo texto | **A**: explica por qué un exjugador famoso sigue disponible años, sin otro sistema de dinero |
-| P4 | ¿Cuántos regens entran al año? | **A.** Objetivo por región: lo que falta para llegar a las plazas × 1,25, con un mínimo de 6. **B.** Cuota fija: un 16 % de las plazas de cada región. **C.** Uno por cada retirado de la región | **A**: se corrige solo si un año hay muchas retiradas o pocas, y deja agentes libres donde elegir |
-| P5 | ¿Pueden los retirados pasar al staff? | **A.** Sí, una parte, al mercado de staff como analista o coach de su posición, con atributos de su carrera. **B.** Solo al club donde se retiran. **C.** No | **A**: es lo que pasa en la realidad y llena el mercado de staff con gente conocida |
-| P6 | ¿De dónde son los regens? | **A.** Nacionalidad local de su región (sin importados); los importados llegan por el mercado. **B.** El reparto real, con importados (p. ej. un 35 % de coreanos en LCS) | **A**: los coreanos nacen en el SoloQ coreano y emigran por el mercado y las plazas de importados |
-| P7 | ¿Llevan nombre real? | **A.** Solo nick, como los jugadores del contenido. **B.** Nombre y apellido generados según su nacionalidad | **A**: el contenido real no trae nombres, así que no hay dónde mostrarlo igual |
-| P8 | ¿Qué estadísticas de SoloQ tiene un regen? | **A.** Rango, LP y campeones más jugados. **B.** Además partidas, % de victorias y KDA de SoloQ generados | **A**: B serían cifras inventadas que no deciden nada; las de verdad llegan al jugar oficiales |
-| P9 | ¿Cómo se ve el potencial? | **A.** Como rango según el ojeo («Potencial: 78–88»), igual que los atributos (plan 19). **B.** En palabras («Promesa», «Alto»). **C.** Oculto: solo se intuye por cómo crece | **A**: coherente con los rangos del plan 19 y da valor a ojeadores y analista |
-| P10 | ¿Se avisa de una retirada propia? | **A.** «Se plantea retirarse» en su último año de contrato, con el motivo. **B.** Sin aviso: se sabe al cierre | **A**: el usuario puede renovarlo o buscar recambio |
+| 1 | [#1686](https://github.com/nbfrodri/riftlegends/issues/1686) `data`: real players' honours, finals, awards and years as a starter | F3 | — |
+| 2 | [#1687](https://github.com/nbfrodri/riftlegends/issues/1687) `feat(core)`: honours and popularity | F1, F2, F5 | 1 |
+| 3 | [#1688](https://github.com/nbfrodri/riftlegends/issues/1688) `feat(core)`: player retirement chance with its breakdown | R1–R13 | 2, #1615 |
+| 4 | [#1689](https://github.com/nbfrodri/riftlegends/issues/1689) `feat(core)`: free agents active in solo queue | L1–L5 | 2, #1616, #1618, #1056 |
+| 5 | [#1690](https://github.com/nbfrodri/riftlegends/issues/1690) `feat(core)`: regen batch, identity and solo queue profile | G1–G8, N1–N6 | #1056 |
+| 6 | [#1691](https://github.com/nbfrodri/riftlegends/issues/1691) `feat(core)`: regen growth towards hidden potential | C1–C4 | 5, #1432 |
+| 7 | [#1692](https://github.com/nbfrodri/riftlegends/issues/1692) `feat(core)`: staff retirement, former players on staff and new staff | S1–S5 | 3, 5, #1444 |
+| 8 | [#1693](https://github.com/nbfrodri/riftlegends/issues/1693) `feat(career)`: retirements, regens and new staff at season close | H1–H7, F4 | 3, 4, 5, 6, 7, #1432, #1618 |
+| 9 | [#1694](https://github.com/nbfrodri/riftlegends/issues/1694) `feat(persistence)`: migrate saved careers for retirements and regens | M1, M2 | 8 |
+| 10 | [#1695](https://github.com/nbfrodri/riftlegends/issues/1695) `feat(desktop)`: retirements card, player status, popularity and potential | U1–U4 | 8, #1434, #1641 |
+| 11 | [#1696](https://github.com/nbfrodri/riftlegends/issues/1696) `test(calibration)`: ten-season bands for retirements and regens | B1–B10 | 8, #1435, #1619 |
+
+El paso 8 sube `SIM_VERSION`: sigue la regla de la Fase 6 del 15-12. Los pasos 1–7 son funciones puras y datos, y pueden ir antes. El Hall of Fame (plan 27) leerá los hechos del paso 8 cuando tenga plan.
