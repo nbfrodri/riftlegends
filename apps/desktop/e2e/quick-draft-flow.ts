@@ -40,7 +40,7 @@ export async function seedNextSeries(app: ElectronApplication, seed: number) {
  * heading check afterwards only waits for the paint, not for the core, which
  * is slower on a loaded Windows runner.
  */
-export async function watchMatchView(app: ElectronApplication) {
+async function watchMatchView(app: ElectronApplication) {
 	await app.evaluate(() => {
 		const { query } = riftCore;
 		const served = new Promise<void>((resolve) => {
