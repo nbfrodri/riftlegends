@@ -1,12 +1,11 @@
 import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
-import plays from "../content/real/pro-plays.json";
 import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
-import { firstInhibitorChance, reach } from "./contests/reach";
+import { firstInhibitorChance } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -144,51 +143,8 @@ describe("E6 · the window goes to the nexus towers only if it can close", () =>
 		expect(taken(open(closeWithUp))).toContain("tower4");
 	});
 
-	/** `state` as the match of `seed` would have it. */
-	const seeded = (state: MatchState, seed: number): MatchState => ({
-		...state,
-		context: { ...state.context, seed },
-	});
-
-	// #1474: with the base open the pros end within a minute in a share of
-	// the games that falls with the defenders up; the sim never closed
-	// against one more without the baron's buff.
-	it("with one defender more takes them only in the minutes it goes for the end (#1474)", () => {
-		const closes = Array.from({ length: 40 }, (_, seed) => {
-			const state = seeded(open(closeWithUp + 1), seed + 1);
-			const tower4 = taken(state).includes("tower4");
-			expect(tower4).toBe(reach(state, "blue", at(30, 5)).closing);
-			return tower4;
-		});
-		expect(closes).toContain(true);
-		expect(closes).toContain(false);
-	});
-
-	it("goes for the end with the base open as often as the pros' games ended, by the defenders up (#1474)", () => {
-		const games = 400;
-		for (const alive of [closeWithUp + 1, ROLES.length]) {
-			const pro = plays.baseEnds[alive] ?? 0;
-			const share =
-				Array.from(
-					{ length: games },
-					(_, seed) =>
-						reach(seeded(open(alive), seed + 1), "blue", at(30, 5)).closing,
-				).filter(Boolean).length / games;
-			const p = pro / 10_000;
-			expect((share - p) ** 2, `${alive} up: ${share}`).toBeLessThanOrEqual(
-				(16 * p * (1 - p)) / games,
-			);
-		}
-	});
-
-	it("never goes for the end against one more with the base shut", () => {
-		const shut = open(closeWithUp + 1);
-		const state = {
-			...shut,
-			red: { ...shut.red, inhibitors: { top: 0, mid: 0, bot: 0 } },
-		};
-		for (let seed = 1; seed <= 40; seed++)
-			expect(reach(seeded(state, seed), "blue", at(30, 5)).closing).toBe(false);
+	it("leaves them with one defender more: the window would not close", () => {
+		expect(taken(open(closeWithUp + 1))).toEqual([]);
 	});
 
 	it("still takes the rest of the structures with the defenders up", () => {
