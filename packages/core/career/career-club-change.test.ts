@@ -111,6 +111,10 @@ describe("C7 a change of club in the middle of a season", () => {
 		);
 		expect(set).toMatchObject(board);
 		expect(board.objectives).toMatchObject([{ target: "final" }]);
+		// Its split is under way: missed, it takes no trust (decision of 16-12).
+		expect(careerOf(game).objectives).toMatchObject([
+			{ target: "final", inherited: true },
+		]);
 		const rest = playToTheEnd(game, "shoal");
 		const resolved = rest.filter(
 			({ type }) => type === "career.objectiveResolved",
@@ -121,6 +125,10 @@ describe("C7 a change of club in the middle of a season", () => {
 		expect(resolved.every(({ met }) => met === false)).toBe(true);
 		// Every objective missed after a failed season: not with a new club (D10).
 		expect(rest.some(({ type }) => type === "career.sacked")).toBe(false);
+		const { board: trust } = game.query("career.overview", {}) as {
+			board: { trust: number };
+		};
+		expect(trust.trust).toBe(10000);
 		game.send("career.nextSeason", {});
 		expect(careerOf(game).history).toMatchObject([
 			{ season: 2026, protected: true },

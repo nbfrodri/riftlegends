@@ -281,6 +281,72 @@ describe("C5 declining an offer", () => {
 	});
 });
 
+describe("C7 a split already under way when the user arrives", () => {
+	/**
+	 * Shoal's board trust with its league's objective inherited and resolved
+	 * as `met`, and one more objective per entry of `later`, resolved as it says.
+	 */
+	function trustWith(met: boolean, later: readonly boolean[] = []) {
+		const game = newCareer();
+		game.send("career.acceptOffer", { offerId: "offer-2026-0-shoal" });
+		const [league] = careerOf(game).objectives;
+		if (league?.kind !== "placement") throw new Error("no league objective");
+		const verdict = (objective: string, ok: boolean) => ({
+			objective,
+			met: ok,
+			placement: ok ? 1 : 6,
+		});
+		withCareer(game, {
+			objectives: [
+				{ ...league, inherited: true },
+				...later.map((_, index) => ({ ...league, id: `later-${index}` })),
+			],
+			verdicts: [
+				verdict(league.id, met),
+				...later.map((ok, index) => verdict(`later-${index}`, ok)),
+			],
+		});
+		const { board } = game.query("career.overview", {}) as {
+			board: {
+				trust: number;
+				steps: { delta: number; objectives: unknown[] }[];
+			};
+		};
+		return board;
+	}
+
+	it("does not lower the trust when it is missed", () => {
+		const board = trustWith(false);
+		expect(board.trust).toBe(10000);
+		expect(board.steps).toMatchObject([{ delta: 0, objectives: [] }]);
+	});
+
+	it("adds trust when it is met", () => {
+		const board = trustWith(true);
+		expect(board.steps).toMatchObject([{ objectives: [{ met: true }] }]);
+		expect(board.steps[0]?.delta).toBeGreaterThan(0);
+	});
+
+	it("leaves the objectives of the splits after it as they count", () => {
+		const missed = trustWith(false, [false]);
+		expect(missed.trust).toBe(0);
+		expect(missed.steps).toMatchObject([
+			{ objectives: [{ id: "later-0", met: false }] },
+		]);
+		const met = trustWith(true, [false]);
+		expect(met.trust).toBeGreaterThan(0);
+		expect(met.trust).toBeLessThan(10000);
+	});
+
+	it("marks no objective when nothing of the season is played", () => {
+		const game = newCareer();
+		game.send("career.acceptOffer", { offerId: "offer-2026-0-shoal" });
+		expect(
+			careerOf(game).objectives.filter((objective) => "inherited" in objective),
+		).toEqual([]);
+	});
+});
+
 describe("O11 an offer lapses on its day", () => {
 	it("leaves the list once its day is played", () => {
 		const game = newCareer();
