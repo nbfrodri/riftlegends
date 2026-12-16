@@ -1191,6 +1191,22 @@ test("the games by how many inhibitors fell in them, and how many of those were 
 	});
 });
 
+test("the games by their base turrets, and those that fell before 25:00 (#1474)", () => {
+	const plays = proPlays([
+		game({
+			turrets: [
+				[1400, 200, "mid", 3],
+				// Outer and inner turrets do not count.
+				[900, 200, "top", 1],
+				[1100, 200, "top", 2],
+				[1800, 100, "bot", 3],
+			],
+		}),
+		game({ turrets: [[1499, 100, "top", 3]] }),
+	]);
+	expect(plays.baseTurrets).toEqual({ all: [0, 1, 1], before25: 2 });
+});
+
 test("the published pro plays are deterministic, small and validate (#1396)", () => {
 	const file = {
 		provenance: {
@@ -1242,7 +1258,11 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	expect(text.length).toBeLessThan(6_000);
 	// Every game counts once by its inhibitors (#1474).
 	const total = timelines.bands.k38.games;
-	for (const counts of [plays.inhibitors.all, plays.inhibitors.later])
+	for (const counts of [
+		plays.inhibitors.all,
+		plays.inhibitors.later,
+		plays.baseTurrets.all,
+	])
 		expect(counts.reduce((all, n) => all + n, 0)).toBe(total);
 	// Every converted K20 fight has its delay.
 	expect(

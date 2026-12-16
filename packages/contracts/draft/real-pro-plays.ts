@@ -126,6 +126,14 @@ export const realProPlaysSchema = z.strictObject({
 		later: z.array(count).min(1),
 	}),
 	/**
+	 * The games by how many base (inhibitor) turrets fell in them, and how
+	 * many of those turrets fell before 25:00 (#1474).
+	 */
+	baseTurrets: z.strictObject({
+		all: z.array(count).min(1),
+		before25: count,
+	}),
+	/**
 	 * The sieges of plan 45, E3: a team's plates of one lane tower, each 30 s
 	 * or less after the last, from 14:00, that leave the tower up (the last
 	 * plate falls with the tower).

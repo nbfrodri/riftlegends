@@ -407,6 +407,7 @@ export function proPlays(
 		firstInhibitors: firstInhibitors(games),
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
 		inhibitors: inhibitorCounts(games),
+		baseTurrets: baseTurrets(games),
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
@@ -466,6 +467,29 @@ function inhibitorCounts(
 		tally(later, takers.length - new Set(takers).size);
 	}
 	return { all, later };
+}
+
+/** The second before which a base turret is early: 25:00. */
+const earlyBase = 25 * 60;
+
+/**
+ * The games by how many base (inhibitor) turrets fell in them, and how many
+ * of those fell before 25:00 (#1474).
+ */
+function baseTurrets(
+	games: readonly GameDigest[],
+): RealProPlays["baseTurrets"] {
+	const all = [0];
+	let before25 = 0;
+	for (const game of games) {
+		const seconds = game.turrets
+			.filter(([, , , tier]) => tier === 3)
+			.map(([second]) => second);
+		while (all.length <= seconds.length) all.push(0);
+		all[seconds.length] = (all[seconds.length] ?? 0) + 1;
+		before25 += seconds.filter((second) => second < earlyBase).length;
+	}
+	return { all, before25 };
 }
 
 /** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */

@@ -79,6 +79,7 @@ const file = {
 		],
 	},
 	inhibitors: { all: [0, 940, 490, 200], later: [980, 470, 200] },
+	baseTurrets: { all: [0, 800, 580, 300], before25: 360 },
 	sieges: {
 		rate: [
 			[10375, 3716654],
@@ -215,6 +216,14 @@ describe("realProPlaysSchema (#1396)", () => {
 					...file.firstInhibitorMinutes,
 					taken: file.firstInhibitorMinutes.taken.slice(0, 9),
 				},
+			}),
+		).toThrow();
+	});
+	it("counts the games by their base turrets, never empty (#1474)", () => {
+		expect(() =>
+			realProPlaysSchema.parse({
+				...file,
+				baseTurrets: { all: [], before25: 0 },
 			}),
 		).toThrow();
 	});
