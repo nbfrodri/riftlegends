@@ -110,7 +110,7 @@ describe("figures and percentiles (U2)", () => {
 		});
 		expect(
 			screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-		).toEqual(["Lane", "Economy and damage", "Fights", "Vision"]);
+		).toEqual(["Lane", "Gold and damage", "Fights", "Vision"]);
 		expect(row("GD@15").dd.textContent).toContain("+312");
 		expect(row("GOLD%").dd.textContent).toContain("23.5%");
 		expect(screen.getByText("40 games, 30 wins")).toBeTruthy();
@@ -316,7 +316,7 @@ describe("languages (U9)", () => {
 			expect(row(abbreviation).dt).toBeTruthy();
 		expect(
 			screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-		).toEqual(["Línea", "Economía y daño", "Peleas", "Visión"]);
+		).toEqual(["Línea", "Oro y daño", "Peleas", "Visión"]);
 	});
 });
 

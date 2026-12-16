@@ -1151,7 +1151,7 @@
 	"stats.empty.previous": "No data for last season",
 	"stats.empty.season": "No data for the {{year}} season",
 	"stats.group.lane": "Lane",
-	"stats.group.economy": "Economy and damage",
+	"stats.group.economy": "Gold and damage",
 	"stats.group.fights": "Fights",
 	"stats.group.vision": "Vision",
 	"stats.sample_one": "Sample: {{count}} game.",

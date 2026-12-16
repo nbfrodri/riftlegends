@@ -1151,7 +1151,7 @@
 	"stats.empty.previous": "Sin datos de la temporada anterior",
 	"stats.empty.season": "Sin datos de la temporada {{year}}",
 	"stats.group.lane": "Línea",
-	"stats.group.economy": "Economía y daño",
+	"stats.group.economy": "Oro y daño",
 	"stats.group.fights": "Peleas",
 	"stats.group.vision": "Visión",
 	"stats.sample_one": "Muestra: {{count}} partida.",

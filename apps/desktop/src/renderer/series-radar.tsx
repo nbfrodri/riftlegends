@@ -1,4 +1,5 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	PolarAngleAxis,
@@ -31,6 +32,71 @@ const SERIES = [
 
 /** Most series a radar draws. */
 export const MAX_SERIES = SERIES.length;
+
+/** Share of the chart's half side the radar takes when its labels fit. */
+const RADIUS = 0.66;
+/** Recharts' default margin around the chart, px. */
+const MARGIN = 5;
+
+/** What a radius loses or gains moves a side label by cos 30°. */
+const SIDE = Math.cos(Math.PI / 6);
+
+/**
+ * The radius, px, that keeps the side labels inside the chart's box, or
+ * `undefined` while the default one fits. A long label in a narrow column
+ * ("Supervivencia") would be cut by the box; the radar shrinks instead, and
+ * grows back when there is room. It measures what Recharts drew, so it waits
+ * for Recharts to draw each size.
+ */
+function useFittedRadius(chart: RefObject<HTMLDivElement | null>) {
+	const [radius, setRadius] = useState<number>();
+	useEffect(() => {
+		const box = chart.current;
+		if (!box || typeof ResizeObserver === "undefined") return;
+		const fit = () => {
+			const svg = box.querySelector("svg");
+			const spoke = box.querySelector(".recharts-polar-grid-angle line");
+			const { left, right, width, height } = box.getBoundingClientRect();
+			if (
+				!svg ||
+				!spoke ||
+				Math.abs(Number(svg.getAttribute("width")) - width) > 1
+			)
+				return;
+			const at = (name: string) => Number(spoke.getAttribute(name));
+			const drawn = Math.hypot(at("x2") - at("x1"), at("y2") - at("y1"));
+			const room = (RADIUS * (Math.min(width, height) - 2 * MARGIN)) / 2;
+			const labels = box.querySelectorAll('[data-slot="radar-axis"]');
+			if (labels.length === 0) return;
+			const slack = Math.min(
+				...Array.from(labels, (label) => {
+					const r = label.getBoundingClientRect();
+					return Math.min(r.left - left, right - r.right);
+				}),
+			);
+			const fits = slack >= 0 && (slack <= 4 || drawn >= room - 0.5);
+			if (fits) return;
+			const next = Math.min(Math.max(drawn + (slack - 2) / SIDE, 0), room);
+			setRadius(next >= room - 0.5 ? undefined : next);
+		};
+		// Recharts draws and moves the labels on its own renders, after it
+		// measures the box.
+		const resized = new ResizeObserver(fit);
+		const drawn = new MutationObserver(fit);
+		resized.observe(box);
+		drawn.observe(box, {
+			subtree: true,
+			childList: true,
+			characterData: true,
+			attributes: true,
+		});
+		return () => {
+			resized.disconnect();
+			drawn.disconnect();
+		};
+	}, [chart]);
+	return radius;
+}
 
 export interface RadarAxisData {
 	readonly key: string;
@@ -65,6 +131,8 @@ export function SeriesRadar({
 	size?: number | undefined;
 }) {
 	const { t } = useTranslation();
+	const chart = useRef<HTMLDivElement>(null);
+	const radius = useFittedRadius(chart);
 	const shown = series.slice(0, MAX_SERIES);
 	const drawn = shown.map((_, index) =>
 		axes.some((axis) => (axis.values[index] ?? null) !== null),
@@ -96,6 +164,7 @@ export function SeriesRadar({
 				</ul>
 			)}
 			<div
+				ref={chart}
 				data-slot="radar-chart"
 				aria-hidden="true"
 				className="min-h-0 flex-1"
@@ -105,7 +174,7 @@ export function SeriesRadar({
 						? { width: size, height: size }
 						: { responsive: true, style: { width: "100%", height: "100%" } })}
 					data={data}
-					outerRadius="66%"
+					outerRadius={radius ?? `${RADIUS * 100}%`}
 					accessibilityLayer={false}
 				>
 					<PolarGrid stroke="var(--color-line)" />

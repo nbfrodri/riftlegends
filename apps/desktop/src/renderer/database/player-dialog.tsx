@@ -25,7 +25,7 @@ import { PlayerAge } from "../player-age";
 import { CardStats } from "./card-stats";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
-import { CARD_COLUMNS } from "./player-stats";
+import { CARD_COLUMNS, STATS_COLUMNS } from "./player-stats";
 import type { StatSeason } from "./stat-text";
 import type { StatsSource } from "./stats-queries";
 
@@ -297,7 +297,9 @@ export function PlayerDialog({
 					</button>
 				</header>
 				{/* "Compare with" has a row of its own, above the stats and over the radar's column (#1076). */}
-				<div className={`-mb-[clamp(4px,1vh,16px)] ${CARD_COLUMNS}`}>
+				<div
+					className={`-mb-[clamp(4px,1vh,16px)] ${view === "stats" ? STATS_COLUMNS : CARD_COLUMNS}`}
+				>
 					{stats && (
 						<SegmentedControl
 							label={t("database.card.view")}

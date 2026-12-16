@@ -17,12 +17,16 @@ import { type StatSeason, useStatText } from "./stat-text";
 // same role and league. The tooltip of each stat names it, gives its formula,
 // its sample and where it ranks, or why it does not.
 
-/**
- * The columns of the player card: its stats or attributes, and the radar
- * beside them (#858).
- */
+/** The columns of the player card: its attributes and their radar (#858). */
 export const CARD_COLUMNS =
 	"grid grid-cols-[minmax(0,1fr)_clamp(240px,19vw,360px)] gap-[clamp(24px,2.4vw,44px)]";
+
+/**
+ * The columns of the stats view: the radar's column is wider, because its
+ * axis labels are words that sit beside it, not under it.
+ */
+export const STATS_COLUMNS =
+	"grid grid-cols-[minmax(0,1fr)_clamp(320px,26vw,460px)] gap-[clamp(24px,2.4vw,44px)]";
 
 /** The lines of a season, the one with the most games first. */
 const byGames = (lines: readonly PlayerStatLine[]) =>
@@ -97,7 +101,7 @@ export function PlayerStatsView({
 	);
 	if (!radar) return stats;
 	return (
-		<div className={`flex-1 ${CARD_COLUMNS}`}>
+		<div className={`flex-1 ${STATS_COLUMNS}`}>
 			{stats}
 			{/* The radar takes the height of the stats beside it, never more (#858). */}
 			<div className="relative min-h-[clamp(220px,36vh,420px)]">
