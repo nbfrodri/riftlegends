@@ -5,10 +5,13 @@ import { type Loss, pushChance, target } from "./contests/structures";
 import { matchSetup } from "./fixtures/setup";
 import {
 	felledNexusTower,
+	fellInhibitor,
+	fellNexusTower,
 	inhibitorDown,
 	LANES,
 	type Lane,
 	markStructure,
+	NO_FALL,
 	nexusTowersDown,
 	rebuiltNexusTower,
 	rebuiltNexusTowers,
@@ -24,15 +27,31 @@ const RULES = { inhibitorRespawn: 300, nexusTowerRespawn: 180 };
 const CLOSING = { closing: true, pressing: true };
 const PRESSING = { closing: false, pressing: true };
 
+/** Nothing has fallen and nothing falls later in the minute. */
+const UNFALLEN = {
+	nexusTowerFalls: [NO_FALL, NO_FALL],
+	inhibitorFalls: { top: NO_FALL, mid: NO_FALL, bot: NO_FALL },
+} as const;
 const intact: Loss & Pick<SideMap, "towerSeconds"> = {
 	towers: { top: 0, mid: 0, bot: 0 },
 	towerSeconds: { top: [], mid: [], bot: [] },
 	nexusTowers: [0, 0],
 	inhibitors: { top: 0, mid: 0, bot: 0 },
 	plates: { top: 0, mid: 0, bot: 0 },
+	...UNFALLEN,
 };
+/** `intact` having lost `towers` in each lane, one a minute from 1:00. */
+const lost = (towers: Record<Lane, number>): Loss => ({
+	...intact,
+	towers,
+	towerSeconds: {
+		top: Array.from({ length: towers.top }, (_, i) => (i + 1) * 60),
+		mid: Array.from({ length: towers.mid }, (_, i) => (i + 1) * 60),
+		bot: Array.from({ length: towers.bot }, (_, i) => (i + 1) * 60),
+	},
+});
 /** Every lane's three towers are down. */
-const open: Loss = { ...intact, towers: { top: 3, mid: 3, bot: 3 } };
+const open = lost({ top: 3, mid: 3, bot: 3 });
 /** Only the inhibitor of `lane` is down at `AT`. */
 const downIn = (lane: Lane, back = AT + 1): Loss => ({
 	...open,
@@ -69,7 +88,10 @@ describe("inhibitorDown", () => {
 	});
 
 	it("is true with all three down", () => {
-		const all = { inhibitors: { top: AT + 9, mid: AT + 9, bot: AT + 9 } };
+		const all = {
+			...UNFALLEN,
+			inhibitors: { top: AT + 9, mid: AT + 9, bot: AT + 9 },
+		};
 		expect(inhibitorDown(all, AT)).toBe(true);
 	});
 
@@ -81,19 +103,27 @@ describe("inhibitorDown", () => {
 
 describe("nexus towers", () => {
 	it("counts the ones down at a second, up to the second they are back", () => {
-		const side = { nexusTowers: [AT + 1, AT + 2] as const };
-		expect(nexusTowersDown({ nexusTowers: [0, 0] }, AT)).toBe(0);
-		expect(nexusTowersDown({ nexusTowers: [AT + 1, 0] }, AT)).toBe(1);
-		expect(nexusTowersDown({ nexusTowers: [0, AT + 1] }, AT)).toBe(1);
+		const towers = (nexusTowers: readonly [number, number]) => ({
+			...UNFALLEN,
+			nexusTowers,
+		});
+		const side = towers([AT + 1, AT + 2]);
+		expect(nexusTowersDown(towers([0, 0]), AT)).toBe(0);
+		expect(nexusTowersDown(towers([AT + 1, 0]), AT)).toBe(1);
+		expect(nexusTowersDown(towers([0, AT + 1]), AT)).toBe(1);
 		expect(nexusTowersDown(side, AT)).toBe(2);
 		expect(nexusTowersDown(side, AT + 1)).toBe(1);
 		expect(nexusTowersDown(side, AT + 2)).toBe(0);
 	});
 
 	it("counts the rebuilt ones: fallen before and back by then", () => {
-		expect(rebuiltNexusTowers({ nexusTowers: [0, 0] }, AT)).toBe(0);
-		expect(rebuiltNexusTowers({ nexusTowers: [AT, AT + 1] }, AT)).toBe(1);
-		expect(rebuiltNexusTowers({ nexusTowers: [AT, AT] }, AT)).toBe(2);
+		const towers = (nexusTowers: readonly [number, number]) => ({
+			...UNFALLEN,
+			nexusTowers,
+		});
+		expect(rebuiltNexusTowers(towers([0, 0]), AT)).toBe(0);
+		expect(rebuiltNexusTowers(towers([AT, AT + 1]), AT)).toBe(1);
+		expect(rebuiltNexusTowers(towers([AT, AT]), AT)).toBe(2);
 	});
 
 	it("the next one to fall is rebuilt only if it has fallen before", () => {
@@ -116,17 +146,17 @@ describe("nexus towers", () => {
 
 describe("target: towers per lane", () => {
 	it.each(LANES)("goes through the %s lane towers one by one", (lane) => {
-		for (const lost of [0, 1, 2] as const) {
-			const loser = { ...intact, towers: { ...intact.towers, [lane]: lost } };
+		for (const down of [0, 1, 2] as const) {
+			const loser = lost({ ...intact.towers, [lane]: down });
 			expect(target(loser, lane, AT, CLOSING)).toEqual({
 				kind: "tower",
-				tier: lost + 1,
+				tier: down + 1,
 			});
 		}
 	});
 
 	it("looks only at the lane pushed, not at the others", () => {
-		const loser = { ...intact, towers: { top: 3, mid: 1, bot: 2 } };
+		const loser = lost({ top: 3, mid: 1, bot: 2 });
 		expect(target(loser, "mid", AT, CLOSING)).toEqual({
 			kind: "tower",
 			tier: 2,
@@ -255,6 +285,74 @@ describe("markStructure", () => {
 		expect(marked.inhibitors).toEqual(intact.inhibitors);
 		const both = markStructure(marked, fall("tower", "base-red", 4), RULES);
 		expect(both.nexusTowers).toEqual([FELL + 180, FELL + 180]);
+	});
+});
+
+describe("a structure that falls later in the minute stands until then (#1597)", () => {
+	// A push resolves its lanes at once: a play resolved after it, at an
+	// earlier second than a fall, reads the base as it was before the fall.
+	const LATER = AT + 5;
+
+	it("an inhibitor is down only from the second it fell", () => {
+		const side = fellInhibitor(open, "mid", LATER, LATER + 300);
+		expect(inhibitorDown(side, AT)).toBe(false);
+		expect(inhibitorDown(side, LATER)).toBe(true);
+		expect(target(side, "mid", AT, CLOSING)).toEqual({ kind: "inhibitor" });
+		expect(target(side, "mid", LATER, CLOSING)).toEqual({
+			kind: "tower",
+			tier: 4,
+		});
+	});
+
+	it("an inhibitor back and falling again is down only after it was back", () => {
+		const side = fellInhibitor(
+			{ ...intact, inhibitors: { ...intact.inhibitors, top: AT + 2 } },
+			"top",
+			LATER,
+			LATER + 300,
+		);
+		expect(inhibitorDown(side, AT)).toBe(true);
+		expect(inhibitorDown(side, AT + 2)).toBe(false);
+		expect(inhibitorDown(side, LATER)).toBe(true);
+	});
+
+	it("a nexus tower is down only from the second it fell, and rebuilt until then", () => {
+		const rebuilt = { ...intact, nexusTowers: [AT - 10, 0] as const };
+		const side = fellNexusTower(rebuilt, LATER, LATER + 180);
+		expect(side.nexusTowers).toEqual([LATER + 180, 0]);
+		expect(nexusTowersDown(side, AT)).toBe(0);
+		expect(rebuiltNexusTowers(side, AT)).toBe(1);
+		expect(nexusTowersDown(side, LATER)).toBe(1);
+		expect(rebuiltNexusTowers(side, LATER)).toBe(0);
+	});
+
+	it("the nexus falls only with both towers down at its second", () => {
+		const towerDown = fellNexusTower(
+			{ ...downIn("top", AT + 300), nexusTowers: [AT + 179, 0] as const },
+			LATER,
+			LATER + 180,
+		);
+		expect(target(towerDown, "top", AT, CLOSING)).toEqual({
+			kind: "tower",
+			tier: 4,
+		});
+		expect(target(towerDown, "top", LATER, CLOSING)).toEqual({
+			kind: "nexus",
+		});
+	});
+
+	it("markStructure keeps each fall and what was there before it", () => {
+		const inhibitor = markStructure(
+			intact,
+			fall("inhibitor", "lane-mid"),
+			RULES,
+		);
+		expect(inhibitor.inhibitorFalls.mid).toEqual({ second: FELL, before: 0 });
+		const tower = markStructure(intact, fall("tower", "base-red", 4), RULES);
+		expect(tower.nexusTowerFalls).toEqual([
+			{ second: FELL, before: 0 },
+			NO_FALL,
+		]);
 	});
 });
 

@@ -11,12 +11,7 @@ Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [
 | Frente | Dónde está |
 | --- | --- |
 | Fase 3.5 | E11 (#1578) y E12 (#1584) fusionados. E13 (#1596, asedios, `SIM_VERSION` 61) en la cola. E14 (#1597, conversiones y ventajas con las estructuras de su segundo) apilada sobre E13, en la rama `sim/1597-structures-at-second`. Seguimiento: #1571. [Orden completo](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026) |
-| Cierre de la Fase 5 (#1454) | Turno 1 de la auditoría hecho (#1554) y #1574 cerrado (#1576). Queda #1252 |
 | Fase 6 | En paralelo desde el 15-12, sin tocar la partida ([estado](../plans/00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). En cola: #1586 (#1331), #1585 (#1430), #1589 (#1436). Segunda temporada (#1592) pendiente del visto bueno |
-
-**Cierre de la Fase 5**
-
-- #1252, mutación completa del núcleo: 59 trozos, como mucho 12 a la vez (#1593). Pasada relanzada el 15-12 (run 49602394125). Al acabar, la nota va al [plan 05](../plans/05-rng-determinismo.md#mutación) y se cierra #1454.
 
 ## Avisos
 

@@ -146,7 +146,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 - **Salida:** simular un año competitivo completo IA contra IA de forma determinista y en un tiempo acotado (presupuesto a fijar en su plan).
 
 ### Fase 5 — Carrera v1
-- **Estado (15-12-2026):** falta el cierre. Hechos: menú principal, «Continuar», directiva, copias, exportar e importar, los tests y medidas de persistencia (#968, #974, #975, #981), #948 y los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md). Hecho el bench semanal (#1200) y el turno 1 de la auditoría ([informe](../audits/2026-12-14-auditoria-turno-1.md)). Quedan la mutación completa del núcleo (#1252), el test que falla al reabrir en Windows (#1574) y el cierre (#1454) ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
+- **Estado (16-12-2026): cerrada.** Hecho: menú principal, «Continuar», directiva, copias, exportar e importar, los tests y medidas de persistencia, los arreglos de la [auditoría del 08-12](../audits/2026-12-08-auditoria.md) y el turno 1 de la auditoría ([informe](../audits/2026-12-14-auditoria-turno-1.md)). Mutación completa del núcleo (#1252): 88,27 % ([plan 05](05-rng-determinismo.md#mutación), [run](https://github.com/nbfrodri/riftlegends/actions/runs/49602394125)). Cierre #1454 ([milestone](https://github.com/nbfrodri/riftlegends/milestone/6)).
 - Elección de equipo, avance de calendario, bucle diario (IDEA §4), objetivos de directiva (sin despido), guardado y carga con migraciones y versionado de carreras.
 - **Menú principal y carrera separados (decisión del 26-11-2026):** fuera de cualquier carrera, un menú principal con Carrera (nueva o cargar), Draft rápido, Torneo y Sandbox. Dentro de una carrera, la barra lateral solo muestra lo de la carrera (Inicio, Calendario, Plantilla, Mercado, Competición, Entrenamiento…); el usuario juega lo que le toca y practica con scrims (plan 20). Hasta esta fase la barra lateral mezcla ambos.
 - **Gestor de carreras:** carreras ilimitadas (un SQLite por carrera, cada una con su propio equipo), pantalla de cargar y crear carrera, autoguardado, modo ironman opcional, backups rotativos con restauración, y exportar e importar el fichero de una carrera.
@@ -159,7 +159,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 - **Salida:** jugar un split completo y playoffs; cerrar y reabrir la carrera con un resultado idéntico al de continuar sin cerrar.
 
 ### Fase 6 — Jugadores, mercado y temporadas
-- **Estado (15-12-2026):** en curso en paralelo a la 3.5, decisión del usuario del 15-12. Avanza en cuatro carriles que no tocan la partida: carrera (#1429, #1101, #1102, #1105, #1104), staff (#1436–#1441, #1444), edad (#1430, #1431, #1435) y estadísticas (#1331, #1334–#1338). Espera a la 3.5 lo que sube `SIM_VERSION`, toca `core/match`, los goldens de partida o las bandas, o lo que lee la simulación. Recibe del triaje del 11-12 las naturalezas ([plan 40](40-naturalezas-de-jugador.md)) y las estadísticas pro ([plan 42](42-estadisticas-pro.md)), salvo lo que ya tenía PR. Hecho el despido: opción, confianza, reputación, ofertas y trayectoria (#1097 a #1100, #1103). Curvas de edad en el [plan 16](16-curvas-de-edad.md) y fichas del staff en el [plan 29](29-staff.md). Quedan por escribir los planes de #1061, #1062 y #1089.
+- **Estado (15-12-2026):** en curso en paralelo a la 3.5, decisión del usuario del 15-12. Avanza en cuatro carriles que no tocan la partida: carrera (#1429, #1101, #1102, #1105, #1104), staff (#1436–#1441, #1444), edad (#1430, #1431, #1435) y estadísticas (#1331, #1334–#1338). Espera a la 3.5 lo que sube `SIM_VERSION`, toca `core/match`, los goldens de partida o las bandas, o lo que lee la simulación. Recibe del triaje del 11-12 las naturalezas ([plan 40](40-naturalezas-de-jugador.md)) y las estadísticas pro ([plan 42](42-estadisticas-pro.md)), salvo lo que ya tenía PR. Hecho el despido: opción, confianza, reputación, ofertas y trayectoria (#1097 a #1100, #1103). Curvas de edad en el [plan 16](16-curvas-de-edad.md) y fichas del staff en el [plan 29](29-staff.md). Aprobados el 16-12 y troceados: finanzas ([plan 30](30-finanzas.md), #1061), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md), #1062) y sugerencias del staff en el draft ([plan 29](29-staff-sugerencias-en-el-draft.md), #1089); para estas, #1276 se adelanta de la Fase 7.
 - Evolución por edad y forma, pools de campeones, contratos, renovaciones, agentes libres, academias, **regens**, offseason y bucle de varias temporadas.
 - **Segundas divisiones y leyendas (23-11-2026):** jugadores de LCK CL, LDL, ERL, NACL y Circuito Desafiante en el snapshot (plan 11), que sirven también de liga de academias; **leyendas** históricas como agentes libres al empezar la carrera, con atributos que mezclan su prime y su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - **Staff** (plan 29): head coach, assistant coach, analistas, coaches por posición y psicólogo, con mercado y contratos. Cada rol mejora un solo sistema y su efecto se ve en el desglose. El usuario es el manager: draftea él (con sugerencias del assistant coach) o delega en el head coach.
@@ -174,6 +174,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 - **Propuesta del usuario para el plan 17 (21-11-2026):** ventanas de fichajes durante la temporada (entre fases) y en la offseason. En la lista del mercado, al pulsar un jugador su fila se despliega hacia abajo con la ficha (los 25 atributos), sus estadísticas y las acciones: hacer una oferta, seguirle o pedir un informe de scouting. Alternativa a valorar: un panel lateral fijo. Se decide al redactar el plan.
 
 ### Fase 7 — Profundidad de gestión
+- **Estado (16-12-2026):** planes aprobados por el usuario el 16-12 y troceados: scouting y SoloQ ([plan 19](19-scouting.md), #1056), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309), hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267) y campeones fuera de posición ([plan 08](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289), #1289); sus issues, en la sección de troceado de cada plan. Aprobados antes: meta ([plan 18](18-meta-y-parches.md), #993–#1002, #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - Meta y parches entre splits (tiers dinámicos, notas de parche generadas).
 - **Petición del usuario (22-11-2026), parches y maestría:**
   - **Parches:** cada cierto tiempo, un parche sube o baja el tier de algunos campeones y cambia sus counters y sinergias. Las notas del parche explican qué cambió.
@@ -231,7 +232,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 05 | [RNG, determinismo y golden tests](05-rng-determinismo.md) (hecho) | 2 |
 | 06 | [Reglas de draft y series (fearless)](../archive/plans/06-reglas-de-draft.md) (hecho) | 2 |
 | 07 | [IA de draft explicable y personalidades](../archive/plans/07-ia-de-draft.md) (hecho) | 2 |
-| 08 | [Simulación de partida v1 y timeline](08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (aprobada, en curso) · [Tiempos de muerte y disponibilidad por jugador](08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (aprobada, en curso) y [Definitivas y hechizos como recursos](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada; definitivas y hechizos, hechos) y [Atributos por jugador](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762) (aprobada) | 2–3 |
+| 08 | [Simulación de partida v1 y timeline](08-simulacion-de-partida.md) (hecho) · [Ampliación de estadísticas y composiciones](08-simulacion-de-partida.md#ampliación-23-11-estadísticas-por-rol-y-composiciones-326-320) (aprobada, en curso) · [Tiempos de muerte y disponibilidad por jugador](08-simulacion-de-partida.md#ampliación-25-11-tiempos-de-muerte-y-disponibilidad-por-jugador-523) (aprobada, en curso) y [Definitivas y hechizos como recursos](08-simulacion-de-partida.md#ampliación-27-11-definitivas-y-hechizos-como-recursos-con-recarga-339-374) (aprobada; definitivas y hechizos, hechos) y [Atributos por jugador](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762) (aprobada) · [Campeones fuera de sus posiciones](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289) (aprobada, #1289, Fase 7) | 2–3 y 7 |
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
@@ -240,11 +241,11 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | Pantallas densas y navegación por teclado | 5 |
 | 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; troceado en #1430–#1435); regens y retiradas, por escribir | 6 |
-| 17 | Mercado, contratos y offseason | 6 |
+| 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; troceado en #1614–#1620 y #1624); la pantalla del Mercado y sus acciones, por escribir | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
-| 19 | Scouting e información imperfecta | 7 |
-| 20 | Entrenamiento y scrims | 7 |
-| 21 | Moral y química | 7 |
+| 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado, #1056; troceado en #1636–#1641) | 7 |
+| 20 | [Entrenamiento, maestría y scrims](20-entrenamiento-y-scrims.md) (aprobado; troceado en #1642–#1648, #1096 y #1489) | 7 |
+| 21 | [Moral, química e idioma](21-moral-y-quimica.md) (aprobado, #1055; troceado en #1649–#1655) | 7 |
 | 22 | Narrativa, noticias y premios | 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
@@ -252,15 +253,15 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); contratación, roles y draft delegado, en ampliaciones | 6 |
-| 30 | Finanzas: ingresos, gastos, contratos y buyouts | 6 |
+| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); contratación, roles y draft delegado, en ampliaciones | 6 |
+| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |
 | 34 | [Cinco atributos nuevos de jugador](34-atributos-nuevos.md) (aprobado, en curso) | 3.5 y 5 |
 | 35 | [Objetivos que siguen el parche actual](35-objetivos-del-parche.md) (aprobado, en curso) | 3.5 |
 | 36 | [Backdoor: una jugada rara para acabar la partida](36-backdoor.md) (aprobado; a la Fase 7 por el triaje del 11-12) | 7 |
-| 37 | Probabilidad de victoria (Monte Carlo): rango del analista, efecto del draft y gráfica en directo | 7 y 9 |
+| 37 | [Probabilidad de victoria (Monte Carlo): rango del analista y efecto del draft](37-probabilidad-de-victoria.md) (aprobado; troceado en #1656–#1658); gráfica en directo, en la Fase 9 | 7 y 9 |
 | 38 | [Estructuras, economía y cierre del parche 26.01](38-estructuras-economia-y-cierre.md) (aprobado) | 3.5 |
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
@@ -270,6 +271,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 44 | [Invariantes de coherencia con fast-check](44-invariantes.md) (en curso, #1292) | Mantenimiento |
 | 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; troceado en #1394–#1401) | 3.5 |
 | 46 | [Objetos reales en pantalla](46-objetos-reales.md) (aprobado, #1498; troceado en #1526–#1528) | Mantenimiento |
+| 47 | [Táctica: plan de partida en vivo, palancas, pausas y adaptación](47-tactica.md) (aprobado, #1048; troceado en #1307–#1309 y #1659–#1666) | 7 |
+| 48 | [Hechizos de invocador según el enfrentamiento](48-hechizos-por-enfrentamiento.md) (aprobado; troceado en #1267, #1667 y #1668) | 7 |
 
 ## Riesgos y dependencias clave
 
