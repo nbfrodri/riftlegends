@@ -100,23 +100,28 @@ async function playToTheEnd(page: Page) {
 	});
 	const over = page.getByRole("main").getByText(/^Temporada \d+ terminada$/);
 	let verdict = false;
-	await expect(async () => {
-		if (await meeting.isVisible()) {
-			if (/Objetivo (no )?cumplido:/.test((await meeting.textContent()) ?? ""))
-				verdict = true;
-			await meeting.getByRole("button", { name: "Cerrar" }).click();
-		}
-		const next = sidebar.getByRole("button", { name: "Continuar" });
-		// Past the final stop, «Continuar» opens the next season (#1429).
-		if (
-			!(await over.isVisible()) &&
-			(await next.getAttribute("aria-disabled")) !== "true"
-		)
-			await next.click();
-		await expect(over).toBeVisible({ timeout: 2_000 });
-		expect(verdict).toBe(true);
-		await expect(meeting).toHaveCount(0);
-	}).toPass({ timeout: 120_000 });
+	const close = async () => {
+		if (/Objetivo (no )?cumplido:/.test((await meeting.textContent()) ?? ""))
+			verdict = true;
+		await meeting.getByRole("button", { name: "Cerrar" }).click();
+	};
+	// After each click, wait for a meeting or the summary: a meeting can open a
+	// moment after the run ends, and a click while it opens would never land.
+	// The user's own series may have left one owed already.
+	for (;;) {
+		if (await meeting.isVisible()) await close();
+		await sidebar.getByRole("button", { name: "Continuar" }).click();
+		await expect(meeting.or(over).first()).toBeVisible({ timeout: 60_000 });
+		if (await meeting.isVisible()) await close();
+		if (await over.isVisible()) break;
+	}
+	// The split's verdict opens its meeting a moment after the summary.
+	if (!verdict) {
+		await expect(meeting).toBeVisible();
+		await close();
+	}
+	expect(verdict).toBe(true);
+	await expect(meeting).toHaveCount(0);
 }
 
 /** The standings of Inicio and of the league, and the league's champion. */
