@@ -205,3 +205,19 @@ test("#1583: an option with a logo is framed on a dark fill without asking; a te
 	const plain = screen.getByRole("option", { name: "English" });
 	expect(plain.classList).toContain("data-selected:bg-action");
 });
+
+// A modal <dialog> sits in the top layer: a list portalled to the body would
+// open behind it, as the season of the player card did (plan 42, E7).
+test("inside a modal dialog, the list opens inside that dialog", async () => {
+	const user = userEvent.setup();
+	render(
+		<dialog aria-label="Card">
+			<LanguageSelect />
+		</dialog>,
+	);
+	const dialog = document.querySelector("dialog") as HTMLDialogElement;
+	dialog.showModal();
+	await user.click(screen.getByRole("combobox", { name: "Language" }));
+	const list = await screen.findByRole("listbox");
+	expect(dialog.contains(list)).toBe(true);
+});
