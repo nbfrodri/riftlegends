@@ -8,7 +8,7 @@ import {
 	useCoreQueries,
 	useCoreQuery,
 } from "../core";
-import { type GameResult, readGame } from "../draft/result-data";
+import { readGame } from "../draft/result-data";
 import { SeriesResult } from "../draft/result-screen";
 import {
 	SeriesContentProvider,
@@ -87,33 +87,43 @@ function LoadedSeries({
 	const [a, b] = slot?.teams ?? [games[0]?.blue, games[0]?.red];
 	const teams = a && b ? teamsInOrder([a, b], mine) : null;
 	const failure = summary.error ?? queries.find((q) => q.error)?.error ?? null;
-	// After an update an AI series' maps cannot be replayed; its record can.
-	if (
-		failure instanceof CoreRequestError &&
-		failure.error.code === "replay-unavailable" &&
-		summary.data &&
-		slot
-	)
-		return (
-			<>
-				<Header sessionId={sessionId} slot={slot} teams={teams} />
-				<SeriesRecord slot={slot} summary={summary.data} mine={mine} />
-			</>
-		);
-	if (failure)
-		return (
-			<>
-				<Header sessionId={sessionId} slot={slot} teams={teams} />
-				<CoreErrorMessage error={failure} />
-			</>
-		);
-	if (!summary.data || !teams || games.some((game) => !game)) return null;
-	const loaded = games as GameResult[];
+	const loading = !summary.data || queries.some((q) => q.isPending);
+	const loaded = games.filter((game) => game !== null);
+	/** What the series shows under its header: never nothing (#1747). */
+	const body = () => {
+		if (failure) {
+			// After an update an AI series' maps cannot be replayed; its record can.
+			if (!isReplayUnavailable(failure))
+				return <CoreErrorMessage error={failure} />;
+			if (summary.data && slot)
+				return <SeriesRecord slot={slot} summary={summary.data} mine={mine} />;
+			if (summary.isPending || schedule.isPending) return <Loading />;
+			return <CoreErrorMessage error={failure} />;
+		}
+		if (loading) return <Loading />;
+		// A map the screen cannot read is a failure of its own.
+		if (!summary.data || !teams || loaded.length < games.length)
+			return <CoreErrorMessage />;
+		return <SeriesResult games={loaded} summary={summary.data} teams={teams} />;
+	};
 	return (
 		<>
 			<Header sessionId={sessionId} slot={slot} teams={teams} />
-			<SeriesResult games={loaded} summary={summary.data} teams={teams} />
+			{body()}
 		</>
+	);
+}
+
+const isReplayUnavailable = (error: Error) =>
+	error instanceof CoreRequestError &&
+	error.error.code === "replay-unavailable";
+
+function Loading() {
+	const { t } = useTranslation();
+	return (
+		<p role="status" className="text-muted">
+			{t("competition.series.loading")}
+		</p>
 	);
 }
 
