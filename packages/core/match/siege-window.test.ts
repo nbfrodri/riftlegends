@@ -1,11 +1,12 @@
 import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
+import plays from "../content/real/pro-plays.json";
 import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
-import { firstInhibitorChance } from "./contests/reach";
+import { firstInhibitorChance, reach } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -264,6 +265,30 @@ describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
 		expect(fell(4, [0, 0])).toBe(economy.tower);
 		expect(fell(4, [at(25, 0), 0])).toBe(economy.rebuiltNexusTower);
 	});
+
+	it("reads the nexus towers at its second: a rebuilt one a later play of the minute fells still pays the rebuilt bounty (#1597)", () => {
+		// The rebuilt first tower falls at 30:40, after this play at 30:10.
+		const later = at(30, 40);
+		const gold = structureEvent(
+			{ kind: "tower", tier: 4 },
+			"top",
+			"blue",
+			{
+				...createMatch(matchSetup()).red,
+				towers: { top: 3, mid: 0, bot: 0 },
+				towerSeconds: { top: [60, 120, 180], mid: [], bot: [] },
+				nexusTowers: [later + 180, 0],
+				nexusTowerFalls: [
+					{ second: later, before: at(25, 0) },
+					{ second: 0, before: 0 },
+				],
+			},
+			30,
+			economy,
+			{ side: "blue", second: 10, kills: [], chance: 5000, causes: [] },
+		).event.gold.blue;
+		expect(gold).toBe(economy.rebuiltNexusTower);
+	});
 });
 
 describe("E8 · the window takes the first inhibitor only when it nearly closes (#1115)", () => {
@@ -313,20 +338,70 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(kinds(open(ROLES.length))).toEqual([]);
 	});
 
-	it("takes the next one against any number of defenders once one is down", () => {
-		const state = open(ROLES.length);
-		const down = {
-			...state,
-			red: {
-				...state.red,
-				inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
-			},
-		};
-		expect(kinds(down)).toContain("inhibitor");
+	/** `state` with red's top inhibitor down until 45:00. */
+	const topDown = (state: MatchState): MatchState => ({
+		...state,
+		red: {
+			...state.red,
+			inhibitors: { ...state.red.inhibitors, top: at(45, 0) },
+		},
+	});
+
+	/** `state` as the match of `seed` would have it. */
+	const seeded = (state: MatchState, seed: number): MatchState => ({
+		...state,
+		context: { ...state.context, seed },
+	});
+	const presses = (state: MatchState) =>
+		reach(state, "blue", state.window?.at ?? at(30, 5)).pressing;
+
+	/** `state` with blue's baron buff up for three more minutes. */
+	const buffed = (state: MatchState): MatchState => ({
+		...state,
+		blue: {
+			...state.blue,
+			buffs: { ...state.blue.buffs, baron: state.minute + 3 },
+		},
+	});
+
+	it("takes the next one with the reach for sure once one is down", () => {
+		for (let seed = 1; seed <= 40; seed++) {
+			expect(presses(seeded(topDown(open(closeWithUp)), seed))).toBe(true);
+			expect(presses(seeded(topDown(buffed(open(ROLES.length))), seed))).toBe(
+				true,
+			);
+		}
+		expect(kinds(topDown(buffed(open(ROLES.length))))).toContain("inhibitor");
+	});
+
+	// #1474: with the base open the next inhibitors fell in any minute, so
+	// they came twice as often as with the pros. Without the reach of a push
+	// the pros take one 0.11 times a minute of open base.
+	it("without the reach, goes for the next one in a minute as often as the pros take one (#1474)", () => {
+		const games = 400;
+		const share =
+			Array.from({ length: games }, (_, seed) =>
+				presses(seeded(topDown(open(ROLES.length)), seed + 1)),
+			).filter(Boolean).length / games;
+		const { inhibitors, seconds } = plays.openBase;
+		const pro = (inhibitors * 60) / seconds;
+		expect((share - pro) ** 2, `${share} against ${pro}`).toBeLessThanOrEqual(
+			(16 * pro * (1 - pro)) / games,
+		);
+	});
+
+	it("without the reach, takes the next one only in the minutes it goes for it (#1474)", () => {
+		const goes = Array.from({ length: 30 }, (_, seed) => {
+			const state = seeded(topDown(open(ROLES.length)), seed + 1);
+			expect(kinds(state).includes("inhibitor")).toBe(presses(state));
+			return presses(state);
+		});
+		expect(goes).toContain(true);
+		expect(goes).toContain(false);
 	});
 
 	it("goes on for sure with an inhibitor down, whatever the lead says", () => {
-		const state = open(ROLES.length);
+		const state = buffed(open(ROLES.length));
 		const { conversion } = state.context.rules;
 		const never = {
 			...state,
@@ -339,15 +414,8 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 			},
 			window: { ...window(30, 5, 400), started: false },
 		};
-		const down = {
-			...never,
-			red: {
-				...never.red,
-				inhibitors: { ...never.red.inhibitors, top: at(45, 0) },
-			},
-		};
 		expect(kinds(never)).toEqual([]);
-		expect(kinds(down)).toContain("inhibitor");
+		expect(kinds(topDown(never))).toContain("inhibitor");
 	});
 
 	it("takes none before the nexus can fall, with nobody defending", () => {
