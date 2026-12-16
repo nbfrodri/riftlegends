@@ -112,6 +112,7 @@ function firstBloodOf({ deaths: [death], kills: [first] }: GameDigest) {
 }
 
 /** Adds one side of a game to its players' rows. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function addPlayers(
 	row: (line: Line, role: Role) => PlayerStatRow,
 	game: Game,
@@ -312,6 +313,7 @@ export function roleReference(
 		if (!game) continue;
 		const { at15, wards } = digest.players;
 		const { sides: placed } = rolesOf(game, digest);
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		roles.forEach((role, index) => {
 			const entry = totals[index] as (typeof totals)[number];
 			for (const side of [0, 1] as const) {

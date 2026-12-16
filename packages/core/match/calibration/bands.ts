@@ -49,6 +49,7 @@ export function k20Margins(games: readonly Game[]) {
  * and elder, K41 and K42 on a sample. K11 and K35 are real-pool tests, so a
  * named pool other than `real` leaves them out.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function bandRows(games: readonly Game[], pool?: string): BandRow[] {
 	const realPool = pool === undefined || pool === "real";
 	const rows: BandRow[] = [];

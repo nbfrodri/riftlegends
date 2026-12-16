@@ -87,6 +87,7 @@ const inOrder = (keys: Iterable<string>) => {
 };
 
 /** The content copy with the five for each player that lacks them. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function withTwentyFiveAttributes(json: string): string {
 	const copy = copySchema.parse(JSON.parse(json));
 	const added = new Map<string, string[]>();

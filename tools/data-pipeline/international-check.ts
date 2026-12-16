@@ -121,6 +121,7 @@ function replaySwiss(
 	};
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function swissProblems(
 	play: Extract<Play, { type: "swiss" }>,
 	matches: readonly InternationalMatch[],
@@ -168,6 +169,7 @@ function swissProblems(
 }
 
 /** R1 for one event; `regions` gives the league of each real team (SO13). */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function checkInternational(
 	event: Event,
 	competition: Competition,

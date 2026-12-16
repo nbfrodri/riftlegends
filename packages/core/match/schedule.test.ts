@@ -96,6 +96,7 @@ describe("V9 · lanes", () => {
 });
 
 describe("V10 · plates", () => {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("never more than 5 from a tower, none from the loser and none once its towers have fallen", () => {
 		let plates = 0;
 		for (const { events } of games()) {

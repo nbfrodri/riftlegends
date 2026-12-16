@@ -18,6 +18,7 @@ const BROKEN = "0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b";
 
 test("the facts of the rows share three columns centred between the name and the buttons", async ({
 	playwright,
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 }, testInfo) => {
 	const profileDir = testInfo.outputPath("profile");
 	const seed = await launchApp(

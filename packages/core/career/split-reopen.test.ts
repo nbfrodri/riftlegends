@@ -52,6 +52,7 @@ const meets = (facts: readonly Fact[]) =>
  * each command for which `close` holds, the career is saved and read back on a
  * setup with no packaged content, as a new core would.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function playSplit(options: {
 	batch: (commands: number) => number | null;
 	close: (at: Point) => boolean;

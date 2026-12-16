@@ -74,6 +74,7 @@ const LATE_GAME = 26;
 const phaseOf = (minute: number) =>
 	minute < MID_GAME ? "early" : minute < LATE_GAME ? "mid" : "late";
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function strength(
 	state: MatchState,
 	side: Side,
@@ -170,6 +171,7 @@ export interface Edge {
  * minute by default). A side with no presence in the contest, with nobody up
  * or without the laner of a lane, loses without a roll (plan 08, #529).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function edge(
 	state: MatchState,
 	contest: Contest,

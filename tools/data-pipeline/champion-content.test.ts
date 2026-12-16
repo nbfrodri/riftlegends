@@ -164,6 +164,7 @@ it("R1/R5 keeps unplayed champions and records class-based estimates", () => {
 });
 
 it("R2 includes exactly 5% of picks, counts roleless picks and weights unlabelled bans", () => {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const games = Array.from({ length: 100 }, (_, i) =>
 		game(
 			i,

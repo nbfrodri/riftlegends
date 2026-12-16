@@ -278,6 +278,7 @@ function Driver({
 }) {
 	const { view, options, send, setMine, mine, present } = useDraftSession();
 	const started = useRef(false);
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	useEffect(() => {
 		if (mine) return;
 		if (!view) {
@@ -325,7 +326,8 @@ function advanceToSideChoice(
 	return {
 		advanceAfter: (kind: string) =>
 			kind === "series.start"
-				? (view) => {
+				? // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+					(view) => {
 						if (
 							view.phase === "over" ||
 							(view.game === game && view.phase === "side")
@@ -433,6 +435,7 @@ test.each([
 	},
 );
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 test("keeps both sides, the chooser and the winner for each map with fearless off", async () => {
 	const firstPicks: Record<number, string> = {};
 	const core = await renderWithDraftCore(

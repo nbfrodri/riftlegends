@@ -25,6 +25,7 @@ describe("nothing rebuilds once the nexus has fallen (#1073)", () => {
 		};
 	});
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("the last snapshot is the map at the second the nexus falls", () => {
 		expect(games).toHaveLength(150);
 		for (const { seed, nexus, last, state } of games) {

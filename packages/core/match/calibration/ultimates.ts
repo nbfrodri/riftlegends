@@ -32,6 +32,7 @@ const cooling = (
  * K13: with level sides, how much more often a fight or a pit starts once the
  * rival has spent one ultimate. All in percentage points.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function ultimateProbes(games: number) {
 	const plain: number[] = [];
 	const key: number[] = [];

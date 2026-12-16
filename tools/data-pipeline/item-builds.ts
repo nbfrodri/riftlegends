@@ -111,6 +111,7 @@ function categorized(items: readonly CatalogItem[]) {
 }
 
 /** Purchases by champion and role, by kind and role and by role. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function tallyRows(
 	input: readonly CargoRow[],
 	catalog: readonly CatalogChampion[],

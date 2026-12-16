@@ -46,6 +46,7 @@ const heading = (page: Page, name: string) =>
 test("the header score fills the map winner's lane in its side colour after every map", async ({
 	electronApp,
 	appWindow: page,
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 }) => {
 	test.setTimeout(240_000);
 	await seedNextSeries(electronApp, 201);

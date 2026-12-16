@@ -147,6 +147,7 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 const objective = (kind: Objective, id: number): Contest => ({
 	id,
 	...inPit(kind),
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		// Nobody walks into the pit on its own: the big objectives are mostly

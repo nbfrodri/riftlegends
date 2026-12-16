@@ -242,6 +242,7 @@ function killOf(event: RawEvent, victim: number): Kill | null {
 }
 
 /** Reduces a Riot v5 timeline; throws when it is not one. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function digestTimeline(raw: unknown): GameDigest {
 	const frames = (raw as { frames?: unknown } | null)?.frames;
 	if (!Array.isArray(frames)) throw new Error("Invalid timeline");
@@ -476,6 +477,7 @@ const baronBuff = 180;
  * Each team's first inhibitor, with the baron's buff or not, by its players
  * up against the rival's: more, as many and fewer (K19).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function firstInhibitors(
 	games: readonly GameDigest[],
 ): RealProPlays["firstInhibitors"] {
@@ -575,6 +577,7 @@ function trades(games: readonly GameDigest[]): RealProPlays["trades"] {
  * not all in a lane and have no gank kill (K20): the ganks make those
  * (#1535).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function earlyTrades(games: readonly GameDigest[]): RealProPlays["trades"] {
 	const rows = [2, 3, 4, 5, 6].map((length) => Array.from({ length }, () => 0));
 	for (const game of games)
@@ -602,6 +605,7 @@ const soulDragons = 4;
  * a dragon taken once a side has its soul is the elder: no elemental drake
  * spawns after that.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
 	const first = { dragon: [] as number[], baron: [] as number[] };
 	let souls = 0;
@@ -638,6 +642,7 @@ function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
  * to the soul. `perMinuteBp` is the chance that an up dragon falls within a
  * minute, `1 - exp(-taken × 60 / upSeconds)`, with a constant rate.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
 	const { first, respawn } = rules.objectives.dragon;
 	const waits = {
@@ -676,6 +681,7 @@ function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
 	};
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function aggregate(games: readonly GameDigest[]): {
 	bands: Bands;
 	variety: RealTimelines["variety"];
@@ -881,6 +887,7 @@ const fightSpans = [14, 25] as const;
  * by the span of their first death.
  */
 function fightShape(games: readonly GameDigest[]): Bands["k44"] {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return fightSpans.map((from, index) => {
 		const start = from * 60;
 		const next = fightSpans[index + 1];

@@ -166,6 +166,7 @@ export function measureSeason(
 	);
 	const envelope = { v: CONTRACT_VERSION, sessionId: session.id } as const;
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const send = (kind: string, payload: object) => {
 		const parsed = parseCommand(competitionCommands, {
 			...envelope,
@@ -335,6 +336,7 @@ export function measureCareer(team: string, seed: number, dir: string) {
 	let store: CareerStore | undefined;
 	const saves: { kind: SaveKind; serialize: number; write: number }[] = [];
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const send = (kind: string, payload: object) => {
 		const parsed = parseCommand(careerCommands, {
 			v: CONTRACT_VERSION,

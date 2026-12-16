@@ -287,6 +287,7 @@ describe("the kills under a tower (K68)", () => {
 		},
 	);
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("goes on ganks, lanes, hunts and fights under the loser's outer or inner tower of their lane", () => {
 		let marked = 0;
 		for (const { events } of games()) {

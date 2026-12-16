@@ -311,6 +311,7 @@ describe("D6 · each contest counts the living by role (#529)", () => {
 });
 
 describe("the events say who was down (#529)", () => {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("lists the roles down per side, only when someone was", () => {
 		let withDown = 0;
 		for (let seed = 0; seed < 25; seed++) {

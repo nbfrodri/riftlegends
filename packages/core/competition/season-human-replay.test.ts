@@ -16,6 +16,7 @@ interface DraftView {
  * Plays the user's series with choices the coach AI would not make: the last
  * side option, no bans and the last free champion of the pool.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function playAgainstTheGrain({ send, query }: Core, series: string) {
 	const facts = send("season.playSeries", { series, timer: false });
 	for (let guard = 0; guard < 400; guard++) {

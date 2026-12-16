@@ -68,6 +68,7 @@ describe("M3 · map rules", () => {
 		}
 	});
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("takes structures in order: towers, inhibitor, nexus towers, nexus", () => {
 		for (const { events } of games()) {
 			// Lost structures, by the side that owned them.
@@ -147,6 +148,7 @@ describe("M3 · map rules", () => {
 		expect(changed).toBeGreaterThan(0);
 	}, 60_000);
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("O1–O3, O5 · each objective spawns, respawns and leaves at its exact second (#904, #905)", () => {
 		const { objectives } = rules;
 		for (const { events } of games()) {
@@ -191,6 +193,7 @@ describe("M3 · map rules", () => {
 		}
 	});
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("pays each structure and objective to the side that takes it", () => {
 		const { economy } = rules;
 		for (const { events } of games()) {

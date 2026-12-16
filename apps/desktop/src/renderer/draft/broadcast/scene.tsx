@@ -58,6 +58,7 @@ const GRADIENT = {
 	red: "from-side-red/25",
 } as const;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function BroadcastScene() {
 	const { lock, options, view } = useDraftSession();
 	const reduced = useReducedMotion();

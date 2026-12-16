@@ -39,6 +39,7 @@ function goldSpreads(
  * Team gold every 5 minutes and at the end, structures per 5-minute span,
  * towers per game, and the first tower and inhibitor (plan 38, #1113).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function paceAggregate(games: readonly GameDigest[]): Pace {
 	const minutes: Pace["gold"]["minutes"] = [];
 	for (let mark = 1; ; mark++) {

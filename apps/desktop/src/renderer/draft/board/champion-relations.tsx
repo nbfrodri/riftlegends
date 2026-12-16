@@ -41,6 +41,7 @@ function RelationList({
 		return <p className="text-muted">{t("draft.card.empty")}</p>;
 	return (
 		<ul className="space-y-2">
+			{/* biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748 */}
 			{rows.map((row) => {
 				const { kind, other, value } = row;
 				const name = nameOf(other);

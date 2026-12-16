@@ -38,6 +38,7 @@ function photoUrl(image: string | null) {
 }
 
 /** Metadata from the same getTeams cache as logos, with no stored image bytes. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function writePhotos(
 	options: ClientOptions & { outputDir: string },
 ) {

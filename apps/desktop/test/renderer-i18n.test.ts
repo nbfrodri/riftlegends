@@ -72,6 +72,7 @@ function inspect(file: SourceFile) {
 		}
 	};
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const visit = (node: Node) => {
 		if (isJsxText(node)) report(node, node.text);
 		if (

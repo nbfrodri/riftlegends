@@ -76,6 +76,7 @@ describe("a career that plays two seasons (#1429)", () => {
 			...halfway,
 			seasons: 2,
 			done: never,
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			close: (at) => {
 				if (at.season !== 2) return false;
 				const close =

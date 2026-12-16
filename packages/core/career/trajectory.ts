@@ -37,6 +37,7 @@ type Draft = {
 };
 
 /** The trajectory the rows of the projection tell, in the order of the facts. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function trajectory({
 	trajectory: rows,
 	honours,

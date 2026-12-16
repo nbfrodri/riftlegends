@@ -63,6 +63,7 @@ const hardCount = (slot: KitSlot) =>
  * be dodged). Hard CC the tags do not confirm (conditional, minions only)
  * counts 0. Only slows or silences: 1. The sum is capped at 10.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function ccLevel(kit: ChampionKit) {
 	let points = 0;
 	for (const id of castSlots) {
@@ -89,6 +90,7 @@ export function ccLevel(kit: ChampionKit) {
  * +2 if it is a teleport or blink tag and +1 in the ultimate. Other abilities
  * that grant movement speed add 1. The passive only adds 1.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function mobilityOf(kit: ChampionKit) {
 	let points = 2 + (kit.attackRange <= 300 ? 1 : 0);
 	let dashes = 0;

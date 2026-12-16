@@ -135,6 +135,7 @@ function whole(path: string) {
 }
 
 /** The careers of an image, which `list` and `open` read as the app does. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function checkCareers(dir: string, want: Want) {
 	const careers = join(dir, "careers");
 	const library = careerLibrary(careers);
@@ -225,6 +226,7 @@ const op: fc.Arbitrary<Op> = fc.oneof(
 );
 
 /** Plays `ops`, with a crash image before every write, and returns them. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 async function play(root: string, ops: readonly Op[]) {
 	const careers = join(root, "careers");
 	const out = join(root, "out");

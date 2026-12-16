@@ -201,6 +201,7 @@ describe("pairSwissRound later rounds", () => {
 					minLength: 80,
 					maxLength: 80,
 				}),
+				// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 				(bits) => {
 					const { played, rounds } = play(
 						teamsOf(16),

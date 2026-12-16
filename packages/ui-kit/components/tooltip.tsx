@@ -124,6 +124,7 @@ export function TooltipProvider({
 			current.current = null;
 			setShown(null);
 		};
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		const over = (event: PointerEvent) => {
 			if (event.pointerType === "touch") return;
 			const anchor = triggerOf(event.target);

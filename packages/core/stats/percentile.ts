@@ -35,6 +35,7 @@ export function percentiles(
 		if (value !== null && sample >= MIN_GAMES) ranked.push(sign * value);
 	}
 	const n = ranked.length;
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return entries.map(({ value, sample }): Percentile => {
 		if (better === "neutral")
 			return { percentile: null, reason: "neutral", cohort: n };

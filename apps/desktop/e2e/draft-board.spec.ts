@@ -236,6 +236,7 @@ test("opening a champion card keeps the pool's scroll position", async ({
 test("each open panel drops below its bar without scrolling the page", async ({
 	appWindow,
 	electronApp,
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 }) => {
 	await seedNextSeries(electronApp, 7);
 	await appWindow.getByRole("button", { name: "Start series" }).click();

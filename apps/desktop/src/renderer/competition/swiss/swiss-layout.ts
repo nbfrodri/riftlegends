@@ -121,6 +121,7 @@ function columnBoxes(swiss: Swiss, played: number) {
 	return boxes;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function layoutSwiss(swiss: Swiss, columnWidth: number) {
 	const total = Math.max(
 		swiss.totalRounds,

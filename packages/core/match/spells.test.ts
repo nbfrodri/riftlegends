@@ -341,6 +341,7 @@ describe("C2 · a played game spends and recovers its spells (#374)", () => {
 		}
 	});
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("tells in each snapshot when every spell is back, from the facts alone", () => {
 		const id = (side: Side, role: Role) => state.context[side].players[role];
 		for (const snapshot of snapshots) {

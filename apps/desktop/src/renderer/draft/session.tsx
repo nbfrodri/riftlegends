@@ -277,6 +277,7 @@ function LoadedSession(props: {
 			kind: DraftCommandKind,
 			payload: unknown,
 			hold = false,
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		): Promise<readonly CoreFact[] | null> => {
 			// A click and its deadline can race before the refreshed view arrives.
 			const turn = view.data?.turn ? view.data : null;

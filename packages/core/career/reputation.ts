@@ -172,6 +172,7 @@ function placementIn(
 	return { placement: ahead + 1, teams: reached.size };
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function fold(facts: readonly Fact[]): Folded {
 	const seasons: SeasonRecord[] = [];
 	let career: string | undefined;

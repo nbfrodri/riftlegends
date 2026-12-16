@@ -215,6 +215,7 @@ export function registerSettings(
 	// Pinch zoom stays off; Ctrl+wheel does not zoom, because nothing handles
 	// `zoom-changed`.
 	if (packaged) window.webContents.setVisualZoomLevelLimits(1, 1);
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	window.webContents.on("before-input-event", (event, input) => {
 		if (packaged && input.type === "keyDown" && isDevToolsKey(input)) {
 			event.preventDefault();

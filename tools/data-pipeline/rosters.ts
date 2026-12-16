@@ -41,6 +41,7 @@ function playerEntry(
 	};
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function normalizeRosters(
 	source: SourceData,
 	games: Game[],

@@ -306,6 +306,7 @@ describe("C2 · a played game spends and recovers its ultimates (#339)", () => {
 });
 
 describe("C2 · each snapshot tells when every ultimate is back (#339)", () => {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("is the readyAt of the last spend up to that minute, from the facts alone", () => {
 		const { state, events, snapshots } = playMatch(
 			matchSetup({ seed: 7 }),

@@ -61,6 +61,7 @@ const PART = 15;
 describe("V10 · plates over whole games", () => {
 	it.each([0, 1, 2, 3])(
 		"every lane tower that falls has lost its five plates, and no tower loses more (part %i)",
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		(part) => {
 			let towers = 0;
 			for (let seed = part * PART; seed < (part + 1) * PART; seed++) {

@@ -1277,6 +1277,7 @@ describe.each(POOLS)(
 			expect(comebacks).toBeLessThanOrEqual(0.3);
 		});
 
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		describe("K6 · kills and participation by role", () => {
 			const withKills = (games: typeof even) =>
 				games.flatMap((g) => g.teams).filter((t) => t.kills > 0);
@@ -1448,6 +1449,7 @@ describe.each(POOLS)(
 			});
 		});
 
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		describe("K6–K7 · kills and damage by champion kind (#326)", () => {
 			const linesOf = (games: typeof even) =>
 				games.flatMap((g) =>
@@ -1567,7 +1569,8 @@ describe.each(POOLS)(
 					["median", 0.5, 5],
 					["P90", 0.9, 10],
 				] as const;
-				for (const role of ROLES)
+				for (const role of ROLES) {
+					// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 					QUANTILES.forEach(([name, share, limit], i) => {
 						const pro = PRO_DPM[role][i] as number;
 						// The top's P10 in the real pool lands on its edge since #1227
@@ -1604,6 +1607,7 @@ describe.each(POOLS)(
 							shortJungle ? "misses" : shortBot ? "misses" : "holds",
 						);
 					});
+				}
 			},
 		);
 

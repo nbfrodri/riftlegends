@@ -95,6 +95,7 @@ export function draftCore(
 			session = openSession(1, draftStateWith(draft, match, { real }));
 			return { ok: true as const, sessionId: 1 };
 		}),
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		send: vi.fn(async (command: CoreCommand) => {
 			sent.push(command);
 			const parsed = parseCommand(draftCommands, {

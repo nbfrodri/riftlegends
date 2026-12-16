@@ -40,6 +40,7 @@ type CatalogSync = {
 };
 
 /** Brings the champion catalog up to the newest complete patch. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function synchronizeCatalog({
 	userData,
 	transport,

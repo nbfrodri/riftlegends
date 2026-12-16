@@ -36,6 +36,7 @@ const noFlash = (
  * 08 #374): the chance the rival wins a gank on a lane whose laner has Flash
  * ready, against the same laner with it on cooldown, in percentage points.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function flashProbes(games: number) {
 	const gains: number[] = [];
 	for (let seed = 0; seed < games; seed++) {

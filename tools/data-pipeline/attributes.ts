@@ -171,6 +171,7 @@ export function attributeProfiles(
 		const result = profile?.result ?? 0;
 		const center = bandValue(0.5);
 		const pressure = measuredPressure.get(JSON.stringify([role, player]));
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		const values = PLAYER_ATTRIBUTES.map((attribute) => {
 			let value = center;
 			let measured = false;

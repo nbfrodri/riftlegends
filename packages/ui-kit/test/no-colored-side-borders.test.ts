@@ -53,6 +53,7 @@ const notColor =
 	/^(?:[trblsexy]|[trblsexy]-.*|separate|collapse|spacing.*|solid|dashed|dotted|double|hidden|none)$/;
 const isWidth = (color: string) => /^(?:\d+|\[[\d.]+px\]|px)$/.test(color);
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function lineViolations(line: string) {
 	const found: string[] = [];
 	const neutralSides = new Set(

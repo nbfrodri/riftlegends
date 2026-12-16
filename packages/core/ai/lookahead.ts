@@ -113,6 +113,7 @@ export function lookahead(
 		readonly open: ReadonlySet<string>;
 		readonly best: (last: string) => string | undefined;
 	} | null = null;
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const adjusted = candidates.map((candidate) => {
 		const rivalTurn: AiContext = {
 			...rivalBase,

@@ -95,6 +95,7 @@ export function CareerLayout({ session }: { session: number }) {
 	return season ? <Career session={session} season={season} /> : null;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function Career({
 	session,
 	season,

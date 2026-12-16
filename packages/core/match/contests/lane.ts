@@ -76,6 +76,7 @@ function gold(
 const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 	id,
 	due: (state) => calendar.lane(state, lane),
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		const result = edge(state, "lane", {}, lane, at);

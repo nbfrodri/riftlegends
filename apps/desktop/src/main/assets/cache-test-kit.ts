@@ -180,6 +180,7 @@ export function useCacheFixture(): CacheFixture {
 		requests: [],
 		override: undefined,
 		upscale: undefined,
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		transport: async (url, headers, signal) => {
 			fixture.requests.push({ url, headers });
 			const special = await fixture.override?.(url, headers, signal);

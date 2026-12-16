@@ -83,7 +83,8 @@ export function parseApiTeams(body: unknown): ApiTeam[] {
 			status,
 			homeLeague: homeLeague ? { name: homeLeague.name } : null,
 			players: Array.isArray(players)
-				? players.flatMap((player) => {
+				? // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+					players.flatMap((player) => {
 						const { summonerName, image, role } = player ?? {};
 						return typeof summonerName === "string" && summonerName
 							? [

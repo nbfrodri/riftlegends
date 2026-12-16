@@ -376,6 +376,7 @@ describe("the roamer's time away crosses nothing he did that minute (#1539)", ()
 		for (const e of after) expect(left(e)).toBeGreaterThanOrEqual(seen);
 	});
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("over whole games, no roamer takes part in another kill during his time away", () => {
 		for (const { e, roles, before } of roams()) {
 			const from = max(gameSecond(e.minute, 0), at(e) - ROAM_AWAY);

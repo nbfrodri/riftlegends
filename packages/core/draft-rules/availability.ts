@@ -17,6 +17,7 @@ export type Availability =
 	| { champion: string; status: "banned" }
 	| { champion: string; status: "picked" | "fearless"; team: string };
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function championLocks(input: AvailabilityInput, team: string) {
 	const locks = new Map<string, Availability>();
 	if (input.fearless !== "off") {

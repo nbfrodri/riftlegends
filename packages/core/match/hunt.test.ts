@@ -36,6 +36,7 @@ describe("V12 · hunts", () => {
 		}
 	});
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("are scored by a player who was up on a player who was up", () => {
 		for (let seed = 0; seed < 60; seed++) {
 			const { events } = games()[seed] as ReturnType<typeof games>[number];

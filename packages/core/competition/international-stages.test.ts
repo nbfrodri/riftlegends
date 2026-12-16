@@ -106,6 +106,7 @@ describe("chained 2026 international formats", () => {
 		["worlds", [4, 4, 3, 3, 3, 2], [["LCS-3", "LEC-3", "CBLOL-2", "LCP-3"]]],
 	] as const)(
 		"%s validates and uses earlier results for its next stage",
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		(id, counts, participants) => {
 			const { event, outcomes, resolve } = seasonFor(id, counts);
 			const initial = id === "first-stand" ? ["groupA", "groupB"] : ["playin"];
@@ -181,6 +182,7 @@ describe("chained 2026 international formats", () => {
 });
 
 describe("#1299: places in a drawn bracket", () => {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const drawn = (id: "msi" | "worlds", seed: number) => {
 		const counts = id === "msi" ? [2, 2, 2, 2, 2, 1] : [4, 4, 3, 3, 3, 2];
 		const { event, outcomes, resolve } = seasonFor(id, counts);
@@ -228,6 +230,7 @@ describe("#1299: places in a drawn bracket", () => {
 
 	it.each(["msi", "worlds"] as const)(
 		"%s: ties within a round go by pot, then league standing, then bracket seed",
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		(id) => {
 			let differs = false;
 			for (let seed = 0; seed < 12; seed++) {

@@ -98,6 +98,7 @@ describe("2026 domestic formats", () => {
 		},
 	);
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("C3: every stage starts within a week of its real 2026 start", async () => {
 		const formats: Competition[] = [...leagues, ...internationals].map((id) =>
 			competitionSchema.parse(readFormat(id)),

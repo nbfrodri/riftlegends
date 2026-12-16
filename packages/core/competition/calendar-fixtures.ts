@@ -67,6 +67,7 @@ type Swiss = Extract<Stage["play"], { type: "swiss" }>;
 
 /** Same-record pairings have fixed counts until a record has an odd field.
  * From that point reserve for all remaining teams, regardless of results. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function swissSlots({ size, wins, losses, maxRounds }: Swiss): FixtureSlot[] {
 	let records = new Map<number, number>([[0, size]]);
 	let active = size;
@@ -96,6 +97,7 @@ function swissSlots({ size, wins, losses, maxRounds }: Swiss): FixtureSlot[] {
 	return slots;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stageFixtures(
 	graph: StageGraph,
 	node: StageNode,

@@ -68,6 +68,7 @@ describe("V13 · sieges", () => {
 
 	it.each(PARTS)(
 		"leave each tower at least its last plate, which falls with it (part %i)",
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		(part) => {
 			for (const { events } of gamesOf(part)) {
 				// Count by tier: the tower a siege or a fall is of.

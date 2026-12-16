@@ -65,6 +65,7 @@ export function hasGankKill(game: GameDigest, deaths: GameDigest["deaths"]) {
  * gank's lane and the role of its first victim (user, 14-12), and where
  * they fell.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function gankMoments(games: readonly GameDigest[]) {
 	const score = Array.from({ length: most }, () =>
 		Array.from({ length: most + 1 }, () => 0),

@@ -52,7 +52,8 @@ function Driver() {
 const toPlan: NonNullable<Parameters<typeof renderWithDraftCore>[4]> = {
 	advanceAfter: (kind) =>
 		kind === "series.start"
-			? (view) => {
+			? // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+				(view) => {
 					if (view.phase === "result") return null;
 					if (view.turn?.team !== "forge")
 						return { kind: "draft.ai", payload: {} };

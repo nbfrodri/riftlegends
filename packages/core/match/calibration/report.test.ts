@@ -151,6 +151,7 @@ describe("formatPaceReport", () => {
 		expect(row([600, 500, 600], [30, 50, 80])).toMatch(/\| NO \|$/);
 	});
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("prints NO when the role rating spread crosses five points", () => {
 		for (const [spread, verdict] of [
 			[5, "yes"],

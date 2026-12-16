@@ -221,6 +221,7 @@ const summary = (s: Session<SeriesState>) =>
 	});
 
 describe("series.summary", () => {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	it("is empty before any game and valid after a whole series", () => {
 		const ai = { personality: "balanced", difficulty: "normal" };
 		let s = openSession<SeriesState>(

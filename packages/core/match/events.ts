@@ -46,6 +46,7 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 		let ace = false;
 		const kills = [...event.kills]
 			.sort((a, b) => (a.fightSecond ?? 0) - (b.fightSecond ?? 0))
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			.map((kill): Kill => {
 				const side = slots.get(kill.killer)?.side;
 				const victimSide = slots.get(kill.victim)?.side;

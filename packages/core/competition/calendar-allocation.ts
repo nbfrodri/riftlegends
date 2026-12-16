@@ -103,6 +103,7 @@ export function allocate(
 	}
 
 	let furthest = 0;
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	function place(index: number): boolean {
 		const job = jobs[index];
 		if (!job) return true;

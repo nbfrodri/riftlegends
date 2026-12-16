@@ -313,6 +313,7 @@ function checkPickRecords(core: Core, slot: Slot, slots: readonly Slot[]) {
 }
 
 /** Every invariant over every stage of a finished season; says what it read. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function checkSeason(core: Core) {
 	const read: string[] = [];
 	const slots = competitionViews.schedule.parse(
