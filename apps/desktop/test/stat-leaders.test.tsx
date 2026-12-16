@@ -202,7 +202,7 @@ describe("filters", () => {
 });
 
 describe("empty list (U7)", () => {
-	test("a career season without leaders says so and offers last season", async () => {
+	test("a career season without leaders says so and offers the real season", async () => {
 		const { user, onSeasonChange } = await show({
 			seasons: [2027, "previous"],
 			season: 2027,
@@ -212,15 +212,17 @@ describe("empty list (U7)", () => {
 			screen.getByText("Nobody has 8 games in LCK yet this season."),
 		).toBeTruthy();
 		expect(screen.queryByRole("table")).toBeNull();
-		await user.click(screen.getByRole("button", { name: "See last season" }));
+		await user.click(
+			screen.getByRole("button", { name: "See the real season" }),
+		);
 		expect(onSeasonChange).toHaveBeenCalledWith("previous");
 	});
 
-	test("last season without data says so, with nothing else to offer", async () => {
+	test("the real season without data says so, with nothing else to offer", async () => {
 		await show({ previousYear: null, lines: [] });
-		expect(screen.getByText("No data for last season")).toBeTruthy();
+		expect(screen.getByText("No data for the real season")).toBeTruthy();
 		expect(
-			screen.queryByRole("button", { name: "See last season" }),
+			screen.queryByRole("button", { name: "See the real season" }),
 		).toBeNull();
 	});
 });

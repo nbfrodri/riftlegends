@@ -508,7 +508,7 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		maximumFractionDigits: 1,
 	});
 
-	it("U1: the card's Stats view shows last season's real figures, the only season offered", async () => {
+	it("U1: the card's Stats view shows the real season's figures, the only season offered", async () => {
 		const user = await open();
 		await user.click(rowOf("Faker"));
 		const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
@@ -520,7 +520,7 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		);
 		const season = await card.findByRole("combobox", { name: "Season" });
 		expect(season.textContent).toContain(
-			`Last season (${real.previousSeason.year})`,
+			`Real season ${real.previousSeason.year}`,
 		);
 		await user.click(season);
 		expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -540,7 +540,7 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		expect(card.getByRole("region", { name: "Champion pool" })).toBeTruthy();
 	});
 
-	it("U7: Leaders lists last season's players of a league; a row opens the card on its stats", async () => {
+	it("U7: Leaders lists the real season's players of a league; a row opens the card on its stats", async () => {
 		const user = await open();
 		await user.click(tab("Leaders"));
 		const table = await screen.findByRole("table", { name: "Stat leaders" });

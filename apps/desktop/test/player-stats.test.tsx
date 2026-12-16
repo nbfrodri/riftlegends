@@ -71,14 +71,14 @@ const row = (abbreviation: string) => {
 };
 
 describe("season selector (U1)", () => {
-	test("outside a career it offers only last season, with its year", async () => {
+	test("outside a career it offers only the real season, with its year", async () => {
 		const { user } = await show();
 		const select = screen.getByRole("combobox", { name: "Season" });
-		expect(select.textContent).toContain("Last season (2026)");
+		expect(select.textContent).toContain("Real season 2026");
 		await user.click(select);
 		expect(
 			screen.getAllByRole("option").map((option) => option.textContent),
-		).toEqual(["Last season (2026)"]);
+		).toEqual(["Real season 2026"]);
 	});
 
 	test("in a career it adds each season of the career and says which one changed", async () => {
@@ -91,12 +91,12 @@ describe("season selector (U1)", () => {
 		await user.click(select);
 		expect(
 			screen.getAllByRole("option").map((option) => option.textContent),
-		).toEqual(["2028 season", "2027 season", "Last season (2026)"]);
+		).toEqual(["2028 season", "2027 season", "Real season 2026"]);
 		await user.click(screen.getByRole("option", { name: "2027 season" }));
 		expect(onSeasonChange).toHaveBeenCalledWith(2027);
 	});
 
-	test("last season names Leaguepedia as its source in the selector's tooltip", async () => {
+	test("the real season names Leaguepedia as its source in the selector's tooltip", async () => {
 		await show();
 		const select = screen.getByRole("combobox", { name: "Season" });
 		expect(select.dataset.tooltip).toBe("Data from Leaguepedia (CC BY-SA 3.0)");
@@ -217,16 +217,16 @@ describe("figures and percentiles (U2)", () => {
 		expect(row("GPM").dd.textContent).not.toContain("Estimated");
 	});
 
-	test("last season's figures are real: no estimated mark", async () => {
+	test("the real season's figures are real: no estimated mark", async () => {
 		await show();
 		expect(row("WPM").dd.textContent).not.toContain("Estimated");
 	});
 });
 
 describe("no data (U3)", () => {
-	test("a player without games last season sees «No data»", async () => {
+	test("a player without games in the real season sees «No data»", async () => {
 		await show({ lines: [] });
-		expect(screen.getByText("No data for last season")).toBeTruthy();
+		expect(screen.getByText("No data for the real season")).toBeTruthy();
 		expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
 	});
 
@@ -235,12 +235,12 @@ describe("no data (U3)", () => {
 		expect(screen.getByText("No data for the 2027 season")).toBeTruthy();
 	});
 
-	test("a career created before last season's stats shows no year", async () => {
+	test("a career created before the real season's stats shows no year", async () => {
 		const { user } = await show({ previousYear: null, lines: [] });
 		const select = screen.getByRole("combobox", { name: "Season" });
-		expect(select.textContent).toContain("Last season");
+		expect(select.textContent).toContain("Real season");
 		await user.click(select);
-		expect(screen.getByRole("option").textContent).toBe("Last season");
+		expect(screen.getByRole("option").textContent).toBe("Real season");
 	});
 
 	test("an LPL line shows a dash where Riot's timelines are missing, and says why", async () => {
@@ -317,6 +317,14 @@ describe("languages (U9)", () => {
 		expect(
 			screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
 		).toEqual(["Línea", "Oro y daño", "Peleas", "Visión"]);
+	});
+
+	test("the real-data season is «Temporada real» with its year, in Spanish", async () => {
+		await show({ lines: [] }, "es-ES");
+		expect(
+			screen.getByRole("combobox", { name: "Temporada" }).textContent,
+		).toContain("Temporada real 2026");
+		expect(screen.getByText("Sin datos de la temporada real")).toBeTruthy();
 	});
 });
 
