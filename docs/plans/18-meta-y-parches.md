@@ -3,7 +3,7 @@
 - **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002: hechos los datos (#992, #996); siguen #993 a #995 y #997 a #1002.
 - **Fase:** 7 (profundidad de gestión).
 - **Parte de:** la decisión «Meta propio de cada carrera» del [registro](../decisions/README.md#producto-y-alcance) (22-11) y la petición del usuario del 22-11 en la [Fase 7 del plan general](00-plan-general.md#fase-7--profundidad-de-gestión).
-- **Depende de:** IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y carrera ([plan 14](14-carrera.md)). Se conecta con el staff (plan 29), los scrims (plan 20) y el scouting (plan 19), que aún no tienen plan: este define la interfaz que usarán.
+- **Depende de:** IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y carrera ([plan 14](14-carrera.md)). Se conecta con el staff ([plan 29](29-staff.md)), los scrims ([plan 20](20-entrenamiento-y-scrims.md)) y el scouting ([plan 19](19-scouting.md)): este define la interfaz que usan.
 
 ## 1. Objetivo y alcance
 
@@ -21,6 +21,18 @@ En una carrera, cada parche cambia la fuerza real de los campeones, pero **nadie
 | Interfaz para el staff (plan 29) y los scrims (plan 20), con valores provisionales hasta que existan | Campeones nuevos y reworks: la carrera usa siempre su copia del contenido |
 | Migración de las carreras guardadas | Draft rápido y Torneo fuera de la carrera: siguen con la tier list del contenido (decisión del 22-11; [decisión 7](#9-decisiones-del-usuario-03-12-2026)) |
 | | Counters y sinergias que cambian con el parche: [decisión 8](#9-decisiones-del-usuario-03-12-2026) |
+
+## Cómo se le explica al jugador
+
+En tu carrera, cada campeón tiene una fuerza real que cambia con cada **parche**, unas cinco veces al año, y nadie la ve. Lo que ves es la **tier list de tu staff**: la fuerza real más el gusto de tu región y el error de tu staff, que es menor cuanto mejores son tus analistas y que se corrige jugando partidas y scrims en el parche. Cada equipo draftea con su propia lectura, así que si lees el parche antes que tu rival, sacas ventaja. Al cerrar cada parche, las notas del siguiente te dicen los cinco campeones que tu staff leyó peor. En el draft rápido y el Torneo todo sigue igual: la tier list del contenido.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Meta (sección nueva de la carrera) | La tier list del staff por rol, su confianza en palabras, flechas verde o roja en los que cambiaron en el último parche y las notas del parche |
+| Inicio y «Continuar» | Aviso y parada el día del parche |
+| Draft de la carrera y ficha de campeón | El tier del pool según tu staff |
+| Competición, página de liga | Pestaña **Estilo**: lo que esa liga juega más y menos que la media |
+| Guía | [Meta y parches](../guia/meta.md), que ya lo cuenta como «en camino» |
 
 ## 2. Datos reales por liga
 
@@ -210,7 +222,7 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 - **Sesgo regional que domina al nivel:** una región que lee mal pierde los internacionales. `regionCap` y M16 lo acotan.
 - **Fuga de la fuerza real:** la causa `meta` de la partida es la suma de los cinco tiers reales. Con muchas partidas se puede intuir. Es aceptable: así aprenden también los equipos reales ([decisión 6](#9-decisiones-del-usuario-03-12-2026)).
 - **Coste:** una lectura por equipo y día. Se cachea por (equipo, parche, avance); M30 lo vigila.
-- **Planes 20 y 29 sin escribir:** la interfaz `analysis` y `practice` puede cambiar al redactarlos.
+- **Interfaz con otros planes:** `analysis` la da el plan 29 (#1455) y `practice` el plan 20 (propuesto); si cambian, se actualiza aquí.
 
 ## 7. Troceado en issues
 
