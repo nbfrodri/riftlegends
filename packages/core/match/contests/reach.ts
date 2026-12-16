@@ -48,7 +48,9 @@ const LEAD = 2;
  * a first inhibitor falls against any number: the pros take a third of those
  * five against five (K19). Before 25:00 a side goes for its first one only
  * as often as the pros (`firstInhibitorChance`). With one inhibitor down
- * already, the base is open and the rest fall as they come.
+ * already, the base is open: with that reach the next ones fall as they
+ * come; without it, a side goes for one as often as the pros take one in a
+ * minute of open base without reach (`goesForNext`, #1474).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
@@ -68,9 +70,9 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 		defenders <= closes || (ahead && defenders <= closeWithUp + 1) || buffed;
 	return {
 		closing: defenders <= closes,
-		pressing:
-			inhibitorDown(state[rival], at) ||
-			(first && goesForInhibitor(state, side)),
+		pressing: inhibitorDown(state[rival], at)
+			? first || goesForNext(state, side)
+			: first && goesForInhibitor(state, side),
 	};
 }
 
@@ -103,6 +105,34 @@ export function firstInhibitorChance(minute: number): number {
 		(seconds[index] as number) * sum(taken),
 	);
 	return min(rate, SCALE);
+}
+
+/**
+ * Pro inhibitors per minute of open base without the reach of a push, per
+ * 10,000 (#1474): 0.11.
+ */
+const NEXT_CHANCE = idiv(
+	plays.openBase.inhibitors * 60 * SCALE,
+	plays.openBase.seconds,
+);
+
+/**
+ * Whether `side`, with the rival's base open and without the reach of a
+ * push, goes for the next inhibitor this minute (#1474).
+ */
+function goesForNext(state: MatchState, side: Side) {
+	const { seed, game } = state.context;
+	const rng = createRng(
+		deriveSeed(
+			seed,
+			SCOPES.match,
+			game,
+			state.minute,
+			CONTEST_IDS.nextInhibitor,
+			side === "blue" ? 0 : 1,
+		),
+	);
+	return roll(rng, NEXT_CHANCE);
 }
 
 /** Whether `side` goes for its first inhibitor this minute: one draw per side and minute (K19). */

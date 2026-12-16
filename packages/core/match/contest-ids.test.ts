@@ -41,7 +41,7 @@ describe("CONTEST_IDS", () => {
 			fightOrder: 54,
 			firstInhibitor: 55,
 			gankTrade: 56,
-			baseEnd: 57,
+			nextInhibitor: 57,
 		});
 	});
 
@@ -58,7 +58,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.firstInhibitor,
 			CONTEST_IDS.roam,
 			CONTEST_IDS.gankTrade,
-			CONTEST_IDS.baseEnd,
+			CONTEST_IDS.nextInhibitor,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(
