@@ -28,6 +28,7 @@ import type {
 } from "./draft/index";
 import type { PayloadOf } from "./envelope";
 import type { CoreError } from "./errors";
+import type { SeasonStats, StatLeaders } from "./stats-views";
 
 type SeasonCreate = PayloadOf<
 	(typeof competitionCommands)["kinds"],
@@ -49,6 +50,8 @@ export interface QueryViews {
 	"series.summary": SeriesSummary;
 	"series.options": SeriesOptions;
 	"content.database": ContentDatabase;
+	"content.previousStats": SeasonStats;
+	"content.previousLeaders": StatLeaders;
 
 	/** `null` until the stage knows its teams. */
 	"competition.standings": StandingsView | null;
@@ -90,4 +93,8 @@ export interface QueryViews {
 	"career.trajectory": CareerTrajectory | null;
 	/** Nothing being written nor failed before `career.create`. */
 	"career.copyStatus": CareerCopyStatus;
+	/** `null` before `career.create`. */
+	"career.stats": SeasonStats | null;
+	/** `null` before `career.create`. */
+	"career.leaders": StatLeaders | null;
 }

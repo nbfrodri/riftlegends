@@ -1,4 +1,9 @@
-import type { StatSums, TeamStatSums } from "@rift-legends/contracts";
+import type {
+	PlayerStatKey,
+	StatSums,
+	TeamStatKey,
+	TeamStatSums,
+} from "@rift-legends/contracts";
 import { max, roundHalfEven } from "../math/int";
 
 /** Which way a stat is better: `neutral` has no best (plan 42, §3.4). */
@@ -53,7 +58,7 @@ export const PLAYER_STATS = {
 	wpm: hundredths,
 	wcpm: hundredths,
 	cwpm: hundredths,
-} as const satisfies Record<string, StatDefinition>;
+} as const satisfies Record<PlayerStatKey, StatDefinition>;
 
 export type PlayerStat = keyof typeof PLAYER_STATS;
 
@@ -66,7 +71,7 @@ export const TEAM_STATS = {
 	firstBaronRate: share,
 	dragonControl: share,
 	averageDuration: { scale: 1, better: "neutral" },
-} as const satisfies Record<string, StatDefinition>;
+} as const satisfies Record<TeamStatKey, StatDefinition>;
 
 export type TeamStat = keyof typeof TEAM_STATS;
 
