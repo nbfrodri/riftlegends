@@ -1,8 +1,8 @@
 import type { PlayerStatKey } from "@rift-legends/contracts";
+import { MIN_GAMES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import playerStats from "../content/real/player-stats.json";
 import { type PlayerSums, playerStatLines } from "./lines";
-import { MIN_GAMES } from "./percentile";
 
 // #1634: with last season's real LCK figures, Faker had percentile 0 in KP %
 // and DTH %. Leaguepedia's sums give him the lowest kill participation and
