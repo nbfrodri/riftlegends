@@ -1,11 +1,11 @@
-import type { StatSums, TeamStatSums } from "@rift-legends/contracts";
-import { describe, expect, it } from "vitest";
 import {
-	derivePlayerStats,
-	deriveTeamStats,
 	PLAYER_STATS,
+	type StatSums,
 	TEAM_STATS,
-} from "./derive";
+	type TeamStatSums,
+} from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import { derivePlayerStats, deriveTeamStats } from "./derive";
 
 const sums: StatSums = {
 	games: 10,

@@ -10,6 +10,7 @@ import {
 	usePlayerColumns,
 } from "./database/player-columns";
 import { type OpenPlayer, PlayerDialog } from "./database/player-dialog";
+import { useStatsSource } from "./database/stats-queries";
 import { BrowseSessionProvider } from "./draft/session";
 import type { Bounds } from "./filter-panel";
 import { ActiveFilterChips, MarketFilterPanel } from "./market-filter-panel";
@@ -43,6 +44,7 @@ function Market() {
 		useContentDatabase();
 	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
+	const stats = useStatsSource();
 	const date = useGameDate();
 	const shown = useMemo(
 		() => filterPlayers(players, filters, date),
@@ -135,6 +137,7 @@ function Market() {
 					players={players}
 					averages={data?.averages ?? []}
 					championNames={championNames}
+					stats={stats}
 					onClose={() => setOpen(null)}
 				/>
 			)}
