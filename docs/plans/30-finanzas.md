@@ -1,6 +1,6 @@
 # Plan 30: finanzas sencillas que lleva la directiva
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670) es una propuesta pendiente de aprobar.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670), aprobada el 16-12, troceada en [§8.7](#87-troceado).
 - **Fase:** 6.
 - **Depende de:** carrera y directiva ([plan 14](14-carrera.md): reuniones, veredictos, confianza y reputación), staff ([plan 29](29-staff.md): puestos), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): aceptar o no una oferta), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y la segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 - **Ya decidido y no se reabre:** finanzas con sueldos, traspasos y reglas salariales por liga (22-11); la directiva fija el presupuesto de cada temporada ([IDEA §7](../../IDEA.md#finanzas)); dinero en enteros y como hechos append-only (IDEA §7); con contrato en vigor se negocia con el club, y pagar el buyout fuerza la salida (IDEA §7); el despido sale de la confianza, y el presupuesto es otra consecuencia aparte ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)); lo no medido se estima y se marca (22-11). Petición del usuario del 04-12: que sea simple.
@@ -41,7 +41,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | --- | --- | --- |
 | C1 | El esquema de contrato exige sueldo anual entero ≥ 0, temporada de fin y buyout entero ≥ 0 o ausente; `estimated` marca lo estimado | Fin anterior a la temporada actual; sueldo decimal |
 | C2 | Cada liga lleva sus reglas como datos: sueldo mínimo, tope salarial de la liga (si existe), tamaño de plantilla y plazas de importados | Liga sin tope; liga ficticia |
-| C3 | Los contratos reales se estiman desde nivel, edad, liga y años en el club, y van marcados; dos ejecuciones sin red dan los mismos bytes | Jugador sin edad; agente libre sin contrato |
+| C3 | Los contratos reales se estiman y van marcados: sueldo = valor de mercado (§8) × parte salarial de su liga ([P11](#88-decisiones-del-usuario-16-12-2026)); dos ejecuciones sin red dan los mismos bytes | Jugador sin edad; agente libre sin contrato |
 | C4 | **Añadir contratos y dinero no cambia ninguna partida:** mismos hechos; solo cambia `content_version` | Golden de la semilla 42 y de la temporada real |
 
 ### Ingresos y presupuesto (`packages/core/finance`, puro y sin RNG)
@@ -106,7 +106,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 ### Dinero y contratos
 
 - **Moneda:** una sola, dólares enteros, para comparar ligas. Sin decimales.
-- **Contrato:** `{ salary, untilSeason, buyout? }` para jugadores y staff. Las cifras reales no son públicas: se estiman desde nivel, edad, liga y años en el club, y se marcan (C3). Si Leaguepedia tiene la fecha de fin de contrato, se usa.
+- **Contrato:** `{ salary, untilSeason, buyout? }` para jugadores y staff. Las cifras reales no son públicas: el sueldo se estima desde el [valor de mercado](#82-diseño) y la parte salarial de la liga, y el buyout con T5; todo marcado (C3). Si Leaguepedia tiene la fecha de fin de contrato, se usa.
 - **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (estas las aplica el [plan 17](17-decisiones-de-jugadores.md)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas.
 
 ### Ingresos y los dos números
@@ -187,11 +187,11 @@ Todas las recomendaciones, aprobadas por el usuario.
 
 ## 8. Ampliación: valor de mercado y precio de traspaso (#1670)
 
-- **Estado:** propuesta, pendiente de las [preguntas de §8.7](#87-preguntas-para-el-usuario). Issue [#1670](https://github.com/nbfrodri/riftlegends/issues/1670), pedido por el usuario el 16-12. Va antes de los pasos de este plan y del [plan 17](17-decisiones-de-jugadores.md) que leen el valor (#1608–#1613, #1614–#1620).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8.8](#88-decisiones-del-usuario-16-12-2026); troceado en [§8.7](#87-troceado). Issue [#1670](https://github.com/nbfrodri/riftlegends/issues/1670), pedido por el usuario el 16-12. Va antes de los pasos de este plan y del [plan 17](17-decisiones-de-jugadores.md) que leen el valor (#1608–#1613, #1614–#1620).
 - **Depende de:** curvas de edad y pico propio ([plan 16](16-curvas-de-edad.md)), puestos y nivel del staff ([plan 29](29-staff.md)), nivel de la liga de la reputación ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)), nota por rol (#348) y palmarés de las proyecciones ([plan 13](13-persistencia.md), #731). Los rangos encajan con el ojeo del [plan 19](19-scouting.md).
 - **Ya decidido y no se reabre:** dólares enteros (§3); con contrato se negocia con el club y pagar el buyout fuerza la salida (IDEA §7); lo no medido se estima y se marca (22-11); la evolución por edad no tiene azar y el pico propio está oculto ([plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026), D2 y D4); lo ajeno se ve como rango ([plan 19](19-scouting.md#7-decisiones-del-usuario-16-12-2026), P1); el nivel del director deportivo es la media de Comunicación, Reputación y Análisis (P4).
 
-El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los traspasos llevan `fee`, pero nada decía cómo se calculan. Esta ampliación define tres números:
+El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los traspasos llevan `fee`, pero nada decía cómo se calculan. Esta ampliación define tres números. Cambia lo que pedía el issue: los años de contrato no entran en el valor, solo en el precio de traspaso ([P7](#88-decisiones-del-usuario-16-12-2026)).
 
 | Número | Qué es | De qué sale |
 | --- | --- | --- |
@@ -230,8 +230,8 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | T1 | Precio de traspaso = valor × factor de los años que quedan (§8.2); a igual valor, más años nunca bajan el precio (fast-check) | Contrato que acaba esta temporada |
 | T2 | **Nunca por encima del buyout** (fast-check sobre valores y contratos) | Valor que se dispara tras un título |
 | T3 | Agente libre: no hay precio de traspaso ni buyout | Contrato que acaba el día de la ventana |
-| T4 | **El buyout se fija al firmar** (valor de ese día × múltiplo) y no cambia durante el contrato ([Q2](#87-preguntas-para-el-usuario)) | Renovación: buyout nuevo con el valor del día |
-| T5 | Contratos reales estimados (C3): su buyout sale del valor del contenido, marcado como estimado; dos ejecuciones sin red dan los mismos bytes | Jugador sin fecha de fin en Leaguepedia ni en la GCD |
+| T4 | **El buyout se fija al firmar** (valor de ese día × múltiplo) y no cambia durante el contrato ([P8](#88-decisiones-del-usuario-16-12-2026)) | Renovación: buyout nuevo con el valor del día |
+| T5 | Contratos reales estimados (C3): su sueldo y su buyout salen del valor del contenido, marcados como estimados; dos ejecuciones sin red dan los mismos bytes | Jugador sin fecha de fin en Leaguepedia ni en la GCD |
 | T6 | Staff: valor desde su nivel en el puesto que ocupa (o su rol conocido), el factor del puesto, la liga y los títulos; sin proyección de edad (plan 29, E1) | Persona sin puesto |
 
 #### Rango que ve el usuario (`packages/core/market`, vistas)
@@ -240,7 +240,7 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | --- | --- | --- |
 | R1 | **El rango siempre contiene el valor real** (fast-check) | Valor en el mínimo |
 | R2 | **Mejor tasador, rango igual o más estrecho** (fast-check sobre su calidad); con el plan 19, también más conocimiento del jugador | Calidad 0 y 100 |
-| R3 | Tasa el mejor entre el analista (Detectar talento) y el director deportivo (su nivel); con los dos puestos vacíos, el ancho base ([Q3](#87-preguntas-para-el-usuario)) | Analista y director empatados |
+| R3 | Tasa el mejor entre el analista (Detectar talento) y el director deportivo (su nivel); con los dos puestos vacíos, el ancho base ([P9](#88-decisiones-del-usuario-16-12-2026)) | Analista y director empatados |
 | R4 | El rango no está centrado: su desplazamiento sale del ámbito `valuation` con (equipo del usuario, persona, temporada) y es estable en la temporada | Reabrir la carrera: mismo rango |
 | R5 | Las vistas de la carrera nunca devuelven el valor exacto de nadie, tampoco de los propios (todos los DTO con valor) | Draft rápido y Torneo: sin valor |
 
@@ -282,7 +282,7 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones |
 | **Límites** | Mínimo 20.000 $; máximo 10 M$ |
 
-**Contrato fuera del valor** ([Q1](#87-preguntas-para-el-usuario)): el valor dice lo que vale la persona; los años que quedan solo cambian el precio de traspaso. Así el factor `money` del plan 17 compara sueldos con un número que no depende del club actual.
+**Contrato fuera del valor** ([P7](#88-decisiones-del-usuario-16-12-2026)): el valor dice lo que vale la persona; los años que quedan solo cambian el precio de traspaso. Así el factor `money` del plan 17 compara sueldos con un número que no depende del club actual.
 
 **Desglose:** cada parte en dólares, como diferencia sobre la anterior (base, edad, liga, rol, forma y títulos), así que suman el valor (V6). La vista lo dice en palabras: «Nivel alto», «Aún mejorando», «Liga top», «En forma», «Campeón de liga».
 
@@ -296,7 +296,7 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | 4 o más | 1,25 |
 
 - **Precio de traspaso** = `min(valor × factor, buyout)`. Es la referencia con la que el club decide en el plan 17 (N2, N3); el director deportivo negocia sobre ella (D2).
-- **Buyout** = valor al firmar × `(1,25 + 0,25 × (años firmados − 1))`: 1,25 a un año, 1,5 a dos y 1,75 a tres. Fijo durante el contrato ([Q2](#87-preguntas-para-el-usuario)): si el jugador mejora mucho, su buyout se queda barato, como en la realidad.
+- **Buyout** = valor al firmar × `(1,25 + 0,25 × (años firmados − 1))`: 1,25 a un año, 1,5 a dos y 1,75 a tres. Fijo durante el contrato ([P8](#88-decisiones-del-usuario-16-12-2026)): si el jugador mejora mucho, su buyout se queda barato, como en la realidad.
 - **Agente libre:** sin precio ni buyout; solo sueldo.
 
 #### Staff
@@ -307,11 +307,11 @@ valor del staff = base(nivel en su puesto) × factor del puesto × liga × (1 + 
 
 - **Nivel:** el del puesto que ocupa ([plan 29 §3](29-staff.md#nivel-en-el-puesto)); sin puesto, el de su rol conocido. El director deportivo usa su nivel de P4.
 - **Factor del puesto** (de partida): head coach 0,5; director deportivo 0,4; assistant 0,3; analista, coach de posición y psicólogo 0,2. Sin proyección de edad: el staff no tiene declive físico (plan 29, E1).
-- **Traspaso del staff:** solo buyout, sin negociar un precio ([Q4](#87-preguntas-para-el-usuario)).
+- **Traspaso del staff:** solo buyout, sin negociar un precio ([P10](#88-decisiones-del-usuario-16-12-2026)).
 
 #### Rango que ve el usuario
 
-- **Tasador:** cuenta el mejor entre el analista (Detectar talento, como el scouting del plan 19) y el director deportivo (su nivel) ([Q3](#87-preguntas-para-el-usuario)). Con los dos vacíos, calidad 30.
+- **Tasador:** cuenta el mejor entre el analista (Detectar talento, como el scouting del plan 19) y el director deportivo (su nivel) ([P9](#88-decisiones-del-usuario-16-12-2026)). Con los dos vacíos, calidad 30.
 - **Ancho:** `±(10 % + 25 % × (100 − calidad) / 100)` del valor; con el plan 19, más un término por el conocimiento del jugador. Con calidad 100, ±10 %; sin nadie, ±27,5 %.
 - **Posición:** desplazado con el ámbito nuevo `valuation` (equipo del usuario, persona, temporada) del registro del [plan 05](05-rng-determinismo.md), y recortado sin dejar fuera el valor real (R1, R4). Es el único azar, y no cambia el valor.
 - **Redondeo en pantalla:** a miles por debajo de 1 M$ y a cien mil por encima. El núcleo devuelve enteros.
@@ -362,16 +362,32 @@ Los traspasos de LoL casi nunca se publican. Se usan las pocas cifras publicadas
 ### 8.6 Qué cambia en otros planes
 
 - [Plan 17](17-decisiones-de-jugadores.md): el factor `money` lee el valor de esta sección; el club decide sobre el precio de traspaso.
-- Este plan, C3 (#1609): los contratos estimados llevan su buyout con T5 y, según [Q5](#87-preguntas-para-el-usuario), su sueldo sale del valor.
+- Este plan, C3 ([#1609](https://github.com/nbfrodri/riftlegends/issues/1609)): el sueldo estimado sale del valor ([P11](#88-decisiones-del-usuario-16-12-2026)) y el buyout, de T5; H6 va con la migración ([#1613](https://github.com/nbfrodri/riftlegends/issues/1613)).
 - [Plan 19](19-scouting.md): el conocimiento del jugador estrecha también el rango del valor; I1 aplica su error al valor.
 - [Plan 29](29-staff.md): el staff tiene valor y buyout.
 
-### 8.7 Preguntas para el usuario
+### 8.7 Troceado
 
-| # | Pregunta | Opciones | Recomendación |
+Issues del milestone de la Fase 6, en el tablero.
+
+| # | Issue | Tests | Orden |
 | --- | --- | --- | --- |
-| Q1 | ¿Los años de contrato cambian el valor? | **A.** No: el valor es lo que vale la persona; los años solo cambian el precio de traspaso. **B.** Sí, entran en el valor, como pedía el issue | **A**: el plan 17 compara sueldos con el valor, y ese número no debe depender del club actual; el efecto del contrato sigue en el precio |
-| Q2 | ¿Cómo se fija el buyout? | **A.** Al firmar: valor de ese día × un múltiplo según los años, fijo hasta renovar. **B.** Se recalcula cada pretemporada con el valor y los años que quedan. **C.** Solo si se pacta al negociar; sin pacto, no hay | **A**: así es en los contratos reales, es fácil de explicar y fichar pronto a un joven que mejora sale a cuenta |
-| Q3 | ¿Quién estima el rango que ve el usuario? | **A.** El mejor entre el analista (Detectar talento) y el director deportivo. **B.** Solo el director deportivo. **C.** Solo el analista, como el scouting | **A**: el director tiene uso más allá de negociar sin dejar al analista sin papel; sin ninguno, el rango es ancho pero existe |
-| Q4 | ¿El staff tiene precio de traspaso? | **A.** Solo buyout: para llevarte a alguien con contrato pagas su cláusula. **B.** Como los jugadores: precio negociable y buyout. **C.** Sin traspasos: solo se contrata staff libre | **A**: simple y realista; el staff se mueve poco y negociar su precio añade pantallas sin decisiones nuevas |
-| Q5 | ¿Los sueldos estimados de C3 salen del valor? | **A.** Sí: sueldo estimado = valor × la parte salarial de su liga, una sola fuente de verdad. **B.** No: C3 mantiene su regla propia (nivel, edad, liga y años en el club) | **A**: valor y sueldo no se contradicen (un jugador nunca cobra más de lo que el plan 17 cree que vale), y las bandas de sueldo del plan 30 (M1) calibran las dos cosas |
+| 1 | [#1674](https://github.com/nbfrodri/riftlegends/issues/1674) `feat(core)`: player and staff market value with its breakdown | V1–V10, T6 | Primero; antes de [#1609](https://github.com/nbfrodri/riftlegends/issues/1609) y [#1616](https://github.com/nbfrodri/riftlegends/issues/1616) |
+| 2 | [#1675](https://github.com/nbfrodri/riftlegends/issues/1675) `feat(core)`: transfer price and buyout from market value and contract | T1–T4, H5 | Tras 1 y [#1608](https://github.com/nbfrodri/riftlegends/issues/1608); antes de [#1611](https://github.com/nbfrodri/riftlegends/issues/1611) y [#1617](https://github.com/nbfrodri/riftlegends/issues/1617) |
+| — | [#1609](https://github.com/nbfrodri/riftlegends/issues/1609) (paso 2 de §4): sueldo y buyout estimados desde el valor | T5 | Tras 1 y 2 |
+| — | [#1613](https://github.com/nbfrodri/riftlegends/issues/1613) (paso 6 de §4): buyout de los contratos migrados | H6 | Como estaba, tras #1609 |
+| 3 | [#1676](https://github.com/nbfrodri/riftlegends/issues/1676) `feat(core)`: market value range from the analyst or sporting director | R1–R5 | Tras 1 y [#1600](https://github.com/nbfrodri/riftlegends/issues/1600); el director entra con [#1621](https://github.com/nbfrodri/riftlegends/issues/1621) |
+| 4 | [#1677](https://github.com/nbfrodri/riftlegends/issues/1677) `feat(desktop)`: market value range in player and staff cards and the market | U6–U8 | Tras 2 y 3; junto a [#1620](https://github.com/nbfrodri/riftlegends/issues/1620) y [#1622](https://github.com/nbfrodri/riftlegends/issues/1622) |
+| 5 | [#1678](https://github.com/nbfrodri/riftlegends/issues/1678) `test(calibration)`: market value scale bands | M2, M3 | M2 tras 1; M3 tras 2 y [#1619](https://github.com/nbfrodri/riftlegends/issues/1619) |
+
+### 8.8 Decisiones del usuario (16-12-2026)
+
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| P7 | ¿Los años de contrato cambian el valor? | **No**: solo cambian el precio de traspaso; el valor es lo que vale la persona (cambia lo que decía el issue) |
+| P8 | ¿Cómo se fija el buyout? | **Al firmar**: valor de ese día × un múltiplo según los años, fijo hasta renovar |
+| P9 | ¿Quién estima el rango que ve el usuario? | **El mejor entre el analista** (Detectar talento) **y el director deportivo** (su nivel) |
+| P10 | ¿El staff tiene precio de traspaso? | **Solo buyout**: para llevarte a alguien con contrato pagas su cláusula |
+| P11 | ¿Los sueldos estimados de C3 salen del valor? | **Sí**: sueldo estimado = valor × parte salarial de su liga, una sola fuente |
