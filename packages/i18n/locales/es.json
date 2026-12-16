@@ -1165,7 +1165,6 @@
 	"stats.reason.neutral": "Sin percentil: no es mejor ni peor.",
 	"stats.reason.no-data": "Sin partidas con este dato.",
 	"stats.reason.lpl": "Sin datos de línea en la LPL.",
-	"stats.noValue": "Sin dato",
 	"stats.estimated": "Estimado",
 	"stats.estimatedWhy": "La simulación lo estima, como el daño.",
 	"stats.cohort.top": "top",

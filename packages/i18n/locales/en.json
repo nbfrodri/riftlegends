@@ -1165,7 +1165,6 @@
 	"stats.reason.neutral": "No percentile: neither better nor worse.",
 	"stats.reason.no-data": "No games with this figure.",
 	"stats.reason.lpl": "No timeline data in the LPL.",
-	"stats.noValue": "No figure",
 	"stats.estimated": "Estimated",
 	"stats.estimatedWhy": "The simulation estimates it, like damage.",
 	"stats.cohort.top": "top laners",
