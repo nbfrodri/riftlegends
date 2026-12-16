@@ -1,9 +1,15 @@
-import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
+import {
+	careerCommands,
+	careerFacts,
+	checkSavedCareer,
+	parseCommand,
+} from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { packagedDraftContent } from "../content";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
+import { careerDispatcher } from "./handlers";
 import type { OpenOffer } from "./offers";
 import {
 	careerContent,
@@ -189,6 +195,24 @@ describe("C4 an offer is taken once", () => {
 			game.attempt("career.acceptOffer", { offerId: "offer-2026-0-shoal" }),
 		).toMatchObject(expired);
 		expect(careerOf(game).team).toBe("shoal");
+	});
+
+	it("answers a retry of the same command with the same facts, once", () => {
+		const game = newCareer([offer("shoal"), offer("breakwater")]);
+		const first = game.session();
+		const command = parseCommand(careerCommands, {
+			v: 1,
+			sessionId: 1,
+			kind: "career.acceptOffer",
+			expectedPosition: first.position,
+			payload: { offerId: "offer-2026-0-shoal" },
+		});
+		if (!command.ok) throw new Error("not a command");
+		const once = careerDispatcher.handle(first, command.command);
+		const again = careerDispatcher.handle(once.session, command.command);
+		expect(again.response).toEqual(once.response);
+		expect(again.session.position).toBe(once.session.position);
+		expect(again.session.state.career?.team).toBe("shoal");
 	});
 
 	it("answers offer-expired to an offer it does not know", () => {
