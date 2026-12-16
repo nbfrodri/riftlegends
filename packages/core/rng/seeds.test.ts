@@ -91,6 +91,7 @@ describe("SCOPES", () => {
 			matchVictim: 12,
 			matchUnderTower: 13,
 			agePeak: 14,
+			season: 15,
 		});
 	});
 });

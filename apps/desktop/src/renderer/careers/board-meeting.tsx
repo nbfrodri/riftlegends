@@ -25,8 +25,9 @@ export interface Meeting {
 	readonly verdicts: readonly Objective[];
 }
 
-/** What this session has already shown. */
+/** What this session has already shown of the season of `year`. */
 interface Seen {
+	readonly year: number;
 	readonly start: boolean;
 	readonly verdicts: ReadonlySet<string>;
 }
@@ -41,9 +42,16 @@ const resolved = (career: CareerOverview) =>
 
 /** At session open, the start and the verdicts before it are past meetings. */
 const seenAtOpen = (career: CareerOverview, season: SeasonOverview): Seen => ({
+	year: career.year,
 	start: started(season),
 	verdicts: new Set(resolved(career).map(({ id }) => id)),
 });
+
+/** A season after the one seen has shown nothing yet (#1429). */
+const seenOf = (seen: Seen | undefined, career: CareerOverview) =>
+	seen?.year === career.year
+		? seen
+		: { year: career.year, start: false, verdicts: new Set<string>() };
 
 export function useBoardMeeting(
 	session: number,
@@ -91,12 +99,12 @@ export function useBoardMeeting(
 				ask<SeasonOverview>("season.overview"),
 			]);
 			if (!now) return false;
-			const seen =
-				client.getQueryData<Seen>(seenKey(session)) ??
-				seenAtOpen(now, overview);
+			const stored = client.getQueryData<Seen>(seenKey(session));
+			const seen = stored ? seenOf(stored, now) : seenAtOpen(now, overview);
 			const start = !seen.start && !started(overview);
 			const verdicts = resolved(now).filter(({ id }) => !seen.verdicts.has(id));
 			client.setQueryData<Seen>(seenKey(session), {
+				year: now.year,
 				start: true,
 				verdicts: new Set([...seen.verdicts, ...verdicts.map(({ id }) => id)]),
 			});

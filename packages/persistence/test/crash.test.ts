@@ -40,10 +40,24 @@ vi.mock("node:fs/promises", async (importOriginal) =>
 	(await import("./crash")).hookFsPromises(await importOriginal()),
 );
 
-/** A month every two days, so a save now and then starts a monthly copy. */
-const monthly: Snapshot<Toy> = (state) => ({
+/** Three days a season, from day 1 (#1429). */
+const seasonOf = (day: number) => Math.floor((day - 1) / 3);
+const FIRST_YEAR = 2026;
+
+/**
+ * A month every two days, so a save now and then starts a monthly copy. Each
+ * day saves one series row, and the save that starts a season closes the last
+ * one, whose rows move under its year (#1429).
+ */
+const monthly: Snapshot<Toy> = (state, previous) => ({
 	state: JSON.stringify(state),
 	gameDate: `2026-${String(1 + Math.min(11, Math.floor(state.day / 2))).padStart(2, "0")}-01`,
+	series: [
+		{ id: `d-${state.day}`, record: JSON.stringify({ total: state.total }) },
+	],
+	...(previous && seasonOf(state.day) > seasonOf(previous.day)
+		? { closedSeason: FIRST_YEAR + seasonOf(previous.day) }
+		: {}),
 });
 
 /** What an image may hold, set by the model before each write it makes. */
@@ -77,7 +91,10 @@ function read(file: string) {
 			.prepare("SELECT position, type, fact FROM facts ORDER BY position")
 			.all();
 		const saved = db.prepare("SELECT position, state FROM state").get();
-		return { facts, saved };
+		const series = db
+			.prepare("SELECT id, record FROM series ORDER BY rowid")
+			.all();
+		return { facts, saved, series };
 	} finally {
 		db.close();
 	}
@@ -88,7 +105,7 @@ function whole(path: string) {
 	const found = read(path);
 	expect(found, path).toBeDefined();
 	if (!found?.saved) throw new Error("no state");
-	const { facts, saved } = found;
+	const { facts, saved, series } = found;
 	expect(facts.map(({ position }) => position)).toEqual(
 		facts.map((_, index) => index),
 	);
@@ -100,6 +117,20 @@ function whole(path: string) {
 		total: last ? (JSON.parse(String(last.fact)) as Toy).total : 0,
 		day: facts.filter(({ type }) => type === "toy.dayEnded").length,
 	});
+	// A row a day, those of the closed seasons under their year (#1429).
+	const season = seasonOf(state.day);
+	expect(series).toEqual(
+		added.map(({ fact }, index) => {
+			const day = index + 1;
+			const id = `d-${day}`;
+			return {
+				id: seasonOf(day) < season ? `${FIRST_YEAR + seasonOf(day)}:${id}` : id,
+				record: JSON.stringify({
+					total: (JSON.parse(String(fact)) as Toy).total,
+				}),
+			};
+		}),
+	);
 	return facts.length;
 }
 
@@ -314,6 +345,34 @@ describe("a career killed at any write (#975)", () => {
 			into = played.into;
 			for (const { dir, want } of played.images)
 				if (!want.created) checkRecovery(dir, want);
+		} finally {
+			await rm(root, { recursive: true, force: true, maxRetries: 10 });
+			if (into)
+				await rm(into, { recursive: true, force: true, maxRetries: 10 });
+		}
+	});
+
+	// #1429: the save that starts day 4 closes the first season, and its rows
+	// move under 2026 in the same transaction as its facts and its state.
+	it("keeps the rows of a closed season whole wherever the process dies while closing it", async () => {
+		const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
+		let into: string | undefined;
+		try {
+			const saves = [1, 2, 3, 4].map((n) => ({ kind: "save" as const, n }));
+			const played = await play(root, [...saves, { kind: "export" }]);
+			into = played.into;
+			for (const { dir, want } of played.images) {
+				checkCareers(dir, want);
+				checkRecovery(dir, want);
+			}
+			const closed = read(join(root, "out", "c1.rlcareer"))?.series;
+			expect(closed?.map(({ id }) => id)).toEqual([
+				"2026:d-1",
+				"2026:d-2",
+				"2026:d-3",
+				"d-4",
+				"d-5",
+			]);
 		} finally {
 			await rm(root, { recursive: true, force: true, maxRetries: 10 });
 			if (into)

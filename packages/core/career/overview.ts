@@ -78,6 +78,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		}),
 		recent: "recent" in profile ? profile.recent : [],
 		...(career.sacking && { board: boardOf(career) }),
+		...(career.sacked && { sacked: career.sacked }),
 	};
 }
 

@@ -113,6 +113,9 @@ function Career({
 	const [preSeries, setPreSeries] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [refused, setRefused] = useState<CoreRequestError | null>(null);
+	// The next season's preseason, which «Continuar» opens at the final stop.
+	const [opening, setOpening] = useState(false);
+	const [notOpened, setNotOpened] = useState<CoreRequestError | null>(null);
 	const overview = useSeasonOverview(session);
 	const career = useCoreQuery(
 		{
@@ -162,7 +165,8 @@ function Career({
 		career.error ??
 		advance.error ??
 		board.error ??
-		playing.error;
+		playing.error ??
+		notOpened;
 	// With «Simular», a series left waiting goes to the coach (A3).
 	const simulate =
 		useSyncExternalStore(mySeries.subscribe, () => mySeries.get()) ===
@@ -176,12 +180,13 @@ function Career({
 	useCareerEntered(
 		!!error || (!!date && !!career.data && !playing.isPending && !!inPlay),
 	);
-	const blocked =
-		overview.data?.day === null
-			? t("career.continue.over")
-			: inPlay
-				? t("career.continue.playing")
-				: null;
+	// Sacked, the user has no club: the core refuses every season command and
+	// the next season alike until an offer comes (plan 14 §6, D8; #1101).
+	const blocked = inPlay
+		? t("career.continue.playing")
+		: career.data?.sacked
+			? t("career.continue.sacked")
+			: null;
 	const waiting = rival
 		? t("career.continue.pending", { team: teamName(rival) })
 		: null;
@@ -190,7 +195,8 @@ function Career({
 	 * Plays to the next stop, or only today's series with `step`; any but a draw shows the career's home (A1). The
 	 * user's series opens its pre-series, also when it was already waiting. A
 	 * meeting the board owes comes first: the season's start, or a verdict of
-	 * the user's own series (O6).
+	 * the user's own series (O6). At the final stop it opens the next year's
+	 * preseason (#1429).
 	 */
 	async function onContinue(mode: "stop" | "step" = "stop") {
 		if (rival) {
@@ -201,11 +207,40 @@ function Career({
 			await navigate({ to: "/carrera" });
 			return;
 		}
+		if (overview.data?.day === null) {
+			await openNextSeason();
+			return;
+		}
 		const stops = await advance.start(mode);
 		const meeting = await board.open();
 		if (meeting || stops.some((stop) => stop !== "draw"))
 			await navigate({ to: "/carrera" });
 		if (stops.includes("series")) setPreSeries(true);
+	}
+
+	/** The next year's season and its board meeting, on Inicio (P3). */
+	async function openNextSeason() {
+		if (opening) return;
+		setOpening(true);
+		setNotOpened(null);
+		try {
+			const result = await core.send({
+				v: CONTRACT_VERSION,
+				kind: "career.nextSeason",
+				sessionId: session,
+				expectedPosition: season.position.current,
+				payload: {},
+			});
+			if (!result.ok) {
+				setNotOpened(new CoreRequestError(result.error));
+				return;
+			}
+			season.position.current = result.position;
+			await board.open();
+			await navigate({ to: "/carrera" });
+		} finally {
+			setOpening(false);
+		}
 	}
 
 	/** Sends the pre-series' choice once; a refusal stays in the dialog. */
@@ -273,7 +308,10 @@ function Career({
 						blocked,
 						waiting,
 						busy:
-							advance.busy || advance.draw !== null || board.meeting !== null,
+							advance.busy ||
+							opening ||
+							advance.draw !== null ||
+							board.meeting !== null,
 						onContinue: () => void onContinue(),
 						onDay: () => void onContinue("step"),
 						onStop: advance.stop,

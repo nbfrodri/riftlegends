@@ -191,6 +191,34 @@ describe("career.load through the library (L6)", () => {
 			"UPDATE series SET record = '{}'",
 		],
 		[
+			"an archived series that is not a series record",
+			"INSERT INTO series SELECT '2025:' || id, '{}' FROM series LIMIT 1",
+		],
+		[
+			"an archived series that names another series",
+			"INSERT INTO series SELECT '2025:' || id, json_set(record, '$.id', 'other') FROM series LIMIT 1",
+		],
+		[
+			"an archived series of the season in play",
+			"INSERT INTO series SELECT '2026:' || id, record FROM series LIMIT 1",
+		],
+		[
+			"an archived series with a gap before the season in play",
+			"INSERT INTO series SELECT '2024:' || id, record FROM series LIMIT 1",
+		],
+		[
+			"an archived series of a year written with a leading zero",
+			"INSERT INTO series SELECT '02025:' || id, record FROM series LIMIT 1",
+		],
+		[
+			"saved formats that are not formats",
+			"UPDATE state SET state = json_set(state, '$.season.season.formats[0].kind', 'nope')",
+		],
+		[
+			"a saved team without its rank",
+			"UPDATE state SET state = json_remove(state, '$.season.season.graph.teams.\"$map\"[0][1].rank')",
+		],
+		[
 			"a content copy with a player without attributes",
 			"UPDATE content SET json = json_remove(json, '$.match.players[0].attributes')",
 		],
@@ -588,6 +616,11 @@ describe("the copies of a career through the host (B4)", () => {
 	it.each([
 		["state", "UPDATE state SET state = '{}'", "unknown-backup"],
 		["series", "UPDATE series SET record = '{}'", "unknown-backup"],
+		[
+			"archived series",
+			"INSERT INTO series SELECT '2025:' || id, '{}' FROM series LIMIT 1",
+			"unknown-backup",
+		],
 		["$map tag", "UPDATE state SET state = '{\"$map\":1}'", "unknown-backup"],
 		[
 			"earlier fact",
