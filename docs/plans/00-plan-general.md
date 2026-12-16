@@ -245,7 +245,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado, #1056; troceado en #1636–#1641) | 7 |
 | 20 | [Entrenamiento, maestría y scrims](20-entrenamiento-y-scrims.md) (aprobado; troceado en #1642–#1648, #1096 y #1489) | 7 |
-| 21 | [Moral, química e idioma](21-moral-y-quimica.md) (aprobado, #1055; troceado en #1649–#1655) | 7 |
+| 21 | [Moral, química e idioma](21-moral-y-quimica.md) (aprobado, #1055; troceado en #1649–#1655); [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (propuesto) | 7 |
 | 22 | Narrativa, noticias y premios | 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
