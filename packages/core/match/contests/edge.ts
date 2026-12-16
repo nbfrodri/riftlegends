@@ -4,7 +4,11 @@ import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
 import { priorityPoints } from "../lane-pressure";
-import { nexusTowersDown, rebuiltNexusTowers } from "../map-state";
+import {
+	inhibitorsDown,
+	nexusTowersDown,
+	rebuiltNexusTowers,
+} from "../map-state";
 import {
 	type LivingMental,
 	livingMental,
@@ -25,7 +29,7 @@ import {
 import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
 import { joined, spellsIn } from "../spells";
 import { spikesIn } from "../spikes";
-import { LANES, type Lane, type MatchState, SOUL } from "../state";
+import { type Lane, type MatchState, SOUL } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
@@ -130,9 +134,7 @@ function strength(
 	const rival = state[side === "blue" ? "red" : "blue"];
 	// Structures of the rival's base that are open, in hundredths.
 	const open =
-		(nexusTowersDown(rival, at) +
-			LANES.filter((lane) => rival.inhibitors[lane] > at).length) *
-			100 +
+		(nexusTowersDown(rival, at) + inhibitorsDown(rival, at)) * 100 +
 		rebuiltNexusTowers(rival, at) * REBUILT_PERCENT;
 	const points = (open * STRUCTURE_POINTS) / 100;
 	if (contest === "siege") add("structures", points);

@@ -4,10 +4,15 @@ import { idiv, min } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import {
-	felledNexusTower,
+	fellInhibitor,
+	fellNexusTower,
+	fellTower,
+	inhibitorDownIn,
+	nexusTowersAt,
 	PLATE_GOLD,
 	PLATES,
 	rebuiltNexusTower,
+	towersDownAt,
 } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
@@ -54,7 +59,13 @@ const VOIDMITES_TAKE = 150;
 
 export type Loss = Pick<
 	MatchState["blue"],
-	"towers" | "nexusTowers" | "inhibitors" | "plates"
+	| "towers"
+	| "towerSeconds"
+	| "nexusTowers"
+	| "nexusTowerFalls"
+	| "inhibitors"
+	| "inhibitorFalls"
+	| "plates"
 >;
 
 export type Target =
@@ -67,7 +78,8 @@ export type Target =
  * the game, if any, as far as its `reach` goes: the inhibitor only when
  * `pressing` (E8) and the nexus towers and the nexus only when `closing`
  * (E6), so a push of the minute never ends the game by itself (plan 08,
- * #530).
+ * #530). It counts the structures down at `at`: one that falls later in the
+ * minute still stands (#1597).
  */
 export function target(
 	loser: Loss,
@@ -75,10 +87,9 @@ export function target(
 	at: number,
 	reach: Reach = SHORT,
 ): Target | null {
-	if (loser.towers[lane] < 3) {
-		return { kind: "tower", tier: (loser.towers[lane] + 1) as 1 | 2 | 3 };
-	}
-	if (loser.inhibitors[lane] <= at) {
+	const down = towersDownAt(loser, lane, at);
+	if (down < 3) return { kind: "tower", tier: (down + 1) as 1 | 2 | 3 };
+	if (!inhibitorDownIn(loser, lane, at)) {
 		return reach.pressing ? { kind: "inhibitor" } : null;
 	}
 	if (nexusTowersDown(loser, at) < 2) {
@@ -119,7 +130,7 @@ export function structureEvent(
 				zone: `lane-${lane}`,
 				gold: paid(winner, economy.inhibitor),
 			},
-			loss: { ...loss, inhibitors: { ...loss.inhibitors, [lane]: rest } },
+			loss: fellInhibitor(loss, lane, fell, rest),
 		};
 	}
 	if (next.tier < 4) {
@@ -138,8 +149,7 @@ export function structureEvent(
 				...(left > 0 ? { plates: paid(winner, left) } : {}),
 			},
 			loss: {
-				...loss,
-				towers: { ...loss.towers, [lane]: next.tier },
+				...fellTower(loss, lane, fell),
 				plates: { ...loss.plates, [lane]: 0 },
 			},
 		};
@@ -153,10 +163,7 @@ export function structureEvent(
 	);
 	return {
 		event: { ...base, kind: "tower", tier: 4, zone: atBase, gold },
-		loss: {
-			...loss,
-			nexusTowers: felledNexusTower(loss.nexusTowers, fell, rest),
-		},
+		loss: fellNexusTower(loss, fell, rest),
 	};
 }
 
@@ -187,7 +194,7 @@ export function pushChance(
 	if (next.kind === "tower") {
 		const rebuilt =
 			next.tier === 4 &&
-			rebuiltNexusTower(state[other(winner)].nexusTowers, at);
+			rebuiltNexusTower(nexusTowersAt(state[other(winner)], at), at);
 		const reference = effectiveHealth(REFERENCE_TIER, at);
 		return min(
 			SCALE,
