@@ -8,6 +8,7 @@ import { StatIcon } from "../assets/stat-icon";
 import { UltIcon, useUltimateName } from "../assets/ult-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { ChampionPortrait } from "../draft/champion-portrait";
+import { KdaLine } from "../kda-line";
 import { ChampionItems } from "./champion-progress";
 import { CooldownSweep } from "./cooldown-sweep";
 import { GoldLead, LeadText } from "./face-to-face-gold-lead";
@@ -404,7 +405,7 @@ function Level({ line }: { line: Line }) {
 function Kda({ line }: { line: Line }) {
 	return (
 		<Figure bold>
-			{line.kills}/{line.deaths}/{line.assists}
+			<KdaLine line={line} />
 		</Figure>
 	);
 }
