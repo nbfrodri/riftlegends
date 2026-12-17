@@ -1,13 +1,13 @@
 # Plan 53: segundas divisiones, academias, leyendas y agentes libres reales
 
-- **Estado:** propuesto (17-12-2026), pendiente de las [preguntas de §9](#9-preguntas-para-el-usuario). El usuario pidió el 17-12 empezar ya este punto de la Fase 6, y ese mismo día que los regens sean jugadores reales sin equipo mientras los haya (§4.7). Los issues se trocean cuando estén las respuestas.
+- **Estado:** propuesto (17-12-2026), pendiente de las [preguntas de §9](#9-preguntas-para-el-usuario). El usuario pidió el 17-12 empezar ya este punto de la Fase 6, y ese mismo día que los jugadores reales sin equipo estén en el mundo como agentes libres desde el primer día (§4.7). Los issues se trocean cuando estén las respuestas.
 - **Fase:** 6. **No toca la partida:** ni `core/match`, ni goldens de partida, ni bandas, ni el contenido que lee la simulación de los equipos top. Los pasos que cambian hechos de una carrera siguen la regla del 15-12: esperan al cierre de la 3.5 o van por la cadena `sim:`.
 - **Depende de:** pipeline del [plan 11](11-datos-reales.md), [curvas de edad](16-curvas-de-edad.md) (#1430–#1435), [regens y retiradas](16-regens-y-retiradas.md) (#1686–#1696), [decisiones de los jugadores](17-decisiones-de-jugadores.md) (agentes libres y ventanas), [scouting](19-scouting.md) (conocimiento y SoloQ), [finanzas](30-finanzas.md) (reglas de liga y valor de mercado), [roles](50-roles-del-jugador.md) y [clubes de la IA](52-ia-de-los-clubes.md).
 - **Ya decidido y no se reabre:** segundas divisiones reales desde Leaguepedia, con atributos por liga, que son también la liga de las academias; leyendas como agentes libres al empezar la carrera, que la IA también ficha, con su prime mezclado con su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11). Conocimiento inicial de un jugador de segunda: 30 ([plan 19](19-scouting.md#conocimiento)). Una segunda división hereda el estilo de su región (#996). La referencia «Su región» de la ficha ya incluye la segunda división (#865). Ascensos y descensos en la Fase 10, con franquicias por defecto (#1517).
 
 ## 1. Objetivo y alcance
 
-El mundo de la carrera crece por debajo de las ligas top: los jugadores reales de las segundas divisiones existen, se pueden ojear y fichar, y los clubes top tienen su **academia**. Al empezar la carrera vuelven unas cuantas **leyendas** como agentes libres, con su mejor versión envejecida hasta su edad de hoy. Y los jugadores reales que hoy no tienen equipo (exprofesionales, exacademia, ex-ERL) también existen: unos ya están en el SoloQ al empezar, y el resto llega como la primera parte de cada hornada de regens hasta que se acaban; después, los regens son inventados.
+El mundo de la carrera crece por debajo de las ligas top: los jugadores reales de las segundas divisiones existen, se pueden ojear y fichar, y los clubes top tienen su **academia**. Al empezar la carrera vuelven unas cuantas **leyendas** como agentes libres, con su mejor versión envejecida hasta su edad de hoy. Y los jugadores reales que hoy no tienen equipo (exprofesionales, exacademia, ex-ERL) están en el mundo desde el primer día como agentes libres. Los regens siguen siendo inventados: son chavales de 16 a 19 años que aún no existen.
 
 | Entra | Queda fuera |
 | --- | --- |
@@ -15,12 +15,12 @@ El mundo de la carrera crece por debajo de las ligas top: los jugadores reales d
 | Atributos de segunda en la misma escala que las ligas top | Elegir un equipo de segunda al crear la carrera u ofertas de sus clubes al manager (plan 14, O8): llegan cuando su liga se juegue |
 | Academias: vínculo con su club, subir y bajar jugadores | Equipos de segunda en Draft rápido y Torneo (con el plan 24) |
 | Leyendas: selección, prime, edad actual, mercado y retirada | Ligas sin datos oficiales en 2026 (§3) como ligas del juego; sus jugadores sí pueden ser agentes libres reales |
-| Agentes libres reales: los que hay al empezar y la reserva que llena las hornadas de regens | Cambiar cuántos regens entran al año (D4 del plan 16): solo de dónde salen |
+| Agentes libres reales sin equipo, en el mundo desde el primer día | Regens reales: siguen inventados (plan 16), porque el talento futuro del SoloQ aún no existe |
 | Paridad con la IA, tamaño y CPU | Noticias de una leyenda que vuelve (plan 22): aquí, solo el hecho |
 
 ## Cómo se le explica al jugador
 
-Por debajo de cada liga top hay una segunda división con jugadores reales: LCK CL en Corea, NACL en Norteamérica, el Circuito Desafiante en Brasil y las ligas regionales de Europa. Muchos de sus equipos son la **academia** de un club top: si tu club tiene una, es tuya, y puedes subir o bajar jugadores en las ventanas de fichajes para que los jóvenes jueguen. De los jugadores de segunda sabes poco al principio (su rango es ancho), pero tienen sus estadísticas reales del año anterior. Al empezar la carrera, algunas **leyendas** retiradas vuelven como agentes libres: conservan la lectura y la experiencia de su mejor año, pero sus manos han envejecido; cualquiera, también la IA, puede ficharlas. En el SoloQ de cada región hay también jugadores reales sin equipo; cada año tus ojeadores pueden descubrir a más, y solo cuando no quedan aparecen jóvenes inventados.
+Por debajo de cada liga top hay una segunda división con jugadores reales: LCK CL en Corea, NACL en Norteamérica, el Circuito Desafiante en Brasil y las ligas regionales de Europa. Muchos de sus equipos son la **academia** de un club top: si tu club tiene una, es tuya, y puedes subir o bajar jugadores en las ventanas de fichajes para que los jóvenes jueguen. De los jugadores de segunda sabes poco al principio (su rango es ancho), pero tienen sus estadísticas reales del año anterior. Al empezar la carrera, algunas **leyendas** retiradas vuelven como agentes libres: conservan la lectura y la experiencia de su mejor año, pero sus manos han envejecido; cualquiera, también la IA, puede ficharlas. En el SoloQ de cada región hay también jugadores reales sin equipo, que se pueden fichar desde el primer día.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -30,8 +30,8 @@ Por debajo de cada liga top hay una segunda división con jugadores reales: LCK 
 | Plantilla | Sección «Academia» con sus jugadores y los botones «Subir al primer equipo» y «Bajar a la academia»; fuera de ventana, desactivados con el motivo en el tooltip |
 | Ficha de una leyenda | Etiqueta «Leyenda que vuelve»; tooltip «Mejor año: 2018 con su club; ahora 29 años»; por grupo de atributos, icono y frase: «Lectura: como en su mejor año», «Mecánicas: perdió 6 por la edad» |
 | Inicio, al crear la carrera | Tarjeta «Vuelven las leyendas» con cada una, su rol y su bandera; después, quién ficha a cada una |
-| Ficha de un agente libre real | Su foto si la hay, bandera, «Agente libre desde 2025», su último equipo y año reales en la trayectoria, su rango del SoloQ y su rango de atributos y de potencial según lo que sabes |
-| Inicio, en la pretemporada | La tarjeta «Retiradas y nuevos talentos» del plan 16 cuenta juntos a los descubiertos reales y a los regens |
+| Ficha de un agente libre real | Su foto si la hay, bandera, «Agente libre desde 2025», su último equipo y año reales en la trayectoria, su rango del SoloQ y su rango de atributos según lo que sabes |
+| Base de datos, Mercado y fichas | Un icono por estado, como en Leaguepedia: agente libre, suplente (con su rol), coach y streamer; va en un issue aparte del coordinador, fuera de este plan |
 | Mercado, movimientos | Las subidas, bajadas y fichajes de la IA con su motivo en una línea («Subió a X: hueco de ADC») |
 | Guía | Página nueva `docs/guia/segundas-divisiones-y-leyendas.md`, al implementar |
 
@@ -72,15 +72,14 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| R1 | `data:content` publica `free-agents.json`: jugadores sin equipo en Leaguepedia, no retirados, fuera de toda plantilla y staff del contenido y de las leyendas, con 20 o más partidas oficiales en 2024–2026 en una liga top o de segunda (incluidas las que no son ligas del juego, como la LDL de 2025, LJL o VCS) y 30 años o menos al empezar la carrera | Campo `Team` de Leaguepedia vacío pero jugador en una plantilla de 2026: fuera (manda la plantilla) |
-| R2 | Cada uno lleva su región (la de su última liga), rol, nacionalidad, fecha de nacimiento, último equipo y año, y atributos de su último año con 20 o más partidas, calculados con las recetas de J1 en esa liga y ese año | Liga sin puntos propios: los de su escalón (§4.7) |
-| R3 | **Dos grupos** por región, en un orden fijo que publica el pipeline: «en el mundo» (partidas en la temporada del snapshot o la anterior en liga top o de segunda del juego) y «reserva» (el resto) | Región con reserva vacía: solo regens inventados desde el primer cierre |
-| R4 | Tope de la reserva: 50 por región | Más candidatos: quedan los primeros por nivel estimado; empate, el más joven |
-| R5 | Al crear la carrera, los de «en el mundo» se envejecen desde su último año con la misma función que las leyendas (C2) y entran como agentes libres en el SoloQ, con el conocimiento inicial de la segunda división (30) | Último año = temporada del snapshot: sin envejecer |
-| R6 | **Hornada:** en cada cierre, el número de regens de la región (D4 del plan 16) se llena primero con la reserva: para cada hueco de rol (G2), el primero de la reserva con ese rol; si no hay, un regen inventado | Reserva sin ese rol: inventado; reserva gastada: todo inventado |
-| R7 | El que entra desde la reserva se envejece hasta ese día (C2) con la bajada de agente libre por los años sin equipo; si tiene 24 o menos, recibe un potencial como los regens (plan 16, tirada del ámbito `regen` con su id) | Mayor de 24: sin potencial, como cualquier pro |
-| R8 | Determinismo: misma semilla, mismos jugadores en el mismo orden y con los mismos atributos, se cierre la app o no | Otra semilla: mismo orden de reserva, otros picos propios y potenciales |
-| R9 | Un nick inventado nunca coincide con el de un agente libre real (N2 del plan 16 amplía su lista) | — |
+| R1 | `data:content` publica `free-agents.json` con los jugadores que en Leaguepedia no tienen equipo ni están retirados y cumplen las reglas de [P7](#9-preguntas-para-el-usuario): partidas mínimas en ligas que traemos, años sin jugar como máximo, fecha de nacimiento, edad y tope por región | Fecha de nacimiento desconocida: fuera (sin edad no hay curva) |
+| R2 | Mandan las plantillas y el staff del snapshot: nadie que esté en una plantilla top o de segunda, en el staff o entre las leyendas | Campo `Team` vacío en Leaguepedia pero jugador en una plantilla de 2026: fuera |
+| R3 | Cada uno lleva región (la de su última liga), rol, nacionalidad, fecha de nacimiento, último equipo y año, y los atributos de su último año con 20 o más partidas, con las recetas de J1 en esa liga y ese año | Liga que no es del juego (LJL, VCS, Academy): los puntos de su escalón (§4.7) |
+| R4 | Al crear la carrera se envejecen desde su último año con la misma función que las leyendas (C2), con la bajada de agente libre por los años sin jugar, y entran como agentes libres en el SoloQ de su región con `freeSince` en su último año real | Último año = temporada del snapshot: sin envejecer |
+| R5 | Conocimiento inicial (plan 19): el de la liga donde jugó por última vez (top 60, segunda 30); si no es una liga del juego, 15 | — |
+| R6 | Retirada y listón como cualquier agente libre (plan 16 y plan 17), contando los años sin equipo desde su último año real | Agente libre de 29 con dos años sin equipo: puede retirarse en el primer cierre |
+| R7 | Misma semilla, mismos jugadores con los mismos atributos; los regens del plan 16 nunca toman su nick (N2 amplía su lista) | Otra semilla: otros picos propios, mismos jugadores |
+| R8 | Tope por región y orden fijo: si hay más candidatos, quedan los de más nivel estimado; empate, el más joven y después el id | Región con menos candidatos que el tope: todos |
 
 ### Núcleo y carrera (`packages/core`)
 
@@ -138,7 +137,21 @@ Consultado el 17-12-2026 en Cargo (`Tournaments` y `ScoreboardPlayers`, solo rec
 
 - El resto de ligas regionales de Europa (NLC, Hitpoint, Liga Portuguesa, Arabian League y la polaca, que se llama «Rift Legends») no son oficiales en 2026 en Leaguepedia. Quedan fuera; la polaca, además, por el nombre.
 - **Academias en 2026:** los 10 equipos de LCK CL son academias de los 10 de LCK. En las demás, solo algunos (p. ej. paiN Gaming Academy, Karmine Corp Blue, Team Heretics Academy, G2 NORD). `Teams.OrganizationPage` casi nunca está relleno, así que el vínculo sale de la tabla editable y de la regla de nombre (D9).
-- **Jugadores sin equipo:** en `Players`, los que no tienen equipo ni están retirados y jugaron partidas oficiales en 2025–2026 son unos 1.100 (EMEA 370 en segunda y 32 en top; Asia-Pacífico 273 y 33; Brasil 153 y 32; Corea 145 y 52; China 114 y 57, sobre todo de la LDL; Norteamérica 90 y 13; puede haber solapes). Sin el filtro de partidas, más de 4.000: el campo `Team` no siempre está al día, por eso R1 exige partidas recientes y manda la plantilla.
+- **Jugadores sin equipo** (medido el 17-12 con el cliente del pipeline, su caché y su límite de 6 consultas por minuto; `Players` sin equipo ni retirada, roles de las cinco posiciones, y sus partidas oficiales desde 2022). «Ligas que traemos»: las seis top con sus nombres de 2022 a 2026 (LTA, PCS, VCS, LJL), los internacionales, las segundas divisiones de §3 y sus antecesoras (LDL, NA Academy, CBLOL Academy, EMEA Masters). Edad a 1-1-2026.
+
+| Región (residencia) | Sin equipo | Con partidas desde 2022 | 20 o más en ligas que traemos | … y con nacimiento | ≤ 21 | 22–25 | 26–29 | 30 o más | … última partida en 2024 o después y ≤ 29 años |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EMEA | 2.526 | 612 | 187 | 170 | 27 | 85 | 55 | 3 | 157 |
+| Norteamérica | 525 | 178 | 48 | 40 | 2 | 23 | 11 | 4 | 31 |
+| Brasil | 456 | 203 | 52 | 52 | 15 | 25 | 10 | 2 | 47 |
+| Asia-Pacífico (LCP) | 392 | 269 | 112 | 94 | 19 | 47 | 26 | 2 | 90 |
+| Corea | 234 | 196 | 114 | 112 | 26 | 73 | 12 | 1 | 109 |
+| China | 231 | 145 | 123 | 67 | 13 | 45 | 9 | 0 | 64 |
+| **Total** | **4.364** | **1.603** | **636** | **535** | **102** | **298** | **123** | **12** | **498** |
+
+  - El campo `Team` no siempre está al día: parte de los 498 tienen hoy equipo en una segunda división y R2 los saca. El número final sale del primer PR del paso 3b.
+  - En China falta la fecha de nacimiento de casi la mitad (67 de 123): sin ella no entran.
+  - La mayoría de las partidas de estos jugadores son de LDL, LCK CL, EMEA Masters, LFL, LCK Academy Series, PCS y TCL.
 - **Medianas de nivel de los titulares top hoy:** LCK 82, LPL 80, LEC 77, LCP 74, LCS 74 y CBLOL 69.
 - **Atribución:** Leaguepedia, CC BY-SA 3.0, como el resto del snapshot; Créditos no cambia. Logos de liga desde `getLeagues`, como hoy.
 
@@ -198,18 +211,17 @@ Con A, la forma de un jugador de segunda no cambia en la temporada y los minutos
 - Su listón del plan 17 cuenta los años sin equipo desde el inicio de la carrera, no desde su retirada real.
 - Si nadie la ficha, las reglas de retirada del plan 16 se aplican al cierre igual que a cualquier agente libre.
 
-### 4.7 Agentes libres reales y regens ([P7](#9-preguntas-para-el-usuario))
+### 4.7 Agentes libres reales ([P7](#9-preguntas-para-el-usuario))
 
-Petición del usuario (17-12): los regens son jugadores reales sin equipo mientras los haya.
+Petición del usuario (17-12): los jugadores reales sin equipo (exprofesionales, exacademia, ex-ERL) están en el mundo desde el primer día como **agentes libres**. Los regens siguen siendo inventados: son chavales de 16 a 19 años, y el talento futuro del SoloQ aún no existe.
 
-- **Quién (R1):** sin equipo y sin retirar en Leaguepedia, con partidas oficiales recientes en una liga top o de segunda, 30 años o menos. Los de las segundas divisiones del juego que tienen equipo no cuentan: ya están en el mundo con su club.
-- **Atributos (R2, R5, R7):** los de su último año con muestra, con las recetas de siempre y los puntos de su liga. Una liga que no es del juego usa los de su escalón: segunda de su región − 2 (p. ej. LJL, VCS) o − 4 si es de tercer nivel. Después, la misma función que las leyendas: curvas del plan 16 desde aquel año hasta hoy y la bajada de agente libre por los años sin equipo. Pool y maestría como en L5.
-- **Dos grupos:** «en el mundo» desde el primer día (partidas en las dos últimas temporadas en ligas del juego), y «reserva» para las hornadas. Los primeros cuentan como activos en la fórmula de la hornada del plan 16, así que el primer cierre necesita menos regens.
-- **Hornada (R6):** cuántos entran no cambia (plazas × 1,25, mínimo 6). Cambia de dónde salen: primero la reserva de la región, por rol y en su orden; después, inventados. Con unos 50 por región y unos 6–23 regens por región al año, la reserva dura de 2 a 5 temporadas.
-- **Potencial:** solo para los de 24 años o menos, con la tirada de los regens (ámbito `regen`, con su id). Se ve como rango según el ojeo, igual que en un regen.
-- **Cómo se ven:** como cualquier jugador real: foto si la hay, su trayectoria real y su último equipo. No llevan la silueta de los regens ni una etiqueta de «real» o «inventado» ([P7](#9-preguntas-para-el-usuario)); la trayectoria ya lo dice.
-- **Determinismo (R8):** el orden de la reserva lo fija el pipeline (por nivel estimado y edad); la carrera solo toma el siguiente de cada rol. Pico propio y potencial salen de la semilla con ámbitos ya registrados (`agePeak`, `regen`). Sin ámbito nuevo.
-- **Estado:** la reserva vive en el contenido; un jugador pasa al estado de la carrera solo cuando entra. El estado no crece por los que esperan.
+- **Quién (R1, R2, R8):** sin equipo ni retirada en Leaguepedia, fuera de toda plantilla del snapshot, con partidas recientes en ligas que traemos, fecha de nacimiento y un tope por región. Recomendación de P7: 20 o más partidas desde 2022, última en 2024 o después, 29 años o menos, y como mucho 60 por región. Con la tabla de §3 eso da **unos 320** (60 en EMEA, Asia-Pacífico, Corea y China; 47 en Brasil; 31 en Norteamérica), menos los que R2 saque.
+- **Atributos (R3, R4):** los de su último año con muestra, con las recetas de siempre y los puntos de su liga. Una liga que no es del juego usa los de su escalón: segunda de su región − 2 (LJL, VCS, PCS, academias) o − 4 si es de tercer nivel. Después, la misma función que las leyendas: curvas del plan 16 desde aquel año hasta hoy y la bajada de agente libre por los años sin jugar. Pool y maestría como en L5. Sin potencial oculto: son pros, no regens.
+- **Lo que saben de él (R5):** conocimiento según su última liga, así que su rango de atributos es ancho.
+- **Mercado y retirada (R6):** agentes libres normales. Su listón y su probabilidad de retirarse cuentan los años sin equipo desde su último año real.
+- **Con los regens (plan 16):** cuentan como activos en la fórmula de la hornada, así que el primer cierre trae menos regens. La regla D4 no cambia.
+- **Cómo se ven:** como cualquier jugador real: foto si la hay, bandera, trayectoria real y su último equipo, «Agente libre desde 2025». Los iconos de estado (agente libre, suplente por rol, coach y streamer, como en Leaguepedia) van en un issue aparte del coordinador.
+- **Determinismo (R7):** la lista y su orden los fija el pipeline; la carrera solo envejece con el pico propio (`agePeak`, ámbito ya registrado). Sin ámbito RNG nuevo.
 
 ### 4.8 Paridad con la IA
 
@@ -218,7 +230,7 @@ Petición del usuario (17-12): los regens son jugadores reales sin equipo mientr
 | Subir o bajar entre club y academia | La misma función, con desglose (C7). Sube si el de la academia supera al titular o cubre un hueco; baja a quien no juega y es joven |
 | Fichar en segunda o fichar una leyenda | El mercado del plan 17 con el perfil del manager (plan 52); los de segunda y las leyendas son candidatos como cualquiera (C9) |
 | Gestionar un club de segunda | Solo la IA hasta el plan 24 (C8) |
-| Descubrir y fichar agentes libres reales | Igual que a los regens: la IA los descubre al llegar a Challenger o antes según su analista (plan 16), y los ficha con el mercado del plan 17 |
+| Fichar agentes libres reales | Como a cualquier agente libre, con el mercado del plan 17 (P7, W5) y el perfil del manager (plan 52) |
 
 ### 4.9 Hechos, estado, versión y migración
 
@@ -226,7 +238,6 @@ Petición del usuario (17-12): los regens son jugadores reales sin equipo mientr
 | --- | --- |
 | `academy.moved` | `club`, `player`, `to` (`club` o `academy`), `day` |
 | `legends.returned` | `season`, `legends`: [{`player`, `primeYear`, `groups` en centésimas}] |
-| `regens.born` (plan 16) | Cada entrada gana `from`: `reserve` o `generated` |
 
 - **Estado:** jugadores y equipos de segunda y leyendas van en el estado de la carrera como los del contenido, porque evolucionan.
 - **Contenido:** sube `content_version`. La copia del contenido de las carreras guardadas recibe listas vacías por migración, con su `schema-vN.sql` congelado (#934); se coordina con cualquier PR de esquema abierto en ese momento.
@@ -236,9 +247,9 @@ Petición del usuario (17-12): los regens son jugadores reales sin equipo mientr
 
 | Medida | Estimación | Límite |
 | --- | --- | --- |
-| Jugadores nuevos | Unos 420 de segunda, unas 20 leyendas y hasta 300 agentes libres reales en reserva más los «en el mundo» (hoy 385) | — |
-| Estado de la carrera | Solo los que están en el mundo; la reserva entra poco a poco | 50 ms de p95 al guardar (B2) |
-| Contenido empaquetado nuevo | Unos 1,2 MB (la reserva, sin estadísticas por partida) | 2 MB (B1) |
+| Jugadores nuevos | Unos 420 de segunda, unas 20 leyendas y unos 320 agentes libres reales (hoy 385) | — |
+| Estado de la carrera | Unos 760 jugadores más que evolucionan; es lo que más pesa al guardar | 50 ms de p95 al guardar (B2) |
+| Contenido empaquetado nuevo | Unos 1,3 KB por jugador como hoy: unos 1,0 MB (0,4 MB de agentes libres reales) | 2 MB (B1) |
 | Snapshots de partidas de segunda en el repo | Unos 5 MB, nunca en la app | Solo los importa el pipeline (D13) |
 | Fichero de un año | Con A, solo el estado más grande y `players.developed` | 64 MB (B2) |
 | CPU de un año IA | Mercado con unos 65 clubes más: menos de 0,5 s | +3 % (B3) |
@@ -251,16 +262,15 @@ Petición del usuario (17-12): los regens son jugadores reales sin equipo mientr
 | 1 | `data`: descubrir y guardar las segundas divisiones | D1–D4, D11, D13 | — |
 | 2 | `data`: atributos, puntos de liga, sembrado, staff y academias | D5–D10, D12, B1 | 1 |
 | 3 | `data`: leyendas y su prime | L1–L6 | — |
-| 3b | `data`: agentes libres reales y su orden de reserva | R1–R4 | 1 |
+| 3b | `data`: agentes libres reales | R1–R3, R8 | 1 |
 | 4 | `core`: contenido de la carrera con segundas, leyendas y agentes libres reales, y migración | C1, C10, C11 | 2, 3, 3b |
-| 5 | `core`: versión actual de las leyendas y de los agentes libres reales | C2–C4, R5 | 4, curvas del plan 16 (#1431) |
-| 5b | `core`: la hornada se llena primero con la reserva | R6–R9 | 5, regens del plan 16 (#1686–#1696) |
+| 5 | `core`: versión actual de las leyendas y de los agentes libres reales | C2–C4, R4–R7 | 4, curvas del plan 16 (#1431) |
 | 6 | `core`: academias y su IA | C5–C7 | 4, ventanas del plan 17 |
 | 7 | `core`: clubes de segunda y leyendas en el mercado de la IA | C8, C9 | 4, plan 52 |
 | 8 | `ui`: Base de datos, Mercado, fichas, Plantilla e Inicio | U1–U7 | 4–7 |
 | 9 | `bench`: tamaño y CPU, guía del jugador | B2–B4 | 5–7 |
 
-Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 5b, 6 y 7 cambian hechos: siguen la regla del 15-12.
+Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 6 y 7 cambian hechos: siguen la regla del 15-12.
 
 ## 6. Riesgos
 
@@ -271,8 +281,8 @@ Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 5
 | Leaguepedia cambia el nombre de una liga (SuperLiga a Liga Española) | Lista en `scope.ts` con su nombre por año; D2 avisa si una liga desaparece |
 | Una leyenda poco creíble (atributos de hace ocho años) | Lista curada que se revisa en el PR del paso 3, con el prime y la versión actual en el resumen |
 | El estado de la carrera crece y guardar va más lento | B2 con el límite de 50 ms de p95 |
-| Un agente libre real con datos viejos parece mejor de lo que sería hoy | Edad y años sin equipo bajan sus atributos (R7); su rango es ancho (conocimiento 30 o 0) |
-| La reserva se gasta en un rol y sobra en otro | Por rol (R6); el resto, inventado |
+| Un agente libre real con datos viejos parece mejor de lo que sería hoy | Edad y años sin jugar bajan sus atributos (R4); su rango es ancho (R5) |
+| El campo `Team` de Leaguepedia no está al día | Mandan las plantillas del snapshot (R2) y se exigen partidas recientes (R1) |
 | Datos personales de exjugadores | Solo nick, fecha de nacimiento y nacionalidad, como los pros de hoy; huella para los desambiguadores |
 
 ## 7. Qué cambia en otros planes
@@ -281,8 +291,8 @@ Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 5
 | --- | --- |
 | [11](11-datos-reales.md) | «Queda fuera: ligas menores» pasa a enlazar este plan |
 | [14](14-carrera.md) | O8 y O15: ofertas de clubes de segunda solo cuando su liga se juegue (plan 24) |
-| [16](16-regens-y-retiradas.md) | Riesgo «sin segundas divisiones»: los regens pueden ir a la academia; las leyendas usan las curvas (C2). Si se aprueba P7, **fila nueva en el registro** que cambia la de regens del 16-12: la hornada se llena primero con agentes libres reales de la reserva; `regens.born` gana `from` |
-| [19](19-scouting.md) | Los agentes libres reales «en el mundo» empiezan con conocimiento 30; los de la reserva, como un regen al entrar |
+| [16](16-regens-y-retiradas.md) | Riesgo «sin segundas divisiones»: los regens pueden ir a la academia; las leyendas usan las curvas (C2). Los agentes libres reales cuentan como activos en la fórmula de la hornada (D4), así que el primer cierre trae menos regens; la regla no cambia |
+| [19](19-scouting.md) | Conocimiento inicial de un agente libre real: el de la última liga en la que jugó, 15 si no es del juego (R5) |
 | [17](17-decisiones-de-jugadores.md) | Fila «Cesión»: subir y bajar a la academia no es cesión (§4.4) |
 | [42](42-estadisticas-pro.md) | Los de segunda muestran sus estadísticas reales del año anterior (§4.2) |
 | [52](52-ia-de-los-clubes.md) | Inventario: fila nueva «Subir y bajar entre club y academia» (§4.8) |
@@ -302,4 +312,4 @@ Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 5
 | P4 | ¿Cuántas leyendas y cómo se eligen? (§4.5) | **a)** Lista curada de unas 20 (3–4 por región) que el pipeline comprueba con reglas. **b)** Automática: todo retirado de 34 años o menos con popularidad «Estrella» o más. **c)** Solo unas 8 muy conocidas | **a)**: evita elecciones raras y deja revisar la lista en el PR |
 | P5 | ¿Cómo se calcula su versión actual? (§4.5) | **a)** Su prime envejecido año a año con las curvas del plan 16, más la bajada de agente libre por los años retirado. **b)** El prime con una bajada fija por año retirado en Mecánicas y Línea. **c)** Al pie de la IDEA: experiencia, temple y lectura del prime; mecánicas y constancia de la media de su rol a su edad | **a)**: reutiliza reglas aprobadas y se explica igual que la evolución; la constancia no baja, como decide el plan 16 |
 | P6 | ¿Cuánto cuestan y qué pasa si nadie las ficha? (§4.6) | **a)** Agentes libres normales: sueldo por valor de mercado; su listón cuenta desde el inicio de la carrera; si nadie las ficha, retirada del plan 16 al cierre. **b)** Solo firman contratos de un año y se retiran al acabar. **c)** Piden además una prima de fichaje | **a)**: sin reglas especiales; la IA y el usuario compiten por ellas igual |
-| P7 | ¿Cómo entran los jugadores reales sin equipo? (§4.7) | **a)** Dos grupos: los de las dos últimas temporadas en ligas del juego, en el mundo desde el inicio; el resto, reserva que llena primero cada hornada de regens hasta gastarse; se ven como cualquier real, sin etiqueta. **b)** Todos en el mundo desde el inicio y los regens solo inventados. **c)** Ninguno al inicio: todos por la hornada. En a) y c), una etiqueta «Real» o «Generado» en la ficha es opcional | **a)**: el mundo empieza con los libres que el jugador conoce, el SoloQ no se llena de golpe y los regens inventados llegan cuando ya no quedan reales; sin etiqueta, porque la trayectoria ya lo dice |
+| P7 | ¿Qué agentes libres reales entran? (§3, §4.7) | **a)** 20 o más partidas desde 2022 en ligas que traemos, última en 2024 o después, 29 años o menos y como mucho 60 por región: unos 320. **b)** Sin tope por región y hasta 3 años sin jugar (última en 2023 o después): unos 520. **c)** Solo quien jugó en 2025 o 2026, con 30 o más partidas y sin tope: unos 400 | **a)**: da donde elegir en cada región sin llenar el mundo de jugadores que nadie fichará, y cabe de sobra en B1 y B2 |
