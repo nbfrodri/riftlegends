@@ -261,6 +261,7 @@ export function GapsTable(props: {
 					</tr>
 				</thead>
 				<tbody>
+					{/* biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748 */}
 					{props.gaps.map((gap) => {
 						const [a, b] = gap.players;
 						const handle = (lane: LanePlayer) =>

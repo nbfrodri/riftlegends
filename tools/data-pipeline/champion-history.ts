@@ -29,6 +29,7 @@ export function championResolver(catalog: readonly CatalogChampion[]) {
 	};
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function championHistory(
 	client: Client,
 	catalog: readonly CatalogChampion[],

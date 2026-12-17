@@ -71,6 +71,7 @@ const isComplete = (game: BankGame) =>
 	game.teams.every((t) => t.bans.length === 5);
 
 /** Every complete ordered draft of a league's games, in game id order. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function proDrafts(
 	league: string,
 	games: readonly BankGame[],
@@ -135,6 +136,7 @@ export function proDrafts(
  * The snapshot does not record the fearless rule, so a tournament is hard
  * fearless when none of its series ever repeats a pick.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function inferFearless(
 	drafts: readonly ProDraft[],
 ): Map<string, Fearless> {

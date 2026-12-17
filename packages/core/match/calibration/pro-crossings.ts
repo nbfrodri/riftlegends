@@ -53,6 +53,7 @@ const PHASES = ["early", "mid", "late"] as const;
 const PHASED = new Set<CrossingRow>(["tempoVsScaling", "scalingVsTempo"]);
 
 /** Rows that apply, their weights and the favoured side of a lineup pair. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function crossingsOf(blue: CrossingSide, red: CrossingSide) {
 	const rows = new Map<ProRow, { side: Side; weight: number }>();
 	const points = new Map<string, number>();
@@ -94,6 +95,7 @@ function crossingsOf(blue: CrossingSide, red: CrossingSide) {
  * Classifies pro games with the detector of the match (plan 41, P1). A game
  * with a champion out of the content or a role nobody played is skipped.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function classify(
 	games: readonly ProGame[],
 	champions: ReadonlyMap<string, IdentityChampion>,

@@ -22,6 +22,7 @@ function markdown(value: string) {
 		.replace(/[\\`*_{}[\]()#+.!|<>~]/g, "\\$&");
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function index(leagues: readonly League[]) {
 	const teams = new Map<string, string>();
 	const players = new Map<

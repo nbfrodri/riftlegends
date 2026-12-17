@@ -27,6 +27,7 @@ function snapshotRound(tab: string) {
 }
 
 /** Where Leaguepedia places upper and lower matches under a shared round label. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function bracketTab(
 	league: LeagueId,
 	stage: string,
@@ -55,6 +56,7 @@ function bracketTab(
 }
 
 /** Compare all historical rows to the stage model, including explicit exceptions. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function checkLeagueFormat(id: LeagueId, format: Competition): string[] {
 	const { all, definition, roster, evidence } = leagueSource(id);
 	const graph = buildStageGraph(

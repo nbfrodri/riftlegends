@@ -104,6 +104,7 @@ export function draftLifts(games: readonly Game[]) {
 
 	const evidence = groupBy(
 		ordered.flatMap((game) =>
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			game.teams.flatMap((side, index) => {
 				const first = side.picks[0];
 				const rival = game.teams[index === 0 ? 1 : 0];

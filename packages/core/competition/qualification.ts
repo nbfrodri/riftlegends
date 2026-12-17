@@ -174,6 +174,7 @@ function rankFor(
 	return ranked.map((team) => ({ team }));
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function awardPlaces(
 	graph: StageGraph,
 	event: string,

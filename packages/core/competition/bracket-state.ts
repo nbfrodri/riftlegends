@@ -34,6 +34,7 @@ export const resolveBracket = (
 	bracket: Bracket,
 	teams: readonly string[],
 	results: Readonly<Record<string, string>>,
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 ): BracketState => {
 	if (teams.length !== bracket.size) {
 		throw new RangeError(`Expected ${bracket.size} teams, got ${teams.length}`);

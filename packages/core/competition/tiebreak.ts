@@ -175,6 +175,7 @@ export function orderTies(
 		return order;
 	};
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const resolve = (group: readonly string[], start: number): string[] => {
 		if (group.length === 1) return [...group];
 		const members = new Set(group);

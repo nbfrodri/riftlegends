@@ -36,6 +36,7 @@ export interface CeremonyNames {
 	destination: (id: string) => string;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function DrawCeremony({
 	competition,
 	draw,

@@ -20,6 +20,7 @@ export function seasonOverview(season: RunningSeason | undefined) {
 	// the stage is live with nothing played yet (#1035).
 	const waiting = schedule.find(({ id }) => id === season.pending);
 	const started = waiting && stageKey(waiting);
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const competitions = season.formats.map(({ id }) => {
 		const nodes = [...season.graph.nodes.entries()]
 			.filter(([, node]) => node.ref.competition === id)

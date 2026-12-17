@@ -23,6 +23,7 @@ function useHtmlSplash(open: boolean) {
 	}, [open]);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function RealStartup({ children }: { children: ReactNode }) {
 	const { t } = useTranslation();
 	const {

@@ -86,6 +86,7 @@ export function pngHeader(bytes: Uint8Array): PngHeader {
  * The image as RGBA, only if it is square, at most `maxSide` a side, 8-bit
  * and not interlaced. Everything is checked before a pixel is allocated.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function decodePng(bytes: Uint8Array, maxSide: number): RgbaImage {
 	const found = chunks(bytes);
 	const { width, height, depth, colourType, interlace } = header(found);

@@ -90,6 +90,7 @@ interface VerifiedCatalog {
 
 type UltimateNames = Record<string, { en: string; es: string }>;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 async function verifyCatalog(
 	root: string,
 	version: string,
@@ -293,6 +294,7 @@ async function removeAllBut(folder: string, keep: readonly string[]) {
  * longer has (404) leaves the manifest; any other failure is thrown before the
  * manifest changes, so the next sync tries again.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 async function repairOptional(
 	target: string,
 	version: string,
@@ -355,6 +357,7 @@ async function repairOptional(
 	await syncDirectory(target);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function prepareVersion(
 	root: string,
 	version: string,

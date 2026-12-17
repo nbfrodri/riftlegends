@@ -205,6 +205,7 @@ export function readKit(
 			return spell ? [spell] : [];
 		});
 	};
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const slotOf = (abilities: readonly (string | undefined)[]): KitSlot => {
 		const texts: ReturnType<typeof describe>[] = [];
 		const tags: string[] = [];

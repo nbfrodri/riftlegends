@@ -168,6 +168,7 @@ export const diveGoesOn = (state: MatchState, defender: Side, victim: Role) =>
 export const DIVE_CONTEST: Contest = {
 	id: CONTEST_IDS.dive,
 	due: (state) => state.minute >= FIRST_MINUTE,
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		const lanes =

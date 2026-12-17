@@ -152,6 +152,7 @@ export function StatsTable({
 					</tr>
 					{game.lines
 						.filter((line) => line.side === side)
+						// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 						.map((line) => (
 							<tr key={line.player} className="border-line border-b">
 								<th scope="row" className="px-1.5 py-1 text-left font-semibold">

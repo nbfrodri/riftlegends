@@ -45,6 +45,7 @@ export function useSeriesFacts() {
 	// for the rest of the series (plan 32, E3).
 	const [speed, setSpeed] = useState(matchSpeed.get);
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const applyFacts = useCallback((facts: readonly Fact[]) => {
 		for (const fact of facts) {
 			if (

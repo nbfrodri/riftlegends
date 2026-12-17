@@ -166,6 +166,7 @@ export function createRiotImageCache(
 		return Object.fromEntries(paths);
 	}
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	async function sync(
 		root: string,
 		sources: readonly RiotImageSource[],

@@ -134,6 +134,7 @@ interface PlayerNationality {
  * the country of residence-style `Country`; players without a known country
  * are left out. Ids outside `ids` are dropped.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function buildNationalities(
 	rows: readonly CargoRow[],
 	ids: Iterable<string>,

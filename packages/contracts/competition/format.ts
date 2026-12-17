@@ -283,6 +283,7 @@ function checkCriteria(
 }
 
 /** SO11: a bracket draw needs a full power-of-two upper bracket and coherent tiers. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function checkBracketDraw(
 	s: StageFormat,
 	path: (string | number)[],
@@ -349,6 +350,7 @@ export const competitionSchema = z
 	})
 	.superRefine((c, ctx) => {
 		const seen = new Set<string>();
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		c.stages.forEach((s, i) => {
 			if (seen.has(s.id)) issue(ctx, ["stages", i, "id"], "repeated stage id");
 			seen.add(s.id);

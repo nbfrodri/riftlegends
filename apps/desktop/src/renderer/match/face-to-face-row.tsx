@@ -194,6 +194,7 @@ function UltBadge({
  * Photo, champion portrait, the two spells (#374), and the name block, in fixed tracks with the
  * pictures on the outer edge: a long name is cut, it never moves them (#433).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function Player({
 	line,
 	player,

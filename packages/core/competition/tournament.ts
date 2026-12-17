@@ -237,6 +237,7 @@ function customFormat(
 }
 
 /** The `season.create` body of a tournament, or the error to answer. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function tournamentSeason(
 	payload: TournamentCreate,
 	contents: TournamentContents,

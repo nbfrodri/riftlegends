@@ -20,6 +20,7 @@ const noFact = () => false;
  * Whether the asset cache can show the real content: a verified champion
  * catalog that names every champion of the real pool. `null` when it can.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function useRealBlock(sessionId: number): RealBlock | null {
 	const assets = useOptionalAssets();
 	const catalog =

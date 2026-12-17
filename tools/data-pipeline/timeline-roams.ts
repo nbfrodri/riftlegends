@@ -126,6 +126,7 @@ function ratesOf(
  * The pro roams (E6): plays without the jungler by lane, their situations,
  * and by the kind of the roamer in the games whose picks are known.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function roams(
 	games: readonly GameDigest[],
 	kinds: readonly (RoamerKinds | undefined)[] = [],

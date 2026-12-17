@@ -6,6 +6,7 @@ type Player = AiContent["players"][number];
 type LaneMatchups = Map<Role, Map<string, number>>;
 export type Roster = ReadonlyMap<Role, Player>;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function buildIndex(content: AiContent) {
 	const champions = new Map(content.champions.map((c) => [c.id, c]));
 	const rosters = new Map<string, Map<Role, Player>>();

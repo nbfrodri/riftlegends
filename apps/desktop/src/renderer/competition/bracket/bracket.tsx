@@ -177,6 +177,7 @@ export function Bracket({
 						</span>
 					</span>
 				))}
+				{/* biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748 */}
 				{layout.placed.map(({ match, x, y }) => {
 					const slots = slotTexts(
 						match,
