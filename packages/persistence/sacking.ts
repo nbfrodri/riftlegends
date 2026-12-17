@@ -1,3 +1,5 @@
+import { withFields } from "./state-fields";
+
 // The v6 migration of a career's state (plan 14 §6, #1097): the sacking option
 // is off and was not chosen, so the career can turn it on once. A state that
 // has the option already is returned as it is, so it does nothing twice.
@@ -23,28 +25,3 @@ export const withBoardHistory = (state: string): string =>
 /** The state's JSON with `offers` and `records`, which it lacked. */
 export const withOffers = (state: string): string =>
 	withFields(state, "offers", { offers: [], records: [] });
-
-// The v15 migration (plan 29, #1438): the staff positions the manager set,
-// by team; any other team holds the positions its AI gives it. A career saved
-// before has none set. A state that has them is returned as it is.
-
-/** The state's JSON with `staffPositions`, which it lacked. */
-export const withStaffPositions = (state: string): string =>
-	withFields(state, "staffPositions", { staffPositions: {} });
-
-/**
- * `state` with `fields` added when it lacks `key`. An empty state, one that is
- * not an object or one that has `key` already is returned as it is.
- */
-function withFields(
-	state: string,
-	key: string,
-	fields: Record<string, unknown>,
-): string {
-	if (state === "") return state;
-	const saved: unknown = JSON.parse(state);
-	if (typeof saved !== "object" || saved === null || Array.isArray(saved))
-		return state;
-	if (key in saved) return state;
-	return JSON.stringify({ ...saved, ...fields });
-}

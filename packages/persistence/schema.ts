@@ -7,13 +7,8 @@ import {
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "./rules";
-import {
-	withBoardHistory,
-	withOffers,
-	withSackingOption,
-	withStaffPositions,
-} from "./sacking";
-import { withStaff } from "./staff";
+import { withBoardHistory, withOffers, withSackingOption } from "./sacking";
+import { withStaff, withStaffPositions } from "./staff";
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
