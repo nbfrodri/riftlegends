@@ -280,6 +280,54 @@ describe("schedule (U4, #593)", () => {
 		expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
 	});
 
+	/** Opens the first series played on matchday 1, its maps answered by `matchView`. */
+	async function openPlayedSeries(
+		matchView: (request: unknown) => Promise<unknown>,
+	) {
+		const api = hostCore();
+		const query = api.query.getMockImplementation();
+		if (!query) throw new Error("no query");
+		api.query.mockImplementation(async (request) =>
+			request.kind === "season.matchView"
+				? (matchView(request) as ReturnType<typeof query>)
+				: query(request),
+		);
+		const { user } = await openSchedule(api);
+		await user.click(screen.getByRole("button", { name: "Play day" }));
+		await waitFor(() =>
+			expect(screen.getByText(/^Matchday 1 of \d+$/)).toBeTruthy(),
+		);
+		await toSchedule(user);
+		const [open] = within(cell(7) as HTMLElement).getAllByRole("button", {
+			name: /^Open series, /,
+		});
+		if (!open) throw new Error("no played series");
+		await user.click(open);
+	}
+
+	it("#1747: while its maps load, the series shows its teams and says it is loading", async () => {
+		await openPlayedSeries(() => new Promise(() => {}));
+		expect(
+			await screen.findByRole("heading", { level: 1, name: /^\w+ vs \w+$/ }),
+		).toBeTruthy();
+		expect(screen.getByRole("status").textContent).toBe("Loading the series…");
+	});
+
+	it("#1747: a map the screen cannot read says so instead of a blank page", async () => {
+		await openPlayedSeries(async (request) => ({
+			ok: true,
+			view: {
+				game: (request as { params: { game: number } }).params.game,
+				facts: [],
+				snapshots: [],
+			},
+		}));
+		expect(await screen.findByRole("alert")).toBeTruthy();
+		expect(
+			screen.getByRole("heading", { level: 1, name: /^\w+ vs \w+$/ }),
+		).toBeTruthy();
+	});
+
 	it("a series that does not exist says so in words", async () => {
 		await renderWithCore(
 			<RouterProvider router={createAppRouter("/sandbox/serie/nope")} />,
