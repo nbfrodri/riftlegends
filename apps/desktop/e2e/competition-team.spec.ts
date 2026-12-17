@@ -72,9 +72,9 @@ for (const [width, height] of [
 			appWindow.getByRole("heading", { level: 1, name: "Forge" }),
 		).toBeVisible();
 		const roster = appWindow.getByRole("table", { name: "Roster" });
-		await expect(
-			roster.getByRole("cell", { name: /^\d+\.\d$/ }),
-		).toHaveCount(5);
+		await expect(roster.getByRole("cell", { name: /^\d+\.\d$/ })).toHaveCount(
+			5,
+		);
 		for (const label of ["Games won", "Kills per game", "KDA"])
 			await expect(
 				appWindow.getByText(label, { exact: true }).first(),
