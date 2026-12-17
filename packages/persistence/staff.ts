@@ -6,6 +6,7 @@
 // returned as it is.
 import { z } from "zod";
 import frozen from "./staff-v15.json";
+import { withFields } from "./state-fields";
 
 /** An object read as it is: unlike an object schema, it keeps its keys' order. */
 const fields = z.record(z.string(), z.unknown());
@@ -37,3 +38,12 @@ export function withStaff(json: string): string {
 	);
 	return JSON.stringify(copy);
 }
+
+// The v15 migration of the state (plan 29, #1438): the staff positions the
+// manager set, by team; any other team holds the ones its AI gives it. A
+// career saved before has none set. A state that has them is returned as it
+// is.
+
+/** The state's JSON with `staffPositions`, which it lacked. */
+export const withStaffPositions = (state: string): string =>
+	withFields(state, "staffPositions", { staffPositions: {} });
