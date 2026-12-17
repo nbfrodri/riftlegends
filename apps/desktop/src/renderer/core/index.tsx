@@ -97,6 +97,12 @@ interface CoreQueryOf<K extends QueryKind> {
 	readonly params: QueryParams<K>;
 }
 
+/**
+ * The core gives the same answer to the same state, so a query never asks
+ * again on its own after a failure: the screen shows it at once (#1747).
+ */
+const NO_RETRY = { retry: false } as const;
+
 const queryKeyOf = (query: CoreQueryOf<QueryKind>) => [
 	"core",
 	query.sessionId,
@@ -115,6 +121,7 @@ export function useCoreQueries<K extends QueryKind>(
 	const core = useCore();
 	return useQueries({
 		queries: queries.map((query) => ({
+			...NO_RETRY,
 			queryKey: queryKeyOf(query),
 			queryFn: async () => {
 				const result = await core.query(query);
@@ -148,6 +155,7 @@ export function useCoreQuery<K extends QueryKind>(
 		}
 	});
 	return useQuery<QueryViews[K], CoreRequestError>({
+		...NO_RETRY,
 		queryKey,
 		queryFn: async () => {
 			const result = await core.query(query);

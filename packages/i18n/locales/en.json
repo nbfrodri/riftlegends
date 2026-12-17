@@ -1866,6 +1866,7 @@
 	"competition.calendar.played": "Open series, {{where}}: {{a}} {{scoreA}} to {{scoreB}} {{b}}",
 	"competition.series.title": "{{a}} vs {{b}}",
 	"competition.series.unknown": "Series",
+	"competition.series.loading": "Loading the series…",
 	"competition.series.where": "{{competition}}, {{stage}}, {{date}}",
 	"competition.series.back": "Back",
 	"competition.advance.tournament": "Whole tournament",
