@@ -72,6 +72,8 @@ const HEAD_COACH = { role: "headCoach" } as const;
 const ASSISTANT = { role: "assistantCoach" } as const;
 const PSYCHOLOGIST = { role: "psychologist" } as const;
 const wrongAction = { ok: false, error: { code: "wrong-action" } };
+const noChange = { ok: false, error: { code: "no-change" } };
+const analyst = (slot: 0 | 1 | 2) => ({ role: "analyst", slot }) as const;
 
 describe("P1 assigning a post", () => {
 	it("puts a person of the user's staff in an empty post on the first day", () => {
@@ -128,9 +130,44 @@ describe("P1 assigning a post", () => {
 				post: HEAD_COACH,
 				person: "ana",
 			}),
-		).toMatchObject(wrongAction);
+		).toMatchObject(noChange);
 		expect(game.session().position).toBe(position);
 		expect(careerOf(game).staffPositions).toEqual({});
+	});
+
+	it("tells no change by the positions, not by the slot asked for", () => {
+		const { game } = newCareer();
+		const position = game.session().position;
+		// Forge has one analyst, Cy, in the first slot.
+		const unchanged = [
+			{ team: "forge", post: analyst(1), person: "cy" },
+			{ team: "forge", post: analyst(2), person: null },
+			{ team: "forge", post: analyst(1), person: null },
+		];
+		for (const payload of unchanged)
+			expect(game.attempt("staff.assign", payload)).toMatchObject(noChange);
+		expect(game.session().position).toBe(position);
+	});
+
+	it("puts an analyst in the next free slot, never past it", () => {
+		const { game } = newCareer();
+		expect(
+			game.attempt("staff.assign", {
+				team: "forge",
+				post: analyst(2),
+				person: "bo",
+			}),
+		).toMatchObject({ ok: false, error: { code: "invalid-command" } });
+		const [added] = game.send("staff.assign", {
+			team: "forge",
+			post: analyst(1),
+			person: "bo",
+		});
+		expect(added?.after).toEqual({
+			headCoach: "ana",
+			analysts: ["cy", "bo"],
+			positionalCoaches: {},
+		});
 	});
 });
 
@@ -162,6 +199,44 @@ describe("P6 only the user's team", () => {
 			},
 		});
 		expect(game.attempt("staff.assign", payload)).toMatchObject(wrongAction);
+	});
+});
+
+describe("a change of club", () => {
+	it("gives the old club back to its AI and starts from the new one's", () => {
+		const { game } = newCareer();
+		game.send("staff.assign", {
+			team: "forge",
+			post: HEAD_COACH,
+			person: null,
+		});
+		const session = game.session();
+		const offer = {
+			offerId: "offer-2026-0-shoal",
+			team: "shoal",
+			expires: 900,
+			kind: "vacancy",
+		} as const;
+		game.restore({
+			...session,
+			state: {
+				...session.state,
+				career: { ...careerOf(game), offers: [offer] },
+			},
+		});
+		game.send("career.acceptOffer", { offerId: offer.offerId });
+		expect(careerOf(game).staffPositions).toEqual({});
+		const [moved] = game.send("staff.assign", {
+			team: "shoal",
+			post: PSYCHOLOGIST,
+			person: "eli",
+		});
+		// Shoal's AI promoted its assistant, Dee, at the career's start (P8).
+		expect(moved?.before).toEqual({
+			headCoach: "dee",
+			analysts: ["eli"],
+			positionalCoaches: {},
+		});
 	});
 });
 
