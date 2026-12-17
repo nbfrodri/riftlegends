@@ -3,7 +3,7 @@ import { competitionCommands, competitionQueries } from "../competition/index";
 import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
 import { careerStatsQueries } from "../stats-views";
-import { careerId, teamId, uint32 } from "./schemas";
+import { careerId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
 export {
@@ -51,6 +51,13 @@ export const careerCommands = defineCommands({
 	 * the career's formats and teams, and the board's objectives (#1429).
 	 */
 	"career.nextSeason": z.strictObject({}),
+	/**
+	 * Takes an open offer (plan 14 §6, C1): the career goes on with its club,
+	 * also in the middle of a season, and the other offers lapse.
+	 */
+	"career.acceptOffer": z.strictObject({ offerId }),
+	/** Turns an open offer down (plan 14 §6, C5). */
+	"career.declineOffer": z.strictObject({ offerId }),
 	...seasonCommands,
 });
 

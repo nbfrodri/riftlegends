@@ -567,22 +567,31 @@ function openBase(games: readonly GameDigest[]): RealProPlays["openBase"] {
 					teamOf(pid) === team && from <= second && second < to,
 			).length;
 		for (const team of [100, 200] as const) {
-			const taken = game.objectives
-				.filter(([, kind, by]) => kind === "inhibitor" && by === team)
-				.map(([second]) => second);
-			const open = (second: number) =>
-				taken.some(
-					(fell) => fell < second && second - fell < rules.inhibitorRespawn,
-				);
-			for (let second = 0; second < game.end; second++) {
-				if (open(second) && !hasReach(game, up, team, second)) seconds++;
-			}
-			for (const second of taken) {
-				if (open(second) && !hasReach(game, up, team, second)) inhibitors++;
-			}
+			const found = openBaseOf(game, up, team);
+			inhibitors += found.inhibitors;
+			seconds += found.seconds;
 		}
 	}
 	return { inhibitors, seconds };
+}
+
+/** One team's seconds with the rival's base open without reach, and its inhibitors in them. */
+function openBaseOf(
+	game: GameDigest,
+	up: (team: Team, second: number) => number,
+	team: Team,
+): RealProPlays["openBase"] {
+	const taken = game.objectives
+		.filter(([, kind, by]) => kind === "inhibitor" && by === team)
+		.map(([second]) => second);
+	const openWithoutReach = (second: number) =>
+		taken.some(
+			(fell) => fell < second && second - fell < rules.inhibitorRespawn,
+		) && !hasReach(game, up, team, second);
+	let seconds = 0;
+	for (let second = 0; second < game.end; second++)
+		if (openWithoutReach(second)) seconds++;
+	return { inhibitors: taken.filter(openWithoutReach).length, seconds };
 }
 
 /**

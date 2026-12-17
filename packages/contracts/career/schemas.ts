@@ -19,10 +19,24 @@ export const version = z.int().min(1);
 export const competitionId = z.string().min(1).max(64);
 
 /**
+ * An offer of a club (plan 14 §6, O9): `offer-<year>-<day>-<team>`, so it
+ * holds a team id and a little more.
+ */
+export const offerId = z.string().min(1).max(128);
+/** Drawn in the preseason, or by a club that just sacked its manager. */
+export const offerKind = z.enum(["preseason", "vacancy"]);
+
+/**
  * What the board asks of a split of the team's league (plan 14, O1): reach the
  * final, finish in the top 4, reach the playoffs or not finish last.
  */
 const OBJECTIVE_TARGETS = ["final", "top4", "playoffs", "notLast"] as const;
+
+/**
+ * Set on an objective already under way when the user took over the club
+ * (plan 14, C7): met, it adds trust; missed, it takes none.
+ */
+const inherited = z.literal(true).optional();
 
 export const placementObjective = z.strictObject({
 	id: z.string().min(1).max(64),
@@ -31,12 +45,14 @@ export const placementObjective = z.strictObject({
 	/** Absent when the league has no splits: the whole competition counts. */
 	split: stageNameSchema.shape.split,
 	target: z.enum(OBJECTIVE_TARGETS),
+	inherited,
 });
 export const qualifyObjective = z.strictObject({
 	id: z.string().min(1).max(64),
 	kind: z.literal("qualify"),
 	/** Met by a place at any of them. */
 	to: z.array(competitionId).min(1).max(4),
+	inherited,
 });
 export const boardObjective = z.discriminatedUnion("kind", [
 	placementObjective,

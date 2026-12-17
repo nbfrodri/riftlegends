@@ -55,6 +55,8 @@ export function saveCareer(
 		verdicts,
 		history,
 		sacked,
+		offers,
+		records,
 		season,
 	} = careerOf(state);
 	const { kept, ...rows } = keepSeason(season, previous?.career?.season);
@@ -70,6 +72,8 @@ export function saveCareer(
 			verdicts,
 			history,
 			sacked,
+			offers,
+			records,
 			season: kept,
 		}),
 		...rows,

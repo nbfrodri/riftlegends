@@ -5,6 +5,8 @@ import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
 import type { Career, CareerState } from "./career";
 import { boardObjectives } from "./objectives";
+import { preseasonDraw, withClosedSeason } from "./offer-flow";
+import { receivedFact } from "./offers";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 
@@ -28,21 +30,26 @@ const finished = (season: RunningSeason) =>
 	season.outcomes.size === season.graph.nodes.size;
 
 /**
- * The closed season as the board's history keeps it. The board could not
- * sack in the career's first season nor with the option off (D10), so it
- * never counts towards the trust (#1159).
+ * The closed season `year` as the board's history keeps it. The board could
+ * not sack in the first season of the career or of the club, nor with the
+ * option off (D10), so it never counts towards the trust (#1159). It is kept
+ * even without verdicts, as when the user took the club with every objective
+ * decided: the next season is no longer the board's first.
  */
-function closedResult(career: Career): SeasonResult | null {
-	const result = currentSeason(career);
-	if (!result) return null;
+function closedResult(career: Career, year: number): SeasonResult | null {
 	const forgiven = career.history.length === 0 || !career.sacking;
-	return forgiven ? { ...result, protected: true } : result;
+	const result =
+		currentSeason(career) ??
+		(forgiven ? { season: year, objectives: [] } : null);
+	return result && forgiven ? { ...result, protected: true } : result;
 }
 
 /**
  * The `career.nextSeason` command: only at the final stop and with a club.
- * Its facts are the new season's, then `career.objectivesSet`. Its seed comes
- * from the closed season's by its own stream, so every year draws apart.
+ * Its facts are the new season's, then `career.objectivesSet`, then the
+ * closed season's offers that lapse and the preseason's (plan 14 §6, O7).
+ * Its seed comes from the closed season's by its own stream, so every year
+ * draws apart.
  */
 export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const { career } = state;
@@ -67,8 +74,12 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const { human: _human, dayLog: _dayLog, ...season } = career.season;
 	const created = createSeason(season, payload);
 	if (!created.ok) return created;
+	const opened = created.state.season;
+	if (!opened) return damaged;
 	const board = boardObjectives(payload, career.team);
-	const result = closedResult(career);
+	const result = closedResult(career, closed.year);
+	const records = withClosedSeason(career.records, closed, career.team);
+	const offers = preseasonDraw({ ...career, records }, opened);
 	return {
 		ok: true,
 		state: {
@@ -79,8 +90,18 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 				objectives: board.objectives,
 				verdicts: [],
 				history: result ? [...career.history, result] : career.history,
+				offers,
+				records,
 			},
 		},
-		facts: [...created.facts, { type: "career.objectivesSet", ...board }],
+		facts: [
+			...created.facts,
+			{ type: "career.objectivesSet", ...board },
+			...career.offers.map(({ offerId }) => ({
+				type: "career.offerExpired",
+				offerId,
+			})),
+			...offers.map(receivedFact),
+		],
 	};
 }

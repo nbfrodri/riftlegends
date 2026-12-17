@@ -11,8 +11,10 @@ import {
 	createCareer,
 	enableSacking,
 } from "./career";
+import { acceptOffer, declineOffer } from "./club-change";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
+import { lapseOffers } from "./offer-flow";
 import { careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
 import { currentSeason } from "./sacking-state";
@@ -23,8 +25,9 @@ import { currentSeason } from "./sacking-state";
 /**
  * A season command on the career's season; before the career, `wrong-action`.
  * The board's verdicts that its results allow close the same block (plan 14,
- * O3), and the sacking they bring with the last one (§6, D7). A sacked user
- * has no club to play with (D8).
+ * O3), and the sacking they bring with the last one (§6, D7), then the
+ * offers whose day it played (O11). A sacked user has no club to play with
+ * (D8).
  */
 const inSeason =
 	<P>(
@@ -54,11 +57,18 @@ const inSeason =
 			{ ...career, season, verdicts: resolved },
 			verdicts,
 		);
+		const lapsed = lapseOffers(career.offers, season.season);
 		return {
 			ok: true,
 			state: {
 				...state,
-				career: { ...career, season, verdicts: resolved, sacked },
+				career: {
+					...career,
+					season,
+					verdicts: resolved,
+					sacked,
+					offers: lapsed.offers,
+				},
 			},
 			facts: [
 				...outcome.facts,
@@ -69,6 +79,7 @@ const inSeason =
 				...(sacked && !career.sacked
 					? [{ type: "career.sacked", ...sacked }]
 					: []),
+				...lapsed.facts,
 			],
 		};
 	};
@@ -105,6 +116,8 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.create": createCareer,
 			"career.enableSacking": enableSacking,
 			"career.nextSeason": nextSeason,
+			"career.acceptOffer": acceptOffer,
+			"career.declineOffer": declineOffer,
 			"season.playDay": inSeason(commands["season.playDay"]),
 			"season.playSeries": inSeason(commands["season.playSeries"]),
 			"season.simulateSeries": inSeason(commands["season.simulateSeries"]),

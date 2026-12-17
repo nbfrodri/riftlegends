@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { boardObjective, careerId, teamId } from "./career/index";
-import { competitionId } from "./career/schemas";
+import { competitionId, offerId, offerKind } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
@@ -106,6 +106,28 @@ const savedCareerState = z.strictObject({
 			reason: z.enum(["grave", "repeated"]),
 		})
 		.nullable(),
+	/** The offers of other clubs still open (plan 14 §6, O9). */
+	offers: z.array(
+		z.strictObject({
+			offerId,
+			team: teamId,
+			expires: count,
+			kind: offerKind,
+		}),
+	),
+	/**
+	 * The last closed seasons as the reputation reads them, oldest first
+	 * (plan 14 §6, R1): the season in play is not one yet.
+	 */
+	records: z.array(
+		z.strictObject({
+			season: z.int(),
+			level: count,
+			placement: z.int().min(1),
+			teams: z.int().min(1),
+			titles: z.array(count),
+		}),
+	),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),

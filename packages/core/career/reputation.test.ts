@@ -190,6 +190,36 @@ describe("reputation is not saved (R3)", () => {
 	});
 });
 
+describe("a change of club (#1101)", () => {
+	const accepted = fact("career.offerAccepted", {
+		offerId: "o",
+		from: "me",
+		to: "a",
+	});
+
+	it("gives the season to the club the user ends it with, and its titles only", () => {
+		const year = season(2026, ["me", "a"], true);
+		// The offer is taken after the first game, before any stage ends.
+		const facts = [created, ...year.slice(0, 2), accepted, ...year.slice(2)];
+		const [one] = seasonRecords(facts);
+		expect(one).toMatchObject({ season: 2026, placement: 2, teams: 2 });
+		// Me won the league and MSI: none of them is A's.
+		expect(one?.titles).toEqual([]);
+		const [, two] = seasonRecords([
+			...facts,
+			...season(2027, ["a", "me"], false),
+		]);
+		expect(two).toMatchObject({ season: 2027, placement: 1 });
+	});
+
+	it("starts from the club the user has in the first season", () => {
+		const opened = season(2026, ["me", "a"], false).slice(0, 1);
+		expect(reputationOfFacts([created, ...opened, accepted])).toEqual(
+			reputationOfFacts([fact("career.created", { team: "a" }), ...opened]),
+		);
+	});
+});
+
 describe("offers by reputation (R4)", () => {
 	it("never offers a lower club level to a higher reputation", () => {
 		fc.assert(

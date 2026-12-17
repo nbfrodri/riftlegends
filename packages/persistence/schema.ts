@@ -7,7 +7,7 @@ import {
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "./rules";
-import { withBoardHistory, withSackingOption } from "./sacking";
+import { withBoardHistory, withOffers, withSackingOption } from "./sacking";
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
@@ -120,6 +120,10 @@ UPDATE meta SET
 	// `<year>:<id>`, and the host checks them. Older builds would read them as
 	// series of the season in play: they refuse the career as too new.
 	{},
+	// v14 (plan 14 §6, #1101): the open offers and the closed seasons the
+	// reputation reads in the career's state. A career saved before has none.
+	// Frozen: it does not read the core's state type.
+	{ state: withOffers },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

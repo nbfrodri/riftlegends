@@ -5,6 +5,8 @@ import {
 	boardObjective,
 	careerId,
 	competitionId,
+	offerId,
+	offerKind,
 	teamId,
 	uint32,
 	version,
@@ -41,14 +43,24 @@ const factCatalog = defineFacts({
 	"career.vacancyOpened": { team: teamId },
 	/** A club offers the user its bench (plan 14 §6, O9). */
 	"career.offerReceived": {
-		offerId: z.string().min(1).max(64),
+		offerId,
 		team: teamId,
 		/** The day it lapses, counted from the season start. */
 		expires: z.int().min(0),
-		kind: z.enum(["preseason", "vacancy"]),
+		kind: offerKind,
 	},
-	/** An offer lapsed on its day and leaves the list (plan 14 §6, O11). */
-	"career.offerExpired": { offerId: z.string().min(1).max(64) },
+	/**
+	 * An offer leaves the list without an answer (plan 14 §6, O11 and C1): it
+	 * lapsed on its day, its season closed or the user took another one.
+	 */
+	"career.offerExpired": { offerId },
+	/** The user turned an offer down (plan 14 §6, C5). */
+	"career.offerDeclined": { offerId },
+	/**
+	 * The user took an offer (plan 14 §6, C1): `to` is the career's club from
+	 * now on, also in the middle of a season, and `from` goes to the AI.
+	 */
+	"career.offerAccepted": { offerId, from: teamId, to: teamId },
 	/** The user turned the sacking option on (plan 14 §6, I6). */
 	"career.sackingEnabled": {},
 	/**

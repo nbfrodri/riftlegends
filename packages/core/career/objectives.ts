@@ -103,6 +103,12 @@ export function boardObjectives(
 	return { leagueRank, leagueSize, objectives };
 }
 
+/** The stages of the split of `objective`, in order. */
+function splitStages(season: RunningSeason, { competition, split }: Placement) {
+	const format = season.formats.find(({ id }) => id === competition);
+	return format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
+}
+
 /**
  * Where `team` finished a split, once every stage of it is done: teams that
  * reached a later stage rank above, then the place in that stage. Tied teams
@@ -110,11 +116,11 @@ export function boardObjectives(
  */
 function splitPlacement(
 	season: RunningSeason,
-	{ competition, split }: Placement,
+	objective: Placement,
 	team: string,
 ) {
-	const format = season.formats.find(({ id }) => id === competition);
-	const stages = format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
+	const { competition } = objective;
+	const stages = splitStages(season, objective);
 	const reached = new Map<string, { stage: number; rank: number }>();
 	for (const [index, { id }] of stages.entries()) {
 		const progress = season.stages.get(stageKey({ competition, stage: id }));
@@ -136,6 +142,39 @@ function splitPlacement(
 		teams: reached.size,
 		playoffs: own.stage === stages.length - 1,
 	};
+}
+
+/** Whether `stages` of `competition` have played a series, or finished. */
+function underWay(
+	season: RunningSeason,
+	competition: string,
+	stages: readonly { readonly id: string }[],
+) {
+	return stages.some(({ id }) => {
+		const progress = season.stages.get(stageKey({ competition, stage: id }));
+		return progress?.done || (progress?.played.length ?? 0) > 0;
+	});
+}
+
+/**
+ * Whether the board of `team` that takes over now inherits `objective` (C7,
+ * decision of 16-12): a split once a series of it is played; the season's
+ * objective once a series of the team's league is.
+ */
+export function inheritedOnArrival(
+	season: RunningSeason,
+	team: string,
+	objective: BoardObjective,
+) {
+	if (objective.kind === "placement")
+		return underWay(
+			season,
+			objective.competition,
+			splitStages(season, objective),
+		);
+	const league = season.graph.teams.get(team)?.competition;
+	const format = season.formats.find(({ id }) => id === league);
+	return !!league && !!format && underWay(season, league, format.stages);
 }
 
 const PLACEMENT_MET: Record<
