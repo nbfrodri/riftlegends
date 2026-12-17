@@ -146,14 +146,17 @@ describe("team page (U8)", () => {
 			within(roster).queryByRole("columnheader", { name: "Level" }),
 		).toBeNull();
 		const first = within(roster).getAllByRole("row")[1] as HTMLElement;
-		// K/D/A as the average of a game, with one decimal (#1077).
-		const perGame = /^\d+\.\d\/\d+\.\d\/\d+\.\d$/;
-		expect(within(first).getByText(perGame)).toBeTruthy();
+		// KDA of the season as one ratio, with one decimal; K/D/A in its tooltip (#1729).
+		const ratio = /^\d+\.\d$/;
+		const totals = /^\d+\/\d+\/\d+$/;
 		// DPM follows: whole number, damage x 60 / seconds.
 		const headers = within(roster).getAllByRole("columnheader");
-		const kda = headers.findIndex((h) => h.textContent?.includes("K/D/A"));
+		const kda = headers.findIndex((h) => h.textContent?.includes("KDA"));
 		const cells = within(first).getAllByRole("cell");
-		expect(cells[kda]?.textContent).toMatch(perGame);
+		expect(cells[kda]?.textContent).toMatch(ratio);
+		expect(
+			cells[kda]?.querySelector("[data-tooltip]")?.getAttribute("data-tooltip"),
+		).toMatch(totals);
 		expect(headers[kda + 1]?.textContent).toContain("DPM");
 		expect(cells[kda + 1]?.textContent).toMatch(/^\d+$/);
 		expect(

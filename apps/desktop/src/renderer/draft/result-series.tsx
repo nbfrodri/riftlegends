@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
+import { kdaRatio } from "../competition/team/team-text";
 import { namedKind } from "../match/event-title";
 import { ScoreText } from "../score-text";
 import { scoreText } from "../series-order";
@@ -128,7 +129,11 @@ export function Mvp(props: {
 		},
 		{
 			label: t("draft.result.mvp.kda"),
-			value: `${mvp.kills}/${mvp.deaths}/${mvp.assists}`,
+			value: (
+				<Tooltip content={`${mvp.kills}/${mvp.deaths}/${mvp.assists}`}>
+					<span>{kdaRatio(mvp, i18n.language)}</span>
+				</Tooltip>
+			),
 		},
 		{
 			label: t("draft.result.mvp.share"),

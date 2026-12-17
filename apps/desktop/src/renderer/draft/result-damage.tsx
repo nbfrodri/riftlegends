@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
+import { KdaLine } from "../kda-line";
 import { ChampionPortrait } from "./champion-portrait";
 import { MultikillBadge, StealBadge } from "./result-badges";
 import { ResultCrest } from "./result-crest";
@@ -104,7 +105,7 @@ export function DamageBars({
 											data-col="kda"
 											className="text-center text-[0.85em] text-muted"
 										>
-											{line.kills}/{line.deaths}/{line.assists}
+											<KdaLine line={line} />
 										</span>
 										<span className="flex">
 											<span
