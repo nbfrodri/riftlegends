@@ -63,7 +63,10 @@ test("desktop and ui-kit draw their own control parts", () => {
 	);
 	expect(files.length).toBeGreaterThan(0);
 	const found = files.flatMap((path) =>
-		violations(readFileSync(join(root, path), "utf8"), path),
+		violations(
+			readFileSync(join(root, path), "utf8"),
+			path.replaceAll("\\", "/"),
+		),
 	);
 	const unexplained = Object.entries(allowed).filter(
 		([, issue]) => !/#\d+/.test(issue),
