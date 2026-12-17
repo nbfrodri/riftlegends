@@ -3,7 +3,10 @@ import type { CoreBridge } from "../src/main/core-bridge";
 import { expect } from "./fixtures";
 
 declare const riftCore: CoreBridge;
-declare const matchViewServed: Promise<void>;
+declare const coreTape: {
+	count(): number;
+	at(index: number): Promise<CoreAnswer>;
+};
 
 const escapePattern = (text: string) =>
 	text.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
@@ -33,30 +36,120 @@ export async function seedNextSeries(app: ElectronApplication, seed: number) {
 	}, seed);
 }
 
-/**
- * Arms a watch on the next `match.view` answer, the data the match screen
- * waits for after «Jugar» (#1630). Await the returned function after the
- * click: it settles once the core has simulated and served the game, so the
- * heading check afterwards only waits for the paint, not for the core, which
- * is slower on a loaded Windows runner.
- */
-async function watchMatchView(app: ElectronApplication) {
-	await app.evaluate(() => {
-		const { query } = riftCore;
-		const served = new Promise<void>((resolve) => {
-			riftCore.query = async (body) => {
-				const result = await query(body);
-				if (JSON.parse(body).kind === "match.view") {
-					riftCore.query = query;
-					resolve();
-				}
-				return result;
-			};
-		});
-		Object.assign(globalThis, { matchViewServed: served });
-	});
-	return () => app.evaluate(() => matchViewServed);
+/** What main's core bridge answered, as the tape records it. */
+interface CoreAnswer {
+	/** The request kind, or `open` for a session. */
+	kind: string;
+	ok: boolean;
+	/** Of `draft.view`: bans and picks made so far, and who acts next. */
+	done?: number;
+	turn?: { mine: boolean; action: string } | null;
 }
+
+/**
+ * The core's answers in the order main served them (#1679). A step that
+ * depends on the core marks the tape before its click, then waits for the
+ * answer its screen is drawn from; only then does the UI check run, so that
+ * one waits for the paint and never for a core that is slow on a loaded
+ * runner (#1630). Nothing here has a time limit of its own: a core that never
+ * answers ends the test at its timeout.
+ */
+interface CoreTape {
+	/** Where the tape is now: the answers from here on are the step's. */
+	mark(): Promise<number>;
+	/** The first answer from `from` on that `matches`. */
+	served(
+		from: number,
+		matches: (answer: CoreAnswer) => boolean,
+	): Promise<CoreAnswer>;
+}
+
+/**
+ * Starts the tape. Call it before `seedNextSeries`, which restores the
+ * `send` it found and would drop the tape's. `mine` is the first team of the
+ * `series.start` command, the user's.
+ */
+async function recordCore(app: ElectronApplication): Promise<CoreTape> {
+	await app.evaluate(() => {
+		const answers: CoreAnswer[] = [];
+		const waiting: (() => void)[] = [];
+		let mine: string | null = null;
+		const record = (answer: CoreAnswer) => {
+			answers.push(answer);
+			for (const wake of waiting.splice(0)) wake();
+		};
+		const { open, send, query } = riftCore;
+		riftCore.open = async (module) => {
+			const result = await open(module);
+			record({ kind: "open", ok: result.ok });
+			return result;
+		};
+		riftCore.send = async (body) => {
+			const command = JSON.parse(body);
+			if (command.kind === "series.start") mine = command.payload.teams[0];
+			const result = await send(body);
+			record({ kind: command.kind, ok: result.ok });
+			return result;
+		};
+		riftCore.query = async (body) => {
+			const { kind } = JSON.parse(body);
+			const result = await query(body);
+			const view = result.ok && "view" in result ? result.view : null;
+			if (kind !== "draft.view" || !view || typeof view !== "object") {
+				record({ kind, ok: result.ok });
+				return result;
+			}
+			const { blue, red, turn } = view as {
+				blue: { bans: unknown[]; picks: unknown[] };
+				red: { bans: unknown[]; picks: unknown[] };
+				turn: { team: string; action: string } | null;
+			};
+			record({
+				kind,
+				ok: true,
+				done:
+					blue.bans.length +
+					blue.picks.length +
+					red.bans.length +
+					red.picks.length,
+				turn: turn && { mine: turn.team === mine, action: turn.action },
+			});
+			return result;
+		};
+		Object.assign(globalThis, {
+			coreTape: {
+				count: () => answers.length,
+				async at(index: number) {
+					while (answers.length <= index)
+						await new Promise<void>((resolve) => waiting.push(resolve));
+					return answers[index];
+				},
+			},
+		});
+	});
+	return {
+		mark: () => app.evaluate(() => coreTape.count()),
+		async served(from, matches) {
+			for (let index = from; ; index++) {
+				const answer = await app.evaluate((_, at) => coreTape.at(at), index);
+				if (matches(answer)) return answer;
+			}
+		},
+	};
+}
+
+const answered = (kind: string) => (answer: CoreAnswer) =>
+	answer.kind === kind && answer.ok;
+
+/** A `draft.view` where the next action is `actions`, by the user or the AI. */
+const viewAt =
+	(actions: readonly string[], mine?: boolean, after = -1) =>
+	({ kind, turn, done = 0 }: CoreAnswer) =>
+		kind === "draft.view" &&
+		done > after &&
+		turn != null &&
+		actions.includes(turn.action) &&
+		(mine === undefined || turn.mine === mine);
 
 /**
  * The user's options on «Lado y orden». The group is named because the
@@ -88,7 +181,19 @@ export async function playQuickDraft(
 	[mine, theirs]: readonly [string, string] = ["Forge", "Shoal"],
 ) {
 	const needed = (bestOf + 1) / 2;
+	const core = await recordCore(app);
 	await seedNextSeries(app, 198);
+	// Click, wait for the answer the next screen is drawn from, then check it.
+	// Gives back where the tape was at the click.
+	const afterCore = async (
+		click: Locator,
+		matches: (answer: CoreAnswer) => boolean,
+	) => {
+		const from = await core.mark();
+		await click.click();
+		await core.served(from, matches);
+		return from;
+	};
 
 	const heading = (name: string) =>
 		page.getByRole("heading", { level: 1, name, exact: true });
@@ -97,7 +202,7 @@ export async function playQuickDraft(
 	const choices = sideChoices(page);
 	const draft = heading("Draft");
 
-	await button("Draft rápido").click();
+	await afterCore(button("Draft rápido"), answered("series.options"));
 	await expect(heading("Configurar serie")).toBeVisible();
 	await page.getByRole("radio", { name: `Bo${bestOf}` }).check({ force: true });
 	// Fearless hard is the default: champions played earlier are locked.
@@ -105,7 +210,8 @@ export async function playQuickDraft(
 		page.getByRole("radio", { name: "Hard", exact: true }),
 	).toBeChecked();
 	await capture?.("setup");
-	await button("Empezar serie").click();
+	// The user takes the turn to choose a side once the core shows it.
+	await afterCore(button("Empezar serie"), viewAt(["side"], true));
 
 	const wins: [number, number] = [0, 0];
 	const ownPattern = escapePattern(mine);
@@ -127,7 +233,11 @@ export async function playQuickDraft(
 			await capture?.("side-locked");
 		}
 		await chooseLastSide(page);
-		await button("Confirmar decisión").click();
+		// The AI's side and the draft's first turn come from the core.
+		const sided = await afterCore(
+			button("Confirmar decisión"),
+			viewAt(["ban", "pick"]),
+		);
 		await expect(button("Ir al draft")).toBeVisible();
 		const decisions = page
 			.getByRole("list", { name: "Decisiones" })
@@ -138,8 +248,13 @@ export async function playQuickDraft(
 		await button("Ir al draft").click();
 
 		await expect(draft).toBeVisible();
-		await makeDraftMoves(page, game === 1 ? capture : undefined);
+		await makeDraftMoves(page, game === 1 ? capture : undefined, {
+			core,
+			from: sided,
+		});
 
+		// The AI finishes the picks and assigns its roles; then it is the user's turn.
+		await core.served(sided, viewAt(["roles"], true));
 		await expect(heading("Roles")).toBeVisible();
 		const own = page.getByRole("region", { name: `Quinteto de ${mine}` });
 		const rival = page.getByRole("region", { name: `Quinteto de ${theirs}` });
@@ -155,20 +270,17 @@ export async function playQuickDraft(
 			page.getByRole("status").filter({ hasText: "Intercambiados" }),
 		).toBeVisible();
 		if (game === 1) await capture?.("roles");
-		await button("Confirmar reparto").click();
+		await afterCore(button("Confirmar reparto"), answered("match.plan"));
 
 		await expect(heading("Plan de partida")).toBeVisible();
 		if (game === 1) await capture?.("game-plan");
-		const matchServed = await watchMatchView(app);
-		await button("Jugar").click();
-
 		// The core simulates the game while the loading screen shows (#1630).
-		await matchServed();
+		const played = await afterCore(button("Jugar"), answered("match.view"));
 		await expect(heading("Partida en curso")).toBeVisible();
 		await button("Saltar al final").click();
 		await expect(button("Ver resultado")).toBeVisible();
 		if (game === 1) await capture?.("match");
-		await button("Ver resultado").click();
+		await afterCore(button("Ver resultado"), answered("series.summary"));
 
 		await expect(heading("Resultado")).toBeVisible();
 		const winnerHeading = page.getByRole("heading", {
@@ -210,13 +322,22 @@ export async function playQuickDraft(
 		).toBeVisible();
 		if (game === 1) await capture?.("game-result");
 		await button("Siguiente mapa").click();
+		// The core may have shown the user's side turn already, while this map
+		// ended, or the AI chooses first once the draft screen is back.
+		await core.served(played, viewAt(["side"], true));
 	}
 	throw new Error(`The Bo${bestOf} should end once a team wins ${needed}`);
 }
 
+/**
+ * Plays the user's five bans and five picks. With `watch`, each turn waits
+ * for the core to show it (the AI turns before it included) and then checks
+ * the screen; without, it only looks at the screen (#1421).
+ */
 export async function makeDraftMoves(
 	page: Page,
 	capture?: (screen: QuickDraftScreen) => Promise<void>,
+	watch?: { core: CoreTape; from: number },
 ) {
 	const availableChampion = page
 		.getByRole("group", { name: "Campeones", exact: true })
@@ -227,10 +348,20 @@ export async function makeDraftMoves(
 		name: /^Confirmar (veto|elección)$/,
 	});
 	let bans = 0;
+	let done = -1;
+	let from = watch?.from ?? 0;
 	for (let turn = 0; turn < 10; turn++) {
-		await waitForOwnTurn(page, choose);
+		if (watch) {
+			const shown = await watch.core.served(
+				from,
+				viewAt(["ban", "pick"], true, done),
+			);
+			done = shown.done ?? done;
+			await expect(choose).toBeVisible();
+		} else await waitForOwnTurn(page, choose);
 		if ((await confirm.textContent())?.trim() === "Confirmar veto") bans++;
 		if (turn === 4) await capture?.("draft");
+		if (watch) from = await watch.core.mark();
 		await availableChampion.click();
 		await confirm.click();
 	}
