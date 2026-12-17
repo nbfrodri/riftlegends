@@ -134,6 +134,7 @@ Issues del milestone de la Fase 7, en el tablero. Los `sim:` esperan al cierre d
 
 - [Plan 09](../archive/plans/09-draft-rapido-en-la-app.md#plan-de-partida-q7): la pantalla Plan de partida gana palancas, confianza y razones.
 - [Plan 29](29-staff.md): el head coach pasa a mover el plan de partida y las partidas decisivas.
+- [Química con el staff y el manager](21-quimica-con-staff-y-manager.md) (J3, #1774): la confianza media de los titulares en el head coach suma o resta hasta 5 puntos a la ejecución de E1, con su línea en el desglose.
 - [Plan 08](08-simulacion-de-partida.md): términos y causas de las palancas, pausas y adaptación.
 
 ## 7. Decisiones del usuario (16-12-2026)
