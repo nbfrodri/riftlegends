@@ -251,7 +251,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 24 | Ligas menores y Sandbox | 10 |
 | 25 | Empaquetado y publicación de releases | 11 |
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
-| 27 | Historial: palmarés, partidos, Hall of Fame, récords y perfiles | 8 |
+| 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; troceado en #1714–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
 | 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); contratación, roles y draft delegado, en ampliaciones | 6 |
 | 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623) | 6 |
