@@ -255,6 +255,7 @@ export class Client {
 		return result;
 	}
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	async #download(
 		url: string,
 		reader: (response: Response) => Promise<unknown>,

@@ -10,6 +10,7 @@ const PULSE = {
 	animationDuration: `${pacing.pendingPulseMs}ms`,
 } as const;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function DraftPickRow({
 	role,
 	slot,

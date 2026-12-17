@@ -43,6 +43,7 @@ export interface Turn {
 const K = COMPONENT_KEYS.length;
 
 /** The turn at `step` as the AI sees it: the draft before that action. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function turnAt(
 	draft: ProDraft,
 	step: number,

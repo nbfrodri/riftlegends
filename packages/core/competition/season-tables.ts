@@ -26,6 +26,7 @@ export interface Played {
 	readonly result: SeriesResult & { readonly groupPoints: number };
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function cutsFor(
 	graph: StageGraph,
 	node: StageNode,

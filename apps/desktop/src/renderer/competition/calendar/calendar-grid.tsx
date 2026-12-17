@@ -98,6 +98,7 @@ export function CalendarGrid(props: GridProps) {
 			?.focus();
 	}, [day, follow]);
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
 		const target = event.target as HTMLElement;
 		if (target.getAttribute("role") !== "gridcell") return;
@@ -206,6 +207,7 @@ function useMonthRowHeight(
 	return weeks === 0 ? 0 : height;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function DayCell({
 	cell,
 	fit,

@@ -58,6 +58,7 @@ const map = (planes: readonly Plane[], f: PixelFn) => {
 };
 
 /** Averages each pixel with its neighbours of similar intensity (`-selective-blur`). */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function selectiveBlur(
 	colour: readonly [Plane, Plane, Plane],
 	where: Plane,

@@ -54,6 +54,7 @@ function StepTitle(props: { children: string; focus: boolean }) {
 	);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function NewCareerScreen() {
 	const { t } = useTranslation();
 	const [content] = useState(appContent);

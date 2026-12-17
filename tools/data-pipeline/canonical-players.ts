@@ -13,6 +13,7 @@ type Entry = RealSnapshot["rosters"][number]["players"][number];
 const handleOf = (id: string) =>
 	(id.split("~")[0] ?? id).replace(/I/g, "l").toLowerCase().replace(/0/g, "o");
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function mergeSamePlayers<T extends Snapshot>(
 	snapshots: T[],
 	/** Ids that the wiki redirects to another id: one person under two links. */

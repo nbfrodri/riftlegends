@@ -55,6 +55,7 @@ export function potSteps(
  * bracket order, the team of the first tier first. Then the other series,
  * the better seed first.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function pairSteps(
 	tierOf: ReadonlyMap<string, number>,
 	meet: readonly (readonly [number, number])[],

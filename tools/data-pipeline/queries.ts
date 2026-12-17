@@ -130,6 +130,7 @@ function imageTitle(title: string) {
 	return title.replaceAll("_", " ");
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function readImages(body: unknown, titles: string[]) {
 	const result = new Map<string, Logo>();
 	const query = object(object(body).query);

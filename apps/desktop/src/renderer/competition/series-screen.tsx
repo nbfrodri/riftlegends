@@ -1,6 +1,7 @@
 import { CONTRACT_VERSION, type ScheduleView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	CoreErrorMessage,
@@ -91,15 +92,19 @@ function LoadedSeries({
 	const loaded = games.filter((game) => game !== null);
 	/** What the series shows under its header: never nothing (#1747). */
 	const body = () => {
-		if (failure) {
-			// After an update an AI series' maps cannot be replayed; its record can.
-			if (!isReplayUnavailable(failure))
-				return <CoreErrorMessage error={failure} />;
-			if (summary.data && slot)
-				return <SeriesRecord slot={slot} summary={summary.data} mine={mine} />;
-			if (summary.isPending || schedule.isPending) return <Loading />;
-			return <CoreErrorMessage error={failure} />;
-		}
+		if (failure)
+			return (
+				<FailedSeries
+					failure={failure}
+					record={
+						summary.data &&
+						slot && (
+							<SeriesRecord slot={slot} summary={summary.data} mine={mine} />
+						)
+					}
+					pending={summary.isPending || schedule.isPending}
+				/>
+			);
 		if (loading) return <Loading />;
 		// A map the screen cannot read is a failure of its own.
 		if (!summary.data || !teams || loaded.length < games.length)
@@ -112,6 +117,23 @@ function LoadedSeries({
 			{body()}
 		</>
 	);
+}
+
+/** After an update an AI series' maps cannot be replayed; its record can. */
+function FailedSeries({
+	failure,
+	record,
+	pending,
+}: {
+	failure: Error;
+	record: ReactNode;
+	pending: boolean;
+}) {
+	if (!isReplayUnavailable(failure))
+		return <CoreErrorMessage error={failure} />;
+	if (record) return record;
+	if (pending) return <Loading />;
+	return <CoreErrorMessage error={failure} />;
 }
 
 const isReplayUnavailable = (error: Error) =>

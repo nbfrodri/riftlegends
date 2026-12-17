@@ -56,6 +56,7 @@ const mean = (values: readonly number[]) =>
 	values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /** Picks of each champion in each role, bans per champion and team drafts. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function countLeague(
 	games: readonly Game[],
 	known: ReadonlyMap<string, IdentityChampion>,

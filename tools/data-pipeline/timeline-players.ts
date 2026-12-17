@@ -94,6 +94,7 @@ function markAt(frames: readonly Frame[], second: number): Mark[] | null {
 }
 
 /** Reduces the frames of a Riot v5 timeline to its per-participant detail. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function digestPlayers(frames: readonly Frame[]): PlayerDetail {
 	const detail = emptyPlayers();
 	detail.at10 = markAt(frames, 10 * 60);

@@ -46,6 +46,7 @@ export function compositionFor(allies: readonly Champion[]) {
 		known.some((t) => t.supply[1]),
 		known.some((t) => t.supply[0]),
 	];
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return (candidate: Champion) => {
 		const { jobs, supply } = traits(candidate);
 		let units = 0;

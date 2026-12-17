@@ -6,6 +6,7 @@ import { recordQualifications } from "./season-views";
 import { stageKey } from "./stage-model";
 
 /** Advances every stage that the day's results unlock, until none moves. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function updateStages(
 	season: RunningSeason,
 	today: ReadonlyMap<string, readonly Played[]>,

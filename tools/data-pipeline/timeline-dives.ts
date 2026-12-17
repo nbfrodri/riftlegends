@@ -120,6 +120,7 @@ function standing(game: GameDigest, seconds: [number, number]) {
 }
 
 /** The pro dives (E4): their rate by phase, their outcomes and the kills under a tower. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function dives(games: readonly GameDigest[]): Dives {
 	const rate: Dives["rate"] = [
 		[0, 0],

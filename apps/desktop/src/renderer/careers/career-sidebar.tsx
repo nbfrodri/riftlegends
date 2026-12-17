@@ -172,6 +172,7 @@ export function CareerSidebar({
 			/** Why it is off. */
 			note?: { id: string; text: string };
 		},
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	) => (
 		<Tooltip
 			key={key}
@@ -340,6 +341,7 @@ export function CareerSidebar({
  * «Continuar», or «Parar» while it plays (A2). Off, it stays focusable and
  * says why in its tooltip and to the screen reader (A4).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function ContinueButton({
 	advance,
 	expanded,

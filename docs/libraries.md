@@ -100,6 +100,7 @@ Todas las animaciones respetan `prefers-reduced-motion` y se pueden saltar sin a
 | Runner de Stryker para Vitest | `@stryker-mutator/vitest-runner` | 10.1 | Apache-2.0 |
 | Lint y formato | `@biomejs/biome` | 2.6 | MIT o Apache-2.0 |
 | Detectar archivos, dependencias y exports sin uso en todo el monorepo con `verify` | `knip` | 6.46.1 | ISC |
+| Detectar código duplicado en `verify`, con un tope de líneas que solo baja (#1746). Biome no lo detecta; binario propio sin dependencias ni scripts de instalación | `jscpd` | 5.4 | MIT |
 | Hooks de Git | `lefthook` | 2.2 | MIT |
 
 ## Descartadas

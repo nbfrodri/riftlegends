@@ -20,6 +20,7 @@ const inOwnJungle = ([, victim, , , x, y]: Kill) =>
 	zoneAt(x, y).startsWith(`jungle-${teamOf(victim) === 100 ? "blue" : "red"}-`);
 
 /** The pro invades (E5): lone kills in the victim's jungle and level-1 deaths. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function invades(games: readonly GameDigest[]): Invades {
 	const minutes = Array.from({ length: (laningEnd - from) / 60 }, () => 0);
 	const victims = noRoles();

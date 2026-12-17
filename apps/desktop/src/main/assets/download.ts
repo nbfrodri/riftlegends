@@ -63,6 +63,7 @@ function rangeTotal(
 		: undefined;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 async function receive({
 	part,
 	metadata,
@@ -126,6 +127,7 @@ async function receive({
 	}
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function downloadFile(
 	root: string,
 	file: AssetFile,
@@ -180,6 +182,7 @@ export async function downloadFile(
 			transport,
 			file.url,
 			headers,
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			async (response) => {
 				if (response.status === 416) return undefined;
 				const length = responseLength(response.headers["content-length"]);

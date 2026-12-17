@@ -20,6 +20,7 @@ const currentStage = ({ stages }: CompetitionOverview) =>
 const ROW_COLUMNS =
 	"grid-cols-[minmax(150px,1fr)_minmax(210px,1.35fr)_minmax(230px,1.5fr)_minmax(120px,0.8fr)]";
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function CompetitionCard({
 	competition,
 	year,

@@ -195,6 +195,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			state.context.rules,
 			seconds,
 		);
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		const teams = (["blue", "red"] as const).map((side) => {
 			const roleOf = new Map(
 				ROLES.map((role) => [state.context[side].players[role], role]),

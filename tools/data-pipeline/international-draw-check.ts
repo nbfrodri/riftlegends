@@ -36,6 +36,7 @@ function atStanding(records: Map<string, SwissRecord>, rank: number): string[] {
 }
 
 /** Which teams can take each entry place, or the reason it cannot be told. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function placeFilters(
 	stage: Stage,
 	context: DrawContext,

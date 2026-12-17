@@ -164,6 +164,7 @@ function live(
 	weights: Readonly<Record<Role, number>>,
 	up: readonly Role[],
 ): MatchCause[] {
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return terms.map(({ key, share }) => {
 		let value: number;
 		if (key === "jungler") {

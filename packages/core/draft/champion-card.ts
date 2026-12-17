@@ -12,6 +12,7 @@ type Opponent =
 	| NonNullable<AiContent["counters"]>[number];
 
 /** Newer sets have mirrored rows. Older ones may only describe the other side. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function opponents(rows: Opponent[], id: string): ChampionRelation[] {
 	const found = new Map<string, ChampionRelation>();
 	for (const row of rows) {

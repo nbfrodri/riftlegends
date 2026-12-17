@@ -83,6 +83,7 @@ const best = (counts: Counts) =>
 const roles: readonly Role[] = ["top", "jungle", "mid", "bot", "support"];
 
 /** Rows with `Champion`, `Role`/`IngameRole` and `Spells`, as Cargo returns them. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function aggregatePairs(
 	input: readonly Readonly<Record<string, string | null>>[],
 	catalog: readonly CatalogChampion[],

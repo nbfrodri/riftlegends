@@ -128,6 +128,7 @@ const bestRoles = (
  * `draft.ai` (plan 07): the AI of the team whose turn it is acts. Bans and
  * picks emit `ai.decided` with the breakdown right before the action.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export const aiTurn: CommandHandler<SeriesState> = (state) => {
 	const { config } = state;
 	if (state.phase === "over") return fail("series-over");

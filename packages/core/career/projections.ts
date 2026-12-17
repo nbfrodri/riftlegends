@@ -130,6 +130,7 @@ const withoutPending = ({
  * the context after them and the rows they add, one per key: the store adds
  * them to its tables.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function projectFacts(
 	context: ProjectionContext | null,
 	facts: readonly Fact[],

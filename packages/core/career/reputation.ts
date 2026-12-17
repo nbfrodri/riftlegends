@@ -1,5 +1,6 @@
 import { clamp, idiv } from "../math/int";
 import type { Emitted as Fact } from "../server/dispatcher";
+import { leagueStages } from "./season-stages";
 
 // The manager's reputation (plan 14 §6, S5 and R1 to R5). Pure, without dice
 // and never saved: it is a function of the facts, in fixed point from 0 to
@@ -180,29 +181,16 @@ function placementIn(
  * league is over.
  */
 export function seasonRecord(
-	{ year, competitions, teams, finished }: SeasonInput,
+	season: SeasonInput,
 	team: string,
 ): SeasonRecord | null {
+	const { year, teams } = season;
 	const league = teams.find(({ id }) => id === team)?.competition;
 	if (!league) return null;
-	const reached = new Map<string, [number, number]>();
-	const titles: number[] = [];
-	let done = false;
-	for (const { competition, stage, standings } of finished) {
-		const own = competitions.find(({ id }) => id === competition);
-		const index = own?.stages.findIndex(({ id }) => id === stage) ?? -1;
-		if (!own || index < 0) continue;
-		const last = index === own.stages.length - 1;
-		if (competition === league)
-			for (const row of standings) reached.set(row.team, [index, row.rank]);
-		if (last && standings.find(({ rank }) => rank === 1)?.team === team)
-			titles.push(
-				own.kind === "international"
-					? REPUTATION_MAX
-					: leagueLevel(teams, competition),
-			);
-		if (last && competition === league) done = true;
-	}
+	const { reached, won, done } = leagueStages(season, team, league);
+	const titles = won.map(({ id, kind }) =>
+		kind === "international" ? REPUTATION_MAX : leagueLevel(teams, id),
+	);
 	const place = done && placementIn(reached, team);
 	return place
 		? {

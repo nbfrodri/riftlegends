@@ -69,6 +69,7 @@ function collisions(group: readonly DrawTeam[]): number {
 }
 
 /** Keep the snake's pot quotas while looking for a clash-free allocation. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function separate<T extends DrawTeam & { pot?: number }>(
 	initial: T[][],
 ): T[][] {

@@ -70,6 +70,7 @@ function TeamPlans({ card }: { card: ChampionCardView }) {
 	);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function ChampionCard({
 	id,
 	left,

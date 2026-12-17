@@ -86,6 +86,7 @@ export function monthlyCopies(
 				return snapshot;
 			});
 			copying = copying
+				// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 				.then(async () => {
 					const publish = !closed;
 					if (publish) publishing = pinned;

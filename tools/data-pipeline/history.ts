@@ -94,6 +94,7 @@ const count = (value: string | null | undefined) => Number(value ?? 0) || 0;
  * main league, international events played and titles won. Ids that are not
  * in `ids` are dropped, so no other name is stored.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function buildHistory(
 	years: readonly YearData[],
 	ids: Iterable<string>,

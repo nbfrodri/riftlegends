@@ -48,6 +48,7 @@ export function projectSchedule(
 						: play?.type === "swiss" && play.bestOf === play.decisiveBestOf
 							? play.bestOf
 							: undefined;
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			return series.flatMap((slot) => {
 				const id = localFixtureId(slot.id);
 				if (isUnusedReservation(stage, id)) return [];

@@ -60,6 +60,7 @@ function stageOrder(graph: StageGraph) {
 }
 
 /** Calendar week 0 starts January 1, including for the Leaguepedia windows. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stageWindows(
 	graph: StageGraph,
 	year: number,

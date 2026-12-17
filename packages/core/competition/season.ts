@@ -166,6 +166,7 @@ type EntryList =
 	| { status: "listed"; entries: Omit<StageSeed, "seed">[] };
 
 /** The entry list of a stage, in source order and before any draw. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stageEntries(
 	graph: StageGraph,
 	node: StageNode,

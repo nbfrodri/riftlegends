@@ -3,6 +3,7 @@ import type { MatchView } from "@rift-legends/contracts";
 type Death = { died: number; back: number };
 
 /** Each player's latest death up to `second` that still has them down. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function currentDeaths(
 	facts: MatchView["facts"],
 	second: number,

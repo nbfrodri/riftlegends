@@ -39,6 +39,7 @@ function playUntilDecided(setup: MatchSetup) {
  * how often the trailing side won, and the leader lost. With `side`, only
  * the games where that side trailed or led.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function comebacks(match: MatchContent, seeds: number, side?: Side) {
 	let trailed = 0;
 	let led = 0;

@@ -12,6 +12,7 @@ export async function candidatePatches(
 		transport,
 		versionsUrl,
 		{},
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		async ({ status, headers, body }) => {
 			if (status !== 200)
 				throw new Error(`Version lookup failed (HTTP ${status})`);

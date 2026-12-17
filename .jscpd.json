@@ -1,0 +1,15 @@
+{
+	"path": ["packages", "apps/desktop/src"],
+	"format": ["typescript", "tsx"],
+	"ignore": [
+		"**/node_modules/**",
+		"**/test/**",
+		"**/*.test.ts",
+		"**/*.test.tsx",
+		"**/*.fixtures.ts",
+		"**/fixtures/**"
+	],
+	"minLines": 5,
+	"minTokens": 50,
+	"reporters": ["console"]
+}

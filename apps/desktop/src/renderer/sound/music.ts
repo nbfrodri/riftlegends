@@ -99,6 +99,7 @@ export function createMusicPlayer(options: MusicOptions) {
 		outgoing = undefined;
 	}
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	function tick(): void {
 		if (current)
 			current.fade = Math.min(current.length, current.fade + TICK_MS);
@@ -215,6 +216,7 @@ export function createMusicPlayer(options: MusicOptions) {
 	}
 
 	return {
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		update(): void {
 			if (options.volume() <= 0 || !options.focused()) {
 				// Silent: a fade in progress ends at once, without a sound.

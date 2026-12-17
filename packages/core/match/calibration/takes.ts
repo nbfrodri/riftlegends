@@ -26,6 +26,7 @@ export function objectiveTimes(
  * Players up on each side when a baron, an inhibitor or a tower falls, from
  * the respawn seconds of the facts alone (K19, plan 08 #529).
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function structureTakes(
 	state: MatchState,
 	events: readonly MatchEvent[],
@@ -70,6 +71,7 @@ const LATE_FROM = 25 * 60;
  * when the winner ends the game in that time. `deadAtEnd` counts the losing
  * players still down when the nexus falls.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function fightOutcomes(
 	state: MatchState,
 	events: readonly MatchEvent[],

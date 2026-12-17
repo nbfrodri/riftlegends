@@ -168,6 +168,7 @@ export function spellsIn(
 		);
 	const players = { blue: taking("blue"), red: taking("red") };
 	const points = new Map<Helping, number>();
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const side = (which: Side) => {
 		const rival: Side = which === "blue" ? "red" : "blue";
 		const threats = state.context[rival].threats;

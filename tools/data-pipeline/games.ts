@@ -76,6 +76,7 @@ function gameDate(row: CargoRow) {
 	return `${date.replace(" ", "T")}Z`;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function normalizeGames(
 	source: Pick<SourceData, "games" | "lines" | "drafts">,
 	resolveTeam: ResolveTeam,

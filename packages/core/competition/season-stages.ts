@@ -85,6 +85,7 @@ function swissFixtures(
 	};
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function advanceStage(
 	graph: StageGraph,
 	node: StageNode,

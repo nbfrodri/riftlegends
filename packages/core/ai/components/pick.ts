@@ -61,6 +61,7 @@ export function pickScorer(ctx: AiContext) {
 	const keep =
 		plan === "keep" ? keepCost(keepableLanes(allies), rivals) : undefined;
 	/** Fills a shared record: read it before scoring the next champion. */
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return (champion: string): typeof scores | undefined => {
 		const part = parts(champion);
 		const { candidate } = part;
