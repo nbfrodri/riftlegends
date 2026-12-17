@@ -88,8 +88,6 @@ describe("KDA of a total as one ratio (#1729)", () => {
 	});
 
 	it("without deaths is kills plus assists, never a division by zero", () => {
-		expect(kdaRatio({ kills: 9, deaths: 0, assists: 3 }, "en-US")).toBe(
-			"12.0",
-		);
+		expect(kdaRatio({ kills: 9, deaths: 0, assists: 3 }, "en-US")).toBe("12.0");
 	});
 });

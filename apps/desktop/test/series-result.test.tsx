@@ -671,6 +671,10 @@ test("the damage block groups the teams under a header with logo, name and label
 		expect(head.textContent).toContain("Damage");
 		expect(head.textContent).toContain("DPM");
 	}
+	// A single game keeps K/D/A, with the KDA ratio in its tooltip (#1729).
+	const kda = list.querySelector('[data-col="kda"] [data-tooltip]');
+	expect(kda?.textContent).toMatch(/^\d+\/\d+\/\d+$/);
+	expect(kda?.getAttribute("data-tooltip")).toMatch(/^\d+\.\d$/);
 	// A role icon per player.
 	const rows = Array.from(list.querySelectorAll("li")).filter((i) =>
 		i.querySelector("[data-bar]"),
@@ -709,7 +713,7 @@ test("the MVP shows the player's photo and one champion icon per map, named by m
 	expect(kda.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
 		"9/2/14",
 	);
-	expect(within(mvp).getByText("KDA")).toBeTruthy();
+	expect(within(mvp).getByText("Total KDA")).toBeTruthy();
 	expect(mvp.textContent).not.toContain("9/2/14");
 });
 
