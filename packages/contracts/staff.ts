@@ -69,6 +69,22 @@ export const staffRole = z.discriminatedUnion("role", [
 	}),
 ]);
 
+/** One post of a team (#1439); analysts have three slots, in order. */
+export const staffPost = z.discriminatedUnion("role", [
+	z.strictObject({
+		role: z.enum(["headCoach", "assistantCoach", "psychologist"]),
+	}),
+	z.strictObject({
+		role: z.literal("analyst"),
+		slot: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+	}),
+	z.strictObject({
+		role: z.literal("positionalCoach"),
+		position: z.enum(ROLES),
+	}),
+]);
+export type StaffPost = z.output<typeof staffPost>;
+
 const rating = z.int().min(0).max(100);
 
 /** One member of the staff, as the content will carry it (#1437). */

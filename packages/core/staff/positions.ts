@@ -1,9 +1,9 @@
 import {
 	ROLES,
-	type Role,
 	type StaffId,
 	type StaffMember,
 	type StaffPositions,
+	type StaffPost,
 } from "@rift-legends/contracts";
 import { positionLevel } from "./level";
 
@@ -14,10 +14,7 @@ import { positionLevel } from "./level";
 // The career command that stores them is #1600.
 
 /** One post of a team; analysts have three slots, in order. */
-export type Post =
-	| { readonly role: "headCoach" | "assistantCoach" | "psychologist" }
-	| { readonly role: "analyst"; readonly slot: 0 | 1 | 2 }
-	| { readonly role: "positionalCoach"; readonly position: Role };
+export type Post = StaffPost;
 
 /** Who goes to a post; `null` empties it, and `swap` sends its holder back. */
 export interface Assignment {

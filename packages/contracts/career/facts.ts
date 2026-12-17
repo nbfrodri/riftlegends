@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { contentSet } from "../draft/index";
 import { defineFacts } from "../facts";
+import { staffId, staffPositions, staffPost } from "../staff";
 import {
 	boardObjective,
 	careerId,
@@ -61,6 +62,19 @@ const factCatalog = defineFacts({
 	 * now on, also in the middle of a season, and `from` goes to the AI.
 	 */
 	"career.offerAccepted": { offerId, from: teamId, to: teamId },
+	/**
+	 * The manager changed the positions of the user's team (plan 29, P1 and
+	 * P7): who went to `post`, or nobody, and the positions around it.
+	 */
+	"staff.assigned": {
+		team: teamId,
+		post: staffPost,
+		person: staffId.nullable(),
+		before: staffPositions,
+		after: staffPositions,
+	},
+	/** An AI team without a head coach moved `person` to it (plan 29, P8). */
+	"staff.promoted": { team: teamId, person: staffId, from: staffPost },
 	/** The user turned the sacking option on (plan 14 §6, I6). */
 	"career.sackingEnabled": {},
 	/**

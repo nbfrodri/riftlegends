@@ -19,6 +19,7 @@ import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
+import { staffPromotions } from "./staff";
 
 // The career module (plan 13, P1): one state and one position that compose the
 // season, and in Phase 6 the market, the staff and the finances.
@@ -121,7 +122,8 @@ export const seasonOf = (
  * The `career.create` command (plan 13, C1): copies the content set, creates
  * the season of its formats with `team` as the user's, and emits
  * `career.created` before the season's facts and the board's objectives
- * after them, in one block.
+ * after them, then the AI's promotions to head coach (plan 29, P8), in one
+ * block.
  */
 export function createCareer(
 	state: CareerState,
@@ -189,6 +191,7 @@ export function createCareer(
 			},
 			...created.facts,
 			{ type: "career.objectivesSet", ...board },
+			...staffPromotions(content),
 		],
 	};
 }
