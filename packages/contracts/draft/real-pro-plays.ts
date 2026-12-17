@@ -118,6 +118,27 @@ export const realProPlaysSchema = z.strictObject({
 		seconds: z.array(count).length(10),
 	}),
 	/**
+	 * The games by how many inhibitors fell in them (index 0 is none), in all
+	 * and only those that were a team's second or later (#1474).
+	 */
+	inhibitors: z.strictObject({
+		all: z.array(count).min(1),
+		later: z.array(count).min(1),
+	}),
+	/**
+	 * The games by how many base (inhibitor) turrets fell in them, and how
+	 * many of those turrets fell before 25:00 (#1474).
+	 */
+	baseTurrets: z.strictObject({
+		all: z.array(count).min(1),
+		before25: count,
+	}),
+	/**
+	 * The seconds a team had the rival's base open without the reach of a
+	 * push, and the inhibitors it took in them (#1474).
+	 */
+	openBase: z.strictObject({ inhibitors: count, seconds: count }),
+	/**
 	 * The sieges of plan 45, E3: a team's plates of one lane tower, each 30 s
 	 * or less after the last, from 14:00, that leave the tower up (the last
 	 * plate falls with the tower).
