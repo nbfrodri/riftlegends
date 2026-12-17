@@ -217,7 +217,7 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | V3 | **Monótono en la liga, la forma y los títulos:** más nivel de liga, mejor forma o más títulos nunca bajan el valor (fast-check) | Liga de nivel 0; sin series en la temporada |
 | V4 | **Edad frente a su curva:** a igual nivel, quien según el plan 16 va a subir vale lo mismo o más que quien va a bajar; más ética de trabajo nunca baja el valor (fast-check) | 17 años con ética 100; 32 años con ética 0 |
 | V5 | **El pico oculto cuenta:** el mismo jugador vale distinto en dos carreras solo si su pico propio o sus hechos cambian; el pico sale de `agePeak` y no de un flujo nuevo | Pico −2 y +2 con el mismo nivel |
-| V6 | **El desglose suma el valor:** base, edad, liga, rol, forma y títulos suman exactamente el valor; el resto del redondeo va a la última parte | Todo en el mínimo |
+| V6 | **El desglose suma el valor:** base, edad, liga, rol, forma, títulos y el ajuste a los límites suman exactamente el valor | Todo en el mínimo |
 | V7 | **Límites:** el valor está entre el mínimo y el máximo de §8.2; con las entradas máximas no hay desbordamiento (enteros seguros) | Nivel 100, liga 10.000, forma y títulos al tope |
 | V8 | Rol: con los factores por rol iguales, dos jugadores iguales salvo el rol valen lo mismo | Factores como datos en `contracts` |
 | V9 | **Rendimiento:** valorar todo el contenido (≈ 1.500 jugadores) cuenta una pasada por jugador y dos años proyectados, sin repetir la proyección | Medido por conteo, no por reloj |
@@ -275,16 +275,16 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | Parte | Regla (valores de partida, a calibrar con M2 y M3) |
 | --- | --- |
 | **Base** | Tabla por nivel con interpolación lineal entera: 50 → 20.000 $; 60 → 80.000; 70 → 300.000; 75 → 550.000; 80 → 900.000; 85 → 1,5 M; 90 → 2,5 M; 95 → 4 M; 100 → 6 M. Por debajo de 50, 20.000 $ (el mínimo) |
-| **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve |
+| **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve. El nivel de cada año sale de todo el cambio desde hoy, redondeado una vez: redondear año a año, como la carrera, podía hacer valer menos a un jugador mejor (#1674) |
 | **Liga** | `0,3 + 0,7 × nivel de la liga / 10.000`, con el nivel de la liga de la reputación (plan 14 §6). Corrige que el nivel sea relativo a rol y liga ([plan 16 §8](16-curvas-de-edad.md#8-riesgos)) |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
-| **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
+| **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
 | **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones |
 | **Límites** | Mínimo 20.000 $; máximo 10 M$ |
 
 **Contrato fuera del valor** ([P7](#88-decisiones-del-usuario-16-12-2026)): el valor dice lo que vale la persona; los años que quedan solo cambian el precio de traspaso. Así el factor `money` del plan 17 compara sueldos con un número que no depende del club actual.
 
-**Desglose:** cada parte en dólares, como diferencia sobre la anterior (base, edad, liga, rol, forma y títulos), así que suman el valor (V6). La vista lo dice en palabras: «Nivel alto», «Aún mejorando», «Liga top», «En forma», «Campeón de liga».
+**Desglose:** cada parte en dólares, como diferencia sobre la anterior (base, edad, liga, rol, forma y títulos), más el ajuste a los límites si lo hay, así que suman el valor (V6). La vista lo dice en palabras: «Nivel alto», «Aún mejorando», «Liga top», «En forma», «Campeón de liga».
 
 #### Precio de traspaso y buyout
 
