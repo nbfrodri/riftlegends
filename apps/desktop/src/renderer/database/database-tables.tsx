@@ -82,6 +82,7 @@ export function PlayerTable({
 					getRowId={(player) => player.id}
 					filterLabel={t("market.filter.label")}
 					filterPlaceholder={t("market.filter.placeholder")}
+					filterClearLabel={t("search.clear")}
 					emptyText={t("market.empty")}
 					countLabel={(count) =>
 						t("market.count", { shown: count, total: players.length })
@@ -166,6 +167,7 @@ export function CoachTable({ teams }: { teams: readonly Team[] }) {
 				getRowId={(team) => team.id}
 				filterLabel={t("market.filter.label")}
 				filterPlaceholder={t("database.coaches.placeholder")}
+				filterClearLabel={t("search.clear")}
 				emptyText={t("database.coaches.empty")}
 				countLabel={(count) =>
 					t("database.coaches.count", { shown: count, total: teams.length })

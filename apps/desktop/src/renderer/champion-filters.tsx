@@ -1,4 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
+import { SearchInput } from "@rift-legends/ui-kit/components/search-input";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,13 +68,14 @@ export function ChampionFilters(props: {
 	const { t } = useTranslation();
 	return (
 		<div className="flex items-center gap-2">
-			<input
-				type="search"
+			<SearchInput
 				value={props.query}
-				onChange={(event) => props.onQuery(event.target.value)}
+				onValueChange={props.onQuery}
+				clearLabel={t("search.clear")}
 				aria-label={t("draft.board.search")}
 				placeholder={t("draft.board.searchPlaceholder")}
-				className="min-w-0 max-w-60 flex-1 rounded-control border border-line bg-surface px-2.5 py-[5px] text-[13px] text-text placeholder:text-muted hover:border-muted focus-visible:border-action"
+				className="min-w-0 max-w-60 flex-1"
+				inputClassName="rounded-control border border-line bg-surface px-2.5 py-[5px] text-[13px] text-text placeholder:text-muted hover:border-muted focus-visible:border-action"
 			/>
 			{props.roles && (
 				<RoleFilterButtons value={props.role} onChange={props.onRole} />
