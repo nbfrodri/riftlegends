@@ -70,7 +70,7 @@ const structural = (e: MatchEvent) =>
 
 describe("plays read the nexus towers and inhibitors at their second (#1597)", () => {
 	it.each(PARTS)(
-		"a structure is taken only when its way is open at its second (part %i)",
+		"a structure is taken only when its way is open at its second, a lane tower in order (part %i)",
 		(part) => {
 			for (const { events, rules } of gamesOf(part)) {
 				const bases: Record<Side, Base> = { blue: new Base(), red: new Base() };
@@ -87,6 +87,10 @@ describe("plays read the nexus towers and inhibitors at their second (#1597)", (
 						expect(lost.inhibitorsDown(at), where).toBeGreaterThan(0);
 					} else if (e.tier === 4) {
 						expect(lost.inhibitorsDown(at), where).toBeGreaterThan(0);
+					} else {
+						// A lane tower is the next of its lane at its second.
+						const lane = e.zone.slice("lane-".length) as Lane;
+						expect(e.tier, where).toBe(lost.towers[lane] + 1);
 					}
 					lost.fall(e, rules);
 				}
