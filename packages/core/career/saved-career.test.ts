@@ -2,6 +2,7 @@ import {
 	checkSavedCareer,
 	competitionCommands,
 	competitionQueries,
+	staffId,
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -154,6 +155,43 @@ describe("a saved career (P5, P6)", () => {
 			series: saved.series,
 		});
 		expect(checkSavedCareer(parsed)).toBeUndefined();
+	});
+
+	it("keeps the staff positions the manager set, none at first (#1438)", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		const { career } = state;
+		if (!career) throw new Error("no career");
+		expect(career.staffPositions).toEqual({});
+		const positions = {
+			forge: {
+				headCoach: staffId.parse("a"),
+				analysts: [staffId.parse("b")],
+				positionalCoaches: { mid: staffId.parse("c") },
+			},
+		};
+		const set = { ...state, career: { ...career, staffPositions: positions } };
+		expect(reread(set).career?.staffPositions).toEqual(positions);
+	});
+
+	it("is not a career of this build without staff positions, or with someone in two", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const saved = saveCareer(game.session().state);
+		const content = careerContent(game.session().state);
+		const { staffPositions: _, ...old } = JSON.parse(saved.state);
+		const check = (state: object) =>
+			checkSavedCareer(
+				parseCareer({
+					content,
+					state: JSON.stringify(state),
+					series: saved.series,
+				}),
+			);
+		expect(check(old)).toBeUndefined();
+		const twice = { headCoach: "a", analysts: ["a"], positionalCoaches: {} };
+		expect(check({ ...old, staffPositions: { forge: twice } })).toBeUndefined();
 	});
 
 	it("goes on as if it had never been saved", () => {

@@ -118,6 +118,8 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/rules.test.ts",
 		// Opens a v2 and a v3 career with the real content: 2 s each on an idle Linux (#1119).
 		"packages/persistence/test/migrations.test.ts",
+		// Migrates a copy of the real content to its staff (#1438).
+		"packages/persistence/test/staff-real.test.ts",
 		// Plays a season, saving and reopening the career after each command (#1304).
 		"packages/persistence/test/season.test.ts",
 		// Kills a career at each of its writes, over random runs of saves, copies, exports and restores (#975).
