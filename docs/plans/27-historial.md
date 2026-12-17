@@ -1,0 +1,247 @@
+# Plan 27: historial, premios y perfiles de carrera
+
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§8](#8-troceado). Petición del usuario del 16-12: en la carrera, una sección para ver los ganadores de cada temporada (equipos, su plantilla y su coach, MVP de cada torneo) y la ficha de cada jugador con sus logros. El usuario aprobó adelantar la parte básica a la Fase 6, porque lee datos ya guardados y no toca la partida.
+- **Fase:** 6 (historial por temporada, premios, carrera del jugador e historial del equipo) y 8 (Hall of Fame, récords, Title Playground, historial de partidos y head-to-head histórico). Reparto en [§4](#4-qué-va-en-la-fase-6-y-qué-en-la-8).
+- **Depende de:** proyecciones de la carrera ([plan 13](13-persistencia.md#persistencia-packagespersistence), #731), segunda temporada y series archivadas ([plan 14 §7](14-carrera.md#7-segunda-temporada-1429)), abrir las series de temporadas cerradas ([#1595](https://github.com/nbfrodri/riftlegends/issues/1595)), estadísticas pro ([plan 42](42-estadisticas-pro.md), #1602, #1631), palmarés real ([#1686](https://github.com/nbfrodri/riftlegends/issues/1686)) y popularidad ([#1687](https://github.com/nbfrodri/riftlegends/issues/1687)) de la ampliación del plan 16 ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685), en revisión), y los hechos de traspasos ([plan 17](17-decisiones-de-jugadores.md)) y de puestos del staff ([plan 29](29-staff.md)).
+- **Ya decidido y no se reabre:** toda la historia sale de lo que pasó en la partida guardada ([IDEA §10](../../IDEA.md#10-lecciones-de-draftsim)); palmarés, estadísticas y head-to-head son proyecciones, una caché de los hechos que se rehace al abrir y no va en el `.rlcareer` (02-12 y 08-12); una serie que ya no se puede reproducir muestra su resumen y su MVP (#1302); el MVP de una serie sale del equipo ganador (#437); la ficha de jugador es una sola pieza en toda la app (22-11); popularidad y su desglose, en la ampliación del plan 16 (D12).
+
+## 1. Objetivo y alcance
+
+El jugador puede repasar lo que ha pasado en su carrera: quién ganó cada competición, con qué plantilla y qué coach, quién fue el mejor y cómo le ha ido a cada jugador y equipo. Todo se calcula desde los hechos guardados, sin hechos nuevos y sin cambiar la partida.
+
+| Entra | Queda fuera |
+| --- | --- |
+| Sección «Historial» de la carrera: por temporada y competición, campeón, plantilla, coach, subcampeón, puestos finales y MVP | Noticias de premios y titulares ([plan 22](00-plan-general.md#fase-8--narrativa-e-historial)) |
+| Premios con su regla y su desglose: MVP de la competición, MVP de la final y los tres equipos ideales de cada liga | Rookie of the Year y notas de temporada (plan 22) |
+| Pestaña «Carrera» en la ficha del jugador: palmarés, premios, clubes por temporada y totales | Cómo se calcula la popularidad ([#1687](https://github.com/nbfrodri/riftlegends/issues/1687)); aquí solo se muestra |
+| Palmarés real anterior a la carrera, desde Leaguepedia | Pedir los datos a Leaguepedia (#1686); aquí, solo cómo llegan a la carrera |
+| Historial del equipo en su perfil | Hall of Fame, récords, Title Playground, historial de partidos y head-to-head histórico (Fase 8, [§4](#4-qué-va-en-la-fase-6-y-qué-en-la-8)) |
+
+## Cómo se le explica al jugador
+
+En «Historial» eliges una temporada y ves cada competición que ha terminado: el campeón con su plantilla y su coach (solo quien jugó alguna partida suma el título; los suplentes salen marcados), el subcampeón, los puestos de todos los equipos y los premios. El MVP de la competición es quien más veces fue el mejor jugador de un partido ganado, y el de la final, el mejor del equipo campeón en la final; el tooltip dice por qué lo ganó. Al cerrar el año, cada liga elige tres equipos ideales: los mejores de cada rol por su nota media, con un plus si su equipo quedó arriba. En la ficha de cualquier jugador, la pestaña «Carrera» reúne sus títulos (también los reales de antes de la carrera, marcados como de Leaguepedia), sus premios, sus clubes año a año y sus números totales.
+
+| Dónde | Qué ve |
+| --- | --- |
+| Barra lateral de la carrera | «Historial», hoy «Próximamente» (`shell.nav.history`) |
+| Historial, lista | Selector de año; competiciones agrupadas (internacionales primero, después las ligas en el orden de siempre), cada una con su logo, el campeón y el MVP; las que siguen en juego, «En juego» |
+| Historial, detalle | Campeón con su plantilla (rol, partidas y «Jugador del partido»; quien no jugó, «Suplente») y su head coach; subcampeón; tabla de puestos finales; MVP de la competición y de la final con su desglose; «Ver la final» |
+| Historial, premios del año | Primer, segundo y tercer equipo ideal de cada liga, un jugador por rol, con su puntuación, su nota media y sus partidas |
+| Ficha del jugador, «Carrera» | Palmarés (año, competición, club; los reales con la etiqueta «Leaguepedia»), premios, clubes por temporada y totales de carrera |
+| Perfil del equipo, «Historial» | Títulos y puesto final en cada competición de cada año, con el head coach de cada título |
+| Guía | Página nueva `docs/guia/historial.md`, al implementar |
+
+## 2. Lista de tests
+
+### Proyecciones (`packages/core/career`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| P1 | Cada `competition.stageFinished` deja el puesto de cada equipo en esa fase | Fase sin series jugadas por un equipo (bye): no tiene fila |
+| P2 | **Puesto final de la competición:** primero quien llegó a una fase más avanzada del grafo de fases (plan 12) y, dentro de ella, su puesto. Equipos de fases paralelas con el mismo puesto comparten tramo («5.º–6.º») | Eliminado en grupos frente a eliminado en play-in; las dos escaleras paralelas de la LPL |
+| P3 | Campeón = puesto 1 y subcampeón = puesto 2 de la última fase; coincide con el palmarés que ya existe | Competición del año en juego sin terminar: ni campeón ni premios |
+| P4 | **Jugador del partido:** uno por game, el del equipo ganador con la nota más alta; empate por participación, después rol y después lado azul (el orden de #437) | Dos notas iguales en el ganador |
+| P5 | **Plantillas jugadas:** por competición, equipo, jugador y rol, las partidas, victorias y veces «Jugador del partido» | Traspaso entre fases: una fila con cada equipo; cambio de rol: una fila por rol |
+| P6 | **Movimientos:** `market.transferred`, `contract.expired`, `staff.assigned`, `staff.promoted` y `players.retired` dejan una fila con su posición en los hechos | Hechos que aún no existen: tests con hechos sintéticos, como #1103 |
+| P7 | **Plantilla y coach del campeón** = los del contenido de la carrera más los movimientos anteriores a la final; quien estaba en la plantilla sin jugar ninguna partida de la competición sale como «Suplente» ([D1](#7-decisiones-del-usuario-16-12-2026)) | Traspaso el día de la final, después de ella: no cuenta; puesto de head coach cambiado ese día antes de la final: cuenta |
+| P8 | Plegar de una vez o por bloques da las mismas filas (fast-check sobre cortes de los comandos), y cerrar y reabrir da lo mismo (plan 13, R1) | Corte entre el último game y su `competition.seriesRecorded` |
+| P9 | Draft rápido, Torneo y exhibición no suman nada | — |
+| P11 | **Título:** lo suman al palmarés (y a la popularidad, #1687) solo los jugadores del campeón con al menos una partida en la competición, aunque se fueran antes de la final; un suplente sin partidas no ([D1](#7-decisiones-del-usuario-16-12-2026)) | Jugó solo en la fase regular y se fue; entró para la final sin jugar ninguna partida |
+| P10 | **Dos temporadas** (grupo lento, SQLite real): jugar la segunda no cambia el historial de la primera; exportar e importar rehace lo mismo | Cerrar en la pretemporada |
+
+### Premios (`packages/core/career/awards.ts`, puro)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| A1 | **Determinista:** las mismas filas en cualquier orden dan los mismos premios (fast-check); sin RNG ni decimales: las medias se comparan multiplicando en cruz | Todos empatados en todo: gana el id menor |
+| A2 | **MVP de la competición** ([D2](#7-decisiones-del-usuario-16-12-2026)): más veces «Jugador del partido» entre quienes jugaron al menos la mitad de las partidas de su equipo; empate por nota media, después victorias, después id | Nadie llega al mínimo: sin MVP y el motivo en la pantalla |
+| A3 | **Monótono:** un «Jugador del partido» más nunca le quita el MVP a quien lo tenía (fast-check, a igual resto) | Empate que pasa a ventaja |
+| A4 | **MVP de la final:** el MVP de la serie final con la regla de #437; es el mismo que muestra el resultado de esa serie | Última fase sin serie final (liga a una vuelta): sin MVP de la final |
+| A5 | **Tres equipos ideales** de cada liga y año ([D3](#7-decisiones-del-usuario-16-12-2026)): por rol, los tres con mejor puntuación (nota media más el plus por el puesto de su equipo, §3.3), con al menos la mitad de las partidas del jugador de ese rol que más jugó; primero, segundo y tercero en ese orden; se dan al terminar la última competición de la liga en el año | Jugador que cambió de liga a mitad de año: cuenta en cada una por separado; jugador en dos roles: solo en el de más partidas |
+| A6 | Internacionales: MVP de la competición y de la final; sin equipos ideales | Equipo eliminado en el play-in con un jugador con muchas notas altas |
+| A7 | El desglose suma lo que muestra: partidas, «Jugador del partido», nota media, KDA y puesto del equipo | ES y EN |
+| A8 | Golden de premios de un año real con semilla fija (grupo lento), con cabecera `content_version` | Cambio solo de `content_version`: se regenera sin subir `SIM_VERSION` (#656) |
+| A9 | **El puesto nunca resta:** a igual nota, un mejor puesto del equipo nunca baja la puntuación del equipo ideal (fast-check) | Campeón con un jugador de nota media baja |
+
+### Palmarés real anterior a la carrera (`tools/data-pipeline`, `packages/core/content`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| R1 | El contenido lleva, por jugador, sus títulos reales desde 2011 más la temporada del contenido (año, competición y club), finales y premios ([D4](#7-decisiones-del-usuario-16-12-2026)); la copia del contenido de la carrera los congela, como la temporada anterior del plan 42 (R8) | Jugador sin Leaguepedia o regen: lista vacía |
+| R2 | El palmarés de la ficha separa lo real de lo de la carrera, y el total cuenta los dos con su etiqueta | Mismo club real y de la carrera |
+| R4 | Un título real cuenta solo a quien jugó alguna partida de ese torneo según `ScoreboardPlayers` ([D1](#7-decisiones-del-usuario-16-12-2026)); dos ejecuciones sin red dan los mismos bytes | Suplente inscrito sin partidas: sin título |
+| R3 | Carrera creada antes de este cambio: «Sin datos anteriores a la carrera»; lo de la carrera se ve igual | Carrera importada de una versión anterior |
+
+### Consultas (`apps/desktop/src/core-host`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| H1 | `career.history { year }`: competiciones terminadas del año con campeón, plantilla, coach, subcampeón, puestos y premios; las que siguen, `inPlay` | Año que no existe: rechazo `unknown-year` |
+| H2 | `career.playerCareer { player }`: palmarés (real y de la carrera), premios, clubes por temporada y totales; los totales son la suma de las líneas de `career.stats` de cada temporada | Retirado (plan 16): igual, con su año de retirada; regen sin partidas: vacío |
+| H3 | `career.teamHistory { team }`: puesto final y títulos por año y competición, con el head coach de cada título | Equipo que no jugó una competición del año: no sale en ella |
+| H4 | **Lecturas selectivas** (como #1166): cada consulta lee solo sus filas con `WHERE` por año, jugador o equipo; filas ilegibles de otro año o jugador no se leen | Un año con todas sus competiciones |
+| H5 | «Ver la final» de una temporada cerrada abre su resultado (#1595); tras un cambio de `SIM_VERSION`, el resumen sin mapas de #1302 | Final del año en juego |
+| H6 | Una carrera terminada (despido sin club, plan 14 W3) sirve el historial | Ironman |
+| H7 | Fuera de la carrera (Base de datos del menú principal), la ficha solo muestra el palmarés real | Sin contenido real: vacío |
+
+### UI (`apps/desktop`)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| U1 | «Historial» activo en la barra lateral; abre el último año con alguna competición terminada | Primera temporada sin nada terminado: texto y año en juego |
+| U2 | Detalle de la competición: campeón, plantilla, coach, subcampeón, puestos y premios con desglose en el tooltip; cada nombre abre su ficha o perfil | Suplente: «Suplente» y sin título en su ficha |
+| U3 | Ficha, pestaña «Carrera»: palmarés, premios, clubes y totales; la popularidad la pone #1695 en la cabecera | Sin títulos: «Sin títulos» |
+| U4 | Perfil del equipo, pestaña «Historial» | Equipo nuevo por ascenso (Fase 10) |
+| U5 | «Tu trayectoria» (#1104) enlaza cada trofeo con su competición en el Historial (plan 14, Y3) | Plan 27 sin hacer: sin enlaces rotos |
+| U6 | Cabe sin scroll de página a 1280×720, 1366×768 y 1920×1080; ES y EN; capturas visuales | Competición con 14 equipos |
+| U7 | E2E (`_electron`): carrera ficticia con semilla fija hasta terminar una competición; el Historial muestra campeón y MVP, la ficha del MVP muestra el premio, y al reabrir se ve igual | Repetido con la CPU cargada (`--repeat-each`) |
+
+## 3. Diseño
+
+### 3.1 Qué existe hoy
+
+| Dato | Dónde | Sirve para |
+| --- | --- | --- |
+| Campeón de cada competición y año | `projections_honours` (`career/projections.ts`) | Campeón; «Tu trayectoria» ya lo usa |
+| Sumas por jugador, rol y campeón, y por equipo | `projections_players`, `projections_teams` (plan 42, E5) | Totales de carrera y notas medias de los premios |
+| Head-to-head por año | `projections_head_to_head` | Perfil del equipo (ya); histórico en la Fase 8 |
+| Puestos del equipo del usuario | `projections_trajectory` (#1103) | Solo el equipo del usuario: no da los puestos de los demás |
+| Líneas de cada game de cada serie | Registro de la serie (`SeriesRecord.games`), archivado como `<año>:<id>` al cerrar la temporada | MVP de la serie (#437) sin volver a simular; las de años cerrados no se abren hasta #1595 |
+| Puestos de cada fase de todos los equipos | Hecho `competition.stageFinished` | Puestos finales y subcampeón (hoy nadie los guarda) |
+| Nota y participación de cada jugador en cada game | Hecho `match.ended` | «Jugador del partido» |
+| **Historial real** | `packages/core/content/real/history.json`, entrada del pipeline | Por jugador y año, de 2019 a 2025: partidas en liga principal, cuántos internacionales jugó, cuántas ligas y cuántos internacionales ganó. **Son solo cuentas:** sin competición, club, finales ni premios, nada antes de 2019 ni de la temporada del contenido (2026). No llega a la app: solo calcula la fuerza de carrera que sube el nivel (`career.ts`, `careerStrength`) |
+
+No se guarda quién estaba en la plantilla ni quién era head coach en cada momento: el contenido da los de partida y los cambios llegarán como hechos (plan 17 y plan 29).
+
+### 3.2 Proyecciones nuevas
+
+Son caché, como las de #731: sin migración del esquema. Cambiarlas es subir `PROJECTIONS_VERSION`, y se rehacen al abrir. No van en el `.rlcareer`.
+
+| Tabla | Clave y campos | De qué hechos |
+| --- | --- | --- |
+| `projections_placings` | (año, competición, fase, equipo) → puesto | `competition.stageFinished` |
+| `projections_rosters` | (año, competición, equipo, jugador, rol) → partidas, victorias, «Jugador del partido» | `match.ended`, contado en la competición de su `competition.seriesRecorded` (como J2 del plan 42) |
+| `projections_moves` | (posición) → año, día, persona, tipo (jugador o staff), de, a, puesto | `market.transferred`, `contract.expired`, `staff.assigned`, `staff.promoted`, `players.retired` |
+| `projections_honours` (amplía) | + posición del hecho que cierra la final, MVP de la final con sus cifras | `competition.stageFinished` de la última fase; el MVP, de las líneas de la última serie de esa fase, guardadas en el contexto del pliegue hasta que termina |
+
+- **Puesto final** (P2): se calcula al leer, desde `projections_placings` y el grafo de fases de la temporada.
+- **Plantilla y coach en la final** (P7): la consulta parte de la plantilla y el staff de la copia del contenido de la carrera (o del estado migrado del plan 29, M1) y aplica los movimientos con posición anterior a la de la final. Hasta que existan traspasos y puestos del staff, son los del contenido.
+- **Quién suma el título** (P11): los jugadores con fila en `projections_rosters` para el campeón en esa competición; el resto de la plantilla de la final, «Suplente».
+- **Tamaño** (estimado para un año real): unas 700 filas de puestos, 1.500 de plantillas y unos cientos de movimientos con el mercado. Se mide con `measureCareer` como en el plan 13, sin presupuesto de tiempo en los tests.
+
+### 3.3 Premios
+
+Funciones puras en `packages/core/career/awards.ts`, que leen las filas de §3.2 y las de `projections_players`. Sin RNG ni hechos nuevos: **se derivan al leer**, así que el historial nunca guarda un premio que no salga de los hechos.
+
+| Premio | Quién | Regla (valores de partida) | Desglose |
+| --- | --- | --- | --- |
+| Jugador del partido | Cada game | La nota más alta del ganador; empates como #437 | — |
+| MVP de la competición | Cada competición terminada | Más «Jugador del partido» con al menos la mitad de las partidas de su equipo; empate: nota media, victorias, id | Veces «Jugador del partido», partidas, nota media, KDA y puesto del equipo |
+| MVP de la final | Cada competición que acaba en una serie | El MVP de esa serie (#437): mejor nota media del equipo campeón | Campeones jugados, nota media y KDA de la serie |
+| Equipos ideales (primero, segundo y tercero) | Cada liga y año, al terminar su última competición del año | Por rol, la mejor puntuación con al menos la mitad de las partidas del jugador de su rol que más jugó. **Puntuación** = nota media (0–100, la del game) + plus por puesto: en cada competición de la liga, el puesto final de su equipo da 1.º +5, 2.º +3, 3.º–4.º +2, 5.º–6.º +1 y el resto 0, ponderado por sus partidas en ella (valores de partida; los fija el golden A8). Empate: «Jugador del partido», partidas, id | Nota media, plus por puesto, partidas y «Jugador del partido» |
+
+- **Estabilidad:** como se derivan, cambiar una regla cambia los premios pasados. Por eso la regla la fija el golden A8 y cambiarla lo decide el usuario. Si la narrativa del plan 22 necesita premios congelados, se escriben como hecho en la Fase 8, por la cadena `sim:`.
+- **Popularidad:** #1687 suma los premios desde esta función («MVP de liga» es el MVP de una competición de liga; «MVP de una final» y «equipo ideal», tal cual; #1687 decide cuánto vale cada uno de los tres). El palmarés que lee es el de P11.
+
+### 3.4 Palmarés real anterior a la carrera
+
+- **Fuente:** la ampliación de `history.json` de #1686 (títulos por torneo y club, finales y premios si constan). Este plan añade, en su propio issue sobre #1686: la **lista** de títulos (año, competición y club), no solo cuentas; **todos los años desde 2011 más la temporada del contenido** para títulos, finales y premios (la ventana de 7 años sigue solo para partidas y nivel); y quién jugó cada torneo, desde `ScoreboardPlayers`, para dar el título solo a quien jugó ([D1 y D4](#7-decisiones-del-usuario-16-12-2026)).
+- **Contenido:** `PackagedContent.honours` por jugador, en la copia de cada carrera al crearla (congelada, como `previousSeason`). Solo cambia `content_version`: los goldens reales regeneran su cabecera sin subir `SIM_VERSION` (#656).
+- **Atribución:** Leaguepedia, CC BY-SA, como el resto de los datos reales (ya en Créditos).
+
+### 3.5 Consultas
+
+| Consulta | Sesión | Da |
+| --- | --- | --- |
+| `career.history { year }` | Carrera | Lista de competiciones del año; por cada una terminada, campeón, plantilla, coach, subcampeón, puestos finales y premios; los tres equipos ideales de cada liga cuando toca |
+| `career.playerCareer { player }` | Carrera; fuera, solo el palmarés real | Palmarés, premios, clubes por temporada (de `projections_rosters` y los movimientos) y totales (suma de `projections_players` derivada con `stats/derive.ts`) |
+| `career.teamHistory { team }` | Carrera | Puesto final y títulos por año y competición, con el head coach de cada título |
+
+Lecturas con `WHERE` y los índices que ya hay (`projections_players_by_player`), más uno por equipo en las tablas nuevas.
+
+### 3.6 Pantallas
+
+- **Historial** (`careers/history/*.tsx`, ruta `/carrera/historial`): selector de año arriba; a la izquierda, las competiciones del año en una lista con scroll; a la derecha, el detalle de la elegida. Los equipos ideales van al final del grupo de su liga. Lo elegido va enmarcado, porque lleva logo (15-12).
+- **Ficha del jugador:** tercera opción del control «Atributos | Estadísticas | Carrera» (#1631).
+- **Perfil del equipo:** pestaña «Historial».
+- Los nombres de jugador y equipo abren su ficha o perfil, como en el resto de la app.
+
+### 3.7 Versión y efectos en otros planes
+
+| Tema | Efecto |
+| --- | --- |
+| `SIM_VERSION` y goldens de partida | Sin cambios: ni hechos nuevos ni cambios en la partida |
+| `PROJECTIONS_VERSION` | Sube (tablas nuevas); se rehacen al abrir |
+| `content_version` | Sube con el palmarés real (§3.4) |
+| Plan 14 (Y3) y #1104 | «Tu trayectoria» enlaza con el Historial |
+| Ampliación del plan 16 | La retirada (#1688) y la popularidad (#1687) leen el palmarés y los premios de aquí; el retirado sale en el historial con su año |
+| Plan 49 (personalidad, en redacción) | No cambia el historial; lee el palmarés como la retirada |
+| Plan 22 | Noticias de premios, Rookie of the Year y notas de temporada usan estos premios |
+| [Inventario de DraftSim](../research/draftsim-inventario.md) | MVP y equipos ideales pasan del plan 22 a este |
+
+## 4. Qué va en la Fase 6 y qué en la 8
+
+| Fase | Entregable | Tests |
+| --- | --- | --- |
+| **6** | Proyecciones de puestos, plantillas y movimientos; final con su MVP | P1–P11 |
+| **6** | Premios: «Jugador del partido», MVP de la competición y de la final, tres equipos ideales | A1–A9 |
+| **6** | Palmarés real en el contenido (sobre #1686) | R1–R4 |
+| **6** | Consultas `career.history`, `career.playerCareer`, `career.teamHistory`; abrir la final de años cerrados (#1595) | H1–H7 |
+| **6** | Pantalla Historial, pestaña «Carrera» de la ficha e historial del equipo | U1–U7 |
+| **8** | **Hall of Fame:** al retirarse (`players.retired`, plan 16), con una regla que parta de la popularidad (#1687); se decide al llegar a la Fase 8 | F1 |
+| **8** | **Récords:** de carrera (títulos, MVP, «Jugador del partido», partidas, kills) y de un game o serie (más kills, game más corto, racha de series), con una proyección de máximos | F2 |
+| **8** | Title Playground: títulos por equipo, jugador o región, con filtros de años y competición, línea acumulada y tarta | F3 |
+| **8** | Historial de partidos de cualquier equipo y head-to-head histórico (todas las temporadas) | F4 |
+| **8** | Compañeros más frecuentes, plantillas por fase, dinastías y rivalidades (con el plan 22) | — |
+| **8** | Premios congelados como hecho, si la narrativa los necesita (§3.3) | — |
+
+Tests de la Fase 8 (se amplían al llegar):
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| F1 | Entrar en el Hall of Fame es determinista y monótono: más popularidad al retirarse nunca deja fuera a nadie | Retirado sin títulos |
+| F2 | Cada récord coincide con recalcularlo desde los hechos; reabrir da lo mismo | Récord empatado: los dos, el más antiguo primero |
+| F3 | Los títulos del Title Playground suman lo mismo que el palmarés con los mismos filtros | Filtro sin títulos: vacío con texto |
+| F4 | El historial de partidos y el head-to-head de todas las temporadas suman lo mismo que las proyecciones de cada año | Equipo que no jugó un año |
+
+## 5. Riesgos
+
+- **Premios que cambian:** si cambia la nota del partido (cadena `sim:`) o la regla, los premios de una carrera vieja se recalculan al abrir. El golden A8 lo hace visible; la nota de los games ya guardados no cambia, porque está en sus hechos.
+- **Plantillas antes de los traspasos:** hasta que exista el mercado (plan 17), la plantilla del campeón es la del contenido. Los tests de movimientos con hechos sintéticos (P6, P7) cubren lo que llegará.
+- **Rehacer al abrir:** las tablas nuevas suman tiempo al abrir (hoy, 236 ms por año). Se mide en la carrera del bench antes de cerrar el issue de las proyecciones.
+- **Densidad a 1280×720:** competición con 14 equipos y plantilla de 7: el E2E a tres tamaños lo vigila.
+
+## 6. Documentación que cambia
+
+- [Plan general](00-plan-general.md): la fila 27 del índice.
+- [Inventario de DraftSim](../research/draftsim-inventario.md): la fila de premios.
+- Al implementar: `docs/guia/historial.md`, la guía de estadísticas (totales de carrera) y el plan 13 (tablas nuevas).
+
+## 7. Decisiones del usuario (16-12-2026)
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Quién cuenta como campeón? | **Solo quien jugó al menos una partida de la competición** suma el título (palmarés y popularidad). Los suplentes salen en la plantilla del campeón como «Suplente», sin título. En lo real, quién jugó sale de `ScoreboardPlayers` (P7, P11, R4) |
+| D2 | ¿Cómo se elige el MVP de una competición? | **Más veces «Jugador del partido»**; empate por nota media (A2) |
+| D3 | ¿Cuántos equipos ideales? | **Tres por liga y año** (primero, segundo y tercero), por nota media con un plus por el puesto del equipo (A5, A9) |
+| D4 | ¿Cuánto palmarés real antes de la carrera? | **Todos los títulos y premios desde 2011 más la temporada del contenido** (R1) |
+
+## 8. Troceado
+
+Issues en el tablero, con el milestone de su fase.
+
+| # | Issue | Tests | Depende de (paso o issue) | Fase |
+| --- | --- | --- | --- | --- |
+| 1 | [#1714](https://github.com/nbfrodri/riftlegends/issues/1714) `data`: real titles and awards since 2011 with the players who played | R1 (datos), R4 | #1686 | 6 |
+| 2 | [#1716](https://github.com/nbfrodri/riftlegends/issues/1716) `history`: placings, rosters played and moves projections | P1–P11 | — | 6 |
+| 3 | [#1720](https://github.com/nbfrodri/riftlegends/issues/1720) `history`: competition awards and the three all-pro teams | A1–A9 | 2 | 6 |
+| 4 | [#1721](https://github.com/nbfrodri/riftlegends/issues/1721) `content`: real honours in the career content copy | R1–R3 | 1 | 6 |
+| 5 | [#1722](https://github.com/nbfrodri/riftlegends/issues/1722) `history`: serve season history, player career and team history | H1–H7 | 2, 3, 4, #1595 | 6 |
+| 6 | [#1723](https://github.com/nbfrodri/riftlegends/issues/1723) `ui`: career history screen | U1, U2, U6, U7 | 5 | 6 |
+| 7 | [#1724](https://github.com/nbfrodri/riftlegends/issues/1724) `ui`: career tab in the player card and team history | U3, U4, U5 | 5, #1104, #1695 | 6 |
+| 8 | [#1725](https://github.com/nbfrodri/riftlegends/issues/1725) `history`: hall of fame | F1 | 5, #1693, #1687 | 8 |
+| 9 | [#1726](https://github.com/nbfrodri/riftlegends/issues/1726) `history`: career and single-game records | F2 | 2 | 8 |
+| 10 | [#1727](https://github.com/nbfrodri/riftlegends/issues/1727) `ui`: title playground | F3 | 5 | 8 |
+| 11 | [#1728](https://github.com/nbfrodri/riftlegends/issues/1728) `history`: match history and all-time head-to-head of any team | F4 | 2, #1595 | 8 |
+
+La popularidad (#1687) y la retirada (#1688) leen el palmarés y los premios de los pasos 2 y 3. Ningún paso sube `SIM_VERSION`.
