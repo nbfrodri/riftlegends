@@ -1867,6 +1867,7 @@
 	"competition.calendar.played": "Ver serie, {{where}}: {{a}} {{scoreA}} a {{scoreB}} {{b}}",
 	"competition.series.title": "{{a}} contra {{b}}",
 	"competition.series.unknown": "Serie",
+	"competition.series.loading": "Cargando la serie…",
 	"competition.series.where": "{{competition}}, {{stage}}, {{date}}",
 	"competition.series.back": "Volver",
 	"competition.advance.tournament": "Todo el torneo",

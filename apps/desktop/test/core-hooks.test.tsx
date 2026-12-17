@@ -10,6 +10,7 @@ import {
 	CoreErrorMessage,
 	CoreProvider,
 	useCoreCommand,
+	useCoreQueries,
 	useCoreQuery,
 	useFacts,
 } from "../src/renderer/core";
@@ -72,11 +73,15 @@ function fakeCore() {
 	};
 }
 
-async function renderWithCore(ui: ReactNode, api: CoreApi, locale = "en-US") {
-	const i18n = await createI18n(locale);
-	const client = new QueryClient({
+async function renderWithCore(
+	ui: ReactNode,
+	api: CoreApi,
+	locale = "en-US",
+	client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-	});
+	}),
+) {
+	const i18n = await createI18n(locale);
 	const view = render(
 		<I18nextProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
@@ -197,3 +202,26 @@ test("a failed query shows its translated error with its params", async () => {
 		"La interfaz y el núcleo son de versiones distintas (2 frente a 1). Reinicia el juego.",
 	);
 });
+
+function Counters() {
+	const [count] = useCoreQueries([countQuery]);
+	if (count?.error) return <CoreErrorMessage error={count.error} />;
+	return <output>{count?.data?.count ?? "…"}</output>;
+}
+
+// #1747: the app's client retried a rejection three times, about 7 s with
+// nothing on screen. The core gives the same answer to the same state, so
+// both hooks show it at once, with the app's own defaults.
+test.each([
+	["useCoreQuery", <Counter key="one" />],
+	["useCoreQueries", <Counters key="many" />],
+])(
+	"%s shows the core's rejection at once, without asking again",
+	async (_hook, ui) => {
+		const core = fakeCore();
+		core.fail({ code: "replay-unavailable", params: { series: "s" } });
+		await renderWithCore(ui, core.api, "en-US", new QueryClient());
+		expect(await screen.findByRole("alert")).toBeTruthy();
+		expect(core.api.query).toHaveBeenCalledTimes(1);
+	},
+);
