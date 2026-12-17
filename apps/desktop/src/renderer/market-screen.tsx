@@ -10,6 +10,7 @@ import {
 	usePlayerColumns,
 } from "./database/player-columns";
 import { type OpenPlayer, PlayerDialog } from "./database/player-dialog";
+import { usePlayerTableFilter } from "./database/player-table-filter";
 import { useStatsSource } from "./database/stats-queries";
 import { BrowseSessionProvider } from "./draft/session";
 import type { Bounds } from "./filter-panel";
@@ -42,6 +43,7 @@ function Market() {
 	const language = i18n.language;
 	const { block, blocked, data, error, teams, players, championNames } =
 		useContentDatabase();
+	const tableFilter = usePlayerTableFilter(players.length);
 	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
 	const stats = useStatsSource();
@@ -108,13 +110,7 @@ function Market() {
 									data={shown}
 									columns={columns}
 									getRowId={(player) => player.id}
-									filterLabel={t("market.filter.label")}
-									filterPlaceholder={t("market.filter.placeholder")}
-									filterClearLabel={t("search.clear")}
-									emptyText={t("market.empty")}
-									countLabel={(count) =>
-										t("market.count", { shown: count, total: players.length })
-									}
+									{...tableFilter}
 									locale={language}
 									onRowActivate={(player) =>
 										setOpen({

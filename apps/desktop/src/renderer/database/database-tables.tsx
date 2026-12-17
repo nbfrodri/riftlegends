@@ -16,6 +16,7 @@ import {
 	filterDatabasePlayers,
 } from "./database-filters";
 import { LeagueCell, TeamCell, usePlayerColumns } from "./player-columns";
+import { usePlayerTableFilter } from "./player-table-filter";
 
 type Team = ContentDatabase["teams"][number];
 
@@ -32,6 +33,7 @@ export function PlayerTable({
 	onOpen: (player: DatabasePlayer, trigger: HTMLElement | null) => void;
 }) {
 	const { t, i18n } = useTranslation();
+	const tableFilter = usePlayerTableFilter(players.length);
 	const language = i18n.language;
 	const [filters, setFilters] = useState<DatabaseFilters>(
 		EMPTY_DATABASE_FILTERS,
@@ -80,13 +82,7 @@ export function PlayerTable({
 					data={shown}
 					columns={columns}
 					getRowId={(player) => player.id}
-					filterLabel={t("market.filter.label")}
-					filterPlaceholder={t("market.filter.placeholder")}
-					filterClearLabel={t("search.clear")}
-					emptyText={t("market.empty")}
-					countLabel={(count) =>
-						t("market.count", { shown: count, total: players.length })
-					}
+					{...tableFilter}
 					locale={language}
 					onRowActivate={(player) =>
 						onOpen(
