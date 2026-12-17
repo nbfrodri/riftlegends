@@ -1,0 +1,123 @@
+import {
+	MARKET_VALUE,
+	type PlayerAttribute,
+	type Role,
+} from "@rift-legends/contracts";
+import { SCALE } from "../math/fixed";
+import { clamp, roundHalfEven } from "../math/int";
+import { agePeak } from "../players/age";
+import { developPlayer } from "../players/development";
+import { levelAfter } from "../players/level";
+import {
+	baseValue,
+	leagueFactor,
+	limited,
+	type MarketValue,
+	type Titles,
+	times,
+	titlesBonus,
+} from "./factors";
+
+// Plan 30 §8 (V1–V10): what a player is worth today, in whole dollars. Pure
+// and without dice. The age enters through the level the plan 16 curve
+// expects over the next two preseasons, own hidden peak included, so a young
+// player who still improves is worth more than his level of today.
+
+export interface PlayerValueInput {
+	readonly id: string;
+	readonly role: Role;
+	/** Whole years today (`developmentAge`). */
+	readonly age: number;
+	readonly attributes: Readonly<Record<PlayerAttribute, number>>;
+	readonly remainders: Readonly<Partial<Record<PlayerAttribute, number>>>;
+	readonly level: number;
+	/** Level of the player's league, 0 to 10,000 (plan 14 §6). */
+	readonly leagueLevel: number;
+	/**
+	 * Mean role rating of the last 10 official series and the median of the
+	 * role and league, in hundredths of a point (#348); null without series.
+	 */
+	readonly form: { readonly rating: number; readonly median: number } | null;
+	readonly titles: Titles;
+}
+
+export type PlayerValuePart =
+	| "base"
+	| "age"
+	| "league"
+	| "role"
+	| "form"
+	| "titles"
+	| "limit";
+
+const PROJECTED_YEARS = 2;
+
+/**
+ * Mean of today's level and the next two years', in fixed point. Each year's
+ * level comes from all the change since today, rounded once: rounding year by
+ * year, as the career does, could put a better prospect up to a third of a
+ * level below a worse one, tens of thousands of dollars.
+ */
+function expectedLevel(input: PlayerValueInput, careerSeed: number): number {
+	const peak = agePeak(careerSeed, input.id);
+	let year = {
+		attributes: input.attributes,
+		remainders: input.remainders,
+		level: input.level,
+	};
+	let total = input.level;
+	for (let ahead = 0; ahead < PROJECTED_YEARS; ahead++) {
+		year = developPlayer({
+			...year,
+			role: input.role,
+			age: input.age + ahead,
+			peak,
+			trained: 0,
+		});
+		total += levelAfter(
+			input.role,
+			input.level,
+			input.attributes,
+			year.attributes,
+		);
+	}
+	return roundHalfEven(total * SCALE, PROJECTED_YEARS + 1);
+}
+
+const formShare = (form: PlayerValueInput["form"]) =>
+	form
+		? clamp(form.rating - form.median, -MARKET_VALUE.form, MARKET_VALUE.form)
+		: 0;
+
+/**
+ * `base(expected level) × league × role × (1 + form + titles)`, with the
+ * breakdown as the difference each step makes, so the parts add up to the
+ * value (V6). The contract years do not count (P7).
+ */
+export function playerMarketValue(
+	input: PlayerValueInput,
+	careerSeed: number,
+): MarketValue<PlayerValuePart> {
+	const league = leagueFactor(input.leagueLevel);
+	const bonus = titlesBonus(input.titles);
+	const form = formShare(input.form);
+	const today = baseValue(input.level * SCALE);
+	const expected = baseValue(expectedLevel(input, careerSeed));
+	const inLeague = times(expected, league);
+	const inRole = times(inLeague, MARKET_VALUE.role[input.role]);
+	const inForm = times(inRole, SCALE + form);
+	const withTitles = times(inRole, SCALE + form + bonus);
+	const { value, limit } = limited(withTitles);
+	return {
+		value,
+		parts: {
+			base: today,
+			age: expected - today,
+			league: inLeague - expected,
+			role: inRole - inLeague,
+			form: inForm - inRole,
+			titles: withTitles - inForm,
+			limit,
+		},
+	};
+}
