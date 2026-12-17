@@ -1,7 +1,17 @@
-import type { StaffId, StaffPositions } from "@rift-legends/contracts";
+import type {
+	CoreError,
+	StaffId,
+	StaffPositions,
+} from "@rift-legends/contracts";
 import type { SeasonContent } from "../competition/handlers";
 import type { Emitted, Outcome } from "../server/dispatcher";
-import { aiPositions, assignPost, type Post } from "../staff/positions";
+import {
+	aiPositions,
+	assignPost,
+	type Post,
+	reachable,
+	samePositions,
+} from "../staff/positions";
 import type { Career, CareerState } from "./career";
 
 // Plan 29, P1, P6–P8 (#1600): the staff positions of the career's teams. The
@@ -14,13 +24,14 @@ const membersOf = (content: SeasonContent, team: string) =>
 	(content.match.staff ?? []).filter((member) => member.team === team);
 
 /** The positions of `team`: the ones its manager set, or its AI's. */
-const positionsOf = (career: Career, team: string): StaffPositions =>
+const teamPositions = (career: Career, team: string): StaffPositions =>
 	career.staffPositions[team] ??
 	aiPositions(membersOf(career.content, team)).positions;
 
 /**
- * The AI's promotions to head coach in the content's teams (P8), one
- * `staff.promoted` each, for the career's start. Teams in content order.
+ * The promotions to head coach of the content's teams without one (P8), the
+ * user's too, one `staff.promoted` each, for the career's start: every team
+ * starts with its AI's positions. Teams in content order.
  */
 export function staffPromotions(content: SeasonContent): Emitted[] {
 	return content.match.teams.flatMap(({ id: team }) => {
@@ -29,15 +40,17 @@ export function staffPromotions(content: SeasonContent): Emitted[] {
 	});
 }
 
-const wrongAction = {
+const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 	ok: false as const,
-	error: { code: "wrong-action" as const, params: {} },
-};
+	error: { code, params },
+});
 
 /**
  * The `staff.assign` command (P1–P4): `person` of the user's team to `post`.
- * Another team, someone not of the user's, no club or no change answer
- * `wrong-action` (P6).
+ * Another team, someone not of the user's, or no club answer `wrong-action`
+ * (P6); a person to an analyst slot past the next free one,
+ * `invalid-command`; and a command that leaves the positions as they are,
+ * emptying a post nobody holds included, `no-change`.
  */
 export function assignStaff(
 	state: CareerState,
@@ -49,13 +62,16 @@ export function assignStaff(
 	}: { team: string; post: Post; person: StaffId | null; swap: boolean },
 ): Outcome<CareerState> {
 	const { career } = state;
-	if (!career || career.sacked || team !== career.team) return wrongAction;
+	if (!career || career.sacked || team !== career.team)
+		return reject("wrong-action");
 	const members = membersOf(career.content, team);
 	if (person !== null && !members.some(({ id }) => id === person))
-		return wrongAction;
-	const before = positionsOf(career, team);
+		return reject("wrong-action");
+	const before = teamPositions(career, team);
+	if (person !== null && !reachable(before, post))
+		return reject("invalid-command", { path: "post" });
 	const after = assignPost(before, { post, person, swap });
-	if (after === before) return wrongAction;
+	if (samePositions(before, after)) return reject("no-change");
 	return {
 		ok: true,
 		state: {
@@ -67,4 +83,16 @@ export function assignStaff(
 		},
 		facts: [{ type: "staff.assigned", team, post, person, before, after }],
 	};
+}
+
+/**
+ * The staff positions once the manager leaves `from`: its AI holds them again,
+ * from the content (plan 29, §3), and the new club starts from its AI's.
+ */
+export function leaveStaff(
+	positions: Career["staffPositions"],
+	from: string,
+): Career["staffPositions"] {
+	const { [from]: _, ...kept } = positions;
+	return kept;
 }

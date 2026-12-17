@@ -73,7 +73,10 @@ const factCatalog = defineFacts({
 		before: staffPositions,
 		after: staffPositions,
 	},
-	/** An AI team without a head coach moved `person` to it (plan 29, P8). */
+	/**
+	 * A team without a head coach moved `person` to it as its AI does, at the
+	 * career's start (plan 29, P8): the user's team too.
+	 */
 	"staff.promoted": { team: teamId, person: staffId, from: staffPost },
 	/** The user turned the sacking option on (plan 14 §6, I6). */
 	"career.sackingEnabled": {},

@@ -193,9 +193,10 @@ Las tablas de pesos van como datos en `packages/core/staff`; los números finale
 
 **Hecho en #1600.** El comando y sus hechos están en `packages/core/career/staff.ts` (P1, P6 y P7, y los hechos de P8).
 
-- **`staff.assign { team, post, person, swap }`:** `person` (o `null` para vaciar) del equipo del usuario a `post`. Otro equipo, alguien que no es del equipo, sin carrera o despedido: `wrong-action`. Un comando que no cambia nada también, porque todo comando aceptado emite hechos.
+- **`staff.assign { team, post, person, swap }`:** `person` (o `null` para vaciar) del equipo del usuario a `post`. Otro equipo, alguien que no es del equipo, sin carrera o despedido: `wrong-action`. Una plaza de analista más allá de la siguiente libre: `invalid-command`. Un comando que deja los puestos igual (se comparan los ocupantes, no la plaza pedida): `no-change`, código nuevo con texto ES/EN, porque todo comando aceptado emite hechos.
+- **Cambio de club:** el club que deja el manager vuelve a los puestos de su IA (se borra su entrada de `staffPositions`), y el nuevo empieza con los de la suya.
 - **`staff.assigned`:** equipo, puesto, persona y los puestos antes y después. El estado guarda los del equipo en `staffPositions`.
-- **`staff.promoted`:** al crear la carrera, uno por cada equipo de la IA sin head coach, al final del bloque de `career.created`. Una carrera migrada (#1438) no los tiene: sus hechos no cambian.
+- **`staff.promoted`:** al crear la carrera, uno por cada equipo sin head coach (también el del usuario, que empieza con los puestos de su IA), al final del bloque de `career.created`. Una carrera migrada (#1438) no los tiene: sus hechos no cambian.
 - **IA:** sus puestos salen del contenido con `aiPositions` cada vez que se piden y no se guardan.
 - **Cuándo cuenta:** el comando vale en cualquier momento. Ningún sistema lee aún los puestos; el primero que los lea (#1442, #1443) toma los del inicio de cada serie.
 

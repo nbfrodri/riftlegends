@@ -105,6 +105,23 @@ function positionsOf(holders: ReadonlyMap<string, StaffId>): StaffPositions {
 	return positions;
 }
 
+/** Whether two positions have the same holder in every post. */
+export function samePositions(a: StaffPositions, b: StaffPositions): boolean {
+	const left = holdersOf(a);
+	const right = holdersOf(b);
+	return (
+		left.size === right.size &&
+		[...left].every(([post, person]) => right.get(post) === person)
+	);
+}
+
+/**
+ * Whether someone can go to `post` in `positions`: an analyst slot is one
+ * held or the next free one, never past it, since the analysts close any gap.
+ */
+export const reachable = (positions: StaffPositions, post: Post): boolean =>
+	post.role !== "analyst" || post.slot <= positions.analysts.length;
+
 /** The post `person` holds, if any. */
 export const postOf = (
 	positions: StaffPositions,
