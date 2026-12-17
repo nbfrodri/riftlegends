@@ -15,6 +15,8 @@ import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
+import type { OpenOffer } from "./offers";
+import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
 
 // The career module (plan 13, P1): one state and one position that compose the
@@ -70,6 +72,13 @@ export interface Career {
 		readonly season: number;
 		readonly reason: SackingReason;
 	} | null;
+	/** The offers of other clubs still open (plan 14 §6, O9). */
+	readonly offers: readonly OpenOffer[];
+	/**
+	 * The last closed seasons as the reputation reads them (R1), oldest first.
+	 * The reputation is not saved: it is worked out of them (R3).
+	 */
+	readonly records: readonly SeasonRecord[];
 }
 
 export interface CareerState {
@@ -154,6 +163,8 @@ export function createCareer(
 				verdicts: [],
 				history: [],
 				sacked: null,
+				offers: [],
+				records: [],
 			},
 		},
 		facts: [

@@ -187,6 +187,17 @@ const IN_PLAY_SERIES = "id NOT GLOB '[0-9]*:*'";
 const encode = (facts: readonly Fact[]) =>
 	facts.map((fact) => [fact.position, fact.type, encodeFact(fact)] as const);
 
+/**
+ * The club the user took in these facts, if any (plan 14 §6, C1): the career
+ * manager lists the career with it from then on.
+ */
+const arrivedAt = (facts: readonly Fact[]) => {
+	const to = [...facts]
+		.reverse()
+		.find(({ type }) => type === "career.offerAccepted")?.to;
+	return typeof to === "string" ? to : undefined;
+};
+
 /** Encodes the record now and returns the writes for its transaction. */
 const writes = (record: CommandRecord) => {
 	const lines = encode(record.last.facts);
@@ -220,6 +231,8 @@ const writes = (record: CommandRecord) => {
 		db.prepare(
 			"UPDATE meta SET game_date = ?, sim_version = coalesce(?, sim_version)",
 		).run(record.gameDate, record.simVersion ?? null);
+		const club = arrivedAt(record.last.facts);
+		if (club !== undefined) db.prepare("UPDATE meta SET team = ?").run(club);
 		if (record.closedSeason !== undefined)
 			db.prepare(`UPDATE series SET id = ? || id WHERE ${IN_PLAY_SERIES}`).run(
 				`${record.closedSeason}:`,

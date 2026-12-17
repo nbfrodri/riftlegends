@@ -491,6 +491,7 @@
 	"errors.export-failed": "The career could not be exported.",
 	"errors.ironman": "An ironman career cannot restore copies.",
 	"errors.unknown-backup": "That copy no longer exists or cannot be read.",
+	"errors.offer-expired": "That offer is no longer available.",
 	"exportFailed.reason.disk-full": "The disk is full.",
 	"exportFailed.reason.read-only": "That folder cannot be written to.",
 	"exportFailed.reason.disk-error": "The disk failed while writing.",

@@ -46,6 +46,8 @@ export const ERROR_CODES = [
 	// Restoring a copy (plan 28, #809)
 	"ironman",
 	"unknown-backup",
+	// Club changes (plan 14 §6): the offer lapsed or was answered
+	"offer-expired",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

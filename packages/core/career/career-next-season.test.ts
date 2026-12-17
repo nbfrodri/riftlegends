@@ -12,6 +12,8 @@ import {
 	playToTheEnd,
 	shortLeague,
 } from "./career.fixtures";
+import { offerClubs, preseasonOffers, receivedFact } from "./offers";
+import { reputationOfFacts, seasonRecords } from "./reputation";
 import {
 	careerContent,
 	parseCareer,
@@ -81,6 +83,8 @@ const finished = new Map<
 	{
 		readonly session: ReturnType<ReturnType<typeof careerCore>["session"]>;
 		readonly first: Fact | undefined;
+		/** Every fact of the career so far. */
+		readonly facts: readonly Fact[];
 	}
 >();
 
@@ -90,14 +94,13 @@ function finishedCareer(variant: Variant = "fictional") {
 	const done = finished.get(variant);
 	if (done) {
 		game.restore(done.session);
-		return { game, first: done.first };
+		return { game, first: done.first, facts: done.facts };
 	}
-	const first = game
-		.send("career.create", start)
-		.find(({ type }) => type === "season.created");
-	playToTheEnd(game, "forge");
-	finished.set(variant, { session: game.session(), first });
-	return { game, first };
+	const facts = game.send("career.create", start);
+	const first = facts.find(({ type }) => type === "season.created");
+	facts.push(...playToTheEnd(game, "forge"));
+	finished.set(variant, { session: game.session(), first, facts });
+	return { game, first, facts };
 }
 
 const career = (game: ReturnType<typeof careerCore>) => {
@@ -121,7 +124,14 @@ describe("career.nextSeason after the final stop", () => {
 		expect(created?.teams).toEqual(first?.teams);
 		for (const fact of facts.filter(({ type }) => type.startsWith("career.")))
 			expect(careerFacts.schema.safeParse(fact).success).toBe(true);
-		expect(facts.at(-1)?.type).toBe("career.objectivesSet");
+		// The board's objectives close the season's facts; the offers follow.
+		const set = facts.findIndex(({ type }) => type === "career.objectivesSet");
+		expect(
+			facts.slice(0, set).every(({ type }) => !type.startsWith("career.")),
+		).toBe(true);
+		expect(
+			facts.slice(set + 1).every(({ type }) => type === "career.offerReceived"),
+		).toBe(true);
 		expect(game.query("season.overview", {})).toMatchObject({ year: 2027 });
 	});
 
@@ -229,6 +239,93 @@ describe("career.nextSeason after the final stop", () => {
 		expect(history.map(({ season }) => season)).toEqual([2026, 2027]);
 		// The board could sack in 2027: only the first season is protected.
 		expect(history[1]?.protected).toBeUndefined();
+	});
+});
+
+describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
+	it("keeps the closed season as the reputation reads it from the facts", () => {
+		const { game, facts } = finishedCareer();
+		game.send("career.nextSeason", {});
+		expect(career(game).records).toEqual(seasonRecords(facts));
+	});
+
+	it("draws the offers of the stream with the reputation of the facts", () => {
+		// Every variant draws with its own reputation; one has offers at least.
+		const drawn = (["fictional", "winning", "losing"] as const).map(
+			(variant) => {
+				const { game, facts } = finishedCareer(variant);
+				const next = game.send("career.nextSeason", {});
+				const [created] = next;
+				const teams = created?.teams as {
+					id: string;
+					region: string;
+					rank: number;
+				}[];
+				const expected = preseasonOffers({
+					seed: created?.seed as number,
+					season: 2027,
+					day: 0,
+					enabled: true,
+					reputation: reputationOfFacts([...facts, ...next]).value,
+					waitedDays: 0,
+					clubs: offerClubs(teams),
+					current: "forge",
+					previous: null,
+					region: teams.find(({ id }) => id === "forge")?.region ?? null,
+					promotion: false,
+					open: [],
+				});
+				const received = next.filter(
+					({ type }) => type === "career.offerReceived",
+				);
+				expect(received).toEqual(
+					expected.map((offer) => expect.objectContaining(receivedFact(offer))),
+				);
+				expect(career(game).offers).toEqual(
+					expected.map(({ offerId, team, expires, kind }) => ({
+						offerId,
+						team,
+						expires,
+						kind,
+					})),
+				);
+				return expected.length;
+			},
+		);
+		expect(drawn.some((count) => count > 0)).toBe(true);
+	});
+
+	it("draws none with the sacking option off (D2)", () => {
+		const game = careerCore({ fictional: contents.fictional });
+		game.send("career.create", { ...start, sacking: false });
+		playToTheEnd(game, "forge");
+		const next = game.send("career.nextSeason", {});
+		expect(next.some(({ type }) => type.startsWith("career.offer"))).toBe(
+			false,
+		);
+	});
+
+	it("lapses the closed season's offers that are still open", () => {
+		const { game } = finishedCareer();
+		const session = game.session();
+		const saved = career(game);
+		const old = {
+			offerId: "old",
+			team: "shoal",
+			expires: 999,
+			kind: "vacancy",
+		} as const;
+		game.restore({
+			...session,
+			state: { ...session.state, career: { ...saved, offers: [old] } },
+		});
+		const next = game.send("career.nextSeason", {});
+		expect(
+			next.filter(({ type }) => type === "career.offerExpired"),
+		).toMatchObject([{ offerId: "old" }]);
+		expect(career(game).offers.some(({ offerId }) => offerId === "old")).toBe(
+			false,
+		);
 	});
 });
 

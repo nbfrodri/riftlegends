@@ -47,10 +47,12 @@ describe("schema v1", () => {
 		// it (#905); v10, the levels and items of each player in it (#338); v11,
 		// whether each champion is melee in it (#1548); v12, optional stats from
 		// the previous season (#1331); v13, the series rows of closed seasons
-		// under their year, which older builds would not check (#1429).
-		expect(SCHEMA_VERSION).toBe(13);
+		// under their year, which older builds would not check (#1429); v14, the
+		// open offers and the closed seasons the reputation reads in the state
+		// (#1101).
+		expect(SCHEMA_VERSION).toBe(14);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 13,
+			schemaVersion: 14,
 			...meta,
 			gameDate: "2026-01-02",
 		});
