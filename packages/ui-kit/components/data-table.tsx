@@ -304,7 +304,7 @@ export function DataTable<Row extends RowData>({
 							value={String(table.state.globalFilter ?? "")}
 							placeholder={filterPlaceholder}
 							onValueChange={table.setGlobalFilter}
-							clearLabel={filterClearLabel}
+							clearLabel={filterClearLabel ?? ""}
 							className="w-52"
 							inputClassName="h-7 rounded-control border border-line bg-surface px-2 text-text placeholder:text-muted"
 						/>
