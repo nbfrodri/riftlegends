@@ -1,6 +1,6 @@
 # Plan 53: segundas divisiones, academias, leyendas y agentes libres reales
 
-- **Estado:** propuesto (17-12-2026). El usuario pidió el 17-12 empezar ya este punto de la Fase 6 y que los jugadores reales sin equipo estén en el mundo desde el primer día (§4.7). Ese día decidió las ligas, que no se juegan aún, la academia como filial y las leyendas como agentes libres normales ([§9](#9-decisiones-del-usuario-17-12-2026)); quedan [tres preguntas](#10-preguntas-para-el-usuario). Los issues se trocean cuando estén las respuestas.
+- **Estado:** propuesto (17-12-2026). El usuario pidió el 17-12 empezar ya este punto de la Fase 6 y que los jugadores reales sin equipo estén en el mundo desde el primer día (§4.7). Ese día decidió las ligas, que no se juegan aún, la academia como filial, las leyendas como agentes libres normales, los agentes libres reales desde 2016 y cómo se envejecen ([§9](#9-decisiones-del-usuario-17-12-2026)); quedan [dos preguntas](#10-preguntas-para-el-usuario). Los issues se trocean cuando estén las respuestas.
 - **Fase:** 6. **No toca la partida:** ni `core/match`, ni goldens de partida, ni bandas, ni el contenido que lee la simulación de los equipos top. Los pasos que cambian hechos de una carrera siguen la regla del 15-12: esperan al cierre de la 3.5 o van por la cadena `sim:`.
 - **Depende de:** pipeline del [plan 11](11-datos-reales.md), [curvas de edad](16-curvas-de-edad.md) (#1430–#1435), [regens y retiradas](16-regens-y-retiradas.md) (#1686–#1696), [decisiones de los jugadores](17-decisiones-de-jugadores.md) (agentes libres y ventanas), [scouting](19-scouting.md) (conocimiento y SoloQ), [finanzas](30-finanzas.md) (reglas de liga y valor de mercado), [roles](50-roles-del-jugador.md) y [clubes de la IA](52-ia-de-los-clubes.md).
 - **Ya decidido y no se reabre:** segundas divisiones reales desde Leaguepedia, con atributos por liga, que son también la liga de las academias; leyendas como agentes libres al empezar la carrera, que la IA también ficha, con su prime mezclado con su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11). Conocimiento inicial de un jugador de segunda: 30 ([plan 19](19-scouting.md#conocimiento)). Una segunda división hereda el estilo de su región (#996). La referencia «Su región» de la ficha ya incluye la segunda división (#865). Ascensos y descensos en la Fase 10, con franquicias por defecto (#1517).
@@ -16,6 +16,7 @@ El mundo de la carrera crece por debajo de las ligas top: los jugadores reales d
 | Academias: vínculo con su club, subir y bajar jugadores | Equipos de segunda en Draft rápido y Torneo (con el plan 24) |
 | Leyendas: selección, prime, edad actual, mercado y retirada | Ligas sin datos oficiales en 2026 (§3) como ligas del juego; sus jugadores sí pueden ser agentes libres reales |
 | Agentes libres reales sin equipo, en el mundo desde el primer día | Regens reales: siguen inventados (plan 16), porque el talento futuro del SoloQ aún no existe |
+| Exjugadores del staff que vuelven a jugar ([P8](#10-preguntas-para-el-usuario)) | Jugadores que pasan al staff: ya en el plan 16 |
 | Paridad con la IA, tamaño y CPU | Noticias de una leyenda que vuelve (plan 22): aquí, solo el hecho |
 
 ## Cómo se le explica al jugador
@@ -30,6 +31,7 @@ Por debajo de cada liga top hay una segunda división con jugadores reales: LCK 
 | Plantilla | Sección «Academia» con sus jugadores y los botones «Subir al primer equipo» y «Bajar a la academia»; fuera de ventana, desactivados con el motivo en el tooltip |
 | Ficha de una leyenda | Etiqueta «Leyenda que vuelve»; tooltip «Mejor año: 2018 con su club; ahora 29 años»; por grupo de atributos, icono y frase: «Lectura: como en su mejor año», «Mecánicas: perdió 6 por la edad» |
 | Inicio, al crear la carrera | Tarjeta «Vuelven las leyendas» con cada una, su rol y su bandera; después, quién ficha a cada una |
+| Ficha de staff de un exjugador | «Puede volver a jugar: Mid», con su rango estimado en el tooltip, y el botón «Ofrecer contrato de jugador»; en el Mercado, filtro «Exjugadores en el staff» |
 | Ficha de un agente libre real | Su foto si la hay, bandera, «Agente libre desde 2025», su último equipo y año reales en la trayectoria, su rango del SoloQ y su rango de atributos según lo que sabes |
 | Base de datos, Mercado y fichas | Un icono por estado, como en Leaguepedia: agente libre, suplente (con su rol), coach y streamer; va en un issue aparte del coordinador, fuera de este plan |
 | Mercado, movimientos | Las subidas, bajadas y fichajes de la IA con su motivo en una línea («Subió a X: hueco de ADC») |
@@ -74,7 +76,7 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| R1 | `data:content` publica `free-agents.json` con los jugadores sin equipo en Leaguepedia que cumplen las reglas de [P7](#10-preguntas-para-el-usuario): 20 o más partidas en ligas que traemos, última partida oficial desde el año elegido, fecha de nacimiento y nivel estimado de hoy al menos la mediana de la segunda división de su región. `IsRetired` no los saca: se guarda como dato | Fecha de nacimiento desconocida: fuera (sin edad no hay curva) |
+| R1 | `data:content` publica `free-agents.json` con los jugadores sin equipo en Leaguepedia que cumplen las reglas de [DU7](#9-decisiones-del-usuario-17-12-2026): 20 o más partidas en ligas que traemos, última partida oficial desde 2016, fecha de nacimiento y nivel estimado de hoy al menos la mediana de la segunda división de su región. `IsRetired` no los saca: se guarda como dato | Fecha de nacimiento desconocida: fuera (sin edad no hay curva) |
 | R2 | Mandan las plantillas y el staff del snapshot: nadie que esté en una plantilla top o de segunda, en el staff o entre las leyendas | Campo `Team` vacío en Leaguepedia pero jugador en una plantilla de 2026: fuera |
 | R3 | Cada uno lleva región (la de su última liga), rol, nacionalidad, fecha de nacimiento, último equipo y año, y los atributos de su último año con 20 o más partidas, con las recetas de J1 en esa liga y ese año | Año sin daño (antes de 2021) o sin visión (antes de 2019): esos atributos, estimados y marcados; liga antigua con otro nombre: la de hoy (§4.7) |
 | R4 | Al crear la carrera se envejecen desde su último año con la misma función que las leyendas (C2), con la bajada de agente libre por los años sin jugar, y entran como agentes libres en el SoloQ de su región con `freeSince` en su último año real | Último año = temporada del snapshot: sin envejecer |
@@ -82,6 +84,17 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 | R6 | Retirada y listón como cualquier agente libre (plan 16 y plan 17), contando los años sin equipo desde su último año real | Agente libre de 29 con dos años sin equipo: puede retirarse en el primer cierre |
 | R7 | Misma semilla, mismos jugadores con los mismos atributos; los regens del plan 16 nunca toman su nick (N2 amplía su lista) | Otra semilla: otros picos propios, mismos jugadores |
 | R8 | Orden fijo en el fichero: por región, nivel estimado, edad y id | Dos ejecuciones con la misma caché: mismos bytes |
+
+### Staff que vuelve a jugar ([P8](#10-preguntas-para-el-usuario))
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| S1 | El pipeline publica el perfil de jugador de cada miembro del staff que cumple la regla de R1 (20 o más partidas, última desde 2016, nacimiento y nivel de hoy ≥ mediana de segunda de su región), con el mismo id de persona que su ficha de staff | Mismo nick que otro jugador: se empareja por la página de Leaguepedia, nunca por el nick |
+| S2 | Una oferta de contrato de jugador a alguien del staff sigue el plan 17 (utilidad, listón y negociación); si es de otro club, se paga su buyout de staff (plan 30) | Club que no tiene presupuesto para el buyout: `budget` |
+| S3 | Si acepta, deja su puesto de staff vacío y su aporte sale del desglose del equipo desde ese día; pasa a ser jugador con su versión actual (C2) | Head coach que vuelve a jugar: el equipo queda sin head coach hasta que contrate o ascienda a alguien (plan 29) |
+| S4 | **Paridad:** la IA lo hace con la misma función, cuando necesita un jugador de ese rol y es su mejor opción con su presupuesto | Club de la IA sin ese hueco: no lo hace |
+| S5 | Solo dentro de una ventana de fichajes (W2 del plan 17) | Fuera de ventana: `window-closed` |
+| S6 | Al retirarse otra vez, las reglas del plan 16 pueden devolverlo al staff | — |
 
 ### Núcleo y carrera (`packages/core`)
 
@@ -103,10 +116,10 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 
 | # | Comportamiento | Límite |
 | --- | --- | --- |
-| B1 | Contenido nuevo empaquetado (jugadores, equipos, staff, estadísticas, leyendas y agentes libres reales) | 3,5 MB sin comprimir (estimado: unos 2,8 MB, §4.10) |
+| B1 | Contenido nuevo empaquetado (jugadores, equipos, staff, estadísticas, leyendas y agentes libres reales) | 3,5 MB sin comprimir (estimado: unos 3,1 MB, §4.11) |
 | B2 | `season-size.bench` con segundas divisiones y leyendas | 64 MB por año (hoy 58 MB) y 50 ms de p95 al guardar, con la regla de #1416 |
 | B3 | Año IA en `bench.yml` | 60 s de CPU (hoy 36 s); objetivo del plan, +3 % como mucho |
-| B4 | Evolución anual con unos 1.650 jugadores | Una pasada por jugador y atributo, por conteo (E15 del plan 16) |
+| B4 | Evolución anual con unos 1.780 jugadores | Una pasada por jugador y atributo, por conteo (E15 del plan 16) |
 
 ### Interfaz (`apps/desktop`)
 
@@ -122,7 +135,7 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 
 ## 3. Datos: lo que hay en Leaguepedia para 2026
 
-Consultado el 17-12-2026 en Cargo (`Tournaments` y `ScoreboardPlayers`, solo recuentos). Equipos y jugadores cuentan todos los torneos de la liga, clasificatorios incluidos; la regla J4a deja menos. Entran las 12 ligas de la tabla salvo la LDL, que no existe en 2026 ([D1](#9-decisiones-del-usuario-17-12-2026)).
+Consultado el 17-12-2026 en Cargo (`Tournaments` y `ScoreboardPlayers`, solo recuentos). Equipos y jugadores cuentan todos los torneos de la liga, clasificatorios incluidos; la regla J4a deja menos. Entran las 12 ligas de la tabla salvo la LDL, que no existe en 2026 ([DU1](#9-decisiones-del-usuario-17-12-2026)).
 
 | Región | Segunda división (nombre en Leaguepedia) | Oficial | Equipos | Jugadores | Partidas 2026 |
 | --- | --- | --- | --- | --- | --- |
@@ -182,13 +195,13 @@ Medido el 17-12 con el cliente del pipeline (su caché y su límite de 6 consult
 - **Nivel estimado:** aproximación para dimensionar, no el valor del juego. Percentil de KDA y oro por partida en su liga, año y rol, más los puntos de liga, ajustado a los niveles del contenido de 2026 (278 titulares top: nivel ≈ 30,3 + 0,63 × aproximación, error típico 4,8). Después se envejece hasta 2026 con la tabla del plan 16 (pesos iguales, ética media) y la bajada de agente libre por los años sin jugar. El valor real sale de las recetas en el paso 3b.
 - **Fichables:** todos los que tienen nivel estimado superan al titular más flojo de una liga top (54). La columna de la derecha es el filtro útil: los que hoy jugarían al menos como un titular medio de segunda.
 - **2026:** casi todos tienen plantilla en una segunda división del contenido (el campo `Team` de Leaguepedia no está al día) y R2 los saca; no cuentan en las opciones.
-- **`IsRetired`:** lo llevan 4.075 de 5.805, también muchos que jugaron en 2023 o 2024. Que vuelvan es parte del juego, así que no se filtra por él. Quitarlos dejaría unos 200 con la recomendación.
+- **`IsRetired`:** lo llevan 4.075 de 5.805, también muchos que jugaron en 2023 o 2024. Que vuelvan es parte del juego, así que no se filtra por él. Quitarlos dejaría unos 200 con 2016.
 - **Por opción** (última partida desde ese año hasta 2025, 20+ partidas, nacimiento y nivel de hoy ≥ mediana de segunda; unos 1,55 KB por jugador sin estadísticas del año anterior):
 
 | Desde | Jugadores | Con `IsRetired` | Corea | China | EMEA | LCP | Norteamérica | Brasil | Contenido |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2016 | 677 | 475 | 100 | 147 | 131 | 135 | 89 | 70 | 1,05 MB |
-| **2019** | **554** | **354** | **77** | **120** | **106** | **114** | **73** | **59** | **0,86 MB** |
+| **2016 (elegido)** | **677** | **475** | **100** | **147** | **131** | **135** | **89** | **70** | **1,05 MB** |
+| 2019 | 554 | 354 | 77 | 120 | 106 | 114 | 73 | 59 | 0,86 MB |
 | 2021 | 450 | 258 | 51 | 94 | 90 | 100 | 62 | 48 | 0,70 MB |
 | 2023 | 313 | 140 | 34 | 64 | 54 | 78 | 45 | 33 | 0,49 MB |
 
@@ -225,7 +238,7 @@ Se reutiliza la fórmula del plan 11: percentil por rol dentro de su liga, banda
 - La banda D6 (de M − 12 a M − 4) deja a un titular típico de LCK CL hacia 74, como uno de LCS, y por encima de los regens, que nacen hacia M − 18 (plan 16).
 - **Estadísticas del año anterior** ([plan 42](42-estadisticas-pro.md)): las reales de su liga, con su nombre al lado. Los percentiles del comparador se calculan solo dentro de la misma liga. Cambia la línea «Sin datos: … segundas divisiones» del plan 42.
 
-### 4.3 ¿Se juegan las segundas divisiones? (decidido, [D2](#9-decisiones-del-usuario-17-12-2026))
+### 4.3 ¿Se juegan las segundas divisiones? (decidido, [DU2](#9-decisiones-del-usuario-17-12-2026))
 
 | Opción | Qué da | Coste |
 | --- | --- | --- |
@@ -235,7 +248,7 @@ Se reutiliza la fórmula del plan 11: percentil por rol dentro de su liga, banda
 
 Con A, la forma de un jugador de segunda no cambia en la temporada y los minutos del crecimiento salen de su papel (titular o suplente), no de partidas jugadas (C6).
 
-### 4.4 Academias (decidido, [D3](#9-decisiones-del-usuario-17-12-2026))
+### 4.4 Academias (decidido, [DU3](#9-decisiones-del-usuario-17-12-2026))
 
 - **Filial del club:** la misma caja y el mismo manager. El usuario con un club que tiene academia la gestiona; un club de la IA, su manager.
 - **Subir y bajar** solo dentro de una ventana de su liga (plan 17), sin coste y con el mismo contrato (C5). No es un traspaso ni una cesión.
@@ -260,7 +273,7 @@ Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se p
 - **Umbral ([P4](#10-preguntas-para-el-usuario)):** con 30 puntos entran **29**; con 25, 45; con 20, 54.
 - **Excepciones (L2a):** `legend-exceptions.ts`, con el motivo. Los títulos de 2013–2015 están incompletos en Leaguepedia (Imp aparece con 3,5 puntos pese a ganar Worlds 2014), así que la tabla corrige esos casos.
 - **Prime (L3, L4):** el año de más nivel con 30 o más partidas en liga top, con las recetas de entonces (§3.1: antes de 2019, visión y daño estimados). Una consulta agregada por liga y año.
-- **Versión actual ([P5](#10-preguntas-para-el-usuario)):** el núcleo envejece el prime año a año con las curvas del plan 16 al crear la carrera (C2). Lectura y Veteranía quedan como en su mejor año o suben; Mecánicas y Línea bajan con la edad. Los años retirado suman la bajada de agente libre del plan 16. Diferencia con la IDEA: Constancia está en Veteranía desde el plan 16 (11-12), así que no baja con la edad.
+- **Versión actual (decidido, [DU8](#9-decisiones-del-usuario-17-12-2026)):** el núcleo envejece el prime año a año con las curvas del plan 16 al crear la carrera (C2). Lectura y Veteranía quedan como en su mejor año o suben; Mecánicas y Línea bajan con la edad. Los años retirado suman la bajada de agente libre del plan 16. Diferencia con la IDEA: Constancia está en Veteranía desde el plan 16 (11-12), así que no baja con la edad.
 - Conocimiento inicial: 45, porque su carrera es pública pero no cuánto ha perdido (a calibrar con el plan 19).
 
 **Con umbral 30 (29 jugadores):** Jensen 70, Bang 61, Uzi 60, Wolf 57, Ambition 56, Bjergsen 54, Ming 50, GorillA 48, PraY 48, CuVee 47, WildTurtle 44, Bengi 42, Smoothie 42, Xmithie 42, Khan 41, SwordArt 40, Unified 40, Hanabi 36, Ziv 35, Meteos 34, YellOwStaR 34, Svenskeren 32, Westdoor 32, Broxah 32, Smeb 32, Mountain 30, Zz1tai 30, Mystic 30 y Albis 30. Por región: Corea 10, Norteamérica 7, LCP 7, China 3, EMEA 2 y Brasil 0.
@@ -282,25 +295,36 @@ Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se p
 
 Con las cinco excepciones, **34 leyendas**. Ningún nombre de la lista queda fuera sin un motivo de elegibilidad (L7).
 
-### 4.6 Leyendas: coste y mercado (decidido, [D4](#9-decisiones-del-usuario-17-12-2026))
+### 4.6 Leyendas: coste y mercado (decidido, [DU4](#9-decisiones-del-usuario-17-12-2026))
 
 - Agentes libres normales (C4): sueldo desde su valor de mercado (plan 30 §8), que ya cuenta títulos y edad. Sin precio de traspaso.
 - Su listón del plan 17 cuenta los años sin equipo desde el inicio de la carrera, no desde su retirada real.
 - Si nadie la ficha, las reglas de retirada del plan 16 se aplican al cierre igual que a cualquier agente libre.
 
-### 4.7 Agentes libres reales ([P7](#10-preguntas-para-el-usuario))
+### 4.7 Agentes libres reales (decidido, [DU6 y DU7](#9-decisiones-del-usuario-17-12-2026))
 
 Petición del usuario (17-12): los jugadores reales sin equipo (exprofesionales, exacademia, ex-ERL), también los que ya no juegan, están en el mundo desde el primer día como **agentes libres**. Que vuelvan es parte del juego. Los regens siguen siendo inventados: son chavales de 16 a 19 años, y el talento futuro del SoloQ aún no existe.
 
-- **Quién (R1, R2):** sin equipo en Leaguepedia, fuera de toda plantilla y staff del contenido y de las leyendas, con 20 o más partidas en ligas que traemos, última partida oficial desde el año elegido, fecha de nacimiento y nivel de hoy al menos la mediana de segunda de su región. `IsRetired` no cuenta. Con la recomendación (desde 2019): **unos 550** (§3.2).
-- **Atributos (R3, R4):** los de su último año con muestra, con las recetas de siempre y los puntos de su liga; lo que no traía ese año (§3.1), estimado y marcado. Una liga antigua usa la de hoy (EU LCS como LEC, LMS como LCP); una antigua liga top de región menor (GPL, OPL, LCL, LLA) usa los puntos de segunda de su región. Después, la misma función que las leyendas: curvas del plan 16 hasta hoy y la bajada de agente libre por los años sin jugar. Pool y maestría como en L5. Sin potencial oculto: son pros, no regens.
+- **Quién (R1, R2):** sin equipo en Leaguepedia, fuera de toda plantilla y staff del contenido y de las leyendas, con 20 o más partidas en ligas que traemos, última partida oficial desde el año elegido, fecha de nacimiento y nivel de hoy al menos la mediana de segunda de su región. `IsRetired` no cuenta. Desde 2016: **unos 680** (§3.2); en los años sin daño ni visión, esos atributos se estiman y se marcan.
+- **Atributos (R3, R4, [DU8](#9-decisiones-del-usuario-17-12-2026)):** los de su último año con muestra, con las recetas de siempre y los puntos de su liga; lo que no traía ese año (§3.1), estimado y marcado. Una liga antigua usa la de hoy (EU LCS como LEC, LMS como LCP); una antigua liga top de región menor (GPL, OPL, LCL, LLA) usa los puntos de segunda de su región. Después, la misma función que las leyendas: curvas del plan 16 hasta hoy y la bajada de agente libre por los años sin jugar. Pool y maestría como en L5. Sin potencial oculto: son pros, no regens.
 - **Lo que saben de él (R5):** conocimiento según su última liga, así que su rango de atributos es ancho.
 - **Mercado y retirada (R6):** agentes libres normales. Su listón y su probabilidad de retirarse cuentan los años sin equipo desde su último año real.
 - **Con los regens (plan 16):** cuentan como activos en la fórmula de la hornada, así que el primer cierre trae menos regens. La regla D4 no cambia.
 - **Cómo se ven:** como cualquier jugador real: foto si la hay, bandera, trayectoria real y su último equipo, «Agente libre desde 2021». Los iconos de estado (agente libre, suplente por rol, coach y streamer, como en Leaguepedia) van en un issue aparte del coordinador.
 - **Determinismo (R7, R8):** la lista y su orden los fija el pipeline; la carrera solo envejece con el pico propio (`agePeak`, ámbito ya registrado). Sin ámbito RNG nuevo.
 
-### 4.8 Paridad con la IA
+### 4.8 Staff que vuelve a jugar ([P8](#10-preguntas-para-el-usuario))
+
+Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadísticas reales?». Exjugadores que hoy son staff en el contenido (Perkz, Mata, Clearlove…) pueden volver a jugar.
+
+- **Cuántos:** de los 149 del staff del contenido, 85 tienen un nick con 20 o más partidas en ligas que traemos (cota superior: el emparejamiento final es por página de Leaguepedia). Última partida: 79 desde 2016, 62 desde 2019. El filtro de nivel de R1 deja menos.
+- **Quién (S1):** la misma regla que los agentes libres reales, así que no hay otra que aprender. Edad: sin tope aparte, la curva y la bajada por años sin jugar ya lo dejan fuera si ha perdido demasiado.
+- **Cómo (S2, S5):** una oferta de contrato de jugador en ventana, con la negociación del plan 17. Si trabaja en otro club, se paga su buyout de staff.
+- **Atributos:** los de su último año (o el mejor, como las leyendas, si es elegible como leyenda), envejecidos como en DU8. El pipeline los guarda junto a su ficha de staff, unos 80 perfiles (0,12 MB).
+- **Su puesto (S3):** queda vacío y su aporte sale del desglose; el club lo cubre como cualquier vacante (plan 29). La química con el staff (plan 21) pierde esa relación.
+- **IA (S4):** la misma función; el manager de la IA lo considera como un candidato más, con su coste (buyout y sueldo).
+
+### 4.9 Paridad con la IA
 
 | Decisión del usuario | Cómo la toma la IA |
 | --- | --- |
@@ -308,25 +332,27 @@ Petición del usuario (17-12): los jugadores reales sin equipo (exprofesionales,
 | Fichar en segunda o fichar una leyenda | El mercado del plan 17 con el perfil del manager (plan 52); los de segunda y las leyendas son candidatos como cualquiera (C9) |
 | Gestionar un club de segunda | Solo la IA hasta el plan 24 (C8) |
 | Fichar agentes libres reales | Como a cualquier agente libre, con el mercado del plan 17 (P7, W5) y el perfil del manager (plan 52) |
+| Ofrecer contrato de jugador a alguien del staff | La misma función (S4), si P8 lo aprueba |
 
-### 4.9 Hechos, estado, versión y migración
+### 4.10 Hechos, estado, versión y migración
 
 | Hecho | Campos |
 | --- | --- |
 | `academy.moved` | `club`, `player`, `to` (`club` o `academy`), `day` |
+| `staff.returnedToPlay` | `club`, `person`, `fromClub`, `slot`, `day` |
 | `legends.returned` | `season`, `legends`: [{`player`, `primeYear`, `groups` en centésimas}] |
 
 - **Estado:** jugadores y equipos de segunda y leyendas van en el estado de la carrera como los del contenido, porque evolucionan.
 - **Contenido:** sube `content_version`. La copia del contenido de las carreras guardadas recibe listas vacías por migración, con su `schema-vN.sql` congelado (#934); se coordina con cualquier PR de esquema abierto en ese momento.
 - **`SIM_VERSION`:** sube solo en los pasos con los que una misma carrera da otros hechos (la IA que sube y baja, las leyendas en el mercado). Siguen la regla del 15-12.
 
-### 4.10 Tamaño y coste
+### 4.11 Tamaño y coste
 
 | Medida | Estimación | Límite |
 | --- | --- | --- |
-| Jugadores nuevos | Unos 680 de segunda (unos 104 equipos), 34 leyendas y unos 550 agentes libres reales: unos 1.650 en total con los 385 de hoy | — |
-| Estado de la carrera | Unos 1.260 jugadores más que evolucionan (×4,3); es lo que más pesa al guardar. Si B2 no cabe, el estado guarda solo los atributos que cambiaron frente al contenido | 50 ms de p95 al guardar (B2) |
-| Contenido empaquetado nuevo | Medido sobre el contenido de hoy: 2,2 KB por jugador con estadísticas del año anterior, 1,55 KB sin ellas y 4,1 KB por equipo con su staff. Segundas, 1,9 MB; agentes libres, 0,86 MB; leyendas, 0,05 MB: **unos 2,8 MB** | 3,5 MB (B1) |
+| Jugadores nuevos | Unos 680 de segunda (unos 104 equipos), 34 leyendas y unos 680 agentes libres reales: unos 1.780 en total con los 385 de hoy | — |
+| Estado de la carrera | Unos 1.390 jugadores más que evolucionan (×4,6); es lo que más pesa al guardar. Si B2 no cabe, el estado guarda solo los atributos que cambiaron frente al contenido | 50 ms de p95 al guardar (B2) |
+| Contenido empaquetado nuevo | Medido sobre el contenido de hoy: 2,2 KB por jugador con estadísticas del año anterior, 1,55 KB sin ellas y 4,1 KB por equipo con su staff. Segundas, 1,9 MB; agentes libres, 1,05 MB; leyendas, 0,05 MB; perfiles de jugador del staff, 0,12 MB: **unos 3,1 MB** | 3,5 MB (B1) |
 | Snapshots de partidas de segunda en el repo | Unos 7 MB, nunca en la app | Solo los importa el pipeline (D13) |
 | Fichero de un año | Con A, solo el estado más grande y `players.developed` | 64 MB (B2) |
 | CPU de un año IA | Mercado con unos 100 clubes más y 1.250 candidatos más: menos de 1 s | +3 % (B3) |
@@ -344,10 +370,11 @@ Petición del usuario (17-12): los jugadores reales sin equipo (exprofesionales,
 | 5 | `core`: versión actual de las leyendas y de los agentes libres reales | C2–C4, R4–R7 | 4, curvas del plan 16 (#1431) |
 | 6 | `core`: academias y su IA | C5–C7 | 4, ventanas del plan 17 |
 | 7 | `core`: clubes de segunda y leyendas en el mercado de la IA | C8, C9 | 4, plan 52 |
+| 7b | `core`: staff que vuelve a jugar (si P8 lo aprueba) | S1–S6 | 5, plan 29 |
 | 8 | `ui`: Base de datos, Mercado, fichas, Plantilla e Inicio | U1–U7 | 4–7 |
 | 9 | `bench`: tamaño y CPU, guía del jugador | B2–B4 | 5–7 |
 
-Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 6 y 7 cambian hechos: siguen la regla del 15-12.
+Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 6, 7 y 7b cambian hechos: siguen la regla del 15-12.
 
 ## 6. Riesgos
 
@@ -373,7 +400,8 @@ Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 6
 | [19](19-scouting.md) | Conocimiento inicial de un agente libre real: el de la última liga en la que jugó, 15 si no es del juego (R5) |
 | [17](17-decisiones-de-jugadores.md) | Fila «Cesión»: subir y bajar a la academia no es cesión (§4.4) |
 | [42](42-estadisticas-pro.md) | Los de segunda muestran sus estadísticas reales del año anterior (§4.2) |
-| [52](52-ia-de-los-clubes.md) | Inventario: fila nueva «Subir y bajar entre club y academia» (§4.8) |
+| [52](52-ia-de-los-clubes.md) | Inventario: filas nuevas «Subir y bajar entre club y academia» y «Ofrecer contrato de jugador a alguien del staff» (§4.9) |
+| [29](29-staff.md) | Un puesto queda vacío si su ocupante vuelve a jugar (§4.8) |
 
 ## 8. Fuentes
 
@@ -384,17 +412,18 @@ Los pasos 1–4 no cambian hechos de ninguna carrera y pueden ir ya. Los pasos 6
 
 | # | Pregunta | Decisión |
 | --- | --- | --- |
-| D1 | ¿Qué segundas divisiones entran? | **Las 12:** LCK CL, NACL, Circuito Desafiante, LFL, Liga Española, Prime League, TCL, VCS, LJL, PCS, Liga Regional Norte y Liga Regional Sur. China no tiene en 2026 |
-| D2 | ¿Se juegan en la Fase 6? | **No:** existen, se ojean, se fichan y evolucionan; se juegan con los ascensos (plan 24) |
-| D3 | ¿Qué es una academia? | **Filial del club:** misma caja y manager; subir y bajar en ventana, sin coste y con el mismo contrato |
-| D4 | ¿Cuánto cuestan las leyendas? | **Agentes libres normales:** sueldo por valor de mercado; su listón cuenta desde el inicio de la carrera; si nadie las ficha, retirada del plan 16 al cierre |
-| D5 | ¿Cómo se eligen las leyendas? | **Automático por reglas** (títulos, internacionales, años en liga top y premios) **más una tabla de excepciones** para añadir o quitar; comprobado con una lista de control (§4.5) |
-| D6 | Petición: jugadores reales sin equipo | **Agentes libres en el mundo desde el primer día**, también los que ya no juegan o están marcados como retirados; con atributos de sus últimos datos reales, la curva de edad y los años sin jugar. Los regens siguen inventados |
+| DU1 | ¿Qué segundas divisiones entran? | **Las 12:** LCK CL, NACL, Circuito Desafiante, LFL, Liga Española, Prime League, TCL, VCS, LJL, PCS, Liga Regional Norte y Liga Regional Sur. China no tiene en 2026 |
+| DU2 | ¿Se juegan en la Fase 6? | **No:** existen, se ojean, se fichan y evolucionan; se juegan con los ascensos (plan 24) |
+| DU3 | ¿Qué es una academia? | **Filial del club:** misma caja y manager; subir y bajar en ventana, sin coste y con el mismo contrato |
+| DU4 | ¿Cuánto cuestan las leyendas? | **Agentes libres normales:** sueldo por valor de mercado; su listón cuenta desde el inicio de la carrera; si nadie las ficha, retirada del plan 16 al cierre |
+| DU5 | ¿Cómo se eligen las leyendas? | **Automático por reglas** (títulos, internacionales, años en liga top y premios) **más una tabla de excepciones** para añadir o quitar; comprobado con una lista de control (§4.5) |
+| DU6 | Petición: jugadores reales sin equipo | **Agentes libres en el mundo desde el primer día**, también los que ya no juegan o están marcados como retirados; con atributos de sus últimos datos reales, la curva de edad y los años sin jugar. Los regens siguen inventados |
+| DU7 | ¿Desde qué año entran los agentes libres reales? | **Desde 2016** (última partida oficial): unos 680; lo que no traen esos años (daño, visión), estimado y marcado |
+| DU8 | ¿Cómo se calcula la versión actual? | **El mejor año** (el último, para los agentes libres) **envejecido con las curvas del plan 16** y la bajada de agente libre por los años sin jugar |
 
 ## 10. Preguntas para el usuario
 
 | # | Pregunta | Opciones | Recomendación |
 | --- | --- | --- | --- |
 | P4 | ¿Con qué umbral entran las leyendas? (§4.5) | **a)** 30 puntos: 29 más 5 excepciones, 34. **b)** 25 puntos: 45 más 3 excepciones (MaRin y Mlxg ya entran), 48. **c)** Las 20 de más puntos más las excepciones, unas 25 | **a)**: entran los nombres que se esperan sin llenar el mercado de leyendas; las excepciones cubren los datos antiguos |
-| P5 | ¿Cómo se calcula la versión actual de una leyenda o de un agente libre real? (§4.5, §4.7) | **a)** Su mejor año (o el último) envejecido año a año con las curvas del plan 16, más la bajada de agente libre por los años sin jugar. **b)** Ese año con una bajada fija por año en Mecánicas y Línea. **c)** Al pie de la IDEA: experiencia, temple y lectura de entonces; mecánicas y constancia de la media de su rol a su edad | **a)**: reutiliza reglas aprobadas y se explica igual que la evolución; la constancia no baja, como decide el plan 16 |
-| P7 | ¿Desde qué año de última partida entran los agentes libres reales? (§3.2, §4.7) | **a)** Desde 2019: unos 550 (354 con `IsRetired`), 0,86 MB. **b)** Desde 2021, con todas las estadísticas: unos 450, 0,70 MB. **c)** Desde 2016: unos 680, 1,05 MB. En todas: 20 o más partidas, fecha de nacimiento, nivel de hoy al menos la mediana de segunda de su región y sin tope por región | **a)**: 2019 es el primer año con visión; la edad media queda en 26 años y caben en B1. Con c) entran jugadores de 30 o más años con medio perfil estimado |
+| P8 | ¿Pueden volver a jugar los exjugadores del staff? (§4.8) | **a)** Sí, cualquiera del staff de cualquier club que cumpla la regla de los agentes libres: oferta en ventana; si es de otro club, con su buyout de staff; su puesto queda vacío; la IA igual. **b)** Solo los del staff de tu propio club (y la IA con el suyo), sin buyout. **c)** No: el staff no vuelve a jugar | **a)**: es la misma regla que los agentes libres y da movimientos como el que pide el usuario (Perkz a mid) también en la IA |
