@@ -2,6 +2,8 @@ import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
+import { int } from "../rng/helpers";
+import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { firstInhibitorChance } from "./contests/reach";
 import {
@@ -290,6 +292,41 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 			),
 		);
 		expect(goesOn.length).toBeGreaterThan(0);
+	});
+
+	// #1682: the inhibitor a push goes on to falls at its base turret's second
+	// and is no push of its own: the next lane that takes a structure keeps
+	// the next second of the minute, not one more or the 59 of no second left.
+	it("a base turret and its inhibitor leave the next lane its own second (#1682)", () => {
+		const first = 10;
+		let chainedThenTaken = 0;
+		for (let seed = 1; seed <= 150; seed++) {
+			const state = open(seed, 0, 30);
+			const pushed: MatchState = {
+				...state,
+				minute: 31,
+				// Top reaches its base turret; mid and bot have their outer towers.
+				red: { ...state.red, towers: { top: 2, mid: 0, bot: 0 } },
+				blue: { ...state.blue, buffs: { ...state.blue.buffs, baron: 33 } },
+			};
+			// The push draws the seconds of its other lanes first.
+			const draws = createRng(seed);
+			const seconds = [first, int(draws, first, 59), int(draws, first, 59)];
+			seconds.sort((a, b) => a - b);
+			const events = push.resolve(pushed, createRng(seed), first);
+			// One group per lane that took a structure, in the order they fell.
+			const lanes = [...new Set(events.map((e) => `${e.side}-${e.zone}`))];
+			lanes.forEach((lane, k) => {
+				for (const e of events.filter((e) => `${e.side}-${e.zone}` === lane))
+					expect(e.second).toBe(seconds[k]);
+			});
+			if (
+				lanes.length > 1 &&
+				events.filter((e) => `${e.side}-${e.zone}` === lanes[0]).length > 1
+			)
+				chainedThenTaken++;
+		}
+		expect(chainedThenTaken).toBeGreaterThan(0);
 	});
 
 	it("presses one inhibitor a minute: never two in one push, and none after one fell earlier in the minute (#1474)", () => {
