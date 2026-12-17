@@ -24,6 +24,14 @@ export const withBoardHistory = (state: string): string =>
 export const withOffers = (state: string): string =>
 	withFields(state, "offers", { offers: [], records: [] });
 
+// The v15 migration (plan 29, #1438): the staff positions the manager set,
+// by team; any other team holds the positions its AI gives it. A career saved
+// before has none set. A state that has them is returned as it is.
+
+/** The state's JSON with `staffPositions`, which it lacked. */
+export const withStaffPositions = (state: string): string =>
+	withFields(state, "staffPositions", { staffPositions: {} });
+
 /**
  * `state` with `fields` added when it lacks `key`. An empty state, one that is
  * not an object or one that has `key` already is returned as it is.

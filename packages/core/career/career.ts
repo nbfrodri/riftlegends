@@ -3,6 +3,7 @@ import {
 	type ContentSet,
 	type CoreError,
 	competitionCommands,
+	type StaffPositions,
 } from "@rift-legends/contracts";
 import { seasonBody } from "../competition/exhibition";
 import {
@@ -79,6 +80,11 @@ export interface Career {
 	 * The reputation is not saved: it is worked out of them (R3).
 	 */
 	readonly records: readonly SeasonRecord[];
+	/**
+	 * The staff positions a manager set, by team (plan 29, #1600); any other
+	 * team holds the ones its AI gives it, which are not saved.
+	 */
+	readonly staffPositions: Readonly<Record<string, StaffPositions>>;
 }
 
 export interface CareerState {
@@ -165,6 +171,7 @@ export function createCareer(
 				sacked: null,
 				offers: [],
 				records: [],
+				staffPositions: {},
 			},
 		},
 		facts: [
