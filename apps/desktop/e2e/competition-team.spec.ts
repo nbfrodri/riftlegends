@@ -39,7 +39,7 @@ test("the roster opens the player card and Escape gives the focus back", async (
 	await expect(row).toBeFocused();
 });
 
-// #1077: with games played, the roster shows per-game averages and the
+// #1077, #1729: with games played, the roster shows the KDA ratio and the
 // summary its key stats; the page still fits without scrolling.
 for (const [width, height] of [
 	[1280, 720],
@@ -73,7 +73,7 @@ for (const [width, height] of [
 		).toBeVisible();
 		const roster = appWindow.getByRole("table", { name: "Roster" });
 		await expect(
-			roster.getByRole("cell", { name: /^\d+\.\d\/\d+\.\d\/\d+\.\d$/ }),
+			roster.getByRole("cell", { name: /^\d+\.\d$/ }),
 		).toHaveCount(5);
 		for (const label of ["Games won", "Kills per game", "KDA"])
 			await expect(
