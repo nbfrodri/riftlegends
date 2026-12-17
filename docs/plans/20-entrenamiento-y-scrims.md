@@ -167,6 +167,7 @@ Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre 
 - [Plan 18](18-meta-y-parches.md): `practice` suma los scrims (M22 deja de ser provisional).
 - [Plan 42](42-estadisticas-pro.md): el pliegue salta los scrims (C8).
 - [Plan 14](14-carrera.md): una parada nueva (D1–D3).
+- Ampliación [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (E2, #1775): la mejora semanal se multiplica de ×0,9 a ×1,1 por la confianza del jugador en su coach de posición, con su línea.
 
 ## 7. Decisiones del usuario (16-12-2026)
 

@@ -257,6 +257,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - [Plan 14](14-carrera.md): «Continuar» para en las ofertas por tus jugadores, en las peticiones con plazo y en la parada «Mercado» del [calendario de las ventanas](#calendario-de-las-ventanas); llega a los días de mercado sin series.
 - [Plan 30](30-finanzas.md): `rosterLockDays` se suma a las reglas de cada liga (C2).
 - Plan 21 (moral, Fase 7): leerá la presión y las peticiones rechazadas.
+- Ampliación [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (G5, G7, #1777): «trato recibido» de `loyalty` es la confianza del jugador en su manager, y una oferta de un manager en quien confía suma «Conoce al manager».
 
 ## 7. Decisiones del usuario (16-12-2026)
 

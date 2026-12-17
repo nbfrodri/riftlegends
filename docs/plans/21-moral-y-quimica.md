@@ -143,6 +143,7 @@ Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre 
 - [Plan 17](17-decisiones-de-jugadores.md): la moral entra como factor de sus decisiones y la petición de salir sale de O6.
 - [Plan 08](08-simulacion-de-partida.md): causa `morale`, química de la carrera y rebaja de Comunicación por idioma.
 - [Plan 20](20-entrenamiento-y-scrims.md): los scrims suben la química (Q1).
+- [Ampliación: química con el staff y el manager](21-quimica-con-staff-y-manager.md) (aprobada el 16-12; troceada en #1770–#1780): confianza de cada jugador en su head coach, su coach de posición y su manager, y del staff en el manager.
 
 ## 7. Decisiones del usuario (16-12-2026)
 
