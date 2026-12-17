@@ -28,6 +28,9 @@ export const CONVERSION_ID = CONTEST_IDS.conversion;
 /** The objectives a winner goes for, best first. */
 const OBJECTIVES: readonly Objective[] = ["baron", "elder", "dragon", "herald"];
 
+/** How far along the nexus towers are: the base is open past them. */
+const NEXUS_TOWER = 5;
+
 /** How far each structure is along the way to the nexus. */
 const progress = (next: Target) =>
 	next.kind === "nexus"
@@ -35,7 +38,7 @@ const progress = (next: Target) =>
 		: next.kind === "inhibitor"
 			? 4
 			: next.tier === 4
-				? 5
+				? NEXUS_TOWER
 				: next.tier;
 
 /** The structure of `loser` that is furthest along, by lane order on a tie. */
@@ -55,8 +58,10 @@ type Goal =
 	| { kind: "structure"; lane: Lane; next: Target };
 
 /**
- * What the winner goes for at second `at` of the game: the nexus, then a
- * baron or elder, then the rest.
+ * What the winner goes for at second `at` of the game: the nexus and its
+ * towers, then a baron or elder, then the rest. With the base open the pros
+ * end it: they take 0.10 barons a game with it open, and the sim took 0.26
+ * going for the baron first (#1474).
  */
 function goal(
 	state: MatchState,
@@ -65,7 +70,8 @@ function goal(
 	at: number,
 ): Goal | null {
 	const found = structure(state[other(side)], at, how);
-	if (found?.next.kind === "nexus") return { kind: "structure", ...found };
+	if (found && progress(found.next) >= NEXUS_TOWER)
+		return { kind: "structure", ...found };
 	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind, at));
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;

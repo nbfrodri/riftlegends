@@ -407,6 +407,9 @@ export function proPlays(
 		fightRate: fightRate(games),
 		firstInhibitors: firstInhibitors(games),
 		firstInhibitorMinutes: firstInhibitorMinutes(games),
+		inhibitors: inhibitorCounts(games),
+		baseTurrets: baseTurrets(games),
+		openBase: openBase(games),
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
@@ -444,6 +447,53 @@ function firstInhibitorMinutes(
 	return { taken, seconds };
 }
 
+/**
+ * The games by how many inhibitors fell in them, in all and only each team's
+ * second or later (#1474): a histogram, so the sim can compare the mean and
+ * its spread.
+ */
+function inhibitorCounts(
+	games: readonly GameDigest[],
+): RealProPlays["inhibitors"] {
+	const all = [0];
+	const later = [0];
+	const tally = (counts: number[], n: number) => {
+		while (counts.length <= n) counts.push(0);
+		counts[n] = (counts[n] ?? 0) + 1;
+	};
+	for (const game of games) {
+		const takers = game.objectives
+			.filter(([, kind]) => kind === "inhibitor")
+			.map(([, , team]) => team);
+		tally(all, takers.length);
+		tally(later, takers.length - new Set(takers).size);
+	}
+	return { all, later };
+}
+
+/** The second before which a base turret is early: 25:00. */
+const earlyBase = 25 * 60;
+
+/**
+ * The games by how many base (inhibitor) turrets fell in them, and how many
+ * of those fell before 25:00 (#1474).
+ */
+function baseTurrets(
+	games: readonly GameDigest[],
+): RealProPlays["baseTurrets"] {
+	const all = [0];
+	let before25 = 0;
+	for (const game of games) {
+		const seconds = game.turrets
+			.filter(([, , , tier]) => tier === 3)
+			.map(([second]) => second);
+		while (all.length <= seconds.length) all.push(0);
+		all[seconds.length] = (all[seconds.length] ?? 0) + 1;
+		before25 += seconds.filter((second) => second < earlyBase).length;
+	}
+	return { all, before25 };
+}
+
 /** Where the phases of the fight rate start (#1465): 2:00, 14:00 and 25:00. */
 const phaseStarts = [2 * 60, laningEnd, 25 * 60] as const;
 
@@ -472,6 +522,68 @@ function fightRate(games: readonly GameDigest[]): RealProPlays["fightRate"] {
 
 /** How long the baron's buff lasts, in seconds. */
 const baronBuff = 180;
+
+/**
+ * Whether `team` has the reach of the simulation's push at `second` (E8,
+ * C1): the rival with `closeWithUp` players up or fewer, one more against a
+ * lead of two, or the baron's buff.
+ */
+function hasReach(
+	game: GameDigest,
+	up: (team: Team, second: number) => number,
+	team: Team,
+	second: number,
+) {
+	const { closeWithUp } = rules.conversion;
+	const defenders = up(other(team), second);
+	const ahead = up(team, second) - defenders >= 2;
+	const buffed = game.objectives.some(
+		([at, what, by]) =>
+			what === "baron" &&
+			by === team &&
+			at <= second &&
+			second - at <= baronBuff,
+	);
+	return (
+		defenders <= closeWithUp ||
+		(ahead && defenders <= closeWithUp + 1) ||
+		buffed
+	);
+}
+
+/**
+ * The seconds each team had the rival's base open (an inhibitor of it down)
+ * without the reach of a push, and the inhibitors it took in them (#1474).
+ */
+function openBase(games: readonly GameDigest[]): RealProPlays["openBase"] {
+	let inhibitors = 0;
+	let seconds = 0;
+	for (const game of games) {
+		const away = absences(game);
+		const up = (team: Team, second: number) =>
+			5 -
+			away.filter(
+				({ pid, from, to }) =>
+					teamOf(pid) === team && from <= second && second < to,
+			).length;
+		for (const team of [100, 200] as const) {
+			const taken = game.objectives
+				.filter(([, kind, by]) => kind === "inhibitor" && by === team)
+				.map(([second]) => second);
+			const open = (second: number) =>
+				taken.some(
+					(fell) => fell < second && second - fell < rules.inhibitorRespawn,
+				);
+			for (let second = 0; second < game.end; second++) {
+				if (open(second) && !hasReach(game, up, team, second)) seconds++;
+			}
+			for (const second of taken) {
+				if (open(second) && !hasReach(game, up, team, second)) inhibitors++;
+			}
+		}
+	}
+	return { inhibitors, seconds };
+}
 
 /**
  * Each team's first inhibitor, with the baron's buff or not, by its players

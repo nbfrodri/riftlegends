@@ -89,16 +89,41 @@ const games = lazy(() =>
 			MATCH_CONTESTS,
 		);
 		const firsts = new Map<Side, number>();
-		for (const e of events)
-			if (e.kind === "inhibitor" && !firsts.has(e.side))
-				firsts.set(e.side, second(e));
+		let inhibitors = 0;
+		const baseTurrets = events
+			.filter((e) => e.kind === "tower" && e.tier === 3)
+			.map((e) => second(e));
+		for (const e of events) {
+			if (e.kind !== "inhibitor") continue;
+			inhibitors++;
+			if (!firsts.has(e.side)) firsts.set(e.side, second(e));
+		}
 		return {
 			...fightStarts(events),
 			buffed: buffedFirstInhibitors(state, events),
 			firsts: [...firsts.values()],
+			inhibitors,
+			later: inhibitors - firsts.size,
+			baseTurrets,
 		};
 	}),
 );
+
+/** Mean and variance of a histogram: `counts[n]` games with `n`. */
+function histogram(counts: readonly number[]) {
+	const games = counts.reduce((all, n) => all + n, 0);
+	const mean = counts.reduce((all, n, value) => all + n * value, 0) / games;
+	const variance =
+		counts.reduce((all, n, value) => all + n * (value - mean) ** 2, 0) / games;
+	return { games, mean, variance };
+}
+
+/** Mean and variance of the sim's values, one per game. */
+function sample(values: readonly number[]) {
+	const counts: number[] = [];
+	for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
+	return histogram(Array.from(counts, (n) => n ?? 0));
+}
 
 describe("the pro rhythm of the fights (plan 45)", () => {
 	// Before 14:00 it missed with the roams of E6 (1.47 against 1.18 per 10
@@ -156,6 +181,52 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 		expect(firsts.length).toBeGreaterThan(300);
 		const variance =
 			(pro * (1 - pro)) / firsts.length + (pro * (1 - pro)) / total;
+		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
+			16 * variance,
+		);
+	}, 600_000);
+
+	// #1474: with the first inhibitors at the pros' rate (K19), the second
+	// and later ones fell twice as often (1.2 per game; pro 0.63).
+	it.each([
+		["inhibitors", "all"],
+		["later", "later"],
+	] as const)(
+		"%s per game come as often as with the pros (#1474)",
+		(key, pro) => {
+			const mine = sample(games().map((game) => game[key]));
+			const theirs = histogram(plays.inhibitors[pro]);
+			const variance =
+				mine.variance / mine.games + theirs.variance / theirs.games;
+			expect(
+				(mine.mean - theirs.mean) ** 2,
+				`${mine.mean} against ${theirs.mean}`,
+			).toBeLessThanOrEqual(16 * variance);
+		},
+		600_000,
+	);
+
+	// #1474: the base turrets fell earlier and more often than the pros'
+	// (2.6 a game, half before 25:00), so the base stood open longer.
+	it("base turrets per game fall as often as with the pros (#1474)", () => {
+		const mine = sample(games().map((game) => game.baseTurrets.length));
+		const theirs = histogram(plays.baseTurrets.all);
+		const variance =
+			mine.variance / mine.games + theirs.variance / theirs.games;
+		expect(
+			(mine.mean - theirs.mean) ** 2,
+			`${mine.mean} against ${theirs.mean}`,
+		).toBeLessThanOrEqual(16 * variance);
+	}, 600_000);
+
+	it("base turrets fall before 25:00 as often as with the pros (#1474)", () => {
+		const seconds = games().flatMap((game) => game.baseTurrets);
+		const { all, before25 } = plays.baseTurrets;
+		const total = all.reduce((sum, n, turrets) => sum + n * turrets, 0);
+		const pro = before25 / total;
+		const mine = seconds.filter((at) => at < 1500).length / seconds.length;
+		const variance =
+			(pro * (1 - pro)) / seconds.length + (pro * (1 - pro)) / total;
 		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
 			16 * variance,
 		);
