@@ -150,3 +150,28 @@ it.each([
 		expect(missing).toEqual([]);
 	},
 );
+
+// The attributes that no module of `core/match` reads yet (audit P10, #1786).
+// Their tooltip may not promise an effect in the match without saying it does
+// not count yet; when one gets its effect, it leaves this list in that PR.
+const UNREAD_BY_THE_MATCH = ["teamwork", "workEthic"] as const;
+const NOT_COUNTING = {
+	es: /\bno cuenta en las? (partidas?)\b/i,
+	en: /\bdoes not count in (the match|games)\b/i,
+} as const;
+
+it.each([
+	["es", es],
+	["en", en],
+] as const)(
+	"marks the tooltip of an attribute the match does not read yet as not counting in %s (#1786)",
+	(language, catalog: Record<string, string>) => {
+		const unmarked = UNREAD_BY_THE_MATCH.filter(
+			(attribute) =>
+				!NOT_COUNTING[language].test(
+					catalog[`draft.board.attrHelp.${attribute}`] ?? "",
+				),
+		);
+		expect(unmarked).toEqual([]);
+	},
+);

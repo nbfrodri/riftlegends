@@ -704,6 +704,13 @@ test("the MVP shows the player's photo and one champion icon per map, named by m
 	}
 	// No sentence: the champions are icons only.
 	expect(mvp.textContent).not.toMatch(/in map/);
+	// The total KDA is one ratio, (9 + 14) / 2, with the K/D/A in its tooltip (#1729).
+	const kda = within(mvp).getByText("11.5");
+	expect(kda.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
+		"9/2/14",
+	);
+	expect(within(mvp).getByText("KDA")).toBeTruthy();
+	expect(mvp.textContent).not.toContain("9/2/14");
 });
 
 test("the recap gives each map's winner with its logo, the running score and the key moment", async () => {
