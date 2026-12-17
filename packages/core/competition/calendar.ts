@@ -81,6 +81,7 @@ function minimumDays(stage: StageWindow, fixtures: readonly FixtureSlot[]) {
 /** Plan the season within its fixed Gregorian year. Pending series use slots
  * until the stage resolver supplies teams. No clock or random draws are needed
  * for day placement; the seed is only used to resolve the existing stage draw. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function buildCalendar(
 	graph: StageGraph,
 	{

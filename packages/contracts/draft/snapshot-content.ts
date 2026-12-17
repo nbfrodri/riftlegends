@@ -102,6 +102,7 @@ export const realSnapshotSchema = z
 		// feed player attributes, so their teams need not be in `teams`.
 		previousGames: z.array(game).optional(),
 	})
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	.superRefine((snapshot, ctx) => {
 		checkDuplicates(
 			ctx,

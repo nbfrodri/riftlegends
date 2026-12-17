@@ -87,6 +87,7 @@ type Kill = ContestEvent["kills"][number];
 type Zone = ContestEvent["zone"];
 
 /** The fights after `gank`, after every event of its contest. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function tradeAfter(
 	state: MatchState,
 	gank: ContestEvent,

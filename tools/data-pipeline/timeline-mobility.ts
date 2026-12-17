@@ -52,6 +52,7 @@ export function mobilityPicksOf(
 			played.map((game) => [game.id, game] as const),
 		),
 	);
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return games.map(({ id, digest }) => {
 		const game = known.get(id);
 		if (!game) return undefined;
@@ -176,6 +177,7 @@ export function mobility(
  * melee, and the deaths of the melee ones in fights (moments of two or more
  * deaths, the whole game) against the ranged ones', by mobility.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function melee(
 	games: readonly GameDigest[],
 	picks: readonly (GamePicks | undefined)[],

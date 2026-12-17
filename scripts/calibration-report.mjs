@@ -23,6 +23,7 @@ function parseBlocks(input) {
 
 const PENTAKILLS = "### K18 pentakills by role (counts)";
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function parseReport(report, sha, block) {
 	const bands = Object.fromEntries(pools.map((pool) => [pool, []]));
 	const crossings = [];

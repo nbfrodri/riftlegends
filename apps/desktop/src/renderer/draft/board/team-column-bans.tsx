@@ -56,6 +56,7 @@ const BAN_PHASES = [1, 1, 1, 2, 2] as const;
  * banned champion's greyed portrait, or a skipped ban. The slot of the active
  * ban turn is outlined in the side's colour and pulses.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function BanSlot(props: {
 	phase: 1 | 2;
 	/** The first slot of the second phase keeps a gap from the first three. */

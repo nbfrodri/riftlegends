@@ -89,6 +89,7 @@ function recordOpponents(
 
 const yearOf = (date: string) => Number(date.slice(0, 4));
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function observations(
 	catalog: readonly CatalogChampion[],
 	games: readonly Game[],
@@ -164,6 +165,7 @@ const rangedClass = (classes: readonly string[]) =>
 /** Ultimate cooldown by rank when the game data has none (#622). */
 const estimatedUltCooldownTenths = [1200, 1000, 800] as const;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function deriveChampionContent(
 	catalog: readonly CatalogChampion[],
 	games: readonly Game[],

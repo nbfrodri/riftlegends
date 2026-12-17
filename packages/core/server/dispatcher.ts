@@ -140,6 +140,7 @@ export const createDispatcher =
 		const queries: Readonly<Record<string, QueryHandler<S, never>>> =
 			handlers.queries;
 
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		const handle: Dispatcher<S, CC, QC, V>["handle"] = (session, command) => {
 			const reject = (error: CoreError) => ({
 				session,

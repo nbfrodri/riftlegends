@@ -114,6 +114,7 @@ const createHost = (
 	const isModule = (name: unknown): name is CoreModule =>
 		typeof name === "string" && Object.hasOwn(modules, name);
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const run = (message: Record<string, unknown>): HostResult => {
 		if (message.op === "open") {
 			if (!isModule(message.module)) return invalid("module");

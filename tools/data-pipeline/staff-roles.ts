@@ -74,6 +74,7 @@ const onStaff = (label: string | null | undefined) =>
 	/coach|analyst|psycholog/i.test(label ?? "");
 
 /** Each person once, on the team of their latest roster with coaches. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function latestStaffs(snapshots: readonly StaffSnapshot[]) {
 	const people = new Map<
 		string,

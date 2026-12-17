@@ -22,6 +22,7 @@ const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
  * session; the day closes with its last series before the user's or of the
  * day, and the facts of all the batches together are those of that stretch.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function playDay(
 	state: SeasonSession,
 	{ day, maxSeries }: Command<"season.playDay">,

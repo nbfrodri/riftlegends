@@ -51,10 +51,28 @@
 	},
 	"linter": {
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"complexity": {
+				"noExcessiveCognitiveComplexity": "error"
+			}
 		}
 	},
 	"overrides": [
+		{
+			"includes": [
+				"**/*.test.{ts,tsx}",
+				"**/*.spec.ts",
+				"**/test/**",
+				"**/e2e/**",
+				"**/*.fixtures.ts",
+				"**/*-fixtures.ts"
+			],
+			"linter": {
+				"rules": {
+					"complexity": { "noExcessiveCognitiveComplexity": "off" }
+				}
+			}
+		},
 		{
 			"includes": ["**/*.css"],
 			"css": { "parser": { "tailwindDirectives": true } }

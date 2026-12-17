@@ -19,6 +19,7 @@ function composition(content: AiContent, picks: readonly string[]) {
 }
 
 /** Suggests a game plan from both completed drafts, independently of the series seed. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function viewPlan(state: SeriesState): MatchPlan | QueryRejection {
 	const { config, draft, content } = state;
 	if (state.phase !== "result" || !config || !draft) {

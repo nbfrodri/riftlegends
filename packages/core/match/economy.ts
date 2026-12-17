@@ -84,6 +84,7 @@ export interface Slot {
  * is not here): kills and assists pay who made them, each side from what it
  * earned in the event and never more; the rest goes by `restOfEvent`.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function paidByRole(
 	event: MatchEvent,
 	slots: ReadonlyMap<string, Slot>,

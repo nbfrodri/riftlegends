@@ -193,6 +193,7 @@ function closedSeasons(years: ReadonlySet<number>, year: number | undefined) {
  * the values it was given, so their keys keep their order: a career read back
  * writes the same bytes.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function checkSavedCareer({
 	content,
 	state,

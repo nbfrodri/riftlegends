@@ -9,6 +9,7 @@ const SET = "$set";
 const UNDEFINED = "$undefined";
 const TAGS = [MAP, SET, UNDEFINED];
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function written(key: string, value: unknown): unknown {
 	if (value === undefined) return { [UNDEFINED]: 0 };
 	switch (typeof value) {

@@ -77,6 +77,7 @@ export function preferOfficialStarters(
 	exceptions?: LeagueMemberExceptions,
 ) {
 	const official = officialStarters(apiTeams);
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return snapshots.map((snapshot) => {
 		const inLeague = leagueTeamIds(snapshot, exceptions);
 		const games = new Map<string, number>();

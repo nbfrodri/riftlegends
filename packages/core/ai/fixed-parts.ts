@@ -98,6 +98,7 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 			ctx.team,
 			roleMask((role) => canAssign(allies, role)),
 		);
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		return (champion: string): FixedPart => {
 			const candidate = index.champions.get(champion);
 			if (!candidate) return UNKNOWN;

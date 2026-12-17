@@ -88,6 +88,7 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	let flexBase: ReturnType<typeof flexFor> | undefined;
 
 	/** The best reply when the rival's last pick is `last`; undefined without a free champion. */
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return (last: string): string | undefined => {
 		const rivals = selectedChampions([...enemy, last], index.champions);
 		const sharing = new Map<Role, readonly Champion[]>();

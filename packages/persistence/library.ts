@@ -326,6 +326,7 @@ export function careerLibrary(
 			restoreTo?: string;
 			accept: ((store: CareerStore) => void) | undefined;
 		},
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	) => {
 		const refuse = () =>
 			new CareerFileError(restoreTo ? "unknown-backup" : "career-invalid", id);

@@ -105,6 +105,7 @@ function costOf(
  * before an event of the minute that is already told (`earliest`); the window ends when
  * the rival is level, the winner fails or nothing is left to take.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stepWindow(
 	state: MatchState,
 	rng: Rng,

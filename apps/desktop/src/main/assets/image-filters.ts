@@ -30,6 +30,7 @@ function gaussian(sigma: number) {
 }
 
 /** A Gaussian blur, separable. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function blur({ width, height, data }: Plane, sigma: number): Plane {
 	const { radius, weights } = gaussian(sigma);
 	const across = new Float32Array(data.length);
@@ -58,6 +59,7 @@ export function blur({ width, height, data }: Plane, sigma: number): Plane {
 }
 
 /** The minimum over a disc of `radius` pixels: an erosion of a mask. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function erode({ width, height, data }: Plane, radius: number): Plane {
 	const offsets: [number, number][] = [];
 	for (let dy = -radius; dy <= radius; dy++)

@@ -95,6 +95,7 @@ function TeamLineup(props: {
 			>
 				{t("draft.roles.lineup", { team: teamName(options, props.team) })}
 			</h2>
+			{/* biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748 */}
 			{ROLES.map((role, i) => {
 				const player = players?.find((player) => player.role === role);
 				const champion = props.champions[i];

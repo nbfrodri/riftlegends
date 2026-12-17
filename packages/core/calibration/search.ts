@@ -51,6 +51,7 @@ const score = (report: Report) =>
 	report.overall.top3 * (report.overall.turns + 1) + report.overall.top1;
 
 /** Coordinate descent: the best strictly improving step per weight, in a seeded order. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function descend(
 	turns: readonly Turn[],
 	setup: Setup,

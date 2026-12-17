@@ -74,6 +74,7 @@ function useTeamNames(contents: readonly string[]) {
 	return (id: string) => names.get(id) ?? id;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function CareerRow({
 	career,
 	teamName,

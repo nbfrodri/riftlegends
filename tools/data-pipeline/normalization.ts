@@ -90,6 +90,7 @@ export function idResolver(ids: Iterable<string>) {
 	};
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function teamResolver(
 	source: Pick<SourceData, "teams" | "redirects" | "renames">,
 ) {

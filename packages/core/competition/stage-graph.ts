@@ -26,6 +26,7 @@ const invalidFormat = (path: string): CoreError => ({
 	params: { path },
 });
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function awardRules(
 	competitions: readonly Competition[],
 	nodes: ReadonlyMap<string, StageNode>,
@@ -80,6 +81,7 @@ interface Edges {
 	readonly ownPlaces: Set<IncomingPlace>;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function collectEdges(
 	graph: StageGraph,
 	node: StageNode,
@@ -240,6 +242,7 @@ function validateEdges(
 	}
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function buildStageGraph(
 	formats: readonly unknown[],
 	teams: readonly SeasonTeam[],

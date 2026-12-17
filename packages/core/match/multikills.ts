@@ -16,6 +16,7 @@ export function recordMultikills(event: MatchEvent): MatchEvent {
 
 	const chains = new Map<string, Chain>();
 	const dead = new Set<string>();
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const kills = event.kills.map((original) => {
 		const kill = { ...original };
 		const { killer, victim, fightSecond } = kill;

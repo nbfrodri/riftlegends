@@ -76,6 +76,7 @@ export const createCoreBridge = (options: {
 			for (const request of queue) current.postMessage(request);
 			queue = [];
 		});
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		current.on("message", ({ id, result }) => {
 			if (core !== current || id === null) return;
 			const entry = pending.get(id);

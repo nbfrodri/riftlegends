@@ -122,6 +122,7 @@ export function trackPlayerStats(
 			if (side === winner) c.won += 1;
 		}
 	};
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const record = (event: MatchEvent) => {
 		const winner = event.side;
 		if (OBJECTIVES.has(event.kind)) contest("objectives", winner);

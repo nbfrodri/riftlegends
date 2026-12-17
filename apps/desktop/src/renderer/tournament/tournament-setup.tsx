@@ -49,6 +49,7 @@ const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 /** The text of a core error at its field, in the user's words. */
 function useErrorText() {
 	const { t } = useTranslation();
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return (error: CoreError, field: Field, block?: string) => {
 		if (error.code === "invalid-format") {
 			if (field.kind === "team") return t("tournament.error.duplicate");
@@ -77,6 +78,7 @@ function useErrorText() {
 }
 
 /** U9: preset or custom, teams, my team or watch only, fearless and seed. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function TournamentSetup(props: {
 	sessionId: number;
 	/** The tournament exists: the session's position, and the user's team if any. */

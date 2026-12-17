@@ -43,6 +43,7 @@ export function flexFor(
 		function canFillRemaining(assigned: ReadonlySet<Role>) {
 			const left = ROLES.filter((role) => !assigned.has(role));
 			const used = new Set<string>();
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			function fill(i: number): boolean {
 				const role = left[i];
 				if (!role) return true;

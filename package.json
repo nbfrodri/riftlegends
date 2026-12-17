@@ -32,8 +32,9 @@
 		"goldens:update": "vitest run --config vitest.goldens.config.ts",
 		"mutation": "stryker run",
 		"knip": "knip",
-		"verify": "biome ci && tsc -b && vitest run && pnpm knip",
-		"verify:fast": "biome ci && tsc -b && pnpm test:fast && pnpm knip"
+		"dup": "node scripts/duplication.mjs",
+		"verify": "biome ci && pnpm dup && tsc -b && vitest run && pnpm knip",
+		"verify:fast": "biome ci && pnpm dup && tsc -b && pnpm test:fast && pnpm knip"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",
@@ -41,6 +42,7 @@
 		"@stryker-mutator/vitest-runner": "10.1.1",
 		"@types/node": "26.6.11",
 		"happy-dom": "21.0.4",
+		"jscpd": "5.4.3",
 		"knip": "6.53.0",
 		"lefthook": "2.3.2",
 		"typescript": "7.0.2",

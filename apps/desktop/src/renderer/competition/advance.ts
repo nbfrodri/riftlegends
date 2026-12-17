@@ -229,6 +229,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 		async (
 			mode: AdvanceMode,
 			resumed?: AdvanceRun,
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		): Promise<readonly AdvanceStop[]> => {
 			stopped.current = false;
 			setError(null);

@@ -93,6 +93,7 @@ function sameRegionPairs(group: readonly GroupTeam[]): number {
  * seeds the least, so the snake survives wherever regions do not clash. The
  * result is never worse than the snake it starts from.
  */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function separateRegions(
 	groups: GroupTeam[][],
 	seedOf: ReadonlyMap<string, number>,
