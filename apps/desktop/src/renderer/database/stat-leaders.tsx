@@ -205,6 +205,7 @@ export function LeadersView({
 					getRowId={lineId}
 					filterLabel={t("market.filter.label")}
 					filterPlaceholder={t("stats.leaders.search")}
+					filterClearLabel={t("search.clear")}
 					emptyText={t("stats.leaders.noMatch")}
 					countLabel={(count) =>
 						t("stats.leaders.count", { shown: count, total: shown.length })

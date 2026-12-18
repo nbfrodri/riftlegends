@@ -1,4 +1,5 @@
 import { type Role, TIERS } from "@rift-legends/contracts";
+import { SearchInput } from "@rift-legends/ui-kit/components/search-input";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { LayoutGrid, MouseRight } from "lucide-react";
 import { type KeyboardEvent, memo, useCallback, useRef, useState } from "react";
@@ -194,16 +195,17 @@ export const ChampionPool = memo(function ChampionPool(props: {
 	return (
 		<>
 			<div className="my-2 flex items-center gap-2">
-				<input
-					type="search"
+				<SearchInput
 					value={query}
-					onChange={(event) => {
-						setQuery(event.target.value);
+					onValueChange={(value) => {
+						setQuery(value);
 						setActive(0);
 					}}
+					clearLabel={t("search.clear")}
 					aria-label={t("draft.board.search")}
 					placeholder={t("draft.board.searchPlaceholder")}
-					className="min-w-0 max-w-60 flex-1 rounded-control border border-line bg-surface px-2.5 py-[5px] text-[13px] text-text placeholder:text-muted hover:border-muted focus-visible:border-action"
+					className="min-w-0 max-w-60 flex-1"
+					inputClassName="rounded-control border border-line bg-surface px-2.5 py-[5px] text-[13px] text-text placeholder:text-muted hover:border-muted focus-visible:border-action"
 				/>
 				<RoleFilterButtons value={role} onChange={chooseRole} />
 				<span

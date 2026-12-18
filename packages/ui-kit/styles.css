@@ -32,6 +32,12 @@
 		font-variant-numeric: lining-nums tabular-nums;
 	}
 
+	/* The native clear X of search fields has no hover and the system cursor;
+	   SearchInput draws its own (#1788). */
+	input[type="search"]::-webkit-search-cancel-button {
+		display: none;
+	}
+
 	/* Links read as links by their colour, never by an underline
 	   (test/no-link-underline.test.ts). */
 	a {

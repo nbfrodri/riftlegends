@@ -1014,6 +1014,7 @@
 	"draft.board.filtered": "{{shown}} de {{total}}",
 	"draft.board.noMatches": "Sin coincidencias",
 	"draft.board.search": "Buscar campeón",
+	"search.clear": "Borrar búsqueda",
 	"draft.board.searchPlaceholder": "Buscar campeón…",
 	"draft.board.roleFilter": "Filtrar por rol",
 	"draft.board.allRoles": "Todos los roles",
