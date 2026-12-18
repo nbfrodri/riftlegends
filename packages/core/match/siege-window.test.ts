@@ -150,11 +150,12 @@ describe("E6 · the window goes to the nexus towers only if it can close", () =>
 
 	it("still takes the rest of the structures with the defenders up", () => {
 		const state = open(closeWithUp + 1);
+		// An outer tower: the inner ones wait for the side's own draw (#1478).
 		const lane = {
 			...state,
-			red: { ...state.red, towers: { top: 1, mid: 3, bot: 3 } },
+			red: { ...state.red, towers: { top: 0, mid: 3, bot: 3 } },
 		};
-		expect(taken(lane)).toContain("tower2");
+		expect(taken(lane)).toContain("tower1");
 		const inhibitor = {
 			...state,
 			red: {

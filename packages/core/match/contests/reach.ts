@@ -1,6 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
-import { min } from "../../math";
+import towers from "../../content/real/pro-towers.json";
+import { max, min } from "../../math";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -26,13 +27,15 @@ export interface Reach {
 	readonly closing: boolean;
 	/** The base turret and the inhibitor can fall: the rival is nearly beaten or already has one down (E8, #1474). */
 	readonly pressing: boolean;
+	/** A lane's inner tower can fall: the side goes for it this minute (#1478). */
+	readonly inner: boolean;
 }
 
-/** A reach that stops at the towers of the lanes. */
-export const SHORT: Reach = { closing: false, pressing: false };
+/** A reach that stops at the base turrets. */
+export const SHORT: Reach = { closing: false, pressing: false, inner: true };
 
 /** A reach with nothing left to stop it. */
-const OPEN: Reach = { closing: true, pressing: true };
+const OPEN: Reach = { closing: true, pressing: true, inner: true };
 
 /**
  * Players more than the defenders that a side needs up to go past what it
@@ -58,7 +61,18 @@ const LEAD = 2;
  * or a spent buff ended were not the ones the pros end (K21, K40, #1133).
  */
 export function reach(state: MatchState, side: Side, at: number): Reach {
-	if (state.minute < state.context.rules.conversion.nexusFrom) return SHORT;
+	const inner = goesForInner(state, side);
+	if (state.minute < state.context.rules.conversion.nexusFrom)
+		return { ...SHORT, inner };
+	return { ...reachPast(state, side, at), inner };
+}
+
+/** How far past the inner towers a side reaches (`reach`). */
+function reachPast(
+	state: MatchState,
+	side: Side,
+	at: number,
+): Omit<Reach, "inner"> {
 	const rival = other(side);
 	const up = upAt(state, at);
 	const defenders = up[rival].length;
@@ -105,6 +119,48 @@ export function firstInhibitorChance(minute: number): number {
 		(seconds[index] as number) * sum(taken),
 	);
 	return min(rate, SCALE);
+}
+
+/** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
+const INNER_FROM = 15 * 60;
+const INNER_SPAN = 5 * 60;
+
+/**
+ * Chance, per 10,000, that a side goes for a lane's inner tower in minute
+ * `minute` of the game (#1478): the pros' inner towers taken per second they
+ * stood exposed over their outer towers' in the same span. A push takes both
+ * alike (`pushChance`), so the inner ones fall on the pros' timing: about a
+ * fifth of the outer ones' pace from 15:00 to 19:59 and nearly the same from
+ * 25:00. Before 15:00 the first span holds.
+ */
+export function innerTowerChance(minute: number): number {
+	const { outer, inner } = towers.laneTowers;
+	const span = min(
+		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
+		outer.length - 1,
+	);
+	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
+	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
+	return min(
+		SCALE,
+		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
+	);
+}
+
+/** Whether `side` goes for the inner towers this minute: one draw per side and minute (#1478). */
+function goesForInner(state: MatchState, side: Side) {
+	const { seed, game } = state.context;
+	const rng = createRng(
+		deriveSeed(
+			seed,
+			SCOPES.match,
+			game,
+			state.minute,
+			CONTEST_IDS.innerTower,
+			side === "blue" ? 0 : 1,
+		),
+	);
+	return roll(rng, innerTowerChance(state.minute));
 }
 
 /**
