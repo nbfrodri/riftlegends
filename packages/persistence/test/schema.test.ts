@@ -50,9 +50,9 @@ describe("schema v1", () => {
 		// under their year, which older builds would not check (#1429); v14, the
 		// open offers and the closed seasons the reputation reads in the state
 		// (#1101).
-		expect(SCHEMA_VERSION).toBe(14);
+		expect(SCHEMA_VERSION).toBe(15);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 14,
+			schemaVersion: 15,
 			...meta,
 			gameDate: "2026-01-02",
 		});

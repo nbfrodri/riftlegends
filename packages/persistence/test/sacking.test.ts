@@ -53,12 +53,13 @@ describe("a saved career of schema v5 (I6)", () => {
 			...before.state,
 			sacking: false,
 			sackingChosen: false,
-			// And the later v7 and v14 migrations, which this build also applies
-			// (#1098, #1101).
+			// And the later v7, v14 and v15 migrations, which this build also
+			// applies (#1098, #1101, #1438).
 			history: [],
 			sacked: null,
 			offers: [],
 			records: [],
+			staffPositions: {},
 		});
 		expect(after.facts).toEqual(before.facts);
 	});
