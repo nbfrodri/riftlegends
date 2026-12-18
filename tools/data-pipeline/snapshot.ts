@@ -31,8 +31,14 @@ import {
 } from "./queries.ts";
 import { closeRoleGaps, keepUnfilledLeagues } from "./roster-gaps.ts";
 import { normalizeRosters } from "./rosters.ts";
-import { dataDragonVersion, type LeagueScope } from "./scope.ts";
-import { discoverSeason } from "./season.ts";
+import {
+	dataDragonVersion,
+	type LeagueScope,
+	leagues,
+	secondDivisionDir,
+	snapshotFile,
+} from "./scope.ts";
+import { discoverSeason, discoverSecondDivisions, seasonOf } from "./season.ts";
 
 interface SnapshotOptions extends ClientOptions {
 	outputDir: string;
@@ -82,7 +88,7 @@ async function preserveUnchanged(file: string, snapshot: RealSnapshot) {
 /** The published snapshot of a league, if there is a valid one. */
 async function published(outputDir: string, league: string) {
 	const body = await readFile(
-		join(outputDir, `${league.toLowerCase()}.json`),
+		join(outputDir, snapshotFile(league)),
 		"utf8",
 	).catch((error: NodeJS.ErrnoException) => {
 		if (error.code !== "ENOENT") throw error;
@@ -110,6 +116,20 @@ async function publish(outputDir: string, files: ReadonlyMap<string, string>) {
 	}
 }
 
+interface Build {
+	options: SnapshotOptions;
+	client: Client;
+	closedSeasons: Client;
+	scope: readonly LeagueScope[];
+	/** Written to each file when the scope was discovered. */
+	season: number | undefined;
+	/** Folder of the league files. */
+	target: string;
+	/** Players of another tier: they keep their team there (D4). */
+	reserved?: ReadonlySet<string>;
+}
+
+/** Writes the top leagues' snapshots, one file per league. */
 export async function snapshot(
 	options: SnapshotOptions,
 	client = new Client(options),
@@ -129,6 +149,72 @@ export async function snapshot(
 		throw new Error(
 			`No played tournaments for the snapshot scope: ${missing.map(({ id }) => id).join(", ")}`,
 		);
+	return build({
+		options,
+		client,
+		closedSeasons,
+		scope,
+		season: discovered?.season,
+		target: options.outputDir,
+	});
+}
+
+/**
+ * Writes the second divisions' snapshots (plan 53) to `second-divisions/`,
+ * for the season of the published top leagues. A player of a top-league
+ * season stays there (D4); a second division without a season is skipped.
+ */
+export async function secondDivisionSnapshot(
+	options: SnapshotOptions,
+	client = new Client(options),
+	closedSeasons = client.withCache(join(options.cacheDir, "history")),
+) {
+	const top = (
+		await Promise.all(leagues.map(({ id }) => published(options.outputDir, id)))
+	).filter((row) => row !== undefined);
+	const season = seasonOf(top);
+	if (!season)
+		throw new Error("No published top league: run the top snapshot first");
+	const discovered = options.scope
+		? undefined
+		: await discoverSecondDivisions(client, season, closedSeasons);
+	const scope = options.scope ?? discovered?.scope ?? [];
+	const skipped = discovered?.skipped ?? [];
+	if (!scope.length) return { totals: [], stale: [], bytes: 0, skipped };
+	const result = await build({
+		options,
+		client,
+		closedSeasons,
+		scope,
+		season: discovered ? season : undefined,
+		target: join(options.outputDir, secondDivisionDir),
+		reserved: new Set(
+			top.flatMap(({ seasonPlayers }) => seasonPlayers.map(({ id }) => id)),
+		),
+	});
+	return { ...result, skipped };
+}
+
+/** Removes the players another tier keeps from each league's season. */
+function withoutReserved(
+	snapshots: readonly RealSnapshot[],
+	reserved: ReadonlySet<string>,
+) {
+	return snapshots.map((snapshot) => ({
+		...snapshot,
+		seasonPlayers: snapshot.seasonPlayers.filter(({ id }) => !reserved.has(id)),
+	}));
+}
+
+async function build({
+	options,
+	client,
+	closedSeasons,
+	scope,
+	season,
+	target,
+	reserved = new Set(),
+}: Build) {
 	const source = await acquire(client, scope);
 	const { pages, resolve } = teamResolver(source);
 	const champions = championResolver(source);
@@ -215,7 +301,7 @@ export async function snapshot(
 			});
 		const validated = realSnapshotSchema.parse({
 			provenance,
-			...(discovered ? { season: discovered.season } : {}),
+			...(season ? { season } : {}),
 			league: { id: league.id, name: league.name },
 			tournaments: [...selected].sort(compare).map((id) => {
 				const row = tournaments.get(id);
@@ -242,17 +328,19 @@ export async function snapshot(
 	const apiTeams = await new Client(options).get(teamsUrl, parseApiTeams);
 	// A league whose gap nobody real can fill keeps its published file.
 	const previous = (
-		await Promise.all(
-			built.map(({ league }) => published(options.outputDir, league.id)),
-		)
+		await Promise.all(built.map(({ league }) => published(target, league.id)))
 	).filter((row) => row !== undefined);
 	const { publish: closed, stale } = keepUnfilledLeagues(
 		await closeRoleGaps(
 			client,
-			preferOfficialStarters(mergeSamePlayers(built, aliases), apiTeams),
+			preferOfficialStarters(
+				withoutReserved(mergeSamePlayers(built, aliases), reserved),
+				apiTeams,
+			),
 			undefined,
 			officialStarters(apiTeams),
 			previous,
+			reserved,
 		),
 		previous,
 	);
@@ -260,11 +348,11 @@ export async function snapshot(
 		...row,
 		provenance: { ...row.provenance, ...sources() },
 	}))) {
-		const file = `${validated.league.id.toLowerCase()}.json`;
+		const file = snapshotFile(validated.league.id);
 		files.set(
 			file,
 			await preserveUnchanged(
-				join(options.outputDir, file),
+				join(target, file),
 				realSnapshotSchema.parse(validated),
 			),
 		);
@@ -280,7 +368,7 @@ export async function snapshot(
 			games: validated.games.length,
 		});
 	}
-	await publish(options.outputDir, files);
+	await publish(target, files);
 	return {
 		totals,
 		oddities: { ...gameOddities, ...rosterOddities, missingLogos },

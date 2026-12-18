@@ -1,7 +1,7 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import type { CargoRow, Client } from "./client.ts";
 import { compare, inList } from "./queries.ts";
-import { type LeagueScope, leagues } from "./scope.ts";
+import { type LeagueScope, leagues, secondDivisions } from "./scope.ts";
 import {
 	type SeasonExceptions,
 	seasonExceptions,
@@ -33,24 +33,33 @@ export function seasonOf(
 	return latest || undefined;
 }
 
+/** The Cargo `TournamentLevel` of a league's tournaments, and if they must be official. */
+export interface Tier {
+	level: "Primary" | "Secondary";
+	officialOnly: boolean;
+}
+const primary: Tier = { level: "Primary", officialOnly: true };
+
 /**
- * Main competition of one league and year: official, primary level, not a
- * qualifier, and started in that year (so the previous season's promotion,
- * filed under the new year, stays out). Showmatches are not `Primary`.
+ * Main competition of one league and year: official, of its level (primary
+ * for the top leagues), not a qualifier, and started in that year (so the
+ * previous season's promotion, filed under the new year, stays out).
+ * Showmatches are not `Primary`.
  */
 export function selectPages(
 	rows: readonly CargoRow[],
 	league: string,
 	year: number,
 	exceptions: readonly string[] = [],
+	tier: Tier = primary,
 ) {
 	return rows
 		.filter(
 			(row) =>
 				text(row, "League") === league &&
 				text(row, "Year") === String(year) &&
-				text(row, "TournamentLevel") === "Primary" &&
-				text(row, "IsOfficial") === "1" &&
+				text(row, "TournamentLevel") === tier.level &&
+				(!tier.officialOnly || text(row, "IsOfficial") === "1") &&
 				text(row, "IsQualifier") !== "1" &&
 				text(row, "DateStart").startsWith(`${year}-`) &&
 				text(row, "OverviewPage") !== "" &&
@@ -61,8 +70,23 @@ export function selectPages(
 		.sort(compare);
 }
 
+interface SeasonLeague {
+	id: string;
+	name: string;
+	tier?: Tier;
+}
+
+const secondDivisionLeagues: readonly SeasonLeague[] = secondDivisions.map(
+	({ id, name, unofficial }) => ({
+		id,
+		name,
+		tier: { level: "Secondary", officialOnly: !unofficial },
+	}),
+);
+
 async function listSeason(
 	client: Pick<Client, "cargo">,
+	competitions: readonly SeasonLeague[],
 	year: number,
 	exceptions: SeasonExceptions,
 	withGames: boolean,
@@ -72,16 +96,16 @@ async function listSeason(
 		"OverviewPage,League,Year,DateStart,TournamentLevel,IsQualifier,IsOfficial",
 		`Year='${year}' AND ${inList(
 			"League",
-			leagues.map(({ name }) => name),
+			competitions.map(({ name }) => name),
 		)}`,
 		"OverviewPage",
 	);
 	const pages = new Map<string, string[]>(
-		leagues.map(({ id, name }) => [
+		competitions.map(({ id, name, tier }) => [
 			id,
 			[
 				...new Set([
-					...selectPages(rows, name, year, exceptions.exclude[id]),
+					...selectPages(rows, name, year, exceptions.exclude[id], tier),
 					...(exceptions.include[id] ?? []),
 				]),
 			].sort(compare),
@@ -111,6 +135,49 @@ async function listSeason(
 	return { pages, counts };
 }
 
+type Listing = Awaited<ReturnType<typeof listSeason>>;
+
+/**
+ * The scope of each league with tournaments in `current`. A league with few
+ * games this season also lists the previous season's tournaments
+ * (`previousPages`), read from `closedSeasons`.
+ */
+async function scopeOf(
+	competitions: readonly SeasonLeague[],
+	current: Listing,
+	season: number,
+	exceptions: SeasonExceptions,
+	closedSeasons: Pick<Client, "cargo">,
+) {
+	const scope: LeagueScope[] = [];
+	let previous: Listing | undefined;
+	for (const { id, name } of competitions) {
+		const pages = current.pages.get(id) ?? [];
+		const games = pages.reduce(
+			(total, page) => total + (current.counts.get(page) ?? 0),
+			0,
+		);
+		let previousPages: string[] = [];
+		if (games < mixLeagueGames) {
+			previous ??= await listSeason(
+				closedSeasons,
+				competitions,
+				season - 1,
+				exceptions,
+				false,
+			);
+			previousPages = previous.pages.get(id) ?? [];
+		}
+		scope.push({
+			id,
+			name,
+			pages,
+			...(previousPages.length ? { previousPages } : {}),
+		});
+	}
+	return scope;
+}
+
 /**
  * The current season and its tournaments, found in Cargo (two aggregate
  * queries per year, none per game). The season is the year of `now` once all
@@ -126,40 +193,56 @@ export async function discoverSeason(
 ) {
 	const calendar = now.getUTCFullYear();
 	let season = calendar;
-	let current = await listSeason(client, season, exceptions, true);
+	let current = await listSeason(client, leagues, season, exceptions, true);
 	if ([...current.pages.values()].some((pages) => !pages.length)) {
 		season = calendar - 1;
-		current = await listSeason(client, season, exceptions, true);
+		current = await listSeason(client, leagues, season, exceptions, true);
 	}
 	const missing = leagues.filter(({ id }) => !current.pages.get(id)?.length);
 	if (missing.length)
 		throw new Error(
 			`No played tournaments for ${season}: ${missing.map(({ id }) => id).join(", ")}`,
 		);
-	const scope: LeagueScope[] = [];
-	let previous: Awaited<ReturnType<typeof listSeason>> | undefined;
-	for (const { id, name } of leagues) {
-		const pages = current.pages.get(id) ?? [];
-		const games = pages.reduce(
-			(total, page) => total + (current.counts.get(page) ?? 0),
-			0,
-		);
-		let previousPages: string[] = [];
-		if (games < mixLeagueGames) {
-			previous ??= await listSeason(
-				closedSeasons,
-				season - 1,
-				exceptions,
-				false,
-			);
-			previousPages = previous.pages.get(id) ?? [];
-		}
-		scope.push({
-			id,
-			name,
-			pages,
-			...(previousPages.length ? { previousPages } : {}),
-		});
-	}
+	const scope = await scopeOf(
+		leagues,
+		current,
+		season,
+		exceptions,
+		closedSeasons,
+	);
 	return { season, scope };
+}
+
+/**
+ * The second divisions' tournaments of the top leagues' `season`, with the
+ * same rules but `TournamentLevel = Secondary`. A league with no played
+ * tournament that year (the LDL in 2026) is skipped and listed, not an error.
+ */
+export async function discoverSecondDivisions(
+	client: Pick<Client, "cargo">,
+	season: number,
+	closedSeasons = client,
+	exceptions: SeasonExceptions = seasonExceptions,
+) {
+	const current = await listSeason(
+		client,
+		secondDivisionLeagues,
+		season,
+		exceptions,
+		true,
+	);
+	const playing = secondDivisionLeagues.filter(
+		({ id }) => current.pages.get(id)?.length,
+	);
+	const scope = await scopeOf(
+		playing,
+		current,
+		season,
+		exceptions,
+		closedSeasons,
+	);
+	const skipped = secondDivisionLeagues
+		.filter((league) => !playing.includes(league))
+		.map(({ id }) => id);
+	return { scope, skipped };
 }

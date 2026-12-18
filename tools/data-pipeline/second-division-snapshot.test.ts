@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { expect, it } from "vitest";
@@ -23,6 +23,8 @@ it("D1 writes each second division to its own file and regenerates identical byt
 	});
 	expect(division.provenance.licence).toBe("CC BY-SA 3.0");
 	expect(result.totals.map(({ league }) => league)).toEqual(["LCK CL"]);
+	// Without its published file, as a fresh checkout would regenerate it.
+	await rm(join(outputDir, "second-divisions"), { recursive: true });
 	expect(await offlineSecondDivisions()).toBe(first);
 	// The top-league file is not touched.
 	expect(await readFile(join(outputDir, "lck.json"), "utf8")).toBe(top);
