@@ -1,6 +1,6 @@
 # Plan 29: staff
 
-- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 2 hecho ([#1437](https://github.com/nbfrodri/riftlegends/issues/1437), ver [§6](#6-staff-real-y-ficticio)); paso 4 dividido en la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
+- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 2 hecho ([#1437](https://github.com/nbfrodri/riftlegends/issues/1437), ver [§6](#6-staff-real-y-ficticio)); paso 3 hecho ([#1438](https://github.com/nbfrodri/riftlegends/issues/1438), ver [§6](#6-staff-real-y-ficticio)); paso 4 hecho: la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), ver [§3](#nivel-en-el-puesto). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
 - **Fase:** 6.
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)), carrera ([plan 14](14-carrera.md)), meta ([plan 18](18-meta-y-parches.md), entrada `analysis`), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y la ficha de jugador con radar ([#858](https://github.com/nbfrodri/riftlegends/issues/858)).
 - **Ya decidido y no se reabre:** los cinco roles del staff y que cada uno mejora un sistema visible en su desglose (22-11; el head coach es la excepción desde el 11-12); el manager no tiene atributos (05-12); nacionalidad e idioma también para el staff (22-11); la IA de cada equipo sale de su coach y su staff (21-11); lo no medido se estima y se marca (22-11); la propuesta de 25 atributos de #1060 (aprobada en líneas generales el 04-12).
@@ -191,6 +191,15 @@ Las tablas de pesos van como datos en `packages/core/staff`; los números finale
 - **IA:** reparte a su staff en el orden del contenido; cada uno toma la primera plaza libre de su rol conocido.
 - **Ascenso:** con empate de nivel y de Experiencia, gana el assistant y después los analistas en su orden.
 
+**Hecho en #1600.** El comando y sus hechos están en `packages/core/career/staff.ts` (P1, P6 y P7, y los hechos de P8).
+
+- **`staff.assign { team, post, person, swap }`:** `person` (o `null` para vaciar) del equipo del usuario a `post`. Otro equipo, alguien que no es del equipo, sin carrera o despedido: `wrong-action`. Una plaza de analista más allá de la siguiente libre: `invalid-command`. Un comando que deja los puestos igual (se comparan los ocupantes, no la plaza pedida): `no-change`, código nuevo con texto ES/EN, porque todo comando aceptado emite hechos.
+- **Cambio de club:** el club que deja el manager vuelve a los puestos de su IA (se borra su entrada de `staffPositions`), y el nuevo empieza con los de la suya.
+- **`staff.assigned`:** equipo, puesto, persona y los puestos antes y después. El estado guarda los del equipo en `staffPositions`.
+- **`staff.promoted`:** al crear la carrera, uno por cada equipo sin head coach (también el del usuario, que empieza con los puestos de su IA), al final del bloque de `career.created`. Una carrera migrada (#1438) no los tiene: sus hechos no cambian.
+- **IA:** sus puestos salen del contenido con `aiPositions` cada vez que se piden y no se guardan.
+- **Cuándo cuenta:** el comando vale en cualquier momento. Ningún sistema lee aún los puestos; el primero que los lea (#1442, #1443) toma los del inicio de cada serie.
+
 ## 4. Qué sistema lee cada atributo
 
 Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quien ocupa el puesto. Con varios candidatos cuenta el mejor (S5). Con el puesto vacío, el valor base (S4). Esta tabla es la interfaz para los planes que aún no existen, como hizo el plan 18 con `analysis`. El head coach es el único puesto que mejora varios sistemas, cada uno con su línea en el desglose (decisión 1).
@@ -248,6 +257,12 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 - **Puestos:** el contenido no los guarda; salen de `aiPositions` con el rol conocido.
 - **Versión:** el staff entra en la versión de contenido de la carrera, no en la de exhibición (draft rápido, Torneo y la temporada de exhibición), porque ninguna partida lo lee. Entra en ella con el primer paso `sim:` que lo lea ([#1442](https://github.com/nbfrodri/riftlegends/issues/1442)).
 - **Ficticio:** sigue sin staff hasta C5 (#1442).
+
+**Hecho en #1438.** Esquema v15 (carrera congelada `schema-v14.sql`):
+
+- **Contenido:** una copia sin staff recibe el de sus equipos tras `teams`, desde `packages/persistence/staff-v15.json`, copia congelada del `staff.json` de esta versión (la regla de §6 ya aplicada). Una copia con staff, o sin equipos con staff (el ficticio), no cambia.
+- **Estado:** `staffPositions`, los puestos que fijó el manager por equipo; vacío al migrar y al crear. Un equipo que no está ahí tiene los de `aiPositions`, que no se guardan porque salen del contenido. Lo rellena `staff.assign` ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)) sin otra subida de esquema.
+- **Hechos:** no cambian (M1). Abrir, jugar y reabrir lo comprueba la prueba de formatos congelados (#968) con la v14.
 
 ## 7. Decisiones del usuario (11-12-2026)
 

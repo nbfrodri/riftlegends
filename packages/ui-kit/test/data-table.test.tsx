@@ -59,6 +59,7 @@ function Table({ data = players }: { data?: Player[] }) {
 			getRowId={(row) => row.id}
 			filterLabel="Filter players"
 			filterPlaceholder="Player or team"
+			filterClearLabel="Clear search"
 			emptyText="No player matches the filter"
 			countLabel={(shown, total) => `${shown} of ${total} players`}
 		/>
@@ -349,6 +350,7 @@ function Activatable({ onActivate }: { onActivate: (row: Player) => void }) {
 			getRowId={(row) => row.id}
 			filterLabel="Filter players"
 			filterPlaceholder="Player or team"
+			filterClearLabel="Clear search"
 			emptyText="No player matches the filter"
 			countLabel={(shown, total) => `${shown} of ${total} players`}
 			onRowActivate={onActivate}
@@ -514,6 +516,7 @@ describe("stat columns (plan 42, U7)", () => {
 				getRowId={(row) => row.id}
 				filterLabel="Filter"
 				filterPlaceholder="Player"
+				filterClearLabel="Clear search"
 				emptyText="None"
 				countLabel={(shown, total) => `${shown} of ${total}`}
 			/>,

@@ -5,6 +5,7 @@ import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
 import { previousSeason } from "./previous-season";
+import { staffPositions } from "./staff";
 
 // What a career's file must hold before the core reads it (#966): its state as
 // `saveCareer` writes it and the series records of its own rows. A file is the
@@ -128,6 +129,8 @@ const savedCareerState = z.strictObject({
 			titles: z.array(count),
 		}),
 	),
+	/** The staff positions a manager set, by team (plan 29, #1438). */
+	staffPositions: z.record(teamId, staffPositions),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),

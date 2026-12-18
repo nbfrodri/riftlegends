@@ -2,6 +2,7 @@ import { z } from "zod";
 import { competitionCommands, competitionQueries } from "../competition/index";
 import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
+import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
 import { careerId, offerId, teamId, uint32 } from "./schemas";
 
@@ -58,6 +59,17 @@ export const careerCommands = defineCommands({
 	"career.acceptOffer": z.strictObject({ offerId }),
 	/** Turns an open offer down (plan 14 §6, C5). */
 	"career.declineOffer": z.strictObject({ offerId }),
+	/**
+	 * Puts `person` of the user's staff in `post`, out of the one they held,
+	 * or empties it with `null` (plan 29, P1–P4). With `swap`, the holder it
+	 * displaces takes the post `person` left.
+	 */
+	"staff.assign": z.strictObject({
+		team: teamId,
+		post: staffPost,
+		person: staffId.nullable(),
+		swap: z.boolean().default(false),
+	}),
 	...seasonCommands,
 });
 

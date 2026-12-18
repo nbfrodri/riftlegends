@@ -7,6 +7,7 @@ import {
 	inheritedOnArrival,
 	resolveObjectives,
 } from "./objectives";
+import { leaveStaff } from "./staff";
 
 // Taking or turning down an offer (plan 14 §6, C1 to C5 and C7; #1101). The
 // career is kept: the same file, season and series. Only its club changes,
@@ -79,6 +80,7 @@ export function acceptOffer(
 				verdicts: [],
 				history: [],
 				sacked: null,
+				staffPositions: leaveStaff(career.staffPositions, career.team),
 			},
 		},
 		facts: [

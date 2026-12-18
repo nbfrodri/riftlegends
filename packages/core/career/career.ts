@@ -3,6 +3,7 @@ import {
 	type ContentSet,
 	type CoreError,
 	competitionCommands,
+	type StaffPositions,
 } from "@rift-legends/contracts";
 import { seasonBody } from "../competition/exhibition";
 import {
@@ -18,6 +19,7 @@ import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
+import { staffPromotions } from "./staff";
 
 // The career module (plan 13, P1): one state and one position that compose the
 // season, and in Phase 6 the market, the staff and the finances.
@@ -79,6 +81,11 @@ export interface Career {
 	 * The reputation is not saved: it is worked out of them (R3).
 	 */
 	readonly records: readonly SeasonRecord[];
+	/**
+	 * The staff positions a manager set, by team (plan 29, #1600); any other
+	 * team holds the ones its AI gives it, which are not saved.
+	 */
+	readonly staffPositions: Readonly<Record<string, StaffPositions>>;
 }
 
 export interface CareerState {
@@ -115,7 +122,8 @@ export const seasonOf = (
  * The `career.create` command (plan 13, C1): copies the content set, creates
  * the season of its formats with `team` as the user's, and emits
  * `career.created` before the season's facts and the board's objectives
- * after them, in one block.
+ * after them, then the AI's promotions to head coach (plan 29, P8), in one
+ * block.
  */
 export function createCareer(
 	state: CareerState,
@@ -165,6 +173,7 @@ export function createCareer(
 				sacked: null,
 				offers: [],
 				records: [],
+				staffPositions: {},
 			},
 		},
 		facts: [
@@ -182,6 +191,7 @@ export function createCareer(
 			},
 			...created.facts,
 			{ type: "career.objectivesSet", ...board },
+			...staffPromotions(content),
 		],
 	};
 }

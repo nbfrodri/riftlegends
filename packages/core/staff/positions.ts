@@ -1,9 +1,9 @@
 import {
 	ROLES,
-	type Role,
 	type StaffId,
 	type StaffMember,
 	type StaffPositions,
+	type StaffPost,
 } from "@rift-legends/contracts";
 import { positionLevel } from "./level";
 
@@ -14,10 +14,7 @@ import { positionLevel } from "./level";
 // The career command that stores them is #1600.
 
 /** One post of a team; analysts have three slots, in order. */
-export type Post =
-	| { readonly role: "headCoach" | "assistantCoach" | "psychologist" }
-	| { readonly role: "analyst"; readonly slot: 0 | 1 | 2 }
-	| { readonly role: "positionalCoach"; readonly position: Role };
+export type Post = StaffPost;
 
 /** Who goes to a post; `null` empties it, and `swap` sends its holder back. */
 export interface Assignment {
@@ -107,6 +104,23 @@ function positionsOf(holders: ReadonlyMap<string, StaffId>): StaffPositions {
 	}
 	return positions;
 }
+
+/** Whether two positions have the same holder in every post. */
+export function samePositions(a: StaffPositions, b: StaffPositions): boolean {
+	const left = holdersOf(a);
+	const right = holdersOf(b);
+	return (
+		left.size === right.size &&
+		[...left].every(([post, person]) => right.get(post) === person)
+	);
+}
+
+/**
+ * Whether someone can go to `post` in `positions`: an analyst slot is one
+ * held or the next free one, never past it, since the analysts close any gap.
+ */
+export const reachable = (positions: StaffPositions, post: Post): boolean =>
+	post.role !== "analyst" || post.slot <= positions.analysts.length;
 
 /** The post `person` holds, if any. */
 export const postOf = (

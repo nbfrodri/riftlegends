@@ -56,7 +56,13 @@ describe("a saved career of schema v13", () => {
 		openCareer(path).close();
 		const after = read(path);
 		expect(after.schema).toBe(SCHEMA_VERSION);
-		expect(after.state).toEqual({ ...before.state, offers: [], records: [] });
+		// And the later v15 migration, which this build also applies (#1438).
+		expect(after.state).toEqual({
+			...before.state,
+			offers: [],
+			records: [],
+			staffPositions: {},
+		});
 		expect(after.facts).toEqual(before.facts);
 	});
 

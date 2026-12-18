@@ -18,6 +18,7 @@ import { lapseOffers } from "./offer-flow";
 import { careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
 import { currentSeason } from "./sacking-state";
+import { assignStaff } from "./staff";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
@@ -118,6 +119,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.nextSeason": nextSeason,
 			"career.acceptOffer": acceptOffer,
 			"career.declineOffer": declineOffer,
+			"staff.assign": assignStaff,
 			"season.playDay": inSeason(commands["season.playDay"]),
 			"season.playSeries": inSeason(commands["season.playSeries"]),
 			"season.simulateSeries": inSeason(commands["season.simulateSeries"]),

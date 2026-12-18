@@ -48,6 +48,8 @@ export const ERROR_CODES = [
 	"unknown-backup",
 	// Club changes (plan 14 §6): the offer lapsed or was answered
 	"offer-expired",
+	// A command that would leave things as they are (plan 29, staff positions)
+	"no-change",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

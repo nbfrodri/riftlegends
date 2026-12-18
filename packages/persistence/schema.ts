@@ -8,6 +8,7 @@ import {
 	withStructurePace,
 } from "./rules";
 import { withBoardHistory, withOffers, withSackingOption } from "./sacking";
+import { withStaff, withStaffPositions } from "./staff";
 
 /**
  * Schema v1 (plan 13). One file per career: its versions, its own copy of the
@@ -124,6 +125,10 @@ UPDATE meta SET
 	// reputation reads in the career's state. A career saved before has none.
 	// Frozen: it does not read the core's state type.
 	{ state: withOffers },
+	// v15 (plan 29, #1438): the staff of the teams in the content copy, frozen
+	// as this build's real content has it, and the staff positions the manager
+	// set in the state, none yet. Frozen: neither reads the core.
+	{ content: withStaff, state: withStaffPositions },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
