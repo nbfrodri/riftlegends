@@ -1013,6 +1013,7 @@
 	"draft.board.filtered": "{{shown}} of {{total}}",
 	"draft.board.noMatches": "No matches",
 	"draft.board.search": "Search champion",
+	"search.clear": "Clear search",
 	"draft.board.searchPlaceholder": "Search champion…",
 	"draft.board.roleFilter": "Filter by role",
 	"draft.board.allRoles": "All roles",
