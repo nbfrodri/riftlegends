@@ -2,6 +2,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { type Stat, StatIcon } from "../assets/stat-icon";
+import { KdaLine } from "../kda-line";
 import { ChampionItems, ChampionLevel } from "../match/champion-progress";
 import { ChampionPortrait } from "./champion-portrait";
 import { MultikillBadge, StealBadge } from "./result-badges";
@@ -181,7 +182,7 @@ export function StatsTable({
 									</span>
 								</th>
 								<td className="px-1.5 py-1 text-center">
-									{line.kills}/{line.deaths}/{line.assists}
+									<KdaLine line={line} />
 								</td>
 								<td className="px-1.5 py-1 text-center">
 									{line.cs === undefined ? "—" : grouped.format(line.cs)}

@@ -372,9 +372,16 @@ describe("series result (U10)", () => {
 		expect(screen.queryByText("Average of all the maps.")).toBeNull();
 		expect(panel.textContent).toContain(handleOf(mvp.player));
 		expect(panel.textContent).toContain(String(mvp.rating / 10));
-		expect(panel.textContent).toContain(
-			`${mvp.kills}/${mvp.deaths}/${mvp.assists}`,
-		);
+		// KDA total as one ratio; the K/D/A is in its tooltip (#1729).
+		const per = Math.max(mvp.deaths, 1);
+		const ratio =
+			Math.floor(((mvp.kills + mvp.assists) * 20 + per) / (2 * per)) / 10;
+		expect(panel.textContent).toContain(ratio.toFixed(1));
+		expect(
+			[...panel.querySelectorAll("[data-tooltip]")].map((e) =>
+				e.getAttribute("data-tooltip"),
+			),
+		).toContain(`${mvp.kills}/${mvp.deaths}/${mvp.assists}`);
 		expect(panel.textContent).toContain(
 			`${Math.round(mvp.participation / 100)} %`,
 		);

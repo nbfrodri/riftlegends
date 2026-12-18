@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	average,
 	dpmOf,
+	kdaRatio,
 	whereText,
 	winPercent,
 } from "../src/renderer/competition/team/team-text";
@@ -73,5 +74,20 @@ describe("per-game averages of the team page (#1077)", () => {
 		expect(winPercent(1, 1)).toBe(50);
 		expect(winPercent(0, 3)).toBe(0);
 		expect(winPercent(0, 0)).toBeNull();
+	});
+});
+
+describe("KDA of a total as one ratio (#1729)", () => {
+	it("is (kills + assists) per death with one decimal, in the language", () => {
+		const total = { kills: 30, deaths: 6, assists: 30 };
+		expect(kdaRatio(total, "en-US")).toBe("10.0");
+		expect(kdaRatio(total, "es-ES")).toBe("10,0");
+		expect(kdaRatio({ kills: 9, deaths: 2, assists: 14 }, "en-US")).toBe(
+			"11.5",
+		);
+	});
+
+	it("without deaths is kills plus assists, never a division by zero", () => {
+		expect(kdaRatio({ kills: 9, deaths: 0, assists: 3 }, "en-US")).toBe("12.0");
 	});
 });

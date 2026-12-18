@@ -671,6 +671,10 @@ test("the damage block groups the teams under a header with logo, name and label
 		expect(head.textContent).toContain("Damage");
 		expect(head.textContent).toContain("DPM");
 	}
+	// A single game keeps K/D/A, with the KDA ratio in its tooltip (#1729).
+	const kda = list.querySelector('[data-col="kda"] [data-tooltip]');
+	expect(kda?.textContent).toMatch(/^\d+\/\d+\/\d+$/);
+	expect(kda?.getAttribute("data-tooltip")).toMatch(/^\d+\.\d$/);
 	// A role icon per player.
 	const rows = Array.from(list.querySelectorAll("li")).filter((i) =>
 		i.querySelector("[data-bar]"),
@@ -704,6 +708,13 @@ test("the MVP shows the player's photo and one champion icon per map, named by m
 	}
 	// No sentence: the champions are icons only.
 	expect(mvp.textContent).not.toMatch(/in map/);
+	// The total KDA is one ratio, (9 + 14) / 2, with the K/D/A in its tooltip (#1729).
+	const kda = within(mvp).getByText("11.5");
+	expect(kda.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toBe(
+		"9/2/14",
+	);
+	expect(within(mvp).getByText("Total KDA")).toBeTruthy();
+	expect(mvp.textContent).not.toContain("9/2/14");
 });
 
 test("the recap gives each map's winner with its logo, the running score and the key moment", async () => {
