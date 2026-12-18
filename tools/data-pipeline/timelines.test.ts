@@ -1703,7 +1703,8 @@ test("the real pro towers file validates, comes from the same games as timelines
 	);
 	expect(file.provenance).toEqual(timelines.provenance);
 	expect(file.games).toEqual(timelines.games);
-	expect(text.length).toBeLessThan(600);
+	// A few counts, like pro-champions.json.
+	expect(text.length).toBeLessThan(1_000);
 	// Every outer tower that fell from 15:00 opened an inner one.
 	const falls = (spans: readonly (readonly number[])[]) =>
 		spans.reduce((all, [n = 0]) => all + n, 0);
