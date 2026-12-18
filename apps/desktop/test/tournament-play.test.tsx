@@ -390,11 +390,17 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		const expected = summary.view.mvp;
 		if (!expected) throw new Error("the final has no MVP");
 
+		// The total KDA is one ratio; its tooltip has the K/D/A (#1729).
+		const per = Math.max(expected.deaths, 1);
+		const ratio =
+			Math.floor(((expected.kills + expected.assists) * 20 + per) / (2 * per)) /
+			10;
 		expect(
-			within(mvp).getByText(
-				`${expected.kills}/${expected.deaths}/${expected.assists}`,
-			),
-		).toBeTruthy();
+			within(mvp)
+				.getByText(ratio.toFixed(1))
+				.closest("[data-tooltip]")
+				?.getAttribute("data-tooltip"),
+		).toBe(`${expected.kills}/${expected.deaths}/${expected.assists}`);
 		expect(
 			within(mvp).getByRole("heading", { level: 2 }).textContent,
 		).toBeTruthy();
