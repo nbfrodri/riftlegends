@@ -23,5 +23,52 @@ export const leagues = [
 	{ id: "CBLOL", name: "Circuit Brazilian League of Legends" },
 ] as const;
 
+export type TopLeagueId = (typeof leagues)[number]["id"];
+
+export interface SecondDivision {
+	/** Leaguepedia short name (`Leagues.League_Short`). */
+	id: string;
+	/** Leaguepedia `League` of its tournaments. */
+	name: string;
+	/** Top league of its region (plan 53, §4.1). */
+	top: TopLeagueId;
+	/** Leaguepedia files its splits as unofficial, but it is the league (DU1). */
+	unofficial?: true;
+}
+
+/**
+ * The second divisions of plan 53, found by year with `TournamentLevel =
+ * Secondary`. Their snapshots go to `second-divisions/`: only the pipeline
+ * reads them, never the app or the calibration (D13).
+ */
+export const secondDivisions: readonly SecondDivision[] = [
+	{ id: "LCK CL", name: "LCK Challengers League", top: "LCK" },
+	// The LDL ended in 2025; it stays listed and is skipped while it has no season.
+	{ id: "LDL", name: "LoL Development League", top: "LPL" },
+	{ id: "LFL", name: "La Ligue Française", top: "LEC" },
+	{ id: "LES", name: "Liga Española de League of Legends", top: "LEC" },
+	{
+		id: "PRM",
+		name: "Prime League Pro Division",
+		top: "LEC",
+		unofficial: true,
+	},
+	{ id: "TCL", name: "Turkish Championship League", top: "LEC" },
+	{ id: "NACL", name: "North American Challengers League", top: "LCS" },
+	{ id: "LRN", name: "Liga Regional Norte", top: "LCS" },
+	{ id: "CD", name: "Circuito Desafiante", top: "CBLOL" },
+	{ id: "LRS", name: "Liga Regional Sur", top: "CBLOL" },
+	{ id: "VCS", name: "Vietnam Championship Series", top: "LCP" },
+	{ id: "LJL", name: "LoL Japan League", top: "LCP" },
+	{ id: "PCS", name: "Pacific Championship Series", top: "LCP" },
+];
+
+/** Folder of the second-division snapshots, inside the content folder. */
+export const secondDivisionDir = "second-divisions";
+
+/** File of a league snapshot: `lck.json`, `lck-cl.json`. */
+export const snapshotFile = (league: string) =>
+	`${league.toLowerCase().replaceAll(" ", "-")}.json`;
+
 export const dataDragonVersion = "16.23.1";
 export const dataDragonUrl = `https://ddragon.leagueoflegends.com/cdn/${dataDragonVersion}/data/en_US/champion.json`;
