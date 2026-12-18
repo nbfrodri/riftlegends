@@ -82,6 +82,19 @@ export function average(
 	}).format(scaled / scale);
 }
 
+/**
+ * KDA of a total as one ratio: (kills + assists) per death with one decimal,
+ * and kills plus assists when there are no deaths, as gol.gg does (#1729).
+ */
+export const kdaRatio = (
+	{
+		kills,
+		deaths,
+		assists,
+	}: { kills: number; deaths: number; assists: number },
+	language: string,
+) => average(kills + assists, Math.max(deaths, 1), language) ?? "";
+
 /** Share of games won, a whole number; `null` before the first game. */
 export const winPercent = (won: number, lost: number) =>
 	won + lost > 0

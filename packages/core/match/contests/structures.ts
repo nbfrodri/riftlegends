@@ -230,6 +230,8 @@ const push: Contest = {
 			...LANES.slice(1).map(() => int(rng, first, 59)),
 		].sort((a, b) => a - b);
 		const { economy } = state.context.rules;
+		// Lanes whose push took a structure: each takes the next second (#1682).
+		let took = 0;
 		for (const lane of LANES) {
 			const result = edge(
 				state,
@@ -240,8 +242,8 @@ const push: Contest = {
 			);
 			const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 			const loser = other(winner);
-			// The second this lane's structure would fall at.
-			const second = seconds[events.length] ?? 59;
+			// The second this lane's structures would fall at.
+			const second = seconds[took] ?? 59;
 			const fall = gameSecond(state.minute, second);
 			const take = () => {
 				const next = target(
@@ -269,7 +271,9 @@ const push: Contest = {
 				return next;
 			};
 			const taken = take();
-			// A push that takes the base turret goes on to its inhibitor (#1474).
+			if (taken) took++;
+			// A push that takes the base turret goes on to its inhibitor, at the
+			// same second (#1474).
 			if (taken?.kind === "tower" && taken.tier === BASE_TIER) take();
 		}
 		return events;
