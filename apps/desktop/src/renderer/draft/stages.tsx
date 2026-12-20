@@ -11,13 +11,7 @@ import { SideScreen } from "./side-screen";
 
 /** The sub-screens of the flow (plan 09): setup, side, draft, roles, plan, match and result. */
 export type DraftStage =
-	| "setup"
-	| "side"
-	| "draft"
-	| "roles"
-	| "plan"
-	| "match"
-	| "result";
+	"setup" | "side" | "draft" | "roles" | "plan" | "match" | "result";
 
 /**
  * Which sub-screen shows: the presentation stage if there is one, otherwise
