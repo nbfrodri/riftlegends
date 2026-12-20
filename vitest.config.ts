@@ -115,6 +115,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/career-next-season.test.ts",
 		// A change of club in the middle of a season played to its end (#1101).
 		"packages/core/career/career-club-change.test.ts",
+		// Creates a career with the whole real content (plan 52, G3; #1758).
+		"packages/core/career/managers-real.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).

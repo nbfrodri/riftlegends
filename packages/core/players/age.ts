@@ -3,7 +3,7 @@ import { ageOn } from "@rift-legends/contracts/age";
 import { roundHalfEven } from "../math/int";
 import { weighted } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
-import { deriveSeed } from "../rng/seeds";
+import { deriveSeed, idWords } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 
 /** Weights of the shifts −2, −1, 0, +1 and +2 years (plan 16, §4). */
@@ -23,8 +23,9 @@ interface AgedPlayer {
  * (D4): no state stores it.
  */
 export function agePeak(careerSeed: number, player: string): number {
-	const words = Array.from(player, (char) => char.codePointAt(0) ?? 0);
-	const rng = createRng(deriveSeed(careerSeed, SCOPES.agePeak, ...words));
+	const rng = createRng(
+		deriveSeed(careerSeed, SCOPES.agePeak, ...idWords(player)),
+	);
 	return weighted(rng, PEAK_WEIGHTS) - 2;
 }
 
