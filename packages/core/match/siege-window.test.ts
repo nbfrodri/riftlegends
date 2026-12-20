@@ -356,22 +356,25 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 	const presses = (state: MatchState) =>
 		reach(state, "blue", state.window?.at ?? at(30, 5)).pressing;
 
-	/** `state` with blue's baron buff up for three more minutes. */
-	const buffed = (state: MatchState): MatchState => ({
+	/** `state` with blue's baron buff wearing off in minute `expires`: taken at the start of its first minute. */
+	const withBaron = (state: MatchState, expires: number): MatchState => ({
 		...state,
+		objectives: {
+			...state.objectives,
+			baron:
+				at(expires - 3, 0) + state.context.rules.objectives.baron.respawn,
+		},
 		blue: {
 			...state.blue,
-			buffs: { ...state.blue.buffs, baron: state.minute + 3 },
+			buffs: { ...state.blue.buffs, baron: expires },
 		},
 	});
+	/** `state` with blue's baron buff up for three more minutes. */
+	const buffed = (state: MatchState) => withBaron(state, state.minute + 3);
 
 	it("can press the base in the last minute of Baron without gaining reach to close (#1478)", () => {
 		const state = open(ROLES.length);
-		const until = (baron: number) =>
-			presses({
-				...state,
-				blue: { ...state.blue, buffs: { ...state.blue.buffs, baron } },
-			});
+		const until = (baron: number) => presses(withBaron(state, baron));
 		expect(until(state.minute + 1)).toBe(true);
 		expect(until(state.minute)).toBe(false);
 	});
