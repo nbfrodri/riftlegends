@@ -57,14 +57,24 @@ const LEAD = 2;
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
- * The baron's buff counts until its last minute: games a four-against-three
- * or a spent buff ended were not the ones the pros end (K21, K40, #1133).
+ * Baron helps press the base for its full duration (#1478). To close, it
+ * counts only before its last minute and with a lead (K21, K40, #1133).
  */
 export function reach(state: MatchState, side: Side, at: number): Reach {
 	const inner = goesForInner(state, side);
 	if (state.minute < state.context.rules.conversion.nexusFrom)
 		return { ...SHORT, inner };
 	return { ...reachPast(state, side, at), inner };
+}
+
+/** The buff counter names the minute of expiry. The respawn keeps the
+ * second at which Baron fell, so a mid-minute take gets all three minutes. */
+function baronPressure(state: MatchState, side: Side, at: number) {
+	const expires = state[side].buffs.baron;
+	if (expires !== state.minute) return expires > state.minute;
+	const taken =
+		state.objectives.baron - state.context.rules.objectives.baron.respawn;
+	return taken <= at && at < taken + 180;
 }
 
 /** How far past the inner towers a side reaches (`reach`). */
@@ -81,7 +91,9 @@ function reachPast(
 	const buffed = state[side].buffs.baron > state.minute + 1;
 	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
 	const first =
-		defenders <= closes || (ahead && defenders <= closeWithUp + 1) || buffed;
+		defenders <= closes ||
+		(ahead && defenders <= closeWithUp + 1) ||
+		baronPressure(state, side, at);
 	return {
 		closing: defenders <= closes,
 		pressing: inhibitorDown(state[rival], at)
