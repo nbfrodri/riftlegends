@@ -80,6 +80,8 @@ function projectEntry(season: RunningSeason, { ref }: CalendarEntry) {
 type RawSlot = NonNullable<ReturnType<ReturnType<typeof projectEntry>>>;
 type ScheduleSlot = ReturnType<typeof projectSchedule>[number];
 
+const DEFAULT_FROM_DAY = 0;
+
 /** Stable day sorting preserves calendar order within each competition/day. */
 function withOrder(
 	season: RunningSeason,
@@ -111,7 +113,11 @@ function findSlot(
 	for (const entry of season.calendar) {
 		let project: ReturnType<typeof projectEntry> | undefined;
 		for (const source of entry.series) {
-			if (source.day >= (best?.slot.day ?? Infinity) || !acceptSource(source))
+			if (
+				source.day < DEFAULT_FROM_DAY ||
+				source.day >= (best?.slot.day ?? Infinity) ||
+				!acceptSource(source)
+			)
 				continue;
 			project ??= projectEntry(season, entry);
 			const slot = project(source);
@@ -174,7 +180,7 @@ export function projectSchedule(
 		const index = (seen.get(dayOf(slot)) ?? 0) + 1;
 		seen.set(dayOf(slot), index);
 		if (
-			slot.day < (params.fromDay ?? 0) ||
+			slot.day < (params.fromDay ?? DEFAULT_FROM_DAY) ||
 			slot.day > (params.toDay ?? Infinity) ||
 			(params.team !== undefined && !slot.teams.includes(params.team))
 		)
