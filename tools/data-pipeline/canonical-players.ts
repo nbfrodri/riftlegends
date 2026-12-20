@@ -47,9 +47,9 @@ export function mergeSamePlayers<T extends Snapshot>(
 				see(id, roster.team);
 		for (const row of snapshot.seasonPlayers) see(row.id, row.team);
 	}
+	// Two redirects to the same page are one person even if that page never played.
 	for (const [alias, target] of aliases)
-		if (parent.has(alias) && parent.has(target))
-			parent.set(find(alias), find(target));
+		if (parent.has(alias)) parent.set(find(alias), find(target));
 	// Most games first; ties go to the lexicographic order.
 	const canonical = new Map<string, string>();
 	for (const id of [...parent.keys()].sort(compare)) {
@@ -105,6 +105,32 @@ export function mergeSamePlayers<T extends Snapshot>(
 				id,
 			})),
 		})),
-		seasonPlayers: join(snapshot.seasonPlayers, mergePlayers),
+		seasonPlayers: join(
+			snapshot.seasonPlayers,
+			seasonMerger(snapshot, rename, mergePlayers),
+		),
 	}));
+}
+
+type SeasonPlayer = Snapshot["seasonPlayers"][number];
+
+/** A merged player keeps the season row of the team of their last game. */
+function seasonMerger(
+	snapshot: Snapshot,
+	rename: (id: string) => string,
+	merge: (group: SeasonPlayer[], id: string) => SeasonPlayer,
+) {
+	const latest = new Map<string, { date: string; team: string }>();
+	for (const game of snapshot.games) {
+		for (const line of game.lines) {
+			const id = rename(line.player);
+			if (game.date > (latest.get(id)?.date ?? ""))
+				latest.set(id, { date: game.date, team: line.team });
+		}
+	}
+	return (group: SeasonPlayer[], id: string) => {
+		const team = latest.get(id)?.team;
+		const current = group.filter((row) => row.team === team);
+		return merge(current.length ? current : group, id);
+	};
 }

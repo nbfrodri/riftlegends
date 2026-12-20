@@ -116,9 +116,9 @@ function formerHolders(
  * one on the team's roster if several share the handle, none if still
  * ambiguous); the first (by id) of the team's current roster for the role;
  * a free agent (no team on Leaguepedia) who held the slot in the published
- * snapshot of the league. Retired players and players of another team never
- * qualify. A gap nobody fills is reported as unfilled; an invented player is
- * never published.
+ * snapshot of the league. Retired players, players of another team and the
+ * `reserved` ones (kept by a top league, D4 of plan 53) never qualify. A gap
+ * nobody fills is reported as unfilled; an invented player is never published.
  */
 export function fillRoleGaps(
 	snapshots: readonly RealSnapshot[],
@@ -126,9 +126,15 @@ export function fillRoleGaps(
 	exceptions: LeagueMemberExceptions = leagueMemberExceptions,
 	official: OfficialStarters = noOfficialStarters,
 	previous: readonly RealSnapshot[] = [],
+	reserved: ReadonlySet<string> = new Set(),
 ) {
 	const taken = new Set(
-		snapshots.flatMap((snapshot) => snapshot.seasonPlayers.map(({ id }) => id)),
+		[
+			...reserved,
+			...snapshots.flatMap((snapshot) =>
+				snapshot.seasonPlayers.map(({ id }) => id),
+			),
+		].map((id) => id.toLowerCase()),
 	);
 	const unfilled: UnfilledGap[] = [];
 	const filled = snapshots.map((snapshot) => {
@@ -143,7 +149,7 @@ export function fillRoleGaps(
 					team: row.Team,
 					role: roleOf(row.Role ?? undefined),
 				}))
-				.filter(({ id }) => !taken.has(id));
+				.filter(({ id }) => !taken.has(id.toLowerCase()));
 			const roster = free
 				.filter((row) => row.team === gap.name && row.role === gap.role)
 				.sort((a, b) => compare(a.id, b.id));
@@ -173,7 +179,7 @@ export function fillRoleGaps(
 				unfilled.push({ league: snapshot.league.id, ...gap });
 				continue;
 			}
-			taken.add(found.id);
+			taken.add(found.id.toLowerCase());
 			added.push({
 				id: found.id,
 				name: found.name ?? found.id,
@@ -226,6 +232,7 @@ export async function closeRoleGaps(
 	exceptions: LeagueMemberExceptions = leagueMemberExceptions,
 	official: OfficialStarters = noOfficialStarters,
 	previous: readonly RealSnapshot[] = [],
+	reserved: ReadonlySet<string> = new Set(),
 ) {
 	const gaps = snapshots.flatMap((snapshot) =>
 		roleGaps(snapshot, exceptions).map((gap) => ({
@@ -252,5 +259,6 @@ export async function closeRoleGaps(
 		exceptions,
 		official,
 		previous,
+		reserved,
 	);
 }

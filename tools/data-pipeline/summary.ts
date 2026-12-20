@@ -6,7 +6,12 @@ import {
 } from "@rift-legends/contracts/real-snapshot";
 import { groupBy } from "./normalization.ts";
 import type { UnfilledGap } from "./roster-gaps.ts";
-import { leagues } from "./scope.ts";
+import {
+	leagues,
+	secondDivisionDir,
+	secondDivisions,
+	snapshotFile,
+} from "./scope.ts";
 import { seasonOf } from "./season.ts";
 
 type League = Pick<
@@ -85,6 +90,14 @@ export function summarize(before: readonly League[], after: readonly League[]) {
 	const leagues = [
 		...new Set([...previous.games.keys(), ...current.games.keys()]),
 	].sort();
+	const skipped = secondDivisions
+		.filter(
+			({ id }) =>
+				!after.some(
+					(row) => row.league.id === id && seasonOf([row]) === currentSeason,
+				),
+		)
+		.map(({ id }) => id);
 	return [
 		...(previousSeason && currentSeason && previousSeason !== currentSeason
 			? [`### Cambio de temporada de ${previousSeason} a ${currentSeason}`, ""]
@@ -100,7 +113,16 @@ export function summarize(before: readonly League[], after: readonly League[]) {
 			(id) =>
 				`| ${markdown(id)} | ${previous.games.get(id) ?? 0} | ${current.games.get(id) ?? 0} |`,
 		),
+		...(skipped.length ? ["", skippedDivisions(skipped, currentSeason)] : []),
 	].join("\n");
+}
+
+/** Second divisions with no tournament in the season: skipped, not an error (D2). */
+export function skippedDivisions(ids: readonly string[], season?: number) {
+	return section(
+		`Segundas divisiones sin temporada${season ? ` ${season}` : ""}`,
+		ids.map(markdown),
+	).join("\n");
 }
 
 /** Leagues that kept their published file because a role had nobody real. */
@@ -118,16 +140,32 @@ export function staleLeagues(gaps: readonly UnfilledGap[]) {
 	).join("\n");
 }
 
+async function readLeague(file: string) {
+	const body = await readFile(file, "utf8").catch(
+		(error: NodeJS.ErrnoException) => {
+			if (error.code !== "ENOENT") throw error;
+		},
+	);
+	return body === undefined
+		? undefined
+		: realSnapshotSchema.parse(JSON.parse(body));
+}
+
+/** The six top leagues, which must exist, and the second divisions found. */
 async function readLeagues(directory: string) {
-	return Promise.all(
+	const top = await Promise.all(
 		leagues.map(async ({ id }) => {
-			const body = await readFile(
-				join(directory, `${id.toLowerCase()}.json`),
-				"utf8",
-			);
-			return realSnapshotSchema.parse(JSON.parse(body));
+			const league = await readLeague(join(directory, snapshotFile(id)));
+			if (!league) throw new Error(`Missing ${snapshotFile(id)}`);
+			return league;
 		}),
 	);
+	const second = await Promise.all(
+		secondDivisions.map(({ id }) =>
+			readLeague(join(directory, secondDivisionDir, snapshotFile(id))),
+		),
+	);
+	return [...top, ...second.filter((row) => row !== undefined)];
 }
 
 if (import.meta.main) {

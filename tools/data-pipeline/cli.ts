@@ -15,9 +15,9 @@ import { nationalities } from "./nationality.ts";
 import { writePhotos } from "./photos.ts";
 import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
-import { snapshot } from "./snapshot.ts";
+import { secondDivisionSnapshot, snapshot } from "./snapshot.ts";
 import { staffRoles } from "./staff-acquire.ts";
-import { staleLeagues } from "./summary.ts";
+import { skippedDivisions, staleLeagues } from "./summary.ts";
 import { writeSummoners } from "./summoners.ts";
 import { writeTimelines } from "./timelines.ts";
 
@@ -255,14 +255,29 @@ try {
 				`Birth dates: ${countries.birthDates} of ${countries.ids} players`,
 			);
 			logStaff(await staffRoles(options, client.withCache(options.cacheDir)));
-			if (result.stale.length) {
-				const warning = staleLeagues(result.stale);
+			const second = await secondDivisionSnapshot(
+				options,
+				client,
+				client.withCache(historyDir),
+			);
+			if (second.skipped.length)
+				console.error(skippedDivisions(second.skipped));
+			if (second.vacancies.length) console.table(second.vacancies);
+			const stale = result.stale;
+			if (stale.length) {
+				const warning = staleLeagues(stale);
 				console.error(warning);
 				const file = process.env.RIFT_LEGENDS_SNAPSHOT_WARNINGS;
 				if (file) await writeFile(file, `${warning}\n`);
 			}
-			console.table(result.totals);
-			console.log(JSON.stringify({ bytes: result.bytes, ...result.oddities }));
+			console.table([...result.totals, ...second.totals]);
+			console.log(
+				JSON.stringify({
+					bytes: result.bytes,
+					secondDivisionBytes: second.bytes,
+					...result.oddities,
+				}),
+			);
 		}
 	}
 } catch (error) {
