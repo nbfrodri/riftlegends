@@ -1,5 +1,8 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
+import proFights from "../../content/real/pro-fights.json";
+import plays from "../../content/real/pro-plays.json";
 import { min } from "../../math";
+import { idiv } from "../../math/int";
 import { pick, shuffle, weighted } from "../../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -90,8 +93,28 @@ function casualties(
 
 const FIGHT_ID = CONTEST_IDS.fight;
 
-/** Chance per 10,000 that a fight won 5–0 or 4–0 is one player's rampage (K18). */
-const RAMPAGE_CHANCE = { 4: 700, 5: 1800 } as const;
+/** Pro pentakills (Leaguepedia, 277 in 13,607 games of 2021–2025, K18). */
+const PRO_PENTAS = { pentas: 277, games: 13_607 } as const;
+/** The pros' aces: fights where a side lost five, from 2:00 (`earlyTrades`, `pro-fights.json`). */
+const PRO_ACES = [
+	proFights.scores[0][4],
+	proFights.scores[1][4],
+	plays.earlyTrades[4],
+]
+	.flat()
+	.reduce((sum, n) => sum + n, 0);
+const PRO_GAMES = Object.values(proFights.games).reduce((sum, n) => sum + n, 0);
+/**
+ * Chance per 10,000 that a fight where the loser loses 4 or 5 is one
+ * player's rampage (K18). With five, the pros' pentakills per ace, now that
+ * the fights take the pros' scores (#1471); a few more pentakills come from
+ * the attribution alone (about one in 60 aces at the real players' style).
+ * Four keeps its balance value.
+ */
+const RAMPAGE_CHANCE = {
+	4: 700,
+	5: idiv(PRO_PENTAS.pentas * PRO_GAMES * 10_000, PRO_PENTAS.games * PRO_ACES),
+} as const;
 /** Slot of the rampage draws in the attribution stream, past every kill slot. */
 const RAMPAGE_SLOT = 99;
 /**
