@@ -283,7 +283,6 @@ function checkCriteria(
 }
 
 /** SO11: a bracket draw needs a full power-of-two upper bracket and coherent tiers. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function checkBracketDraw(
 	s: StageFormat,
 	path: (string | number)[],
@@ -306,6 +305,13 @@ function checkBracketDraw(
 	const places = draw.tiers.flat().sort((a, b) => a - b);
 	if (places.length !== size || places.some((place, i) => place !== i + 1))
 		return issue(ctx, [...path, "tiers"], "every place in one tier");
+	if (!validTierMeetings(draw))
+		return issue(ctx, [...path, "meet"], "tiers that exist, once each");
+	if (new Set(draw.avoid).size !== draw.avoid.length)
+		issue(ctx, [...path, "avoid"], "repeated rule");
+}
+
+function validTierMeetings(draw: BracketDraw): boolean {
 	const used = new Set<number>();
 	for (const [a, b] of draw.meet) {
 		const [first, second] = [draw.tiers[a - 1], draw.tiers[b - 1]];
@@ -317,11 +323,9 @@ function checkBracketDraw(
 			!used.has(b) &&
 			(a === b ? first.length % 2 === 0 : first.length <= second.length);
 		used.add(a).add(b);
-		if (!fits)
-			return issue(ctx, [...path, "meet"], "tiers that exist, once each");
+		if (!fits) return false;
 	}
-	if (new Set(draw.avoid).size !== draw.avoid.length)
-		issue(ctx, [...path, "avoid"], "repeated rule");
+	return true;
 }
 
 export const competitionSchema = z
@@ -350,30 +354,12 @@ export const competitionSchema = z
 	})
 	.superRefine((c, ctx) => {
 		const seen = new Set<string>();
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		c.stages.forEach((s, i) => {
 			if (seen.has(s.id)) issue(ctx, ["stages", i, "id"], "repeated stage id");
 			seen.add(s.id);
 			const p = ["stages", i, "play"];
 			const play = s.play;
-			if (play.type === "groups" && play.size < 2 * play.count) {
-				issue(ctx, [...p, "size"], "every group needs two teams");
-			}
-			if (play.type === "groups" && play.finalRound) {
-				if (
-					play.seeding !== "cross" ||
-					play.count !== 2 ||
-					play.size % 2 ||
-					play.inner.rounds !== 1
-				)
-					issue(
-						ctx,
-						[...p, "finalRound"],
-						"needs two equal cross-groups and a single lap",
-					);
-				if (play.finalRound.week >= s.window.weeks)
-					issue(ctx, [...p, "finalRound", "week"], "outside the stage window");
-			}
+			if (play.type === "groups") checkGroups(play, s.window.weeks, p, ctx);
 			if (
 				s.tiebreakHistory &&
 				(new Set(s.tiebreakHistory).size !== s.tiebreakHistory.length ||
@@ -384,49 +370,9 @@ export const competitionSchema = z
 					["stages", i, "tiebreakHistory"],
 					"requires distinct earlier stages",
 				);
-			if (
-				play.type === "swiss" &&
-				Math.min(play.maxRounds ?? Infinity, play.wins + play.losses - 1) >
-					play.size - 1
-			) {
-				issue(ctx, [...p, "size"], "more rounds than opponents");
-			}
-			if (
-				play.type === "singleElim" &&
-				play.bestOf.length !== rounds(play.size)
-			) {
-				issue(ctx, [...p, "bestOf"], "one Bo per round");
-			}
-			if (play.type === "doubleElim") {
-				if (play.grandFinal === null && play.reset) {
-					issue(ctx, [...p, "reset"], "a reset needs a grand final");
-				}
-				const seeds = play.lowerSeeds;
-				const entering = seeds.reduce((a, b) => a + b, 0);
-				const upperSize = play.size - entering;
-				if (seeds.length > play.lower.length || upperSize < 2) {
-					issue(ctx, [...p, "lowerSeeds"], "lower entrants do not fit");
-				} else {
-					const series = upperSeries(upperSize);
-					if (play.upper.length !== series.length)
-						issue(ctx, [...p, "upper"], "one Bo per upper round");
-					const fits =
-						play.drop.length === series.length &&
-						play.drop.every((d, r) => d.length === series[r]) &&
-						play.drop.every((d) =>
-							d.every((k) => k === null || k < play.lower.length),
-						);
-					if (!fits) issue(ctx, [...p, "drop"], "one drop per upper series");
-				}
-			}
+			checkRounds(play, p, ctx);
 			checkBracketDraw(s, ["stages", i, "draw"], ctx);
-			const sources = Array.isArray(s.entrants) ? s.entrants : [s.entrants];
-			sources.forEach((entry, index) => {
-				if (entry.kind !== "standing" || entry.to >= entry.from) return;
-				const path: (string | number)[] = ["stages", i, "entrants"];
-				if (Array.isArray(s.entrants)) path.push(index);
-				issue(ctx, [...path, "to"], "empty range");
-			});
+			checkEntrants(s, i, ctx);
 		});
 		checkCriteria(c.tiebreak, ["tiebreak"], ctx);
 		c.stages.forEach((s, i) => {
@@ -440,3 +386,78 @@ export const competitionSchema = z
 	});
 
 export type Competition = z.infer<typeof competitionSchema>;
+
+function checkGroups(
+	play: z.infer<typeof groups>,
+	weeks: number,
+	p: (string | number)[],
+	ctx: z.RefinementCtx,
+) {
+	if (play.size < 2 * play.count)
+		issue(ctx, [...p, "size"], "every group needs two teams");
+	if (!play.finalRound) return;
+	if (
+		play.seeding !== "cross" ||
+		play.count !== 2 ||
+		play.size % 2 ||
+		play.inner.rounds !== 1
+	)
+		issue(
+			ctx,
+			[...p, "finalRound"],
+			"needs two equal cross-groups and a single lap",
+		);
+	if (play.finalRound.week >= weeks)
+		issue(ctx, [...p, "finalRound", "week"], "outside the stage window");
+}
+
+function checkDoubleElim(
+	play: z.infer<typeof doubleElim>,
+	p: (string | number)[],
+	ctx: z.RefinementCtx,
+) {
+	if (play.grandFinal === null && play.reset)
+		issue(ctx, [...p, "reset"], "a reset needs a grand final");
+	const seeds = play.lowerSeeds;
+	const entering = seeds.reduce((a, b) => a + b, 0);
+	const upperSize = play.size - entering;
+	if (seeds.length > play.lower.length || upperSize < 2) {
+		return issue(ctx, [...p, "lowerSeeds"], "lower entrants do not fit");
+	}
+	const series = upperSeries(upperSize);
+	if (play.upper.length !== series.length)
+		issue(ctx, [...p, "upper"], "one Bo per upper round");
+	const fits =
+		play.drop.length === series.length &&
+		play.drop.every((d, r) => d.length === series[r]) &&
+		play.drop.every((d) => d.every((k) => k === null || k < play.lower.length));
+	if (!fits) issue(ctx, [...p, "drop"], "one drop per upper series");
+}
+
+function checkRounds(
+	play: StageFormat["play"],
+	p: (string | number)[],
+	ctx: z.RefinementCtx,
+) {
+	if (
+		play.type === "swiss" &&
+		Math.min(play.maxRounds ?? Infinity, play.wins + play.losses - 1) >
+			play.size - 1
+	) {
+		issue(ctx, [...p, "size"], "more rounds than opponents");
+	}
+	if (play.type === "singleElim" && play.bestOf.length !== rounds(play.size)) {
+		issue(ctx, [...p, "bestOf"], "one Bo per round");
+	}
+	if (play.type === "doubleElim") checkDoubleElim(play, p, ctx);
+}
+
+function checkEntrants(s: StageFormat, i: number, ctx: z.RefinementCtx) {
+	const sources = Array.isArray(s.entrants) ? s.entrants : [s.entrants];
+	sources.forEach((entry, index) => {
+		if (entry.kind !== "standing" || entry.to >= entry.from) return;
+		const path: (string | number)[] = ["stages", i, "entrants"];
+		if (Array.isArray(s.entrants)) path.push(index);
+		issue(ctx, [...path, "to"], "empty range");
+	});
+}

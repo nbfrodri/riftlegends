@@ -35,7 +35,6 @@ export function percentiles(
 		if (value !== null && sample >= MIN_GAMES) ranked.push(sign * value);
 	}
 	const n = ranked.length;
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return entries.map(({ value, sample }): Percentile => {
 		if (better === "neutral")
 			return { percentile: null, reason: "neutral", cohort: n };
@@ -45,18 +44,19 @@ export function percentiles(
 			return { percentile: null, reason: "few-games", cohort: n };
 		if (n < MIN_COHORT)
 			return { percentile: null, reason: "small-cohort", cohort: n };
-		const own = sign * value;
-		let below = 0;
-		let equal = 0;
-		for (const other of ranked) {
-			if (other < own) below++;
-			else if (other === own) equal++;
-		}
-		return {
-			percentile: idiv(100 * (2 * below + equal - 1), 2 * (n - 1)),
-			cohort: n,
-		};
+		return { percentile: rankPercentile(sign * value, ranked), cohort: n };
 	});
+}
+
+function rankPercentile(own: number, ranked: readonly number[]): number {
+	const n = ranked.length;
+	let below = 0;
+	let equal = 0;
+	for (const other of ranked) {
+		if (other < own) below++;
+		else if (other === own) equal++;
+	}
+	return idiv(100 * (2 * below + equal - 1), 2 * (n - 1));
 }
 
 /**
