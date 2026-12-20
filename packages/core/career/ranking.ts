@@ -146,6 +146,7 @@ export function preseasonRanking(teams: readonly SeasonTeam[], points: Points) {
 	for (const { id, competition } of teams) {
 		const league = leagues.get(competition) ?? { total: 0, count: 0 };
 		league.total += pointsOf(points, id);
+		assertSafeInteger(league.total);
 		league.count++;
 		leagues.set(competition, league);
 	}
@@ -154,13 +155,17 @@ export function preseasonRanking(teams: readonly SeasonTeam[], points: Points) {
 		if (!league) throw new Error(`Missing league ${competition}`);
 		const { total, count } = league;
 		const before = pointsOf(points, id);
+		const triple = 3 * before;
+		assertSafeInteger(triple);
+		const weighted = triple * count;
+		assertSafeInteger(weighted);
 		return {
 			team: id,
 			competition,
 			before,
 			total,
 			count,
-			points: roundHalfEven(3 * before * count + total, 4 * count),
+			points: roundHalfEven(weighted + total, 4 * count),
 		};
 	});
 }

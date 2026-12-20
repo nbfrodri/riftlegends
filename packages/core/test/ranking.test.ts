@@ -231,12 +231,25 @@ describe("world ranking across teams", () => {
 		}
 	});
 
+	it("G7 rejects an unsafe product even when the league total offsets it", () => {
+		const members = teams.slice(0, 3).map((team) => ({
+			...team,
+			competition: "lck",
+		}));
+		const points = new Map([
+			["a", 1_010_000_000_000_001],
+			["b", -600_000_000_000_000],
+			["c", -600_000_000_000_000],
+		]);
+		expect(() => preseasonRanking(members, points)).toThrow(RangeError);
+	});
+
 	it("G8 breaks ties by previous place, then global seed, then id", () => {
 		const tied = teams
-			.map((team) => (team.id === "c" ? { ...team, rank: 2 } : team))
+			.map((team) => (team.id === "a" ? { ...team, rank: 3 } : team))
 			.reverse();
 		const places = rankingPlaces(tied, equal);
-		expect(places.map((row) => row.team)).toEqual(["a", "b", "c", "d", "e"]);
+		expect(places.map((row) => row.team)).toEqual(["b", "a", "c", "d", "e"]);
 		expect(places.map((row) => row.place)).toEqual([1, 2, 3, 4, 5]);
 		const previous = new Map([
 			["d", 1],
@@ -279,6 +292,14 @@ describe("world ranking across teams", () => {
 		const [up, down] = means(cross.points);
 		expect(up).toBeGreaterThan(1500);
 		expect(down).toBeLessThan(1500);
+	});
+
+	it("G10 adds signed content ratings to 1500", () => {
+		const points = initialRanking([
+			{ id: "a", competition: "lck", region: "lck", rank: 1, rating: -75 },
+			{ id: "b", competition: "lec", region: "lec", rank: 2, rating: 120 },
+		]);
+		expect(points).toEqual(ratings(1425, 1620));
 	});
 
 	it("G10 starts legacy teams in global seed order regardless of input order or league", () => {
