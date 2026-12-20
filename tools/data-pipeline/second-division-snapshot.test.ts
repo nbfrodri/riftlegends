@@ -46,3 +46,11 @@ it("D4 keeps a player who also played in the top league on his top team", async 
 	// Their games and rosters stay: only the season assignment changes.
 	expect(division.games).toEqual(top.games);
 });
+
+it("reports vacancies in the unplayed tier without inventing players or dropping its history", async () => {
+	const result = await recordSecondDivisions(true);
+	const division = await read(secondFile());
+	expect(division.rosters.length).toBeGreaterThan(0);
+	expect(division.seasonPlayers).toEqual([]);
+	expect(result.vacancies.length).toBeGreaterThan(0);
+});

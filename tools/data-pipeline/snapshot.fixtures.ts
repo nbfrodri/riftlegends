@@ -302,9 +302,11 @@ export const secondFile = () =>
 	join(outputDir, "second-divisions", "lck-cl.json");
 
 /** Writes the top-league file, then the same games as a second division. */
-export async function recordSecondDivisions() {
+export async function recordSecondDivisions(emptyRoster = false) {
 	await recordSnapshot();
-	const fetch = recorded(await responses());
+	const bodies = await responses();
+	if (emptyRoster) bodies.set("Players", cargo([]));
+	const fetch = recorded(bodies);
 	return secondDivisionSnapshot({
 		cacheDir,
 		outputDir,
