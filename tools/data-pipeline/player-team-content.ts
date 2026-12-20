@@ -197,7 +197,6 @@ function build(
 					eloOf((won + 6) / (total + 12)),
 			);
 			return {
-				score: rating,
 				players: roster.map((member) => member.row),
 				team: {
 					id: team.id,
@@ -206,6 +205,7 @@ function build(
 					league: team.league,
 					...(team.logo ? { logo: team.logo } : {}),
 					seed: 0,
+					rating,
 					coach: {
 						name: coach?.name ?? "—",
 						personality: coach
@@ -253,7 +253,9 @@ export function buildPlayerTeamContent(
 		}
 	}
 	// One global order: league prior + smoothed win rate as an Elo-like rating.
-	built.sort((a, b) => b.score - a.score || compare(a.team.id, b.team.id));
+	built.sort(
+		(a, b) => b.team.rating - a.team.rating || compare(a.team.id, b.team.id),
+	);
 	const teams = built.map(({ team }, index) => ({ ...team, seed: index + 1 }));
 	const players = uniqueHandles(
 		built.flatMap(({ players: rows }) =>

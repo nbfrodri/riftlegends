@@ -23,6 +23,7 @@ import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
 import { groupBy } from "./normalization.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
+import { compare } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
 
@@ -166,6 +167,14 @@ test("each league keeps its split teams and drops one-split guests (#368)", asyn
 	expect(count("LPL")).toBe(14);
 	expect(teams.some((team) => team.id === "Los Ratones")).toBe(false);
 	expect(teams.some((team) => team.id === "Karmine Corp Blue")).toBe(false);
+});
+
+test("real seeds follow descending integer ratings with ties broken by id", async () => {
+	const teams: { id: string; seed: number; rating: number }[] =
+		await read("teams.json");
+	for (const team of teams) expect(Number.isInteger(team.rating)).toBe(true);
+	teams.sort((a, b) => b.rating - a.rating || compare(a.id, b.id));
+	expect(teams.map((team) => team.seed)).toEqual(teams.map((_, i) => i + 1));
 });
 
 test("real players and teams have the shape of the fictional content", async () => {
