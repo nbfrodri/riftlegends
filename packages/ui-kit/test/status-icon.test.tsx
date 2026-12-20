@@ -64,3 +64,14 @@ test("sets the size and carries the tooltip text", () => {
 		"Coach",
 	);
 });
+
+test("the coach whistle keeps the classic silhouette: a round chamber and a mouthpiece", () => {
+	render(<StatusIcon status="coach" label="Coach" />);
+	const d = screen
+		.getByRole("img", { name: "Coach" })
+		.querySelector("path")
+		?.getAttribute("d");
+	// An arc for the chamber (A…) and the mouthpiece line (M10 6v4).
+	expect(d).toMatch(/A7 7/);
+	expect(d).toContain("M10 6v4");
+});

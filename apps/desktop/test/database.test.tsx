@@ -416,6 +416,8 @@ it("shows every coach with team, league, draft style and level", async () => {
 		.find((r) => within(r).queryByText("Gen.G")) as HTMLElement;
 	expect(within(row).getByText(geng?.coach.name ?? "")).toBeTruthy();
 	expect(within(row).getByText("Balanced")).toBeTruthy();
+	// Every row is a coach: an icon would repeat what the tab says (#1791).
+	expect(within(row).queryByRole("img", { name: "Coach" })).toBeNull();
 });
 
 it("shows the official photos in the rows and the card, a silhouette without one", async () => {
