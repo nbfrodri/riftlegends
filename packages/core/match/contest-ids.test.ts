@@ -42,6 +42,7 @@ describe("CONTEST_IDS", () => {
 			firstInhibitor: 55,
 			gankTrade: 56,
 			nextInhibitor: 57,
+			innerTower: 58,
 		});
 	});
 
@@ -59,6 +60,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.roam,
 			CONTEST_IDS.gankTrade,
 			CONTEST_IDS.nextInhibitor,
+			CONTEST_IDS.innerTower,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(
