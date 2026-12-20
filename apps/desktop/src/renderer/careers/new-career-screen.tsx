@@ -27,7 +27,6 @@ function useTeamsSession() {
 	const core = useCore();
 	return useQuery<number, CoreRequestError>({
 		queryKey: ["careers", "new", "session"],
-		staleTime: Number.POSITIVE_INFINITY,
 		queryFn: async () => {
 			const opened = await core.open("career");
 			if (!opened.ok) throw new CoreRequestError(opened.error);

@@ -1,13 +1,13 @@
 import { createI18n } from "@rift-legends/i18n";
 import { TooltipProvider } from "@rift-legends/ui-kit/components/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { I18nextProvider } from "react-i18next";
 import { vi } from "vitest";
 import { createCoreHost } from "../src/core-host/host";
 import { CareersProvider } from "../src/renderer/careers/careers";
-import { CoreProvider } from "../src/renderer/core";
+import { CoreProvider, createQueryClient } from "../src/renderer/core";
 import { aiPace } from "../src/renderer/settings/ai-pace";
 import type {
 	CareersApi,
@@ -77,10 +77,12 @@ export async function renderWithCore(
 	// The AI's short fixed pause, as in the end-to-end tests (#1010).
 	aiPace.set("fast");
 	const i18n = await createI18n(locale);
-	const client = new QueryClient({
-		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+	const client = createQueryClient();
+	client.setDefaultOptions({
+		queries: { ...client.getDefaultOptions().queries, retry: false },
+		mutations: { retry: false },
 	});
-	return render(
+	const view = render(
 		<I18nextProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
 				<TooltipProvider>
@@ -91,4 +93,5 @@ export async function renderWithCore(
 			</QueryClientProvider>
 		</I18nextProvider>,
 	);
+	return { ...view, client };
 }

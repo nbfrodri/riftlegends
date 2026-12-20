@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { aiContent, matchContent } from "@rift-legends/contracts";
 import { isBirthDate } from "@rift-legends/contracts/age";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
-import { expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 import {
 	PLAYER_ATTRIBUTES,
 	type PlayerAttribute,
@@ -112,24 +112,30 @@ test("no real player with a career is rated above 94", async () => {
 	}
 });
 
-test("the committed players and teams are what the snapshot produces", async () => {
-	for (const [file, body] of Object.entries(await buildContent()))
-		expect(body, file).toBe(await readFile(`${dir}${file}`, "utf8"));
-});
+describe("content from the committed snapshot", () => {
+	let files: Awaited<ReturnType<typeof buildContent>>;
+	beforeAll(async () => {
+		files = await buildContent();
+	});
 
-test("the cached Leaguepedia nationality reaches real player content", async () => {
-	const files = await buildContent();
-	const players = JSON.parse(files["players.json"]);
-	expect(
-		players.find(({ id }: { id: string }) => id === "Faker"),
-	).toHaveProperty("nationality", "KR");
-});
+	test("the committed players and teams are what the snapshot produces", async () => {
+		for (const [file, body] of Object.entries(files))
+			expect(body, file).toBe(await readFile(`${dir}${file}`, "utf8"));
+	});
 
-test("the cached Leaguepedia birth date reaches real player content", async () => {
-	const players = JSON.parse((await buildContent())["players.json"]);
-	expect(
-		players.find(({ id }: { id: string }) => id === "Faker"),
-	).toHaveProperty("birthDate", "1996-05-07");
+	test("the cached Leaguepedia nationality reaches real player content", () => {
+		const players = JSON.parse(files["players.json"]);
+		expect(
+			players.find(({ id }: { id: string }) => id === "Faker"),
+		).toHaveProperty("nationality", "KR");
+	});
+
+	test("the cached Leaguepedia birth date reaches real player content", () => {
+		const players = JSON.parse(files["players.json"]);
+		expect(
+			players.find(({ id }: { id: string }) => id === "Faker"),
+		).toHaveProperty("birthDate", "1996-05-07");
+	});
 });
 
 test("most real players have a birth date, and every one is valid", async () => {
@@ -169,12 +175,19 @@ test("each league keeps its split teams and drops one-split guests (#368)", asyn
 	expect(teams.some((team) => team.id === "Karmine Corp Blue")).toBe(false);
 });
 
-test("real seeds follow descending integer ratings with ties broken by id", async () => {
-	const teams: { id: string; seed: number; rating: number }[] =
-		await read("teams.json");
-	for (const team of teams) expect(Number.isInteger(team.rating)).toBe(true);
-	teams.sort((a, b) => b.rating - a.rating || compare(a.id, b.id));
-	expect(teams.map((team) => team.seed)).toEqual(teams.map((_, i) => i + 1));
+test("real seeds follow integer ratings within each tier, breaking ties by id", async () => {
+	let firstSeed = 1;
+	for (const file of ["teams.json", "second-division-teams.json"]) {
+		const teams: { id: string; seed: number; rating: number }[] =
+			await read(file);
+		for (const team of teams)
+			expect(Number.isInteger(team.rating), team.id).toBe(true);
+		teams.sort((a, b) => b.rating - a.rating || compare(a.id, b.id));
+		expect(teams.map((team) => team.seed)).toEqual(
+			teams.map((_, i) => firstSeed + i),
+		);
+		firstSeed += teams.length;
+	}
 });
 
 test("real players and teams have the shape of the fictional content", async () => {
