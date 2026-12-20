@@ -1,10 +1,7 @@
-import type {
-	CoreError,
-	StaffId,
-	StaffPositions,
-} from "@rift-legends/contracts";
+import type { StaffId, StaffPositions } from "@rift-legends/contracts";
 import type { SeasonContent } from "../competition/handlers";
 import type { Emitted, Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import {
 	aiPositions,
 	assignPost,
@@ -39,11 +36,6 @@ export function staffPromotions(content: SeasonContent): Emitted[] {
 		return promoted ? [{ type: "staff.promoted", team, ...promoted }] : [];
 	});
 }
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
-});
 
 /**
  * The `staff.assign` command (P1–P4): `person` of the user's team to `post`.
