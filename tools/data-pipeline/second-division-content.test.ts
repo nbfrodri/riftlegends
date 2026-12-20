@@ -1,10 +1,16 @@
+import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import { expect, test } from "vitest";
 import { academies } from "./academies.ts";
-import { bridgeSection } from "./bridge-players.ts";
-import { leagueOffset, leagueRating } from "./league-strength.ts";
+import { bridgePairs, bridgeSection } from "./bridge-players.ts";
+import { leagueMemberExceptions, leagueTeamIds } from "./league-members.ts";
+import { nearestPoints } from "./league-points.ts";
+import { leagueRating } from "./league-strength.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
 import { secondDivisions } from "./scope.ts";
-import { buildSecondDivisionContent } from "./second-division-content.ts";
+import {
+	buildSecondDivisionContent,
+	commonSeason,
+} from "./second-division-content.ts";
 
 // Plan 53, D5–D9: the content of the second divisions, from their snapshots.
 
@@ -28,19 +34,28 @@ const top = {
 	teams: [{ id: "Top", seed: 1 }],
 	players: [{ handle: "starter" }],
 };
+const points = new Map([["LCK CL", 0]]);
 
-test("D5 every second division has league points and a seeding prior below its top league", () => {
+test("D5 every second division has a seeding prior below its top league", () => {
 	for (const { id, top: league } of secondDivisions) {
 		if (id === "LDL") continue;
-		expect(leagueOffset[id], id).toBeLessThan(leagueOffset[league] ?? 0);
 		expect(leagueRating[id], id).toBeLessThan(leagueRating[league] ?? 0);
 	}
+});
+
+test("D5 league points: the integer whose value is nearest the target, the lower on a tie", () => {
+	expect(nearestPoints((p) => 1.3 * p, 2)).toBe(2);
+	expect(nearestPoints((p) => 1.3 * p, -5)).toBe(-4);
+	expect(nearestPoints((p) => 2 * p, 1)).toBe(0);
+	expect(nearestPoints((p) => 2 * p, 1000)).toBe(20);
+	expect(nearestPoints((p) => 2 * p, -1000)).toBe(-30);
 });
 
 test("a second division keeps a team with an empty role: it is not played yet", () => {
 	const { players, teams } = buildSecondDivisionContent(
 		[withoutSupport()],
 		top,
+		points,
 	);
 	const alpha = players.filter((p) => p.team === "Alpha");
 	expect(alpha.map((p) => p.role).sort()).toEqual([
@@ -60,13 +75,17 @@ test("a second division keeps a team with an empty role: it is not played yet", 
 });
 
 test("D8 second-division teams are seeded after every top team, by rating", () => {
-	const { teams } = buildSecondDivisionContent([withoutSupport()], {
-		...top,
-		teams: [
-			{ id: "Top", seed: 2 },
-			{ id: "Other", seed: 1 },
-		],
-	});
+	const { teams } = buildSecondDivisionContent(
+		[withoutSupport()],
+		{
+			...top,
+			teams: [
+				{ id: "Top", seed: 2 },
+				{ id: "Other", seed: 1 },
+			],
+		},
+		points,
+	);
 	// Alpha won every game.
 	expect(teams.map(({ id, seed }) => [id, seed])).toEqual([
 		["Alpha", 3],
@@ -75,20 +94,31 @@ test("D8 second-division teams are seeded after every top team, by rating", () =
 });
 
 test("D11 a handle taken in a top league gets the team appended", () => {
-	const { players } = buildSecondDivisionContent([withoutSupport()], top);
+	const { players } = buildSecondDivisionContent(
+		[withoutSupport()],
+		top,
+		points,
+	);
 	expect(players.find((p) => p.id === "Starter")?.handle).toBe("Starter.AE");
 });
 
 test("a second-division player cannot reuse a top id", () => {
 	expect(() =>
-		buildSecondDivisionContent([withoutSupport()], {
-			...top,
-			teams: [{ id: "Alpha", seed: 1 }],
-		}),
+		buildSecondDivisionContent(
+			[withoutSupport()],
+			{ ...top, teams: [{ id: "Alpha", seed: 1 }] },
+			points,
+		),
 	).toThrow(/Alpha/);
 });
 
 const club = (id: string, league: string, name = id) => ({ id, name, league });
+const none = { include: [], exclude: [] };
+const link = (division: string, academy: string, club: string) => ({
+	division,
+	academy,
+	club,
+});
 
 test("D9 the name rule links an academy to the club of its region's top league", () => {
 	const links = academies(
@@ -105,7 +135,7 @@ test("D9 the name rule links an academy to the club of its region's top league",
 			club("Barça", "LCK"),
 			club("PaiN Gaming", "CBLOL", "paiN Gaming"),
 		],
-		{ include: {}, exclude: [] },
+		none,
 	);
 	expect(links).toEqual([
 		{ club: "Gen.G", academy: "Gen.G Global Academy" },
@@ -121,13 +151,13 @@ test("D9 a doubtful link is not guessed: two candidates leave the club to the ta
 		club("G2 NORD", "PRM"),
 	];
 	const topTeams = [club("Karmine Corp", "LEC"), club("G2 Esports", "LEC")];
-	expect(academies(second, topTeams, { include: {}, exclude: [] })).toEqual([]);
+	expect(academies(second, topTeams, none)).toEqual([]);
 	expect(
 		academies(second, topTeams, {
-			include: {
-				"Karmine Corp Blue": "Karmine Corp",
-				"G2 NORD": "G2 Esports",
-			},
+			include: [
+				link("LFL", "Karmine Corp Blue", "Karmine Corp"),
+				link("PRM", "G2 NORD", "G2 Esports"),
+			],
 			exclude: [],
 		}),
 	).toEqual([
@@ -139,19 +169,105 @@ test("D9 a doubtful link is not guessed: two candidates leave the club to the ta
 test("D9 a table link must join two known teams of one region", () => {
 	const second = [club("T1 Esports Academy", "LCK CL")];
 	const topTeams = [club("T1", "LCK"), club("G2 Esports", "LEC")];
-	const table = (include: Record<string, string>) => ({ include, exclude: [] });
+	const table = (row: ReturnType<typeof link>) => ({
+		include: [row],
+		exclude: [],
+	});
 	expect(() =>
-		academies(second, topTeams, table({ "T1 Esports Academy": "G2 Esports" })),
+		academies(
+			second,
+			topTeams,
+			table(link("LCK CL", "T1 Esports Academy", "G2 Esports")),
+		),
 	).toThrow(/region/);
-	expect(() => academies(second, topTeams, table({ Missing: "T1" }))).toThrow(
-		/Missing/,
-	);
+	expect(() =>
+		academies(second, topTeams, table(link("LCK CL", "Missing", "T1"))),
+	).toThrow(/Missing/);
 	expect(
 		academies(second, topTeams, {
-			include: {},
+			include: [],
 			exclude: ["T1 Esports Academy"],
 		}),
 	).toEqual([]);
+});
+
+test("D9 a table link of a division without its snapshot is left out, not an error", () => {
+	const second = [club("T1 Esports Academy", "LCK CL")];
+	const topTeams = [club("T1", "LCK"), club("Karmine Corp", "LEC")];
+	expect(
+		academies(second, topTeams, {
+			include: [link("LFL", "Karmine Corp Blue", "Karmine Corp")],
+			exclude: [],
+		}),
+	).toEqual([{ club: "T1", academy: "T1 Esports Academy" }]);
+});
+
+test("a second division of another season than the top leagues is an error", () => {
+	const topLeague = { ...snapshot(games(), "LCK"), season: 2026 };
+	const second = { ...snapshot(games(), "LCK CL"), season: 2025 };
+	expect(commonSeason([topLeague], [{ ...second, season: 2026 }])).toBe(2026);
+	expect(() => commonSeason([topLeague], [second])).toThrow(/LCK CL.*2025/);
+});
+
+function onlySubstitutes() {
+	const source = snapshot(games(), "LCK CL");
+	source.seasonPlayers = source.seasonPlayers
+		.filter((row) => row.team === "Alpha")
+		.map((row) => ({ ...row, sub: true }));
+	return source;
+}
+
+test("a roster of substitutes fields the last of each role, with one leader and its chemistry", () => {
+	const { players, teams } = buildSecondDivisionContent(
+		[onlySubstitutes()],
+		top,
+		points,
+	);
+	const alpha = players.filter((p) => p.team === "Alpha");
+	expect(alpha.filter((p) => p.leader)).toHaveLength(1);
+	expect(teams.find((t) => t.id === "Alpha")?.chemistry).toHaveLength(3);
+});
+
+test("a team with nobody keeps its place, with no leader and no chemistry", () => {
+	const { players, teams } = buildSecondDivisionContent(
+		[onlySubstitutes()],
+		top,
+		points,
+	);
+	expect(players.filter((p) => p.team === "Beta")).toEqual([]);
+	expect(teams.find((t) => t.id === "Beta")?.chemistry).toEqual([]);
+});
+
+test("every season player of a league team comes out, empty roles or not", () => {
+	const sources: RealSnapshot[] = [withoutSupport(), onlySubstitutes()];
+	for (const source of sources) {
+		const inLeague = leagueTeamIds(source, leagueMemberExceptions);
+		const { players } = buildSecondDivisionContent([source], top, points);
+		expect(players.map((p) => p.id).sort()).toEqual(
+			source.seasonPlayers
+				.filter((p) => inLeague.has(p.team))
+				.map((p) => p.id)
+				.sort(),
+		);
+	}
+});
+
+test("D7 bridge players need 10 games in the same role in both leagues", () => {
+	const lines = (league: string, player: string, role: "mid" | "top") =>
+		Array.from({ length: 10 }, (_, i) =>
+			game(i, [line(player, { role }), line(`${league}-other`, { role })]),
+		);
+	const topLeague = snapshot(
+		[...lines("LCK", "Same", "mid"), ...lines("LCK", "Switch", "mid")],
+		"LCK",
+	);
+	const second = snapshot(
+		[...lines("CL", "Same", "mid"), ...lines("CL", "Switch", "top")],
+		"LCK CL",
+	);
+	expect(bridgePairs(topLeague, second)).toEqual([
+		{ player: "Same", role: "mid" },
+	]);
 });
 
 test("D7 a region without bridge players says so", () => {
@@ -161,6 +277,7 @@ test("D7 a region without bridge players says so", () => {
 			players: [
 				{
 					player: "Bridge",
+					role: "mid",
 					second: "LCK CL",
 					topLevel: 70,
 					secondLevel: 74,

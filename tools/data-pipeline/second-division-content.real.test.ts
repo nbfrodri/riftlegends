@@ -3,11 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { aiContent, matchContent } from "@rift-legends/contracts";
+import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { staffMember } from "@rift-legends/contracts/staff";
 import { beforeAll, expect, test } from "vitest";
 import { buildContent } from "./content.ts";
+import { leagueMemberExceptions, leagueTeamIds } from "./league-members.ts";
+import { minBridgePlayers } from "./league-points.ts";
 import { groupBy } from "./normalization.ts";
-import { secondDivisions } from "./scope.ts";
+import { secondDivisionDir, secondDivisions, snapshotFile } from "./scope.ts";
 
 // Plan 53, D5–D10, D12 and B1 on the committed content.
 
@@ -59,23 +62,48 @@ function startersByLeague(players: Player[], teams: Team[]) {
 	return groupBy(starters(players), (player) => league.get(player.team) ?? "");
 }
 
-test("D6 the median starter of each second division is 4 to 12 below its top league's", () => {
+interface Points {
+	league: string;
+	points: number;
+	rule: "bridge" | "median";
+	bridgePlayers: number;
+	value: number;
+}
+
+test("D6 the league points: bridge players rate the same in both leagues, else the median starter sits at M − 8", () => {
 	const top = startersByLeague(rows("players.json"), rows("teams.json"));
 	const second = startersByLeague(
 		rows("second-division-players.json"),
 		rows("second-division-teams.json"),
 	);
+	const points = new Map(
+		rows<Points>("second-division-points.json").map((row) => [row.league, row]),
+	);
 	const divisions = secondDivisions.filter(({ id }) => second.has(id));
 	expect(divisions).toHaveLength(12);
+	expect([...points.keys()].sort()).toEqual(
+		divisions.map(({ id }) => id).sort(),
+	);
 	for (const { id, top: league } of divisions) {
 		const m = median((top.get(league) ?? []).map(({ level }) => level));
 		const level = median((second.get(id) ?? []).map(({ level }) => level));
-		expect
-			.soft(level, `${id} against ${league} (${m})`)
-			.toBeGreaterThanOrEqual(m - 12);
-		expect
-			.soft(level, `${id} against ${league} (${m})`)
-			.toBeLessThanOrEqual(m - 4);
+		const row = points.get(id);
+		const label = `${id} against ${league} (${m}): ${JSON.stringify(row)}`;
+		// Hard check of the user's decision (20-12): never above its top league.
+		expect.soft(level, label).toBeLessThanOrEqual(m);
+		if (row?.rule === "median") {
+			expect.soft(row.bridgePlayers, label).toBeLessThan(minBridgePlayers);
+			expect.soft(level, label).toBeGreaterThanOrEqual(m - 9);
+			expect.soft(level, label).toBeLessThanOrEqual(m - 7);
+			expect.soft(row.value, label).toBe(level);
+		} else {
+			expect
+				.soft(row?.bridgePlayers, label)
+				.toBeGreaterThanOrEqual(minBridgePlayers);
+			expect
+				.soft(Math.abs(row?.value ?? Infinity), label)
+				.toBeLessThanOrEqual(1);
+		}
 	}
 });
 
@@ -157,7 +185,7 @@ test("second-division players and teams have the shape of the top ones, with uni
 		).toHaveLength(1);
 });
 
-test("D12 the second divisions change no byte of the top content", async () => {
+test("D12 without the second divisions the top content is the committed one, byte for byte", async () => {
 	const copy = await mkdtemp(join(tmpdir(), "rift-top-only-"));
 	try {
 		await cp(dir, copy, {
@@ -173,10 +201,29 @@ test("D12 the second divisions change no byte of the top content", async () => {
 			"staff.json",
 			"provenance.json",
 		])
-			expect(alone[file], file).toBe(files[file]);
+			expect(alone[file], file).toBe(await readFile(join(dir, file), "utf8"));
 		expect(alone["second-division-players.json"]).toBe("[\n\n]\n");
 	} finally {
 		await rm(copy, { recursive: true, force: true });
+	}
+});
+
+test("every season player of a second-division team in its league comes out", async () => {
+	const out = new Set(
+		rows<Player>("second-division-players.json").map(({ id }) => id),
+	);
+	for (const { id } of secondDivisions) {
+		const body = await readFile(
+			join(dir, secondDivisionDir, snapshotFile(id)),
+			"utf8",
+		).catch(() => undefined);
+		if (body === undefined) continue;
+		const snapshot = realSnapshotSchema.parse(JSON.parse(body));
+		const inLeague = leagueTeamIds(snapshot, leagueMemberExceptions);
+		const missing = snapshot.seasonPlayers
+			.filter((p) => inLeague.has(p.team) && !out.has(p.id))
+			.map((p) => p.id);
+		expect(missing, id).toEqual([]);
 	}
 });
 
