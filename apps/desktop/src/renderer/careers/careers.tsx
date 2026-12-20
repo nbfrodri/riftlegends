@@ -223,6 +223,10 @@ export function useLeaveCareer(sessionId: number) {
 		await ended;
 		client.removeQueries({ queryKey: ["core", sessionId] });
 		client.removeQueries({ queryKey: seasonKey(sessionId) });
+		client.removeQueries({ queryKey: ["careerPlaying", sessionId] });
+		client.removeQueries({ queryKey: ["careerPending", sessionId] });
+		client.removeQueries({ queryKey: ["careerBoard", sessionId] });
+		client.removeQueries({ queryKey: ["competition", "seenDraws", sessionId] });
 		await client.invalidateQueries({ queryKey: careersKey });
 	}, [core, navigate, client, sessionId]);
 }

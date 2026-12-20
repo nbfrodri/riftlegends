@@ -166,7 +166,7 @@ test("unrelated facts leave active and inactive views fresh", async () => {
 	expect(api.query).toHaveBeenCalledTimes(1);
 });
 
-test("a fact during the first request supersedes the pending response", async () => {
+function pendingCounter() {
 	const core = fakeCore();
 	let finish!: () => void;
 	core.api.query.mockImplementationOnce(
@@ -175,13 +175,34 @@ test("a fact during the first request supersedes the pending response", async ()
 				finish = () => resolve({ ok: true, view: { count: 0 } });
 			}),
 	);
-	await renderWithCore(<Counter />, core.api);
+	return { ...core, finish: () => finish() };
+}
+
+test("a fact during the first request supersedes the pending response", async () => {
+	const { api, finish } = pendingCounter();
+	await renderWithCore(<Counter />, api);
 	await act(async () => {
-		await core.api.send();
+		await api.send();
 		finish();
 	});
-	expect(core.api.query).toHaveBeenCalledTimes(2);
+	expect(api.query).toHaveBeenCalledTimes(2);
 	await screen.findByText("1");
+});
+
+test("a late first response cannot clear an inactive view's invalidation", async () => {
+	const { api, finish } = pendingCounter();
+	const client = createQueryClient();
+	const { rerender } = await renderWithCore(<Counter />, api, "en-US", client);
+	const key = ["core", 1, "debug.count", {}];
+	rerender(null);
+	await api.send();
+	await act(async () => finish());
+	expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+	expect(client.getQueryData(key)).toBeUndefined();
+	expect(api.query).toHaveBeenCalledTimes(1);
+	rerender(<Counter />);
+	await screen.findByText("1");
+	expect(api.query).toHaveBeenCalledTimes(2);
 });
 
 test("a disabled view waits for enablement after a fact", async () => {
@@ -210,6 +231,9 @@ test("a collected view fetches again on mount", async () => {
 const snapshots = [
 	["match.plan", {}, "game.started"],
 	["career.headToHead", { opponent: "rival" }, "competition.seriesRecorded"],
+	["career.headToHead", { opponent: "rival" }, "season.created"],
+	["career.headToHead", { opponent: "rival" }, "career.offerAccepted"],
+	["team.profile", { team: "rival" }, "season.created"],
 	["career.trajectory", {}, "season.created"],
 	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
 	["season.overview", {}, "season.created"],
@@ -221,10 +245,11 @@ function Snapshot({ query }: { query: (typeof snapshots)[number] }) {
 	return null;
 }
 
-test.each(snapshots.map((query) => ({ query, kind: query[0] })))(
-	"$kind refreshes a cached snapshot on remount",
-	async ({ query }) => {
-		const type = query[2];
+test.each(
+	snapshots.map((query) => ({ query, kind: query[0], type: query[2] })),
+)(
+	"$kind refreshes a cached snapshot on remount after $type",
+	async ({ query, type }) => {
 		const core = fakeCore();
 		const client = createQueryClient();
 		const { rerender } = await renderWithCore(
@@ -240,6 +265,47 @@ test.each(snapshots.map((query) => ({ query, kind: query[0] })))(
 		expect(core.api.query).toHaveBeenCalledTimes(2);
 	},
 );
+
+function PlayedSeries({ series }: { series: string }) {
+	const summary = useCoreQuery(
+		{ ...countQuery, kind: "season.seriesSummary", params: { series } },
+		{ affectedBy: () => false },
+	);
+	const [game] = useCoreQueries([
+		{ ...countQuery, kind: "season.matchView", params: { series, game: 1 } },
+	]);
+	const end = game?.data?.facts.find((fact) => fact.type === "match.ended");
+	return (
+		<output>
+			{summary.data?.mvp?.player} / {end?.winner}
+		</output>
+	);
+}
+
+test("a fixture reused next season gets that season's summary and replay", async () => {
+	const { api, emit } = fakeCore();
+	const series = JSON.stringify(["league", "split", "round-1"]);
+	let result = { year: 2026, mvp: "Alice", winner: "forge" };
+	const query: CoreApi["query"] = async ({ kind }) => ({
+		ok: true,
+		view:
+			kind === "season.seriesSummary"
+				? { mvp: { player: result.mvp } }
+				: { facts: [{ type: "match.ended", winner: result.winner }] },
+	});
+	const { rerender } = await renderWithCore(
+		<PlayedSeries series={series} />,
+		{ ...api, query },
+		"en-US",
+		createQueryClient(),
+	);
+	await screen.findByText("Alice / forge");
+	rerender(null);
+	result = { year: 2027, mvp: "Bob", winner: "shoal" };
+	emit([{ type: "season.created", position: 1, year: result.year }]);
+	rerender(<PlayedSeries series={series} />);
+	await screen.findByText("Bob / shoal");
+});
 
 function Brackets() {
 	useCoreQueries([

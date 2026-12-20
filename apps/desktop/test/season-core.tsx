@@ -82,7 +82,7 @@ export async function renderWithCore(
 		queries: { ...client.getDefaultOptions().queries, retry: false },
 		mutations: { retry: false },
 	});
-	return render(
+	const view = render(
 		<I18nextProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
 				<TooltipProvider>
@@ -93,4 +93,5 @@ export async function renderWithCore(
 			</QueryClientProvider>
 		</I18nextProvider>,
 	);
+	return { ...view, client };
 }
