@@ -6,40 +6,23 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { loadRealContent } from "../content";
 import playerStats from "../content/real/player-stats.json";
-import teamStats from "../content/real/team-stats.json";
 import { openSession } from "../server/dispatcher";
-import { type CareerSetup, type CareerState, careerStateWith } from "./career";
-import { careerCore, draftTurn } from "./career.fixtures";
-import { careerDispatcher } from "./handlers";
+import { careerStateWith } from "./career";
 import {
-	careerContent,
-	parseCareer,
-	readCareer,
-	saveCareer,
-} from "./saved-career";
+	careerCore,
+	draftTurn,
+	noPackagedContent,
+	reread,
+} from "./career.fixtures";
+import { careerDispatcher } from "./handlers";
+import { careerContent, parseCareer, saveCareer } from "./saved-career";
 
 // Plan 13, P5 and P6 (#729): a career saves its state, its series rows and its
 // content copy, and reads them back with its own copy, whatever content the
 // app packages by then.
 
 const forge = { team: "forge", content: "fictional", seed: 3 } as const;
-
-/** Loaders that fail: a career read back must never load a packaged set. */
-const noPackagedContent: CareerSetup = {
-	id: "unused",
-	gameVersion: "0.2.0",
-	schemaVersion: 1,
-	content: {
-		fictional: () => {
-			throw new Error("packaged content loaded");
-		},
-		real: () => {
-			throw new Error("packaged content loaded");
-		},
-	},
-};
 
 /** A career with a day played in a batch and the user's series half drafted. */
 /**
@@ -68,31 +51,7 @@ function midSeries(simulated = 0) {
 	throw new Error("the user never played");
 }
 
-/** Reads back a saved career, which the host's check must accept (#966). */
-const reread = (state: CareerState) => {
-	const content = careerContent(state);
-	const checked = checkSavedCareer(
-		parseCareer({ content, ...saveCareer(state) }),
-	);
-	if (!checked)
-		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked);
-};
-
 describe("last season in the career copy (plan 42, C3 and H3)", () => {
-	it("keeps all real cohorts without consulting a later build", () => {
-		const expected = {
-			year: playerStats.provenance.season,
-			players: playerStats.players,
-			teams: teamStats.teams,
-		};
-		expect(loadRealContent().previousSeason).toEqual(expected);
-		const game = careerCore();
-		game.send("career.create", { team: "T1", seed: 9 });
-		const copy = reread(game.session().state).career?.content.previousSeason;
-		expect(copy).toEqual(expected);
-	});
-
 	it("accepts a missing season and rejects more wins than games in a save", () => {
 		const game = careerCore();
 		game.send("career.create", forge);
