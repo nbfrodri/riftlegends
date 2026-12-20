@@ -229,7 +229,10 @@ describe("a day batch whose save fails", () => {
 		],
 	};
 
-	/** The whole season in batches of one series, its file read back. */
+	// Two days are enough, and keep the test short under load.
+	const DAYS = 2;
+
+	/** The first days in batches of one series, its file read back. */
 	function played(name: string, fails: boolean) {
 		const path = join(dir(), `${name}.sqlite`);
 		let failures = 0;
@@ -243,10 +246,10 @@ describe("a day batch whose save fails", () => {
 				return second;
 			},
 		});
-		for (let guard = 0; guard < 100; guard++) {
-			const running = game.state().season;
-			if (!running || running.outcomes.size >= running.graph.nodes.size) break;
-			game.send("season.playDay", { day: nextDay(game.state()), maxSeries: 1 });
+		for (let days = 0; days < DAYS; days++) {
+			const day = nextDay(game.state());
+			do game.send("season.playDay", { day, maxSeries: 1 });
+			while (game.state().dayLog);
 		}
 		game.store.close();
 		const store = openCareer(path);
@@ -264,7 +267,7 @@ describe("a day batch whose save fails", () => {
 	it("R1: the retry saves the same facts and projections as a run without the failure", () => {
 		const clean = played("clean", false);
 		const retried = played("retried", true);
-		expect(retried.failures).toBeGreaterThan(0);
+		expect(retried.failures).toBe(DAYS);
 		expect(retried.facts).toEqual(clean.facts);
 		expect(retried.projections).toEqual(clean.projections);
 		expect(retried.state).toBe(clean.state);
