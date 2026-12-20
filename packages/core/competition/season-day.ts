@@ -1,5 +1,5 @@
-import type { CoreError } from "@rift-legends/contracts";
 import type { Emitted, Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import type { Command, SeasonSession } from "./handlers";
 import {
 	closeDay,
@@ -10,11 +10,6 @@ import {
 } from "./season-play";
 import { playSeasonSeries } from "./season-series";
 import { projectSchedule } from "./season-views";
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
-});
 
 /**
  * Plays the series of a day, at most `maxSeries` of them per command, up to
