@@ -1,47 +1,8 @@
-import type { Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import plays from "../content/real/pro-plays.json";
-import { min } from "../math";
-import { SCOPES } from "../rng/scopes";
-import { deriveSeed } from "../rng/seeds";
-import { createRng } from "../rng/streams";
-import type { ContestEvent } from "./contests/contest";
-import { ASSIST_WINDOW, FIGHT_CONTEST } from "./contests/fights";
-import { matchSetup } from "./fixtures/setup";
-import { createMatch, type MatchState, other } from "./state";
-
-/** Both teams with these averages of aggression and positioning, at `minute`. */
-function styled(
-	aggression: number,
-	positioning: number,
-	minute = 20,
-): MatchState {
-	const base = { ...createMatch(matchSetup()), minute };
-	const side = (s: Side) => ({
-		...base.context[s],
-		aggression,
-		positioning,
-	});
-	return {
-		...base,
-		context: { ...base.context, blue: side("blue"), red: side("red") },
-	};
-}
-
-/** The fights at `state`'s minute of `seeds` games, with the players of the side that lost. */
-function fightEvents(state: MatchState, seeds: number) {
-	const players = (s: Side) => new Set(Object.values(state.context[s].players));
-	const out: { event: ContestEvent; losers: Set<string> }[] = [];
-	for (let seed = 0; seed < seeds; seed++) {
-		const game = { ...state, context: { ...state.context, seed } };
-		const rng = createRng(
-			deriveSeed(seed, SCOPES.match, 1, state.minute, FIGHT_CONTEST.id),
-		);
-		for (const event of FIGHT_CONTEST.resolve(game, rng, 30))
-			out.push({ event, losers: players(other(event.side)) });
-	}
-	return out;
-}
+import { ASSIST_WINDOW } from "./contests/fights";
+import { CENTRE, fightEvents, nearPro, styled } from "./fixtures/trades";
+import type { MatchState } from "./state";
 
 /** The fights at 20:00 of `seeds` games, as the loser's and the winner's deaths. */
 function fights(state: MatchState, seeds: number) {
@@ -50,18 +11,6 @@ function fights(state: MatchState, seeds: number) {
 		return { lost, traded: event.kills.length - lost };
 	});
 }
-
-/** Within four standard errors of the pro share `want` (percent) over `n`. */
-function nearPro(share: number, want: number, n: number, label: string) {
-	const variance = (want * (100 - want)) / n;
-	expect(
-		(share - want) ** 2,
-		`${label}: ${share} against ${want}`,
-	).toBeLessThanOrEqual(16 * variance);
-}
-
-/** Style at the centre of the real players: the pro table as it is. */
-const CENTRE = 72;
 
 it("the winner's deaths follow the pro table by the loser's deaths, even fights included (#1396)", () => {
 	// `pro-plays.json`, `trades`: the fights from 14:00 by how many the loser
@@ -106,40 +55,6 @@ it("the most passive teams against the best positioned winner trade nothing, wit
 	const drawn = fights(styled(5, 100), 2_000);
 	expect(drawn.length).toBeGreaterThan(100);
 	expect(drawn.every(({ traded }) => traded === 0)).toBe(true);
-});
-
-it("the winner's deaths come first, between the loser's or last as with the pros (#1467)", () => {
-	// `pro-plays.json`, `deathOrder`: of the fights from 14:00 where the winner lost
-	// players too, by the loser's deaths (2, 3 and 4 or 5).
-	const drawn = fightEvents(styled(CENTRE, CENTRE), 12_000).flatMap(
-		({ event, losers }) => {
-			const sides = event.kills.map((k) => losers.has(k.victim));
-			const lost = sides.filter(Boolean).length;
-			const traded = sides.length - lost;
-			if (traded === 0 || traded >= lost) return [];
-			const order =
-				sides.lastIndexOf(false) < sides.indexOf(true)
-					? 0
-					: sides.lastIndexOf(true) < sides.indexOf(false)
-						? 2
-						: 1;
-			return [{ row: min(lost, 4) - 2, order }];
-		},
-	);
-	plays.deathOrder.forEach((row, index) => {
-		const pro = row.reduce((sum, n) => sum + n, 0);
-		const mine = drawn.filter((fight) => fight.row === index);
-		expect(mine.length, `row ${index}`).toBeGreaterThan(150);
-		row.forEach((count, order) => {
-			const n = mine.filter((fight) => fight.order === order).length;
-			nearPro(
-				(n * 100) / mine.length,
-				(count * 100) / pro,
-				mine.length,
-				`row ${index}, order ${order}`,
-			);
-		});
-	});
 });
 
 it("the seconds between one death and the next follow the pros (#1467)", () => {
