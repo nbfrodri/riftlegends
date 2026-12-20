@@ -1,5 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
+import proFights from "../content/real/pro-fights.json";
 import plays from "../content/real/pro-plays.json";
 import { min } from "../math";
 import { SCOPES } from "../rng/scopes";
@@ -60,33 +61,60 @@ function nearPro(share: number, want: number, n: number, label: string) {
 	).toBeLessThanOrEqual(16 * variance);
 }
 
+const [fights14, fights25] = proFights.scores;
+
 /** Style at the centre of the real players: the pro table as it is. */
 const CENTRE = 72;
 
-it("the winner's deaths follow the pro table by the loser's deaths, even fights included (#1396)", () => {
-	// `pro-plays.json`, `trades`: the fights from 14:00 by how many the loser
-	// lost (rows 1 to 5), counted by the winner's deaths (0 to as many). For
-	// the loser losing 1, 2 and 3, the sim's shares are within four standard
-	// errors of the pros'.
-	const drawn = fights(styled(CENTRE, CENTRE), 12_000);
-	for (const lost of [1, 2, 3]) {
-		const row = plays.trades[lost - 1] as number[];
-		const pro = row.reduce((sum, n) => sum + n, 0);
-		const mine = drawn.filter((fight) => fight.lost === lost);
-		expect(mine.length, `lost ${lost}`).toBeGreaterThan(300);
+/**
+ * The sim's fights at `minute` against the pros' fights of two or more
+ * deaths of one phase (`pro-fights.json`): each score of the loser losing 1
+ * to 3 within four standard errors of the pros' share.
+ */
+function followsPhase(minute: number, table: readonly (readonly number[])[]) {
+	const drawn = fights(styled(CENTRE, CENTRE, minute), 12_000);
+	expect(drawn.every(({ lost, traded }) => lost + traded >= 2)).toBe(true);
+	const pro = table.flat().reduce((sum, n) => sum + n, 0);
+	table.slice(0, 3).forEach((row, index) => {
 		row.forEach((count, traded) => {
-			const want = (count * 100) / pro;
-			const n = mine.filter((fight) => fight.traded === traded).length;
-			const share = (n * 100) / mine.length;
-			const variance = (want * (100 - want)) / mine.length;
-			expect(
-				(share - want) ** 2,
-				`lost ${lost}, traded ${traded}: ${share} against ${want}`,
-			).toBeLessThanOrEqual(16 * variance);
+			const n = drawn.filter(
+				(fight) => fight.lost === index + 1 && fight.traded === traded,
+			).length;
+			nearPro(
+				(n * 100) / drawn.length,
+				(count * 100) / pro,
+				drawn.length,
+				`minute ${minute}, lost ${index + 1}, traded ${traded}`,
+			);
 		});
-	}
-	// Even fights happen, as with the pros (1–1 in 11.5 % of the one-death fights).
+	});
+	return drawn;
+}
+
+it("from 14:00 to 25:00 a fight's score follows the pros' fights of two or more deaths of that phase (#1471)", () => {
+	followsPhase(20, fights14);
+});
+
+it("from 25:00 a fight's score follows the pros' late fights: more dead and more aces (#1471)", () => {
+	const drawn = followsPhase(30, fights25);
+	// Even fights happen, as with the pros.
 	expect(drawn.some(({ lost, traded }) => lost === traded)).toBe(true);
+	const aces = (table: readonly (readonly number[])[]) =>
+		(table[4] ?? []).reduce((sum, n) => sum + n, 0) /
+		table.flat().reduce((sum, n) => sum + n, 0);
+	const share = drawn.filter(({ lost }) => lost === 5).length / drawn.length;
+	nearPro(share * 100, aces(fights25) * 100, drawn.length, "aces");
+	expect(aces(fights25)).toBeGreaterThan(aces(fights14));
+});
+
+it("aggressive teams lose more players in a fight, a well positioned loser fewer (#1471)", () => {
+	const mean = (state: MatchState) => {
+		const drawn = fights(state, 4_000);
+		return drawn.reduce((sum, f) => sum + f.lost, 0) / drawn.length;
+	};
+	const centre = mean(styled(CENTRE, CENTRE));
+	expect(mean(styled(CENTRE + 10, CENTRE))).toBeGreaterThan(centre);
+	expect(mean(styled(CENTRE, CENTRE + 10))).toBeLessThan(centre);
 });
 
 it("aggressive teams trade more, a well positioned winner less: a small tilt over the pro table (#1396)", () => {
