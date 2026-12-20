@@ -250,6 +250,14 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 - Estado: catálogo `managers` de la carrera (id, nick, nacionalidad, perfil, reputación base) y el club de cada uno, plegado de los hechos. Unos 60 managers más la bolsa: pocos KB.
 - Migración: una carrera guardada genera sus managers al abrir con el flujo `managers` desde su semilla, sin tocar sus hechos.
 
+**Hecho en #1758.** Esquema v16 (carrera congelada `schema-v15.sql`):
+
+- **Estado:** `managers`, con el contrato `aiManager`: id `manager-<n>`, nick, nacionalidad, perfil, club, temporada en que lo cogió, club de partida (su reputación sin temporadas, R2) y sus 3 últimas temporadas cerradas, que `career.nextSeason` suma. `managerReputation` es `reputation` sobre ellas (G4).
+- **Generación:** flujo `managers` (ámbito 16) por semilla y año de la temporada, índice y club; perfil sin señal, nacionalidad de los jugadores de la liga del club y nick de `core/identity` (N1, N2), que reutilizarán los regens ([#1690](https://github.com/nbfrodri/riftlegends/issues/1690)). Hasta que #1690 fije el reparto local, la nacionalidad incluye a los importados de la liga.
+- **Migración:** el fichero solo sube de esquema; el núcleo genera los managers al abrir una carrera sin ellos, con la semilla de su temporada en curso, y los guarda con el siguiente comando. Los hechos no cambian.
+- **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Aún no lo usa ninguna decisión: llegan con #1763 y #1765.
+- **Pendiente:** al cambiar de club, el manager de la IA del club al que llega el usuario sigue en el catálogo hasta el relevo de #1761 (H1, H2).
+
 ## 5. Troceado
 
 Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó para seguir este plan.
