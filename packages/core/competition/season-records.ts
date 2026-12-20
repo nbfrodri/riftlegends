@@ -6,7 +6,7 @@ import { recountCs } from "../match/recount-cs";
 import type { Emitted } from "../server/dispatcher";
 import { QueryRejection } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
-import type { SeasonContent, SeasonSession } from "./handlers";
+import type { RunningSeason, SeasonContent, SeasonSession } from "./handlers";
 import {
 	type Fearless,
 	playSeasonSeries,
@@ -108,6 +108,24 @@ function timelineOf(state: SeasonSession, series: string) {
 			code: "replay-unavailable",
 			params: { series },
 		});
+	return replayed(season, record);
+}
+
+/**
+ * The last AI series played again in each season (#1776): its screen asks for
+ * every map, and each map used to play the whole series again. Only one
+ * series is kept, and only its facts and maps, so memory stays small; a season
+ * state replaced by a command drops it. The record and the content fix what a
+ * replay plays, so a kept timeline is the one it would play again.
+ */
+const lastReplays = new WeakMap<
+	RunningSeason,
+	{ readonly record: SeriesRecord; readonly timeline: SeriesTimeline }
+>();
+
+function replayed(season: RunningSeason, record: SeriesRecord) {
+	const kept = lastReplays.get(season);
+	if (kept?.record === record) return kept.timeline;
 	const played = playSeasonSeries(
 		season.content,
 		record.fixture,
@@ -117,7 +135,9 @@ function timelineOf(state: SeasonSession, series: string) {
 	);
 	if (!played.ok)
 		return new QueryRejection({ code: played.error.code, params: {} });
-	return played.state;
+	const { matches, maps } = played.state;
+	lastReplays.set(season, { record, timeline: { matches, maps } });
+	return { matches, maps };
 }
 
 /**

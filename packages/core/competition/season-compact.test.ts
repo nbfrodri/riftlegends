@@ -1,6 +1,6 @@
 import { encodeFact } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { summarizeGames, summarizeSeries } from "../draft/summary";
 import { QueryRejection } from "../server/dispatcher";
@@ -12,31 +12,6 @@ import { playSeasonSeries, type SeasonFixture } from "./season-series";
 
 // Plan 13, decision P3 (#726): an AI series leaves only its compact facts and
 // its timeline is played again, only with the versions it was played with.
-
-// `season.matchView` plays a whole series again to show one of its games. In
-// one pass of D3 each series is played once and kept for its other games;
-// the next pass plays it again, so both passes stay independent (#852).
-const replays = vi.hoisted(() => ({
-	kept: undefined as Map<string, unknown> | undefined,
-}));
-vi.mock(import("./season-series"), async (importOriginal) => {
-	const original = await importOriginal();
-	return {
-		...original,
-		playSeasonSeries(...args) {
-			const { kept } = replays;
-			if (!kept) return original.playSeasonSeries(...args);
-			// One pass reads one season, so one content: the rest tells the series.
-			const key = JSON.stringify(args.slice(1));
-			const played = (kept.get(key) ??
-				original.playSeasonSeries(...args)) as ReturnType<
-				typeof original.playSeasonSeries
-			>;
-			kept.set(key, played);
-			return played;
-		},
-	};
-});
 
 type Core = ReturnType<typeof client>;
 type Fact = Record<string, unknown> & { type: string };
@@ -152,14 +127,10 @@ test("D3: with the same versions an AI series replays to the same timeline, byte
 	const games = records.flatMap((record) =>
 		record.games.map((_, index) => ({ series: record.id, game: index + 1 })),
 	);
-	const pass = () => {
-		replays.kept = new Map();
-		try {
-			return games.map((params) => core.query("season.matchView", params));
-		} finally {
-			replays.kept = undefined;
-		}
-	};
+	// The core keeps the last series it played again (#1776): the second pass
+	// plays every series again but that one.
+	const pass = () =>
+		games.map((params) => core.query("season.matchView", params));
 	const firsts = pass();
 	// Every game shows the same bytes when asked again.
 	expect(pass().map((again) => encodeFact(again))).toEqual(
