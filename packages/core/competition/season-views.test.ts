@@ -1,5 +1,6 @@
 import { competitionViews } from "@rift-legends/contracts";
-import { expect, test, vi } from "vitest";
+import fc from "fast-check";
+import { expect, test } from "vitest";
 import { idiv, max } from "../math/int";
 import type { RunningSeason } from "./handlers";
 import { accepted, client, season, teams, window } from "./season.fixtures";
@@ -216,19 +217,51 @@ function assertLookupEquivalence(running: RunningSeason) {
 	);
 }
 
-/** Capture the running season passed to the overview by the fixture client. */
-function checkLookups(core: Core) {
-	const spy = vi.spyOn(seasonViews, "nextSlot");
-	try {
-		const { day } = overview(core);
-		const running = spy.mock.calls[0]?.[0];
-		if (!running) throw new Error("overview did not read the running season");
-		assertLookupEquivalence(running);
-		return day;
-	} finally {
-		spy.mockRestore();
-	}
+function runningSeason(core: Core) {
+	const running = core.state().season;
+	if (!running) throw new Error("expected a running season");
+	return running;
 }
+
+function roundRobinCalendar() {
+	const core = client();
+	accepted(core.send("season.create", roundRobin));
+	const running = runningSeason(core);
+	return (days: number[]) => ({
+		...running,
+		calendar: running.calendar.map((entry) => ({
+			...entry,
+			series: entry.series.slice(0, days.length).map((slot, index) => ({
+				...slot,
+				day: days[index] as number,
+			})),
+		})),
+	});
+}
+
+test("#1752: default lookups skip day -1 and include day 0", () => {
+	const running = roundRobinCalendar()([-1, -1, 0, 0]);
+	const { nextSlot, projectSchedule, slotById } = seasonViews;
+	const hidden = projectSchedule(running, { fromDay: -1 })[0];
+	if (!hidden) throw new Error("expected an offseason series");
+	expect([
+		nextSlot(running)?.day,
+		nextSlot(running, "forge")?.day,
+		slotById(running, hidden.id)?.day,
+	]).toEqual([0, 0, undefined]);
+});
+
+test("#1752: lookups match the default schedule across random calendars", () => {
+	const withDays = roundRobinCalendar();
+	fc.assert(
+		fc.property(
+			fc.array(fc.integer({ min: -3, max: 3 }), { maxLength: 6 }),
+			(days) => {
+				assertLookupEquivalence(withDays(days));
+			},
+		),
+	);
+});
 
 const playoffs = {
 	...season,
@@ -251,8 +284,11 @@ test.each([
 ] as const)("#1752: schedule lookups agree throughout %s", (_, setup) => {
 	const core = client();
 	accepted(core.send("season.create", setup));
-	for (let day = checkLookups(core); day !== null; day = checkLookups(core))
+	for (let day = overview(core).day; day !== null; day = overview(core).day) {
+		assertLookupEquivalence(runningSeason(core));
 		accepted(core.send("season.playDay", { day }));
+	}
+	assertLookupEquivalence(runningSeason(core));
 });
 
 test("#679: each series names its round, its Bo and its place in the day of its competition", () => {
