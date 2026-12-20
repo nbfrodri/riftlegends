@@ -1,21 +1,9 @@
 import { z } from "zod";
+import { fightTable } from "./real-pro-plays.ts";
 import { timelineGames, timelineProvenance } from "./real-timelines.ts";
 
-const count = z.number().int().min(0);
-
-/**
- * The fights of a phase by how many the side that lost more lost (1 to 5,
- * one row each), counted by the other side's deaths (0 to as many): an even
- * fight counts on the diagonal. Only fights of two or more deaths, so a
- * row of one death has no 1–0.
- */
-const scores = z.tuple([
-	z.tuple([z.literal(0), count]),
-	z.array(count).length(3),
-	z.array(count).length(4),
-	z.array(count).length(5),
-	z.array(count).length(6),
-]);
+/** As `fightTable`, only fights of two or more deaths: a row of one death has no 1–0. */
+const scores = fightTable.refine(([one]) => one[0] === 0, "No 1–0 fights");
 
 /**
  * The pros' fights from 14:00 (#1471), from the same timelines as
