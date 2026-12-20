@@ -101,7 +101,8 @@ test("D9 the name rule links an academy to the club of its region's top league",
 		[
 			club("T1", "LCK"),
 			club("Gen.G", "LCK"),
-			club("Barça", "LEC"),
+			// Another region: no link.
+			club("Barça", "LCK"),
 			club("PaiN Gaming", "CBLOL", "paiN Gaming"),
 		],
 		{ include: {}, exclude: [] },

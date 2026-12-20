@@ -166,7 +166,7 @@ test("D12 the second divisions change no byte of the top content", async () => {
 				!source.includes("second-division") &&
 				!source.endsWith("academies.json"),
 		});
-		const alone = await buildContent(copy);
+		const alone: Record<string, string> = await buildContent(copy);
 		for (const file of [
 			"players.json",
 			"teams.json",

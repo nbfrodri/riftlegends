@@ -217,22 +217,24 @@ Medido el 17-12 con el cliente del pipeline (su caché y su límite de 6 consult
 
 ### 4.2 Atributos de segunda frente a las ligas top
 
-Se reutiliza la fórmula del plan 11: percentil por rol dentro de su liga, banda 55–88 y **puntos de liga**. Los de segunda son negativos y quedan por debajo de su liga top. Valores de partida, a calibrar con D6 y D7:
+Se reutiliza la fórmula del plan 11: percentil por rol dentro de su liga, banda 55–88 y **puntos de liga**, siempre por debajo de los de su liga top. Los valores de partida (de −4 a −12) dejaban todas las medianas por debajo de la banda D6, porque los de segunda no tienen trayectoria (#287) que suba su nivel. Calibrados en #1797 para que la mediana de titulares quede en M − 8 ± 1:
 
-| Liga | Puntos | Prior de sembrado |
-| --- | --- | --- |
-| LCK CL | −4 | −200 |
-| LFL | −6 | −260 |
-| Liga Española | −7 | −280 |
-| Prime League | −8 | −290 |
-| TCL | −9 | −300 |
-| NACL | −10 | −320 |
-| Circuito Desafiante | −12 | −360 |
-| VCS | −8 | −290 |
-| PCS | −10 | −320 |
-| LJL | −12 | −360 |
-| Liga Regional Norte | −12 | −360 |
-| Liga Regional Sur | −12 | −360 |
+| Liga | Puntos | Prior de sembrado | Mediana de titulares (M − 8) |
+| --- | --- | --- | --- |
+| LCK CL | +1 | −200 | 73 (74) |
+| LFL | −4 | −260 | 69 (69) |
+| Liga Española | −2 | −280 | 69,5 (69) |
+| Prime League | −3 | −290 | 69 (69) |
+| TCL | −3 | −300 | 68 (69) |
+| NACL | −6 | −320 | 65 (65) |
+| Circuito Desafiante | −8 | −360 | 61 (61) |
+| VCS | −5 | −290 | 66 (66) |
+| PCS | −4 | −320 | 66 (66) |
+| LJL | −6 | −360 | 65 (66) |
+| Liga Regional Norte | −5 | −360 | 64,5 (65) |
+| Liga Regional Sur | −10 | −360 | 61 (61) |
+
+Jugadores puente (D7) con estos puntos: la segunda los valora, de media, 1 más que la top en Corea, 1,4 en Brasil, 4,4 en LCP, 6 en Norteamérica (3 jugadores) y 7,4 en EMEA (11, casi todos suplentes o invitados de la LEC). Es decir, en EMEA, Norteamérica y LCP la banda D6 es generosa con la segunda. China no tiene.
 
 - Mismos atributos estimados y marcados que en las ligas top (plan 11, decisión 3). Trayectoria (#287) solo con sus partidas; un jugador top no gana nada por sus años de academia (D12).
 - La banda D6 (de M − 12 a M − 4) deja a un titular típico de LCK CL hacia 74, como uno de LCS, y por encima de los regens, que nacen hacia M − 18 (plan 16).

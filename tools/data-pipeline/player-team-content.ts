@@ -58,14 +58,83 @@ function together(games: readonly Game[]) {
 		counts.get(JSON.stringify([a, b].sort(compare))) ?? 0;
 }
 
+interface Starter {
+	row: {
+		id: string;
+		role: Role;
+		leader: boolean;
+		attributes: { shotcalling: number };
+	};
+}
+
+/** A played league never fields an invented player. */
+function requireEveryRole(
+	team: Team,
+	roster: readonly { row: { role: Role } }[],
+) {
+	for (const role of roles)
+		if (!roster.some((member) => member.row.role === role))
+			throw new Error(
+				`${team.name} (${team.id}) has no ${role}: the snapshot must name a real one, never an invented player`,
+			);
+}
+
+/** The starter with the best shotcalling calls the plays; ties by role. */
+function markLeader(starters: readonly Starter[]) {
+	const leader = starters.reduce<Starter | undefined>(
+		(best, member) =>
+			!best ||
+			member.row.attributes.shotcalling > best.row.attributes.shotcalling ||
+			(member.row.attributes.shotcalling === best.row.attributes.shotcalling &&
+				leaderOrder.indexOf(member.row.role) <
+					leaderOrder.indexOf(best.row.role))
+				? member
+				: best,
+		undefined,
+	);
+	if (leader) leader.row.leader = true;
+}
+
+/** The chemistry of two starters; an empty role (second divisions) has none. */
+function linker(
+	starters: readonly Starter[],
+	gamesTogether: (a: string, b: string) => number,
+) {
+	const starter = (role: Role) =>
+		starters.find((member) => member.row.role === role)?.row.id;
+	return (a: Role, b: Role) => {
+		const first = starter(a);
+		const second = starter(b);
+		if (!first || !second) return [];
+		const games = gamesTogether(first, second);
+		return [
+			{
+				a: first,
+				b: second,
+				value: Math.round(40 + (40 * games) / (games + 20)),
+			},
+		];
+	};
+}
+
 export type CareerHistory = ReadonlyMap<string, readonly Season[]>;
+
+/** What every league of a content build shares. */
+export interface LeagueBuild {
+	careers: CareerHistory;
+	season: number;
+	exceptions: LeagueMemberExceptions;
+	lanePressure: readonly LanePressureRow[];
+	/**
+	 * A top league is played, so a team without a real player in a role is an
+	 * error. A second division is not played yet: its roster stays as it is.
+	 */
+	fullRosters: boolean;
+}
 
 function build(
 	snapshot: RealSnapshot,
-	careers: CareerHistory,
-	season: number,
-	exceptions: LeagueMemberExceptions,
-	lanePressure: readonly LanePressureRow[],
+	{ careers, season, exceptions, lanePressure, fullRosters }: LeagueBuild,
 ) {
 	const inLeague = leagueTeamIds(snapshot, exceptions);
 	const profileOf = attributeProfiles(snapshot, lanePressure);
@@ -147,11 +216,7 @@ function build(
 		.map((team: Team) => {
 			const played = games(team.id);
 			const roster = members.filter((member) => member.team === team.id);
-			for (const role of roles)
-				if (!roster.some((member) => member.row.role === role))
-					throw new Error(
-						`${team.name} (${team.id}) has no ${role}: the snapshot must name a real one, never an invented player`,
-					);
+			if (fullRosters) requireEveryRole(team, roster);
 			roster.sort(
 				(a, b) =>
 					roles.indexOf(a.row.role) - roles.indexOf(b.row.role) ||
@@ -163,27 +228,8 @@ function build(
 			const starters = roles.flatMap(
 				(role) => roster.filter((m) => m.row.role === role).at(-1) ?? [],
 			);
-			const leader = starters.reduce((best, member) =>
-				member.row.attributes.shotcalling > best.row.attributes.shotcalling ||
-				(member.row.attributes.shotcalling ===
-					best.row.attributes.shotcalling &&
-					leaderOrder.indexOf(member.row.role) <
-						leaderOrder.indexOf(best.row.role))
-					? member
-					: best,
-			);
-			leader.row.leader = true;
-			const starter = (role: Role) =>
-				starters.find((member) => member.row.role === role)?.row.id ?? "";
-			const link = (a: Role, b: Role) => ({
-				a: starter(a),
-				b: starter(b),
-				value: Math.round(
-					40 +
-						(40 * gamesTogether(starter(a), starter(b))) /
-							(gamesTogether(starter(a), starter(b)) + 20),
-				),
-			});
+			markLeader(starters);
+			const link = linker(starters, gamesTogether);
 			const coach = coachOf(snapshot, team.id);
 			// Elo-like rating: league prior plus the smoothed win rate (12 prior
 			// games at 50 %, playoff games count double), rounded to whole points.
@@ -214,9 +260,9 @@ function build(
 						rating: 25,
 					},
 					chemistry: [
-						link("top", "jungle"),
-						link("mid", "jungle"),
-						link("bot", "support"),
+						...link("top", "jungle"),
+						...link("mid", "jungle"),
+						...link("bot", "support"),
 					],
 					strategy: {
 						tempo: "balanced",
@@ -228,6 +274,71 @@ function build(
 			};
 		});
 	return teams;
+}
+
+/**
+ * The teams of these leagues with their players, best rating first. Ids must
+ * be unique across them and against `reserved` (the top content).
+ */
+export function ratedTeams(
+	snapshots: readonly RealSnapshot[],
+	options: LeagueBuild,
+	reserved: ReadonlySet<string> = new Set(),
+) {
+	const built = snapshots.flatMap((snapshot) => build(snapshot, options));
+	const ids = new Set(reserved);
+	for (const { team, players } of built) {
+		for (const id of [team.id, ...players.map((p) => p.id)]) {
+			if (ids.has(id)) throw new Error(`Duplicate id across leagues: ${id}`);
+			ids.add(id);
+		}
+	}
+	// One global order: league prior + smoothed win rate as an Elo-like rating.
+	return built.sort(
+		(a, b) => b.score - a.score || compare(a.team.id, b.team.id),
+	);
+}
+
+type RatedTeam = ReturnType<typeof ratedTeams>[number];
+
+/**
+ * Seeds from `firstSeed` in rating order, with handles unique among these
+ * players and against `reservedHandles` (lower case).
+ */
+export function seededContent(
+	built: readonly RatedTeam[],
+	{
+		firstSeed = 1,
+		nationalities = new Map(),
+		birthDates = new Map(),
+		reservedHandles = new Set(),
+	}: {
+		firstSeed?: number;
+		nationalities?: ReadonlyMap<string, string>;
+		birthDates?: ReadonlyMap<string, string>;
+		reservedHandles?: ReadonlySet<string>;
+	} = {},
+) {
+	const teams = built.map(({ team }, index) => ({
+		...team,
+		seed: firstSeed + index,
+	}));
+	const players = uniqueHandles(
+		built.flatMap(({ players: rows }) =>
+			rows.map((row) => {
+				const nationality = nationalities.get(row.id);
+				const birthDate = birthDates.get(row.id);
+				return {
+					...row,
+					...(nationality && { nationality }),
+					...(birthDate && { birthDate }),
+				};
+			}),
+		),
+		new Map(teams.map((team) => [team.id, team.short ?? team.id])),
+		reservedHandles,
+	);
+	return { players, teams };
 }
 
 export function buildPlayerTeamContent(
@@ -242,33 +353,17 @@ export function buildPlayerTeamContent(
 	const built =
 		season === undefined
 			? []
-			: snapshots.flatMap((snapshot) =>
-					build(snapshot, careers, season, exceptions, lanePressure),
-				);
-	const ids = new Set<string>();
-	for (const { team, players } of built) {
-		for (const id of [team.id, ...players.map((p) => p.id)]) {
-			if (ids.has(id)) throw new Error(`Duplicate id across leagues: ${id}`);
-			ids.add(id);
-		}
-	}
-	// One global order: league prior + smoothed win rate as an Elo-like rating.
-	built.sort((a, b) => b.score - a.score || compare(a.team.id, b.team.id));
-	const teams = built.map(({ team }, index) => ({ ...team, seed: index + 1 }));
-	const players = uniqueHandles(
-		built.flatMap(({ players: rows }) =>
-			rows.map((row) => {
-				const nationality = nationalities.get(row.id);
-				const birthDate = birthDates.get(row.id);
-				return {
-					...row,
-					...(nationality && { nationality }),
-					...(birthDate && { birthDate }),
-				};
-			}),
-		),
-		new Map(teams.map((team) => [team.id, team.short ?? team.id])),
-	);
+			: ratedTeams(snapshots, {
+					careers,
+					season,
+					exceptions,
+					lanePressure,
+					fullRosters: true,
+				});
+	const { players, teams } = seededContent(built, {
+		nationalities,
+		birthDates,
+	});
 	const firstSnapshot = snapshots[0];
 	return {
 		players,

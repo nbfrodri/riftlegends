@@ -4,6 +4,7 @@ import {
 	type RealSnapshot,
 	realSnapshotSchema,
 } from "@rift-legends/contracts/real-snapshot";
+import { bridgePlayers, bridgeSection } from "./bridge-players.ts";
 import { groupBy } from "./normalization.ts";
 import type { UnfilledGap } from "./roster-gaps.ts";
 import {
@@ -177,4 +178,13 @@ if (import.meta.main) {
 		readLeagues(after),
 	]);
 	console.log(summarize(previous, current));
+	const topIds = new Set<string>(leagues.map(({ id }) => id));
+	console.log(
+		`\n${bridgeSection(
+			bridgePlayers(
+				current.filter(({ league }) => topIds.has(league.id)),
+				current.filter(({ league }) => !topIds.has(league.id)),
+			),
+		)}`,
+	);
 }
