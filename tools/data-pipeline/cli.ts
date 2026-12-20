@@ -16,7 +16,7 @@ import { writePhotos } from "./photos.ts";
 import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
 import { secondDivisionSnapshot, snapshot } from "./snapshot.ts";
-import { staffRoles } from "./staff-acquire.ts";
+import { secondDivisionStaffRoles, staffRoles } from "./staff-acquire.ts";
 import { skippedDivisions, staleLeagues } from "./summary.ts";
 import { writeSummoners } from "./summoners.ts";
 import { writeTimelines } from "./timelines.ts";
@@ -35,9 +35,12 @@ async function snapshotSeason(dir: string) {
 	return season;
 }
 
-function logStaff(result: Awaited<ReturnType<typeof staffRoles>>) {
+function logStaff(
+	result: Awaited<ReturnType<typeof staffRoles>>,
+	label = "Staff",
+) {
 	console.error(
-		`Staff: ${result.staff} people, ${result.roles} with a known role, ${result.nationalities} with a nationality`,
+		`${label}: ${result.staff} people, ${result.roles} with a known role, ${result.nationalities} with a nationality`,
 	);
 }
 
@@ -194,16 +197,19 @@ try {
 				`${result.matches} series in ${result.events.join(", ")} (${season})`,
 			);
 		} else if (positionals[0] === "staff") {
+			const staffOptions = {
+				...imageOptions,
+				fetch: (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+					console.error(
+						`Fetching ${new URL(String(input)).searchParams.get("tables")}`,
+					);
+					return fetch(input, init);
+				},
+			};
+			logStaff(await staffRoles(staffOptions));
 			logStaff(
-				await staffRoles({
-					...imageOptions,
-					fetch: (input, init) => {
-						console.error(
-							`Fetching ${new URL(String(input)).searchParams.get("tables")}`,
-						);
-						return fetch(input, init);
-					},
-				}),
+				await secondDivisionStaffRoles(staffOptions),
+				"Second-division staff",
 			);
 		} else if (positionals[0] === "leagues") {
 			const result = await writeLeagueLogos(imageOptions);
@@ -263,6 +269,13 @@ try {
 			if (second.skipped.length)
 				console.error(skippedDivisions(second.skipped));
 			if (second.vacancies.length) console.table(second.vacancies);
+			logStaff(
+				await secondDivisionStaffRoles(
+					options,
+					client.withCache(options.cacheDir),
+				),
+				"Second-division staff",
+			);
 			const stale = result.stale;
 			if (stale.length) {
 				const warning = staleLeagues(stale);
