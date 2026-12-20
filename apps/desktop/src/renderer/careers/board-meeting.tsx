@@ -65,7 +65,6 @@ export function useBoardMeeting(
 	useQuery<Seen>({
 		queryKey: key,
 		queryFn: skipToken,
-		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: Number.POSITIVE_INFINITY,
 	});
 	const [meeting, setMeeting] = useState<Meeting | null>(null);

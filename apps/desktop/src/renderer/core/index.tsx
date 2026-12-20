@@ -9,6 +9,8 @@ import {
 	type QueryViews,
 } from "@rift-legends/contracts";
 import {
+	type Query,
+	QueryClient,
 	useMutation,
 	useQueries,
 	useQuery,
@@ -65,6 +67,7 @@ export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
 	);
 	return (
 		<CoreContext value={api}>
+			<CoreQueryInvalidator />
 			{props.children}
 			<SaveFailedDialog
 				error={failure}
@@ -89,6 +92,35 @@ export function useFacts(listener: (facts: readonly CoreFact[]) => void) {
 	useEffect(() => core.subscribe((facts) => latest.current(facts)), [core]);
 }
 
+export function createQueryClient() {
+	return new QueryClient({
+		defaultOptions: {
+			queries: {
+				staleTime: Number.POSITIVE_INFINITY,
+				refetchOnWindowFocus: false,
+			},
+		},
+	});
+}
+
+type CoreQueryMeta = { affectedBy: (fact: CoreFact) => boolean };
+
+function CoreQueryInvalidator() {
+	const client = useQueryClient();
+	useFacts((facts) => {
+		const predicate = (query: Query) => {
+			if (query.queryKey[0] !== "core") return false;
+			const meta = query.meta as CoreQueryMeta | undefined;
+			return meta?.affectedBy ? facts.some(meta.affectedBy) : false;
+		};
+		// An initial fetch would otherwise be reused, and its pre-fact result
+		// would clear the invalidation. Inactive fetches can finish late too.
+		void client.cancelQueries({ predicate, fetchStatus: "fetching" });
+		void client.invalidateQueries({ predicate, refetchType: "active" });
+	});
+	return null;
+}
+
 /** A query of `kind`: its params and its view come from the catalogs (T3). */
 interface CoreQueryOf<K extends QueryKind> {
 	readonly v: typeof CONTRACT_VERSION;
@@ -110,10 +142,32 @@ const queryKeyOf = (query: CoreQueryOf<QueryKind>) => [
 	query.params,
 ];
 
+// Metadata belongs to the key, not the observer. Shared views need the
+// same rule even when the last reader only displays a snapshot.
+const competitionFact = (fact: CoreFact) =>
+	fact.type.startsWith("competition.");
+const seasonFact = (fact: CoreFact) =>
+	competitionFact(fact) || fact.type.startsWith("season.");
+const careerFact = (fact: CoreFact) =>
+	competitionFact(fact) || fact.type.startsWith("career.");
+const newSeason = (fact: CoreFact) => fact.type === "season.created";
+const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
+	"competition.bracket": seasonFact,
+	"competition.schedule": seasonFact,
+	"season.overview": seasonFact,
+	"career.overview": careerFact,
+	"competition.standings": careerFact,
+	"team.profile": competitionFact,
+	// These keys also outlive the game or season shown by their last reader.
+	"match.plan": (fact) => fact.type === "game.started",
+	"competition.draw": newSeason,
+	"career.headToHead": (fact) => fact.type === "competition.seriesRecorded",
+	"career.trajectory": (fact) => newSeason(fact) || careerFact(fact),
+};
+
 /**
  * Reads several views of the core at once, for a list whose length is not
- * fixed (one query per game, say). Use it for immutable facts: it never
- * fetches again on its own.
+ * fixed (one query per game, say). Only views with a shared rule react to facts.
  */
 export function useCoreQueries<K extends QueryKind>(
 	queries: readonly CoreQueryOf<K>[],
@@ -123,6 +177,7 @@ export function useCoreQueries<K extends QueryKind>(
 		queries: queries.map((query) => ({
 			...NO_RETRY,
 			queryKey: queryKeyOf(query),
+			meta: { affectedBy: sharedRules[query.kind] },
 			queryFn: async () => {
 				const result = await core.query(query);
 				if (!result.ok) throw new CoreRequestError(result.error);
@@ -147,16 +202,16 @@ export function useCoreQuery<K extends QueryKind>(
 	},
 ) {
 	const core = useCore();
-	const client = useQueryClient();
-	const queryKey = queryKeyOf(query);
-	useFacts((facts) => {
-		if (facts.some(options.affectedBy)) {
-			void client.invalidateQueries({ queryKey, exact: true });
-		}
-	});
+	const shared = sharedRules[query.kind];
+	const { affectedBy } = options;
 	return useQuery<QueryViews[K], CoreRequestError>({
 		...NO_RETRY,
-		queryKey,
+		queryKey: queryKeyOf(query),
+		meta: {
+			affectedBy: shared
+				? (fact) => shared(fact) || affectedBy(fact)
+				: affectedBy,
+		} satisfies CoreQueryMeta,
 		queryFn: async () => {
 			const result = await core.query(query);
 			if (!result.ok) throw new CoreRequestError(result.error);

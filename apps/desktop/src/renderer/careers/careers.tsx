@@ -52,7 +52,6 @@ export function useCareerSeason(sessionId: number) {
 		queryKey: seasonKey(sessionId),
 		// Opening or creating the career sets it; this is only a fallback.
 		queryFn: () => ({ sessionId, position: { current: 0 } }),
-		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: Number.POSITIVE_INFINITY,
 	}).data;
 }
@@ -62,6 +61,8 @@ export function useCareerList() {
 	const careers = useCareersApi();
 	return useQuery<CareerEntry[], CoreRequestError>({
 		queryKey: careersKey,
+		// Another instance can change the last opened career without a core fact (L4).
+		staleTime: 0,
 		queryFn: async () => {
 			const result = await careers.list();
 			if (!result.ok) throw new CoreRequestError(result.error);
