@@ -8,6 +8,8 @@ import { careerFolder, type Point, playCareer } from "./career.fixtures";
 // through gives what playing on without closing gives.
 
 const hosts = careerFolder();
+/** Where the career that closes goes on from the reference's first season. */
+const forks = careerFolder();
 
 const never = () => false;
 
@@ -62,20 +64,27 @@ describe("a career that plays two seasons (#1429)", () => {
 	});
 
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {
+		// Neither career closes in the first season, so it is played once (#1737):
+		// the one that closes goes on from a copy of the reference taken where
+		// that season ends, which is one more restart.
 		const reference = playCareer(hosts, {
 			seed: 5,
 			...halfway,
 			seasons: 2,
 			done: never,
 			close: never,
+			fork: forks,
 		});
+		const { forked } = reference;
+		if (!forked) throw new Error("The reference never ended its first season");
 		const closedAt: Point[] = [];
 		const first = { preseason: true, midDay: true, midSeries: true };
-		const reopened = playCareer(hosts, {
+		const reopened = playCareer(forks, {
 			seed: 5,
 			...halfway,
 			seasons: 2,
 			done: never,
+			from: forked,
 			close: (at) => {
 				if (at.season !== 2) return false;
 				const close =
