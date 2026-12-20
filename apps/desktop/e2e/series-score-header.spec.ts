@@ -3,8 +3,10 @@ import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, test } from "./fixtures";
 import {
 	makeDraftMoves,
+	recordCore,
 	seedNextSeries,
 	sideChoices,
+	viewAt,
 } from "./quick-draft-flow";
 
 declare const riftCore: CoreBridge;
@@ -48,6 +50,7 @@ test("the header score fills the map winner's lane in its side colour after ever
 	appWindow: page,
 }) => {
 	test.setTimeout(240_000);
+	const core = await recordCore(electronApp);
 	await seedNextSeries(electronApp, 201);
 	await userTeamSecond(electronApp);
 	await button(page, "Draft rápido").click();
@@ -57,7 +60,10 @@ test("the header score fills the map winner's lane in its side colour after ever
 		(await page.getByRole("combobox", { name: "Mi equipo" }).textContent()) ??
 		""
 	).trim();
+	// The user's side turn comes from the core, which may be slow.
+	const started = await core.mark();
 	await button(page, "Empezar serie").click();
+	await core.served(started, viewAt(["side"], true));
 
 	const wins = new Map<string, number>();
 	const sidesWon: string[] = [];
@@ -73,13 +79,15 @@ test("the header score fills the map winner's lane in its side colour after ever
 		});
 		if ((await side.count()) > 0) await side.check({ force: true });
 		else await radios.last().check({ force: true });
+		const from = await core.mark();
 		await button(page, "Confirmar decisión").click();
 		await button(page, "Ir al draft").click();
 		await expect(heading(page, "Draft")).toBeVisible();
-		await makeDraftMoves(page);
+		await makeDraftMoves(page, undefined, { core, from });
 		await expect(heading(page, "Roles")).toBeVisible();
 		await button(page, "Confirmar reparto").click();
 		await expect(heading(page, "Plan de partida")).toBeVisible();
+		const played = await core.mark();
 		await button(page, "Jugar").click();
 		await button(page, "Saltar al final").click();
 		await button(page, "Ver resultado").click();
@@ -128,6 +136,8 @@ test("the header score fills the map winner's lane in its side colour after ever
 		}
 		if (wins.get(winner) === 2) break;
 		await button(page, "Siguiente mapa").click();
+		// The core may have shown the user's side turn while this map ended.
+		await core.served(played, viewAt(["side"], true));
 	}
 	// The seed makes the cases this bug hid: a map won on red, and sides that swap.
 	expect(sidesWon).toContain("red");

@@ -1,6 +1,12 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { client } from "../src/core-host/career.fixtures";
@@ -54,7 +60,7 @@ const sections = {
 /** Opens the menu with one saved career and «Continuar» into it. */
 async function openCareer(locale = "es-ES", apis = careers.apis()) {
 	const router = createAppRouter();
-	await renderWithCore(
+	const { client: cache } = await renderWithCore(
 		<AssetsProvider api={fakeAssets().api}>
 			<RouterProvider router={router} />
 		</AssetsProvider>,
@@ -74,7 +80,7 @@ async function openCareer(locale = "es-ES", apis = careers.apis()) {
 		name: es ? "Barra lateral" : "Sidebar",
 	});
 	const session = router.state.location.search.session as number;
-	return { user, router, sidebar: within(sidebar), session, ...apis };
+	return { user, router, sidebar: within(sidebar), session, cache, ...apis };
 }
 
 /** What the career's session answers to `kind`, straight from the core. */
@@ -234,15 +240,30 @@ test("M4: collapsed, only the crest shows and its tooltip names the team; Alt+B 
 test("M5: Menú principal ends the session, so the career can be deleted, and Continuar reopens it where it was", async () => {
 	careers.create({ name: "Forge 2026" });
 	const apis = careers.apis();
-	const { user, sidebar, session, core, router } = await openCareer(
+	const { user, sidebar, session, core, router, cache } = await openCareer(
 		"es-ES",
 		apis,
 	);
 	const before = await ask(core, session, "season.overview");
+	const sessionKeys = [
+		["career", session],
+		["careerPlaying", session],
+		["careerPending", session],
+		["careerBoard", session],
+		["competition", "seenDraws", session],
+	];
+	const otherDraws = ["competition", "seenDraws", session + 1];
+	cache.setQueryData(otherDraws, new Set(["draw"]));
+	for (const key of sessionKeys) expect(cache.getQueryState(key)).toBeDefined();
 	await user.click(sidebar.getByRole("button", { name: "Menú principal" }));
 	await screen.findByRole("navigation", { name: "Menú principal" });
 	expect(core.end).toHaveBeenCalledExactlyOnceWith(session);
 	expect(screen.queryByRole("complementary")).toBeNull();
+	await waitFor(() =>
+		expect(cache.getQueryState(["career", session])).toBeUndefined(),
+	);
+	expect(sessionKeys.filter((key) => cache.getQueryState(key))).toEqual([]);
+	expect(cache.getQueryData(otherDraws)).toEqual(new Set(["draw"]));
 
 	const tile = within(await screen.findByRole("region", { name: "Carrera" }));
 	await user.click(await tile.findByRole("button", { name: "Continuar" }));

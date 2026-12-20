@@ -18,12 +18,7 @@ import type { KnownRole, StaffSource } from "./staff-roles.ts";
 // spread fixed by each person's id.
 
 type Signal =
-	| "meta"
-	| "star-ban"
-	| "pool-drain"
-	| "comfort"
-	| "pocket"
-	| "flex";
+	"meta" | "star-ban" | "pool-drain" | "comfort" | "pocket" | "flex";
 
 /** What a team gives to estimate its staff. */
 export interface StaffTeam {
@@ -112,6 +107,19 @@ const LEAGUE_LANGUAGES: Readonly<Record<string, string>> = {
 	LCS: "en",
 	CBLOL: "pt",
 	LCP: "en",
+	// Second divisions (plan 53).
+	"LCK CL": "ko",
+	LFL: "fr",
+	LES: "es",
+	PRM: "de",
+	TCL: "tr",
+	NACL: "en",
+	LRN: "es",
+	LRS: "es",
+	CD: "pt",
+	VCS: "vi",
+	LJL: "ja",
+	PCS: "zh",
 };
 
 /** Draft attributes and the signals that lift them; Live reading has none yet (TODO #249). */
