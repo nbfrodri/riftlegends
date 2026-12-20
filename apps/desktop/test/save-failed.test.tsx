@@ -1,9 +1,10 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, test } from "vitest";
-import { CoreProvider, useCore } from "../src/renderer/core";
+import { CoreProvider, createQueryClient, useCore } from "../src/renderer/core";
 import type { CoreApi } from "../src/shared/bridge";
 import { renderInLocale } from "./render-in-locale";
 
@@ -57,9 +58,11 @@ function Sender() {
 
 async function send(result: Result, locale = "en-US") {
 	await renderInLocale(
-		<CoreProvider api={answering(result)}>
-			<Sender />
-		</CoreProvider>,
+		<QueryClientProvider client={createQueryClient()}>
+			<CoreProvider api={answering(result)}>
+				<Sender />
+			</CoreProvider>
+		</QueryClientProvider>,
 		locale,
 	);
 	const user = userEvent.setup();

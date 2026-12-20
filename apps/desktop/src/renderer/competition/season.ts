@@ -34,7 +34,6 @@ export function useExhibitionSeason(enabled = true) {
 	const content = appContent();
 	const season = useQuery<SeasonHandle, CoreRequestError>({
 		queryKey: [...exhibitionKey, content],
-		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: Number.POSITIVE_INFINITY,
 		enabled,
 		queryFn: async () => {
