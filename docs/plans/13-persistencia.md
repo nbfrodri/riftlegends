@@ -153,7 +153,7 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 | Hechos de draft, `match.started`, `match.ended` (líneas, oro, nota) y `competition.seriesRecorded` | Se guardan | Se guardan |
 | `match.event` e instantáneas del mapa | No se emiten ni se guardan; se regeneran si `sim_version` y `content_version` de la carrera coinciden con los de la app | Se guardan |
 
-`season.seriesSummary`, el resultado, las estadísticas y el palmarés leen solo hechos guardados. Solo `season.matchView` de una serie de la IA vuelve a simular, y si las versiones no coinciden contesta `replay-unavailable` y la pantalla lo dice en texto. `SeriesRecord.human` (un `SeriesState` entero, con referencias al contenido) desaparece: las instantáneas del mapa de la serie del usuario se derivan de sus `match.event` o se guardan en su registro (lo decide #726). De paso, un día de temporada deja de mandar por IPC el timeline de todas sus series. Alternativas en [P3](#p3-detalle-de-las-series).
+`season.seriesSummary`, el resultado, las estadísticas y el palmarés leen solo hechos guardados. Solo `season.matchView` de una serie de la IA vuelve a simular, y si las versiones no coinciden contesta `replay-unavailable` y la pantalla lo dice en texto. La simula una vez por apertura: el núcleo guarda la última serie repetida de cada temporada y sirve de ahí cada mapa (#1776). `SeriesRecord.human` (un `SeriesState` entero, con referencias al contenido) desaparece: las instantáneas del mapa de la serie del usuario se derivan de sus `match.event` o se guardan en su registro (lo decide #726). De paso, un día de temporada deja de mandar por IPC el timeline de todas sus series. Alternativas en [P3](#p3-detalle-de-las-series).
 
 **Hecho en #726** (`SIM_VERSION` 28):
 
