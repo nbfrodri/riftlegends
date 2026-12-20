@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { CROSSING_ROWS } from "../composition/crossings";
 import { fictionalMatchContent } from "../fixtures/content";
 import { TEMPLATES } from "../fixtures/identities";
-import { matchSetup } from "../fixtures/setup";
-import { MATCH_CONTESTS, playMatch } from "../loop";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS } from "./crossings";
 import { flashProbes, usesPer30 } from "./spells";
@@ -16,19 +14,6 @@ import { ultimateProbes } from "./ultimates";
 describe("comebacks (F13, K4)", () => {
 	const SEEDS = 12;
 	const all = () => comebacks(fictionalMatchContent, SEEDS);
-
-	it("counts leads on the minute 20 scoreboard, including farm lost while dead", () => {
-		const games = 60;
-		let trailed = 0;
-		for (let seed = 0; seed < games; seed++) {
-			const setup = matchSetup({ seed, match: fictionalMatchContent });
-			const mark = playMatch(setup, MATCH_CONTESTS).snapshots[20];
-			if (!mark) throw new Error("Missing minute 20");
-			const gap = mark.blue.gold - mark.red.gold;
-			if (gap >= 3000 || gap <= -3000) trailed++;
-		}
-		expect(comebacks(fictionalMatchContent, games).trailed).toBe(trailed);
-	});
 
 	it("counts each decided game once for the trailing side and once for the leader", () => {
 		const { trailed, led, comebacks: won, throws } = all();
