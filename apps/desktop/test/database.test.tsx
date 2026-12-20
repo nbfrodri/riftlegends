@@ -397,6 +397,13 @@ it("shows every team with league, seed, coach and roster", async () => {
 	// The coach line carries the coach icon as well as the word (#1791).
 	const coach = t1.getByText(/Coach: /).closest("p") as HTMLElement;
 	expect(within(coach).getByRole("img", { name: "Coach" })).toBeTruthy();
+	// It lines up with the portrait column of the roster below: same inset and a
+	// slot as wide as a portrait, with the icon centred in it.
+	const slot = within(coach).getByRole("img", { name: "Coach" }).closest("span");
+	expect(slot?.className).toMatch(/\bw-6\b/);
+	expect(slot?.className).toMatch(/\bjustify-center\b/);
+	expect(coach.className).toMatch(/\bpx-1\b/);
+	expect(coach.className).toMatch(/\bgap-2\b/);
 	await user.click(t1.getByRole("button", { name: /Faker/ }));
 	expect(
 		screen.getByRole("dialog", { name: "Player card: Faker" }),
