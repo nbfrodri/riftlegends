@@ -110,8 +110,9 @@ it("A4 · uses real teams, players and champions", () => {
 // games trail by 3,000 (1,405 of 4,500); 4,900 keep 1,500 (user, 12-12).
 // Since E15 (#1474) base turrets fall only to a push with reach and fewer
 // games trail: 1,413 of 4,900. 5,400 keep 1,568 (5,200 give 1,502, too near
-// the floor), rate 27.2 % (user, 16-12).
-it("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 5,400 games)", () => {
+// the floor), rate 27.2 % (user, 16-12). Since E17 (#1478) only 1,180 of
+// 5,400 trail: expected to fail until #1672 (user, 20-12).
+it.fails("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 5,400 games)", () => {
 	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 5400);
 	expect(trailed).toBeGreaterThan(1500);
 	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
@@ -264,8 +265,7 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// 0.83 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
-	it.fails("K31 · his team wins 1–5 pp more (estimated)", () => {
+	it("K31 · his team wins 1–5 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
@@ -363,26 +363,11 @@ describe.each(POOLS)(
 
 		// Who scores them is judged on the three calibration blocks together
 		// (12,000 games), in the calibrate.yml report (#1378; user, 10-12).
-		const pentas: Record<(typeof POOLS)[number], Status> = {
-			// E15 (#1474) brings control (1.25 %) and real-champions (1.25 %)
-			// back over the floor and takes packaged to 47 pentas in 4,000
-			// games (1.175 %, floor 1.2 %): #1536, as the pools without real
-			// teams since the gank trades (user, 16-12).
-			control: "holds",
-			packaged: "misses",
-			"real-champions": "holds",
-			real: "holds",
-		};
-		(pentas[pool] === "misses" ? it.fails : it)(
-			"K18 · pentakills: 1.2–3 % of games (pro 2,0 %)",
-			() => {
-				const perGame = rate(big(), (g) =>
-					g.streaks.some((s) => s.count === 5),
-				);
-				expect(perGame).toBeGreaterThanOrEqual(0.012);
-				expect(perGame).toBeLessThanOrEqual(0.03);
-			},
-		);
+		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
+			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
+			expect(perGame).toBeGreaterThanOrEqual(0.012);
+			expect(perGame).toBeLessThanOrEqual(0.03);
+		});
 
 		it("K18 · quadras are at least as common as pentas, and triples more than quadras", () => {
 			const games = (count: number) =>
@@ -511,8 +496,9 @@ describe.each(POOLS)(
 			);
 			// The pools of fictional champions stay at 88 % (#540). The real pool
 			// reached it at its edge (90.1 % of 4,000 games, #1197 and #410); since
-			// #1396 and #1467 it makes fewer kills and gives 84 %: expected to fail
-			// until #1471 (user, 11-12).
+			// #1396 and #1467 it makes fewer kills and gives 84 %, 88 % with the
+			// inner towers of #1478: both expected to fail until #540, with the
+			// other plays of K23 to K27 (user, 18-12).
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
@@ -1041,6 +1027,8 @@ describe.each(POOLS)(
 			// With living laners as gank victims (#1567), the real jungler farms
 			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
 			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
+			// Since E17 (#1478) it is 5.09 % below on 1,000 games and 6.68 in the
+			// three blocks: expected to fail until #1812 (user, 20-12).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1049,7 +1037,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					"holds",
+					pool === "real" && role === "jungle" ? "misses" : "holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1117,7 +1105,7 @@ describe.each(POOLS)(
 			// on its limit: 2.0 min in block 0, 2.1 in block 4,000 and 2.0 in
 			// 8,000 (user, 14-12). E15 (#1474) takes it to 133 s (2.2 min in
 			// block 0, 2.3 in the others): expected to fail until #1673 (user,
-			// 16-12).
+			// 16-12). E17 (#1478) leaves it at 135 s on the same 4,000 games.
 			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
 				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
@@ -1186,16 +1174,6 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// Dragons are taken at the pros' pace since #1197, as many as the
-				// pros take, but the sim shares them out more evenly (the winner
-				// takes 58 % of them against 68 %), so fewer games reach a soul
-				// (37.0 to 37.7 % against 47.8 % at sim version 43, block 0).
-				// Expected to fail, approved by the user (09-12), until the effect
-				// of each dragon and of the soul (#911).
-				const k35Status: Record<"soul" | "elder", Status> = {
-					soul: "misses",
-					elder: "holds",
-				};
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
@@ -1205,7 +1183,7 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						k35Status[kind],
+						"holds",
 					);
 				}
 			});
@@ -1267,20 +1245,31 @@ describe.each(POOLS)(
 			});
 		}
 
-		it("K4 · 3,000 gold behind at minute 20, a team wins 15–30 %", () => {
-			const behind = even.filter(
-				(g) =>
-					g.goldAt20.blue - g.goldAt20.red >= 3000 ||
-					g.goldAt20.red - g.goldAt20.blue >= 3000,
-			);
-			expect(behind.length).toBeGreaterThan(100);
-			const comebacks = rate(
-				behind,
-				(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
-			);
-			expect(comebacks).toBeGreaterThanOrEqual(0.15);
-			expect(comebacks).toBeLessThanOrEqual(0.3);
-		});
+		// Since E17 (#1478) the control and packaged pools give 31.1 % and
+		// 31.5 % on 1,000 games: expected to fail until #1672 (user, 20-12).
+		const comebackStatus: Record<(typeof POOLS)[number], Status> = {
+			control: "misses",
+			packaged: "misses",
+			"real-champions": "holds",
+			real: "holds",
+		};
+		(comebackStatus[pool] === "misses" ? it.fails : it)(
+			"K4 · 3,000 gold behind at minute 20, a team wins 15–30 %",
+			() => {
+				const behind = even.filter(
+					(g) =>
+						g.goldAt20.blue - g.goldAt20.red >= 3000 ||
+						g.goldAt20.red - g.goldAt20.blue >= 3000,
+				);
+				expect(behind.length).toBeGreaterThan(100);
+				const comebacks = rate(
+					behind,
+					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+				);
+				expect(comebacks).toBeGreaterThanOrEqual(0.15);
+				expect(comebacks).toBeLessThanOrEqual(0.3);
+			},
+		);
 
 		describe("K6 · kills and participation by role", () => {
 			const withKills = (games: typeof even) =>
@@ -1335,6 +1324,13 @@ describe.each(POOLS)(
 							pool === "control" &&
 							role === "top" &&
 							(assists ? stat === "P10" : stat === "mean");
+						// Since E17 (#1478) its kill share P10 gives 7.1 pp on 1,000
+						// games: expected to fail until #1811 (user, 20-12).
+						const topKillP10 =
+							pool === "control" &&
+							role === "top" &&
+							!assists &&
+							stat === "P10";
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1373,7 +1369,7 @@ describe.each(POOLS)(
 							// #1402 since #1399) holds again since E6. Its jungle's mean,
 							// off from E6, holds again with the gank trades of #1535
 							// (user, 14-12).
-							carryTop ? "misses" : "holds",
+							carryTop ? "misses" : topKillP10 ? "misses" : "holds",
 						);
 					}
 				}
@@ -1382,15 +1378,6 @@ describe.each(POOLS)(
 			// Deaths by role against the pros' mean (#410), with the limit of the
 			// kill share. Fight and gank victims by role close it for top, jungle
 			// and mid (#1227).
-			// Control only, until #1571 (all carries, see #1255), user 15-12.
-			const controlDeaths: Partial<Record<Role, Status>> = {
-				// E11: 22.453% on 1,000 games vs 18.68% pro (3.77 pp, limit 3.5).
-				// The three 4,000-game blocks give 21.9%, 21.8%, 21.8%.
-				mid: "misses",
-				// All supports are ranged carries. E11: 17.74% on 1,000 games
-				// vs 21.35% pro. Report blocks: 17.9%, 18.0%, 17.8%.
-				support: "misses",
-			};
 			const dying = even
 				.flatMap((g) => g.teams)
 				.map(({ line }) => ({
@@ -1409,7 +1396,7 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					pool === "control" ? (controlDeaths[role] ?? "holds") : "holds",
+					"holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
@@ -1587,21 +1574,18 @@ describe.each(POOLS)(
 							name === "P10" &&
 							((pool === "real" && role === "top") ||
 								(pool === "real-champions" && role === "jungle"));
-						// Since #1396 and #1467 the teams of the real-champions pool make
-						// 12.9 kills a game (pro 14.1) and the jungle's median damage per
-						// minute falls 6.1 % short: expected to fail until #1471 (user,
-						// 11-12).
-						const shortJungle =
-							pool === "real-champions" &&
-							role === "jungle" &&
-							name === "median";
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
 							() =>
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							shortJungle ? "misses" : "holds",
+							// Since E17 (#1478) the support's median in the real pool is
+							// 6.0 % off on 1,000 games (198 to 204 on 4,000): expected to
+							// fail until #1813 (user, 20-12).
+							pool === "real" && role === "support" && name === "median"
+								? "misses"
+								: "holds",
 						);
 					});
 			},

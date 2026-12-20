@@ -649,6 +649,8 @@ Probado y descartado: ir a por el nexo con la base abierta según cuántas parti
 
 **Segundo de cada calle tras un inhibidor encadenado (E16, #1682, `SIM_VERSION` 64).** Desde E15, el inhibidor al que sigue un empuje contaba como un empuje más: la calle siguiente tomaba un segundo posterior del minuto, o el 59 si no quedaban. Ahora cada calle que toma una estructura toma el siguiente segundo, y el inhibidor encadenado cae en el de su torre de base. En la calibración de tres bloques ningún veredicto cambia: K40 del pool real (#1673) y K4 de control y empaquetado (#1672) siguen igual, así que no salen de este fallo.
 
+**Torres interiores al ritmo pro (E17, #1478, `SIM_VERSION` 65).** La torre interior caía antes que la exterior, de 4 a 6 veces el ritmo pro entre el 15:00 y el 25:00. Un empuje la toma ahora como a la exterior y cada bando va a por ella en un minuto con la proporción pro por tramo. Detalle y cifras en la [ampliación del plan 38](38-estructuras-economia-y-cierre.md#ampliación-torres-interiores-al-ritmo-pro-1478). El barón presiona ahora la base sus 3 minutos enteros, para que K19 siga en banda. Vuelven a pasar la mediana del daño del jungla del pool de campeones reales (K47), K18 del empaquetado, K31, K35 de alma y K6 de control; K40 sigue en #1673 y K25 del pool real pasa de #1471 a #540 (usuario, 18-12).
+
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 
 - **Orden de muertes en un dive con intercambio:** el que bucea cae 1 s después de su baja (`fightSecond`), ya desde la revisión de #1557.

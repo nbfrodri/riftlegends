@@ -89,4 +89,6 @@ export const CONTEST_IDS = {
 	gankTrade: 56,
 	/** #1474: whether a side with the rival's base open goes for the next inhibitor in a minute. */
 	nextInhibitor: 57,
+	/** #1478: whether a side goes for the lanes' inner towers in a minute. */
+	innerTower: 58,
 } as const;
