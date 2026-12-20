@@ -97,6 +97,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-year.test.ts",
 		// A season played and each AI series replayed twice (#852).
 		"packages/core/competition/season-compact.test.ts",
+		// Plays a season of AI series and replays them (#1776).
+		"packages/core/competition/season-map-replay.test.ts",
 		"packages/core/competition/season-standings.test.ts",
 		"packages/core/competition/season-exhibition.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
