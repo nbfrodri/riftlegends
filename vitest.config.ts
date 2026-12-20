@@ -35,6 +35,8 @@ const slow: Record<string, string[]> = {
 		"tools/data-pipeline/content.test.ts",
 		// 50 property runs of the region styles: 0.9 s of CPU (#1461).
 		"tools/data-pipeline/region-styles.test.ts",
+		// Builds the real content twice, with and without the second divisions.
+		"tools/data-pipeline/second-division-content.real.test.ts",
 	],
 	core: [
 		"packages/core/match/calibration/**/*.test.ts",
