@@ -9,6 +9,7 @@ import { createRng } from "../rng/streams";
 import type { ContestEvent } from "./contests/contest";
 import { ASSIST_WINDOW, FIGHT_CONTEST } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
+import { recordMultikills } from "./multikills";
 import { createMatch, type MatchState, other } from "./state";
 
 /** Both teams with these averages of aggression and positioning, at `minute`. */
@@ -105,6 +106,27 @@ it("from 25:00 a fight's score follows the pros' late fights: more dead and more
 	const share = drawn.filter(({ lost }) => lost === 5).length / drawn.length;
 	nearPro(share * 100, aces(fights25) * 100, drawn.length, "aces");
 	expect(aces(fights25)).toBeGreaterThan(aces(fights14));
+});
+
+it("an ace from 14:00 is one player's pentakill as often as the pros' aces (#1471)", () => {
+	// Leaguepedia: 277 pentakills in 13,607 games of 2021–2025, over the aces
+	// (a side losing five in a fight) per game of the 2026 timelines.
+	const proAces = [fights14[4], fights25[4], plays.earlyTrades[4]]
+		.flatMap((row) => row ?? [])
+		.reduce((sum, n) => sum + n, 0);
+	const games = Object.values(proFights.games).reduce((sum, n) => sum + n, 0);
+	const want = (277 * games * 100) / (13_607 * proAces);
+	const aces = fightEvents(styled(CENTRE, CENTRE, 30), 12_000).filter(
+		({ event, losers }) =>
+			event.kills.filter((k) => losers.has(k.victim)).length === 5,
+	);
+	expect(aces.length).toBeGreaterThan(600);
+	const pentas = aces.filter(({ event }) =>
+		recordMultikills({ ...event, game: 1, minute: 30 }).kills.some(
+			(k) => k.multikill === 5,
+		),
+	).length;
+	nearPro((pentas * 100) / aces.length, want, aces.length, "pentakills");
 });
 
 it("aggressive teams lose more players in a fight, a well positioned loser fewer (#1471)", () => {
