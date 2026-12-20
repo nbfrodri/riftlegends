@@ -2,7 +2,7 @@ import type { ElectronApplication, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { enterCareer } from "./career-entry-flow";
 import { expect, launchApp, test } from "./fixtures";
-import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
+import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
 
 // Plan 14, X2 (#818), with the real core at 1280×720: a fictional career with
 // a fixed seed plays one series with the draft and hands the rest to the
@@ -58,14 +58,18 @@ async function toPreSeries(page: Page) {
 }
 
 /** Plays the user's series from its pre-series with the draft flow. */
-async function playTheDraft(page: Page) {
+async function playTheDraft(
+	page: Page,
+	core: Awaited<ReturnType<typeof recordCore>>,
+) {
 	const dialog = await toPreSeries(page);
 	await dialog.getByRole("button", { name: "Jugar el draft" }).click();
 	await expect(heading(page, "Lado y orden")).toBeVisible();
 	await chooseLastSide(page);
+	const from = await core.mark();
 	await button(page, "Confirmar decisión").click();
 	await button(page, "Ir al draft").click();
-	await makeDraftMoves(page);
+	await makeDraftMoves(page, undefined, { core, from });
 	await expect(heading(page, "Roles")).toBeVisible();
 	await button(page, "Confirmar reparto").click();
 	await expect(heading(page, "Plan de partida")).toBeVisible();
@@ -170,6 +174,7 @@ test("X2: a split played, closed and opened again shows the same standings and c
 	try {
 		page = await app.firstWindow();
 		await page.setViewportSize(SIZE);
+		const core = await recordCore(app);
 		await pinCareerSeed(app, SEED);
 		await careerTile(page).getByRole("button", { name: "Nueva" }).click();
 		await page.getByRole("button", { name: "Siguiente" }).click();
@@ -182,7 +187,7 @@ test("X2: a split played, closed and opened again shows the same standings and c
 			),
 		).toBe(SEED);
 
-		await playTheDraft(page);
+		await playTheDraft(page, core);
 		await delegate(page);
 		await playToTheEnd(page);
 		before = await standingsAndChampion(page);
