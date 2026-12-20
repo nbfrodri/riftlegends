@@ -27,7 +27,14 @@ import {
 	recordOf,
 	type Snapshot,
 } from "../index";
-import { meta, snapshotTo, tempDir } from "./toy";
+import {
+	fullDiskError,
+	meta,
+	peek,
+	snapshotTo,
+	storedFacts,
+	tempDir,
+} from "./toy";
 
 // Plan 13, P5 (#727) with a real SQLite file: a season saved command by
 // command reads back the same state from the file, with one row per series.
@@ -62,7 +69,20 @@ const command = (
 	return parsed.command;
 };
 
-function playSaved(body: object) {
+/**
+ * Plays a season saved in `path`. When `failsBefore` says so, the save of the
+ * next command fails once with a full disk and the command is sent again.
+ */
+function playSaved(
+	body: object,
+	{
+		path = file(),
+		failsBefore = () => false,
+	}: {
+		path?: string;
+		failsBefore?: (state: SeasonSession, kind: string) => boolean;
+	} = {},
+) {
 	const fresh = openSession<SeasonSession>(
 		1,
 		seasonStateWith(function* () {
@@ -74,12 +94,34 @@ function playSaved(body: object) {
 		command(fresh, "season.create", body),
 	);
 	let session = created.session;
-	const store: CareerStore = createCareer(file(), {
+	const store: CareerStore = createCareer(path, {
 		meta,
 		content: "{}",
 		record: recordOf(session, saved, fresh.state),
 	});
+	let full: unknown;
+	const failing: CareerStore = {
+		...store,
+		save: () => {
+			full ??= fullDiskError(dir());
+			throw full;
+		},
+	};
 	const send = (kind: string, payload: object) => {
+		if (failsBefore(session.state, kind)) {
+			const failed = persistCommand(
+				failing,
+				seasonDispatcher.handle,
+				session,
+				command(session, kind, payload),
+				saved,
+			);
+			expect(failed.response).toEqual({
+				ok: false,
+				error: { code: "save-failed", params: { reason: "disk-full" } },
+			});
+			session = failed.session;
+		}
 		const handled = persistCommand(
 			store,
 			seasonDispatcher.handle,
@@ -145,6 +187,109 @@ describe("a season saved in a career file", () => {
 		expect(dayLogs > 0).toBe(logs);
 	});
 });
+
+// #1828 (audit R1): when the save of a later batch of a day fails, the
+// session kept is the one on disk, so the retry plays that batch's series
+// again and their facts and stats are saved.
+describe("a day batch whose save fails", () => {
+	// Eight teams play four series a day: a day has three later batches.
+	const ids = [
+		"forge",
+		"shoal",
+		"breakwater",
+		"sunspoke",
+		"nightjar",
+		"switchyard",
+		"longreach",
+		"flintwake",
+	];
+	const [league] = season.competitions;
+	const [split] = league?.stages ?? [];
+	if (!league || !split) throw new Error("The fixture has no league");
+	const eight = {
+		year: season.year,
+		seed: season.seed,
+		teams: ids.map((id, index) => ({
+			id,
+			competition: league.id,
+			region: "region",
+			rank: index + 1,
+		})),
+		competitions: [
+			{
+				...league,
+				stages: [
+					{
+						...split,
+						entrants: { kind: "fixed", teams: ids },
+						play: { ...split.play, size: ids.length },
+					},
+				],
+			},
+		],
+	};
+
+	/** The whole season in batches of one series, its file read back. */
+	function played(name: string, fails: boolean) {
+		const path = join(dir(), `${name}.sqlite`);
+		let failures = 0;
+		const game = playSaved(eight, {
+			path,
+			// The second batch of each day: its log holds the first series.
+			failsBefore: (state, kind) => {
+				const today = [...(state.dayLog?.log.today.values() ?? [])].flat();
+				const second = fails && kind === "season.playDay" && today.length === 1;
+				if (second) failures++;
+				return second;
+			},
+		});
+		for (let guard = 0; guard < 100; guard++) {
+			const running = game.state().season;
+			if (!running || running.outcomes.size >= running.graph.nodes.size) break;
+			game.send("season.playDay", { day: nextDay(game.state()), maxSeries: 1 });
+		}
+		game.store.close();
+		const store = openCareer(path);
+		const reopened = saveSeason(readSeason(store.load(), content)).state;
+		store.close();
+		return {
+			failures,
+			state: saveSeason(game.state()).state,
+			reopened,
+			facts: storedFacts(path),
+			projections: projectionTables(path),
+		};
+	}
+
+	it("R1: the retry saves the same facts and projections as a run without the failure", () => {
+		const clean = played("clean", false);
+		const retried = played("retried", true);
+		expect(retried.failures).toBeGreaterThan(0);
+		expect(retried.facts).toEqual(clean.facts);
+		expect(retried.projections).toEqual(clean.projections);
+		expect(retried.state).toBe(clean.state);
+		expect(retried.reopened).toBe(retried.state);
+	});
+});
+
+/** Every row of every `projections_*` table of a career file, in one order. */
+const projectionTables = (path: string) =>
+	peek(path, (db) =>
+		Object.fromEntries(
+			db
+				.prepare(
+					"SELECT name FROM sqlite_schema WHERE type = 'table' AND name GLOB 'projections_*' ORDER BY name",
+				)
+				.all()
+				.map(({ name }) => {
+					const rows = db.prepare(`SELECT * FROM "${String(name)}"`).all();
+					return [
+						String(name),
+						rows.map((row) => JSON.stringify(row)).sort(),
+					] as const;
+				}),
+		),
+	);
 
 /** The first day with a series still to play. */
 function nextDay(state: SeasonSession) {

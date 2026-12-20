@@ -3,7 +3,16 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { type CareerStore, persistCommand, saveFailure } from "../index";
-import { add, created, snapshot, storedFacts, tempDir, toy } from "./toy";
+import {
+	add,
+	created,
+	fullDiskError,
+	snapshot,
+	storedFacts,
+	tempDir,
+	thrown,
+	toy,
+} from "./toy";
 
 // Plan 28, G2 (#811): a write that fails because of the disk answers
 // `save-failed` with its reason in words, and the career stays as it was
@@ -12,29 +21,7 @@ import { add, created, snapshot, storedFacts, tempDir, toy } from "./toy";
 const dir = tempDir();
 const posix = process.platform !== "win32";
 
-/** Catches what `write` throws. */
-const thrown = (write: () => void) => {
-	try {
-		write();
-	} catch (error) {
-		return error;
-	}
-	throw new Error("nothing was thrown");
-};
-
-/** What SQLite throws when the file cannot grow, as with a full disk. */
-function fullDisk() {
-	const db = new DatabaseSync(join(dir(), "full.sqlite"));
-	try {
-		db.exec("CREATE TABLE t (x TEXT)");
-		db.exec("PRAGMA max_page_count = 3");
-		return thrown(() => {
-			for (;;) db.prepare("INSERT INTO t VALUES (?)").run("x".repeat(4096));
-		});
-	} finally {
-		db.close();
-	}
-}
+const fullDisk = () => fullDiskError(dir());
 
 /** What SQLite throws when it writes a file without permission. */
 function readOnlyFile() {
