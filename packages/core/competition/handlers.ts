@@ -1,5 +1,4 @@
 import {
-	type CoreError,
 	competitionCommands,
 	competitionQueries,
 } from "@rift-legends/contracts";
@@ -16,6 +15,7 @@ import {
 	type Outcome,
 	QueryRejection,
 } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import { buildCalendar, type CalendarStage } from "./calendar";
 import { drawView } from "./draw-view";
 import { exhibitionSeason } from "./exhibition";
@@ -103,11 +103,6 @@ export const seasonStateWith = (
 	loadContent: SeasonSession["loadContent"],
 	browse: SeriesState = initialSeries,
 ): SeasonSession => ({ loadContent, browse });
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
-});
 
 export function createSeason(
 	state: SeasonSession,
