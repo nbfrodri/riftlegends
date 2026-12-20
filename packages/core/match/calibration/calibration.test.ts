@@ -264,8 +264,7 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// 0.83 pp since #1396 and #1467: expected to fail until #1473 (user, 11-12).
-	it.fails("K31 · his team wins 1–5 pp more (estimated)", () => {
+	it("K31 · his team wins 1–5 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
@@ -363,26 +362,11 @@ describe.each(POOLS)(
 
 		// Who scores them is judged on the three calibration blocks together
 		// (12,000 games), in the calibrate.yml report (#1378; user, 10-12).
-		const pentas: Record<(typeof POOLS)[number], Status> = {
-			// E15 (#1474) brings control (1.25 %) and real-champions (1.25 %)
-			// back over the floor and takes packaged to 47 pentas in 4,000
-			// games (1.175 %, floor 1.2 %): #1536, as the pools without real
-			// teams since the gank trades (user, 16-12).
-			control: "holds",
-			packaged: "misses",
-			"real-champions": "holds",
-			real: "holds",
-		};
-		(pentas[pool] === "misses" ? it.fails : it)(
-			"K18 · pentakills: 1.2–3 % of games (pro 2,0 %)",
-			() => {
-				const perGame = rate(big(), (g) =>
-					g.streaks.some((s) => s.count === 5),
-				);
-				expect(perGame).toBeGreaterThanOrEqual(0.012);
-				expect(perGame).toBeLessThanOrEqual(0.03);
-			},
-		);
+		it("K18 · pentakills: 1.2–3 % of games (pro 2,0 %)", () => {
+			const perGame = rate(big(), (g) => g.streaks.some((s) => s.count === 5));
+			expect(perGame).toBeGreaterThanOrEqual(0.012);
+			expect(perGame).toBeLessThanOrEqual(0.03);
+		});
 
 		it("K18 · quadras are at least as common as pentas, and triples more than quadras", () => {
 			const games = (count: number) =>
@@ -1118,14 +1102,13 @@ describe.each(POOLS)(
 			// on its limit: 2.0 min in block 0, 2.1 in block 4,000 and 2.0 in
 			// 8,000 (user, 14-12). E15 (#1474) takes it to 133 s (2.2 min in
 			// block 0, 2.3 in the others): expected to fail until #1673 (user,
-			// 16-12). It holds again with the inner towers on the pros' timing
-			// (#1478).
+			// 16-12). E17 (#1478) leaves it at 135 s on the same 4,000 games.
 			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
 				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
 				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
-				"holds",
+				"misses",
 			);
 
 			it("K11 · every game counts its towers", () => {
@@ -1188,16 +1171,6 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// Dragons are taken at the pros' pace since #1197, as many as the
-				// pros take, but the sim shares them out more evenly (the winner
-				// takes 58 % of them against 68 %), so fewer games reach a soul
-				// (37.0 to 37.7 % against 47.8 % at sim version 43, block 0).
-				// Expected to fail, approved by the user (09-12), until the effect
-				// of each dragon and of the soul (#911).
-				const k35Status: Record<"soul" | "elder", Status> = {
-					soul: "misses",
-					elder: "holds",
-				};
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
@@ -1207,7 +1180,7 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						k35Status[kind],
+						"holds",
 					);
 				}
 			});
@@ -1384,15 +1357,6 @@ describe.each(POOLS)(
 			// Deaths by role against the pros' mean (#410), with the limit of the
 			// kill share. Fight and gank victims by role close it for top, jungle
 			// and mid (#1227).
-			// Control only, until #1571 (all carries, see #1255), user 15-12.
-			const controlDeaths: Partial<Record<Role, Status>> = {
-				// E11: 22.453% on 1,000 games vs 18.68% pro (3.77 pp, limit 3.5).
-				// The three 4,000-game blocks give 21.9%, 21.8%, 21.8%.
-				mid: "misses",
-				// All supports are ranged carries. E11: 17.74% on 1,000 games
-				// vs 21.35% pro. Report blocks: 17.9%, 18.0%, 17.8%.
-				support: "misses",
-			};
 			const dying = even
 				.flatMap((g) => g.teams)
 				.map(({ line }) => ({
@@ -1411,7 +1375,7 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					pool === "control" ? (controlDeaths[role] ?? "holds") : "holds",
+					"holds",
 				);
 
 			it("a kill has 2.0–2.6 assists on average", () => {
