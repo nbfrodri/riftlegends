@@ -12,13 +12,9 @@ import {
 	playToTheEnd,
 	shortLeague,
 } from "./career.fixtures";
+import { seasonInput } from "./offer-flow";
 import { offerClubs, preseasonOffers, receivedFact } from "./offers";
-import {
-	reputationOfFacts,
-	type SeasonInput,
-	seasonRecord,
-	seasonRecords,
-} from "./reputation";
+import { reputationOfFacts, seasonRecord, seasonRecords } from "./reputation";
 import {
 	careerContent,
 	parseCareer,
@@ -255,15 +251,12 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 	});
 
 	it("keeps each AI manager's closed season as the reputation reads it (plan 52, G4)", () => {
-		const { game, first, facts } = finishedCareer();
+		const { game } = finishedCareer();
 		const before = career(game).managers;
+		const season = career(game).season.season;
+		if (!season) throw new Error("no season");
+		const closed = seasonInput(season);
 		game.send("career.nextSeason", {});
-		const closed = {
-			...first,
-			finished: facts.filter(
-				({ type }) => type === "competition.stageFinished",
-			),
-		} as unknown as SeasonInput;
 		const managers = career(game).managers;
 		expect(managers.map(({ id, team }) => ({ id, team }))).toEqual(
 			before.map(({ id, team }) => ({ id, team })),

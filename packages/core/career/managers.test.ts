@@ -6,7 +6,12 @@ import {
 import { describe, expect, it } from "vitest";
 import { nickKey } from "../identity/nick";
 import { careerCore } from "./career.fixtures";
-import { generateManager, managerReputation, realNickKeys } from "./managers";
+import {
+	generateManager,
+	managerReputation,
+	nextManagerIndex,
+	realNickKeys,
+} from "./managers";
 import { reputation, reputationOf } from "./reputation";
 
 // Plan 52, G1 to G4 (#1758): each AI club has a manager generated from the
@@ -51,11 +56,15 @@ describe("the AI managers of a new career (G1)", () => {
 
 	it("come from the players' nationalities of the club's league", () => {
 		const state = career(3);
-		const local = new Set(
-			state.content.content.players.map(({ nationality }) => nationality),
+		const leagueOf = new Map(
+			teamsOf(state).map(({ id, competition }) => [id, competition]),
 		);
-		for (const { nationality } of state.managers)
-			expect(local.has(nationality)).toBe(true);
+		for (const { team, nationality } of state.managers) {
+			const local = state.content.content.players.filter(
+				(player) => leagueOf.get(player.team) === leagueOf.get(team ?? ""),
+			);
+			expect(local.map((player) => player.nationality)).toContain(nationality);
+		}
 	});
 });
 
@@ -87,7 +96,7 @@ describe("managers from the seed (G2)", () => {
 			seed: season.seed,
 			year: season.year,
 			team: "shoal",
-			index: state.managers.length + 1,
+			index: nextManagerIndex(state.managers),
 			teams: teamsOf(state),
 			content: state.content,
 			taken,
@@ -101,6 +110,17 @@ describe("managers from the seed (G2)", () => {
 		});
 		expect(taken.has(nickKey(fresh.nick))).toBe(false);
 		expect(aiManager.parse(fresh)).toEqual(fresh);
+	});
+});
+
+describe("the id of a new manager", () => {
+	it("is one past the highest, even when an earlier one left the catalog", () => {
+		const { managers } = career(3);
+		const [, second, ...rest] = managers;
+		expect(nextManagerIndex(managers)).toBe(managers.length + 1);
+		expect(nextManagerIndex(rest)).toBe(managers.length + 1);
+		expect(nextManagerIndex(second ? [second] : [])).toBe(3);
+		expect(nextManagerIndex([])).toBe(1);
 	});
 });
 

@@ -54,7 +54,10 @@ describe("one decision function for the user and the AI (F1, F2)", () => {
 	it("with the Steady profile, chooses what the user's breakdown puts first", () => {
 		fc.assert(
 			fc.property(options, (all) => {
-				expect(decide(all, "steady")?.id).toBe(usersFirst(all)?.id);
+				const chosen = decide(all, "steady");
+				expect(chosen?.id).toBe(usersFirst(all)?.id);
+				// The same breakdown the user sees for that option (F2).
+				if (chosen) expect(chosen.lines).toEqual(usersFirst(all)?.lines);
 			}),
 		);
 	});
@@ -66,16 +69,6 @@ describe("one decision function for the user and the AI (F1, F2)", () => {
 		];
 		expect(decide(tied, "steady")?.id).toBe("a");
 		expect(rankOptions(tied).map(({ id }) => id)).toEqual(["a", "b"]);
-	});
-
-	it("gives an AI club the breakdown the user sees for the same options", () => {
-		fc.assert(
-			fc.property(options, (all) => {
-				const user = rankOptions(all);
-				const chosen = decide(all, "steady");
-				expect(chosen ? [chosen] : []).toEqual(user.filter(fits).slice(0, 1));
-			}),
-		);
 	});
 });
 

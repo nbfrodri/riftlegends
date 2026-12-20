@@ -2,9 +2,10 @@ import { type AiManager, MANAGER_PROFILES } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import type { LoadedContent } from "../draft/series";
 import { drawNick, nickKey } from "../identity/nick";
+import { max } from "../math/int";
 import { pick } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
-import { deriveSeed } from "../rng/seeds";
+import { deriveSeed, idWords } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
 import { seasonInput, withSeasonOf } from "./offer-flow";
 import {
@@ -70,9 +71,8 @@ export function generateManager(draw: ManagerDraw): AiManager {
 	const { seed, year, team, index, teams, taken } = draw;
 	const start = startClub(teams, team);
 	if (!start) throw new RangeError(`${team} is not a team of the season`);
-	const words = Array.from(team, (char) => char.codePointAt(0) ?? 0);
 	const rng = createRng(
-		deriveSeed(seed, SCOPES.managers, year, index, ...words),
+		deriveSeed(seed, SCOPES.managers, year, index, ...idWords(team)),
 	);
 	const profile = pick(rng, MANAGER_PROFILES);
 	const nationality = nationalityOf(rng, draw);
@@ -117,6 +117,14 @@ export function initialManagers(
 		return manager;
 	});
 }
+
+/**
+ * The index of the next manager of the catalog: one past the highest id, so a
+ * manager that left the catalog never hands its id to another.
+ */
+export const nextManagerIndex = (managers: readonly AiManager[]): number =>
+	managers.map(({ id }) => Number(id.slice("manager-".length))).reduce(max, 0) +
+	1;
 
 /** The reputation of a manager: of its seasons, or of its club if none (G4). */
 export const managerReputation = ({ records, start }: AiManager): Reputation =>
