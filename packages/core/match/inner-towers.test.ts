@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import towers from "../content/real/pro-towers.json";
+import { abs, min } from "../math";
 import { idiv } from "../math/int";
 import { innerTowerChance, reach, SHORT } from "./contests/reach";
 import { type Loss, pushChance, target } from "./contests/structures";
@@ -31,7 +32,7 @@ const outerDown: Loss = {
 function proRatio(i: number) {
 	const [outerFalls = 0, outerSeconds = 0] = towers.laneTowers.outer[i] ?? [];
 	const [innerFalls = 0, innerSeconds = 0] = towers.laneTowers.inner[i] ?? [];
-	return Math.min(
+	return min(
 		SCALE,
 		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
 	);
@@ -99,6 +100,6 @@ describe("#1478 · inner towers on the pros' timing", () => {
 			if (first.inner) goes++;
 		}
 		const chance = innerTowerChance(17);
-		expect(Math.abs(idiv(goes * SCALE, runs) - chance)).toBeLessThan(400);
+		expect(abs(idiv(goes * SCALE, runs) - chance)).toBeLessThan(400);
 	});
 });
