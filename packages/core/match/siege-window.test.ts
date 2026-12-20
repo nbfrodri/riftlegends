@@ -393,6 +393,40 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(reach(siege, "red", taken + 179).pressing).toBe(false);
 	});
 
+	it("presses from the second Baron falls, not from the start of its minute (#1478)", () => {
+		const state = open(ROLES.length);
+		const taken = at(state.minute, 35);
+		const respawn = state.context.rules.objectives.baron.respawn;
+		const siege = {
+			...state,
+			objectives: { ...NEVER, baron: taken + respawn },
+			blue: {
+				...state.blue,
+				buffs: { ...state.blue.buffs, baron: state.minute + 3 },
+			},
+		};
+		expect(reach(siege, "blue", taken - 1).pressing).toBe(false);
+		expect(reach(siege, "blue", taken).pressing).toBe(true);
+		expect(reach(siege, "blue", taken + 24).pressing).toBe(true);
+	});
+
+	it("five against three in Baron's last minute presses the base but does not close (#1478)", () => {
+		const state = open(closeWithUp + 1);
+		const taken = at(state.minute - 3, 35);
+		const respawn = state.context.rules.objectives.baron.respawn;
+		const last = {
+			...state,
+			objectives: { ...NEVER, baron: taken + respawn },
+			blue: {
+				...state.blue,
+				buffs: { ...state.blue.buffs, baron: state.minute },
+			},
+		};
+		const { pressing, closing } = reach(last, "blue", taken + 179);
+		expect(pressing).toBe(true);
+		expect(closing).toBe(false);
+	});
+
 	it("takes the next one with the reach for sure once one is down", () => {
 		for (let seed = 1; seed <= 40; seed++) {
 			expect(presses(seeded(topDown(open(closeWithUp)), seed))).toBe(true);
