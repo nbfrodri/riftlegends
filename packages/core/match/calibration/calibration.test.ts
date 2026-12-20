@@ -511,8 +511,9 @@ describe.each(POOLS)(
 			);
 			// The pools of fictional champions stay at 88 % (#540). The real pool
 			// reached it at its edge (90.1 % of 4,000 games, #1197 and #410); since
-			// #1396 and #1467 it makes fewer kills and gives 84 %: expected to fail
-			// until #1471 (user, 11-12).
+			// #1396 and #1467 it makes fewer kills and gives 84 %, 88 % with the
+			// inner towers of #1478: both expected to fail until #540, with the
+			// other plays of K23 to K27 (user, 18-12).
 			band(
 				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
 				"games with a shutdown",
@@ -1117,13 +1118,14 @@ describe.each(POOLS)(
 			// on its limit: 2.0 min in block 0, 2.1 in block 4,000 and 2.0 in
 			// 8,000 (user, 14-12). E15 (#1474) takes it to 133 s (2.2 min in
 			// block 0, 2.3 in the others): expected to fail until #1673 (user,
-			// 16-12).
+			// 16-12). It holds again with the inner towers on the pros' timing
+			// (#1478).
 			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
 				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
 				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
-				"misses",
+				"holds",
 			);
 
 			it("K11 · every game counts its towers", () => {
@@ -1587,21 +1589,13 @@ describe.each(POOLS)(
 							name === "P10" &&
 							((pool === "real" && role === "top") ||
 								(pool === "real-champions" && role === "jungle"));
-						// Since #1396 and #1467 the teams of the real-champions pool make
-						// 12.9 kills a game (pro 14.1) and the jungle's median damage per
-						// minute falls 6.1 % short: expected to fail until #1471 (user,
-						// 11-12).
-						const shortJungle =
-							pool === "real-champions" &&
-							role === "jungle" &&
-							name === "median";
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
 							() =>
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							shortJungle ? "misses" : "holds",
+							"holds",
 						);
 					});
 			},

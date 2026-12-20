@@ -1,14 +1,14 @@
 {
-	"sim_version": 64,
+	"sim_version": 65,
 	"goldens": {
 		"rng/0.golden": "cebebdf879cdd1aec32cd3ff4be8783db7872de4d4ffe06d09dc52bf0a205a99",
 		"rng/2.golden": "dbe9beb2ed95786aadc8ed25de8e11190ce97dc6f01c119063b794397ed6e103",
 		"rng/4294967295.golden": "6b491d8775754ac8686f0e8d47debe02e3adb75c0791ba234ae22953ef77a060",
-		"draft/2026.golden": "ca874e93ba24b53d6f83dc2746e6eaa6794803a611deaa28cd6e693de1971569",
-		"draft-ai/7.golden": "d7f76663f3f71a1a23c48d4acd957549ca1afeb26b83b8d5a53b48f2df6edd8c",
-		"match/42.golden": "e2bd7ec4558ec02274e0d14f079247c119d747547eb1e3c1582e38620a816ca4",
-		"season/9.golden": "72f0f3c9924fb17bb081bfef2ce8e9260df2d8ec62f177079f2c7f3186121cc3",
-		"season-year/9.golden": "b5ae8c9c4341574aba5bf9e486ec9ac23af19c5ff081d409f40fa1cf35d43c35",
+		"draft/2026.golden": "5af6013cf2cf1886c46e1c08543db5e41f8c5b2cdbecac3c0e969d3e22dd0362",
+		"draft-ai/7.golden": "32fefb397f8ad2752836845e67b19e1eb9c4a086b853e9b30afe0fc65fa0c491",
+		"match/42.golden": "51221a6a83d113ee0aee27b75c9fa445b4e651a6d75f4278e70b75380c9037a9",
+		"season/9.golden": "65893f5ed6af35036a90d805daa57fab69567febcabd075ace620169eaa31339",
+		"season-year/9.golden": "575cf4f87018ffd04e805363bf3d363355223b40a868d557de2e1af957615d83",
 		"pro-crossings/2026.golden": "a6475bf559646545efb4f1814a15310f48ebb55b867a14198458f9e0077facff"
 	}
 }

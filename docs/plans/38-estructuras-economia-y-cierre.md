@@ -22,7 +22,7 @@ Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: ante
 
 | Dónde | Qué ve |
 | --- | --- |
-| Registro y resultado | Lo mismo de siempre: menos torres por partida (unas 12) y la primera hacia el minuto 15 |
+| Registro y resultado | Lo mismo de siempre: menos torres por partida (unas 12), la primera hacia el minuto 15 y las interiores más tarde, sobre todo desde el 20:00 (#1478) |
 | Guía | [Oro, objetivos y estructuras](../guia/partida.md#oro-objetivos-y-estructuras): ritmo de las torres, oro por torre y cierre |
 
 ## 2. Reglas del parche, con fuentes
@@ -69,7 +69,7 @@ Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de 
 | E2 | **Segundos de asedio** en la ventana: proporcionales a la vida efectiva, con `cost.tower` como la torre del nexo; más minuto de partida nunca los sube (fast-check) | Redondeo hacia abajo. Inhibidor y nexo también escalan con el minuto |
 | E3 | **Un asedio que no acaba** antes de que el rival vuelva a estar igualado (`until`) no se empieza y la ventana se cierra sin hecho | Acaba justo en `until`: no se empieza |
 | E4 | **Empujes desde el 15:00:** ningún hecho de empuje antes del minuto 16 (propiedad sobre semillas) | Minuto 16, segundo 0 |
-| E5 | **Probabilidad del empuje** inversa a la vida efectiva: con lo demás igual, la exterior cae menos que la interior y una torre del nexo reconstruida más que una entera (fast-check) | Probabilidad tope de 10.000 |
+| E5 | **Probabilidad del empuje** inversa a la vida efectiva: con lo demás igual, la interior cae como la exterior (#1478) y una torre del nexo reconstruida más que una entera (fast-check) | Probabilidad tope de 10.000 |
 | E6 | **Torres del nexo solo si se puede cerrar:** una ventana que no cierra no elige una torre del nexo; sí el resto | Base abierta con el rival en 3 vivos |
 | E7 | **J4, sin desplazar tiradas:** cada disputa consume las mismas tiradas en el mismo orden que hoy; un asedio que no se empieza (E3) no tira la disputa | Golden de la semilla 42 |
 
@@ -246,3 +246,20 @@ Quitar C1 del todo arregla K21 (80 % de partidas con 3+ muertos) pero rompe otra
 Probado y descartado: exigir dos jugadores más para el barón (K2 49 min), más peleas con un inhibidor caído (K19 y K21 «ace» fuera), más letalidad al final (K16 P10 cae 500 en otros bloques), ir antes a la base que al objetivo (K21 «ace» sube a 79), la válvula del nexo con súbditos (K19 y K21 fuera), abrir la ventana con súbditos (K21 «3+ muertos» a 40 a 53 %) y un retraso mayor al abrir la ventana (K2 y anciano se disparan).
 
 `SIM_VERSION` 33 y migración v8 de la copia de las reglas de las carreras guardadas (solo `economy.inhibitor`, constante congelada). Resultados con 4.000 partidas en el [plan 08](08-simulacion-de-partida.md#recalibración-de-k21-y-k16-1133-08-12-2026).
+
+## Ampliación: torres interiores al ritmo pro (#1478)
+
+**Causa.** E5 hacía la probabilidad del empuje inversa a la vida efectiva, con la interior de referencia. Desde el 15:00 la exterior tiene más vida efectiva que la interior (unos 20.700 frente a 14.000), así que la interior caía antes que la exterior: unas 6 veces el ritmo pro del 15:00 al 20:00 y 4 veces del 20:00 al 25:00. En el pro es al revés: la interior aguanta mucho más hasta el 25:00.
+
+**Regla.** Un empuje toma la interior como la exterior. Además, cada bando decide una vez por minuto si va a por las interiores, con la probabilidad del pro: torres interiores tomadas por segundo expuestas entre las exteriores tomadas por segundo, en el mismo tramo de 5 min desde el 15:00. Vale para los empujes y para las ventanas tras una pelea. Los datos son `pro-towers.json` (`laneTowers`, del pipeline).
+
+| Tramo | 15–20 | 20–25 | 25–30 | 30–35 | 35+ |
+| --- | --- | --- | --- | --- | --- |
+| Exterior, pro (% por minuto expuesta) | 11,0 | 12,4 | 10,4 | 10,1 | 10,3 |
+| Interior, pro | 2,3 | 4,8 | 8,0 | 8,4 | 10,2 |
+| Interior, sim antes (pool real, 4.000 partidas) | 15,4 | 19,3 | 17,0 | 13,5 | 8,3 |
+| Interior, sim con #1478 | 2,4 | 5,6 | 10,7 | 10,2 | 8,8 |
+
+Con 4.000 partidas del pool real: duración P50 de 31,0 a 32,0 min (pro 32,0), primer inhibidor P50 de 27,6 a 28,8 min (pro 30,3) y del primer inhibidor del ganador al final, P50, de 2,2 a 1,8 min (K40 vuelve a pasar). Queda lenta la exterior desde el 25:00 (7,5 y 3,8 % por minuto, pro 10).
+
+**Dónde lo ve el jugador.** En el registro y el resultado de la partida (las torres que caen y cuándo) y en la [guía](../guia/partida.md#oro-objetivos-y-estructuras). No tiene línea propia en un desglose: es el ritmo de las estructuras, igual para los dos equipos.
