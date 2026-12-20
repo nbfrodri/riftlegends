@@ -112,6 +112,19 @@ const LEAGUE_LANGUAGES: Readonly<Record<string, string>> = {
 	LCS: "en",
 	CBLOL: "pt",
 	LCP: "en",
+	// Second divisions (plan 53).
+	"LCK CL": "ko",
+	LFL: "fr",
+	LES: "es",
+	PRM: "de",
+	TCL: "tr",
+	NACL: "en",
+	LRN: "es",
+	LRS: "es",
+	CD: "pt",
+	VCS: "vi",
+	LJL: "ja",
+	PCS: "zh",
 };
 
 /** Draft attributes and the signals that lift them; Live reading has none yet (TODO #249). */
