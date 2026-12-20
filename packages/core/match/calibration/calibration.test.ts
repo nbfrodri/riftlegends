@@ -1037,8 +1037,8 @@ describe.each(POOLS)(
 			// With living laners as gank victims (#1567), the real jungler farms
 			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
 			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
-			// Since E17 (#1478) it is 5.09 % below on 1,000 games and 6.68 in the
-			// three blocks: expected to fail until #1812 (user, 20-12).
+			// Off from E17 (#1478; 5.09 % below on 1,000 games), it holds again
+			// with the late fights of E18 (#1471; user, 20-12).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1047,7 +1047,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					pool === "real" && role === "jungle" ? "misses" : "holds",
+					"holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1361,11 +1361,20 @@ describe.each(POOLS)(
 							role === "jungle" &&
 							!assists &&
 							stat === "P90";
+						// The top's kill share P90 in the control pool too since E18
+						// (#1471): 7.15 on 1,000 games, 4.3 on 4,000; measured on 4,000,
+						// approved by the user (20-12, #1825).
+						const topP90 =
+							pool === "control" &&
+							role === "top" &&
+							!assists &&
+							stat === "P90";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
 							midP90 ||
 							jungleP90 ||
+							topP90 ||
 							(pool === "real-champions" &&
 								role === "top" &&
 								!assists &&
@@ -1391,26 +1400,36 @@ describe.each(POOLS)(
 			// Deaths by role against the pros' mean (#410), with the limit of the
 			// kill share. Fight and gank victims by role close it for top, jungle
 			// and mid (#1227).
-			const dying = even
-				.flatMap((g) => g.teams)
-				.map(({ line }) => ({
-					line,
-					deaths: ROLES.reduce((n, r) => n + line[r].deaths, 0),
-				}))
-				.filter((t) => t.deaths > 0);
-			for (const role of ROLES)
+			const dyingOf = (games: typeof even) =>
+				games
+					.flatMap((g) => g.teams)
+					.map(({ line }) => ({
+						line,
+						deaths: ROLES.reduce((n, r) => n + line[r].deaths, 0),
+					}))
+					.filter((t) => t.deaths > 0);
+			const dying = dyingOf(even);
+			const bigDying = lazy(() => dyingOf(big()));
+			for (const role of ROLES) {
+				// The control mid lands on its edge since E18 (#1471): 3.60 pp on
+				// 1,000 games, 3.0 on 4,000; measured on 4,000, approved by the
+				// user (20-12, #1825).
+				const large = pool === "control" && role === "mid";
 				bandTest(
-					`${role} death share mean is within 3.5 pp of the pros (${DEATH_SHARE[role]} %)`,
+					`${role} death share mean is within 3.5 pp of the pros (${DEATH_SHARE[role]} %)${large ? " (4,000 games)" : ""}`,
 					() =>
 						gap(
 							percent(
-								dying.map((t) => (t.line[role].deaths / t.deaths) * 100),
+								(large ? bigDying() : dying).map(
+									(t) => (t.line[role].deaths / t.deaths) * 100,
+								),
 							)[0],
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
 					"holds",
 				);
+			}
 
 			it("a kill has 2.0–2.6 assists on average", () => {
 				const assists = teams.reduce(
@@ -1495,10 +1514,13 @@ describe.each(POOLS)(
 						// approved by the user (12-12).
 						// The real pool's mid tank too since #1548 (3.59 pp on 1,000
 						// games): measured on 4,000, approved by the user (14-12).
+						// The real-champions jungle assassin too since E18 (#1471):
+						// 3.65 pp on 1,000 games, 3.2 on 4,000; measured on 4,000,
+						// approved by the user (20-12, #1825).
 						const largeKind =
 							(pool === "real-champions" &&
 								role === "jungle" &&
-								kind === "engage") ||
+								(kind === "engage" || kind === "assassin")) ||
 							(role === "mid" && kind === "tank");
 						// The jungle assassin of the real-champions pool, off from #1396
 						// and #1467 (3.54 pp), holds again with the mobility of #1548:
@@ -1593,12 +1615,10 @@ describe.each(POOLS)(
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							// Since E17 (#1478) the support's median in the real pool is
-							// 6.0 % off on 1,000 games (198 to 204 on 4,000): expected to
-							// fail until #1813 (user, 20-12).
-							pool === "real" && role === "support" && name === "median"
-								? "misses"
-								: "holds",
+							// The support's median in the real pool, off from E17 (#1478;
+							// 6.0 % on 1,000 games), holds again with the late fights of
+							// E18 (#1471; user, 20-12).
+							"holds",
 						);
 					});
 			},
