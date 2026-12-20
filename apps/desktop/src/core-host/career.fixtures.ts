@@ -173,10 +173,14 @@ export type Client = ReturnType<typeof client>;
  * each final stop but the last of `seasons` the next season (#1429). Each
  * call of `step` sends one command and returns its facts, or `null` at the end.
  */
-export function player(team: string, seasons = 1, size = 2) {
+export function player(
+	team: string,
+	seasons = 1,
+	size = 2,
+	from = { series: 0, season: 1 },
+): Player {
 	let pending: string | undefined;
-	let series = 0;
-	let season = 1;
+	let { series, season } = from;
 	/** The day of the last command if it played a batch of a day. */
 	let batch: number | undefined;
 	/** Whether the last command opened a season's preseason. */
@@ -221,7 +225,26 @@ export function player(team: string, seasons = 1, size = 2) {
 		/** The season the career plays, counted from 1. */
 		season: () => season,
 		preseason: () => preseason,
+		/** Whether the season has no day left: the next step ends it. */
+		seasonOver: (game: Client) =>
+			pending === undefined &&
+			(game.query("season.overview", {}) as { day: number | null }).day ===
+				null,
+		/** A player that goes on from here, for a copy of the career (#1737). */
+		fork: () => {
+			if (pending) throw new Error("A series is pending");
+			return player(team, seasons, size, { series, season });
+		},
 	};
+}
+
+interface Player {
+	step: (game: Client) => Fact[] | null;
+	midDay: (game: Client) => boolean;
+	season: () => number;
+	preseason: () => boolean;
+	seasonOver: (game: Client) => boolean;
+	fork: () => Player;
 }
 
 /** Whether the user's series is in its draft or its games. */
@@ -257,11 +280,47 @@ interface Closes {
 	all: number;
 }
 
+/** A copy of a career, taken where its first season ends, to play on (#1737). */
+interface Forked {
+	readonly id: string;
+	readonly position: number;
+	readonly facts: readonly Record<string, unknown>[];
+	readonly play: Player;
+	readonly commands: number;
+	/** The options its player plays by, which the play from it must keep. */
+	readonly seasons: number;
+	readonly batch: number | undefined;
+}
+
+/** A new host with no packaged content that loads career `id` at `position`. */
+function reload(hosts: Hosts, id: string, position: number) {
+	const core = hosts.host({ packaged: false });
+	const game = client(core);
+	const loaded = game.attempt("career.load", { id });
+	if (!loaded.ok || !("position" in loaded) || loaded.position !== position)
+		throw new Error(`career.load: ${JSON.stringify(loaded)}`);
+	return { core, game };
+}
+
+/** Copies the open career `id` of `from` into `to`'s folder, as SQLite reads it. */
+function copyCareer(from: Hosts, to: Hosts, id: string) {
+	const file = `${id}.sqlite`;
+	const db = new DatabaseSync(join(from.folder(), file), { readOnly: true });
+	try {
+		db.prepare("VACUUM INTO ?").run(join(to.folder(), file));
+	} finally {
+		db.close();
+	}
+}
+
 /**
  * Creates a career and plays it until `done` holds or its last season, of
  * `seasons` (one by default), ends. After
  * each command for which `close` holds, the core restarts: a new host with no
  * packaged content loads the career by its id and the play goes on there.
+ * With `fork`, the career is copied into its folder where the first season
+ * ends, without closing, and returned as `forked`; with `from`, the play goes
+ * on from such a copy instead of creating a career.
  * Returns every fact, without the id that `career.created` carries.
  */
 export function playCareer(
@@ -276,23 +335,63 @@ export function playCareer(
 		league?: number;
 		/** The series each command plays of a day; two by default. */
 		batch?: number;
+		fork?: Hosts;
+		from?: Forked;
 	},
 ) {
-	let core = hosts.host(options.league ? { league: options.league } : {});
-	let game = client(core);
-	const created = game.send("career.create", { ...forge, seed: options.seed });
-	const id = careerId(created);
-	const facts = created.map(({ id: _, ...fact }) => fact);
 	const seasons = options.seasons ?? 1;
-	const play = player(forge.team, seasons, options.batch);
+	const { from } = options;
+	let core: ReturnType<typeof createCoreHost>;
+	let game: Client;
+	let id: string;
+	const facts: Record<string, unknown>[] = [];
+	let play: Player;
+	let first = 1;
+	if (from) {
+		if (from.seasons !== seasons || from.batch !== options.batch)
+			throw new Error("A copy goes on with the options it was played by");
+		({ id } = from);
+		({ core, game } = reload(hosts, id, from.position));
+		facts.push(...from.facts);
+		play = from.play;
+		first = from.commands + 1;
+	} else {
+		core = hosts.host(options.league ? { league: options.league } : {});
+		game = client(core);
+		const created = game.send("career.create", {
+			...forge,
+			seed: options.seed,
+		});
+		id = careerId(created);
+		facts.push(...created.map(({ id: _, ...fact }) => fact));
+		play = player(forge.team, seasons, options.batch);
+	}
+	let forked: Forked | undefined;
 	const closes: Closes = { midDay: 0, midSeries: 0, all: 0 };
-	for (let commands = 1; !options.done(game, commands); commands++) {
+	for (let commands = first; !options.done(game, commands); commands++) {
 		// A broken career may never end its season: fail instead of hanging.
 		if (commands > MAX_COMMANDS * seasons)
 			throw new Error("The season never ended");
 		const step = play.step(game);
 		if (!step) break;
 		facts.push(...step);
+		if (
+			options.fork &&
+			!forked &&
+			play.season() === 1 &&
+			play.seasonOver(game)
+		) {
+			copyCareer(hosts, options.fork, id);
+			forked = {
+				id,
+				position: game.position(),
+				facts: [...facts],
+				play: play.fork(),
+				commands,
+				seasons,
+				batch: options.batch,
+			};
+		}
 		const at = {
 			commands,
 			midDay: play.midDay(game),
@@ -306,13 +405,15 @@ export function playCareer(
 		closes.all++;
 		const position = game.position();
 		core.close();
-		core = hosts.host({ packaged: false });
-		game = client(core);
-		const loaded = game.attempt("career.load", { id });
-		if (!loaded.ok || !("position" in loaded) || loaded.position !== position)
-			throw new Error(`career.load: ${JSON.stringify(loaded)}`);
+		({ core, game } = reload(hosts, id, position));
 	}
-	return { id, facts, closes, saved: () => saved(hosts.folder(), id) };
+	return {
+		id,
+		facts,
+		closes,
+		forked,
+		saved: () => saved(hosts.folder(), id),
+	};
 }
 
 /** Far more commands than the fictional season takes (about 250). */
