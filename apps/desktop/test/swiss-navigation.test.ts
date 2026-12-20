@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import { layoutSwiss, swissNeighbour } from "../src/renderer/competition/swiss/swiss-layout";
+import {
+	layoutSwiss,
+	swissNeighbour,
+} from "../src/renderer/competition/swiss/swiss-layout";
 
 const card = (key: string, y: number) => ({ key, y });
 // Column 0 has two series, column 1 none, column 2 three.
