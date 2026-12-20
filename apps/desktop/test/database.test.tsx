@@ -394,6 +394,9 @@ it("shows every team with league, seed, coach and roster", async () => {
 	const seed = teams.find((t) => t.id === "T1")?.seed;
 	expect(t1.getByText(`LCK, seed ${seed}`)).toBeTruthy();
 	expect(t1.getByText(/Coach: /)).toBeTruthy();
+	// The coach line carries the coach icon as well as the word (#1791).
+	const coach = t1.getByText(/Coach: /).closest("p") as HTMLElement;
+	expect(within(coach).getByRole("img", { name: "Coach" })).toBeTruthy();
 	await user.click(t1.getByRole("button", { name: /Faker/ }));
 	expect(
 		screen.getByRole("dialog", { name: "Player card: Faker" }),
