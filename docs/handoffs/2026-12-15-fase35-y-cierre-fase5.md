@@ -13,6 +13,12 @@ Decisiones en el [registro](../decisions/README.md); estado de cada fase en el [
 | Fase 3.5 | E11 (#1578) y E12 (#1584) fusionados. E13 (#1596, asedios, `SIM_VERSION` 61) en la cola. E14 (#1597, conversiones y ventajas con las estructuras de su segundo) apilada sobre E13, en la rama `sim/1597-structures-at-second`. Seguimiento: #1571. [Orden completo](../plans/00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026) |
 | Fase 6 | En paralelo desde el 15-12, sin tocar la partida ([estado](../plans/00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). En cola: #1586 (#1331), #1585 (#1430), #1589 (#1436). Segunda temporada (#1592) pendiente del visto bueno |
 
+## Encargos de Codex remoto pendientes de vincular (20-12)
+
+| Encargo | Issue | PR | Estado |
+| --- | --- | --- | --- |
+| `r1732` (`--from-github`, escritura) | #1732 | #1846 | El encargo sigue en `failed (5)`: falló la exportación y el parche se recuperó con `--recover-patch` (sha256 `3f4600d6…`). La PR queda abierta. `agentbridge pr link` lo rechaza hasta que se pueda vincular de forma verificada; el usuario avisará. No repetir el encargo, no cambiar su estado ni borrar su copia |
+
 ## Avisos
 
 - **Preparar en paralelo, fusionar en serie** (decisión del 08-12). Los PR `sim:` van en ramas apiladas. Cuando le toca, cada PR incorpora `main`, sube `SIM_VERSION` a la de `main` más uno, regenera los goldens y recalibra.
