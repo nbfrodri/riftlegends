@@ -361,8 +361,7 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		...state,
 		objectives: {
 			...state.objectives,
-			baron:
-				at(expires - 3, 0) + state.context.rules.objectives.baron.respawn,
+			baron: at(expires - 3, 0) + state.context.rules.objectives.baron.respawn,
 		},
 		blue: {
 			...state.blue,
