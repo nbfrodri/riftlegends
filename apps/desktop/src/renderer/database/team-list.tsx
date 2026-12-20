@@ -3,6 +3,7 @@ import { ROLES } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
+import { PlayerStatusIcon } from "../assets/status-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { TeamCrest } from "../draft/team-crest";
 import type { DatabasePlayer } from "./database-filters";
@@ -92,11 +93,17 @@ export function TeamList({
 										<span className="min-w-0 flex-1 truncate font-semibold">
 											{player.handle}
 										</span>
-										<span className="text-[12px] text-muted">
-											{player.sub
-												? t("database.status.sub")
-												: t(`market.role.${player.role}`)}
-										</span>
+										{player.sub ? (
+											<PlayerStatusIcon
+												status="substitute"
+												role={player.role}
+												size={16}
+											/>
+										) : (
+											<span className="text-[12px] text-muted">
+												{t(`market.role.${player.role}`)}
+											</span>
+										)}
 									</button>
 								</li>
 							))}
