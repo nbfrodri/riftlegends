@@ -9,6 +9,7 @@ import { stepWindow } from "./contests/conversion";
 import { firstInhibitorChance, reach } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
+import { withBaron } from "./fixtures/baron";
 import { fictionalMatchContent } from "./fixtures/content";
 import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
@@ -356,18 +357,6 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 	const presses = (state: MatchState) =>
 		reach(state, "blue", state.window?.at ?? at(30, 5)).pressing;
 
-	/** `state` with blue's baron buff wearing off in minute `expires`: taken at the start of its first minute. */
-	const withBaron = (state: MatchState, expires: number): MatchState => ({
-		...state,
-		objectives: {
-			...state.objectives,
-			baron: at(expires - 3, 0) + state.context.rules.objectives.baron.respawn,
-		},
-		blue: {
-			...state.blue,
-			buffs: { ...state.blue.buffs, baron: expires },
-		},
-	});
 	/** `state` with blue's baron buff up for three more minutes. */
 	const buffed = (state: MatchState) => withBaron(state, state.minute + 3);
 
