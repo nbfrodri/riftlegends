@@ -203,7 +203,7 @@ export function seasonRecord(
 }
 
 /** The club `team` before a season is played: its seed in its league (R2). */
-function startClub(
+export function startClub(
 	teams: SeasonInput["teams"],
 	team: string,
 ): StartClub | null {
