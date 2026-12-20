@@ -5,7 +5,6 @@ import {
 } from "@rift-legends/ui-kit/components/data-table";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PlayerStatusIcon } from "../assets/status-icon";
 import {
 	DatabaseFilterChips,
 	DatabaseFilterPanel,
@@ -114,10 +113,7 @@ export function CoachTable({ teams }: { teams: readonly Team[] }) {
 				header: t("database.column.coach"),
 				value: (team) => team.coach.name,
 				cell: (team) => (
-					<span className="inline-flex items-center gap-2 align-middle">
-						<PlayerStatusIcon status="coach" size={16} />
-						<span className="font-semibold">{team.coach.name}</span>
-					</span>
+					<span className="font-semibold">{team.coach.name}</span>
 				),
 				width: "9.5rem",
 			},

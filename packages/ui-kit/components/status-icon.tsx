@@ -4,8 +4,8 @@ import { Tooltip } from "./tooltip";
 const statusPaths = {
 	// A price tag with its hole: a player without a club.
 	freeAgent: "M4 4h8l8 8-8 8-8-8z M8 8h2v2H8z",
-	// A whistle with two blasts.
-	coach: "M2 9h8v4H2z M10 7h8l4 4v7H10z M16 14h.01",
+	// A whistle: round chamber and mouthpiece (Lucide `whistle`, ISC).
+	coach: "M10 6v4 M21 6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.675A7 7 0 1 1 9 6z",
 	// A screen with a play mark.
 	streamer: "M3 5h18v12H3z M9 21h6 M10 8v6l5-3z",
 };
