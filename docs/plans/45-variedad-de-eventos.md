@@ -651,6 +651,18 @@ Probado y descartado: ir a por el nexo con la base abierta según cuántas parti
 
 **Torres interiores al ritmo pro (E17, #1478, `SIM_VERSION` 65).** La torre interior caía antes que la exterior, de 4 a 6 veces el ritmo pro entre el 15:00 y el 25:00. Un empuje la toma ahora como a la exterior y cada bando va a por ella en un minuto con la proporción pro por tramo. Detalle y cifras en la [ampliación del plan 38](38-estructuras-economia-y-cierre.md#ampliación-torres-interiores-al-ritmo-pro-1478). El barón presiona ahora la base sus 3 minutos enteros, para que K19 siga en banda. Vuelven a pasar la mediana del daño del jungla del pool de campeones reales (K47), K18 del empaquetado, K31, K35 de alma y K6 de control; K40 sigue en #1673 y K25 del pool real pasa de #1471 a #540 (usuario, 18-12).
 
+**Peleas por fase (E18, #1471, `SIM_VERSION` 66).** Por minuto el sim ya mataba como el pro, pero el tamaño de las peleas no crecía con la partida: el perdedor perdía 1 + Binomial(4, p) en toda ella. Ahora una pelea desde el 14:00 toma el marcador de las peleas pro de dos o más muertes de su tramo, hasta el 25:00 o después (`pro-fights.json`), inclinado por la agresividad y el posicionamiento de cada lado. Como ya no acaba 1–0, su probabilidad baja al 86,4 % de la de antes (la parte de dos o más muertes que daba el binomio), y se mantiene la tasa pro de esas peleas. Un ace es pentakill tantas veces como los aces pro (277 pentakills en 13.607 partidas sobre 0,59 aces por partida: 3,4 %).
+
+| 4.000 partidas, pool real | Antes | Ahora | Pro |
+| --- | --- | --- | --- |
+| Muertes por pelea (2+): 14–25 / 25+ | 3,49 / 3,49 | 3,41 / 3,87 | 3,31 / 3,77 |
+| Muertes cada 10 min: 14–25 / 25+ | 10,77 / 13,79 | 10,24 / 14,33 | 9,59 / 14,34 |
+| Peleas de 2+ cada 10 min: 14–25 / 25+ | 2,35 / 3,18 | 2,33 / 3,12 | 2,18 / 3,23 |
+| Aces de una pelea por partida | 0,10 | 0,48 | 0,59 |
+| Muertes sueltas desde el 14:00 (K63) | 4,76 | 4,11 | 4,20 |
+
+K40 del pool real vuelve a pasar (1,7, 1,8 y 1,9 min en los tres bloques; #1673) y K26 (aces) sube de 0,05 a 0,26–0,30 por partida (pro 0,94; sigue en #540).
+
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 
 - **Orden de muertes en un dive con intercambio:** el que bucea cae 1 s después de su baja (`fightSecond`), ya desde la revisión de #1557.
