@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import proFights from "../../content/real/pro-fights.json";
+import { proFights } from "../../content/pro-fights";
 import plays from "../../content/real/pro-plays.json";
 import { min } from "../../math";
 import { idiv } from "../../math/int";
@@ -99,11 +99,14 @@ const PRO_PENTAS = { pentas: 277, games: 13_607 } as const;
 const PRO_ACES = [
 	proFights.scores[0][4],
 	proFights.scores[1][4],
-	plays.earlyTrades[4],
+	plays.earlyTrades[4] ?? [],
 ]
 	.flat()
-	.reduce((sum, n) => sum + n, 0);
-const PRO_GAMES = Object.values(proFights.games).reduce((sum, n) => sum + n, 0);
+	.reduce<number>((sum, n) => sum + n, 0);
+const PRO_GAMES = Object.values(proFights.games).reduce<number>(
+	(sum, n) => sum + (n ?? 0),
+	0,
+);
 /**
  * Chance per 10,000 that a fight where the loser loses 4 or 5 is one
  * player's rampage (K18). With five, the pros' pentakills per ace, now that

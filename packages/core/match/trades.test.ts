@@ -1,6 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
-import proFights from "../content/real/pro-fights.json";
+import { proFights } from "../content/pro-fights";
 import plays from "../content/real/pro-plays.json";
 import { min } from "../math";
 import { SCOPES } from "../rng/scopes";
@@ -113,8 +113,11 @@ it("an ace from 14:00 is one player's pentakill as often as the pros' aces (#147
 	// (a side losing five in a fight) per game of the 2026 timelines.
 	const proAces = [fights14[4], fights25[4], plays.earlyTrades[4]]
 		.flatMap((row) => row ?? [])
-		.reduce((sum, n) => sum + n, 0);
-	const games = Object.values(proFights.games).reduce((sum, n) => sum + n, 0);
+		.reduce<number>((sum, n) => sum + n, 0);
+	const games = Object.values(proFights.games).reduce<number>(
+		(sum, n) => sum + (n ?? 0),
+		0,
+	);
 	const want = (277 * games * 100) / (13_607 * proAces);
 	const aces = fightEvents(styled(CENTRE, CENTRE, 30), 12_000).filter(
 		({ event, losers }) =>

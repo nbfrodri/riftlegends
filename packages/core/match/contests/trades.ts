@@ -1,5 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
-import proFights from "../../content/real/pro-fights.json";
+import { proFights } from "../../content/pro-fights";
 import plays from "../../content/real/pro-plays.json";
 import { max } from "../../math";
 import { idiv } from "../../math/int";
