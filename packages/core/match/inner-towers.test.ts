@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import towers from "../content/real/pro-towers.json";
 import { abs, min } from "../math";
 import { idiv } from "../math/int";
-import { innerTowerChance, reach, SHORT } from "./contests/reach";
+import {
+	innerTowerChance,
+	reach,
+	SHORT,
+	sideInnerChance,
+} from "./contests/reach";
 import { type Loss, pushChance, target } from "./contests/structures";
 import { matchSetup } from "./fixtures/setup";
 import { NO_FALL } from "./map-state";
@@ -88,6 +93,23 @@ describe("#1478 · inner towers on the pros' timing", () => {
 					outerDown,
 				),
 			);
+	});
+
+	it("the better equipped side presses more often while the two average the pro rate", () => {
+		for (const minute of [16, 21, 26, 31, 36]) {
+			const state = {
+				...base,
+				minute,
+				blue: { ...base.blue, banked: [7500, 7500, 7500, 7500, 7500] },
+				red: { ...base.red, banked: [6000, 6000, 6000, 6000, 6000] },
+			};
+			const blue = sideInnerChance(state, "blue");
+			const red = sideInnerChance(state, "red");
+			expect(blue).toBeGreaterThan(red);
+			expect(blue).toBeLessThanOrEqual(SCALE);
+			expect(red).toBeGreaterThanOrEqual(0);
+			expect(blue + red).toBe(2 * innerTowerChance(minute));
+		}
 	});
 
 	it("goes for it in a share of the sides and minutes near its chance, the same each time it is asked", () => {
