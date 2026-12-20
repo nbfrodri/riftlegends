@@ -4,7 +4,7 @@
 	"type": "module",
 	"exports": "./src/index.ts",
 	"dependencies": {
-		"i18next": "27.2.11",
+		"i18next": "27.2.12",
 		"react-i18next": "18.0.3"
 	},
 	"peerDependencies": {
@@ -13,7 +13,7 @@
 	"devDependencies": {
 		"@testing-library/dom": "10.4.2",
 		"@testing-library/react": "16.3.3",
-		"@types/react": "19.3.3",
+		"@types/react": "19.3.4",
 		"react": "19.3.1"
 	}
 }

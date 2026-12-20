@@ -19,8 +19,7 @@ export interface GameDraft {
 }
 
 export type Result<T> =
-	| { ok: true; value: T }
-	| { ok: false; error: CoreError };
+	{ ok: true; value: T } | { ok: false; error: CoreError };
 
 export type Turn = {
 	team: string;
