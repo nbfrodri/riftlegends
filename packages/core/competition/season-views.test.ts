@@ -1,7 +1,9 @@
 import { competitionViews } from "@rift-legends/contracts";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { idiv, max } from "../math/int";
+import type { RunningSeason } from "./handlers";
 import { accepted, client, season, teams, window } from "./season.fixtures";
+import * as seasonViews from "./season-views";
 
 type Core = ReturnType<typeof client>;
 type Fact = Record<string, unknown> & { type: string };
@@ -188,6 +190,69 @@ test("Q4: schedule filters by team and every series carries its id", () => {
 		}),
 	).toEqual(mine.filter((slot) => slot.day === day));
 	expect(view(core, "competition.schedule", { team: "nobody" })).toEqual([]);
+});
+
+function assertLookupEquivalence(running: RunningSeason) {
+	const { nextSlot, projectSchedule, slotById } = seasonViews;
+	const schedule = projectSchedule(running);
+	const ids = new Set(
+		running.calendar.flatMap(({ series }) => series.map(({ id }) => id)),
+	);
+	for (const id of ids) {
+		expect(slotById(running, id)).toEqual(
+			schedule.find((slot) => slot.id === id),
+		);
+	}
+	expect(slotById(running, "__missing_series__")).toBeUndefined();
+	for (const team of [...teams.map(({ id }) => id), "__missing_team__"]) {
+		expect(nextSlot(running, team)).toEqual(
+			projectSchedule(running, { team }).find(
+				({ status }) => status !== "played",
+			),
+		);
+	}
+	expect(nextSlot(running)).toEqual(
+		schedule.find(({ status }) => status !== "played"),
+	);
+}
+
+/** Capture the running season passed to the overview by the fixture client. */
+function checkLookups(core: Core) {
+	const spy = vi.spyOn(seasonViews, "nextSlot");
+	try {
+		const { day } = overview(core);
+		const running = spy.mock.calls[0]?.[0];
+		if (!running) throw new Error("overview did not read the running season");
+		assertLookupEquivalence(running);
+		return day;
+	} finally {
+		spy.mockRestore();
+	}
+}
+
+const playoffs = {
+	...season,
+	competitions: [
+		{
+			...league,
+			stages: [
+				{
+					...league.stages[0],
+					play: { type: "singleElim", size: 4, bestOf: [1, 1] },
+				},
+			],
+		},
+	],
+};
+
+test.each([
+	["round robin", roundRobin],
+	["playoffs", playoffs],
+] as const)("#1752: schedule lookups agree throughout %s", (_, setup) => {
+	const core = client();
+	accepted(core.send("season.create", setup));
+	for (let day = checkLookups(core); day !== null; day = checkLookups(core))
+		accepted(core.send("season.playDay", { day }));
 });
 
 test("#679: each series names its round, its Bo and its place in the day of its competition", () => {
@@ -447,22 +512,7 @@ test("E5: series.summary and match.view read only the user's series in play", ()
 
 test("Q3: the bracket gives each series its teams, origin and result as it is played", () => {
 	const core = client();
-	accepted(
-		core.send("season.create", {
-			...season,
-			competitions: [
-				{
-					...league,
-					stages: [
-						{
-							...league.stages[0],
-							play: { type: "singleElim", size: 4, bestOf: [1, 1] },
-						},
-					],
-				},
-			],
-		}),
-	);
+	accepted(core.send("season.create", playoffs));
 	type Match = {
 		id: string;
 		round: number;

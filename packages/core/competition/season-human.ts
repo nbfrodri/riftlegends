@@ -24,7 +24,7 @@ import {
 	seriesResult,
 	startSeasonSeries,
 } from "./season-series";
-import { projectSchedule } from "./season-views";
+import { slotById } from "./season-views";
 
 const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
 	ok: false as const,
@@ -41,9 +41,9 @@ function pendingSeries(state: SeasonSession, id: string) {
 	if (!season) return reject("wrong-action", { expected: "season.create" });
 	if (isHumanSeriesOn(state))
 		return reject("wrong-action", { expected: "draft" });
-	const slot = projectSchedule(season).find((slot) => slot.id === id);
-	const series =
-		slot && slot.id === season.pending ? slotSeries(season, slot) : undefined;
+	if (id !== season.pending) return reject("unknown-series", { series: id });
+	const slot = slotById(season, id);
+	const series = slot && slotSeries(season, slot);
 	if (!slot || !series) return reject("unknown-series", { series: id });
 	return { ok: true as const, season, slot, series };
 }

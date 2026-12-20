@@ -13,75 +13,153 @@ import {
 } from "./stage-model";
 import { swissView } from "./swiss-view";
 
+type CalendarEntry = RunningSeason["calendar"][number];
+type Reservation = CalendarEntry["series"][number];
+
+/** The Bo of a series not paired yet, when its format fixes it. */
+function plannedBestOf(play: StageNode["stage"]["play"] | undefined) {
+	if (play?.type === "roundRobin") return play.bestOf;
+	if (play?.type === "groups") return play.inner.bestOf;
+	if (play?.type === "swiss" && play.bestOf === play.decisiveBestOf)
+		return play.bestOf;
+	return undefined;
+}
+
+/** A series is played, ready (both teams known) or pending. */
+function slotStatus(played: boolean, ready: boolean) {
+	if (played) return "played" as const;
+	return ready ? ("ready" as const) : ("pending" as const);
+}
+
+function projectEntry(season: RunningSeason, { ref }: CalendarEntry) {
+	const key = stageKey(ref);
+	const stage = season.stages.get(key);
+	const completed = new Map(
+		stage?.played.map((result) => [result.fixture.id, result]),
+	);
+	const upcoming = new Map(
+		stage?.fixtures.map((fixture) => [fixture.id, fixture]),
+	);
+	const node = season.graph.nodes.get(key);
+	const bracket = node?.bracket;
+	const rounds = bracket && bracketRounds(bracket);
+	const formats = new Map(
+		bracket?.matches.map((match) => [match.id, match.bestOf]),
+	);
+	const planned = plannedBestOf(node?.stage.play);
+	return (slot: Reservation) => {
+		const id = localFixtureId(slot.id);
+		if (isUnusedReservation(stage, id)) return undefined;
+		const played = completed.get(id);
+		const ready = upcoming.get(id);
+		const fixture = played?.fixture ?? ready;
+		const bestOf = slot.bestOf ?? formats.get(id) ?? planned;
+		const round = rounds?.get(id) ?? seriesRound(id);
+		return {
+			...slot,
+			...ref,
+			...(bestOf !== undefined && { bestOf }),
+			// The series of a bracket, as `competition.bracket` names it.
+			...(bracket && { match: id }),
+			...(fixture && {
+				teams: fixture.teams,
+				bestOf: fixture.bestOf,
+				priority: fixture.priority,
+				tiebreaker: fixture.tiebreaker ?? false,
+			}),
+			...(round && { round }),
+			...(played && {
+				winner: played.winner,
+				score: [played.result.winsA, played.result.winsB] as const,
+			}),
+			status: slotStatus(played !== undefined, ready !== undefined),
+		};
+	};
+}
+
+type RawSlot = NonNullable<ReturnType<ReturnType<typeof projectEntry>>>;
+type ScheduleSlot = ReturnType<typeof projectSchedule>[number];
+
+/** Stable day sorting preserves calendar order within each competition/day. */
+function withOrder(
+	season: RunningSeason,
+	slot: RawSlot,
+	source: Reservation,
+): ScheduleSlot {
+	let index = 0;
+	let count = 0;
+	for (const { ref, series } of season.calendar) {
+		if (ref.competition !== slot.competition) continue;
+		const stage = season.stages.get(stageKey(ref));
+		for (const reservation of series) {
+			if (reservation.day !== slot.day) continue;
+			if (isUnusedReservation(stage, localFixtureId(reservation.id))) continue;
+			count++;
+			if (reservation === source) index = count;
+		}
+	}
+	return { ...slot, order: { index, count } };
+}
+
+/** Select the earliest match, retaining the first reservation on a tie. */
+function findSlot(
+	season: RunningSeason,
+	acceptSource: (source: Reservation) => boolean,
+	acceptSlot: (slot: RawSlot) => boolean,
+): ScheduleSlot | undefined {
+	let best: { slot: RawSlot; source: Reservation } | undefined;
+	for (const entry of season.calendar) {
+		let project: ReturnType<typeof projectEntry> | undefined;
+		for (const source of entry.series) {
+			if (source.day >= (best?.slot.day ?? Infinity) || !acceptSource(source))
+				continue;
+			project ??= projectEntry(season, entry);
+			const slot = project(source);
+			if (slot && acceptSlot(slot)) best = { slot, source };
+		}
+	}
+	return best && withOrder(season, best.slot, best.source);
+}
+
+export function slotById(
+	season: RunningSeason,
+	id: string,
+): ScheduleSlot | undefined {
+	return findSlot(
+		season,
+		(source) => source.id === id,
+		() => true,
+	);
+}
+
+export function nextSlot(
+	season: RunningSeason,
+	team?: string,
+): ScheduleSlot | undefined {
+	return findSlot(
+		season,
+		() => true,
+		(slot) =>
+			slot.status !== "played" &&
+			(team === undefined || slot.teams.includes(team)),
+	);
+}
+
 export function projectSchedule(
 	season: RunningSeason,
 	params: ScheduleQuery = {},
 ) {
 	const slots = season.calendar
-		.flatMap(({ ref, series }) => {
+		.flatMap((entry) => {
 			if (
 				params.competition !== undefined &&
-				ref.competition !== params.competition
+				entry.ref.competition !== params.competition
 			)
 				return [];
-			const key = stageKey(ref);
-			const stage = season.stages.get(key);
-			const completed = new Map(
-				stage?.played.map((result) => [result.fixture.id, result]),
-			);
-			const upcoming = new Map(
-				stage?.fixtures.map((fixture) => [fixture.id, fixture]),
-			);
-			const node = season.graph.nodes.get(key);
-			const bracket = node?.bracket;
-			const rounds = bracket && bracketRounds(bracket);
-			const formats = new Map(
-				bracket?.matches.map((match) => [match.id, match.bestOf]),
-			);
-			const play = node?.stage.play;
-			// The Bo of a series not paired yet, when its format fixes it.
-			const plannedBestOf =
-				play?.type === "roundRobin"
-					? play.bestOf
-					: play?.type === "groups"
-						? play.inner.bestOf
-						: play?.type === "swiss" && play.bestOf === play.decisiveBestOf
-							? play.bestOf
-							: undefined;
-			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-			return series.flatMap((slot) => {
-				const id = localFixtureId(slot.id);
-				if (isUnusedReservation(stage, id)) return [];
-				const played = completed.get(id);
-				const ready = upcoming.get(id);
-				const fixture = played?.fixture ?? ready;
-				const bestOf = slot.bestOf ?? formats.get(id) ?? plannedBestOf;
-				const round = rounds?.get(id) ?? seriesRound(id);
-				return [
-					{
-						...slot,
-						...ref,
-						...(bestOf !== undefined && { bestOf }),
-						// The series of a bracket, as `competition.bracket` names it.
-						...(bracket && { match: id }),
-						...(fixture && {
-							teams: fixture.teams,
-							bestOf: fixture.bestOf,
-							priority: fixture.priority,
-							tiebreaker: fixture.tiebreaker ?? false,
-						}),
-						...(round && { round }),
-						...(played && {
-							winner: played.winner,
-							score: [played.result.winsA, played.result.winsB] as const,
-						}),
-						status: played
-							? ("played" as const)
-							: ready
-								? ("ready" as const)
-								: ("pending" as const),
-					},
-				];
+			const project = projectEntry(season, entry);
+			return entry.series.flatMap((source) => {
+				const slot = project(source);
+				return slot ? [slot] : [];
 			});
 		})
 		.sort((a, b) => a.day - b.day);
