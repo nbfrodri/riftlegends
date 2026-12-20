@@ -1,6 +1,5 @@
 import {
 	type ContentSet,
-	type CoreError,
 	type draftCommandSchemas,
 	HUMAN_SERIES_COMMANDS,
 } from "@rift-legends/contracts";
@@ -17,6 +16,7 @@ import {
 	type Outcome,
 	QueryRejection,
 } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import type { SeasonSession } from "./handlers";
 import { closeDay, openDayLog, recordSeries, slotSeries } from "./season-play";
 import {
@@ -25,11 +25,6 @@ import {
 	startSeasonSeries,
 } from "./season-series";
 import { projectSchedule } from "./season-views";
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
-});
 
 /** Whether the user's series is on, so the draft flow can go on with it. */
 const isHumanSeriesOn = ({ human }: SeasonSession) =>
