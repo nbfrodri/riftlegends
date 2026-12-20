@@ -10,8 +10,7 @@ export type PaceGame = {
 	readonly winner: "blue" | "red";
 	/** Second the game ends. */
 	readonly end: number;
-	/** Towers; `nexus` for the two next to the nexus. */
-	readonly towers: readonly (Taken & { readonly nexus: boolean })[];
+	readonly towers: readonly (Taken & { readonly tier: MatchEvent["tier"] })[];
 	readonly inhibitors: readonly Taken[];
 	/** Gold of each team at every 5-minute mark. */
 	readonly gold: readonly {
@@ -45,7 +44,7 @@ export function paceOf(
 			.map((e) => ({
 				second: secondOf(e),
 				side: e.side,
-				nexus: e.tier === NEXUS_TIER,
+				tier: e.tier,
 			})),
 		inhibitors: events
 			.filter((e) => e.kind === "inhibitor")
@@ -81,12 +80,28 @@ const per100 = (count: number, games: number) =>
 const first = (seconds: readonly number[]) =>
 	seconds.length ? seconds.reduce(min) : null;
 
+function towerCounts() {
+	const all = new Array<number>(SPANS).fill(0);
+	const outer = new Array<number>(SPANS).fill(0);
+	const inner = new Array<number>(SPANS).fill(0);
+	return {
+		all,
+		outer,
+		inner,
+		add(index: number, tier: MatchEvent["tier"]) {
+			all[index] = (all[index] ?? 0) + 1;
+			if (tier === 1) outer[index] = (outer[index] ?? 0) + 1;
+			if (tier === 2) inner[index] = (inner[index] ?? 0) + 1;
+		},
+	};
+}
+
 /**
  * The pace of a pool, with the shape of the pro `pace` aggregate of
  * `timelines.json` (#1113) so each figure sits next to its pro value.
  */
 export function paceAggregate(games: readonly PaceGame[]) {
-	const towers = new Array<number>(SPANS).fill(0);
+	const towers = towerCounts();
 	const inhibitors = new Array<number>(SPANS).fill(0);
 	const perGame: number[] = [];
 	const firstTower: number[] = [];
@@ -98,10 +113,10 @@ export function paceAggregate(games: readonly PaceGame[]) {
 	const span = (second: number) => min(SPANS - 1, idiv(second, 60 * SPAN));
 	for (const game of games) {
 		for (const tower of game.towers) {
-			towers[span(tower.second)] = (towers[span(tower.second)] ?? 0) + 1;
+			towers.add(span(tower.second), tower.tier);
 			if (tower.side === game.winner) winnerTowers++;
 			else loserTowers++;
-			if (tower.nexus) nexusTowers++;
+			if (tower.tier === NEXUS_TIER) nexusTowers++;
 		}
 		for (const inhibitor of game.inhibitors)
 			inhibitors[span(inhibitor.second)] =
@@ -122,9 +137,11 @@ export function paceAggregate(games: readonly PaceGame[]) {
 		...new Set(games.flatMap((g) => g.gold.map((m) => m.minute))),
 	].sort((a, b) => a - b);
 	return {
-		spans: towers.map((count, index) => ({
+		spans: towers.all.map((count, index) => ({
 			from: index * SPAN,
 			towers100: per100(count, games.length),
+			outer100: per100(towers.outer[index] ?? 0, games.length),
+			inner100: per100(towers.inner[index] ?? 0, games.length),
 			inhibitors100: per100(inhibitors[index] ?? 0, games.length),
 		})),
 		towers: {

@@ -57,9 +57,9 @@ describe("paceOf", () => {
 
 	it("keeps the second, taker and tier of every tower, and the inhibitors", () => {
 		expect(game.towers).toEqual([
-			{ second: 11 * 60 + 30, side: "blue", nexus: false },
-			{ second: 13 * 60 + 5, side: "red", nexus: false },
-			{ second: 22 * 60 + 10, side: "blue", nexus: true },
+			{ second: 11 * 60 + 30, side: "blue", tier: 1 },
+			{ second: 13 * 60 + 5, side: "red", tier: 1 },
+			{ second: 22 * 60 + 10, side: "blue", tier: 4 },
 		]);
 		expect(game.inhibitors).toEqual([{ second: 21 * 60, side: "blue" }]);
 	});
@@ -85,9 +85,9 @@ describe("paceAggregate", () => {
 		game({
 			end: 1500,
 			towers: [
-				{ second: 12 * 60, side: "blue", nexus: false },
-				{ second: 16 * 60, side: "red", nexus: false },
-				{ second: 24 * 60, side: "blue", nexus: true },
+				{ second: 12 * 60, side: "blue", tier: 1 },
+				{ second: 16 * 60, side: "red", tier: 1 },
+				{ second: 24 * 60, side: "blue", tier: 4 },
 			],
 			inhibitors: [{ second: 1400, side: "blue" }],
 			gold: [{ minute: 5, blue: 9000, red: 8000 }],
@@ -95,7 +95,7 @@ describe("paceAggregate", () => {
 		game({
 			winner: "red",
 			end: 2400,
-			towers: [{ second: 36 * 60, side: "red", nexus: false }],
+			towers: [{ second: 36 * 60, side: "red", tier: 1 }],
 			inhibitors: [
 				{ second: 2000, side: "red" },
 				{ second: 2100, side: "blue" },

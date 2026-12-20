@@ -77,7 +77,8 @@ export type Target =
 
 /**
  * The next structure of `loser` the push in `lane` reaches at second `at` of
- * the game, if any, as far as its `reach` goes: the base turret and the
+ * the game, if any, as far as its `reach` goes: the inner tower only when
+ * the side goes for it (#1478); the base turret and the
  * inhibitor only when `pressing` (E8): the pros take nearly every base turret
  * on the way to its inhibitor (#1474); the nexus towers and the nexus only
  * when `closing` (E6), so a push of the minute never ends the game by itself
@@ -91,7 +92,9 @@ export function target(
 	reach: Reach = SHORT,
 ): Target | null {
 	const down = towersDownAt(loser, lane, at);
-	if (down < BASE_TIER - 1) return { kind: "tower", tier: (down + 1) as 1 | 2 };
+	if (down === 0) return { kind: "tower", tier: 1 };
+	if (down < BASE_TIER - 1)
+		return reach.inner ? { kind: "tower", tier: 2 } : null;
 	if (down < BASE_TIER) {
 		return reach.pressing ? { kind: "tower", tier: BASE_TIER } : null;
 	}
@@ -187,7 +190,8 @@ export function takeChance(state: MatchState, winner: Side) {
 /**
  * Chance, per 10,000, that a push won by `winner` takes `next` at second `at`
  * of the game from `loser`, as the push has left it: a tower's goes with the
- * inverse of its effective health (E5) and none goes over 10,000.
+ * inverse of its effective health (E5), an inner tower's as the outer one's
+ * (#1478), and none goes over 10,000.
  */
 export function pushChance(
 	state: MatchState,
@@ -202,9 +206,12 @@ export function pushChance(
 		const rebuilt =
 			next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
 		const reference = effectiveHealth(REFERENCE_TIER, at);
+		// An inner tower falls as the outer one: how often a side goes for it
+		// is the pros' (`innerTowerChance`, #1478).
+		const tier = next.tier === 2 ? 1 : next.tier;
 		return min(
 			SCALE,
-			idiv(chance * reference, effectiveHealth(next.tier, at, rebuilt)),
+			idiv(chance * reference, effectiveHealth(tier, at, rebuilt)),
 		);
 	}
 	const late =

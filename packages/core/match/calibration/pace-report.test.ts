@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import towers from "../../content/real/pro-towers.json";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import type { Game } from "./bands";
@@ -15,9 +16,9 @@ const pace: PaceGame = {
 	winner: "blue",
 	end: 1865,
 	towers: [
-		{ second: 605, side: "blue", nexus: false },
-		{ second: 1500, side: "red", nexus: false },
-		{ second: 1790, side: "blue", nexus: true },
+		{ second: 605, side: "blue", tier: 1 },
+		{ second: 1500, side: "red", tier: 2 },
+		{ second: 1790, side: "blue", tier: 4 },
 	],
 	inhibitors: [
 		{ second: 1500, side: "red" },
@@ -63,6 +64,34 @@ describe("formatPaceReport", () => {
 		);
 		expect(rows.some((r) => r.holds)).toBe(true);
 		expect(rows.some((r) => !r.holds)).toBe(true);
+	});
+
+	it("compares lane towers per game by tier from 15:00, excluding base and nexus towers (#1478)", () => {
+		const report = formatPaceReport(
+			"real",
+			games(2, {
+				pace: {
+					...pace,
+					towers: [
+						...pace.towers,
+						{ second: 1199, side: "blue", tier: 1 },
+						{ second: 1200, side: "blue", tier: 2 },
+						{ second: 1210, side: "blue", tier: 3 },
+						{ second: 2600, side: "red", tier: 2 },
+					],
+				},
+			}),
+		);
+		const rows = section(report, "Lane towers per 5 min (per game, sim / pro)");
+		const count = Object.values(towers.games).reduce((a, b) => a + b);
+		const perGame = (falls = 0) => (falls / count).toFixed(2);
+		const { outer, inner } = towers.laneTowers;
+		expect(rows.slice(2)).toEqual(
+			[15, 20, 25, 30, 35].map(
+				(from, i) =>
+					`| ${from} | ${from === 15 ? "1.00" : "0.00"} | ${perGame(outer[i]?.[0])} | ${[20, 25, 35].includes(from) ? "1.00" : "0.00"} | ${perGame(inner[i]?.[0])} |`,
+			),
+		);
 	});
 
 	it("gives the towers and inhibitors of each 5-minute span per game, next to the pro", () => {
