@@ -19,30 +19,41 @@ export const minBridgePlayers = 8;
 /** How far the median starter of a second division sits below M. */
 const belowTop = 8;
 
-/**
- * The integer points whose value is nearest the target. `valueAt` must not
- * fall as the points grow; on a tie the lower points win.
- */
-export function nearestPoints(
-	valueAt: (points: number) => number,
-	target: number,
-) {
+/** The lowest points whose value reaches `target` (`highest + 1` if none). */
+function firstReaching(valueAt: (points: number) => number, target: number) {
 	let low = lowest;
 	let high = highest + 1;
-	// The first points that reach the target (highest + 1 if none does).
 	while (low < high) {
 		const middle = Math.floor((low + high) / 2);
 		if (valueAt(middle) >= target) high = middle;
 		else low = middle + 1;
 	}
-	if (low > highest) return highest;
-	if (low === lowest) return lowest;
-	const above = valueAt(low) - target;
-	const below = target - valueAt(low - 1);
-	return above < below ? low : low - 1;
+	return low;
 }
 
+/**
+ * The integer points whose value is nearest the target. `valueAt` must not
+ * fall as the points grow; on a tie, plateaus included, the lowest points
+ * win: the same answer as scanning from the lowest up and keeping the first
+ * minimum, with a binary search because each value builds a league.
+ */
+export function nearestPoints(
+	valueAt: (points: number) => number,
+	target: number,
+) {
+	const reached = firstReaching(valueAt, target);
+	if (reached === lowest) return lowest;
+	// The best value below the target, at the start of its plateau.
+	const below = Math.min(reached, highest + 1) - 1;
+	const belowValue = valueAt(below);
+	const start = firstReaching(valueAt, belowValue);
+	if (reached > highest) return start;
+	return valueAt(reached) - target < target - belowValue ? reached : start;
+}
+
+/** The median; an empty sample is an error, never 0. */
 export const median = (values: readonly number[]) => {
+	if (!values.length) throw new Error("The median of an empty sample");
 	const sorted = [...values].sort((a, b) => a - b);
 	const middle = sorted.length / 2;
 	return Number.isInteger(middle)

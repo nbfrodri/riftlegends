@@ -67,6 +67,23 @@ interface Starter {
 	};
 }
 
+/** The role a team's latest roster with one gives a player. */
+function rosterRoles(snapshot: RealSnapshot) {
+	const starts = new Map(
+		snapshot.tournaments.map((row) => [row.id, row.startsOn ?? ""]),
+	);
+	const rosters = [...snapshot.rosters].sort(
+		(a, b) =>
+			compare(starts.get(b.tournament) ?? "", starts.get(a.tournament) ?? "") ||
+			compare(a.tournament, b.tournament),
+	);
+	return (team: string, player: string) =>
+		rosters
+			.filter((roster) => roster.team === team)
+			.flatMap((roster) => roster.players)
+			.find((row) => row.id === player && row.role)?.role;
+}
+
 /** A played league never fields an invented player. */
 function requireEveryRole(
 	team: Team,
@@ -198,23 +215,29 @@ function build(
 		};
 	};
 
+	const rosterRole = rosterRoles(snapshot);
 	const members = snapshot.seasonPlayers.flatMap((player) => {
 		if (!inLeague.has(player.team)) return [];
 		const seen = [
 			...groupBy(rolesByPlayer.get(player.id) ?? [], (line) => line.role ?? ""),
 		].sort((a, b) => b[1].length - a[1].length || compare(a[0], b[0]))[0]?.[0];
-		const role = player.role ?? roles.find((r) => r === seen);
-		return role
-			? [
-					{
-						team: player.team,
-						...make(player.id, player.team, role, {
-							handle: player.name,
-							sub: player.sub,
-						}),
-					},
-				]
-			: [];
+		const role =
+			player.role ??
+			roles.find((r) => r === seen) ??
+			rosterRole(player.team, player.id);
+		if (!role)
+			throw new Error(
+				`${player.name} (${player.id}, ${player.team}) has no role in the snapshot: never dropped, never invented`,
+			);
+		return [
+			{
+				team: player.team,
+				...make(player.id, player.team, role, {
+					handle: player.name,
+					sub: player.sub,
+				}),
+			},
+		];
 	});
 
 	const playoffs = new Set(

@@ -33,17 +33,17 @@ export interface TopContent {
 	}[];
 }
 
-/** The season of the top leagues, which every second division must share. */
+/** The season of the top leagues, which every league must share. */
 export function commonSeason(
 	top: readonly RealSnapshot[],
 	second: readonly RealSnapshot[],
 ) {
 	const season = seasonOf(top);
-	for (const snapshot of second) {
+	for (const snapshot of [...top, ...second]) {
 		const own = seasonOf([snapshot]);
 		if (own !== season)
 			throw new Error(
-				`${snapshot.league.id} has season ${own}, the top leagues ${season}: run pnpm data:snapshot`,
+				`${snapshot.league.id} has season ${own}, the content ${season}: run pnpm data:snapshot`,
 			);
 	}
 	return season;
@@ -84,7 +84,16 @@ export function secondDivisionPoints(
 ): DivisionPoints[] {
 	const season = commonSeason(top, second);
 	if (season === undefined) return [];
-	return second.map((division) => {
+	const starters = (division: RealSnapshot, points: number) =>
+		starterLevels(
+			ratedTeams(
+				[division],
+				options(season, new Map(), new Map([[division.league.id, points]])),
+			).flatMap(({ players }) => players),
+		);
+	// A division with nobody to rate gets no points (and has no players).
+	return second.flatMap((division) => {
+		if (!starters(division, 0).length) return [];
 		const id = division.league.id;
 		const topId = secondDivisions.find((row) => row.id === id)?.top;
 		const league = top.find((snapshot) => snapshot.league.id === topId);
@@ -102,15 +111,7 @@ export function secondDivisionPoints(
 					),
 				);
 			},
-			starterMedianAt: (points) =>
-				median(
-					starterLevels(
-						ratedTeams(
-							[division],
-							options(season, new Map(), new Map([[id, points]])),
-						).flatMap(({ players }) => players),
-					),
-				),
+			starterMedianAt: (points) => median(starters(division, points)),
 			topMedian: topMedian(topContent, topId),
 		});
 	});

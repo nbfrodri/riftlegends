@@ -36,18 +36,32 @@ function gamesByRole(snapshot: RealSnapshot) {
 	return counts;
 }
 
-/** Who played 10 or more games in one role in both leagues. */
+/**
+ * Who played 10 or more games in one role in both leagues, once per player:
+ * in the role with most games in the second division, then in the top one.
+ */
 export function bridgePairs(top: RealSnapshot, second: RealSnapshot) {
 	const inTop = gamesByRole(top);
-	return [...gamesByRole(second)]
-		.filter(
-			([key, games]) => games >= minGames && (inTop.get(key) ?? 0) >= minGames,
+	const best = new Map<
+		string,
+		{ role: Role; games: number; topGames: number }
+	>();
+	for (const [key, games] of gamesByRole(second)) {
+		const topGames = inTop.get(key) ?? 0;
+		if (games < minGames || topGames < minGames) continue;
+		const [player, role] = JSON.parse(key) as [string, Role];
+		const kept = best.get(player);
+		if (
+			!kept ||
+			(games - kept.games ||
+				topGames - kept.topGames ||
+				compare(kept.role, role)) > 0
 		)
-		.map(([key]) => {
-			const [player, role] = JSON.parse(key) as [string, Role];
-			return { player, role };
-		})
-		.sort((a, b) => compare(a.player, b.player) || compare(a.role, b.role));
+			best.set(player, { role, games, topGames });
+	}
+	return [...best]
+		.map(([player, { role }]) => ({ player, role }))
+		.sort((a, b) => compare(a.player, b.player));
 }
 
 /** The level of a player in a role of the league, career left out. */
