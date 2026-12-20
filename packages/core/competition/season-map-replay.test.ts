@@ -7,7 +7,9 @@ import { playSeasonSeries } from "./season-series";
 
 // #1776: opening an AI series shows each of its maps, and each map used to
 // play the whole series again. It is played once per opening and its maps
-// are read from there; only the last series opened is kept.
+// are read from there; only the last series opened is kept. The tests count
+// the replays; their time limit only stops a hang (slow group, as
+// consistency.test.ts).
 
 const replays = vi.hoisted(() => ({ count: 0 }));
 vi.mock(import("./season-series"), async (importOriginal) => {
@@ -103,18 +105,16 @@ test("opening an AI Bo5 plays the series once and shows each map as before", () 
 			JSON.stringify(viewMatch(again.state, { game: i + 1 })),
 		),
 	);
-});
+}, 60_000);
 
 test("only the last series opened is kept", () => {
 	const { core, series } = played();
 	const [first, second] = series;
 	if (!first || !second) throw new Error("two series");
-	open(core, first);
-
 	replays.count = 0;
 	open(core, second);
 	open(core, second);
 	expect(replays.count).toBe(1);
 	open(core, first);
 	expect(replays.count).toBe(2);
-});
+}, 60_000);

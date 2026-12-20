@@ -89,6 +89,9 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-year.test.ts",
 		// A season played and each AI series replayed twice (#852).
 		"packages/core/competition/season-compact.test.ts",
+		// Two Bo5 of the AI and their replays: about 1 s idle, past 5 s with the
+		// CPU busy (#1776).
+		"packages/core/competition/season-map-replay.test.ts",
 		"packages/core/competition/season-standings.test.ts",
 		"packages/core/competition/season-exhibition.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
