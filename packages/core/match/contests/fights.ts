@@ -17,23 +17,29 @@ import { fightPace } from "./fight-pace";
 import { FIRST_FIGHT_MINUTE, phaseShape } from "./fight-rate";
 import { fightZone } from "./fight-zone";
 import { kill } from "./lane";
-import { earlyScore, exchangeChance, winnerDeaths } from "./trades";
+import { earlyScore, phaseScore } from "./trades";
 
 const TEMPO_CHANCE = { slow: 1300, balanced: 2200, fast: 3200 } as const;
 const PITS: ReadonlySet<string> = new Set(["dragon-pit", "baron-pit"]);
 /** Percent of the base fight chance at full teams; the shorthanded fights it removes. */
 const FULL_TEAM_BOOST = 145;
-function extraKills(state: MatchState, defended: Side, rng: Rng) {
-	const { blue, red } = state.context;
-	const chance = exchangeChance(
-		blue.aggression + red.aggression,
-		state.context[defended].positioning,
-	);
-	let kills = 0;
-	for (let i = 1; i < ROLES.length; i++) {
-		if (roll(rng, chance)) kills++;
-	}
-	return kills;
+/**
+ * Share, per 10,000, of the fights from 14:00 that left two or more dead
+ * when the base chance was set to the pros' rate of those fights (#1465):
+ * the loser lost 1 + Binomial(4, 37.4 %), the exchange chance at the real
+ * players' style, and the winner as the pros with that many lost, so 13.6 %
+ * ended 1–0. Since #1471 every fight from 14:00 leaves two or more dead (the
+ * pros' scores of its phase), so it comes this much less often: the pros'
+ * rate of those fights stays.
+ */
+const TWO_OR_MORE = 8641;
+/**
+ * The draws of the exchange of kills the fights made before the pros'
+ * scores (#1396, #1471): eight rolls, taken and dropped, so the rest of the
+ * fight draws what it always drew (plan 08, R4).
+ */
+function dropExchange(rng: Rng) {
+	for (let i = 0; i < 2 * (ROLES.length - 1); i++) roll(rng, 0);
 }
 
 /**
@@ -151,9 +157,15 @@ export function fightChance(state: MatchState, now: number) {
 		aliveRoles(state, "red", now).length,
 	);
 	// The pros' rhythm: fewer fights before 14:00 and more after 25:00 (#1465).
+	const level = now < MID_GAME * 60 ? 10_000 : TWO_OR_MORE;
 	const chance =
-		(frequency * present * present * FULL_TEAM_BOOST * phaseShape(now)) /
-		(ROLES.length * ROLES.length * 100 * 10_000);
+		(frequency *
+			present *
+			present *
+			FULL_TEAM_BOOST *
+			phaseShape(now) *
+			level) /
+		(ROLES.length * ROLES.length * 100 * 10_000 * 10_000);
 	const boost = windowBoost(state, now);
 	const rise = boost.blue + boost.red;
 	// Level sides keep the chance as it was, to the last bit.
@@ -189,22 +201,18 @@ export const FIGHT_CONTEST: Contest = {
 			winner: aliveRoles(state, winner, at),
 			loser: aliveRoles(state, loser, at),
 		};
-		const drawn = 1 + extraKills(state, loser, rng);
-		// The winner's own draw is still taken and dropped: what it loses comes
-		// from the pros, on its own stream (plan 45, #1396).
-		extraKills(state, winner, rng);
+		dropExchange(rng);
 		// A fight needs someone up on each side; nobody dies twice.
 		if (up.winner.length === 0 || up.loser.length === 0) return [];
-		// Before 14:00 the score is the pros' early skirmishes (K20); after,
-		// the winner loses as in the pros' fights with `won` lost, even ones
-		// included.
-		const early = now < MID_GAME * 60 ? earlyScore(state, second) : undefined;
-		const won = min(early?.won ?? drawn, up.loser.length);
+		// The score is the pros', on its own stream: their early skirmishes
+		// before 14:00 (K20), their fights of its phase after (#1471).
+		const score =
+			now < MID_GAME * 60
+				? earlyScore(state, second)
+				: phaseScore(state, winner, second, now);
+		const won = min(score.won, up.loser.length);
 		// The winner never loses more than it takes, nor its last player up.
-		const lost = min(
-			min(early?.lost ?? winnerDeaths(state, winner, won, second), won),
-			up.winner.length - 1,
-		);
+		const lost = min(min(score.lost, won), up.winner.length - 1);
 		// A team fight is at an objective pit or leaves four or more dead.
 		const engagement: Engagement =
 			PITS.has(zone) || won + lost >= 4
