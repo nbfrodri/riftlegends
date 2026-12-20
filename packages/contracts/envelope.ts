@@ -143,5 +143,4 @@ export const responseSchema = <F extends z.ZodType>(fact: F) =>
 	]);
 
 export type Response<F> =
-	| { ok: true; position: number; facts: F[] }
-	| { ok: false; error: CoreError };
+	{ ok: true; position: number; facts: F[] } | { ok: false; error: CoreError };

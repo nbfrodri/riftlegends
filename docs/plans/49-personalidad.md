@@ -23,7 +23,7 @@ Cada jugador tiene una personalidad que dice qué le importa: ganar, su club, el
 
 | Dónde | Qué ve |
 | --- | --- |
-| Ficha de jugador | Personalidad con icono; el tooltip dice qué le importa y sus dos o tres rasgos más marcados en palabras |
+| Ficha de jugador | Personalidad con icono; el tooltip dice qué le importa y sus dos o tres rasgos más marcados en palabras. En un jugador ajeno, la estimación del plan 19 (S7): «Probablemente Ambicioso (confianza media)», nunca «Desconocida» |
 | Tooltip de la moral | Línea «Personalidad» junto al motivo que multiplica |
 | Charla del equipo | Lo que espera el staff de cada tono, con quién reaccionará mejor o peor |
 | Peticiones en Inicio | El motivo cita la personalidad («Competidor: no aguanta el banquillo») |
@@ -54,7 +54,7 @@ Cada jugador tiene una personalidad que dice qué le importa: ganar, su club, el
 | V3 | **Por edad**, sin hecho que cambie: desde los 29 años, un 10 % por temporada con un flujo propio; a Leal con 4 o más temporadas en su club, si no a Equilibrado | Leal: no cambia por edad; Equilibrado con menos de 4 temporadas: tampoco |
 | V4 | **Como mucho un cambio por jugador y temporada**; si se cumplen varias reglas, la primera de la tabla de §4; determinista: misma semilla y mismos hechos, mismos cambios; cerrar y reabrir da lo mismo | Dos hechos la misma temporada |
 | V5 | Cada cambio es un hecho `player.personalityChanged` con su motivo; todos los sistemas leen la personalidad actual desde ese día; la retirada del mismo cierre usa la anterior | Jugador que se retira ese cierre |
-| V6 | Un cambio se avisa en Inicio para tus jugadores y para los que conoces (S7); en los demás no se ve | Personalidad «Desconocida» que cambia: sigue desconocida |
+| V6 | Un cambio se avisa en Inicio para tus jugadores y para los que conoces (S7); en los demás no se ve | Personalidad estimada que cambia: la estimación no la revela |
 
 ### Peticiones (`packages/core/market`)
 
@@ -100,7 +100,8 @@ Cada jugador tiene una personalidad que dice qué le importa: ganar, su club, el
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | B1 | **Bandas** (grupo lento), 10 temporadas con varias semillas: la parte de Leal que cambia de club al año es menor que la de Mercenario; la moral media por personalidad, las peticiones por jugador y año y los cambios de personalidad por temporada (entre el 1 y el 5 % de los jugadores) quedan en su banda | Contenido ficticio |
-| U1 | Tooltip de la ficha con lo que le importa y sus rasgos más marcados, en palabras y sin cifras | Personalidad «Desconocida» por el scouting (S7): sin rasgos |
+| U1 | Tooltip de la ficha con lo que le importa y sus rasgos más marcados, en palabras y sin cifras | Personalidad estimada por el scouting (S7): sin rasgos hasta tener conocimiento alto |
+| U4 | **La personalidad ajena hereda la estimación de S7:** con conocimiento bajo se ve «Probablemente X» con su confianza, nunca «Desconocida»; los desgloses de otros equipos no citan la personalidad real | **Conocimiento bajo: se ve una estimación, nunca «Desconocida»** |
 | U2 | Cada desglose con línea «Personalidad» (oferta, moral, charla, petición, entrenamiento, partida) la nombra con su icono | ES y EN; lector de pantalla |
 | U3 | Aviso de cambio en Inicio con el motivo; la ficha guarda la personalidad anterior; el líder se ve en Plantilla y en la previa; cabe a 1280×720 | Dos cambios en el mismo cierre: dos avisos |
 
@@ -112,7 +113,7 @@ Solo la personalidad del **jugador** (plan 17). Las de draft (coaches y equipos,
 | --- | --- | --- | --- |
 | [17](17-decisiones-de-jugadores.md) | Pesa seis factores al decidir ofertas, renovaciones y agencia libre; el Leal no presiona tras una oferta rechazada (N4) | Grande: decide quién ficha | Aprobado, sin código (#1614–#1616) |
 | [17](17-decisiones-de-jugadores.md), C3 | Estimada desde Leaguepedia: años en el club, cambios, regiones, clubes mejores | — | Aprobado (#1615) |
-| [19](19-scouting.md), S7 | Oculta («Desconocida») sin conocimiento alto | — | Aprobado |
+| [19](19-scouting.md), S7 | Estimación («Probablemente X») sin conocimiento alto | — | Aprobado |
 | [21](21-moral-y-quimica.md), O4 | Multiplica los motivos de moral (ambicioso: derrotas; mercenario: contrato), sin cifras | Sin fijar | Aprobado (#1649) |
 | [21](21-moral-y-quimica.md), K1 | Suplente con moral baja y personalidad ambiciosa pide minutos; si no, conflicto | Pequeño | Aprobado (#1653) |
 | Regens (#1685) | Multiplica la probabilidad de retirarse (Competidor ×0,75 a Ambicioso ×1,15); reparto de los regens | Mediano | En revisión |
@@ -132,7 +133,7 @@ personalidad = { pesos: por factor (plan 17), efectos: { moral, charla, peticion
 
 - **Origen:** sin cambios. Reales, por la regla C3 del plan 17; regens, por el reparto real (#1685, G7); ficticios, por semilla.
 - **Cambia rara vez** ([P1](#8-decisiones-del-usuario-16-12-2026)): por hechos claros o con la edad, como mucho una vez por temporada (ver «Cambios de personalidad»). La de partida sale del contenido; la actual, de los hechos `player.personalityChanged`.
-- **Visible:** siempre en tus jugadores; en el resto, según el scouting (S7). El tooltip muestra solo los dos o tres rasgos que más se apartan de ×1, en palabras, y cada desglose lleva su línea ([P3](#8-decisiones-del-usuario-16-12-2026)).
+- **Visible:** siempre en tus jugadores; en el resto, como estimación según el scouting (S7). El tooltip muestra solo los dos o tres rasgos que más se apartan de ×1, en palabras, y cada desglose lleva su línea ([P3](#8-decisiones-del-usuario-16-12-2026)).
 - **Tamaño:** multiplicadores de ×0,5 a ×1,5 sobre motivos que ya existen, un umbral desplazado o unos pocos puntos con tope. En punto fijo; el único azar nuevo es el del cambio por edad, con su flujo.
 
 ### Cambios de personalidad
