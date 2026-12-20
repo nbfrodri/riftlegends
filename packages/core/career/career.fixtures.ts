@@ -1,6 +1,7 @@
 import {
 	type ContentSet,
 	careerCommands,
+	checkSavedCareer,
 	parseCommand,
 	ROLES,
 } from "@rift-legends/contracts";
@@ -12,8 +13,14 @@ import {
 } from "../content";
 import { openSession, type Session } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
-import { type CareerState, careerStateWith } from "./career";
+import { type CareerSetup, type CareerState, careerStateWith } from "./career";
 import { careerDispatcher } from "./handlers";
+import {
+	careerContent,
+	parseCareer,
+	readCareer,
+	saveCareer,
+} from "./saved-career";
 
 // A career session against the core, with the packaged content sets.
 
@@ -185,3 +192,29 @@ export function playToTheEnd(
 		}
 	}
 }
+
+/** Loaders that fail: a career read back must never load a packaged set. */
+export const noPackagedContent: CareerSetup = {
+	id: "unused",
+	gameVersion: "0.2.0",
+	schemaVersion: 1,
+	content: {
+		fictional: () => {
+			throw new Error("packaged content loaded");
+		},
+		real: () => {
+			throw new Error("packaged content loaded");
+		},
+	},
+};
+
+/** Reads back a saved career, which the host's check must accept (#966). */
+export const reread = (state: CareerState) => {
+	const content = careerContent(state);
+	const checked = checkSavedCareer(
+		parseCareer({ content, ...saveCareer(state) }),
+	);
+	if (!checked)
+		throw new Error("The saved career is not one this build writes");
+	return readCareer(noPackagedContent, checked);
+};
