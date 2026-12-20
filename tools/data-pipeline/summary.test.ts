@@ -84,3 +84,17 @@ it("warns about each league that kept its published file, naming team and role",
 		"- LPL: sin support real en Oh My God; sin bot real en Ultra Prime",
 	);
 });
+
+it("D2 lists the second divisions without a season in the snapshot", () => {
+	const after = [
+		{ ...league("LCK", ["Blue", "Red"], "Blue", "Bard"), season: 2026 },
+		{ ...league("LCK CL", ["Blue A", "Red A"], "", "Bard"), season: 2026 },
+		{ ...league("LFL", ["Old", "Older"], "", "Bard"), season: 2025 },
+	];
+	const summary = summarize([], after);
+	expect(summary).toContain("Segundas divisiones sin temporada 2026");
+	expect(summary).toContain("- LDL");
+	expect(summary).toContain("- LFL");
+	expect(summary).not.toContain("- LCK CL");
+	expect(summary).toContain("| LCK CL | 0 | 1 |");
+});

@@ -254,3 +254,19 @@ test("a redirect alias merges two ids whose handles differ", () => {
 		"Van1",
 	]);
 });
+
+test("two redirects to an absent page share one observed id and the latest team", () => {
+	const source = build();
+	source.games = [
+		{ ...game("2", [line("Other", "Beta")]), date: "2026-03-01" },
+		{ ...game("1", [line("Xyno"), line("Xyno")]), date: "2026-01-01" },
+	];
+	const [merged] = mergeSamePlayers(
+		[source],
+		new Map([
+			["Other", "Absent"],
+			["Xyno", "Absent"],
+		]),
+	);
+	expect(merged?.seasonPlayers).toMatchObject([{ id: "Xyno", team: "Beta" }]);
+});

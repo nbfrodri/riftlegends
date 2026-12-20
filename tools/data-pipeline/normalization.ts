@@ -134,11 +134,12 @@ export function teamResolver(
 			if (pages.has(name)) return name;
 			const candidates = names.get(teamKey(name));
 			if (candidates?.size === 1) return [...candidates][0] as string;
-			const previous = historical.get(teamKey(name));
-			if (!candidates && previous) return previous;
-			throw new Error(
-				`Unresolved team: ${name}${candidates ? ` (${[...candidates].sort(compare).join(", ")})` : ""}`,
-			);
+			if (candidates)
+				throw new Error(
+					`Unresolved team: ${name} (${[...candidates].sort(compare).join(", ")})`,
+				);
+			// A team without a Leaguepedia page keeps its scoreboard name.
+			return historical.get(teamKey(name)) ?? name;
 		},
 	};
 }
