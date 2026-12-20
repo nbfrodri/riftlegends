@@ -365,6 +365,17 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		},
 	});
 
+	it("can press the base in the last minute of Baron without gaining reach to close (#1478)", () => {
+		const state = open(ROLES.length);
+		const until = (baron: number) =>
+			presses({
+				...state,
+				blue: { ...state.blue, buffs: { ...state.blue.buffs, baron } },
+			});
+		expect(until(state.minute + 1)).toBe(true);
+		expect(until(state.minute)).toBe(false);
+	});
+
 	it("takes the next one with the reach for sure once one is down", () => {
 		for (let seed = 1; seed <= 40; seed++) {
 			expect(presses(seeded(topDown(open(closeWithUp)), seed))).toBe(true);
