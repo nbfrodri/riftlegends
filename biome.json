@@ -47,6 +47,7 @@
 		"useIgnoreFile": true
 	},
 	"formatter": {
+		"includes": ["**", "!packages/core/content/real/second-divisions/*.json"],
 		"indentStyle": "tab",
 		"indentWidth": 2
 	},

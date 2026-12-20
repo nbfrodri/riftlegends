@@ -262,7 +262,8 @@ try {
 			);
 			if (second.skipped.length)
 				console.error(skippedDivisions(second.skipped));
-			const stale = [...result.stale, ...second.stale];
+			if (second.vacancies.length) console.table(second.vacancies);
+			const stale = result.stale;
 			if (stale.length) {
 				const warning = staleLeagues(stale);
 				console.error(warning);

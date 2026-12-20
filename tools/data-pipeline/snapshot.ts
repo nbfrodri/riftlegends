@@ -6,7 +6,7 @@ import {
 	realSnapshotSchema,
 } from "@rift-legends/contracts/real-snapshot";
 import { mergeSamePlayers } from "./canonical-players.ts";
-import { Client, type ClientOptions } from "./client.ts";
+import { type CargoRow, Client, type ClientOptions } from "./client.ts";
 import { normalizeGames } from "./games.ts";
 import { parseApiTeams, teamsUrl } from "./logos.ts";
 import {
@@ -27,6 +27,7 @@ import {
 	acquireScoreboard,
 	compare,
 	inList,
+	type SourceData,
 	teamKey,
 } from "./queries.ts";
 import { closeRoleGaps, keepUnfilledLeagues } from "./roster-gaps.ts";
@@ -39,6 +40,10 @@ import {
 	snapshotFile,
 } from "./scope.ts";
 import { discoverSeason, discoverSecondDivisions, seasonOf } from "./season.ts";
+import {
+	secondDivisionPlayers,
+	uniqueHandles,
+} from "./second-division-players.ts";
 
 interface SnapshotOptions extends ClientOptions {
 	outputDir: string;
@@ -127,6 +132,7 @@ interface Build {
 	target: string;
 	/** Players of another tier: they keep their team there (D4). */
 	reserved?: ReadonlySet<string>;
+	topHandles?: ReadonlySet<string>;
 }
 
 /** Writes the top leagues' snapshots, one file per league. */
@@ -180,7 +186,8 @@ export async function secondDivisionSnapshot(
 		: await discoverSecondDivisions(client, season, closedSeasons);
 	const scope = options.scope ?? discovered?.scope ?? [];
 	const skipped = discovered?.skipped ?? [];
-	if (!scope.length) return { totals: [], stale: [], bytes: 0, skipped };
+	if (!scope.length)
+		return { totals: [], stale: [], vacancies: [], bytes: 0, skipped };
 	const result = await build({
 		options,
 		client,
@@ -188,6 +195,11 @@ export async function secondDivisionSnapshot(
 		scope,
 		season: discovered ? season : undefined,
 		target: join(options.outputDir, secondDivisionDir),
+		topHandles: new Set(
+			top.flatMap(({ seasonPlayers }) =>
+				seasonPlayers.map(({ name }) => name.toLowerCase()),
+			),
+		),
 		reserved: new Set(
 			top.flatMap(({ seasonPlayers }) => seasonPlayers.map(({ id }) => id)),
 		),
@@ -195,15 +207,21 @@ export async function secondDivisionSnapshot(
 	return { ...result, skipped };
 }
 
-/** Removes the players another tier keeps from each league's season. */
-function withoutReserved(
-	snapshots: readonly RealSnapshot[],
-	reserved: ReadonlySet<string>,
+/** A team without a Leaguepedia page keeps its scoreboard name, without logo. */
+function teamEntry(
+	id: string,
+	row: CargoRow | undefined,
+	logos: SourceData["logos"],
 ) {
-	return snapshots.map((snapshot) => ({
-		...snapshot,
-		seasonPlayers: snapshot.seasonPlayers.filter(({ id }) => !reserved.has(id)),
-	}));
+	if (!row) return { id, name: id };
+	const file = field(row, "Image");
+	const logo = file && logos.get(file);
+	return {
+		id,
+		name: required(row, "Name"),
+		short: field(row, "Short"),
+		logo: logo ? { file, ...logo } : undefined,
+	};
 }
 
 async function build({
@@ -213,7 +231,8 @@ async function build({
 	scope,
 	season,
 	target,
-	reserved = new Set(),
+	reserved,
+	topHandles,
 }: Build) {
 	const source = await acquire(client, scope);
 	const { pages, resolve } = teamResolver(source);
@@ -286,18 +305,9 @@ async function build({
 		const teams = [...new Set(leagueRosters.map(({ team }) => team))]
 			.sort(compare)
 			.map((id) => {
-				const row = pages.get(id);
-				if (!row) throw new Error(`Missing team page: ${id}`);
-				const file = field(row, "Image");
-				const logo = file && source.logos.get(file);
+				const { logo, ...team } = teamEntry(id, pages.get(id), source.logos);
 				if (!logo) missingLogos++;
-				return {
-					id,
-					name: required(row, "Name"),
-					short: field(row, "Short"),
-					league: league.id,
-					logo: logo ? { file, ...logo } : undefined,
-				};
+				return { ...team, league: league.id, logo };
 			});
 		const validated = realSnapshotSchema.parse({
 			provenance,
@@ -327,23 +337,29 @@ async function build({
 	// It has its own client so the provenance only lists Leaguepedia queries.
 	const apiTeams = await new Client(options).get(teamsUrl, parseApiTeams);
 	// A league whose gap nobody real can fill keeps its published file.
-	const previous = (
-		await Promise.all(built.map(({ league }) => published(target, league.id)))
-	).filter((row) => row !== undefined);
-	const { publish: closed, stale } = keepUnfilledLeagues(
-		await closeRoleGaps(
-			client,
-			preferOfficialStarters(
-				withoutReserved(mergeSamePlayers(built, aliases), reserved),
-				apiTeams,
-			),
-			undefined,
-			officialStarters(apiTeams),
-			previous,
-			reserved,
+	const previous = reserved
+		? []
+		: (
+				await Promise.all(
+					built.map(({ league }) => published(target, league.id)),
+				)
+			).filter((row) => row !== undefined);
+	const merged = mergeSamePlayers(built, aliases);
+	const filled = await closeRoleGaps(
+		client,
+		preferOfficialStarters(
+			reserved ? secondDivisionPlayers(merged, reserved) : merged,
+			apiTeams,
 		),
+		undefined,
+		officialStarters(apiTeams),
 		previous,
+		reserved,
 	);
+	// Only the playable tier needs five starters. Keep the recorded rosters after D4.
+	const { publish: closed, stale } = topHandles
+		? { publish: uniqueHandles(filled.snapshots, topHandles), stale: [] }
+		: keepUnfilledLeagues(filled, previous);
 	for (const validated of closed.map((row) => ({
 		...row,
 		provenance: { ...row.provenance, ...sources() },
@@ -371,6 +387,7 @@ async function build({
 	await publish(target, files);
 	return {
 		totals,
+		vacancies: reserved ? filled.unfilled : [],
 		oddities: { ...gameOddities, ...rosterOddities, missingLogos },
 		stale,
 		bytes: Buffer.byteLength([...files.values()].join("")),

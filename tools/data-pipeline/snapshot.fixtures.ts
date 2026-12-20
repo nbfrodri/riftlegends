@@ -295,7 +295,7 @@ export async function offline() {
 }
 
 /** The recorded LCK tournament, filed as a second division. */
-export const secondScope = [
+const secondScope = [
 	{ id: "LCK CL", name: "LCK Challengers League", pages: [tournament] },
 ];
 export const secondFile = () =>

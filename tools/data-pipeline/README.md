@@ -39,6 +39,9 @@ Los JSON separan el historial de plantillas de `seasonPlayers`, que asigna cada 
 | Temporada | La de las ligas top ya publicadas. Torneos con `TournamentLevel = Secondary`, oficiales, sin clasificatorios ni ascensos, como en [Cambio de temporada](#cambio-de-temporada). La Prime League entra aunque Leaguepedia marca sus splits como no oficiales |
 | Liga sin temporada | Se salta sin error (la LDL en 2026) y el resumen del PR la lista en «Segundas divisiones sin temporada» |
 | Liga top primero (D4) | Quien está en la temporada de una liga top sigue allí: sale de `seasonPlayers` de la segunda (no de sus partidas ni plantillas) y no puede cubrir un rol vacío |
+| Traspasos y homónimos (D11) | Entre segundas gana la última partida del jugador. Si dos personas comparten nombre, se distingue a la segunda con su id de Leaguepedia con huella. Los registros históricos se conservan |
+| Roles vacíos | La segunda no se juega. Si no hay sustituto real, el comando muestra el equipo y el rol y guarda la plantilla incompleta. La liga top sigue exigiendo cinco titulares reales |
+| Equipos sin página | Se conserva el nombre del marcador, sin logo |
 | Mezcla con el año anterior | Como en las ligas top: con menos de 150 partidas, los torneos de la temporada anterior alimentan solo los atributos |
 
 ## Jugadores y equipos
