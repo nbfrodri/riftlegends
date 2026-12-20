@@ -2,7 +2,7 @@ import type { MatchContent, MatchEvent, Side } from "@rift-legends/contracts";
 import { gameSecond } from "./player-state";
 
 /** Minutes each buff lasts after its objective falls. */
-const BUFF_MINUTES = { herald: 2, baron: 3, elder: 2 } as const;
+export const BUFF_MINUTES = { herald: 2, baron: 3, elder: 2 } as const;
 /** The counter each buffing objective adds to. */
 const TAKEN = { herald: "heralds", baron: "barons", elder: "elders" } as const;
 

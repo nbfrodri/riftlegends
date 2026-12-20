@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
+import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
 import { coreRules as rules } from "../../packages/core/pipeline.ts";
@@ -24,6 +25,7 @@ import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
+import { laneTowers } from "./timeline-lane-towers.ts";
 import {
 	melee,
 	mobility,
@@ -1195,7 +1197,12 @@ export async function acquireTimelines(
 }
 
 export function serializeTimelines(
-	file: RealTimelines | RealProPlays | RealProGanks | RealProChampions,
+	file:
+		| RealTimelines
+		| RealProPlays
+		| RealProGanks
+		| RealProChampions
+		| RealProTowers,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1303,6 +1310,15 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			gankTrades: gankTrades(digests),
+		}),
+	);
+	// The lane towers' falls by exposed minute, apart for the same reason (#1478).
+	await writeFile(
+		join(options.outputDir, "pro-towers.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			laneTowers: laneTowers(digests),
 		}),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
