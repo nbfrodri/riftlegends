@@ -1,6 +1,6 @@
 import { createI18n } from "@rift-legends/i18n";
 import { TooltipProvider } from "@rift-legends/ui-kit/components/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
@@ -8,7 +8,7 @@ import { initPalette } from "./accessibility/palette";
 import { initReduceMotion } from "./accessibility/reduce-motion";
 import { AssetsProvider } from "./assets";
 import { CareersProvider } from "./careers/careers";
-import { CoreProvider } from "./core";
+import { CoreProvider, createQueryClient } from "./core";
 import { CoreProbe } from "./core/probe";
 import { initGameCursor } from "./cursor/settings";
 import { connectDisplaySettings } from "./display/display-store";
@@ -31,7 +31,7 @@ async function start(root: HTMLElement) {
 	document.documentElement.lang = i18n.language;
 	createRoot(root).render(
 		<I18nextProvider i18n={i18n}>
-			<QueryClientProvider client={new QueryClient()}>
+			<QueryClientProvider client={createQueryClient()}>
 				<CoreProvider api={window.riftlegends.core}>
 					<CareersProvider api={window.riftlegends.careers}>
 						<AssetsProvider api={window.riftlegends.assets}>

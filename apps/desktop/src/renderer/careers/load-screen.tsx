@@ -43,7 +43,6 @@ function useTeamNames(contents: readonly string[]) {
 	const sets = [...new Set(contents)].sort();
 	const session = useQuery({
 		queryKey: ["careers", "names"],
-		staleTime: Number.POSITIVE_INFINITY,
 		enabled: sets.length > 0,
 		queryFn: async () => {
 			const opened = await core.open("quick");
@@ -55,7 +54,6 @@ function useTeamNames(contents: readonly string[]) {
 	const databases = useQueries({
 		queries: sets.map((content) => ({
 			queryKey: ["careers", "names", sessionId, content],
-			staleTime: Number.POSITIVE_INFINITY,
 			enabled: sessionId !== undefined,
 			queryFn: async () => {
 				const result = await core.query({
