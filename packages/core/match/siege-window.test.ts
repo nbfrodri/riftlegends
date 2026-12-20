@@ -230,6 +230,15 @@ describe("C1 · the baron lets the window close with one defender more, with fiv
 		expect(kinds(open(closeWithUp + 1, { baron: 31 }))).toEqual([]);
 	});
 
+	it("the final minute starts exactly 120 seconds after Baron falls", () => {
+		const state = open(closeWithUp + 1, { baron: 31 });
+		const taken = at(28, 35);
+		const baron = taken + state.context.rules.objectives.baron.respawn;
+		const siege = { ...state, objectives: { ...NEVER, baron } };
+		expect(reach(siege, "blue", taken + 119).closing).toBe(true);
+		expect(reach(siege, "blue", taken + 120).closing).toBe(false);
+	});
+
 	it("the elder does not move the limit", () => {
 		expect(kinds(open(closeWithUp + 1, { elder: 32 }))).toEqual([]);
 	});
