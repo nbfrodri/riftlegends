@@ -170,3 +170,16 @@ it("keeps previous games separate from current teams and rosters", async () => {
 		written.rosters.every((roster) => roster.tournament === tournament),
 	).toBe(true);
 });
+
+it("keeps a team without a Leaguepedia page under its scoreboard name, without logo", async () => {
+	await seedCache({ pagelessTeam: true });
+	const data = realSnapshotSchema.parse(JSON.parse(await offline()));
+	expect(data.teams.find(({ id }) => id === "KT Rolster")).toEqual({
+		id: "KT Rolster",
+		name: "KT Rolster",
+		league: "LCK",
+	});
+	expect(
+		data.games.some((game) => game.teams.some(({ id }) => id === "KT Rolster")),
+	).toBe(true);
+});

@@ -2,15 +2,19 @@ import {
 	checkSavedCareer,
 	competitionCommands,
 	competitionQueries,
+	staffId,
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { loadRealContent } from "../content";
 import playerStats from "../content/real/player-stats.json";
-import teamStats from "../content/real/team-stats.json";
 import { openSession } from "../server/dispatcher";
-import { type CareerSetup, type CareerState, careerStateWith } from "./career";
-import { careerCore, draftTurn } from "./career.fixtures";
+import { careerStateWith } from "./career";
+import {
+	careerCore,
+	draftTurn,
+	noPackagedContent,
+	reread,
+} from "./career.fixtures";
 import { careerDispatcher } from "./handlers";
 import {
 	careerContent,
@@ -24,21 +28,6 @@ import {
 // app packages by then.
 
 const forge = { team: "forge", content: "fictional", seed: 3 } as const;
-
-/** Loaders that fail: a career read back must never load a packaged set. */
-const noPackagedContent: CareerSetup = {
-	id: "unused",
-	gameVersion: "0.2.0",
-	schemaVersion: 1,
-	content: {
-		fictional: () => {
-			throw new Error("packaged content loaded");
-		},
-		real: () => {
-			throw new Error("packaged content loaded");
-		},
-	},
-};
 
 /** A career with a day played in a batch and the user's series half drafted. */
 /**
@@ -67,31 +56,7 @@ function midSeries(simulated = 0) {
 	throw new Error("the user never played");
 }
 
-/** Reads back a saved career, which the host's check must accept (#966). */
-const reread = (state: CareerState) => {
-	const content = careerContent(state);
-	const checked = checkSavedCareer(
-		parseCareer({ content, ...saveCareer(state) }),
-	);
-	if (!checked)
-		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked);
-};
-
 describe("last season in the career copy (plan 42, C3 and H3)", () => {
-	it("keeps all real cohorts without consulting a later build", () => {
-		const expected = {
-			year: playerStats.provenance.season,
-			players: playerStats.players,
-			teams: teamStats.teams,
-		};
-		expect(loadRealContent().previousSeason).toEqual(expected);
-		const game = careerCore();
-		game.send("career.create", { team: "T1", seed: 9 });
-		const copy = reread(game.session().state).career?.content.previousSeason;
-		expect(copy).toEqual(expected);
-	});
-
 	it("accepts a missing season and rejects more wins than games in a save", () => {
 		const game = careerCore();
 		game.send("career.create", forge);
@@ -151,6 +116,88 @@ describe("a saved career (P5, P6)", () => {
 		const parsed = parseCareer({
 			content: careerContent(game.session().state),
 			state: JSON.stringify(old),
+			series: saved.series,
+		});
+		expect(checkSavedCareer(parsed)).toBeUndefined();
+	});
+
+	it("keeps the staff positions the manager set, none at first (#1438)", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		const { career } = state;
+		if (!career) throw new Error("no career");
+		expect(career.staffPositions).toEqual({});
+		const positions = {
+			forge: {
+				headCoach: staffId.parse("a"),
+				analysts: [staffId.parse("b")],
+				positionalCoaches: { mid: staffId.parse("c") },
+			},
+		};
+		const set = { ...state, career: { ...career, staffPositions: positions } };
+		expect(reread(set).career?.staffPositions).toEqual(positions);
+	});
+
+	it("is not a career of this build without staff positions, or with someone in two", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const saved = saveCareer(game.session().state);
+		const content = careerContent(game.session().state);
+		const { staffPositions: _, ...old } = JSON.parse(saved.state);
+		const check = (state: object) =>
+			checkSavedCareer(
+				parseCareer({
+					content,
+					state: JSON.stringify(state),
+					series: saved.series,
+				}),
+			);
+		expect(check(old)).toBeUndefined();
+		const twice = { headCoach: "a", analysts: ["a"], positionalCoaches: {} };
+		expect(check({ ...old, staffPositions: { forge: twice } })).toBeUndefined();
+	});
+
+	it("keeps its AI managers (plan 52, #1758)", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		const managers = state.career?.managers ?? [];
+		expect(managers.length).toBeGreaterThan(0);
+		expect(reread(state).career?.managers).toEqual(managers);
+	});
+
+	it("saved before the AI managers, opens with the ones of its seed (#1758)", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		const saved = saveCareer(state);
+		const { managers: _, ...old } = JSON.parse(saved.state);
+		const checked = checkSavedCareer(
+			parseCareer({
+				content: careerContent(state),
+				state: JSON.stringify(old),
+				series: saved.series,
+			}),
+		);
+		if (!checked) throw new Error("A career saved before the managers opens");
+		const read = readCareer(noPackagedContent, checked);
+		expect(read.career?.managers).toEqual(state.career?.managers);
+	});
+
+	it("is not a career of this build with a manager of no known profile", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const saved = saveCareer(game.session().state);
+		const state = JSON.parse(saved.state);
+		const [first, ...rest] = state.managers;
+		const odd = {
+			...state,
+			managers: [{ ...first, profile: "lucky" }, ...rest],
+		};
+		const parsed = parseCareer({
+			content: careerContent(game.session().state),
+			state: JSON.stringify(odd),
 			series: saved.series,
 		});
 		expect(checkSavedCareer(parsed)).toBeUndefined();

@@ -17,7 +17,7 @@ export const leagueMemberExceptions: LeagueMemberExceptions = {
 };
 
 /** Playoffs, play-ins and qualifiers do not define who is in the league. */
-const sideStage = /play-?offs?|play-?in|road to|grand finals?/i;
+const sideStage = /play-?offs?|play-?in|road to|grand finals?|finals stage/i;
 
 /**
  * Ids of the teams that belong to the league: those that played the latest

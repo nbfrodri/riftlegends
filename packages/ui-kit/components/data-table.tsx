@@ -23,6 +23,7 @@ import {
 } from "react";
 import { cn } from "../lib/utils";
 import { ScrollArea } from "./scroll-area";
+import { SearchInput } from "./search-input";
 import { Tooltip } from "./tooltip";
 
 // Dense Caja table: click or Enter/Space on a header sorts, the filter box
@@ -91,6 +92,8 @@ type FilterProps =
 			filterable?: true;
 			filterLabel: string;
 			filterPlaceholder: string;
+			/** Accessible name of the filter's clear button. */
+			filterClearLabel: string;
 			/** Result count for the status line, announced while filtering. */
 			countLabel: (shown: number, total: number) => string;
 	  }
@@ -98,6 +101,7 @@ type FilterProps =
 			filterable: false;
 			filterLabel?: never;
 			filterPlaceholder?: never;
+			filterClearLabel?: never;
 			countLabel?: never;
 	  };
 
@@ -151,6 +155,7 @@ export function DataTable<Row extends RowData>({
 	filterable = true,
 	filterLabel,
 	filterPlaceholder,
+	filterClearLabel,
 	emptyText,
 	countLabel,
 	locale,
@@ -294,13 +299,14 @@ export function DataTable<Row extends RowData>({
 				<div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-3.5 py-2.5 text-table">
 					<label htmlFor={filterId} className="flex items-center gap-2">
 						<span className="text-muted">{filterLabel}</span>
-						<input
+						<SearchInput
 							id={filterId}
-							type="search"
 							value={String(table.state.globalFilter ?? "")}
 							placeholder={filterPlaceholder}
-							onChange={(event) => table.setGlobalFilter(event.target.value)}
-							className="h-7 w-52 rounded-control border border-line bg-surface px-2 text-text placeholder:text-muted"
+							onValueChange={table.setGlobalFilter}
+							clearLabel={filterClearLabel ?? ""}
+							className="w-52"
+							inputClassName="h-7 rounded-control border border-line bg-surface px-2 text-text placeholder:text-muted"
 						/>
 					</label>
 					<span role="status" className="ml-auto text-[13px] text-muted">

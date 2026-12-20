@@ -5,6 +5,7 @@ import {
 	type CareerState,
 	seasonOf,
 } from "./career";
+import { initialManagers } from "./managers";
 import {
 	keepSeason,
 	readKeptSeason,
@@ -57,6 +58,8 @@ export function saveCareer(
 		sacked,
 		offers,
 		records,
+		staffPositions,
+		managers,
 		season,
 	} = careerOf(state);
 	const { kept, ...rows } = keepSeason(season, previous?.career?.season);
@@ -74,6 +77,8 @@ export function saveCareer(
 			sacked,
 			offers,
 			records,
+			staffPositions,
+			managers,
 			season: kept,
 		}),
 		...rows,
@@ -96,16 +101,23 @@ export function readCareer(
 	saved: CheckedCareer,
 ): CareerState {
 	const { content } = saved;
-	const { season, ...career } = saved.state;
+	const { season: kept, managers, ...career } = saved.state;
+	const season = {
+		...seasonOf(career.set, content),
+		...readKeptSeason(kept, saved.records, content),
+	};
 	return {
 		setup,
 		career: {
 			...career,
 			content,
-			season: {
-				...seasonOf(career.set, content),
-				...readKeptSeason(season, saved.records, content),
-			},
+			season,
+			// Saved before the AI managers: the ones of its season's seed (#1758).
+			managers:
+				managers ??
+				(season.season
+					? initialManagers(season.season, content, career.team)
+					: []),
 		},
 	};
 }

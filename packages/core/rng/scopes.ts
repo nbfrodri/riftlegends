@@ -33,6 +33,8 @@ export const SCOPES = {
 	agePeak: 14,
 	/** The seed of each season of a career after its first, by year (#1429). */
 	season: 15,
+	/** The AI managers, by season, catalog index and club (plan 52, §4.7). */
+	managers: 16,
 } as const;
 
 /**
@@ -89,4 +91,6 @@ export const CONTEST_IDS = {
 	gankTrade: 56,
 	/** #1474: whether a side with the rival's base open goes for the next inhibitor in a minute. */
 	nextInhibitor: 57,
+	/** #1478: whether a side goes for the lanes' inner towers in a minute. */
+	innerTower: 58,
 } as const;

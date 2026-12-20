@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import type { CargoRow } from "./client.ts";
-import { discoverSeason, mixLeagueGames, selectPages } from "./season.ts";
+import { secondDivisions } from "./scope.ts";
+import {
+	discoverSeason,
+	discoverSecondDivisions,
+	mixLeagueGames,
+	selectPages,
+} from "./season.ts";
 
 type Row = Record<string, string>;
 const recorded = async (fixture = "tournaments-six-leagues") =>
@@ -197,4 +203,50 @@ it("S7 applies the explicit exceptions", async () => {
 	const lck = found.scope.find(({ id }) => id === "LCK")?.pages ?? [];
 	expect(lck).not.toContain("LCK/2026 Season/Cup");
 	expect(lck).toContain("LCK 2026 Season Opening");
+});
+
+it("D2 finds each second division's main tournaments of the season and skips a league without one", async () => {
+	const rows = await recorded("tournaments-second-divisions");
+	const found = await discoverSecondDivisions(
+		fakeClient(rows, () => 50),
+		2026,
+	);
+	expect(found.skipped).toEqual(["LDL"]);
+	expect(found.scope.map(({ id }) => id)).toEqual(
+		secondDivisions.map(({ id }) => id).filter((id) => id !== "LDL"),
+	);
+	const pages = (id: string) =>
+		found.scope.find((league) => league.id === id)?.pages;
+	// Its qualifiers and promotions are filed under the same league.
+	expect(pages("CD")).toEqual([
+		"Circuito Desafiante/2026 Season/Split 1",
+		"Circuito Desafiante/2026 Season/Split 1 Playoffs",
+		"Circuito Desafiante/2026 Season/Split 2",
+		"Circuito Desafiante/2026 Season/Split 2 Playoffs",
+	]);
+	// Leaguepedia files the Prime League splits as unofficial.
+	expect(pages("PRM")).toContain(
+		"Prime League 1st Division/2026 Season/Summer Split",
+	);
+	const all = found.scope.flatMap((league) => league.pages).join("\n");
+	expect(all).not.toMatch(/Promotion|Qualifier/);
+	expect(found.scope.every((league) => league.pages.length)).toBe(true);
+});
+
+it("D2 mixes last season into a second division below the game threshold", async () => {
+	const rows = await recorded("tournaments-second-divisions");
+	const found = await discoverSecondDivisions(
+		fakeClient([...rows, ...shifted(rows, 2025)], (page) =>
+			page.startsWith("PCS/2026") ? 40 : 100,
+		),
+		2026,
+	);
+	const pcs = found.scope.find(({ id }) => id === "PCS");
+	expect(pcs?.previousPages).toEqual([
+		"PCS/2025 Season/Spring Season",
+		"PCS/2025 Season/Summer Season",
+	]);
+	expect(
+		found.scope.find(({ id }) => id === "LCK CL")?.previousPages,
+	).toBeUndefined();
 });

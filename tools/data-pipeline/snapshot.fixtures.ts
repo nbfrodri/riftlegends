@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { teamsUrl } from "./logos.ts";
 import { dataDragonUrl } from "./scope.ts";
-import { snapshot } from "./snapshot.ts";
+import { secondDivisionSnapshot, snapshot } from "./snapshot.ts";
 
 let directory: string;
 export let cacheDir: string;
@@ -39,6 +39,8 @@ export async function responses(
 		unknownChampion?: boolean;
 		orphanDraft?: boolean;
 		renamedTeam?: boolean;
+		/** KT Rolster has no `Teams` page (small second-division teams). */
+		pagelessTeam?: boolean;
 	} = {},
 ) {
 	const games = await fixture("games");
@@ -190,6 +192,7 @@ export async function responses(
 					...cargo(
 						[...teamNames]
 							.filter((name) => name !== "T1")
+							.filter((name) => !options.pagelessTeam || name !== "KT Rolster")
 							.map((name) => ({ OverviewPage: name, Name: name, Short: name })),
 					).cargoquery,
 				],
@@ -236,12 +239,9 @@ export async function responses(
 	]);
 }
 
-export async function recordSnapshot(
-	options?: Parameters<typeof responses>[0],
-) {
-	const bodies = await responses(options);
-	let now = Date.parse(pointInTime);
-	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+/** A fetch that answers each Cargo table, wiki action or URL from `bodies`. */
+function recorded(bodies: ReadonlyMap<string, unknown>) {
+	return vi.fn<typeof globalThis.fetch>(async (input) => {
 		const url = new URL(String(input));
 		const key =
 			url.searchParams.get("tables") ??
@@ -251,16 +251,23 @@ export async function recordSnapshot(
 		if (!body) throw new Error(`Unexpected query: ${url}`);
 		return Response.json(body);
 	});
-	await snapshot({
-		cacheDir,
-		outputDir,
-		scope,
-		fetch,
+}
+
+function clock() {
+	let now = Date.parse(pointInTime);
+	return {
 		now: () => now,
-		sleep: async (ms) => {
+		sleep: async (ms: number) => {
 			now += ms;
 		},
-	});
+	};
+}
+
+export async function recordSnapshot(
+	options?: Parameters<typeof responses>[0],
+) {
+	const fetch = recorded(await responses(options));
+	await snapshot({ cacheDir, outputDir, scope, fetch, ...clock() });
 }
 
 export async function seedCache(options?: Parameters<typeof responses>[0]) {
@@ -268,10 +275,13 @@ export async function seedCache(options?: Parameters<typeof responses>[0]) {
 	await rm(outputDir, { recursive: true, force: true });
 }
 
-export async function offline() {
-	const fetch = vi.fn<typeof globalThis.fetch>(() => {
+const noNetwork = () =>
+	vi.fn<typeof globalThis.fetch>(() => {
 		throw new Error("Network access in offline mode");
 	});
+
+export async function offline() {
+	const fetch = noNetwork();
 	await snapshot({
 		cacheDir,
 		outputDir,
@@ -282,4 +292,40 @@ export async function offline() {
 	});
 	expect(fetch).not.toHaveBeenCalled();
 	return readFile(join(outputDir, "lck.json"), "utf8");
+}
+
+/** The recorded LCK tournament, filed as a second division. */
+const secondScope = [
+	{ id: "LCK CL", name: "LCK Challengers League", pages: [tournament] },
+];
+export const secondFile = () =>
+	join(outputDir, "second-divisions", "lck-cl.json");
+
+/** Writes the top-league file, then the same games as a second division. */
+export async function recordSecondDivisions(emptyRoster = false) {
+	await recordSnapshot();
+	const bodies = await responses();
+	if (emptyRoster) bodies.set("Players", cargo([]));
+	const fetch = recorded(bodies);
+	return secondDivisionSnapshot({
+		cacheDir,
+		outputDir,
+		scope: secondScope,
+		fetch,
+		...clock(),
+	});
+}
+
+export async function offlineSecondDivisions() {
+	const fetch = noNetwork();
+	await secondDivisionSnapshot({
+		cacheDir,
+		outputDir,
+		scope: secondScope,
+		offline: true,
+		fetch,
+		now: () => Date.parse("2030-01-01"),
+	});
+	expect(fetch).not.toHaveBeenCalled();
+	return readFile(secondFile(), "utf8");
 }

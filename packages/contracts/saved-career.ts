@@ -1,10 +1,17 @@
 import { z } from "zod";
-import { boardObjective, careerId, teamId } from "./career/index";
+import {
+	aiManager,
+	boardObjective,
+	careerId,
+	seasonRecordSchema,
+	teamId,
+} from "./career/index";
 import { competitionId, offerId, offerKind } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
 import { previousSeason } from "./previous-season";
+import { staffPositions } from "./staff";
 
 // What a career's file must hold before the core reads it (#966): its state as
 // `saveCareer` writes it and the series records of its own rows. A file is the
@@ -119,15 +126,14 @@ const savedCareerState = z.strictObject({
 	 * The last closed seasons as the reputation reads them, oldest first
 	 * (plan 14 §6, R1): the season in play is not one yet.
 	 */
-	records: z.array(
-		z.strictObject({
-			season: z.int(),
-			level: count,
-			placement: z.int().min(1),
-			teams: z.int().min(1),
-			titles: z.array(count),
-		}),
-	),
+	records: z.array(seasonRecordSchema),
+	/** The staff positions a manager set, by team (plan 29, #1438). */
+	staffPositions: z.record(teamId, staffPositions),
+	/**
+	 * The AI managers (plan 52, #1758). A career saved before them has none:
+	 * the core generates them from its seed when it reads it.
+	 */
+	managers: z.array(aiManager).optional(),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),

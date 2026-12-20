@@ -1,8 +1,9 @@
 import {
+	type AiManager,
 	type BoardObjective,
 	type ContentSet,
-	type CoreError,
 	competitionCommands,
+	type StaffPositions,
 } from "@rift-legends/contracts";
 import { seasonBody } from "../competition/exhibition";
 import {
@@ -13,11 +14,14 @@ import {
 } from "../competition/handlers";
 import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
+import { initialManagers } from "./managers";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
+import { staffPromotions } from "./staff";
 
 // The career module (plan 13, P1): one state and one position that compose the
 // season, and in Phase 6 the market, the staff and the finances.
@@ -79,6 +83,16 @@ export interface Career {
 	 * The reputation is not saved: it is worked out of them (R3).
 	 */
 	readonly records: readonly SeasonRecord[];
+	/**
+	 * The staff positions a manager set, by team (plan 29, #1600); any other
+	 * team holds the ones its AI gives it, which are not saved.
+	 */
+	readonly staffPositions: Readonly<Record<string, StaffPositions>>;
+	/**
+	 * The AI managers (plan 52, #1758): one per AI club, generated from the
+	 * season's seed. The user's club has none.
+	 */
+	readonly managers: readonly AiManager[];
 }
 
 export interface CareerState {
@@ -89,11 +103,6 @@ export interface CareerState {
 
 export const careerStateWith = (setup: CareerSetup): CareerState => ({
 	setup,
-});
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
 });
 
 /**
@@ -115,7 +124,8 @@ export const seasonOf = (
  * The `career.create` command (plan 13, C1): copies the content set, creates
  * the season of its formats with `team` as the user's, and emits
  * `career.created` before the season's facts and the board's objectives
- * after them, in one block.
+ * after them, then the AI's promotions to head coach (plan 29, P8), in one
+ * block.
  */
 export function createCareer(
 	state: CareerState,
@@ -140,6 +150,7 @@ export function createCareer(
 	const created = createSeason(seasonOf(set, content), payload);
 	if (!created.ok) return created;
 	const board = boardObjectives(payload, team);
+	const opened = created.state.season;
 	const versions = {
 		game: state.setup.gameVersion,
 		content: content.version,
@@ -165,6 +176,8 @@ export function createCareer(
 				sacked: null,
 				offers: [],
 				records: [],
+				staffPositions: {},
+				managers: opened ? initialManagers(opened, content, team) : [],
 			},
 		},
 		facts: [
@@ -182,6 +195,7 @@ export function createCareer(
 			},
 			...created.facts,
 			{ type: "career.objectivesSet", ...board },
+			...staffPromotions(content),
 		],
 	};
 }
