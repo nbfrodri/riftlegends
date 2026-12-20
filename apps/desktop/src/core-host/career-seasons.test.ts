@@ -8,7 +8,7 @@ import { careerFolder, type Point, playCareer } from "./career.fixtures";
 // through gives what playing on without closing gives.
 
 const hosts = careerFolder();
-/** Where the career that closes goes on from the reference's first season. */
+/** Where the reference goes on from the first season of the career that closes. */
 const forks = careerFolder();
 
 const never = () => false;
@@ -64,27 +64,18 @@ describe("a career that plays two seasons (#1429)", () => {
 	});
 
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {
-		// Neither career closes in the first season, so it is played once (#1737):
-		// the one that closes goes on from a copy of the reference taken where
-		// that season ends, which is one more restart.
-		const reference = playCareer(hosts, {
-			seed: 5,
-			...halfway,
-			seasons: 2,
-			done: never,
-			close: never,
-			fork: forks,
-		});
-		const { forked } = reference;
-		if (!forked) throw new Error("The reference never ended its first season");
+		// Neither career closes in the first season, so it is played once (#1737).
+		// The career that closes plays it in memory, rolls over and closes as
+		// before; the reference goes on, never closing, from a copy of it taken
+		// at the last command of that season.
 		const closedAt: Point[] = [];
 		const first = { preseason: true, midDay: true, midSeries: true };
-		const reopened = playCareer(forks, {
+		const reopened = playCareer(hosts, {
 			seed: 5,
 			...halfway,
 			seasons: 2,
 			done: never,
-			from: forked,
+			fork: forks,
 			close: (at) => {
 				if (at.season !== 2) return false;
 				const close =
@@ -97,6 +88,16 @@ describe("a career that plays two seasons (#1429)", () => {
 				if (close) closedAt.push(at);
 				return close;
 			},
+		});
+		const { forked } = reopened;
+		if (!forked) throw new Error("The career never ended its first season");
+		const reference = playCareer(forks, {
+			seed: 5,
+			...halfway,
+			seasons: 2,
+			done: never,
+			close: never,
+			from: forked,
 		});
 		expect(closedAt.some(({ preseason }) => preseason)).toBe(true);
 		expect(closedAt.some(({ midDay }) => midDay)).toBe(true);

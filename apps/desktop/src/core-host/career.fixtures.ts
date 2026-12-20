@@ -287,6 +287,9 @@ interface Forked {
 	readonly facts: readonly Record<string, unknown>[];
 	readonly play: Player;
 	readonly commands: number;
+	/** The options its player plays by, which the play from it must keep. */
+	readonly seasons: number;
+	readonly batch: number | undefined;
 }
 
 /** A new host with no packaged content that loads career `id` at `position`. */
@@ -345,6 +348,8 @@ export function playCareer(
 	let play: Player;
 	let first = 1;
 	if (from) {
+		if (from.seasons !== seasons || from.batch !== options.batch)
+			throw new Error("A copy goes on with the options it was played by");
 		({ id } = from);
 		({ core, game } = reload(hosts, id, from.position));
 		facts.push(...from.facts);
@@ -383,6 +388,8 @@ export function playCareer(
 				facts: [...facts],
 				play: play.fork(),
 				commands,
+				seasons,
+				batch: options.batch,
 			};
 		}
 		const at = {
