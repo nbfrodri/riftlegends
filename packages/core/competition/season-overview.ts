@@ -1,6 +1,6 @@
 import { drawStatuses } from "./draw-view";
 import type { RunningSeason } from "./handlers";
-import { projectSchedule } from "./season-views";
+import { nextSlot, slotById } from "./season-views";
 import { stageKey } from "./stage-model";
 
 type Status = "pending" | "live" | "finished";
@@ -14,11 +14,11 @@ export function seasonOverview(season: RunningSeason | undefined) {
 			{ startDay, endDay },
 		]),
 	);
-	const schedule = projectSchedule(season);
-	const next = schedule.find(({ status }) => status !== "played");
+	const next = nextSlot(season);
 	// The user's series may open its stage's first day: the day has begun, so
 	// the stage is live with nothing played yet (#1035).
-	const waiting = schedule.find(({ id }) => id === season.pending);
+	const waiting =
+		season.pending === undefined ? undefined : slotById(season, season.pending);
 	const started = waiting && stageKey(waiting);
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const competitions = season.formats.map(({ id }) => {
