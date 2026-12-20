@@ -111,13 +111,23 @@ it("A4 · uses real teams, players and champions", () => {
 // Since E15 (#1474) base turrets fall only to a push with reach and fewer
 // games trail: 1,413 of 4,900. 5,400 keep 1,568 (5,200 give 1,502, too near
 // the floor), rate 27.2 % (user, 16-12). Since E17 (#1478) only 1,180 of
-// 5,400 trail: expected to fail until #1672 (user, 20-12).
-it.fails("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 5,400 games)", () => {
-	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 5400);
-	expect(trailed).toBeGreaterThan(1500);
-	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
-	expect(won / trailed).toBeLessThanOrEqual(0.3);
-}, 600_000);
+// 5,400 trail (1,154 since E18): the sample is expected to fail until #1672,
+// and the rate (29.6 %) is its own test so that mark does not hide it (user, 20-12).
+describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lone game, 5,400 games)", () => {
+	let measured: ReturnType<typeof comebacks> | undefined;
+	const lone = () => {
+		measured ??= comebacks(fictionalMatchContent, 5400);
+		return measured;
+	};
+	it.fails("more than 1,500 games trail", () => {
+		expect(lone().trailed).toBeGreaterThan(1500);
+	}, 600_000);
+	it("the trailing team wins 15–30 %", () => {
+		const { comebacks: won, trailed } = lone();
+		expect(won / trailed).toBeGreaterThanOrEqual(0.15);
+		expect(won / trailed).toBeLessThanOrEqual(0.3);
+	}, 600_000);
+});
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.
@@ -1247,13 +1257,14 @@ describe.each(POOLS)(
 			});
 		}
 
-		// Since E17 (#1478) the control and packaged pools give 31.1 % and
-		// 31.5 % on 1,000 games: expected to fail until #1672 (user, 20-12).
+		// Since E18 (#1471) late fights are bigger: on 1,000 games the real pool
+		// gives 32.9 %, expected to fail until #1672, while control (22.6 %),
+		// packaged (24.1 %) and real champions (26.8 %) hold (user, 20-12).
 		const comebackStatus: Record<(typeof POOLS)[number], Status> = {
-			control: "misses",
-			packaged: "misses",
+			control: "holds",
+			packaged: "holds",
 			"real-champions": "holds",
-			real: "holds",
+			real: "misses",
 		};
 		(comebackStatus[pool] === "misses" ? it.fails : it)(
 			"K4 · 3,000 gold behind at minute 20, a team wins 15–30 %",
