@@ -249,6 +249,8 @@ Probado y descartado: exigir dos jugadores más para el barón (K2 49 min), más
 
 ## Ampliación: torres interiores al ritmo pro (#1478)
 
+**Prueba.** La tabla «Lane towers per 5 min» de `pnpm calibrate:match` compara las caídas por partida del pool real con las de los pros. Separa exteriores e interiores desde el 15:00, deja abierto el último tramo y excluye las torres de base y del nexo. K66 por tramo y los asedios se leen en la tabla de variedad, sin banda nueva.
+
 **Causa.** E5 hacía la probabilidad del empuje inversa a la vida efectiva, con la interior de referencia. Desde el 15:00 la exterior tiene más vida efectiva que la interior (unos 20.700 frente a 14.000), así que la interior caía antes que la exterior: unas 6 veces el ritmo pro del 15:00 al 20:00 y 4 veces del 20:00 al 25:00. En el pro es al revés: la interior aguanta mucho más hasta el 25:00.
 
 **Regla.** Un empuje toma la interior como la exterior. Además, cada bando decide una vez por minuto si va a por las interiores, con la probabilidad del pro: torres interiores tomadas por segundo expuestas entre las exteriores tomadas por segundo, en el mismo tramo de 5 min desde el 15:00. Vale para los empujes y para las ventanas tras una pelea. Los datos son `pro-towers.json` (`laneTowers`, del pipeline).

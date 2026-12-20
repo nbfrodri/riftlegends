@@ -1,3 +1,4 @@
+import towers from "../../content/real/pro-towers.json";
 import timelines from "../../content/real/timelines.json";
 import { idiv } from "../../math/int";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
@@ -9,6 +10,8 @@ import { varietyLines } from "./variety";
 import { varietyBandRows } from "./variety-bands";
 
 const pro = timelines.pace;
+const towerGames = Object.values(towers.games).reduce((a, b) => a + b);
+const proFalls = (falls = 0) => (falls / towerGames).toFixed(2);
 const clock = (seconds: number) =>
 	`${idiv(seconds, 60)}:${String(seconds % 60).padStart(2, "0")}`;
 const one = (value: number) => (value / 100).toFixed(2);
@@ -78,6 +81,19 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 				one(towers100),
 				one(proSpan(from)?.towers100 ?? 0),
 			]),
+		),
+		"### Lane towers per 5 min (per game, sim / pro)",
+		table(
+			["From minute", "Outer", "Pro outer", "Inner", "Pro inner"],
+			pace.spans
+				.filter((s) => s.from >= 15)
+				.map(({ from, outer100, inner100 }, i) => [
+					String(from),
+					one(outer100),
+					proFalls(towers.laneTowers.outer[i]?.[0]),
+					one(inner100),
+					proFalls(towers.laneTowers.inner[i]?.[0]),
+				]),
 		),
 		"### Inhibitors per 5 min (per game, sim / pro)",
 		table(
