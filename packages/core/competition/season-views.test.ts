@@ -1,7 +1,10 @@
 import { competitionViews } from "@rift-legends/contracts";
+import fc from "fast-check";
 import { expect, test } from "vitest";
 import { idiv, max } from "../math/int";
+import type { RunningSeason } from "./handlers";
 import { accepted, client, season, teams, window } from "./season.fixtures";
+import * as seasonViews from "./season-views";
 
 type Core = ReturnType<typeof client>;
 type Fact = Record<string, unknown> & { type: string };
@@ -188,6 +191,104 @@ test("Q4: schedule filters by team and every series carries its id", () => {
 		}),
 	).toEqual(mine.filter((slot) => slot.day === day));
 	expect(view(core, "competition.schedule", { team: "nobody" })).toEqual([]);
+});
+
+function assertLookupEquivalence(running: RunningSeason) {
+	const { nextSlot, projectSchedule, slotById } = seasonViews;
+	const schedule = projectSchedule(running);
+	const ids = new Set(
+		running.calendar.flatMap(({ series }) => series.map(({ id }) => id)),
+	);
+	for (const id of ids) {
+		expect(slotById(running, id)).toEqual(
+			schedule.find((slot) => slot.id === id),
+		);
+	}
+	expect(slotById(running, "__missing_series__")).toBeUndefined();
+	for (const team of [...teams.map(({ id }) => id), "__missing_team__"]) {
+		expect(nextSlot(running, team)).toEqual(
+			projectSchedule(running, { team }).find(
+				({ status }) => status !== "played",
+			),
+		);
+	}
+	expect(nextSlot(running)).toEqual(
+		schedule.find(({ status }) => status !== "played"),
+	);
+}
+
+function runningSeason(core: Core) {
+	const running = core.state().season;
+	if (!running) throw new Error("expected a running season");
+	return running;
+}
+
+function roundRobinCalendar() {
+	const core = client();
+	accepted(core.send("season.create", roundRobin));
+	const running = runningSeason(core);
+	return (days: number[]) => ({
+		...running,
+		calendar: running.calendar.map((entry) => ({
+			...entry,
+			series: entry.series.slice(0, days.length).map((slot, index) => ({
+				...slot,
+				day: days[index] as number,
+			})),
+		})),
+	});
+}
+
+test("#1752: default lookups skip day -1 and include day 0", () => {
+	const running = roundRobinCalendar()([-1, -1, 0, 0]);
+	const { nextSlot, projectSchedule, slotById } = seasonViews;
+	const hidden = projectSchedule(running, { fromDay: -1 })[0];
+	if (!hidden) throw new Error("expected an offseason series");
+	expect([
+		nextSlot(running)?.day,
+		nextSlot(running, "forge")?.day,
+		slotById(running, hidden.id)?.day,
+	]).toEqual([0, 0, undefined]);
+});
+
+test("#1752: lookups match the default schedule across random calendars", () => {
+	const withDays = roundRobinCalendar();
+	fc.assert(
+		fc.property(
+			fc.array(fc.integer({ min: -3, max: 3 }), { maxLength: 6 }),
+			(days) => {
+				assertLookupEquivalence(withDays(days));
+			},
+		),
+	);
+});
+
+const playoffs = {
+	...season,
+	competitions: [
+		{
+			...league,
+			stages: [
+				{
+					...league.stages[0],
+					play: { type: "singleElim", size: 4, bestOf: [1, 1] },
+				},
+			],
+		},
+	],
+};
+
+test.each([
+	["round robin", roundRobin],
+	["playoffs", playoffs],
+] as const)("#1752: schedule lookups agree throughout %s", (_, setup) => {
+	const core = client();
+	accepted(core.send("season.create", setup));
+	for (let day = overview(core).day; day !== null; day = overview(core).day) {
+		assertLookupEquivalence(runningSeason(core));
+		accepted(core.send("season.playDay", { day }));
+	}
+	assertLookupEquivalence(runningSeason(core));
 });
 
 test("#679: each series names its round, its Bo and its place in the day of its competition", () => {
@@ -447,22 +548,7 @@ test("E5: series.summary and match.view read only the user's series in play", ()
 
 test("Q3: the bracket gives each series its teams, origin and result as it is played", () => {
 	const core = client();
-	accepted(
-		core.send("season.create", {
-			...season,
-			competitions: [
-				{
-					...league,
-					stages: [
-						{
-							...league.stages[0],
-							play: { type: "singleElim", size: 4, bestOf: [1, 1] },
-						},
-					],
-				},
-			],
-		}),
-	);
+	accepted(core.send("season.create", playoffs));
 	type Match = {
 		id: string;
 		round: number;

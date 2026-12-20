@@ -1,7 +1,7 @@
 import type { PickRecordsView } from "@rift-legends/contracts";
 import { QueryRejection } from "../server/dispatcher";
 import type { RunningSeason, SeasonSession } from "./handlers";
-import { projectSchedule } from "./season-views";
+import { slotById } from "./season-views";
 
 interface Where {
 	/** The series the record is for: it never counts itself. */
@@ -67,8 +67,7 @@ export function pickRecords(
 	{ series }: { series: string },
 ) {
 	const season = state.season;
-	const slot =
-		season && projectSchedule(season).find(({ id }) => id === series);
+	const slot = season && slotById(season, series);
 	if (!season || !slot)
 		return new QueryRejection({ code: "unknown-series", params: { series } });
 	return pickRecordsOf(season, {
