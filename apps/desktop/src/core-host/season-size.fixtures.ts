@@ -313,16 +313,8 @@ export function measureGrowth(
 /** Why a career saved: the kind of command, as the app sends them. */
 type SaveKind = "draft" | "mid-day" | "day" | "series";
 
-/**
- * Plays a real career to the end of its season as the app does (#729): days
- * in adaptive batches, the user's series drafted command by command or
- * simulated in turns, each command saved in the career's file by the host's
- * own snapshot. Returns what each save cost, by the kind of command.
- */
-export function measureCareer(team: string, seed: number, dir: string) {
-	let maxSeries = INITIAL_BATCH;
-	let overviews = 0;
-	let session: Session<CareerState> = openSession(
+function openBenchCareer(): Session<CareerState> {
+	return openSession(
 		1,
 		careerStateWith({
 			id: "bench",
@@ -336,6 +328,27 @@ export function measureCareer(team: string, seed: number, dir: string) {
 			},
 		}),
 	);
+}
+
+function saveKind(command: string, state: CareerState): SaveKind {
+	if (command === "season.playDay")
+		return state.career?.season?.dayLog ? "mid-day" : "day";
+	return command.startsWith("season.play") ||
+		command === "season.simulateSeries"
+		? "series"
+		: "draft";
+}
+
+/**
+ * Plays a real career to the end of its season as the app does (#729): days
+ * in adaptive batches, the user's series drafted command by command or
+ * simulated in turns, each command saved in the career's file by the host's
+ * own snapshot. Returns what each save cost, by the kind of command.
+ */
+export function measureCareer(team: string, seed: number, dir: string) {
+	let maxSeries = INITIAL_BATCH;
+	let overviews = 0;
+	let session = openBenchCareer();
 	let store: CareerStore | undefined;
 	const saves: { kind: SaveKind; serialize: number; write: number }[] = [];
 
@@ -367,17 +380,8 @@ export function measureCareer(team: string, seed: number, dir: string) {
 			});
 		const written = performance.now();
 		if (kind !== "career.create") {
-			const season = session.state.career?.season;
 			saves.push({
-				kind: kind.startsWith("season.play")
-					? kind === "season.playDay"
-						? season?.dayLog
-							? "mid-day"
-							: "day"
-						: "series"
-					: kind === "season.simulateSeries"
-						? "series"
-						: "draft",
+				kind: saveKind(kind, session.state),
 				serialize: serialized - started,
 				write: written - serialized,
 			});
