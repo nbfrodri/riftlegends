@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
+import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
 
 // Plan 31, E1: a custom tournament of four teams (single elimination, Bo1)
 // played with my team from start to finish, skipping the matches.
 
-test.use({ systemLocale: "es-ES" });
+test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
@@ -18,7 +18,10 @@ async function choose(page: Page, combobox: string, option: string) {
 }
 
 /** One Bo1 of my team through Lado y orden, Draft, Roles, Plan, Partida and Resultado. */
-async function playMySeries(page: Page) {
+async function playMySeries(
+	page: Page,
+	core: Awaited<ReturnType<typeof recordCore>>,
+) {
 	await expect(heading(page, "Lado y orden")).toBeVisible();
 	// #1297: in a bracket, game 1's priority is the better seed's, not a draw.
 	// #1264: the team is a logo before the text.
@@ -29,10 +32,11 @@ async function playMySeries(page: Page) {
 		}),
 	).toBeVisible();
 	await chooseLastSide(page);
+	const from = await core.mark();
 	await button(page, "Confirmar decisión").click();
 	await button(page, "Ir al draft").click();
 	await expect(heading(page, "Draft")).toBeVisible();
-	await makeDraftMoves(page);
+	await makeDraftMoves(page, undefined, { core, from });
 	await expect(heading(page, "Roles")).toBeVisible();
 	await button(page, "Confirmar reparto").click();
 	await expect(heading(page, "Plan de partida")).toBeVisible();
@@ -45,8 +49,10 @@ async function playMySeries(page: Page) {
 
 test("E1: a custom tournament played with my team from start to finish", async ({
 	appWindow: page,
+	electronApp,
 }) => {
 	test.setTimeout(240_000);
+	const core = await recordCore(electronApp);
 	await page
 		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("button", { name: "Torneo" })
@@ -80,7 +86,7 @@ test("E1: a custom tournament played with my team from start to finish", async (
 		if (await champion.isVisible()) break;
 		if (await play.isVisible()) {
 			await play.click();
-			await playMySeries(page);
+			await playMySeries(page, core);
 			series++;
 			await expect(
 				champion.or(out).or(page.getByText(`Juegas con ${mine}.`)),
