@@ -150,11 +150,12 @@ describe("E6 · the window goes to the nexus towers only if it can close", () =>
 
 	it("still takes the rest of the structures with the defenders up", () => {
 		const state = open(closeWithUp + 1);
+		// An outer tower: the inner ones wait for the side's own draw (#1478).
 		const lane = {
 			...state,
-			red: { ...state.red, towers: { top: 1, mid: 3, bot: 3 } },
+			red: { ...state.red, towers: { top: 0, mid: 3, bot: 3 } },
 		};
-		expect(taken(lane)).toContain("tower2");
+		expect(taken(lane)).toContain("tower1");
 		const inhibitor = {
 			...state,
 			red: {
@@ -362,6 +363,34 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 			...state.blue,
 			buffs: { ...state.blue.buffs, baron: state.minute + 3 },
 		},
+	});
+
+	it("can press the base in the last minute of Baron without gaining reach to close (#1478)", () => {
+		const state = open(ROLES.length);
+		const until = (baron: number) =>
+			presses({
+				...state,
+				blue: { ...state.blue, buffs: { ...state.blue.buffs, baron } },
+			});
+		expect(until(state.minute + 1)).toBe(true);
+		expect(until(state.minute)).toBe(false);
+	});
+
+	it("presses until the second the three minutes of Baron expire (#1478)", () => {
+		const state = open(ROLES.length);
+		const taken = at(state.minute - 3, 35);
+		const respawn = state.context.rules.objectives.baron.respawn;
+		const siege = {
+			...state,
+			objectives: { ...NEVER, baron: taken + respawn },
+			blue: {
+				...state.blue,
+				buffs: { ...state.blue.buffs, baron: state.minute },
+			},
+		};
+		expect(reach(siege, "blue", taken + 179).pressing).toBe(true);
+		expect(reach(siege, "blue", taken + 180).pressing).toBe(false);
+		expect(reach(siege, "red", taken + 179).pressing).toBe(false);
 	});
 
 	it("takes the next one with the reach for sure once one is down", () => {
