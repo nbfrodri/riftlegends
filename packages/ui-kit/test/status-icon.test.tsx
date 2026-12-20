@@ -71,7 +71,20 @@ test("the coach whistle keeps the classic silhouette: a round chamber and a mout
 		.getByRole("img", { name: "Coach" })
 		.querySelector("path")
 		?.getAttribute("d");
-	// An arc for the chamber (A…) and the mouthpiece line (M10 6v4).
+	// An arc for the chamber (A…) and the mouthpiece line (M10 5v4).
 	expect(d).toMatch(/A7 7/);
-	expect(d).toContain("M10 6v4");
+	expect(d).toContain("M10 5v4");
+});
+
+test("the coach whistle sits centred in its box, level with the text", () => {
+	render(<StatusIcon status="coach" label="Coach" />);
+	const d =
+		screen
+			.getByRole("img", { name: "Coach" })
+			.querySelector("path")
+			?.getAttribute("d") ?? "";
+	// The mouthpiece top and the chamber (radius 7, so 14 tall) span y 5 to 19:
+	// centred on 12 in the 24 box.
+	expect(d).toContain("M21 5a1");
+	expect(d).toMatch(/A7 7 0 1 1 9 5z$/);
 });
