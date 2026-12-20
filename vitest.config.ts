@@ -79,6 +79,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/presence.test.ts",
 		// 300 seeds at two skirmishing values and 800 property runs (#1590).
 		"packages/core/match/skirmishing.test.ts",
+		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
+		"packages/core/match/trades-sample.test.ts",
 		"packages/core/draft/properties.test.ts",
 		// Whole series and seasons checked against their own facts (plan 44).
 		"packages/core/draft/consistency.test.ts",
