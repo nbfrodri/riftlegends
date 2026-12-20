@@ -4,6 +4,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
 import type { Career, CareerState } from "./career";
+import { closeManagerSeasons } from "./managers";
 import { boardObjectives } from "./objectives";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { receivedFact } from "./offers";
@@ -92,6 +93,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 				history: result ? [...career.history, result] : career.history,
 				offers,
 				records,
+				managers: closeManagerSeasons(career.managers, closed),
 			},
 		},
 		facts: [
