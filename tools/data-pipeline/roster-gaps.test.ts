@@ -269,3 +269,15 @@ test("closing the gaps looks up the former holders by handle", async () => {
 	expect(unfilled).toEqual([]);
 	expect(roleGaps(snapshots[0] as RealSnapshot)).toEqual([]);
 });
+
+test("top reservations ignore case when filling roles", () => {
+	const result = fillRoleGaps(
+		[source()],
+		current([{ Link: "AbE", Player: "AbE", Role: "Support" }]),
+		undefined,
+		undefined,
+		[],
+		new Set(["abe"]),
+	);
+	expect(result.unfilled).toHaveLength(1);
+});

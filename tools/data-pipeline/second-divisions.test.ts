@@ -62,7 +62,18 @@ test("D3 a second division's teams are those of its latest regular split", () =>
 });
 
 test("D11 player and team ids are unique across top and second divisions and fit 64 characters", () => {
-	const all = [...top, ...second];
+	const all = [
+		...top.map((snapshot) => {
+			const members = leagueTeamIds(snapshot);
+			return {
+				...snapshot,
+				seasonPlayers: snapshot.seasonPlayers.filter((p) =>
+					members.has(p.team),
+				),
+			};
+		}),
+		...second,
+	];
 	// A guest can appear in another league’s history (KCB in LEC).
 	const teams = all.flatMap((snapshot) => [...leagueTeamIds(snapshot)]);
 	expect(teams.length).toBe(new Set(teams).size);
@@ -126,5 +137,28 @@ test("D13 only the pipeline reads the second divisions; the calibration reads th
 			.map((specifier) => specifier.split("content/real/")[1] ?? "")
 			.filter((name) => name !== "teams.json" && name.endsWith(".json"));
 		expect(snapshots.sort(), file).toEqual(topFiles);
+	}
+});
+
+test("D4 LEC guests retain their summer starters in LFL", () => {
+	const team = "Karmine Corp Blue";
+	const players = second
+		.find((s) => s.league.id === "LFL")
+		?.seasonPlayers.filter((p) => p.team === team)
+		.map((p) => p.name);
+	expect(players).toEqual(
+		expect.arrayContaining(["Tao", "Yukino", "Kamiloo", "Looki", "Prime"]),
+	);
+});
+
+test("D11 season teams follow the last game after merging aliases", () => {
+	for (const snapshot of second) {
+		const latest = new Map<string, string>();
+		for (const game of [...snapshot.games].sort((a, b) =>
+			a.date.localeCompare(b.date),
+		))
+			for (const line of game.lines) latest.set(line.player, line.team);
+		for (const p of snapshot.seasonPlayers)
+			if (latest.has(p.id)) expect.soft(p.team, p.id).toBe(latest.get(p.id));
 	}
 });

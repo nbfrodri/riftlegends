@@ -2,12 +2,16 @@ import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { expect, it } from "vitest";
+import { Client } from "./client.ts";
+import { uniqueHandles } from "./second-division-players.ts";
 import {
+	cacheDir,
 	offlineSecondDivisions,
 	outputDir,
 	recordSecondDivisions,
 	secondFile,
 } from "./snapshot.fixtures.ts";
+import { secondDivisionSnapshot } from "./snapshot.ts";
 
 const read = async (file: string) =>
 	realSnapshotSchema.parse(JSON.parse(await readFile(file, "utf8")));
@@ -53,4 +57,42 @@ it("reports vacancies in the unplayed tier without inventing players or dropping
 	expect(division.rosters.length).toBeGreaterThan(0);
 	expect(division.seasonPlayers).toEqual([]);
 	expect(result.vacancies.length).toBeGreaterThan(0);
+});
+
+it("isolates provenance from the top league client", async () => {
+	await recordSecondDivisions();
+	const options = {
+		cacheDir,
+		outputDir,
+		offline: true,
+		scope: [
+			{
+				id: "LCK CL",
+				name: "LCK Challengers League",
+				pages: ["LCK/2026 Season/Rounds 1-2"],
+			},
+		],
+	};
+	const client = new Client(options);
+	client.queries.set(
+		"https://lol.fandom.com/api.php?top",
+		"2026-01-01T00:00:00.000Z",
+	);
+	const before = await readFile(secondFile(), "utf8");
+	await secondDivisionSnapshot(options, client);
+	expect((await readFile(secondFile(), "utf8")) === before).toBe(true);
+});
+
+it("reserves generated handles and resolves an occupied fallback", async () => {
+	await recordSecondDivisions();
+	const s = await read(secondFile());
+	s.seasonPlayers = ["A", "B", "C"].map((id, i) => ({
+		id,
+		name: i === 2 ? "B" : "A",
+		team: "Alpha",
+		sub: false,
+	}));
+	const players = uniqueHandles([s], new Set(["a"]))[0]?.seasonPlayers ?? [];
+	const names = players.map((p) => p.name.toLowerCase());
+	expect(new Set(["a", ...names]).size).toBe(4);
 });
