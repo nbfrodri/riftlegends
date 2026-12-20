@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { swissNeighbour } from "../src/renderer/competition/swiss/swiss-layout";
+import { layoutSwiss, swissNeighbour } from "../src/renderer/competition/swiss/swiss-layout";
 
 const card = (key: string, y: number) => ({ key, y });
 // Column 0 has two series, column 1 none, column 2 three.
@@ -29,4 +29,26 @@ test("left and right stay put when no column has series that way", () => {
 
 test("an unknown card has no neighbour", () => {
 	expect(swissNeighbour(columns, 0, "zz", "down")).toBeUndefined();
+});
+
+test("a single unpaired round centres its pool between the two outcome boxes", () => {
+	const layout = layoutSwiss(
+		{ wins: 1, losses: 1, totalRounds: 1, rounds: [], teams: [] },
+		100,
+	);
+	expect(layout).toMatchObject({
+		width: 232,
+		height: 132,
+		columns: [
+			{ x: 0, pools: [{ id: "1:0-0", y: 46, height: 64 }] },
+			{
+				x: 132,
+				round: null,
+				boxes: [
+					{ id: "2:qualified", y: 24 },
+					{ id: "2:eliminated", y: 86 },
+				],
+			},
+		],
+	});
 });
