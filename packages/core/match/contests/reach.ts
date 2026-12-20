@@ -7,6 +7,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { inhibitorDownIn } from "../map-state";
+import { BUFF_MINUTES } from "../objective-state";
 import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
 import {
@@ -74,7 +75,7 @@ function baronPressure(state: MatchState, side: Side, at: number) {
 	if (expires !== state.minute) return expires > state.minute;
 	const taken =
 		state.objectives.baron - state.context.rules.objectives.baron.respawn;
-	return taken <= at && at < taken + 180;
+	return taken <= at && at < taken + BUFF_MINUTES.baron * 60;
 }
 
 /** How far past the inner towers a side reaches (`reach`). */
