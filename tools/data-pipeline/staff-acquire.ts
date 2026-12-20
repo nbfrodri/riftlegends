@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
+import {
+	type RealSnapshot,
+	realSnapshotSchema,
+} from "@rift-legends/contracts/real-snapshot";
 import {
 	type RealStaffRoles,
 	realStaffRoles,
@@ -10,7 +13,13 @@ import { domesticLeagues, internationalLeagues } from "./history.ts";
 import { acquireNationalities } from "./nationality.ts";
 import { person } from "./normalization.ts";
 import { compare, inList } from "./queries.ts";
-import { leagues } from "./scope.ts";
+import {
+	leagues,
+	secondDivisionDir,
+	secondDivisionStaffFile,
+	secondDivisions,
+	snapshotFile,
+} from "./scope.ts";
 import { seasonOf } from "./season.ts";
 import { buildStaffSources, type StaffRows } from "./staff-roles.ts";
 
@@ -105,22 +114,23 @@ interface StaffOptions extends ClientOptions {
 	outputDir: string;
 }
 
-export async function staffRoles(
-	options: StaffOptions,
-	client = new Client(options),
-) {
-	const snapshots = await Promise.all(
-		leagues.map(async ({ id }) =>
-			realSnapshotSchema.parse(
-				JSON.parse(
-					await readFile(
-						join(options.outputDir, `${id.toLowerCase()}.json`),
-						"utf8",
-					),
-				),
-			),
-		),
+async function readSnapshots(paths: readonly string[]) {
+	const read = (path: string) =>
+		readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
+			if (error.code !== "ENOENT") throw error;
+		});
+	const bodies = await Promise.all(paths.map(read));
+	return bodies.flatMap((body) =>
+		body === undefined ? [] : [realSnapshotSchema.parse(JSON.parse(body))],
 	);
+}
+
+async function writeStaffRoles(
+	options: StaffOptions,
+	client: Client,
+	snapshots: readonly RealSnapshot[],
+	file: string,
+) {
 	const pages = snapshots
 		.flatMap((snapshot) => snapshot.tournaments.map(({ id }) => id))
 		.sort(compare);
@@ -130,7 +140,7 @@ export async function staffRoles(
 		snapshots,
 		await acquireStaff(client, pages, season),
 	);
-	const file: StaffRolesFile = {
+	const roles: StaffRolesFile = {
 		provenance: {
 			source: "Leaguepedia",
 			domain: "lol.fandom.com",
@@ -144,12 +154,41 @@ export async function staffRoles(
 		},
 		staff,
 	};
-	const path = join(options.outputDir, "staff-roles.json");
+	const path = join(options.outputDir, file);
 	await mkdir(dirname(path), { recursive: true });
-	await writeFile(path, await preserveStaffRoles(path, file));
+	await writeFile(path, await preserveStaffRoles(path, roles));
 	return {
 		staff: staff.length,
 		roles: staff.filter(({ role }) => role).length,
 		nationalities: staff.filter(({ nationality }) => nationality).length,
 	};
+}
+
+/** The staff of the six top leagues, in `staff-roles.json`. */
+export async function staffRoles(
+	options: StaffOptions,
+	client = new Client(options),
+) {
+	const snapshots = await readSnapshots(
+		leagues.map(({ id }) => join(options.outputDir, snapshotFile(id))),
+	);
+	if (snapshots.length !== leagues.length)
+		throw new Error("A top league snapshot is missing");
+	return writeStaffRoles(options, client, snapshots, "staff-roles.json");
+}
+
+/**
+ * The staff of the second divisions (plan 53, D10), in its own file and with
+ * its own provenance, so the top file keeps its bytes.
+ */
+export async function secondDivisionStaffRoles(
+	options: StaffOptions,
+	client = new Client(options),
+) {
+	const snapshots = await readSnapshots(
+		secondDivisions.map(({ id }) =>
+			join(options.outputDir, secondDivisionDir, snapshotFile(id)),
+		),
+	);
+	return writeStaffRoles(options, client, snapshots, secondDivisionStaffFile);
 }

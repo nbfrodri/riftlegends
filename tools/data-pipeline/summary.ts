@@ -4,6 +4,7 @@ import {
 	type RealSnapshot,
 	realSnapshotSchema,
 } from "@rift-legends/contracts/real-snapshot";
+import { bridgePlayers, bridgeSection } from "./bridge-players.ts";
 import { groupBy } from "./normalization.ts";
 import type { UnfilledGap } from "./roster-gaps.ts";
 import {
@@ -13,6 +14,7 @@ import {
 	snapshotFile,
 } from "./scope.ts";
 import { seasonOf } from "./season.ts";
+import { commonSeason } from "./second-division-content.ts";
 
 type League = Pick<
 	RealSnapshot,
@@ -177,4 +179,21 @@ if (import.meta.main) {
 		readLeagues(after),
 	]);
 	console.log(summarize(previous, current));
+	const topIds = new Set<string>(leagues.map(({ id }) => id));
+	const top = current.filter(({ league }) => topIds.has(league.id));
+	const second = current.filter(({ league }) => !topIds.has(league.id));
+	commonSeason(top, second);
+	// Written by `pnpm data:content` (plan 53 §4.2).
+	const points: { league: string; points: number }[] = JSON.parse(
+		await readFile(join(after, "second-division-points.json"), "utf8"),
+	);
+	console.log(
+		`\n${bridgeSection(
+			bridgePlayers(
+				top,
+				second,
+				new Map(points.map((row) => [row.league, row.points])),
+			),
+		)}`,
+	);
 }
