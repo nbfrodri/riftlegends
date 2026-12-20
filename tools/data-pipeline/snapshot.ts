@@ -8,6 +8,7 @@ import {
 import { mergeSamePlayers } from "./canonical-players.ts";
 import { type CargoRow, Client, type ClientOptions } from "./client.ts";
 import { normalizeGames } from "./games.ts";
+import { leagueTeamIds } from "./league-members.ts";
 import { parseApiTeams, teamsUrl } from "./logos.ts";
 import {
 	championResolver,
@@ -172,15 +173,22 @@ export async function snapshot(
  */
 export async function secondDivisionSnapshot(
 	options: SnapshotOptions,
-	client = new Client(options),
-	closedSeasons = client.withCache(join(options.cacheDir, "history")),
+	parent = new Client(options),
+	closedSeasons = parent.withCache(join(options.cacheDir, "history")),
 ) {
+	// Its own query log: the provenance lists only the second divisions' queries.
+	const client = parent.withCache(options.cacheDir);
 	const top = (
 		await Promise.all(leagues.map(({ id }) => published(options.outputDir, id)))
 	).filter((row) => row !== undefined);
 	const season = seasonOf(top);
 	if (!season)
 		throw new Error("No published top league: run the top snapshot first");
+	// A guest team (KCB in the LEC) does not keep its players out of its league.
+	const members = top.flatMap((snapshot) => {
+		const ids = leagueTeamIds(snapshot);
+		return snapshot.seasonPlayers.filter(({ team }) => ids.has(team));
+	});
 	const discovered = options.scope
 		? undefined
 		: await discoverSecondDivisions(client, season, closedSeasons);
@@ -195,14 +203,8 @@ export async function secondDivisionSnapshot(
 		scope,
 		season: discovered ? season : undefined,
 		target: join(options.outputDir, secondDivisionDir),
-		topHandles: new Set(
-			top.flatMap(({ seasonPlayers }) =>
-				seasonPlayers.map(({ name }) => name.toLowerCase()),
-			),
-		),
-		reserved: new Set(
-			top.flatMap(({ seasonPlayers }) => seasonPlayers.map(({ id }) => id)),
-		),
+		topHandles: new Set(members.map(({ name }) => name.toLowerCase())),
+		reserved: new Set(members.map(({ id }) => id)),
 	});
 	return { ...result, skipped };
 }

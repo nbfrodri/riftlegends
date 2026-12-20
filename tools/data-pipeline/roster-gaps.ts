@@ -128,12 +128,14 @@ export function fillRoleGaps(
 	previous: readonly RealSnapshot[] = [],
 	reserved: ReadonlySet<string> = new Set(),
 ) {
-	const taken = new Set([
-		...reserved,
-		...snapshots.flatMap((snapshot) =>
-			snapshot.seasonPlayers.map(({ id }) => id),
-		),
-	]);
+	const taken = new Set(
+		[
+			...reserved,
+			...snapshots.flatMap((snapshot) =>
+				snapshot.seasonPlayers.map(({ id }) => id),
+			),
+		].map((id) => id.toLowerCase()),
+	);
 	const unfilled: UnfilledGap[] = [];
 	const filled = snapshots.map((snapshot) => {
 		const added: RealSnapshot["seasonPlayers"] = [];
@@ -147,7 +149,7 @@ export function fillRoleGaps(
 					team: row.Team,
 					role: roleOf(row.Role ?? undefined),
 				}))
-				.filter(({ id }) => !taken.has(id));
+				.filter(({ id }) => !taken.has(id.toLowerCase()));
 			const roster = free
 				.filter((row) => row.team === gap.name && row.role === gap.role)
 				.sort((a, b) => compare(a.id, b.id));
@@ -177,7 +179,7 @@ export function fillRoleGaps(
 				unfilled.push({ league: snapshot.league.id, ...gap });
 				continue;
 			}
-			taken.add(found.id);
+			taken.add(found.id.toLowerCase());
 			added.push({
 				id: found.id,
 				name: found.name ?? found.id,

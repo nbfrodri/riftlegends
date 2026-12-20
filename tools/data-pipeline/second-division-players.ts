@@ -36,7 +36,8 @@ export function secondDivisionPlayers(
 	}));
 }
 
-/** Distinct wiki pages can share a handle. Reuse the opaque id for homonyms. */
+/** Distinct wiki pages can share a handle. Reuse the opaque id for homonyms,
+ * numbered if that is taken too. */
 export function uniqueHandles(
 	snapshots: readonly RealSnapshot[],
 	top: ReadonlySet<string>,
@@ -45,10 +46,20 @@ export function uniqueHandles(
 	return snapshots.map((snapshot) => ({
 		...snapshot,
 		seasonPlayers: snapshot.seasonPlayers.map((player) => {
-			const key = player.name.toLowerCase();
-			if (seen.has(key)) return { ...player, name: player.id };
-			seen.add(key);
-			return player;
+			const name = freeHandle(player, seen);
+			seen.add(name.toLowerCase());
+			return { ...player, name };
 		}),
 	}));
+}
+
+function freeHandle(player: Player, seen: ReadonlySet<string>) {
+	const free = (name: string) => !seen.has(name.toLowerCase());
+	if (free(player.name)) return player.name;
+	if (free(player.id)) return player.id;
+	for (let i = 2; ; i++) {
+		const suffix = `~${i}`;
+		const name = player.id.slice(0, 64 - suffix.length) + suffix;
+		if (free(name)) return name;
+	}
 }
