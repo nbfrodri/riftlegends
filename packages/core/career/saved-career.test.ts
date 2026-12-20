@@ -194,6 +194,51 @@ describe("a saved career (P5, P6)", () => {
 		expect(check({ ...old, staffPositions: { forge: twice } })).toBeUndefined();
 	});
 
+	it("keeps its AI managers (plan 52, #1758)", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		const managers = state.career?.managers ?? [];
+		expect(managers.length).toBeGreaterThan(0);
+		expect(reread(state).career?.managers).toEqual(managers);
+	});
+
+	it("saved before the AI managers, opens with the ones of its seed (#1758)", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		const saved = saveCareer(state);
+		const { managers: _, ...old } = JSON.parse(saved.state);
+		const checked = checkSavedCareer(
+			parseCareer({
+				content: careerContent(state),
+				state: JSON.stringify(old),
+				series: saved.series,
+			}),
+		);
+		if (!checked) throw new Error("A career saved before the managers opens");
+		const read = readCareer(noPackagedContent, checked);
+		expect(read.career?.managers).toEqual(state.career?.managers);
+	});
+
+	it("is not a career of this build with a manager of no known profile", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const saved = saveCareer(game.session().state);
+		const state = JSON.parse(saved.state);
+		const [first, ...rest] = state.managers;
+		const odd = {
+			...state,
+			managers: [{ ...first, profile: "lucky" }, ...rest],
+		};
+		const parsed = parseCareer({
+			content: careerContent(game.session().state),
+			state: JSON.stringify(odd),
+			series: saved.series,
+		});
+		expect(checkSavedCareer(parsed)).toBeUndefined();
+	});
+
 	it("goes on as if it had never been saved", () => {
 		const game = midSeries();
 		const session = game.session();
