@@ -1,0 +1,14 @@
+[
+	{"league":"LCK CL","points":0,"rule":"bridge","bridgePlayers":9,"value":0},
+	{"league":"LFL","points":-4,"rule":"median","bridgePlayers":5,"value":69},
+	{"league":"LES","points":-2,"rule":"median","bridgePlayers":2,"value":69.5},
+	{"league":"PRM","points":-3,"rule":"median","bridgePlayers":1,"value":69},
+	{"league":"TCL","points":-3,"rule":"median","bridgePlayers":3,"value":68},
+	{"league":"NACL","points":-6,"rule":"median","bridgePlayers":3,"value":65},
+	{"league":"LRN","points":-5,"rule":"median","bridgePlayers":0,"value":64.5},
+	{"league":"CD","points":-9,"rule":"bridge","bridgePlayers":11,"value":-1},
+	{"league":"LRS","points":-10,"rule":"median","bridgePlayers":1,"value":61},
+	{"league":"VCS","points":-5,"rule":"median","bridgePlayers":6,"value":66},
+	{"league":"LJL","points":-6,"rule":"median","bridgePlayers":0,"value":65},
+	{"league":"PCS","points":-4,"rule":"median","bridgePlayers":1,"value":66}
+]
