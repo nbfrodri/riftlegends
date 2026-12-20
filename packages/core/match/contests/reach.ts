@@ -69,14 +69,12 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 
 /** The buff counter names the minute of expiry. The respawn keeps the
  * second at which Baron fell, so a mid-minute take gets all three minutes. */
-function baronUntil(state: MatchState, side: Side) {
+function baronPressure(state: MatchState, side: Side, at: number) {
 	const expires = state[side].buffs.baron;
-	if (expires < state.minute) return 0;
+	if (expires !== state.minute) return expires > state.minute;
 	const taken =
 		state.objectives.baron - state.context.rules.objectives.baron.respawn;
-	const start = gameSecond(expires, 0);
-	const end = taken + 180;
-	return end >= start && end < start + 60 ? end : start;
+	return taken <= at && at < taken + 180;
 }
 
 /** How far past the inner towers a side reaches (`reach`). */
@@ -90,12 +88,12 @@ function reachPast(
 	const defenders = up[rival].length;
 	const ahead = up[side].length - defenders >= LEAD;
 	const { closeWithUp } = state.context.rules.conversion;
-	const remaining = baronUntil(state, side) - at;
-	const closes = closeWithUp + (remaining > 60 && ahead ? 1 : 0);
+	const buffed = state[side].buffs.baron > state.minute + 1;
+	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
 	const first =
 		defenders <= closes ||
 		(ahead && defenders <= closeWithUp + 1) ||
-		remaining > 0;
+		baronPressure(state, side, at);
 	return {
 		closing: defenders <= closes,
 		pressing: inhibitorDown(state[rival], at)

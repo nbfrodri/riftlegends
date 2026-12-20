@@ -181,10 +181,9 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const seed = from + index;
 		const setup = scenario(edge, seed, pool);
 		const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
-		// Event gold omits farm lost during respawns. K4 reads the scoreboard.
-		const mark = snapshots[20];
-		if (!mark) throw new Error("Missing minute 20");
-		const at20 = { blue: mark.blue.gold, red: mark.red.gold };
+		const at20 = { blue: 0, red: 0 };
+		for (const e of events.filter((e) => e.minute <= 20))
+			for (const s of ["blue", "red"] as const) at20[s] += e.gold[s];
 		const seconds = matchDuration(events.at(-1));
 		const ended = snapshots.at(-1)?.players ?? [];
 		const stats = playerStats(
