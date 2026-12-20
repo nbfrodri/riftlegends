@@ -66,9 +66,10 @@ test("the pros' fights of two or more deaths from 14:00, by the phase of their f
 });
 
 test("a side that lost more than five in one fight, a respawn inside it, is left out (#1471)", () => {
-	const deaths: GameDigest["deaths"] = [6, 7, 8, 9, 10, 6].map(
-		(pid, i) => [1800 + i * 10, pid],
-	);
+	const deaths: GameDigest["deaths"] = [6, 7, 8, 9, 10, 6].map((pid, i) => [
+		1800 + i * 10,
+		pid,
+	]);
 	const [mid, late] = fightScores([game(deaths)]);
 	expect(mid).toEqual(empty());
 	expect(late).toEqual(empty());
