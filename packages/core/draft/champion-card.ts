@@ -8,8 +8,7 @@ import { abs } from "../math/int";
 import type { SeriesState } from "./series";
 
 type Opponent =
-	| AiContent["matchups"][number]
-	| NonNullable<AiContent["counters"]>[number];
+	AiContent["matchups"][number] | NonNullable<AiContent["counters"]>[number];
 
 /** Newer sets have mirrored rows. Older ones may only describe the other side. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748

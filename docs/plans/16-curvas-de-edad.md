@@ -26,6 +26,7 @@ Tus jugadores cambian cada pretemporada según su edad. Las mecánicas (mecánic
 | Pretemporada (Inicio) | «Evolución de la plantilla»: cada jugador con los atributos que suben o bajan, con icono de flecha arriba o abajo y su número nuevo |
 | Ficha de jugador | Junto a cada atributo que cambió en la última pretemporada, el mismo icono; el tooltip dice el motivo: «Bajó 1 por la edad (27 años); su ética de trabajo lo frenó» |
 | Ficha de jugador, cabecera | La etapa por grupo en palabras: «Mecánicas: en su mejor momento», «Lectura: aún mejorando», «Veteranía: subiendo» |
+| Ficha de jugador, cabecera | El pico propio como estimación: «Pico: 24–27 años (estimado)», más estrecho cuanto más sabes de él y la cifra con conocimiento alto (plan 19, S7) |
 | Guía | Página nueva `docs/guia/evolucion.md` con las curvas, un ejemplo y el efecto de la ética de trabajo |
 
 Sin signos ni «Δ»: el cambio se dice con icono y palabras.
@@ -43,6 +44,7 @@ Sin signos ni «Δ»: el cambio se dice con icono y palabras.
 | E5 | **Rendimientos decrecientes:** la subida se reduce cerca de 100 y nunca lleva un atributo por encima de 100; la bajada nunca por debajo de 0 | Atributo 99 con la mayor subida; atributo 1 con la mayor bajada |
 | E6 | **Fracciones sin pérdida:** un cambio de 0,5 al año suma 1 punto en dos años; el resto se guarda en centésimas enteras, sin flotantes | Restos negativos; 10 años seguidos dan lo mismo que la suma de las curvas |
 | E7 | **Pico propio determinista:** misma semilla de carrera y jugador, mismo pico; reparto −2..+2 con pesos 1·2·4·2·1 en 10⁴ jugadores dentro de tolerancia | Dos carreras con semillas distintas: picos distintos para el mismo jugador ([P3](#9-preguntas-para-el-usuario)) |
+| E7b | **Pico propio visible como estimación** (regla en [S7 del plan 19](19-scouting.md#2-lista-de-tests)): con conocimiento bajo, la ficha de un jugador ajeno muestra un rango de años que contiene el real, nunca «Desconocido»; con conocimiento alto, la cifra. Tus jugadores, siempre la cifra | **Conocimiento bajo: se ve una estimación, nunca «Desconocido»** |
 | E8 | **Sin fecha de nacimiento:** se usa la mediana de su rol en el contenido (22 o 23) y el informe lo marca como estimado | Solo año de nacimiento: `ageOn` del contrato |
 | E9 | **Enganche del entrenamiento:** una cuota entrenada de 0 no cambia nada; con cuota 5.000 la bajada se reduce a la mitad y la subida no cambia | Cuota fuera de 0–5.000: error |
 | E10 | **Nivel:** el nivel cambia con la media ponderada de los cambios de atributos (pesos y estiramiento ×1,3 del pipeline, [plan 11](11-datos-reales.md#diseño)); sin cambios, el nivel es el mismo byte a byte | Los pesos viven en `contracts`, y el pipeline da el mismo contenido byte a byte tras moverlos |
@@ -193,7 +195,7 @@ El nivel no se recalcula de cero (el del pipeline lleva un término de carrera q
 
 - **Inicio, en la pretemporada:** tarjeta «Evolución de la plantilla» con tus jugadores, cada uno con sus atributos que cambiaron (icono de flecha y número nuevo). Un clic abre la ficha.
 - **Ficha:** icono junto a cada atributo cambiado en la última pretemporada, con el tooltip Caja de causas; en la cabecera, la etapa por grupo en palabras («aún mejorando», «en su mejor momento», «bajando poco a poco», «subiendo»).
-- **Pico propio oculto** ([P4](#9-preguntas-para-el-usuario)): la etapa usa la curva sin el pico propio; el informe anual deja ver si un jugador es precoz o tardío.
+- **Pico propio como estimación** ([P4](#9-preguntas-para-el-usuario), cambiado en #1787): la etapa usa la curva sin el pico propio; la ficha muestra el rango de años y el informe anual deja ver si un jugador es precoz o tardío.
 
 ## 7. Troceado
 
@@ -239,7 +241,7 @@ Detalles que el plan no fijaba:
 | P1 | ¿En qué grupo van los seis atributos que el issue no asignaba? | **A.** Gestión de oleadas y Peleas a Línea; Roaming y Versatilidad a Lectura; Concentración y Trabajo en equipo a Veteranía. **B.** Cada uno al grupo de su área de la ficha (Línea, Mapa→Lectura, Pelea→Mecánicas, Mental y Equipo→Veteranía). **C.** Sin curva: no cambian con la edad | **A**: Peleas depende del posicionamiento más que de las manos, y Versatilidad (pool) crece con los años |
 | P2 | ¿Cuándo se aplica la evolución? | **A.** Una vez al año, en la pretemporada. **B.** Cada mes del juego, en pasos pequeños. **C.** Al cerrar cada split | **A**: un solo momento que el jugador espera y entiende, y un hecho al año |
 | P3 | ¿El pico propio es de la carrera o del jugador? | **A.** De la carrera: sale de su semilla, así que cada carrera es distinta. **B.** Del jugador: el mismo en todas las carreras. **C.** Sin pico propio | **A**: encaja con el meta propio de cada carrera y evita que un jugador real sea siempre «el que decae antes» |
-| P4 | ¿Se ve el pico propio? | **A.** Oculto: se intuye por el informe anual y lo revelará el staff (plan 29). **B.** Siempre visible en la ficha. **C.** Oculto sin forma de verlo | **A**: da valor al staff y al seguimiento sin esconderlo para siempre |
+| P4 | ¿Se ve el pico propio? | **A.** Como estimación: un rango de años que se estrecha con el conocimiento (plan 19, S7) y el informe anual; el staff lo afina (plan 29). **B.** Siempre visible en la ficha. **C.** Oculto sin forma de verlo | **A**: da valor al staff y al seguimiento sin esconderlo para siempre |
 | P5 | ¿Ajuste de la curva por rol? | **A.** Support +1 año en todos los grupos. **B.** Sin ajuste. **C.** Uno por rol (top +0,5, support +1, el resto 0) | **A**: es la única diferencia clara en los datos (§3); top está en el borde |
 | P6 | ¿Azar en la evolución anual? | **A.** Ninguno: la variedad sale del pico propio y la ética. **B.** Ruido pequeño (±0,5 por grupo y año) con su flujo | **A**: más fácil de explicar en el tooltip y de probar; el azar ya llega con forma y regens |
 | P7 | ¿Potencial oculto ya en este plan? | **A.** No: solo techo decreciente; el potencial llega con los regens. **B.** Sí: techo propio por jugador, que limita la subida | **A**: los jugadores reales ya están cerca de su nivel; el potencial importa sobre todo en los regens |
@@ -254,6 +256,6 @@ Todas las recomendaciones de §9, aprobadas por el usuario. P7 y P8 se le enseñ
 | D1 | Los grupos de §4: Gestión de oleadas y Peleas en Línea; Roaming y Versatilidad en Lectura; Concentración y Trabajo en equipo en Veteranía |
 | D2 | La evolución se aplica una vez al año, en la pretemporada, sin azar |
 | D3 | El pico propio es de la carrera: sale de su semilla, así que cambia entre carreras |
-| D4 | El pico propio está oculto: se intuye por el informe anual y lo revelará el staff (plan 29) |
+| D4 | El pico propio se ve como estimación («24–27 años»), nunca como «Desconocido»; la cifra, con conocimiento alto. Cambia el «oculto» del 11-12 (#1787) |
 | D5 | Support, +1 año en todos los grupos; el resto de roles, sin ajuste |
 | D6 | Sin potencial oculto ni retiradas en este plan: llegan con los regens |

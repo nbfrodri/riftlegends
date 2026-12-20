@@ -37,14 +37,14 @@
 		"verify:fast": "biome ci && pnpm dup && tsc -b && pnpm test:fast && pnpm knip"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
+		"@biomejs/biome": "2.6.11",
 		"@stryker-mutator/core": "10.1.1",
 		"@stryker-mutator/vitest-runner": "10.1.1",
-		"@types/node": "26.6.11",
+		"@types/node": "26.6.12",
 		"happy-dom": "21.0.4",
 		"jscpd": "5.4.3",
-		"knip": "6.53.0",
-		"lefthook": "2.3.2",
+		"knip": "6.56.0",
+		"lefthook": "2.3.3",
 		"typescript": "7.0.2",
 		"vitest": "5.1.2"
 	}

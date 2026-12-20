@@ -32,12 +32,7 @@ interface NatureInput {
 type Champions = ReadonlyMap<string, ChampionTraits>;
 
 export type AxisId =
-	| "resources"
-	| "risk"
-	| "plays"
-	| "engage"
-	| "damage"
-	| "pool";
+	"resources" | "risk" | "plays" | "engage" | "damage" | "pool";
 
 export interface Axis {
 	readonly id: AxisId;
