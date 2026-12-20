@@ -18,12 +18,7 @@ import type { KnownRole, StaffSource } from "./staff-roles.ts";
 // spread fixed by each person's id.
 
 type Signal =
-	| "meta"
-	| "star-ban"
-	| "pool-drain"
-	| "comfort"
-	| "pocket"
-	| "flex";
+	"meta" | "star-ban" | "pool-drain" | "comfort" | "pocket" | "flex";
 
 /** What a team gives to estimate its staff. */
 export interface StaffTeam {
