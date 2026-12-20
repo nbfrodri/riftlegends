@@ -30,11 +30,7 @@ export interface StaffValueInput {
 }
 
 export type StaffValuePart =
-	| "base"
-	| "position"
-	| "league"
-	| "titles"
-	| "limit";
+	"base" | "position" | "league" | "titles" | "limit";
 
 export function staffMarketValue(
 	input: StaffValueInput,
