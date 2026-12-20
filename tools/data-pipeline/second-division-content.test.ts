@@ -3,7 +3,12 @@ import { expect, test } from "vitest";
 import { academies } from "./academies.ts";
 import { bridgePairs, bridgeSection } from "./bridge-players.ts";
 import { leagueMemberExceptions, leagueTeamIds } from "./league-members.ts";
-import { median, minBridgePlayers, nearestPoints } from "./league-points.ts";
+import {
+	divisionPoints,
+	median,
+	minBridgePlayers,
+	nearestPoints,
+} from "./league-points.ts";
 import { leagueRating } from "./league-strength.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
@@ -296,6 +301,22 @@ test("D7 a region without bridge players says so", () => {
 test("D5 on a plateau of equal values the lowest points win", () => {
 	expect(nearestPoints((p) => Math.max(30, 30 + 2 * p), 31)).toBe(-30);
 	expect(nearestPoints((p) => Math.min(10, p), 50)).toBe(10);
+});
+
+test("the league points search evaluates each candidate only once, including the winner", () => {
+	const evaluated: number[] = [];
+	const result = divisionPoints("LFL", {
+		bridgePlayers: 0,
+		gapAt: () => 0,
+		starterMedianAt: (points) => {
+			evaluated.push(points);
+			return 70 + 2 * Math.floor(points / 2);
+		},
+		topMedian: 75,
+	});
+	// Target 67 ties between 66 and 68. The first 66 is at −4.
+	expect(result).toMatchObject({ points: -4, value: 66 });
+	expect(evaluated).toHaveLength(new Set(evaluated).size);
 });
 
 test("a median of nothing is an error, never 0", () => {
