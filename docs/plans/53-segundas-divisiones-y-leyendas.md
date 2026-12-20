@@ -217,24 +217,32 @@ Medido el 17-12 con el cliente del pipeline (su caché y su límite de 6 consult
 
 ### 4.2 Atributos de segunda frente a las ligas top
 
-Se reutiliza la fórmula del plan 11: percentil por rol dentro de su liga, banda 55–88 y **puntos de liga**, siempre por debajo de los de su liga top. Los valores de partida (de −4 a −12) dejaban todas las medianas por debajo de la banda D6, porque los de segunda no tienen trayectoria (#287) que suba su nivel. Calibrados en #1797 para que la mediana de titulares quede en M − 8 ± 1:
+Se reutiliza la fórmula del plan 11: percentil por rol dentro de su liga, banda 55–88 y **puntos de liga**. Los valores de partida del plan (de −4 a −12) dejaban todas las medianas por debajo de la banda D6, porque los de segunda no tienen trayectoria (#287). **Decisión del usuario (20-12, #1797):** los puntos salen de los datos en cada `data:content` (`league-points.ts`), no de una tabla:
 
-| Liga | Puntos | Prior de sembrado | Mediana de titulares (M − 8) |
-| --- | --- | --- | --- |
-| LCK CL | +1 | −200 | 73 (74) |
-| LFL | −4 | −260 | 69 (69) |
-| Liga Española | −2 | −280 | 69,5 (69) |
-| Prime League | −3 | −290 | 69 (69) |
-| TCL | −3 | −300 | 68 (69) |
-| NACL | −6 | −320 | 65 (65) |
-| Circuito Desafiante | −8 | −360 | 61 (61) |
-| VCS | −5 | −290 | 66 (66) |
-| PCS | −4 | −320 | 66 (66) |
-| LJL | −6 | −360 | 65 (66) |
-| Liga Regional Norte | −5 | −360 | 64,5 (65) |
-| Liga Regional Sur | −10 | −360 | 61 (61) |
+1. **Jugadores puente** (D7): 10 o más partidas **en el mismo rol** en la segunda y en su liga top el mismo año, valorados sin trayectoria en cada liga. Con **8 o más**, los puntos son el entero con el que la mediana de sus diferencias (segunda menos top) queda más cerca de 0.
+2. **Sin bastantes puentes:** el entero con el que la mediana de titulares queda más cerca de M − 8 (M, la de su liga top).
+3. **Redondeo y empate:** se busca entre −30 y +20; gana el entero más cercano al objetivo y, empatados, el más bajo.
+4. **Mínimo de 8:** en 2026 las diferencias de los 42 puentes se separan 4,3 niveles de la media de su división; con n puentes la mediana se conoce a 1,25 × 4,3 / √n niveles, y pedir 2 como mucho (1,5 puntos) da n ≥ 8.
+5. **Comprobación dura:** la mediana de titulares de una segunda nunca pasa de la de su liga top. La banda D6 (M − 12 a M − 4) queda como comprobación de la regla 2 (M − 9 a M − 7); en la regla 1 solo se informa.
 
-Jugadores puente (D7) con estos puntos: la segunda los valora, de media, 1 más que la top en Corea, 1,4 en Brasil, 4,4 en LCP, 6 en Norteamérica (3 jugadores) y 7,4 en EMEA (11, casi todos suplentes o invitados de la LEC). Es decir, en EMEA, Norteamérica y LCP la banda D6 es generosa con la segunda. China no tiene.
+Resultado en 2026 (`second-division-points.json`):
+
+| Liga | Puntos | Regla | Puentes | Mediana de titulares (M) | Prior de sembrado |
+| --- | --- | --- | --- | --- | --- |
+| LCK CL | 0 | Puentes | 9 | 72 (82) | −200 |
+| LFL | −4 | Mediana | 5 | 69 (77) | −260 |
+| Liga Española | −2 | Mediana | 2 | 69,5 (77) | −280 |
+| Prime League | −3 | Mediana | 1 | 69 (77) | −290 |
+| TCL | −3 | Mediana | 3 | 68 (77) | −300 |
+| NACL | −6 | Mediana | 3 | 65 (73) | −320 |
+| Circuito Desafiante | −9 | Puentes | 11 | 60 (69) | −360 |
+| VCS | −5 | Mediana | 6 | 66 (74) | −290 |
+| PCS | −4 | Mediana | 1 | 66 (74) | −320 |
+| LJL | −6 | Mediana | 0 | 65 (74) | −360 |
+| Liga Regional Norte | −5 | Mediana | 0 | 64,5 (73) | −360 |
+| Liga Regional Sur | −10 | Mediana | 1 | 61 (69) | −360 |
+
+Los puentes de las divisiones con la regla 2 apuntan más abajo (por ejemplo, los 5 de la LFL valoran entre 2 y 7 niveles más en la segunda, y los 3 de la TCL, 12 o 13), pero son pocos y casi todos suplentes de su liga top. China no tiene.
 
 - Mismos atributos estimados y marcados que en las ligas top (plan 11, decisión 3). Trayectoria (#287) solo con sus partidas; un jugador top no gana nada por sus años de academia (D12).
 - La banda D6 (de M − 12 a M − 4) deja a un titular típico de LCK CL hacia 74, como uno de LCS, y por encima de los regens, que nacen hacia M − 18 (plan 16).

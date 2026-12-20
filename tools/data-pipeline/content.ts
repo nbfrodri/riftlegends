@@ -1,7 +1,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
+import {
+	type RealSnapshot,
+	realSnapshotSchema,
+} from "@rift-legends/contracts/real-snapshot";
 import { staffMember } from "@rift-legends/contracts/staff";
 import { academies } from "./academies.ts";
 import { parseBirthDates } from "./birthdate.ts";
@@ -22,6 +25,7 @@ import {
 import { seasonOf } from "./season.ts";
 import {
 	buildSecondDivisionContent,
+	secondDivisionPoints,
 	type TopContent,
 } from "./second-division-content.ts";
 import { parseStaffRoles } from "./staff-acquire.ts";
@@ -111,6 +115,7 @@ export async function buildContent(inputDir = dir) {
 		"provenance.json": `${JSON.stringify(provenance, null, "\t")}\n`,
 		...(await secondDivisionContent(
 			inputDir,
+			snapshots,
 			{ players, teams, staff },
 			traits,
 		)),
@@ -125,6 +130,7 @@ type TeamRow = { id: string; name: string; league: string; seed: number };
  */
 async function secondDivisionContent(
 	inputDir: string,
+	topSnapshots: readonly RealSnapshot[],
 	top: TopContent & {
 		teams: readonly TeamRow[];
 		staff: readonly { id: string }[];
@@ -139,8 +145,13 @@ async function secondDivisionContent(
 	const snapshots = bodies.flatMap((body) =>
 		body === undefined ? [] : [realSnapshotSchema.parse(JSON.parse(body))],
 	);
+	const points = secondDivisionPoints(topSnapshots, snapshots, top);
 	const season = seasonOf(snapshots);
-	const { players, teams } = buildSecondDivisionContent(snapshots, top);
+	const { players, teams } = buildSecondDivisionContent(
+		snapshots,
+		top,
+		new Map(points.map((row) => [row.league, row.points])),
+	);
 	const staffData = await readOptional(join(inputDir, secondDivisionStaffFile));
 	// The top leagues first: someone on a top staff stays there.
 	const topStaff = new Set(top.staff.map(({ id }) => id));
@@ -160,9 +171,8 @@ async function secondDivisionContent(
 		),
 		"second-division-teams.json": serializeRows(teams),
 		"second-division-staff.json": serializeRows(staff),
-		"academies.json": serializeRows(
-			snapshots.length ? academies(teams, top.teams) : [],
-		),
+		"second-division-points.json": serializeRows(points),
+		"academies.json": serializeRows(academies(teams, top.teams)),
 	};
 }
 

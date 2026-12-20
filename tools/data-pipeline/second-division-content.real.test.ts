@@ -234,6 +234,7 @@ test("B1 the packaged second-division content stays under 3.5 MB", async () => {
 				"second-division-players.json",
 				"second-division-teams.json",
 				"second-division-staff.json",
+				"second-division-points.json",
 				"academies.json",
 			].map((file) => readFile(join(dir, file))),
 		)

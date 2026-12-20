@@ -7,23 +7,31 @@ import { secondDivisions } from "./scope.ts";
 // never guessed: it goes to the table.
 
 export interface AcademyTable {
-	/** Academy id → club id, for names the rule cannot read. */
-	include: Readonly<Record<string, string>>;
+	/** Links the name rule cannot read, with the academy's second division. */
+	include: readonly { division: string; academy: string; club: string }[];
 	/** Teams the rule would link wrongly. */
 	exclude: readonly string[];
 }
 
 const academyTable: AcademyTable = {
-	include: {
+	include: [
 		// The rule finds two Karmine Corp teams; Blue is the academy.
-		"Karmine Corp Blue": "Karmine Corp",
-		"G2 NORD": "G2 Esports",
-		"Vitality.Bee": "Team Vitality",
-		"Nongshim Esports Academy": "Nongshim RedForce",
-		"RED Academy": "RED Canids",
-		"Vivo Keyd Stars Academy": "Keyd Stars",
-		"Ground Zero Academy": "Ground Zero Gaming",
-	},
+		{ division: "LFL", academy: "Karmine Corp Blue", club: "Karmine Corp" },
+		{ division: "PRM", academy: "G2 NORD", club: "G2 Esports" },
+		{ division: "LFL", academy: "Vitality.Bee", club: "Team Vitality" },
+		{
+			division: "LCK CL",
+			academy: "Nongshim Esports Academy",
+			club: "Nongshim RedForce",
+		},
+		{ division: "CD", academy: "RED Academy", club: "RED Canids" },
+		{ division: "CD", academy: "Vivo Keyd Stars Academy", club: "Keyd Stars" },
+		{
+			division: "PCS",
+			academy: "Ground Zero Academy",
+			club: "Ground Zero Gaming",
+		},
+	],
 	exclude: ["Karmine Corp Blue Stars"],
 };
 
@@ -46,7 +54,10 @@ function byName(academy: Club, clubs: readonly Club[]) {
 	return found.length === 1 ? found[0] : undefined;
 }
 
-/** Links of the table, checked: two known teams of one region, one per club. */
+/**
+ * Links of the table for the divisions loaded, checked: two known teams of
+ * one region, one per club. A division without its snapshot is left out.
+ */
 function tableLinks(
 	second: readonly Club[],
 	top: readonly Club[],
@@ -54,8 +65,10 @@ function tableLinks(
 ) {
 	const academyById = new Map(second.map((team) => [team.id, team]));
 	const clubById = new Map(top.map((team) => [team.id, team]));
+	const loaded = new Set(second.map((team) => team.league));
 	const links = new Map<string, string>();
-	for (const [academy, club] of Object.entries(table.include)) {
+	for (const { division, academy, club } of table.include) {
+		if (!loaded.has(division)) continue;
 		const team = academyById.get(academy);
 		const parent = clubById.get(club);
 		if (!team || !parent)

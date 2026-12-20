@@ -130,14 +130,27 @@ export interface LeagueBuild {
 	 * error. A second division is not played yet: its roster stays as it is.
 	 */
 	fullRosters: boolean;
+	/** League points by league id, over those of `league-strength.ts`. */
+	points?: ReadonlyMap<string, number>;
 }
 
 function build(
 	snapshot: RealSnapshot,
-	{ careers, season, exceptions, lanePressure, fullRosters }: LeagueBuild,
+	{
+		careers,
+		season,
+		exceptions,
+		lanePressure,
+		fullRosters,
+		points,
+	}: LeagueBuild,
 ) {
 	const inLeague = leagueTeamIds(snapshot, exceptions);
-	const profileOf = attributeProfiles(snapshot, lanePressure);
+	const profileOf = attributeProfiles(
+		snapshot,
+		lanePressure,
+		points?.get(snapshot.league.id),
+	);
 	const styleOf = coachStyles(snapshot.games);
 	const pools = rolePools(snapshot.games);
 	const gamesTogether = together(snapshot.games);

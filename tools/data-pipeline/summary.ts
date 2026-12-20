@@ -14,6 +14,7 @@ import {
 	snapshotFile,
 } from "./scope.ts";
 import { seasonOf } from "./season.ts";
+import { commonSeason } from "./second-division-content.ts";
 
 type League = Pick<
 	RealSnapshot,
@@ -179,11 +180,19 @@ if (import.meta.main) {
 	]);
 	console.log(summarize(previous, current));
 	const topIds = new Set<string>(leagues.map(({ id }) => id));
+	const top = current.filter(({ league }) => topIds.has(league.id));
+	const second = current.filter(({ league }) => !topIds.has(league.id));
+	commonSeason(top, second);
+	// Written by `pnpm data:content` (plan 53 §4.2).
+	const points: { league: string; points: number }[] = JSON.parse(
+		await readFile(join(after, "second-division-points.json"), "utf8"),
+	);
 	console.log(
 		`\n${bridgeSection(
 			bridgePlayers(
-				current.filter(({ league }) => topIds.has(league.id)),
-				current.filter(({ league }) => !topIds.has(league.id)),
+				top,
+				second,
+				new Map(points.map((row) => [row.league, row.points])),
 			),
 		)}`,
 	);

@@ -2,7 +2,10 @@
 // because of their sustained international results and depth. LEC is the
 // reference. LCP and LCS sit just below it; CBLOL has less international depth.
 
-/** Points added to every attribute of a player in the league. */
+/**
+ * Points added to every attribute of a player in the league. The second
+ * divisions get theirs from the data (`league-points.ts`, plan 53 §4.2).
+ */
 export const leagueOffset: Readonly<Record<string, number>> = {
 	LCK: 4,
 	LPL: 3,
@@ -10,20 +13,6 @@ export const leagueOffset: Readonly<Record<string, number>> = {
 	LCP: -2,
 	LCS: -3,
 	CBLOL: -6,
-	// Second divisions (plan 53, §4.2), calibrated with D6 and D7: below their
-	// top league, with no career history to lift their levels.
-	"LCK CL": 1,
-	LFL: -4,
-	LES: -2,
-	PRM: -3,
-	TCL: -3,
-	NACL: -6,
-	CD: -8,
-	VCS: -5,
-	PCS: -4,
-	LJL: -6,
-	LRN: -5,
-	LRS: -10,
 };
 
 /**

@@ -48,11 +48,12 @@ Los JSON separan el historial de plantillas de `seasonPlayers`, que asigna cada 
 
 | Fichero | Detalle |
 | --- | --- |
-| `second-division-players.json`, `second-division-teams.json` | Las recetas de las ligas top ([Jugadores y equipos](#jugadores-y-equipos)), con percentiles dentro de su liga y sus puntos de liga en [league-strength.ts](league-strength.ts), calibrados para que la mediana de titulares quede entre M − 12 y M − 4, con M la de su liga top (D6). Sin trayectoria ni presión de línea medida. Un rol vacío no es error: el equipo queda con su plantilla real, sin química en esa pareja. Ids y handles no repiten los de las ligas top. Sembrado después de todos los equipos top, por su rating (D8) |
+| `second-division-players.json`, `second-division-teams.json` | Las recetas de las ligas top ([Jugadores y equipos](#jugadores-y-equipos)), con percentiles dentro de su liga. Sin trayectoria ni presión de línea medida. Un rol vacío no es error: el equipo queda con su plantilla real, sin química en esa pareja. Ids y handles no repiten los de las ligas top. Sembrado después de todos los equipos top, por su rating (D8) |
+| `second-division-points.json` | Los puntos de liga de cada segunda, calculados en cada ejecución ([league-points.ts](league-points.ts), reglas en el [plan 53 §4.2](../../docs/plans/53-segundas-divisiones-y-leyendas.md#42-atributos-de-segunda-frente-a-las-ligas-top)): con 8 o más jugadores puente del mismo rol, los que los igualan en las dos ligas; si no, los que dejan la mediana de titulares en M − 8. Con su regla, sus puentes y el valor que logran |
 | `second-division-staff.json` | El staff con la regla de las ligas top ([Staff](#staff-plan-29)), desde `second-division-staff-roles.json`, que `data:snapshot` y `data:staff` piden aparte. Quien está en un staff top se queda allí; un equipo sin staff en Leaguepedia, sin nadie (D10) |
-| `academies.json` | Club top y su academia (D9): la regla de nombre (el nombre del club más una palabra, en la segunda de su región) y la tabla `academyTable` de [academies.ts](academies.ts) para lo que el nombre no dice. Dos candidatos para un club no se adivinan: van a la tabla |
+| `academies.json` | Club top y su academia (D9): la regla de nombre (el nombre del club más una palabra, en la segunda de su región) y la tabla `academyTable` de [academies.ts](academies.ts) para lo que el nombre no dice. Dos candidatos para un club no se adivinan: van a la tabla. Cada fila de la tabla nombra su división: sin el snapshot de esa división se omite |
 
-El resumen del PR semanal añade «Jugadores puente» (D7, [bridge-players.ts](bridge-players.ts)): el nivel, sin trayectoria, de quien jugó 10 o más partidas en las dos ligas de su región, en cada una.
+El resumen del PR semanal añade «Jugadores puente» (D7, [bridge-players.ts](bridge-players.ts)): el nivel, sin trayectoria, de quien jugó 10 o más partidas en el mismo rol en las dos ligas de su región, en cada una. `data:content` y el resumen fallan si una segunda tiene otra temporada que las ligas top.
 
 ## Jugadores y equipos
 
