@@ -661,7 +661,7 @@ Probado y descartado: ir a por el nexo con la base abierta según cuántas parti
 | Aces de una pelea por partida | 0,10 | 0,48 | 0,59 |
 | Muertes sueltas desde el 14:00 (K63) | 4,76 | 4,11 | 4,20 |
 
-K40 del pool real vuelve a pasar (1,7, 1,8 y 1,9 min en los tres bloques; #1673) y K26 (aces) sube de 0,05 a 0,26–0,30 por partida (pro 0,94; sigue en #540).
+K40 del pool real vuelve a pasar (1,7, 1,8 y 1,9 min en los tres bloques; #1673) y K26 (aces) sube de 0,05 a 0,26–0,30 por partida (pro 0,94; sigue en #540). Con peleas tardías más grandes, K4 (remontadas) sale del 30 % en el pool real (32,9 % en las 1.000 partidas del test) y vuelve a pasar en control y en el empaquetado; sigue en #1672 (decisión del usuario del 20-12).
 
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 
