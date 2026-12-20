@@ -30,12 +30,7 @@ export const STAT_GROUPS = [
 ])[];
 
 export type RadarAxis =
-	| "lane"
-	| "farming"
-	| "damage"
-	| "participation"
-	| "survival"
-	| "vision";
+	"lane" | "farming" | "damage" | "participation" | "survival" | "vision";
 
 /** The six percentile axes of the stat radar, by the user (P5). */
 export const STAT_RADAR_AXES = [

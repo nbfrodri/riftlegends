@@ -8,11 +8,7 @@ import { useCoreQuery } from "../core";
 
 /** Why real content cannot be chosen yet (plan 11, A1). */
 export type RealBlock =
-	| "checking"
-	| "missing"
-	| "syncing"
-	| "error"
-	| "partial";
+	"checking" | "missing" | "syncing" | "error" | "partial";
 
 const noFact = () => false;
 
