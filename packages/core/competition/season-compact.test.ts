@@ -127,8 +127,10 @@ test("D3: with the same versions an AI series replays to the same timeline, byte
 	const games = records.flatMap((record) =>
 		record.games.map((_, index) => ({ series: record.id, game: index + 1 })),
 	);
-	// The core keeps the last series it played again (#1776): the second pass
-	// plays every series again but that one.
+	// The core keeps only the last series it played again (#1776). With two
+	// series or more, the first of the second pass replaces the last of the
+	// first, so the second pass plays every series again.
+	expect(new Set(records.map(({ id }) => id)).size).toBeGreaterThan(1);
 	const pass = () =>
 		games.map((params) => core.query("season.matchView", params));
 	const firsts = pass();
