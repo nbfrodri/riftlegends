@@ -29,6 +29,18 @@ Los JSON separan el historial de plantillas de `seasonPlayers`, que asigna cada 
 
 **Roles vacíos.** `seasonPlayers` deja a cada jugador en su último equipo, así que un equipo cuyo titular se fue después de su último split (Ultra Prime y su ADC, Oh My God y su support) se queda sin nadie en ese rol. El snapshot lo cubre con un jugador real de la plantilla actual de Leaguepedia (tabla `Players`: mismo equipo y rol, sin retirar y sin equipo en el snapshot; el primero por id) y lo marca `noGames`. **Titulares oficiales (#568).** El snapshot consulta también `getTeams` de lolesports.com (misma caché y ritmo que logos y fotos, con cliente propio para que la procedencia siga siendo solo de Leaguepedia) como **desempate y respaldo**. Esa API no marca titulares: lista la plantilla completa de cada posición, sin orden útil. Por eso: (1) si un equipo tiene varios candidatos en una posición y **solo uno** sigue en la lista de lolesports de esa posición, ese pasa a titular (`sub: false`) y los demás a suplentes ([official-starters.ts](official-starters.ts)); con varios listados o ninguno no se cambia nada. (2) Un hueco de rol se cubre, por este orden, con el candidato de la plantilla de Leaguepedia que lolesports lista; con el jugador listado por lolesports, emparejado por handle con su página de Leaguepedia (consulta `Players` por `ID`; si el handle es ambiguo, el de la plantilla del equipo, o ninguno); y, si no, el primero por id. Atributos, estadísticas, nacionalidad y nacimiento siguen saliendo solo de Leaguepedia. Si no hay nadie, lo cubre el agente libre (sin equipo en `Players`, sin retirar) que ocupaba ese hueco en el snapshot publicado de la liga (#785). Si sigue vacío, esa liga **conserva su fichero publicado** y las demás se actualizan: `pnpm data:snapshot` lo avisa nombrando equipo y rol y, con `RIFT_LEGENDS_SNAPSHOT_WARNINGS`, lo escribe en ese fichero, que el workflow añade al resumen del job y al PR. Sin fichero previo de esa liga, falla ([roster-gaps.ts](roster-gaps.ts)). En los drafts, `null` indica un hueco, y `draftOrder: false` identifica listas de marcador cuyo orden de selección se desconoce.
 
+## Segundas divisiones (plan 53)
+
+`pnpm data:snapshot` escribe también un JSON por segunda división en `packages/core/content/real/second-divisions/` (`lck-cl.json`, `nacl.json`…), con la misma forma, procedencia y reglas que las ligas top. Solo los lee el pipeline: ni la app ni la calibración los importan (lo vigila `second-divisions.test.ts`).
+
+| Regla | Detalle |
+| --- | --- |
+| Lista | `secondDivisions` en [scope.ts](scope.ts): id (nombre corto de Leaguepedia), `League` de Leaguepedia y liga top de su región |
+| Temporada | La de las ligas top ya publicadas. Torneos con `TournamentLevel = Secondary`, oficiales, sin clasificatorios ni ascensos, como en [Cambio de temporada](#cambio-de-temporada). La Prime League entra aunque Leaguepedia marca sus splits como no oficiales |
+| Liga sin temporada | Se salta sin error (la LDL en 2026) y el resumen del PR la lista en «Segundas divisiones sin temporada» |
+| Liga top primero (D4) | Quien está en la temporada de una liga top sigue allí: sale de `seasonPlayers` de la segunda (no de sus partidas ni plantillas) y no puede cubrir un rol vacío |
+| Mezcla con el año anterior | Como en las ligas top: con menos de 150 partidas, los torneos de la temporada anterior alimentan solo los atributos |
+
 ## Jugadores y equipos
 
 ```sh

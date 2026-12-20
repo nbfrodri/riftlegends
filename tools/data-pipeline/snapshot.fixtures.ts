@@ -39,6 +39,8 @@ export async function responses(
 		unknownChampion?: boolean;
 		orphanDraft?: boolean;
 		renamedTeam?: boolean;
+		/** KT Rolster has no `Teams` page (small second-division teams). */
+		pagelessTeam?: boolean;
 	} = {},
 ) {
 	const games = await fixture("games");
@@ -190,6 +192,7 @@ export async function responses(
 					...cargo(
 						[...teamNames]
 							.filter((name) => name !== "T1")
+							.filter((name) => !options.pagelessTeam || name !== "KT Rolster")
 							.map((name) => ({ OverviewPage: name, Name: name, Short: name })),
 					).cargoquery,
 				],
