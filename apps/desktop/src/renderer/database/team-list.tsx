@@ -70,8 +70,10 @@ export function TeamList({
 								</p>
 							</div>
 						</div>
-						<p className="flex items-center gap-1.5 text-[13px]">
-							<PlayerStatusIcon status="coach" size={16} />
+						<p className="flex items-center gap-2 px-1 text-[13px]">
+							<span className="flex w-6 shrink-0 justify-center">
+								<PlayerStatusIcon status="coach" size={16} />
+							</span>
 							{t("database.team.coach", {
 								name: team.coach.name,
 								style: t(`draft.personality.${team.coach.personality}.name`),
