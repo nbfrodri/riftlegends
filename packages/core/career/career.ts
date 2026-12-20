@@ -2,7 +2,6 @@ import {
 	type AiManager,
 	type BoardObjective,
 	type ContentSet,
-	type CoreError,
 	competitionCommands,
 	type StaffPositions,
 } from "@rift-legends/contracts";
@@ -15,6 +14,7 @@ import {
 } from "../competition/handlers";
 import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { initialManagers } from "./managers";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
@@ -103,11 +103,6 @@ export interface CareerState {
 
 export const careerStateWith = (setup: CareerSetup): CareerState => ({
 	setup,
-});
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
 });
 
 /**
