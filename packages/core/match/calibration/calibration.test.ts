@@ -1106,12 +1106,14 @@ describe.each(POOLS)(
 			// 8,000 (user, 14-12). E15 (#1474) takes it to 133 s (2.2 min in
 			// block 0, 2.3 in the others): expected to fail until #1673 (user,
 			// 16-12). E17 (#1478) leaves it at 135 s on the same 4,000 games.
+			// With the pros' late fights of #1471 it holds again: 1.7, 1.8 and
+			// 1.9 min in the three blocks.
 			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
 				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
 				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
-				"misses",
+				"holds",
 			);
 
 			it("K11 · every game counts its towers", () => {
