@@ -132,7 +132,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 );
 
 // #729, follow-up of #727: the bench above plays whole days; the app plays
-// them in batches of two series, and the user drafts command by command. Each
+// them in adaptive batches, and the user drafts command by command. Each
 // kind of save must fit the same budget.
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real career fits the save budget mid-day and in each draft command",

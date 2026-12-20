@@ -4,6 +4,7 @@ import {
 } from "@rift-legends/contracts";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { INITIAL_BATCH, nextBatch } from "../../shared/advance-batch";
 import { CoreRequestError, useCore } from "../core";
 import { mySeries } from "../settings/my-series";
 import type { SeasonHandle, SeasonOverview } from "./season";
@@ -17,9 +18,6 @@ type ScheduleSlot = ReturnType<typeof competitionViews.schedule.parse>[number];
 // The user's series stops the advance, or with «Simular» in Settings the core
 // plays it with the coaches and the advance goes on (plan 32, E5). In a
 // career, «Continuar» plays until the next stop (plan 14, A1).
-
-/** Series per request: a busy day of a real season takes seconds (#584). */
-const BATCH_SERIES = 2;
 
 /**
  * `stop`: the career's «Continuar», until the next stop (plan 14, A1). `step`:
@@ -162,7 +160,13 @@ export interface PendingStore {
 	setPending(pending: PendingSeries | null): void;
 }
 
-export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
+const nowMs = () => performance.now();
+
+export function useSeasonAdvance(
+	season: SeasonHandle,
+	store?: PendingStore,
+	now = nowMs,
+) {
 	const core = useCore();
 	const client = useQueryClient();
 	// Observed so the cache keeps it for as long as the app runs.
@@ -271,17 +275,21 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				let reason: "draw" | "other" = opening ? "draw" : "other";
 				let meeting = false;
 				let series = false;
+				let maxSeries = INITIAL_BATCH;
 				while (current.day !== null && !opening) {
+					const started = now();
 					const result = await core.send({
 						v: CONTRACT_VERSION,
 						kind: "season.playDay",
 						sessionId: season.sessionId,
 						expectedPosition: season.position.current,
-						payload: { day: current.day, maxSeries: BATCH_SERIES },
+						payload: { day: current.day, maxSeries },
 					});
 					let waiting: PendingSeries | null = null;
 					if (result.ok) {
 						season.position.current = result.position;
+						if (mode === "stop" || mode === "step")
+							maxSeries = nextBatch(result.facts, now() - started);
 						meeting ||= result.facts.some(isVerdict);
 						const fact = result.facts.find(
 							({ type }) => type === "competition.seriesPending",
@@ -379,7 +387,7 @@ export function useSeasonAdvance(season: SeasonHandle, store?: PendingStore) {
 				}
 			}
 		},
-		[client, core, overview, season, setPending, waitingSeries],
+		[client, core, now, overview, season, setPending, waitingSeries],
 	);
 
 	const start = useCallback((mode: AdvanceMode) => play(mode), [play]);
