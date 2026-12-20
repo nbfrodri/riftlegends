@@ -99,11 +99,11 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | 3 | #1398 | Dives (E4) y bajas bajo torre (K68) | Hecho |
 | 4 | #1399 | Invasiones, también a nivel 1 (E5) | Hecho |
 | 5 | #1400 | Roams del mid y variedad K71 (E6) | Hecho |
-| 6 | #1471, #1474 | Bajas por equipo (K47 jungla, K25) y segundos inhibidores como el pro | Fallos esperados desde #1395 |
-| 7 | #1472 | Cuota de bajas del jungla asesino y del mid tanque (K6–K7) | Fallo esperado desde #1395 |
-| 8 | #1473 | Presión individual y de línea (K30, K31) | Fallo esperado desde #1395 |
-| 9 | #1484 | Qué efecto de los asedios alarga el cierre tras el primer inhibidor (K40) | Fallo esperado desde #1397 |
-| 10 | #1478 | Torres de calle con el ritmo pro del 15:00 al 25:00 (plan 38): placas por tramo y asedios de E3 | K66 por tramo solo en el informe (usuario, 11-12) |
+| 6 | #1478 | Torres interiores al ritmo pro del 15:00 al 25:00 (plan 38) | Tras los segundos inhibidores de #1474 y antes de #1471 (usuario, 18-12). El barón presiona la base sus 3 minutos; K40 sigue en #1673 |
+| 7 | #1471 | Bajas por equipo: puntuación de las peleas por fase; K25 pasa a #540 (usuario, 18-12) | Tras #1478 |
+| 8 | #1472 | Cuota de bajas del jungla asesino y del mid tanque (K6–K7) | Fallo esperado desde #1395 |
+| 9 | #1473 | Presión individual y de línea (K30, K31) | K30 pasa desde #1397 y K31 desde #1478 |
+| 10 | #1484 | Qué efecto de los asedios alarga el cierre tras el primer inhibidor (K40) | Cerrado. La regresión posterior sigue en #1673 |
 | 11 | #355 | Planes de juego por identidad, con K10 (absorbe #357) | Tras #1251 |
 | 12 | #354 | Curvas de poder y desgaste temprano, K15 | — |
 | 13 | #1347 | Disputa del dragón por segundos y constantes a `rules` | Antes de los tipos de dragón |
