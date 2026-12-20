@@ -161,6 +161,10 @@ describe("sample", () => {
 			expect(deaths(blue)).toBe(red.kills);
 			expect(deaths(red)).toBe(blue.kills);
 			expect(game.goldAt20.blue + game.goldAt20.red).toBeGreaterThan(0);
+			expect(game.pace.gold.find((mark) => mark.minute === 20)).toEqual({
+				minute: 20,
+				...game.goldAt20,
+			});
 			expect(game.finalGold.blue + game.finalGold.red).toBeGreaterThanOrEqual(
 				game.goldAt20.blue + game.goldAt20.red,
 			);
