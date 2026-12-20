@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
 import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
+import { realProTowersSchema } from "@rift-legends/contracts/real-pro-towers";
 import {
 	type RealTimelines,
 	realTimelinesSchema,
@@ -1687,4 +1688,27 @@ test("data:timelines without champions/champions.json fails and says to run data
 		),
 	).rejects.toThrow(/champions\.json.*pnpm data:champions/);
 	expect(fetch).not.toHaveBeenCalled();
+});
+
+test("the real pro towers file validates, comes from the same games as timelines.json and stays small (#1478)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-towers.json");
+	const file = realProTowersSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	// A few counts, like pro-champions.json.
+	expect(text.length).toBeLessThan(1_000);
+	// Every outer tower that fell from 15:00 opened an inner one.
+	const falls = (spans: readonly (readonly number[])[]) =>
+		spans.reduce((all, [n = 0]) => all + n, 0);
+	expect(falls(file.laneTowers.inner)).toBeLessThan(
+		falls(file.laneTowers.outer),
+	);
 });
