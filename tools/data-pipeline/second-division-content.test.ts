@@ -3,13 +3,15 @@ import { expect, test } from "vitest";
 import { academies } from "./academies.ts";
 import { bridgePairs, bridgeSection } from "./bridge-players.ts";
 import { leagueMemberExceptions, leagueTeamIds } from "./league-members.ts";
-import { nearestPoints } from "./league-points.ts";
+import { median, minBridgePlayers, nearestPoints } from "./league-points.ts";
 import { leagueRating } from "./league-strength.ts";
 import { game, line, snapshot } from "./player-team-content.fixtures.ts";
+import { buildPlayerTeamContent } from "./player-team-content.ts";
 import { secondDivisions } from "./scope.ts";
 import {
 	buildSecondDivisionContent,
 	commonSeason,
+	secondDivisionPoints,
 } from "./second-division-content.ts";
 
 // Plan 53, D5–D9: the content of the second divisions, from their snapshots.
@@ -289,4 +291,71 @@ test("D7 a region without bridge players says so", () => {
 	expect(text).toContain("Jugadores puente");
 	expect(text).toMatch(/LCK.*1.*4/);
 	expect(text).toMatch(/LPL.*sin jugadores puente/i);
+});
+
+test("D5 on a plateau of equal values the lowest points win", () => {
+	expect(nearestPoints((p) => Math.max(30, 30 + 2 * p), 31)).toBe(-30);
+	expect(nearestPoints((p) => Math.min(10, p), 50)).toBe(10);
+});
+
+test("a median of nothing is an error, never 0", () => {
+	expect(() => median([])).toThrow(/empty/);
+});
+
+test("a second division with no starters gets no league points", () => {
+	const topLeague = { ...snapshot(games(), "LCK"), season: 2026 };
+	const empty = {
+		...snapshot(games(), "LCK CL"),
+		season: 2026,
+		seasonPlayers: [],
+	};
+	const content = buildPlayerTeamContent([topLeague]);
+	expect(secondDivisionPoints([topLeague], [empty], content)).toEqual([]);
+});
+
+test("every top league must share the season too", () => {
+	const lck = { ...snapshot(games(), "LCK"), season: 2025 };
+	const lec = { ...snapshot(games(), "LEC"), season: 2026 };
+	const second = { ...snapshot(games(), "LCK CL"), season: 2026 };
+	expect(() => commonSeason([lck, lec], [second])).toThrow(/LCK.*2025/);
+});
+
+test("D7 a player counts once among the bridge players, in his most played role", () => {
+	const lines = (player: string, role: "mid" | "top", from = 0) =>
+		Array.from({ length: 10 }, (_, i) =>
+			game(from + i, [line(player, { role })]),
+		);
+	const players = Array.from({ length: minBridgePlayers - 2 }, (_, i) =>
+		lines(`P${i}`, "mid", 100 * (i + 1)),
+	).flat();
+	const twoRoles = [
+		...lines("Two", "mid", 1000),
+		...lines("Two", "top", 2000),
+		game(3000, [line("Two", { role: "top" })]),
+	];
+	const topLeague = snapshot([...players, ...twoRoles], "LCK");
+	const second = snapshot([...players, ...twoRoles], "LCK CL");
+	const pairs = bridgePairs(topLeague, second);
+	expect(pairs).toHaveLength(minBridgePlayers - 1);
+	expect(pairs.filter(({ player }) => player === "Two")).toEqual([
+		{ player: "Two", role: "top" },
+	]);
+});
+
+test("a season player without a role takes it from his roster, else it is an error", () => {
+	const source = snapshot(games(), "LCK CL");
+	source.seasonPlayers = [
+		...source.seasonPlayers,
+		{ id: "Listed", name: "Listed", team: "Alpha", sub: true },
+	];
+	source.rosters = source.rosters.map((roster) => ({
+		...roster,
+		players: [{ id: "Listed", name: "Listed", role: "mid", sub: true }],
+	}));
+	const { players } = buildSecondDivisionContent([source], top, points);
+	expect(players.find((p) => p.id === "Listed")?.role).toBe("mid");
+	source.rosters = source.rosters.map((roster) => ({ ...roster, players: [] }));
+	expect(() => buildSecondDivisionContent([source], top, points)).toThrow(
+		/Listed/,
+	);
 });

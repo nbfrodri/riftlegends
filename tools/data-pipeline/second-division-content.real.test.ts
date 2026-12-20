@@ -6,6 +6,7 @@ import { aiContent, matchContent } from "@rift-legends/contracts";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { staffMember } from "@rift-legends/contracts/staff";
 import { beforeAll, expect, test } from "vitest";
+import { bridgePairs, levelIn } from "./bridge-players.ts";
 import { buildContent } from "./content.ts";
 import { leagueMemberExceptions, leagueTeamIds } from "./league-members.ts";
 import { minBridgePlayers } from "./league-points.ts";
@@ -70,7 +71,28 @@ interface Points {
 	value: number;
 }
 
-test("D6 the league points: bridge players rate the same in both leagues, else the median starter sits at M − 8", () => {
+async function snapshotOf(file: string) {
+	return realSnapshotSchema.parse(
+		JSON.parse(await readFile(join(dir, file), "utf8")),
+	);
+}
+
+/** Median gap (second minus top) of the bridge players with these points. */
+async function bridgeGap(division: string, league: string, points: number) {
+	const second = await snapshotOf(
+		join(secondDivisionDir, snapshotFile(division)),
+	);
+	const top = await snapshotOf(snapshotFile(league));
+	const pairs = bridgePairs(top, second);
+	const inTop = levelIn(top);
+	const inSecond = levelIn(second, points);
+	const gaps = pairs.map(
+		({ player, role }) => inSecond(player, role) - inTop(player, role),
+	);
+	return { players: pairs.length, median: median(gaps) };
+}
+
+test("D6 the league points: bridge players rate the same in both leagues, else the median starter sits at M − 8", async () => {
 	const top = startersByLeague(rows("players.json"), rows("teams.json"));
 	const second = startersByLeague(
 		rows("second-division-players.json"),
@@ -100,9 +122,11 @@ test("D6 the league points: bridge players rate the same in both leagues, else t
 			expect
 				.soft(row?.bridgePlayers, label)
 				.toBeGreaterThanOrEqual(minBridgePlayers);
-			expect
-				.soft(Math.abs(row?.value ?? Infinity), label)
-				.toBeLessThanOrEqual(1);
+			// Recomputed here, not read from the row.
+			const gap = await bridgeGap(id, league, row?.points ?? 0);
+			expect.soft(gap.players, label).toBe(row?.bridgePlayers);
+			expect.soft(Math.abs(gap.median), label).toBeLessThanOrEqual(1);
+			expect.soft(gap.median, label).toBe(row?.value);
 		}
 	}
 });
