@@ -1,14 +1,13 @@
-import { aiManager, MANAGER_PROFILES } from "@rift-legends/contracts";
-import { describe, expect, it } from "vitest";
-import { careerCore } from "../career/career.fixtures";
-import { reputation, reputationOf } from "../career/reputation";
-import { nickKey } from "../identity/nick";
 import {
 	type AiManager,
-	generateManager,
-	managerReputation,
-	realNickKeys,
-} from "./managers";
+	aiManager,
+	MANAGER_PROFILES,
+} from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import { nickKey } from "../identity/nick";
+import { careerCore } from "./career.fixtures";
+import { generateManager, managerReputation, realNickKeys } from "./managers";
+import { reputation, reputationOf } from "./reputation";
 
 // Plan 52, G1 to G4 (#1758): each AI club has a manager generated from the
 // career's seed with the `managers` stream: nick, nationality and profile.
@@ -32,8 +31,8 @@ describe("the AI managers of a new career (G1)", () => {
 		const state = career(3);
 		const teams = teamsOf(state).map(({ id }) => id);
 		const managed = state.managers.map(({ team }) => team);
-		expect(managed.toSorted()).toEqual(
-			teams.filter((team) => team !== "forge").toSorted(),
+		expect([...managed].sort()).toEqual(
+			teams.filter((team) => team !== "forge").sort(),
 		);
 		expect(state.managers.map(({ id }) => id)).toEqual(
 			state.managers.map((_, n) => `manager-${n + 1}`),
@@ -76,7 +75,7 @@ describe("managers from the seed (G2)", () => {
 				career(seed).managers.map(({ profile }) => profile),
 			),
 		);
-		expect([...drawn].toSorted()).toEqual([...MANAGER_PROFILES].toSorted());
+		expect([...drawn].sort()).toEqual([...MANAGER_PROFILES].sort());
 	});
 
 	it("generates one for a takeover in the middle of a season, apart from the rest", () => {
@@ -129,10 +128,10 @@ describe("never a real nick (G3)", () => {
 describe("the reputation of an AI manager (G4)", () => {
 	it("without seasons is the user's for the same club, as estimated", () => {
 		const state = career(3);
-		const season = state.season.season;
+		const season = { teams: teamsOf(state) };
 		for (const manager of state.managers) {
 			const own = managerReputation(manager);
-			expect(own).toEqual(reputationOf([], season ?? null, manager.team ?? ""));
+			expect(own).toEqual(reputationOf([], season, manager.team ?? ""));
 			expect(own.seasons).toBe(0);
 		}
 	});

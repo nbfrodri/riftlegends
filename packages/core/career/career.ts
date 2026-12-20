@@ -1,4 +1,5 @@
 import {
+	type AiManager,
 	type BoardObjective,
 	type ContentSet,
 	type CoreError,
@@ -15,6 +16,7 @@ import {
 import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
+import { initialManagers } from "./managers";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
@@ -86,6 +88,11 @@ export interface Career {
 	 * team holds the ones its AI gives it, which are not saved.
 	 */
 	readonly staffPositions: Readonly<Record<string, StaffPositions>>;
+	/**
+	 * The AI managers (plan 52, #1758): one per AI club, generated from the
+	 * season's seed. The user's club has none.
+	 */
+	readonly managers: readonly AiManager[];
 }
 
 export interface CareerState {
@@ -148,6 +155,7 @@ export function createCareer(
 	const created = createSeason(seasonOf(set, content), payload);
 	if (!created.ok) return created;
 	const board = boardObjectives(payload, team);
+	const opened = created.state.season;
 	const versions = {
 		game: state.setup.gameVersion,
 		content: content.version,
@@ -174,6 +182,7 @@ export function createCareer(
 				offers: [],
 				records: [],
 				staffPositions: {},
+				managers: opened ? initialManagers(opened, content, team) : [],
 			},
 		},
 		facts: [

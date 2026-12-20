@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { careerCore } from "../career/career.fixtures";
 import { nickKey } from "../identity/nick";
+import { careerCore } from "./career.fixtures";
 import { realNickKeys } from "./managers";
 
 // Plan 52, G3 (#1758), slow group: with the whole real content, no AI

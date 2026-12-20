@@ -17,8 +17,7 @@ const read = (path: string) =>
 		state: db.prepare("SELECT state FROM state").get()?.state,
 		content: db.prepare("SELECT json FROM content").get()?.json,
 		facts: db.prepare("SELECT * FROM facts ORDER BY position").all(),
-		schema: db.prepare("SELECT schema_version FROM meta").get()
-			?.schema_version,
+		schema: db.prepare("SELECT schema_version FROM meta").get()?.schema_version,
 	}));
 
 describe("a saved career of schema v15", () => {

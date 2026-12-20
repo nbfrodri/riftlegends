@@ -260,7 +260,9 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		game.send("career.nextSeason", {});
 		const closed = {
 			...first,
-			finished: facts.filter(({ type }) => type === "competition.stageFinished"),
+			finished: facts.filter(
+				({ type }) => type === "competition.stageFinished",
+			),
 		} as unknown as SeasonInput;
 		const managers = career(game).managers;
 		expect(managers.map(({ id, team }) => ({ id, team }))).toEqual(
