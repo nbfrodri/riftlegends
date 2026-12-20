@@ -15,10 +15,10 @@ const POSITIONING_POINTS = 30;
 const SCALE = 10_000;
 
 /**
- * Chance per 10,000 that each extra player falls in a fight: more when both
- * teams are aggressive, less when the side that defends is well positioned.
+ * Chance per 10,000 that each extra player of a side falls in a fight: more
+ * when both teams are aggressive, less when that side is well positioned.
  */
-export function exchangeChance(aggression: number, positioning: number) {
+function exchangeChance(aggression: number, positioning: number) {
 	return (
 		EXCHANGE_CHANCE +
 		aggression * AGGRESSION_POINTS -
@@ -34,15 +34,15 @@ const STYLE_CENTRE = 72;
 const CENTRE_CHANCE = exchangeChance(2 * STYLE_CENTRE, STYLE_CENTRE);
 
 /**
- * The tilt of the trades, per 10,000, for teams of these styles: the chance
- * that a player falls with their `aggression` (both teams together) and the
- * winner's `positioning`, over that of two teams at the centre, never under
- * zero. It is the same relative change the old trade draw made (plan 45,
- * #1396).
+ * The tilt of a side's deaths in a fight, per 10,000, for teams of these
+ * styles: the chance that a player falls with their `aggression` (both teams
+ * together) and the side's `positioning`, over that of two teams at the
+ * centre, never under zero. It is the same relative change the old trade draw
+ * made (plan 45, #1396).
  */
 function tradeTilt(aggression: number, positioning: number) {
-	// The most passive teams against the best positioned winner put the
-	// chance under zero: nobody else falls.
+	// The most passive teams against a side positioned at its best put the
+	// chance under zero: nobody else of that side falls.
 	const chance = max(0, exchangeChance(aggression, positioning));
 	return idiv(chance * SCALE, CENTRE_CHANCE);
 }
