@@ -16,7 +16,12 @@ import {
 	reread,
 } from "./career.fixtures";
 import { careerDispatcher } from "./handlers";
-import { careerContent, parseCareer, saveCareer } from "./saved-career";
+import {
+	careerContent,
+	parseCareer,
+	readCareer,
+	saveCareer,
+} from "./saved-career";
 
 // Plan 13, P5 and P6 (#729): a career saves its state, its series rows and its
 // content copy, and reads them back with its own copy, whatever content the
