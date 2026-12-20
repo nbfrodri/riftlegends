@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -63,15 +63,21 @@ test("D3 a second division's teams are those of its latest regular split", () =>
 
 test("D11 player and team ids are unique across top and second divisions and fit 64 characters", () => {
 	const all = [...top, ...second];
-	const teams = all.flatMap(({ teams }) => teams.map(({ id }) => id));
+	// A guest can appear in another league’s history (KCB in LEC).
+	const teams = all.flatMap((snapshot) => [...leagueTeamIds(snapshot)]);
 	expect(teams.length).toBe(new Set(teams).size);
 	const players = all.flatMap(({ seasonPlayers }) =>
-		seasonPlayers.map(({ id }) => id),
+		seasonPlayers.map(({ id }) => id.toLowerCase()),
 	);
 	expect(players.length).toBe(new Set(players).size);
+	const handles = all.flatMap(({ seasonPlayers }) =>
+		seasonPlayers.map(({ name }) => name.toLowerCase()),
+	);
+	expect(handles.length).toBe(new Set(handles).size);
+	expect(handles.filter((name) => name.length > 64)).toEqual([]);
 	const ids = all.flatMap((snapshot) => [
 		...snapshot.teams.map(({ id }) => id),
-		...snapshot.seasonPlayers.map(({ id }) => id),
+		...snapshot.seasonPlayers.map(({ id }) => id.toLowerCase()),
 		...snapshot.rosters.flatMap(({ players, coaches }) =>
 			[...players, ...coaches].map(({ id }) => id),
 		),
@@ -87,7 +93,8 @@ function sources(dir: string): string[] {
 			(file) =>
 				/\.(?:ts|tsx|mts)$/.test(file) && !file.includes("node_modules"),
 		)
-		.map((file) => join(dir, file));
+		.map((file) => join(dir, file))
+		.filter((file) => statSync(file).isFile());
 }
 
 const imports = (file: string) =>
