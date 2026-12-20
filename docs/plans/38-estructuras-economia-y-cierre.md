@@ -22,7 +22,7 @@ Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: ante
 
 | Dónde | Qué ve |
 | --- | --- |
-| Registro y resultado | Lo mismo de siempre: menos torres por partida (unas 12) y la primera hacia el minuto 15 |
+| Registro y resultado | Lo mismo de siempre: menos torres por partida (unas 12), la primera hacia el minuto 15 y las interiores más tarde, sobre todo desde el 20:00 (#1478) |
 | Guía | [Oro, objetivos y estructuras](../guia/partida.md#oro-objetivos-y-estructuras): ritmo de las torres, oro por torre y cierre |
 
 ## 2. Reglas del parche, con fuentes
@@ -69,7 +69,7 @@ Las 1.721 timelines de 2026 en caché (LCK, LEC, LCS, LCP y CBLOL; la fuente de 
 | E2 | **Segundos de asedio** en la ventana: proporcionales a la vida efectiva, con `cost.tower` como la torre del nexo; más minuto de partida nunca los sube (fast-check) | Redondeo hacia abajo. Inhibidor y nexo también escalan con el minuto |
 | E3 | **Un asedio que no acaba** antes de que el rival vuelva a estar igualado (`until`) no se empieza y la ventana se cierra sin hecho | Acaba justo en `until`: no se empieza |
 | E4 | **Empujes desde el 15:00:** ningún hecho de empuje antes del minuto 16 (propiedad sobre semillas) | Minuto 16, segundo 0 |
-| E5 | **Probabilidad del empuje** inversa a la vida efectiva: con lo demás igual, la exterior cae menos que la interior y una torre del nexo reconstruida más que una entera (fast-check) | Probabilidad tope de 10.000 |
+| E5 | **Probabilidad del empuje** inversa a la vida efectiva: con lo demás igual, la interior cae como la exterior (#1478) y una torre del nexo reconstruida más que una entera (fast-check) | Probabilidad tope de 10.000 |
 | E6 | **Torres del nexo solo si se puede cerrar:** una ventana que no cierra no elige una torre del nexo; sí el resto | Base abierta con el rival en 3 vivos |
 | E7 | **J4, sin desplazar tiradas:** cada disputa consume las mismas tiradas en el mismo orden que hoy; un asedio que no se empieza (E3) no tira la disputa | Golden de la semilla 42 |
 
@@ -246,3 +246,26 @@ Quitar C1 del todo arregla K21 (80 % de partidas con 3+ muertos) pero rompe otra
 Probado y descartado: exigir dos jugadores más para el barón (K2 49 min), más peleas con un inhibidor caído (K19 y K21 «ace» fuera), más letalidad al final (K16 P10 cae 500 en otros bloques), ir antes a la base que al objetivo (K21 «ace» sube a 79), la válvula del nexo con súbditos (K19 y K21 fuera), abrir la ventana con súbditos (K21 «3+ muertos» a 40 a 53 %) y un retraso mayor al abrir la ventana (K2 y anciano se disparan).
 
 `SIM_VERSION` 33 y migración v8 de la copia de las reglas de las carreras guardadas (solo `economy.inhibitor`, constante congelada). Resultados con 4.000 partidas en el [plan 08](08-simulacion-de-partida.md#recalibración-de-k21-y-k16-1133-08-12-2026).
+
+## Ampliación: torres interiores al ritmo pro (#1478)
+
+**Prueba.** La tabla «Lane towers per 5 min» de `pnpm calibrate:match` compara las caídas por partida del pool real con las de los pros. Separa exteriores e interiores desde el 15:00, deja abierto el último tramo y excluye las torres de base y del nexo. K66 por tramo y los asedios se leen en la tabla de variedad, sin banda nueva.
+
+**Causa.** E5 hacía la probabilidad del empuje inversa a la vida efectiva, con la interior de referencia. Desde el 15:00 la exterior tiene más vida efectiva que la interior (unos 20.700 frente a 14.000), así que la interior caía antes que la exterior: unas 6 veces el ritmo pro del 15:00 al 20:00 y 4 veces del 20:00 al 25:00. En el pro es al revés: la interior aguanta mucho más hasta el 25:00.
+
+**Regla.** Un empuje toma la interior como la exterior. Además, cada bando decide una vez por minuto si va a por las interiores, con la probabilidad del pro: torres interiores tomadas por segundo expuestas entre las exteriores tomadas por segundo, en el mismo tramo de 5 min desde el 15:00. Vale para los empujes y para las ventanas tras una pelea. Los datos son `pro-towers.json` (`laneTowers`, del pipeline).
+
+| Tramo | 15–20 | 20–25 | 25–30 | 30–35 | 35+ |
+| --- | --- | --- | --- | --- | --- |
+| Exterior, pro (% por minuto expuesta) | 11,0 | 12,4 | 10,4 | 10,1 | 10,3 |
+| Interior, pro | 2,3 | 4,8 | 8,0 | 8,4 | 10,2 |
+| Interior, sim antes (pool real, 4.000 partidas) | 15,4 | 19,3 | 17,0 | 13,5 | 8,3 |
+| Interior, sim con #1478 | 2,4 | 5,6 | 10,7 | 10,2 | 8,8 |
+
+Con el código final (pool real, 4.000 partidas), torres por partida y tramo, sim frente a pro: exteriores 2,28 / 1,62 / 0,65 / 0,18 / 0,03 (pro 2,42 / 1,42 / 0,54 / 0,15 / 0,03) e interiores 0,15 / 0,74 / 1,25 / 0,51 / 0,13 (pro 0,18 / 0,77 / 1,13 / 0,61 / 0,28). Placas desde el 15:00 por tramo: 11,9 / 10,6 / 12,1 / 5,3 / 1,4 (antes 15,6 / 16,8 / 10,5 / 3,0 / 0,6; pro 12,5 / 10,4 / 10,4 / 6,4 / 3,1). Asedios por partida: 9,1 (antes 7,5; pro 12,4).
+
+**Barón.** Con las interiores en pie más tiempo, menos primeros inhibidores caían con el barón: su presión sobre la base acababa al empezar su último minuto y K19 (inhibidores tomados con más vivos) subía del 75 al 79–81 % en los cuatro pools (pro 67,7; fuera de banda). Ahora el barón presiona la base sus 3 minutos enteros, contados desde el segundo en que se tomó; para cerrar sigue contando solo hasta su último minuto (K21). K19 queda entre el 70,5 y el 73 %.
+
+En la calibración de tres bloques, frente a `main`: duración P50 del pool real de 31 a 32 min (pro 32,0); vuelven a la banda K35 de partidas con alma (de 37–40 a 41–43 %, pro 47,8), K18 del pool empaquetado, K31 y las cuotas de muertes de K6 del pool control. K40 sigue fuera (2,2–2,3 min, #1673). Quedan fuera de su límite, por poco, K4 de control y empaquetado en las 1.000 partidas del test (31,1 y 31,5 %), la partida suelta de K4 (1.180 partidas 3.000 abajo, mínimo 1.500), el P10 de la cuota de bajas del top del pool control en K6 (7,1 pp, máximo 6,5), la media de CS del jungla del pool real en K42 (6,68, un 5,09 % bajo el pro) y la mediana del daño del support del pool real en K47 (6,0 %, máximo 5). Pasan a fallo esperado por decisión del usuario (20-12): K4 hasta #1672 y los otros tres hasta #1811, #1812 y #1813.
+
+**Dónde lo ve el jugador.** En el registro y el resultado de la partida (las torres que caen y cuándo) y en la [guía](../guia/partida.md#oro-objetivos-y-estructuras). No tiene línea propia en un desglose: es el ritmo de las estructuras, igual para los dos equipos.

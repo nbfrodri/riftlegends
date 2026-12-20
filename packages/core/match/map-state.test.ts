@@ -24,8 +24,8 @@ import { createMatch } from "./state";
 
 const AT = 1000;
 const RULES = { inhibitorRespawn: 300, nexusTowerRespawn: 180 };
-const CLOSING = { closing: true, pressing: true };
-const PRESSING = { closing: false, pressing: true };
+const CLOSING = { closing: true, pressing: true, inner: true };
+const PRESSING = { closing: false, pressing: true, inner: true };
 
 /** Nothing has fallen and nothing falls later in the minute. */
 const UNFALLEN = {
