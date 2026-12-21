@@ -102,6 +102,34 @@ it("reads movement speed and teleports as mobility signals", () => {
 	).toEqual(["dash"]);
 });
 
+it("reads the abilities that reveal enemies or a place as vision (#1251)", () => {
+	const marksOf = (text: string) =>
+		readKit("Galio", fixture("galio.bin.json"), {
+			...tooltips,
+			spell_galioq_tooltip: text,
+		}).slots.q.marks;
+	for (const text of [
+		"Sends forth a hawk to grant <keywordMajor>vision</keywordMajor> anywhere on the map",
+		"A trap that Roots, granting True Sight of the target",
+		"A light zone that Slows and reveals the area",
+		"Revealing a location and dealing damage",
+		"Reveals nearby enemies",
+		"Stunning and revealing the first enemy champion hit",
+		"Revealing and Slowing them",
+		"Champions hit are revealed for 5 seconds",
+	])
+		expect(marksOf(text), text).toEqual(["vision"]);
+	for (const text of [
+		"Galio reveals his true form",
+		"She reveals a ring around them",
+		"It activates when an enemy comes near or when revealed",
+		"Enemies revealed by the trap always take full damage",
+		"Removing their vision of allies and reducing their sight radius",
+		"Inflicts terrible visions",
+	])
+		expect(marksOf(text), text).toEqual([]);
+});
+
 it("rejects a response without a character record", () => {
 	expect(() => readKit("Galio", {}, tooltips)).toThrow(/character record/i);
 });

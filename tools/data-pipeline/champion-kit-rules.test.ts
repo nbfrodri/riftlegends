@@ -69,6 +69,54 @@ it("derives the kit traits from named rules", () => {
 	expect(traits("Galio").sources.kit).toBe("rule");
 });
 
+const DAMAGE_AREA = ["AoE", "DamageAbility"];
+/** Galio's kit with area damage in these abilities only. */
+function withAreaDamage(...slots: ("q" | "w" | "e" | "r")[]) {
+	const galio = kit("Galio");
+	for (const id of ["q", "w", "e", "r"] as const) {
+		const others = galio.slots[id].tags.filter((t) => !DAMAGE_AREA.includes(t));
+		galio.slots[id].tags = slots.includes(id)
+			? [...others, ...DAMAGE_AREA]
+			: others;
+	}
+	return kitTraits("Galio", [], galio).kit;
+}
+
+it("gives area damage to a kit whose ultimate and another ability deal it (#1251)", () => {
+	expect(withAreaDamage("q", "r")).toContain("aoe");
+	expect(withAreaDamage("q", "w", "e", "r")).toContain("aoe");
+	// Lesser area: the basic abilities clear waves, or only the ultimate hits.
+	expect(withAreaDamage("q", "w", "e")).not.toContain("aoe");
+	expect(withAreaDamage("r")).not.toContain("aoe");
+	expect(withAreaDamage()).not.toContain("aoe");
+});
+
+it("gives no area damage to an area that only slows (#1251)", () => {
+	const galio = kit("Galio");
+	for (const id of ["q", "w", "e"] as const)
+		galio.slots[id] = {
+			tags: ["AoE"],
+			statuses: ["slow"],
+			damage: [],
+			marks: [],
+		};
+	expect(kitTraits("Galio", [], galio).kit).not.toContain("aoe");
+});
+
+it("gives vision to a kit that wards or reveals, and keeps the curated ones (#1251)", () => {
+	const galio = kit("Galio");
+	expect(kitTraits("Galio", [], galio).kit).not.toContain("vision");
+	galio.slots.w.marks = ["vision"];
+	const seeing = kitTraits("Galio", [], galio);
+	expect(seeing.kit).toContain("vision");
+	// The game data decides it: it is not an estimate to review.
+	expect(seeing.estimatedKit).toEqual(["antiAp"]);
+	// Maokai's saplings watch a brush and no tooltip says so.
+	const maokai = kitTraits("Maokai", [], kit("Galio"));
+	expect(maokai.kit).toContain("vision");
+	expect(maokai.estimatedKit).toContain("vision");
+});
+
 it("never replaces a trait from the game data with an estimate", () => {
 	for (const id of ["Galio", "Thresh", "Malphite", "Yasuo", "Soraka", "Jinx"]) {
 		const derived = traits(id);
