@@ -47,7 +47,7 @@ test("F3: titles and lost finals are split by event, with the club of each one",
 		{
 			results: [
 				result("LCK/2024 Season/Summer Playoffs", lck, {
-					Team: "SK Telecom T1",
+					Team: "DWG KIA",
 				}),
 				result("2024 Season World Championship/Main Event", worlds),
 				result("2024 Mid-Season Invitational", "Mid-Season Invitational", {
@@ -56,13 +56,13 @@ test("F3: titles and lost finals are split by event, with the club of each one",
 				result("2024 First Stand", "First Stand"),
 			],
 		},
-		(name) => (name === "SK Telecom T1" ? "T1" : name),
+		(name) => (name === "DWG KIA" ? "Dplus Kia" : name),
 	);
 	expect(honours).toMatchObject({
 		titles: [
 			{ year: 2024, event: "worlds", team: "T1" },
 			{ year: 2024, event: "firstStand", team: "T1" },
-			{ year: 2024, event: "league", team: "T1" },
+			{ year: 2024, event: "league", team: "Dplus Kia" },
 		],
 		lostFinals: [{ year: 2024, event: "msi", team: "T1" }],
 	});
@@ -165,7 +165,7 @@ beforeEach(async () => {
 });
 afterEach(async () => rm(dir, { recursive: true, force: true }));
 
-test("F3: two runs without network give the same bytes, with the club's current id", async () => {
+test("F3: two runs without network give the same bytes, with the club's page", async () => {
 	for (const { id } of leagues) {
 		const file = `${id.toLowerCase()}.json`;
 		await copyFile(join(real, file), join(dir, file));
@@ -173,7 +173,7 @@ test("F3: two runs without network give the same bytes, with the club's current 
 	const rows: Record<string, CargoRow[]> = {
 		"ScoreboardPlayers=SP,Tournaments=T": [{ Link: "Faker", Games: "88" }],
 		"TournamentPlayers=TP,TournamentResults=TR,Tournaments=T": [
-			result("LCK/2025 Season/Season Playoffs", lck, { Team: "SK Telecom T1" }),
+			result("LCK/2025 Season/Season Playoffs", lck, { Team: "DWG KIA" }),
 			result("LCK/2025 Season/Season Playoffs", lck, {
 				Link: "Stranger (Real Name)",
 			}),
@@ -181,15 +181,15 @@ test("F3: two runs without network give the same bytes, with the club's current 
 		"IndividualAchievements=IA,Tournaments=T": [
 			award("Finals MVP", "LCK/2025 Season/Season Playoffs"),
 		],
-		Teams: [{ OverviewPage: "T1", Name: "T1", Short: "T1", Image: "" }],
-		TeamRedirects: [{ AllName: "SK Telecom T1", Page: "T1" }],
+		Teams: [{ OverviewPage: "Dplus Kia", Name: "Dplus Kia" }],
+		TeamRedirects: [{ AllName: "DWG KIA", Page: "Dplus Kia" }],
 	};
 	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
 		const params = new URL(String(input)).searchParams;
 		const titles =
 			rows[params.get("tables") ?? ""]?.filter(
 				() =>
-					!params.get("where")?.includes("'SK Telecom T1'") ||
+					!params.get("where")?.includes("'DWG KIA'") ||
 					params.get("tables") !== "Teams",
 			) ?? [];
 		return Response.json({ cargoquery: titles.map((title) => ({ title })) });
@@ -217,7 +217,7 @@ test("F3: two runs without network give the same bytes, with the club's current 
 	const file = parseHistory(online);
 	expect(file.players).toHaveLength(1);
 	expect(file.players[0]?.honours).toMatchObject({
-		titles: [{ year: 2025, event: "league", team: "T1" }],
+		titles: [{ year: 2025, event: "league", team: "Dplus Kia" }],
 		awards: { finalsMvp: 1 },
 		starterYears: 1,
 	});

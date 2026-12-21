@@ -1,8 +1,8 @@
 import type { CargoRow, Client } from "./client.ts";
-import { internationalLeagues } from "./history.ts";
 import { historical } from "./legends.ts";
 import { person } from "./normalization.ts";
 import { inList } from "./queries.ts";
+import { internationalLeagues } from "./scope.ts";
 
 const cacheRow = (row: CargoRow) => ({
 	...row,

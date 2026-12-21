@@ -4,34 +4,31 @@ import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { mergeSamePlayers } from "./canonical-players.ts";
 import type { Season } from "./career.ts";
 import { type CargoRow, Client, type ClientOptions } from "./client.ts";
-import { field, idResolver, person, roleOf } from "./normalization.ts";
-import { compare } from "./queries.ts";
-import { historySpan, leagues } from "./scope.ts";
+import {
+	awardNames,
+	buildHonours,
+	type Honours,
+	validateHonours,
+} from "./honours.ts";
+import {
+	field,
+	idResolver,
+	person,
+	roleOf,
+	teamResolver,
+} from "./normalization.ts";
+import { compare, readTeams } from "./queries.ts";
+import {
+	domesticLeagues,
+	historySpan,
+	internationalLeagues,
+	leagues,
+	notFinal,
+} from "./scope.ts";
 import { seasonOf } from "./season.ts";
 
-/** Main leagues, as they were called each year (LTA, PCS, VCS and LJL included). */
-export const domesticLeagues = [
-	"LoL Champions Korea",
-	"Tencent LoL Pro League",
-	"LoL EMEA Championship",
-	"League of Legends Championship Series",
-	"Circuit Brazilian League of Legends",
-	"League of Legends Championship Pacific",
-	"Pacific Championship Series",
-	"Vietnam Championship Series",
-	"LoL Japan League",
-	"League of Legends Championship of The Americas",
-	"League of Legends Championship of The Americas North",
-	"League of Legends Championship of The Americas South",
-] as const;
-export const internationalLeagues = [
-	"World Championship",
-	"Mid-Season Invitational",
-	"First Stand",
-] as const;
 /** Regional qualifiers are filed under the Worlds league; they are not international events. */
 const notInternational = /Regional Finals|Qualif/i;
-export const notFinal = /Regional Finals|Play-?In|Qualif/i;
 
 const quote = (values: readonly string[]) =>
 	values.map((value) => `'${value}'`).join(",");
@@ -51,7 +48,7 @@ const cacheRow = (row: CargoRow) => ({
 	Link: row.Link ? person(row.Link).id : null,
 });
 
-/** Three aggregated queries per season: about 1 500 rows instead of a million. */
+/** Four aggregated queries per season: about 2 000 rows instead of a million. */
 export async function acquireYear(client: Client, year: number) {
 	const byPosition = "SP.Link,SP.IngameRole,SP.Role";
 	const games = await client.cargo(
@@ -68,24 +65,42 @@ export async function acquireYear(client: Client, year: number) {
 		"SP.Link,T.OverviewPage",
 		{ ...joinGames, group_by: "SP.Link,T.OverviewPage", cacheRow },
 	);
-	const titles = await client.cargo(
+	const allLeagues = quote([...domesticLeagues, ...internationalLeagues]);
+	const byResult =
+		"TP.Link,T.OverviewPage,T.League,TR.Place_Number,TP.Team,TP.Role";
+	const results = await client.cargo(
 		"TournamentPlayers=TP,TournamentResults=TR,Tournaments=T",
-		"TP.Link=Link,T.OverviewPage=Page,T.League=League",
-		`${official(year)} AND TR.Place_Number='1' AND T.League IN (${quote([...domesticLeagues, ...internationalLeagues])}) AND (T.IsPlayoffs='1' OR T.League IN (${quote(internationalLeagues)}))`,
-		"TP.Link,T.OverviewPage",
+		"TP.Link=Link,T.OverviewPage=Page,T.League=League,TR.Place_Number=Place,TP.Team=Team,TP.Role=Role",
+		`${official(year)} AND TR.Place_Number IN ('1','2') AND T.League IN (${allLeagues}) AND (T.IsPlayoffs='1' OR T.League IN (${quote(internationalLeagues)}))`,
+		byResult,
 		{
 			join_on: "TP.PageAndTeam=TR.PageAndTeam,TP.OverviewPage=T.OverviewPage",
-			group_by: "TP.Link,T.OverviewPage",
+			group_by: byResult,
 			cacheRow,
 		},
 	);
-	return { year, games, events, titles };
+	// This table leaves its own Link empty: Player holds the page.
+	const byAward = "IA.Player,T.OverviewPage,T.League,T.IsPlayoffs,IA.Display";
+	const awards = await client.cargo(
+		"IndividualAchievements=IA,Tournaments=T",
+		"IA.Player=Link,T.OverviewPage=Page,T.League=League,T.IsPlayoffs=Playoffs,IA.Display=Display",
+		`${official(year)} AND T.League IN (${allLeagues}) AND IA.Display IN (${quote(awardNames)})`,
+		byAward,
+		{
+			join_on: "IA.OverviewPage=T.OverviewPage",
+			group_by: byAward,
+			cacheRow,
+		},
+	);
+	return { year, games, events, results, awards };
 }
 export type YearData = Awaited<ReturnType<typeof acquireYear>>;
 
 export interface PlayerHistory {
 	id: string;
 	seasons: Season[];
+	/** Missing in files older than #1686. */
+	honours?: Honours;
 }
 
 function addGames(season: Season, row: CargoRow) {
@@ -124,7 +139,7 @@ export function buildHistory(
 		byYear.set(year, season);
 		return { id, season };
 	};
-	for (const { year, games, events, titles } of years) {
+	for (const { year, games, events, results } of years) {
 		for (const row of games) {
 			const found = entry(row.Link ?? null, year);
 			if (found) addGames(found.season, row);
@@ -141,9 +156,9 @@ export function buildHistory(
 			found.season.internationalEvents++;
 		}
 		const won = new Set<string>();
-		for (const row of titles) {
+		for (const row of results) {
 			const page = row.Page ?? "";
-			if (notFinal.test(page)) continue;
+			if (row.Place !== "1" || notFinal.test(page)) continue;
 			const found = entry(row.Link ?? null, year);
 			if (!found || won.has(`${found.id}\u0000${page}`)) continue;
 			won.add(`${found.id}\u0000${page}`);
@@ -227,6 +242,7 @@ export function parseHistory(text: string): HistoryFile {
 				numberField(season as unknown as Record<string, unknown>, key);
 			validatePositions(season);
 		}
+		if (player.honours !== undefined) validateHonours(player.honours);
 	}
 	return body;
 }
@@ -256,7 +272,19 @@ export async function preserveHistory(path: string, file: HistoryFile) {
 interface HistoryOptions extends ClientOptions {
 	/** Folder with the league snapshots; history.json is written next to them. */
 	outputDir: string;
+	/** Clubs change their name: their pages are not kept with the closed seasons. */
+	teamsCacheDir: string;
 	span?: number;
+}
+
+/** Resolves the names a club had in those years to its Leaguepedia page. */
+async function clubResolver(client: Client, years: readonly YearData[]) {
+	const names = years.flatMap(({ results }) =>
+		results.flatMap((row) => field(row, "Team") ?? []),
+	);
+	return teamResolver(
+		await readTeams(client, [...new Set(names)].sort(compare)),
+	).resolve;
 }
 
 /**
@@ -289,17 +317,23 @@ export async function history(
 	);
 	const data: YearData[] = [];
 	for (const year of years) data.push(await acquireYear(client, year));
-	const players = buildHistory(data, ids);
+	const teams = client.withCache(options.teamsCacheDir);
+	const honours = buildHonours(data, ids, await clubResolver(teams, data));
+	const players = buildHistory(data, ids).map((player) => {
+		const won = honours.get(player.id);
+		return won ? { ...player, honours: won } : player;
+	});
+	const queries = new Map([...client.queries, ...teams.queries]);
 	const file: HistoryFile = {
 		provenance: {
 			source: "Leaguepedia",
 			domain: "lol.fandom.com",
-			retrievedAt: [...client.queries.values()].sort(compare).at(-1) ?? "",
+			retrievedAt: [...queries.values()].sort(compare).at(-1) ?? "",
 			licence: "CC BY-SA 3.0",
 			attribution:
 				"Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
 			window: { from: years[0] ?? season, to: years.at(-1) ?? season },
-			queries: [...client.queries]
+			queries: [...queries]
 				.sort(([a], [b]) => compare(a, b))
 				.map(([url, retrievedAt]) => ({ url, retrievedAt })),
 		},
@@ -309,5 +343,5 @@ export async function history(
 	const body = await preserveHistory(path, file);
 	await mkdir(dirname(path), { recursive: true });
 	await writeFile(path, body);
-	return { players: players.length, requests: client.queries.size, years };
+	return { players: players.length, requests: queries.size, years };
 }

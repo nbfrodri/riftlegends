@@ -9,11 +9,12 @@ import {
 	realStaffRoles,
 } from "@rift-legends/contracts/real-staff";
 import { type CargoRow, Client, type ClientOptions } from "./client.ts";
-import { domesticLeagues, internationalLeagues } from "./history.ts";
 import { acquireNationalities } from "./nationality.ts";
 import { person } from "./normalization.ts";
 import { compare, inList } from "./queries.ts";
 import {
+	domesticLeagues,
+	internationalLeagues,
 	leagues,
 	secondDivisionDir,
 	secondDivisionStaffFile,

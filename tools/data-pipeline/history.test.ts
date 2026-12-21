@@ -57,6 +57,8 @@ test("each season costs four aggregated Cargo queries", async () => {
 	expect(results?.get("where")).toContain("TR.Place_Number IN ('1','2')");
 	expect(results?.get("tables")).toContain("TournamentResults=TR");
 	expect(awards?.get("tables")).toContain("IndividualAchievements=IA");
+	// The table's own Link is always empty: the page is in Player.
+	expect(awards?.get("fields")).toContain("IA.Player=Link");
 	// A cached season is not requested again.
 	await acquireYear(client, 2024);
 	expect(fetch).toHaveBeenCalledTimes(4);

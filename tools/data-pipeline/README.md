@@ -79,9 +79,24 @@ Datos de los colaboradores de Leaguepedia, **CC BY-SA 3.0 Unported**. El [aviso 
 
 ## Trayectoria de los jugadores
 
-`pnpm data:snapshot` también escribe `packages/core/content/real/history.json` para los siete años anteriores a la temporada del snapshot. La ventana avanza con la temporada y consulta tres agregados por año con `GROUP BY` (partidas por jugador y posición, eventos internacionales y títulos).
+`pnpm data:snapshot` también escribe `packages/core/content/real/history.json` para los siete años anteriores a la temporada del snapshot. La ventana avanza con la temporada y consulta cuatro agregados por año con `GROUP BY` (partidas por jugador y posición, eventos internacionales, finales y premios).
 
 `gamesByRole` cuenta las partidas por posición según `IngameRole` y, si falta o no se reconoce, según `Role`. Si se desconocen ambas, la partida solo suma a `games`, el total que usa `careerStrength`. El desglose se omite si no hay posiciones conocidas. Los snapshots anteriores siguen siendo válidos.
+
+### Palmarés (F3 del plan 16)
+
+Cada jugador lleva `honours` ([honours.ts](honours.ts), [plan 16](../../docs/plans/16-regens-y-retiradas.md)), que hoy no lee ni la app ni el nivel:
+
+| Campo | Qué es |
+| --- | --- |
+| `titles`, `lostFinals` | Año, club y evento: `worlds`, `msi`, `firstStand` o `league` (playoffs de una liga principal). Sin play-ins, clasificatorios ni «Road to», y sin lo ganado como coach. Cuentan los suplentes que constan en la plantilla |
+| `awards` | Cuántos MVP de liga (`leagueMvp`), MVP de una final (`finalsMvp`) y equipos ideales (`allPro1` a `allPro3`) constan en `IndividualAchievements` |
+| `starterYears` | Temporadas de la ventana con 20 o más partidas en ligas principales |
+| `estimated` | Premios que no constan: valen 0, pero no es un 0 comprobado |
+
+- **Club:** la página del equipo en Leaguepedia, igual que el id de los equipos. Un cambio de nombre en la misma página se sigue (DWG KIA es Dplus Kia); un club con página nueva conserva la antigua (SK Telecom T1 no es T1). Estas consultas van en la caché general, porque los nombres cambian.
+- **MVP en la página de unos playoffs:** es el de la final, salvo que esa página también tenga MVP de la final o equipo ideal; entonces es el de liga.
+- **No cuentan:** la LCK Cup 2025 (Leaguepedia no la marca como playoffs) ni los «Qualifying Series» de la LCP 2025. La ventana es la de la trayectoria; los años desde 2011 llegan con [#1714](https://github.com/nbfrodri/riftlegends/issues/1714).
 
 La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto `<caché>/history`). El workflow restaura la última y guarda una nueva cuando incorpora consultas. La caché sustituye los desambiguadores personales por huellas y el historial publicado contiene solo los IDs de los jugadores del snapshot.
 
