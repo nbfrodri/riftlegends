@@ -31,7 +31,7 @@ export function spellTimers(
 			line.player,
 			line.spells.map(({ id, readyAt }) => ({
 				id,
-				...readyAfterEvents(readyAt, i, id, facts, second),
+				...readyAfterEvents(snapshot.minute, readyAt, i, id, facts, second),
 			})),
 		);
 	});
@@ -49,14 +49,27 @@ export function ultTimers(
 		if (line.ultReadyAt === undefined) return;
 		timers.set(
 			line.player,
-			readyAfterEvents(line.ultReadyAt, i, "ult", facts, second),
+			readyAfterEvents(
+				snapshot.minute,
+				line.ultReadyAt,
+				i,
+				"ult",
+				facts,
+				second,
+			),
 		);
 	});
 	return timers;
 }
 
-/** Match the snapshot's deadline to its cast, including later uses during playback. */
+/**
+ * Match the snapshot's deadline to its cast, including later uses during
+ * playback. A cast the snapshot already counts gives only its second: a
+ * hextech dragon after it brings the deadline forward (#911).
+ */
 function readyAfterEvents(
+	/** The snapshot's minute: it has every event up to it. */
+	minute: number,
 	readyAt: number,
 	index: number,
 	resource: string,
@@ -65,26 +78,24 @@ function readyAfterEvents(
 ): UltTimer {
 	const side = index < roles.length ? "blue" : "red";
 	const role = roles[index % roles.length];
-	let back = readyAt;
-	let castAt: number | undefined;
-	for (const fact of facts) {
-		if (fact.type !== "match.event" || !fact.spent) continue;
-		const at = (fact.minute - 1) * 60 + fact.second;
-		if (at > second) continue;
-		for (const spent of fact.spent[side]) {
-			if (
-				spent.role !== role ||
-				spent.resource !== resource ||
-				spent.readyAt < back
-			)
-				continue;
-			back = spent.readyAt;
-			castAt = at;
-		}
-	}
+	const cast = facts
+		.flatMap((fact) =>
+			fact.type === "match.event"
+				? (fact.spent?.[side] ?? [])
+						.filter((s) => s.role === role && s.resource === resource)
+						.map((s) => ({
+							minute: fact.minute,
+							at: (fact.minute - 1) * 60 + fact.second,
+							readyAt: s.readyAt,
+						}))
+				: [],
+		)
+		.filter(({ at }) => at <= second)
+		.at(-1);
+	const back = cast && cast.minute > minute ? cast.readyAt : readyAt;
 	if (back <= second) return {};
 	const readyIn = back - second;
-	return castAt === undefined
-		? { readyIn }
-		: { readyIn, fraction: readyIn / (back - castAt) };
+	return cast && cast.readyAt >= back
+		? { readyIn, fraction: readyIn / (back - cast.at) }
+		: { readyIn };
 }
