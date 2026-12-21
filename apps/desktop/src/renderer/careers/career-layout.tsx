@@ -28,6 +28,7 @@ import {
 import {
 	CoreErrorMessage,
 	CoreRequestError,
+	rosterFact,
 	useCore,
 	useCoreQuery,
 } from "../core";
@@ -48,7 +49,6 @@ import { PreSeries } from "./pre-series";
 // «Continuar» in the sidebar plays the career to its next stop (#815): a
 // draw, then a board meeting (#817), then the user's series.
 
-const never = () => false;
 /** The board's facts and the season's results change the career's home. */
 const careerFact = (fact: CoreFact) =>
 	fact.type.startsWith("career.") || fact.type.startsWith("competition.");
@@ -134,7 +134,7 @@ function Career({
 			sessionId: session,
 			params: {},
 		},
-		{ affectedBy: never },
+		{ affectedBy: rosterFact },
 	);
 	const board = useBoardMeeting(session, career.data, overview.data);
 	// The user's series was just played, with the draft or by the coach: back

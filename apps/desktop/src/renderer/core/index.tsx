@@ -4,6 +4,7 @@ import {
 	type CoreError,
 	type CoreModule,
 	EXPORT_FAILURES,
+	PLAYER_MOVE_FACTS,
 	type QueryKind,
 	type QueryParams,
 	type QueryViews,
@@ -28,6 +29,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreApi, CoreFact } from "../../shared/bridge";
+import { useCareerSession } from "../careers/career-session";
 import { reasonKey, SaveFailedDialog } from "./save-failed";
 
 /** A request the core answered with `{ ok: false, error }`. */
@@ -151,13 +153,15 @@ const seasonFact = (fact: CoreFact) =>
 const careerFact = (fact: CoreFact) =>
 	competitionFact(fact) || fact.type.startsWith("career.");
 const newSeason = (fact: CoreFact) => fact.type === "season.created";
+const profileFact = (fact: CoreFact) =>
+	competitionFact(fact) || newSeason(fact);
 const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
 	"season.overview": seasonFact,
 	"career.overview": careerFact,
 	"competition.standings": careerFact,
-	"team.profile": (fact) => competitionFact(fact) || newSeason(fact),
+	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.
 	"match.plan": (fact) => fact.type === "game.started",
 	"competition.draw": newSeason,
@@ -171,6 +175,24 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"career.trajectory": (fact) => newSeason(fact) || careerFact(fact),
 };
 
+export const rosterFact = (fact: CoreFact) =>
+	PLAYER_MOVE_FACTS.some((type) => type === fact.type);
+
+const careerRules: typeof sharedRules = {
+	...sharedRules,
+	"series.options": rosterFact,
+	"content.database": rosterFact,
+	"team.profile": (fact) => profileFact(fact) || rosterFact(fact),
+};
+
+function useQueryRules() {
+	const career = useCareerSession();
+	return (query: CoreQueryOf<QueryKind>) =>
+		(career?.session === query.sessionId ? careerRules : sharedRules)[
+			query.kind
+		];
+}
+
 /**
  * Reads several views of the core at once, for a list whose length is not
  * fixed (one query per game, say). Only views with a shared rule react to facts.
@@ -179,11 +201,12 @@ export function useCoreQueries<K extends QueryKind>(
 	queries: readonly CoreQueryOf<K>[],
 ) {
 	const core = useCore();
+	const ruleFor = useQueryRules();
 	return useQueries({
 		queries: queries.map((query) => ({
 			...NO_RETRY,
 			queryKey: queryKeyOf(query),
-			meta: { affectedBy: sharedRules[query.kind] },
+			meta: { affectedBy: ruleFor(query) },
 			queryFn: async () => {
 				const result = await core.query(query);
 				if (!result.ok) throw new CoreRequestError(result.error);
@@ -208,7 +231,8 @@ export function useCoreQuery<K extends QueryKind>(
 	},
 ) {
 	const core = useCore();
-	const shared = sharedRules[query.kind];
+	const ruleFor = useQueryRules();
+	const shared = ruleFor(query);
 	const { affectedBy } = options;
 	return useQuery<QueryViews[K], CoreRequestError>({
 		...NO_RETRY,

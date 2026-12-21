@@ -15,6 +15,13 @@ import {
 
 // The facts of a career (plan 13, plan 14).
 
+/** A transfer with a null source or destination is a signing or release. */
+export const PLAYER_MOVE_FACTS = [
+	"market.transferred",
+	"contract.expired",
+	"players.retired",
+] as const;
+
 const factCatalog = defineFacts({
 	/** The versions the career starts with (plan 13, C1). */
 	"career.created": {

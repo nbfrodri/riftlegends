@@ -46,7 +46,9 @@ export interface OpenPlayer {
 const compareItem = (other: DatabasePlayer): SearchSelectItem => ({
 	value: other.id,
 	label: other.handle,
-	icon: <TeamCrest id={other.team} name={other.teamName} className="size-4" />,
+	icon: other.team && (
+		<TeamCrest id={other.team} name={other.teamName} className="size-4" />
+	),
 	detail: (
 		<>
 			{other.teamName}{" "}
@@ -129,6 +131,22 @@ function compareOptions(
 			})),
 		),
 	};
+}
+
+function PlayerTeam({ player }: { player: DatabasePlayer }) {
+	const { t } = useTranslation();
+	return (
+		<span className="inline-flex items-center gap-2 text-text">
+			{player.team && (
+				<TeamCrest
+					id={player.team}
+					name={player.teamName}
+					className="size-[1.4em]"
+				/>
+			)}
+			<span>{player.teamName || t("status.freeAgent")}</span>
+		</span>
+	);
 }
 
 /**
@@ -242,14 +260,7 @@ export function PlayerDialog({
 							/>
 						</h2>
 						<p className="mt-[clamp(10px,2vh,20px)] flex flex-wrap items-center gap-x-[clamp(16px,2vw,32px)] gap-y-1 text-[clamp(14px,2.3vh,20px)] text-muted">
-							<span className="inline-flex items-center gap-2 text-text">
-								<TeamCrest
-									id={player.team}
-									name={player.teamName}
-									className="size-[1.4em]"
-								/>
-								<span>{player.teamName}</span>
-							</span>
+							<PlayerTeam player={player} />
 							{player.league && (
 								<span className="inline-flex items-center gap-2">
 									<span aria-hidden="true" className="inline-flex">
@@ -267,20 +278,22 @@ export function PlayerDialog({
 								{t(`market.role.${player.role}`)}
 							</span>
 							<PlayerAge birthDate={player.birthDate} withUnit />
-							<span className="inline-flex items-center gap-2">
-								{player.sub && (
-									<PlayerStatusIcon
-										status="substitute"
-										role={player.role}
-										size={20}
-									/>
-								)}
-								{t(
-									player.sub
-										? "database.status.sub"
-										: "database.status.starter",
-								)}
-							</span>
+							{player.team && (
+								<span className="inline-flex items-center gap-2">
+									{player.sub && (
+										<PlayerStatusIcon
+											status="substitute"
+											role={player.role}
+											size={20}
+										/>
+									)}
+									{t(
+										player.sub
+											? "database.status.sub"
+											: "database.status.starter",
+									)}
+								</span>
+							)}
 						</p>
 					</div>
 					<p className="self-center text-center">
