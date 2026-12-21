@@ -27,6 +27,8 @@ describe("schema v1", () => {
 			"projections_honours",
 			"projections_meta",
 			"projections_players",
+			"projections_ranking_series",
+			"projections_ranking_weeks",
 			"projections_teams",
 			"projections_trajectory",
 			"series",
