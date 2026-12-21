@@ -2,6 +2,7 @@ import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
+import towers from "../content/real/pro-towers.json";
 import { int } from "../rng/helpers";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
@@ -297,6 +298,47 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(goesOn.length).toBeGreaterThan(0);
 	});
 
+	// #1848: with no fight won in the 60 s before, the pros follow 59 % of
+	// their base turrets with an inhibitor of their own within 15 s, of any
+	// lane (the timelines give inhibitors no lane). The sim went on in every
+	// push that could, and then drew the inhibitor's own chance on top.
+	it.each([
+		["with the baron's buff", 33],
+		["without buffs", 0],
+	])(
+		"goes on from a base turret to its inhibitor as often as the pros follow one without a won fight, %s (#1848)",
+		(_, until) => {
+			let turrets = 0;
+			let goesOn = 0;
+			for (let seed = 1; seed <= 600; seed++) {
+				const state = open(seed, 0, 30);
+				const { events } = playMinute(
+					withBaron(
+						{
+							...state,
+							red: { ...state.red, towers: { top: 2, mid: 2, bot: 2 } },
+						},
+						until,
+					),
+					STRUCTURE_CONTESTS,
+				);
+				events.forEach((e, i) => {
+					if (e.side !== "blue" || e.kind !== "tower" || e.tier !== 3) return;
+					turrets++;
+					const next = events[i + 1];
+					if (next?.kind === "inhibitor" && next.zone === e.zone) goesOn++;
+				});
+			}
+			const [followed, all] = towers.baseTurretChain.alone as [number, number];
+			const pro = followed / all;
+			expect(turrets).toBeGreaterThan(200);
+			expect(
+				(goesOn / turrets - pro) ** 2,
+				`${goesOn / turrets} against ${pro}`,
+			).toBeLessThanOrEqual((16 * pro * (1 - pro)) / turrets);
+		},
+	);
+
 	// #1682: the inhibitor a push goes on to falls at its base turret's second
 	// and is no push of its own: the next lane that takes a structure keeps
 	// the next second of the minute, not one more or the 59 of no second left.
@@ -357,14 +399,21 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(inhibitors(ROLES.length)).toBe(0);
 	});
 
-	it("goes for a first inhibitor before 25:00 as often as the pros, and from then on always (K19)", () => {
-		const chances = [20, 21, 22, 23, 24, 25, 26, 40].map(firstInhibitorChance);
-		expect(chances.slice(0, 1)).toEqual([0]);
-		// Rising through the minutes before 25:00, all below certain.
-		for (let i = 2; i < 6; i++)
-			expect(chances[i]).toBeGreaterThan(chances[i - 1] as number);
-		expect(chances[5]).toBeLessThan(10_000);
-		expect(chances.slice(6)).toEqual([10_000, 10_000]);
+	// #1848: the pros go into the base after a big fight as often as they
+	// have opened lanes; the minute no longer holds a side back.
+	it("goes for a first inhibitor as often as the pros after a big fight with as many lanes open: never with none, always with three (#1848)", () => {
+		const chances = [0, 1, 2, 3].map(firstInhibitorChance);
+		const { fights, inhibitors } = towers.bigFights;
+		const converts = (open: number) =>
+			(inhibitors[open - 1] as number) / (fights[open - 1] as number);
+		expect(chances[0]).toBe(0);
+		expect(chances[3]).toBe(10_000);
+		for (const open of [1, 2])
+			expect((chances[open] as number) / 10_000).toBeCloseTo(
+				converts(open) / converts(3),
+				3,
+			);
+		expect(chances[1]).toBeLessThan(chances[2] as number);
 	});
 
 	it("takes none before the nexus can fall", () => {
