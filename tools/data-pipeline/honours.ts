@@ -39,7 +39,7 @@ const kindOfAward = new Map<string, AwardKind>([
 ]);
 export const awardNames = [...kindOfAward.keys()];
 
-export interface Honour {
+interface Honour {
 	year: number;
 	event: HonourEvent;
 	/** Page of the club, the id of its team while it keeps it under a new name. */
