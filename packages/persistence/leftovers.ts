@@ -57,6 +57,18 @@ export function parkSafety(dir: string, part: string) {
 	};
 }
 
+/**
+ * An undo of the career `id` that nothing needs: its restore was published
+ * and killed before it could discard it.
+ */
+const isSpentUndo = (folder: string, id: string, name: string) => {
+	if (!name.endsWith(".undo")) return false;
+	const part = name.replace(/undo$/, "tmp");
+	return (
+		CAREER_TEMPORARY.exec(part)?.[1] === id && !existsSync(join(folder, part))
+	);
+};
+
 /** Only an unpublished career still has its temporary at startup. */
 const recoverRestore = (part: string) => {
 	if (!part.endsWith(".tmp")) return;
@@ -203,7 +215,11 @@ export function removeLeftovers(folder: string) {
 			if (entry.isDirectory() || entry.isSymbolicLink())
 				finishDelete(folder, marked, bestEffort);
 		} else if (entry.isDirectory() && isId(entry.name))
-			sweep(join(backups, entry.name), (name) => COPY_TEMPORARY.test(name));
+			sweep(
+				join(backups, entry.name),
+				(name) =>
+					COPY_TEMPORARY.test(name) || isSpentUndo(folder, entry.name, name),
+			);
 	}
 }
 
