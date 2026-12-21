@@ -4,8 +4,7 @@ import {
 	type SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { PlayerPortrait } from "../draft/board/player-card";

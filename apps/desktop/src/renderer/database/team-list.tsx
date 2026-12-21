@@ -1,5 +1,4 @@
-import type { ContentDatabase } from "@rift-legends/contracts";
-import { ROLES } from "@rift-legends/contracts";
+import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";

@@ -1,9 +1,7 @@
-import type {
-	AiContent,
-	ContentDatabase,
-	ContentSet,
-} from "@rift-legends/contracts";
 import {
+	type AiContent,
+	type ContentDatabase,
+	type ContentSet,
 	STAFF_ATTRIBUTES,
 	STAFF_ROLES,
 	type StaffMember,
