@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { laneTowers } from "./timeline-lane-towers.ts";
+import {
+	baseTurretChain,
+	bigFightInhibitors,
+	laneTowers,
+} from "./timeline-lane-towers.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest } from "./timelines.ts";
 
@@ -54,4 +58,68 @@ test("each outer and inner tower counts its fall and the seconds it stood expose
 		[0, 200],
 		[0, 0],
 	]);
+});
+
+test("a fight from 20:00 that kills 3 or more of a team counts by the lanes its rival had opened, and converts when the rival takes its first inhibitor within 60 s (#1848)", () => {
+	const { fights, inhibitors } = bigFightInhibitors([
+		game({
+			end: 2400,
+			// Blue opens red's top at 19:00 and red's mid at 23:20.
+			turrets: [
+				[1140, 200, "top", 2],
+				[1400, 200, "mid", 2],
+			],
+			deaths: [
+				// Before 20:00: no count.
+				[1100, 6],
+				[1105, 7],
+				[1110, 8],
+				// Three of red's at 21:40 with one lane open; blue takes no
+				// inhibitor within 60 s.
+				[1300, 6],
+				[1310, 7],
+				[1320, 8],
+				// Two of red's and one of blue's: not big for either.
+				[1500, 6],
+				[1505, 1],
+				[1510, 7],
+				// Three of red's with two open: blue takes its first inhibitor
+				// 30 s after the last one.
+				[1600, 6],
+				[1605, 7],
+				[1610, 9],
+				// After blue's first inhibitor: no count.
+				[1800, 6],
+				[1805, 7],
+				[1810, 8],
+			],
+			objectives: [
+				[1640, "inhibitor", 100],
+				[1700, "inhibitor", 100],
+			],
+		}),
+	]);
+	expect(fights).toEqual([1, 1, 0]);
+	expect(inhibitors).toEqual([0, 1, 0]);
+});
+
+test("a base turret is followed when its taker takes an inhibitor within 15 s, each inhibitor following one turret (#1848)", () => {
+	expect(
+		baseTurretChain([
+			game({
+				turrets: [
+					// Blue's two base turrets of red: one inhibitor 10 s after
+					// the first follows it only.
+					[1500, 200, "top", 3],
+					[1505, 200, "mid", 3],
+					// Red's base turret of blue, followed 20 s later: too late.
+					[1700, 100, "bot", 3],
+				],
+				objectives: [
+					[1510, "inhibitor", 100],
+					[1720, "inhibitor", 200],
+				],
+			}),
+		]),
+	).toEqual({ followed: 1, turrets: 3 });
 });

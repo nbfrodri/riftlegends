@@ -14,6 +14,8 @@ const file = {
 	},
 	games: { LCK: 3 },
 	laneTowers: { outer: spans(400), inner: spans(80) },
+	bigFights: { fights: [600, 500, 400], inhibitors: [180, 300, 320] },
+	baseTurretChain: { followed: 2000, turrets: 3000 },
 };
 
 describe("realProTowersSchema", () => {
@@ -50,5 +52,30 @@ describe("realProTowersSchema", () => {
 		expect(() =>
 			realProTowersSchema.parse({ ...file, laneTowers: fine }),
 		).not.toThrow();
+	});
+	it("keeps the big fights and the first inhibitors after them by one, two and three open lanes (#1848)", () => {
+		for (const bad of [
+			{ fights: [1, 2], inhibitors: [1, 2, 3] },
+			{ fights: [1, 2, 3], inhibitors: [1, 2, -3] },
+			// No more inhibitors than fights.
+			{ fights: [1, 2, 3], inhibitors: [1, 3, 3] },
+			// The core divides by every count's fights and by the inhibitors
+			// with three open.
+			{ fights: [0, 2, 3], inhibitors: [0, 2, 3] },
+			{ fights: [1, 2, 3], inhibitors: [1, 2, 0] },
+		])
+			expect(() =>
+				realProTowersSchema.parse({ ...file, bigFights: bad }),
+			).toThrow();
+	});
+	it("keeps the base turrets followed by an inhibitor, no more than all of them and some (#1848)", () => {
+		for (const bad of [
+			{ followed: 4, turrets: 3 },
+			{ followed: 0, turrets: 0 },
+			{ followed: -1, turrets: 3 },
+		])
+			expect(() =>
+				realProTowersSchema.parse({ ...file, baseTurretChain: bad }),
+			).toThrow();
 	});
 });
