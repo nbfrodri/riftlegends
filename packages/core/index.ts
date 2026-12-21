@@ -5,6 +5,7 @@ export {
 } from "./career/career";
 export { careerDispatcher } from "./career/handlers";
 export * from "./career/projections";
+export { openingRanking } from "./career/ranking-projection";
 export * from "./career/saved-career";
 export * from "./career/saved-season";
 export * from "./career/trajectory";

@@ -34,6 +34,7 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
+import { careerRanking, teamRanking } from "./career-ranking";
 import {
 	careerLeaders,
 	careerStats,
@@ -286,32 +287,42 @@ export function careerModule(options: CareerOptions): HostModule & {
 				}),
 				end: (open) => open.store?.close(),
 				query: (open, query) => {
-					if (query.kind === "career.headToHead")
-						return { ok: true, view: headToHead(open, query.params.opponent) };
-					if (query.kind === "career.playerRecords")
-						return {
-							ok: true,
-							view: playerRecords(open, query.params.players),
-						};
-					if (query.kind === "career.trajectory")
-						return { ok: true, view: careerTrajectory(open) };
-					if (query.kind === "career.stats") {
-						const { season, players } = query.params;
-						return { ok: true, view: careerStats(open, season, players) };
+					switch (query.kind) {
+						case "career.headToHead":
+							return {
+								ok: true,
+								view: headToHead(open, query.params.opponent),
+							};
+						case "career.playerRecords":
+							return {
+								ok: true,
+								view: playerRecords(open, query.params.players),
+							};
+						case "career.trajectory":
+							return { ok: true, view: careerTrajectory(open) };
+						case "career.ranking":
+							return { ok: true, view: careerRanking(open, query.params) };
+						case "career.teamRanking":
+							return { ok: true, view: teamRanking(open, query.params.team) };
+						case "career.stats": {
+							const { season, players } = query.params;
+							return { ok: true, view: careerStats(open, season, players) };
+						}
+						case "career.leaders": {
+							const { season, ...filter } = query.params;
+							return { ok: true, view: careerLeaders(open, season, filter) };
+						}
+						case "career.copyStatus":
+							return {
+								ok: true,
+								view: open.store?.copyStatus() ?? {
+									copying: false,
+									failed: null,
+								},
+							};
+						default:
+							return careerDispatcher.query(open.session, query);
 					}
-					if (query.kind === "career.leaders") {
-						const { season, ...filter } = query.params;
-						return { ok: true, view: careerLeaders(open, season, filter) };
-					}
-					if (query.kind === "career.copyStatus")
-						return {
-							ok: true,
-							view: open.store?.copyStatus() ?? {
-								copying: false,
-								failed: null,
-							},
-						};
-					return careerDispatcher.query(open.session, query);
 				},
 				send: (open, command) =>
 					command.kind === "career.load"

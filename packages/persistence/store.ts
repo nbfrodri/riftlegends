@@ -19,6 +19,12 @@ import {
 	readTrajectoryRows,
 	syncProjections,
 } from "./projections";
+import {
+	type RankingWindow,
+	readRankingSeries,
+	readRankingStandings,
+	readRankingWeeks,
+} from "./ranking";
 import { factOf, position as positionRow } from "./rows";
 import {
 	MIGRATIONS,
@@ -90,6 +96,12 @@ export interface CareerStore {
 	playerStats(players: readonly string[]): Projections["players"];
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	rankingStandings(): ReturnType<typeof readRankingStandings>;
+	rankingWeeks(team: string): Projections["rankingWeeks"];
+	rankingSeries(
+		team: string,
+		window: RankingWindow,
+	): Projections["rankingSeries"];
 	/** Players' sums of season `year` per competition and role (plan 42, E6). */
 	statSums(year: number, filter: StatFilter): PlayerSums[];
 	/** Teams' sums of season `year` in `competition` (plan 42, E6). */
@@ -351,6 +363,9 @@ export const storeOf = (db: DatabaseSync): CareerStore => ({
 	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 	playerStats: (players) => readPlayerStats(db, players),
 	trajectoryRows: () => readTrajectoryRows(db),
+	rankingStandings: () => readRankingStandings(db),
+	rankingWeeks: (team) => readRankingWeeks(db, team),
+	rankingSeries: (team, window) => readRankingSeries(db, team, window),
 	statSums: (year, filter) => readStatSums(db, year, filter),
 	teamSums: (year, competition) => readTeamSums(db, year, competition),
 	close: () => close(db),

@@ -61,6 +61,27 @@ function weekOf(year: number, day: number) {
 	return idiv(day + offset, 7);
 }
 
+function startingPoints(
+	teams: readonly SeasonTeam[],
+	content: readonly RankingTeam[],
+) {
+	const ratings = new Map(content.map((team) => [team.id, team.rating]));
+	return initialRanking(
+		teams.map((team) => {
+			const rating = ratings.get(team.id);
+			return rating === undefined ? team : { ...team, rating };
+		}),
+	);
+}
+
+/** Before the first Monday, use the same starting points as the projection. */
+export function openingRanking(
+	teams: readonly SeasonTeam[],
+	content: readonly RankingTeam[],
+) {
+	return rankingPlaces(teams, startingPoints(teams, content));
+}
+
 /** One command or rebuild. Only unfinished stages can still record series. */
 export class RankingProjection {
 	readonly series: Series[] = [];
@@ -100,13 +121,7 @@ export class RankingProjection {
 		if (!teams?.length) return;
 		this.close();
 		if (this.year === null) {
-			const ratings = new Map(content.map((team) => [team.id, team.rating]));
-			this.points = initialRanking(
-				teams.map((team) => {
-					const rating = ratings.get(team.id);
-					return rating === undefined ? team : { ...team, rating };
-				}),
-			);
+			this.points = startingPoints(teams, content);
 		} else if (year > this.year) {
 			for (const row of preseasonRanking(teams, this.points))
 				this.points.set(row.team, row.points);

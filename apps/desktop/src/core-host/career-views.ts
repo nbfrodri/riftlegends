@@ -22,7 +22,7 @@ import type { CareerStore } from "@rift-legends/persistence";
 // keeps (plan 13, #731), which the core never sees.
 
 /** A career session: its state and, once it has a career, its file. */
-interface OpenCareer {
+export interface OpenCareer {
 	readonly session: Session<CareerState>;
 	readonly store?: CareerStore | undefined;
 }
