@@ -51,7 +51,7 @@ function blend(a: number | undefined, b: number | undefined, weight: number) {
 
 // Métricas por partida. Las tasas usan minutos jugados y KP es (K+A)/bajas
 // del equipo. Cada atributo mezcla varias (ver `recipes`).
-const metrics = {
+export const metrics = {
 	csGold: (r: Rates) => blend(r.cs, r.gold, 1 / 60), // CS/min + oro/min ÷ 60
 	cs: (r: Rates) => r.cs, // CS/min
 	vision: (r: Rates) => r.vision, // Visión/min
