@@ -75,6 +75,9 @@ const castSlots = ["q", "w", "e", "r"] as const;
 const hasTag = (slot: KitSlot, ...tags: string[]) =>
 	tags.some((tag) => slot.tags.includes(tag));
 
+const areaDamage = (slot: KitSlot) =>
+	hasTag(slot, "AoE") && hasTag(slot, "DamageAbility");
+
 const areaTags = ["AoE", "Target_Area"];
 const missileTags = ["Ranged_StopsFirstHit", "Ranged_Piercing"];
 const skillshotTags = [...missileTags, "Target_Directional"];
@@ -158,8 +161,12 @@ function derivedKit(kit: ChampionKit, classes: readonly string[]) {
 	const traits: [Kit, boolean][] = [
 		// wombo: the ultimate immobilizes in an area.
 		["wombo", hardCc(kit.slots.r) && hasTag(kit.slots.r, ...areaTags)],
-		// aoe: at least two abilities deal area damage.
-		["aoe", count((s) => hasTag(s, "AoE") && hasTag(s, "DamageAbility")) >= 2],
+		// aoe: the ultimate and another ability deal area damage. Basic
+		// abilities alone clear waves: they do not punish a grouped team (#1251).
+		["aoe", areaDamage(kit.slots.r) && count(areaDamage) >= 2],
+		// vision: any ability wards or reveals (#1251). A kit without such a
+		// tooltip can still watch a place, so the curated ones stay.
+		["vision", every.some((s) => s.marks.includes("vision"))],
 		// disengage: knocks enemies back.
 		[
 			"disengage",
@@ -233,7 +240,9 @@ export function kitTraits(
 	const ruleSplit = splitOf(kit, classes);
 	const split = manual?.split ?? ruleSplit;
 	const derived = derivedKit(kit, classes);
-	const kept = estimate.kit.filter((trait) => !decided.has(trait));
+	const kept = estimate.kit.filter(
+		(trait) => !decided.has(trait) && !derived.has(trait),
+	);
 	const merged = new Set<Kit>([...derived, ...kept]);
 	return {
 		range: rangeOf(kit.attackRange),

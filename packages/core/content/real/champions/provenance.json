@@ -15,7 +15,7 @@
 			"lec.json",
 			"lpl.json"
 		],
-		"retrievedAt": "2026-11-25T19:42:06.569Z",
+		"retrievedAt": "2026-12-12T22:08:11.057Z",
 		"licence": "CC BY-SA 3.0",
 		"attribution": "Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported."
 	},
@@ -48,9 +48,9 @@
 	},
 	"counts": {
 		"champions": 173,
-		"matchups": 12112,
-		"counters": 14568,
-		"synergies": 10589
+		"matchups": 12242,
+		"counters": 14612,
+		"synergies": 10455
 	},
 	"estimated": [
 		"Kayn",
