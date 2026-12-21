@@ -9,6 +9,7 @@ import {
 	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
+	withPlayChances,
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "../rules";
@@ -353,10 +354,49 @@ describe("the content copy with the early fade of #354", () => {
 	});
 });
 
-describe("a saved career of schema v17", () => {
+// The v19 migration (plan 35, #1347): the chances of the plays, which were in
+// the code, in the rules of the content copy.
+
+describe("the content copy with the chances of the plays of #1347", () => {
+	const PLAYS = {
+		dragon: { first: 2987, later: 7133 },
+		grub: { contest: 5000, split: 2400 },
+		gank: {
+			chance: 1100,
+			skirmishing: 50,
+			lanePressure: 50,
+			tempo: { slow: -1000, balanced: 0, fast: 1000 },
+		},
+		soloKill: 1300,
+		roam: 8700,
+		diveTurret: 3_800_000,
+		siege: { pitPriority: 1_500_000, lanePressure: 1500 },
+	};
+
+	it("takes the plays of this build and keeps the rest, its own values included", () => {
+		expect(packagedMatchContent.rules.plays).toEqual(PLAYS);
+		const custom = { ...V4_RULES, goldMaxPoints: 123 };
+		expect(rulesOf(withPlayChances(copy(custom)))).toEqual({
+			...custom,
+			plays: PLAYS,
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withPlayChances(copy(V4_RULES));
+		expect(withPlayChances(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withPlayChances(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18])("a saved career of schema v%i", (version) => {
 	it("opens with the rules of this build in a copy the match accepts", () => {
-		const path = join(dir(), "v17.sqlite");
-		writeFrozen(path, "schema-v17.sql");
+		const path = join(dir(), "career.sqlite");
+		writeFrozen(path, `schema-v${version}.sql`);
 
 		openCareer(path).close();
 
@@ -374,6 +414,7 @@ describe.each([
 	["schema-v7.sql", "v7"],
 	["schema-v8.sql", "v8"],
 	["schema-v9.sql", "v9"],
+	["schema-v18.sql", "v18"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
@@ -408,6 +449,10 @@ describe.each([
 		expect(rules.experience).toEqual(packagedMatchContent.rules.experience);
 		expect(rules.items).toEqual(packagedMatchContent.rules.items);
 		expect(rules.spikes).toEqual(packagedMatchContent.rules.spikes);
+	});
+
+	it("opens with the chances of the plays of this build (#1347)", () => {
+		expect(open().rules.plays).toEqual(packagedMatchContent.rules.plays);
 	});
 
 	it("keeps the facts it saved, the series it had started included (P3)", () => {

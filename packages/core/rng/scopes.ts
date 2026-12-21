@@ -39,6 +39,8 @@ export const SCOPES = {
 	playerPersonality: 17,
 	/** Annual estimates by user team, player and attribute (plan 19). */
 	scouting: 18,
+	/** The elements of a map's dragons, by game (plan 35, #910). */
+	matchDrakes: 19,
 } as const;
 
 /**

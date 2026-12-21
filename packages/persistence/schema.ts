@@ -5,6 +5,7 @@ import {
 	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
+	withPlayChances,
 	withRebuildingNexusTowers,
 	withStructurePace,
 } from "./rules";
@@ -143,6 +144,9 @@ UPDATE meta SET
 	// v18 (plan 08, #354): the early fade in the rules of the content copy,
 	// always.
 	{ content: withEarlyFade },
+	// v19 (plan 35, #1347): how often the plays of a map happen in the rules of
+	// the content copy, always.
+	{ content: withPlayChances },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
