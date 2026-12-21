@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { SIM_VERSION } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import {
 	type CareerLibrary,
@@ -378,6 +379,25 @@ describe("opening a career (L6)", () => {
 		setMeta("c1", `UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`);
 		const before = snapshotOf(folder());
 		expect(codeOf(() => careers.open("c1"))).toBe("career-too-new");
+		expect(snapshotOf(folder())).toEqual(before);
+	});
+
+	// Its projections may be of another fold too: opening it would rebuild them.
+	it("refuses a career of newer rules without touching it (#1835)", () => {
+		const careers = library();
+		create(careers, "c1");
+		setMeta("c1", `UPDATE meta SET sim_version = ${SIM_VERSION + 1}`);
+		setMeta("c1", "UPDATE projections_meta SET version = version + 1");
+		const before = snapshotOf(folder());
+		let read = false;
+		expect(
+			codeOf(() =>
+				careers.open("c1", () => {
+					read = true;
+				}),
+			),
+		).toBe("career-too-new");
+		expect(read).toBe(false);
 		expect(snapshotOf(folder())).toEqual(before);
 	});
 
