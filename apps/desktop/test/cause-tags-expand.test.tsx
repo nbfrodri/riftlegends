@@ -57,8 +57,8 @@ test("#1271: «and N more» unfolds the remaining causes inside the feed and fol
 	// The tooltip's sections, every cause listed: none is left as «and N more».
 	const section = (name: string) =>
 		within(details).getByRole("group", { name }).querySelectorAll("li");
-	expect(section("favored")).toHaveLength(5);
-	expect(section("against")).toHaveLength(2);
+	expect(section("Le ayudó")).toHaveLength(5);
+	expect(section("Le frenó")).toHaveLength(2);
 	expect(details.textContent).not.toMatch(/y \d+ más/);
 	// The same rows of the feed: the same text size as the rest.
 	expect(details.className).toMatch(/\btext-\[13px\]/);

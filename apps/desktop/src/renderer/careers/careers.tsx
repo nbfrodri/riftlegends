@@ -10,6 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useCallback } from "react";
 import type { CareersApi } from "../../shared/bridge";
 import type { SeasonHandle } from "../competition/season";
+import { dropSeasonQueries } from "../competition/season-cache";
 import {
 	CoreRequestError,
 	useCore,
@@ -221,12 +222,11 @@ export function useLeaveCareer(sessionId: number) {
 		const ended = core.end(sessionId);
 		await navigate({ to: "/", replace: true });
 		await ended;
-		client.removeQueries({ queryKey: ["core", sessionId] });
+		dropSeasonQueries(client, sessionId);
 		client.removeQueries({ queryKey: seasonKey(sessionId) });
 		client.removeQueries({ queryKey: ["careerPlaying", sessionId] });
 		client.removeQueries({ queryKey: ["careerPending", sessionId] });
 		client.removeQueries({ queryKey: ["careerBoard", sessionId] });
-		client.removeQueries({ queryKey: ["competition", "seenDraws", sessionId] });
 		await client.invalidateQueries({ queryKey: careersKey });
 	}, [core, navigate, client, sessionId]);
 }
