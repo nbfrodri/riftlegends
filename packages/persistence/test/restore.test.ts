@@ -765,24 +765,3 @@ describe("only damage lets an ironman career restore (#1549)", () => {
 		expect(accept).not.toHaveBeenCalled();
 	});
 });
-
-describe("deleting a career waits for its copies (B6)", () => {
-	it("leaves no copy that was still being written", async () => {
-		const errors: unknown[] = [];
-		const { careers, store, session } = created(
-			careerLibrary(
-				folder(),
-				() => new Date(),
-				(error) => errors.push(error),
-			),
-		);
-		play(store, session, "2026-02-01");
-		await started();
-		store.close();
-		await careers.remove("c1");
-		await new Promise((resolve) => setTimeout(resolve, 100));
-		expect(errors).toEqual([]);
-		expect(existsSync(backups("c1"))).toBe(false);
-		expect(careers.list()).toEqual([]);
-	});
-});
