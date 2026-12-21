@@ -35,7 +35,7 @@ export function averageAttributes(
 }
 
 interface RatedPlayer {
-	team: string;
+	team: string | null;
 	role: Role;
 	sub: boolean;
 	attributes: Attributes;
@@ -61,7 +61,7 @@ export function roleAverages(
 ): Average[] {
 	const teamOf = new Map(teams.map((team) => [team.id, team]));
 	const groupsOf = (player: RatedPlayer) => {
-		const team = teamOf.get(player.team);
+		const team = player.team === null ? undefined : teamOf.get(player.team);
 		return {
 			league: team?.league,
 			region: team?.region,

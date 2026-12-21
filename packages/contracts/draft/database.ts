@@ -30,7 +30,7 @@ export const contentDatabase = z.strictObject({
 	),
 	players: z.array(
 		option.shape.players.element.extend({
-			team: option.shape.id,
+			team: option.shape.id.nullable(),
 			level: z.int().min(0).max(100),
 			/** A bench player rather than the starter of the role. */
 			sub: z.boolean(),

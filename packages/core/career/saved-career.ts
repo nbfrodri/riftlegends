@@ -5,7 +5,9 @@ import {
 	type CareerState,
 	seasonOf,
 } from "./career";
+import type { Move } from "./history";
 import { initialManagers } from "./managers";
+import { withRosterMoves } from "./rosters";
 import {
 	readKeptSeason,
 	readRecords,
@@ -99,6 +101,7 @@ export const parseCareer = ({ content, state, series }: SavedCareer) => ({
 export function readCareer(
 	setup: CareerSetup,
 	saved: CheckedCareer,
+	moves: readonly Move[] = [],
 ): CareerState {
 	const { content } = saved;
 	const { season: kept, managers, ...career } = saved.state;
@@ -108,16 +111,19 @@ export function readCareer(
 	};
 	return {
 		setup,
-		career: {
-			...career,
-			content,
-			season,
-			// Saved before the AI managers: the ones of its season's seed (#1758).
-			managers:
-				managers ??
-				(season.season
-					? initialManagers(season.season, content, career.team)
-					: []),
-		},
+		career: withRosterMoves(
+			{
+				...career,
+				content,
+				season,
+				// Saved before the AI managers: the ones of its season's seed (#1758).
+				managers:
+					managers ??
+					(season.season
+						? initialManagers(season.season, content, career.team)
+						: []),
+			},
+			moves,
+		),
 	};
 }

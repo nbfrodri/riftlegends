@@ -123,11 +123,25 @@ const lastReplays = new WeakMap<
 	{ readonly record: SeriesRecord; readonly timeline: SeriesTimeline }
 >();
 
+/** The same starters play every game of a series. A later transfer can
+ * change either lineup, even leaving a former starter without a club. */
+function replayContent(set: SeasonContent, record: SeriesRecord) {
+	if (!set.roster) return set;
+	const teams = new Map(
+		record.games[0]?.lines.map((line) => [line.player, line.team]),
+	);
+	const players = set.roster.flatMap((player) => {
+		const team = teams.get(player.id);
+		return team === undefined ? [] : [{ ...player, team }];
+	});
+	return { ...set, content: { ...set.content, players } };
+}
+
 function replayed(season: RunningSeason, record: SeriesRecord) {
 	const kept = lastReplays.get(season);
 	if (kept?.record === record) return kept.timeline;
 	const played = playSeasonSeries(
-		season.content,
+		replayContent(season.content, record),
 		record.fixture,
 		record.seed,
 		record.fearless,

@@ -19,6 +19,23 @@ const where = (filters: Partial<DatabaseFilters>) =>
 const count = (keep: (p: DatabasePlayer) => boolean) => all.filter(keep).length;
 
 describe("databasePlayers", () => {
+	test("a free agent belongs to no league, region or starting lineup", () => {
+		const players = databasePlayers({
+			...database,
+			players: database.players
+				.slice(0, 1)
+				.map((player) => ({ ...player, team: null, sub: false })),
+		});
+		expect(players[0]).not.toHaveProperty("league");
+		expect(players[0]).not.toHaveProperty("region");
+		expect(
+			filterDatabasePlayers(players, {
+				...EMPTY_DATABASE_FILTERS,
+				status: "starter",
+			}),
+		).toEqual([]);
+	});
+
 	test("gives every player the name and league of their team", () => {
 		expect(all).toHaveLength(database.players.length);
 		const faker = all.find((p) => p.handle === "Faker");

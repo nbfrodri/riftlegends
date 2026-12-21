@@ -16,10 +16,10 @@ export function databasePlayers(
 ): readonly DatabasePlayer[] {
 	const teams = new Map(database.teams.map((team) => [team.id, team]));
 	return database.players.map((player) => {
-		const team = teams.get(player.team);
+		const team = player.team === null ? undefined : teams.get(player.team);
 		return {
 			...player,
-			teamName: team?.name ?? player.team,
+			teamName: team?.name ?? player.team ?? "",
 			...(team?.league && { league: team.league }),
 			...(team?.region && { region: team.region }),
 		};
@@ -65,7 +65,8 @@ export function filterDatabasePlayers(
 			(league === null || player.league === league) &&
 			(team === null || player.team === team) &&
 			(nationality === null || player.nationality === nationality) &&
-			(status === null || player.sub === (status === "sub")),
+			(status === null ||
+				(player.team !== null && player.sub === (status === "sub"))),
 	);
 }
 

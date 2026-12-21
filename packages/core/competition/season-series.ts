@@ -1,5 +1,8 @@
+import { ROLES } from "@rift-legends/contracts";
+import { indexContent } from "../content/content-index";
 import { draftStateWith } from "../draft";
 import { aiTurn } from "../draft/ai-turn";
+import { fail } from "../draft/outcome";
 import {
 	type LoadedContent,
 	type SeriesState,
@@ -39,6 +42,11 @@ export function startSeasonSeries(
 		readonly stage: SeriesStage;
 	},
 ) {
+	// A departure can leave a role without even a substitute. Neither the
+	// user nor the AI can start a series the match would be unable to play.
+	const { rosters } = indexContent(content);
+	if (fixture.teams.some((team) => rosters.get(team)?.size !== ROLES.length))
+		return fail("invalid-format", { path: "teams" });
 	return seriesCommands["series.start"](draftStateWith(content, match), {
 		teams: fixture.teams,
 		format: `bo${fixture.bestOf}`,
