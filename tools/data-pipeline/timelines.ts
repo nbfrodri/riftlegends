@@ -3,7 +3,6 @@ import { join } from "node:path";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
-import type { RealProInnerTowers } from "@rift-legends/contracts/real-pro-inner-towers";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
@@ -33,7 +32,6 @@ import {
 	baseTurretChain,
 	baseWithoutReach,
 	bigFightInhibitors,
-	innerTowersByReach,
 	laneTowers,
 } from "./timeline-lane-towers.ts";
 import {
@@ -64,7 +62,6 @@ import {
 	fightsOf,
 	hasReach,
 	levelAt,
-	other,
 	type PlayersUp,
 	percentile,
 	playersUp,
@@ -138,6 +135,7 @@ export interface GameDigest {
 	players: PlayerDetail;
 }
 
+const other = (team: Team): Team => (team === 100 ? 200 : 100);
 const seconds = (milliseconds: unknown) => {
 	if (typeof milliseconds !== "number" || !Number.isFinite(milliseconds))
 		throw new Error("Invalid timeline timestamp");
@@ -1174,8 +1172,7 @@ export function serializeTimelines(
 		| RealProGanks
 		| RealProChampions
 		| RealProTowers
-		| RealProFights
-		| RealProInnerTowers,
+		| RealProFights,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1301,13 +1298,13 @@ export async function writeTimelines(
 			openBaseDelays: openBaseDelays(digests),
 		}),
 	);
-	// The inner towers by reach, apart for the same reason (#1848).
+	// The fights' scores by phase, apart for the same reason (#1471).
 	await writeFile(
-		join(options.outputDir, "pro-inner-towers.json"),
+		join(options.outputDir, "pro-fights.json"),
 		serializeTimelines({
 			provenance,
 			games: counts,
-			...innerTowersByReach(digests),
+			scores: fightScores(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

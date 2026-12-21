@@ -1,11 +1,9 @@
-import type { RealProInnerTowers } from "@rift-legends/contracts/real-pro-inner-towers";
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
 import {
 	conversionWindow,
 	fightsOf,
 	fightWinner,
 	hasReach,
-	other,
 	playersUp,
 	teamOf,
 } from "./timeline-stats.ts";
@@ -19,8 +17,6 @@ type Spans = RealProTowers["laneTowers"]["outer"];
 
 /** Where the spans start: 15:00, 20:00, 25:00, 30:00 and 35:00, the last one open. */
 const spanStarts = [15, 20, 25, 30, 35].map((minute) => minute * 60);
-/** Where the towers count by reach from: 20:00, the second span (#1848). */
-const reachFrom = 20 * 60;
 const lanes: readonly Lane[] = ["top", "mid", "bot"];
 const teams: readonly Team[] = [100, 200];
 const outerTier = 1;
@@ -44,87 +40,33 @@ function expose(
 	});
 }
 
-/** The seconds `owner`'s outer and inner towers of each lane stood exposed from, and those they fell at. */
-function exposures(game: GameDigest, owner: Team) {
-	const fall = (lane: Lane, tier: number) =>
-		game.turrets.find(
-			([, team, where, level]) =>
-				team === owner && where === lane && level === tier,
-		)?.[0];
-	return lanes.flatMap((lane) => {
-		const outerFall = fall(lane, outerTier);
-		const outer = { kind: "outer", from: 0, fall: outerFall } as const;
-		if (outerFall === undefined) return [outer];
-		const from = outerFall;
-		return [
-			outer,
-			{ kind: "inner", from, fall: fall(lane, innerTier) } as const,
-		];
-	});
-}
-
 /** The outer and inner towers' falls and exposed seconds by span (#1478). */
 export function laneTowers(
 	games: readonly GameDigest[],
 ): RealProTowers["laneTowers"] {
-	const spans = { outer: emptySpans(), inner: emptySpans() };
+	const outer = emptySpans();
+	const inner = emptySpans();
 	for (const game of games)
 		for (const team of teams)
-			for (const { kind, from, fall } of exposures(game, team))
-				expose(spans[kind], from, fall ?? game.end, fall !== undefined);
-	return { outer: spans.outer as Spans, inner: spans.inner as Spans };
-}
-
-/** The stretches of the game from 20:00 in which `taker` has the reach of a push and those in which it lacks it, each up to the second it ends at. */
-function stretches(game: GameDigest, taker: Team) {
-	const up = playersUp(game);
-	const found: { reach: boolean; from: number; to: number }[] = [];
-	for (let second = reachFrom; second <= game.end; second++) {
-		const reach = hasReach(game, up, taker, second);
-		const last = found.at(-1);
-		if (last?.reach === reach) last.to = second + 1;
-		else found.push({ reach, from: second, to: second + 1 });
-	}
-	return found;
-}
-
-/** The seconds and the fall of every team's lane towers of `kind` in the stretches with or without `reach`, from 20:00 by span. */
-function exposedWhile(
-	games: readonly GameDigest[],
-	kind: "outer" | "inner",
-	reach: boolean,
-) {
-	const spans = emptySpans();
-	const add = (game: GameDigest, owner: Team) => {
-		const parts = stretches(game, other(owner)).filter(
-			(part) => part.reach === reach,
-		);
-		const exposed = exposures(game, owner).filter((e) => e.kind === kind);
-		for (const { from, fall = Number.POSITIVE_INFINITY } of exposed)
-			for (const part of parts)
+			for (const lane of lanes) {
+				const fall = (tier: number) =>
+					game.turrets.find(
+						([, owner, where, level]) =>
+							owner === team && where === lane && level === tier,
+					)?.[0];
+				const outerFall = fall(outerTier);
+				expose(outer, 0, outerFall ?? game.end, outerFall !== undefined);
+				if (outerFall === undefined) continue;
+				const innerFall = fall(innerTier);
 				expose(
-					spans,
-					Math.max(from, part.from),
-					Math.min(fall, game.end, part.to),
-					part.from <= fall && fall < part.to,
+					inner,
+					outerFall,
+					innerFall ?? game.end,
+					innerFall !== undefined,
 				);
-	};
-	for (const game of games) for (const owner of teams) add(game, owner);
-	return spans.slice(1);
+			}
+	return { outer: outer as Spans, inner: inner as Spans };
 }
-
-/**
- * The inner towers' falls and exposed seconds by span from 20:00 with the
- * reach of a push of the team that takes them and without it, and the outer
- * ones' with it (#1848).
- */
-export const innerTowersByReach = (
-	games: readonly GameDigest[],
-): Omit<RealProInnerTowers, "provenance" | "games"> => ({
-	outerWithReach: exposedWhile(games, "outer", true),
-	withReach: exposedWhile(games, "inner", true),
-	withoutReach: exposedWhile(games, "inner", false),
-});
 
 /** Where a team's first inhibitor counts from: 20:00, as `firstInhibitorMinutes`. */
 const inhibitorFrom = 20 * 60;

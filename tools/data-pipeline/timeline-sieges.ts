@@ -1,5 +1,4 @@
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
-import { other } from "./timeline-stats.ts";
 import type { GameDigest, Lane, Team } from "./timelines.ts";
 
 // Sieges of plan 45, E3 (#1397): a team's plates of one lane tower, each
@@ -25,6 +24,8 @@ const nextToPit: Readonly<Record<string, readonly Lane[]>> = {
 	baron: ["top", "mid"],
 	herald: ["top", "mid"],
 };
+
+const other = (team: Team): Team => (team === 100 ? 200 : 100);
 
 interface Siege {
 	readonly lane: Lane;

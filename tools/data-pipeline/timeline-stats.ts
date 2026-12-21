@@ -9,9 +9,6 @@ export const roles = ["top", "jungle", "mid", "bot", "support"] as const;
 
 export const teamOf = (pid: number): Team => (pid <= 5 ? 100 : 200);
 
-/** The team that plays against `team`. */
-export const other = (team: Team): Team => (team === 100 ? 200 : 100);
-
 /** The role of participant `pid` (1–10). */
 export function roleOf(pid: number) {
 	const role = roles[(pid - 1) % 5];
@@ -115,7 +112,7 @@ export function hasReach(
 	second: number,
 ) {
 	const { closeWithUp } = rules.conversion;
-	const defenders = up(other(team), second);
+	const defenders = up(team === 100 ? 200 : 100, second);
 	const ahead = up(team, second) - defenders >= 2;
 	const buffed = game.objectives.some(
 		([at, what, by]) =>

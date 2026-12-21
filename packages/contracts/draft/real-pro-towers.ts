@@ -4,9 +4,9 @@ import { timelineGames, timelineProvenance } from "./real-timelines.ts";
 const count = z.number().int().min(0);
 
 /** A tower's falls and the seconds it stood exposed in a 5-minute span. */
-export const towerSpan = z.tuple([count, count]);
+const span = z.tuple([count, count]);
 /** The spans from 15:00, 20:00, 25:00 and 30:00, and from 35:00 on. */
-const spans = z.array(towerSpan).length(5);
+const spans = z.array(span).length(5);
 
 /** The base turrets followed by an inhibitor, and all that fell. */
 const chained = z

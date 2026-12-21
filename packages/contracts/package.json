@@ -17,7 +17,6 @@
 		"./real-pro-plays": "./draft/real-pro-plays.ts",
 		"./real-pro-towers": "./draft/real-pro-towers.ts",
 		"./real-pro-fights": "./draft/real-pro-fights.ts",
-		"./real-pro-inner-towers": "./draft/real-pro-inner-towers.ts",
 		"./real-pro-ganks": "./draft/real-pro-ganks.ts",
 		"./real-summoners": "./draft/real-summoners.ts",
 		"./real-item-builds": "./draft/real-item-builds.ts",
