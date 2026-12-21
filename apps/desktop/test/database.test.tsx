@@ -65,12 +65,14 @@ async function open(
 	locale = "en-US",
 	photos: Record<string, string> = {},
 	withShell = false,
+	staffPhotos: Record<string, string> = {},
 ) {
 	const assets = fakeAssets(
 		{ state: "ready", version: "16.23" },
 		testCatalog(ids),
 	);
 	assets.api.playerPhotos.mockResolvedValue(photos);
+	assets.api.staffPhotos.mockResolvedValue(staffPhotos);
 	await renderWithCore(
 		<AssetsProvider api={assets.api}>
 			{withShell ? (
@@ -464,10 +466,21 @@ it("shows every team with league, seed, coach and roster", async () => {
 });
 
 it("U1-U4: filters staff, opens a card and compares two profiles", async () => {
-	const photo = "rift-asset://photos/ryu.png";
-	const user = await open("en-US", { Ryu: photo });
+	const photo = "rift-asset://staff-photos/staff/ryu.png";
+	const user = await open(
+		"en-US",
+		{
+			Ryu: "rift-asset://photos/players/ryu.png",
+			Lyn: "rift-asset://photos/players/lyn.png",
+		},
+		false,
+		{ Ryu: photo },
+	);
 	await user.click(tab("Staff"));
 	const table = within(screen.getByRole("region", { name: "Staff" }));
+	expect(table.getByRole("img", { name: "Portrait of Lyn" }).tagName).toBe(
+		"svg",
+	);
 	expect(
 		table.getByRole("img", { name: "Portrait of Ryu" }).getAttribute("src"),
 	).toBe(photo);
@@ -484,6 +497,10 @@ it("U1-U4: filters staff, opens a card and compares two profiles", async () => {
 	await user.click(table.getByText("Ryu"));
 	const dialog = screen.getByRole("dialog", { name: "Staff card: Ryu" });
 	const card = within(dialog);
+	const portrait = () => card.getByRole("img", { name: "Portrait of Ryu" });
+	expect(portrait().getAttribute("src")).toBe(photo);
+	fireEvent.error(portrait());
+	expect(portrait().tagName).toBe("svg");
 	expect(card.getAllByRole("term")).toHaveLength(25);
 	expect(dialog.querySelectorAll('[data-slot="area-average"]')).toHaveLength(5);
 	expect(dialog.querySelectorAll('[data-slot="level-bar"]')).toHaveLength(25);
@@ -545,7 +562,10 @@ it("U3-U4: mixed estimates and post weights are accessible in Spanish", async ()
 
 it("shows the official photos in the rows and the card, a silhouette without one", async () => {
 	const photo = "rift-asset://photos/faker.png";
-	const user = await open("en-US", { Faker: photo });
+	const user = await open("en-US", { Faker: photo }, false, {
+		Faker: "rift-asset://staff-photos/staff/faker.png",
+		Chovy: "rift-asset://staff-photos/staff/chovy.png",
+	});
 	const row = rowOf("Faker");
 	expect(
 		within(row)

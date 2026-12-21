@@ -10,6 +10,7 @@
 		"data:champions": "node tools/data-pipeline/champions-cli.ts",
 		"data:content": "node tools/data-pipeline/content.ts",
 		"data:staff": "node tools/data-pipeline/cli.ts staff",
+		"data:staff-photos": "node tools/data-pipeline/cli.ts staff-photos",
 		"data:logos": "node tools/data-pipeline/cli.ts logos",
 		"data:photos": "node tools/data-pipeline/cli.ts photos",
 		"data:leagues": "node tools/data-pipeline/cli.ts leagues",

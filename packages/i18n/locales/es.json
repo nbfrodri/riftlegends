@@ -1649,7 +1649,7 @@
 	"credits.music.title": "Música",
 	"credits.music.track": "{{title}}, de {{author}}",
 	"credits.sources.title": "Fuentes de datos",
-	"credits.sources.leaguepedia": "Equipos, plantillas y resultados de esports, y cifras agregadas de las timelines de partida de Riot (muertes, objetivos y niveles) y de los marcadores (hechizos y objetos por campeón y rol). Los datos derivados se comparten con la misma licencia.",
+	"credits.sources.leaguepedia": "Equipos, plantillas y resultados de esports, y cifras agregadas de las timelines de partida de Riot (muertes, objetivos y niveles) y de los marcadores (hechizos y objetos por campeón y rol). Los datos derivados se comparten con la misma licencia. Las fotos del staff proceden de Leaguepedia, pertenecen a sus respectivos titulares y se descargan en tiempo de ejecución.",
 	"credits.sources.communityDragon": "Retratos, iconos, sonidos de la selección de campeones y datos de los campeones.",
 	"credits.sources.lolesports": "Logos de equipos y ligas, fotos de jugadores y plantilla oficial para elegir titulares.",
 	"credits.sources.kenney": "Cursores del juego (Cursor Pack de Kenney).",

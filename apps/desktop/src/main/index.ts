@@ -16,6 +16,7 @@ import itemBuilds from "../../../../packages/core/content/real/item-builds.json"
 import leagueLogos from "../../../../packages/core/content/real/leagues.json";
 import teamLogos from "../../../../packages/core/content/real/logos.json";
 import playerPhotos from "../../../../packages/core/content/real/photos.json";
+import staffPhotos from "../../../../packages/core/content/real/staff-photos.json";
 import coreHostPath from "../core-host/index?modulePath";
 import { pingChannel } from "../shared/bridge";
 import { createAssetCache } from "./assets/cache";
@@ -109,6 +110,7 @@ async function start() {
 		upscale: upscaleInWorker,
 		logos: teamLogos.logos,
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
+		staffPhotos: Array.isArray(staffPhotos.photos) ? staffPhotos.photos : [],
 		leagueLogos: leagueLogos.leagues,
 		sounds: championSelectSounds,
 		itemBuilds,

@@ -24,6 +24,7 @@ interface AssetsState {
 	/** Team id to the `rift-asset://` URL of its downloaded logo. */
 	teamLogos: Readonly<Record<string, string>>;
 	playerPhotos: Readonly<Record<string, string>>;
+	staffPhotos: Readonly<Record<string, string>>;
 	leagueLogos: Readonly<Record<string, string>>;
 	/** The verified champion catalog (names in ES and EN), or null without one. */
 	champions: ChampionCatalog | null;
@@ -52,6 +53,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 	const [ready, setReady] = useState(false);
 	const [teamLogos, setTeamLogos] = useState<Record<string, string>>({});
 	const [playerPhotos, setPlayerPhotos] = useState<Record<string, string>>({});
+	const [staffPhotos, setStaffPhotos] = useState<Record<string, string>>({});
 	const [leagueLogos, setLeagueLogos] = useState<Record<string, string>>({});
 	const [items, setItems] = useState<CachedItems>({});
 	const [catalog, setCatalog] = useState<{
@@ -110,6 +112,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			setCatalog(undefined);
 			setTeamLogos({});
 			setPlayerPhotos({});
+			setStaffPhotos({});
 			setLeagueLogos({});
 			setItems({});
 			setClears((count) => count + 1);
@@ -118,7 +121,11 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 		};
 		api.clear().then(restart, restart);
 	}, [api, sync]);
-	const readPlayerPhotos = useCallback(() => {
+	const readPhotos = useCallback(() => {
+		api.staffPhotos().then(
+			(photos) => mounted.current && setStaffPhotos(photos),
+			() => undefined,
+		);
 		api.playerPhotos().then(
 			(photos) => mounted.current && setPlayerPhotos(photos),
 			() => undefined,
@@ -134,10 +141,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 
 	// Logos download after the cache is ready: read the map again when they land.
 	useEffect(() => api.subscribeTeamLogos(readTeamLogos), [api, readTeamLogos]);
-	useEffect(
-		() => api.subscribePlayerPhotos(readPlayerPhotos),
-		[api, readPlayerPhotos],
-	);
+	useEffect(() => api.subscribePlayerPhotos(readPhotos), [api, readPhotos]);
 
 	useEffect(() => {
 		let request = 0;
@@ -160,7 +164,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 		if (!source) return;
 		let current = true;
 		readTeamLogos();
-		readPlayerPhotos();
+		readPhotos();
 		api.champions().then(
 			(champions) => current && setCatalog({ source, champions }),
 			() => current && setCatalog({ source, champions: null }),
@@ -173,7 +177,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 		return () => {
 			current = false;
 		};
-	}, [api, source, readTeamLogos, readPlayerPhotos]);
+	}, [api, source, readTeamLogos, readPhotos]);
 
 	const catalogPending = !!source && catalog?.source !== source;
 	const value = useMemo(
@@ -186,6 +190,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			champions,
 			items,
 			playerPhotos,
+			staffPhotos,
 			catalogPending,
 			sounds: api.sounds,
 			size: api.size,
@@ -202,6 +207,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			champions,
 			items,
 			playerPhotos,
+			staffPhotos,
 			catalogPending,
 			clear,
 			clears,
@@ -240,11 +246,13 @@ export function useTeamLogoSrc(teamId: string): string | undefined {
 	return logos && Object.hasOwn(logos, teamId) ? logos[teamId] : undefined;
 }
 
-export function usePlayerPhotoSrc(playerId: string): string | undefined {
-	const photos = use(AssetsContext)?.playerPhotos;
-	return photos && Object.hasOwn(photos, playerId)
-		? photos[playerId]
-		: undefined;
+export function usePhotoSrc(
+	id: string,
+	kind: "player" | "staff",
+): string | undefined {
+	const assets = use(AssetsContext);
+	const photos = kind === "staff" ? assets?.staffPhotos : assets?.playerPhotos;
+	return photos && Object.hasOwn(photos, id) ? photos[id] : undefined;
 }
 
 export function useLeagueLogoSrc(id: string): string | undefined {

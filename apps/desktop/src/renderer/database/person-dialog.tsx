@@ -24,7 +24,7 @@ export type Person = Pick<
 	| "league"
 	| "birthDate"
 	| "level"
->;
+> & { photoKind?: "staff" | "player" };
 /** A player in the comparison search: crest, name, team and rating (#858). */
 export const compareItem = (other: Person): SearchSelectItem => ({
 	value: other.id,
@@ -138,6 +138,7 @@ export function PersonDialog({
 			<div className="flex min-h-full flex-col justify-between gap-[clamp(12px,2.2vh,32px)] px-[clamp(18px,2.4vw,44px)] py-[clamp(16px,3vh,36px)]">
 				<header className="flex items-center gap-[clamp(16px,2vw,32px)]">
 					<PlayerPortrait
+						kind={player.photoKind ?? "player"}
 						id={player.id}
 						handle={player.handle}
 						size="h-[clamp(112px,19vh,220px)] w-[clamp(90px,15.2vh,176px)]"

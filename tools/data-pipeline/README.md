@@ -143,6 +143,14 @@ Ejecuta el comando desde la raíz con acceso a los servidores de Riot. Reutiliza
 
 Admite `--cache-dir`, `--max-attempts` y `--offline`. En modo offline solo puede regenerar el manifiesto cuando la caché ya tiene todos los metadatos de las imágenes válidas. [Plan 11](../../docs/plans/11-datos-reales.md#fotos-de-jugadores-en-la-caché-360).
 
+## Fotos del staff
+
+Ejecuta `mise exec -- pnpm data:staff-photos` desde la raíz después de `data:content`. Lee `staff.json` y consulta `PlayerImages` por los torneos de las seis ligas principales. Admite `--cache-dir`, `--max-attempts` y `--offline`. Sin red necesita las consultas y los metadatos en caché.
+
+Solo acepta el identificador exacto de Leaguepedia, con el mismo hash que el staff. Descarta los archivos con nombres entre paréntesis antes de guardarlos en caché. Ordena las fotos de perfil por fecha o, si falta, por año y fase del torneo o del archivo. Si una falla, prueba la siguiente.
+
+En `packages/core/content/real/staff-photos.json` quedan la procedencia y, por id, la URL, el SHA-256, el tamaño y el tipo de imagen. El juego descarga las fotos de sus titulares en tiempo de ejecución y las guarda aparte de las de jugadores. Sin foto verificada, la tabla y la ficha muestran la silueta.
+
 ## Logos de ligas y torneos internacionales
 
 ```sh

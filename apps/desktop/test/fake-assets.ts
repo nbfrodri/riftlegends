@@ -25,6 +25,7 @@ export function fakeAssets(
 		items: vi.fn(async (): Promise<CachedItems> => ({})),
 		teamLogos: vi.fn(async (): Promise<Record<string, string>> => ({})),
 		playerPhotos: vi.fn(async (): Promise<Record<string, string>> => ({})),
+		staffPhotos: vi.fn(async (): Promise<Record<string, string>> => ({})),
 		leagueLogos: vi.fn(async (): Promise<Record<string, string>> => ({})),
 		sounds: vi.fn(async (): Promise<CachedSounds> => ({})),
 		size: vi.fn(async (): Promise<number | null> => 0),

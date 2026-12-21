@@ -1,5 +1,8 @@
 import { dirname } from "node:path";
-import { realPhotoSchema } from "@rift-legends/contracts/real-photos";
+import {
+	realPhotoSchema,
+	staffPhotoSchema,
+} from "@rift-legends/contracts/real-photos";
 import { cachePath } from "./disk";
 import {
 	readLeagueLogos,
@@ -8,7 +11,7 @@ import {
 	syncTeamLogos,
 	type TeamLogoSource,
 } from "./logos";
-import { readPlayerPhotos, syncPlayerPhotos } from "./photos";
+import { playerCache, staffCache } from "./photos";
 import { readSounds, type SoundSource, syncSounds } from "./sounds";
 import { acquireSyncLock } from "./sync-lock";
 import type { AssetTransport } from "./transport";
@@ -16,6 +19,7 @@ import type { AssetTransport } from "./transport";
 export type OptionalAssetSources = {
 	logos?: readonly (Omit<TeamLogoSource, "id"> & { team: string })[];
 	photos?: readonly unknown[];
+	staffPhotos?: readonly unknown[];
 	leagueLogos?: readonly TeamLogoSource[];
 	/** Official draft sounds (#472); main passes `championSelectSounds`. */
 	sounds?: readonly SoundSource[];
@@ -29,19 +33,19 @@ const toUrls = (paths: Record<string, string>, scheme: string) =>
 		]),
 	);
 
-/** Team and league logos and player photos: optional, never block the catalog. */
+/** Logos and photos are optional and never block the catalog. */
 export function createOptionalAssets(
 	userData: string,
 	transport: AssetTransport,
 	{
 		logos = [],
 		photos = [],
+		staffPhotos = [],
 		leagueLogos = [],
 		sounds = [],
 	}: OptionalAssetSources,
 ) {
 	let syncingLogos: Promise<void> | undefined;
-	let syncingPhotos: Promise<void> | undefined;
 	let syncingLeagueLogos: Promise<void> | undefined;
 	let syncingSounds: Promise<void> | undefined;
 	const logoListeners = new Set<() => void>();
@@ -56,36 +60,68 @@ export function createOptionalAssets(
 	const soundRoot = async () =>
 		dirname(await cachePath(userData, "assets/sounds/manifest.json", true));
 
-	const photoRoot = async () =>
-		dirname(await cachePath(userData, "assets/photos/manifest.json", true));
-
-	/** Untrusted snapshot rows; an id listed twice is skipped altogether. */
-	async function syncPhotos(): Promise<void> {
-		const sources = photos.flatMap((photo) => {
-			const parsed = realPhotoSchema.safeParse(photo);
-			if (!parsed.success) return [];
-			const { player, ...source } = parsed.data;
-			return [{ id: player, ...source }];
-		});
-		const counts = new Map<string, number>();
-		for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
-		const root = await photoRoot();
-		const release = await acquireSyncLock(root);
-		try {
-			await syncPlayerPhotos(
-				root,
-				sources.filter(({ id }) => counts.get(id) === 1),
-				transport,
+	function photoCollection(
+		folder: "photos" | "staff-photos",
+		rows: readonly unknown[],
+	) {
+		const [cache, schema] =
+			folder === "photos"
+				? [playerCache, realPhotoSchema]
+				: [staffCache, staffPhotoSchema];
+		const photoRoot = async () =>
+			dirname(
+				await cachePath(userData, `assets/${folder}/manifest.json`, true),
 			);
-		} finally {
-			await release();
-			for (const listener of photoListeners) listener();
+		let running: Promise<void> | undefined;
+		/** Untrusted snapshot rows; an id listed twice is skipped altogether. */
+		async function sync(): Promise<void> {
+			const sources = rows.flatMap((photo) => {
+				const parsed = schema.safeParse(photo);
+				if (!parsed.success) return [];
+				const source = parsed.data;
+				return [
+					{ id: "staff" in source ? source.staff : source.player, ...source },
+				];
+			});
+			const counts = new Map<string, number>();
+			for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
+			const root = await photoRoot();
+			const release = await acquireSyncLock(root);
+			try {
+				await cache.sync(
+					root,
+					sources.filter(({ id }) => counts.get(id) === 1),
+					transport,
+				);
+			} finally {
+				await release();
+				for (const listener of photoListeners) listener();
+			}
 		}
+		return {
+			sync,
+			start() {
+				if (rows.length && !running)
+					running = sync()
+						.catch(() => undefined)
+						.finally(() => {
+							running = undefined;
+						});
+			},
+			idle: () => running,
+			async urls(): Promise<Record<string, string>> {
+				if (folder === "staff-photos" && !rows.length) return {};
+				await running;
+				return toUrls(await cache.readPaths(await photoRoot()), folder);
+			},
+		};
 	}
 
+	const players = photoCollection("photos", photos);
+	const staff = photoCollection("staff-photos", staffPhotos);
 	const assets = {
 		/** Photos of the snapshot (untrusted input); failures are per photo. */
-		syncPlayerPhotos: syncPhotos,
+		syncPlayerPhotos: players.sync,
 		/** Logos of the given teams (untrusted snapshot input); failures are per logo. */
 		async syncTeamLogos(
 			sources: readonly TeamLogoSource[],
@@ -128,11 +164,8 @@ export function createOptionalAssets(
 			logoListeners.add(listener);
 			return () => logoListeners.delete(listener);
 		},
-		/** Player id to `rift-asset://` URL of every verified photo on disk. */
-		async getPlayerPhotos(): Promise<Record<string, string>> {
-			await syncingPhotos;
-			return toUrls(await readPlayerPhotos(await photoRoot()), "photos");
-		},
+		getPlayerPhotos: players.urls,
+		getStaffPhotos: staff.urls,
 		subscribePlayerPhotos(listener: () => void): () => void {
 			photoListeners.add(listener);
 			return () => photoListeners.delete(listener);
@@ -170,7 +203,8 @@ export function createOptionalAssets(
 				syncingLogos,
 				syncingLeagueLogos,
 				syncingSounds,
-				syncingPhotos,
+				players.idle(),
+				staff.idle(),
 			]);
 		},
 		/** Starts the configured downloads once the champion catalog is ready. */
@@ -209,15 +243,8 @@ export function createOptionalAssets(
 						syncingSounds = undefined;
 					});
 			}
-			// Same for the photos: read again when they land.
-			if (photos.length && !syncingPhotos) {
-				syncingPhotos = assets
-					.syncPlayerPhotos()
-					.catch(() => undefined)
-					.finally(() => {
-						syncingPhotos = undefined;
-					});
-			}
+			players.start();
+			staff.start();
 		},
 	};
 	return assets;

@@ -136,6 +136,7 @@ export function usePersonColumns<P extends Person>(
 				cell: (player) => (
 					<span className="inline-flex max-w-full items-center gap-2 align-middle font-semibold">
 						<PlayerPortrait
+							kind={player.photoKind ?? "player"}
 							id={player.id}
 							handle={player.handle}
 							size="h-[22px] w-[18px]"

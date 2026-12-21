@@ -104,6 +104,7 @@ test("exposes only ping, the system locale, the window controls, assets, display
 		"playerPhotos",
 		"size",
 		"sounds",
+		"staffPhotos",
 		"status",
 		"subscribe",
 		"subscribePlayerPhotos",

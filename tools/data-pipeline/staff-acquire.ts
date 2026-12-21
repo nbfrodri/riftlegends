@@ -28,7 +28,7 @@ import { buildStaffSources, type StaffRows } from "./staff-roles.ts";
 // `staff-roles.json`. Every query filters by tournament, so no person's link
 // reaches a URL, the cache or the provenance.
 
-const hashLink = (row: CargoRow) => ({
+export const hashLink = (row: CargoRow) => ({
 	...row,
 	Link: row.Link ? person(row.Link).id : null,
 });

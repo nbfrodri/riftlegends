@@ -219,7 +219,7 @@ async function readPreviousLogos(outputDir: string): Promise<RealLogo[]> {
 	}
 }
 
-const withoutDate = (file: { provenance: RealLogos["provenance"] }) =>
+const withoutDate = (file: { provenance: { retrievedAt: string } }) =>
 	JSON.stringify({
 		...file,
 		provenance: { ...file.provenance, retrievedAt: "" },
@@ -259,7 +259,7 @@ export async function writeLogos(options: LogosOptions) {
 /** Write a stable snapshot while keeping a previous equivalent retrieval date. */
 export async function writeLogoMetadata<
 	K extends string,
-	T extends { provenance: RealLogos["provenance"] } & Record<
+	T extends { provenance: { retrievedAt: string } } & Record<
 		K,
 		readonly unknown[]
 	>,

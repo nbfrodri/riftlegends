@@ -1,0 +1,4 @@
+{
+	"provenance": {"source":"Leaguepedia","endpoint":"https://lol.fandom.com/api.php","retrievedAt":"2026-12-21T00:00:00.000Z","note":"Empty placeholder. Run pnpm data:staff-photos to retrieve profile metadata."},
+	"photos": []
+}

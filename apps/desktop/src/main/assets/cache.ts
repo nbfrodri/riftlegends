@@ -66,6 +66,7 @@ export function createAssetCache(
 		getLeagueLogos: optional.getLeagueLogos,
 		subscribeTeamLogos: optional.subscribeTeamLogos,
 		getPlayerPhotos: optional.getPlayerPhotos,
+		getStaffPhotos: optional.getStaffPhotos,
 		syncSounds: optional.syncSounds,
 		getSounds: optional.getSounds,
 		subscribePlayerPhotos: optional.subscribePlayerPhotos,

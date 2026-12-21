@@ -1,5 +1,6 @@
 import { get } from "node:https";
 import { riotLogoHosts } from "@rift-legends/contracts";
+import { staffPhotoOrigin } from "@rift-legends/contracts/real-photos";
 import { communityDragon, dataDragon } from "./catalog";
 
 interface AssetResponse {
@@ -19,6 +20,7 @@ const timeoutMs = 15_000;
 const hosts = new Set([
 	dataDragon,
 	communityDragon,
+	staffPhotoOrigin,
 	...riotLogoHosts.map((host) => `https://${host}`),
 ]);
 const offlineCodes = new Set([

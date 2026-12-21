@@ -59,6 +59,7 @@ export const assetChannels = {
 	items: "assets:items",
 	teamLogos: "assets:teamLogos",
 	playerPhotos: "assets:playerPhotos",
+	staffPhotos: "assets:staffPhotos",
 	leagueLogos: "assets:leagueLogos",
 	sounds: "assets:sounds",
 	size: "assets:size",
@@ -79,6 +80,7 @@ export interface AssetsApi {
 	teamLogos(): Promise<Record<string, string>>;
 	/** Synchronizes the photo cache and returns verified URLs by player id. */
 	playerPhotos(): Promise<Record<string, string>>;
+	staffPhotos(): Promise<Record<string, string>>;
 	/** League or event id to the URL of its verified logo on disk. */
 	leagueLogos(): Promise<Record<string, string>>;
 	/** Bytes of each verified official draft sound; missing ones use the fallback. */
@@ -90,6 +92,7 @@ export interface AssetsApi {
 	subscribe(listener: (progress: AssetProgress) => void): () => void;
 	/** Main finished a team or league logo sync: read both logo maps again. */
 	subscribeTeamLogos(listener: () => void): () => void;
+	/** Either photo cache changed. Read the two maps independently. */
 	subscribePlayerPhotos(listener: () => void): () => void;
 }
 

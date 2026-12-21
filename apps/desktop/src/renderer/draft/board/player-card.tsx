@@ -10,7 +10,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePlayerPhotoSrc } from "../../assets";
+import { usePhotoSrc } from "../../assets";
 import {
 	ATTRIBUTE_AREAS,
 	areaAverage,
@@ -26,15 +26,17 @@ type Attributes =
 export function PlayerPortrait({
 	id,
 	handle,
+	kind = "player",
 	size = "h-20 w-16 short:h-16 short:w-12",
 }: {
 	id: string;
 	handle: string;
+	kind?: "player" | "staff";
 	/** Tailwind size classes of the frame; the card's by default. */
 	size?: string;
 }) {
 	const { t } = useTranslation();
-	const photo = usePlayerPhotoSrc(id);
+	const photo = usePhotoSrc(id, kind);
 	const content = useDraftContent();
 	const [failed, setFailed] = useState<string>();
 	const label = t("draft.board.playerPortrait", { handle });

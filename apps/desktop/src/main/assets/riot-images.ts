@@ -78,7 +78,7 @@ interface Entry extends Digest {
 }
 
 export function createRiotImageCache(
-	folder: "teams" | "players" | "leagues",
+	folder: "teams" | "players" | "staff" | "leagues",
 	parseUrl: (value: string) => URL | undefined,
 	maxBytes: number = maxRiotImageBytes,
 ) {
@@ -174,11 +174,13 @@ export function createRiotImageCache(
 	): Promise<{ failed: string[] }> {
 		const slugs = imageSlugs(
 			sources.map(({ id }) => id),
-			{ teams: "team", players: "player", leagues: "league" }[folder],
+			{ teams: "team", players: "player", staff: "staff", leagues: "league" }[
+				folder
+			],
 		);
 		const entries = await readManifest(root);
 		const failed: string[] = [];
-		if (folder === "players") {
+		if (folder === "players" || folder === "staff") {
 			// An offline sync must not expose photos dropped or changed by the snapshot.
 			const byId = new Map(sources.map((source) => [source.id, source]));
 			for (const [id, entry] of entries) {

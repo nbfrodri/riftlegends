@@ -18,6 +18,7 @@ import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
 import { secondDivisionSnapshot, snapshot } from "./snapshot.ts";
 import { secondDivisionStaffRoles, staffRoles } from "./staff-acquire.ts";
+import { writeStaffPhotos } from "./staff-photos.ts";
 import { skippedDivisions, staleLeagues } from "./summary.ts";
 import { writeSummoners } from "./summoners.ts";
 import { writeTimelines } from "./timelines.ts";
@@ -59,7 +60,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|staff-photos|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -118,6 +119,9 @@ try {
 					: Number(values.season),
 			);
 			console.log(`${count} legends`);
+		} else if (positionals[0] === "staff-photos") {
+			const { photos, staff } = await writeStaffPhotos(imageOptions);
+			console.log(`${photos} photos for ${staff} staff members`);
 		} else if (positionals[0] === "photos") {
 			const result = await writePhotos(imageOptions);
 			console.log(`${result.photos} of ${result.players} player photos`);

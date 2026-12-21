@@ -21,6 +21,7 @@ export function staffRows(data?: ContentDatabase) {
 		return {
 			...member,
 			handle: member.name,
+			photoKind: "staff" as const,
 			teamName: team?.name ?? member.team,
 			...(team?.league && { league: team.league }),
 			level: member.levels[member.knownRole.role],

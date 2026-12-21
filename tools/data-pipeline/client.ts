@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { maxRiotImageBytes } from "@rift-legends/contracts/real-logos";
+import { staffPhotoOrigin } from "@rift-legends/contracts/real-photos";
 import {
 	type ImageDigest,
 	Permanent,
@@ -33,7 +34,8 @@ const userAgent = "RiftLegendsDataPipeline/0.1";
  */
 export const lolesportsApi = "https://esports-api.lolesports.com/persisted/gw";
 const lolesportsKey = "0TvQnueqKa5mxJntVWt0w4LpLfEkrV1Ta8rQBb9Z";
-const lolesportsHosts = new Set([
+const noRedirectHosts = new Set([
+	new URL(staffPhotoOrigin).hostname,
 	"esports-api.lolesports.com",
 	"static.lolesports.com",
 	"lolstatic-a.akamaihd.net",
@@ -58,7 +60,7 @@ function interval(url: string) {
 	if (parsed.searchParams.get("action") === "cargoquery") return cargoInterval;
 	if (parsed.searchParams.get("titles")?.startsWith("V5 data:"))
 		return timelineInterval;
-	return lolesportsHosts.has(parsed.hostname) ? lolesportsInterval : 0;
+	return noRedirectHosts.has(parsed.hostname) ? lolesportsInterval : 0;
 }
 
 export function wikiUrl(params: Record<string, string>) {
@@ -275,7 +277,7 @@ export class Client {
 			try {
 				const response = await this.#fetch(url, {
 					headers: requestHeaders(url),
-					redirect: lolesportsHosts.has(new URL(url).hostname)
+					redirect: noRedirectHosts.has(new URL(url).hostname)
 						? "error"
 						: "follow",
 					signal: AbortSignal.timeout(30_000),
