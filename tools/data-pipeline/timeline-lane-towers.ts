@@ -1,4 +1,5 @@
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
+import { conversionWindow, fightsOf, teamOf } from "./timeline-stats.ts";
 import type { GameDigest, Lane, Team } from "./timelines.ts";
 
 // The pros' lane towers (#1478): how often an outer and an inner tower fall
@@ -58,4 +59,96 @@ export function laneTowers(
 				);
 			}
 	return { outer: outer as Spans, inner: inner as Spans };
+}
+
+/** Where a team's first inhibitor counts from: 20:00, as `firstInhibitorMinutes`. */
+const inhibitorFrom = 20 * 60;
+/** A fight that kills this many of a team is a big one for its rival (K21). */
+const bigFight = 3;
+/** Seconds after a base turret in which its inhibitor follows it (#1848). */
+const chainSeconds = 15;
+const baseTier = 3;
+
+type Counts = [number, number, number];
+
+/** The second of each team's first inhibitor, if it took one. */
+function firstInhibitor(game: GameDigest, team: Team) {
+	return game.objectives.find(
+		([, kind, by]) => kind === "inhibitor" && by === team,
+	)?.[0];
+}
+
+/**
+ * The fights from 20:00 that killed 3 or more of `team`'s rival before
+ * `team`'s first inhibitor: the rival's lanes `team` had opened at the last
+ * death, their inner tower down, and whether that first inhibitor came
+ * within 60 s.
+ */
+function bigFightsOf(game: GameDigest, team: Team) {
+	const first = firstInhibitor(game, team);
+	const until = first ?? game.end;
+	const opened = game.turrets
+		.filter(([, owner, , tier]) => owner !== team && tier === innerTier)
+		.map(([second]) => second);
+	return fightsOf(game.deaths).flatMap((deaths) => {
+		const last = deaths.at(-1)?.[0] ?? 0;
+		const lost = deaths.filter(([, pid]) => teamOf(pid) !== team).length;
+		if (lost < bigFight || last < inhibitorFrom || last >= until) return [];
+		return [
+			{
+				open: opened.filter((second) => second <= last).length,
+				converted: first !== undefined && first <= last + conversionWindow,
+			},
+		];
+	});
+}
+
+/**
+ * Those big fights by how many lanes were open (one, two or three) and
+ * those that ended in the first inhibitor (#1848). With none open, the base
+ * cannot fall that fast and the fight counts nowhere.
+ */
+export function bigFightInhibitors(
+	games: readonly GameDigest[],
+): RealProTowers["bigFights"] {
+	const fights: Counts = [0, 0, 0];
+	const inhibitors: Counts = [0, 0, 0];
+	for (const game of games)
+		for (const team of teams)
+			for (const { open, converted } of bigFightsOf(game, team)) {
+				if (open === 0) continue;
+				fights[open - 1] = (fights[open - 1] ?? 0) + 1;
+				if (converted) inhibitors[open - 1] = (inhibitors[open - 1] ?? 0) + 1;
+			}
+	return { fights, inhibitors };
+}
+
+/**
+ * The base turrets that fell and those whose taker took an inhibitor within
+ * 15 s after them, each inhibitor following one turret only (#1848).
+ */
+export function baseTurretChain(
+	games: readonly GameDigest[],
+): RealProTowers["baseTurretChain"] {
+	let followed = 0;
+	let turrets = 0;
+	for (const game of games)
+		for (const team of teams) {
+			const inhibitors = game.objectives
+				.filter(([, kind, by]) => kind === "inhibitor" && by === team)
+				.map(([second]) => second);
+			const used = new Set<number>();
+			for (const [second, owner, , tier] of game.turrets) {
+				if (owner === team || tier !== baseTier) continue;
+				turrets++;
+				const next = inhibitors.findIndex(
+					(at, index) =>
+						at >= second && at <= second + chainSeconds && !used.has(index),
+				);
+				if (next < 0) continue;
+				used.add(next);
+				followed++;
+			}
+		}
+	return { followed, turrets };
 }

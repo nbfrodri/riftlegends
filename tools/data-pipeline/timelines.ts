@@ -27,7 +27,11 @@ import { dives } from "./timeline-dives.ts";
 import { fightScores } from "./timeline-fight-scores.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
-import { laneTowers } from "./timeline-lane-towers.ts";
+import {
+	baseTurretChain,
+	bigFightInhibitors,
+	laneTowers,
+} from "./timeline-lane-towers.ts";
 import {
 	melee,
 	mobility,
@@ -50,6 +54,7 @@ import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
 	bp,
+	conversionWindow,
 	fightGap,
 	fightsOf,
 	levelAt,
@@ -341,7 +346,6 @@ export function digestTimeline(raw: unknown): GameDigest {
 	return digest;
 }
 
-const conversionWindow = 60;
 const lateFrom = 25 * 60;
 /** The end of the laning phase: plan 45 counts the trades from 14:00. */
 const laningEnd = 14 * 60;
@@ -1315,13 +1319,17 @@ export async function writeTimelines(
 			gankTrades: gankTrades(digests),
 		}),
 	);
-	// The lane towers' falls by exposed minute, apart for the same reason (#1478).
+	// The lane towers' falls by exposed minute, apart for the same reason
+	// (#1478), the first inhibitors after a big fight by the lanes open and
+	// the base turrets an inhibitor follows (#1848).
 	await writeFile(
 		join(options.outputDir, "pro-towers.json"),
 		serializeTimelines({
 			provenance,
 			games: counts,
 			laneTowers: laneTowers(digests),
+			bigFights: bigFightInhibitors(digests),
+			baseTurretChain: baseTurretChain(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

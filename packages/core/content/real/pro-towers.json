@@ -22,5 +22,10 @@
 			[1051, 746641],
 			[489, 289004]
 		]
-	}
+	},
+	"bigFights": {
+		"fights": [634, 531, 378],
+		"inhibitors": [190, 319, 297]
+	},
+	"baseTurretChain": { "followed": 2143, "turrets": 3021 }
 }

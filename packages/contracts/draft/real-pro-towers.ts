@@ -30,6 +30,29 @@ export const realProTowersSchema = z.strictObject({
 				outer.every(([falls], i) => falls > 0 && (inner[i]?.[1] ?? 0) > 0),
 			"Each span needs outer falls and inner seconds: the core divides by them",
 		),
+	/**
+	 * The fights from 20:00 that killed 3 or more of a team, by how many of
+	 * its lanes the rival had opened (one, two or three), and those after
+	 * which the rival took its first inhibitor within 60 s (#1848).
+	 */
+	bigFights: z
+		.strictObject({
+			fights: z.tuple([count, count, count]),
+			inhibitors: z.tuple([count, count, count]),
+		})
+		.refine(
+			({ fights, inhibitors }) =>
+				inhibitors[2] > 0 &&
+				fights.every((n, i) => n > 0 && (inhibitors[i] ?? 0) <= n),
+			"Each count needs fights, no more inhibitors than fights, and inhibitors with three open: the core divides by them",
+		),
+	/** The base turrets that fell and those an inhibitor of their taker followed within 15 s (#1848). */
+	baseTurretChain: z
+		.strictObject({ followed: count, turrets: count })
+		.refine(
+			({ followed, turrets }) => turrets > 0 && followed <= turrets,
+			"The core divides by the turrets, and no more are followed than fell",
+		),
 });
 
 export type RealProTowers = z.infer<typeof realProTowersSchema>;
