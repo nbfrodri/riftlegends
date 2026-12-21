@@ -1,9 +1,43 @@
-import type { Projections, TrajectoryRow } from "./projections";
+import type { Projections } from "./projections";
 
 // The manager's trajectory (plan 14 §6, S8, Y1 to Y3): the club of each
 // stretch of each season, its dates, its results, objectives, titles and the
 // sacking, read from the projection of the career's facts. Reputation is not
 // in it: it is recomputed from the facts, never stored (R3).
+
+/**
+ * One step of the manager's trajectory (plan 14 §6, Y1): arriving at a club,
+ * a stage the club finished, an objective resolved or a sacking. `day` is the
+ * season day reached. Appended in the order of the facts.
+ */
+export type TrajectoryRow =
+	| {
+			readonly kind: "arrived";
+			readonly year: number;
+			readonly team: string;
+			readonly day: number;
+	  }
+	| {
+			readonly kind: "result";
+			readonly year: number;
+			readonly team: string;
+			readonly competition: string;
+			readonly stage: string;
+			readonly rank: number;
+	  }
+	| {
+			readonly kind: "objective";
+			readonly year: number;
+			readonly team: string;
+			readonly met: boolean;
+	  }
+	| {
+			readonly kind: "sacked";
+			readonly year: number;
+			readonly team: string;
+			readonly day: number;
+			readonly reason: string;
+	  };
 
 /** A stretch of a season with one club; a change of club starts another. */
 interface TrajectoryStint {

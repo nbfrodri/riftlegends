@@ -24,6 +24,7 @@ import {
 	type TeamStats,
 	WaitingGames,
 } from "./stat-rows";
+import type { TrajectoryRow } from "./trajectory";
 
 export { championRoster, finalPlacings } from "./history";
 
@@ -67,40 +68,6 @@ export interface ProjectionContext {
 	readonly pending?: PendingGames | undefined;
 	readonly ranking?: RankingContext | undefined;
 }
-
-/**
- * One step of the manager's trajectory (plan 14 §6, Y1): arriving at a club,
- * a stage the club finished, an objective resolved or a sacking. `day` is the
- * season day reached. Appended in the order of the facts.
- */
-export type TrajectoryRow =
-	| {
-			readonly kind: "arrived";
-			readonly year: number;
-			readonly team: string;
-			readonly day: number;
-	  }
-	| {
-			readonly kind: "result";
-			readonly year: number;
-			readonly team: string;
-			readonly competition: string;
-			readonly stage: string;
-			readonly rank: number;
-	  }
-	| {
-			readonly kind: "objective";
-			readonly year: number;
-			readonly team: string;
-			readonly met: boolean;
-	  }
-	| {
-			readonly kind: "sacked";
-			readonly year: number;
-			readonly team: string;
-			readonly day: number;
-			readonly reason: string;
-	  };
 
 export interface Projections {
 	readonly rankingSeries: Readonly<RankingProjection["series"]>;
