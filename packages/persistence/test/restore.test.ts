@@ -10,7 +10,7 @@ import {
 	utimesSync,
 	writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Session } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
@@ -300,6 +300,16 @@ describe("restoring a copy (B4)", () => {
 			expect(gameDateOf(file(id))).toBe("2026-03-10");
 		},
 	);
+
+	it("sweeps the undo file of a restore killed after its final rename", async () => {
+		const { id } = await withCopies();
+		const before = bytes();
+		const undo = join(backups(id), `.${id}.sqlite.${"0".repeat(16)}.undo`);
+		copyFileSync(copyFile(id, "month-2026-02"), undo);
+		library().removeLeftovers();
+		expect(readdirSync(backups(id))).not.toContain(basename(undo));
+		expect(bytes()).toEqual(before);
+	});
 
 	it("keeps February after restoring January with July to September on disk", async () => {
 		const { careers, store, session } = created();
