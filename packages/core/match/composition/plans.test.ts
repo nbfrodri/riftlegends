@@ -170,14 +170,14 @@ describe("the plans keep the totals of the pros (plan 45, #355)", () => {
 	]);
 
 	it.each(PLAYS.filter((play) => !SHARE_ONLY.has(play)))(
-		"%s: the pro teams weigh it 95 to 105 on average",
+		"%s: the pro teams weigh it 98 to 102 on average",
 		(play) => {
 			for (const phase of PHASES) {
 				const mean =
 					plans.reduce((sum, plan) => sum + plan[play][phase], 0) /
 					plans.length;
-				expect(mean / 100, `${play} ${phase}`).toBeGreaterThanOrEqual(95);
-				expect(mean / 100, `${play} ${phase}`).toBeLessThanOrEqual(105);
+				expect(mean / 100, `${play} ${phase}`).toBeGreaterThanOrEqual(98);
+				expect(mean / 100, `${play} ${phase}`).toBeLessThanOrEqual(102);
 			}
 		},
 	);
