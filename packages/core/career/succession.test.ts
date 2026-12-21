@@ -326,6 +326,7 @@ describe("D1 the same takeovers, closing the app or not", () => {
 		const back = readCareer(session.state.setup, checked, [
 			{
 				type: "career.managerLeft",
+				position: 1,
 				team: "shoal",
 				manager: sacked,
 				reason: "sacked",

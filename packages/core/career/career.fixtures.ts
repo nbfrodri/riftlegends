@@ -208,15 +208,18 @@ export const noPackagedContent: CareerSetup = {
 	},
 };
 
-/** Reads back a saved career, which the host's check must accept (#966). */
-export const reread = (state: CareerState) => {
+/**
+ * Reads back a saved career, which the host's check must accept (#966), with
+ * the `facts` its AI boards are rebuilt from.
+ */
+export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
 		parseCareer({ content, ...saveCareer(state) }),
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked);
+	return readCareer(noPackagedContent, checked, facts);
 };
 
 /** Every attribute of `player` at `value`. */

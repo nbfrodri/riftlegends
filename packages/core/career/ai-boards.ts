@@ -23,6 +23,8 @@ export interface AiBoard {
 	readonly current: SeasonResult;
 	readonly trust: number;
 	readonly reason: SackingReason | null;
+	/** The manager a vacant club has just sacked, which it does not rehire. */
+	readonly dismissed?: string;
 }
 
 const sameVerdicts = (last: AiBoard, current: SeasonResult) =>
@@ -56,7 +58,14 @@ function reviewClub(
 	const { trust } = boardTrust(seasons);
 	const reason =
 		eligible && trust === 0 ? decision(seasons, last, current) : null;
-	return { previous, current, trust, reason };
+	const dismissed = since === undefined ? last?.dismissed : undefined;
+	return {
+		previous,
+		current,
+		trust,
+		reason,
+		...(dismissed && { dismissed }),
+	};
 }
 
 /** The team's objectives stay with the club. Only its manager's stint counts for trust. */
@@ -109,7 +118,10 @@ export function applyAiVerdicts(
 		if (!board?.reason || (last && sameVerdicts(last, board.current)))
 			return manager;
 		vacancies.push(team);
-		aiBoards.set(team, reviewClub(board.current, career.sacking));
+		aiBoards.set(team, {
+			...reviewClub(board.current, career.sacking),
+			dismissed: id,
+		});
 		facts.push(
 			{ type: "career.managerLeft", team, manager: id, reason: "sacked" },
 			{ type: "career.vacancyOpened", team },
@@ -120,11 +132,7 @@ export function applyAiVerdicts(
 }
 
 /** The AI stint starts when the user leaves, even at a previously AI-led club. */
-export function resetTenure(
-	managers: Career["managers"],
-	team: string,
-	year: number,
-) {
+function resetTenure(managers: Career["managers"], team: string, year: number) {
 	return managers.map((manager) =>
 		manager.team === team && manager.since < year
 			? { ...manager, since: year }
@@ -169,6 +177,24 @@ function restoredTenures(
 	return managers;
 }
 
+/** Who each club still vacant sacked: the save does not keep it (D1). */
+function restoreDismissals(
+	aiBoards: Map<string, AiBoard>,
+	managers: Career["managers"],
+	facts: readonly Emitted[],
+) {
+	const managed = new Set(managers.map(({ team }) => team));
+	for (const row of facts) {
+		if (row.type !== "career.managerLeft" || row.reason !== "sacked") continue;
+		const fact = careerFacts.schema.safeParse(row).data;
+		if (fact?.type !== "career.managerLeft" || !fact.team) continue;
+		const board = aiBoards.get(fact.team);
+		if (board && !managed.has(fact.team))
+			aiBoards.set(fact.team, { ...board, dismissed: fact.manager });
+	}
+	return aiBoards;
+}
+
 /** Only the last closed season and the current one can affect the decision. */
 export function restoreAiBoards(
 	season: BoardSeason | undefined,
@@ -203,5 +229,6 @@ export function restoreAiBoards(
 			active,
 		);
 	}
-	return { managers, aiBoards: reviewAiBoards(season, active, boards) };
+	const aiBoards = reviewAiBoards(season, active, boards);
+	return { managers, aiBoards: restoreDismissals(aiBoards, managers, facts) };
 }

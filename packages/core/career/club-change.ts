@@ -1,7 +1,7 @@
 import type { RunningSeason } from "../competition/handlers";
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
-import { resetTenure, reviewAiBoards } from "./ai-boards";
+import { reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import {
 	boardObjectives,
@@ -9,6 +9,7 @@ import {
 	resolveObjectives,
 } from "./objectives";
 import { leaveStaff } from "./staff";
+import { handOver } from "./succession";
 
 // Taking or turning down an offer (plan 14 §6, C1 to C5 and C7; #1101). The
 // career is kept: the same file, season and series. Only its club changes,
@@ -43,8 +44,8 @@ function arrivalObjectives(season: RunningSeason, team: string) {
 
 /**
  * The `career.acceptOffer` command (C1): the club of the offer is the
- * career's from now on and the old one the AI's, in one block; the other
- * offers lapse. A new board starts: it sets what is left of the season and
+ * career's from now on and the old one a new AI manager's, in one block;
+ * the other offers lapse. A new board starts: it sets what is left of the season and
  * cannot sack in it (D10), as no season of its own came before. The user's
  * series in play ends first (C3).
  */
@@ -60,32 +61,28 @@ export function acceptOffer(
 	// Pending until it is played to its end, drafted or simulated.
 	if (season.pending) return reject("wrong-action");
 	const board = arrivalObjectives(season, offer.team);
-	const managers = resetTenure(career.managers, career.team, season.year);
+	const moved = handOver({
+		...career,
+		team: offer.team,
+		aiBoards: reviewAiBoards(
+			season,
+			{ ...career, team: offer.team },
+			career.aiBoards,
+		),
+		season: {
+			...career.season,
+			season: { ...season, humanTeam: offer.team },
+		},
+		offers: [],
+		objectives: board.objectives,
+		verdicts: [],
+		history: [],
+		sacked: null,
+		staffPositions: leaveStaff(career.staffPositions, career.team),
+	});
 	return {
 		ok: true,
-		state: {
-			...state,
-			career: {
-				...career,
-				team: offer.team,
-				managers,
-				aiBoards: reviewAiBoards(
-					season,
-					{ ...career, team: offer.team, managers },
-					career.aiBoards,
-				),
-				season: {
-					...career.season,
-					season: { ...season, humanTeam: offer.team },
-				},
-				offers: [],
-				objectives: board.objectives,
-				verdicts: [],
-				history: [],
-				sacked: null,
-				staffPositions: leaveStaff(career.staffPositions, career.team),
-			},
-		},
+		state: { ...state, career: moved.career },
 		facts: [
 			{
 				type: "career.offerAccepted",
@@ -100,11 +97,19 @@ export function acceptOffer(
 					offerId: other.offerId,
 				})),
 			{ type: "career.objectivesSet", ...board },
+			// The club of a sacked user was already vacant.
+			...(career.sacked
+				? []
+				: [{ type: "career.vacancyOpened", team: career.team }]),
+			...moved.facts,
 		],
 	};
 }
 
-/** The `career.declineOffer` command (C5): the offer leaves the list. */
+/**
+ * The `career.declineOffer` command (C5): the offer leaves the list, and its
+ * club, if it is vacant, hires (plan 52, H1).
+ */
 export function declineOffer(
 	state: CareerState,
 	{ offerId }: { offerId: string },
@@ -113,9 +118,10 @@ export function declineOffer(
 	if (!career) return reject("wrong-action");
 	const offers = career.offers.filter((open) => open.offerId !== offerId);
 	if (offers.length === career.offers.length) return reject("offer-expired");
+	const answered = handOver({ ...career, offers });
 	return {
 		ok: true,
-		state: { ...state, career: { ...career, offers } },
-		facts: [{ type: "career.offerDeclined", offerId }],
+		state: { ...state, career: answered.career },
+		facts: [{ type: "career.offerDeclined", offerId }, ...answered.facts],
 	};
 }
