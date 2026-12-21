@@ -119,7 +119,7 @@ export function hasReach(
 			what === "baron" &&
 			by === team &&
 			at <= second &&
-			second - at <= baronBuff,
+			second - at < baronBuff,
 	);
 	return (
 		defenders <= closeWithUp ||

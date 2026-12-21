@@ -623,7 +623,10 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		const matches = Array.from({ length: 60 }, (_, seed) => ({
 			...state,
 			context: { ...state.context, seed },
-		})).filter((match) => reach(match, "blue", now).pressing === pressing);
+		})).filter(
+			(match) =>
+				reach(match, "blue", match.window?.at ?? now).pressing === pressing,
+		);
 		expect(matches.length).toBeGreaterThan(10);
 		return new Set(
 			matches
@@ -650,6 +653,62 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		const length = toEnd + towerSeconds(3);
 		expect(firsts(ace(length + 1, { towers }))).toEqual(new Set(["tower3"]));
 		expect(firsts(ace(length, { towers }))).toEqual(new Set(["tower1"]));
+	});
+
+	/** What the first attempt takes at `second` of minute 30 with a baron up, and red's nexus towers back at `nexusTowers`. */
+	const withBaronUp = (
+		length: number,
+		{
+			second = 5,
+			nexusTowers = [0, 0],
+		}: { second?: number; nexusTowers?: MatchState["red"]["nexusTowers"] } = {},
+	) => {
+		const start = at(30, second);
+		const state = ace(length, { baron: true });
+		return firsts(
+			defended(
+				{
+					...state,
+					window: window(30, second, length),
+					red: { ...state.red, nexusTowers },
+				},
+				0,
+				start + length,
+			),
+		);
+	};
+
+	it("counts each step of the way at its own second: the sieges get shorter at 30:00", () => {
+		const second = 59;
+		const start = at(30, second);
+		let end = start + structureSeconds(cost.inhibitor, start);
+		for (let tower = 0; tower < 2; tower++)
+			end += siegeSeconds(cost.tower, effectiveHealth(4, end), end);
+		end += structureSeconds(cost.nexus, end);
+		const length = end - start;
+		// At the pace of 29:59 the way would take longer than it does.
+		expect(length).toBeLessThan(
+			structureSeconds(cost.inhibitor, start) +
+				2 * siegeSeconds(cost.tower, effectiveHealth(4, start), start) +
+				structureSeconds(cost.nexus, start),
+		);
+		expect(withBaronUp(length + 1, { second })).toEqual(new Set(["inhibitor"]));
+		expect(withBaronUp(length, { second })).toEqual(new Set(["baron"]));
+	});
+
+	it("counts each nexus tower with its own health: one rebuilt, one that never fell", () => {
+		const nexusTowers = [at(25, 0), 0] as const;
+		const rebuilt = siegeSeconds(
+			cost.tower,
+			effectiveHealth(4, now, true),
+			now,
+		);
+		const length = inhibitorSeconds + rebuilt + towerSeconds(4) + nexusSeconds;
+		expect(rebuilt).toBeLessThan(towerSeconds(4));
+		expect(withBaronUp(length + 1, { nexusTowers })).toEqual(
+			new Set(["inhibitor"]),
+		);
+		expect(withBaronUp(length, { nexusTowers })).toEqual(new Set(["baron"]));
 	});
 
 	it("keeps to the outer tower when it does not press the base this minute", () => {

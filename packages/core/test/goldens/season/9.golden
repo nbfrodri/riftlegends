@@ -2202,7 +2202,7 @@
 {"day":9,"position":2200,"sha256":"6ac6124e522f7de7","type":"draft.rolesAssigned"}
 {"day":9,"position":2201,"sha256":"59d3fa831b0e7554","type":"draft.rolesAssigned"}
 {"day":9,"position":2202,"sha256":"d8ff2f93ce8ffdf7","type":"match.started"}
-{"day":9,"position":2203,"sha256":"5bd9f37acb549052","type":"match.ended"}
+{"day":9,"position":2203,"sha256":"35369a36c60370a2","type":"match.ended"}
 {"day":9,"position":2204,"sha256":"f1387e032ef2d20f","type":"game.finished"}
 {"day":9,"position":2205,"sha256":"9905fb7dca55bb1a","type":"ai.sideDecided"}
 {"day":9,"position":2206,"sha256":"b03b6d7bc05b249f","type":"side.chosen"}

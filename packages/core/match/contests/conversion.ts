@@ -3,19 +3,13 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
-import {
-	inhibitorDownIn,
-	nexusTowersAt,
-	rebuiltNexusTower,
-	towersDownAt,
-} from "../map-state";
+import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	inhibitorDown,
 	LANES,
 	type Lane,
 	type MatchState,
-	nexusTowersDown,
 	other,
 } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
@@ -72,26 +66,37 @@ type Goal =
 	| { kind: "objective"; objective: Objective }
 	| { kind: "structure"; lane: Lane; next: Target };
 
-/** Whether a side with reach `how` can take `next` once it is there. */
-function allowed(next: Target, how: Reach) {
-	if (next.kind === "nexus") return how.closing;
-	if (next.kind === "inhibitor") return how.pressing;
-	return [true, how.inner, how.base, how.closing][next.tier - 1];
-}
-
-/** What `loser` has standing in `lane` at second `at`, from its outer tower to the nexus. */
-function wayToNexus(loser: Loss, lane: Lane, at: number): Target[] {
-	const laneTowers = ([1, 2, 3] as const).slice(towersDownAt(loser, lane, at));
-	const inhibitor: Target[] = inhibitorDownIn(loser, lane, at)
-		? []
-		: [{ kind: "inhibitor" }];
-	const nexusTowers = ([4, 4] as const).slice(nexusTowersDown(loser, at));
-	return [
-		...laneTowers.map((tier) => ({ kind: "tower", tier }) as const),
-		...inhibitor,
-		...nexusTowers.map((tier) => ({ kind: "tower", tier }) as const),
-		{ kind: "nexus" },
-	];
+/**
+ * The way of `side` to the nexus through `lane` from second `at`: its first
+ * structure and the second it ends, or none if `side` cannot take it all or
+ * is still at it at `until`. Each step is the one the attempt at its second
+ * would find (`target`) and costs what it would (`costOf`), with the ones
+ * before it down. The reach is that of second `at`: a defender who comes back
+ * on the way is not foreseen, and the attempt after that finds its own (#1869).
+ */
+function wayToNexus(
+	state: MatchState,
+	side: Side,
+	lane: Lane,
+	how: Reach,
+	at: number,
+	until: number,
+): { first: Goal; end: number } | null {
+	const { rules } = state.context;
+	let loser: Loss = state[other(side)];
+	let first: Goal | null = null;
+	let second = at;
+	while (second < until) {
+		const next = target(loser, lane, second, how);
+		if (!next) return null;
+		const step: Goal = { kind: "structure", lane, next };
+		first ??= step;
+		const end = second + costOf(rules.conversion.cost, step, loser, second);
+		if (next.kind === "nexus") return { first, end };
+		loser = fellStructure(loser, next, lane, second, rules);
+		second = end;
+	}
+	return null;
 }
 
 /**
@@ -107,21 +112,13 @@ function finish(
 	at: number,
 	until: number,
 ): Goal | null {
-	const loser = state[other(side)];
-	const { cost } = state.context.rules.conversion;
-	let quickest = until - at;
+	let quickest = until;
 	let first: Goal | null = null;
 	for (const lane of LANES) {
-		const way = wayToNexus(loser, lane, at);
-		if (!way.every((next) => allowed(next, how))) continue;
-		const steps = way.map((next): Goal => ({ kind: "structure", lane, next }));
-		const seconds = steps.reduce(
-			(sum, step) => sum + costOf(cost, step, loser, at),
-			0,
-		);
-		if (seconds >= quickest) continue;
-		quickest = seconds;
-		first = steps[0] ?? null;
+		const way = wayToNexus(state, side, lane, how, at, quickest);
+		if (!way || way.end >= quickest) continue;
+		quickest = way.end;
+		first = way.first;
 	}
 	return first;
 }

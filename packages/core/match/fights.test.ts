@@ -214,3 +214,19 @@ it("from 25:00, fights come at the pros' rate after an inhibitor for 30 s after 
 		),
 	).toBe(fightChance(early, before));
 });
+
+// The pros' sample leaves out the inhibitors that fall before 25:00
+// (`inhibitorFights` of `timeline-closing.ts`).
+it("an inhibitor that falls before 25:00 does not raise the fights after it, not even from 25:00 (#1848)", () => {
+	const state = { ...createMatch(matchSetup({ seed: 1 })), minute: 26 };
+	const late = gameSecond(26, 0);
+	const now = late + 5;
+	const fell = (second: number) => ({
+		...state,
+		red: fellInhibitor(state.red, "top", second, second + 300),
+	});
+	const plain = fightChance(state, now);
+	expect(fightChance(fell(late - 10), now)).toBe(plain);
+	expect(fightChance(fell(late - 1), now)).toBe(plain);
+	expect(fightChance(fell(late), now)).toBeGreaterThan(plain);
+});

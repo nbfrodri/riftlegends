@@ -58,12 +58,14 @@ const INHIBITOR_SHAPE = idiv(
 	towers.inhibitorFights.seconds * REFERENCE.fights,
 );
 
-/** Whether an inhibitor of either side fell in the 30 s up to `now`. */
+/** Whether an inhibitor of either side fell from 25:00 in the 30 s up to `now`. */
 function inhibitorJustFell(state: MatchState, now: number) {
 	return (["blue", "red"] as const).some((side) =>
 		LANES.some((lane) => {
 			const { second } = state[side].inhibitorFalls[lane];
-			return second <= now && now < second + AFTER_INHIBITOR;
+			return (
+				second >= LATE_FROM && second <= now && now < second + AFTER_INHIBITOR
+			);
 		}),
 	);
 }
@@ -71,10 +73,9 @@ function inhibitorJustFell(state: MatchState, now: number) {
 /**
  * The fight chance at second `now` of `state`, per 10,000 of the base: the
  * pros' rate after an inhibitor for 30 s after one falls from 25:00
- * (#1848), their rate of the phase otherwise (`phaseShape`).
+ * (#1848), their rate of the phase otherwise (`phaseShape`). One that fell
+ * before 25:00 does not count, as in the pros' sample.
  */
 export function fightShape(state: MatchState, now: number): number {
-	return now >= LATE_FROM && inhibitorJustFell(state, now)
-		? INHIBITOR_SHAPE
-		: phaseShape(now);
+	return inhibitorJustFell(state, now) ? INHIBITOR_SHAPE : phaseShape(now);
 }
