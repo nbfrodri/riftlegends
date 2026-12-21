@@ -19,6 +19,7 @@ import { createGzip, gunzipSync } from "node:zlib";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
+import { rethrowReadFailure } from "./failure";
 import { exportScratch } from "./leftovers";
 import { inspect } from "./meta";
 import { dropProjections, isProjection } from "./projections";
@@ -266,7 +267,8 @@ export function checkImport(path: string): Checked {
 			name: meta.data.name ?? "",
 			upgrade: version < SCHEMA_VERSION,
 		};
-	} catch {
+	} catch (error) {
+		rethrowReadFailure(error);
 		return invalid;
 	} finally {
 		try {
