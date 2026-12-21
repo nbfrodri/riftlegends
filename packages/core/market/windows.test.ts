@@ -84,6 +84,37 @@ describe("W1: transfer dates from league formats", () => {
 		},
 	);
 
+	it("closes the offseason before the earliest stage, whatever its split label or order", () => {
+		const stage = fictional.stages[0];
+		if (!stage) throw new Error("Missing stage");
+		const window = { ...stage.window, weeks: 3 };
+		const winter = {
+			...stage,
+			id: "a",
+			name: { stage: "a", split: "winter" as const },
+			window: { ...window, startWeek: 4 },
+			parallelGroup: "groups",
+		};
+		const { name: _, ...unnamed } = stage;
+		const earlier = {
+			...unnamed,
+			id: "b",
+			window: { ...window, startWeek: 3 },
+			parallelGroup: "groups",
+		};
+		for (const stages of [
+			[winter, earlier],
+			[earlier, winter],
+		])
+			expect(
+				windowsForLeague({
+					...season,
+					league: { ...fictional, stages },
+					rosterLockDays: 3,
+				}).map(({ kind, closeDay }) => [kind, closeDay]),
+			).toEqual([["offseason", 18]]);
+	});
+
 	it("uses the full span of parallel stages and skips gaps no longer than the lock", () => {
 		const stage = fictional.stages[0];
 		if (!stage) throw new Error("Missing stage");
