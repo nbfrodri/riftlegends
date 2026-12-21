@@ -164,3 +164,15 @@ test("L4: J1 farming uses only same-year, same-league and same-role peers, visio
 	expect(score?.estimated).toContain("vision");
 	expect(score?.league).toBe("LCK");
 });
+
+test("L5: a missing final year cannot silently leave the prime as the whole pool", () => {
+	expect(() =>
+		legendPool(
+			new Map([[2017, ["Gragas"]]]),
+			2017,
+			2019,
+			2026,
+			new Set(["Gragas"]),
+		),
+	).toThrow(/2019/);
+});
