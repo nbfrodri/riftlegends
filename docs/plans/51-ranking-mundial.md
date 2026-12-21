@@ -64,7 +64,7 @@ Cada equipo tiene unos puntos de ranking. Al ganar una serie, los gana el venced
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | H1 | `career.ranking { region?, limit? }`: la última semana cerrada, con puesto, puestos que cambió frente a la anterior (o «nuevo»), puntos, cambio de puntos, forma y mejor puesto; con `limit`, los primeros más la fila de tu equipo | Primera semana de la carrera: sin flechas; tu equipo dentro del top 5: no se repite |
-| H2 | `career.teamRanking { team }`: puesto de cada semana de todos los años y las últimas series con su desglose | Equipo que no jugó nunca: solo su puesto inicial |
+| H2 | `career.teamRanking { team }`: puesto de cada semana de todos los años y las últimas series con su desglose | Equipo sin series: sus semanas cerradas y ninguna serie. Sin semanas cerradas: solo su puesto inicial |
 | H3 | La vista nunca devuelve signos: dirección (`up`, `down`, `same`, `new`) y valor absoluto | Cambio de 0 puntos con cambio de puesto |
 | H4 | Lecturas selectivas (como #1166): por semana o por equipo, con `WHERE` | Cinco temporadas |
 

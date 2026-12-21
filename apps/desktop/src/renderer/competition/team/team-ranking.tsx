@@ -84,21 +84,27 @@ export function TeamRankingView({
 						</div>
 					</Block>
 					<Block title={t("ranking.lastSeries")}>
-						<ol
-							aria-label={t("ranking.lastSeries")}
-							className="grid min-h-0 content-start overflow-y-auto bg-panel"
-						>
-							{Array.from(series.entries(), ([slot, entry]) => (
-								<SeriesEntry
-									key={slot}
-									series={entry}
-									opponent={teamName(entry.opponent)}
-									result={spokenResult(t, entry, teamName)}
-									where={where(entry)}
-									withYear={entry.year !== current.year}
-								/>
-							))}
-						</ol>
+						{series.length === 0 ? (
+							<p className="bg-panel px-3 py-2 text-[14px] text-muted">
+								{t("ranking.noSeries")}
+							</p>
+						) : (
+							<ol
+								aria-label={t("ranking.lastSeries")}
+								className="grid min-h-0 content-start overflow-y-auto bg-panel"
+							>
+								{Array.from(series.entries(), ([slot, entry]) => (
+									<SeriesEntry
+										key={slot}
+										series={entry}
+										opponent={teamName(entry.opponent)}
+										result={spokenResult(t, entry, teamName)}
+										where={where(entry)}
+										withYear={entry.year !== current.year}
+									/>
+								))}
+							</ol>
+						)}
 					</Block>
 				</div>
 			)}

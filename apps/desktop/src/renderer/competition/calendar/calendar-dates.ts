@@ -89,8 +89,18 @@ export function canStep(
 const upperFirst = (text: string) =>
 	text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-const format = (language: string, options: Intl.DateTimeFormatOptions) =>
-	new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" });
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+/** One date format per language and options, built once: a long list reuses it. */
+function format(language: string, options: Intl.DateTimeFormatOptions) {
+	const key = `${language}|${JSON.stringify(options)}`;
+	let found = formats.get(key);
+	if (!found) {
+		found = new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" });
+		formats.set(key, found);
+	}
+	return found;
+}
 
 /** The title of a view: a day, a week («9–15 de febrero de 2026») or a month. */
 export function periodTitle(

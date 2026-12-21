@@ -15,7 +15,7 @@ Pulsa una fila para abrir el perfil de ese equipo.
 
 En el perfil de cualquier equipo de tu carrera, la vista **Ranking** muestra su puesto, sus puntos y su mejor puesto. Debajo hay dos bloques:
 
-- **Puesto por semana.** El 1 está arriba, así que la línea sube cuando el equipo mejora. Cada temporada tiene su propia línea y una raya vertical las separa. Pasa el ratón para ver la semana, el puesto y los puntos, o entra en la gráfica con el tabulador y recórrela con las flechas izquierda y derecha. Las semanas sin series no salen, porque el ranking no se mueve. Antes de su primera semana cerrada solo verás el puesto inicial.
+- **Puesto por semana.** El 1 está arriba, así que la línea sube cuando el equipo mejora. Cada temporada tiene su propia línea y una raya vertical las separa. Pasa el ratón para ver la semana, el puesto y los puntos, o entra en la gráfica con el tabulador y recórrela con las flechas izquierda y derecha. Las semanas sin series no salen, porque el ranking no se mueve. Antes de cerrarse la primera semana con series solo verás el puesto inicial.
 - **Últimas series.** Las cinco más recientes de semanas ya cerradas, con los puntos que movió cada una y las tres cifras de las que salen.
 
 | Cifra | Qué dice |

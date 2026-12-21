@@ -6,6 +6,7 @@ import {
 	CartesianGrid,
 	Line,
 	LineChart,
+	type LineDrawShapeProps,
 	ReferenceLine,
 	Tooltip,
 	type TooltipContentProps,
@@ -19,8 +20,8 @@ import {
 	type TimelineRow,
 } from "./ranking-timeline";
 
-// The club's world place week by week (plan 51, U4): 1 at the top, one line
-// per season. The arrow keys walk the weeks; a table reads them without the
+// The club's world place week by week (plan 51, U4): 1 at the top, one
+// stroke per season. The arrow keys walk the weeks; a table reads them without the
 // chart. Nothing is animated, so reduced motion changes nothing.
 
 const axisText = { fill: "var(--color-muted)", fontSize: 13 };
@@ -75,6 +76,7 @@ export function RankingChart({
 		rows.length - 1,
 		...seasons.filter(({ first, last }) => first === last).map((s) => s.first),
 	]);
+	const starts = new Set(seasons.map(({ first }) => first));
 	return (
 		<>
 			<LineChart
@@ -121,37 +123,56 @@ export function RankingChart({
 					isAnimationActive={false}
 					cursor={{ stroke: "var(--color-text)" }}
 				/>
-				{seasons.map(({ year }) => (
-					<Line
-						key={year}
-						name={String(year)}
-						dataKey={(row: TimelineRow) =>
-							row.year === year ? row.place : null
-						}
-						type="linear"
-						stroke={LINE}
-						strokeWidth={2}
-						strokeLinejoin="round"
-						strokeLinecap="round"
-						isAnimationActive={false}
-						dot={({ cx, cy, index }) =>
-							marked.has(index) && rows[index]?.year === year ? (
-								<circle
-									key={index}
-									data-slot="week-dot"
-									cx={cx}
-									cy={cy}
-									r={4}
-									fill={LINE}
-								/>
-							) : null
-						}
-						activeDot={{ r: 5, fill: LINE, stroke: "var(--color-panel)" }}
-					/>
-				))}
+				<Line
+					dataKey="place"
+					stroke={LINE}
+					strokeWidth={2}
+					isAnimationActive={false}
+					shape={(line) => <SeasonStrokes {...line} starts={starts} />}
+					dot={({ cx, cy, index }) =>
+						marked.has(index) ? (
+							<circle
+								key={index}
+								data-slot="week-dot"
+								cx={cx}
+								cy={cy}
+								r={4}
+								fill={LINE}
+							/>
+						) : null
+					}
+					activeDot={{ r: 5, fill: LINE, stroke: "var(--color-panel)" }}
+				/>
 			</LineChart>
 			<WeekTable rows={rows} />
 		</>
+	);
+}
+
+/**
+ * The line, lifted at the first week of each season. The break is in the
+ * stroke, not in the data, so neither the cursor nor the keys stop on it.
+ */
+function SeasonStrokes({
+	points = [],
+	starts,
+	stroke,
+	strokeWidth,
+	className,
+}: LineDrawShapeProps & { starts: ReadonlySet<number> }) {
+	const d = points
+		.map(({ x, y }, slot) => `${starts.has(slot) ? "M" : "L"}${x},${y}`)
+		.join("");
+	return (
+		<path
+			d={d}
+			className={className}
+			fill="none"
+			stroke={stroke}
+			strokeWidth={strokeWidth}
+			strokeLinejoin="round"
+			strokeLinecap="round"
+		/>
 	);
 }
 
