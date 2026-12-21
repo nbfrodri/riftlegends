@@ -242,6 +242,8 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | 11 | [#1742](https://github.com/nbfrodri/riftlegends/issues/1742) `feat(core)`: AI market rounds and minimum roster at window close | W4, W5 (tras 6, 9 y 10) |
 | 12 | [#1743](https://github.com/nbfrodri/riftlegends/issues/1743) `feat(desktop)`: market and last-day stops in Continuar | Paradas P8 y P9 (tras 7, 10 y 11) |
 
+**Hecho en #1614.** Factores y catálogo `PLAYER_PERSONALITIES` en contratos. Los jugadores ficticios reciben la suya por semilla (ámbito 17) y entra en `CONTENT_VERSION`; los reales, «balanced» hasta #1615. Esquema v17 (carrera congelada `schema-v16.sql`): una copia del contenido sin personalidades se lee como «balanced» y el fichero solo sube de esquema.
+
 ## 5. Riesgos
 
 | Riesgo | Mitigación |
