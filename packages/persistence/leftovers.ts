@@ -7,9 +7,9 @@ import {
 	renameSync,
 	rmSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { careerId } from "@rift-legends/contracts";
-import { isWriting } from "./atomic";
+import { finish, isWriting } from "./atomic";
 
 // What a process killed in the middle of a write leaves in the careers folder,
 // and the start of the app sweeps away (#810, #1164, #1366). Each name below
@@ -38,6 +38,81 @@ const EXPORT_SCRATCH = /^\.export\.[0-9a-f]{16}\.tmp(?:-wal|-shm|-journal)?$/;
  */
 export const exportScratch = (folder: string) =>
 	join(folder, `.export.${randomBytes(8).toString("hex")}.tmp`);
+
+/** The old safety is paired with the staged career until its rename (#1829). */
+const undoPath = (dir: string, part: string) =>
+	join(dir, basename(part).replace(/\.tmp$/, ".undo"));
+
+export function parkSafety(dir: string, part: string) {
+	const safety = join(dir, "safety.sqlite");
+	if (!lstatSync(safety, { throwIfNoEntry: false })?.isFile()) return;
+	const previous = undoPath(dir, part);
+	if (lstatSync(previous, { throwIfNoEntry: false }))
+		throw new Error("An undo file already exists");
+	finish(safety, previous);
+	return {
+		rollback: () => finish(previous, safety),
+		discard: () =>
+			bestEffort(previous, () => rmSync(previous, { force: true })),
+	};
+}
+
+/**
+ * An undo of the career `id` that nothing needs: its restore was published
+ * and killed before it could discard it.
+ */
+const isSpentUndo = (folder: string, id: string, name: string) => {
+	if (!name.endsWith(".undo")) return false;
+	const part = name.replace(/undo$/, "tmp");
+	if (CAREER_TEMPORARY.exec(part)?.[1] !== id) return false;
+	try {
+		return !lstatSync(join(folder, part), { throwIfNoEntry: false });
+	} catch {
+		// Not read is not gone: the undo may be the only copy left.
+		return false;
+	}
+};
+
+/** Whether `path` is a link to a place that is not there, as an unplugged disk. */
+const isOffline = (path: string) =>
+	lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() === true &&
+	!existsSync(path);
+
+/**
+ * Gives `safety` back the copy a restore parked. Only a restore that was not
+ * published still has its temporary, `part`: it throws, so the temporary
+ * stays, while the copies cannot be read.
+ */
+const recoverRestore = (part: string) => {
+	if (!part.endsWith(".tmp")) return;
+	const id = CAREER_TEMPORARY.exec(basename(part))?.[1];
+	if (!id) return;
+	const backups = join(dirname(part), "backups");
+	const dir = join(backups, id);
+	if (isOffline(backups) || isOffline(dir))
+		throw new Error(`The copies of ${id} are not available`);
+	const previous = undoPath(dir, part);
+	if (lstatSync(previous, { throwIfNoEntry: false })?.isFile())
+		finish(previous, join(dir, "safety.sqlite"));
+};
+
+/**
+ * Finishes the rollback of a restore of `id` that failed in this session, so
+ * no later start puts its old safety copy over a newer one.
+ */
+export function recoverRestores(folder: string, id: string) {
+	for (const entry of readdirSync(folder, { withFileTypes: true })) {
+		const { name } = entry;
+		const part = join(folder, name);
+		const pending =
+			entry.isFile() &&
+			name.endsWith(".tmp") &&
+			CAREER_TEMPORARY.exec(name)?.[1] === id;
+		if (!pending || isWriting(part)) continue;
+		recoverRestore(part);
+		rmSync(part, { force: true });
+	}
+}
 
 const ownedByCareers = (name: string) => {
 	const imported = IMPORT.exec(name)?.[1];
@@ -73,13 +148,21 @@ const entriesOf = (dir: string) => {
 };
 
 /** Removes the regular files of `dir` that `owns`; a link is never followed. */
-const sweep = (dir: string, owns: (name: string) => boolean) => {
+const sweep = (
+	dir: string,
+	owns: (name: string) => boolean,
+	beforeRemove?: (path: string) => void,
+) => {
 	// A `Dirent` of a link is not a file: the link stays.
 	for (const entry of entriesOf(dir))
 		if (entry.isFile() && owns(entry.name)) {
 			const path = join(dir, entry.name);
 			if (isWriting(path)) continue;
-			bestEffort(path, () => rmSync(path, { force: true }));
+			bestEffort(path, () => {
+				// A failed rollback must keep both files for the next start.
+				beforeRemove?.(path);
+				rmSync(path, { force: true });
+			});
 		}
 };
 
@@ -152,7 +235,7 @@ export function finishDelete(
  */
 export function removeLeftovers(folder: string) {
 	if (!existsSync(folder)) return;
-	sweep(folder, ownedByCareers);
+	sweep(folder, ownedByCareers, recoverRestore);
 	const backups = join(folder, "backups");
 	if (!existsSync(backups)) return;
 	for (const entry of entriesOf(backups)) {
@@ -163,7 +246,11 @@ export function removeLeftovers(folder: string) {
 			if (entry.isDirectory() || entry.isSymbolicLink())
 				finishDelete(folder, marked, bestEffort);
 		} else if (entry.isDirectory() && isId(entry.name))
-			sweep(join(backups, entry.name), (name) => COPY_TEMPORARY.test(name));
+			sweep(
+				join(backups, entry.name),
+				(name) =>
+					COPY_TEMPORARY.test(name) || isSpentUndo(folder, entry.name, name),
+			);
 	}
 }
 

@@ -915,15 +915,29 @@ describe.each(POOLS)(
 			}
 		});
 
-		it("K19 · alive when taking: with more players up than the rival, within 10 pp of the pro rate (pro 62 / 68 / 45 %)", () => {
-			const pro = timelines.bands.k19;
-			const takes = big().flatMap((g) => g.takes);
-			for (const kind of ["baron", "inhibitor", "tower"] as const) {
-				const own = takes.filter((t) => t.kind === kind);
-				const more = rate(own, (t) => t.ours > t.theirs) * 100;
-				expect(gap(more, pro[kind].moreBp / 100), kind).toBeLessThanOrEqual(10);
-			}
-		});
+		// Since E19 (#1848) the baron is 10.42 pp under the pros in the control
+		// pool and 10.20 in the packaged one: expected to fail until #1869
+		// (user, 21-12). The real pools hold.
+		const baronTakes: Record<(typeof POOLS)[number], Status> = {
+			control: "misses",
+			packaged: "misses",
+			"real-champions": "holds",
+			real: "holds",
+		};
+		for (const kind of ["baron", "inhibitor", "tower"] as const) {
+			const pro = timelines.bands.k19[kind].moreBp / 100;
+			bandTest(
+				`K19 · alive when taking: a ${kind} falls to more players up than the rival's within 10 pp of the pro rate (${pro} %)`,
+				() => {
+					const own = big()
+						.flatMap((g) => g.takes)
+						.filter((t) => t.kind === kind);
+					return gap(rate(own, (t) => t.ours > t.theirs) * 100, pro);
+				},
+				{ max: 10 },
+				kind === "baron" ? baronTakes[pool] : "holds",
+			);
+		}
 
 		describe("K20 · conversion after a fight: the winner takes an objective in 60 s within 10 pp of the pro rate by margin (pro 39 / 58 / 81 %), growing with the margin (#530)", () => {
 			const fights = even.flatMap((g) => g.fights);
@@ -996,18 +1010,27 @@ describe.each(POOLS)(
 		// The control pool's gap (5.47 since #1396 and #1467, an expected
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
-		it("K8 · role rating means are 56–64 and at most 5 points apart", () => {
+		// The real pool's gap gives 5.10 since E19 (#1848): expected to fail
+		// until #1869 (user, 21-12).
+		describe("K8 · role ratings", () => {
 			const teams = even.flatMap((g) => g.teams);
-			const means = ROLES.map((role) => {
-				const mean =
-					teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
-					teams.length;
-				expect.soft(mean, role).toBeGreaterThanOrEqual(56);
-				expect.soft(mean, role).toBeLessThanOrEqual(64);
-				return mean;
+			const ratingMean = (role: Role) =>
+				teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
+				teams.length;
+
+			it.each(ROLES)("K8 · the %s rating mean is 56–64", (role) => {
+				expect(ratingMean(role)).toBeGreaterThanOrEqual(56);
+				expect(ratingMean(role)).toBeLessThanOrEqual(64);
 			});
-			const ordered = sorted(means);
-			expect(gap(ordered.at(-1) ?? 0, ordered[0] ?? 0)).toBeLessThanOrEqual(5);
+			bandTest(
+				"K8 · role rating means are at most 5 points apart",
+				() => {
+					const ordered = sorted(ROLES.map(ratingMean));
+					return gap(ordered.at(-1) ?? 0, ordered[0] ?? 0);
+				},
+				{ max: 5 },
+				pool === "real" ? "misses" : "holds",
+			);
 		});
 
 		it("K17 · vision score per 30 min: mean within 8 % of the pro one, P10–P90 inside the pro range", () => {
@@ -1038,7 +1061,9 @@ describe.each(POOLS)(
 			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
 			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
 			// Off from E17 (#1478; 5.09 % below on 1,000 games), it holds again
-			// with the late fights of E18 (#1471; user, 20-12).
+			// with the late fights of E18 (#1471; user, 20-12). Off again since E19
+			// (#1848; 5.22 % below on 1,000 games): expected to fail until #1869
+			// (user, 21-12).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1047,7 +1072,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					"holds",
+					pool === "real" && role === "jungle" ? "misses" : "holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1257,32 +1282,22 @@ describe.each(POOLS)(
 			});
 		}
 
-		// Since E18 (#1471) late fights are bigger: on 1,000 games the real pool
-		// gives 32.9 %, expected to fail until #1672, while control (22.6 %),
-		// packaged (24.1 %) and real champions (26.8 %) hold (user, 20-12).
-		const comebackStatus: Record<(typeof POOLS)[number], Status> = {
-			control: "holds",
-			packaged: "holds",
-			"real-champions": "holds",
-			real: "misses",
-		};
-		(comebackStatus[pool] === "misses" ? it.fails : it)(
-			"K4 · 3,000 gold behind at minute 20, a team wins 15–30 %",
-			() => {
-				const behind = even.filter(
-					(g) =>
-						g.goldAt20.blue - g.goldAt20.red >= 3000 ||
-						g.goldAt20.red - g.goldAt20.blue >= 3000,
-				);
-				expect(behind.length).toBeGreaterThan(100);
-				const comebacks = rate(
-					behind,
-					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
-				);
-				expect(comebacks).toBeGreaterThanOrEqual(0.15);
-				expect(comebacks).toBeLessThanOrEqual(0.3);
-			},
-		);
+		// The real pool gave 32.9 % on 1,000 games with the late fights of E18
+		// (#1471); with E19 (#1848) it holds again (#1672).
+		it("K4 · 3,000 gold behind at minute 20, a team wins 15–30 %", () => {
+			const behind = even.filter(
+				(g) =>
+					g.goldAt20.blue - g.goldAt20.red >= 3000 ||
+					g.goldAt20.red - g.goldAt20.blue >= 3000,
+			);
+			expect(behind.length).toBeGreaterThan(100);
+			const comebacks = rate(
+				behind,
+				(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+			);
+			expect(comebacks).toBeGreaterThanOrEqual(0.15);
+			expect(comebacks).toBeLessThanOrEqual(0.3);
+		});
 
 		describe("K6 · kills and participation by role", () => {
 			const withKills = (games: typeof even) =>
@@ -1369,6 +1384,15 @@ describe.each(POOLS)(
 							role === "top" &&
 							!assists &&
 							stat === "P90";
+						// Since E19 (#1848) the jungle's kill share P90 gives 9.53 pp in
+						// the control pool (4,000 games) and 7.57 in the real-champions
+						// one (1,000): expected to fail until #1869 (user, 21-12).
+						const jungleP90Status: Record<(typeof POOLS)[number], Status> = {
+							control: "misses",
+							packaged: "holds",
+							"real-champions": "misses",
+							real: "holds",
+						};
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
@@ -1391,7 +1415,13 @@ describe.each(POOLS)(
 							// #1402 since #1399) holds again since E6. Its jungle's mean,
 							// off from E6, holds again with the gank trades of #1535
 							// (user, 14-12).
-							carryTop ? "misses" : topKillP10 ? "misses" : "holds",
+							carryTop
+								? "misses"
+								: topKillP10
+									? "misses"
+									: role === "jungle" && !assists && stat === "P90"
+										? jungleP90Status[pool]
+										: "holds",
 						);
 					}
 				}

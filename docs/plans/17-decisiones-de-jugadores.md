@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones irán en otra sección de este plan.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -11,7 +11,7 @@ Cada jugador decide por sí mismo si acepta una oferta, una renovación o un tra
 
 | Entra | Queda fuera |
 | --- | --- |
-| Seis factores y un catálogo de personalidades como datos | La pantalla del Mercado: lista, ficha desplegable o panel lateral (otra sección de este plan) |
+| Seis factores y un catálogo de personalidades como datos | La pantalla del Mercado ([ampliación](17-mercado.md)) |
 | Personalidad de los jugadores reales, estimada y marcada | Dinero, presupuesto y tope de sueldos ([plan 30](30-finanzas.md)) |
 | Decisión del jugador ante una oferta, una renovación o varias ofertas siendo agente libre | Efecto de la moral en la partida ([plan 21](00-plan-general.md#fase-7--profundidad-de-gestión), Fase 7) |
 | Negociación: oferta, respuesta y contraoferta | Scouting que oculte la personalidad (plan 19) |
@@ -52,7 +52,7 @@ Sin números en punto fijo ni signos: los factores se dicen con palabras y barra
 | --- | --- | --- |
 | P1 | **A igual resto, más sueldo nunca baja la probabilidad de aceptar** (fast-check) | Sueldo en el mínimo de la liga |
 | P2 | Lo mismo con cada factor en su sentido: ser titular, equipo mejor, su región o idioma, más años para un veterano (fast-check) | Joven que prefiere contrato corto |
-| P3 | **Nunca acepta una oferta que viola las reglas de la liga** (sueldo mínimo, tope, plazas de importados): esas ofertas no llegan al jugador (`league-rule`) | Importado que ya cuenta como residente |
+| P3 | **Nunca acepta una oferta que viola las reglas de la liga** (sueldo mínimo, tope, tamaño de plantilla): esas ofertas no llegan al jugador (`league-rule`). Las plazas de importado limitan a los titulares, no la plantilla ([D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)) | Importado que ya cuenta como residente |
 | P4 | **Determinista:** misma semilla, mismo estado y misma oferta dan la misma respuesta; repetir la oferta en la misma ventana no cambia su listón ([P4](#7-decisiones-del-usuario-16-12-2026)) | Reabrir la carrera entre oferta y respuesta |
 | P5 | **El desglose suma la decisión:** la suma de los puntos de los factores es la utilidad, y la respuesta sale de compararla con su listón | Todos los factores a cero |
 | P6 | La personalidad solo cambia los pesos: dos jugadores iguales con distinta personalidad difieren solo en los factores que pesa distinto | Personalidad equilibrada |
@@ -147,7 +147,7 @@ acepta    si utilidad ≥ listón
 ```
 
 - **Listón:** el del jugador más un margen oculto, fijo en cada ventana ([P4](#7-decisiones-del-usuario-16-12-2026)). Sale de un flujo de RNG propio (`market`, derivado de semilla, temporada, jugador y club), así que repetir la misma oferta da la misma respuesta.
-- **Pedir más:** el jugador dice la cifra de sueldo que haría la utilidad igual al listón con el resto igual. Si no existe (p. ej. no quiere ser suplente a ningún precio), lo dice.
+- **Pedir más:** el jugador dice la cifra de sueldo que haría la utilidad igual al listón con el resto igual. Si no existe (p. ej. no quiere ser suplente a ningún precio), lo dice. Fuera de ventana, una renovación usa el listón de la última que abrió.
 - **Reglas de la liga:** una oferta ilegal no llega a decidirse (P3).
 
 ### Peticiones
@@ -205,7 +205,7 @@ La offseason dura de 7 a 9 semanas, como la real (el 17-11 se retrasa si la fina
 - **Datos:** `rosterLockDays` (3 por defecto) va con las reglas de cada liga del [plan 30](30-finanzas.md) (C2). La apertura de noviembre es una regla común: el tercer martes de noviembre, y los contratos acaban el día antes.
 - **Pretemporada antes del 1 de enero:** `career.nextSeason` sigue en la parada final, y la temporada nueva empieza en la apertura de la ventana con días negativos (−45 es el 17-11). Respeta el orden H1 del plan de regens y retiradas ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685)): retiradas y regens, después la apertura (los contratos acaban, R5) y la evolución (plan 16).
 - **Días sin series:** hoy «Continuar» salta de un día con series al siguiente. Antes de jugar un día, la carrera procesa en orden los días de mercado anteriores (apertura, rondas semanales y cierre), como hará el entrenamiento semanal ([plan 20](20-entrenamiento-y-scrims.md)).
-- **IA:** el día de apertura, primero los contratos acaban (R5) y los agentes libres eligen (P7); después, una ronda cada 7 días y otra el día del cierre, que completa las plantillas cortas (W5). Entre splits solo ficha con un hueco real, para quedar en las bandas de M4.
+- **IA:** el día de apertura, primero los contratos acaban (R5), después la parada «Mercado» deja ofrecer al usuario, luego ofertan los clubes de la IA y al final los agentes libres eligen (P7), [por este orden](17-mercado.md#cuándo-responden); después, una ronda cada 7 días y otra el día del cierre, que completa las plantillas cortas (W5). Entre splits solo ficha con un hueco real, para quedar en las bandas de M4.
 - **Hechos:** abrir y cerrar no dejan hechos: se calculan desde los formatos y el día. Una oferta sin responder al cerrar deja `market.offerAnswered` con `answer: "expired"`.
 - **Paradas** ([plan 14](14-carrera.md#avance-continuar-y-sus-paradas)): una parada nueva, «Mercado», al abrir cada ventana, con quién queda libre, tus contratos que acaban y tu presupuesto; después solo para cuando algo te toca (P8). «Último día del mercado» solo con negociaciones abiertas o la plantilla bajo el mínimo, y con menos del mínimo «Continuar» no pasa del cierre y dice el motivo (P9).
 

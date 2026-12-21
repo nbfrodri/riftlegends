@@ -11,14 +11,18 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import {
-	createProjections,
-	project,
 	readHeadToHead,
 	readPlayerStats,
 	readProjections,
 	readTrajectoryRows,
-	syncProjections,
-} from "./projections";
+} from "./projection-reads";
+import { createProjections, project, syncProjections } from "./projections";
+import {
+	type RankingWindow,
+	readRankingSeries,
+	readRankingStandings,
+	readRankingWeeks,
+} from "./ranking";
 import { factOf, position as positionRow } from "./rows";
 import {
 	MIGRATIONS,
@@ -95,6 +99,12 @@ export interface CareerStore {
 	playerStats(players: readonly string[]): Projections["players"];
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	rankingStandings(): ReturnType<typeof readRankingStandings>;
+	rankingWeeks(team: string): Projections["rankingWeeks"];
+	rankingSeries(
+		team: string,
+		window: RankingWindow,
+	): Projections["rankingSeries"];
 	/** Players' sums of season `year` per competition and role (plan 42, E6). */
 	statSums(year: number, filter: StatFilter): PlayerSums[];
 	/** Teams' sums of season `year` in `competition` (plan 42, E6). */
@@ -339,16 +349,19 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 	});
 };
 
+/** Loading and migrating both decode rows written by an earlier save. */
+const readSaved = <T>(read: () => T): T => {
+	try {
+		return read();
+	} catch (error) {
+		if (error instanceof z.ZodError || error instanceof SyntaxError)
+			throw new CareerUnreadable(error);
+		throw error;
+	}
+};
+
 export const storeOf = (db: DatabaseSync): CareerStore => ({
-	load: () => {
-		try {
-			return load(db);
-		} catch (error) {
-			if (error instanceof z.ZodError || error instanceof SyntaxError)
-				throw new CareerUnreadable(error);
-			throw error;
-		}
-	},
+	load: () => readSaved(() => load(db)),
 	save: (record) => {
 		const apply = writes(record);
 		transaction(db, () => apply(db));
@@ -357,6 +370,9 @@ export const storeOf = (db: DatabaseSync): CareerStore => ({
 	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 	playerStats: (players) => readPlayerStats(db, players),
 	trajectoryRows: () => readTrajectoryRows(db),
+	rankingStandings: () => readRankingStandings(db),
+	rankingWeeks: (team) => readRankingWeeks(db, team),
+	rankingSeries: (team, window) => readRankingSeries(db, team, window),
 	statSums: (year, filter) => readStatSums(db, year, filter),
 	teamSums: (year, competition) => readTeamSums(db, year, competition),
 	close: () => close(db),
@@ -445,7 +461,7 @@ export const openCareer = (
 			)
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
-		migrate(db, migrations);
+		readSaved(() => migrate(db, migrations));
 		syncProjections(db);
 	} catch (error) {
 		db.close();

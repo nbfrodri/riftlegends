@@ -1,4 +1,4 @@
-import { encodeFact } from "@rift-legends/contracts";
+import { encodeFact, PLAYER_PERSONALITIES } from "@rift-legends/contracts";
 import * as content from "./content/data";
 import { withFictionalPersonalities } from "./content/personalities";
 
@@ -7,7 +7,7 @@ import { withFictionalPersonalities } from "./content/personalities";
  * the same seed and commands change on purpose (algorithm, RNG library,
  * scoring formulas...). Goldens are bound to it.
  */
-export const SIM_VERSION = 66;
+export const SIM_VERSION = 67;
 
 /** FNV-1a over canonical JSON encoded as UTF-16 little-endian. */
 export function contentVersionOf(data: object): number {
@@ -23,8 +23,11 @@ export function contentVersionOf(data: object): number {
 	return Number(hash);
 }
 
+export const playerContentVersionOf = (data: object) =>
+	contentVersionOf({ ...data, playerPersonalities: PLAYER_PERSONALITIES });
+
 /** Of the fictional content, with what it derives from its data (plan 17). */
-export const CONTENT_VERSION = contentVersionOf({
+export const CONTENT_VERSION = playerContentVersionOf({
 	...content,
 	players: withFictionalPersonalities(content.players),
 });

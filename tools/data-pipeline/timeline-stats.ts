@@ -42,6 +42,9 @@ export function spread(values: number[]) {
 /** Deaths separated by at most this many seconds form one fight (K20). */
 export const fightGap = 15;
 
+/** Seconds after a fight's last death in which the winner converts it (K20). */
+export const conversionWindow = 60;
+
 /** A game's deaths grouped into fights, in order; each fight in order too. */
 export function fightsOf(deaths: GameDigest["deaths"]) {
 	const result: GameDigest["deaths"][] = [];
@@ -52,6 +55,14 @@ export function fightsOf(deaths: GameDigest["deaths"]) {
 		else result.push([death]);
 	}
 	return result;
+}
+
+/** The team that lost fewer players in a fight, if one did. */
+export function fightWinner(deaths: GameDigest["deaths"]): Team | null {
+	const blue = deaths.filter(([, pid]) => teamOf(pid) === 100).length;
+	const red = deaths.length - blue;
+	if (blue === red) return null;
+	return blue < red ? 100 : 200;
 }
 
 /** Level of participant `pid` at `second`. */
@@ -70,4 +81,49 @@ export function absences(digest: GameDigest) {
 		from: second,
 		to: second + deathSeconds(levelAt(digest, pid, second), second),
 	}));
+}
+
+/** How many of `team` are up at `second`. */
+export type PlayersUp = (team: Team, second: number) => number;
+
+/** The players each team has up at a second of the game. */
+export function playersUp(game: GameDigest): PlayersUp {
+	const away = absences(game);
+	return (team, second) =>
+		5 -
+		away.filter(
+			({ pid, from, to }) =>
+				teamOf(pid) === team && from <= second && second < to,
+		).length;
+}
+
+/** How long the baron's buff lasts, in seconds. */
+export const baronBuff = 180;
+
+/**
+ * Whether `team` has the reach of the simulation's push at `second` (E8,
+ * C1): the rival with `closeWithUp` players up or fewer, one more against a
+ * lead of two, or the baron's buff.
+ */
+export function hasReach(
+	game: GameDigest,
+	up: PlayersUp,
+	team: Team,
+	second: number,
+) {
+	const { closeWithUp } = rules.conversion;
+	const defenders = up(team === 100 ? 200 : 100, second);
+	const ahead = up(team, second) - defenders >= 2;
+	const buffed = game.objectives.some(
+		([at, what, by]) =>
+			what === "baron" &&
+			by === team &&
+			at <= second &&
+			second - at < baronBuff,
+	);
+	return (
+		defenders <= closeWithUp ||
+		(ahead && defenders <= closeWithUp + 1) ||
+		buffed
+	);
 }

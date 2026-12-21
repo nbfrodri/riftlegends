@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { rolePaths } from "../components/role-icon";
 import { StatusIcon } from "../components/status-icon";
@@ -34,26 +34,38 @@ test("each plain status has its own drawing", () => {
 	expect(new Set(drawings).size).toBe(plain.length);
 });
 
-test("a substitute shows its position icon with the mark, one per position", () => {
-	const roles = Object.keys(rolePaths) as (keyof typeof rolePaths)[];
+const roles = Object.keys(rolePaths) as (keyof typeof rolePaths)[];
+
+test.each(roles)("a substitute %s has SUB over its position icon", (role) => {
 	const { container } = render(
-		roles.map((role) => (
-			<StatusIcon
-				key={role}
-				status="substitute"
-				role={role}
-				label={`Sub ${role}`}
-			/>
-		)),
+		<StatusIcon status="substitute" role={role} label="Suplente" />,
 	);
-	const icons = [...container.querySelectorAll("svg")];
-	expect(new Set(icons.map((i) => i.innerHTML)).size).toBe(roles.length);
-	icons.forEach((icon, index) => {
-		const role = roles[index] as keyof typeof rolePaths;
-		expect(icon.querySelector("[data-mark='substitute']")).not.toBeNull();
-		expect(icon.innerHTML).toContain(rolePaths[role]);
-		expect(screen.getByRole("img", { name: `Sub ${role}` })).toBe(icon);
-	});
+	const icon = screen.getByRole("img", { name: "Suplente" });
+	expect(icon.querySelector("text")?.textContent).toBe("SUB");
+	expect(icon.querySelector("[data-base] path")?.getAttribute("d")).toBe(
+		rolePaths[role],
+	);
+	expect(container.querySelector("image")).toBeNull();
+});
+
+test("a substitute uses the official position icon, or the own one if it breaks", () => {
+	const { container } = render(
+		<StatusIcon
+			status="substitute"
+			role={roles[0] ?? "top"}
+			label="Suplente"
+			src="rift-asset://cdragon/roles/top.png"
+		/>,
+	);
+	const image = container.querySelector("image");
+	expect(image?.getAttribute("href")).toBe(
+		"rift-asset://cdragon/roles/top.png",
+	);
+	expect(container.querySelector("text")?.textContent).toBe("SUB");
+	if (image) fireEvent.error(image);
+	expect(container.querySelector("image")).toBeNull();
+	expect(container.querySelector("[data-base] path")).not.toBeNull();
+	expect(container.querySelector("text")?.textContent).toBe("SUB");
 });
 
 test("sets the size and carries the tooltip text", () => {

@@ -5,6 +5,7 @@ import { buildStageGraph, resolveStage, stageKey } from "../index";
 import { buildSingleElim, type SingleElim } from "./bracket";
 import { resolveBracket } from "./bracket-state";
 import type { StageOutcome } from "./qualification";
+import { stageEntries } from "./season";
 import { computeStandings } from "./standings";
 
 const window = { startWeek: 1, weeks: 1, matchDays: 2 };
@@ -77,6 +78,57 @@ const resolve = (
 ) => resolveStage(graph, { competition, stage }, outcomes, seed, 2026);
 
 describe("stage graph", () => {
+	const groupedField = (
+		ids: string[],
+		count: number,
+		size: number,
+		pots?: number,
+	) => {
+		const source = { ...fixed(...ids), group: { index: 1, count } };
+		const group = stage(
+			"group",
+			source,
+			{ ...leaguePlay, size },
+			pots ? { pots } : undefined,
+		);
+		return buildStageGraph([format("event", [group])], roster(ids, "LCK"));
+	};
+
+	it("rejects two groups of four drawn from four fixed teams without pots", () => {
+		expect(groupedField(["a", "b", "c", "d"], 2, 4)).toMatchObject({
+			ok: false,
+			error: { code: "invalid-format", params: { path: "entrants" } },
+		});
+	});
+
+	it("can list the entries of every accepted fixed group draw", () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: 2, max: 4 }),
+				fc.integer({ min: 2, max: 5 }),
+				fc.boolean(),
+				fc.boolean(),
+				(count, size, fullField, withPots) => {
+					const length = fullField ? count * size : size;
+					const ids = Array.from({ length }, (_, i) => `t${i}`);
+					const result = groupedField(
+						ids,
+						count,
+						size,
+						withPots ? size : undefined,
+					);
+					if (fullField && withPots) expect(result.ok).toBe(true);
+					if (!result.ok) return;
+					for (const node of result.graph.nodes.values()) {
+						expect(stageEntries(result.graph, node, new Map())).toMatchObject({
+							status: "listed",
+						});
+					}
+				},
+			),
+		);
+	});
+
 	it("rejects an odd Swiss field before its first pairing", () => {
 		expect(
 			buildStageGraph(

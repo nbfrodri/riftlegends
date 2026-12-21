@@ -107,7 +107,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 
 - **Moneda:** una sola, dólares enteros, para comparar ligas. Sin decimales.
 - **Contrato:** `{ salary, untilSeason, buyout? }` para jugadores y staff. Las cifras reales no son públicas: el sueldo se estima desde el [valor de mercado](#82-diseño) y la parte salarial de la liga, y el buyout con T5; todo marcado (C3). Si Leaguepedia tiene la fecha de fin de contrato, se usa.
-- **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (estas las aplica el [plan 17](17-decisiones-de-jugadores.md)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas.
+- **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (cuentan a los cinco titulares; las aplica la alineación, [D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas.
 
 ### Ingresos y los dos números
 
@@ -135,7 +135,7 @@ fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 | Hecho | Campos |
 | --- | --- |
 | `finance.budgetSet` | `team`, `season`, `income` (desglose), `transferBudget`, `wageCap`, `cut` |
-| `finance.moved` | `team`, `kind` (`transfer`, `buyout`, `sale`), `amount`, `player`, `counterpart` |
+| `finance.moved` | `team`, `kind` (`transfer`, `buyout`, `sale`, y `release` al rescindir, [plan 17](17-mercado.md)), `amount`, `player`, `counterpart` |
 | `finance.requestResolved` | `team`, `asked`, `granted`, `reason` |
 
 - Presupuesto gastado y margen salen de plegar los hechos y los contratos; no se guardan aparte (H1, H2).
@@ -329,7 +329,7 @@ Cada jugador y cada miembro del staff tiene un **valor de mercado**: lo que vale
 | Dónde | Qué ve |
 | --- | --- |
 | Ficha de jugador y de staff | «Valor: 1,2–1,6 M$»; el tooltip dice quién lo estima y por qué vale eso, en palabras |
-| Mercado | Columna de valor; en la ficha desplegable, precio pedido y buyout, o «Libre» |
+| Mercado | Columna de valor; en la vista «Contrato» de la ficha, precio aproximado antes de ofertar y buyout, o «Libre» |
 | Oferta y respuesta (plan 17) | El sueldo frente al valor en el factor `money`: «A favor: buen sueldo para lo que vale» |
 | Guía | La página `docs/guia/finanzas.md` gana una sección «Valor y traspasos» con un ejemplo |
 

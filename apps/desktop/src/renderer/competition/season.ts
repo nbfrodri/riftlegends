@@ -8,6 +8,7 @@ import type { CoreFact } from "../../shared/bridge";
 import { useContentSet } from "../careers/career-session";
 import { appContent } from "../content-set";
 import { CoreRequestError, useCore, useCoreQuery } from "../core";
+import { dropSeasonQueries } from "./season-cache";
 
 // The exhibition season of plan 31 (decision 1): an AI-only season created on
 // the first visit to «Competición». It lives in its own core session for as
@@ -61,10 +62,16 @@ export function useExhibitionSeason(enabled = true) {
 		},
 	});
 	/** Throws the season away and creates a new one. */
-	const restart = useCallback(
-		() => client.resetQueries({ queryKey: exhibitionKey }),
-		[client],
-	);
+	const restart = useCallback(async () => {
+		const queryKey = [...exhibitionKey, content];
+		const current = client.getQueryData<SeasonHandle>(queryKey);
+		if (!current) return;
+		await Promise.all([
+			core.end(current.sessionId),
+			client.resetQueries({ queryKey, exact: true }),
+		]);
+		dropSeasonQueries(client, current.sessionId);
+	}, [client, core, content]);
 	return { ...season, restart };
 }
 

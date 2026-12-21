@@ -1,7 +1,7 @@
 import { type Stats, statSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import type { CoreError } from "@rift-legends/contracts";
-import { isLocked } from "./failure";
+import { isLocked, rethrowReadFailure } from "./failure";
 import { readCareer, readMeta } from "./meta";
 import { CareerUnreadable } from "./store";
 
@@ -81,7 +81,7 @@ export const unlessLocked = <T>(id: string, run: () => T) => {
 	}
 };
 
-/** As `inspect`, but a career another connection holds is `career-busy`. */
+/** Only unreadable data permits recovery. Propagate disk errors and locks. */
 export const inspectOrBusy = <T>(
 	id: string,
 	path: string,
@@ -92,6 +92,7 @@ export const inspectOrBusy = <T>(
 			return readCareer(path, read);
 		} catch (error) {
 			if (isLocked(error)) throw error;
+			rethrowReadFailure(error);
 			return undefined;
 		}
 	});

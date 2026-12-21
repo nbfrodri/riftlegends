@@ -3,7 +3,7 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
-import { nexusTowersAt, rebuiltNexusTower } from "../map-state";
+import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	inhibitorDown,
@@ -28,6 +28,8 @@ export const CONVERSION_ID = CONTEST_IDS.conversion;
 /** The objectives a winner goes for, best first. */
 const OBJECTIVES: readonly Objective[] = ["baron", "elder", "dragon", "herald"];
 
+/** How far along an outer tower is: the first of its lane. */
+const OUTER = 1;
 /** How far along the nexus towers are: the base is open past them. */
 const NEXUS_TOWER = 5;
 
@@ -41,16 +43,23 @@ const progress = (next: Target) =>
 				? NEXUS_TOWER
 				: next.tier;
 
-/** The structure of `loser` that is furthest along, by lane order on a tie. */
+/**
+ * The structure of `loser` the winner goes for: the one furthest along, by
+ * lane order on a tie, but a standing outer tower before any other lane
+ * tower or inhibitor. After a won fight with an outer tower up, 92 % of the
+ * towers the pros take first are outer ones (#1848); the nexus towers and
+ * the nexus still come first.
+ */
 function structure(loser: Loss, at: number, how: Reach) {
 	let best: { lane: Lane; next: Target } | null = null;
+	let outer: { lane: Lane; next: Target } | null = null;
 	for (const lane of LANES) {
 		const next = target(loser, lane, at, how);
-		if (next && (!best || progress(next) > progress(best.next))) {
-			best = { lane, next };
-		}
+		if (!next) continue;
+		if (!outer && progress(next) === OUTER) outer = { lane, next };
+		if (!best || progress(next) > progress(best.next)) best = { lane, next };
 	}
-	return best;
+	return outer && best && progress(best.next) < NEXUS_TOWER ? outer : best;
 }
 
 type Goal =
@@ -58,7 +67,65 @@ type Goal =
 	| { kind: "structure"; lane: Lane; next: Target };
 
 /**
- * What the winner goes for at second `at` of the game: the nexus and its
+ * The way of `side` to the nexus through `lane` from second `at`: its first
+ * structure and the second it ends, or none if `side` cannot take it all or
+ * is still at it at `until`. Each step is the one the attempt at its second
+ * would find (`target`) and costs what it would (`costOf`), with the ones
+ * before it down. The reach is that of second `at`: a defender who comes back
+ * on the way is not foreseen, and the attempt after that finds its own (#1869).
+ */
+function wayToNexus(
+	state: MatchState,
+	side: Side,
+	lane: Lane,
+	how: Reach,
+	at: number,
+	until: number,
+): { first: Goal; end: number } | null {
+	const { rules } = state.context;
+	let loser: Loss = state[other(side)];
+	let first: Goal | null = null;
+	let second = at;
+	while (second < until) {
+		const next = target(loser, lane, second, how);
+		if (!next) return null;
+		const step: Goal = { kind: "structure", lane, next };
+		first ??= step;
+		const end = second + costOf(rules.conversion.cost, step, loser, second);
+		if (next.kind === "nexus") return { first, end };
+		loser = fellStructure(loser, next, lane, second, rules);
+		second = end;
+	}
+	return null;
+}
+
+/**
+ * The first structure on the quickest way to the nexus, if `side` can take
+ * it all before second `until`, when the rival is level again (#1848). From
+ * 25:00 the pros end the game within 60 s of 57 % of the fights that kill
+ * four or more with a lane open, and of 92 % with a base turret down.
+ */
+function finish(
+	state: MatchState,
+	side: Side,
+	how: Reach,
+	at: number,
+	until: number,
+): Goal | null {
+	let quickest = until;
+	let first: Goal | null = null;
+	for (const lane of LANES) {
+		const way = wayToNexus(state, side, lane, how, at, quickest);
+		if (!way || way.end >= quickest) continue;
+		quickest = way.end;
+		first = way.first;
+	}
+	return first;
+}
+
+/**
+ * What the winner goes for at second `at` of the game: the end, if it has
+ * the time for it before `until` (`finish`), the nexus and its
  * towers, then a baron or elder, then the rest. With the base open the pros
  * end it: they take 0.10 barons a game with it open, and the sim took 0.26
  * going for the baron first (#1474).
@@ -68,7 +135,10 @@ function goal(
 	side: Side,
 	how: Reach,
 	at: number,
+	until: number,
 ): Goal | null {
+	const end = finish(state, side, how, at, until);
+	if (end) return end;
 	const found = structure(state[other(side)], at, how);
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
@@ -131,7 +201,7 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now);
+	const aim = goal(state, side, reach(state, side, now), now, open.until);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.

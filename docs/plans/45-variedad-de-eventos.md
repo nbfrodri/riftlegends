@@ -141,7 +141,7 @@ Decisión del usuario del 11-12: la probabilidad de pelea se multiplica por la t
 
 **Primer inhibidor con el barón (K19).** La simulación tomaba los inhibidores con más jugadores vivos que el rival en el 84,5 % (pro 67,7 %): el primero solo caía con el rival a dos vivos o con cinco contra tres (E8, #1133), así que casi nunca cinco contra cinco (0,5 %; pro 23,5 %). `pro-plays.json` (`firstInhibitors`) da el primer inhibidor de cada equipo con el buff del barón (hasta 180 s tras tomarlo) o sin él, por vivos: con el buff, 63,7 % con más, 34,0 % con los mismos y 2,3 % con menos; sin él, 88,4 / 8,8 / 2,8 %. Decisión del usuario del 11-12: con el buff del barón un equipo presiona el primer inhibidor contra cualquier número de defensores. El test lento compara el 34 % con el de la simulación a cuatro errores estándar. El tiempo de la ventana no era la causa (mediana desde la última muerte: 21 s; pro 18 s), así que el retraso de la conversión sigue contando desde la última muerte.
 
-**Primeros inhibidores antes del 25:00 (K19).** Con el barón, la simulación tomaba el 37 % de sus primeros inhibidores antes del 25:00 (pro 11,1 %) y 2,28 inhibidores por partida (pro 1,69). `pro-plays.json` (`firstInhibitorMinutes`) da los primeros inhibidores de cada equipo en cada minuto del 20:00 al 29:59 y los segundos jugados en cada uno. Decisión del usuario del 11-12: antes del 25:00, un equipo va a por su primer inhibidor en un minuto con la probabilidad de la tasa pro de ese minuto sobre la del 25:00 al 29:59 (del 1,3 % en el 20:00 al 61 % en el 24:00), con un sorteo por lado y minuto (ID 55); desde el 25:00, sin freno. Un test lento compara la cuota antes del 25:00 con el pro a cuatro errores estándar. El resto del exceso de inhibidores (los segundos y siguientes: 1,2 por partida; pro 0,63) queda fuera.
+**Primeros inhibidores antes del 25:00 (K19).** Con el barón, la simulación tomaba el 37 % de sus primeros inhibidores antes del 25:00 (pro 11,1 %) y 2,28 inhibidores por partida (pro 1,69). `pro-plays.json` (`firstInhibitorMinutes`) da los primeros inhibidores de cada equipo en cada minuto del 20:00 al 29:59 y los segundos jugados en cada uno. Decisión del usuario del 11-12: antes del 25:00, un equipo va a por su primer inhibidor en un minuto con la probabilidad de la tasa pro de ese minuto sobre la del 25:00 al 29:59 (del 1,3 % en el 20:00 al 61 % en el 24:00), con un sorteo por lado y minuto (ID 55); desde el 25:00, sin freno. E19 (#1848) cambia esta regla: ya no cuenta el minuto, sino las calles abiertas desde el 20:00. Un test lento compara la cuota antes del 25:00 con el pro a cuatro errores estándar. El resto del exceso de inhibidores (los segundos y siguientes: 1,2 por partida; pro 0,63) queda fuera.
 
 **Bajas de las escaramuzas antes del 14:00 (K20).** Con las peleas desde las 2:00, la simulación tenía el triple de peleas tempranas ganadas por 3 o más (0,41 por partida; pro 0,14), que se convierten poco (18 %; pro 31,5 %), y K20 margen 3+ bajaba del 71 %. Por fases, la conversión del 14:00 al 25:00 ya era la pro (83,0 %; pro 83,6 %). El tamaño de esas peleas venía de la tabla del 14:00. `pro-plays.json` (`earlyTrades`) da, como `trades`, las peleas de dos o más muertes del 2:00 al 14:00 que no son todas en una línea (1.597): 1–1 el 20,6 %, 2–0 el 27,1 %, 2–1 el 20,1 %, 3 o más de margen el 13 %. Decisión del usuario del 11-12: antes del 14:00 el marcador de la pelea (muertes del perdedor y del ganador) sale de esa tabla, con el flujo de las bajas del ganador (ID 53).
 
@@ -631,7 +631,7 @@ En K73, la razón de muertes por gank de laners móviles frente a inmóviles pas
 **Segundos inhibidores y torres de base como los pros (E15, #1474, `SIM_VERSION` 63).** Con los primeros inhibidores ya en el ritmo pro (K19), los siguientes caían el doble (1,23 por partida; pro 0,63). La causa estaba antes: las torres de base caían pronto y a menudo, así que la base quedaba abierta mucho tiempo. Cambia esto:
 
 - **Torre de base camino de su inhibidor:** un empuje solo tira la torre de base si presiona (el mismo alcance que el inhibidor), y si la tira sigue a por el inhibidor de esa calle. En el pro, el 96 % de las torres de base cae en el mismo empuje que su inhibidor.
-- **El siguiente inhibidor con la base abierta:** con el alcance de un empuje (defensores para cerrar, uno más con dos de ventaja o el barón) cae como antes. Sin ese alcance, un bando va a por él en un minuto con la probabilidad con que el pro lo toma (y aún tiene que ganar el empuje): 0,11 por minuto de base abierta sin alcance (`openBase` en `pro-plays.json`: 200 inhibidores en 105.025 s).
+- **El siguiente inhibidor con la base abierta:** con el alcance de un empuje (defensores para cerrar, uno más con dos de ventaja o el barón) cae como antes. Sin ese alcance, un bando va a por él en un minuto con la probabilidad con que el pro lo toma (y aún tiene que ganar el empuje): 0,11 por minuto de base abierta sin alcance (`openBase` en `pro-plays.json`: 202 inhibidores en 105.438 s).
 - **Un inhibidor por bando y minuto** en los empujes, y una ventana con la base abierta va a por las torres del nexo antes que a por un barón.
 
 | Real, 1.000 partidas | Antes | E15 | Pro |
@@ -662,6 +662,38 @@ Probado y descartado: ir a por el nexo con la base abierta según cuántas parti
 | Muertes sueltas desde el 14:00 (K63) | 4,76 | 4,11 | 4,20 |
 
 K40 del pool real vuelve a pasar (1,7, 1,8 y 1,9 min en los tres bloques; #1673) y K26 (aces) sube de 0,05 a 0,26–0,30 por partida (pro 0,94; sigue en #540). Con peleas tardías más grandes, K4 (remontadas) sale del 30 % en el pool real (32,9 % en las 1.000 partidas del test) y vuelve a pasar en control y en el empaquetado; sigue en #1672 (decisión del usuario del 20-12). En las 1.000 partidas del test, tres cuotas de K6 caen en su borde y pasan a medirse con 4.000, bloque 0, como el P90 del mid y del jungla: el P90 de bajas del top en control (7,15 frente a 4,3 en 4.000; límite 6,5), la media de muertes del mid en control (3,60 y 3,0; límite 3,5) y las bajas del jungla asesino en campeones reales (3,65 y 3,2; límite 3,5). K42 del jungla (#1812) y K47 del support (#1813) del pool real vuelven a pasar (decisión del usuario del 20-12). K19, torres de base por partida, cae a 1,47 (pro 1,76): pasaba por compensación, con 0,61 tras el primer inhibidor del ganador frente a 0,45 pro; E18 arregla ese tramo y lo que falta antes del primer inhibidor (1,01 frente a 1,20) sigue en #1848.
+
+**Calles de la base e inhibidores como los pros (E19, #1848, `SIM_VERSION` 67).** El sim rompía la base casi siempre por una sola calle y las torres de base no llegaban al pro. Cada probabilidad sale de `pro-towers.json`, salvo `NEXT_TAKEN`, que se mide en el sim:
+
+- **Primer inhibidor según las calles abiertas:** un bando con alcance va a por él tantas veces como los pros tras una pelea con tres o más muertos, frente a tenerlas abiertas las tres: 30 % con una calle abierta, 60 % con dos y 79 % con tres (`bigFights`).
+- **Torre de base sin alcance:** antes del primer inhibidor, un bando sin alcance toma una en el 1,8 % de los minutos que está expuesta (`baseWithoutReach`). Cambia la regla de E15, que la ataba al alcance.
+- **De la torre de base a su inhibidor:** el empuje sigue el 59 % de las veces, como los pros sin una pelea ganada en el minuto anterior, y no siempre (`baseTurretChain`).
+- **Ventana tras una pelea:** si da tiempo a acabar la partida, va a por el nexo. El tiempo se cuenta paso a paso: cada estructura, con el segundo en que se ataca y las anteriores ya caídas; no prevé a un defensor que reaparece por el camino (#1869). Si no da tiempo, va a por las torres del nexo si están a tiro y después a por un objetivo libre (barón, dragón anciano, dragón o heraldo). Entre las demás estructuras, toma primero una torre exterior en pie: en el pro, el 92 % de las primeras torres lo son.
+- **Tras un inhibidor, desde el 25:00:** durante 30 s hay peleas al ritmo pro, 2,4 veces el normal (`inhibitorFights`). Un inhibidor caído antes del 25:00 no cuenta, como en la muestra pro. Una pelea ganada con la base rival abierta se convierte antes (`openBaseDelays`).
+- **Siguiente inhibidor sin alcance:** la probabilidad de perder el empuje se aplicaba dos veces. Un bando va ahora a por él en la mitad de los minutos y lo toma en el 11 %, el ritmo pro. `NEXT_TAKEN` (22,5 % de los intentos lo toman) se mide en 8.000 partidas.
+
+| Pool real | Antes | E19 | Pro |
+| --- | --- | --- | --- |
+| Torres de base por partida (8.000 partidas) | 1,50 | 1,61 | 1,76 |
+| Inhibidores por partida (8.000 partidas) | 1,67 | 1,56 | 1,69 |
+| Calles con la torre interior caída al primer inhibidor del ganador: 1 / 2 / 3 | 64 / 29 / 6 % (600 partidas) | 31 / 44 / 25 % (8.000) | 17 / 38 / 44 % |
+| Del primer inhibidor del ganador al final, P50 (4.000 partidas) | 1,7 min | 1,0 min | 0,7 min |
+
+Las torres de base por partida vuelven a su banda en el test. De 13 bloques de 600 partidas pasan 9, y los inhibidores, 11.
+
+**Fallos esperados de E19 (decisión del usuario, 21-12), hasta [#1869](https://github.com/nbfrodri/riftlegends/issues/1869).** El tope queda en 19: salen de la lista las torres de base y K4 del pool real, y entran seis.
+
+| Prueba | Pool | Medido | Límite |
+| --- | --- | --- | --- |
+| K19, barón tomado con más vivos (a pp del pro) | control / empaquetado | 10,42 / 10,20 | 10 |
+| K6, P90 de la cuota de bajas del jungla (pp) | control / campeones reales | 9,53 / 7,57 | 7,5 |
+| K8, distancia entre notas medias por rol | real | 5,10 | 5 |
+| K42, media de CS por minuto del jungla (% bajo el pro) | real | 5,22 | 5 |
+
+Probado y descartado:
+
+- **Torres interiores desde el 20:00 según el alcance** (con pocos defensores o el barón, o sin ellos): se detalla en el [plan 38](38-estructuras-economia-y-cierre.md#ampliación-torres-interiores-al-ritmo-pro-1478).
+- **Empuje final** que tira las torres de base de otras calles: contaba dos veces las que ya caían y K19 se pasaba por arriba (1,91).
 
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 

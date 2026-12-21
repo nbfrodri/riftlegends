@@ -159,6 +159,11 @@ test("judges the K18 shares on the pentakills of every block together (#1378)", 
 			write("4000.json", 4000, [88, 41, 0]),
 			write("8000.json", 8000, [66, 38, 2]),
 		];
+		const overlap = [...blocks, write("1.json", 1, [72, 35, 1])];
+		expect(run(["render", ...overlap]).stderr).toContain("overlap");
+		expect(
+			run(["pentakills", blocks.join(","), overlap.join(",")]).stderr,
+		).toContain("overlap");
 		const rendered = run(["render", ...blocks]);
 		expect(rendered.status, rendered.stderr).toBe(0);
 		expect(rendered.stdout).toContain(
@@ -202,4 +207,13 @@ test("shows no K18 verdict for a report from before #1378", () => {
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+test("rejects overlapping seed ranges before aggregation", () => {
+	for (const offsets of ["0,1,2", "4000,1"]) {
+		const result = run(["blocks", offsets]);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toMatch(/overlap/);
+	}
+	expect(run(["blocks", "4001,1"]).stdout.trim()).toBe("[1,4001]");
 });
