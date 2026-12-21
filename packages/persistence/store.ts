@@ -63,6 +63,8 @@ export interface CommandRecord {
 }
 
 interface LoadedCareer {
+	/** Just the last closed season, to recover AI board trust (#1760). */
+	readonly previousResults: readonly Fact[];
 	readonly meta: CareerMeta & {
 		readonly schemaVersion: number;
 		readonly gameDate: string;
@@ -252,6 +254,18 @@ const writes = (record: CommandRecord) => {
 	};
 };
 
+/** The two most recent season starts bound the last complete season. */
+function previousResults(db: DatabaseSync) {
+	return db
+		.prepare(`SELECT fact FROM facts
+		WHERE position > (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
+		AND position < (SELECT max(position) FROM facts WHERE type = 'season.created')
+		AND type IN ('competition.stageFinished','competition.qualified')
+		ORDER BY position`)
+		.all()
+		.map((row) => factOf(row.fact));
+}
+
 const load = (db: DatabaseSync): LoadedCareer => {
 	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
 	const content = z
@@ -282,6 +296,10 @@ const load = (db: DatabaseSync): LoadedCareer => {
 				throw new CareerUnreadable("Fact position differs from its key");
 			return fact;
 		});
+	const series = db
+		.prepare("SELECT id, record FROM series ORDER BY rowid")
+		.all()
+		.map((row) => seriesRow.parse(row));
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -292,11 +310,11 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		},
 		content,
 		position: state.position,
+		previousResults: series.some(({ id }) => /^\d/.test(id))
+			? previousResults(db)
+			: [],
 		state: state.state,
-		series: db
-			.prepare("SELECT id, record FROM series ORDER BY rowid")
-			.all()
-			.map((row) => seriesRow.parse(row)),
+		series,
 		last: {
 			expectedPosition: state.last_expected,
 			key: state.last_key,

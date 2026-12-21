@@ -38,7 +38,7 @@ const shapes = fc.integer({ min: 1, max: 5 }).chain((total) =>
 );
 
 const grave = ({ objectives }: SeasonResult) =>
-	objectives.length > 0 && objectives.every(({ met }) => !met);
+	objectives.length >= 2 && objectives.every(({ met }) => !met);
 const mostlyMissed = ({ objectives }: SeasonResult) =>
 	objectives.filter(({ met }) => !met).length * 2 > objectives.length;
 
@@ -97,6 +97,26 @@ describe("T1 board trust from the verdicts", () => {
 });
 
 describe("T2 calibration", () => {
+	it("checks each prefix of the split verdicts, including a lone miss (D4)", () => {
+		const verdicts = fc.array(fc.boolean(), { minLength: 1, maxLength: 8 });
+		fc.assert(
+			fc.property(verdicts, verdicts, (past, splits) => {
+				const previous = season(past.filter(Boolean).length, past.length);
+				fc.pre(!grave(previous));
+				const current: { id: string; met: boolean }[] = [];
+				for (const met of splits) {
+					current.push({ id: String(current.length), met });
+					const now = { season: 2, objectives: current };
+					const repeated = mostlyMissed(previous) && mostlyMissed(now);
+					const expected = grave(now) ? "grave" : repeated ? "repeated" : null;
+					expect(sackingReason([previous, now])).toBe(expected);
+					expect(sackingReason([now])).toBe(grave(now) ? "grave" : null);
+					if (expected) break;
+				}
+			}),
+		);
+	});
+
 	it("is zero only after a grave or a repeated failure, over every pair of seasons", () => {
 		fc.assert(
 			fc.property(shapes, shapes, (first, second) => {

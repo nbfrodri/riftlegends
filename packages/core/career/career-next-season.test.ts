@@ -5,6 +5,7 @@ import { packagedDraftContent } from "../content";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { CONTENT_VERSION } from "../version";
+import { reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import {
 	careerCore,
@@ -348,19 +349,126 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 	});
 });
 
-describe("the board in the second season (plan 14 §6)", () => {
-	it("sacks after a grave second season, and a sacked user opens no other", () => {
+describe("the board at each split (plan 14 §6, plan 52)", () => {
+	it("reviews a split for the AI even without a user verdict", () => {
+		const game = careerCore({ fictional: contents.losing });
+		game.send("career.create", { ...start, team: "shoal" });
+		const session = game.session();
+		const club = career(game);
+		const season = club.season.season;
+		if (!season) throw new Error("no season");
+		// Treat regular play and playoffs as separate splits. The user joined
+		// with no objectives left. Only the AI has a verdict to check.
+		const formats = structuredClone(season.formats);
+		for (const league of formats)
+			for (const stage of league.stages)
+				stage.name = {
+					split: stage.id === "regular" ? "spring" : "summer",
+					stage: stage.id,
+				};
+		game.restore({
+			...session,
+			state: {
+				...session.state,
+				career: {
+					...club,
+					season: { ...club.season, season: { ...season, formats } },
+					objectives: [],
+				},
+			},
+		});
+		const facts: Fact[] = [];
+		while (!facts.some(({ type }) => type === "competition.stageFinished")) {
+			const pending = game.season()?.season?.pending;
+			const { day } = game.query("season.overview", {});
+			facts.push(
+				...(pending
+					? game.send("season.simulateSeries", { series: pending })
+					: game.send("season.playDay", { day })),
+			);
+		}
+		expect(facts.some(({ type }) => type === "career.objectiveResolved")).toBe(
+			false,
+		);
+		const board = career(game).aiBoards.get("forge");
+		expect(board?.current.objectives).toEqual([
+			{ id: "rift-league/spring", met: false },
+		]);
+		expect(board?.trust).toBeGreaterThan(0);
+		expect(board?.reason).toBeNull();
+	});
+
+	it("checks every AI club without user facts and recovers its previous verdicts on load", () => {
+		const game = careerCore({ fictional: contents.losing });
+		game.send("career.create", { ...start, team: "shoal" });
+		for (const year of [2026, 2027, 2028]) {
+			const facts = playToTheEnd(game, "shoal");
+			const boards = career(game).aiBoards;
+			expect([...boards.keys()].sort()).toEqual(
+				career(game)
+					.managers.map(({ team }) => team)
+					.sort(),
+			);
+			expect(boards.get("forge")).toMatchObject({
+				current: {
+					season: year,
+					objectives: [{ id: "rift-league", met: false }],
+				},
+				reason: year === 2028 ? "repeated" : null,
+			});
+			expect(
+				facts.filter(({ type }) => type === "career.objectiveResolved"),
+			).toHaveLength(1);
+			expect(facts.some(({ type }) => type === "career.sacked")).toBe(false);
+			if (year === 2028) {
+				const club = career(game);
+				for (const change of [
+					{ sacking: false },
+					{
+						managers: club.managers.map((manager) => ({
+							...manager,
+							since: year,
+						})),
+					},
+				]) {
+					const review = reviewAiBoards(
+						club.season.season,
+						{ ...club, ...change },
+						boards,
+					).get("forge");
+					expect(review?.current).toEqual(boards.get("forge")?.current);
+					expect(review?.reason).toBeNull();
+				}
+				break;
+			}
+			game.send("career.nextSeason", {});
+			const { state } = game.session();
+			const checked = checkSavedCareer(
+				parseCareer({ content: careerContent(state), ...saveCareer(state) }),
+			);
+			if (!checked) throw new Error("invalid career");
+			const back = readCareer(state.setup, checked, facts);
+			expect(back.career?.aiBoards).toEqual(career(game).aiBoards);
+			game.restore({ ...game.session(), state: back });
+		}
+	});
+
+	it("forgives the first season, then sacks for two consecutive failed seasons", () => {
 		const { game } = finishedCareer("losing");
 		expect(career(game).sacked).toBeNull();
 		game.send("career.nextSeason", {});
+		expect(
+			playToTheEnd(game, "forge").some(({ type }) => type === "career.sacked"),
+		).toBe(false);
+		game.send("career.nextSeason", {});
 		const facts: Fact[] = playToTheEnd(game, "forge");
 		expect(facts.filter(({ type }) => type === "career.sacked")).toMatchObject([
-			{ season: 2027, reason: "grave" },
+			{ season: 2028, reason: "repeated" },
 		]);
 		// Inicio reads it to say why «Continuar» is off.
 		expect(game.query("career.overview", {}).sacked).toEqual({
-			season: 2027,
-			reason: "grave",
+			season: 2028,
+			reason: "repeated",
 		});
 		expect(game.attempt("career.nextSeason", {})).toMatchObject({
 			ok: false,

@@ -1,6 +1,7 @@
 import type { RunningSeason } from "../competition/handlers";
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
+import { reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import {
 	boardObjectives,
@@ -66,6 +67,11 @@ export function acceptOffer(
 			career: {
 				...career,
 				team: offer.team,
+				aiBoards: reviewAiBoards(
+					season,
+					{ ...career, team: offer.team },
+					career.aiBoards,
+				),
 				season: {
 					...career.season,
 					season: { ...season, humanTeam: offer.team },

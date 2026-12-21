@@ -71,7 +71,7 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 | --- | --- | --- |
 | D1 | Misma semilla y mismos hechos dan los mismos despidos, relevos y perfiles, con o sin cerrar la app | Cierre entre `vacancyOpened` y `managerHired` |
 | D2 | Un manager de la IA solo es despedido con la calibración T2; nunca en su primera temporada en el club | Fallo aislado: sigue |
-| D4 | **La directiva mira la confianza en cada veredicto de split**, del usuario y de la IA, con la misma función: con la temporada anterior con más de la mitad incumplida, un primer split incumplido de la siguiente despide a mitad de temporada | Un solo split incumplido sin temporada anterior mala: no despide (fast-check sobre secuencias de veredictos) |
+| D4 | **La directiva mira la confianza en cada veredicto de split**, del usuario y de la IA, con la misma función: si la temporada anterior no estaba protegida y se incumplió más de la mitad, un primer split incumplido de la siguiente despide a mitad de temporada | Un solo split incumplido sin temporada anterior mala: no despide (fast-check sobre secuencias de veredictos) |
 | D5 | En la primera temporada de la carrera y en la primera con un club nuevo, nunca hay despido (D10 del plan 14) | Confianza a cero en el primer split |
 | D6 | Un despido a mitad de temporada abre la vacante ese mismo día y su oferta llega al usuario (O12) | Vacante en la liga del usuario el día de su serie |
 | D3 | Sin la opción «Despido y cambios de club», ningún manager es despedido (como D2 del plan 14) | Cinco temporadas fallando |
@@ -196,7 +196,8 @@ decide(club, opciones, perfil) = la opción con más puntos,
 - **En cada veredicto de split, para todos** ([P2](#8-decisiones-del-usuario-16-12-2026)): la directiva mira la confianza cada vez que se resuelve un objetivo, del usuario y de la IA. Cambia D7 del plan 14 (antes, solo al resolver el último objetivo de la temporada).
 - **Nunca por un fallo aislado:** la confianza se calcula con la temporada anterior y los veredictos de la actual resueltos hasta ese día. La temporada en curso solo cuenta como fallo grave con dos o más objetivos resueltos, todos incumplidos; con uno solo, cuenta como mucho como «más de la mitad», que solo despide si la temporada anterior también lo fue (T2).
 - Sin despido en la primera temporada de la carrera ni en la primera de un manager en su club (D10, igual para la IA).
-- El despido emite `career.managerLeft { team, manager, reason: "sacked" }` y `career.vacancyOpened { team }`, que ya lee `vacancyOffers`: así llegan las vacantes y ofertas de mitad de temporada (O12, #1604).
+- **Hecho en #1760.** `career/ai-boards.ts` calcula los objetivos y veredictos por club con `boardObjectives` y `resolveObjectives`, aunque el usuario no reciba un veredicto ese día. La primera temporada en el club queda fuera del cálculo del año siguiente, como en el [plan 14](14-carrera.md#63-diseño). La decisión queda en memoria. Al abrir la carrera se reconstruye el año anterior con los hechos `competition.stageFinished` y `competition.qualified`. Sin hechos nuevos ni migración.
+- **Pendiente de #1604.** El despido emite `career.managerLeft { team, manager, reason: "sacked" }` y `career.vacancyOpened { team }`, que ya lee `vacancyOffers`: así llegan las vacantes y ofertas de mitad de temporada (O12, #1604).
 
 ### 4.5 Relevo cuando el usuario cambia de club
 
