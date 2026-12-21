@@ -75,8 +75,8 @@ function Database() {
 								<StatLeaders
 									players={players}
 									teams={teams}
-									onOpen={(player, trigger, season) =>
-										setOpen({ player, trigger, view: "stats", season })
+									onOpen={(player, trigger, season, line) =>
+										setOpen({ player, trigger, view: "stats", season, line })
 									}
 								/>
 							)}
