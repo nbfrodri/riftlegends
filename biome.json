@@ -66,8 +66,7 @@
 				"**/*.spec.ts",
 				"**/test/**",
 				"**/e2e/**",
-				"**/*.fixtures.ts",
-				"**/*-fixtures.ts"
+				"**/*.fixtures.ts"
 			],
 			"linter": {
 				"rules": {

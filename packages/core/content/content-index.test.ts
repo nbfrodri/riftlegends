@@ -28,3 +28,18 @@ it("fields the first listed player of a role that only has subs", () => {
 	const roster = indexContent(withRoster([a, b])).rosters.get(first.team);
 	expect(roster?.get(first.role)?.id).toBe("a");
 });
+
+it("keeps the first starter and appends unlisted synergy partners in encounter order", () => {
+	const starter = { ...first, sub: false };
+	const index = indexContent({
+		...withRoster([starter, { ...starter, id: "later" }]),
+		champions: [],
+		synergies: [
+			{ a: "z", b: "a", value: 2 },
+			{ a: "b", b: "z", value: 3 },
+		],
+	});
+	expect(index.rosters.get(first.team)?.get(first.role)?.id).toBe(first.id);
+	expect([...index.slots.keys()]).toEqual(["z", "a", "b"]);
+	expect(index.synergyRows.get("z")).toEqual(new Int32Array([0, 20000, 30000]));
+});

@@ -6,6 +6,7 @@ import {
 	ArrowLeftRight,
 	CalendarDays,
 	CalendarPlus,
+	ChartNoAxesColumn,
 	Database,
 	Dumbbell,
 	History,
@@ -34,8 +35,10 @@ import { storedSetting } from "../settings/stored-setting";
 type SectionPath =
 	| "/carrera"
 	| "/carrera/calendario"
+	| "/carrera/plantilla"
 	| "/carrera/mercado"
 	| "/carrera/competicion"
+	| "/carrera/ranking"
 	| "/carrera/campeones"
 	| "/carrera/base-de-datos";
 
@@ -46,6 +49,7 @@ interface Section {
 		| "shell.nav.roster"
 		| "shell.nav.market"
 		| "shell.nav.competition"
+		| "shell.nav.ranking"
 		| "shell.nav.champions"
 		| "shell.nav.database"
 		| "shell.nav.training"
@@ -63,9 +67,14 @@ const sections: readonly Section[] = [
 		icon: CalendarDays,
 		to: "/carrera/calendario",
 	},
-	{ label: "shell.nav.roster", icon: Users },
+	{ label: "shell.nav.roster", icon: Users, to: "/carrera/plantilla" },
 	{ label: "shell.nav.market", icon: ArrowLeftRight, to: "/carrera/mercado" },
 	{ label: "shell.nav.competition", icon: Trophy, to: "/carrera/competicion" },
+	{
+		label: "shell.nav.ranking",
+		icon: ChartNoAxesColumn,
+		to: "/carrera/ranking",
+	},
 	{ label: "shell.nav.champions", icon: Swords, to: "/carrera/campeones" },
 	{ label: "shell.nav.database", icon: Database, to: "/carrera/base-de-datos" },
 	{ label: "shell.nav.training", icon: Dumbbell },

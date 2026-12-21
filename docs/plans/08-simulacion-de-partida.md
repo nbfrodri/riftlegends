@@ -718,22 +718,42 @@ Ningún rasgo se cura a mano. Salen de los **datos de juego** (issue #340), con 
 | --- | --- | --- |
 | Tipos de CC (`ccKinds`) | Texto de las habilidades en CommunityDragon (marcas `<status>`). Subclases de Meraki | Aturdimiento, levantamiento, inmovilización, supresión, provocación, miedo y encantamiento cuentan como CC fiable. Ralentización, no. `targeted` si la habilidad tiene objetivo, `knockup` si levanta. |
 | Reparto de daño (`split`) | Marcas `<physicalDamage>`, `<magicDamage>` y `<trueDamage>` del texto y sus escalados (AD, AP) | Cuota de cada tipo en las habilidades de daño, ponderada por su escalado y su peso en el combo. Normalizada a 10.000. |
-| Rasgos de kit (`kit`) | Etiquetas de hechizo de CommunityDragon y subclases de Meraki | Reglas derivadas: Catcher → `pick`/`hook`, Enchanter → `enchanter`/`peel`, Artillery → `poke`/`siege`, Vanguard → `engage`, Warden → `tank`/`peel`, Diver → `dive`, Skirmisher → `skirmish`/`duel`, Battlemage → `aoe`. |
+| Rasgos de kit (`kit`) | Etiquetas de hechizo de CommunityDragon y subclases de Meraki | Reglas derivadas: Catcher → `pick`/`hook`, Enchanter → `enchanter`/`peel`, Artillery → `poke`/`siege`, Vanguard → `engage`, Warden → `tank`/`peel`, Diver → `dive`, Skirmisher → `skirmish`/`duel`. Para `aoe`, la R marcada como `Ultimate` y otra habilidad activa deben infligir daño en área (`AoE` y `DamageAbility`). |
 | `range`, movilidad | Alcance base y habilidades con desplazamiento | `range` del dato. Movilidad por número de desplazamientos. |
 | Definitivas | `cooldownTime` por rango de la definitiva | Recarga real por rango, ver [Disponibilidad de definitivas](#disponibilidad-de-definitivas-339). |
 | Fallback | Ninguna | Rasgo `estimated` con valor neutro. Contenido ficticio sin datos de juego conserva su tabla propia. |
 
 #### Curva de poder (V1, V2)
 
-El pico de cada campeón (`power: early`, `mid` o `late`) ya da puntos por fase al perfil del equipo. Se añade la viabilidad de la curva:
+**Hecho en #354 (E21, `SIM_VERSION` 69).** El pico de cada campeón (`power: early`, `mid` o `late`) da puntos por fase al perfil del equipo y un equipo temprano que no convierte se desgasta:
 
-| Pieza | Regla inicial |
+| Pieza | Regla |
 | --- | --- |
-| Equilibrio | Con atributos iguales, composición temprana, media y tardía ganan cada una **45–55 %** frente a las otras. Los puntos de fase se ajustan por K15. |
-| Duración | Las tempranas ganan partidas más cortas y las tardías, más largas. Ya lo da el pico por fase y se comprueba en K15. |
-| Desgaste temprano (`earlyFade`) | Desde el minuto 20, cada campeón `power: early` de un equipo cuya ventaja relativa de oro es menor que `earlyConvertLead` (500, un 5 %) resta puntos que crecen en línea recta hasta el minuto 30. Máximo 5.000 por campeón (2,5 puntos con cinco). Si el equipo ya convirtió, el desgaste es cero. |
+| Equilibrio | Con atributos iguales, composición temprana, media y tardía ganan cada una **45–55 %** frente a las otras. Los puntos de fase (`POWER`, en `profile/factors.ts`) se ajustan por K15. |
+| Duración | Las tempranas ganan partidas más cortas y las tardías, más largas. Lo dan los puntos de fase y se comprueba en K15. |
+| Desgaste temprano (`earlyFade`) | Al acabar el minuto 20 se mira una sola vez la ventaja relativa de oro de cada equipo, con el oro útil de G2. Si es menor que `earlyConvertLead` (500, un 5 %), cada campeón `power: early` resta puntos que crecen en línea recta hasta el minuto 30, 15 como máximo por campeón. Si el equipo ya convirtió, el desgaste es cero el resto de la partida, pase lo que pase después con el oro. |
 
-Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (5.000) viven en `rules.json`. La causa `earlyFade` aparece en el desglose.
+Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (150.000) viven en `rules.json`; las carreras guardadas las reciben con el esquema v18. La causa `earlyFade` aparece en el desglose.
+
+**Puntos de cada campeón según su pico:**
+
+| Pico | Fase temprana (antes del 14) | Media (del 14 al 25) | Tardía (desde el 26) |
+| --- | ---: | ---: | ---: |
+| Temprano | 70 | 40 | 0 |
+| Medio | 0 | 45 | 0 |
+| Tardío | 0 | 0 | 32 |
+
+**Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida, y el equipo temprano empieza más alto porque luego se desgasta. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
+
+**Medido (1.000 partidas por lado y pareja, bloques 0, 4.000, 8.000 y 10.000):**
+
+| Pareja | Gana la primera | Diferencia de mediana de duración | Coste del desgaste si no convirtió |
+| --- | --- | --- | --- |
+| Temprana contra media | 48,5–49,6 % | — | 8,3–11,4 pp |
+| Media contra tardía | 47,7–49,3 % | — | — |
+| Temprana contra tardía | 49,9–52,3 % | 2,4–3,3 min | 7,8–10,4 pp |
+
+El test de K15 juega 1.000 partidas por lado en vez de 300: con 300, una tasa tiene 2 pp de error típico y la decidirían las semillas.
 
 #### La composición decide las jugadas
 
@@ -751,6 +771,23 @@ Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `early
 | Escalado tardío | Farmear y ceder objetivos sin pelea antes del pico. Tras el pico, pelear por objetivos con el carry. | Invadir y forzar peleas antes de escalar. | `power: late`, `hypercarry`, `farm` y `peel`. El perfil de daño (`split`) indica si conviene prolongar la disputa frente a la primera línea rival. |
 
 Los arquetipos y requisitos de [detección](#detectar-identidades) activan el plan. Los rasgos de la tabla concretan sus oportunidades y objetivos. En todas las identidades, `split` entra por el perfil de daño ya definido al valorar un choque frontal. Publicar `range` y `sustain` junto al resto de rasgos de #321. La ausencia de un rasgo adicional deja neutro ese ajuste, y una alineación sin identidad conserva el plan equilibrado.
+
+**Implementado (#355, 21-12).** Más sencillo que los pasos de abajo; donde difieran, manda esto. No hay una única iniciativa por minuto: las jugadas del [plan 45](45-variedad-de-eventos.md) ya salen al ritmo pro y el plan de cada equipo las mueve.
+
+- **Peso.** [`plans.ts`](../../packages/core/match/composition/plans.ts) da a cada identidad un peso por jugada y fase (100 % es un equipo sin plan), con la principal al 75 % y la secundaria al 25 %. El plan cambia de fase al llegar a 14:00 y 26:00 en el reloj de partida. La [guía](../guia/composiciones.md#qué-busca-cada-identidad) recoge las preferencias.
+- **Cuántas hay.** La probabilidad del minuto se multiplica por la media de los dos pesos. En los drafts pro, el peso medio por fase queda entre el 98 y el 102 % para las jugadas cuya frecuencia cambia. [La prueba](../../packages/core/match/composition/plans.test.ts) excluye `engage`, `sidePush`, `midPush` y `pit`, que solo reparten la iniciativa entre los equipos.
+- **De quién es.** El peso multiplica las opciones de imponer la jugada que ya dan el oro, la fase, los cruces y los vivos. En una cazada, un gank, una invasión, un asedio, un empuje o un foso es la causa `gamePlan`. En un dive decide quién se tira, y en una pelea, quién la empieza (`initiator`, flujo 45), sin tocar quién la gana.
+- **Objetivos.** Una pelea con dragón, heraldo, barón o anciano vivo es otra jugada: engage la busca más y pick la evita.
+- Sin identidades, los pesos son neutros y la partida es la misma (J4).
+
+| K10, mediana por partida | Antes | Con planes | Banda |
+| --- | --- | --- | --- |
+| Asedios que inicia poke / engage | 5 / 5 | 5 / 4 | 2–5 y al menos 1 más |
+| Peleas 5v5 que inicia engage / poke | 2 / 2 | **2 / 1** | 3–7 y al menos 1 más |
+| Torres laterales de split / front-to-back | 4 / 4 | 4 / 3 | 1–3 más |
+| Objetivos antes del 14:00 de tempo / escalado | 1 / 1 | 1 / 0 | 1–2 más |
+
+La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke, pero queda por debajo del mínimo de 3. Pasa igual en los bloques de semillas 10.000 y 20.000. La banda es una estimación: queda como fallo esperado hasta [#1898](https://github.com/nbfrodri/riftlegends/issues/1898) (decisión del usuario del 21-12). Las otras tres bandas pasan.
 
 **Cómo se impone una jugada.** En cada minuto, recortar candidatos por fase, zona, torres en pie y disponibilidad o reaparición del objetivo. Con un plan activo, el gank se puede proponer en los minutos 4–14, una pelea frontal desde el 14 y una pelea de foso cuando el objetivo esté disponible. Cada propuesta identifica lado iniciador, disputa, zona y, si aplica, objetivo o víctima. La estrategia del coach (`tempo`, prioridad de objetivo y riesgo) ajusta los pesos del plan dentro de sus límites. Si compiten un asedio de poke y una entrada de engage por el mismo foso, la tabla de cruces y la situación deciden cuál tiene más peso para imponerse.
 
@@ -831,7 +868,7 @@ Ampliar `packages/core/match/calibration` sobre las **1.000 semillas** actuales 
 | K7 · Daño y oro | El oro de cada rol sale de su propio libro (suma de fuentes). Medias por rol dentro de 2 pp (daño) y 1,5 pp (oro). Extremos P10/P90 dentro de 4 y 2 pp. Comparar apoyo mago y de utilidad con semillas emparejadas e igual actuación de base. |
 | K8 · Nota (en verde en los cuatro pools desde #348) | En cada pool equilibrado, media por rol de 56 a 64 y distancia entre medias de hasta 5 puntos de nota. Mantener R3 como prueba controlada de mérito individual. |
 | K9 · Cruces de identidades | Desde el [plan 41](41-escala-de-composiciones.md#43-bandas-de-k9): 2.000 pares por fila (1.000 por lado favorecido); en cada par, la fila activa frente a la misma semilla y alineaciones con esa fila a cero en `edge`. Suelo de 0,5 pp en las filas que miden 1,5 pp o más y de 0 en el resto; techo del pro donde lo hay (front-to-back contra engage 1,7; contra dive con dos protectores 6,4) y 10 pp en las demás. Pick contra ciego y tempo contra escalado quedan fuera. K59 compara con los drafts pro |
-| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Engage inicia **3–7** peleas 5v5 y al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
+| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Engage inicia **3–7** peleas 5v5 (desde el 14:00 con los diez vivos, en jungla solo desde el 20:00) y al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
 | K11 · Totales de partida | Mantener K1–K9 en sus muestras, incluida la mediana de bajas de K3 (**15–30**). En las muestras de 1.000 partidas por pool, añadir medianas de **8–15** torres (incluidas las del nexo) y **3–6** dragones (elder aparte). Las bandas nuevas son estimaciones para calibrar. |
 | K12 · Ventaja en disputa (#339) | 600 pares de disputas equilibradas por grupo, con 300 por lado, misma semilla y una definitiva relevante lista frente a la misma en recarga. La tasa de victorias sube **0–4 pp** en el plan equilibrado y **0–6 pp** en engage / wombo. En situaciones sin saturación, la ventaja calculada es positiva y mayor para su iniciación. Bandas estimadas. |
 | K13 · Ventana tras el uso (#339) | 600 pares de situaciones elegibles, con 300 por lado y mismo oro, fase y objetivo disponible. Con una definitiva rival recién gastada, el equipo evaluado inicia peleas o intentos de captura **3–15 pp** más a menudo que si esa definitiva sigue lista. Al recuperarse, el ajuste de ventana es cero. Banda estimada. Mantener K1–K11. |

@@ -21,6 +21,27 @@ Una identidad se activa si basta con campeones distintos que aporten a ella y cu
 
 En la ficha de campeón del draft, «Planes» dice a qué identidades aporta.
 
+## Qué busca cada identidad
+
+El plan de cada composición cambia **qué jugadas hay** en la partida y **quién las empieza**. Los porcentajes indican cuánto busca el equipo cada jugada frente a uno sin plan claro. Que ocurra también depende del rival y de cómo vaya la partida.
+
+| Identidad | Busca más | Evita |
+| --- | --- | --- |
+| Poke / asedio | Asedios con poke +40 % | Iniciar peleas −40 %, peleas −15 % |
+| Engage / wombo | Iniciar peleas +70 %, peleas por objetivo +12 %, peleas +8 % | Asedios con poke −25 %, asedios de línea −8 % |
+| Front-to-back | Torres del centro +30 %, asedios con poke +25 %, iniciar peleas +10 % | Cazadas −30 %, torres laterales −25 %, dives −10 % |
+| Pick | Cazadas +30 % | Iniciar peleas −20 %, peleas por objetivo −10 %, peleas −7 % |
+| Split 1-3-1 | Torres laterales +70 %, asedios de línea +30 % | Torres del centro −50 %, iniciar peleas −40 %, peleas −15 % |
+| Dive | Dives +50 % | Asedios con poke −20 % |
+| Tempo temprano | Invasiones +50 %, dragones y heraldo antes del 14:00 +40 %, ganks +30 % | — |
+| Escalado tardío | Desde el 26:00, iniciar peleas +20 %, peleas por objetivo, dragones y barones +15 %, peleas +10 % | Antes del 14:00, dragones y heraldo −70 %. Todo el tiempo: invasiones −40 %, ganks −20 %. Del 14:00 al 25:59, iniciar peleas −30 % |
+
+El plan influye en las peleas desde el 14:00 y cambia a la fase tardía en el 26:00. Con dos identidades, la principal cuenta el 75 % y la secundaria el 25 %.
+
+**Ejemplo.** Engage da un 70 % más de peso a iniciar peleas. Si ambos equipos tienen las mismas opciones y el rival juega sin plan, engage empieza unas 63 de cada 100 peleas en vez de 50.
+
+Empezar una pelea no la gana: eso lo deciden los jugadores, los vivos, los objetos y el cruce de identidades. Y si vas perdiendo, tu plan se impone menos: el oro también cuenta para ver quién empieza.
+
 ## Quién gana a quién
 
 Fases de la partida: **temprana** hasta el minuto 14, **media** del 14 al 25 y **tardía** desde el 26.
@@ -51,7 +72,7 @@ Cada cruce pesa según lo claro que sea el plan: una identidad principal sola cu
 | **Coherencia** | Tener una identidad clara da ventaja en pelea, objetivo y asedio frente a quien no tiene ninguna | No dejes el último pick sin plan |
 | **Mezcla de daño** | Hasta el 65 % de un tipo (físico o mágico) es neutro; por encima, la primera línea rival compra resistencias y te penaliza más cuanto más sólida es | Contra tanques, mezcla daño |
 | **Control** | El CC fiable (aturdir, levantar, inmovilizar…) castiga a los carries con poca movilidad; cada protector propio lo reduce | Si tu carry es inmóvil, añade peel |
-| **Desgaste temprano** | Desde el minuto 20, cada campeón de pico temprano resta si su equipo no ha sacado al menos un 5 % de ventaja de oro, más cada minuto hasta el 30 | Una composición temprana tiene que convertir pronto |
+| **Curva de poder y desgaste** | Cada campeón suma en su mejor momento de la partida y una composición temprana que no saca ventaja se apaga ([abajo](#curva-de-poder)) | Una composición temprana tiene que convertir pronto |
 | **Counters de línea** | Además del cruce de equipo, cada línea tiene su matchup | Se ven en la ficha del campeón |
 
 **Ejemplos de mezcla de daño y control** (en puntos internos):
@@ -66,6 +87,24 @@ Cada cruce pesa según lo claro que sea el plan: una identidad principal sola cu
 | Lo mismo, con un protector rival | +2,25 en pelea |
 
 Cada campeón cuenta según el daño que suele hacer su rol: el daño del ADC pesa más que el del support.
+
+## Curva de poder
+
+Cada campeón tiene un pico (temprano, medio o tardío) y da fuerza a su equipo en ese momento:
+
+| Pico | Hasta el minuto 14 | Del 14 al 26 | Desde el 26 |
+| --- | ---: | ---: | ---: |
+| Temprano | +70 | +40 | 0 |
+| Medio | 0 | +45 | 0 |
+| Tardío | 0 | 0 | +32 |
+
+Son puntos internos. Los del final pesan más porque deciden la partida, así que las tres curvas ganan más o menos lo mismo: entre 45 y 55 de cada 100, a igualdad de jugadores.
+
+**El desgaste.** Al acabar el minuto 20 se mira tu oro. Si llevas al menos un 5 % de ventaja, tu composición temprana ha convertido y no pierde nada en el resto de la partida. Si no, cada campeón de pico temprano resta 1,5 puntos más cada minuto, hasta 15 en el minuto 30.
+
+**Ejemplo:** tienes tres campeones tempranos y en el minuto 20 vais 35.000 a 34.000 de oro: un 1,4 % de ventaja, no llega. En el minuto 25 tu equipo resta 22,5 puntos en cada pelea, objetivo y asedio, y 45 desde el 30. Con 36.500 a 33.000 (un 5 %) no restaría nada.
+
+**Ejemplo de duración:** con cinco campeones tempranos contra cinco tardíos, las victorias tempranas duran unos 31 minutos y las tardías, unos 34.
 
 ## Cuánto pesa (no se ve en pantalla)
 
@@ -84,7 +123,7 @@ Los efectos de composición tienen topes para que el draft importe sin decidir s
 | Dónde | Qué |
 | --- | --- |
 | Ficha de campeón (clic derecho o I) | Daño, curva de poder, arquetipos, CC, movilidad, primera línea los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
-| Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas» |
-| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro» |
+| Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas». Abajo, la identidad de tu composición y de la rival y las cuatro jugadas que más cambia cada una: «Cazadas 30 % más»; al pasar el ratón, en qué minutos |
+| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro», «por el plan de juego para esta jugada», «por la curva de poder», «por el desgaste de una composición temprana que no sacó ventaja a tiempo». Cada pelea dice qué equipo la empieza |
 
 Siguiente: [cómo se decide una partida](partida.md).

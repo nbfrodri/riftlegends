@@ -47,7 +47,7 @@ interface StageBlock {
 	current: string[];
 }
 
-function stageOrder(graph: StageGraph) {
+export function stageOrder(graph: StageGraph) {
 	const order: { key: string; node: StageNode; after: ReadonlySet<string> }[] =
 		[];
 	const blocks = new Map<string, StageBlock>();

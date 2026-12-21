@@ -7,7 +7,7 @@ Plan: [14, carrera](../plans/14-carrera.md). Decisiones: [índice](../decisions/
 ## Empezar
 
 1. **Menú principal > Carrera > Nueva:** eliges el equipo y ves lo que espera su directiva. Cuanto mejor es el equipo, más exige. «Siguiente» pasa a los ajustes.
-2. **Ajustes de la carrera:** el nombre (si lo dejas vacío, «Equipo Año»), **Ironman** (No por defecto; ver [copias](copias.md#ironman)) y **Despido y cambios de club** (Sí por defecto; ver [abajo](#despido-y-ofertas-próximamente)). Quedan fijos durante toda la carrera. «Volver» lleva al equipo sin perder lo elegido y «Empezar» crea la carrera.
+2. **Ajustes de la carrera:** el nombre (si lo dejas vacío, «Equipo Año»), **Ironman** (No por defecto; ver [copias](copias.md#ironman)) y **Despido y cambios de club** (Sí por defecto; ver [abajo](#despido-y-ofertas)). Quedan fijos durante toda la carrera. «Volver» lleva al equipo sin perder lo elegido y «Empezar» crea la carrera.
 3. No hay dificultad que elegir: la IA de cada rival sale de su coach (ver [draft](draft.md#cómo-piensa-la-ia)).
 
 ## Objetivos de la directiva
@@ -25,19 +25,22 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 - **Puesto en el split:** va delante quien llegó más lejos; en la misma fase, su puesto en ella.
 - **Clasificación:** cumplido al conseguir plaza; no cumplido cuando tu liga ya repartió todas las plazas.
-- **Consecuencias:** por ahora solo hay veredicto (Cumplido o No cumplido) en la reunión y en Inicio. Por ahora no hay despido (llega con la opción de abajo). El presupuesto llegará con las finanzas (plan 30).
+- En la reunión y en Inicio ves si cumpliste cada objetivo. Con «Despido y cambios de club» activado, cada veredicto también puede decidir si sigues en el cargo.
 
-## Despido y ofertas (próximamente)
+## Despido y ofertas
 
-En camino (plan 14, §6, #1059). Al crear la carrera, en «Ajustes de la carrera», eliges «Despido y cambios de club», **activado por defecto**; no se cambia después. Ya se guarda con la carrera. El despido necesita una temporada anterior, así que no llega hasta la segunda temporada; desde #1429 la segunda temporada ya se juega. Si te despiden, por ahora «Continuar» se desactiva y dice por qué («La directiva te ha despedido.»). Las ofertas de pretemporada ya llegan y se guardan con la carrera (#1101), pero todavía no se ven: su pantalla llega con #1104.
+La opción «Despido y cambios de club» está activada por defecto al crear la carrera. Si te despiden, «Continuar» se desactiva y te explica el motivo. Las ofertas ya se guardan, aunque su pantalla aún está pendiente.
 
-- **Confianza de la directiva:** un medidor en Inicio. Sube con cada objetivo cumplido y baja con cada incumplido. A cero, te despiden. Solo llega a cero con un fallo grave (todos los objetivos de una temporada) o repetido (más de la mitad dos temporadas seguidas). No hay despido en tu primera temporada ni en la primera con un club nuevo.
-- **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. A mitad de temporada solo llegan de clubes que acaban de despedir a su manager. En otra región, el idioma de trabajo cuenta. Con club, puedes ignorarlas.
+- **Confianza de la directiva.** La directiva revisa su confianza tras cada veredicto, también a mitad de temporada. Si llega a cero, te despide. Tu primer año con cada club está protegido y tampoco cuenta en tu contra después.
+- **Fallo grave.** Si ya se han resuelto al menos dos objetivos esta temporada y los has incumplido todos, te despiden.
+- **Fallo repetido.** Si incumpliste más de la mitad de los objetivos el año anterior y vuelves a incumplir más de la mitad de los resueltos, te despiden. En ese caso basta con fallar el primer split. Un fallo aislado nunca basta.
+- **Vacantes a mitad de temporada.** Las directivas de los demás clubes aplican las mismas reglas. Si despiden a su manager y tu reputación alcanza el nivel del club, puedes recibir una oferta ese mismo día. Si ya tienes una oferta de ese club, no se duplica.
+- **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. En otra región, el idioma de trabajo cuenta. Con club, puedes ignorarlas.
 - **Cambiar de club:** al aceptar una oferta, las demás caducan y la carrera sigue con el club nuevo: mismo fichero, fecha y palmarés. A mitad de temporada sigues su temporada desde ese día, y su directiva solo te pide lo que queda por decidir. Si llegas con un split empezado, su objetivo sale en la lista: cumplirlo sube la confianza y fallarlo no la baja. Lo mismo vale para el objetivo de clasificarse si la liga del club ya había empezado. Es una directiva nueva: lo que hiciste con el club anterior no cuenta para su confianza.
 - **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta. Si entonces no tienes club, la carrera termina y queda en solo lectura.
 - **Reputación:** de 0 a 10.000; pesan tus puestos de las últimas 3 temporadas (40 %), tus títulos e internacionales (30 %) y el nivel de la liga donde los lograste (30 %).
 - **Tu trayectoria:** la ficha del manager, que no tiene atributos propios (las mejoras vienen del staff). Una página con tus clubes y fechas, resultados por temporada, trofeos, despidos y reputación.
-- **Sin la opción:** los veredictos solo informan, como ahora. Las carreras anteriores abren sin despido y pueden activarlo una vez.
+- **Sin la opción**, los veredictos solo informan. Nadie pierde su puesto y no recibes ofertas. Las carreras anteriores abren sin despido y pueden activarlo una vez.
 
 ## Avanzar con «Continuar»
 
@@ -75,7 +78,7 @@ En camino: la previa con la forma de los dos equipos y el cara a cara (#816) y l
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, Mercado, Competición, Campeones y Base de datos; Plantilla, Entrenamiento, Noticias e Historial, «Próximamente» |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), Mercado, Competición, Campeones y Base de datos. Entrenamiento, Noticias e Historial, «Próximamente» |
 | Inicio | Próxima serie (clic para ver al rival), objetivos con su estado y puesto, últimas 5 series y tu clasificación |
 | Fin de temporada | El resumen de objetivos; «Continuar» abre la pretemporada del año siguiente |
 

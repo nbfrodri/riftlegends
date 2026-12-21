@@ -1,6 +1,7 @@
 import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import { splitsOf, stageKey } from "../competition/stage-model";
+import type { Standings } from "../competition/standings";
 
 // The board's objectives (plan 14, O1 to O5). Pure and without dice: they come
 // from the team's rank among the teams of its league, and their verdicts from
@@ -91,8 +92,19 @@ export function boardObjectives(
 	return { leagueRank, leagueSize, objectives };
 }
 
+/** The same results are available from the previous season's competition facts. */
+export interface BoardStage {
+	readonly done: boolean;
+	readonly standings: Pick<Standings, "rows">;
+}
+
+export interface BoardSeason
+	extends Pick<RunningSeason, "year" | "formats" | "graph" | "qualifications"> {
+	readonly stages: ReadonlyMap<string, BoardStage>;
+}
+
 /** The stages of the split of `objective`, in order. */
-function splitStages(season: RunningSeason, { competition, split }: Placement) {
+function splitStages(season: BoardSeason, { competition, split }: Placement) {
 	const format = season.formats.find(({ id }) => id === competition);
 	return format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
 }
@@ -103,7 +115,7 @@ function splitStages(season: RunningSeason, { competition, split }: Placement) {
  * share the better place.
  */
 function splitPlacement(
-	season: RunningSeason,
+	season: BoardSeason,
 	objective: Placement,
 	team: string,
 ) {
@@ -181,7 +193,7 @@ const PLACEMENT_MET: Record<
  * no place can fill any more.
  */
 function qualification(
-	season: RunningSeason,
+	season: BoardSeason,
 	to: readonly string[],
 	team: string,
 ) {
@@ -208,7 +220,7 @@ function qualification(
  * resolved (O3, O4), in their order.
  */
 export function resolveObjectives(
-	season: RunningSeason,
+	season: BoardSeason,
 	team: string,
 	objectives: readonly BoardObjective[],
 	resolved: readonly string[],

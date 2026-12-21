@@ -6,15 +6,17 @@ import type { Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
 import { meleeSupport, withMarks } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
+import { fightInitiator, plannedChance } from "../initiative";
 import { aliveRoles, gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, roll } from "./contest";
 import { edge, MID_GAME, outcome } from "./edge";
 import { fightPace } from "./fight-pace";
-import { FIRST_FIGHT_MINUTE, phaseShape } from "./fight-rate";
+import { FIRST_FIGHT_MINUTE, fightShape } from "./fight-rate";
 import { fightZone } from "./fight-zone";
 import { kill } from "./lane";
+import { objectiveUp } from "./objectives";
 import { rampage } from "./rampage";
 import { earlyScore, phaseScore } from "./trades";
 
@@ -87,6 +89,8 @@ function casualties(
 	});
 }
 
+/** The objectives a team fights for (#355). */
+const CONTESTED = ["dragon", "herald", "baron", "elder"] as const;
 const FIGHT_ID = CONTEST_IDS.fight;
 
 /** A player who died up to this many seconds before a kill still assists it. */
@@ -94,7 +98,7 @@ export const ASSIST_WINDOW = 10;
 
 /**
  * Chance, per 10,000, that a fight starts at `now`, from 2:00 with the pros'
- * rhythm by phase (`phaseShape`). Nobody starts one
+ * rhythm by phase, and after an inhibitor falls (`fightShape`, #1848). Nobody starts one
  * shorthanded: it follows the side with fewer players up, over the base tuned
  * for full teams (`FULL_TEAM_BOOST`). The side with more ultimates ready looks
  * for it more often (#339).
@@ -114,7 +118,7 @@ export function fightChance(state: MatchState, now: number) {
 			present *
 			present *
 			FULL_TEAM_BOOST *
-			phaseShape(now) *
+			fightShape(state, now) *
 			level) /
 		(ROLES.length * ROLES.length * 100 * 10_000 * 10_000);
 	const boost = windowBoost(state, now);
@@ -123,13 +127,21 @@ export function fightChance(state: MatchState, now: number) {
 	return rise > 0 ? (chance * (100 + rise)) / 100 : chance;
 }
 
+/** The play a fight is for the game plans: with an objective up or not. */
+export const fightPlay = (state: MatchState, now: number) =>
+	CONTESTED.some((kind) => objectiveUp(state, kind, now))
+		? "objectiveFight"
+		: "fight";
+
 export const FIGHT_CONTEST: Contest = {
 	id: FIGHT_ID,
 	due: (state) => state.minute >= FIRST_FIGHT_MINUTE,
 	resolve(state, rng, second) {
 		const { rules } = state.context;
 		const now = gameSecond(state.minute, second);
-		if (!roll(rng, fightChance(state, now))) return [];
+		const play = fightPlay(state, now);
+		if (!roll(rng, plannedChance(state, play, fightChance(state, now))))
+			return [];
 
 		// A fight in the jungle before 20:00 is small (#908), so the edge needs
 		// the zone, the draw after the winner's: read ahead on a copy, every
@@ -233,6 +245,7 @@ export const FIGHT_CONTEST: Contest = {
 			{
 				kind: "fight",
 				side: winner,
+				initiator: fightInitiator(state, result.blue),
 				zone,
 				second,
 				kills,

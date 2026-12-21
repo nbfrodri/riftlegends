@@ -2,8 +2,8 @@ import { clamp, idiv } from "../math/int";
 
 // The board's trust and the sacking (plan 14 §6, S1 and S2). Pure and without
 // dice: the trust is a function of the seasons' verdicts, in fixed point, and
-// it reaches zero only after a grave failure (every objective of a season
-// missed) or a repeated one (more than half missed two seasons running).
+// it reaches zero only after a grave failure (at least two verdicts,
+// all missed) or a repeated one (more than half missed two seasons running).
 
 /** Full trust, which the board has at the start; the scale of the meter. */
 export const TRUST_MAX = 10000;
@@ -50,9 +50,10 @@ const missedOf = ({ objectives }: SeasonResult) =>
 const mostlyMissed = (result: SeasonResult) =>
 	missedOf(result) * 2 > result.objectives.length;
 
-/** A season with every one of its objectives missed. */
+/** One miss alone can repeat a bad season, but is never grave. */
 const grave = (result: SeasonResult) =>
-	result.objectives.length > 0 && missedOf(result) === result.objectives.length;
+	result.objectives.length >= 2 &&
+	missedOf(result) === result.objectives.length;
 
 /**
  * What one season does to the trust. Every missed objective costs more, and
@@ -91,7 +92,7 @@ export function boardTrust(seasons: readonly SeasonResult[]): BoardTrust {
 	return { trust, steps };
 }
 
-/** Why the board would sack the user after `seasons`, or `null` (T2). */
+/** Why the board would sack a manager after `seasons`, or `null` (T2). */
 export function sackingReason(
 	seasons: readonly SeasonResult[],
 ): SackingReason | null {

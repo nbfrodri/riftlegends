@@ -130,9 +130,8 @@ export function drawnGroup(node: StageNode) {
 /**
  * Teams one stage takes from a source that is drawn into groups, or `size`
  * itself without groups. Undefined when the source does not split into groups
- * of the stage's size by the pots, or is not the only one (the caller then
- * keeps the whole size, which no stage accepts). Sibling stages repeat the
- * places; the first owns them.
+ * of the stage's size by the pots, or is not the only source.
+ * Sibling stages repeat the places; the first owns them.
  */
 export function sizePerGroup(node: StageNode, size: number) {
 	const group = drawnGroup(node);

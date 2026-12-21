@@ -12,6 +12,7 @@ import {
 	withMarks,
 } from "../attribution/champion-weights";
 import { BOT_LANE_DEATHS, laneVictim } from "../attribution/victim";
+import { plannedChance, startChance } from "../initiative";
 import { LANERS, LANES, type Lane, towersDownAt } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
@@ -177,9 +178,12 @@ export const DIVE_CONTEST: Contest = {
 		// The rate goes up by `DIVE_BOOST` and each dive goes on at its
 		// victim's weight against his team's (`diveGoesOn`), so that a laner
 		// is dived his weight's share and the total stays the pros' (#1548).
-		if (!roll(rng, idiv(laneRate(at) * lanes * DIVE_BOOST, ONE))) return [];
+		const chance = idiv(laneRate(at) * lanes * DIVE_BOOST, ONE);
+		if (!roll(rng, plannedChance(state, "dive", chance))) return [];
 		const fight = edge(state, "fight", {}, undefined, at);
-		const attacker: Side = roll(rng, fight.blue) ? "blue" : "red";
+		const attacker: Side = roll(rng, startChance(state, "dive", fight.blue))
+			? "blue"
+			: "red";
 		const defender = other(attacker);
 		const open = targets(state, defender, at);
 		const divers = diversOf(state, attacker, at);

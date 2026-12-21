@@ -6,6 +6,7 @@ import { attribute } from "../attribution/attribute";
 import { lowMobility, withMarks } from "../attribution/champion-weights";
 import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
+import { planCauses } from "../initiative";
 import { laneGold } from "../lane-pressure";
 import { PLATE_GOLD, platesLeft } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
@@ -151,7 +152,7 @@ const gank = (calendar: Calendar): Contest => ({
 		roll(ahead, 0);
 		const drawn = pick(ahead, GANK_LANES);
 		const lane = scheduled === "draw" || scheduled === null ? drawn : scheduled;
-		const result = edge(state, "jungle", {}, lane, at);
+		const result = edge(state, "jungle", planCauses(state, "gank"), lane, at);
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 		pick(rng, GANK_LANES);
 		const mine = aliveRoles(state, winner, at);

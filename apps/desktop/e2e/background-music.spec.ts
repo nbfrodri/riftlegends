@@ -23,6 +23,14 @@ async function focus(page: Page) {
 	await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
 }
 
+/** The music starts with the main menu, however long the loading screen takes. */
+async function openMenu(page: Page) {
+	await focus(page);
+	const menu = page.getByRole("navigation", { name: "Main menu" });
+	await menu.waitFor();
+	return menu;
+}
+
 // #835: the bundled music plays offline, and the chosen track survives a relaunch.
 test("the music starts with the app, follows the chosen track and keeps it after a relaunch", async ({
 	playwright,
@@ -32,12 +40,9 @@ test("the music starts with the app, follows the chosen track and keeps it after
 	const first = await launchApp({ playwright }, options);
 	try {
 		const page = await first.firstWindow();
-		await focus(page);
+		const menu = await openMenu(page);
 		await expect.poll(() => played(page)).not.toEqual([]);
-		await page
-			.getByRole("navigation", { name: "Main menu" })
-			.getByRole("button", { name: "Settings" })
-			.click();
+		await menu.getByRole("button", { name: "Settings" }).click();
 		await page.getByRole("tab", { name: "Sound" }).click();
 		await page.getByRole("combobox", { name: "Music" }).click();
 		await page.getByRole("option", { name: "Peace At Last (Loop)" }).click();
@@ -51,7 +56,7 @@ test("the music starts with the app, follows the chosen track and keeps it after
 	const second = await launchApp({ playwright }, options);
 	try {
 		const page = await second.firstWindow();
-		await focus(page);
+		await openMenu(page);
 		await expect.poll(() => played(page)).toEqual(["music:peaceAtLast"]);
 	} finally {
 		await second.close();
