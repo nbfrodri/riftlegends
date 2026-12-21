@@ -7,7 +7,7 @@ import {
 	marketPermission,
 	pendingOfferAtDayEnd,
 	windowsForLeague,
-} from "../index";
+} from "./windows";
 
 function rulesFor(id: string) {
 	const row = LEAGUE_RULES.find(({ league }) => league === id);

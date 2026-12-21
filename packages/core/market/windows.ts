@@ -71,7 +71,7 @@ export function windowsForLeague({
 export type MarketAction = "sign" | "transfer" | "buyout" | "release" | "renew";
 
 /** One entry per confirmed team and ongoing international, across all stages. */
-export interface InternationalParticipation {
+interface InternationalParticipation {
 	readonly competition: string;
 	readonly team: string;
 	readonly firstSeriesDay: number;
