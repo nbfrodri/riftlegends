@@ -83,6 +83,19 @@ Cada composición tiene un plan de juego y unos planes ganan a otros: engage con
 - `aoe` lo tienen 132 de 173 campeones, así que engage sale casi siempre.
 - Poke, split, tempo y escalado son menos del 3 % de las composiciones: sus filas casi no se dan en el pro.
 
+**Medido otra vez con los rasgos de #1251 (21-12, mismas 2.378 partidas).** `aoe` pide la definitiva y otra habilidad con daño en área, y `vision` sale del texto de las habilidades. La tabla de arriba y §3.3 son la medida de la que salieron las bandas; la actual está en el golden `pro-crossings`.
+
+| Equipos pro, % | Antes | Con #1251 |
+| --- | ---: | ---: |
+| Ciegos | 84,1 | 28,0 |
+| Engage | 46,1 | 26,5 |
+| Front-to-back | 24,2 | 30,5 |
+| Pick | 23,7 | 33,4 |
+| Dive | 3,2 | 5,6 |
+| Tempo / split / escalado / poke | 1,3 / 0,8 / 0,2 / 0,5 | 1,7 / 0,9 / 0,7 / 0,6 |
+
+El pro sigue sin separar ninguna fila: el lado que favorece la tabla gana −0,9 pp [−3,1; +1,3] sobre lo esperado (antes +0,9). Las bandas de K9 y K59 no cambian.
+
 ### 3.3 Cuánto gana cada cruce
 
 Puntos: los de la tabla del plan 08. «Exceso»: sobre lo esperado por la fuerza de los equipos.
@@ -182,7 +195,7 @@ Hoy K9 pide 0–10 pp con 600 pares. Se pasa a **2.000 pares por fila** (1.000 p
 | **Coherencia** | Igual: 2,5 puntos, solo frente a un rival sin identidad completa. En el pro solo 1 de 4.756 equipos no tiene identidad, así que no se puede medir ni importa en la práctica |
 | **Perfil de daño y control** | Iguales (#350) |
 | **K16, K19 y K21** | Ver la prueba de abajo. Regla: mismo veredicto en los tres bloques de semillas, sin ensanchar. Si uno cambia, se baja *k* de 1 en 1 hasta que no cambie; si hace falta bajar de 6, vuelve al usuario |
-| **K10 y K15** | Siguen como `test.todo`. Cuando existan, tempo contra escalado se mide allí |
+| **K10 y K15** | K10 existe desde #355 y mide tempo contra escalado en objetivos tempranos. K15 sigue como `test.todo` (#354) |
 
 **Prueba en el bloque 0** (4.000 partidas por pool, `SIM_VERSION` 39, con *k* = 8 y front-to-back contra engage a 1,5; scripts temporales, sin commit):
 

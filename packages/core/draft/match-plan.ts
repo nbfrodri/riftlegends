@@ -1,6 +1,14 @@
-import type { AiContent, MatchPlan } from "@rift-legends/contracts";
+import type {
+	AiContent,
+	CompositionPlan,
+	MatchContent,
+	MatchPlan,
+} from "@rift-legends/contracts";
+import { gamePlan, planPlays } from "../match/composition/plans";
+import { compositionOf } from "../match/composition/table";
 import { SCALE } from "../math";
 import { QueryRejection } from "../server/dispatcher";
+import type { Roles } from "./game";
 import { humanTeam } from "./outcome";
 import type { SeriesState } from "./series";
 
@@ -18,9 +26,22 @@ function composition(content: AiContent, picks: readonly string[]) {
 	return draft;
 }
 
+/** What a composition goes for in the game, as the match reads it (#355). */
+function compositionPlan(
+	content: AiContent,
+	match: MatchContent,
+	roles: Roles,
+): CompositionPlan {
+	const side = compositionOf(content, match, { roles });
+	return {
+		identities: [side.primary, side.secondary].filter((id) => id !== null),
+		plays: planPlays(gamePlan(side)),
+	};
+}
+
 /** Suggests a game plan from both completed drafts, independently of the series seed. */
 export function viewPlan(state: SeriesState): MatchPlan | QueryRejection {
-	const { config, draft, content } = state;
+	const { config, draft, content, match } = state;
 	if (state.phase !== "result" || !config || !draft) {
 		return new QueryRejection({
 			code: "wrong-action",
@@ -35,18 +56,26 @@ export function viewPlan(state: SeriesState): MatchPlan | QueryRejection {
 		});
 	}
 	const side = team === draft.blue ? "blue" : "red";
+	const other = side === "blue" ? "red" : "blue";
 	const own = content && composition(content, draft.picks[side]);
-	const rival =
-		content &&
-		composition(content, draft.picks[side === "blue" ? "red" : "blue"]);
-	if (!own || !rival) {
+	const rival = content && composition(content, draft.picks[other]);
+	const { [side]: ours, [other]: theirs } = draft.roles;
+	if (!own || !rival || !match || !ours || !theirs) {
 		return new QueryRejection({
 			code: "invalid-command",
 			params: { path: "content" },
 		});
 	}
 
-	return { game: state.game, team, ...recommend(own, rival) };
+	return {
+		game: state.game,
+		team,
+		...recommend(own, rival),
+		compositions: {
+			own: compositionPlan(content, match, ours),
+			rival: compositionPlan(content, match, theirs),
+		},
+	};
 }
 
 type Composition = NonNullable<ReturnType<typeof composition>>;
