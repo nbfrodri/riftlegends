@@ -121,8 +121,8 @@ export function normalizeStatus(word: string): string | undefined {
  * itself, or an effect on enemies someone else revealed, is none.
  */
 const visionTexts: readonly RegExp[] = [
-	/\b(grant(s|ing)? vision|true sight)\b/i,
-	/\breveal(s|ing) (and \w+ )?(them|it|enem(y|ies)|the (first|area)|nearby|non-stealthed|an? (large )?(area|location))\b/i,
+	/\b(grant(s|ing)? vision|(?<!visible to enemies with )true sight)\b/i,
+	/\breveal(s|ing) (and \w+ )?(them|it|enem(y|ies)|the (first|area|target)|nearby|non-stealthed|an? (large )?(area|location))\b/i,
 	/\b(are|and) (also )?revealed\b/i,
 ];
 

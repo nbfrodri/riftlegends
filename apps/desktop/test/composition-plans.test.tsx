@@ -35,19 +35,25 @@ test("names the plan of the composition and its strongest plays", async () => {
 	expect(plays).toHaveLength(4);
 	expect(plays[0]?.textContent).toContain("Starting fights 47% more");
 	expect(plays[1]?.textContent).toContain("Poke sieges 23% less");
+	expect(plays[0]?.textContent).toMatch(
+		/looks for this play 47% more.*from 14:00.*opponent.*game/i,
+	);
+	expect(plays[1]?.textContent).toMatch(
+		/looks for this play 23% less.*all game.*opponent.*game/i,
+	);
 });
 
-test("each play says when it holds, against a team without a plan", async () => {
+test("each play explains the preference, timing and influence of the rival", async () => {
 	await show("es-ES");
 	const mine = screen.getByRole("group", { name: "Tu composición" });
 	expect(
 		within(mine).getByText(
-			"Busca esta jugada un 47 % más que un equipo sin plan claro, desde el minuto 14.",
+			/busca esta jugada un 47 % más.*desde el 14:00.*rival.*partida/i,
 		),
 	).toBeTruthy();
 	expect(
 		within(mine).getByText(
-			"Busca esta jugada un 23 % menos que un equipo sin plan claro, toda la partida.",
+			/busca esta jugada un 23 % menos.*toda la partida.*rival.*partida/i,
 		),
 	).toBeTruthy();
 });

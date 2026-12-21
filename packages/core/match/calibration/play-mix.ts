@@ -1,4 +1,4 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import {
 	type IdentityTemplate,
@@ -6,19 +6,26 @@ import {
 	withIdentities,
 } from "../fixtures/identities";
 import { MATCH_CONTESTS, playMatch } from "../loop";
+import { gameSecond } from "../player-state";
+import { smallFight } from "../presence";
 import { scenario } from "./scenarios";
 
 const SIDES = ["blue", "red"] as const;
 const EARLY = 14;
+const FULL_TEAMS = { blue: ROLES, red: ROLES };
 
 /** The plays K10 counts for a team: those it starts and what it takes. */
-const COUNTS = {
+export const COUNTS = {
 	/** Sieges of a lane it starts. */
 	sieges: (e: MatchEvent, side: Side) =>
 		e.kind === "siege" && (e.initiator ?? e.side) === side,
-	/** Fights it starts with the ten players up, once the lanes are over. */
+	/** Full teams after laning, excluding small jungle fights. */
 	fiveOnFive: (e: MatchEvent, side: Side) =>
-		e.kind === "fight" && e.minute > EARLY && !e.down && e.initiator === side,
+		e.kind === "fight" &&
+		e.minute > EARLY &&
+		!e.down &&
+		e.initiator === side &&
+		!smallFight("fight", FULL_TEAMS, gameSecond(e.minute, e.second), e.zone),
 	/** Top and bot turrets it takes, up to the base's. */
 	sideTowers: (e: MatchEvent, side: Side) =>
 		e.kind === "tower" &&

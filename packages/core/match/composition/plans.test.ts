@@ -1,6 +1,5 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { abs } from "../../math/int";
 import { proLines } from "../calibration/pro-crossings";
 import { PHASES } from "../profile";
 import type { IdentityId } from "./identities";
@@ -27,7 +26,7 @@ const IDENTITIES = [
 const alone = (primary: IdentityId | null) =>
 	gamePlan({ primary, secondary: null });
 const identity = fc.constantFrom(...IDENTITIES);
-const weight = fc.integer({ min: 4000, max: 16_000 });
+const weight = fc.integer({ min: 3000, max: 17_000 });
 
 describe("J1 · what each identity goes for and avoids (plan 08)", () => {
 	const from14 = ["mid", "late"] as const;
@@ -122,7 +121,7 @@ describe("J2 · who imposes his play (plan 08)", () => {
 	it("the team that looks for the play more imposes it more, and the other side mirrors it", () => {
 		fc.assert(
 			fc.property(
-				fc.integer({ min: 100, max: 9900 }),
+				fc.integer({ min: 0, max: 10_000 }),
 				weight,
 				weight,
 				(chance, blue, red) => {
@@ -130,7 +129,7 @@ describe("J2 · who imposes his play (plan 08)", () => {
 					if (blue > red) expect(mine).toBeGreaterThanOrEqual(chance);
 					if (blue < red) expect(mine).toBeLessThanOrEqual(chance);
 					const mirrored = 10_000 - imposed(10_000 - chance, red, blue);
-					expect(abs(mine - mirrored)).toBeLessThanOrEqual(1);
+					expect(mine).toBe(mirrored);
 				},
 			),
 		);

@@ -91,6 +91,21 @@ it("gives area damage to a kit whose ultimate and another ability deal it (#1251
 	expect(withAreaDamage()).not.toContain("aoe");
 });
 
+it("does not treat a fourth basic ability as an area ultimate", () => {
+	const galio = kit("Galio");
+	galio.slots.q.tags = DAMAGE_AREA;
+	galio.slots.r.tags = DAMAGE_AREA;
+	expect(kitTraits("Galio", [], galio).kit).not.toContain("aoe");
+});
+
+it("does not mistake an empowered basic ability for the ultimate (Yunara)", () => {
+	const galio = kit("Galio");
+	galio.slots.q.tags = DAMAGE_AREA;
+	galio.slots.w.tags = [...DAMAGE_AREA, "Ultimate"];
+	galio.slots.r.tags = ["Ultimate"];
+	expect(kitTraits("Galio", [], galio).kit).not.toContain("aoe");
+});
+
 it("gives no area damage to an area that only slows (#1251)", () => {
 	const galio = kit("Galio");
 	for (const id of ["q", "w", "e"] as const)

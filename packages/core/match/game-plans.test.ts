@@ -1,7 +1,8 @@
 import type { Side } from "@rift-legends/contracts";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { scenario } from "./calibration/scenarios";
-import { gamePlan } from "./composition/plans";
+import { type GamePlan, PLAYS } from "./composition/plans";
 import { fightChance, fightPlay } from "./contests/fights";
 import { huntChance } from "./contests/hunt";
 import { objectiveBonuses } from "./contests/objectives";
@@ -14,7 +15,10 @@ import { createMatch, type MatchState } from "./state";
 // Plan 08 (#355): the composition decides the plays. What each identity goes
 // for is in `composition/plans.test.ts`; the mix of whole games, in K10 (`calibration/play-mix.test.ts`).
 
-const neutral = gamePlan({ primary: null, secondary: null });
+// Independent of the identities and their weight table.
+const neutral = Object.fromEntries(
+	PLAYS.map((play) => [play, { early: 10_000, mid: 10_000, late: 10_000 }]),
+) as GamePlan;
 const setupOf = (
 	seed: number,
 	blue: keyof typeof TEMPLATES,
@@ -33,14 +37,25 @@ const withoutPlans = (state: MatchState): MatchState => ({
 describe("J4 · neutral plans change nothing", () => {
 	it("two teams without an identity bring no plan to any play", () => {
 		for (let seed = 0; seed < 20; seed++) {
-			const { events } = playMatch(
-				setupOf(seed, "none", "none"),
-				MATCH_CONTESTS,
-			);
+			const setup = setupOf(seed, "none", "none");
+			const { events, state } = playMatch(setup, MATCH_CONTESTS);
+			let reference = withoutPlans(createMatch(setup));
+			const expected = [];
+			while (reference.minute < state.minute && !reference.winner) {
+				const next = playMinute(reference, MATCH_CONTESTS);
+				expected.push(...next.events);
+				reference = next.state;
+			}
+			expect(events).toStrictEqual(expected);
 			expect(
 				events.flatMap((e) => e.causes).filter((c) => c.key === "gamePlan"),
 			).toEqual([]);
 		}
+	});
+
+	it("keeps the original fractional fight chance with neutral weights", () => {
+		const state = createMatch(setupOf(1, "none", "none"));
+		expect(plannedChance(state, "fight", 2345.67)).toBe(2345.67);
 	});
 
 	it("two equal plans leave who imposes each play as it was", () => {
@@ -51,6 +66,40 @@ describe("J4 · neutral plans change nothing", () => {
 });
 
 describe("J1 · the plan moves how often each play comes", () => {
+	it.each([
+		[13, 59, 10_000],
+		[14, 0, 9500],
+		[25, 59, 9500],
+		[26, 0, 11_000],
+	])(
+		"uses elapsed time at %i:%i for scaling fights",
+		(minutes, second, weight) => {
+			const state = at(
+				createMatch(setupOf(1, "lateScaling", "lateScaling")),
+				minutes + 1,
+			);
+			expect(gameSecond(state.minute, second)).toBe(minutes * 60 + second);
+			expect(plannedChance(state, "fight", 5000)).toBe(weight / 2);
+		},
+	);
+
+	it("bounds boosted fight chances at certainty", () => {
+		const state = at(createMatch(setupOf(1, "collapse", "collapse")), 20);
+		expect(plannedChance(state, "objectiveFight", 9608.5)).toBe(10_000);
+	});
+
+	it("returns integral odds when moving a fractional fight chance", () => {
+		const state = at(createMatch(setupOf(1, "collapse", "collapse")), 20);
+		fc.assert(
+			fc.property(fc.integer({ min: 0, max: 1_000_000 }), (n) => {
+				const chance = plannedChance(state, "fight", n / 100);
+				expect(Number.isInteger(chance)).toBe(true);
+				expect(chance).toBeGreaterThanOrEqual(0);
+				expect(chance).toBeLessThanOrEqual(10_000);
+			}),
+		);
+	});
+
 	const late = (blue: keyof typeof TEMPLATES) =>
 		at(createMatch(setupOf(1, blue, "none")), 20);
 

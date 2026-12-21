@@ -163,7 +163,12 @@ function derivedKit(kit: ChampionKit, classes: readonly string[]) {
 		["wombo", hardCc(kit.slots.r) && hasTag(kit.slots.r, ...areaTags)],
 		// aoe: the ultimate and another ability deal area damage. Basic
 		// abilities alone clear waves: they do not punish a grouped team (#1251).
-		["aoe", areaDamage(kit.slots.r) && count(areaDamage) >= 2],
+		[
+			"aoe",
+			hasTag(kit.slots.r, "Ultimate") &&
+				areaDamage(kit.slots.r) &&
+				count(areaDamage) >= 2,
+		],
 		// vision: any ability wards or reveals (#1251). A kit without such a
 		// tooltip can still watch a place, so the curated ones stay.
 		["vision", every.some((s) => s.marks.includes("vision"))],

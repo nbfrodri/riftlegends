@@ -230,16 +230,14 @@ const push: Contest = {
 			...LANES.slice(1).map(() => int(rng, first, 59)),
 		].sort((a, b) => a - b);
 		const { economy } = state.context.rules;
+		const at = gameSecond(state.minute, first);
+		const pushEdge = (play: "midPush" | "sidePush") =>
+			edge(state, "siege", planCauses(state, play), undefined, at);
+		const sideEdge = pushEdge("sidePush");
 		// Lanes whose push took a structure: each takes the next second (#1682).
 		let took = 0;
 		for (const lane of LANES) {
-			const result = edge(
-				state,
-				"siege",
-				planCauses(state, lane === "mid" ? "midPush" : "sidePush"),
-				undefined,
-				gameSecond(state.minute, first),
-			);
+			const result = lane === "mid" ? pushEdge("midPush") : sideEdge;
 			const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 			const loser = other(winner);
 			// The second this lane's structures would fall at.

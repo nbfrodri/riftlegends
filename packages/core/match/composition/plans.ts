@@ -1,6 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
 import { SCALE } from "../../math";
-import { abs, idiv } from "../../math/int";
+import { abs, idiv, roundHalfEven } from "../../math/int";
 import { PHASES, type Phase } from "../profile";
 import type { CrossingSide } from "./crossings";
 import type { IdentityId } from "./identities";
@@ -37,7 +37,7 @@ export type Play = (typeof PLAYS)[number];
 /** Weight of each play by phase, per 10,000 of a team without a plan. */
 export type GamePlan = Readonly<Record<Play, Readonly<Record<Phase, number>>>>;
 
-/** Early (to 14:00), mid (to 26:00) and late weights, in percent. */
+/** Weights in percent before 14:00, from 14:00 through 25:59 and from 26:00. */
 type Row = readonly [early: number, mid: number, late: number];
 const always = (weight: number): Row => [weight, weight, weight];
 /** The fights before 14:00 are the lanes' skirmishes: no plan of five moves them. */
@@ -151,7 +151,7 @@ export const jointWeight = (blue: number, red: number) => idiv(blue + red, 2);
 export function imposed(chance: number, blue: number, red: number) {
 	const ours = chance * blue;
 	const theirs = (SCALE - chance) * red;
-	return idiv(ours * SCALE, ours + theirs);
+	return roundHalfEven(ours * SCALE, ours + theirs);
 }
 
 /** Points of an edge that multiply the odds by e, before the edge's scale. */

@@ -23,7 +23,7 @@ En la ficha de campeón del draft, «Planes» dice a qué identidades aporta.
 
 ## Qué busca cada identidad
 
-El plan de cada composición cambia **qué jugadas hay** en la partida y **quién las empieza**. Las cifras comparan con un equipo sin un plan claro.
+El plan de cada composición cambia **qué jugadas hay** en la partida y **quién las empieza**. Los porcentajes indican cuánto busca el equipo cada jugada frente a uno sin plan claro. Que ocurra también depende del rival y de cómo vaya la partida.
 
 | Identidad | Busca más | Evita |
 | --- | --- | --- |
@@ -33,12 +33,12 @@ El plan de cada composición cambia **qué jugadas hay** en la partida y **quié
 | Pick | Cazadas +30 % | Iniciar peleas −20 %, peleas por objetivo −10 %, peleas −7 % |
 | Split 1-3-1 | Torres laterales +70 %, asedios de línea +30 % | Torres del centro −50 %, iniciar peleas −40 %, peleas −15 % |
 | Dive | Dives +50 % | Asedios con poke −20 % |
-| Tempo temprano | Invasiones +50 %, dragones y heraldo hasta el 14 +40 %, ganks +30 % | — |
-| Escalado tardío | Desde el 26: iniciar peleas +20 %, peleas por objetivo, dragones y barones +15 %, peleas +10 % | Hasta el 14: dragones y heraldo −70 %. Todo el tiempo: invasiones −40 %, ganks −20 %. Del 14 al 25: iniciar peleas −30 % |
+| Tempo temprano | Invasiones +50 %, dragones y heraldo antes del 14:00 +40 %, ganks +30 % | — |
+| Escalado tardío | Desde el 26:00, iniciar peleas +20 %, peleas por objetivo, dragones y barones +15 %, peleas +10 % | Antes del 14:00, dragones y heraldo −70 %. Todo el tiempo: invasiones −40 %, ganks −20 %. Del 14:00 al 25:59, iniciar peleas −30 % |
 
-Las peleas se mueven desde el minuto 14. Con dos identidades, la principal cuenta el 75 % y la secundaria el 25 %.
+El plan influye en las peleas desde el 14:00 y cambia a la fase tardía en el 26:00. Con dos identidades, la principal cuenta el 75 % y la secundaria el 25 %.
 
-**Ejemplo:** engage como principal y pick como secundaria inician peleas un 48 % más (75 % de +70 y 25 % de −20). Contra un poke puro, con todo igualado empiezan unas 7 de cada 10 peleas.
+**Ejemplo.** Engage da un 70 % más de peso a iniciar peleas. Si ambos equipos tienen las mismas opciones y el rival juega sin plan, engage empieza unas 63 de cada 100 peleas en vez de 50.
 
 Empezar una pelea no la gana: eso lo deciden los jugadores, los vivos, los objetos y el cruce de identidades. Y si vas perdiendo, tu plan se impone menos: el oro también cuenta para ver quién empieza.
 

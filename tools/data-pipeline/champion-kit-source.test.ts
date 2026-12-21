@@ -114,6 +114,7 @@ it("reads the abilities that reveal enemies or a place as vision (#1251)", () =>
 		"A light zone that Slows and reveals the area",
 		"Revealing a location and dealing damage",
 		"Reveals nearby enemies",
+		"Reveals the target for 3 seconds",
 		"Stunning and revealing the first enemy champion hit",
 		"Revealing and Slowing them",
 		"Champions hit are revealed for 5 seconds",
@@ -121,6 +122,7 @@ it("reads the abilities that reveal enemies or a place as vision (#1251)", () =>
 		expect(marksOf(text), text).toEqual(["vision"]);
 	for (const text of [
 		"Galio reveals his true form",
+		"The trap is visible to enemies with True Sight",
 		"She reveals a ring around them",
 		"It activates when an enemy comes near or when revealed",
 		"Enemies revealed by the trap always take full damage",

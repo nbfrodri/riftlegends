@@ -1,5 +1,6 @@
 import type { Side } from "@rift-legends/contracts";
 import { SCALE } from "../math";
+import { clamp, roundHalfEven } from "../math/int";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -19,19 +20,24 @@ import type { MatchState } from "./state";
 // crossings, players up), which side imposes it. Two teams without a plan
 // play the same game to the last draw (J4).
 
+// Simulation minute 1 starts at 00:00. Plans use the elapsed minutes on the clock.
 const weightOf = (state: MatchState, side: Side, play: Play) =>
-	state.context.plans[side][play][phaseOf(state.minute)];
+	state.context.plans[side][play][phaseOf(state.minute - 1)];
 
 /**
- * `chance` of `play` in the minute, moved by how much both plans want it. Not
- * rounded: the chance of a fight comes with decimals (`fightChance`).
+ * Chance per 10,000 after both plans. Neutral weights preserve the exact
+ * threshold used by roll, including any fractional part from fightChance.
  */
 export function plannedChance(state: MatchState, play: Play, chance: number) {
 	const weight = jointWeight(
 		weightOf(state, "blue", play),
 		weightOf(state, "red", play),
 	);
-	return weight === SCALE ? chance : (chance * weight) / SCALE;
+	if (weight === SCALE) return chance;
+	// Keep four decimal places of the base chance before applying the weight.
+	const scaled = chance * SCALE;
+	const fixed = scaled - (scaled % 1);
+	return clamp(roundHalfEven(fixed * weight, SCALE * SCALE), 0, SCALE);
 }
 
 /** What a side's plan adds to its edge to impose `play`. */
