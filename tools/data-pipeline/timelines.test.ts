@@ -702,98 +702,173 @@ test("K35 measures how long each dragon is up before it falls, the first apart f
 	// First: 3 taken in 60 + 120 + 100 + 0 s up. Later: 5 taken in
 	// 30 + 90 + 180 + 0 + 0 + 0 s up; the elder does not count.
 	expect(result.bands.k35.dragonWait).toEqual({
-		first: { taken: 3, converted: 0, upSeconds: 280, perMinuteBp: 4742 },
-		later: { taken: 5, converted: 0, upSeconds: 300, perMinuteBp: 6321 },
+		first: {
+			taken: 3,
+			converted: 0,
+			upSeconds: 280,
+			censored: { taken: 0, seconds: 0 },
+			perMinuteBp: 4742,
+		},
+		later: {
+			taken: 5,
+			converted: 0,
+			upSeconds: 300,
+			censored: { taken: 0, seconds: 0 },
+			perMinuteBp: 6321,
+		},
 	});
 });
 
 test("K35 dragon waits are zero without a dragon taken", () => {
 	expect(aggregate([]).bands.k35.dragonWait).toEqual({
-		first: { taken: 0, converted: 0, upSeconds: 0, perMinuteBp: 0 },
-		later: { taken: 0, converted: 0, upSeconds: 0, perMinuteBp: 0 },
+		first: {
+			taken: 0,
+			converted: 0,
+			upSeconds: 0,
+			censored: { taken: 0, seconds: 0 },
+			perMinuteBp: 0,
+		},
+		later: {
+			taken: 0,
+			converted: 0,
+			upSeconds: 0,
+			censored: { taken: 0, seconds: 0 },
+			perMinuteBp: 0,
+		},
 	});
 });
 
-// #1347: the simulation adds the takes after a won fight on its own, so the
-// chance of an uncontested dragon leaves them out. Blue is 1 to 5.
-describe("K35 leaves out of the chance the dragons a won fight brought (#1347)", () => {
-	const dragonWait = (...games: ReturnType<typeof game>[]) =>
-		aggregate(games).bands.k35.dragonWait;
-	/** The first dragon, by `team` at 400 s, after `deaths`: 100 s up. */
-	const firstTake = (team: 100 | 200, ...deaths: [number, number][]) =>
-		dragonWait(game({ end: 600, deaths, objectives: [[400, "dragon", team]] }))
-			.first;
+// #1347: in the 60 s after a won fight an uncontested take cannot be told from
+// a conversion, so neither its takes nor its seconds are in the chance. Blue is
+// 1 to 5; the first dragon is up from 300 s.
+describe("K35 leaves the 60 s after a won fight out of the dragon's chance (#1347)", () => {
+	type Deaths = readonly (readonly [number, number])[];
+	const firstOf = (setup: {
+		deaths?: Deaths;
+		take?: readonly [number, 100 | 200];
+		end?: number;
+	}) =>
+		aggregate([
+			game({
+				end: setup.end ?? 900,
+				deaths: (setup.deaths ?? []).map(([at, pid]) => [at, pid]),
+				objectives: setup.take
+					? [[setup.take[0], "dragon", setup.take[1]]]
+					: [],
+			}),
+		]).bands.k35.dragonWait.first;
 
-	test("a dragon the winner takes after the fight counts as taken and up, not in the chance", () => {
-		expect(firstTake(100, [370, 6])).toEqual({
+	test("the winner's take is converted and censored, with the seconds of the window", () => {
+		expect(firstOf({ deaths: [[370, 6]], take: [400, 100] })).toEqual({
 			taken: 1,
 			converted: 1,
 			upSeconds: 100,
+			censored: { taken: 1, seconds: 30 },
 			perMinuteBp: 0,
 		});
 	});
 
-	test.each([
-		["the loser of the fight takes it", 200, [[370, 6]]],
-		[
-			"the fight is level",
-			100,
-			[
-				[370, 6],
-				[372, 1],
-			],
-		],
-		["it falls the second of the last death", 100, [[400, 6]]],
-		["it falls 61 s after the last death", 100, [[339, 6]]],
-		[
-			"a later death levels the fight",
-			100,
-			[
-				[360, 6],
-				[375, 1],
-			],
-		],
-	] as const)("keeps it in the chance when %s", (_, team, deaths) => {
-		expect(
-			firstTake(
-				team,
-				...deaths.map(([at, pid]) => [at, pid] as [number, number]),
-			),
-		).toMatchObject({ taken: 1, converted: 0, perMinuteBp: 4512 });
-	});
-
-	test.each([1, 60])("leaves it out %i s after the last death", (delay) => {
-		expect(firstTake(100, [400 - delay, 6])).toMatchObject({ converted: 1 });
-	});
-
-	test("counts it once with two won fights behind it", () => {
-		expect(firstTake(100, [350, 6], [380, 7])).toMatchObject({
+	test("the loser's take in the window is censored too, but not converted", () => {
+		expect(firstOf({ deaths: [[370, 6]], take: [400, 200] })).toEqual({
 			taken: 1,
-			converted: 1,
+			converted: 0,
+			upSeconds: 100,
+			censored: { taken: 1, seconds: 30 },
+			perMinuteBp: 0,
 		});
 	});
 
-	test("leaves it out also when the winner took a tower first", () => {
-		const { first } = dragonWait(
-			game({
-				end: 600,
-				deaths: [[370, 6]],
-				objectives: [
-					[380, "tower", 100],
-					[400, "dragon", 100],
-				],
-			}),
-		);
-		expect(first).toMatchObject({ taken: 1, converted: 1 });
+	test("a take after the window counts, over the seconds outside it", () => {
+		// 200 s up, 60 of them censored: 1 - exp(-60 / 140).
+		expect(firstOf({ deaths: [[350, 6]], take: [500, 200] })).toEqual({
+			taken: 1,
+			converted: 0,
+			upSeconds: 200,
+			censored: { taken: 0, seconds: 60 },
+			perMinuteBp: 3486,
+		});
 	});
 
-	test("a converted dragon still sets the next spawn, and the soul still ends them", () => {
-		const { first, later } = dragonWait(
+	test.each([
+		["the second of the last death is out of it", 0, 0],
+		["the next second is in it", 1, 1],
+		["its last second is in it", 60, 1],
+		["the second after is out of it", 61, 0],
+	])("the window's edges: %s", (_, delay, taken) => {
+		const { censored } = firstOf({
+			deaths: [[400 - delay, 6]],
+			take: [400, 100],
+		});
+		expect(censored).toEqual({ taken, seconds: Math.min(delay, 60) });
+	});
+
+	test("a level fight has no window", () => {
+		const level: Deaths = [
+			[370, 6],
+			[372, 1],
+		];
+		expect(firstOf({ deaths: level, take: [400, 100] })).toMatchObject({
+			censored: { taken: 0, seconds: 0 },
+			perMinuteBp: 4512,
+		});
+	});
+
+	test.each([
+		["won by the same team", 7],
+		["won by each team", 1],
+	])("overlapping windows of fights %s count each second once", (_, pid) => {
+		// (320, 380] and (350, 410]: 90 s, not 120.
+		const deaths: Deaths = [
+			[320, 6],
+			[350, pid],
+		];
+		expect(firstOf({ deaths, take: [500, 100] })).toMatchObject({
+			upSeconds: 200,
+			censored: { taken: 0, seconds: 90 },
+		});
+	});
+
+	test("a take in both teams' windows converts and is censored once", () => {
+		const deaths: Deaths = [
+			[350, 6],
+			[380, 1],
+		];
+		for (const team of [100, 200] as const)
+			expect(firstOf({ deaths, take: [400, team] })).toMatchObject({
+				taken: 1,
+				converted: 1,
+				censored: { taken: 1, seconds: 50 },
+			});
+	});
+
+	test("of a window that starts before the spawn, only the part with the dragon up is censored", () => {
+		expect(firstOf({ deaths: [[270, 6]], take: [400, 100] })).toMatchObject({
+			upSeconds: 100,
+			censored: { taken: 0, seconds: 30 },
+		});
+		// Over before the spawn: nothing.
+		expect(firstOf({ deaths: [[240, 6]], take: [400, 100] })).toMatchObject({
+			censored: { taken: 0, seconds: 0 },
+		});
+	});
+
+	test("the end of the game cuts the window with the dragon still up", () => {
+		expect(firstOf({ deaths: [[580, 6]], end: 600 })).toEqual({
+			taken: 0,
+			converted: 0,
+			upSeconds: 300,
+			censored: { taken: 0, seconds: 20 },
+			perMinuteBp: 0,
+		});
+	});
+
+	test("a censored dragon still sets the next spawn, and the soul still ends them", () => {
+		const { first, later } = aggregate([
 			game({
 				end: 2400,
 				// The fights before the soul and before the elder.
 				deaths: [
-					[1240, 6],
+					[1250, 6],
 					[1790, 6],
 				],
 				objectives: [
@@ -804,11 +879,16 @@ describe("K35 leaves out of the chance the dragons a won fight brought (#1347)",
 					[1800, "dragon", 100],
 				],
 			}),
-		);
+		]).bands.k35.dragonWait;
 		expect(first).toMatchObject({ taken: 1, converted: 0, upSeconds: 0 });
-		// Three of 20 s up; the soul is converted and the elder does not count.
-		expect(later).toMatchObject({ taken: 3, converted: 1, upSeconds: 60 });
-		expect(later.perMinuteBp).toBe(8647);
+		// Three of 20 s up, the last 10 s censored; the elder does not count.
+		expect(later).toEqual({
+			taken: 3,
+			converted: 1,
+			upSeconds: 60,
+			censored: { taken: 1, seconds: 10 },
+			perMinuteBp: 9093,
+		});
 	});
 });
 
