@@ -31,11 +31,6 @@ import { objectiveUp } from "./objectives";
 const FIRST_MINUTE = 15;
 /** Where the phases of the pro rate start: 14:00, 20:00, 25:00, 30:00, 35:00. */
 const PHASE_STARTS = [14, 20, 25, 30, 35].map((minute) => minute * 60);
-/**
- * Points of the edge per point above 50 of a side's mean lane pressure (its
- * laners'). A balance constant, as the hunts' (V17).
- */
-const POINTS_PER_PRESSURE = 1500;
 const LANERS = ["top", "mid", "bot"] as const;
 
 const { rate, plates: platesByCount, pokes } = plays.sieges;
@@ -95,12 +90,13 @@ function causes(
 	play: "poke" | "sidePressure",
 ): MatchCause[] {
 	const { lanePressure } = state.context[side];
+	const perPoint = state.context.rules.plays.siege.lanePressure;
 	const mean = idiv(
 		LANERS.reduce((sum, role) => sum + lanePressure[role], 0),
 		LANERS.length,
 	);
 	return [
-		{ key: "lanePressure", points: (mean - 50) * POINTS_PER_PRESSURE },
+		{ key: "lanePressure", points: (mean - 50) * perPoint },
 		...planCause(state, side, play),
 	];
 }

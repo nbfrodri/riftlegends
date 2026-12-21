@@ -1,5 +1,5 @@
 import { type MatchEvent, ROLES } from "@rift-legends/contracts";
-import { SOUL } from "../objective-state";
+import { soulTaken } from "../objective-state";
 import type { MatchState } from "../state";
 
 /**
@@ -17,7 +17,7 @@ export function objectiveTimes(
 	return {
 		firstDragon: first("dragon"),
 		firstBaron: first("baron"),
-		soul: state.blue.dragons >= SOUL || state.red.dragons >= SOUL,
+		soul: soulTaken(state),
 		elder: events.some((e) => e.kind === "elder"),
 	};
 }

@@ -38,8 +38,20 @@ const file = {
 			soul: { games: 1, bp: 3333 },
 			elder: { games: 0, bp: 0 },
 			dragonWait: {
-				first: { taken: 3, upSeconds: 400, perMinuteBp: 3624 },
-				later: { taken: 6, upSeconds: 300, perMinuteBp: 6988 },
+				first: {
+					taken: 3,
+					converted: 1,
+					upSeconds: 400,
+					censored: { taken: 1, seconds: 60 },
+					perMinuteBp: 3624,
+				},
+				later: {
+					taken: 6,
+					converted: 2,
+					upSeconds: 300,
+					censored: { taken: 3, seconds: 90 },
+					perMinuteBp: 6988,
+				},
 			},
 		},
 		k38: {

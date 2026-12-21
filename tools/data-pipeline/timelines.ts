@@ -727,49 +727,104 @@ function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
 	};
 }
 
+/** One elemental dragon of a game, up until it falls or the game ends. */
+interface DragonWait {
+	readonly upSeconds: number;
+	/** Of them, those inside the window of a won fight. */
+	readonly censoredSeconds: number;
+	readonly taken: boolean;
+	/** Taken by either team inside such a window. */
+	readonly censored: boolean;
+	/** Taken by the winner of the fight, inside its window (K20). */
+	readonly converted: boolean;
+}
+
 /**
- * K35 (#1197): seconds each dragon is up, from its spawn (or respawn, the
- * second the last one fell plus the rules' respawn) until it falls, or until
- * the game ends if nobody takes it; the first dragon apart from the rest, up
- * to the soul. `perMinuteBp` is the chance that an up dragon falls within a
- * minute, `1 - exp(-taken × 60 / upSeconds)`, with a constant rate.
+ * The elemental dragons of a game in order: after a soul come the elders.
+ *
+ * A won fight, by either team, censors the 60 s after its last death (K20's
+ * window): there a take without the fight cannot be told from a conversion.
+ * Nothing in it counts for the chance: not the seconds the dragon is up, not
+ * the winner's take, and not the loser's, whose seconds are out too. Windows
+ * that overlap censor each second once, whoever won, and a window counts only
+ * where the dragon is up: from its spawn until it falls or the game ends.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
+function dragonsOf(game: GameDigest): DragonWait[] {
 	const { first, respawn } = rules.objectives.dragon;
-	const waits = {
-		first: { taken: 0, upSeconds: 0 },
-		later: { taken: 0, upSeconds: 0 },
+	const won = wonFights(game);
+	/** The winners of the fights whose window `second` is in. */
+	const winnersAt = (second: number) =>
+		won
+			.filter(
+				({ fight }) =>
+					second > fight.last && second <= fight.last + conversionWindow,
+			)
+			.map(({ winner }) => winner);
+	/** A dragon up from `spawn` to `end`, where `team` takes it, if any. */
+	const wait = (spawn: number, end: number, team?: Team): DragonWait => {
+		const upSeconds = Math.max(end - spawn, 0);
+		const seconds = Array.from({ length: upSeconds }, (_, i) => spawn + 1 + i);
+		const winners = team === undefined ? [] : winnersAt(end);
+		return {
+			upSeconds,
+			censoredSeconds: seconds.filter((at) => winnersAt(at).length > 0).length,
+			taken: team !== undefined,
+			censored: winners.length > 0,
+			converted: winners.some((winner) => winner === team),
+		};
 	};
-	for (const game of games) {
-		const dragons = { 100: 0, 200: 0 };
-		let spawn = first;
-		let soul = false;
-		let index = 0;
-		for (const [second, kind, team] of game.objectives) {
-			if (kind !== "dragon" || soul) continue;
-			const wait = index++ === 0 ? waits.first : waits.later;
-			wait.taken++;
-			wait.upSeconds += second > spawn ? second - spawn : 0;
-			spawn = second + respawn;
-			if (++dragons[team] === soulDragons) soul = true;
-		}
-		if (!soul && spawn < game.end)
-			(index === 0 ? waits.first : waits.later).upSeconds += game.end - spawn;
+	const dragons = { 100: 0, 200: 0 };
+	const waits: DragonWait[] = [];
+	let spawn = first;
+	for (const [second, kind, team] of game.objectives) {
+		if (kind !== "dragon") continue;
+		waits.push(wait(spawn, second, team));
+		spawn = second + respawn;
+		if (++dragons[team] === soulDragons) return waits;
 	}
-	const chance = ({
-		taken,
-		upSeconds,
-	}: {
-		taken: number;
-		upSeconds: number;
-	}) =>
-		upSeconds > 0
-			? Math.round(10_000 * (1 - Math.exp((-taken * 60) / upSeconds)))
-			: 0;
+	if (spawn < game.end) waits.push(wait(spawn, game.end));
+	return waits;
+}
+
+/**
+ * Takes and seconds up, how many of each are censored, and the chance that an
+ * up dragon falls within a minute without a won fight before, with a constant
+ * rate over what is not: `1 - exp(-takes × 60 / seconds)`. Leaving out only
+ * the takes would make it too low.
+ */
+function dragonChance(waits: readonly DragonWait[]) {
+	const count = (of: (wait: DragonWait) => boolean) => waits.filter(of).length;
+	const sum = (of: (wait: DragonWait) => number) =>
+		waits.reduce((total, wait) => total + of(wait), 0);
+	const taken = count((wait) => wait.taken);
+	const upSeconds = sum((wait) => wait.upSeconds);
+	const censored = {
+		taken: count((wait) => wait.censored),
+		seconds: sum((wait) => wait.censoredSeconds),
+	};
+	const exposed = upSeconds - censored.seconds;
+	const perMinute =
+		exposed > 0 ? 1 - Math.exp((-(taken - censored.taken) * 60) / exposed) : 0;
 	return {
-		first: { ...waits.first, perMinuteBp: chance(waits.first) },
-		later: { ...waits.later, perMinuteBp: chance(waits.later) },
+		taken,
+		converted: count((wait) => wait.converted),
+		upSeconds,
+		censored,
+		perMinuteBp: Math.round(10_000 * perMinute),
+	};
+}
+
+/**
+ * K35 (#1197, #1347): how long each dragon is up, from its spawn (or respawn,
+ * the second the last one fell plus the rules' respawn) until it falls, or
+ * until the game ends if nobody takes it; the first dragon apart from the
+ * rest, up to the soul.
+ */
+function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
+	const dragons = games.map(dragonsOf);
+	return {
+		first: dragonChance(dragons.flatMap((waits) => waits.slice(0, 1))),
+		later: dragonChance(dragons.flatMap((waits) => waits.slice(1))),
 	};
 }
 

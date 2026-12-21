@@ -286,7 +286,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			minutes: state.minute,
 			kills: state.blue.kills + state.red.kills,
 			towers: events.filter((event) => event.kind === "tower").length,
-			dragons: state.blue.dragons + state.red.dragons,
+			dragons: state.blue.drakes.length + state.red.drakes.length,
 			goldAt20: at20,
 			finalGold: { blue: state.blue.gold, red: state.red.gold },
 		};

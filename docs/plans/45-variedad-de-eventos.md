@@ -421,7 +421,7 @@ Decisiones del usuario (11-12):
 Diseño:
 
 - **Dive** (flujo 42): desde el 2:00. Cada minuto, la tasa pro de su fase por las calles con torre exterior o interior en pie. Una disputa de pelea decide quién bucea; la línea sale al azar entre las del rival con esa torre y un jugador suyo vivo; la víctima, como en la línea (`laneVictim`); el autor y los asistentes, entre los vivos del atacante sin el jungla, con las cazadas pro; el jungla puede sumarse como asistente en los dives ganados (12 % antes del 14:00, 66,8 % después). Lo decide la disputa de la línea con `diver` del atacante (una línea de jugadores de más, con los puntos que `numbers` da a un jugador en pie) contra `turret` («Bajo su torre») del defensor: nivel, objetos y el resto de la línea pesan como siempre (V18). Si gana el atacante, muere la víctima y, con la cuota pro de jugadas con muertes de los dos lados, también un atacante; si gana el defensor, muere el atacante. `initiator` es el que bucea y `side`, el que gana.
-- **Constante.** `TURRET_POINTS` (3.800.000) se fijó en el pool real con las semillas 0–999 para que el defensor gane como en el pro (10,0 %; pro 10,3 %). Pasa a las reglas con #1347.
+- **Constante.** `TURRET_POINTS` (3.800.000) se fijó en el pool real con las semillas 0–999 para que el defensor gane como en el pro (10,0 %; pro 10,3 %). Desde #1347 es `rules.plays.diveTurret`.
 - **Marca bajo torre** (ámbito 13, por partida, minuto y disputa): solo añade `tier` (1 si la exterior sigue en pie, 2 si no) a un gank, una línea, una cazada o una pelea con bajas cuyo perdedor tiene la torre exterior o interior en pie en su línea (en cualquiera, fuera de las líneas). Así ninguna tirada se mueve (V2). En K68, las muertes del lado de la torre son bajas de dive y las del otro, muertes de atacante; la torre es del lado que no empezó la jugada (`initiator`, o el perdedor si no lo hay).
 
 Medida local (semillas 0–999, `SIM_VERSION` 48 → paso E4):
@@ -519,7 +519,7 @@ Diseño:
 - **Probabilidad:** la pro de la línea (jugadas entre situaciones) × `ROAM_SCALE` × la tasa del tipo de su campeón, movida un 0,5 % por punto de Roaming y de Presión de línea sobre 72 (la media de los mids y apoyos titulares reales). Se reduce a la mitad si su equipo perdió la prioridad de su propia línea, y nunca llega a 0 (V16, V19).
 - **Quién gana:** la disputa de jungla tras la primera baja, con `roaming` y `lanePressure` del roamer para S y `anticipation` (la media del rival) para el otro; `numbers` sale de los que quedan en pie. Si gana S, muere un segundo rival: las víctimas pro de su línea, sin las de la primera baja. El autor sale de los autores pro y el roamer siempre entra. Si pierde S, no hay hecho.
 - **Farmeo:** el roamer pierde su oro pasivo de los 30 s que está fuera (`ROAM_AWAY`) en ese minuto. Pesa 0,3 en las disputas decisivas.
-- **Constante.** `ROAM_SCALE` (8.700) se fijó en el pool real con las semillas 0–999 para que los roams salgan como en el pro (0,372; pro 0,378), antes de sumar el tipo de campeón. Con el tipo da 0,385 y no se reajusta. Pasa a las reglas con #1347.
+- **Constante.** `ROAM_SCALE` (8.700) se fijó en el pool real con las semillas 0–999 para que los roams salgan como en el pro (0,372; pro 0,378), antes de sumar el tipo de campeón. Con el tipo da 0,385 y no se reajusta. Desde #1347 es `rules.plays.roam`.
 
 Medida local (semillas 0–999 por pool, `SIM_VERSION` 53 → 54):
 
@@ -740,7 +740,7 @@ Diseño:
 - **Asedio** (`siege`): dos disputas, presión lateral (flujo 43) y poke (flujo 41, solo con un objetivo vivo en un foso junto a la línea). Cada minuto desde el 14:00, la probabilidad es la tasa pro de su tramo por las calles con torre en pie, repartida entre las dos con la cuota pro de pokes. La disputa `siege` (Gestión de oleadas, estructuras, composición y la Presión de línea media de los de línea) decide quién asedia; la línea sale al azar entre las del rival con 2 placas o más (el poke, solo junto al foso vivo). Toma de 1 a 4 placas con el reparto pro, deja siempre la última y paga 120 por placa. Sin nadie vivo en los dos lados no hay asedio.
 - **Prioridad en el foso.** Un asedio da a su equipo la causa `lanePressure` (`SIEGE_PRIORITY_POINTS`, 1.500.000 puntos, aprobado por el usuario el 11-12) en el objetivo del foso junto a su línea (bot y mid: dragón y anciano; top y mid: heraldo y barón) hasta que acaba el minuto siguiente.
 - **Cómo se midió la constante.** Pool real, semillas 0–999 (no una semilla): de los asedios seguidos en 90 s por el objetivo de un foso junto a su línea, el porcentaje que toma el equipo que asedia, como el pro (61,1 %). Con 1.000.000, 57,6 %; con 1.500.000, 60,2 %. La fila «E3 pokes» del informe de `pnpm calibrate:match` lo mide.
-- Las constantes nuevas (`SIEGE_PRIORITY_POINTS` y los 1.500 puntos por punto de Presión de línea del asedio) pasan a las reglas con #1347.
+- Las constantes nuevas (`SIEGE_PRIORITY_POINTS` y los 1.500 puntos por punto de Presión de línea del asedio) están en `rules.plays.siege` desde #1347.
 - **Aprobado por el usuario (11-12):** placas en el hecho `tower` con el oro neto de la torre, y 120 de oro nuevo por placa de asedio.
 
 Medida local (pool real, semillas 0–999, `SIM_VERSION` 48 → paso E3):
@@ -779,7 +779,7 @@ K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por t
 ### 6.4 Versión, carreras y rendimiento
 
 - Cada paso sube `SIM_VERSION`: las carreras guardadas siguen con `career.upgraded` (plan 13), sin migrar hechos.
-- Las probabilidades base nuevas son **constantes en código hasta [#1347](https://github.com/nbfrodri/riftlegends/issues/1347)**, como las del dragón de #1197 (decisión del usuario del 11-12): ni cambio en `rules` del contenido ni migración de carreras. #1347 las pasará a `rules`.
+- Las probabilidades base nuevas fueron constantes en código, como las del dragón de #1197 (decisión del usuario del 11-12). Desde [#1347](https://github.com/nbfrodri/riftlegends/issues/1347) están en `rules.plays`, con migración de las carreras guardadas.
 - Una disputa nueva por minuto como mucho por tipo: el coste de `match.play` lo mide el bench semanal, no un test con reloj.
 
 ## 7. Bandas nuevas
