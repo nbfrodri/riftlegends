@@ -24,6 +24,7 @@ export const MATCH_CAUSE_KEYS = [
 	"focus",
 	"form",
 	"frontline",
+	"gamePlan",
 	"gold",
 	"heal",
 	"herald",

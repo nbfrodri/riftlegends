@@ -14,6 +14,7 @@ import {
 import { compDamageProfile, type DamageChampion } from "./damage-profile";
 import type { IdentityChampion } from "./identities";
 import { compLockdown, type LockdownChampion } from "./lockdown";
+import { gamePlan, type Plans } from "./plans";
 
 type Champion = DamageChampion & LockdownChampion & IdentityChampion;
 type Team = Readonly<Record<Role, Champion>>;
@@ -42,7 +43,11 @@ export type CompositionTable = Readonly<
 	Record<Composed, Readonly<Record<Phase, readonly MatchCause[]>>>
 >;
 
-function team(draft: AiContent, match: MatchContent, lineup: Lineup): Team {
+function team(
+	draft: AiContent,
+	match: MatchContent,
+	lineup: Pick<Lineup, "roles">,
+): Team {
 	const { champions } = indexContent(draft);
 	const of = (role: Role): Champion => {
 		const id = lineup.roles[role];
@@ -68,6 +73,21 @@ function team(draft: AiContent, match: MatchContent, lineup: Lineup): Team {
 		};
 	};
 	return Object.fromEntries(ROLES.map((role) => [role, of(role)])) as Team;
+}
+
+/** The identities of the composition of `lineup`, as the crossings read them. */
+export const compositionOf = (
+	draft: AiContent,
+	match: MatchContent,
+	lineup: Pick<Lineup, "roles">,
+) => crossingSide(team(draft, match, lineup));
+
+/** The game plan of each team, from its identities (plan 08, #355). */
+export function gamePlans({ draft, match, blue, red }: Game): Plans {
+	return {
+		blue: gamePlan(compositionOf(draft, match, blue)),
+		red: gamePlan(compositionOf(draft, match, red)),
+	};
 }
 
 /**

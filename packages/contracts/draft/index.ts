@@ -20,7 +20,12 @@ import { teamStrategy } from "./plan";
 
 export * from "./ai";
 export * from "./match";
-export { type MatchPlan, matchPlan, type TeamStrategy } from "./plan";
+export {
+	type CompositionPlan,
+	type MatchPlan,
+	matchPlan,
+	type TeamStrategy,
+} from "./plan";
 export * from "./player-natures";
 
 // Catalog of plan 06: draft rules and fearless series.

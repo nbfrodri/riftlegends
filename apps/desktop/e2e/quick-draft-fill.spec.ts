@@ -166,7 +166,10 @@ test("#876: side and order, roles, game plan and results fill the window at ever
 			appWindow.getByRole("region", { name: "Quinteto de Forge" }),
 			appWindow.getByRole("region", { name: "Quinteto de Shoal" }),
 		],
-		"game-plan": () => [appWindow.getByRole("group", { name: "Riesgo" })],
+		// #355: what both compositions go for sits under the levers.
+		"game-plan": () => [
+			appWindow.getByRole("group", { name: "Composición rival" }),
+		],
 		"game-result": () => [
 			appWindow.getByRole("table", { name: "Resumen de equipo" }),
 			appWindow.getByRole("img", { name: /^Ventaja de oro por minuto/ }),

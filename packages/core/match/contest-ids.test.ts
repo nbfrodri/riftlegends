@@ -31,6 +31,7 @@ describe("CONTEST_IDS", () => {
 			dive: 42,
 			sidePressure: 43,
 			invade: 44,
+			fightInitiative: 45,
 			conversion: 46,
 			roam: 48,
 			gankSchedule: 49,
@@ -51,6 +52,7 @@ describe("CONTEST_IDS", () => {
 		const used = [
 			...MATCH_CONTESTS.map((c) => c.id),
 			CONVERSION_ID,
+			CONTEST_IDS.fightInitiative,
 			CONTEST_IDS.gankSchedule,
 			CONTEST_IDS.laneSchedule,
 			CONTEST_IDS.grubSchedule,
