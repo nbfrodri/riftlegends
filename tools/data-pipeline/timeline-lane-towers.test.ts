@@ -165,3 +165,17 @@ test("a base turret counts the seconds it stands exposed from 20:00 while its ta
 		]),
 	).toEqual({ turrets: 0, seconds: 1290 - 1200 + (1290 - 1251) });
 });
+
+test("the baron's buff is over 180 s after the baron fell, as in the simulation (#1848)", () => {
+	const buffed = game({
+		end: 1400,
+		objectives: [[1100, "baron", 100]],
+		// Blue opens red's top before 20:00; its base turret falls at 21:20.
+		turrets: [
+			[1100, 200, "top", 2],
+			[1280, 200, "top", 3],
+		],
+	});
+	// The buff covers 21:19 and no longer 21:20.
+	expect(baseWithoutReach([buffed])).toEqual({ turrets: 1, seconds: 1 });
+});
