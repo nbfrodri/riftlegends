@@ -29,7 +29,7 @@ export interface Reach {
 	readonly closing: boolean;
 	/** The inhibitor can fall: the rival is nearly beaten or already has one down (E8, #1474). */
 	readonly pressing: boolean;
-	/** The base turret can fall: on the way to its inhibitor, or alone now and then (#1848). */
+	/** The base turret can fall: when `pressing`, or now and then without it (#1848). */
 	readonly base: boolean;
 	/** A lane's inner tower can fall: the side goes for it this minute (#1478). */
 	readonly inner: boolean;

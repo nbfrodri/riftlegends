@@ -75,8 +75,8 @@ export type Target =
  * The next structure of `loser` the push in `lane` reaches at second `at` of
  * the game, if any, as far as its `reach` goes: the inner tower only when
  * the side goes for it (#1478); the base turret only when `base` (#1848) and
- * the inhibitor only when `pressing` (E8): the pros take most base turrets
- * on the way to their inhibitor (#1474); the nexus towers and the nexus only
+ * the inhibitor only when `pressing` (E8), or right after its base turret
+ * (`CHAIN`); the nexus towers and the nexus only
  * when `closing` (E6), so a push of the minute never ends the game by itself
  * (plan 08, #530). It counts the structures down at `at`: one that falls
  * later in the minute still stands (#1597).
@@ -244,17 +244,8 @@ const push: Contest = {
 			// The second this lane's structures would fall at.
 			const second = seconds[took] ?? 59;
 			const fall = gameSecond(state.minute, second);
-			const take = (chance?: number) => {
-				const next = target(
-					lost[loser],
-					lane,
-					fall,
-					pushReach(state, winner, lost[loser], lane, fall),
-				);
-				if (!next) return null;
-				const falls =
-					chance ?? pushChance(state, winner, next, fall, lost[loser]);
-				if (!roll(rng, falls)) return null;
+			const take = (next: Target, chance: number) => {
+				if (!roll(rng, chance)) return false;
 				const taken = structureEvent(
 					next,
 					lane,
@@ -268,13 +259,22 @@ const push: Contest = {
 				// One push uses the ultimates once, on the first structure it takes.
 				const { spent: _, ...rest } = taken.event;
 				events.push(events.length === 0 ? taken.event : rest);
-				return next;
+				return true;
 			};
-			const taken = take();
-			if (taken) took++;
+			const next = target(
+				lost[loser],
+				lane,
+				fall,
+				pushReach(state, winner, lost[loser], lane, fall),
+			);
+			if (!next) continue;
+			if (!take(next, pushChance(state, winner, next, fall, lost[loser])))
+				continue;
+			took++;
 			// A push that takes the base turret goes on to its inhibitor, at the
 			// same second (#1474), as often as the pros (#1848).
-			if (taken?.kind === "tower" && taken.tier === BASE_TIER) take(CHAIN);
+			if (next.kind === "tower" && next.tier === BASE_TIER)
+				take({ kind: "inhibitor" }, CHAIN);
 		}
 		return events;
 	},
