@@ -15,7 +15,7 @@ const file = {
 	games: { LCK: 3 },
 	laneTowers: { outer: spans(400), inner: spans(80) },
 	bigFights: { fights: [600, 500, 400], inhibitors: [180, 300, 320] },
-	baseTurretChain: { followed: 2000, turrets: 3000 },
+	baseTurretChain: { afterFight: [1400, 1800], alone: [600, 1200] },
 	inhibitorFights: { fights: 700, seconds: 60_000 },
 	openBaseDelays: [500, 200, 120, 100, 100, 50, 40, 25, 15, 10, 10, 5],
 };
@@ -70,15 +70,16 @@ describe("realProTowersSchema", () => {
 				realProTowersSchema.parse({ ...file, bigFights: bad }),
 			).toThrow();
 	});
-	it("keeps the base turrets followed by an inhibitor, no more than all of them and some (#1848)", () => {
-		for (const bad of [
-			{ followed: 4, turrets: 3 },
-			{ followed: 0, turrets: 0 },
-			{ followed: -1, turrets: 3 },
-		])
-			expect(() =>
-				realProTowersSchema.parse({ ...file, baseTurretChain: bad }),
-			).toThrow();
+	it("keeps the base turrets followed by an inhibitor, after a won fight and alone, no more than all of them and some (#1848)", () => {
+		const good = file.baseTurretChain;
+		for (const bad of [[4, 3], [0, 0], [-1, 3], [3]])
+			for (const part of ["afterFight", "alone"])
+				expect(() =>
+					realProTowersSchema.parse({
+						...file,
+						baseTurretChain: { ...good, [part]: bad },
+					}),
+				).toThrow();
 	});
 	it("keeps the fights after an inhibitor with the seconds they were looked for in (#1848)", () => {
 		for (const bad of [

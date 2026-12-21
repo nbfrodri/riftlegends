@@ -298,40 +298,46 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(goesOn.length).toBeGreaterThan(0);
 	});
 
-	// #1848: the pros follow 71 % of their base turrets with an inhibitor of
-	// their own within 15 s, of any lane (the timelines give inhibitors no
-	// lane); the sim went on in every push that could.
-	it("goes on from a base turret to its inhibitor as often as the pros follow one within 15 s (#1848)", () => {
-		let turrets = 0;
-		let goesOn = 0;
-		for (let seed = 1; seed <= 600; seed++) {
-			const state = open(seed, 0, 30);
-			// With the baron's buff every inhibitor a push goes for falls.
-			const { events } = playMinute(
-				withBaron(
-					{
-						...state,
-						red: { ...state.red, towers: { top: 2, mid: 2, bot: 2 } },
-					},
-					33,
-				),
-				STRUCTURE_CONTESTS,
-			);
-			events.forEach((e, i) => {
-				if (e.side !== "blue" || e.kind !== "tower" || e.tier !== 3) return;
-				turrets++;
-				const next = events[i + 1];
-				if (next?.kind === "inhibitor" && next.zone === e.zone) goesOn++;
-			});
-		}
-		const { followed, turrets: all } = towers.baseTurretChain;
-		const pro = followed / all;
-		expect(turrets).toBeGreaterThan(200);
-		expect(
-			(goesOn / turrets - pro) ** 2,
-			`${goesOn / turrets} against ${pro}`,
-		).toBeLessThanOrEqual((16 * pro * (1 - pro)) / turrets);
-	});
+	// #1848: with no fight won in the 60 s before, the pros follow 59 % of
+	// their base turrets with an inhibitor of their own within 15 s, of any
+	// lane (the timelines give inhibitors no lane). The sim went on in every
+	// push that could, and then drew the inhibitor's own chance on top.
+	it.each([
+		["with the baron's buff", 33],
+		["without buffs", 0],
+	])(
+		"goes on from a base turret to its inhibitor as often as the pros follow one without a won fight, %s (#1848)",
+		(_, until) => {
+			let turrets = 0;
+			let goesOn = 0;
+			for (let seed = 1; seed <= 600; seed++) {
+				const state = open(seed, 0, 30);
+				const { events } = playMinute(
+					withBaron(
+						{
+							...state,
+							red: { ...state.red, towers: { top: 2, mid: 2, bot: 2 } },
+						},
+						until,
+					),
+					STRUCTURE_CONTESTS,
+				);
+				events.forEach((e, i) => {
+					if (e.side !== "blue" || e.kind !== "tower" || e.tier !== 3) return;
+					turrets++;
+					const next = events[i + 1];
+					if (next?.kind === "inhibitor" && next.zone === e.zone) goesOn++;
+				});
+			}
+			const [followed, all] = towers.baseTurretChain.alone as [number, number];
+			const pro = followed / all;
+			expect(turrets).toBeGreaterThan(200);
+			expect(
+				(goesOn / turrets - pro) ** 2,
+				`${goesOn / turrets} against ${pro}`,
+			).toBeLessThanOrEqual((16 * pro * (1 - pro)) / turrets);
+		},
+	);
 
 	// #1682: the inhibitor a push goes on to falls at its base turret's second
 	// and is no push of its own: the next lane that takes a structure keeps

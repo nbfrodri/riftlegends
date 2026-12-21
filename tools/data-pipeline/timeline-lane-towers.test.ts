@@ -103,23 +103,36 @@ test("a fight from 20:00 that kills 3 or more of a team counts by the lanes its 
 	expect(inhibitors).toEqual([0, 1, 0]);
 });
 
-test("a base turret is followed when its taker takes an inhibitor within 15 s, each inhibitor following one turret (#1848)", () => {
+test("a base turret is followed when its taker takes an inhibitor within 15 s, each inhibitor following one turret, and counts apart in the 60 s after a fight its taker won (#1848)", () => {
 	expect(
 		baseTurretChain([
 			game({
+				deaths: [
+					// Blue wins two for one, over at 24:20.
+					[1450, 6],
+					[1455, 1],
+					[1460, 7],
+					// An even trade at 28:10: nobody wins it.
+					[1690, 2],
+					[1690, 8],
+				],
 				turrets: [
-					// Blue's two base turrets of red: one inhibitor 10 s after
-					// the first follows it only.
+					// Blue's two base turrets of red within 60 s of the fight: one
+					// inhibitor 10 s after the first follows it only.
 					[1500, 200, "top", 3],
-					[1505, 200, "mid", 3],
+					[1520, 200, "mid", 3],
+					// 61 s after its last death it is alone.
+					[1521, 200, "bot", 3],
 					// Red's base turret of blue, followed 20 s later: too late.
 					[1700, 100, "bot", 3],
 				],
 				objectives: [
 					[1510, "inhibitor", 100],
+					[1530, "inhibitor", 100],
+					[1536, "inhibitor", 100],
 					[1720, "inhibitor", 200],
 				],
 			}),
 		]),
-	).toEqual({ followed: 1, turrets: 3 });
+	).toEqual({ afterFight: [2, 2], alone: [1, 2] });
 });
