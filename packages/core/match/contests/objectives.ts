@@ -3,6 +3,7 @@ import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
 import { planCause } from "../initiative";
+import { chanceWithin } from "../minute-chance";
 import { gameSecond } from "../player-state";
 import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
@@ -109,14 +110,14 @@ export function pitChance(state: MatchState, at: number, base = UNFORCED_PIT) {
 
 /**
  * Chance, per 10,000, that a spawned dragon is contested at `at` (#1197): the
- * pro chance of its whole minute, in proportion to the seconds of the minute
- * it is up, and more often with ultimates ready, as the baron and the elder.
+ * pro chance of the seconds of the minute it is up (#1347), and more often
+ * with ultimates ready, as the baron and the elder.
  */
-function dragonChance(state: MatchState, at: number) {
+export function dragonChance(state: MatchState, at: number) {
 	const [from, to] = pitWindow(state, "dragon") ?? [0, 60];
 	const first = state.blue.drakes.length + state.red.drakes.length === 0;
 	const perMinute = first ? UNFORCED_DRAGON.first : UNFORCED_DRAGON.later;
-	return pitChance(state, at, idiv(perMinute * (to - from), 60));
+	return pitChance(state, at, chanceWithin(perMinute, to - from));
 }
 
 /**

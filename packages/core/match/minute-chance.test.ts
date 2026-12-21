@@ -7,6 +7,10 @@ import { chanceWithin } from "./minute-chance";
 
 const chances = fc.integer({ min: 0, max: 10_000 });
 const seconds = fc.integer({ min: 0, max: 60 });
+const expectNear = (value: number, target: number, within: number) => {
+	expect(value).toBeGreaterThan(target - within);
+	expect(value).toBeLessThan(target + within);
+};
 
 describe("the chance of a part of a minute (#1347)", () => {
 	it.each([
@@ -70,7 +74,7 @@ describe("the chance of a part of a minute (#1347)", () => {
 				(chance, [s, t]) => {
 					const apart = (missed(chance, s) * missed(chance, t)) / 10_000;
 					// Three values rounded to a basis point: under 2 apart.
-					expect(Math.abs(apart - missed(chance, s + t))).toBeLessThan(2);
+					expectNear(apart, missed(chance, s + t), 2);
 				},
 			),
 		);
@@ -80,9 +84,7 @@ describe("the chance of a part of a minute (#1347)", () => {
 		fc.assert(
 			fc.property(chances, seconds, (chance, part) => {
 				const real = 10_000 * (1 - (1 - chance / 10_000) ** (part / 60));
-				expect(Math.abs(chanceWithin(chance, part) - real)).toBeLessThan(
-					0.5 + 1e-6,
-				);
+				expectNear(chanceWithin(chance, part), real, 0.5 + 1e-6);
 			}),
 		);
 	});

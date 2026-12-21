@@ -8,6 +8,7 @@ import { laneMobility } from "./attribution/champion-weights";
 import { roll } from "./contests/contest";
 import { plannedChance } from "./initiative";
 import { LANERS, LANES, type Lane } from "./map-state";
+import { chanceWithin } from "./minute-chance";
 import { gameSecond } from "./player-state";
 import type { MatchState } from "./state";
 
@@ -37,8 +38,8 @@ const GANK_TEMPO = { slow: -1000, balanced: 0, fast: 1000 } as const;
 const GANK_LANES = ["top", "mid", "bot"] as const;
 /**
  * Chance, per 10,000, that the grubs are contested in a whole minute they are
- * up; a minute they are up for part of is in proportion. A balance constant
- * (K67; plan 45).
+ * up; a minute they are up for part of has that of its seconds (#1347). A
+ * balance constant (K67; plan 45).
  */
 const GRUB_CHANCE = 5000;
 
@@ -133,16 +134,21 @@ export function gankLane(state: MatchState): Lane | null {
 	return GANK_LANES[weighted(rng, gankWeights(state))] ?? null;
 }
 
-/** Whether the grubs are contested in the current minute, if they are up. */
-export function grubContested(state: MatchState) {
+/** The chance, per 10,000, that the grubs are contested in the current minute. */
+export function grubChance(state: MatchState) {
 	const { first, despawn } = state.context.rules.objectives.grub;
 	const start = gameSecond(state.minute, 0);
 	const from = first > start ? first : start;
 	const to = despawn < start + 60 ? despawn : start + 60;
-	if (from >= to) return false;
-	const rng = stream(state, state.minute, CONTEST_IDS.grubSchedule);
-	return roll(rng, ((GRUB_CHANCE * (to - from)) / 60) | 0);
+	return from < to ? chanceWithin(GRUB_CHANCE, to - from) : 0;
 }
+
+/** Whether the grubs are contested in the current minute, if they are up. */
+export const grubContested = (state: MatchState) =>
+	roll(
+		stream(state, state.minute, CONTEST_IDS.grubSchedule),
+		grubChance(state),
+	);
 
 /** When the early contests happen and how often a lane duel ends in a kill. */
 export interface Calendar {
