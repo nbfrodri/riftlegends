@@ -26,26 +26,96 @@ function poolBandIds() {
 	return new Set([...block.matchAll(/\bK(\d+)\b/g)].map((m) => Number(m[1])));
 }
 
-/** The K ids of the report's rows with a verdict. */
-function reportedIds(text: string) {
-	return new Set(
-		text
-			.split("\n")
-			.filter((line) => /\| (yes|NO) \|$/.test(line))
-			.flatMap((line) => /^\| K(\d+)/.exec(line)?.[1] ?? [])
-			.map(Number),
+// Independent counts of distinct verdicts, including multi-row bands.
+const common = {
+	K2: 3,
+	K3: 1,
+	K4: 1,
+	K5: 1,
+	K6: 17,
+	K7: 18,
+	K8: 6,
+	K16: 5,
+	K17: 5,
+	K18: 2,
+	K19: 6,
+	K20: 4,
+	K21: 2,
+	K22: 1,
+	K23: 3,
+	K24: 1,
+	K25: 2,
+	K26: 2,
+	K27: 2,
+	K41: 30,
+	K42: 14,
+	K43: 4,
+	K62: 6,
+	K63: 4,
+	K64: 5,
+	K67: 3,
+	K71: 2,
+};
+const champions = { ...common, K47: 5 };
+const real = {
+	...champions,
+	K11: 2,
+	K35: 8,
+	K39: 1,
+	K40: 1,
+	K65: 1,
+	K66: 4,
+	K68: 2,
+	K69: 2,
+	K70: 1,
+	K72: 1,
+	K73: 5,
+};
+const expected = {
+	control: common,
+	packaged: common,
+	"real-champions": champions,
+	real,
+};
+
+function verdictCounts(report: string) {
+	const labels = new Set(
+		[...report.matchAll(/^\| (K\d+ [^|]+) \| .*\| (?:yes|NO) \|$/gm)].map(
+			(m) => m[1],
+		),
 	);
+	const counts: Record<string, number> = {};
+	for (const label of labels) {
+		const id = label?.split(" ")[0];
+		if (id) counts[id] = (counts[id] ?? 0) + 1;
+	}
+	return counts;
 }
 
-test("the report has a verdict row for every band of the pool tests", () => {
+test("every tested K has an expected verdict or an explicit exemption", () => {
 	const tested = poolBandIds();
-	const reported = reportedIds(formatPaceReport("real", sample(6, 0, "real")));
 	for (const id of Object.keys(NOT_REPORTED).map(Number)) {
-		expect(tested, `K${id} is still in the pool tests`).toContain(id);
-		expect(reported, `K${id} is not reported`).not.toContain(id);
+		expect(tested).toContain(id);
+		expect(real).not.toHaveProperty(`K${id}`);
 	}
-	const missing = [...tested].filter(
-		(id) => !Object.hasOwn(NOT_REPORTED, id) && !reported.has(id),
-	);
-	expect(missing.map((id) => `K${id}`)).toEqual([]);
+	expect(
+		[...tested].filter(
+			(id) =>
+				!Object.hasOwn(NOT_REPORTED, id) && !Object.hasOwn(real, `K${id}`),
+		),
+	).toEqual([]);
 });
+
+for (const pool of Object.keys(expected) as (keyof typeof expected)[]) {
+	test(`every band row has a verdict in ${pool}`, () => {
+		const report = formatPaceReport(pool, sample(6, 0, pool));
+		expect(verdictCounts(report)).toEqual(expected[pool]);
+		if (pool === "real") {
+			const partial = report
+				.split("\n")
+				.filter((l) => !l.includes("K35 first baron P90"))
+				.join("\n");
+			expect(verdictCounts(partial).K35).toBe(real.K35 - 1);
+		}
+	});
+}

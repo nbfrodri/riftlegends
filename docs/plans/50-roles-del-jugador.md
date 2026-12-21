@@ -69,7 +69,7 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 
 | # | Comportamiento | Casos límite |
 | --- | --- | --- |
-| C1 | **Alineación:** `career.setLineup` acepta cinco jugadores distintos de tu equipo, uno por posición; hecho `lineup.set`; por defecto, los titulares del contenido | Jugador de otro equipo o repetido: rechazado con motivo |
+| C1 | **Alineación:** `career.setLineup` acepta cinco jugadores distintos de tu equipo, uno por posición; hecho `lineup.set`; por defecto, los titulares del contenido | Jugador de otro equipo o repetido, o más importados titulares que plazas ([D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)): rechazado con motivo |
 | C2 | Si un titular sale del equipo, su hueco lo cubre la regla de la IA (C3) y Inicio lo avisa | Sin nadie: el de más nivel en esa posición |
 | C3 | **IA:** elige la alineación que maximiza la suma del nivel en la posición menos el coste; empate por id | 5 titulares en su principal: nunca mueve a nadie (fast-check) |
 | C4 | **IA con hueco:** sin nadie en una posición, mueve al mejor candidato | Equipo sin ADC y con un suplente mid con ADC 64: juega él de ADC |
@@ -151,6 +151,7 @@ Ghost y Kakkun son reconversiones recientes: el principal es la posición de la 
 
 - Dato de la carrera por equipo: `Map<Role, PlayerId>`. Hoy el núcleo elige a los titulares por `player.role` (`content/content-index.ts`); pasa a leer la alineación, y el pool de cada jugador se filtra por la posición que juega.
 - La del usuario cambia con `career.setLineup` y vale hasta que la cambie; la de la IA se calcula antes de cada serie (C3) sin hecho propio, porque sale del estado.
+- Un cambio en el que nadie pierde se guarda al momento; el aviso con «Guardar» y «Cancelar» sale solo si alguien pierde ([plan 15](15-plantilla.md)).
 - El nivel en la posición (R2) es lo que ve el usuario para decidir. La partida no lo usa: lee los atributos con el coste.
 
 ### Reconversión

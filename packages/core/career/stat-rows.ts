@@ -1,10 +1,16 @@
-import type { StatSums, TeamStatSums } from "@rift-legends/contracts";
+import {
+	ROLES,
+	type StatSums,
+	type TeamStatSums,
+} from "@rift-legends/contracts";
+import { mvpOf, type SummaryGame } from "../draft/summary";
 import {
 	addStatSumsInto,
 	addTeamStatSumsInto,
 	type EndedGame,
 	gameSums,
 } from "../stats/sums";
+import type { Roster } from "./history";
 
 // The stat rows of the career projections (plan 42, E5): the sums of each
 // player and team per competition, and the games of a series waiting for
@@ -35,6 +41,7 @@ export type TeamStats = {
 
 /** Sums of games waiting for the competition of their series. */
 export interface PendingGames {
+	readonly games: readonly SummaryGame[];
 	readonly players: readonly Omit<PlayerStats, "year" | "competition">[];
 	readonly teams: readonly Omit<TeamStats, "year" | "competition">[];
 }
@@ -43,21 +50,18 @@ type PendingPlayer = PendingGames["players"][number];
 type PendingTeam = PendingGames["teams"][number];
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
-export const playerKey = ({ player, role, champion }: PendingPlayer) =>
+const playerKey = ({ player, role, champion }: PendingPlayer) =>
 	JSON.stringify([player, role, champion]);
 
 /** Adds `b`'s sums to `target` in place. */
-export function addPlayerInto(
-	target: Mutable<PendingPlayer>,
-	b: PendingPlayer,
-) {
+function addPlayerInto(target: Mutable<PendingPlayer>, b: PendingPlayer) {
 	addStatSumsInto(target, b);
 	target.participation += b.participation;
 	target.rating += b.rating;
 }
 
 /** Adds `b`'s sums to `target` in place. */
-export const addTeamInto = (target: Mutable<PendingTeam>, b: TeamStatSums) =>
+const addTeamInto = (target: Mutable<PendingTeam>, b: TeamStatSums) =>
 	addTeamStatSumsInto(target, b);
 
 /**
@@ -66,10 +70,12 @@ export const addTeamInto = (target: Mutable<PendingTeam>, b: TeamStatSums) =>
  * back into arrays only for the context it hands on.
  */
 export class WaitingGames {
+	private games: SummaryGame[];
 	private players = new Map<string, Mutable<PendingPlayer>>();
 	private teams = new Map<string, Mutable<PendingTeam>>();
 
 	constructor(pending: PendingGames | undefined) {
+		this.games = [...(pending?.games ?? [])];
 		for (const row of pending?.players ?? [])
 			this.players.set(playerKey(row), { ...row });
 		for (const row of pending?.teams ?? [])
@@ -78,6 +84,7 @@ export class WaitingGames {
 
 	/** Adds the sums of one more game. */
 	add(game: EndedGame) {
+		this.games.push({ winner: game.winner, lines: game.players });
 		const sums = gameSums(game);
 		for (const { team: _team, sums: line, ...key } of sums.players) {
 			const row: PendingPlayer = { ...key, ...line };
@@ -96,6 +103,7 @@ export class WaitingGames {
 	toPending(): PendingGames | undefined {
 		if (!this.players.size && !this.teams.size) return undefined;
 		return {
+			games: this.games,
 			players: [...this.players.values()],
 			teams: [...this.teams.values()],
 		};
@@ -104,6 +112,7 @@ export class WaitingGames {
 	/** Hands the rows waiting to their series and forgets them. */
 	take() {
 		const rows = {
+			games: this.games,
 			players: [...this.players.values()],
 			teams: [...this.teams.values()],
 		};
@@ -112,7 +121,109 @@ export class WaitingGames {
 	}
 
 	clear() {
+		this.games = [];
 		this.players.clear();
 		this.teams.clear();
+	}
+}
+
+/** Games acquire their competition only when their series is recorded. */
+function addRosters(
+	rows: Map<string, Roster>,
+	games: readonly SummaryGame[],
+	year: number,
+	competition: string,
+) {
+	for (const { lines, winner } of games) {
+		const best = mvpOf([lines], winner)?.player;
+		lines.forEach(({ player, team }, i) => {
+			const role =
+				lines.length === 2 * ROLES.length
+					? (ROLES[i % ROLES.length] ?? "")
+					: "";
+			const key = JSON.stringify([year, competition, team, player, role]);
+			const row = rows.get(key) ?? {
+				year,
+				competition,
+				team,
+				player,
+				role,
+				games: 0,
+				wins: 0,
+				best: 0,
+			};
+			row.games++;
+			if (team === winner) row.wins++;
+			if (player === best) row.best++;
+			rows.set(key, row);
+		});
+	}
+}
+
+/** Series and games two teams won against each other; `teams` in sorted order. */
+export interface HeadToHead {
+	readonly year: number;
+	readonly teams: readonly [string, string];
+	readonly series: readonly [number, number];
+	readonly games: readonly [number, number];
+}
+
+type Pair<T> = readonly [T, T];
+export interface SeriesRecorded {
+	stage: string;
+	winner: string;
+	competition: string;
+	day: number;
+	teams: Pair<string>;
+	score: Pair<number>;
+}
+
+/** Accumulate each recorded series once, regardless of command boundaries. */
+export class SeriesTotals {
+	private rosters = new Map<string, Roster>();
+	private players = new Map<string, PlayerStats>();
+	private teamRows = new Map<string, TeamStats>();
+	private headToHead = new Map<string, HeadToHead>();
+
+	add(year: number, recorded: SeriesRecorded, series: PendingGames) {
+		const { competition } = recorded;
+		const { players, teamRows, headToHead, rosters } = this;
+		addRosters(rosters, series.games, year, competition);
+		for (const row of series.players) {
+			const key = JSON.stringify([year, competition, playerKey(row)]);
+			const before = players.get(key);
+			if (before) addPlayerInto(before, row);
+			else players.set(key, { year, competition, ...row });
+		}
+		for (const row of series.teams) {
+			const key = JSON.stringify([year, competition, row.team]);
+			const before = teamRows.get(key);
+			if (before) addTeamInto(before, row);
+			else teamRows.set(key, { year, competition, ...row });
+		}
+		const flip = recorded.teams[0] > recorded.teams[1];
+		const order = <T>([a, b]: Pair<T>): Pair<T> => (flip ? [b, a] : [a, b]);
+		const teams = order(recorded.teams);
+		const score = order(recorded.score);
+		const key = JSON.stringify([year, ...teams]);
+		const before = headToHead.get(key);
+		const [seriesA, seriesB] = before?.series ?? [0, 0];
+		const [gamesA, gamesB] = before?.games ?? [0, 0];
+		headToHead.set(key, {
+			year,
+			teams,
+			series:
+				score[0] > score[1] ? [seriesA + 1, seriesB] : [seriesA, seriesB + 1],
+			games: [gamesA + score[0], gamesB + score[1]],
+		});
+	}
+	rows() {
+		const { players, teamRows, headToHead, rosters } = this;
+		return {
+			rosters: [...rosters.values()],
+			players: [...players.values()],
+			teams: [...teamRows.values()],
+			headToHead: [...headToHead.values()],
+		};
 	}
 }
