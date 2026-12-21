@@ -1,5 +1,7 @@
+import { nextSlot } from "../competition/season-views";
 import type { Fact } from "../server/dispatcher";
 import type { EndedGame } from "../stats/sums";
+import type { CareerState } from "./career";
 import {
 	type RankingContext,
 	RankingProjection,
@@ -125,6 +127,15 @@ interface SeriesRecorded {
 	teams: Pair<string>;
 	score: Pair<number>;
 }
+
+/**
+ * The season day a career is at, the one its season overview shows: the day
+ * of the next series to play. None before the career or after its last day.
+ */
+export const dayReached = ({ career }: CareerState) => {
+	const season = career?.season.season;
+	return season && nextSlot(season)?.day;
+};
 
 const withoutPending = ({
 	pending: _,
