@@ -362,3 +362,52 @@ describe("the ids a saved career keeps (#1359)", () => {
 		);
 	});
 });
+
+describe("the closed seasons of a saved career (#1429, #1835)", () => {
+	const state = midSeries(1).session().state;
+	const year = state.career?.season.season?.year ?? 0;
+	const parsed = parseCareer({
+		content: careerContent(state),
+		...saveCareer(state),
+	});
+	const [played] = parsed.records;
+	if (!played) throw new Error("no series played");
+	const [id, record] = played;
+
+	/** Whether it opens with a row of each closed year, `ago` seasons back. */
+	const opens = (first: number | undefined, ...ago: number[]) =>
+		checkSavedCareer({
+			...parsed,
+			firstSeason: first === undefined ? first : year - first,
+			records: new Map([
+				...parsed.records,
+				...ago.map((n) => [`${year - n}:${id}`, record] as const),
+			]),
+		}) !== undefined;
+
+	it("opens with the rows of every season since its first", () => {
+		expect(opens(0)).toBe(true);
+		expect(opens(1, 1)).toBe(true);
+		expect(opens(3, 3, 2, 1)).toBe(true);
+	});
+
+	it("does not open without the rows of one, whichever it is", () => {
+		expect(opens(3, 2, 1)).toBe(false);
+		expect(opens(3, 3, 1)).toBe(false);
+		expect(opens(3, 3, 2)).toBe(false);
+		expect(opens(3)).toBe(false);
+	});
+
+	it("does not open with rows from before its first season or after", () => {
+		expect(opens(0, 1)).toBe(false);
+		expect(opens(1, 1, 0)).toBe(false);
+		expect(opens(1, -1)).toBe(false);
+	});
+
+	it("still finds a gap when no facts tell its first season", () => {
+		expect(opens(undefined)).toBe(true);
+		expect(opens(undefined, 2, 1)).toBe(true);
+		expect(opens(undefined, 2)).toBe(false);
+		expect(opens(undefined, 0)).toBe(false);
+	});
+});

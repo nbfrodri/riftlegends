@@ -3,7 +3,6 @@ import { DatabaseSync } from "node:sqlite";
 import { openSession, type Session } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import {
-	CareerUnreadable,
 	createCareer,
 	openCareer,
 	persistCommand,
@@ -139,39 +138,27 @@ describe("series rows of a closed season", () => {
 		expect(loaded.series).toEqual(storedSeries());
 	});
 
-	// #1835: the rows left look like a shorter career, but the facts tell every
-	// season it created.
-	it.each([
-		["the first closed season", "id GLOB '2026:*'"],
-		["the last closed season", "id GLOB '2027:*'"],
-		["every closed season", "id GLOB '202?:*'"],
-	])("does not load a career that lost the rows of %s", (_, lost) => {
-		const store = closeSeason();
-		store.close();
-		const db = new DatabaseSync(file());
-		try {
-			db.exec("INSERT INTO series VALUES ('2027:day-1', '{}')");
-			// The toy has no seasons: its first three facts stand for theirs.
-			for (const [position, year] of [2026, 2027, 2028].entries())
-				db.prepare(
-					"UPDATE facts SET type = 'season.created', fact = json_set(fact, '$.type', 'season.created', '$.year', ?) WHERE position = ?",
-				).run(year, position);
-		} finally {
-			db.close();
-		}
-		const read = () => {
+	// #1835: the rows left look like a shorter career; the facts tell where it
+	// started, so the host knows one is lost.
+	it("loads the year of the first season its facts created", () => {
+		const firstSeason = () => {
 			const reopened = openCareer(file());
 			try {
-				return reopened.load().series.length;
+				return reopened.load().firstSeason;
 			} finally {
 				reopened.close();
 			}
 		};
-		expect(read()).toBe(4);
-		const edited = new DatabaseSync(file());
-		edited.exec(`DELETE FROM series WHERE ${lost}`);
-		edited.close();
-		expect(read).toThrow(CareerUnreadable);
+		closeSeason().close();
+		expect(firstSeason()).toBeUndefined();
+		const db = new DatabaseSync(file());
+		// The toy has no seasons: two of its facts stand for theirs.
+		for (const [position, year] of [2026, 2027].entries())
+			db.prepare(
+				"UPDATE facts SET type = 'season.created', fact = json_set(fact, '$.type', 'season.created', '$.year', ?) WHERE position = ?",
+			).run(year, position);
+		db.close();
+		expect(firstSeason()).toBe(2026);
 	});
 
 	it("moves nothing in a command that does not close a season", () => {

@@ -60,10 +60,7 @@ const killed = (id: string) => {
 	persistCommand(store, toy.handle, session, add(session, 1), snapshot);
 	mkdirSync(folder(), { recursive: true });
 	for (const suffix of ["", "-wal"])
-		copyFileSync(
-			join(source, `${id}.sqlite${suffix}`),
-			`${file(id)}${suffix}`,
-		);
+		copyFileSync(join(source, `${id}.sqlite${suffix}`), `${file(id)}${suffix}`);
 	const facts = storedFacts(join(source, `${id}.sqlite`));
 	store.close();
 	return facts;

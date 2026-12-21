@@ -254,8 +254,7 @@ export function removeLeftovers(folder: string) {
 			? entry.name.slice(DELETING.length)
 			: undefined;
 		if (marked !== undefined && isId(marked)) {
-			if (isMark(entry))
-				bestEffort(marked, () => finishDelete(folder, marked));
+			if (isMark(entry)) bestEffort(marked, () => finishDelete(folder, marked));
 		} else if (entry.isDirectory() && isId(entry.name))
 			sweep(
 				join(backups, entry.name),

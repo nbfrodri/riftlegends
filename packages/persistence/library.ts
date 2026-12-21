@@ -310,7 +310,8 @@ export function careerLibrary(
 				damaged.mark(id, path);
 				throw new CareerFileError("career-damaged", id);
 			}
-			if (meta.status === "too-new")
+			// Before opening it, which may write its projections (#1835).
+			if (meta.status === "too-new" || meta.simVersion > SIM_VERSION)
 				throw new CareerFileError("career-too-new", id);
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
