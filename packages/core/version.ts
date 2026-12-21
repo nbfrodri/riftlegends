@@ -1,4 +1,4 @@
-import { encodeFact } from "@rift-legends/contracts";
+import { encodeFact, PLAYER_PERSONALITIES } from "@rift-legends/contracts";
 import * as content from "./content/data";
 
 /**
@@ -22,4 +22,7 @@ export function contentVersionOf(data: object): number {
 	return Number(hash);
 }
 
-export const CONTENT_VERSION = contentVersionOf(content);
+export const playerContentVersionOf = (data: object) =>
+	contentVersionOf({ ...data, playerPersonalities: PLAYER_PERSONALITIES });
+
+export const CONTENT_VERSION = playerContentVersionOf(content);

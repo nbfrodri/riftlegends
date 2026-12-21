@@ -8,8 +8,15 @@ import {
 import { expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { fictionalMatchContent } from "../match/fixtures/content";
-import { CONTENT_VERSION } from "../version";
+import { CONTENT_VERSION, contentVersionOf } from "../version";
+import * as data from "./data";
 import { packagedDraftContent, packagedMatchContent } from "./index";
+
+it("X5: includes the player personality catalog in the content version", () => {
+	expect(CONTENT_VERSION).toBe(
+		contentVersionOf({ ...data, playerPersonalities: PLAYER_PERSONALITIES }),
+	);
+});
 
 it("C1: has 70 champions with at least 14 primary picks for every role", () => {
 	const { champions } = packagedDraftContent;

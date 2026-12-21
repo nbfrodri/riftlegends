@@ -6,7 +6,7 @@ import {
 	type PreviousSeason,
 	previousSeason as previousSeasonSchema,
 } from "@rift-legends/contracts";
-import { contentVersionOf } from "../version";
+import { contentVersionOf, playerContentVersionOf } from "../version";
 import { identities, rules, spellCooldowns } from "./data";
 import champions from "./real/champions/champions.json";
 import counters from "./real/champions/counters.json";
@@ -106,9 +106,9 @@ function load(): PackagedContent {
 		draft,
 		match,
 		exhibitionVersion: contentVersionOf(source),
-		// Only careers read the staff (plan 29): it joins the exhibition version
-		// with the first `sim:` step whose games read it (#1442).
-		version: contentVersionOf({ ...source, staff, previousSeason }),
+		// Staff (#1442) and player personality effects stay out of exhibition
+		// facts until the simulation reads them.
+		version: playerContentVersionOf({ ...source, staff, previousSeason }),
 		previousSeason,
 		season: provenance.tierSeasons.current,
 	};
