@@ -79,7 +79,11 @@ Datos de los colaboradores de Leaguepedia, **CC BY-SA 3.0 Unported**. El [aviso 
 
 ## Trayectoria de los jugadores
 
-`pnpm data:snapshot` también escribe `packages/core/content/real/history.json` para los siete años anteriores a la temporada del snapshot. La ventana avanza con la temporada y consulta tres agregados por año con `GROUP BY` (partidas por jugador, eventos internacionales y títulos). La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto `<caché>/history`). El workflow restaura la última y guarda una nueva cuando incorpora consultas. La caché sustituye los desambiguadores personales por huellas y el historial publicado contiene solo los IDs de los jugadores del snapshot.
+`pnpm data:snapshot` también escribe `packages/core/content/real/history.json` para los siete años anteriores a la temporada del snapshot. La ventana avanza con la temporada y consulta tres agregados por año con `GROUP BY` (partidas por jugador y posición, eventos internacionales y títulos).
+
+`gamesByRole` cuenta las partidas por posición según `IngameRole` y, si falta o no se reconoce, según `Role`. Si se desconocen ambas, la partida solo suma a `games`, el total que usa `careerStrength`. El desglose se omite si no hay posiciones conocidas. Los snapshots anteriores siguen siendo válidos.
+
+La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto `<caché>/history`). El workflow restaura la última y guarda una nueva cuando incorpora consultas. La caché sustituye los desambiguadores personales por huellas y el historial publicado contiene solo los IDs de los jugadores del snapshot.
 
 ## Nacionalidad
 
