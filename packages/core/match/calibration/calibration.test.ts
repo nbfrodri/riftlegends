@@ -59,6 +59,7 @@ const POOLS = ["control", "packaged", "real-champions", "real"] as const;
 type Limit = { readonly min: number } | { readonly max: number };
 /** Whether the sim meets a limit; one it still misses is a `test.fails`. */
 type Status = "holds" | "misses";
+type Ratio = (typeof K73_RATIOS)[number];
 
 /**
  * One limit of a band as its own test, with the measured value in the message.
@@ -801,6 +802,10 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
+				// Since E21 (#354) the gank ratio gives 0.934 and the fight one
+				// 1.319: expected to fail until #1869 (user, 21-12).
+				const lowest: Partial<Record<Ratio, Status>> = { fight: "misses" };
+				const highest: Partial<Record<Ratio, Status>> = { gank: "misses" };
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
@@ -808,13 +813,13 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						"holds",
+						lowest[ratio] ?? "holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
 						() => ratios()[ratio],
 						{ max },
-						"holds",
+						highest[ratio] ?? "holds",
 					);
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
@@ -917,11 +922,12 @@ describe.each(POOLS)(
 
 		// Since E19 (#1848) the baron is 10.42 pp under the pros in the control
 		// pool and 10.20 in the packaged one: expected to fail until #1869
-		// (user, 21-12). The real pools hold.
+		// (user, 21-12). So is the real-champions one since E21 (#354), 10.13 pp
+		// under. The real pool holds.
 		const baronTakes: Record<(typeof POOLS)[number], Status> = {
 			control: "misses",
 			packaged: "misses",
-			"real-champions": "holds",
+			"real-champions": "misses",
 			real: "holds",
 		};
 		for (const kind of ["baron", "inhibitor", "tower"] as const) {
@@ -1010,8 +1016,8 @@ describe.each(POOLS)(
 		// The control pool's gap (5.47 since #1396 and #1467, an expected
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
-		// The real pool's gap, 5.10 with E19 (#1848, #1869), holds again since
-		// the game plans of E20 (#355).
+		// The real pool's gap, 5.10 with E19 (#1848), held with E20 (#355) and
+		// gives 5.16 with E21 (#354): expected to fail until #1869 (user, 21-12).
 		describe("K8 · role ratings", () => {
 			const teams = even.flatMap((g) => g.teams);
 			const ratingMean = (role: Role) =>
@@ -1029,7 +1035,7 @@ describe.each(POOLS)(
 					return gap(ordered.at(-1) ?? 0, ordered[0] ?? 0);
 				},
 				{ max: 5 },
-				"holds",
+				pool === "real" ? "misses" : "holds",
 			);
 		});
 
@@ -1355,14 +1361,6 @@ describe.each(POOLS)(
 							role === "top" &&
 							!assists &&
 							stat === "P10";
-						// Since E20 (#355) the top's participation P10 gives 9.09 pp with
-						// real champions (4,000 games; 8.4 in another block of seeds):
-						// expected to fail until #1869 (user, 21-12).
-						const realTop =
-							pool === "real-champions" &&
-							role === "top" &&
-							assists &&
-							stat === "P10";
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1418,13 +1416,11 @@ describe.each(POOLS)(
 								? "misses"
 								: topKillP10
 									? "misses"
-									: realTop
-										? "misses"
-										: role === "jungle" && !assists && stat === "P90"
-											? pool === "control"
-												? "misses"
-												: "holds"
-											: "holds",
+									: role === "jungle" && !assists && stat === "P90"
+										? pool === "control"
+											? "misses"
+											: "holds"
+										: "holds",
 						);
 					}
 				}
