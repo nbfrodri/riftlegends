@@ -13,6 +13,7 @@ export * from "./market-value";
 export * from "./modules";
 export * from "./player-development";
 export * from "./player-level";
+export * from "./player-personalities";
 export * from "./previous-season";
 export * from "./query-views";
 export * from "./saved-career";

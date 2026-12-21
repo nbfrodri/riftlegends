@@ -134,6 +134,11 @@ UPDATE meta SET
 	// when it reads it, so the file does not change. Older builds would refuse
 	// the field as damage: they refuse the career as too new.
 	{},
+	// v17 (plan 17, #1614): each player's personality in the content copy of
+	// a new career. A copy saved before has none: the core reads its players
+	// as balanced, so the file does not change. Older builds would refuse the
+	// field as damage: they refuse the career as too new.
+	{},
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

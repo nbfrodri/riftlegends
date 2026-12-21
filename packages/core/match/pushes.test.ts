@@ -11,6 +11,7 @@ import {
 	STRUCTURE_CONTESTS,
 	takeChance,
 } from "./contests/structures";
+import { withBaron } from "./fixtures/baron";
 import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
@@ -305,11 +306,10 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		for (let seed = 1; seed <= 150; seed++) {
 			const state = open(seed, 0, 30);
 			const pushed: MatchState = {
-				...state,
+				...withBaron(state, 33),
 				minute: 31,
 				// Top reaches its base turret; mid and bot have their outer towers.
 				red: { ...state.red, towers: { top: 2, mid: 0, bot: 0 } },
-				blue: { ...state.blue, buffs: { ...state.blue.buffs, baron: 33 } },
 			};
 			// The push draws the seconds of its other lanes first.
 			const draws = createRng(seed);
@@ -335,16 +335,7 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		// Nobody defends and blue has the baron's buff: every won push takes.
 		const fresh = Array.from({ length: 150 }, (_, i) => {
 			const state = open(i + 1, 0, 30);
-			const { events } = playMinute(
-				{
-					...state,
-					blue: {
-						...state.blue,
-						buffs: { ...state.blue.buffs, baron: 33 },
-					},
-				},
-				STRUCTURE_CONTESTS,
-			);
+			const { events } = playMinute(withBaron(state, 33), STRUCTURE_CONTESTS);
 			return events.filter((e) => e.kind === "inhibitor" && e.side === "blue")
 				.length;
 		});
@@ -357,13 +348,7 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		let taken = 0;
 		for (let seed = 1; seed <= 150; seed++) {
 			const state = open(seed, ROLES.length, 30);
-			const { events } = playMinute(
-				{
-					...state,
-					blue: { ...state.blue, buffs: { ...state.blue.buffs, baron: 33 } },
-				},
-				STRUCTURE_CONTESTS,
-			);
+			const { events } = playMinute(withBaron(state, 33), STRUCTURE_CONTESTS);
 			taken += events.filter(
 				(e) => e.kind === "inhibitor" && e.side === "blue",
 			).length;

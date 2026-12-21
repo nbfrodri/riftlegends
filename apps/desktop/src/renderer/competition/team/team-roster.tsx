@@ -7,6 +7,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
+import { PlayerStatusIcon } from "../../assets/status-icon";
 import { useCareerSession } from "../../careers/career-session";
 import {
 	type DatabasePlayer,
@@ -84,9 +85,7 @@ export function TeamRoster({
 							<span className="font-semibold">{row.handle}</span>
 						</CellText>
 						{row.sub && (
-							<span className="text-[12px] text-muted">
-								{t("database.status.sub")}
-							</span>
+							<PlayerStatusIcon status="substitute" role={row.role} size={16} />
 						)}
 					</span>
 				),

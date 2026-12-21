@@ -1,0 +1,26 @@
+{
+	"provenance": {
+		"source": "Leaguepedia",
+		"domain": "lol.fandom.com",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		"season": 2026
+	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"scores": [
+		[
+			[0, 578],
+			[1050, 525, 118],
+			[461, 321, 143, 41],
+			[215, 202, 95, 29, 13],
+			[101, 129, 63, 20, 5, 0]
+		],
+		[
+			[0, 363],
+			[807, 396, 97],
+			[500, 357, 153, 40],
+			[430, 290, 142, 38, 12],
+			[297, 240, 116, 32, 6, 0]
+		]
+	]
+}

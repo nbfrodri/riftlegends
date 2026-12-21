@@ -163,10 +163,14 @@ export function draftTurn(game: Drafter, team: string) {
 
 /**
  * Plays the season to its end with `team` as the user's: days in batches of
- * two, and the user's series drafted and simulated in turns. Returns every
- * fact in order.
+ * two by default, and the user's series drafted and simulated in turns. Returns
+ * every fact in order.
  */
-export function playToTheEnd(game: Game, team: string): Fact[] {
+export function playToTheEnd(
+	game: Game,
+	team: string,
+	batchSize = () => 2,
+): Fact[] {
 	const facts: Fact[] = [];
 	let series = 0;
 	for (;;) {
@@ -182,7 +186,9 @@ export function playToTheEnd(game: Game, team: string): Fact[] {
 				day: number | null;
 			};
 			if (day === null) return facts;
-			facts.push(...game.send("season.playDay", { day, maxSeries: 2 }));
+			facts.push(
+				...game.send("season.playDay", { day, maxSeries: batchSize() }),
+			);
 		}
 	}
 }

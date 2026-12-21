@@ -116,10 +116,10 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 
 | # | Comportamiento | Límite |
 | --- | --- | --- |
-| B1 | Contenido nuevo empaquetado (jugadores, equipos, staff, estadísticas, leyendas y agentes libres reales) | 3,5 MB sin comprimir (estimado: unos 3,1 MB, §4.11) |
+| B1 | Contenido nuevo empaquetado (jugadores, equipos, staff, estadísticas, leyendas y agentes libres reales) | 3,5 MB sin comprimir (estimado: unos 3,2 MB, §4.11) |
 | B2 | `season-size.bench` con segundas divisiones y leyendas | 64 MB por año (hoy 58 MB) y 50 ms de p95 al guardar, con la regla de #1416 |
 | B3 | Año IA en `bench.yml` | 60 s de CPU (hoy 36 s); objetivo del plan, +3 % como mucho |
-| B4 | Evolución anual con unos 1.790 jugadores | Una pasada por jugador y atributo, por conteo (E15 del plan 16) |
+| B4 | Evolución anual con unos 1.765 jugadores | Una pasada por jugador y atributo, por conteo (E15 del plan 16) |
 
 ### Interfaz (`apps/desktop`)
 
@@ -277,40 +277,42 @@ Con A, la forma de un jugador de segunda no cambia en la temporada y los minutos
 | Cada internacional jugado (Worlds, MSI, First Stand) | 1 |
 | Premios (MVP) | Leaguepedia no los tiene en `TournamentResults`; se buscan en el paso 3 y, si hay tabla, MVP de liga 3 (plan 16) |
 
+En Worlds solo cuenta el evento principal para títulos, finales y participación (decisión del 21-12). Quedan fuera las finales regionales, los clasificatorios y el play-in. Cada internacional suma una sola participación por año.
+
 Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se puede medir para años antiguos.
 
-- **Elegibilidad (L2):** no jugó partidas oficiales en 2025 ni 2026; no está en una plantilla ni en el staff del contenido; en Leaguepedia, sin equipo o con equipo solo como streamer o caster (no coach, mánager ni dueño); fecha de nacimiento; 36 años o menos.
-- **Umbral (decidido, [DU9](#9-decisiones-del-usuario-17-12-2026)): 25 puntos**, con los que entran 45 (con 30 serían 29; con 20, 54).
-- **Excepciones (L2a):** `legend-exceptions.ts`, con el motivo. Los títulos de 2013–2015 están incompletos en Leaguepedia (Imp aparece con 3,5 puntos pese a ganar Worlds 2014), así que la tabla corrige esos casos.
+- **Elegibilidad (L2):** no jugó partidas oficiales en la temporada del snapshot ni en la anterior; no está en una plantilla ni en el staff del contenido; en Leaguepedia, sin equipo o con equipo solo como streamer o caster (no coach, mánager ni dueño); fecha de nacimiento; 36 años o menos.
+- **Umbral (decidido, [DU9](#9-decisiones-del-usuario-17-12-2026)): 25 puntos**, con los que entran 21 (con 30 serían 16; con 20, 40). Medido el 21-12, sin las finales regionales.
+- **Excepciones (L2a):** `legend-exceptions.ts`, con el motivo. Cargo compara los enlaces sin distinguir mayúsculas, y la selección también: Imp tiene partidas y su título de Worlds 2014 enlazados como «imp», así que entra por la regla y deja de ser excepción. En la misma tabla están las competiciones fuera de la lista cuyos campeones cuentan para el último año (el All-Star de la LPL de 2022, fechado en 2023).
 - **Prime (L3, L4):** el año de más nivel con 30 o más partidas en liga top, con las recetas de entonces (§3.1: antes de 2019, visión y daño estimados). Una consulta agregada por liga y año.
 - **Versión actual (decidido, [DU8](#9-decisiones-del-usuario-17-12-2026)):** el núcleo envejece el prime año a año con las curvas del plan 16 al crear la carrera (C2). Lectura y Veteranía quedan como en su mejor año o suben; Mecánicas y Línea bajan con la edad. Los años retirado suman la bajada de agente libre del plan 16. Diferencia con la IDEA: Constancia está en Veteranía desde el plan 16 (11-12), así que no baja con la edad.
 - Conocimiento inicial: 45, porque su carrera es pública pero no cuánto ha perdido (a calibrar con el plan 19).
 
-**Con umbral 25 (45 jugadores, medido el 17-12):**
+**Con umbral 25 (21 jugadores, medido el 21-12):**
 
 | Región | Jugadores y puntos |
 | --- | --- |
-| Corea (15) | Bang 61, Wolf 57, Ambition 56, GorillA 48, PraY 48, CuVee 47, Bengi 42, Khan 41, Smeb 32, Mystic 30, Haru 28, Blank 28, Watch 27, MaRin 26, Fly 26 |
-| Norteamérica (12) | Jensen 70, Bjergsen 54, WildTurtle 44, Smoothie 42, Xmithie 42, Meteos 34, Svenskeren 32, Balls 29, Hai 29, Hauntzer 28, LemonNation 28, Stixxay 26 |
-| China (8) | Uzi 60, Ming 50, Zz1tai 30, Condi 28, Mlxg 28, NaMei 28, 957 26, Yagao 26 |
-| LCP (7) | SwordArt 40, Unified 40, Hanabi 36, Ziv 35, Westdoor 32, Mountain 30, Albis 30 |
-| EMEA (3) | YellOwStaR 34, Broxah 32, Kobbe 26 |
+| Corea (10) | Bang 65, Wolf 62, Bengi 47,5, Khan 40, Blank 31,5, GorillA 31,5, PraY 31,5, Imp 26, MaRin 25,5, Ambition 25 |
+| Norteamérica (5) | Xmithie 41,5, Bjergsen 41, WildTurtle 35,5, Jensen 32,5, Svenskeren 30 |
+| China (3) | Uzi 42, Mlxg 27,5, Lwx 26 |
+| LCP (2) | SwordArt 42,5, Hanabi 32,5 |
+| EMEA (1) | YellOwStaR 33 |
 | Brasil (0) | — |
 
 **Lista de control** (24 nombres que un aficionado esperaría, escrita antes de mirar la regla) frente a la regla con umbral 25:
 
 | Jugador | Puntos | Resultado | Motivo |
 | --- | --- | --- | --- |
-| Uzi, Bang, Bjergsen, Smeb, MaRin, Mlxg | 60, 61, 54, 32, 26,5, 27,5 | Entra | — |
-| Imp | 3,5 | **Excepción** | Campeón de Worlds 2014; su título no aparece enlazado |
-| Ning | 19,5 | **Excepción** | Campeón y MVP de Worlds 2018; pocos años en liga top |
-| Froggen | 13 | **Excepción** | Icono de la LEC sin títulos grandes |
+| Uzi, Bang, Bjergsen, MaRin, Mlxg, Imp | 42, 65, 41, 25,5, 27,5, 26 | Entra | — |
+| Smeb | 24,5 | **Excepción** | Justo por debajo del corte de 25 sin las finales regionales (decisión del usuario, 21-12) |
+| Ning | 22,5 | **Excepción** | Campeón y MVP de Worlds 2018; pocos años en liga top |
+| Froggen | 12 | **Excepción** | Icono de la LEC sin títulos grandes |
 | Faker, TheShy, Rookie, Doinb, Rekkles, Jankos, Doublelift, Maple, Levi | — | Fuera | Jugaron partidas oficiales en 2025 o 2026 |
-| Deft | 45 | Fuera | Leaguepedia lo tiene en la plantilla de Nongshim RedForce |
+| Deft | — | Fuera | Leaguepedia lo tiene en la plantilla de Nongshim RedForce |
 | Mata, Clearlove, Perkz | — | Fuera | Están en el staff del contenido |
 | xPeke, brTT | — | Fuera | Dueño de Astralis y mánager de paiN Gaming |
 
-Con las tres excepciones, **48 leyendas**. Ningún nombre de la lista queda fuera sin un motivo de elegibilidad (L7).
+Con las tres excepciones, **24 leyendas**. Ningún nombre de la lista queda fuera sin un motivo de elegibilidad (L7).
 
 ### 4.6 Leyendas: coste y mercado (decidido, [DU4](#9-decisiones-del-usuario-17-12-2026))
 
@@ -367,9 +369,9 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 
 | Medida | Estimación | Límite |
 | --- | --- | --- |
-| Jugadores nuevos | Unos 680 de segunda (unos 104 equipos), 48 leyendas y unos 680 agentes libres reales: unos 1.790 en total con los 385 de hoy | — |
+| Jugadores nuevos | Unos 680 de segunda (unos 104 equipos), 24 leyendas y unos 680 agentes libres reales: unos 1.765 en total con los 385 de hoy | — |
 | Estado de la carrera | Unos 1.400 jugadores más que evolucionan (×4,6); es lo que más pesa al guardar. Si B2 no cabe, el estado guarda solo los atributos que cambiaron frente al contenido | 50 ms de p95 al guardar (B2) |
-| Contenido empaquetado nuevo | Medido sobre el contenido de hoy: 2,2 KB por jugador con estadísticas del año anterior, 1,55 KB sin ellas y 4,1 KB por equipo con su staff. Segundas, 1,9 MB; agentes libres, 1,05 MB; leyendas, 0,07 MB; perfiles de jugador del staff, 0,12 MB: **unos 3,1 MB** | 3,5 MB (B1) |
+| Contenido empaquetado nuevo | Medido sobre el contenido de hoy: 2,2 KB por jugador con estadísticas del año anterior, 1,55 KB sin ellas y 4,1 KB por equipo con su staff. Segundas, 1,9 MB; agentes libres, 1,05 MB; leyendas, unos 150 KB con la procedencia; perfiles de jugador del staff, 0,12 MB: **unos 3,2 MB** | 3,5 MB (B1) |
 | Snapshots de partidas de segunda en el repo | Unos 7 MB, nunca en la app | Solo los importa el pipeline (D13) |
 | Fichero de un año | Con A, solo el estado más grande y `players.developed` | 64 MB (B2) |
 | CPU de un año IA | Mercado con unos 100 clubes más y 1.250 candidatos más: menos de 1 s | +3 % (B3) |
@@ -437,5 +439,5 @@ Los pasos 1–4, 8 y 9 no cambian hechos de ninguna carrera; 1–4 pueden ir ya.
 | DU6 | Petición: jugadores reales sin equipo | **Agentes libres en el mundo desde el primer día**, también los que ya no juegan o están marcados como retirados; con atributos de sus últimos datos reales, la curva de edad y los años sin jugar. Los regens siguen inventados |
 | DU7 | ¿Desde qué año entran los agentes libres reales? | **Desde 2016** (última partida oficial): unos 680; lo que no traen esos años (daño, visión), estimado y marcado |
 | DU8 | ¿Cómo se calcula la versión actual? | **El mejor año** (el último, para los agentes libres) **envejecido con las curvas del plan 16** y la bajada de agente libre por los años sin jugar |
-| DU9 | ¿Con qué umbral entran las leyendas? | **25 puntos:** 45 por la regla más 3 excepciones (Imp, Ning y Froggen), 48 |
+| DU9 | ¿Con qué umbral entran las leyendas? | **25 puntos:** 45 por la regla más 3 excepciones (Imp, Ning y Froggen), 48. Desde el 21-12, sin finales regionales: 24, con Smeb como excepción en lugar de Imp, que entra por la regla (§4.5) |
 | DU10 | ¿Pueden volver a jugar los exjugadores del staff? | **Sí, cualquiera del staff de cualquier club** que cumpla la regla de los agentes libres: oferta de contrato de jugador en ventana, con su buyout de staff si es de otro club; su puesto queda vacío; la IA hace lo mismo |

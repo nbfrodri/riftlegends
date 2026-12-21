@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -34,6 +35,7 @@ import {
 	SCHEMA_VERSION,
 } from "@rift-legends/persistence";
 import { playToTheEnd } from "../../../../packages/core/career/career.fixtures";
+import { INITIAL_BATCH, nextBatch } from "../shared/advance-batch";
 import { careerSnapshot } from "./career";
 import { percentile } from "./save-p95.fixtures";
 
@@ -311,14 +313,8 @@ export function measureGrowth(
 /** Why a career saved: the kind of command, as the app sends them. */
 type SaveKind = "draft" | "mid-day" | "day" | "series";
 
-/**
- * Plays a real career to the end of its season as the app does (#729): days
- * in batches of two series, the user's series drafted command by command or
- * simulated in turns, each command saved in the career's file by the host's
- * own snapshot. Returns what each save cost, by the kind of command.
- */
-export function measureCareer(team: string, seed: number, dir: string) {
-	let session: Session<CareerState> = openSession(
+function openBenchCareer(): Session<CareerState> {
+	return openSession(
 		1,
 		careerStateWith({
 			id: "bench",
@@ -332,10 +328,32 @@ export function measureCareer(team: string, seed: number, dir: string) {
 			},
 		}),
 	);
+}
+
+function saveKind(command: string, state: CareerState): SaveKind {
+	if (command === "season.playDay")
+		return state.career?.season?.dayLog ? "mid-day" : "day";
+	return command.startsWith("season.play") ||
+		command === "season.simulateSeries"
+		? "series"
+		: "draft";
+}
+
+/**
+ * Plays a real career to the end of its season as the app does (#729): days
+ * in adaptive batches, the user's series drafted command by command or
+ * simulated in turns, each command saved in the career's file by the host's
+ * own snapshot. Returns what each save cost, by the kind of command.
+ */
+export function measureCareer(team: string, seed: number, dir: string) {
+	let maxSeries = INITIAL_BATCH;
+	let overviews = 0;
+	let session = openBenchCareer();
 	let store: CareerStore | undefined;
 	const saves: { kind: SaveKind; serialize: number; write: number }[] = [];
 
 	const send = (kind: string, payload: object) => {
+		const startBatch = performance.now();
 		const parsed = parseCommand(careerCommands, {
 			v: CONTRACT_VERSION,
 			sessionId: session.id,
@@ -362,24 +380,18 @@ export function measureCareer(team: string, seed: number, dir: string) {
 			});
 		const written = performance.now();
 		if (kind !== "career.create") {
-			const season = session.state.career?.season;
 			saves.push({
-				kind: kind.startsWith("season.play")
-					? kind === "season.playDay"
-						? season?.dayLog
-							? "mid-day"
-							: "day"
-						: "series"
-					: kind === "season.simulateSeries"
-						? "series"
-						: "draft",
+				kind: saveKind(kind, session.state),
 				serialize: serialized - started,
 				write: written - serialized,
 			});
 		}
+		if (kind === "season.playDay")
+			maxSeries = nextBatch(handled.response.facts, written - startBatch);
 		return handled.response.facts as never;
 	};
 	const query = (kind: string, params: object) => {
+		if (kind === "season.overview") overviews++;
 		const result = careerDispatcher.query(session, {
 			v: CONTRACT_VERSION,
 			sessionId: session.id,
@@ -391,10 +403,20 @@ export function measureCareer(team: string, seed: number, dir: string) {
 	};
 
 	send("career.create", { team, seed });
-	playToTheEnd(
+	const facts = playToTheEnd(
 		{ send, query, season: () => session.state.career?.season },
 		team,
+		() => maxSeries,
 	);
 	store?.close();
+	const advances = saves.filter(
+		({ kind }) => kind === "day" || kind === "mid-day",
+	).length;
+	const digest = createHash("sha256")
+		.update(JSON.stringify(facts))
+		.digest("hex");
+	console.log(
+		`career: ${advances} day saves, ${saves.length} total saves, ${overviews} season.overview queries, facts SHA-256 ${digest}`,
+	);
 	return saves;
 }
