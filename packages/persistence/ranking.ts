@@ -1,0 +1,141 @@
+import type { DatabaseSync } from "node:sqlite";
+import type { Projections } from "@rift-legends/core";
+import { z } from "zod";
+
+export const RANKING_TABLES = `
+CREATE TABLE projections_ranking_series (
+	year INTEGER NOT NULL,
+	position INTEGER NOT NULL,
+	team TEXT NOT NULL,
+	week INTEGER NOT NULL,
+	opponent TEXT NOT NULL,
+	competition TEXT NOT NULL,
+	stage TEXT NOT NULL,
+	wins INTEGER NOT NULL,
+	losses INTEGER NOT NULL,
+	before INTEGER NOT NULL,
+	expected INTEGER NOT NULL,
+	k INTEGER NOT NULL,
+	m INTEGER NOT NULL,
+	change INTEGER NOT NULL,
+	PRIMARY KEY (year, position, team)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX ranking_series_by_team ON projections_ranking_series (team, year, week);
+
+CREATE TABLE projections_ranking_weeks (
+	year INTEGER NOT NULL,
+	week INTEGER NOT NULL,
+	team TEXT NOT NULL,
+	points INTEGER NOT NULL,
+	place INTEGER NOT NULL,
+	PRIMARY KEY (year, week, team)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX ranking_weeks_by_team ON projections_ranking_weeks (team);
+`;
+
+const entry = z.tuple([z.string(), z.int()]);
+export const rankingContext = z.strictObject({
+	year: z.int(),
+	teams: z.array(
+		z.object({
+			id: z.string(),
+			competition: z.string(),
+			region: z.string(),
+			rank: z.int(),
+		}),
+	),
+	stages: z.array(
+		z.tuple([
+			z.string(),
+			z.enum(["roundRobin", "groups", "swiss", "singleElim", "doubleElim"]),
+		]),
+	),
+	points: z.array(entry),
+	previous: z.array(entry),
+	week: z.int().nullable(),
+});
+
+const ratingRow = z.object({ id: z.string(), rating: z.int() });
+
+/** Read only team ratings from the career's copy. Old copies have none. */
+export function savedRatings(db: DatabaseSync) {
+	return db
+		.prepare(`SELECT json_extract(t.value,'$.id') AS id,
+		json_extract(t.value,'$.rating') AS rating
+		FROM content c, json_each(c.json,'$.match.teams') t
+		WHERE json_type(t.value,'$.rating')='integer'`)
+		.all()
+		.map((row) => ratingRow.parse(row));
+}
+
+type RankingRows = Pick<Projections, "rankingSeries" | "rankingWeeks">;
+
+export function addRanking(
+	db: DatabaseSync,
+	{ rankingSeries, rankingWeeks }: RankingRows,
+) {
+	if (rankingSeries.length) {
+		const insert = db.prepare(`INSERT INTO projections_ranking_series
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+		for (const row of rankingSeries)
+			insert.run(
+				row.year,
+				row.position,
+				row.team,
+				row.week,
+				row.opponent,
+				row.competition,
+				row.stage,
+				...row.score,
+				row.before,
+				row.expected,
+				row.k,
+				row.m,
+				row.change,
+			);
+	}
+	if (rankingWeeks.length) {
+		const insert = db.prepare(
+			"INSERT INTO projections_ranking_weeks VALUES (?, ?, ?, ?, ?)",
+		);
+		for (const { year, week, team, points, place } of rankingWeeks)
+			insert.run(year, week, team, points, place);
+	}
+}
+
+const key = { year: z.int(), week: z.int(), team: z.string() };
+const weekRow = z.object({ ...key, points: z.int(), place: z.int() });
+const seriesRow = z.object({
+	...key,
+	position: z.int(),
+	opponent: z.string(),
+	competition: z.string(),
+	stage: z.string(),
+	wins: z.int(),
+	losses: z.int(),
+	before: z.int(),
+	expected: z.int(),
+	k: z.int(),
+	m: z.int(),
+	change: z.int(),
+});
+
+export function readRanking(db: DatabaseSync): RankingRows {
+	return {
+		rankingSeries: db
+			.prepare(
+				"SELECT * FROM projections_ranking_series ORDER BY year, position, team",
+			)
+			.all()
+			.map((row) => {
+				const { wins, losses, ...data } = seriesRow.parse(row);
+				return { ...data, score: [wins, losses] as const };
+			}),
+		rankingWeeks: db
+			.prepare(
+				"SELECT * FROM projections_ranking_weeks ORDER BY year, week, team",
+			)
+			.all()
+			.map((row) => weekRow.parse(row)),
+	};
+}

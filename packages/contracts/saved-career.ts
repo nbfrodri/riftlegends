@@ -164,7 +164,7 @@ export interface CheckedCareer {
 	readonly records: ReadonlyMap<string, SavedSeriesRecord>;
 }
 
-const isState = (value: unknown): value is SavedCareerState =>
+export const isSavedCareerState = (value: unknown): value is SavedCareerState =>
 	savedCareerState.safeParse(value).success;
 
 type ContentCopy = Omit<SavedContent, "content"> & {
@@ -223,7 +223,7 @@ export function checkSavedCareer({
 	state,
 	records,
 }: ParsedCareer): CheckedCareer | undefined {
-	if (!isState(state)) return undefined;
+	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content)) return undefined;
 	const year = state.season.season?.year;
 	const checked = new Map<string, SavedSeriesRecord>();
