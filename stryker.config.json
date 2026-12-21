@@ -8,6 +8,7 @@
 	"mutate": [
 		"packages/core/**/*.ts",
 		"!packages/core/**/*.test.ts",
+		"!packages/core/**/*.fixtures.ts",
 		"!packages/core/test/**",
 		"!packages/core/**/fixtures/**"
 	],

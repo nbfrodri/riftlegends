@@ -63,3 +63,14 @@ test("a partial run only reports: the core score needs every shard", () => {
 	expect(result.stdout).toContain("| **core** | **10.00 %** | 1 | 0 | 9 |");
 	expect(result.stdout).toContain("partial run");
 });
+
+test("each requested shard needs valid mutants even in report-only mode", () => {
+	report("a", { Killed: 1 });
+	report("b", {});
+	report("c", { RuntimeError: 2, CompileError: 1 });
+	for (const args of [["b"], ["a,b"], ["a,c", "--report-only"]]) {
+		const result = run(...args);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain("no valid mutants for core-");
+	}
+});
