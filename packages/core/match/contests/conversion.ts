@@ -85,8 +85,8 @@ const FINAL_PUSH = idiv(
 
 /**
  * The base turret the final push of `side` takes on the way at second `at`,
- * if any: one draw per lane and window, on its own stream keyed by the
- * second the window ends, and only one whose siege ends before then.
+ * if any, and only one whose siege ends before `until`: one draw per lane
+ * and game on its own stream, as the pros' share is one per game.
  */
 function onTheWay(
 	state: MatchState,
@@ -101,7 +101,14 @@ function onTheWay(
 		const next = target(loser, lane, at, how);
 		if (next?.kind !== "tower" || next.tier !== BASE_TIER) continue;
 		const rng = createRng(
-			deriveSeed(seed, SCOPES.match, game, until, CONTEST_IDS.finalPush, index),
+			deriveSeed(
+				seed,
+				SCOPES.match,
+				game,
+				CONTEST_IDS.finalPush,
+				side === "blue" ? 0 : 1,
+				index,
+			),
 		);
 		const aim: Goal = { kind: "structure", lane, next };
 		if (
