@@ -80,6 +80,21 @@ test("J3 keeps played champions ahead of role fillers and uses exposure for mast
 	expect(mastery.get("Jinx")).toBeGreaterThan(mastery.get("Kaisa") ?? 100);
 });
 
+test("reversing a win swaps the stored ratings and global seeds", () => {
+	const ranking = (winner: string) =>
+		buildPlayerTeamContent([
+			snapshot([game(1, [line("Starter")], winner)], "LEC"),
+		]).teams;
+	expect(ranking("Alpha")).toMatchObject([
+		{ id: "Alpha", rating: 27, seed: 1 },
+		{ id: "Beta", rating: -27, seed: 2 },
+	]);
+	expect(ranking("Beta")).toMatchObject([
+		{ id: "Beta", rating: 27, seed: 1 },
+		{ id: "Alpha", rating: -27, seed: 2 },
+	]);
+});
+
 test("J4 uses game results, chooses the head coach, copies logo and keeps real players in every role", () => {
 	const content = buildPlayerTeamContent([
 		snapshot([game(1, [line("Starter")], "Beta")]),

@@ -105,7 +105,11 @@ function load(): PackagedContent {
 	return {
 		draft,
 		match,
-		exhibitionVersion: contentVersionOf(source),
+		// Starting ratings only affect career rankings, not exhibition games.
+		exhibitionVersion: contentVersionOf({
+			...source,
+			teams: teams.map(({ rating: _rating, ...team }) => team),
+		}),
 		// Only careers read the staff (plan 29): it joins the exhibition version
 		// with the first `sim:` step whose games read it (#1442).
 		version: contentVersionOf({ ...source, staff, previousSeason }),
