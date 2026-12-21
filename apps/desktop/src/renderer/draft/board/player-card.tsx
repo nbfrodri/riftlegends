@@ -16,6 +16,7 @@ import {
 	areaAverage,
 	SHORT_ATTRIBUTES,
 } from "../../attribute-areas";
+import { EstimatedMark } from "../../estimated-mark";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
 import { useDraftContent } from "../session";
@@ -380,13 +381,7 @@ export function AttributeGrid<K extends string, A extends string>({
 													<span className="relative focus-visible:outline-offset-1">
 														{value}
 														{/* #858: estimated values keep their level color; only this mark sets them apart. */}
-														<span
-															aria-hidden="true"
-															data-slot="estimated-mark"
-															className="absolute top-0 left-full pl-px font-normal text-[0.75em] text-muted leading-none"
-														>
-															*
-														</span>
+														<EstimatedMark />
 													</span>
 												</Tooltip>
 											) : (

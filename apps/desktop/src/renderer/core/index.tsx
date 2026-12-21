@@ -183,7 +183,10 @@ const careerRules: typeof sharedRules = {
 	...sharedRules,
 	"series.options": rosterFact,
 	"content.database": (fact) =>
-		rosterFact(fact) || fact.type === "staff.assigned",
+		rosterFact(fact) ||
+		fact.type === "staff.assigned" ||
+		// The club that is left gets its AI's posts back.
+		fact.type === "career.offerAccepted",
 	"team.profile": (fact) => profileFact(fact) || rosterFact(fact),
 };
 

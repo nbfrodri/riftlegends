@@ -293,8 +293,8 @@ test("changing clubs refreshes the staff posts of the career's database (#1440)"
 	await act(async () =>
 		emit([{ type: "career.offerAccepted", position: 0, to: "shoal" }]),
 	);
-	expect(api.query.mock.calls.map(([query]) => query.kind)).toContain(
-		"content.database",
+	expect(api.query).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ kind: "content.database" }),
 	);
 });
 

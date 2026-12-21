@@ -81,7 +81,7 @@ export function TeamList({
 							<span className="flex w-6 shrink-0 justify-center">
 								<PlayerStatusIcon status="coach" size={16} />
 							</span>
-							{members.length ? (
+							{members.some((member) => member.team === team.id) ? (
 								<span className="whitespace-nowrap">
 									{t("database.team.style", { style })}
 								</span>

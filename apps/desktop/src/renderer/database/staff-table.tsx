@@ -11,6 +11,7 @@ import {
 } from "@rift-legends/ui-kit/components/data-table";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EstimatedText } from "../estimated-mark";
 import { FilterPanel } from "../filter-panel";
 import { Choice, LeagueChoice } from "./database-filter-panel";
 import { PersonTable } from "./database-tables";
@@ -37,6 +38,16 @@ export function knownRole({ knownRole: post }: StaffMember, t: Translate) {
 		? `${label} (${t(`market.role.${post.position}`)})`
 		: label;
 }
+/** The role read from the source; an estimated one says so (plan 29, D2). */
+export function KnownRole({ member }: { member: StaffMember }) {
+	const { t } = useTranslation();
+	const role = knownRole(member, t);
+	return member.estimated?.includes("role") ? (
+		<EstimatedText>{role}</EstimatedText>
+	) : (
+		role
+	);
+}
 export function StaffTable({
 	members,
 	onOpen,
@@ -52,7 +63,11 @@ export function StaffTable({
 			id: "role",
 			header: t("staff.known"),
 			value: (p) => knownRole(p, t),
-			cell: (p) => <CellText>{knownRole(p, t)}</CellText>,
+			cell: (p) => (
+				<CellText>
+					<KnownRole member={p} />
+				</CellText>
+			),
 			width: "11rem",
 		}),
 		[t],

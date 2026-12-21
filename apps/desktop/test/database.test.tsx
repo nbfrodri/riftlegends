@@ -640,15 +640,13 @@ it("shows who holds a post with the level of that post and opens the card (#1440
 	const teamId = db.teams.find((t) => t.name === team)?.id ?? "";
 	const analyst = members.find((m) => m.name === "Ryu");
 	if (!db.staff || !analyst) throw new Error("Missing staff");
-	const vacant = db.staff.positions[teamId];
-	if (!vacant) throw new Error("Missing posts");
 	const onStaff = vi.fn();
 	await renderWithCore(
 		<StaffPosts
 			team={teamId}
 			members={members}
 			positions={{
-				[teamId]: { ...vacant, headCoach: null, analysts: [analyst.id] },
+				[teamId]: { analysts: [analyst.id], positionalCoaches: {} },
 			}}
 			onStaff={onStaff}
 		/>,
