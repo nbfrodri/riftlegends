@@ -148,6 +148,13 @@ function folded(): Projections {
 			key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
 	const byTeam = by((r: { team: string }) => r.team);
 	return {
+		moves: rows.moves,
+		placings: [...rows.placings].sort(
+			by((r) => [r.year, r.competition, r.stage, r.team].join(" ")),
+		),
+		rosters: [...rows.rosters].sort(
+			by((r) => [r.year, r.competition, r.team, r.player, r.role].join(" ")),
+		),
 		honours: [...rows.honours].sort(
 			by(({ year, competition }) => `${year} ${competition}`),
 		),
@@ -223,6 +230,103 @@ describe("projections saved with each command (R1)", () => {
 		);
 	}, 60_000);
 
+	it("keeps every retirement at the same fact position and staff swaps after a rebuild (P6, P8)", () => {
+		const path = save(file(), []);
+		const start = log.length;
+		const facts: Fact[] = [
+			{
+				position: start,
+				type: "staff.assigned",
+				team: "forge",
+				post: { role: "assistantCoach" },
+				person: "first",
+				after: { headCoach: "second" },
+			},
+			{
+				position: start + 1,
+				type: "players.retired",
+				season: 2026,
+				players: [{ player: "z" }, { player: "a" }],
+			},
+			{
+				position: start + 2,
+				type: "players.retired",
+				season: 2026,
+				players: [],
+			},
+		];
+		const store = openCareer(path);
+		try {
+			store.save(record(facts));
+		} finally {
+			store.close();
+		}
+		const moves = projections(path).moves;
+		expect(moves.slice(-3)).toMatchObject([
+			{
+				position: start,
+				person: "first",
+				post: { role: "assistantCoach" },
+				coach: "second",
+			},
+			{ position: start + 1, person: "z", kind: "player" },
+			{ position: start + 1, person: "a", kind: "player" },
+		]);
+		edit(path, "UPDATE projections_meta SET version = 4");
+		expect(projections(path).moves).toEqual(moves);
+	});
+
+	it("carries the club's own head coach across a reopen to the change of club (P7)", () => {
+		const path = save(file(), []);
+		const start = log.length;
+		const staff = { analysts: [], positionalCoaches: {} };
+		const facts: Fact[] = [
+			{
+				position: start,
+				type: "staff.assigned",
+				team: "forge",
+				post: { role: "headCoach" },
+				person: null,
+				before: { ...staff, headCoach: "ana" },
+				after: staff,
+			},
+			{
+				position: start + 1,
+				type: "career.offerAccepted",
+				offerId: "o1",
+				from: "forge",
+				to: "shoal",
+			},
+		];
+		for (const fact of facts) {
+			const store = openCareer(path);
+			try {
+				store.save(record([fact]));
+			} finally {
+				store.close();
+			}
+		}
+		const rows = projections(path);
+		expect(rows.moves.at(-1)).toMatchObject({
+			position: start + 1,
+			person: "ana",
+			to: "forge",
+			coach: "ana",
+		});
+		edit(path, "UPDATE projections_meta SET version = 5");
+		expect(projections(path)).toEqual(rows);
+	});
+
+	it("resumes across the last game, its series and the final standings (P8)", () => {
+		const types = log.map((f) => f.type);
+		const lastGame = types.lastIndexOf("match.ended");
+		const lastSeries = types.lastIndexOf("competition.seriesRecorded");
+		expect(lastSeries).toBeGreaterThan(lastGame);
+		expect(
+			projections(save(file(), [lastGame + 1, lastSeries + 1], [true, true])),
+		).toEqual(folded());
+	});
+
 	it("do not depend on the batch: the club survives a cut right after career.created", () => {
 		const cut = log.findIndex(({ type }) => type === "season.created");
 		expect(projections(save(file(), [cut], [true]))).toEqual(folded());
@@ -248,9 +352,12 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_head_to_head",
 			"projections_honours",
 			"projections_meta",
+			"projections_moves",
+			"projections_placings",
 			"projections_players",
 			"projections_ranking_series",
 			"projections_ranking_weeks",
+			"projections_rosters",
 			"projections_teams",
 			"projections_trajectory",
 		]);
@@ -283,7 +390,46 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 5 });
+		).toEqual({ version: 6 });
+	});
+
+	// #1733 shipped version 5 with the ranking and none of the history (#1716).
+	it("rebuilds the tables of version 5 on open, with the history, and saves on", () => {
+		const cut = log.map(({ type }) => type).lastIndexOf("match.ended");
+		const path = join(dir(), "v5.sqlite");
+		createCareer(path, {
+			meta,
+			content,
+			record: record(log.slice(0, cut)),
+		}).close();
+		edit(
+			path,
+			`UPDATE projections_meta SET version = 5,
+				context = json_remove(context, '$.candidates', '$.pending.games');
+			DROP TABLE projections_moves;
+			DROP TABLE projections_placings;
+			DROP TABLE projections_rosters;
+			DROP TABLE projections_honours;
+			CREATE TABLE projections_honours (
+				year INTEGER NOT NULL, competition TEXT NOT NULL, team TEXT NOT NULL,
+				PRIMARY KEY (year, competition)
+			) STRICT;`,
+		);
+		const store = openCareer(path);
+		try {
+			store.save(record(log.slice(cut)));
+		} finally {
+			store.close();
+		}
+		const rows = projections(path);
+		expect(rows).toEqual(folded());
+		expect(
+			peek(path, (db) =>
+				db.prepare("SELECT version FROM projections_meta").get(),
+			),
+		).toEqual({ version: 6 });
+		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
+			expect(rows[key].length).toBeGreaterThan(0);
 	});
 });
 
@@ -291,7 +437,7 @@ describe("the columns of the projections", () => {
 	// The tables are a cache: changing a column without raising the version
 	// leaves old files with the old columns. When this fails, raise
 	// PROJECTIONS_VERSION and pin the new columns and version here.
-	it("are the ones of version 5", () => {
+	it("are the ones of version 6", () => {
 		const path = save(file(), [50]);
 		const columns = (table: string) =>
 			peek(path, (db) =>
@@ -304,12 +450,14 @@ describe("the columns of the projections", () => {
 			version: peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
+			honours: columns("projections_honours"),
 			players: columns("projections_players"),
 			teams: columns("projections_teams"),
 			series: columns("projections_ranking_series"),
 			weeks: columns("projections_ranking_weeks"),
 		}).toEqual({
-			version: { version: 5 },
+			version: { version: 6 },
+			honours: ["year", "competition", "team", "position", "mvp"],
 			series: [
 				"year",
 				"position",
