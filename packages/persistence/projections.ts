@@ -285,34 +285,41 @@ function sumOf(row: Readonly<Record<string, unknown>>, name: string): number {
 /** Whether `table` is one of the projections' tables, of any version. */
 export const isProjection = (table: string) => table.startsWith("projections_");
 
-/** Drops every projection table, of any version, so the next open rebuilds them. */
-export function dropProjections(db: DatabaseSync) {
-	const tables = db
+/** The tables of this version, as `TABLES` creates them. */
+const CURRENT_TABLES = [...TABLES.matchAll(/CREATE TABLE (\w+)/g)].map(
+	(match) => String(match[1]),
+);
+
+/** The projection tables the file has, of any version. */
+const projectionTables = (db: DatabaseSync) =>
+	db
 		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
 		.all()
 		.map(({ name }) => String(name))
 		.filter(isProjection);
-	for (const name of tables)
+
+/** Drops every projection table, of any version, so the next open rebuilds them. */
+export function dropProjections(db: DatabaseSync) {
+	for (const name of projectionTables(db))
 		db.exec(`DROP TABLE "${name.replaceAll('"', '""')}"`);
 }
 
 /**
- * Makes the tables of an opened career current: without them, or with
+ * Makes the tables of an opened career current: with one missing, or of
  * another version, they are dropped and every fact is folded again, up to
  * the day reached they last saved, if they did. Then it projects any fact
  * they have not seen yet.
  */
 export function syncProjections(db: DatabaseSync) {
-	const meta = db
-		.prepare(
-			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'projections_meta'",
-		)
-		.get()
+	const tables = new Set(projectionTables(db));
+	const meta = tables.has("projections_meta")
 		? db.prepare("SELECT * FROM projections_meta").get()
 		: undefined;
 	// Older versions have no `reached`: their week closes at the next save.
 	const reached = typeof meta?.reached === "number" ? meta.reached : undefined;
-	const current = meta?.version === PROJECTIONS_VERSION;
+	const current =
+		meta?.version === PROJECTIONS_VERSION &&
+		CURRENT_TABLES.every((table) => tables.has(table));
 	const { position: end } = position.parse(
 		db.prepare("SELECT position FROM state").get(),
 	);
