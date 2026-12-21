@@ -80,6 +80,19 @@ const play = (
 	return session;
 };
 
+/** Plays the first day of each month, each once the copy of the last is written. */
+const playMonths = async (
+	store: CareerFile,
+	from: Session<Toy>,
+	...months: readonly string[]
+) => {
+	let session = from;
+	for (const month of months) {
+		session = play(store, session, `2026-${month}-01`);
+		await store.backedUp();
+	}
+};
+
 /**
  * A closed career with copies of February and March, the career itself on
  * 10 March. Each copy is written one day after the previous one.
@@ -388,11 +401,7 @@ describe("restoring a copy (B4)", () => {
 		mkdirSync(backups("c1"), { recursive: true });
 		writeFileSync(mine, "mine");
 		utimesSync(mine, new Date(0), new Date(0));
-		let next = session;
-		for (const month of ["02", "03", "04"]) {
-			next = play(store, next, `2026-${month}-01`);
-			await store.backedUp();
-		}
+		await playMonths(store, session, "02", "03", "04");
 		store.close();
 		expect(readdirSync(backups("c1")).sort()).toEqual([
 			"month-2026-02.sqlite",
@@ -418,8 +427,7 @@ describe("restoring a copy (B4)", () => {
 		mkdirSync(backups("c1"), { recursive: true });
 		copyFileSync(file("c1"), copyFile("c1", "safety-migrate"));
 		const summer = careers.open("c1");
-		play(summer, session, "2026-07-01", "2026-08-01", "2026-09-01");
-		await summer.backedUp();
+		await playMonths(summer, session, "07", "08", "09");
 		summer.close();
 		for (const month of ["07", "08", "09"])
 			written("c1", `month-2026-${month}`, `2025-${month}-01T00:00:00Z`);
