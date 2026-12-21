@@ -20,7 +20,7 @@ type Game = ReturnType<typeof careerCore>;
 
 /**
  * A league of six where Shoal's players are at 0. Shoal is the second seed,
- * so its board asks for the final, which it misses: a grave season.
+ * so its board asks for the final, which it misses.
  */
 const shoalAtZero = (): SeasonContent => {
 	const match = shortLeague(6);
@@ -152,15 +152,13 @@ describe("C7 a change of club in the middle of a season", () => {
 		).toEqual([]);
 		expect(careerOf(game).objectives).toEqual([]);
 		// That season, without verdicts, is still the new board's protected one
-		// (D10): the next one is not protected, and a grave failure sacks.
+		// (D10). A lone miss in the next season cannot sack.
 		game.send("career.nextSeason", {});
 		expect(careerOf(game).history).toEqual([
 			{ season: 2026, objectives: [], protected: true },
 		]);
 		const next = playToTheEnd(game, "shoal");
-		expect(next.filter(({ type }) => type === "career.sacked")).toMatchObject([
-			{ season: 2027, reason: "grave" },
-		]);
+		expect(next.some(({ type }) => type === "career.sacked")).toBe(false);
 	});
 
 	it("inherits the season's objective once the new club's league has started (real formats)", () => {
