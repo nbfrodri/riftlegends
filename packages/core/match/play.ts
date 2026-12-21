@@ -50,11 +50,15 @@ const CONTEST_OF: Record<MatchEvent["kind"], Contest> = {
 /**
  * Plays a whole game and returns its facts, without positions: the
  * `match.started` summary, one `match.event` per event and `match.ended`.
- * `decisive` points at events by their index within the game.
+ * `decisive` points at events by their index within the game. A test can
+ * play with other contests, to end the game when it needs to.
  */
-export function playGame(setup: MatchSetup) {
+export function playGame(
+	setup: MatchSetup,
+	contests: Parameters<typeof playMatch>[1] = MATCH_CONTESTS,
+) {
 	const { context } = createMatch(setup);
-	const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
+	const { state, events, snapshots } = playMatch(setup, contests);
 	const side = state.winner as Side;
 	const winner = context[side].team;
 	const duration = matchDuration(events.at(-1));

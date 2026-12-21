@@ -11,7 +11,7 @@ import { createRng } from "../rng/streams";
 import { type CompositionTable, compositionTable } from "./composition/table";
 import { conversionDelay } from "./conversion-delay";
 import type { ConversionWindow } from "./conversion-window";
-import { openWindow } from "./conversion-window";
+import { fightEnd, openWindow } from "./conversion-window";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
 import { farmExperience, markExperience } from "./experience";
@@ -24,6 +24,7 @@ import {
 	NO_PRIORITY,
 } from "./lane-pressure";
 import {
+	inhibitorDown,
 	type LostPlates,
 	markPlates,
 	markStructure,
@@ -242,6 +243,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 							state.context,
 							e,
 							new Set(Object.values(state.context[e.side].players)),
+							inhibitorDown(state[loserSide], fightEnd(e)),
 						),
 					)
 				: state.window,
