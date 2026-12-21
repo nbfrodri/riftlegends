@@ -6,7 +6,7 @@ import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
-import { inhibitorDownIn } from "../map-state";
+import { inhibitorDownIn, towersDownAt } from "../map-state";
 import { BUFF_MINUTES } from "../objective-state";
 import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
@@ -17,6 +17,7 @@ import {
 	type MatchState,
 	other,
 } from "../state";
+import { TAKE, towerChance } from "../turrets";
 import { roll } from "./contest";
 
 /**
@@ -26,17 +27,35 @@ import { roll } from "./contest";
 export interface Reach {
 	/** The game can end: the nexus towers and the nexus are open (E6). */
 	readonly closing: boolean;
-	/** The base turret and the inhibitor can fall: the rival is nearly beaten or already has one down (E8, #1474). */
+	/** The inhibitor can fall: the rival is nearly beaten or already has one down (E8, #1474). */
 	readonly pressing: boolean;
+	/** The base turret can fall: when `pressing`, or now and then without it (#1848). */
+	readonly base: boolean;
 	/** A lane's inner tower can fall: the side goes for it this minute (#1478). */
 	readonly inner: boolean;
 }
 
+/** Towers down in a lane once its inner one has fallen: the lane is open. */
+const INNER_DOWN = 2;
+
+/** The tier of the base turret, the one before the inhibitor. */
+export const BASE_TIER = 3;
+
 /** A reach that stops at the base turrets. */
-export const SHORT: Reach = { closing: false, pressing: false, inner: true };
+export const SHORT: Reach = {
+	closing: false,
+	pressing: false,
+	base: false,
+	inner: true,
+};
 
 /** A reach with nothing left to stop it. */
-const OPEN: Reach = { closing: true, pressing: true, inner: true };
+const OPEN: Reach = {
+	closing: true,
+	pressing: true,
+	base: true,
+	inner: true,
+};
 
 /**
  * Players more than the defenders that a side needs up to go past what it
@@ -50,11 +69,14 @@ const LEAD = 2;
  * more, and so does the nexus with the baron's buff (C1), but only to a side
  * that has a lead of two players: five against three. With the baron's buff
  * a first inhibitor falls against any number: the pros take a third of those
- * five against five (K19). Before 25:00 a side goes for its first one only
- * as often as the pros (`firstInhibitorChance`). With one inhibitor down
+ * five against five (K19). A side goes for its first one as often as the
+ * pros do with as many of the rival's lanes open (`firstInhibitorChance`,
+ * #1848). With one inhibitor down
  * already, the base is open: with that reach the next ones fall as they
- * come; without it, a side goes for one as often as the pros take one in a
- * minute of open base without reach (`goesForNext`, #1474).
+ * come; without it, a side goes for one often enough to take them as the
+ * pros do in a minute of open base without reach (`NEXT_CHANCE`, #1474). Without that
+ * reach, before the first one, a side still takes a base turret alone as
+ * often as the pros do (`BASE_CHANCE`, #1848).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
@@ -62,7 +84,12 @@ const LEAD = 2;
  * counts only before its last minute and with a lead (K21, K40, #1133).
  */
 export function reach(state: MatchState, side: Side, at: number): Reach {
-	const inner = goesForInner(state, side);
+	const inner = goes(
+		state,
+		side,
+		CONTEST_IDS.innerTower,
+		innerTowerChance(state.minute),
+	);
 	if (state.minute < state.context.rules.conversion.nexusFrom)
 		return { ...SHORT, inner };
 	return { ...reachPast(state, side, at), inner };
@@ -98,43 +125,41 @@ function reachPast(
 		defenders <= closes ||
 		(ahead && defenders <= closeWithUp + 1) ||
 		baronPressure(state, side, at);
+	const opened = inhibitorDown(state[rival], at);
+	const pressing = opened
+		? first || goes(state, side, CONTEST_IDS.nextInhibitor, NEXT_CHANCE)
+		: first && goesForInhibitor(state, side, at);
 	return {
 		closing: defenders <= closes,
-		pressing: inhibitorDown(state[rival], at)
-			? first || goesForNext(state, side)
-			: first && goesForInhibitor(state, side),
+		pressing,
+		base:
+			pressing ||
+			(!opened &&
+				!first &&
+				goes(state, side, CONTEST_IDS.baseTurret, BASE_CHANCE)),
 	};
 }
 
 const SCALE = 10_000;
-/**
- * The minutes of the pros' first inhibitors: 20:00 to 29:59; from 25:00
- * nothing holds them. The origin of the bins of `firstInhibitorMinutes`
- * (`inhibitorMinutes.from` in the data pipeline), not a rule: it matches
- * `nexusFrom` today, but the data would not move with it.
- */
-const FROM_MINUTE = 20;
-const FREE_FROM = 5;
 
 /**
- * Chance, per 10,000, that a side goes for its first inhibitor in minute
- * `minute` of the game (K19): before 25:00, the pros' first inhibitors per
- * second played in that minute over their rate from 25:00 to 29:59. It holds
- * back the early ones (a pro team takes 11 % of its first inhibitors before
- * 25:00).
+ * Chance, per 10,000, that a side goes for its first inhibitor with `open`
+ * of the rival's lanes opened, their inner tower down (#1848): the share of
+ * the pros' big fights (three or more rivals dead) from 20:00 that ended in
+ * their first inhibitor within 60 s with that many lanes open, over the share
+ * with three (`pro-towers.json`, `bigFights`). With one lane open they went
+ * in after 30 % of them, with three after 79 %. With none open no base
+ * turret is in reach.
  */
-export function firstInhibitorChance(minute: number): number {
-	const index = minute - 1 - FROM_MINUTE;
-	const { taken, seconds } = plays.firstInhibitorMinutes;
-	if (index >= FREE_FROM) return SCALE;
-	if (index < 0) return 0;
-	const sum = (values: readonly number[]) =>
-		values.slice(FREE_FROM).reduce((all, n) => all + n, 0);
-	const rate = idiv(
-		(taken[index] as number) * sum(seconds) * SCALE,
-		(seconds[index] as number) * sum(taken),
+export function firstInhibitorChance(open: number): number {
+	if (open <= 0) return 0;
+	const { fights, inhibitors } = towers.bigFights;
+	const last = LANES.length - 1;
+	const index = min(open, LANES.length) - 1;
+	return idiv(
+		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
+		(fights[index] as number) * (inhibitors[last] as number),
 	);
-	return min(rate, SCALE);
 }
 
 /** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
@@ -163,66 +188,64 @@ export function innerTowerChance(minute: number): number {
 	);
 }
 
-/** Whether `side` goes for the inner towers this minute: one draw per side and minute (#1478). */
-function goesForInner(state: MatchState, side: Side) {
+/** Whether `side` goes for something this minute with `chance`: one draw per side and minute, of its own `id`. */
+function goes(
+	state: MatchState,
+	side: Side,
+	id: (typeof CONTEST_IDS)[keyof typeof CONTEST_IDS],
+	chance: number,
+) {
 	const { seed, game } = state.context;
+	const { minute } = state;
+	const index = side === "blue" ? 0 : 1;
 	const rng = createRng(
-		deriveSeed(
-			seed,
-			SCOPES.match,
-			game,
-			state.minute,
-			CONTEST_IDS.innerTower,
-			side === "blue" ? 0 : 1,
-		),
+		deriveSeed(seed, SCOPES.match, game, minute, id, index),
 	);
-	return roll(rng, innerTowerChance(state.minute));
+	return roll(rng, chance);
 }
 
 /**
- * Pro inhibitors per minute of open base without the reach of a push, per
- * 10,000 (#1474): 0.11.
+ * Share, per 10,000, of the minutes a side goes for its next inhibitor
+ * without the reach of a push in which it takes one (#1848): 950 in some
+ * 4,228 over 8,000 games of the real pool (seeds 0 to 7,999), 22.5 %. The
+ * rest are lost to the push's own rolls or find no inhibitor in reach.
+ * Measured, not set to a band: `calibration/base-turrets.test.ts` checks the
+ * rate it gives.
+ */
+export const NEXT_TAKEN = 2247;
+
+/**
+ * Chance, per 10,000, that a side without the reach of a push goes for its
+ * next inhibitor this minute: the pros' ones per minute of open base, 0.11
+ * (#1474), over the share of the tries that take one (#1848).
  */
 const NEXT_CHANCE = idiv(
-	plays.openBase.inhibitors * 60 * SCALE,
-	plays.openBase.seconds,
+	plays.openBase.inhibitors * 60 * SCALE * SCALE,
+	plays.openBase.seconds * NEXT_TAKEN,
 );
 
 /**
- * Whether `side`, with the rival's base open and without the reach of a
- * push, goes for the next inhibitor this minute (#1474).
+ * Chance, per 10,000, that a side without the reach of a push goes for the
+ * base turrets this minute (#1848): the pros' ones taken so per minute a lane
+ * stood exposed, 1.8 %, over the chance that an even push takes one: the side
+ * wins half of the pushes, and those take it by its health.
  */
-function goesForNext(state: MatchState, side: Side) {
-	const { seed, game } = state.context;
-	const rng = createRng(
-		deriveSeed(
-			seed,
-			SCOPES.match,
-			game,
-			state.minute,
-			CONTEST_IDS.nextInhibitor,
-			side === "blue" ? 0 : 1,
-		),
-	);
-	return roll(rng, NEXT_CHANCE);
-}
+const BASE_CHANCE = idiv(
+	towers.baseWithoutReach.turrets * 60 * 2 * SCALE * SCALE,
+	towers.baseWithoutReach.seconds * towerChance(TAKE, BASE_TIER, 0),
+);
 
-/** Whether `side` goes for its first inhibitor this minute: one draw per side and minute (K19). */
-function goesForInhibitor(state: MatchState, side: Side) {
-	const chance = firstInhibitorChance(state.minute);
-	if (chance >= SCALE) return true;
-	const { seed, game } = state.context;
-	const rng = createRng(
-		deriveSeed(
-			seed,
-			SCOPES.match,
-			game,
-			state.minute,
-			CONTEST_IDS.firstInhibitor,
-			side === "blue" ? 0 : 1,
-		),
-	);
-	return roll(rng, chance);
+/**
+ * Whether `side` goes for its first inhibitor this minute, with the rival's
+ * lanes open at second `at` (#1848).
+ */
+function goesForInhibitor(state: MatchState, side: Side, at: number) {
+	const rival = state[other(side)];
+	const open = LANES.filter(
+		(lane) => towersDownAt(rival, lane, at) >= INNER_DOWN,
+	).length;
+	const chance = firstInhibitorChance(open);
+	return goes(state, side, CONTEST_IDS.firstInhibitor, chance);
 }
 
 /**
@@ -248,5 +271,5 @@ export function pushReach(
 		const fell = loser.inhibitorFalls[each].second;
 		return fell >= start && fell <= at;
 	});
-	return pressed ? { ...own, pressing: false } : own;
+	return pressed ? { ...own, pressing: false, base: false } : own;
 }

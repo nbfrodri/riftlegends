@@ -1,12 +1,16 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
+import plays from "../content/real/pro-plays.json";
+import towers from "../content/real/pro-towers.json";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { edge } from "./contests/edge";
-import { FIGHT_CONTEST } from "./contests/fights";
+import { FIGHT_CONTEST, fightChance } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
+import { fellInhibitor } from "./map-state";
+import { gameSecond } from "./player-state";
 import { createMatch, other } from "./state";
 
 const ZONES = [
@@ -179,4 +183,50 @@ it("a team short of players never loses fewer than the winner, also before 14:00
 		}
 	}
 	expect(fights).toBeGreaterThan(50);
+});
+
+// #1848: in the 30 s after an inhibitor falls with its defenders up, the
+// pros fight 2.4 times as often as in the rest of the late game
+// (`pro-towers.json`, `inhibitorFights`, over `pro-plays.json`, `fightRate`).
+it("from 25:00, fights come at the pros' rate after an inhibitor for 30 s after one falls (#1848)", () => {
+	const state = { ...createMatch(matchSetup({ seed: 1 })), minute: 30 };
+	const now = gameSecond(30, 20);
+	const fell = (second: number) => ({
+		...state,
+		red: fellInhibitor(state.red, "top", second, second + 300),
+	});
+	const { fights, seconds } = towers.inhibitorFights;
+	const [late = 0, , lateSeconds = 1] = plays.fightRate[2] ?? [];
+	const ratio = fights / seconds / (late / lateSeconds);
+	const plain = fightChance(state, now);
+	expect(fightChance(fell(now - 10), now) / plain).toBeCloseTo(ratio, 2);
+	expect(fightChance(fell(now - 30), now)).toBe(plain);
+	// Before 25:00 the phase's rate holds.
+	const early = { ...state, minute: 24 };
+	const before = gameSecond(24, 20);
+	expect(
+		fightChance(
+			{
+				...early,
+				red: fellInhibitor(early.red, "top", before - 10, before + 290),
+			},
+			before,
+		),
+	).toBe(fightChance(early, before));
+});
+
+// The pros' sample leaves out the inhibitors that fall before 25:00
+// (`inhibitorFights` of `timeline-closing.ts`).
+it("an inhibitor that falls before 25:00 does not raise the fights after it, not even from 25:00 (#1848)", () => {
+	const state = { ...createMatch(matchSetup({ seed: 1 })), minute: 26 };
+	const late = gameSecond(26, 0);
+	const now = late + 5;
+	const fell = (second: number) => ({
+		...state,
+		red: fellInhibitor(state.red, "top", second, second + 300),
+	});
+	const plain = fightChance(state, now);
+	expect(fightChance(fell(late - 10), now)).toBe(plain);
+	expect(fightChance(fell(late - 1), now)).toBe(plain);
+	expect(fightChance(fell(late), now)).toBeGreaterThan(plain);
 });

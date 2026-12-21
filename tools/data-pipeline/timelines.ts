@@ -23,11 +23,17 @@ import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
+import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
 import { fightScores } from "./timeline-fight-scores.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
-import { laneTowers } from "./timeline-lane-towers.ts";
+import {
+	baseTurretChain,
+	baseWithoutReach,
+	bigFightInhibitors,
+	laneTowers,
+} from "./timeline-lane-towers.ts";
 import {
 	melee,
 	mobility,
@@ -49,11 +55,16 @@ import {
 import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
+	baronBuff,
 	bp,
+	conversionWindow,
 	fightGap,
 	fightsOf,
+	hasReach,
 	levelAt,
+	type PlayersUp,
 	percentile,
+	playersUp,
 	roles,
 	spread,
 	teamOf,
@@ -341,7 +352,6 @@ export function digestTimeline(raw: unknown): GameDigest {
 	return digest;
 }
 
-const conversionWindow = 60;
 const lateFrom = 25 * 60;
 /** The end of the laning phase: plan 45 counts the trades from 14:00. */
 const laningEnd = 14 * 60;
@@ -524,37 +534,6 @@ function fightRate(games: readonly GameDigest[]): RealProPlays["fightRate"] {
 	return [early, mid, late];
 }
 
-/** How long the baron's buff lasts, in seconds. */
-const baronBuff = 180;
-
-/**
- * Whether `team` has the reach of the simulation's push at `second` (E8,
- * C1): the rival with `closeWithUp` players up or fewer, one more against a
- * lead of two, or the baron's buff.
- */
-function hasReach(
-	game: GameDigest,
-	up: (team: Team, second: number) => number,
-	team: Team,
-	second: number,
-) {
-	const { closeWithUp } = rules.conversion;
-	const defenders = up(other(team), second);
-	const ahead = up(team, second) - defenders >= 2;
-	const buffed = game.objectives.some(
-		([at, what, by]) =>
-			what === "baron" &&
-			by === team &&
-			at <= second &&
-			second - at <= baronBuff,
-	);
-	return (
-		defenders <= closeWithUp ||
-		(ahead && defenders <= closeWithUp + 1) ||
-		buffed
-	);
-}
-
 /**
  * The seconds each team had the rival's base open (an inhibitor of it down)
  * without the reach of a push, and the inhibitors it took in them (#1474).
@@ -563,13 +542,7 @@ function openBase(games: readonly GameDigest[]): RealProPlays["openBase"] {
 	let inhibitors = 0;
 	let seconds = 0;
 	for (const game of games) {
-		const away = absences(game);
-		const up = (team: Team, second: number) =>
-			5 -
-			away.filter(
-				({ pid, from, to }) =>
-					teamOf(pid) === team && from <= second && second < to,
-			).length;
+		const up = playersUp(game);
 		for (const team of [100, 200] as const) {
 			const found = openBaseOf(game, up, team);
 			inhibitors += found.inhibitors;
@@ -582,7 +555,7 @@ function openBase(games: readonly GameDigest[]): RealProPlays["openBase"] {
 /** One team's seconds with the rival's base open without reach, and its inhibitors in them. */
 function openBaseOf(
 	game: GameDigest,
-	up: (team: Team, second: number) => number,
+	up: PlayersUp,
 	team: Team,
 ): RealProPlays["openBase"] {
 	const taken = game.objectives
@@ -608,13 +581,7 @@ function firstInhibitors(
 ): RealProPlays["firstInhibitors"] {
 	const counts = { baron: [0, 0, 0], other: [0, 0, 0] };
 	for (const game of games) {
-		const away = absences(game);
-		const up = (team: Team, second: number) =>
-			5 -
-			away.filter(
-				({ pid, from, to }) =>
-					teamOf(pid) === team && from <= second && second < to,
-			).length;
+		const up = playersUp(game);
 		const seen = new Set<Team>();
 		for (const [second, kind, team] of game.objectives) {
 			if (kind !== "inhibitor" || seen.has(team)) continue;
@@ -1315,13 +1282,29 @@ export async function writeTimelines(
 			gankTrades: gankTrades(digests),
 		}),
 	);
-	// The lane towers' falls by exposed minute, apart for the same reason (#1478).
+	// The lane towers' falls by exposed minute, apart for the same reason
+	// (#1478), the first inhibitors after a big fight by the lanes open, the
+	// base turrets an inhibitor follows and those taken without reach (#1848).
 	await writeFile(
 		join(options.outputDir, "pro-towers.json"),
 		serializeTimelines({
 			provenance,
 			games: counts,
 			laneTowers: laneTowers(digests),
+			bigFights: bigFightInhibitors(digests),
+			baseTurretChain: baseTurretChain(digests),
+			baseWithoutReach: baseWithoutReach(digests),
+			inhibitorFights: inhibitorFights(digests),
+			openBaseDelays: openBaseDelays(digests),
+		}),
+	);
+	// The fights' scores by phase, apart for the same reason (#1471).
+	await writeFile(
+		join(options.outputDir, "pro-fights.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			scores: fightScores(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

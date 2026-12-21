@@ -208,11 +208,9 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 
 	// #1474: the base turrets fell earlier and more often than the pros'
 	// (2.6 a game, half before 25:00), so the base stood open longer.
-	// Since E18 (#1471) 1.47 a game against 1.76: it held by compensation, with
-	// 0.61 a game after the winner's first inhibitor against the pros' 0.45.
-	// E18 fixes that stretch; the pros open more lanes before their first
-	// inhibitor (1.20 against 1.01): expected to fail until #1848 (user, 20-12).
-	it.fails("base turrets per game fall as often as with the pros (#1474)", () => {
+	// E18 (#1471) left them at 1.47 a game against 1.76, and E19 (#1848) brings
+	// them back.
+	it("base turrets per game fall as often as with the pros (#1474)", () => {
 		const mine = sample(games().map((game) => game.baseTurrets.length));
 		const theirs = histogram(plays.baseTurrets.all);
 		const variance =
