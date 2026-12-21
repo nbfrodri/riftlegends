@@ -212,3 +212,30 @@ it("P3/P4 reopens midweek and rebuilds v4 from the saved ratings and facts", () 
 	}
 	expect(storedFacts(path)).toEqual(facts);
 });
+
+it("P2/P4 saves the week the date reached closed and keeps it on a rebuild", () => {
+	const path = join(dir(), "career.sqlite");
+	const store = createCareer(path, {
+		meta,
+		content,
+		record: { ...record(log.slice(0, 4)), reached: 4 },
+	});
+	const rows = store.projections();
+	store.close();
+	expect(rows.rankingWeeks).toEqual(
+		projectFacts(null, log.slice(0, 4), [], 4).rows.rankingWeeks,
+	);
+	expect(rows.rankingWeeks).toHaveLength(4);
+	const db = new DatabaseSync(path);
+	try {
+		db.exec("UPDATE projections_meta SET version = 4");
+	} finally {
+		db.close();
+	}
+	const rebuilt = openCareer(path);
+	try {
+		expect(rebuilt.projections()).toEqual(rows);
+	} finally {
+		rebuilt.close();
+	}
+});
