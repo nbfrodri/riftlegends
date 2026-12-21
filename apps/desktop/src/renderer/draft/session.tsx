@@ -175,9 +175,9 @@ export const teamName = (options: SeriesOptions, id: string) =>
 	options.teams.find((team) => team.id === id)?.name ?? id;
 
 export const playerProfile = (options: SeriesOptions, id: string) =>
-	options.teams
-		.flatMap((team) => team.players)
-		.find((player) => player.id === id);
+	(options.playerNames ?? options.teams.flatMap((team) => team.players)).find(
+		(player) => player.id === id,
+	);
 
 export const championLabel = (options: SeriesOptions, id: string) =>
 	options.champions.find((champion) => champion.id === id)?.name ?? id;

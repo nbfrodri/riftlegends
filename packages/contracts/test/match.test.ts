@@ -363,6 +363,22 @@ describe("match.event", () => {
 		rejects({ ...fact, kind: "roam", zone: "lane-top", roamer: "coach" });
 	});
 
+	it("types a dragon by its element, and still reads logs without it (#910)", () => {
+		const dragon = { ...fact, kind: "dragon", zone: "dragon-pit", kills: [] };
+		for (const drake of [
+			"infernal",
+			"mountain",
+			"ocean",
+			"cloud",
+			"hextech",
+			"chemtech",
+		])
+			roundTrips({ ...dragon, drake });
+		// A log of SIM_VERSION 28 has no element (O14).
+		roundTrips(dragon);
+		rejects({ ...dragon, drake: "elder" });
+	});
+
 	it("covers every kind of event and zone the minimap needs", () => {
 		for (const kind of ["kill", "fight", "tower", "inhibitor", "nexus"]) {
 			expect(MATCH_EVENTS).toContain(kind);
@@ -585,6 +601,20 @@ describe("MatchContent", () => {
 			earlyFadeFrom: 20,
 			earlyFadeTo: 30,
 			earlyFadePoints: 5000,
+			plays: {
+				dragon: { first: 2500, later: 5600 },
+				grub: { contest: 5000, split: 2400 },
+				gank: {
+					chance: 1100,
+					skirmishing: 50,
+					lanePressure: 50,
+					tempo: { slow: -1000, balanced: 0, fast: 1000 },
+				},
+				soloKill: 1300,
+				roam: 8700,
+				diveTurret: 3_800_000,
+				siege: { pitPriority: 1_500_000, lanePressure: 1500 },
+			},
 			blueSide: 300,
 		},
 	};
@@ -974,8 +1004,31 @@ describe("MatchContent", () => {
 			"a zero full build",
 			{ ...content, rules: { ...content.rules, fullBuildGold: 0 } },
 		],
+		[
+			"rules without the chances of the plays (#1347)",
+			{
+				...content,
+				rules: (({ plays: _, ...rest }) => rest)(content.rules),
+			},
+		],
 	])("rejects %s", (_, bad) => {
 		expect(matchContent.safeParse(bad).success).toBe(false);
+	});
+
+	it.each([
+		["a chance above 10,000", { dragon: { first: 10_001, later: 5600 } }],
+		["a negative chance", { soloKill: -1 }],
+		["a dragon without its later chance", { dragon: { first: 2500 } }],
+		["an unknown play", { elder: 2500 }],
+		["points too large for exact arithmetic", { diveTurret: 1e15 }],
+	])("rejects plays with %s (#1347)", (_, change) => {
+		const plays = { ...content.rules.plays, ...change };
+		expect(
+			matchContent.safeParse({
+				...content,
+				rules: { ...content.rules, plays },
+			}).success,
+		).toBe(false);
 	});
 
 	it.each([
@@ -1074,6 +1127,29 @@ describe("match.view", () => {
 			matchView.safeParse({ ...view, snapshots: [{ ...snapshot, minute: -1 }] })
 				.success,
 		).toBe(false);
+	});
+
+	it("stores each side's dragons by element and its soul's, and reads snapshots without them (#910)", () => {
+		const typed = {
+			...snapshot,
+			blue: {
+				...side,
+				dragons: 4,
+				drakes: ["cloud", "ocean", "ocean", "ocean"],
+				soul: true,
+				soulType: "ocean",
+			},
+			red: { ...side, dragons: 1, drakes: ["infernal"] },
+		};
+		const view = { game: 1, facts: [], snapshots: [typed, snapshot] };
+		expect(matchView.parse(view)).toEqual(view);
+		const withBlue = (blue: object) => ({
+			game: 1,
+			facts: [],
+			snapshots: [{ ...snapshot, blue: { ...side, ...blue } }],
+		});
+		for (const bad of [{ drakes: ["elder"] }, { soulType: "elder" }])
+			expect(matchView.safeParse(withBlue(bad)).success).toBe(false);
 	});
 
 	it("stores when each player comes back, and reads snapshots without it", () => {

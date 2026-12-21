@@ -1,4 +1,8 @@
-import type { SeriesSummary, StaffPost } from "@rift-legends/contracts";
+import {
+	PLAYER_MOVE_FACTS,
+	type SeriesSummary,
+	type StaffPost,
+} from "@rift-legends/contracts";
 import { stageOrder } from "../competition/calendar-windows";
 import { type StageGraph, stageKey } from "../competition/stage-model";
 import { max } from "../math/int";
@@ -26,9 +30,7 @@ export type Roster = Entry & {
 };
 
 export const MOVE_FACTS = [
-	"market.transferred",
-	"contract.expired",
-	"players.retired",
+	...PLAYER_MOVE_FACTS,
 	"staff.assigned",
 	"staff.promoted",
 ] as const;

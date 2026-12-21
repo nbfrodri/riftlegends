@@ -12,13 +12,18 @@ import { AssetsProvider } from "../src/renderer/assets";
 import { CareerSessionProvider } from "../src/renderer/careers/career-session";
 import { CardStats } from "../src/renderer/database/card-stats";
 import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
-import type { DatabasePlayer } from "../src/renderer/database/database-filters";
+import {
+	type DatabasePlayer,
+	databasePlayers,
+} from "../src/renderer/database/database-filters";
 import { DatabaseScreen } from "../src/renderer/database/database-screen";
+import { PlayerDialog } from "../src/renderer/database/player-dialog";
 import { StatLeaders } from "../src/renderer/database/stat-leaders";
 import { BrowseSessionProvider } from "../src/renderer/draft/session";
 import { createAppRouter } from "../src/renderer/router";
 import type { CoreApi } from "../src/shared/bridge";
 import { fakeAssets, testCatalog } from "./fake-assets";
+import { realDatabase } from "./real-database";
 import { hostCore, renderWithCore } from "./season-core";
 
 // The real content takes a while to load on a busy machine.
@@ -201,6 +206,28 @@ it("shows its heading and a way back to the menu", async () => {
 		screen.getByRole("heading", { level: 1, name: "Base de datos" }),
 	).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Menú principal" })).toBeTruthy();
+});
+
+it("shows a free agent without a club, league or starter status", async () => {
+	const database = realDatabase();
+	const [player] = databasePlayers({
+		...database,
+		players: database.players.slice(0, 1).map((p) => ({ ...p, team: null })),
+	});
+	if (!player) throw new Error("no player");
+	await renderWithCore(
+		<PlayerDialog
+			open={{ player, trigger: null }}
+			players={[player]}
+			averages={database.averages}
+			championNames={new Map()}
+			onClose={() => {}}
+		/>,
+		databaseCore,
+	);
+	const card = within(screen.getByRole("dialog"));
+	expect(card.getByText("Free agent")).toBeTruthy();
+	expect(card.queryByText(/^(Starter|Sub)$/)).toBeNull();
 });
 
 it("lists every player of the real content with its columns", async () => {

@@ -82,12 +82,16 @@ export function namedContent(
 export const viewOptions = (
 	state: SeriesState,
 	params: { content?: ContentSet | undefined } = {},
+	roster?: readonly { id: string; handle: string }[],
 ): SeriesOptions | QueryRejection => {
 	const set = namedContent(state, params);
 	if (set instanceof QueryRejection) return set;
 	const champions = set.content?.champions ?? [];
 	const players = lineups(set);
 	return {
+		...(roster && {
+			playerNames: roster.map(({ id, handle }) => ({ id, handle })),
+		}),
 		...(set.season !== undefined && { season: set.season }),
 		teams: (set.match?.teams ?? []).map(
 			({ id, name, seed, coach, league }) => ({

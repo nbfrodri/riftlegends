@@ -10,6 +10,7 @@ import type {
 	TeamSums,
 } from "@rift-legends/core";
 import { z } from "zod";
+import { readMoves } from "./history";
 import {
 	readHeadToHead,
 	readPlayerStats,
@@ -89,6 +90,8 @@ interface LoadedCareer {
 
 export interface CareerStore {
 	load(): LoadedCareer;
+	/** Movements across all seasons, in fact order. */
+	moves(): Projections["moves"];
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
@@ -396,6 +399,7 @@ const readSaved = <T>(read: () => T): T => {
 
 export const storeOf = (db: DatabaseSync): CareerStore => ({
 	load: () => readSaved(() => load(db)),
+	moves: () => readSaved(() => readMoves(db)),
 	save: (record) => {
 		const apply = writes(record);
 		transaction(db, () => apply(db));

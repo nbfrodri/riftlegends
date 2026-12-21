@@ -1,15 +1,28 @@
+import { seriesOptions } from "@rift-legends/contracts";
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { careerCore } from "../../../packages/core/career/career.fixtures";
 import { CareerSessionProvider } from "../src/renderer/careers/career-session";
 import {
 	BrowseSessionProvider,
 	DraftSessionProvider,
+	playerProfile,
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import type { CoreApi } from "../src/shared/bridge";
 import { hostCore, renderWithCore } from "./season-core";
 
 afterEach(cleanup);
+
+it("still resolves a past game's player name after his contract expires", () => {
+	const game = careerCore();
+	game.send("career.create", { team: "forge", content: "fictional", seed: 7 });
+	game.move({ type: "contract.expired", player: "forge-top", team: "forge" });
+	const options = seriesOptions.parse(
+		game.query("series.options", { content: "fictional" }),
+	);
+	expect(playerProfile(options, "forge-top")?.handle).toBe("Emberjaw");
+});
 
 function SessionNumber() {
 	return <p>Session {useDraftSession().sessionId}</p>;
