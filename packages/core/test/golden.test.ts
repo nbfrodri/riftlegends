@@ -20,7 +20,7 @@ import {
 } from "./golden";
 import { goldenCases } from "./golden-cases";
 import { proCrossingsGoldenCase } from "./pro-golden";
-import { seasonGoldenCase, seasonYearGoldenCase } from "./season-golden";
+import { seasonGoldenCase, yearGoldenCases } from "./season-golden";
 
 const V1 = { sim: 1, content: 0 };
 const V2 = { sim: 2, content: 0 };
@@ -192,7 +192,7 @@ describe("committed goldens", () => {
 		expect(
 			coherenceProblems(GOLDENS_DIR, undefined, [
 				seasonGoldenCase,
-				seasonYearGoldenCase,
+				...yearGoldenCases(),
 				proCrossingsGoldenCase,
 			]),
 		).toEqual([]);
