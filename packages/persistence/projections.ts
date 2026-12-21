@@ -6,6 +6,7 @@ import {
 	type ProjectionContext,
 	type Projections,
 	projectFacts,
+	savedDayReached,
 	type TrajectoryRow,
 } from "@rift-legends/core";
 import { z } from "zod";
@@ -304,10 +305,17 @@ export function dropProjections(db: DatabaseSync) {
 		db.exec(`DROP TABLE "${name.replaceAll('"', '""')}"`);
 }
 
+/** Exports omit projections_meta, and v4 had no reached column. */
+function rebuildDay(db: DatabaseSync, reached: unknown) {
+	if (typeof reached === "number") return reached;
+	const json = db.prepare("SELECT state FROM state").get()?.state;
+	return typeof json === "string" ? savedDayReached(json) : undefined;
+}
+
 /**
  * Makes the tables of an opened career current: with one missing, or of
  * another version, they are dropped and every fact is folded again, up to
- * the day reached they last saved, if they did. Then it projects any fact
+ * the day reached in the saved career. Then it projects any fact
  * they have not seen yet.
  */
 export function syncProjections(db: DatabaseSync) {
@@ -315,8 +323,6 @@ export function syncProjections(db: DatabaseSync) {
 	const meta = tables.has("projections_meta")
 		? db.prepare("SELECT * FROM projections_meta").get()
 		: undefined;
-	// Older versions have no `reached`: their week closes at the next save.
-	const reached = typeof meta?.reached === "number" ? meta.reached : undefined;
 	const current =
 		meta?.version === PROJECTIONS_VERSION &&
 		CURRENT_TABLES.every((table) => tables.has(table));
@@ -340,7 +346,7 @@ export function syncProjections(db: DatabaseSync) {
 			)
 			.all(from, ...PROJECTED_FACTS)
 			.map((row) => factOf(row.fact));
-		project(db, from, facts, end, reached);
+		project(db, from, facts, end, rebuildDay(db, meta?.reached));
 		db.exec("COMMIT");
 	} catch (error) {
 		if (db.isTransaction) db.exec("ROLLBACK");

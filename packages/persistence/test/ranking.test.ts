@@ -1,10 +1,17 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { type Fact, projectFacts } from "@rift-legends/core";
+import {
+	careerContent,
+	dayReached,
+	type Fact,
+	projectFacts,
+	saveCareer,
+} from "@rift-legends/core";
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { createCareer, openCareer } from "../index";
-import { meta, storedFacts, tempDir } from "./toy";
+import { careerCore } from "../../core/career/career.fixtures";
+import { careerLibrary, createCareer, openCareer } from "../index";
+import { label, meta, storedFacts, tempDir } from "./toy";
 
 const dir = tempDir();
 const teams = ["a", "b", "c", "d"].map((id, i) => ({
@@ -183,6 +190,20 @@ it("P3 carries the same ranking across arbitrary cuts, including between Sunday 
 	);
 });
 
+function revertToV4(path: string) {
+	const db = new DatabaseSync(path);
+	try {
+		db.exec(`
+			UPDATE projections_meta SET version = 4;
+			ALTER TABLE projections_meta DROP COLUMN reached;
+			DROP TABLE projections_ranking_series;
+			DROP TABLE projections_ranking_weeks;
+		`);
+	} finally {
+		db.close();
+	}
+}
+
 it("P3/P4 reopens midweek and rebuilds v4 from the saved ratings and facts", () => {
 	const path = join(dir(), "career.sqlite");
 	createCareer(path, {
@@ -196,14 +217,7 @@ it("P3/P4 reopens midweek and rebuilds v4 from the saved ratings and facts", () 
 	store.close();
 	expect(rows.rankingWeeks).toHaveLength(12);
 	const facts = storedFacts(path);
-	const db = new DatabaseSync(path);
-	try {
-		db.exec(
-			"UPDATE projections_meta SET version = 4; DROP TABLE projections_ranking_series; DROP TABLE projections_ranking_weeks;",
-		);
-	} finally {
-		db.close();
-	}
+	revertToV4(path);
 	const rebuilt = openCareer(path);
 	try {
 		expect(rebuilt.projections()).toEqual(rows);
@@ -213,27 +227,77 @@ it("P3/P4 reopens midweek and rebuilds v4 from the saved ratings and facts", () 
 	expect(storedFacts(path)).toEqual(facts);
 });
 
-it("P2/P4 saves the week the date reached closed and keeps it on a rebuild", () => {
-	const path = join(dir(), "career.sqlite");
-	const store = createCareer(path, {
-		meta,
-		content,
-		record: { ...record(log.slice(0, 4)), reached: 4 },
+/** Play the first round on Sunday and pause before Monday's first series. */
+function pausedOnMonday() {
+	const game = careerCore();
+	const facts = game.send("career.create", {
+		team: "forge",
+		content: "fictional",
+		seed: 3,
 	});
-	const rows = store.projections();
-	store.close();
-	expect(rows.rankingWeeks.map(({ week }) => week)).toEqual([0, 0, 0, 0]);
-	const db = new DatabaseSync(path);
+	const session = game.session();
+	const { career: created } = session.state;
+	const running = created?.season.season;
+	if (!created || !running) throw new Error("Missing season");
+	// Move the fictional Thursday/Friday opener to January 4 and 5, 2026.
+	const calendar = running.calendar.map((entry) => ({
+		...entry,
+		series: entry.series.map((slot) => ({ ...slot, day: slot.day - 4 })),
+	}));
+	const season = { ...created.season, season: { ...running, calendar } };
+	game.restore({
+		...session,
+		state: { ...session.state, career: { ...created, season } },
+	});
+	facts.push(...game.send("season.playDay", { day: 3 }));
+	const series = game.season()?.season?.pending;
+	facts.push(...game.send("season.simulateSeries", { series }));
+	facts.push(...game.send("season.playDay", { day: 3 }));
+	const { state } = game.session();
+	const reached = dayReached(state);
+	expect(reached).toBe(4);
+	const careers = careerLibrary(join(dir(), "careers"));
+	const store = careers.create("first", {
+		label,
+		meta,
+		content: careerContent(state),
+		record: {
+			...record(facts as Fact[]),
+			...saveCareer(state),
+			gameDate: "2026-01-04",
+			reached,
+		},
+	});
 	try {
-		db.exec("UPDATE projections_meta SET version = 4");
+		const rows = store.projections();
+		expect(rows.rankingWeeks).toHaveLength(running.graph.teams.size);
+		return { careers, rows };
 	} finally {
-		db.close();
+		store.close();
 	}
-	const rebuilt = openCareer(path);
+}
+
+it("P2/P4 keeps the closed week on Monday when rebuilding v4 without reached", () => {
+	const { careers, rows } = pausedOnMonday();
+	revertToV4(join(dir(), "careers", "first.sqlite"));
+	const rebuilt = careers.open("first");
 	try {
 		expect(rebuilt.projections()).toEqual(rows);
 	} finally {
 		rebuilt.close();
+	}
+});
+
+it("P2/P4 keeps the closed week on Monday immediately after export and import", async () => {
+	const { careers, rows } = pausedOnMonday();
+	const file = join(dir(), "monday.rlcareer");
+	await careers.export("first", file);
+	careers.import("copy", file);
+	const copy = careers.open("copy");
+	try {
+		expect(copy.projections()).toEqual(rows);
+	} finally {
+		copy.close();
 	}
 });
 
@@ -243,7 +307,7 @@ it("P4 rebuilds a current version that lost a table, so the next save works", ()
 		createCareer(path, {
 			meta,
 			content,
-			record: record(log.slice(0, 3)),
+			record: { ...record(log.slice(0, 4)), reached: 4 },
 		}).close();
 		if (lose) {
 			const db = new DatabaseSync(path);
@@ -255,7 +319,8 @@ it("P4 rebuilds a current version that lost a table, so the next save works", ()
 		}
 		const store = openCareer(path);
 		try {
-			store.save(record(log.slice(3)));
+			expect(store.projections().rankingWeeks).toHaveLength(4);
+			store.save(record(log.slice(4)));
 			return store.projections();
 		} finally {
 			store.close();
