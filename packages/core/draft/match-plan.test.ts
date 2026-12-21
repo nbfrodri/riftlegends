@@ -206,3 +206,17 @@ describe("match.plan", () => {
 		},
 	);
 });
+
+it("checks result prerequisites before resolving the compositions", () => {
+	const state = drafted(loaded(), ["coach", null]);
+	for (const missing of [{ config: null }, { draft: null }]) {
+		expect(plan({ ...state, ...missing })).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action", params: { expected: "result" } },
+		});
+	}
+	expect(plan({ ...state, content: null })).toMatchObject({
+		ok: false,
+		error: { code: "invalid-command", params: { path: "content" } },
+	});
+});

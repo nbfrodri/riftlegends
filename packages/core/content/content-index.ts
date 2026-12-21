@@ -6,9 +6,10 @@ type Player = AiContent["players"][number];
 type LaneMatchups = Map<Role, Map<string, number>>;
 export type Roster = ReadonlyMap<Role, Player>;
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-function buildIndex(content: AiContent) {
-	const champions = new Map(content.champions.map((c) => [c.id, c]));
+function buildRosters(
+	content: AiContent,
+	champions: ReadonlyMap<string, Champion>,
+) {
 	const rosters = new Map<string, Map<Role, Player>>();
 	for (const player of content.players) {
 		const roster = rosters.get(player.team) ?? new Map<Role, Player>();
@@ -24,6 +25,10 @@ function buildIndex(content: AiContent) {
 		});
 		rosters.set(player.team, roster);
 	}
+	return rosters;
+}
+
+function buildMatchups(content: AiContent) {
 	const matchups = new Map<string, LaneMatchups>();
 	for (const matchup of content.matchups) {
 		const lanes =
@@ -33,6 +38,13 @@ function buildIndex(content: AiContent) {
 		lanes.set(matchup.role, opponents);
 		matchups.set(matchup.champion, lanes);
 	}
+	return matchups;
+}
+
+function buildSynergies(
+	content: AiContent,
+	champions: ReadonlyMap<string, Champion>,
+) {
 	const synergies = new Map<string, Map<string, number>>();
 	function link(a: string, b: string, value: number) {
 		const partners = synergies.get(a) ?? new Map<string, number>();
@@ -54,6 +66,14 @@ function buildIndex(content: AiContent) {
 			row[slots.get(partner) as number] = value * SCALE;
 		synergyRows.set(id, row);
 	}
+	return { synergies, slots, synergyRows };
+}
+
+function buildIndex(content: AiContent) {
+	const champions = new Map(content.champions.map((c) => [c.id, c]));
+	const rosters = buildRosters(content, champions);
+	const matchups = buildMatchups(content);
+	const { synergies, slots, synergyRows } = buildSynergies(content, champions);
 	return { champions, rosters, matchups, synergies, slots, synergyRows };
 }
 
