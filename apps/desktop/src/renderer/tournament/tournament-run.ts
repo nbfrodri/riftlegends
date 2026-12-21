@@ -27,7 +27,6 @@ export interface TournamentRun {
 const sessionKey = ["tournament", "session"] as const;
 const runKey = (sessionId: number) => ["tournament", "run", sessionId] as const;
 const forever = {
-	staleTime: Number.POSITIVE_INFINITY,
 	gcTime: Number.POSITIVE_INFINITY,
 };
 
