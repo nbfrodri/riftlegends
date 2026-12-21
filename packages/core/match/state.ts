@@ -17,6 +17,7 @@ import {
 import { conversionDelay } from "./conversion-delay";
 import type { ConversionWindow } from "./conversion-window";
 import { fightEnd, openWindow } from "./conversion-window";
+import { type DrakeOrder, drakeOrder } from "./drakes";
 import { type EarlyConversion, NOT_CONVERTED } from "./early-fade";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
@@ -62,7 +63,7 @@ export {
 	type Lane,
 	nexusTowersDown,
 } from "./map-state";
-export { GRUBS, minuteOf, SOUL } from "./objective-state";
+export { GRUBS, minuteOf, soulOf, soulTaken } from "./objective-state";
 
 export interface MatchSetup {
 	/** Root seed of the series (plan 05). */
@@ -94,6 +95,8 @@ interface MatchContext {
 	readonly composition: CompositionTable;
 	/** What each team goes for and avoids, from its composition (#355). */
 	readonly plans: Plans;
+	/** The elements of the map's dragons, unknown to the player (#910). */
+	readonly drakeOrder: DrakeOrder;
 }
 
 type SideState = SideEconomy &
@@ -152,7 +155,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		xp: ROLES.map(() => 0),
 		banked: ROLES.map(() => 0),
 		kills: 0,
-		dragons: 0,
+		drakes: [],
 		grubs: 0,
 		heralds: 0,
 		barons: 0,
@@ -193,6 +196,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 			farmXp: farmExperience(setup.match.rules.experience),
 			composition: compositionTable(setup),
 			plans: gamePlans(setup),
+			drakeOrder: drakeOrder(setup.seed, setup.game),
 		},
 		minute: 0,
 		blue: { ...start, players: carried(setup.blue) },

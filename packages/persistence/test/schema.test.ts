@@ -56,11 +56,12 @@ describe("schema v1", () => {
 		// open offers and the closed seasons the reputation reads in the state
 		// (#1101); v15, the staff and its positions (#1438); v16, the AI
 		// managers in the state (#1758); v17, player personalities in the
-		// content copy (#1614); v18, the early fade in its rules (#354). Older
-		// builds reject the new fields.
-		expect(SCHEMA_VERSION).toBe(18);
+		// content copy (#1614); v18, the early fade in its rules (#354); v19,
+		// the chances of the plays in them (#1347). Older builds reject the new
+		// fields.
+		expect(SCHEMA_VERSION).toBe(19);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 18,
+			schemaVersion: 19,
 			...meta,
 			gameDate: "2026-01-02",
 		});

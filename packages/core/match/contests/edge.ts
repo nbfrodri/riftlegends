@@ -30,7 +30,7 @@ import {
 import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
 import { joined, spellsIn } from "../spells";
 import { spikesIn } from "../spikes";
-import { type Lane, type MatchState, SOUL } from "../state";
+import { type Lane, type MatchState, soulOf } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
@@ -142,8 +142,8 @@ function strength(
 	// The side that has the rival's base open fights with the map behind it.
 	else if (contest === "fight")
 		add("structures", (points * FIGHT_STRUCTURE_PERCENT) / 100);
-	add("dragons", own.dragons * DRAGON_POINTS);
-	if (own.dragons >= SOUL) add("soul", SOUL_POINTS);
+	add("dragons", own.drakes.length * DRAGON_POINTS);
+	if (soulOf(own)) add("soul", SOUL_POINTS);
 	for (const buff of ["herald", "baron", "elder"] as const) {
 		if (own.buffs[buff] > state.minute)
 			add(buff, BUFF_POINTS[buff][contest] ?? 0);

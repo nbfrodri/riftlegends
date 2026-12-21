@@ -21,6 +21,7 @@ import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { markUnderTower } from "./contests/under-tower";
+import { stampDrake } from "./drakes";
 import { markConversion } from "./early-fade";
 import { recordPlays } from "./events";
 import { earnFarm } from "./experience";
@@ -165,7 +166,9 @@ export function playMinute(
 			.filter((event) => event.second < end);
 		const nexus = clipped.findIndex((e) => e.kind === "nexus");
 		if (nexus >= 0) clipped.length = nexus + 1;
-		const timed = clipped.map((event) => timeDeaths(current, event));
+		const timed = clipped.map((event) =>
+			stampDrake(current, timeDeaths(current, event)),
+		);
 		const recorded = recordPlays(current, timed.map(recordMultikills));
 		current = applyEvents(
 			{ ...current, plays: recorded.plays },

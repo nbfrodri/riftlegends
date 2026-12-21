@@ -7,8 +7,9 @@ import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import { type ChampionKind, killFactor } from "../champion-kind";
+import { fictionalMatchContent } from "../fixtures/content";
 import { matchSetup } from "../fixtures/setup";
-import { TODAY, VARIABLE } from "../schedule";
+import { TODAY } from "../schedule";
 import { createMatch, type MatchState } from "../state";
 import { LANE_CONTESTS, laneContests } from "./lane";
 
@@ -49,7 +50,7 @@ function killRate(state: MatchState, id: number) {
 describe("R1 · a won lane ends in a kill as often as the winner's kind scores (#326)", () => {
 	// The calendar's share of won lanes ends in a kill for a champion that
 	// scores like its role: 15 % since E1 (plan 45, #1395), 25 % before.
-	const solo = VARIABLE.soloKill / 100;
+	const solo = fictionalMatchContent.rules.plays.soloKill / 100;
 	const neutral = lazy(() => killRate(withKind(null), 1));
 
 	it("a tank top kills less in lane and an assassin more, by the pro kill factor", () => {
