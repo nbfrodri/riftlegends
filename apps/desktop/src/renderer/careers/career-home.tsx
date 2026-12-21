@@ -33,6 +33,7 @@ import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
+import { RankingCard, useRanking } from "./world-ranking";
 
 // The career's home (plan 14, I2 and I3): the next series, the board's
 // objectives, the latest series and the standings around the team, without
@@ -116,11 +117,17 @@ function Home({
 	);
 	const season = overview.data;
 	const home = career.data;
+	const ranking = useRanking(session, 5);
 	const standings = useHomeStandings(session, home ?? undefined, season);
 	const error = career.error ?? overview.error;
 	// Everything the home paints has arrived: the loading screen goes (#1490).
 	useCareerEntered(
-		!!error || (!!season && !!home && !names.isPending && !standings.isPending),
+		!!error ||
+			(!!season &&
+				!!home &&
+				!ranking.isPending &&
+				!names.isPending &&
+				!standings.isPending),
 		heading,
 	);
 	if (error) return <CoreErrorMessage error={error} />;
@@ -130,41 +137,60 @@ function Home({
 		void navigate({ to: "/carrera/equipo/$team", params: { team } });
 
 	return (
-		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)] gap-y-[clamp(12px,2vh,24px)]">
-			{home.day === null ? (
-				<SeasonOver home={home} />
-			) : (
-				<NextSeries
+		<div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)] gap-y-[clamp(12px,2vh,24px)]">
+			<div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)]">
+				{home.day === null ? (
+					<SeasonOver home={home} />
+				) : (
+					<NextSeries
+						home={home}
+						where={where}
+						teamName={teamName}
+						onOpen={openTeam}
+					/>
+				)}
+				<Objectives objectives={home.objectives} />
+			</div>
+			<div className="grid min-h-0 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)]">
+				{home.recent.length ? (
+					<TeamSeriesList
+						label={t("career.home.recent")}
+						series={home.recent}
+						year={home.year}
+						where={where}
+						reserveBar={false}
+						onOpen={(series) =>
+							void navigate({
+								to: "/carrera/serie/$series",
+								params: { series },
+							})
+						}
+					/>
+				) : (
+					<Panel title={t("career.home.recent")}>
+						<p className="text-muted">{t("career.home.noRecent")}</p>
+					</Panel>
+				)}
+				<Standings
+					standings={standings}
 					home={home}
-					where={where}
+					season={season}
 					teamName={teamName}
 					onOpen={openTeam}
 				/>
-			)}
-			<Objectives objectives={home.objectives} />
-			{home.recent.length ? (
-				<TeamSeriesList
-					label={t("career.home.recent")}
-					series={home.recent}
-					year={home.year}
-					where={where}
-					reserveBar={false}
-					onOpen={(series) =>
-						void navigate({ to: "/carrera/serie/$series", params: { series } })
-					}
-				/>
-			) : (
-				<Panel title={t("career.home.recent")}>
-					<p className="text-muted">{t("career.home.noRecent")}</p>
-				</Panel>
-			)}
-			<Standings
-				standings={standings}
-				home={home}
-				season={season}
-				teamName={teamName}
-				onOpen={openTeam}
-			/>
+				{ranking.error ? (
+					<CoreErrorMessage error={ranking.error} />
+				) : (
+					ranking.data && (
+						<RankingCard
+							rows={ranking.data.rows}
+							teamName={teamName}
+							mine={home.sacked ? null : home.team}
+							open={() => void navigate({ to: "/carrera/ranking" })}
+						/>
+					)
+				)}
+			</div>
 		</div>
 	);
 }

@@ -40,7 +40,7 @@ export const COUNTS = {
 type Count = keyof typeof COUNTS;
 
 /** The middle value; between two, their mean. */
-function median(values: readonly number[]) {
+export function median(values: readonly number[]) {
 	const sorted = [...values].sort((a, b) => a - b);
 	const middle = idiv(sorted.length - (sorted.length % 2), 2);
 	const upper = sorted[middle] ?? 0;

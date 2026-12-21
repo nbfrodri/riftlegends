@@ -44,6 +44,8 @@ export interface SideContext {
 	readonly melee: Readonly<Record<Role, boolean>>;
 	/** The kind of each role's champion, for its kills and damage (#326). */
 	readonly kinds: Readonly<Record<Role, ChampionKind | null>>;
+	/** How many of its champions peak early (plan 08, V2). */
+	readonly earlyPeaks: number;
 	/** Weight of each role to score and to assist a kill (issue #346). */
 	readonly attribution: Readonly<
 		Record<Role, { kill: number; assist: number }>
@@ -120,6 +122,9 @@ export function sideContext(
 		melee: Object.fromEntries(
 			ROLES.map((role) => [role, stats(role).melee]),
 		) as Record<Role, boolean>,
+		earlyPeaks: ROLES.filter(
+			(role) => champions.get(lineup.roles[role])?.power === "early",
+		).length,
 		...sideWeights(champions, lineup.roles, roster),
 		ultimates: Object.fromEntries(
 			ROLES.map((role) => [role, ultKit(champions.get(lineup.roles[role]))]),

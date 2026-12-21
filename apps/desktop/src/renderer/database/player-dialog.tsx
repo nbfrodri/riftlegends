@@ -1,4 +1,8 @@
-import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
+import {
+	type ContentDatabase,
+	type PlayerStatLine,
+	ROLES,
+} from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import type {
 	SearchSelectGroup,
@@ -35,6 +39,7 @@ export interface OpenPlayer {
 	/** The view to open on, and its season: the leaders open the stats. */
 	view?: CardView;
 	season?: StatSeason;
+	line?: PlayerStatLine;
 }
 
 type RoleAverage = ContentDatabase["averages"][number];
@@ -218,6 +223,7 @@ export function PlayerDialog({
 						player={player}
 						compare={comparedPlayer}
 						initialSeason={open.season}
+						initialLine={open.line}
 					/>
 				) : null
 			}

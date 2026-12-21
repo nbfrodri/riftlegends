@@ -132,14 +132,14 @@ Revisados los planes 14, 16 (curvas y la ampliación de regens, #1685), 17 (con 
 | 16 | Rescindir contratos | 17 | **No especificado** | — |
 | 17 | Responder peticiones (renovar, salir, jugar más) | 17, 21, 49 | **No especificado** | Sus jugadores piden, nadie responde |
 | 18 | «Pedir más» a la directiva | 30 | **No especificado** (L5 cubre solo los límites) | — |
-| 19 | Objetivos de la directiva | 14 | **No especificado** para la IA | Hacen falta para el recorte (plan 30) y el despido |
+| 19 | Objetivos de la directiva | 14 | **Sí** (#1760) | — |
 | 20 | Esconder pockets en un scrim | 20 | **No especificado** | — |
 | 21 | Director deportivo e instrucciones | 30 | **No** (vacío en los clubes reales y nadie lo contrata) | — |
 | 22 | Contratar y despedir staff | 29 (ampliación sin escribir) | **No** (#1685 crea staff nuevo, pero nadie lo contrata) | — |
-| 23 | Despido del manager por la directiva | 14, #1604 | **No**: los clubes de la IA no tienen manager; `vacancyOffers` recibe vacantes que nadie produce | — |
-| 24 | Aceptar el banquillo de otro club | 14 | **No**: no hay managers de la IA que se muevan | — |
+| 23 | Despido del manager por la directiva | 14, #1604 | **Sí** ([§4.4](#44-despido-de-managers-de-la-ia-1604)) | — |
+| 24 | Aceptar el banquillo de otro club | 14 | **No** | Relevo pendiente (#1761) |
 
-**Recuento:** 10 sí (dos sin perfil y uno mínimo), 4 solo efectos, 6 sin especificar y 4 no. Los mayores huecos: **no existen managers de la IA** (23, 24), **nadie contrata staff** (21, 22), **la IA no renueva ni responde a sus jugadores** (15–17) y **sus directivas no fijan objetivos** (19), que el recorte del plan 30 y el despido necesitan.
+La IA toma 12 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 3 pendientes.
 
 ## 4. Diseño
 
@@ -197,7 +197,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 - **Nunca por un fallo aislado:** la confianza se calcula con la temporada anterior y los veredictos de la actual resueltos hasta ese día. La temporada en curso solo cuenta como fallo grave con dos o más objetivos resueltos, todos incumplidos; con uno solo, cuenta como mucho como «más de la mitad», que solo despide si la temporada anterior también lo fue (T2).
 - Sin despido en la primera temporada de la carrera ni en la primera de un manager en su club (D10, igual para la IA).
 - **Hecho en #1760.** `career/ai-boards.ts` calcula los objetivos y veredictos por club con `boardObjectives` y `resolveObjectives`, aunque el usuario no reciba un veredicto ese día. Como en el [plan 14](14-carrera.md#63-diseño), no cuentan la primera temporada en el club ni las cerradas sin despido. Al reabrir, `career.offerAccepted` marca cuándo volvió el club a la IA y `career.sackingEnabled` separa los resultados ya conocidos de los que pueden provocar un despido. La decisión se reconstruye con los puestos y las clasificaciones, sin hechos nuevos ni migración.
-- **Pendiente de #1604.** El despido emite `career.managerLeft { team, manager, reason: "sacked" }` y `career.vacancyOpened { team }`, que ya lee `vacancyOffers`: así llegan las vacantes y ofertas de mitad de temporada (O12, #1604).
+- **Hecho en #1604.** Cada despido emite `career.managerLeft` con motivo `sacked` y `career.vacancyOpened` en el bloque del veredicto. Ese día, tras caducar las ofertas vencidas, `vacancyOffers` genera las de los clubes que encajan con la reputación del usuario y aún no tienen una oferta abierta (O12). Reabrir la carrera no repite el despido.
 
 ### 4.5 Relevo cuando el usuario cambia de club
 
@@ -257,7 +257,7 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 - **Generación:** flujo `managers` (ámbito 16) por semilla y año de la temporada, índice y club; perfil sin señal, nacionalidad de los jugadores de la liga del club y nick de `core/identity` (N1, N2), que reutilizarán los regens ([#1690](https://github.com/nbfrodri/riftlegends/issues/1690)). Hasta que #1690 fije el reparto local, la nacionalidad incluye a los importados de la liga.
 - **Migración:** el fichero solo sube de esquema; el núcleo genera los managers al abrir una carrera sin ellos, con la semilla de su temporada en curso, y los guarda con el siguiente comando. Los hechos no cambian.
 - **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Aún no lo usa ninguna decisión: llegan con #1763 y #1765.
-- **Pendiente:** al cambiar de club, el manager de la IA del club al que llega el usuario sigue en el catálogo hasta el relevo de #1761 (H1, H2).
+**Hecho en #1604.** El manager despedido queda en el catálogo con `team: null`. El esquema v16 ya admite managers sin club y ofertas de vacantes. No hace falta migración. El relevo y el desplazamiento del manager al aceptar una oferta de pretemporada quedan para #1761 (H1, H2).
 
 ## 5. Troceado
 

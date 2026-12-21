@@ -2,6 +2,7 @@ import { z } from "zod";
 import { contentSet } from "../draft/index";
 import { defineFacts } from "../facts";
 import { staffId, staffPositions, staffPost } from "../staff";
+import { aiManager } from "./managers";
 import {
 	boardObjective,
 	careerId,
@@ -40,12 +41,16 @@ const factCatalog = defineFacts({
 		schemaVersion: version,
 	},
 	/**
-	 * The board sacks the user (plan 14 §6, D7): in the block that resolves the
-	 * last objective of `season`, and only once.
+	 * The board sacks the user once, in the block of the decisive verdict (D7).
 	 */
 	"career.sacked": {
 		season: z.int(),
 		reason: z.enum(["grave", "repeated"]),
+	},
+	"career.managerLeft": {
+		team: teamId,
+		manager: aiManager.shape.id,
+		reason: z.literal("sacked"),
 	},
 	/** A club let its manager go: it can offer the user the bench (plan 14 §6, O12). */
 	"career.vacancyOpened": { team: teamId },

@@ -15,6 +15,7 @@ export const MATCH_CAUSE_KEYS = [
 	"damage",
 	"diver",
 	"dragons",
+	"earlyFade",
 	"elder",
 	"exhaust",
 	"experience",
