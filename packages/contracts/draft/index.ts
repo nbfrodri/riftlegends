@@ -254,6 +254,10 @@ export const draftView = z.strictObject({
 
 /** What `series.options` answers. Teams follow the content order. */
 export const seriesOptions = z.strictObject({
+	/** After moves, past results can name players outside today's lineups. */
+	playerNames: z
+		.array(aiContent.shape.players.element.pick({ id: true, handle: true }))
+		.optional(),
 	season: z.number().int().positive().optional(),
 	teams: z.array(
 		matchContent.shape.teams.element
