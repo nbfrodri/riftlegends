@@ -10,6 +10,7 @@ import {
 	type SeriesRow,
 	saveSeason,
 } from "./saved-season";
+import { writeState } from "./state-json";
 
 // Plan 13, P5 (#727): the season a career keeps is saved as one JSON state
 // plus one row per series record, and read back the same with the career's
@@ -210,6 +211,53 @@ const walks = fc
 	.map((sample) => ({ sample, failure: playWalk(sample) }));
 
 describe("saved season", () => {
+	it("reuses unchanged stage and series JSON without changing the saved bytes", () => {
+		const game = core();
+		game.send("season.create", season);
+		const step = { batch: null, simulate: false, turns: 100 };
+		while (game.state().human?.state.phase !== "over") {
+			if (!advance(game, step)) throw new Error("no human series");
+		}
+		const { season: running, human } = game.state();
+		if (!running || !human) throw new Error("no season");
+		const reads = vi.fn(Reflect.ownKeys);
+		const stages = new Map(
+			[...running.stages].map(
+				([key, stage]) =>
+					[key, new Proxy<typeof stage>(stage, { ownKeys: reads })] as const,
+			),
+		);
+		const current = {
+			season: { ...running, stages },
+			human: {
+				...human,
+				state: new Proxy<typeof human.state>(human.state, { ownKeys: reads }),
+			},
+		};
+		const first = saveSeason(current);
+		expect(reads).toHaveBeenCalled();
+		reads.mockClear();
+		const next = {
+			...current,
+			season: { ...current.season, stages: new Map(stages) },
+		};
+		expect(saveSeason(next, current).state).toBe(first.state);
+		expect(reads).not.toHaveBeenCalled();
+		expect(first.state).toBe(
+			writeState({
+				season: {
+					...running,
+					content: null,
+					records: [...running.records.keys()],
+				},
+				human: {
+					...human,
+					state: { ...human.state, content: null, match: null, library: null },
+				},
+			}),
+		);
+	});
+
 	it("P5: reads back every state of a season played in any order", () => {
 		expect(walks).toHaveLength(8);
 		for (const { sample, failure } of walks) {
