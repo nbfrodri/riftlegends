@@ -23,7 +23,13 @@ export const realProTowersSchema = z.strictObject({
 	 * once their lane's outer tower is down: in each span, how many fell and
 	 * the seconds they stood exposed.
 	 */
-	laneTowers: z.strictObject({ outer: spans, inner: spans }),
+	laneTowers: z
+		.strictObject({ outer: spans, inner: spans })
+		.refine(
+			({ outer, inner }) =>
+				outer.every(([falls], i) => falls > 0 && (inner[i]?.[1] ?? 0) > 0),
+			"Each span needs outer falls and inner seconds: the core divides by them",
+		),
 });
 
 export type RealProTowers = z.infer<typeof realProTowersSchema>;

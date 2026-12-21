@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
+import { realProFightsSchema } from "@rift-legends/contracts/real-pro-fights";
 import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import { realProTowersSchema } from "@rift-legends/contracts/real-pro-towers";
@@ -1711,4 +1712,39 @@ test("the real pro towers file validates, comes from the same games as timelines
 	expect(falls(file.laneTowers.inner)).toBeLessThan(
 		falls(file.laneTowers.outer),
 	);
+});
+
+test("the real pro fights file validates, comes from the same games as timelines.json and adds up to their fights of two or more deaths from 14:00 (#1471)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-fights.json");
+	const file = realProFightsSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	const plays = JSON.parse(await read("pro-plays.json"));
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	expect(text.length).toBeLessThan(1_000);
+	// The two phases are `trades` without its lone deaths (1–0).
+	const [mid, late] = file.scores;
+	const summed = mid.map((row, i) =>
+		row.map((n, j) => n + (late[i]?.[j] ?? 0)),
+	);
+	const trades = plays.trades.map((row: number[], i: number) =>
+		i === 0 ? [0, row[1]] : row,
+	);
+	expect(summed).toEqual(trades);
+	// They are the fights of `fightRate` from 14:00 and from 25:00, but for
+	// the few with a respawn inside, as in `trades`.
+	const fights = (table: readonly (readonly number[])[]) =>
+		table.flat().reduce((all, n) => all + n, 0);
+	[mid, late].forEach((table, i) => {
+		const rate = plays.fightRate[i + 1][0];
+		expect(fights(table)).toBeLessThanOrEqual(rate);
+		expect(fights(table)).toBeGreaterThan(rate - 5);
+	});
 });
