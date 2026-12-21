@@ -9,6 +9,13 @@ import {
 	type TrajectoryRow,
 } from "@rift-legends/core";
 import { z } from "zod";
+import {
+	addRanking,
+	RANKING_TABLES,
+	rankingContext,
+	readRanking,
+	savedRatings,
+} from "./ranking";
 import { factOf, position } from "./rows";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
@@ -19,7 +26,7 @@ import { factOf, position } from "./rows";
 // cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
-const PROJECTIONS_VERSION = 4;
+const PROJECTIONS_VERSION = 5;
 
 /** The sums of a player row (plan 42, §3.3), plus those of #731. */
 const STATS = [...Object.keys(statSums.shape), "participation", "rating"];
@@ -78,6 +85,7 @@ CREATE TABLE projections_trajectory (
 	seq INTEGER PRIMARY KEY,
 	row TEXT NOT NULL
 ) STRICT;
+${RANKING_TABLES}
 `;
 
 const metaRow = z.object({ position: z.int(), context: z.string().nullable() });
@@ -97,6 +105,7 @@ const contextOf = (json: string): ProjectionContext =>
 			day: z.int(),
 			year: z.int().nullable(),
 			finals: z.record(z.string(), z.string()),
+			ranking: rankingContext.optional(),
 			pending: z
 				.strictObject({
 					players: z.array(z.strictObject(playerSums)),
@@ -182,8 +191,13 @@ export function project(
 		);
 	}
 	const before = meta.context === null ? null : contextOf(meta.context);
-	const { context, rows } = projectFacts(before, facts);
+	const ratings =
+		!before?.ranking && facts.some((f) => f.type === "season.created")
+			? savedRatings(db)
+			: undefined;
+	const { context, rows } = projectFacts(before, facts, ratings);
 	add(db, rows);
+	addRanking(db, rows);
 	db.prepare("UPDATE projections_meta SET position = ?, context = ?").run(
 		next,
 		context && JSON.stringify(context),
@@ -393,6 +407,7 @@ export const readTrajectoryRows = (db: DatabaseSync) => ({
 export function readProjections(db: DatabaseSync): Projections {
 	return {
 		...readTrajectoryRows(db),
+		...readRanking(db),
 		players: db
 			.prepare(`SELECT * FROM projections_players ORDER BY ${PLAYER_ORDER}`)
 			.all()

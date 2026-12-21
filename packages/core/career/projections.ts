@@ -1,6 +1,12 @@
 import type { Fact } from "../server/dispatcher";
 import type { EndedGame } from "../stats/sums";
 import {
+	type RankingContext,
+	RankingProjection,
+	type RankingSeason,
+	type RankingTeam,
+} from "./ranking-projection";
+import {
 	addPlayerInto,
 	addTeamInto,
 	type PendingGames,
@@ -12,7 +18,7 @@ import {
 
 // Projections of a career (plan 13, R1 and R2, #731): honours, player and
 // team stat sums per season and competition (plan 42, E5), head-to-head and
-// the manager's trajectory, as a fold of its facts. The store adds the
+// the manager's trajectory and world ranking, as a fold of its facts. The store adds the
 // rows of each command to its `projections_*` tables, and can drop them and
 // fold every fact again.
 
@@ -24,6 +30,7 @@ export const PROJECTED_FACTS = [
 	"career.sacked",
 	"season.created",
 	"match.ended",
+	"competition.seriesPending",
 	"competition.seriesRecorded",
 	"competition.stageFinished",
 ] as const;
@@ -44,6 +51,7 @@ export interface ProjectionContext {
 	 * Absent when there are none.
 	 */
 	readonly pending?: PendingGames | undefined;
+	readonly ranking?: RankingContext | undefined;
 }
 
 interface Honour {
@@ -95,6 +103,8 @@ export type TrajectoryRow =
 	  };
 
 export interface Projections {
+	readonly rankingSeries: Readonly<RankingProjection["series"]>;
+	readonly rankingWeeks: Readonly<RankingProjection["weeks"]>;
 	readonly honours: readonly Honour[];
 	readonly players: readonly PlayerStats[];
 	readonly teams: readonly TeamStats[];
@@ -104,10 +114,6 @@ export interface Projections {
 
 type Pair<T> = readonly [T, T];
 
-interface SeasonCreated {
-	year: number;
-	competitions: { id: string; stages: { id: string }[] }[];
-}
 interface StageFinished {
 	competition: string;
 	stage: string;
@@ -134,10 +140,12 @@ const withoutPending = ({
 export function projectFacts(
 	context: ProjectionContext | null,
 	facts: readonly Fact[],
+	ratings: readonly RankingTeam[] = [],
 ): { context: ProjectionContext | null; rows: Projections } {
 	// The games waiting for their series live apart, summed in place, and go
 	// back into the context at the end.
 	const waiting = new WaitingGames(context?.pending);
+	const ranking = new RankingProjection(context?.ranking);
 	let current = context && withoutPending(context);
 	// The club of the career, which a season created before it cannot know.
 	let team = context?.team ?? null;
@@ -157,18 +165,23 @@ export function projectFacts(
 			continue;
 		}
 		if (fact.type === "season.created") {
-			const { year, competitions } = fact as unknown as SeasonCreated;
+			const season = fact as unknown as RankingSeason;
+			const { year, competitions } = season;
 			const finals = Object.fromEntries(
 				competitions.map(({ id, stages }) => [id, stages.at(-1)?.id ?? ""]),
 			);
 			current = { team, day: 0, year, finals };
 			waiting.clear();
-			if (team) trajectory.push({ kind: "arrived", year, team, day: 0 });
+			if (team) {
+				ranking.start(season, ratings);
+				trajectory.push({ kind: "arrived", year, team, day: 0 });
+			}
 			continue;
 		}
 		// A quick-draft series belongs to no season.
 		if (!current || current.year === null) continue;
 		const { year } = current as ProjectionContext & { year: number };
+		ranking.apply(fact);
 		if (fact.type === "career.offerAccepted") {
 			const { to } = fact as unknown as { to: string };
 			team = to;
@@ -245,8 +258,14 @@ export function projectFacts(
 		}
 	}
 	return {
-		context: current && { ...current, pending: waiting.toPending() },
+		context: current && {
+			...current,
+			pending: waiting.toPending(),
+			ranking: ranking.context(),
+		},
 		rows: {
+			rankingSeries: ranking.series,
+			rankingWeeks: ranking.weeks,
 			honours,
 			players: [...players.values()],
 			teams: [...teamRows.values()],
