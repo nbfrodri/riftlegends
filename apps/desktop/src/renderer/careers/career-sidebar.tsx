@@ -34,6 +34,7 @@ import { storedSetting } from "../settings/stored-setting";
 type SectionPath =
 	| "/carrera"
 	| "/carrera/calendario"
+	| "/carrera/plantilla"
 	| "/carrera/mercado"
 	| "/carrera/competicion"
 	| "/carrera/campeones"
@@ -63,7 +64,7 @@ const sections: readonly Section[] = [
 		icon: CalendarDays,
 		to: "/carrera/calendario",
 	},
-	{ label: "shell.nav.roster", icon: Users },
+	{ label: "shell.nav.roster", icon: Users, to: "/carrera/plantilla" },
 	{ label: "shell.nav.market", icon: ArrowLeftRight, to: "/carrera/mercado" },
 	{ label: "shell.nav.competition", icon: Trophy, to: "/carrera/competicion" },
 	{ label: "shell.nav.champions", icon: Swords, to: "/carrera/campeones" },

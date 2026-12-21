@@ -12,6 +12,7 @@ import { CareerHome, parseCareerSearch } from "./careers/career-home";
 import { CareerLayout } from "./careers/career-layout";
 import { LoadScreen } from "./careers/load-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
+import { SquadScreen } from "./careers/squad-screen";
 import { ChampionsScreen } from "./champions-screen";
 import { CalendarScreen } from "./competition/calendar-screen";
 import { CompetitionHub, parseHubSearch } from "./competition/competition-hub";
@@ -148,6 +149,12 @@ const careerTeamRoute = createRoute({
 		const { team } = careerTeamRoute.useParams();
 		return <TeamScreen key={team} team={team} />;
 	},
+});
+
+const careerSquadRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "plantilla",
+	component: SquadScreen,
 });
 
 // The career's session answers them with its copy of the content (K2).
@@ -315,6 +322,7 @@ const routeTree = rootRoute.addChildren([
 		careerHubRoute,
 		careerSeriesRoute,
 		careerTeamRoute,
+		careerSquadRoute,
 		careerMarketRoute,
 		careerChampionsRoute,
 		careerDatabaseRoute,

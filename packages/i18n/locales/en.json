@@ -276,6 +276,7 @@
 	"database.card.close": "Close player card",
 	"database.team.coach": "Coach: {{name}}, {{style}} style",
 	"shell.nav.roster": "Roster",
+	"career.squad.noTeam": "You have no team",
 	"shell.nav.market": "Market",
 	"shell.nav.scouting": "Scouting",
 	"shell.nav.training": "Training",
