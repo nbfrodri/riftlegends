@@ -103,6 +103,20 @@ describe("career.trajectory (Y1)", () => {
 		expect(stints[0]?.objectives).toEqual({ met: 0, missed: 1 });
 	});
 
+	it("counts nothing the club does once it has sacked the manager", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			finished("split", ["forge", "ember"]),
+			fact("career.sacked", { season: 2026, reason: "trust" }),
+			finished("playoffs", ["forge", "ember"]),
+		);
+		expect(stints[0]).toMatchObject({
+			results: [{ stage: "split", rank: 1 }],
+			trophies: [],
+		});
+	});
+
 	it("is empty for a quick draft with no career", () => {
 		expect(of(season(2026), played(1)).stints).toEqual([]);
 	});
@@ -137,6 +151,46 @@ describe("changing club mid-season (Y2)", () => {
 			objectives: { met: 1, missed: 0 },
 			trophies: ["lck"],
 		});
+	});
+
+	it("leaves out a title the old club wins once the user has gone", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			played(10),
+			accepted("forge", "ember"),
+			finished("playoffs", ["forge", "ember"]),
+		);
+		expect(stints.map(({ trophies }) => trophies)).toEqual([[], []]);
+	});
+
+	it("gives each title to the stretch it was won in, back at the same club too", () => {
+		const title = (competition: string) =>
+			fact("competition.stageFinished", {
+				competition,
+				stage: "final",
+				standings: [{ team: "forge", rank: 1 }],
+			});
+		const { stints } = of(
+			created("forge"),
+			fact("season.created", {
+				year: 2026,
+				competitions: ["first", "away", "back"].map((id) => ({
+					id,
+					stages: [{ id: "final" }],
+				})),
+			}),
+			title("first"),
+			accepted("forge", "ember"),
+			title("away"),
+			accepted("ember", "forge"),
+			title("back"),
+		);
+		expect(stints.map(({ team, trophies }) => [team, trophies])).toEqual([
+			["forge", ["first"]],
+			["ember", []],
+			["forge", ["back"]],
+		]);
 	});
 
 	it("keeps both stretches when the change is on the first day", () => {
