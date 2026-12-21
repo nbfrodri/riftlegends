@@ -165,6 +165,8 @@ test("P3: even an eager player never sees an illegal offer", () => {
 				{ salary: salary + 1 },
 				{ years: 0 },
 				{ years: 1.5 },
+				{ years: 4 },
+				{ salary: salary - 0.5 },
 				{ years: 2 ** 52 },
 				{ rosterSize: capped.maxRosterSize },
 			]) {

@@ -115,6 +115,38 @@ describe("W1: transfer dates from league formats", () => {
 			).toEqual([["offseason", 18]]);
 	});
 
+	it("reads the splits by date, whatever the order of their parallel stages", () => {
+		const stage = fictional.stages[0];
+		if (!stage) throw new Error("Missing stage");
+		const phase = (
+			split: "winter" | "spring" | "summer",
+			startWeek: number,
+		) => ({
+			...stage,
+			id: split,
+			name: { stage: split, split },
+			window: { ...stage.window, startWeek, weeks: 3 },
+			parallelGroup: split === "winter" ? "winter" : "rest",
+		});
+		const winter = phase("winter", 1);
+		const summer = phase("summer", 8);
+		const spring = phase("spring", 10);
+		for (const stages of [
+			[winter, spring, summer],
+			[winter, summer, spring],
+		])
+			expect(
+				windowsForLeague({
+					...season,
+					league: { ...fictional, stages },
+					rosterLockDays: 3,
+				}).map(({ openDay, closeDay }) => [openDay, closeDay]),
+			).toEqual([
+				[-45, 4],
+				[28, 53],
+			]);
+	});
+
 	it("uses the full span of parallel stages and skips gaps no longer than the lock", () => {
 		const stage = fictional.stages[0];
 		if (!stage) throw new Error("Missing stage");
@@ -255,7 +287,10 @@ describe("W3: international roster locks", () => {
 			internationals,
 			rules: { ...rules, rosterLockDays: 5 },
 		};
-		expect(marketPermission("sign", { ...direct, day: 176 })).toEqual(allowed);
-		expect(marketPermission("sign", { ...direct, day: 177 })).toEqual(closed);
+		for (const entries of [internationals, internationals.toReversed()]) {
+			const both = { ...direct, internationals: entries };
+			expect(marketPermission("sign", { ...both, day: 176 })).toEqual(allowed);
+			expect(marketPermission("sign", { ...both, day: 177 })).toEqual(closed);
+		}
 	});
 });
