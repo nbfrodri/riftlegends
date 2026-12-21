@@ -55,7 +55,7 @@ export const PROJECTED_FACTS = [
 export interface ProjectionContext {
 	/** The club the career manages. */
 	readonly team: string;
-	/** The day of the season reached by the last series recorded. */
+	/** The day of the season of the last series recorded, or of the user's that waits. */
 	readonly day: number;
 	/** `null` between `career.created` and the first season. */
 	readonly year: number | null;
@@ -254,6 +254,8 @@ export function projectFacts(
 				// Each game waits for its official series. Filter scrims here when added (#1489).
 				waiting.add(fact as unknown as EndedGame);
 				break;
+			case "competition.seriesPending":
+				return { ...state, day: Number(fact.day) };
 			case "competition.seriesRecorded":
 				return record(state, year, fact as unknown as SeriesRecorded);
 			case "staff.assigned":
