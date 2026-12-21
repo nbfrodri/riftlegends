@@ -4,6 +4,8 @@ import type {
 	CareerHeadToHead,
 	CareerOverview,
 	CareerPlayerRecords,
+	CareerRanking,
+	CareerTeamRanking,
 	CareerTeams,
 	CareerTrajectory,
 } from "./career/index";
@@ -91,6 +93,9 @@ export interface QueryViews {
 	"career.playerRecords": CareerPlayerRecords | null;
 	/** `null` before `career.create`. */
 	"career.trajectory": CareerTrajectory | null;
+	"career.ranking": CareerRanking | null;
+	/** Also null for a team outside the career. */
+	"career.teamRanking": CareerTeamRanking | null;
 	/** Nothing being written nor failed before `career.create`. */
 	"career.copyStatus": CareerCopyStatus;
 	/** `null` before `career.create`. */
