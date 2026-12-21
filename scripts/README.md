@@ -107,12 +107,14 @@ grep -E "^[0-9]+ (MERGED|main|CI|CONFL|NOT|baselines|no|kept|joined|already|deci
 | `670 decision rows differ …` | Tras fusionar, dos filas tienen la misma fecha y título pero texto distinto: los dos lados cambiaron la misma fila. No toca nada; la fusión queda en el worktree sin subir. El log nombra las dos filas: borrar la que sobra y hacer commit. |
 | `670 decision log check failed …` | Tras fusionar, el test del registro de decisiones falla (por ejemplo, una fila demasiado larga). La fusión queda en el worktree sin subir; ver el log que indica. |
 | `670 baselines failed RUN` | Falló la regeneración de capturas. |
+| `670 download failed RUN` / `670 no captures downloaded RUN` | Falló la descarga o no llegó ningún PNG con contenido. El envío se detiene. |
+| `670 push failed: RAMA` | Git rechazó el envío o no pudo completarlo. Se conserva el worktree. |
 | `670 no captures run …` | El run de capturas no apareció en 30 min. Reencolar. |
 | `670 no CI checks: pushed an empty commit` | GitHub no lanzó los checks; se relanzaron con un commit vacío. |
 | `670 no CI checks after the empty commit` | Tampoco con el commit vacío: mirar el estado de GitHub Actions y reencolar. |
 | `670 NOT MERGED` | No se pudo fusionar (normalmente `main` se movió); el worktree se conserva. |
 | `670 CONFLICTS: ficheros` | La fusión de `main` choca fuera de las capturas y `ship.sh` no la puede resolver sola. |
-| `STOP at …` / `STOP before …` | La cola paró en ese PR (o antes de él, por un CI de `main` rojo: de un PR de la cola o el último terminado en `main`); los siguientes no se fusionaron. |
+| `STOP at …` / `STOP before …` | La cola paró en ese PR o antes de él porque el CI de `main` falló o no se pudo consultar. Los siguientes no se fusionaron. |
 | `ALL-DONE` | Fusionados todos. |
 
 Las líneas `hint:` de `gh` se pueden ignorar.
