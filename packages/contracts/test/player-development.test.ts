@@ -30,7 +30,7 @@ test("annual changes use hundredths and hold at both ends of the table", () => {
 	});
 	expect(ageChanges(27)).toEqual({
 		mechanics: -150,
-		laning: -50,
+		laning: -100,
 		reading: 0,
 		veterancy: 50,
 	});
