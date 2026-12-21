@@ -2,7 +2,12 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { careerLibrary, openCareer } from "@rift-legends/persistence";
 import { describe, expect, it } from "vitest";
-import { careerFolder, client, type Point, playCareer } from "./career.fixtures";
+import {
+	careerFolder,
+	client,
+	type Point,
+	playCareer,
+} from "./career.fixtures";
 
 // #1429 (plan 14, P3; plan 13, «Ids de serie sin año»): a career plays its
 // first season, passes the final stop and plays the second, in a real SQLite
