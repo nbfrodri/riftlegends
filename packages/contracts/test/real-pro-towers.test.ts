@@ -16,6 +16,7 @@ const file = {
 	laneTowers: { outer: spans(400), inner: spans(80) },
 	bigFights: { fights: [600, 500, 400], inhibitors: [180, 300, 320] },
 	baseTurretChain: { afterFight: [1400, 1800], alone: [600, 1200] },
+	baseWithoutReach: { turrets: 200, seconds: 700_000 },
 	inhibitorFights: { fights: 700, seconds: 60_000 },
 	openBaseDelays: [500, 200, 120, 100, 100, 50, 40, 25, 15, 10, 10, 5],
 };
@@ -80,6 +81,15 @@ describe("realProTowersSchema", () => {
 						baseTurretChain: { ...good, [part]: bad },
 					}),
 				).toThrow();
+	});
+	it("keeps the base turrets taken without reach with the seconds they stood exposed to it (#1848)", () => {
+		for (const bad of [
+			{ turrets: 10, seconds: 0 },
+			{ turrets: -1, seconds: 100 },
+		])
+			expect(() =>
+				realProTowersSchema.parse({ ...file, baseWithoutReach: bad }),
+			).toThrow();
 	});
 	it("keeps the fights after an inhibitor with the seconds they were looked for in (#1848)", () => {
 		for (const bad of [

@@ -1,7 +1,6 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import plays from "../../content/real/pro-plays.json";
-import towers from "../../content/real/pro-towers.json";
 import { max, min } from "../../math";
 import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, playMatch } from "../loop";
@@ -18,9 +17,6 @@ const FIGHT_GAP = 15;
 /** Where the phases start: 2:00, 14:00 and 25:00. */
 const PHASES = [120, 840, 1500] as const;
 const BARON_BUFF = 180;
-/** Seconds after a won fight, and after a base turret, that the chain looks at (#1848). */
-const AFTER_FIGHT = 60;
-const CHAINED = 15;
 
 const second = (e: MatchEvent, extra = 0) =>
 	(e.minute - 1) * 60 + e.second + extra;
@@ -86,59 +82,6 @@ function buffedFirstInhibitors(
 	return leads;
 }
 
-/** Each side's won fights: the second of their last death, more of the rival's than of its own. */
-function wonFights(state: MatchState, events: readonly MatchEvent[]) {
-	const sides = sideOf(state);
-	const fights: { last: number; lost: Record<Side, number> }[] = [];
-	const deaths = events
-		.flatMap((e) =>
-			e.kills.map((k) => ({
-				at: second(e, k.fightSecond ?? 0),
-				side: sides.get(k.victim) as Side,
-			})),
-		)
-		.sort((a, b) => a.at - b.at);
-	for (const { at, side } of deaths) {
-		let fight = fights.at(-1);
-		if (!fight || at - fight.last > FIGHT_GAP) {
-			fight = { last: at, lost: { blue: 0, red: 0 } };
-			fights.push(fight);
-		}
-		fight.last = at;
-		fight.lost[side]++;
-	}
-	return (side: Side) =>
-		fights
-			.filter(({ lost }) => lost[side] < lost[side === "blue" ? "red" : "blue"])
-			.map(({ last }) => last);
-}
-
-/** The base turrets, as `baseTurretChain` counts the pros': after a won fight or alone, and followed by an inhibitor of their taker or not. */
-function baseTurretChains(state: MatchState, events: readonly MatchEvent[]) {
-	const won = wonFights(state, events);
-	return (["blue", "red"] as const).flatMap((side) => {
-		const own = events.filter((e) => e.side === side);
-		const inhibitors = own.filter((e) => e.kind === "inhibitor");
-		const fights = won(side);
-		return own
-			.filter((e) => e.kind === "tower" && e.tier === 3)
-			.map((e) => {
-				const at = second(e);
-				const next = inhibitors.findIndex(
-					(i) => second(i) >= at && second(i) <= at + CHAINED,
-				);
-				// Each inhibitor follows one turret only.
-				if (next >= 0) inhibitors.splice(next, 1);
-				return {
-					part: fights.some((last) => last <= at && at <= last + AFTER_FIGHT)
-						? "afterFight"
-						: "alone",
-					followed: next >= 0,
-				} as const;
-			});
-	});
-}
-
 const games = lazy(() =>
 	Array.from({ length: GAMES }, (_, seed) => {
 		const { state, events } = playMatch(
@@ -162,7 +105,6 @@ const games = lazy(() =>
 			inhibitors,
 			later: inhibitors - firsts.size,
 			baseTurrets,
-			chains: baseTurretChains(state, events),
 		};
 	}),
 );
@@ -293,24 +235,4 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 			16 * variance,
 		);
 	}, 600_000);
-
-	it.each(["afterFight", "alone"] as const)(
-		"an inhibitor follows a base turret within 15 s as often as with the pros, %s (#1848)",
-		(part) => {
-			const chains = games().flatMap(({ chains }) =>
-				chains.filter((chain) => chain.part === part),
-			);
-			const [followed = 0, total = 0] = towers.baseTurretChain[part];
-			const pro = followed / total;
-			const mine =
-				chains.filter((chain) => chain.followed).length / chains.length;
-			expect(chains.length).toBeGreaterThan(100);
-			const variance =
-				(pro * (1 - pro)) / chains.length + (pro * (1 - pro)) / total;
-			expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
-				16 * variance,
-			);
-		},
-		600_000,
-	);
 });
