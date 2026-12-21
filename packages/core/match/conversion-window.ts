@@ -22,6 +22,13 @@ export interface ConversionWindow {
 const upAt = (players: SidePlayers, second: number) =>
 	ROLES.filter((role) => players[role].respawnAt <= second).length;
 
+/** Second of the game of a fight's last kill, or of the fight with none. */
+export const fightEnd = (event: MatchEvent) =>
+	event.kills.reduce(
+		(latest, kill) => max(latest, killSecond(event, kill)),
+		gameSecond(event.minute, event.second),
+	);
+
 /**
  * The window a fight leaves, from the players as the fight left them, or
  * `null` when the winner is not up more players than the loser.
@@ -31,11 +38,7 @@ export function openWindow(
 	event: MatchEvent,
 	delay: number,
 ): ConversionWindow | null {
-	const end = event.kills.reduce(
-		(latest, kill) => max(latest, killSecond(event, kill)),
-		gameSecond(event.minute, event.second),
-	);
-	const at = end + delay;
+	const at = fightEnd(event) + delay;
 	const winner = players[event.side];
 	const loser = players[event.side === "blue" ? "red" : "blue"];
 	const lead = upAt(winner, at) - upAt(loser, at);
