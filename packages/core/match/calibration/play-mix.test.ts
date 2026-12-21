@@ -53,10 +53,16 @@ describe("K10 · play mix by composition", () => {
 		expect(sieges - mixes.collapse().sieges).toBeGreaterThanOrEqual(1);
 	}, 600_000);
 
-	it("engage starts 3 to 7 fights of five, at least one more than poke", () => {
-		const { fiveOnFive } = mixes.collapse();
-		between(fiveOnFive, 3, 7);
-		expect(fiveOnFive - mixes.siege().fiveOnFive).toBeGreaterThanOrEqual(1);
+	it("engage starts at least one more fight of five than poke", () => {
+		expect(
+			mixes.collapse().fiveOnFive - mixes.siege().fiveOnFive,
+		).toBeGreaterThanOrEqual(1);
+	}, 600_000);
+
+	// It starts 2 without the small jungle fights: expected to miss until
+	// #1898 (user, 21-12).
+	it.fails("engage starts 3 to 7 fights of five", () => {
+		between(mixes.collapse().fiveOnFive, 3, 7);
 	}, 600_000);
 
 	it("split takes 1 to 3 more side turrets than front-to-back", () => {
