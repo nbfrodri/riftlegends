@@ -359,7 +359,7 @@ describe("the content copy with the early fade of #354", () => {
 
 describe("the content copy with the chances of the plays of #1347", () => {
 	const PLAYS = {
-		dragon: { first: 2525, later: 5590 },
+		dragon: { first: 2987, later: 7133 },
 		grub: { contest: 5000, split: 2400 },
 		gank: {
 			chance: 1100,
