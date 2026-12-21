@@ -10,26 +10,34 @@ import type { SeriesState } from "./series";
 type Opponent =
 	AiContent["matchups"][number] | NonNullable<AiContent["counters"]>[number];
 
+function orientOpponent(row: Opponent, id: string) {
+	const direct = row.champion === id;
+	if ((!direct && row.against !== id) || !row.value) return null;
+	const other = direct ? row.against : row.champion;
+	const kind =
+		"role" in row
+			? { kind: "lane" as const, role: row.role }
+			: { kind: "counter" as const };
+	return {
+		direct,
+		key: JSON.stringify([other, "role" in row ? row.role : null]),
+		relation: {
+			...kind,
+			other,
+			value: direct ? row.value : -row.value,
+			reasons: row.reasons ?? [],
+		},
+	};
+}
+
 /** Newer sets have mirrored rows. Older ones may only describe the other side. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function opponents(rows: Opponent[], id: string): ChampionRelation[] {
 	const found = new Map<string, ChampionRelation>();
 	for (const row of rows) {
-		const direct = row.champion === id;
-		if ((!direct && row.against !== id) || !row.value) continue;
-		const other = direct ? row.against : row.champion;
-		const kind =
-			"role" in row
-				? { kind: "lane" as const, role: row.role }
-				: { kind: "counter" as const };
-		const key = JSON.stringify([other, "role" in row ? row.role : null]);
-		if (direct || !found.has(key))
-			found.set(key, {
-				...kind,
-				other,
-				value: direct ? row.value : -row.value,
-				reasons: row.reasons ?? [],
-			});
+		const opponent = orientOpponent(row, id);
+		if (!opponent) continue;
+		const { direct, key, relation } = opponent;
+		if (direct || !found.has(key)) found.set(key, relation);
 	}
 	return [...found.values()];
 }

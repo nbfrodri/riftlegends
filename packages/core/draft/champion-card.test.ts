@@ -121,3 +121,18 @@ it("names the team plans each champion contributes to, from the content identiti
 	};
 	expect(card("rimefoil", tankOnly)).toMatchObject({ identities: [] });
 });
+
+it("prefers direct rows over either mirror and ignores zero values", () => {
+	const mirror = { champion: "rimefoil", against: "cragbell", value: 4 };
+	const direct = { champion: "cragbell", against: "rimefoil", value: 2 };
+	expect(
+		card("cragbell", {
+			...packagedDraftContent,
+			matchups: [],
+			synergies: [],
+			counters: [mirror, direct, mirror, { ...direct, value: 0 }],
+		}),
+	).toMatchObject({
+		relations: [{ kind: "counter", other: "rimefoil", value: 2, reasons: [] }],
+	});
+});
