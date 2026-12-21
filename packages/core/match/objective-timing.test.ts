@@ -1,6 +1,5 @@
 import type { Drake, MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import timelines from "../content/real/timelines.json";
 import { CONTEST_IDS } from "../rng/scopes";
 import { lazy } from "../test/lazy";
 import { type Contest, windowSecond } from "./contests/contest";
@@ -8,7 +7,6 @@ import {
 	dragonChance,
 	OBJECTIVE_CONTESTS,
 	objectiveUp,
-	UNFORCED_DRAGON,
 } from "./contests/objectives";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
@@ -265,14 +263,6 @@ describe("a dragon is not always contested as it spawns (#1197)", () => {
 	const second = applyEvents(inMinute(10), [taken("dragon", 10, 0)]);
 	const lateSecond = applyEvents(inMinute(10), [taken("dragon", 10, 50)]);
 
-	it("O18 · the chances per minute are the pro ones, the first dragon apart from the rest", () => {
-		const { dragonWait } = timelines.bands.k35;
-		expect(UNFORCED_DRAGON).toEqual({
-			first: dragonWait.first.perMinuteBp,
-			later: dragonWait.later.perMinuteBp,
-		});
-	});
-
 	it("O18 · the first dragon falls in its first minute in about a quarter of the games", () => {
 		const share = takenShare(inMinute(5));
 		expect(share).toBeGreaterThan(0.15);
@@ -286,7 +276,7 @@ describe("a dragon is not always contested as it spawns (#1197)", () => {
 	});
 
 	it("O18 · a dragon up for part of a minute has the chance of its seconds (#1347)", () => {
-		const { first, later } = UNFORCED_DRAGON;
+		const { first, later } = fictionalMatchContent.rules.plays.dragon;
 		const up = (state: MatchState, minute: number) =>
 			dragonChance(inMinute(minute, state), at(minute, 59));
 		expect(up(base(), 6)).toBe(first);
