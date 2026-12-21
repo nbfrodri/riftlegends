@@ -50,6 +50,7 @@ const game = (over: Partial<Game> = {}): Game => ({
 		firstDragon: null,
 		firstBaron: null,
 		soul: false,
+		soulType: null,
 		elder: false,
 	},
 	levels: {},
@@ -511,7 +512,13 @@ describe("K35: soul and elder", () => {
 	it("reads the games with a soul and with an elder, against the pro", () => {
 		const objectives = (soul: boolean, elder: boolean) =>
 			game({
-				objectives: { firstDragon: null, firstBaron: null, soul, elder },
+				objectives: {
+					firstDragon: null,
+					firstBaron: null,
+					soul,
+					soulType: null,
+					elder,
+				},
 			});
 		const games = [objectives(true, false), objectives(false, false)];
 		const [soul, elder] = rowsOf(games, "K35") as [BandRow, BandRow];
