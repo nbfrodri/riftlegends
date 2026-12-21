@@ -1,4 +1,4 @@
-import { encodeFact } from "@rift-legends/contracts";
+import { encodeFact, PLAYER_PERSONALITIES } from "@rift-legends/contracts";
 import * as content from "./content/data";
 import { withFictionalPersonalities } from "./content/personalities";
 
@@ -23,8 +23,11 @@ export function contentVersionOf(data: object): number {
 	return Number(hash);
 }
 
+export const playerContentVersionOf = (data: object) =>
+	contentVersionOf({ ...data, playerPersonalities: PLAYER_PERSONALITIES });
+
 /** Of the fictional content, with what it derives from its data (plan 17). */
-export const CONTENT_VERSION = contentVersionOf({
+export const CONTENT_VERSION = playerContentVersionOf({
 	...content,
 	players: withFictionalPersonalities(content.players),
 });
