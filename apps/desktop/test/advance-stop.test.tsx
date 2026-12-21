@@ -146,7 +146,7 @@ function scriptedCore({ draws = {}, verdicts = [], mine, waiting }: Script) {
 	return { api, played };
 }
 
-function advance(api: CoreApi) {
+function advance(api: CoreApi, now?: () => number) {
 	const client = new QueryClient();
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<QueryClientProvider client={client}>
@@ -154,7 +154,12 @@ function advance(api: CoreApi) {
 		</QueryClientProvider>
 	);
 	return renderHook(
-		() => useSeasonAdvance({ sessionId: 1, position: { current: 0 } }),
+		() =>
+			useSeasonAdvance(
+				{ sessionId: 1, position: { current: 0 } },
+				undefined,
+				now,
+			),
 		{ wrapper },
 	);
 }
@@ -313,4 +318,27 @@ describe("A3: with «Simular», the coach plays the user's series and it goes on
 		expect(await next(hook)).toEqual(["end"]);
 		expect(hook.result.current.pending).toBeNull();
 	});
+});
+
+test("Continuar saves and queries less for cheap series and backs off before Parar", async () => {
+	const { api } = scriptedCore({});
+	let work = 0;
+	const hook = advance(api, () => work);
+	let played = 0;
+	const batches: number[] = [];
+	api.send.mockImplementation(async ({ payload }) => {
+		const { maxSeries } = payload as { maxSeries: number };
+		batches.push(maxSeries);
+		work += maxSeries * (batches.length === 1 ? 20 : 150);
+		if (batches.length === 3) hook.result.current.stop();
+		const facts = Array.from({ length: maxSeries }, () => ({
+			type: "competition.seriesRecorded",
+			position: ++played,
+		}));
+		return { ok: true as const, position: played, facts };
+	});
+	expect(await next(hook)).toEqual([]);
+	expect(batches).toEqual([2, 4, 2]);
+	expect(api.send.mock.calls.length).toBeLessThan(Math.ceil(played / 2));
+	expect(api.query.mock.calls.length).toBeLessThan(1 + Math.ceil(played / 2));
 });

@@ -3,6 +3,7 @@ export {
 	type CareerState,
 	careerStateWith,
 } from "./career/career";
+export * from "./career/day-reached";
 export { careerDispatcher } from "./career/handlers";
 export * from "./career/projections";
 export { openingRanking } from "./career/ranking-projection";

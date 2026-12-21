@@ -81,6 +81,22 @@ describe("last season in the career copy (plan 42, C3 and H3)", () => {
 });
 
 describe("a saved career (P5, P6)", () => {
+	it("fills in only missing personalities in an older content copy (plan 17 C2)", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const state = game.session().state;
+		const copy = JSON.parse(careerContent(state));
+		delete copy.content.players[0].personality;
+		copy.content.players[1].personality = "loyal";
+		const checked = checkSavedCareer(
+			parseCareer({ content: JSON.stringify(copy), ...saveCareer(state) }),
+		);
+		expect(checked?.content.content.players.slice(0, 2)).toMatchObject([
+			{ personality: "balanced" },
+			{ personality: "loyal" },
+		]);
+	});
+
 	it("reads back the state it saved, with its own content copy", () => {
 		const game = midSeries();
 		const state = game.session().state;

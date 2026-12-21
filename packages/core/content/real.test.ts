@@ -1,4 +1,9 @@
-import { aiContent, matchContent, ROLES } from "@rift-legends/contracts";
+import {
+	aiContent,
+	matchContent,
+	PLAYER_PERSONALITIES,
+	ROLES,
+} from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { CONTENT_VERSION } from "../version";
 import { indexContent } from "./content-index";
@@ -66,6 +71,13 @@ it("has its own content version, computed once", () => {
 it("loads the generated team counters and their explanations", () => {
 	expect(counters.length).toBeGreaterThan(0);
 	expect(loadRealContent().draft.counters).toEqual(counters);
+});
+
+it("plan 17 C2: gives every real player a known personality", () => {
+	const names = new Set(Object.keys(PLAYER_PERSONALITIES));
+	expect(
+		real.draft.players.every((player) => names.has(player.personality)),
+	).toBe(true);
 });
 
 it("plan 40 C3: gives every real player a nature", () => {

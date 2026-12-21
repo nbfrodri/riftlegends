@@ -50,6 +50,11 @@ export interface CommandRecord {
 	/** The whole state, already serialized by its module. */
 	readonly state: string;
 	readonly gameDate: string;
+	/**
+	 * The season day the career is at after this command, as its overview
+	 * shows it: it closes a ranking week before the next series (plan 51, P2).
+	 */
+	readonly reached?: number | undefined;
 	/** The rules the state follows, when its module keeps them (P8). */
 	readonly simVersion?: number | undefined;
 	readonly last: LastCommand;
@@ -231,6 +236,7 @@ const writes = (record: CommandRecord) => {
 			record.last.expectedPosition,
 			record.last.facts,
 			record.position,
+			record.reached,
 		);
 		db.prepare(
 			"UPDATE state SET position = ?, state = ?, last_expected = ?, last_key = ?",

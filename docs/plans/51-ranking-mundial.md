@@ -105,6 +105,7 @@ Cada equipo tiene unos puntos de ranking. Al ganar una serie, los gana el venced
 ### 3.3 Cuándo se actualiza y qué comparan las flechas
 
 - Los puntos se mueven tras cada serie (P1), pero el ranking que se ve es el de la **última semana cerrada**: se actualiza cada lunes ([D3](#4-decisiones-del-usuario-16-12-2026)).
+- La semana se cierra en cuanto la fecha de la carrera (el día que muestra el resumen de la temporada) pasa de su domingo, sin esperar a la siguiente serie. Cada guardado lleva ese día y `projections_meta` lo guarda para rehacer las tablas igual; si falta alguna tabla, se rehacen todas al abrir.
 - La flecha y «puestos que cambió» comparan con la semana cerrada anterior que tuvo series. Así, en la offseason no hay flechas vacías.
 - Forma: las 5 últimas series oficiales (victoria o derrota), de las filas de P1. Mejor puesto: el mínimo de las filas de P2 de toda la carrera.
 

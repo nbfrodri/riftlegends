@@ -134,13 +134,15 @@ const withoutPending = ({
 /**
  * Folds `facts` on from `context` (`null` before the first season). Returns
  * the context after them and the rows they add, one per key: the store adds
- * them to its tables.
+ * them to its tables. `reached` is the season day the career is at after
+ * them, which closes a ranking week before the next series (P2).
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function projectFacts(
 	context: ProjectionContext | null,
 	facts: readonly Fact[],
 	ratings: readonly RankingTeam[] = [],
+	reached?: number,
 ): { context: ProjectionContext | null; rows: Projections } {
 	// The games waiting for their series live apart, summed in place, and go
 	// back into the context at the end.
@@ -257,6 +259,7 @@ export function projectFacts(
 			});
 		}
 	}
+	if (reached !== undefined) ranking.reach(reached);
 	return {
 		context: current && {
 			...current,
