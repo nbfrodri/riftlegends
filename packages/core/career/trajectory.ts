@@ -87,7 +87,7 @@ export function trajectory({
 			const previous = stints.at(-1);
 			if (previous?.year === row.year) previous.to = row.day;
 			const left = spans.at(-1);
-			if (left) left.until = Math.min(left.until, row.position);
+			if (left && row.position < left.until) left.until = row.position;
 			spans.push({ from: row.position, until: Number.POSITIVE_INFINITY });
 			stints.push({
 				year: row.year,
