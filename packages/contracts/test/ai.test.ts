@@ -11,6 +11,7 @@ import {
 	PLAYER_PERSONALITIES,
 	PLAYER_PERSONALITY_IDS,
 	parseCommand,
+	playerPersonalityProfile,
 } from "../index";
 
 const command = (kind: string, payload: unknown) => ({
@@ -140,7 +141,7 @@ describe("Player decisions (plan 17)", () => {
 			Object.keys(priorities).sort(),
 		);
 		for (const name of PLAYER_PERSONALITY_IDS) {
-			const weights = PLAYER_PERSONALITIES[name];
+			const { weights } = PLAYER_PERSONALITIES[name];
 			expect(Object.keys(weights).sort()).toEqual([...DECISION_FACTORS].sort());
 			const values = Object.values(weights);
 			expect(values.every((n) => Number.isSafeInteger(n) && n > 0)).toBe(true);
@@ -149,6 +150,37 @@ describe("Player decisions (plan 17)", () => {
 				(key) => weights[key] === Math.max(...values),
 			);
 			expect(top).toEqual(priority ? [priority] : DECISION_FACTORS);
+		}
+	});
+
+	it("X1: keeps the decision weights and the plan 16 retirement multipliers together", () => {
+		const retirement = {
+			ambitious: 11_500,
+			loyal: 11_000,
+			mercenary: 8_500,
+			homebody: 10_000,
+			competitor: 7_500,
+			balanced: 10_000,
+		};
+		for (const name of PLAYER_PERSONALITY_IDS) {
+			const profile = PLAYER_PERSONALITIES[name];
+			expect(playerPersonalityProfile.parse(profile)).toEqual(profile);
+			expect(profile.effects.retirement).toBe(retirement[name]);
+		}
+	});
+
+	it("X2: requires the retirement row and integer multipliers from 0.5 to 1.5", () => {
+		const accepts = (effects: object) =>
+			playerPersonalityProfile.safeParse({
+				...PLAYER_PERSONALITIES.loyal,
+				effects,
+			}).success;
+		expect(accepts({})).toBe(false);
+		for (const retirement of [4_999, 10_000.5, 15_001]) {
+			expect(accepts({ retirement })).toBe(false);
+		}
+		for (const retirement of [5_000, 15_000]) {
+			expect(accepts({ retirement })).toBe(true);
 		}
 	});
 });
