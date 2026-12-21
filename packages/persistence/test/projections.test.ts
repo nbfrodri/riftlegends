@@ -276,6 +276,47 @@ describe("projections saved with each command (R1)", () => {
 		expect(projections(path).moves).toEqual(moves);
 	});
 
+	it("carries the club's own head coach across a reopen to the change of club (P7)", () => {
+		const path = save(file(), []);
+		const start = log.length;
+		const staff = { analysts: [], positionalCoaches: {} };
+		const facts: Fact[] = [
+			{
+				position: start,
+				type: "staff.assigned",
+				team: "forge",
+				post: { role: "headCoach" },
+				person: null,
+				before: { ...staff, headCoach: "ana" },
+				after: staff,
+			},
+			{
+				position: start + 1,
+				type: "career.offerAccepted",
+				offerId: "o1",
+				from: "forge",
+				to: "shoal",
+			},
+		];
+		for (const fact of facts) {
+			const store = openCareer(path);
+			try {
+				store.save(record([fact]));
+			} finally {
+				store.close();
+			}
+		}
+		const rows = projections(path);
+		expect(rows.moves.at(-1)).toMatchObject({
+			position: start + 1,
+			person: "ana",
+			to: "forge",
+			coach: "ana",
+		});
+		edit(path, "UPDATE projections_meta SET version = 5");
+		expect(projections(path)).toEqual(rows);
+	});
+
 	it("resumes across the last game, its series and the final standings (P8)", () => {
 		const types = log.map((f) => f.type);
 		const lastGame = types.lastIndexOf("match.ended");

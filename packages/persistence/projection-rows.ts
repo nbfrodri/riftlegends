@@ -23,6 +23,9 @@ const contextRow = z.strictObject({
 	day: z.int(),
 	year: z.int().nullable(),
 	finals: z.record(z.string(), z.string()),
+	coach: z
+		.strictObject({ ai: z.string().nullable(), now: z.string().nullable() })
+		.optional(),
 	ranking: rankingContext.optional(),
 	pending: z
 		.strictObject({

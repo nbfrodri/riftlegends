@@ -2,12 +2,15 @@ import { mvpOf } from "../draft/summary";
 import type { Fact } from "../server/dispatcher";
 import type { EndedGame } from "../stats/sums";
 import {
+	assignedCoach,
+	type CoachPost,
 	type Honour,
 	MOVE_FACTS,
 	type Move,
 	movements,
 	type Placing,
 	type Roster,
+	returnedCoach,
 } from "./history";
 import {
 	type RankingContext,
@@ -60,6 +63,8 @@ export interface ProjectionContext {
 	readonly finals: Readonly<Record<string, string>>;
 	/** Latest series MVP for each unfinished knockout final stage. */
 	readonly candidates: Readonly<Record<string, Honour["mvp"]>>;
+	/** The club's head coach, once the user has changed its staff. */
+	readonly coach?: CoachPost | undefined;
 	/**
 	 * The games of a series not recorded yet, summed: they count in the
 	 * competition of the `competition.seriesRecorded` that follows them (J2).
@@ -211,7 +216,7 @@ export function projectFacts(
 				team,
 				day: 0,
 			});
-			return next;
+			return { ...next, coach: state.coach };
 		}
 		if (year === null) return state;
 		ranking.apply(fact);
@@ -219,7 +224,11 @@ export function projectFacts(
 			case "career.offerAccepted": {
 				const to = String(fact.to);
 				trajectory.push({ kind: "arrived", year, team: to, day });
-				return { ...state, team: to };
+				const { position } = fact;
+				moves.push(
+					...returnedCoach(state.coach, team, { position, year, day }),
+				);
+				return { ...state, team: to, coach: undefined };
 			}
 			case "career.sacked":
 				trajectory.push({
@@ -246,6 +255,9 @@ export function projectFacts(
 				break;
 			case "competition.seriesRecorded":
 				return record(state, year, fact as unknown as SeriesRecorded);
+			case "staff.assigned":
+				moves.push(...movements(fact, year, day));
+				return { ...state, coach: assignedCoach(state.coach, fact) };
 			default: {
 				moves.push(...movements(fact, year, day));
 			}

@@ -65,6 +65,40 @@ function staffChange(fact: Fact) {
 	return { person, team, post, coach };
 }
 
+/** The head coach of the user's club: its AI's before the user's first change, and now. */
+export interface CoachPost {
+	readonly ai: string | null;
+	readonly now: string | null;
+}
+
+/** `post` after an assignment by the user, who is the only one to make them. */
+export function assignedCoach(post: CoachPost | undefined, fact: Fact) {
+	const { before } = fact as unknown as { before?: { headCoach?: string } };
+	const ai = post ? post.ai : (before?.headCoach ?? null);
+	const { coach } = staffChange(fact);
+	return { ai, now: coach === undefined ? (post?.now ?? ai) : coach };
+}
+
+/** Leaving `team` gives its posts back to its AI, as `leaveStaff` does (plan 29, §3). */
+export function returnedCoach(
+	post: CoachPost | undefined,
+	team: string,
+	when: Pick<Move, "position" | "year" | "day">,
+): Move[] {
+	if (!post || post.ai === post.now) return [];
+	return [
+		{
+			...when,
+			person: post.ai,
+			kind: "staff",
+			from: team,
+			to: team,
+			post: { role: "headCoach" },
+			coach: post.ai,
+		},
+	];
+}
+
 export function movements(fact: Fact, year: number, day: number): Move[] {
 	const { position, type } = fact;
 	const when = {
