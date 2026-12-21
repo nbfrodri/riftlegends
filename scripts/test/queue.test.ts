@@ -149,6 +149,49 @@ describe("ship.sh", () => {
 		return t.run("ship.sh", ["1", "feat/1-x", wt]);
 	}
 
+	for (const attempt of [1, 2, 3]) {
+		it(`stops on rejected push ${attempt}`, () => {
+			const t = sandbox();
+			t.setFake("dispatch.out", runUrl);
+			if (attempt === 3) t.setFake("checks.seq", `${"0\n".repeat(8)}1\n`);
+			const wt = t.branch(1, "feat/1-x");
+			t.commit(wt, { "b.txt": "b\n" }, "feat: b");
+			const hook = join(t.root, ".git/hooks/pre-push");
+			writeFileSync(
+				hook,
+				`#!/bin/sh
+echo push >>"$FAKE/pushes"
+if [ "$(wc -l <"$FAKE/pushes")" -eq ${attempt} ]; then
+	echo rejected >&2
+	exit 1
+fi
+`,
+			);
+			chmodSync(hook, 0o755);
+			const r = t.run("ship.sh", ["1", "feat/1-x", wt]);
+			expect(r.stderr).toContain("rejected");
+			expect(t.calls()).not.toContain("pr merge");
+			expect(t.calls()).not.toContain(
+				attempt === 1 ? "workflow run" : "pr checks",
+			);
+			expect(r.status).toBe(1);
+			expect(existsSync(wt)).toBe(true);
+		});
+	}
+
+	for (const mode of ["failed", "empty"]) {
+		it(`stops on ${mode} download`, () => {
+			const t = sandbox();
+			t.setFake("dispatch.out", runUrl);
+			t.setFake(mode, "");
+			const r = shipOne(t);
+			expect(t.calls()).toContain("run download 555");
+			expect(t.calls()).not.toContain("pr merge");
+			expect(t.calls()).not.toContain("pr view");
+			expect(r.status).toBe(1);
+		});
+	}
+
 	it("takes the captures run id from the output of gh workflow run", () => {
 		const t = sandbox();
 		t.setFake("dispatch.out", runUrl);
@@ -605,6 +648,16 @@ else (
 		expect(r.stdout).not.toContain("ALL-DONE");
 	});
 
+	it("stops when main CI lookup fails after retries", () => {
+		const t = sandbox();
+		t.setFake("netfail", "5");
+		const r = queue(t)(1);
+		expect(r.stderr).toContain("error connecting");
+		expect(r.stdout).not.toContain("1 shipped");
+		expect(r.stdout).toContain("STOP before 1");
+		expect(r.status).toBe(1);
+	});
+
 	it("stops before the first PR when main's last CI run is red", () => {
 		const t = sandbox();
 		const q = queue(t);
@@ -635,4 +688,46 @@ else (
 		const r = q(1, 2);
 		expect(r.stdout).toContain("ALL-DONE");
 	});
+});
+
+describe("CI docs_only", () => {
+	const workflow = readFileSync(
+		join(scripts, "../.github/workflows/ci.yml"),
+		"utf8",
+	);
+	const step = workflow.match(
+		/- id: diff[\s\S]*?run: \|\r?\n((?: {10}[^\n]*\n)+)/,
+	)?.[1];
+	for (const [name, before, after, expected] of [
+		["Markdown only", ["a.md"], ["b.md"], true],
+		["code deletion", ["a.ts"], [], false],
+		["code to Markdown", ["a.ts"], ["a.md"], false],
+		["Markdown to code", ["a.md"], ["a.ts"], false],
+		["mixed", [], ["a.md", "b.ts"], false],
+	] as const) {
+		it(name, () => {
+			if (!step) throw new Error("Missing CI diff step");
+			const t = sandbox();
+			const files = (paths: readonly string[]) =>
+				Object.fromEntries(paths.map((path) => [path, "same\n"]));
+			if (before.length) t.commit(t.root, files(before), "base");
+			const base = t.git(t.root, "rev-parse", "HEAD");
+			if (before.length) t.git(t.root, "rm", ...before);
+			t.commit(t.root, files(after), "change");
+			const output = join(t.dir, "output");
+			const r = spawnSync("bash", ["-ec", step], {
+				cwd: t.root,
+				env: {
+					...t.env,
+					EVENT: "pull_request",
+					BASE: base,
+					HEAD: t.git(t.root, "rev-parse", "HEAD"),
+					GITHUB_OUTPUT: output,
+				},
+				encoding: "utf8",
+			});
+			expect(r.status, r.stderr).toBe(0);
+			expect(readFileSync(output, "utf8").trim()).toBe(`docs_only=${expected}`);
+		});
+	}
 });
