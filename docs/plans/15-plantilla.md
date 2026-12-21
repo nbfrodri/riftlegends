@@ -169,8 +169,8 @@ Con `type:task` y milestone «Fase 6 — Jugadores, mercado y temporadas».
 
 | # | Issue | Área | Tests que lo cierran | Depende de | ¿Ya? |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `feat(desktop)`: Squad screen with starters and substitutes | `area:roster`, `area:ui` | T1–T5; A1 y A2 en Equipo | — | **Sí**: solo usa consultas que existen. El fichaje de T4 se prueba al llegar el paso 1 del Mercado |
-| 2 | `feat(desktop)`: contracts view in Squad, with renew, sale and release | `area:market`, `area:ui` | N1–N5; A1 y A2 en Contratos | 1; Mercado, pasos 2, 3, 4 y 7 | No |
+| 1 | [#1889](https://github.com/nbfrodri/riftlegends/issues/1889) `feat(desktop)`: Squad screen with starters and substitutes | `area:roster`, `area:ui` | T1–T5; A1 y A2 en Equipo | — | **Sí**: solo usa consultas que existen. El fichaje de T4 se prueba al llegar el paso 1 del Mercado |
+| 2 | [#1890](https://github.com/nbfrodri/riftlegends/issues/1890) `feat(desktop)`: contracts view in Squad, with renew, sale and release | `area:market`, `area:ui` | N1–N5; A1 y A2 en Contratos | 1; Mercado, pasos 2, 3, 4 y 7 | No |
 
 **Issues que ya existen y se ajustan:**
 
