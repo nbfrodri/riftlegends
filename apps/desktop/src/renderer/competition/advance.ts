@@ -8,6 +8,7 @@ import { INITIAL_BATCH, nextBatch } from "../../shared/advance-batch";
 import { CoreRequestError, useCore } from "../core";
 import { mySeries } from "../settings/my-series";
 import type { SeasonHandle, SeasonOverview } from "./season";
+import { seenDrawsKey } from "./season-cache";
 
 type ScheduleSlot = ReturnType<typeof competitionViews.schedule.parse>[number];
 
@@ -147,13 +148,6 @@ const startedDraws = (overview: SeasonOverview) =>
 const isVerdict = ({ type }: { type: string }) =>
 	type === "career.objectiveResolved";
 
-/**
- * The draws whose ceremony this session has opened, by `drawKey`.
- * They live in the query cache, like the tournament (U10): while the app is
- * open, leaving the screen keeps them; no fact records them.
- */
-const seenKey = (sessionId: number) => ["competition", "seenDraws", sessionId];
-
 /** Where the pending series is kept, when it must outlive the screen (U10). */
 export interface PendingStore {
 	readonly pending: PendingSeries | null;
@@ -171,7 +165,7 @@ export function useSeasonAdvance(
 	const client = useQueryClient();
 	// Observed so the cache keeps it for as long as the app runs.
 	useQuery<ReadonlySet<string>>({
-		queryKey: seenKey(season.sessionId),
+		queryKey: seenDrawsKey(season.sessionId),
 		queryFn: skipToken,
 		gcTime: Number.POSITIVE_INFINITY,
 	});
@@ -261,8 +255,9 @@ export function useSeasonAdvance(
 				};
 				setRun({ ...plan, day: fromDay });
 				const seen =
-					client.getQueryData<ReadonlySet<string>>(seenKey(season.sessionId)) ??
-					startedDraws(current);
+					client.getQueryData<ReadonlySet<string>>(
+						seenDrawsKey(season.sessionId),
+					) ?? startedDraws(current);
 				const known = new Map<string, DrawRef>();
 				const unseen = () => {
 					for (const [key, draw] of readyDraws(current))
@@ -364,7 +359,7 @@ export function useSeasonAdvance(
 							: null;
 					if (resume.current) handedOff = true;
 					client.setQueryData(
-						seenKey(season.sessionId),
+						seenDrawsKey(season.sessionId),
 						new Set([...seen, ...known.keys()]),
 					);
 					setDraws((queued) => [...queued, ...known.values()]);
