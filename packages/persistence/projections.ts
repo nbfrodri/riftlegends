@@ -123,6 +123,14 @@ export function project(
 function add(db: DatabaseSync, rows: Projections) {
 	addHistory(db, rows);
 	const { players, teams, headToHead, trajectory } = rows;
+	if (trajectory.length) {
+		const step = db.prepare(
+			"INSERT INTO projections_trajectory (row) VALUES (?)",
+		);
+		for (const row of trajectory) step.run(JSON.stringify(row));
+	}
+	// Draft turns, movements and pending games contribute no series rows.
+	if (!players.length && !teams.length && !headToHead.length) return;
 	const player = upsert(
 		db,
 		"projections_players",
@@ -163,10 +171,6 @@ function add(db: DatabaseSync, rows: Projections) {
 	);
 	for (const { year, teams, series, games } of headToHead)
 		pair.run(year, ...teams, ...series, ...games);
-	const step = db.prepare(
-		"INSERT INTO projections_trajectory (row) VALUES (?)",
-	);
-	for (const row of trajectory) step.run(JSON.stringify(row));
 }
 
 /** Adds rows to `table`: a row whose key is there sums its `sums` to it. */
