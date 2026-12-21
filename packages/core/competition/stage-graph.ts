@@ -131,7 +131,9 @@ function collectEdges(
 function validateField(field: Entrants): CoreError | undefined {
 	const { node, qualification } = field;
 	const { stage } = node;
-	const size = sizePerGroup(node, field.size) ?? field.size;
+	const size = sizePerGroup(node, field.size);
+	if (size === undefined)
+		return stageError(node, "invalid-format", { path: "entrants" });
 	if (qualification && size !== stage.play.size)
 		return stageError(node, "slots-mismatch", {
 			actual: size,

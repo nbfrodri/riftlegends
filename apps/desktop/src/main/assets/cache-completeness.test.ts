@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createAssetCache } from "./cache";
 import { networkError, response, useCacheFixture } from "./cache-test-kit";
 import type { SoundSource } from "./sounds";
-import type { AssetTransport } from "./transport";
 
 const oggBytes = Buffer.from("OggS-test-sound");
 const oggPath = "/16.23/plugins/rcp-fe-lol-champ-select/global/default/sounds";
@@ -127,62 +126,49 @@ describe("#555: startup waits until the cache has everything the app uses", () =
 		});
 	});
 
-	it("#733: a network that never answers shows Continue after one timeout, without trying the sounds", async () => {
+	it("#733: a network that never answers shows Continue after one timeout, without waiting for sounds", async () => {
 		await installed("sounds");
-		// A hung DNS or socket: the request only ends when its signal aborts.
-		const hang: AssetTransport = (_url, _headers, signal) =>
-			new Promise((_, reject) =>
-				signal.addEventListener("abort", () => reject(signal.reason), {
-					once: true,
-				}),
-			);
-		t.override = hang;
-		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-		// Node's AbortSignal.timeout ignores fake timers; drive it with setTimeout.
-		vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
-			const controller = new AbortController();
-			setTimeout(() => controller.abort(new Error("timeout")), ms);
-			return controller.signal;
-		});
-		try {
-			let settled = false;
-			const cache = withSounds();
-			const result = cache.sync(true).finally(() => {
-				settled = true;
+		// Signal when the transport is listening, keeping the request hung until abort.
+		const nextRequest = () =>
+			new Promise<void>((started) => {
+				t.override = (_url, _headers, signal) =>
+					new Promise((_, reject) => {
+						signal.addEventListener("abort", () => reject(signal.reason), {
+							once: true,
+						});
+						started();
+					});
 			});
-			// Wait on real time, not a turn count: a slow runner needs many turns
-			// for the file reads before the first request (#737 flaked in CI).
-			const idle = async (done: () => boolean) => {
-				const until = Date.now() + 5_000;
-				while (!done() && Date.now() < until)
-					await new Promise((resolve) => setImmediate(resolve));
-			};
-			await idle(() => t.requests.length > 0);
-			expect(t.requests).toHaveLength(1);
-			await vi.advanceTimersByTimeAsync(15_000);
-			await idle(() => settled || t.requests.length > 1);
+
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		try {
+			const cache = withSounds();
+			const catalog = nextRequest();
+			const result = cache.sync(true);
+			await catalog;
 			expect(t.requests.map(({ url }) => url.pathname)).toEqual([
 				"/api/versions.json",
 			]);
-			expect(settled).toBe(true);
+
+			// The background retry can start before sync resolves. Keep it blocked
+			// to prove that Continue needs only the catalog timeout.
+			const retry = nextRequest();
+			vi.advanceTimersByTime(15_000);
 			expect(await result).toEqual({
 				state: "ready",
 				version: t.version,
 				incomplete: true,
 			});
-			// The best-effort background retry ends on its own timeouts.
-			let drained = false;
-			const retry = cache.getSounds().finally(() => {
-				drained = true;
-			});
-			for (let seen = 1; !drained; seen++) {
-				await idle(() => drained || t.requests.length > seen);
-				await vi.advanceTimersByTimeAsync(15_000);
-			}
+
 			await retry;
+			vi.advanceTimersByTime(15_000);
+			await cache.getSounds();
+			expect(t.requests.map(({ url }) => url.pathname)).toEqual([
+				"/api/versions.json",
+				`${oggPath}/select.ogg`,
+			]);
 		} finally {
 			vi.useRealTimers();
-			vi.restoreAllMocks();
 		}
 	});
 

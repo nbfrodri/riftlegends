@@ -12,6 +12,8 @@ import { tempDir, writeFrozen } from "./toy";
 // champions without it.
 
 const dir = tempDir();
+// Parse the full snapshot once during collection, as in core/content/real.test.ts.
+const realMatch = loadRealContent().match;
 
 const copy = (champions: object[]) =>
 	JSON.stringify({ match: { champions, rules: {} }, draft: {} });
@@ -21,7 +23,7 @@ const without = (champions: readonly { melee: boolean }[]) =>
 
 describe("the content copy with the melee champions of #1548", () => {
 	it("says of each champion whether it is melee, as this build's real and fictional content", () => {
-		for (const content of [packagedMatchContent, loadRealContent().match]) {
+		for (const content of [packagedMatchContent, realMatch]) {
 			const migrated = championsOf(
 				withMeleeChampions(copy(without(content.champions))),
 			);
