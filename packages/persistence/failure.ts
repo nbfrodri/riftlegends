@@ -41,6 +41,13 @@ const sqliteCode = (error: unknown) => {
 /** Whether `error` is SQLite's: another connection holds the file (#1406). */
 export const isLocked = (error: unknown) => sqliteCode(error) === SQLITE_BUSY;
 
+/** A disk failure while inspecting a career says nothing about its contents. */
+export const rethrowReadFailure = (error: unknown) => {
+	const code = sqliteCode(error);
+	if (code === SQLITE_CORRUPT || code === SQLITE_NOTADB) return;
+	if (saveFailure(error)) throw error;
+};
+
 /**
  * The reason of an error thrown while writing a career, or `undefined` when
  * the disk is not to blame: a broken rule or a bug still throws.
