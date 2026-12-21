@@ -65,11 +65,13 @@ interface CoreTape {
 }
 
 /**
- * Starts the tape. Call it before `seedNextSeries`, which restores the
- * `send` it found and would drop the tape's. `mine` is the first team of the
- * `series.start` command, the user's.
+ * Starts the tape. Call it before `seedNextSeries` or any other one-shot patch
+ * of `send`, which restore the `send` they found and would drop the tape's.
+ * The user's team (`mine`) is the one `series.start` leaves to the user, or,
+ * where the host starts the series (career, Tournament), the team of the
+ * first `side.choose` the user sends, which comes before any draft turn.
  */
-async function recordCore(app: ElectronApplication): Promise<CoreTape> {
+export async function recordCore(app: ElectronApplication): Promise<CoreTape> {
 	await app.evaluate(() => {
 		const answers: CoreAnswer[] = [];
 		const waiting: (() => void)[] = [];
@@ -86,7 +88,10 @@ async function recordCore(app: ElectronApplication): Promise<CoreTape> {
 		};
 		riftCore.send = async (body) => {
 			const command = JSON.parse(body);
-			if (command.kind === "series.start") mine = command.payload.teams[0];
+			if (command.kind === "series.start") {
+				const { teams, ai } = command.payload;
+				mine = teams[ai.indexOf(null)];
+			} else if (command.kind === "side.choose") mine ??= command.payload.team;
 			const result = await send(body);
 			record({ kind: command.kind, ok: result.ok });
 			return result;
@@ -142,7 +147,7 @@ const answered = (kind: string) => (answer: CoreAnswer) =>
 	answer.kind === kind && answer.ok;
 
 /** A `draft.view` where the next action is `actions`, by the user or the AI. */
-const viewAt =
+export const viewAt =
 	(actions: readonly string[], mine?: boolean, after = -1) =>
 	({ kind, turn, done = 0 }: CoreAnswer) =>
 		kind === "draft.view" &&
@@ -253,8 +258,6 @@ export async function playQuickDraft(
 			from: sided,
 		});
 
-		// The AI finishes the picks and assigns its roles; then it is the user's turn.
-		await core.served(sided, viewAt(["roles"], true));
 		await expect(heading("Roles")).toBeVisible();
 		const own = page.getByRole("region", { name: `Quinteto de ${mine}` });
 		const rival = page.getByRole("region", { name: `Quinteto de ${theirs}` });
@@ -330,14 +333,15 @@ export async function playQuickDraft(
 }
 
 /**
- * Plays the user's five bans and five picks. With `watch`, each turn waits
- * for the core to show it (the AI turns before it included) and then checks
- * the screen; without, it only looks at the screen (#1421).
+ * Plays the user's five bans and five picks. Each turn waits for the core to
+ * show it (the AI turns before it included) and then checks the screen, and
+ * at the end waits for the core to hand the user the roles (#1679, #1745).
+ * `watch.from` is where the tape was at the click that opened the draft.
  */
 export async function makeDraftMoves(
 	page: Page,
-	capture?: (screen: QuickDraftScreen) => Promise<void>,
-	watch?: { core: CoreTape; from: number },
+	capture: ((screen: QuickDraftScreen) => Promise<void>) | undefined,
+	watch: { core: CoreTape; from: number },
 ) {
 	const availableChampion = page
 		.getByRole("group", { name: "Campeones", exact: true })
@@ -349,38 +353,21 @@ export async function makeDraftMoves(
 	});
 	let bans = 0;
 	let done = -1;
-	let from = watch?.from ?? 0;
+	let from = watch.from;
 	for (let turn = 0; turn < 10; turn++) {
-		if (watch) {
-			const shown = await watch.core.served(
-				from,
-				viewAt(["ban", "pick"], true, done),
-			);
-			done = shown.done ?? done;
-			await expect(choose).toBeVisible();
-		} else await waitForOwnTurn(page, choose);
+		const shown = await watch.core.served(
+			from,
+			viewAt(["ban", "pick"], true, done),
+		);
+		done = shown.done ?? done;
+		await expect(choose).toBeVisible();
 		if ((await confirm.textContent())?.trim() === "Confirmar veto") bans++;
 		if (turn === 4) await capture?.("draft");
-		if (watch) from = await watch.core.mark();
+		from = await watch.core.mark();
 		await availableChampion.click();
 		await confirm.click();
 	}
 	expect(bans).toBe(5);
-}
-
-/**
- * Waits for the user's ban or pick one turn at a time (#1421). Each AI turn
- * pauses on purpose and then waits for the core, so two in a row can outlast
- * one expect timeout on a slow runner; each step here waits for one change.
- */
-async function waitForOwnTurn(page: Page, choose: Locator) {
-	const label = page.getByText(/^(Veto \d+|Elección [BR]\d+) de /);
-	while (!(await choose.isVisible())) {
-		const shown = (await label.textContent()) ?? "";
-		const next = label.filter({
-			hasNotText: new RegExp(`^${escapePattern(shown)}$`),
-		});
-		// On the user's turn both show: the new label and the heading.
-		await expect(choose.or(next).first()).toBeVisible();
-	}
+	// The AI finishes the picks and assigns its roles; then it is the user's turn.
+	await watch.core.served(watch.from, viewAt(["roles"], true));
 }
