@@ -67,6 +67,7 @@ describe("the careers of every earlier format (#968)", () => {
 		const id = place(name);
 		const before = rows(id, "SELECT position, type, fact FROM facts");
 		const saved = rows(id, "SELECT position FROM state")[0].position;
+		const content = rows(id, "SELECT json FROM content");
 
 		const first = client(host({ packaged: false }));
 		const loaded = first.attempt("career.load", { id });
@@ -113,6 +114,9 @@ describe("the careers of every earlier format (#968)", () => {
 		play.step(again);
 		expect(again.position()).toBeGreaterThan(position);
 		expect(savedManagers(id)).toEqual(managers);
+		// v16 gains personalities in memory only, even after both saves (#1614).
+		if (name === "schema-v16.sql")
+			expect(rows(id, "SELECT json FROM content")).toEqual(content);
 	});
 });
 
