@@ -144,7 +144,7 @@ describe("J2 · who imposes his play (plan 08)", () => {
 	it("the points of a weight are the logarithm of its odds within 4 %", () => {
 		const spread = 400_000 / 0.155;
 		for (const [w, log] of [
-			[5000, -0.693147],
+			[5500, -0.597837],
 			[6000, -0.510826],
 			[8000, -0.223144],
 			[12_000, 0.182322],
