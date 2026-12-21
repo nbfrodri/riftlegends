@@ -176,3 +176,21 @@ test("#1496: a cooldown with no recorded cast has no total, so no sweep", () => 
 	});
 	expect(ultTimers(map, [], 140).get("b-mid")).toEqual({ readyIn: 60 });
 });
+
+// Plan 35 (#911): a hextech dragon shortens a cooldown already running, so
+// the snapshot's second is sooner than the one its cast recorded.
+test("#911: an ultimate a hextech dragon hastened is back at the snapshot's second, not at its cast's", () => {
+	const cast = [
+		gank(2, 0, {
+			blue: [{ role: "mid", resource: "ult", readyAt: 160 }],
+			red: [],
+		}),
+	];
+	const all = withUlt(Object.fromEntries(ids.map((id) => [id, 0])));
+	const hastened = withUlt({ "b-mid": 155 });
+	expect(ultTimers(hastened, cast, 130).get("b-mid")).toEqual({
+		readyIn: 25,
+		fraction: 25 / 95,
+	});
+	expect(ultTimers(all, cast, 130).get("b-top")).toEqual({});
+});
