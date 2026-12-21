@@ -359,3 +359,27 @@ it("adds no staff move on leaving a club whose head coach is its AI's (P7)", () 
 			fold(career, season(), ...facts, accept("a", "b")).moves,
 		).toHaveLength(facts.length);
 });
+
+it("dates a change made while the user's series waits on the day it waits (P6)", () => {
+	const pending = {
+		type: "competition.seriesPending",
+		competition: "cup",
+		stage: "final",
+		day: 7,
+		teams: ["a", "b"],
+	};
+	const facts = [
+		career,
+		season(),
+		pending,
+		assign("a", "ana", "cy"),
+		game(),
+		series(),
+		assign("a", "cy", "ana"),
+		season(),
+		assign("a", "ana", "cy"),
+	];
+	const { moves } = fold(...facts);
+	expect(moves.map(({ day }) => day)).toEqual([7, 7, 0]);
+	expect(foldEach(...facts).moves).toEqual(moves);
+});
