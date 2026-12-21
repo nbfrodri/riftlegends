@@ -1,9 +1,5 @@
 import { expect, test } from "vitest";
-import {
-	finalPushTurrets,
-	inhibitorFights,
-	openBaseDelays,
-} from "./timeline-closing.ts";
+import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest } from "./timelines.ts";
 
@@ -90,34 +86,4 @@ test("takes the delays from a won fight's last death to the winner's first objec
 	expect(delays).toHaveLength(12);
 	expect(delays.slice(0, 5)).toEqual([0, 1, 0, 1, 0]);
 	expect(delays.reduce((a, b) => a + b, 0)).toBe(2);
-});
-
-test("counts the loser's base turrets standing in an opened lane a minute before the end of a game with its base open, and those that fell by the end (#1848)", () => {
-	expect(
-		finalPushTurrets([
-			game({
-				end: 2000,
-				winner: 100,
-				objectives: [[1800, "inhibitor", 100]],
-				turrets: [
-					// Top: inner down, base down at 30:00, before the last minute.
-					[1500, 200, "top", 2],
-					[1800, 200, "top", 3],
-					// Mid: inner down, base falls in the last minute.
-					[1600, 200, "mid", 2],
-					[1980, 200, "mid", 3],
-					// Bot: inner down, base stands to the end.
-					[1700, 200, "bot", 2],
-				],
-			}),
-			// Without an inhibitor of red down a minute before the end: no count.
-			game({
-				end: 2000,
-				turrets: [
-					[1600, 200, "mid", 2],
-					[1980, 200, "mid", 3],
-				],
-			}),
-		]),
-	).toEqual({ fell: 1, standing: 2 });
 });

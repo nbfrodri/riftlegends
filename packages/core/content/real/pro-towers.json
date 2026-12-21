@@ -29,6 +29,5 @@
 	},
 	"baseTurretChain": { "followed": 2143, "turrets": 3021 },
 	"inhibitorFights": { "fights": 496, "seconds": 38603 },
-	"openBaseDelays": [515, 215, 124, 98, 103, 51, 38, 25, 14, 11, 9, 6],
-	"finalPush": { "fell": 261, "standing": 628 }
+	"openBaseDelays": [515, 215, 124, 98, 103, 51, 38, 25, 14, 11, 9, 6]
 }

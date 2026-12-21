@@ -18,7 +18,6 @@ const file = {
 	baseTurretChain: { followed: 2000, turrets: 3000 },
 	inhibitorFights: { fights: 700, seconds: 60_000 },
 	openBaseDelays: [500, 200, 120, 100, 100, 50, 40, 25, 15, 10, 10, 5],
-	finalPush: { fell: 260, standing: 630 },
 };
 
 describe("realProTowersSchema", () => {
@@ -99,15 +98,6 @@ describe("realProTowersSchema", () => {
 		])
 			expect(() =>
 				realProTowersSchema.parse({ ...file, openBaseDelays: bad }),
-			).toThrow();
-	});
-	it("keeps the base turrets standing before the final push and those that fell in it (#1848)", () => {
-		for (const bad of [
-			{ fell: 10, standing: 0 },
-			{ fell: 11, standing: 10 },
-		])
-			expect(() =>
-				realProTowersSchema.parse({ ...file, finalPush: bad }),
 			).toThrow();
 	});
 });

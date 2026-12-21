@@ -76,17 +76,6 @@ export const realProTowersSchema = z.strictObject({
 			(delays) => delays.some((n) => n > 0),
 			"The core draws a delay from them",
 		),
-	/**
-	 * The loser's base turrets standing a minute before the end in a lane
-	 * with its inner tower down, in games where the winner had one of its
-	 * inhibitors down then, and those that fell by the end (#1848).
-	 */
-	finalPush: z
-		.strictObject({ fell: count, standing: count })
-		.refine(
-			({ fell, standing }) => standing > 0 && fell <= standing,
-			"The core divides by the turrets standing, and no more fell than stood",
-		),
 });
 
 export type RealProTowers = z.infer<typeof realProTowersSchema>;

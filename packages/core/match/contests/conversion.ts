@@ -1,10 +1,7 @@
 import type { MatchContent, Side } from "@rift-legends/contracts";
-import towers from "../../content/real/pro-towers.json";
 import { max } from "../../math";
-import { idiv } from "../../math/int";
-import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
-import { deriveSeed } from "../../rng/seeds";
-import { createRng, type Rng } from "../../rng/streams";
+import { CONTEST_IDS } from "../../rng/scopes";
+import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
 import { nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { gameSecond } from "../player-state";
@@ -69,69 +66,21 @@ type Goal =
 	| { kind: "objective"; objective: Objective }
 	| { kind: "structure"; lane: Lane; next: Target };
 
-/** The tier of the base turret, the last tower of a lane. */
-const BASE_TIER = 3;
-const SCALE = 10_000;
-/**
- * Chance, per 10,000, that a window that can close first takes the base
- * turret of another lane whose inner tower is down: the pros took 42 % of
- * those standing a minute before the end of a game with the base open by
- * its end (`pro-towers.json`, `finalPush`, #1848).
- */
-const FINAL_PUSH = idiv(
-	towers.finalPush.fell * SCALE,
-	towers.finalPush.standing,
-);
-
-/**
- * The base turret the final push of `side` takes on the way at second `at`,
- * if any: one draw per lane and window, on its own stream keyed by the
- * second the window ends, and only one whose siege ends before then.
- */
-function onTheWay(
-	state: MatchState,
-	side: Side,
-	how: Reach,
-	at: number,
-	until: number,
-): Goal | null {
-	const loser = state[other(side)];
-	const { seed, game, rules } = state.context;
-	for (const [index, lane] of LANES.entries()) {
-		const next = target(loser, lane, at, how);
-		if (next?.kind !== "tower" || next.tier !== BASE_TIER) continue;
-		const rng = createRng(
-			deriveSeed(seed, SCOPES.match, game, until, CONTEST_IDS.finalPush, index),
-		);
-		const aim: Goal = { kind: "structure", lane, next };
-		if (
-			roll(rng, FINAL_PUSH) &&
-			at + costOf(rules.conversion.cost, aim, loser, at) < until
-		)
-			return aim;
-	}
-	return null;
-}
-
 /**
  * What the winner goes for at second `at` of the game: the nexus and its
  * towers, then a baron or elder, then the rest. With the base open the pros
  * end it: they take 0.10 barons a game with it open, and the sim took 0.26
- * going for the baron first (#1474). On the way to the nexus they take
- * base turrets of other lanes (`onTheWay`, #1848).
+ * going for the baron first (#1474).
  */
 function goal(
 	state: MatchState,
 	side: Side,
 	how: Reach,
 	at: number,
-	until: number,
 ): Goal | null {
 	const found = structure(state[other(side)], at, how);
 	if (found && progress(found.next) >= NEXUS_TOWER)
-		return (
-			onTheWay(state, side, how, at, until) ?? { kind: "structure", ...found }
-		);
+		return { kind: "structure", ...found };
 	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind, at));
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
@@ -191,7 +140,7 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now, open.until);
+	const aim = goal(state, side, reach(state, side, now), now);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.

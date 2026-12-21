@@ -4,11 +4,9 @@ import { conversionWindow, fightsOf, teamOf } from "./timeline-stats.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
 // How the pros close a game once a base is open (#1848): the fights that
-// come right after an inhibitor, how soon a won fight is converted with the
-// base open, and the base turrets of other lanes that fall in the last push.
+// come right after an inhibitor and how soon a won fight is converted with
+// the base open.
 
-const teams: readonly Team[] = [100, 200];
-const lanes = ["top", "mid", "bot"] as const;
 /** Where the inhibitors of `inhibitorFights` count from: 25:00, the late phase of `fightRate`. */
 const lateFrom = 25 * 60;
 /** Seconds after an inhibitor in which a fight counts as its. */
@@ -19,10 +17,6 @@ const deathsBefore = 40;
 const defendersUp = 1;
 /** Seconds of a span of `openBaseDelays`. */
 const delaySpan = 5;
-/** Seconds before the end that the final push starts at. */
-const finalPush = 60;
-const innerTier = 2;
-const baseTier = 3;
 
 /** Seconds an inhibitor stays down. */
 const inhibitorDown = rules.inhibitorRespawn;
@@ -80,49 +74,27 @@ export function openBaseDelays(
 	const delays = Array.from({ length: conversionWindow / delaySpan }, () => 0);
 	for (const game of games)
 		for (const deaths of fightsOf(game.deaths)) {
-			const blue = deaths.filter(([, pid]) => teamOf(pid) === 100).length;
-			const red = deaths.length - blue;
-			if (blue === red) continue;
-			const winner: Team = blue < red ? 100 : 200;
-			const last = deaths.at(-1)?.[0] ?? 0;
-			if (!baseOpen(game, winner, last)) continue;
-			const taken = game.objectives.find(
-				([at, , by]) =>
-					by === winner && at > last && at <= last + conversionWindow,
-			);
-			if (!taken) continue;
-			const span = Math.floor((taken[0] - last - 1) / delaySpan);
+			const delay = openBaseDelay(game, deaths);
+			if (delay === undefined) continue;
+			const span = Math.floor((delay - 1) / delaySpan);
 			delays[span] = (delays[span] ?? 0) + 1;
 		}
 	return delays;
 }
 
 /**
- * The loser's base turrets standing a minute before the end in a lane whose
- * inner tower was down, in games where the winner had the base open then,
- * and those that fell by the end (#1848).
+ * Seconds from the last of `deaths` to the first objective of the side
+ * that won them, within 60 s, if it won them with the loser's base open.
  */
-export function finalPushTurrets(
-	games: readonly GameDigest[],
-): RealProTowers["finalPush"] {
-	let fell = 0;
-	let standing = 0;
-	for (const game of games) {
-		const from = game.end - finalPush;
-		if (!baseOpen(game, game.winner, from)) continue;
-		for (const lane of lanes) {
-			const fall = (tier: number) =>
-				game.turrets.find(
-					([, owner, where, level]) =>
-						owner !== game.winner && where === lane && level === tier,
-				)?.[0];
-			const inner = fall(innerTier);
-			const base = fall(baseTier);
-			if (inner === undefined || inner >= from) continue;
-			if (base !== undefined && base < from) continue;
-			standing++;
-			if (base !== undefined && base <= game.end) fell++;
-		}
-	}
-	return { fell, standing };
+function openBaseDelay(game: GameDigest, deaths: GameDigest["deaths"]) {
+	const blue = deaths.filter(([, pid]) => teamOf(pid) === 100).length;
+	const red = deaths.length - blue;
+	if (blue === red) return undefined;
+	const winner: Team = blue < red ? 100 : 200;
+	const last = deaths.at(-1)?.[0] ?? 0;
+	if (!baseOpen(game, winner, last)) return undefined;
+	const taken = game.objectives.find(
+		([at, , by]) => by === winner && at > last && at <= last + conversionWindow,
+	);
+	return taken && taken[0] - last;
 }

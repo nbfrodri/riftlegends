@@ -113,12 +113,15 @@ export function bigFightInhibitors(
 ): RealProTowers["bigFights"] {
 	const fights: Counts = [0, 0, 0];
 	const inhibitors: Counts = [0, 0, 0];
+	const add = (counts: Counts, open: number) => {
+		counts[open - 1] = (counts[open - 1] ?? 0) + 1;
+	};
 	for (const game of games)
 		for (const team of teams)
 			for (const { open, converted } of bigFightsOf(game, team)) {
 				if (open === 0) continue;
-				fights[open - 1] = (fights[open - 1] ?? 0) + 1;
-				if (converted) inhibitors[open - 1] = (inhibitors[open - 1] ?? 0) + 1;
+				add(fights, open);
+				if (converted) add(inhibitors, open);
 			}
 	return { fights, inhibitors };
 }
