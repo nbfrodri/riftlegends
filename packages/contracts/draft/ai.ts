@@ -2,6 +2,10 @@ import { z } from "zod";
 import { isBirthDate } from "../age";
 import { COUNTRY_CODES } from "../country-codes";
 import { position } from "../envelope";
+import {
+	DEFAULT_PLAYER_PERSONALITY,
+	PLAYER_PERSONALITY_IDS,
+} from "../player-personalities";
 import { checkChampionReference, checkDuplicates } from "./content-validation";
 import { PLAYER_ATTRIBUTES, type PlayerAttribute } from "./player-attributes";
 import { natureProblem, PLAYER_NATURES } from "./player-natures";
@@ -325,6 +329,10 @@ export const aiContent = z
 					.refine((value) => isBirthDate(value))
 					.optional(),
 				sub: z.boolean().optional(),
+				/** Neutral for older careers and real players until estimation (#1615). */
+				personality: z
+					.enum(PLAYER_PERSONALITY_IDS)
+					.default(DEFAULT_PLAYER_PERSONALITY),
 				/** Attributes, or the nature, estimated rather than measured. */
 				estimated: z.array(z.enum([...PLAYER_ATTRIBUTES, "nature"])).optional(),
 				/**

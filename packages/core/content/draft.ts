@@ -1,4 +1,8 @@
-import { aiContent } from "@rift-legends/contracts";
+import { aiContent, PLAYER_PERSONALITY_IDS } from "@rift-legends/contracts";
+import { pick } from "../rng/helpers";
+import { SCOPES } from "../rng/scopes";
+import { deriveSeed, idWords } from "../rng/seeds";
+import { createRng } from "../rng/streams";
 import { champions, identities, matchups, players, synergies } from "./data";
 
 export const packagedDraftContent = aiContent.parse({
@@ -20,6 +24,14 @@ export const packagedDraftContent = aiContent.parse({
 			leader: _leader,
 			mastery: _mastery,
 			...draft
-		}) => draft,
+		}) => ({
+			...draft,
+			personality: pick(
+				createRng(
+					deriveSeed(0, SCOPES.playerPersonality, ...idWords(draft.id)),
+				),
+				PLAYER_PERSONALITY_IDS,
+			),
+		}),
 	),
 });

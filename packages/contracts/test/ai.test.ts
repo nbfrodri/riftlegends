@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
 	aiContent,
 	CONTRACT_VERSION,
+	DECISION_FACTORS,
 	decodeFact,
 	draftCommands,
 	draftFacts,
 	encodeFact,
 	PERSONALITIES,
+	PLAYER_PERSONALITIES,
+	PLAYER_PERSONALITY_IDS,
 	parseCommand,
 } from "../index";
 
@@ -112,6 +115,44 @@ describe("ai.decided", () => {
 	});
 });
 
+describe("Player decisions (plan 17)", () => {
+	it("C1: lists each player decision factor once", () => {
+		expect(DECISION_FACTORS).toEqual([
+			"money",
+			"ambition",
+			"minutes",
+			"home",
+			"loyalty",
+			"stability",
+		]);
+	});
+
+	it("C2: weights all factors with integers and favors each personality's priority", () => {
+		const priorities = {
+			ambitious: "ambition",
+			loyal: "loyalty",
+			mercenary: "money",
+			homebody: "home",
+			competitor: "minutes",
+			balanced: null,
+		};
+		expect(Object.keys(PLAYER_PERSONALITIES).sort()).toEqual(
+			Object.keys(priorities).sort(),
+		);
+		for (const name of PLAYER_PERSONALITY_IDS) {
+			const weights = PLAYER_PERSONALITIES[name];
+			expect(Object.keys(weights).sort()).toEqual([...DECISION_FACTORS].sort());
+			const values = Object.values(weights);
+			expect(values.every((n) => Number.isSafeInteger(n) && n > 0)).toBe(true);
+			const priority = priorities[name];
+			const top = DECISION_FACTORS.filter(
+				(key) => weights[key] === Math.max(...values),
+			);
+			expect(top).toEqual(priority ? [priority] : DECISION_FACTORS);
+		}
+	});
+});
+
 describe("AiContent", () => {
 	const champion = {
 		id: "azir",
@@ -136,6 +177,7 @@ describe("AiContent", () => {
 				team: "t1",
 				role: "mid",
 				handle: "Azure",
+				personality: "loyal",
 				level: 95,
 				mains: ["azir"],
 				secondary: [],
@@ -146,6 +188,19 @@ describe("AiContent", () => {
 
 	it("accepts what the AI reads", () => {
 		expect(aiContent.parse(content)).toEqual(content);
+	});
+
+	it("C2: accepts all player personalities and rejects coach-only and unknown names", () => {
+		const schema = aiContent.shape.players.element;
+		const [player] = content.players;
+		for (const personality of Object.keys(PLAYER_PERSONALITIES)) {
+			expect(schema.parse({ ...player, personality }).personality).toBe(
+				personality,
+			);
+		}
+		for (const personality of ["meta", "unknown", "toString"]) {
+			expect(schema.safeParse({ ...player, personality }).success).toBe(false);
+		}
 	});
 
 	it("accepts the reasons of matchups and synergies and team counters (#321)", () => {

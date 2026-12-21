@@ -1,4 +1,10 @@
-import { aiContent, matchContent, ROLES, TIERS } from "@rift-legends/contracts";
+import {
+	aiContent,
+	matchContent,
+	PLAYER_PERSONALITIES,
+	ROLES,
+	TIERS,
+} from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { fictionalMatchContent } from "../match/fixtures/content";
@@ -56,6 +62,13 @@ it("gives every player a unique handle of 2 to 16 letters or digits", () => {
 	expect(
 		aiContent.safeParse({ ...packagedDraftContent, players: clash }).success,
 	).toBe(false);
+});
+
+it("plan 17 C2: fictional players cover the six personalities", () => {
+	const names = packagedDraftContent.players.map(
+		(player) => player.personality,
+	);
+	expect(new Set(names)).toEqual(new Set(Object.keys(PLAYER_PERSONALITIES)));
 });
 
 it("gives fictional players a country and accepts older entries without one", () => {
