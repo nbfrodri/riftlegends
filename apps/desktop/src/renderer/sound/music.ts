@@ -99,14 +99,16 @@ export function createMusicPlayer(options: MusicOptions) {
 		outgoing = undefined;
 	}
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-	function tick(): void {
+	function advanceFades(): void {
 		if (current)
 			current.fade = Math.min(current.length, current.fade + TICK_MS);
-		if (outgoing) {
-			outgoing.fade = Math.max(0, outgoing.fade - TICK_MS);
-			if (outgoing.fade === 0) dropOutgoing();
-		}
+		if (!outgoing) return;
+		outgoing.fade = Math.max(0, outgoing.fade - TICK_MS);
+		if (outgoing.fade === 0) dropOutgoing();
+	}
+
+	function tick(): void {
+		advanceFades();
 		const target = ducked ? DUCK_LEVEL : 1;
 		const range = 1 - DUCK_LEVEL;
 		duckGain =
@@ -215,17 +217,20 @@ export function createMusicPlayer(options: MusicOptions) {
 		}
 	}
 
+	function pausePlayback(): void {
+		// Silent: a fade in progress ends at once, without a sound.
+		dropOutgoing();
+		if (current) {
+			current.fade = current.length;
+			if (!paused) current.media.pause();
+		}
+		paused = true;
+	}
+
 	return {
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		update(): void {
 			if (options.volume() <= 0 || !options.focused()) {
-				// Silent: a fade in progress ends at once, without a sound.
-				dropOutgoing();
-				if (current) {
-					current.fade = current.length;
-					if (!paused) current.media.pause();
-				}
-				paused = true;
+				pausePlayback();
 				return;
 			}
 			const choice = options.choice();

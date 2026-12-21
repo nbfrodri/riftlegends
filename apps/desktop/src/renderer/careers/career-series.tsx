@@ -30,7 +30,6 @@ export function usePlayingSeries(sessionId: number) {
 	const client = useQueryClient();
 	const playing = useQuery<SeriesInPlay | null, CoreRequestError>({
 		queryKey: playingKey(sessionId),
-		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: Number.POSITIVE_INFINITY,
 		queryFn: async () => {
 			const result = await core.query({

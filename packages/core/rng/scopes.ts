@@ -33,6 +33,8 @@ export const SCOPES = {
 	agePeak: 14,
 	/** The seed of each season of a career after its first, by year (#1429). */
 	season: 15,
+	/** The AI managers, by season, catalog index and club (plan 52, §4.7). */
+	managers: 16,
 } as const;
 
 /**

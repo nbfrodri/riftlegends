@@ -16,14 +16,23 @@ export const nick = (text: string) =>
  */
 export function uniqueHandles<
 	T extends { handle: string; team: string; role: string; id: string },
->(rows: T[], teamNames: ReadonlyMap<string, string>): T[] {
+>(
+	rows: T[],
+	teamNames: ReadonlyMap<string, string>,
+	/** Lower-case handles of other content (the top leagues), never renamed. */
+	reserved: ReadonlySet<string> = new Set(),
+): T[] {
 	const groups = groupBy(rows, (row) => row.handle.toLowerCase());
+	const shared = (name: string, group: readonly T[]) =>
+		group.length > 1 || reserved.has(name);
 	const taken = new Set(
-		[...groups].filter(([, group]) => group.length === 1).map(([name]) => name),
+		[...groups]
+			.filter(([name, group]) => !shared(name, group))
+			.map(([name]) => name),
 	);
 	const renamed = new Map<string, string>();
-	for (const group of groups.values()) {
-		if (group.length === 1) continue;
+	for (const [name, group] of groups) {
+		if (!shared(name, group)) continue;
 		for (const row of group) {
 			const team = nick(teamNames.get(row.team) ?? row.team);
 			let handle = `${nick(row.handle).slice(0, 24 - team.length - 1)}.${team}`;
@@ -38,7 +47,7 @@ export function uniqueHandles<
 			renamed.set(row.id, handle);
 		}
 	}
-	const seen = new Set(taken);
+	const seen = new Set([...taken, ...reserved]);
 	for (const handle of renamed.values()) {
 		if (seen.has(handle.toLowerCase()))
 			throw new Error(`Cannot make the handle unique: ${handle}`);

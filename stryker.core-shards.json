@@ -18,6 +18,10 @@
 		"packages/core/players/**/*.ts"
 	],
 	"staff": ["packages/core/staff/**/*.ts"],
+	"club-ai": [
+		"packages/core/club-ai/**/*.ts",
+		"packages/core/identity/**/*.ts"
+	],
 	"match-a-economy": [
 		"packages/core/match/[a-d]*.ts",
 		"packages/core/match/e[a-u]*.ts"

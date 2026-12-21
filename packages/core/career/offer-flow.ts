@@ -22,7 +22,7 @@ import {
 // the reputation reads are kept in the state, as the facts would give them.
 
 /** What the reputation reads of a season in play: the stages it finished. */
-function seasonInput(season: RunningSeason): SeasonInput {
+export function seasonInput(season: RunningSeason): SeasonInput {
 	return {
 		year: season.year,
 		competitions: season.formats,
@@ -39,12 +39,19 @@ function seasonInput(season: RunningSeason): SeasonInput {
 }
 
 /** `records` with `closed`, the season of `team` that ends, the last few only. */
-export function withClosedSeason(
+export const withClosedSeason = (
 	records: readonly SeasonRecord[],
 	closed: RunningSeason,
 	team: string,
+): SeasonRecord[] => withSeasonOf(records, seasonInput(closed), team);
+
+/** `records` with the season `input` of `team`, if it closed it; the last few only. */
+export function withSeasonOf(
+	records: readonly SeasonRecord[],
+	input: SeasonInput,
+	team: string,
 ): SeasonRecord[] {
-	const record = seasonRecord(seasonInput(closed), team);
+	const record = seasonRecord(input, team);
 	return (record ? [...records, record] : [...records]).slice(
 		-REPUTATION_SEASONS,
 	);

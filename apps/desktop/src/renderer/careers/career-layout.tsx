@@ -64,7 +64,6 @@ function usePendingStore(sessionId: number): PendingStore {
 		useQuery<PendingSeries | null>({
 			queryKey: key,
 			queryFn: skipToken,
-			staleTime: Number.POSITIVE_INFINITY,
 			gcTime: Number.POSITIVE_INFINITY,
 		}).data ?? null;
 	return useMemo(

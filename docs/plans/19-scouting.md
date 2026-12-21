@@ -15,7 +15,7 @@ En la carrera el usuario ya no ve los números exactos de quien no es suyo. Ve *
 | Informe del rival antes de cada serie, con su acierto según el analista | Crear regens (ampliación del plan 16); aquí solo dónde aparecen y cómo se descubren |
 | Ojeadores por región: encargo, coste y lo que descubren | Contratar y despedir staff (ampliación del plan 29) |
 | Ladder de SoloQ simulado por región (Master, Grandmaster y Challenger) con emblemas descargados | SoloQ real: exige la API de Riot, clave y red |
-| Personalidad (plan 17) y pico propio (plan 16) ocultos hasta conocerlos | Estadísticas de partidas, que son públicas y se ven siempre ([plan 42](42-estadisticas-pro.md)) |
+| Personalidad (plan 17) y pico propio (plan 16) ocultos: se muestran como estimación (S7), la cifra real solo con conocimiento alto | Estadísticas de partidas, que son públicas y se ven siempre ([plan 42](42-estadisticas-pro.md)) |
 | Estimación de la lectura del meta de otras regiones (plan 18, decisión 4) | |
 | La IA de los otros clubes valora con error según su analista | |
 
@@ -25,7 +25,7 @@ En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo
 
 | Dónde | Qué ve |
 | --- | --- |
-| Mercado, Base de datos y ficha de un jugador ajeno | Rangos por atributo y por nivel, con «Conocimiento: bajo, medio o alto»; la naturaleza y las estadísticas, siempre |
+| Mercado, Base de datos y ficha de un jugador ajeno | Rangos por atributo y por nivel, con «Conocimiento: bajo, medio o alto»; la naturaleza y las estadísticas, siempre. El pico y la personalidad también como estimación: «Pico: 24–27 años (estimado)», «Probablemente Ambicioso (confianza media)»; con conocimiento alto, «Pico: 25 años» y «Ambicioso» |
 | Previa de la serie | **Informe del rival**: campeones que más juega, vetos habituales, plan de partida habitual, posibles pockets y cómo lee el meta su región, cada línea con la confianza del analista |
 | Draft de la carrera, pestaña «Pools» | Del rival, lo jugado en partidas oficiales y los pockets que descubrió tu staff; la maestría como «alta», «media» o «baja» |
 | Scouting (pantalla nueva de la carrera) | Ojeadores activos con su región, coste y semanas; jugadores seguidos; descubiertos recientes |
@@ -44,7 +44,7 @@ En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo
 | S4 | **Conocimiento inicial por liga:** titulares de liga top > segunda división > SoloQ (0, sin ficha) | Jugador de segunda que juega un internacional |
 | S5 | Los jugadores del equipo del usuario tienen conocimiento 100 siempre; al ficharlo, sube a 100 | Cedido o recién salido: conserva lo que sabía |
 | S6 | Tras el desarrollo anual (plan 16), el conocimiento de cada jugador ajeno baja un paso fijo, porque sus atributos cambiaron | Jugador sin cambios ese año |
-| S7 | Personalidad y pico propio se ven solo con conocimiento alto; antes, «Desconocida» | Exjugador del equipo del usuario |
+| S7 | **Personalidad y pico propio se ven siempre como estimación, nunca «Desconocida».** Pico: rango de años que se estrecha con el conocimiento y es la cifra con conocimiento alto. Personalidad: la más probable con su confianza (baja, media o alta); con conocimiento alto, la real. La estimación contiene el valor real y es estable dentro del año (como S1–S3) | **Conocimiento bajo: se ve una estimación, nunca «Desconocida»**; exjugador del equipo del usuario |
 
 ### Cómo se sabe más (`packages/core/scouting`, `career`)
 
