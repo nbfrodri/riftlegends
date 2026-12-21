@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { careerStrength } from "./career.ts";
 import { Client, cacheFile } from "./client.ts";
 import {
 	acquireYear,
@@ -43,8 +44,11 @@ test("each season costs three aggregated Cargo queries", async () => {
 	await acquireYear(client, 2024);
 	expect(urls).toHaveLength(3);
 	const [games, events, titles] = urls.map((url) => url.searchParams);
-	expect(games?.get("group_by")).toBe("SP.Link");
-	expect(games?.get("fields")).toContain("COUNT(*)");
+	expect(games?.get("group_by")).toBe("SP.Link,SP.IngameRole,SP.Role");
+	expect(games?.get("order_by")).toBe(games?.get("group_by"));
+	expect(games?.get("fields")).toBe(
+		"SP.Link=Link,SP.IngameRole=IngameRole,SP.Role=Role,COUNT(*)=Games",
+	);
 	expect(games?.get("join_on")).toBe("SP.OverviewPage=T.OverviewPage");
 	expect(games?.get("where")).toContain("T.Year='2024'");
 	expect(games?.get("where")).toContain("'LoL Champions Korea'");
@@ -120,6 +124,40 @@ test("builds per-season records only for players of the snapshot", () => {
 	expect(JSON.stringify(rows)).not.toContain("Stranger");
 });
 
+test("D1: counts games by played position each year without changing career strength", () => {
+	const [player] = buildHistory(
+		[
+			year({
+				games: [
+					{ Link: "Caps", IngameRole: "ADC", Role: "Mid", Games: "30" },
+					{ Link: "Caps", IngameRole: null, Role: "Bot", Games: "4" },
+					{ Link: "Caps", IngameRole: "Mid", Games: "35" },
+				],
+			}),
+			year({
+				year: 2025,
+				games: [
+					{ Link: "Caps", Role: "Mid", Games: "50" },
+					{ Link: "Caps", Games: "3" },
+				],
+			}),
+		],
+		["Caps"],
+	);
+	const base = { internationalEvents: 0, titles: 0, internationalTitles: 0 };
+	const totals = [
+		{ ...base, year: 2024, games: 69 },
+		{ ...base, year: 2025, games: 53 },
+	];
+	expect(player?.seasons).toEqual([
+		{ ...totals[0], gamesByRole: { bot: 34, mid: 35 } },
+		{ ...totals[1], gamesByRole: { mid: 50 } },
+	]);
+	expect(careerStrength(player?.seasons ?? [], 2026)).toBe(
+		careerStrength(totals, 2026),
+	);
+});
+
 test("links with a disambiguator resolve by fingerprint, never storing the real name", () => {
 	const resolve = idResolver([hashed, "xyno"]);
 	expect(resolve("Alpha (Real Name)")).toBe(hashed);
@@ -150,6 +188,7 @@ test("the serialized file round-trips and only retrieval dates are ignored", asy
 					{
 						year: 2025,
 						games: 80,
+						gamesByRole: { mid: 80 },
 						internationalEvents: 1,
 						titles: 0,
 						internationalTitles: 0,
@@ -160,6 +199,12 @@ test("the serialized file round-trips and only retrieval dates are ignored", asy
 	};
 	const text = serializeHistory(file);
 	expect(parseHistory(text)).toEqual(file);
+	const invalid = [{ adc: 80 }, { mid: -1 }, { mid: 79, top: 2 }, null, []];
+	for (const gamesByRole of invalid) {
+		const season = { ...file.players[0]?.seasons[0], gamesByRole };
+		const players = [{ id: faker, seasons: [season] }];
+		expect(() => parseHistory(JSON.stringify({ players }))).toThrow();
+	}
 	const path = join(dir, "history.json");
 	await writeFile(path, text);
 	const later = {

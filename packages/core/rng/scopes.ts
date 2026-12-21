@@ -35,6 +35,8 @@ export const SCOPES = {
 	season: 15,
 	/** The AI managers, by season, catalog index and club (plan 52, §4.7). */
 	managers: 16,
+	/** Fictional players' starting personalities, by player id (plan 17). */
+	playerPersonality: 17,
 } as const;
 
 /**

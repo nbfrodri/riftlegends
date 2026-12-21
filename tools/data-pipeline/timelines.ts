@@ -1307,6 +1307,15 @@ export async function writeTimelines(
 			scores: fightScores(digests),
 		}),
 	);
+	// The fights' scores by phase, apart for the same reason (#1471).
+	await writeFile(
+		join(options.outputDir, "pro-fights.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			scores: fightScores(digests),
+		}),
+	);
 	// Only each player's lane pressure percentile (#903), never a game.
 	await writeFile(
 		join(options.outputDir, "lane-pressure.json"),

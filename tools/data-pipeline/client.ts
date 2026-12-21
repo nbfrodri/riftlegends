@@ -134,6 +134,7 @@ export class Client {
 		options: {
 			join_on?: string;
 			group_by?: string;
+			having?: string;
 			/** Applied before caching, so the cache never keeps what it drops. */
 			cacheRow?: (row: CargoRow) => CargoRow;
 		} = {},

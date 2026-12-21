@@ -69,6 +69,18 @@ export function monthlyCopies(
 			rmSync(join(dir, old), { force: true });
 	};
 
+	const publishCopy =
+		(reached: string, pinned: Pinned, result: Pinned["result"]) => async () => {
+			const publish = !closed;
+			if (publish) publishing = pinned;
+			const snapshot = await result;
+			publishing = undefined;
+			if (!snapshot) return;
+			if ("error" in snapshot) throw snapshot.error;
+			if (!publish) return;
+			await copy(reached, snapshot.bytes);
+			if (!closed) failed = null;
+		};
 	return {
 		beforeSave: () => beforeSave?.(),
 		/** Call after a save is on disk, with the game date it saved. */
@@ -86,19 +98,7 @@ export function monthlyCopies(
 				return snapshot;
 			});
 			copying = copying
-				// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-				.then(async () => {
-					const publish = !closed;
-					if (publish) publishing = pinned;
-					const snapshot = await result;
-					publishing = undefined;
-					if (!snapshot) return;
-					if ("error" in snapshot) throw snapshot.error;
-					if (publish) {
-						await copy(reached, snapshot.bytes);
-						if (!closed) failed = null;
-					}
-				})
+				.then(publishCopy(reached, pinned, result))
 				.catch((error: unknown) => {
 					// Only the disk's reasons reach the player (#1367). A busy
 					// career or an unknown error is logged and retried next month.
