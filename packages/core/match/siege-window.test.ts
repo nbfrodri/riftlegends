@@ -612,13 +612,23 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 			now + length,
 		);
 	};
-	/** What the first attempt of the window takes, over many draws. */
-	const firsts = (state: MatchState) =>
-		new Set(
-			Array.from({ length: 60 }, (_, i) => stepWindow(state, createRng(i + 1)))
-				.flatMap(({ events }) => events)
+	/**
+	 * What the first attempt of the window takes, over the matches where the
+	 * side presses this minute (`firstInhibitorChance`) or, with `pressing`
+	 * false, cannot.
+	 */
+	const firsts = (state: MatchState, pressing = true) => {
+		const matches = Array.from({ length: 60 }, (_, seed) => ({
+			...state,
+			context: { ...state.context, seed },
+		})).filter((match) => reach(match, "blue", now).pressing === pressing);
+		expect(matches.length).toBeGreaterThan(10);
+		return new Set(
+			matches
+				.flatMap((match, i) => stepWindow(match, createRng(i + 1)).events)
 				.map((e) => `${e.kind}${e.tier ?? ""}`),
 		);
+	};
 
 	it("goes past a standing outer tower when the nexus falls before the rival is back", () => {
 		expect(firsts(ace(toEnd + 1))).toEqual(new Set(["inhibitor"]));
@@ -636,20 +646,12 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 	it("counts the base turret on the way, and keeps to the outer tower without the time for it all", () => {
 		const towers = { top: 2, mid: 0, bot: 2 };
 		const length = toEnd + towerSeconds(3);
-		const pressing = ace(length + 1, { towers });
-		// With two lanes open a side draws whether to press: over many matches.
-		const seeds = Array.from({ length: 40 }, (_, seed) => ({
-			...pressing,
-			context: { ...pressing.context, seed },
-		}));
-		expect(seeds.flatMap((state) => [...firsts(state)])).toContain("tower3");
-		const short = seeds.map((state) => ({
-			...state,
-			window: window(30, 5, length),
-		}));
-		expect(new Set(short.flatMap((state) => [...firsts(state)]))).toEqual(
-			new Set(["tower1"]),
-		);
+		expect(firsts(ace(length + 1, { towers }))).toEqual(new Set(["tower3"]));
+		expect(firsts(ace(length, { towers }))).toEqual(new Set(["tower1"]));
+	});
+
+	it("keeps to the outer tower when it does not press the base this minute", () => {
+		expect(firsts(ace(400), false)).toEqual(new Set(["tower1"]));
 	});
 
 	it("keeps to the outer tower with too many defenders up to end", () => {
