@@ -296,26 +296,25 @@ export function careerLibrary(
 				throw new CareerFileError("career-too-new", id);
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
-			const store = unlessLocked(id, () => {
+			return unlessLocked(id, () => {
 				if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
 					safetyCopy(path, backupsOf(id), "safety-migrate");
-				return openCareer(path);
-			});
-			try {
-				unlessLocked(id, () => {
+				let store: CareerStore | undefined;
+				try {
+					store = openCareer(path);
 					accept?.(store);
 					if (accept) damaged.clear(id);
 					setMeta(path, "last_opened = ?", now().toISOString());
-				});
-			} catch (error) {
-				store.close();
-				if (error instanceof CareerUnreadable) {
-					damaged.mark(id, path);
-					throw new CareerFileError("career-damaged", id);
+				} catch (error) {
+					store?.close();
+					if (error instanceof CareerUnreadable) {
+						damaged.mark(id, path);
+						throw new CareerFileError("career-damaged", id);
+					}
+					throw error;
 				}
-				throw error;
-			}
-			return tracked(id, store, meta.gameDate);
+				return tracked(id, store, meta.gameDate);
+			});
 		},
 
 		remove: async (id) => {
