@@ -37,6 +37,8 @@ export const SCOPES = {
 	managers: 16,
 	/** Fictional players' starting personalities, by player id (plan 17). */
 	playerPersonality: 17,
+	/** Player's threshold by season, market window and bidding club (plan 17). */
+	market: 18,
 } as const;
 
 /**
