@@ -1,0 +1,60 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { CompositionPlans } from "../src/renderer/draft/composition-plans";
+import { renderInLocale } from "./render-in-locale";
+
+afterEach(cleanup);
+
+// Plan 08 (#355): before a game, the player sees what each composition goes
+// for and avoids, with how much and when.
+const compositions = {
+	own: {
+		identities: ["collapse", "ambush"],
+		plays: [
+			{ play: "engage", when: "from14", percent: 47 },
+			{ play: "poke", when: "always", percent: -23 },
+			{ play: "objectiveFight", when: "from14", percent: 13 },
+			{ play: "sidePressure", when: "always", percent: -11 },
+			{ play: "hunt", when: "always", percent: 8 },
+		],
+	},
+	rival: { identities: [], plays: [] },
+} as const;
+
+const show = (locale: string) =>
+	renderInLocale(
+		<CompositionPlans compositions={compositions as never} />,
+		locale,
+	);
+
+test("names the plan of the composition and its strongest plays", async () => {
+	await show("en-US");
+	const mine = screen.getByRole("group", { name: "Your composition" });
+	expect(within(mine).getByText("Engage with Pick")).toBeTruthy();
+	const plays = within(mine).getAllByRole("listitem");
+	expect(plays).toHaveLength(4);
+	expect(plays[0]?.textContent).toContain("Starting fights 47% more");
+	expect(plays[1]?.textContent).toContain("Poke sieges 23% less");
+});
+
+test("each play says when it holds, against a team without a plan", async () => {
+	await show("es-ES");
+	const mine = screen.getByRole("group", { name: "Tu composición" });
+	expect(
+		within(mine).getByText(
+			"Busca esta jugada un 47 % más que un equipo sin plan claro, desde el minuto 14.",
+		),
+	).toBeTruthy();
+	expect(
+		within(mine).getByText(
+			"Busca esta jugada un 23 % menos que un equipo sin plan claro, toda la partida.",
+		),
+	).toBeTruthy();
+});
+
+test("a composition without a plan says so", async () => {
+	await show("es-ES");
+	const rival = screen.getByRole("group", { name: "Composición rival" });
+	expect(within(rival).getByText("Sin un plan claro")).toBeTruthy();
+	expect(within(rival).queryByRole("listitem")).toBeNull();
+});
