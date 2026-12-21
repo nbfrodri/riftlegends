@@ -131,6 +131,29 @@ it("P2 closes on Monday before the pending series, skips empty weeks and closes 
 	);
 });
 
+it("P2 closes the week once the date reached passes Sunday, before the next series", () => {
+	// Sunday's series are over and the career waits on Monday (day 4), with
+	// nothing played yet: the week is over, as the season overview shows.
+	const paused = projectFacts(null, log.slice(0, 4), [], 4);
+	const weeks = paused.rows.rankingWeeks;
+	expect(weeks.map(({ week, place }) => [week, place])).toEqual([
+		[0, 1],
+		[0, 2],
+		[0, 3],
+		[0, 4],
+	]);
+	expect(weeks).toEqual(
+		projectFacts(null, log.slice(0, 5)).rows.rankingWeeks.slice(0, 4),
+	);
+	// Still on Sunday, with a batch of its series to come: the week goes on.
+	expect(projectFacts(null, log.slice(0, 3), [], 3).rows.rankingWeeks).toEqual(
+		[],
+	);
+	// The next series of the new week does not close it twice.
+	const rest = projectFacts(paused.context, log.slice(4)).rows.rankingWeeks;
+	expect(rest.map((r) => r.week)).toEqual([1, 1, 1, 1, 3, 3, 3, 3]);
+});
+
 it("P3 carries the same ranking across arbitrary cuts, including between Sunday series", () => {
 	const whole = projectFacts(null, log);
 	expect(whole.rows.rankingSeries).toHaveLength(8);
