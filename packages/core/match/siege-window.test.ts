@@ -2,11 +2,12 @@ import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import plays from "../content/real/pro-plays.json";
+import { SCALE } from "../math";
 import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
-import { firstInhibitorChance, reach } from "./contests/reach";
+import { firstInhibitorChance, NEXT_TAKEN, reach } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 import { withBaron } from "./fixtures/baron";
@@ -430,15 +431,16 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 
 	// #1474: with the base open the next inhibitors fell in any minute, so
 	// they came twice as often as with the pros. Without the reach of a push
-	// the pros take one 0.11 times a minute of open base.
-	it("without the reach, goes for the next one in a minute as often as the pros take one (#1474)", () => {
-		const games = 400;
+	// the pros take one 0.11 times a minute of open base, and not every try
+	// takes one (#1848).
+	it("without the reach, goes for the next one often enough to take it as the pros do (#1474, #1848)", () => {
+		const games = 1000;
 		const share =
 			Array.from({ length: games }, (_, seed) =>
 				presses(seeded(topDown(open(ROLES.length)), seed + 1)),
 			).filter(Boolean).length / games;
 		const { inhibitors, seconds } = plays.openBase;
-		const pro = (inhibitors * 60) / seconds;
+		const pro = (inhibitors * 60 * SCALE) / (seconds * NEXT_TAKEN);
 		expect((share - pro) ** 2, `${share} against ${pro}`).toBeLessThanOrEqual(
 			(16 * pro * (1 - pro)) / games,
 		);

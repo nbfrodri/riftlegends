@@ -73,8 +73,8 @@ const LEAD = 2;
  * pros do with as many of the rival's lanes open (`firstInhibitorChance`,
  * #1848). With one inhibitor down
  * already, the base is open: with that reach the next ones fall as they
- * come; without it, a side goes for one as often as the pros take one in a
- * minute of open base without reach (`NEXT_CHANCE`, #1474). Without that
+ * come; without it, a side goes for one often enough to take them as the
+ * pros do in a minute of open base without reach (`NEXT_CHANCE`, #1474). Without that
  * reach, before the first one, a side still takes a base turret alone as
  * often as the pros do (`BASE_CHANCE`, #1848).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
@@ -205,12 +205,23 @@ function goes(
 }
 
 /**
- * Pro inhibitors per minute of open base without the reach of a push, per
- * 10,000 (#1474): 0.11.
+ * Share, per 10,000, of the minutes a side goes for its next inhibitor
+ * without the reach of a push in which it takes one (#1848): 950 in some
+ * 4,228 over 8,000 games of the real pool (seeds 0 to 7,999), 22.5 %. The
+ * rest are lost to the push's own rolls or find no inhibitor in reach.
+ * Measured, not set to a band: `calibration/base-turrets.test.ts` checks the
+ * rate it gives.
+ */
+export const NEXT_TAKEN = 2247;
+
+/**
+ * Chance, per 10,000, that a side without the reach of a push goes for its
+ * next inhibitor this minute: the pros' ones per minute of open base, 0.11
+ * (#1474), over the share of the tries that take one (#1848).
  */
 const NEXT_CHANCE = idiv(
-	plays.openBase.inhibitors * 60 * SCALE,
-	plays.openBase.seconds,
+	plays.openBase.inhibitors * 60 * SCALE * SCALE,
+	plays.openBase.seconds * NEXT_TAKEN,
 );
 
 /**
