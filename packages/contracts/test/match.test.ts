@@ -818,6 +818,10 @@ describe("MatchContent", () => {
 			{ ...content, rules: { ...content.rules, earlyConvertLead: 10_001 } },
 		],
 		[
+			"an early fade too large for exact arithmetic (#354)",
+			{ ...content, rules: { ...content.rules, earlyFadePoints: 1e15 } },
+		],
+		[
 			"rules without the points of the early fade (#354)",
 			{
 				...content,
