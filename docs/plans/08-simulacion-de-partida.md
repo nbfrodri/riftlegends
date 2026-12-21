@@ -2194,6 +2194,17 @@ Las carreras guardadas reciben `rules.plays` con el esquema v19. El orden de los
 
 **Por decidir: cómo se quitan las tomas tras pelea.** Hoy se restan las tomas, pero no el tiempo de esas ventanas, así que también se restan los dragones que habrían caído igual en ese minuto. Quitar las dos cosas da 29,87 % y 71,33 %. Con esos valores, el alma vuelve a la banda (45,4, 44,4 y 45,4 %) y no sale ninguna otra de K35.
 
+**Tests de calibración (`core-slow`), sin marcar nada todavía:**
+
+| Test | Límite | Con 25,25 % y 55,90 % | Con 29,87 % y 71,33 % |
+| --- | --- | --- | --- |
+| K35 alma, real (distancia al pro, pp) | ≤ 8 | 8,96 `!` | pasa |
+| K8 distancia entre roles, real | ≤ 5 | 5,34 `!` | 5,19 `!` |
+| K73 ganks, laner móvil frente a inmóvil, real | ≤ 0,93 | 0,9307 `!` | 0,9343 `!` |
+| K73 peleas, support melee frente a tirador, real | ≥ 1,32 | pasa | 1,3183 `!` |
+| K19 barón con más vivos, campeones reales (distancia al pro, pp) | ≤ 10 | pasa | 10,01 `!` |
+| Fallos esperados que ahora pasan | | K19 barón en control, K6 P10 de participación del top con campeones reales, K27 rachas de 5 en el real | K6 P10 de participación del top con campeones reales |
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
