@@ -12,6 +12,7 @@ import { expect, test } from "vitest";
 import { Client } from "./client.ts";
 import { writeLegends } from "./legend-content.ts";
 import { acquireSurvey } from "./legend-queries.ts";
+import { acquireOtherPicks } from "./legend-stats.ts";
 import { selection } from "./legend-survey.ts";
 import { finalPoints, parseLegends } from "./legends.ts";
 
@@ -131,6 +132,80 @@ test("a last year in a league that is also a second division keeps its games", (
 	).players;
 	expect(player?.points).toBe(2);
 	expect(player?.history.map((s) => s.games)).toEqual([30, 30]);
+});
+const veteran = {
+	people: [{ Link: "Ace", Birthdate: "1995", LastYear: "2016" }],
+	games: ["2013", "2014", "2015", "2016"].map((Year) => ({
+		Link: "Ace",
+		Year,
+		Games: "30",
+		League: "LoL Champions Korea",
+	})),
+	finals: ["2013", "2014", "2015"].map((Year) => ({
+		Link: "Ace",
+		Year,
+		Page: `${Year} Season World Championship`,
+		League: worlds,
+		Place: "1",
+		Role: "Mid",
+	})),
+};
+test("a title recorded with two roles counts once in the points and the history", () => {
+	const [title] = veteran.finals;
+	const finals = [
+		{ ...title, Role: "Coach" },
+		...veteran.finals,
+		{ ...title, Role: "Top" },
+	];
+	const [player] = selection({ ...veteran, finals }, new Map(), 2026).players;
+	expect(player?.points).toBe(34);
+	expect(player?.history.map((s) => s.internationalTitles)).toEqual([
+		1, 1, 1, 0,
+	]);
+});
+test("a player on a roster or on the staff stays out whatever the case of the link", () => {
+	for (const link of ["Ace", "ace"])
+		expect(
+			selection(veteran, new Map([[link, "staff"]]), 2026).players,
+		).toEqual([]);
+	expect(
+		selection(veteran, new Map([["Acer", "staff"]]), 2026).players,
+	).toHaveLength(1);
+});
+test("a last year in the PCS asks for its picks since it is a second division", async () => {
+	const cacheDir = await mkdtemp(join(tmpdir(), "legend-pcs-"));
+	try {
+		for (const [Year, asked] of [
+			["2024", 0],
+			["2025", 1],
+		] as const) {
+			const people = [
+				{
+					...veteran.people[0],
+					Link: "Ace",
+					LastYear: Year,
+					Leagues: `${Year}|Pacific Championship Series`,
+				},
+			];
+			const [player] = selection(
+				{ ...veteran, people },
+				new Map(),
+				2028,
+			).players;
+			const client = new Client({
+				cacheDir,
+				sleep: async () => {},
+				fetch: async () => Response.json({ cargoquery: [] }),
+			});
+			await acquireOtherPicks(
+				client,
+				(player?.games ?? []).filter((r) => r.Year === Year),
+			);
+			expect(client.queries.size).toBe(asked);
+		}
+	} finally {
+		await rm(cacheDir, { recursive: true, force: true });
+	}
 });
 test("Cargo matches links without case, so a lowercase link counts for its player", () => {
 	const people = [{ Link: "Ace", Birthdate: "1995", LastYear: "2016" }];
@@ -261,6 +336,7 @@ test.each([
 	{ attributes: {} },
 	{ lanes: 39 },
 	{ lanes: 98 },
+	{ status: "rule", points: 24.5 },
 ])("reject malformed legend %j", async (change) => {
 	const file = JSON.parse(await readFile(url, "utf8"));
 	const p = file.players[0];
