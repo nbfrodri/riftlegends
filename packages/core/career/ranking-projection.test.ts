@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { idiv } from "../math/int";
 import type { Fact } from "../server/dispatcher";
 import { careerCore } from "./career.fixtures";
-import { dayReached, projectFacts } from "./projections";
+import { dayReached } from "./day-reached";
+import { projectFacts } from "./projections";
 
 // Plan 51, P2 (#1733): the ranking week closes when the career's date passes
 // its Sunday, as the season overview shows it, not when the next series is
