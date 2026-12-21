@@ -1,5 +1,6 @@
 import { encodeFact } from "@rift-legends/contracts";
 import * as content from "./content/data";
+import { withFictionalPersonalities } from "./content/personalities";
 
 /**
  * Version of the simulation rules. Bump it whenever the facts produced for
@@ -22,4 +23,8 @@ export function contentVersionOf(data: object): number {
 	return Number(hash);
 }
 
-export const CONTENT_VERSION = contentVersionOf(content);
+/** Of the fictional content, with what it derives from its data (plan 17). */
+export const CONTENT_VERSION = contentVersionOf({
+	...content,
+	players: withFictionalPersonalities(content.players),
+});
