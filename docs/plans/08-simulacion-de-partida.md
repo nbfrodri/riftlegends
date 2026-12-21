@@ -2196,6 +2196,35 @@ Las carreras guardadas reciben `rules.plays` con el esquema v19. El orden de los
 
 Ninguna banda con test sale. En el informe, K9 tempo contra escalado, que no tiene test, baja en el bloque 0 de 0,00 a −0,17 pp (mínimo 0): una partida neta de 600. Entran cuatro medidas que estaban en su borde: K6 participación del top y K42 CS del jungla (bloque 4.000, real y campeones reales) y K6 bajas del jungla y del jungla asesino (bloque 8.000, control y campeones reales). `core-slow` pasa sin cambiar el tope de fallos esperados (22).
 
+### Efectos de los dragones y Venganza (#911, #912)
+
+E23, 22-12-2026, `SIM_VERSION` **71**. Reglas, tabla de puntos y medidas de la aceleración en el [plan 35](35-objetivos-del-parche.md#tipos-de-dragón).
+
+| Cambio | Antes | Ahora |
+| --- | --- | --- |
+| Puntos de un dragón | 20.000 en cada una de las cinco disputas | Los mismos 100.000, repartidos según su tipo (`rules.drakes`) |
+| Puntos del alma | 60.000 en cada disputa | Los mismos 300.000, según su tipo |
+| Dragón hextech | Como los demás | 5 de aceleración a las definitivas de su lado (el 91 % de su valor) y 8.870 puntos en asedio |
+| Definitiva en recarga al caer un hextech | Sin cambios | Se acorta lo que falta, en proporción |
+| Venganza del dragón | No existía | −20.000 por cada dragón que ya tiene el lado, solo en la disputa del dragón elemental |
+
+Las carreras guardadas reciben `rules.drakes` con el esquema v20. Sin tiradas nuevas.
+
+**Calibración** (pool real, 4.000 partidas por bloque; E22 y E23):
+
+| Medida | Límite | Bloque 0 | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- | --- |
+| K35 partidas con alma (%) | 47,8 ± 8 | 45,4 y 45,5 | 44,4 y 44,2 | 45,4 y 45,4 |
+| K35 partidas con anciano (%) | 9,1 ± 8 | 15,4 y 15,7 | 14,9 y 14,3 | 16,2 y 15,9 |
+| K36 tipo de alma más lejos de la media (pp, unas 300 almas por tipo) | 6 | 3,1 | 3,9 | 3,8 |
+
+**K36 en los tests:** 10.000 partidas de equipos iguales del pool de control, más de 600 almas por tipo. En 12.000 partidas de ese pool, la media de los seis tipos es el 65,7 % de victorias: infernal 66,7, montaña 65,7, océano 63,8, nube 63,6, hextech 67,3 y químtech 67,3.
+
+En el informe cambian de lado cuatro medidas que ya estaban en su borde:
+
+- **Salen:** K42 CS del jungla (bloque 4.000, control: 6,69 con el mínimo en 6,69) y K73 muertes en ganks de un laner móvil (bloque 8.000, real: 0,93 con el máximo en 0,93). En E22 ya fallaban en los otros dos bloques.
+- **Entran:** K19 barón con más vivos (bloques 0 y 4.000, control) y K73 muertes del support melee (bloque 0, real).
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
