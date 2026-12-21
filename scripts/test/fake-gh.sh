@@ -32,7 +32,7 @@ case "$1 $2" in
 "run list")
 	case $args in
 	*" visual-baselines.yml "*) pop vis ;;
-	*" completed "*) cat "$FAKE/main.red" 2>/dev/null ;;
+	*" completed "*) if [ -f "$FAKE/main.red" ]; then cat "$FAKE/main.red"; fi ;;
 	*" ci.yml "*) pop ci ;;
 	esac
 	;;
@@ -46,7 +46,10 @@ case "$1 $2" in
 	;;
 "run download")
 	while [ $# -gt 0 ] && [ "$1" != -D ]; do shift; done
-	mkdir -p "$2"
+	mkdir -p "$2" || exit 1
+	[ -f "$FAKE/empty" ] && exit 0
+	printf 'capture\n' >"$2/new.png" || exit 1
+	if [ -f "$FAKE/failed" ]; then exit 1; fi
 	;;
 "pr view")
 	case $args in

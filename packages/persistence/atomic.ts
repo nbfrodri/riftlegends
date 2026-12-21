@@ -142,7 +142,8 @@ const drop = (temporary: string) => {
  * Writes `target` atomically: `write` fills a new empty file in the same
  * folder, which is synced and renamed to `target`. If anything fails, the
  * temporary file and its journals are removed and `target` stays as it was.
- * An async `write` makes it async.
+ * An async `write` makes it async. A synchronous caller can undo a companion
+ * write before cleanup. If that fails too, leave the temporary for recovery.
  */
 export function writeAtomic(
 	target: string,
@@ -151,10 +152,12 @@ export function writeAtomic(
 export function writeAtomic(
 	target: string,
 	write: (temporary: string) => void,
+	rollback?: () => void,
 ): void;
 export function writeAtomic(
 	target: string,
 	write: (temporary: string) => void | Promise<void>,
+	rollback?: () => void,
 ): void | Promise<void> {
 	const temporary = claimTemporary(target);
 	const fail = (error: unknown): never => {
@@ -173,6 +176,7 @@ export function writeAtomic(
 		}
 		finish(temporary, target);
 	} catch (error) {
+		rollback?.();
 		fail(error);
 	}
 }
