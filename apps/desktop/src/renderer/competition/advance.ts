@@ -173,7 +173,6 @@ export function useSeasonAdvance(
 	useQuery<ReadonlySet<string>>({
 		queryKey: seenKey(season.sessionId),
 		queryFn: skipToken,
-		staleTime: Number.POSITIVE_INFINITY,
 		gcTime: Number.POSITIVE_INFINITY,
 	});
 	const [run, setRun] = useState<AdvanceRun | null>(null);
