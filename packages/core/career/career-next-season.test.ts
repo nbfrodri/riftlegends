@@ -12,8 +12,9 @@ import {
 	playToTheEnd,
 	shortLeague,
 } from "./career.fixtures";
+import { seasonInput } from "./offer-flow";
 import { offerClubs, preseasonOffers, receivedFact } from "./offers";
-import { reputationOfFacts, seasonRecords } from "./reputation";
+import { reputationOfFacts, seasonRecord, seasonRecords } from "./reputation";
 import {
 	careerContent,
 	parseCareer,
@@ -247,6 +248,24 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		const { game, facts } = finishedCareer();
 		game.send("career.nextSeason", {});
 		expect(career(game).records).toEqual(seasonRecords(facts));
+	});
+
+	it("keeps each AI manager's closed season as the reputation reads it (plan 52, G4)", () => {
+		const { game } = finishedCareer();
+		const before = career(game).managers;
+		const season = career(game).season.season;
+		if (!season) throw new Error("no season");
+		const closed = seasonInput(season);
+		game.send("career.nextSeason", {});
+		const managers = career(game).managers;
+		expect(managers.map(({ id, team }) => ({ id, team }))).toEqual(
+			before.map(({ id, team }) => ({ id, team })),
+		);
+		for (const manager of managers) {
+			const record = seasonRecord(closed, manager.team ?? "");
+			expect(record).not.toBeNull();
+			expect(manager.records).toEqual([record]);
+		}
 	});
 
 	it("draws the offers of the stream with the reputation of the facts", () => {
