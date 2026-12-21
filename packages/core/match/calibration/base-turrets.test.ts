@@ -1,6 +1,7 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules } from "../../content/data";
+import plays from "../../content/real/pro-plays.json";
 import towers from "../../content/real/pro-towers.json";
 import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, playMatch } from "../loop";
@@ -8,9 +9,10 @@ import { LANES, other } from "../state";
 import { scenario } from "./scenarios";
 
 // How the base turrets fall next to the pros' (`pro-towers.json`, plan 45,
-// #1848): how often an inhibitor follows one, and how often one falls to a
-// team without the reach of a push. 600 games of the real pool, counted as
-// `tools/data-pipeline/timeline-lane-towers.ts` counts the pros'.
+// #1848): how often an inhibitor follows one, how often one falls to a team
+// without the reach of a push and how often the next inhibitor does. 600
+// games of the real pool, counted as `tools/data-pipeline` counts the pros'
+// (`timeline-lane-towers.ts` and `openBase` of `timelines.ts`).
 
 const GAMES = 600;
 const sides = ["blue", "red"] as const;
@@ -128,16 +130,52 @@ function withoutReach(game: Game, side: Side) {
 		from: taken(game, side, "tower", 2, lane)[0] ?? end,
 		to: taken(game, side, "tower", 3, lane)[0] ?? end + 1,
 	}));
-	let turrets = 0;
+	let falls = 0;
 	let seconds = 0;
 	for (let at = FROM; at <= first; at++) {
 		const standing = exposed.filter(({ from, to }) => from < at && at <= to);
 		if (standing.length === 0 || hasReach(game, side, at)) continue;
 		seconds += standing.length;
-		turrets += standing.filter(({ to }) => to === at).length;
+		falls += standing.filter(({ to }) => to === at).length;
 	}
-	return { turrets, seconds };
+	return { falls, seconds };
 }
+
+/** The seconds `side` had the rival's base open, an inhibitor of it down, without reach, and the inhibitors it took in them. */
+function openBase(game: Game, side: Side) {
+	const inhibitors = taken(game, side, "inhibitor");
+	const openWithoutReach = (at: number) =>
+		inhibitors.some(
+			(fell) => fell < at && at - fell < rules.inhibitorRespawn,
+		) && !hasReach(game, side, at);
+	const end = second(game.events.at(-1) as MatchEvent);
+	const [first = end] = inhibitors;
+	let seconds = 0;
+	for (let at = first; at < end; at++) if (openWithoutReach(at)) seconds++;
+	return { falls: inhibitors.filter(openWithoutReach).length, seconds };
+}
+
+type Rate = { readonly falls: number; readonly seconds: number };
+
+/** Expects `mine` and `pros` to fall as often per second, 4 standard errors of two Poisson counts at most. */
+function expectSameRate(mine: Rate, pros: Rate) {
+	const rate = ({ falls, seconds }: Rate) => (falls * 60_000) / seconds;
+	const variance = ({ falls, seconds }: Rate) =>
+		(falls * 60_000 ** 2) / seconds ** 2;
+	expect(
+		(rate(mine) - rate(pros)) ** 2,
+		`${rate(mine)} against ${rate(pros)} per 1,000 minutes`,
+	).toBeLessThanOrEqual(16 * (variance(mine) + variance(pros)));
+}
+
+/** The falls and seconds of every game and side, added up. */
+const total = (count: (game: Game, side: Side) => Rate) =>
+	games()
+		.flatMap((game) => sides.map((side) => count(game, side)))
+		.reduce((sum, { falls, seconds }) => ({
+			falls: sum.falls + falls,
+			seconds: sum.seconds + seconds,
+		}));
 
 describe("the base turrets next to the pros' (plan 45, #1848)", () => {
 	it.each([
@@ -162,20 +200,12 @@ describe("the base turrets next to the pros' (plan 45, #1848)", () => {
 	);
 
 	it("one falls to a team without the reach of a push as often", () => {
-		const found = games().flatMap((game) =>
-			sides.map((side) => withoutReach(game, side)),
-		);
-		const turrets = found.reduce((sum, f) => sum + f.turrets, 0);
-		const seconds = found.reduce((sum, f) => sum + f.seconds, 0);
-		const pros = towers.baseWithoutReach;
-		// Per 1,000 minutes exposed, each count a Poisson one.
-		const mine = (turrets * 60_000) / seconds;
-		const pro = (pros.turrets * 60_000) / pros.seconds;
-		const variance =
-			(turrets * 60_000 ** 2) / seconds ** 2 +
-			(pros.turrets * 60_000 ** 2) / pros.seconds ** 2;
-		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
-			16 * variance,
-		);
+		const { turrets, seconds } = towers.baseWithoutReach;
+		expectSameRate(total(withoutReach), { falls: turrets, seconds });
+	}, 600_000);
+
+	it("with the base open, the next inhibitor falls to a team without the reach of a push as often", () => {
+		const { inhibitors, seconds } = plays.openBase;
+		expectSameRate(total(openBase), { falls: inhibitors, seconds });
 	}, 600_000);
 });
