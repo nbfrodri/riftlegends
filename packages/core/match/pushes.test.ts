@@ -298,8 +298,9 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(goesOn.length).toBeGreaterThan(0);
 	});
 
-	// #1848: the pros follow a base turret with an inhibitor within 15 s in
-	// 71 % of them; the sim went on in every push that could.
+	// #1848: the pros follow 71 % of their base turrets with an inhibitor of
+	// their own within 15 s, of any lane (the timelines give inhibitors no
+	// lane); the sim went on in every push that could.
 	it("goes on from a base turret to its inhibitor as often as the pros follow one within 15 s (#1848)", () => {
 		let turrets = 0;
 		let goesOn = 0;

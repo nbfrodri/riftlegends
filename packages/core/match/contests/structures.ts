@@ -30,15 +30,9 @@ import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { pushReach, type Reach, SHORT } from "./reach";
 
-/**
- * First minute teams push for structures: the 16th, from 15:00, when the
- * outer towers have lost their plating and the first one falls (plan 38).
- */
+/** First minute of pushes: the 16th, from 15:00, once the plates are gone (plan 38). */
 const PUSH_FROM = 16;
-/**
- * Chance, per 10,000, that a won push takes an inner tower; the rest go up or
- * down with their health (E5). A balance constant.
- */
+/** Chance, per 10,000, that a won push takes an inner tower; the rest go with their health (E5). */
 const TAKE = 1800;
 /** The tier of the base turret, the one before the inhibitor. */
 const BASE_TIER = 3;
@@ -57,9 +51,10 @@ const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
 /**
- * Chance, per 10,000, that a push that takes a base turret goes on to its
- * inhibitor (#1848): the pros follow 71 % of their base turrets with an
- * inhibitor within 15 s (`pro-towers.json`, `baseTurretChain`).
+ * Chance, per 10,000, that a push that takes a base turret goes on to the
+ * inhibitor: the pros followed 71 % of their base turrets with an inhibitor
+ * of their own within 15 s, of any lane (`pro-towers.json`,
+ * `baseTurretChain`, #1848).
  */
 const CHAIN = idiv(
 	towers.baseTurretChain.followed * SCALE,
