@@ -12,6 +12,7 @@ import type { EventPlayer } from "./event-player";
 import { EventTitle, namedKind } from "./event-title";
 import { FightKills } from "./fight-kills";
 import { takenAfter, eventSecond as when } from "./fight-phases";
+import { FightStarter } from "./fight-starter";
 import { wording } from "./kill-line";
 import { NumbersNote } from "./numbers-note";
 import { PlayIcon } from "./play-icon";
@@ -84,6 +85,7 @@ const EventRow = memo(function EventRow({
 				{event.steal && (
 					<StealNote steal={event.steal} players={players} variant={variant} />
 				)}
+				<FightStarter event={event} names={teams.names} />
 				<FightKills event={event} after={after} players={players} />
 				<CauseTags names={teams.names} causes={causes} event={event} />
 				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
