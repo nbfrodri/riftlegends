@@ -888,7 +888,7 @@ Primer objetivo de la partida: **un solo grupo de 3**, sin reaparición, en el f
 | Oro | 150 por larva para el equipo (30 × 5 jugadores) |
 | Experiencia | 65 por larva en el juego; la simulación no modela experiencia, así que no se usa |
 
-- **Disputa** (contest 14, flujo propio: no mueve los demás). **Una sola disputa por el grupo** (decisión del usuario, 24-11-2026), en el primer minuto elegible (8:00) y mientras el grupo siga sin tomar. El ganador (`objective`) se lleva las 3 larvas; con **15 %** de probabilidad (`GRUB_SPLIT` = 1.500 de 10.000, tirada del propio flujo del contest) se reparten **2–1**. Un único evento `grub` en `baron-pit` con `grubs: { blue, red }` y el oro por larva de cada lado.
+- **Disputa** (contest 14, flujo propio: no mueve los demás). **Una sola disputa por el grupo** (decisión del usuario, 24-11-2026), en el primer minuto elegible (8:00) y mientras el grupo siga sin tomar. El ganador (`objective`) se lleva las 3 larvas; con **15 %** de probabilidad (1.500 de 10.000; desde #1395 el calendario variable usa `rules.plays.grub.split`, 2.400; tirada del propio flujo del contest) se reparten **2–1**. Un único evento `grub` en `baron-pit` con `grubs: { blue, red }` y el oro por larva de cada lado.
 - **Efecto:** cada larva es un acumulado permanente del lado que la tiene. **Solo sube la probabilidad de que un empuje ganado tome la estructura** (**+100** por larva; con las 3, `voidmites` suma otros **+150**), sin puntos en el borde del asedio ni causa propia. Una primera versión sumaba puntos de asedio con causas `grubs` y `voidmites`, pero sacaba K6 de banda. En un reparto 2–1 nadie llega a 3.
 - **Calibración** (1.000 semillas por pool, 600 en K1): K1 0,742 / 0,740, K2 mediana 31 (P5 24, P95 39), K3 22, K4 23,7 % / 21,4 %, K5 0,533 / 0,534 (control / empaquetado). Con efectos del doble de tamaño K4 caía al 14 %. **Topes de K6 ensanchados de forma provisional** (cuota de bajas 3 a 3,5 pp; participación 5 a 6 pp y extremos P10/P90 8 a 9 pp): K6 está muy cerca de sus topes y cualquier cambio de ritmo de la partida lo mueve unas décimas; sin efecto de larvas pasa, con el efecto mínimo no.
 - Los efectos de los buffs de objetivo sobre las jugadas son del #362 y el sesgo por lado, del #363.
@@ -2106,7 +2106,7 @@ Con la hora fija de 35:00, el anciano de un alma temprana tardaba más de 6 min 
 
 ### Dragón sin pelea (#1197, 09-12-2026)
 
-Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197). Cada minuto que un dragón está vivo, su disputa empieza con la probabilidad de las timelines pro (`timelines.json`, K35 `dragonWait`): **29,01 %** el primero y **71,33 %** los siguientes, en proporción a los segundos vivo de ese minuto y con el aumento por definitivas listas del barón (#339). Si no empieza, el dragón sigue en su foso. `SIM_VERSION` **43** (sobre #1228); goldens y fixtures neutros regenerados. Las reglas no cambian, así que no hay migración.
+Plan 35, [dragón sin pelea](35-objetivos-del-parche.md#dragón-sin-pelea-1197-1347). Cada minuto que un dragón está vivo, su disputa empieza con la probabilidad de las timelines pro (`timelines.json`, K35 `dragonWait`): **29,01 %** el primero y **71,33 %** los siguientes (desde #1347, [25,25 % y 55,90 %](#dragones-por-segundos-y-con-tipo-1347-910)), en proporción a los segundos vivo de ese minuto y con el aumento por definitivas listas del barón (#339). Si no empieza, el dragón sigue en su foso. `SIM_VERSION` **43** (sobre #1228); goldens y fixtures neutros regenerados. Las reglas no cambian, así que no hay migración.
 
 **Antes y después, medido sobre la base anterior** (`SIM_VERSION` 36, antes de los pasos de la cadena fusionados después; 4.000 partidas por pool, semillas 0 a 3.999; `!` es fuera de banda; control / packaged / real-champions / real). La medida sobre #1228 va debajo de la tabla:
 
@@ -2127,7 +2127,7 @@ El resto de las bandas de `pnpm calibrate:match` (K4, K6, K11, K19) se mueve men
 
 **Sobre #1228 (`SIM_VERSION` 43, tres bloques frente a `main`, [run](https://github.com/nbfrodri/riftlegends/actions/runs/48540809788)):** mismo veredicto. K35 anciano entra en banda en los cuatro pools y los tres bloques (de 24,7–28,2 % a 13,4–15,2 %) y K35 alma sale (de 53,6–56,5 % a 35,6–38,9 %; fallo esperado hasta #911). El P90 de K16 vuelve a la banda en los pools que estaban fuera, salvo el real (#1192). En el informe de 300 pares, K9 tempo contra escalado (fila sin banda) baja a −0,17 pp en el bloque 0: una partida neta. El resto, igual. K8 no está en el informe: con #1197 sola, la nota del pool real se separa 5,08 puntos (límite 5) y K8 falla; por eso #1197 se fusiona junto con #410, que la deja en 4,1 ([víctimas de la línea inferior](#víctimas-de-la-línea-inferior-por-rol-410-09-12-2026)). Desde #1373, K8 y el resto de bandas de los tests de pool salen en el informe ([scripts/README.md](../../scripts/README.md#calibración-de-la-simulación)).
 
-**Anciano tomado al salir** (objetivo del issue: bajar del 92 % hacia el 57 % pro): no se mide en este paso. La disputa sin pelea solo cambia el dragón; el anciano conserva la tirada «sin pelea» del barón. Queda para la cadena de dragones (#910 a #912). El reparto lineal de los minutos parciales y las tomas tras pelea contadas dos veces van en [#1347](https://github.com/nbfrodri/riftlegends/issues/1347).
+**Anciano tomado al salir** (objetivo del issue: bajar del 92 % hacia el 57 % pro): no se mide en este paso. La disputa sin pelea solo cambia el dragón; el anciano conserva la tirada «sin pelea» del barón. Queda para la cadena de dragones (#910 a #912). El reparto lineal de los minutos parciales y las tomas tras pelea contadas dos veces se corrigen en [#1347](#dragones-por-segundos-y-con-tipo-1347-910).
 
 **Por qué cae el alma** (pool real, 4.000 partidas, frente a las 1.721 timelines pro; medido sobre la base anterior):
 
@@ -2163,6 +2163,36 @@ El test de calibración completo pasa entero en el bloque 0. En los bloques 4.00
 - **Entran en banda:** K16 P90 en control y packaged (4.000) y en real-champions (8.000), y K21 «cierre tras ace» en real-champions (8.000).
 - **Salen, en el borde:** K16 P10 en control (4.000; 1.926 frente a 2.000), K6 cuota de bajas de la jungla P10 en real-champions (8.000; 7,69 frente a 7,5) y K5 en el real (8.000; azul gana el 49,5 %, suelo 50).
 - **Igual que en `main`:** K18 (4.000) y K6 cuota del mid P90 en control (4.000), K16 P90 en real-champions (4.000) y en real (los dos bloques) y K6 jungla P10 en real (8.000). K25 «al menos un shutdown en el 90 % de las partidas» llega a su banda en el real del bloque 4.000, pero sigue siendo fallo esperado en el 0.
+
+### Dragones por segundos y con tipo (#1347, #910)
+
+E22, 21-12-2026, `SIM_VERSION` **70**. Reglas y diseño en el [plan 35](35-objetivos-del-parche.md#dragón-sin-pelea-1197-1347).
+
+| Cambio | Antes | Ahora |
+| --- | --- | --- |
+| Tomas tras una pelea ganada | Contaban en la probabilidad pro y otra vez en la ventana de conversión | Fuera de la probabilidad: 259 de 1.720 primeros dragones y 2.091 de 6.068 siguientes |
+| Probabilidad por minuto | 29,01 % el primero, 71,33 % los siguientes | **25,25 %** y **55,90 %** |
+| Minuto incompleto (dragón y larvas) | En proporción a los segundos | `1 − (1 − p)^(s/60)`, con enteros exactos |
+| Probabilidades de las jugadas | Constantes en código | `rules.plays`: dragón, larvas, ganks, bajas en línea, roams, torre en los dives y asedios. Mismos valores salvo el dragón |
+| Tipo de dragón | No existía | Orden por partida y tipo de alma, **sin efecto** hasta [#911](https://github.com/nbfrodri/riftlegends/issues/911) |
+
+Las carreras guardadas reciben `rules.plays` con el esquema v19. El orden de los dragones y el paso a `rules` no cambian ningún otro hecho: 1.200 partidas dan los mismos hechos antes y después de cada uno de esos dos pasos. Lo que mueve los goldens es la probabilidad del dragón y el minuto incompleto.
+
+**Calibración** (pool real, 4.000 partidas por bloque; E21 y E22):
+
+| Medida | Límite | Bloque 0 | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- | --- |
+| K35 partidas con alma (%) | 47,8 ± 8 | 43,7 y 38,8 `!` | 43,3 y 38,5 `!` | 43,6 y 38,4 `!` |
+| K35 partidas con anciano (%) | 9,1 ± 8 | 14,9 y 12,0 | 14,2 y 11,5 | 15,2 y 12,4 |
+| K35 primer dragón P50 (min) | 7,3 ± 1 | 6,9 y 7,2 | 6,9 y 7,2 | 6,8 y 7,1 |
+| K35 primer dragón P90 (min) | 11,0 ± 2 | 10,6 y 11,4 | 10,9 y 12,1 | 10,8 y 11,6 |
+| K11 dragones, mediana | 3 a 6 | 5 y 4 | 5 y 4 | 5 y 4 |
+
+- **Sale por el cambio:** K35 alma, por 1,0 a 1,4 pp. Con menos disputas sin pelea hay 4,44 dragones por partida (pro 4,53; con las probabilidades de antes, 4,64).
+- **Salen en el borde, solo en el bloque 4.000:** K8 distancia entre roles en el real (de 4,89 a 5,02; límite 5) y K42 CS del jungla en control (6,69; ya estaba en el límite).
+- **Entran:** K19 barón con más jugadores vivos en control (bloques 0 y 4.000) y en campeones reales (bloque 0), y K73 del support melee en el real (bloque 0).
+
+**Por decidir: cómo se quitan las tomas tras pelea.** Hoy se restan las tomas, pero no el tiempo de esas ventanas, así que también se restan los dragones que habrían caído igual en ese minuto. Quitar las dos cosas da 29,87 % y 71,33 %. Con esos valores, el alma vuelve a la banda (45,4, 44,4 y 45,4 %) y no sale ninguna otra de K35.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
