@@ -101,7 +101,7 @@
 		"all": [0, 801, 584, 299, 30, 7],
 		"before25": 368
 	},
-	"openBase": { "inhibitors": 200, "seconds": 105025 },
+	"openBase": { "inhibitors": 202, "seconds": 105438 },
 	"sieges": {
 		"rate": [
 			[10349, 3716654],
