@@ -5,8 +5,11 @@ import {
 	type StaffMember,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
-import { CellText } from "@rift-legends/ui-kit/components/data-table";
-import { useState } from "react";
+import {
+	CellText,
+	type DataTableColumn,
+} from "@rift-legends/ui-kit/components/data-table";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FilterPanel } from "../filter-panel";
 import { Choice, LeagueChoice } from "./database-filter-panel";
@@ -44,13 +47,17 @@ export function StaffTable({
 	const { t } = useTranslation();
 	const [role, setRole] = useState<string | null>(null);
 	const [league, setLeague] = useState<string | null>(null);
-	const { columns } = usePersonColumns<Member>(t("staff.name"), {
-		id: "role",
-		header: t("staff.known"),
-		value: (p) => knownRole(p, t),
-		cell: (p) => <CellText>{knownRole(p, t)}</CellText>,
-		width: "11rem",
-	});
+	const roleColumn = useMemo<DataTableColumn<Member>>(
+		() => ({
+			id: "role",
+			header: t("staff.known"),
+			value: (p) => knownRole(p, t),
+			cell: (p) => <CellText>{knownRole(p, t)}</CellText>,
+			width: "11rem",
+		}),
+		[t],
+	);
+	const { columns } = usePersonColumns(t("staff.name"), roleColumn);
 	const rows = members.filter(
 		(m) =>
 			(!role || m.knownRole.role === role) && (!league || m.league === league),

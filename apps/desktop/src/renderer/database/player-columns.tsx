@@ -77,9 +77,9 @@ export function usePlayerColumns(
 	onFilter?: (key: CellFilterKey, player: DatabasePlayer) => void,
 ) {
 	const { t } = useTranslation();
-	return usePersonColumns<DatabasePlayer>(
-		t("market.column.player"),
-		{
+	// Stable, or every render would mount the cells again and lose the focus.
+	const role = useMemo<DataTableColumn<DatabasePlayer>>(
+		() => ({
 			id: "role",
 			header: t("market.column.role"),
 			value: (player) => t(`market.role.${player.role}`),
@@ -90,10 +90,13 @@ export function usePlayerColumns(
 				</span>
 			),
 			width: "6rem",
-		},
-		onFilter,
+		}),
+		[t],
 	);
+	return usePersonColumns(t("market.column.player"), role, onFilter);
 }
+
+/** The columns of a table of people; `role` must keep its identity. */
 export function usePersonColumns<P extends Person>(
 	title: string,
 	role: DataTableColumn<P>,

@@ -340,7 +340,9 @@ test.describe("with the real content", () => {
 					})
 					.getByRole("button", { name: spanish ? "Base de datos" : "Database" })
 					.click();
-				await appWindow.getByRole("radio", { name: "Staff" }).click();
+				await appWindow
+					.getByRole("radio", { name: "Staff" })
+					.check({ force: true });
 				for (const [width, height] of [
 					[1280, 720],
 					[1366, 768],
