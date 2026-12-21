@@ -42,8 +42,11 @@ export interface PlayerSituation {
 	readonly level: number;
 	readonly age: number;
 	readonly personality: PlayerPersonality;
-	/** Whole dollars from playerMarketValue. */
-	readonly marketValue: Money;
+	/**
+	 * Yearly salary his market value earns: the value times the salary share of
+	 * his league (plan 30, C3), never the value itself, which is a transfer price.
+	 */
+	readonly fairSalary: Money;
 	readonly baseThreshold: number;
 	readonly current: CurrentClub | null;
 }
@@ -108,13 +111,13 @@ function home(club: Club) {
 	);
 }
 
-// Each step is 5% of the midpoint between current salary and market value.
-// A free agent has only market value as a reference. Cap the upside so
+// Each step is 5% of the midpoint between his current and his fair salary.
+// A free agent has only the fair salary as a reference. Cap the upside so
 // some sporting disadvantages cannot be bought off.
-function salaryScale({ current, marketValue }: PlayerSituation) {
+function salaryScale({ current, fairSalary }: PlayerSituation) {
 	const reference = current
-		? marketValue + idiv(current.salary - marketValue, 2)
-		: marketValue;
+		? fairSalary + idiv(current.salary - fairSalary, 2)
+		: fairSalary;
 	const step = ceilDiv(reference, 20);
 	return {
 		points: (salary: Money) =>

@@ -50,7 +50,7 @@ const player = {
 	level: 70,
 	age: 28,
 	personality: "balanced",
-	marketValue: 100_000,
+	fairSalary: 100_000,
 	baseThreshold: 0,
 	current: {
 		...club,
@@ -81,7 +81,7 @@ const salary = fc.integer({ min: rules.minimumSalary, max: 500_000 });
 const situation = fc.record({
 	seed,
 	personality: fc.constantFrom(...PLAYER_PERSONALITY_IDS),
-	marketValue: fc.integer({ min: 20_000, max: 500_000 }),
+	fairSalary: fc.integer({ min: 20_000, max: 500_000 }),
 	age: fc.integer({ min: 16, max: 40 }),
 	baseThreshold: fc.integer({ min: -20, max: 20 }),
 	window: fc.integer({ min: 0, max: 5 }),
@@ -256,15 +256,15 @@ test("P5: no salary can bridge an insurmountable gap", () => {
 	);
 });
 
-test("P5: a better current salary or market value makes the same offer less attractive", () => {
+test("P5: a better current or fair salary makes the same offer less attractive", () => {
 	const baseline = legal(player, offer).utility;
 	const raise = { ...player.current, salary: 150_000 };
 	expect(legal({ ...player, current: raise }, offer).utility).toBeLessThan(
 		baseline,
 	);
-	expect(
-		legal({ ...player, marketValue: 150_000 }, offer).utility,
-	).toBeLessThan(baseline);
+	expect(legal({ ...player, fairSalary: 150_000 }, offer).utility).toBeLessThan(
+		baseline,
+	);
 });
 
 test("P5: a free agent's breakdown survives a round trip through JSON", () => {
