@@ -70,6 +70,7 @@ export const pairRow = z.object({
 const trajectoryRow = z.discriminatedUnion("kind", [
 	z.strictObject({
 		kind: z.literal("arrived"),
+		position: z.int(),
 		year: z.int(),
 		team: z.string(),
 		day: z.int(),

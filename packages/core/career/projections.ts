@@ -206,12 +206,14 @@ export function projectFacts(
 
 	function step(state: ProjectionContext, fact: Fact): ProjectionContext {
 		const { team, year, day } = state;
+		const { position } = fact;
 		if (fact.type === "season.created") {
 			const next = startSeason(team, fact as unknown as SeasonCreated);
 			waiting.clear();
 			ranking.start(fact as unknown as RankingSeason, ratings);
 			trajectory.push({
 				kind: "arrived",
+				position,
 				year: Number(fact.year),
 				team,
 				day: 0,
@@ -223,8 +225,7 @@ export function projectFacts(
 		switch (fact.type) {
 			case "career.offerAccepted": {
 				const to = String(fact.to);
-				trajectory.push({ kind: "arrived", year, team: to, day });
-				const { position } = fact;
+				trajectory.push({ kind: "arrived", position, year, team: to, day });
 				moves.push(
 					...returnedCoach(state.coach, team, { position, year, day }),
 				);
@@ -258,9 +259,8 @@ export function projectFacts(
 			case "staff.assigned":
 				moves.push(...movements(fact, year, day));
 				return { ...state, coach: assignedCoach(state.coach, fact) };
-			default: {
+			default:
 				moves.push(...movements(fact, year, day));
-			}
 		}
 		return state;
 	}
