@@ -8,8 +8,7 @@ import { abs } from "../math/int";
 import type { SeriesState } from "./series";
 
 type Opponent =
-	| AiContent["matchups"][number]
-	| NonNullable<AiContent["counters"]>[number];
+	AiContent["matchups"][number] | NonNullable<AiContent["counters"]>[number];
 
 function orientOpponent(row: Opponent, id: string) {
 	const direct = row.champion === id;

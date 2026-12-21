@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
+import { PlayerStatusIcon } from "../assets/status-icon";
 import { AttributeRadar, type RadarPlayer } from "../attribute-radar";
 import {
 	type AttributeAverage,
@@ -266,7 +267,14 @@ export function PlayerDialog({
 								{t(`market.role.${player.role}`)}
 							</span>
 							<PlayerAge birthDate={player.birthDate} withUnit />
-							<span>
+							<span className="inline-flex items-center gap-2">
+								{player.sub && (
+									<PlayerStatusIcon
+										status="substitute"
+										role={player.role}
+										size={20}
+									/>
+								)}
 								{t(
 									player.sub
 										? "database.status.sub"

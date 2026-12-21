@@ -17,19 +17,22 @@ export type Availability =
 	| { champion: string; status: "banned" }
 	| { champion: string; status: "picked" | "fearless"; team: string };
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-function championLocks(input: AvailabilityInput, team: string) {
+function fearlessLocks(input: AvailabilityInput, team: string) {
 	const locks = new Map<string, Availability>();
-	if (input.fearless !== "off") {
-		for (const game of input.previous) {
-			for (const [owner, picks] of Object.entries(game)) {
-				if (input.fearless === "soft" && owner !== team) continue;
-				for (const champion of picks) {
-					locks.set(champion, { champion, status: "fearless", team: owner });
-				}
+	if (input.fearless === "off") return locks;
+	for (const game of input.previous) {
+		for (const [owner, picks] of Object.entries(game)) {
+			if (input.fearless === "soft" && owner !== team) continue;
+			for (const champion of picks) {
+				locks.set(champion, { champion, status: "fearless", team: owner });
 			}
 		}
 	}
+	return locks;
+}
+
+function championLocks(input: AvailabilityInput, team: string) {
+	const locks = fearlessLocks(input, team);
 	// Current bans override fearless locks; current picks take precedence over both.
 	for (const champion of input.bans) {
 		if (champion !== null) locks.set(champion, { champion, status: "banned" });

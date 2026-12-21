@@ -44,6 +44,17 @@ Los JSON separan el historial de plantillas de `seasonPlayers`, que asigna cada 
 | Equipos sin página | Se conserva el nombre del marcador, sin logo |
 | Mezcla con el año anterior | Como en las ligas top: con menos de 150 partidas, los torneos de la temporada anterior alimentan solo los atributos |
 
+`pnpm data:content` escribe su contenido en ficheros propios, para que el de las ligas top no cambie ni un byte (D12, lo vigila `second-division-content.real.test.ts`):
+
+| Fichero | Detalle |
+| --- | --- |
+| `second-division-players.json`, `second-division-teams.json` | Las recetas de las ligas top ([Jugadores y equipos](#jugadores-y-equipos)), con percentiles dentro de su liga. Sin trayectoria ni presión de línea medida. Un rol vacío no es error: el equipo queda con su plantilla real, sin química en esa pareja. Ids y handles no repiten los de las ligas top. Sembrado después de todos los equipos top, por su rating (D8) |
+| `second-division-points.json` | Los puntos de liga de cada segunda, calculados en cada ejecución ([league-points.ts](league-points.ts), reglas en el [plan 53 §4.2](../../docs/plans/53-segundas-divisiones-y-leyendas.md#42-atributos-de-segunda-frente-a-las-ligas-top)): con 8 o más jugadores puente del mismo rol, los que los igualan en las dos ligas; si no, los que dejan la mediana de titulares en M − 8. Con su regla, sus puentes y el valor que logran |
+| `second-division-staff.json` | El staff con la regla de las ligas top ([Staff](#staff-plan-29)), desde `second-division-staff-roles.json`, que `data:snapshot` y `data:staff` piden aparte. Quien está en un staff top se queda allí; un equipo sin staff en Leaguepedia, sin nadie (D10) |
+| `academies.json` | Club top y su academia (D9): la regla de nombre (el nombre del club más una palabra, en la segunda de su región) y la tabla `academyTable` de [academies.ts](academies.ts) para lo que el nombre no dice. Dos candidatos para un club no se adivinan: van a la tabla. Cada fila de la tabla nombra su división: sin el snapshot de esa división se omite |
+
+El resumen del PR semanal añade «Jugadores puente» (D7, [bridge-players.ts](bridge-players.ts)): el nivel, sin trayectoria, de quien jugó 10 o más partidas en el mismo rol en las dos ligas de su región, en cada una. `data:content` y el resumen fallan si una segunda tiene otra temporada que las ligas top.
+
 ## Jugadores y equipos
 
 ```sh
@@ -68,7 +79,20 @@ Datos de los colaboradores de Leaguepedia, **CC BY-SA 3.0 Unported**. El [aviso 
 
 ## Trayectoria de los jugadores
 
-`pnpm data:snapshot` también escribe `packages/core/content/real/history.json` para los siete años anteriores a la temporada del snapshot. La ventana avanza con la temporada y consulta tres agregados por año con `GROUP BY` (partidas por jugador, eventos internacionales y títulos). La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto `<caché>/history`). El workflow restaura la última y guarda una nueva cuando incorpora consultas. La caché sustituye los desambiguadores personales por huellas y el historial publicado contiene solo los IDs de los jugadores del snapshot.
+`pnpm data:snapshot` también escribe `packages/core/content/real/history.json` para los siete años anteriores a la temporada del snapshot. La ventana avanza con la temporada y consulta tres agregados por año con `GROUP BY` (partidas por jugador y posición, eventos internacionales y títulos).
+
+`gamesByRole` cuenta las partidas por posición según `IngameRole` y, si falta o no se reconoce, según `Role`. Si se desconocen ambas, la partida solo suma a `games`, el total que usa `careerStrength`. El desglose se omite si no hay posiciones conocidas. Los snapshots anteriores siguen siendo válidos.
+
+La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto `<caché>/history`). El workflow restaura la última y guarda una nueva cuando incorpora consultas. La caché sustituye los desambiguadores personales por huellas y el historial publicado contiene solo los IDs de los jugadores del snapshot.
+
+## Leyendas (plan 53)
+
+`pnpm data:legends` genera `packages/core/content/real/legends.json` a mano. Guarda la selección, el mejor año y las decisiones de los 24 casos de control del [plan 53](../../docs/plans/53-segundas-divisiones-y-leyendas.md#45-leyendas-selección-y-versión-actual). La carrera todavía no lee este fichero.
+
+- Sin `--season` se usa el año del snapshot. `pnpm data:legends --season 2026` fija el año de corte de las partidas y de la edad. El equipo y el rol actuales salen de la consulta de jugadores guardada para esa temporada. Se cruzan con las plantillas y el staff publicados.
+- [Consultas de selección](legend-queries.ts). Desde 2011 se guardan por año cerrado los totales y las finales. La última partida oficial incluye todas las ligas, pero no los showmatches ni los eventos sin liga. Los enlaces se comparan sin mayúsculas, como hace Cargo («imp» es Imp). De Worlds solo puntúa el evento principal, una vez por año, sin clasificatorios, finales regionales ni play-in. Las [excepciones](legend-exceptions.ts) respetan la elegibilidad.
+- El cliente guarda los agregados en `<RIFT_LEGENDS_HISTORY_CACHE>/legends`. Las consultas de Cargo y sus fechas quedan en `provenance.queries`. No se envían nombres de jugadores y los desambiguadores se sustituyen por huellas antes de guardar. Con las respuestas y el catálogo de Data Dragon en caché, `pnpm data:legends --offline` reproduce el fichero.
+- J1 compara el rol y la liga principales del año. Las tasas usan la duración media de la muestra. Para calcular la cuota de daño de un suplente se estima el daño de su equipo con la media por partida, resultado y fase. Sin datos se usa la estimación de J1. La maestría sale de los campeones del mejor año y del último, una sola vez si coinciden.
 
 ## Nacionalidad
 
@@ -169,6 +193,7 @@ Lee las timelines de Riot que Leaguepedia guarda por partida (`PostgameJsonMetad
 - **Invasiones (`pro-plays.json`, `invades`, plan 45, E5, #1399):** solo agregados. **Bajas sueltas** (la única muerte de su momento) en la jungla de la víctima del 2:00 al 14:00, por minuto de la partida, con víctimas y autores por rol (una ejecución no tiene autor). **Muertes a nivel 1**, en cualquier sitio, por el rol de la víctima, y partidas con alguna.
 - **Roams (`pro-plays.json`, `roams`, plan 45, E6, #1400):** solo agregados, del 2:00 al 14:00 por línea (top, mid, bot). **Jugadas de roam:** momentos con una baja en otra línea con el mid (top o bot) o el apoyo (top o mid) del autor y sin su jungla; **situaciones:** las bajas de esa línea sin su roamer. Roamer de las jugadas de top, autores por rol, víctimas por línea (de los momentos de 2 o más muertes) y la tasa de cada tipo del campeón del mid y del apoyo frente a la del rol, por 100, con los picks de las instantáneas de liga y `champions/champions.json` (100 con menos de 100 partidas de equipo).
 - **Torres de calle (`pro-towers.json`, `laneTowers`, #1478):** solo agregados, en su propio fichero (menos de 1.000 caracteres). Para las exteriores (expuestas desde el inicio) y las interiores (expuestas desde que cae la exterior de su calle), cuántas caen y los segundos que pasan expuestas en cada tramo de 5 min desde el 15:00; el último tramo, desde el 35:00, queda abierto.
+- **Peleas por fase (`pro-fights.json`, `scores`, #1471):** solo agregados, en su propio fichero (menos de 1.000 caracteres). Las peleas de dos o más muertes desde el 14:00 (los momentos de K20), por el segundo de su primera muerte: hasta el 25:00 y desde el 25:00. En cada tramo, por las muertes del lado que perdió más (1 a 5) y las del otro (0 a tantas): un empate cuenta en la diagonal. Sumadas, son `trades` sin sus muertes sueltas (1–0); como en `trades`, queda fuera un lado con más de 5 muertes (un respawn dentro de la pelea).
 - **Respuestas a los ganks (`pro-ganks.json`, `gankTrades`, plan 45, #1535):** solo agregados, en su propio fichero (con su contrato y su límite de tamaño) para que `pro-plays.json` no pase de 6.000 caracteres. El campo `firstBot` cuenta al ADC y al apoyo cuando son la primera víctima de K65 en un momento de bot, también si hubo roam. El resto describe momentos de gank (muertes separadas por 15 s o menos con alguna baja de K65) sin baja de roam, por bajas del lado cazado y del que gankea; el rol de las demás muertes de cada lado por línea del gank y rol de su primera víctima, y dónde caen desde el lado de la víctima (línea, río, foso, jungla propia o rival).
 
 ### Estadísticas de la temporada anterior (plan 42, #1329)

@@ -92,6 +92,8 @@ describe("SCOPES", () => {
 			matchUnderTower: 13,
 			agePeak: 14,
 			season: 15,
+			managers: 16,
+			playerPersonality: 17,
 		});
 	});
 });

@@ -1,6 +1,5 @@
 import {
 	type ContentSet,
-	type CoreError,
 	type draftCommandSchemas,
 	HUMAN_SERIES_COMMANDS,
 } from "@rift-legends/contracts";
@@ -17,6 +16,7 @@ import {
 	type Outcome,
 	QueryRejection,
 } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import type { SeasonSession } from "./handlers";
 import { closeDay, openDayLog, recordSeries, slotSeries } from "./season-play";
 import {
@@ -24,12 +24,7 @@ import {
 	seriesResult,
 	startSeasonSeries,
 } from "./season-series";
-import { projectSchedule } from "./season-views";
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
-});
+import { slotById } from "./season-views";
 
 /** Whether the user's series is on, so the draft flow can go on with it. */
 const isHumanSeriesOn = ({ human }: SeasonSession) =>
@@ -41,9 +36,9 @@ function pendingSeries(state: SeasonSession, id: string) {
 	if (!season) return reject("wrong-action", { expected: "season.create" });
 	if (isHumanSeriesOn(state))
 		return reject("wrong-action", { expected: "draft" });
-	const slot = projectSchedule(season).find((slot) => slot.id === id);
-	const series =
-		slot && slot.id === season.pending ? slotSeries(season, slot) : undefined;
+	if (id !== season.pending) return reject("unknown-series", { series: id });
+	const slot = slotById(season, id);
+	const series = slot && slotSeries(season, slot);
 	if (!slot || !series) return reject("unknown-series", { series: id });
 	return { ok: true as const, season, slot, series };
 }

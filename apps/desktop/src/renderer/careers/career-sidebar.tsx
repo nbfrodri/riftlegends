@@ -125,6 +125,25 @@ export interface CareerContinue {
 const row =
 	"flex h-[clamp(38px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
+function itemAvailability(
+	onClick: (() => void) | undefined,
+	label: string,
+	note: { id: string; text: string },
+) {
+	if (onClick) {
+		return { heading: undefined, content: label, button: {} };
+	}
+	return {
+		heading: label,
+		content: note.text,
+		button: {
+			"aria-disabled": true,
+			"aria-describedby": note.id,
+			tabIndex: -1,
+		},
+	};
+}
+
 export function CareerSidebar({
 	team,
 	date,
@@ -172,46 +191,47 @@ export function CareerSidebar({
 			/** Why it is off. */
 			note?: { id: string; text: string };
 		},
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-	) => (
-		<Tooltip
-			key={key}
-			disabled={expanded && (onClick !== undefined || note.id === comingSoonId)}
-			side="right"
-			heading={onClick ? undefined : label}
-			content={onClick ? label : note.text}
-		>
-			<button
-				type="button"
-				aria-label={label}
-				aria-current={current ? "page" : undefined}
-				aria-disabled={onClick ? undefined : true}
-				aria-describedby={onClick ? undefined : note.id}
-				tabIndex={onClick ? undefined : -1}
-				onClick={onClick}
-				className={cn(
-					row,
-					expanded ? "px-[18px]" : "justify-center",
-					onClick
-						? "press cursor-pointer text-text hover:bg-surface"
-						: "cursor-default text-muted",
-					current && "bg-surface text-action",
-				)}
+	) => {
+		const { heading, content, button } = itemAvailability(onClick, label, note);
+		const showComingSoon = !onClick && note.id === comingSoonId;
+		return (
+			<Tooltip
+				key={key}
+				disabled={expanded && (onClick !== undefined || showComingSoon)}
+				side="right"
+				heading={heading}
+				content={content}
 			>
-				<Icon {...icon} className="shrink-0" />
-				{expanded && (
-					<span className="min-w-0">
-						<span className="block text-[14px] leading-[1.15]">{label}</span>
-						{!onClick && note.id === comingSoonId && (
-							<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
-								{comingSoon}
-							</span>
-						)}
-					</span>
-				)}
-			</button>
-		</Tooltip>
-	);
+				<button
+					type="button"
+					aria-label={label}
+					aria-current={current ? "page" : undefined}
+					{...button}
+					onClick={onClick}
+					className={cn(
+						row,
+						expanded ? "px-[18px]" : "justify-center",
+						onClick
+							? "press cursor-pointer text-text hover:bg-surface"
+							: "cursor-default text-muted",
+						current && "bg-surface text-action",
+					)}
+				>
+					<Icon {...icon} className="shrink-0" />
+					{expanded && (
+						<span className="min-w-0">
+							<span className="block text-[14px] leading-[1.15]">{label}</span>
+							{showComingSoon && (
+								<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
+									{comingSoon}
+								</span>
+							)}
+						</span>
+					)}
+				</button>
+			</Tooltip>
+		);
+	};
 
 	const section = ({ label, icon: Icon, to }: Section) =>
 		item(label, t(label), Icon, {
@@ -337,11 +357,59 @@ export function CareerSidebar({
 	);
 }
 
+function AdvanceAction({
+	label,
+	Icon,
+	expanded,
+	reason,
+	blockedId,
+	disabled,
+	onClick,
+	variant,
+	expandedClass,
+}: {
+	label: string;
+	Icon: LucideIcon;
+	expanded: boolean;
+	reason: string | null;
+	blockedId: string;
+	disabled: boolean;
+	onClick: () => void;
+	variant: "default" | "secondary";
+	expandedClass: string;
+}) {
+	return (
+		<Tooltip
+			side="right"
+			disabled={expanded && !reason}
+			heading={expanded || !reason ? undefined : label}
+			content={reason ?? label}
+		>
+			<Button
+				variant={variant}
+				aria-label={expanded ? undefined : label}
+				aria-describedby={reason ? blockedId : undefined}
+				disabled={disabled}
+				focusableWhenDisabled
+				onClick={onClick}
+				className={
+					expanded ? expandedClass : "size-[42px] justify-self-center p-0"
+				}
+			>
+				{expanded ? (
+					label
+				) : (
+					<Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+				)}
+			</Button>
+		</Tooltip>
+	);
+}
+
 /**
  * «Continuar», or «Parar» while it plays (A2). Off, it stays focusable and
  * says why in its tooltip and to the screen reader (A4).
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function ContinueButton({
 	advance,
 	expanded,
@@ -373,56 +441,28 @@ function ContinueButton({
 					{reason}
 				</span>
 			)}
-			<Tooltip
-				side="right"
-				disabled={expanded && !reason}
-				heading={expanded || !reason ? undefined : label}
-				content={reason ?? label}
-			>
-				<Button
-					variant={running ? "secondary" : "default"}
-					aria-label={expanded ? undefined : label}
-					aria-describedby={reason ? blockedId : undefined}
-					disabled={off}
-					focusableWhenDisabled
-					onClick={running ? onStop : onContinue}
-					className={
-						expanded ? "w-full" : "size-[42px] justify-self-center p-0"
-					}
-				>
-					{expanded ? (
-						label
-					) : (
-						<Icon aria-hidden="true" size={18} strokeWidth={1.8} />
-					)}
-				</Button>
-			</Tooltip>
-			<Tooltip
-				side="right"
-				disabled={expanded && (running || !reason)}
-				heading={expanded || !reason ? undefined : dayLabel}
-				content={running ? dayLabel : (reason ?? dayLabel)}
-			>
-				<Button
-					variant="secondary"
-					aria-label={expanded ? undefined : dayLabel}
-					aria-describedby={reason && !running ? blockedId : undefined}
-					disabled={dayOff}
-					focusableWhenDisabled
-					onClick={onDay}
-					className={
-						expanded
-							? "w-full py-1 text-[13px]"
-							: "size-[42px] justify-self-center p-0"
-					}
-				>
-					{expanded ? (
-						dayLabel
-					) : (
-						<CalendarPlus aria-hidden="true" size={18} strokeWidth={1.8} />
-					)}
-				</Button>
-			</Tooltip>
+			<AdvanceAction
+				label={label}
+				Icon={Icon}
+				expanded={expanded}
+				reason={reason}
+				blockedId={blockedId}
+				disabled={off}
+				onClick={running ? onStop : onContinue}
+				variant={running ? "secondary" : "default"}
+				expandedClass="w-full"
+			/>
+			<AdvanceAction
+				label={dayLabel}
+				Icon={CalendarPlus}
+				expanded={expanded}
+				reason={reason}
+				blockedId={blockedId}
+				disabled={dayOff}
+				onClick={onDay}
+				variant="secondary"
+				expandedClass="w-full py-1 text-[13px]"
+			/>
 		</div>
 	);
 }

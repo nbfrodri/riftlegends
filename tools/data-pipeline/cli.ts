@@ -10,13 +10,14 @@ import { internationals } from "./internationals.ts";
 import { writeItemBuilds } from "./item-builds.ts";
 import { writeLeagueFormats } from "./league-formats.ts";
 import { writeLeagueLogos } from "./league-logos.ts";
+import { writeLegends } from "./legend-content.ts";
 import { writeLogos } from "./logos.ts";
 import { nationalities } from "./nationality.ts";
 import { writePhotos } from "./photos.ts";
 import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
 import { secondDivisionSnapshot, snapshot } from "./snapshot.ts";
-import { staffRoles } from "./staff-acquire.ts";
+import { secondDivisionStaffRoles, staffRoles } from "./staff-acquire.ts";
 import { skippedDivisions, staleLeagues } from "./summary.ts";
 import { writeSummoners } from "./summoners.ts";
 import { writeTimelines } from "./timelines.ts";
@@ -35,9 +36,12 @@ async function snapshotSeason(dir: string) {
 	return season;
 }
 
-function logStaff(result: Awaited<ReturnType<typeof staffRoles>>) {
+function logStaff(
+	result: Awaited<ReturnType<typeof staffRoles>>,
+	label = "Staff",
+) {
 	console.error(
-		`Staff: ${result.staff} people, ${result.roles} with a known role, ${result.nationalities} with a nationality`,
+		`${label}: ${result.staff} people, ${result.roles} with a known role, ${result.nationalities} with a nationality`,
 	);
 }
 
@@ -46,6 +50,7 @@ try {
 		allowPositionals: true,
 		options: {
 			"cache-dir": { type: "string" },
+			season: { type: "string" },
 			"max-attempts": { type: "string" },
 			offline: { type: "boolean", default: false },
 			through: { type: "string" },
@@ -54,7 +59,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -99,7 +104,21 @@ try {
 				return fetch(input, options);
 			}) satisfies typeof fetch,
 		};
-		if (positionals[0] === "photos") {
+		if (positionals[0] === "legends") {
+			const client = new Client({
+				...imageOptions,
+				cacheDir: join(historyDir, "legends"),
+			});
+			const count = await writeLegends(
+				client,
+				cacheDir,
+				outputDir,
+				values.season === undefined
+					? await snapshotSeason(outputDir)
+					: Number(values.season),
+			);
+			console.log(`${count} legends`);
+		} else if (positionals[0] === "photos") {
 			const result = await writePhotos(imageOptions);
 			console.log(`${result.photos} of ${result.players} player photos`);
 			for (const miss of result.unmatched)
@@ -194,16 +213,19 @@ try {
 				`${result.matches} series in ${result.events.join(", ")} (${season})`,
 			);
 		} else if (positionals[0] === "staff") {
+			const staffOptions = {
+				...imageOptions,
+				fetch: (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+					console.error(
+						`Fetching ${new URL(String(input)).searchParams.get("tables")}`,
+					);
+					return fetch(input, init);
+				},
+			};
+			logStaff(await staffRoles(staffOptions));
 			logStaff(
-				await staffRoles({
-					...imageOptions,
-					fetch: (input, init) => {
-						console.error(
-							`Fetching ${new URL(String(input)).searchParams.get("tables")}`,
-						);
-						return fetch(input, init);
-					},
-				}),
+				await secondDivisionStaffRoles(staffOptions),
+				"Second-division staff",
 			);
 		} else if (positionals[0] === "leagues") {
 			const result = await writeLeagueLogos(imageOptions);
@@ -263,6 +285,13 @@ try {
 			if (second.skipped.length)
 				console.error(skippedDivisions(second.skipped));
 			if (second.vacancies.length) console.table(second.vacancies);
+			logStaff(
+				await secondDivisionStaffRoles(
+					options,
+					client.withCache(options.cacheDir),
+				),
+				"Second-division staff",
+			);
 			const stale = result.stale;
 			if (stale.length) {
 				const warning = staleLeagues(stale);

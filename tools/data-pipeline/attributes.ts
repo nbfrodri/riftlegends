@@ -96,6 +96,8 @@ const playoffWeight = 2;
 export function attributeProfiles(
 	snapshot: RealSnapshot,
 	lanePressure: readonly LanePressureRow[] = [],
+	/** League points; the second divisions get theirs from `league-points.ts`. */
+	offset = leagueOffset[snapshot.league.id] ?? 0,
 ) {
 	const measuredPressure = new Map(
 		lanePressure
@@ -157,7 +159,14 @@ export function attributeProfiles(
 		);
 	}
 
-	const offset = leagueOffset[snapshot.league.id] ?? 0;
+	return rankedProfiles(cohorts, offset, measuredPressure);
+}
+
+export function rankedProfiles(
+	cohorts: Map<Role, Map<string, ReturnType<typeof describe>>>,
+	offset: number,
+	measuredPressure = new Map<string, number>(),
+) {
 	return (player: string, role: Role, career = 0) => {
 		const cohort = cohorts.get(role);
 		const profile = cohort?.get(player);

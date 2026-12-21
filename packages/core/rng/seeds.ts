@@ -1,4 +1,8 @@
 const UINT32_MAX = 0xffffffff;
+
+/** The code points of an id, as seed words: `deriveSeed(root, scope, ...idWords(id))`. */
+export const idWords = (id: string): number[] =>
+	Array.from(id, (char) => char.codePointAt(0) ?? 0);
 const FNV_OFFSET = 2166136261;
 
 /**

@@ -37,6 +37,7 @@ export function syntheticContent(
 			players: players.map((p) => ({
 				...p,
 				handle: p.id.replace(/[^A-Za-z0-9]/g, ""),
+				personality: "balanced",
 				level: 70,
 				mains: pool.slice(0, 1),
 				secondary: [],

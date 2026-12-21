@@ -53,6 +53,10 @@ const rows = (id: string, sql: string) => {
 	}
 };
 
+/** The AI managers of the career's saved state. */
+const savedManagers = (id: string): { team: string | null }[] =>
+	JSON.parse(rows(id, "SELECT state FROM state")[0].state).managers;
+
 describe("the careers of every earlier format (#968)", () => {
 	it("keeps a frozen career from v2 to the version before this one", () => {
 		for (let version = 2; version < SCHEMA_VERSION; version++)
@@ -63,6 +67,7 @@ describe("the careers of every earlier format (#968)", () => {
 		const id = place(name);
 		const before = rows(id, "SELECT position, type, fact FROM facts");
 		const saved = rows(id, "SELECT position FROM state")[0].position;
+		const content = rows(id, "SELECT json FROM content");
 
 		const first = client(host({ packaged: false }));
 		const loaded = first.attempt("career.load", { id });
@@ -96,6 +101,11 @@ describe("the careers of every earlier format (#968)", () => {
 			{ schema_version: SCHEMA_VERSION },
 		]);
 
+		// The AI managers of its seed, one per AI club (plan 52, #1758).
+		const managers = savedManagers(id);
+		expect(managers.length).toBeGreaterThan(0);
+		expect(managers.map(({ team }) => team)).not.toContain(forge.team);
+
 		// Reopened by another core, it is where the first one left it.
 		const again = client(host({ packaged: false }));
 		const reloaded = again.attempt("career.load", { id });
@@ -103,6 +113,10 @@ describe("the careers of every earlier format (#968)", () => {
 		expect(again.query("season.overview", {})).toEqual(overview);
 		play.step(again);
 		expect(again.position()).toBeGreaterThan(position);
+		expect(savedManagers(id)).toEqual(managers);
+		// v16 gains personalities in memory only, even after both saves (#1614).
+		if (name === "schema-v16.sql")
+			expect(rows(id, "SELECT json FROM content")).toEqual(content);
 	});
 });
 
