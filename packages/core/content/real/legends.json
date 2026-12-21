@@ -2,7 +2,7 @@
 	"provenance": {
 		"source": "Leaguepedia",
 		"domain": "lol.fandom.com",
-		"retrievedAt": "2026-12-21T01:19:41.170Z",
+		"retrievedAt": "2026-12-21T01:48:05.248Z",
 		"licence": "CC BY-SA 3.0",
 		"attribution": "Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
 		"dataDragonVersion": "16.23.1",
@@ -288,24 +288,24 @@
 				"retrievedAt": "2026-12-21T00:51:04.454Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=0&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T01:18:57.379Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=0&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:47:21.389Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T01:19:19.232Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:47:43.432Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T01:19:30.254Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:47:54.412Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=2000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T01:19:41.170Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=2000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:48:05.248Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T01:19:08.217Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:47:32.446Z"
 			},
 			{
 				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272011%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
@@ -370,7 +370,7 @@
 		"Uzi": "rule",
 		"Bang": "rule",
 		"Bjergsen": "rule",
-		"Smeb": "points",
+		"Smeb": "exception",
 		"MaRin": "rule",
 		"Mlxg": "rule",
 		"Imp": "rule",
@@ -2076,6 +2076,111 @@
 				},
 				{
 					"champion": "Lucian",
+					"value": 40
+				}
+			],
+			"poolEstimated": true
+		},
+		{
+			"id": "Smeb",
+			"handle": "Smeb",
+			"birthDate": "1995-06-30",
+			"residency": "Korea",
+			"points": 24.5,
+			"status": "exception",
+			"lastYear": 2020,
+			"primeYear": 2018,
+			"primeTeam": "KT Rolster",
+			"attributes": {
+				"lanes": 88,
+				"farming": 88,
+				"waves": 88,
+				"lanePressure": 86,
+				"matchupKnowledge": 81,
+				"macro": 87,
+				"roaming": 89,
+				"vision": 76,
+				"anticipation": 87,
+				"objectiveControl": 88,
+				"teamfight": 88,
+				"mechanics": 84,
+				"positioning": 87,
+				"aggression": 85,
+				"skirmishing": 77,
+				"composure": 81,
+				"resilience": 80,
+				"experience": 93,
+				"consistency": 88,
+				"focus": 77,
+				"shotcalling": 79,
+				"communication": 78,
+				"versatility": 81,
+				"workEthic": 77,
+				"teamwork": 80
+			},
+			"level": 90,
+			"role": "top",
+			"league": "LCK",
+			"games": 98,
+			"estimated": [
+				"lanes",
+				"waves",
+				"lanePressure",
+				"matchupKnowledge",
+				"macro",
+				"roaming",
+				"vision",
+				"anticipation",
+				"objectiveControl",
+				"teamfight",
+				"mechanics",
+				"positioning",
+				"aggression",
+				"skirmishing",
+				"composure",
+				"resilience",
+				"experience",
+				"consistency",
+				"focus",
+				"shotcalling",
+				"communication",
+				"workEthic",
+				"teamwork"
+			],
+			"mains": [
+				"Gnar"
+			],
+			"secondary": [
+				"Gangplank",
+				"Camille",
+				"Jayce",
+				"Ornn",
+				"Aatrox"
+			],
+			"weak": [],
+			"mastery": [
+				{
+					"champion": "Gnar",
+					"value": 50
+				},
+				{
+					"champion": "Gangplank",
+					"value": 45
+				},
+				{
+					"champion": "Camille",
+					"value": 42
+				},
+				{
+					"champion": "Jayce",
+					"value": 41
+				},
+				{
+					"champion": "Ornn",
+					"value": 41
+				},
+				{
+					"champion": "Aatrox",
 					"value": 40
 				}
 			],

@@ -19,6 +19,14 @@ export const legendExceptions = new Map<string, LegendException>([
 			reason: "Referente histórico de la liga europea sin grandes títulos.",
 		},
 	],
+	[
+		"Smeb",
+		{
+			action: "include",
+			reason:
+				"Leyenda de la lista de control con 24,5 puntos, justo por debajo del corte de 25.",
+		},
+	],
 ]);
 
 /**
