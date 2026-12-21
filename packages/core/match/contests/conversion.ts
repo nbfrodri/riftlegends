@@ -76,7 +76,7 @@ type Goal =
 function allowed(next: Target, how: Reach) {
 	if (next.kind === "nexus") return how.closing;
 	if (next.kind === "inhibitor") return how.pressing;
-	return [true, how.inner, how.pressing, how.closing][next.tier - 1];
+	return [true, how.inner, how.base, how.closing][next.tier - 1];
 }
 
 /** What `loser` has standing in `lane` at second `at`, from its outer tower to the nexus. */

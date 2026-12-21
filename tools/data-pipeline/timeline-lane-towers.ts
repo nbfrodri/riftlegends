@@ -3,6 +3,8 @@ import {
 	conversionWindow,
 	fightsOf,
 	fightWinner,
+	hasReach,
+	playersUp,
 	teamOf,
 } from "./timeline-stats.ts";
 import type { GameDigest, Lane, Team } from "./timelines.ts";
@@ -177,4 +179,49 @@ export function baseTurretChain(
 		return [all.filter(({ followed }) => followed).length, all.length];
 	};
 	return { afterFight: count(true), alone: count(false) };
+}
+
+/** The seconds from 20:00 to `team`'s first inhibitor in which it had a base turret of its rival exposed without reach, one per lane, and those that fell. */
+function baseWithoutReachOf(game: GameDigest, team: Team) {
+	const up = playersUp(game);
+	const until = Math.min(
+		game.end - 1,
+		firstInhibitor(game, team) ?? Number.POSITIVE_INFINITY,
+	);
+	const fall = (lane: Lane, tier: number) =>
+		game.turrets.find(
+			([, owner, where, level]) =>
+				owner !== team && where === lane && level === tier,
+		)?.[0] ?? Number.POSITIVE_INFINITY;
+	const exposed = lanes.map((lane) => ({
+		from: fall(lane, innerTier),
+		to: fall(lane, baseTier),
+	}));
+	let turrets = 0;
+	let seconds = 0;
+	for (let second = inhibitorFrom; second <= until; second++) {
+		const standing = exposed.filter(
+			({ from, to }) => from < second && second <= to,
+		);
+		if (standing.length === 0 || hasReach(game, up, team, second)) continue;
+		seconds += standing.length;
+		turrets += standing.filter(({ to }) => to === second).length;
+	}
+	return { turrets, seconds };
+}
+
+/**
+ * The base turrets that each team took without the reach of a push before
+ * its first inhibitor, and the seconds they stood exposed to it (#1848).
+ */
+export function baseWithoutReach(
+	games: readonly GameDigest[],
+): RealProTowers["baseWithoutReach"] {
+	const found = games.flatMap((game) =>
+		teams.map((team) => baseWithoutReachOf(game, team)),
+	);
+	return {
+		turrets: found.reduce((sum, { turrets }) => sum + turrets, 0),
+		seconds: found.reduce((sum, { seconds }) => sum + seconds, 0),
+	};
 }

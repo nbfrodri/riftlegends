@@ -30,6 +30,7 @@ import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
 import {
 	baseTurretChain,
+	baseWithoutReach,
 	bigFightInhibitors,
 	laneTowers,
 } from "./timeline-lane-towers.ts";
@@ -1282,8 +1283,8 @@ export async function writeTimelines(
 		}),
 	);
 	// The lane towers' falls by exposed minute, apart for the same reason
-	// (#1478), the first inhibitors after a big fight by the lanes open and
-	// the base turrets an inhibitor follows (#1848).
+	// (#1478), the first inhibitors after a big fight by the lanes open, the
+	// base turrets an inhibitor follows and those taken without reach (#1848).
 	await writeFile(
 		join(options.outputDir, "pro-towers.json"),
 		serializeTimelines({
@@ -1292,6 +1293,7 @@ export async function writeTimelines(
 			laneTowers: laneTowers(digests),
 			bigFights: bigFightInhibitors(digests),
 			baseTurretChain: baseTurretChain(digests),
+			baseWithoutReach: baseWithoutReach(digests),
 			inhibitorFights: inhibitorFights(digests),
 			openBaseDelays: openBaseDelays(digests),
 		}),

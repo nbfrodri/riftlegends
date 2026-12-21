@@ -80,9 +80,9 @@ export type Target =
 /**
  * The next structure of `loser` the push in `lane` reaches at second `at` of
  * the game, if any, as far as its `reach` goes: the inner tower only when
- * the side goes for it (#1478); the base turret and the
- * inhibitor only when `pressing` (E8): the pros take nearly every base turret
- * on the way to its inhibitor (#1474); the nexus towers and the nexus only
+ * the side goes for it (#1478); the base turret only when `base` (#1848) and
+ * the inhibitor only when `pressing` (E8): the pros take most base turrets
+ * on the way to their inhibitor (#1474); the nexus towers and the nexus only
  * when `closing` (E6), so a push of the minute never ends the game by itself
  * (plan 08, #530). It counts the structures down at `at`: one that falls
  * later in the minute still stands (#1597).
@@ -98,7 +98,7 @@ export function target(
 	if (down < BASE_TIER - 1)
 		return reach.inner ? { kind: "tower", tier: 2 } : null;
 	if (down < BASE_TIER) {
-		return reach.pressing ? { kind: "tower", tier: BASE_TIER } : null;
+		return reach.base ? { kind: "tower", tier: BASE_TIER } : null;
 	}
 	if (!inhibitorDownIn(loser, lane, at)) {
 		return reach.pressing ? { kind: "inhibitor" } : null;
