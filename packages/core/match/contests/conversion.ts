@@ -28,6 +28,8 @@ export const CONVERSION_ID = CONTEST_IDS.conversion;
 /** The objectives a winner goes for, best first. */
 const OBJECTIVES: readonly Objective[] = ["baron", "elder", "dragon", "herald"];
 
+/** How far along an outer tower is: the first of its lane. */
+const OUTER = 1;
 /** How far along the nexus towers are: the base is open past them. */
 const NEXUS_TOWER = 5;
 
@@ -41,16 +43,23 @@ const progress = (next: Target) =>
 				? NEXUS_TOWER
 				: next.tier;
 
-/** The structure of `loser` that is furthest along, by lane order on a tie. */
+/**
+ * The structure of `loser` the winner goes for: the one furthest along, by
+ * lane order on a tie, but a standing outer tower before any other lane
+ * tower or inhibitor. After a won fight with an outer tower up, 92 % of the
+ * towers the pros take first are outer ones (#1848); the nexus towers and
+ * the nexus still come first.
+ */
 function structure(loser: Loss, at: number, how: Reach) {
 	let best: { lane: Lane; next: Target } | null = null;
+	let outer: { lane: Lane; next: Target } | null = null;
 	for (const lane of LANES) {
 		const next = target(loser, lane, at, how);
-		if (next && (!best || progress(next) > progress(best.next))) {
-			best = { lane, next };
-		}
+		if (!next) continue;
+		if (!outer && progress(next) === OUTER) outer = { lane, next };
+		if (!best || progress(next) > progress(best.next)) best = { lane, next };
 	}
-	return best;
+	return outer && best && progress(best.next) < NEXUS_TOWER ? outer : best;
 }
 
 type Goal =

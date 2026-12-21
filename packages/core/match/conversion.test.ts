@@ -280,11 +280,12 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		});
 	});
 
+	// Two outer towers: a standing one goes before an inner one (#1848).
 	it("crosses the minute: what does not fit continues in the next one", () => {
 		const open: ConversionWindow = {
 			side: "blue",
 			at: at(31, 10),
-			until: at(31, 10) + seconds(1, at(31, 10)) + seconds(2, at(31, 10)) + 1,
+			until: at(31, 10) + 2 * seconds(1, at(31, 10)) + 1,
 			lead: 5,
 			started: false,
 		};
