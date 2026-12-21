@@ -5,6 +5,7 @@ import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import { huntVictim } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
+import { planCause, plannedChance } from "../initiative";
 import { pitTimers } from "../pits";
 import { aliveRoles, gameSecond } from "../player-state";
 import type { Calendar } from "../schedule";
@@ -45,7 +46,11 @@ export function huntChance(state: MatchState) {
 	const drive = (side: Side) =>
 		(state.context[side].aggression - 50) * CHANCE_PER_AGGRESSION;
 	const scale = 10_000 + drive("blue") + drive("red");
-	const chance = idiv(HUNT_CHANCE * (scale < 0 ? 0 : scale), 10_000);
+	const chance = plannedChance(
+		state,
+		"hunt",
+		idiv(HUNT_CHANCE * (scale < 0 ? 0 : scale), 10_000),
+	);
 	return chance > 10_000 ? 10_000 : chance;
 }
 
@@ -65,6 +70,7 @@ function causes(state: MatchState, side: Side): MatchCause[] {
 		{ key: "anticipation", points: points(mean(anticipation)) },
 		{ key: "positioning", points: points(positioning) },
 		{ key: "aggression", points: points(aggression) },
+		...planCause(state, side, "hunt"),
 	];
 }
 

@@ -7,6 +7,7 @@ import {
 import { MOBILE_FROM } from "../attribution/champion-weights";
 import type { MatchState } from "../state";
 import { isGank } from "./variety-ganks";
+import { diversOf } from "./variety-kills";
 
 // K73 of one game (#1548): who dies by his champion, counted as the pros'
 // `pro-champions.json`. A laner's gank kills (K72's) and dive kills (K68's),
@@ -103,7 +104,7 @@ export function championDeathsOf(
 	const gank = (e: MatchEvent, k: MatchEvent["kills"][number]) =>
 		isGank(e, k, secondOf(e, k), roles, sides);
 	const underTower = (e: MatchEvent, k: MatchEvent["kills"][number]) =>
-		e.tier !== undefined && sides.get(k.victim) !== (e.initiator ?? e.side);
+		e.tier !== undefined && sides.get(k.victim) !== diversOf(e);
 	const ganked = deathsBy(events, gank);
 	const dived = deathsBy(events, underTower);
 	const towerGanked = deathsBy(

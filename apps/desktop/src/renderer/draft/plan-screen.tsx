@@ -28,6 +28,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
 import { CoreErrorMessage, useCoreQuery } from "../core";
+import { CompositionPlans } from "./composition-plans";
 import { useDraftSession } from "./session";
 
 /** The three levers, with each option's icon, in the order shown. */
@@ -283,6 +284,7 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 					</fieldset>
 				))}
 			</div>
+			<CompositionPlans compositions={plan.compositions} />
 			<footer className="flex items-center justify-between gap-6 border-line border-t pt-[14px]">
 				<Button
 					variant="secondary"
@@ -321,7 +323,8 @@ const noFact = () => false;
 /**
  * U12: the user's game plan before each game. The core's suggestion (from both
  * drafts) is preselected and explained; «Play» hands the choice to the match
- * screen, which sends it with `match.play`. The rival's plan is not shown.
+ * screen, which sends it with `match.play`. The rival's choice is not shown; what
+ * both compositions go for is, as their picks are public (#355).
  */
 export function PlanScreen() {
 	const { sessionId, view, mine } = useDraftSession();
