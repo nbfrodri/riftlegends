@@ -638,7 +638,7 @@ export const matchContent = z
 			/** Minute the fade is complete. */
 			earlyFadeTo: z.int().min(1),
 			/** What a complete fade takes per early champion, in fixed-point points. */
-			earlyFadePoints: z.int().min(0),
+			earlyFadePoints: z.int().min(0).max(100_000_000),
 			/** Edge of the blue side, in fixed-point points (30,000 = 3 points). */
 			blueSide: points,
 		}),

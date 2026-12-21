@@ -37,9 +37,9 @@ const percent = (values: readonly boolean[]) =>
 
 /**
  * K15 (plan 08, #354): five champions of peak `own` against five of `rival`,
- * equal players and seeds, `perSide` games on each side. The games `own` had
- * not converted at the checkpoint are played on from there twice, with the
- * fade and without it.
+ * equal players and seeds, `perSide` games on each side. The games an early
+ * `own` had not converted at the checkpoint are played on from there twice,
+ * with the fade and without it.
  */
 export function powerCurve(own: Peak, rival: Peak, perSide: number, from = 0) {
 	const wins: number[] = [];
@@ -59,7 +59,8 @@ export function powerCurve(own: Peak, rival: Peak, perSide: number, from = 0) {
 				state = playMinute(state, MATCH_CONTESTS).state;
 			const end = finish(state);
 			(end.winner === side ? wins : losses).push(end.seconds / 60);
-			if (state.converted[side]) continue;
+			// Only an early composition fades: the others would replay the same game.
+			if (own !== "early" || state.converted[side]) continue;
 			faded.push(end.winner === side);
 			unfaded.push(finish(withoutFade(state)).winner === side);
 		}
