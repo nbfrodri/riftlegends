@@ -5,7 +5,7 @@ import type {
 } from "@rift-legends/contracts";
 import { seasonBody } from "../competition/exhibition";
 import { seasonOverview } from "../competition/season-overview";
-import { projectSchedule } from "../competition/season-views";
+import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
 import type { Career, CareerState } from "./career";
 import { boardObjectives } from "./objectives";
@@ -17,12 +17,10 @@ import { currentSeason } from "./sacking-state";
 
 /** The team's next series to play, or `null` (I1). */
 function nextSeries(
-	season: Parameters<typeof projectSchedule>[0] | undefined,
+	season: Parameters<typeof nextSlot>[0] | undefined,
 	team: string,
 ): CareerOverview["next"] {
-	const slot =
-		season &&
-		projectSchedule(season, { team }).find(({ status }) => status !== "played");
+	const slot = season && nextSlot(season, team);
 	if (!slot) return null;
 	const { id, competition, stage, day, bestOf, round, teams } = slot;
 	const format = season.formats.find((entry) => entry.id === competition);
