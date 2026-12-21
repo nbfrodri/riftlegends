@@ -1,8 +1,7 @@
 /**
  * How `season-size.bench` judges the save budget (#1416). The career it plays
- * is deterministic, so every round does the same work; what changes between
- * rounds is the machine (other processes, the runner's disk). The bench plays
- * several rounds and judges the median round's p95: one noisy round does not
+ * has the same facts each round, though batch sizes and machine load vary.
+ * The bench judges the median round's p95: one noisy round does not
  * decide, but a slow save that shows up in most rounds still fails.
  */
 
