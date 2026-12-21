@@ -53,6 +53,40 @@ export const realProTowersSchema = z.strictObject({
 			({ followed, turrets }) => turrets > 0 && followed <= turrets,
 			"The core divides by the turrets, and no more are followed than fell",
 		),
+	/**
+	 * The fights (two or more deaths) that started in the 30 s after an
+	 * inhibitor fell from 25:00 whose owner had lost at most one player in
+	 * the 40 s before, and the seconds looked in (#1848).
+	 */
+	inhibitorFights: z
+		.strictObject({ fights: count, seconds: count })
+		.refine(
+			({ fights, seconds }) => fights > 0 && seconds > 0,
+			"The core divides by the seconds and scales by the fights",
+		),
+	/**
+	 * Of the fights won with the loser's base open (an inhibitor of it down),
+	 * the seconds from the last death to the winner's first objective within
+	 * 60 s, by 5-second span: 1–5 s, 6–10 s and so on (#1848).
+	 */
+	openBaseDelays: z
+		.array(count)
+		.length(12)
+		.refine(
+			(delays) => delays.some((n) => n > 0),
+			"The core draws a delay from them",
+		),
+	/**
+	 * The loser's base turrets standing a minute before the end in a lane
+	 * with its inner tower down, in games where the winner had one of its
+	 * inhibitors down then, and those that fell by the end (#1848).
+	 */
+	finalPush: z
+		.strictObject({ fell: count, standing: count })
+		.refine(
+			({ fell, standing }) => standing > 0 && fell <= standing,
+			"The core divides by the turrets standing, and no more fell than stood",
+		),
 });
 
 export type RealProTowers = z.infer<typeof realProTowersSchema>;

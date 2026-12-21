@@ -23,6 +23,11 @@ import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
+import {
+	finalPushTurrets,
+	inhibitorFights,
+	openBaseDelays,
+} from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
 import { fightScores } from "./timeline-fight-scores.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
@@ -1330,6 +1335,9 @@ export async function writeTimelines(
 			laneTowers: laneTowers(digests),
 			bigFights: bigFightInhibitors(digests),
 			baseTurretChain: baseTurretChain(digests),
+			inhibitorFights: inhibitorFights(digests),
+			openBaseDelays: openBaseDelays(digests),
+			finalPush: finalPushTurrets(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).
