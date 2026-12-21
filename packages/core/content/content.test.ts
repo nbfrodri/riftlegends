@@ -8,7 +8,8 @@ import {
 import { expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { fictionalMatchContent } from "../match/fixtures/content";
-import { CONTENT_VERSION } from "../version";
+import { CONTENT_VERSION, contentVersionOf } from "../version";
+import * as data from "./data";
 import { packagedDraftContent, packagedMatchContent } from "./index";
 
 it("C1: has 70 champions with at least 14 primary picks for every role", () => {
@@ -69,6 +70,15 @@ it("plan 17 C2: fictional players cover the six personalities", () => {
 		(player) => player.personality,
 	);
 	expect(new Set(names)).toEqual(new Set(Object.keys(PLAYER_PERSONALITIES)));
+});
+
+it("includes each fictional player's assigned personality in the content version", () => {
+	const players = data.players.map((player) => ({
+		...player,
+		personality: packagedDraftContent.players.find((p) => p.id === player.id)
+			?.personality,
+	}));
+	expect(CONTENT_VERSION).toBe(contentVersionOf({ ...data, players }));
 });
 
 it("gives fictional players a country and accepts older entries without one", () => {
