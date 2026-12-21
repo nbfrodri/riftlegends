@@ -73,15 +73,24 @@ const isSpentUndo = (folder: string, id: string, name: string) => {
 	}
 };
 
+/** Whether `path` is a link to a place that is not there, as an unplugged disk. */
+const isOffline = (path: string) =>
+	lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() === true &&
+	!existsSync(path);
+
 /**
  * Gives `safety` back the copy a restore parked. Only a restore that was not
- * published still has its temporary, `part`.
+ * published still has its temporary, `part`: it throws, so the temporary
+ * stays, while the copies cannot be read.
  */
 const recoverRestore = (part: string) => {
 	if (!part.endsWith(".tmp")) return;
 	const id = CAREER_TEMPORARY.exec(basename(part))?.[1];
 	if (!id) return;
-	const dir = join(dirname(part), "backups", id);
+	const backups = join(dirname(part), "backups");
+	const dir = join(backups, id);
+	if (isOffline(backups) || isOffline(dir))
+		throw new Error(`The copies of ${id} are not available`);
 	const previous = undoPath(dir, part);
 	if (lstatSync(previous, { throwIfNoEntry: false })?.isFile())
 		finish(previous, join(dir, "safety.sqlite"));
@@ -92,11 +101,14 @@ const recoverRestore = (part: string) => {
  * no later start puts its old safety copy over a newer one.
  */
 export function recoverRestores(folder: string, id: string) {
-	for (const name of readdirSync(folder)) {
-		if (!name.endsWith(".tmp") || CAREER_TEMPORARY.exec(name)?.[1] !== id)
-			continue;
+	for (const entry of readdirSync(folder, { withFileTypes: true })) {
+		const { name } = entry;
 		const part = join(folder, name);
-		if (isWriting(part)) continue;
+		const pending =
+			entry.isFile() &&
+			name.endsWith(".tmp") &&
+			CAREER_TEMPORARY.exec(name)?.[1] === id;
+		if (!pending || isWriting(part)) continue;
 		recoverRestore(part);
 		rmSync(part, { force: true });
 	}

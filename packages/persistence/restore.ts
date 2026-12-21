@@ -160,7 +160,9 @@ export function careerRecovery(
 	return {
 		backups: (id, accept = (store) => store.load()) => {
 			// Only an ironman career needs the costly read of `restorable`.
-			const meta = inspectOrBusy(id, existing(id), readMeta);
+			const path = existing(id);
+			recoverRestores(dirname(path), id);
+			const meta = inspectOrBusy(id, path, readMeta);
 			const copies = copiesOf(id);
 			const allowed = isIronman(meta, copies)
 				? restorable(id, accept).allowed

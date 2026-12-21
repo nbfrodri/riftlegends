@@ -383,17 +383,23 @@ describe("restoring a copy (B4)", () => {
 	);
 
 	it("rotates only files with the name of a month", async () => {
-		const { careers, store, session } = created();
+		const { store, session } = created();
 		const mine = copyFile("c1", "month-2026-99");
 		mkdirSync(backups("c1"), { recursive: true });
 		writeFileSync(mine, "mine");
 		utimesSync(mine, new Date(0), new Date(0));
-		play(store, session, "2026-02-01", "2026-03-01", "2026-04-01");
-		await store.backedUp();
+		let next = session;
+		for (const month of ["02", "03", "04"]) {
+			next = play(store, next, `2026-${month}-01`);
+			await store.backedUp();
+		}
 		store.close();
-		await careers.settled();
-		expect(readdirSync(backups("c1"))).toContain("month-2026-99.sqlite");
-		expect(readdirSync(backups("c1"))).toHaveLength(4);
+		expect(readdirSync(backups("c1")).sort()).toEqual([
+			"month-2026-02.sqlite",
+			"month-2026-03.sqlite",
+			"month-2026-04.sqlite",
+			"month-2026-99.sqlite",
+		]);
 	});
 
 	it("sweeps the undo file of a restore killed after its final rename", async () => {
