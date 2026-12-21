@@ -12,12 +12,6 @@ import { CONTENT_VERSION, contentVersionOf } from "../version";
 import * as data from "./data";
 import { packagedDraftContent, packagedMatchContent } from "./index";
 
-it("X5: includes the player personality catalog in the content version", () => {
-	expect(CONTENT_VERSION).toBe(
-		contentVersionOf({ ...data, playerPersonalities: PLAYER_PERSONALITIES }),
-	);
-});
-
 it("C1: has 70 champions with at least 14 primary picks for every role", () => {
 	const { champions } = packagedDraftContent;
 	expect(champions).toHaveLength(70);
@@ -78,13 +72,19 @@ it("plan 17 C2: fictional players cover the six personalities", () => {
 	expect(new Set(names)).toEqual(new Set(Object.keys(PLAYER_PERSONALITIES)));
 });
 
-it("includes each fictional player's assigned personality in the content version", () => {
+it("X5: includes the personality catalog and each fictional player's in the content version", () => {
 	const players = data.players.map((player) => ({
 		...player,
 		personality: packagedDraftContent.players.find((p) => p.id === player.id)
 			?.personality,
 	}));
-	expect(CONTENT_VERSION).toBe(contentVersionOf({ ...data, players }));
+	expect(CONTENT_VERSION).toBe(
+		contentVersionOf({
+			...data,
+			players,
+			playerPersonalities: PLAYER_PERSONALITIES,
+		}),
+	);
 });
 
 it("gives fictional players a country and accepts older entries without one", () => {

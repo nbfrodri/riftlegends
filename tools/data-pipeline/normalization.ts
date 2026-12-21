@@ -150,7 +150,7 @@ const championAliases = new Map([
 	["Nunu", "Nunu"],
 ]);
 
-export function championResolver(source: SourceData) {
+export function championResolver(source: Pick<SourceData, "champions">) {
 	const byName = new Map(source.champions.map(({ id, name }) => [name, id]));
 	const ids = new Set(source.champions.map(({ id }) => id));
 	const missing = new Set<string>();

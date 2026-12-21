@@ -105,7 +105,11 @@ function load(): PackagedContent {
 	return {
 		draft,
 		match,
-		exhibitionVersion: contentVersionOf(source),
+		// Starting ratings only affect career rankings, not exhibition games.
+		exhibitionVersion: contentVersionOf({
+			...source,
+			teams: teams.map(({ rating: _rating, ...team }) => team),
+		}),
 		// Staff (#1442) and player personality effects stay out of exhibition
 		// facts until the simulation reads them.
 		version: playerContentVersionOf({ ...source, staff, previousSeason }),

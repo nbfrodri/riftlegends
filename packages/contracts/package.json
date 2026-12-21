@@ -21,6 +21,7 @@
 		"./real-summoners": "./draft/real-summoners.ts",
 		"./real-item-builds": "./draft/real-item-builds.ts",
 		"./real-staff": "./draft/real-staff.ts",
+		"./real-legends": "./draft/real-legends.ts",
 		"./region-styles": "./meta/region-styles.ts",
 		"./roles": "./roles.ts",
 		"./staff": "./staff.ts",

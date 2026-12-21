@@ -1,3 +1,4 @@
+import type { Role } from "./attributes.ts";
 import { historySpan } from "./scope.ts";
 
 /** One past season of a player at the top level (see history.ts). */
@@ -5,6 +6,8 @@ export interface Season {
 	year: number;
 	/** Games in a main league. */
 	games: number;
+	/** Games with a known position. Older snapshots only have the total. */
+	gamesByRole?: Partial<Record<Role, number>>;
 	/** Different international events played (Worlds, MSI, First Stand). */
 	internationalEvents: number;
 	/** League playoffs won. */
