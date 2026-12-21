@@ -44,8 +44,8 @@
 			"soul": { "games": 822, "bp": 4776 },
 			"elder": { "games": 156, "bp": 906 },
 			"dragonWait": {
-				"first": { "taken": 1720, "upSeconds": 301149, "perMinuteBp": 2901 },
-				"later": { "taken": 6068, "upSeconds": 291447, "perMinuteBp": 7133 }
+				"first": { "taken": 1720, "converted": 259, "upSeconds": 301149, "perMinuteBp": 2525 },
+				"later": { "taken": 6068, "converted": 2091, "upSeconds": 291447, "perMinuteBp": 5590 }
 			}
 		},
 		"k44": [

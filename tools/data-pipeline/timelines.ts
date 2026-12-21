@@ -727,49 +727,73 @@ function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
 	};
 }
 
-/**
- * K35 (#1197): seconds each dragon is up, from its spawn (or respawn, the
- * second the last one fell plus the rules' respawn) until it falls, or until
- * the game ends if nobody takes it; the first dragon apart from the rest, up
- * to the soul. `perMinuteBp` is the chance that an up dragon falls within a
- * minute, `1 - exp(-taken × 60 / upSeconds)`, with a constant rate.
- */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
+/** One elemental dragon of a game, up until it falls or the game ends. */
+interface DragonWait {
+	readonly upSeconds: number;
+	readonly taken: boolean;
+	/** Taken by the winner of a fight within the conversion window (K20). */
+	readonly converted: boolean;
+}
+
+/** The elemental dragons of a game in order: after a soul come the elders. */
+function dragonsOf(game: GameDigest): DragonWait[] {
 	const { first, respawn } = rules.objectives.dragon;
-	const waits = {
-		first: { taken: 0, upSeconds: 0 },
-		later: { taken: 0, upSeconds: 0 },
-	};
-	for (const game of games) {
-		const dragons = { 100: 0, 200: 0 };
-		let spawn = first;
-		let soul = false;
-		let index = 0;
-		for (const [second, kind, team] of game.objectives) {
-			if (kind !== "dragon" || soul) continue;
-			const wait = index++ === 0 ? waits.first : waits.later;
-			wait.taken++;
-			wait.upSeconds += second > spawn ? second - spawn : 0;
-			spawn = second + respawn;
-			if (++dragons[team] === soulDragons) soul = true;
-		}
-		if (!soul && spawn < game.end)
-			(index === 0 ? waits.first : waits.later).upSeconds += game.end - spawn;
+	const won = wonFights(game);
+	const converts = (second: number, team: Team) =>
+		won.some(
+			({ fight, winner }) =>
+				winner === team &&
+				second > fight.last &&
+				second <= fight.last + conversionWindow,
+		);
+	const dragons = { 100: 0, 200: 0 };
+	const waits: DragonWait[] = [];
+	let spawn = first;
+	for (const [second, kind, team] of game.objectives) {
+		if (kind !== "dragon") continue;
+		waits.push({
+			upSeconds: Math.max(second - spawn, 0),
+			taken: true,
+			converted: converts(second, team),
+		});
+		spawn = second + respawn;
+		if (++dragons[team] === soulDragons) return waits;
 	}
-	const chance = ({
-		taken,
-		upSeconds,
-	}: {
-		taken: number;
-		upSeconds: number;
-	}) =>
-		upSeconds > 0
-			? Math.round(10_000 * (1 - Math.exp((-taken * 60) / upSeconds)))
-			: 0;
+	if (spawn < game.end)
+		waits.push({ upSeconds: game.end - spawn, taken: false, converted: false });
+	return waits;
+}
+
+/**
+ * Takes, those that converted a won fight, seconds up and the chance that an
+ * up dragon falls within a minute without one,
+ * `1 - exp(-(taken - converted) × 60 / upSeconds)`, with a constant rate.
+ */
+function dragonChance(waits: readonly DragonWait[]) {
+	const taken = waits.filter((wait) => wait.taken).length;
+	const converted = waits.filter((wait) => wait.converted).length;
+	const upSeconds = waits.reduce((sum, wait) => sum + wait.upSeconds, 0);
+	const perMinute =
+		upSeconds > 0 ? 1 - Math.exp((-(taken - converted) * 60) / upSeconds) : 0;
 	return {
-		first: { ...waits.first, perMinuteBp: chance(waits.first) },
-		later: { ...waits.later, perMinuteBp: chance(waits.later) },
+		taken,
+		converted,
+		upSeconds,
+		perMinuteBp: Math.round(10_000 * perMinute),
+	};
+}
+
+/**
+ * K35 (#1197, #1347): how long each dragon is up, from its spawn (or respawn,
+ * the second the last one fell plus the rules' respawn) until it falls, or
+ * until the game ends if nobody takes it; the first dragon apart from the
+ * rest, up to the soul.
+ */
+function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
+	const dragons = games.map(dragonsOf);
+	return {
+		first: dragonChance(dragons.flatMap((waits) => waits.slice(0, 1))),
+		later: dragonChance(dragons.flatMap((waits) => waits.slice(1))),
 	};
 }
 

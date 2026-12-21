@@ -31,10 +31,13 @@ const spread = z.strictObject({
 const share = z.strictObject({ games: count, bp });
 /**
  * Dragons taken and the seconds they were up before they fell (or the game
- * ended), and the chance per minute up that one falls (#1197).
+ * ended), and the chance per minute up that one falls (#1197). `converted`
+ * are the takes by the winner of a fight within 60 s of its last death: they
+ * are out of the chance, as the simulation adds them on its own (#1347).
  */
 const dragonWait = z.strictObject({
 	taken: count,
+	converted: count,
 	upSeconds: count,
 	perMinuteBp: bp,
 });

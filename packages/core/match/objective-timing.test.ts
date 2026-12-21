@@ -271,16 +271,16 @@ describe("a dragon is not always contested as it spawns (#1197)", () => {
 		});
 	});
 
-	it("O18 · the first dragon falls in its first minute in about three games of ten", () => {
+	it("O18 · the first dragon falls in its first minute in about a quarter of the games", () => {
 		const share = takenShare(inMinute(5));
-		expect(share).toBeGreaterThan(0.2);
-		expect(share).toBeLessThan(0.4);
+		expect(share).toBeGreaterThan(0.15);
+		expect(share).toBeLessThan(0.35);
 	});
 
-	it("O18 · a later dragon falls in its first whole minute in about seven games of ten", () => {
+	it("O18 · a later dragon falls in its first whole minute in more than half of the games", () => {
 		const share = takenShare(inMinute(14, second));
-		expect(share).toBeGreaterThan(0.6);
-		expect(share).toBeLessThan(0.85);
+		expect(share).toBeGreaterThan(0.45);
+		expect(share).toBeLessThan(0.7);
 	});
 
 	it("O18 · a dragon up for the last 10 s of a minute falls in that minute a sixth as often", () => {
