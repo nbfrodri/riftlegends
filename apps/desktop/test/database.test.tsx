@@ -399,7 +399,9 @@ it("shows every team with league, seed, coach and roster", async () => {
 	expect(within(coach).getByRole("img", { name: "Coach" })).toBeTruthy();
 	// It lines up with the portrait column of the roster below: same inset and a
 	// slot as wide as a portrait, with the icon centred in it.
-	const slot = within(coach).getByRole("img", { name: "Coach" }).closest("span");
+	const slot = within(coach)
+		.getByRole("img", { name: "Coach" })
+		.closest("span");
 	expect(slot?.className).toMatch(/\bw-6\b/);
 	expect(slot?.className).toMatch(/\bjustify-center\b/);
 	expect(coach.className).toMatch(/\bpx-1\b/);
