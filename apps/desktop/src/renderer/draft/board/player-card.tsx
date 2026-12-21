@@ -280,15 +280,54 @@ export function PlayerAttributes({
 	average?: AttributeAverage | undefined;
 }) {
 	const { t } = useTranslation();
+	return (
+		<AttributeGrid
+			attributes={attributes}
+			areas={ATTRIBUTE_AREAS}
+			size={size}
+			estimated={estimated}
+			minor={new Set<PlayerAttribute>(LOW_RELEVANCE[role])}
+			average={average}
+			heading={(area) => t(`draft.board.area.${area}`)}
+			name={(attribute) => <AttributeName attribute={attribute} />}
+			help={(attribute) => attributeHelp(attribute, t)}
+		/>
+	);
+}
+export function AttributeGrid<K extends string, A extends string>({
+	attributes,
+	areas,
+	size,
+	estimated,
+	minor = new Set<K>(),
+	compactHeadings = false,
+	average,
+	heading,
+	name,
+	help,
+}: {
+	attributes: Readonly<Record<K, number>>;
+	areas: readonly (readonly [A, readonly K[]])[];
+	size: CardSize;
+	estimated: readonly string[];
+	minor?: Set<K>;
+	compactHeadings?: boolean;
+	average?:
+		| { name: string; attributes: Readonly<Record<K, number>> }
+		| undefined;
+	heading: (area: A) => string;
+	name: (attribute: K) => ReactNode;
+	help: (attribute: K) => string;
+}) {
+	const { t } = useTranslation();
 	const style = CARD[size];
 	const guessed = new Set(estimated);
-	const minor = new Set<PlayerAttribute>(LOW_RELEVANCE[role]);
 	return (
 		<>
 			<div
-				className={`${style.grid} grid grid-cols-[minmax(0,1.24fr)_minmax(0,1.04fr)_minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1.2fr)]`}
+				className={`${style.grid} grid ${compactHeadings ? "grid-cols-5" : "grid-cols-[minmax(0,1.24fr)_minmax(0,1.04fr)_minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1.2fr)]"}`}
 			>
-				{ATTRIBUTE_AREAS.map(([area, keys]) => (
+				{areas.map(([area, keys]) => (
 					<section
 						key={area}
 						className={`border border-line bg-surface/40 ${style.card}`}
@@ -296,8 +335,14 @@ export function PlayerAttributes({
 						<div
 							className={`${style.heading} flex items-baseline justify-between gap-2`}
 						>
-							<h3 className="font-bold text-action uppercase tracking-wide">
-								{t(`draft.board.area.${area}`)}
+							<h3
+								className={
+									compactHeadings
+										? "font-bold text-action text-[clamp(13px,1.88vh,15px)]"
+										: "font-bold text-action uppercase tracking-wide"
+								}
+							>
+								{heading(area)}
 							</h3>
 							<AreaAverage value={areaAverage(attributes, keys)} />
 						</div>
@@ -316,10 +361,13 @@ export function PlayerAttributes({
 													? t("draft.board.lowRelevance")
 													: undefined
 											}
-											content={attributeHelp(key, t)}
+											content={help(key)}
 										>
-											<dt className="min-w-0 whitespace-nowrap text-muted">
-												<AttributeName attribute={key} />
+											<dt
+												className="min-w-0 whitespace-nowrap text-muted"
+												aria-description={help(key)}
+											>
+												{name(key)}
 											</dt>
 										</Tooltip>
 										<dd

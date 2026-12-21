@@ -33,6 +33,10 @@ describe("team page (U8)", () => {
 		await render("/sandbox/equipo/forge");
 		await heading("Forge");
 		expect(screen.getByText("Seed 1")).toBeTruthy();
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("radio", { name: "Staff" }));
+		expect(await screen.findAllByText("Not hired")).toHaveLength(11);
+		await user.click(screen.getByRole("radio", { name: "Roster" }));
 
 		const roster = screen.getByRole("table", { name: "Roster" });
 		const rows = within(roster).getAllByRole("row").slice(1);

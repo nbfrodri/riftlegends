@@ -14,6 +14,7 @@ import { TeamCrest } from "../draft/team-crest";
 import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge, playerAge } from "../player-age";
 import type { DatabasePlayer } from "./database-filters";
+import type { Person } from "./person-dialog";
 
 // The player columns of the Database (#443) and the Market (#719).
 
@@ -28,7 +29,7 @@ export function TeamCell({ id, name }: { id: string | null; name: string }) {
 	);
 }
 
-export function LeagueCell({ league }: { league?: string | undefined }) {
+function LeagueCell({ league }: { league?: string | undefined }) {
 	if (!league) return null;
 	return (
 		<span className="inline-flex max-w-full items-center gap-2 align-middle">
@@ -75,6 +76,29 @@ export type CellFilterKey = "role" | "team";
 export function usePlayerColumns(
 	onFilter?: (key: CellFilterKey, player: DatabasePlayer) => void,
 ) {
+	const { t } = useTranslation();
+	return usePersonColumns<DatabasePlayer>(
+		t("market.column.player"),
+		{
+			id: "role",
+			header: t("market.column.role"),
+			value: (player) => t(`market.role.${player.role}`),
+			cell: (player) => (
+				<span className="inline-flex max-w-full items-center gap-2 align-middle">
+					<GameRoleIcon role={player.role} size={16} />
+					<CellText>{t(`market.role.${player.role}`)}</CellText>
+				</span>
+			),
+			width: "6rem",
+		},
+		onFilter,
+	);
+}
+export function usePersonColumns<P extends Person>(
+	title: string,
+	role: DataTableColumn<P>,
+	onFilter?: (key: CellFilterKey, player: P) => void,
+) {
 	const { t, i18n } = useTranslation();
 	// The date the age cells show, so the sort matches them (#1298).
 	const date = useGameDate();
@@ -87,10 +111,10 @@ export function usePlayerColumns(
 		(code?: string) => (code ? (countries.of(code) ?? code) : ""),
 		[countries],
 	);
-	const columns = useMemo<DataTableColumn<DatabasePlayer>[]>(() => {
+	const columns = useMemo<DataTableColumn<P>[]>(() => {
 		const filterable = (
 			key: CellFilterKey,
-			player: DatabasePlayer,
+			player: P,
 			value: string,
 			content: ReactNode,
 		) =>
@@ -107,7 +131,7 @@ export function usePlayerColumns(
 		return [
 			{
 				id: "player",
-				header: t("market.column.player"),
+				header: title,
 				value: (player) => player.handle,
 				cell: (player) => (
 					<span className="inline-flex max-w-full items-center gap-2 align-middle font-semibold">
@@ -144,22 +168,14 @@ export function usePlayerColumns(
 				width: "5.25rem",
 			},
 			{
-				id: "role",
-				header: t("market.column.role"),
-				value: (player) => t(`market.role.${player.role}`),
-				cell: (player) => {
-					const role = t(`market.role.${player.role}`);
-					return filterable(
+				...role,
+				cell: (player) =>
+					filterable(
 						"role",
 						player,
-						role,
-						<span className="inline-flex max-w-full items-center gap-2 align-middle">
-							<GameRoleIcon role={player.role} size={16} />
-							<CellText>{role}</CellText>
-						</span>,
-					);
-				},
-				width: "6rem",
+						String(role.value(player)),
+						role.cell?.(player),
+					),
 			},
 			{
 				id: "team",
@@ -205,6 +221,6 @@ export function usePlayerColumns(
 				width: "4.75rem",
 			},
 		];
-	}, [t, country, onFilter, date]);
+	}, [t, country, onFilter, date, title, role]);
 	return { columns, country };
 }

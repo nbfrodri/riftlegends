@@ -3,13 +3,54 @@ import type {
 	ContentDatabase,
 	ContentSet,
 } from "@rift-legends/contracts";
+import {
+	STAFF_ATTRIBUTES,
+	STAFF_ROLES,
+	type StaffMember,
+} from "@rift-legends/contracts";
 import { QueryRejection } from "../server/dispatcher";
+import { POSITION_WEIGHTS, positionLevel } from "../staff/level";
+import { aiPositions } from "../staff/positions";
 import { championPool, namedContent } from "./options";
-import { roleAverages } from "./role-averages";
+import { attributeMeans, roleAverages } from "./role-averages";
 import type { SeriesState } from "./series";
 
 type Player = AiContent["players"][number];
 export type RosterPlayer = Omit<Player, "team"> & { team: string | null };
+
+function staffView(
+	staff: StaffMember[],
+	teams: ContentDatabase["teams"],
+): NonNullable<ContentDatabase["staff"]> {
+	return {
+		members: staff.map((member) => ({
+			...member,
+			levels: Object.fromEntries(
+				STAFF_ROLES.map((role) => [
+					role,
+					positionLevel(member.attributes, role),
+				]),
+			) as Record<(typeof STAFF_ROLES)[number], number>,
+		})),
+		averages: Object.fromEntries(
+			STAFF_ROLES.flatMap((role) => {
+				const group = staff
+					.filter((m) => m.knownRole.role === role)
+					.map((m) => m.attributes);
+				return group.length
+					? [[role, attributeMeans(STAFF_ATTRIBUTES, group)]]
+					: [];
+			}),
+		),
+		weights: POSITION_WEIGHTS,
+		positions: Object.fromEntries(
+			teams.map(({ id }) => [
+				id,
+				aiPositions(staff.filter((member) => member.team === id)).positions,
+			]),
+		),
+	};
+}
 
 /**
  * The `content.database` query (#443): every team and every player of the
@@ -70,5 +111,10 @@ export const viewDatabase = (
 				: [];
 		},
 	);
-	return { teams, players, averages: roleAverages(players, teams) };
+	return {
+		teams,
+		players,
+		...(set.match?.staff && { staff: staffView(set.match.staff, teams) }),
+		averages: roleAverages(players, teams),
+	};
 };

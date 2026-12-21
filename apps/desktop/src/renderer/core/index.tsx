@@ -181,7 +181,8 @@ export const rosterFact = (fact: CoreFact) =>
 const careerRules: typeof sharedRules = {
 	...sharedRules,
 	"series.options": rosterFact,
-	"content.database": rosterFact,
+	"content.database": (fact) =>
+		rosterFact(fact) || fact.type === "staff.assigned",
 	"team.profile": (fact) => profileFact(fact) || rosterFact(fact),
 };
 

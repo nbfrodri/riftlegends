@@ -7,6 +7,7 @@ import { PlayerStatusIcon } from "../assets/status-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { TeamCrest } from "../draft/team-crest";
 import type { DatabasePlayer } from "./database-filters";
+import { type Member, type Staff, staffSlots } from "./staff-table";
 
 type Team = ContentDatabase["teams"][number];
 
@@ -20,8 +21,14 @@ export function TeamList({
 	teams,
 	players,
 	onOpen,
+	members,
+	positions,
+	onStaff,
 }: {
 	teams: readonly Team[];
+	members: Member[];
+	positions: Staff["positions"] | undefined;
+	onStaff: (person: Member, trigger: HTMLElement) => void;
 	players: readonly DatabasePlayer[];
 	onOpen: (player: DatabasePlayer, trigger: HTMLElement) => void;
 }) {
@@ -111,9 +118,59 @@ export function TeamList({
 								</li>
 							))}
 						</ul>
+						<StaffPosts
+							team={team.id}
+							members={members}
+							positions={positions}
+							onStaff={onStaff}
+						/>
 					</li>
 				);
 			})}
 		</ul>
+	);
+}
+export function StaffPosts({
+	team,
+	members,
+	positions,
+	onStaff,
+}: {
+	team: string;
+	members: Member[];
+	positions: Staff["positions"] | undefined;
+	onStaff: (person: Member, trigger: HTMLElement) => void;
+}) {
+	const { t } = useTranslation();
+	const posts = positions?.[team];
+	const slots = staffSlots(posts, t);
+
+	return (
+		<dl className="border-line border-t pt-2 text-[13px]">
+			{slots.map(([role, label, id]) => {
+				const person = id && members.find((m) => m.id === id);
+				return (
+					<div key={label} className="flex justify-between gap-2 px-1 py-0.5">
+						<dt className="shrink-0 text-muted">{label}</dt>
+						<dd className="truncate">
+							{person ? (
+								<button
+									type="button"
+									className="press cursor-pointer font-semibold hover:text-action"
+									onClick={(event) => onStaff(person, event.currentTarget)}
+								>
+									{person.name}{" "}
+									<span className="text-action tabular-nums">
+										{person.levels[role]}
+									</span>
+								</button>
+							) : (
+								t("staff.empty")
+							)}
+						</dd>
+					</div>
+				);
+			})}
+		</dl>
 	);
 }

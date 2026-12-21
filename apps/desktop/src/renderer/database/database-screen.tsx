@@ -5,16 +5,18 @@ import { CoreErrorMessage } from "../core";
 import { BrowseSessionProvider } from "../draft/session";
 import { useContentDatabase } from "./content-database";
 import type { DatabasePlayer } from "./database-filters";
-import { CoachTable, PlayerTable } from "./database-tables";
+import { PlayerTable } from "./database-tables";
 import { type OpenPlayer, PlayerDialog } from "./player-dialog";
+import { useStaffCard } from "./staff-dialog";
+import { StaffTable } from "./staff-table";
 import { StatLeaders } from "./stat-leaders";
 import { useStatsSource } from "./stats-queries";
 import { TeamList } from "./team-list";
 
-// The database section (#443): every player, team and coach of the content,
+// The database section (#443): every player, team and staff member of the content,
 // and the stat leaders of each league and season (plan 42, E9).
 
-type Tab = "players" | "teams" | "coaches" | "leaders";
+type Tab = "players" | "teams" | "staff" | "leaders";
 
 /** The `/base-de-datos` screen: the career's session inside one, its own outside. */
 export function DatabaseScreen() {
@@ -31,6 +33,7 @@ function Database() {
 		useContentDatabase();
 	const [tab, setTab] = useState<Tab>("players");
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
+	const { members, openStaff, staffCard } = useStaffCard(data);
 	const stats = useStatsSource();
 	const openPlayer = (player: DatabasePlayer, trigger: HTMLElement | null) =>
 		setOpen({ player, trigger });
@@ -48,7 +51,7 @@ function Database() {
 					options={[
 						{ value: "players", label: t("database.tab.players") },
 						{ value: "teams", label: t("database.tab.teams") },
-						{ value: "coaches", label: t("database.tab.coaches") },
+						{ value: "staff", label: t("database.tab.staff") },
 						{ value: "leaders", label: t("database.tab.leaders") },
 					]}
 					className="text-[13px]"
@@ -60,6 +63,7 @@ function Database() {
 					)
 				: data && (
 						<>
+							{staffCard}
 							{tab === "players" && (
 								<PlayerTable
 									players={players}
@@ -68,9 +72,18 @@ function Database() {
 								/>
 							)}
 							{tab === "teams" && (
-								<TeamList teams={teams} players={players} onOpen={openPlayer} />
+								<TeamList
+									members={members}
+									positions={data.staff?.positions}
+									onStaff={openStaff}
+									teams={teams}
+									players={players}
+									onOpen={openPlayer}
+								/>
 							)}
-							{tab === "coaches" && <CoachTable teams={teams} />}
+							{tab === "staff" && (
+								<StaffTable members={members} onOpen={openStaff} />
+							)}
 							{tab === "leaders" && (
 								<StatLeaders
 									players={players}
