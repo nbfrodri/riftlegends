@@ -6,7 +6,7 @@ import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
-import { inhibitorDownIn } from "../map-state";
+import { inhibitorDownIn, towersDownAt } from "../map-state";
 import { BUFF_MINUTES } from "../objective-state";
 import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
@@ -32,6 +32,9 @@ export interface Reach {
 	readonly inner: boolean;
 }
 
+/** Towers down in a lane once its inner one has fallen: the lane is open. */
+const INNER_DOWN = 2;
+
 /** A reach that stops at the base turrets. */
 export const SHORT: Reach = { closing: false, pressing: false, inner: true };
 
@@ -50,8 +53,9 @@ const LEAD = 2;
  * more, and so does the nexus with the baron's buff (C1), but only to a side
  * that has a lead of two players: five against three. With the baron's buff
  * a first inhibitor falls against any number: the pros take a third of those
- * five against five (K19). Before 25:00 a side goes for its first one only
- * as often as the pros (`firstInhibitorChance`). With one inhibitor down
+ * five against five (K19). A side goes for its first one as often as the
+ * pros do with as many of the rival's lanes open (`firstInhibitorChance`,
+ * #1848). With one inhibitor down
  * already, the base is open: with that reach the next ones fall as they
  * come; without it, a side goes for one as often as the pros take one in a
  * minute of open base without reach (`goesForNext`, #1474).
@@ -102,39 +106,30 @@ function reachPast(
 		closing: defenders <= closes,
 		pressing: inhibitorDown(state[rival], at)
 			? first || goesForNext(state, side)
-			: first && goesForInhibitor(state, side),
+			: first && goesForInhibitor(state, side, at),
 	};
 }
 
 const SCALE = 10_000;
-/**
- * The minutes of the pros' first inhibitors: 20:00 to 29:59; from 25:00
- * nothing holds them. The origin of the bins of `firstInhibitorMinutes`
- * (`inhibitorMinutes.from` in the data pipeline), not a rule: it matches
- * `nexusFrom` today, but the data would not move with it.
- */
-const FROM_MINUTE = 20;
-const FREE_FROM = 5;
 
 /**
- * Chance, per 10,000, that a side goes for its first inhibitor in minute
- * `minute` of the game (K19): before 25:00, the pros' first inhibitors per
- * second played in that minute over their rate from 25:00 to 29:59. It holds
- * back the early ones (a pro team takes 11 % of its first inhibitors before
- * 25:00).
+ * Chance, per 10,000, that a side goes for its first inhibitor with `open`
+ * of the rival's lanes opened, their inner tower down (#1848): the share of
+ * the pros' big fights (three or more rivals dead) from 20:00 that ended in
+ * their first inhibitor within 60 s with that many lanes open, over the share
+ * with three (`pro-towers.json`, `bigFights`). With one lane open they went
+ * in after 30 % of them, with three after 79 %. With none open no base
+ * turret is in reach.
  */
-export function firstInhibitorChance(minute: number): number {
-	const index = minute - 1 - FROM_MINUTE;
-	const { taken, seconds } = plays.firstInhibitorMinutes;
-	if (index >= FREE_FROM) return SCALE;
-	if (index < 0) return 0;
-	const sum = (values: readonly number[]) =>
-		values.slice(FREE_FROM).reduce((all, n) => all + n, 0);
-	const rate = idiv(
-		(taken[index] as number) * sum(seconds) * SCALE,
-		(seconds[index] as number) * sum(taken),
+export function firstInhibitorChance(open: number): number {
+	if (open <= 0) return 0;
+	const { fights, inhibitors } = towers.bigFights;
+	const last = LANES.length - 1;
+	const index = min(open, LANES.length) - 1;
+	return idiv(
+		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
+		(fights[index] as number) * (inhibitors[last] as number),
 	);
-	return min(rate, SCALE);
 }
 
 /** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
@@ -207,9 +202,16 @@ function goesForNext(state: MatchState, side: Side) {
 	return roll(rng, NEXT_CHANCE);
 }
 
-/** Whether `side` goes for its first inhibitor this minute: one draw per side and minute (K19). */
-function goesForInhibitor(state: MatchState, side: Side) {
-	const chance = firstInhibitorChance(state.minute);
+/**
+ * Whether `side` goes for its first inhibitor this minute, with the rival's
+ * lanes open at second `at`: one draw per side and minute (#1848).
+ */
+function goesForInhibitor(state: MatchState, side: Side, at: number) {
+	const rival = state[other(side)];
+	const open = LANES.filter(
+		(lane) => towersDownAt(rival, lane, at) >= INNER_DOWN,
+	).length;
+	const chance = firstInhibitorChance(open);
 	if (chance >= SCALE) return true;
 	const { seed, game } = state.context;
 	const rng = createRng(

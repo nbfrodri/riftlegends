@@ -1,4 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
+import towers from "../../content/real/pro-towers.json";
 import { SCALE } from "../../math";
 import { idiv, min } from "../../math/int";
 import { int } from "../../rng/helpers";
@@ -55,6 +56,15 @@ const NEXUS_PERCENT = 2;
 const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
+/**
+ * Chance, per 10,000, that a push that takes a base turret goes on to its
+ * inhibitor (#1848): the pros follow 71 % of their base turrets with an
+ * inhibitor within 15 s (`pro-towers.json`, `baseTurretChain`).
+ */
+const CHAIN = idiv(
+	towers.baseTurretChain.followed * SCALE,
+	towers.baseTurretChain.turrets,
+);
 /** Extra chance per grub stack, and for the voidmites of the third. */
 const GRUB_TAKE = 100;
 const VOIDMITES_TAKE = 150;
@@ -280,8 +290,13 @@ const push: Contest = {
 			const taken = take();
 			if (taken) took++;
 			// A push that takes the base turret goes on to its inhibitor, at the
-			// same second (#1474).
-			if (taken?.kind === "tower" && taken.tier === BASE_TIER) take();
+			// same second (#1474), as often as the pros (#1848).
+			if (
+				taken?.kind === "tower" &&
+				taken.tier === BASE_TIER &&
+				roll(rng, CHAIN)
+			)
+				take();
 		}
 		return events;
 	},
