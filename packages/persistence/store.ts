@@ -63,8 +63,8 @@ export interface CommandRecord {
 }
 
 interface LoadedCareer {
-	/** Just the last closed season, to recover AI board trust (#1760). */
-	readonly previousResults: readonly Fact[];
+	/** Last season's results, club changes and the boundary of a late activation. */
+	readonly boardFacts: readonly Fact[];
 	readonly meta: CareerMeta & {
 		readonly schemaVersion: number;
 		readonly gameDate: string;
@@ -254,13 +254,15 @@ const writes = (record: CommandRecord) => {
 	};
 };
 
-/** The two most recent season starts bound the last complete season. */
-function previousResults(db: DatabaseSync) {
+/** The current season start separates closed results from those before activation. */
+function boardFacts(db: DatabaseSync) {
 	return db
-		.prepare(`SELECT fact FROM facts
+		.prepare(`WITH boundary AS (SELECT max(position) AS cutoff FROM facts WHERE type IN ('season.created','career.sackingEnabled'))
+		SELECT fact FROM facts, boundary
 		WHERE position > (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
-		AND position < (SELECT max(position) FROM facts WHERE type = 'season.created')
-		AND type IN ('competition.stageFinished','competition.qualified')
+		AND (type IN ('season.created','career.offerAccepted','career.sackingEnabled')
+			OR (type IN ('competition.stageFinished','competition.qualified')
+				AND position < cutoff))
 		ORDER BY position`)
 		.all()
 		.map((row) => factOf(row.fact));
@@ -310,9 +312,7 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		},
 		content,
 		position: state.position,
-		previousResults: series.some(({ id }) => /^\d/.test(id))
-			? previousResults(db)
-			: [],
+		boardFacts: series.some(({ id }) => /^\d/.test(id)) ? boardFacts(db) : [],
 		state: state.state,
 		series,
 		last: {

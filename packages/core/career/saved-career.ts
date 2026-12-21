@@ -1,4 +1,5 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
+import type { Emitted } from "../server/dispatcher";
 import { restoreAiBoards } from "./ai-boards";
 import {
 	type Career,
@@ -100,7 +101,7 @@ export const parseCareer = ({ content, state, series }: SavedCareer) => ({
 export function readCareer(
 	setup: CareerSetup,
 	saved: CheckedCareer,
-	previousResults: readonly unknown[] = [],
+	boardFacts: readonly Emitted[] = [],
 ): CareerState {
 	const { content } = saved;
 	const { season: kept, managers: savedManagers, ...career } = saved.state;
@@ -112,10 +113,10 @@ export function readCareer(
 	const managers =
 		savedManagers ??
 		(season.season ? initialManagers(season.season, content, career.team) : []);
-	const aiBoards = restoreAiBoards(
+	const restored = restoreAiBoards(
 		season.season,
 		{ ...career, managers },
-		previousResults,
+		boardFacts,
 	);
-	return { setup, career: { ...career, content, season, managers, aiBoards } };
+	return { setup, career: { ...career, content, season, ...restored } };
 }

@@ -1,17 +1,14 @@
 import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import type { SeasonContent } from "../competition/handlers";
-import { packagedDraftContent } from "../content";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
-import { CONTENT_VERSION } from "../version";
 import { reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import {
 	careerCore,
 	type Fact,
+	forgeAt,
 	playToTheEnd,
-	shortLeague,
 } from "./career.fixtures";
 import { seasonInput } from "./offer-flow";
 import { offerClubs, preseasonOffers, receivedFact } from "./offers";
@@ -29,43 +26,6 @@ import {
 // closed season's verdicts in the history the sacking reads (plan 14 §6).
 
 const start = { team: "forge", content: "fictional", seed: 7 } as const;
-
-/** Every attribute of `player` at `value`. */
-const flat = <P extends { attributes: Record<string, number> }>(
-	player: P,
-	value: number,
-): P => ({
-	...player,
-	attributes: Object.fromEntries(
-		Object.keys(player.attributes).map((key) => [key, value]),
-	) as P["attributes"],
-});
-
-/**
- * A league of four teams, Forge's players at `forge` and the rest at `rivals`
- * (as they are, if absent): Forge at 0 misses every objective, and at 100
- * against 0 meets them all. The content, not a seed, sets the verdicts.
- */
-const forgeAt = (forge?: number, rivals?: number) => (): SeasonContent => {
-	const match = shortLeague(4);
-	const forgeOf = (id: string) => id.startsWith("forge-");
-	return {
-		content: packagedDraftContent,
-		match: {
-			...match,
-			players: match.players.map((player) =>
-				forgeOf(player.id)
-					? forge === undefined
-						? player
-						: flat(player, forge)
-					: rivals === undefined
-						? player
-						: flat(player, rivals),
-			),
-		},
-		version: CONTENT_VERSION,
-	};
-};
 
 type Variant = "fictional" | "winning" | "losing";
 const contents = {

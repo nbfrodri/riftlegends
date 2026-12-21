@@ -64,15 +64,18 @@ describe("a career that plays two seasons (#1429)", () => {
 			.map(({ year }) => year);
 		expect(years).toEqual([2026, 2027]);
 		const store = openCareer(join(hosts.folder(), `${both.id}.sqlite`));
-		const { previousResults } = store.load();
+		const { boardFacts } = store.load();
 		store.close();
-		expect(previousResults).toEqual(
-			first.facts.filter(
+		expect(boardFacts).toEqual([
+			...first.facts.filter(
 				({ type }) =>
 					type === "competition.stageFinished" ||
 					type === "competition.qualified",
 			),
-		);
+			both.facts.find(
+				({ type, year }) => type === "season.created" && year === 2027,
+			),
+		]);
 	});
 
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {
