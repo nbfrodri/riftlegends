@@ -54,12 +54,16 @@ import {
 import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
+	baronBuff,
 	bp,
 	conversionWindow,
 	fightGap,
 	fightsOf,
+	hasReach,
 	levelAt,
+	type PlayersUp,
 	percentile,
+	playersUp,
 	roles,
 	spread,
 	teamOf,
@@ -529,37 +533,6 @@ function fightRate(games: readonly GameDigest[]): RealProPlays["fightRate"] {
 	return [early, mid, late];
 }
 
-/** How long the baron's buff lasts, in seconds. */
-const baronBuff = 180;
-
-/**
- * Whether `team` has the reach of the simulation's push at `second` (E8,
- * C1): the rival with `closeWithUp` players up or fewer, one more against a
- * lead of two, or the baron's buff.
- */
-function hasReach(
-	game: GameDigest,
-	up: (team: Team, second: number) => number,
-	team: Team,
-	second: number,
-) {
-	const { closeWithUp } = rules.conversion;
-	const defenders = up(other(team), second);
-	const ahead = up(team, second) - defenders >= 2;
-	const buffed = game.objectives.some(
-		([at, what, by]) =>
-			what === "baron" &&
-			by === team &&
-			at <= second &&
-			second - at <= baronBuff,
-	);
-	return (
-		defenders <= closeWithUp ||
-		(ahead && defenders <= closeWithUp + 1) ||
-		buffed
-	);
-}
-
 /**
  * The seconds each team had the rival's base open (an inhibitor of it down)
  * without the reach of a push, and the inhibitors it took in them (#1474).
@@ -568,13 +541,7 @@ function openBase(games: readonly GameDigest[]): RealProPlays["openBase"] {
 	let inhibitors = 0;
 	let seconds = 0;
 	for (const game of games) {
-		const away = absences(game);
-		const up = (team: Team, second: number) =>
-			5 -
-			away.filter(
-				({ pid, from, to }) =>
-					teamOf(pid) === team && from <= second && second < to,
-			).length;
+		const up = playersUp(game);
 		for (const team of [100, 200] as const) {
 			const found = openBaseOf(game, up, team);
 			inhibitors += found.inhibitors;
@@ -587,7 +554,7 @@ function openBase(games: readonly GameDigest[]): RealProPlays["openBase"] {
 /** One team's seconds with the rival's base open without reach, and its inhibitors in them. */
 function openBaseOf(
 	game: GameDigest,
-	up: (team: Team, second: number) => number,
+	up: PlayersUp,
 	team: Team,
 ): RealProPlays["openBase"] {
 	const taken = game.objectives
@@ -613,13 +580,7 @@ function firstInhibitors(
 ): RealProPlays["firstInhibitors"] {
 	const counts = { baron: [0, 0, 0], other: [0, 0, 0] };
 	for (const game of games) {
-		const away = absences(game);
-		const up = (team: Team, second: number) =>
-			5 -
-			away.filter(
-				({ pid, from, to }) =>
-					teamOf(pid) === team && from <= second && second < to,
-			).length;
+		const up = playersUp(game);
 		const seen = new Set<Team>();
 		for (const [second, kind, team] of game.objectives) {
 			if (kind !== "inhibitor" || seen.has(team)) continue;
