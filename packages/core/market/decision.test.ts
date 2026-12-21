@@ -167,6 +167,7 @@ test("P3: even an eager player never sees an illegal offer", () => {
 				{ salary: salary + 1 },
 				{ years: 0 },
 				{ years: 1.5 },
+				{ years: 2 ** 52 },
 				{ residency: "import" as const },
 				{ rosterSize: capped.maxRosterSize },
 			]) {
@@ -265,6 +266,51 @@ test("P5: a better current or fair salary makes the same offer less attractive",
 	expect(legal({ ...player, fairSalary: 150_000 }, offer).utility).toBeLessThan(
 		baseline,
 	);
+});
+
+test("P5: raising what he earns or deserves never makes an offer more attractive", () => {
+	fc.assert(
+		fc.property(
+			salary,
+			fc.integer({ min: 0, max: 500_000 }),
+			fc.integer({ min: 0, max: 500_000 }),
+			fc.integer({ min: 1, max: 60 }),
+			(salary, fairSalary, current, raise) => {
+				const utility = (fair: number, paid: number) =>
+					legal(
+						{
+							...player,
+							fairSalary: fair,
+							current: { ...player.current, salary: paid },
+						},
+						{ ...offer, salary },
+					).utility;
+				const before = utility(fairSalary, current);
+				expect(utility(fairSalary + raise, current)).toBeLessThanOrEqual(
+					before,
+				);
+				expect(utility(fairSalary, current + raise)).toBeLessThanOrEqual(
+					before,
+				);
+			},
+		),
+		// Both midpoints round to the same step of 5%.
+		{ examples: [[89_999, 100_000, 100_000, 2]] },
+	);
+});
+
+test("P5: a player with nothing to compare with takes any salary as good", () => {
+	const free = { ...player, current: null, fairSalary: 0 };
+	expect(legal(free, offer).answer).toBe("accept");
+});
+
+test("P5: each request the club met weighs against leaving it", () => {
+	const loyalty = (requestsMet: number) =>
+		legal(
+			{ ...player, current: { ...player.current, requestsMet } },
+			{ ...offer, team: "b" },
+		).components.find((c) => c.factor === "loyalty")?.points;
+	expect(loyalty(3)).toBeLessThan(loyalty(0) as number);
 });
 
 test("P5: a free agent's breakdown survives a round trip through JSON", () => {
