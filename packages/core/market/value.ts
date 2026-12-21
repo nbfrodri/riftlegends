@@ -42,13 +42,7 @@ export interface PlayerValueInput {
 }
 
 export type PlayerValuePart =
-	| "base"
-	| "age"
-	| "league"
-	| "role"
-	| "form"
-	| "titles"
-	| "limit";
+	"base" | "age" | "league" | "role" | "form" | "titles" | "limit";
 
 const PROJECTED_YEARS = 2;
 
