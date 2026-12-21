@@ -4,6 +4,7 @@ import { SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
+import { planCauses } from "../initiative";
 import {
 	fellInhibitor,
 	fellNexusTower,
@@ -229,16 +230,14 @@ const push: Contest = {
 			...LANES.slice(1).map(() => int(rng, first, 59)),
 		].sort((a, b) => a - b);
 		const { economy } = state.context.rules;
+		const at = gameSecond(state.minute, first);
+		const pushEdge = (play: "midPush" | "sidePush") =>
+			edge(state, "siege", planCauses(state, play), undefined, at);
+		const sideEdge = pushEdge("sidePush");
 		// Lanes whose push took a structure: each takes the next second (#1682).
 		let took = 0;
 		for (const lane of LANES) {
-			const result = edge(
-				state,
-				"siege",
-				{},
-				undefined,
-				gameSecond(state.minute, first),
-			);
+			const result = lane === "mid" ? pushEdge("midPush") : sideEdge;
 			const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 			const loser = other(winner);
 			// The second this lane's structures would fall at.
@@ -268,8 +267,8 @@ const push: Contest = {
 				pushReach(state, winner, lost[loser], lane, fall),
 			);
 			if (!next) continue;
-			if (!take(next, pushChance(state, winner, next, fall, lost[loser])))
-				continue;
+			const chance = pushChance(state, winner, next, fall, lost[loser]);
+			if (!take(next, chance)) continue;
 			took++;
 			// A push that takes the base turret goes on to its inhibitor, at the
 			// same second (#1474), as often as the pros (#1848).
