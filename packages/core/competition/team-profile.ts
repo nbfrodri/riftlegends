@@ -98,7 +98,9 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 			champions: [...champions]
 				.map(([champion, count]) => ({ champion, games: count }))
 				.sort(
-					(a, b) => b.games - a.games || a.champion.localeCompare(b.champion),
+					(a, b) =>
+						b.games - a.games ||
+						(a.champion < b.champion ? -1 : a.champion > b.champion ? 1 : 0),
 				)
 				.slice(0, TOP),
 		},

@@ -9,9 +9,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { AssetsProvider } from "../src/renderer/assets";
+import { CareerSessionProvider } from "../src/renderer/careers/career-session";
+import { CardStats } from "../src/renderer/database/card-stats";
 import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
 import type { DatabasePlayer } from "../src/renderer/database/database-filters";
 import { DatabaseScreen } from "../src/renderer/database/database-screen";
+import { StatLeaders } from "../src/renderer/database/stat-leaders";
+import { BrowseSessionProvider } from "../src/renderer/draft/session";
 import { createAppRouter } from "../src/renderer/router";
 import type { CoreApi } from "../src/shared/bridge";
 import { fakeAssets, testCatalog } from "./fake-assets";
@@ -58,6 +62,7 @@ async function open(
 	locale = "en-US",
 	photos: Record<string, string> = {},
 	withShell = false,
+	api: CoreApi = databaseCore,
 ) {
 	const assets = fakeAssets(
 		{ state: "ready", version: "16.23" },
@@ -72,13 +77,107 @@ async function open(
 				<DatabaseScreen />
 			)}
 		</AssetsProvider>,
-		databaseCore,
+		api,
 		locale,
 		"real",
 	);
 	await screen.findByRole("table", {}, { timeout: 20_000 });
 	return userEvent.setup();
 }
+
+it.each([
+	"season.overview",
+	"career.trajectory",
+	"career.stats",
+	"content.previousStats",
+] as const)("recovers the card after %s fails", async (kind) => {
+	let attempts = 0;
+	await renderWithCore(
+		<CardStats
+			source={{ sessionId: 1, career: kind !== "content.previousStats" }}
+			player={{ id: "Keine", handle: "Keine" }}
+		/>,
+		{
+			...databaseCore,
+			query: async (request) => {
+				if (request.kind === kind && attempts++ === 0)
+					return { ok: false, error: { code: "internal-error", params: {} } };
+				if (request.kind === "season.overview")
+					return { ok: true, view: { year: 2027, competitions: [] } };
+				if (request.kind === "career.trajectory")
+					return { ok: true, view: { stints: [] } };
+				return { ok: true, view: { year: 2026, lines: [] } };
+			},
+		},
+		"es-ES",
+	);
+	expect((await screen.findByRole("alert")).textContent).toContain(
+		"El núcleo falló",
+	);
+	await userEvent
+		.setup()
+		.click(screen.getByRole("button", { name: "Reintentar" }));
+	expect(
+		await screen.findByText("Sin datos de la temporada real"),
+	).toBeTruthy();
+});
+
+it.each(["career.overview", "career.leaders"] as const)(
+	"retries %s in career leaders",
+	async (kind) => {
+		const session = await opened;
+		if (!session.ok) throw new Error(session.error.code);
+		let attempts = 0;
+		await renderWithCore(
+			<CareerSessionProvider
+				session={session.sessionId}
+				date="2027-01-01"
+				content="real"
+			>
+				<BrowseSessionProvider>
+					<StatLeaders players={[]} teams={[]} onOpen={() => {}} />
+				</BrowseSessionProvider>
+			</CareerSessionProvider>,
+			{
+				...databaseCore,
+				query: async (request) => {
+					if (request.kind === "season.overview")
+						return {
+							ok: true,
+							view: { year: 2027, competitions: [{ id: "LCK" }] },
+						};
+					if (request.kind === "career.trajectory")
+						return { ok: true, view: { stints: [] } };
+					if (
+						request.kind === kind &&
+						(request.kind === "career.overview" ||
+							(request.params as { season: unknown }).season === 2027) &&
+						attempts++ === 0
+					)
+						return { ok: false, error: { code: "internal-error", params: {} } };
+					if (request.kind === "career.overview")
+						return { ok: true, view: { team: "T1" } };
+					if (request.kind === "career.leaders")
+						return {
+							ok: true,
+							view: { view: "players", year: 2027, lines: [] },
+						};
+					return databaseCore.query(request);
+				},
+			},
+			"en-US",
+			"real",
+		);
+		expect((await screen.findByRole("alert")).textContent).toContain(
+			"The core failed",
+		);
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Retry" }));
+		expect(await screen.findByText(/Nobody has 8 games/)).toBeTruthy();
+		expect(attempts).toBe(2);
+	},
+);
 
 const status = () =>
 	within(screen.getByRole("region", { name: "Players" })).getByRole("status")
@@ -553,6 +652,48 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		);
 		expect(card.getByRole("region", { name: "Champion pool" })).toBeTruthy();
 	});
+
+	it("opens Keine on the LCP Mid line even with more games in CBLOL", async () => {
+		const user = await open();
+		await user.click(tab("Leaders"));
+		await user.click(await screen.findByRole("combobox", { name: "League" }));
+		await user.click(await screen.findByRole("option", { name: "LCP" }));
+		const search = await screen.findByPlaceholderText("Player or team");
+		await user.type(search, "Keine");
+		await user.click(await screen.findByText("Keine"));
+		const card = within(
+			await screen.findByRole("dialog", { name: "Player card: Keine" }),
+		);
+		expect(await card.findByText(/^15 games,/)).toBeTruthy();
+		expect(
+			card.getByRole("radio", { name: "LCP, Mid", checked: true }),
+		).toBeTruthy();
+	});
+
+	it.each(["content.previousStats", "content.previousLeaders"] as const)(
+		"retries %s only on request",
+		async (kind) => {
+			let failures = 0;
+			const user = await open("en-US", {}, false, {
+				...databaseCore,
+				query: async (request) => {
+					if (request.kind === kind && failures++ === 0)
+						return { ok: false, error: { code: "internal-error", params: {} } };
+					return databaseCore.query(request);
+				},
+			});
+			await user.click(tab("Leaders"));
+			expect((await screen.findByRole("alert")).textContent).toContain(
+				"The core failed",
+			);
+			expect(failures).toBe(1);
+			await user.click(screen.getByRole("button", { name: "Retry" }));
+			expect(
+				await screen.findByRole("table", { name: "Stat leaders" }),
+			).toBeTruthy();
+			expect(failures).toBe(2);
+		},
+	);
 
 	it("U7: Leaders lists the real season's players of a league; a row opens the card on its stats", async () => {
 		const user = await open();

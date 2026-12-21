@@ -3,7 +3,9 @@ import { useState } from "react";
 import { PlayerStatsView } from "./player-stats";
 import { StatRadar } from "./stat-radar";
 import type { StatSeason } from "./stat-text";
+import { StatsError } from "./stats-error";
 import {
+	failedQuery,
 	type StatsSource,
 	useSeasonStats,
 	useStatSeasons,
@@ -26,11 +28,23 @@ const linesOf = (lines: readonly PlayerStatLine[] | undefined, id: string) =>
 const mainLine = (lines: readonly PlayerStatLine[]) =>
 	[...lines].sort((a, b) => b.games - a.games)[0];
 
+function defaultSeason(
+	year: number | null,
+	lines: readonly PlayerStatLine[] | undefined,
+	player: string,
+): StatSeason {
+	return year !== null &&
+		linesOf(lines, player).some(({ games }) => games >= MIN_GAMES)
+		? year
+		: "previous";
+}
+
 export function CardStats({
 	source,
 	player,
 	compare,
 	initialSeason,
+	initialLine,
 }: {
 	source: StatsSource;
 	player: Who;
@@ -38,6 +52,7 @@ export function CardStats({
 	compare?: Who | undefined;
 	/** The season to open on, such as the one of the leaders it came from. */
 	initialSeason?: StatSeason | undefined;
+	initialLine?: PlayerStatLine | undefined;
 }) {
 	const seasons = useStatSeasons(source);
 	const ids = compare ? [player.id, compare.id] : [player.id];
@@ -51,23 +66,29 @@ export function CardStats({
 	const [chosen, setChosen] = useState(initialSeason);
 	const settled =
 		chosen !== undefined ||
-		(seasons.ready && (seasons.current === null || current !== undefined));
-	const playing =
-		seasons.current !== null &&
-		linesOf(current?.lines, player.id).some(({ games }) => games >= MIN_GAMES);
-	const season: StatSeason =
-		chosen ??
-		(playing && seasons.current !== null ? seasons.current : "previous");
+		(seasons.ready && (seasons.current === null || current.data !== undefined));
+	const season =
+		chosen ?? defaultSeason(seasons.current, current.data?.lines, player.id);
 	const selected = useSeasonStats(source, season, ids, settled);
-	if (!settled || !selected || !previous) return <div className="flex-1" />;
-	const compared = compare && mainLine(linesOf(selected.lines, compare.id));
+	const failure =
+		seasons.failure ??
+		failedQuery(previous, selected) ??
+		(chosen === undefined && seasons.current !== null
+			? failedQuery(current)
+			: undefined);
+	if (failure) return <StatsError {...failure} />;
+	if (!settled || !selected.data || !previous.data)
+		return <div className="flex-1" />;
+	const compared =
+		compare && mainLine(linesOf(selected.data.lines, compare.id));
 	return (
 		<PlayerStatsView
 			seasons={seasons.seasons}
-			previousYear={previous.year}
+			previousYear={previous.data.year}
 			season={season}
 			onSeasonChange={setChosen}
-			lines={linesOf(selected.lines, player.id)}
+			initialLine={season === initialSeason ? initialLine : undefined}
+			lines={linesOf(selected.data.lines, player.id)}
 			radar={(line) => (
 				<StatRadar
 					season={season}
