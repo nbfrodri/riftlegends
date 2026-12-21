@@ -1,8 +1,15 @@
-import type { ContentDatabase, ContentSet } from "@rift-legends/contracts";
+import type {
+	AiContent,
+	ContentDatabase,
+	ContentSet,
+} from "@rift-legends/contracts";
 import { QueryRejection } from "../server/dispatcher";
 import { championPool, namedContent } from "./options";
 import { roleAverages } from "./role-averages";
 import type { SeriesState } from "./series";
+
+type Player = AiContent["players"][number];
+export type RosterPlayer = Omit<Player, "team"> & { team: string | null };
 
 /**
  * The `content.database` query (#443): every team and every player of the
@@ -12,6 +19,7 @@ import type { SeriesState } from "./series";
 export const viewDatabase = (
 	state: SeriesState,
 	params: { content?: ContentSet | undefined } = {},
+	roster?: readonly RosterPlayer[],
 ): ContentDatabase | QueryRejection => {
 	const set = namedContent(state, params);
 	if (set instanceof QueryRejection) return set;
@@ -29,7 +37,7 @@ export const viewDatabase = (
 			coach,
 		}),
 	);
-	const players = (set.content?.players ?? []).flatMap(
+	const players = (roster ?? set.content?.players ?? []).flatMap(
 		({
 			id,
 			team,

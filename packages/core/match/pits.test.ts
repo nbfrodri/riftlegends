@@ -1,4 +1,4 @@
-import type { MatchEvent, PitTimers } from "@rift-legends/contracts";
+import type { Drake, MatchEvent, PitTimers } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { max } from "../math";
@@ -19,6 +19,7 @@ const PIT: Record<Kind, keyof PitTimers> = {
 	herald: "baron",
 	baron: "baron",
 };
+const THREE: Drake[] = ["cloud", "ocean", "ocean"];
 const KINDS = Object.keys(PIT) as Kind[];
 
 /**
@@ -101,12 +102,13 @@ describe("pit timers (#886)", () => {
 
 	it("with a soul the dragons end and the elder comes six minutes after it (#905)", () => {
 		// Blue's fourth dragon at 18:20: the elder at 24:20.
-		const soul = applyEvents(at(19, side({ dragons: 3 })), [
+		const soul = applyEvents(at(19, side({ drakes: THREE })), [
 			{
 				game: 1,
 				minute: 19,
 				second: 20,
 				kind: "dragon",
+				drake: "ocean",
 				side: "blue",
 				zone: "dragon-pit",
 				kills: [],
@@ -132,8 +134,8 @@ describe("pit timers (#886)", () => {
 
 	it("with three dragons each the dragons go on and no elder comes", () => {
 		const level = {
-			...side({ dragons: 3 }),
-			red: { ...start.red, dragons: 3 },
+			...side({ drakes: THREE }),
+			red: { ...start.red, drakes: THREE },
 		};
 		expect(pitTimers(at(50, level)).dragon).toMatchObject({
 			objective: "dragon",

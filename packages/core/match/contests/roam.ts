@@ -46,14 +46,6 @@ const LAST_MINUTE = 14;
 /** The pros' gaps between the deaths of one moment, 1 s to 15 s (`deathGaps`). */
 const GAPS = plays.deathGaps.slice(0, 15);
 /**
- * Scale, per 10,000, of the pros' chance of a roam after a kill in each lane
- * (`plays / situations` of `pro-plays.json`, `roams`). The simulation has its
- * own kills in the lanes and the roamer can lose the play, so this sets the
- * real pool to the pros' 0.38 roam plays a game, measured over seeds 0–999
- * (not one seed). A balance constant; to the rules with #1347.
- */
-const ROAM_SCALE = 8700;
-/**
  * The middle of the real starting mids' and supports' roaming and lane
  * pressure (72 and 72; 73 for the supports): a roamer there roams at the
  * pros' rate (V19).
@@ -71,11 +63,17 @@ const POINTS_PER_POINT = 1500;
 
 const { situations, plays: roamPlays, roamers, kinds: roamKinds } = plays.roams;
 
-/** The pros' chance, per 10,000, of a roam play after a kill in `lane`. */
-function proChance(lane: Lane) {
+/**
+ * The pros' chance, per 10,000, of a roam play after a kill in `lane`
+ * (`plays / situations` of `pro-plays.json`, `roams`), on the scale of the
+ * rules: the simulation has its own kills in the lanes and the roamer can lose
+ * the play.
+ */
+function proChance(state: MatchState, lane: Lane) {
 	const i = LANES.indexOf(lane);
 	const asked = situations[i] ?? 0;
-	return asked > 0 ? idiv((roamPlays[i] ?? 0) * ROAM_SCALE, asked) : 0;
+	const scale = state.context.rules.plays.roam;
+	return asked > 0 ? idiv((roamPlays[i] ?? 0) * scale, asked) : 0;
 }
 
 /**
@@ -112,7 +110,7 @@ export function roamChance(
 	);
 	const kind = kindRate(roamer, state.context[side].kinds[roamer]);
 	const chance = idiv(
-		proChance(lane) * kind * (scale > 1 ? scale : 1),
+		proChance(state, lane) * kind * (scale > 1 ? scale : 1),
 		100 * 10_000,
 	);
 	return chance > 10_000 ? 10_000 : chance < 1 ? 1 : chance;

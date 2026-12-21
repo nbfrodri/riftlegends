@@ -167,19 +167,22 @@ export function readHistory(db: DatabaseSync) {
 			)
 			.all()
 			.map((r) => rosterRow.parse(r)),
-		moves: db
-			.prepare("SELECT * FROM projections_moves ORDER BY position,rowid")
-			.all()
-			.map((row) => {
-				const { post, coach, ...fields } = moveRow.parse(row);
-				return {
-					...fields,
-					post: post === null ? null : staffPost.parse(JSON.parse(post)),
-					coach:
-						coach === null
-							? undefined
-							: z.string().nullable().parse(JSON.parse(coach)),
-				};
-			}),
+		moves: readMoves(db),
 	};
 }
+
+export const readMoves = (db: DatabaseSync) =>
+	db
+		.prepare("SELECT * FROM projections_moves ORDER BY position,rowid")
+		.all()
+		.map((row) => {
+			const { post, coach, ...fields } = moveRow.parse(row);
+			return {
+				...fields,
+				post: post === null ? null : staffPost.parse(JSON.parse(post)),
+				coach:
+					coach === null
+						? undefined
+						: z.string().nullable().parse(JSON.parse(coach)),
+			};
+		});
