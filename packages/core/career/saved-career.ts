@@ -9,13 +9,13 @@ import {
 } from "./career";
 import { initialManagers } from "./managers";
 import {
-	keepSeason,
 	readKeptSeason,
 	readRecords,
 	type SavedSeason,
 	type SeriesRow,
+	saveSeason,
 } from "./saved-season";
-import { readState, writeState } from "./state-json";
+import { readState, StateJson, writeFields, writeState } from "./state-json";
 
 // How a career is saved and read back (plan 13, #729): one JSON state with its
 // season, one row per series record (#727) and its content copy, written once
@@ -64,9 +64,9 @@ export function saveCareer(
 		managers,
 		season,
 	} = careerOf(state);
-	const { kept, ...rows } = keepSeason(season, previous?.career?.season);
+	const { state: kept, ...rows } = saveSeason(season, previous?.career?.season);
 	return {
-		state: writeState({
+		state: writeFields({
 			id,
 			team,
 			versions,
@@ -81,7 +81,7 @@ export function saveCareer(
 			records,
 			staffPositions,
 			managers,
-			season: kept,
+			season: new StateJson(kept),
 		}),
 		...rows,
 	};

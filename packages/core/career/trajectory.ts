@@ -1,9 +1,47 @@
-import type { Projections, TrajectoryRow } from "./projections";
+import type { Projections } from "./projections";
 
 // The manager's trajectory (plan 14 §6, S8, Y1 to Y3): the club of each
 // stretch of each season, its dates, its results, objectives, titles and the
 // sacking, read from the projection of the career's facts. Reputation is not
 // in it: it is recomputed from the facts, never stored (R3).
+
+/**
+ * One step of the manager's trajectory (plan 14 §6, Y1): arriving at a club,
+ * a stage the club finished, an objective resolved or a sacking. `day` is the
+ * season day reached. Appended in the order of the facts.
+ */
+export type TrajectoryRow =
+	| {
+			readonly kind: "arrived";
+			/** Of its fact: the stretch starts there, and titles before are not its own. */
+			readonly position: number;
+			readonly year: number;
+			readonly team: string;
+			readonly day: number;
+	  }
+	| {
+			readonly kind: "result";
+			readonly year: number;
+			readonly team: string;
+			readonly competition: string;
+			readonly stage: string;
+			readonly rank: number;
+	  }
+	| {
+			readonly kind: "objective";
+			readonly year: number;
+			readonly team: string;
+			readonly met: boolean;
+	  }
+	| {
+			readonly kind: "sacked";
+			/** Of its fact: nothing the club does from there on counts. */
+			readonly position: number;
+			readonly year: number;
+			readonly team: string;
+			readonly day: number;
+			readonly reason: string;
+	  };
 
 /** A stretch of a season with one club; a change of club starts another. */
 interface TrajectoryStint {
@@ -43,10 +81,14 @@ export function trajectory({
 	honours,
 }: Pick<Projections, "trajectory" | "honours">) {
 	const stints: Draft[] = [];
+	const spans: { from: number; until: number }[] = [];
 	for (const row of rows as readonly TrajectoryRow[]) {
 		if (row.kind === "arrived") {
 			const previous = stints.at(-1);
 			if (previous?.year === row.year) previous.to = row.day;
+			const left = spans.at(-1);
+			if (left && row.position < left.until) left.until = row.position;
+			spans.push({ from: row.position, until: Number.POSITIVE_INFINITY });
 			stints.push({
 				year: row.year,
 				team: row.team,
@@ -60,7 +102,8 @@ export function trajectory({
 			continue;
 		}
 		const stint = stints.at(-1);
-		if (!stint) continue;
+		const span = spans.at(-1);
+		if (!stint || !span || stint.sacked) continue;
 		if (row.kind === "result") {
 			const { competition, stage, rank } = row;
 			stint.results.push({ competition, stage, rank });
@@ -68,13 +111,17 @@ export function trajectory({
 			stint.objectives[row.met ? "met" : "missed"]++;
 		} else {
 			stint.sacked = { reason: row.reason };
+			span.until = row.position;
 		}
 	}
-	for (const { year, competition, team } of honours) {
-		const stint = [...stints]
-			.reverse()
-			.find((entry) => entry.year === year && entry.team === team);
-		stint?.trophies.push(competition);
+	for (const { competition, team, position } of honours) {
+		const stint =
+			stints[
+				spans.findIndex(
+					({ from, until }) => from < position && position < until,
+				)
+			];
+		if (stint?.team === team) stint.trophies.push(competition);
 	}
 	return { stints } satisfies Trajectory;
 }
