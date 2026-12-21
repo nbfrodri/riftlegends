@@ -329,12 +329,14 @@ describe("C7 a split already under way when the user arrives", () => {
 
 	it("leaves the objectives of the splits after it as they count", () => {
 		const missed = trustWith(false, [false]);
-		expect(missed.trust).toBe(0);
+		expect(missed.trust).toBeGreaterThan(0);
+		expect(missed.trust).toBeLessThan(10000);
+		expect(trustWith(false, [false, false]).trust).toBe(0);
 		expect(missed.steps).toMatchObject([
 			{ objectives: [{ id: "later-0", met: false }] },
 		]);
 		const met = trustWith(true, [false]);
-		expect(met.trust).toBeGreaterThan(0);
+		expect(met.trust).toBeGreaterThan(missed.trust);
 		expect(met.trust).toBeLessThan(10000);
 	});
 

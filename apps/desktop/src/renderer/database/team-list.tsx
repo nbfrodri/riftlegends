@@ -110,7 +110,7 @@ export function TeamList({
 											<PlayerStatusIcon
 												status="substitute"
 												role={player.role}
-												size={16}
+												size={20}
 											/>
 										) : (
 											<span className="text-[12px] text-muted">

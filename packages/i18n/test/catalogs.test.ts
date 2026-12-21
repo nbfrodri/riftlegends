@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PLAYER_NATURES } from "../../contracts/draft/player-natures";
 import { MATCH_CAUSE_KEYS } from "../../core/match/cause-keys";
+import { IDENTITY_IDS } from "../../core/match/composition/identities";
+import { PLAYS } from "../../core/match/composition/plans";
 import en from "../locales/en.json" with { type: "json" };
 import es from "../locales/es.json" with { type: "json" };
 import { competitionStageName, createI18n } from "../src/index";
@@ -96,6 +98,18 @@ it.each(["es", "en"] as const)(
 			(key) => (catalog[`draft.match.causeTag.${key}`] ?? "").length > 16,
 		);
 		expect(long).toEqual([]);
+	},
+);
+
+it.each(["es", "en"] as const)(
+	"names every identity and play of a game plan in %s (#355)",
+	(locale) => {
+		const catalog = causeCatalogs[locale];
+		const missing = [
+			...IDENTITY_IDS.map((id) => `draft.plan.composition.identity.${id}`),
+			...PLAYS.map((play) => `draft.plan.composition.play.${play}`),
+		].filter((key) => !catalog[key]?.trim());
+		expect(missing).toEqual([]);
 	},
 );
 

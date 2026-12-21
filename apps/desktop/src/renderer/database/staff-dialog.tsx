@@ -56,11 +56,8 @@ function PostLevels({
 				{STAFF_ROLES.map((role) => {
 					const value = member.levels[role];
 					return (
-						<Tooltip key={role} content={help(role)}>
-							<p
-								aria-description={help(role)}
-								className="whitespace-nowrap text-[clamp(13px,1.9vh,17px)] text-muted"
-							>
+						<Tooltip key={role} focusable content={help(role)}>
+							<p className="whitespace-nowrap text-[clamp(13px,1.9vh,17px)] text-muted focus-visible:outline-offset-1">
 								<span>{t(`staff.role.${role}`)}</span>
 								<strong
 									className={`block font-display text-[clamp(26px,4.7vh,46px)] leading-tight tabular-nums ${levelColor[levelOf(value)]}`}

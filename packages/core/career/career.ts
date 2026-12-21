@@ -16,6 +16,7 @@ import { initialSeries } from "../draft/series";
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
+import { type AiBoard, reviewAiBoards } from "./ai-boards";
 import { initialManagers } from "./managers";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
@@ -93,6 +94,8 @@ export interface Career {
 	 * season's seed. The user's club has none.
 	 */
 	readonly managers: readonly AiManager[];
+	/** Derived from competition results, never written to the save. */
+	readonly aiBoards: ReadonlyMap<string, AiBoard>;
 }
 
 export interface CareerState {
@@ -151,6 +154,7 @@ export function createCareer(
 	if (!created.ok) return created;
 	const board = boardObjectives(payload, team);
 	const opened = created.state.season;
+	const managers = opened ? initialManagers(opened, content, team) : [];
 	const versions = {
 		game: state.setup.gameVersion,
 		content: content.version,
@@ -177,7 +181,8 @@ export function createCareer(
 				offers: [],
 				records: [],
 				staffPositions: {},
-				managers: opened ? initialManagers(opened, content, team) : [],
+				managers,
+				aiBoards: reviewAiBoards(opened, { team, managers, sacking }),
 			},
 		},
 		facts: [

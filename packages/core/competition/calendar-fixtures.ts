@@ -65,6 +65,20 @@ function bracketSlots(
 
 type Swiss = Extract<Stage["play"], { type: "swiss" }>;
 
+function advanceRecords(
+	records: ReadonlyMap<number, number>,
+	round: number,
+	wins: number,
+	losses: number,
+) {
+	const next = new Map<number, number>();
+	for (const [won, count] of records) {
+		if (won + 1 < wins) next.set(won + 1, (next.get(won + 1) ?? 0) + count / 2);
+		if (round - won < losses) next.set(won, (next.get(won) ?? 0) + count / 2);
+	}
+	return next;
+}
+
 /** Same-record pairings have fixed counts until a record has an odd field.
  * From that point reserve for all remaining teams, regardless of results. */
 function swissSlots({ size, wins, losses, maxRounds }: Swiss): FixtureSlot[] {
@@ -84,13 +98,7 @@ function swissSlots({ size, wins, losses, maxRounds }: Swiss): FixtureSlot[] {
 		previous = current;
 		splitRecords ||= [...records.values()].some((count) => count % 2 !== 0);
 		if (splitRecords) continue;
-		const next = new Map<number, number>();
-		for (const [won, count] of records) {
-			if (won + 1 < wins)
-				next.set(won + 1, (next.get(won + 1) ?? 0) + count / 2);
-			if (round - won < losses) next.set(won, (next.get(won) ?? 0) + count / 2);
-		}
-		records = next;
+		records = advanceRecords(records, round, wins, losses);
 		active = [...records.values()].reduce((sum, count) => sum + count, 0);
 	}
 	return slots;
@@ -116,29 +124,39 @@ export function stageFixtures(
 
 	const entrants =
 		ids ?? Array.from({ length: play.size }, (_, index) => String(index + 1));
-	const special = play.type === "groups" ? play.finalRound : undefined;
-	let days: ReturnType<typeof roundRobin>;
-	if (play.type === "roundRobin") {
-		days = roundRobin(entrants, play.rounds);
-	} else {
-		const groups =
-			ready?.groups ??
-			seedGroups(
-				node,
-				entrants.map((team) => ({
-					team,
-					league: "",
-					region: "",
-					initialSeed: 0,
-				})),
-			).groups ??
-			[];
-		const schedule =
-			play.seeding === "cross" ? crossGroupSchedule : groupSchedule;
-		days = special
-			? balancedCrossSchedule(groups[0] ?? [], groups[1] ?? [])
-			: schedule(groups, play.inner.rounds);
-	}
+	if (play.type === "roundRobin")
+		return {
+			fixtures: matchdaySlots(
+				roundRobin(entrants, play.rounds),
+				ready !== undefined,
+			),
+		};
+	const groups =
+		ready?.groups ??
+		seedGroups(
+			node,
+			entrants.map((team) => ({
+				team,
+				league: "",
+				region: "",
+				initialSeed: 0,
+			})),
+		).groups ??
+		[];
+	const schedule =
+		play.seeding === "cross" ? crossGroupSchedule : groupSchedule;
+	const days = play.finalRound
+		? balancedCrossSchedule(groups[0] ?? [], groups[1] ?? [])
+		: schedule(groups, play.inner.rounds);
+	return { fixtures: matchdaySlots(days, ready !== undefined, play) };
+}
+
+function matchdaySlots(
+	days: ReturnType<typeof roundRobin>,
+	ready: boolean,
+	groups?: Extract<Stage["play"], { type: "groups" }>,
+): FixtureSlot[] {
+	const special = groups?.finalRound;
 	const fixtures: FixtureSlot[] = [];
 	for (const [round, day] of days.entries()) {
 		const final = special && round === days.length - 1 ? special : undefined;
@@ -149,14 +167,13 @@ export function stageFixtures(
 				teams: ready ? [a, b] : [null, null],
 				entrants: [a, b],
 				after,
-				...(special &&
-					play.type === "groups" && {
-						bestOf: final?.bestOf ?? play.inner.bestOf,
-						groupPoints: final?.groupPoints ?? 1,
-					}),
+				...(special && {
+					bestOf: final?.bestOf ?? groups.inner.bestOf,
+					groupPoints: final?.groupPoints ?? 1,
+				}),
 				...(final && { earliestWeek: final.week }),
 			});
 		}
 	}
-	return { fixtures };
+	return fixtures;
 }
