@@ -8,7 +8,8 @@ import { meta, tempDir } from "./toy";
 
 const dir = tempDir();
 
-it.each(scenarios)("reopens the AI board after %s", (scenario) => {
+const cases = [...scenarios, "vacancy"] as const;
+it.each(cases)("reopens the AI board after %s", (scenario) => {
 	const { game, facts, saved } = boardCareer(scenario);
 	const path = join(dir(), "board.sqlite");
 	createCareer(path, {
@@ -30,6 +31,14 @@ it.each(scenarios)("reopens the AI board after %s", (scenario) => {
 	const { state } = game.session();
 	const back = readCareer(state.setup, checked, loaded.boardFacts);
 	const board = back.career?.aiBoards.get("forge");
+	if (scenario === "vacancy") {
+		const left = facts.filter(({ type }) => type === "career.managerLeft");
+		expect(left).toMatchObject([{ team: "forge", reason: "sacked" }]);
+		expect(
+			back.career?.managers.find(({ id }) => id === left[0]?.manager)?.team,
+		).toBeNull();
+		expect(back.career?.managers).toEqual(state.career?.managers);
+	}
 	expect(board?.previous).toBeUndefined();
 	expect(board?.reason).toBeNull();
 	expect(back.career?.aiBoards).toEqual(state.career?.aiBoards);

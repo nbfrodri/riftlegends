@@ -1,7 +1,7 @@
 import { checkSavedCareer } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { reviewAiBoards } from "./ai-boards";
+import { applyAiVerdicts } from "./ai-boards";
 import { boardCareer, scenarios } from "./ai-boards.fixtures";
 import { playToTheEnd } from "./career.fixtures";
 import { parseCareer, readCareer } from "./saved-career";
@@ -55,10 +55,19 @@ it("waits for a new club verdict after activation, even across other board revie
 				});
 				const { career } = readCareer(setup, checked, history);
 				if (!career) throw new Error("no career");
-				let boards = career.aiBoards;
-				for (let i = 0; i < reviews; i++)
-					boards = reviewAiBoards(career.season.season, career, boards);
-				expect(boards.get("forge")?.reason).toBe(misses === 2 ? null : "grave");
+				let aiBoards = career.aiBoards;
+				for (let i = 0; i < reviews; i++) {
+					const result = applyAiVerdicts(
+						{ ...career, aiBoards },
+						career.season.season,
+					);
+					expect(result.facts).toEqual([]);
+					expect(result.managers).toEqual(career.managers);
+					aiBoards = result.aiBoards;
+				}
+				expect(aiBoards.get("forge")?.reason).toBe(
+					misses === 2 ? null : "grave",
+				);
 			},
 		),
 	);
