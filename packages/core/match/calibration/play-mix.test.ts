@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { lazy } from "../../test/lazy";
+import { TEMPLATES } from "../fixtures/identities";
+import { playMix } from "./play-mix";
+
+// K10 (plan 08, #355): the composition decides the mix of plays. 600 games
+// per identity, 300 on each side, against the same balanced rival.
+
+const PER_SIDE = 300;
+const mixes = Object.fromEntries(
+	(Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]).map((id) => [
+		id,
+		lazy(() => playMix(id, PER_SIDE)),
+	]),
+) as Record<keyof typeof TEMPLATES, () => ReturnType<typeof playMix>>;
+
+const between = (value: number, min: number, max: number) => {
+	expect(value).toBeGreaterThanOrEqual(min);
+	expect(value).toBeLessThanOrEqual(max);
+};
+
+describe("K10 · play mix by composition", () => {
+	it("poke starts 2 to 5 sieges, at least one more than engage", () => {
+		const { sieges } = mixes.siege();
+		between(sieges, 2, 5);
+		expect(sieges - mixes.collapse().sieges).toBeGreaterThanOrEqual(1);
+	}, 600_000);
+
+	it("engage starts 3 to 7 fights of five, at least one more than poke", () => {
+		const { fiveOnFive } = mixes.collapse();
+		between(fiveOnFive, 3, 7);
+		expect(fiveOnFive - mixes.siege().fiveOnFive).toBeGreaterThanOrEqual(1);
+	}, 600_000);
+
+	it("split takes 1 to 3 more side turrets than front-to-back", () => {
+		between(mixes.sidelanes().sideTowers - mixes.backline().sideTowers, 1, 3);
+	}, 600_000);
+
+	it("tempo takes 1 to 2 more early objectives than scaling", () => {
+		between(
+			mixes.earlyTempo().earlyObjectives - mixes.lateScaling().earlyObjectives,
+			1,
+			2,
+		);
+	}, 600_000);
+});

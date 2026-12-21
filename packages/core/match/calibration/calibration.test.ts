@@ -1225,8 +1225,7 @@ describe.each(POOLS)(
 				}
 			});
 
-			// K10: https://github.com/nbfrodri/riftlegends/issues/355; K15: https://github.com/nbfrodri/riftlegends/issues/354
-			test.todo("K10 · play mix by composition");
+			// K15: https://github.com/nbfrodri/riftlegends/issues/354
 			test.todo("K15 · power curves and early fade");
 
 			describe("K12–K13 · ultimates as a fight resource (#339)", () => {

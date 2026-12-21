@@ -1,0 +1,141 @@
+import type { Side } from "@rift-legends/contracts";
+import { describe, expect, it } from "vitest";
+import { scenario } from "./calibration/scenarios";
+import { gamePlan } from "./composition/plans";
+import { fightChance, fightPlay } from "./contests/fights";
+import { huntChance } from "./contests/hunt";
+import { objectiveBonuses } from "./contests/objectives";
+import { TEMPLATES, withIdentities } from "./fixtures/identities";
+import { fightInitiator, plannedChance, startChance } from "./initiative";
+import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
+import { gameSecond } from "./player-state";
+import { createMatch, type MatchState } from "./state";
+
+// Plan 08 (#355): the composition decides the plays. What each identity goes
+// for is in `composition/plans.test.ts`; the mix of whole games, in K10 (`calibration/play-mix.test.ts`).
+
+const neutral = gamePlan({ primary: null, secondary: null });
+const setupOf = (
+	seed: number,
+	blue: keyof typeof TEMPLATES,
+	red: keyof typeof TEMPLATES,
+) =>
+	withIdentities(scenario(0, seed, "control"), TEMPLATES[blue], TEMPLATES[red]);
+const at = (state: MatchState, minute: number): MatchState => ({
+	...state,
+	minute,
+});
+const withoutPlans = (state: MatchState): MatchState => ({
+	...state,
+	context: { ...state.context, plans: { blue: neutral, red: neutral } },
+});
+
+describe("J4 · neutral plans change nothing", () => {
+	it("two teams without an identity bring no plan to any play", () => {
+		for (let seed = 0; seed < 20; seed++) {
+			const { events } = playMatch(
+				setupOf(seed, "none", "none"),
+				MATCH_CONTESTS,
+			);
+			expect(
+				events.flatMap((e) => e.causes).filter((c) => c.key === "gamePlan"),
+			).toEqual([]);
+		}
+	});
+
+	it("two equal plans leave who imposes each play as it was", () => {
+		const state = at(createMatch(setupOf(1, "collapse", "collapse")), 20);
+		for (const chance of [1000, 5000, 8000])
+			expect(startChance(state, "engage", chance)).toBe(chance);
+	});
+});
+
+describe("J1 · the plan moves how often each play comes", () => {
+	const late = (blue: keyof typeof TEMPLATES) =>
+		at(createMatch(setupOf(1, blue, "none")), 20);
+
+	it("picks hunt more and front-to-back less than a team without a plan", () => {
+		const base = huntChance(late("none"));
+		expect(huntChance(late("ambush"))).toBeGreaterThan(base);
+		expect(huntChance(late("backline"))).toBeLessThan(base);
+	});
+
+	it("engage fights more than poke, and most with an objective up", () => {
+		const now = gameSecond(20, 30);
+		const chance = (id: "collapse" | "siege", up: boolean) => {
+			const state = late(id);
+			const none = { dragon: 9999, herald: 9999, baron: 9999, elder: 9999 };
+			const seen = up
+				? state
+				: { ...state, objectives: { ...state.objectives, ...none } };
+			const play = fightPlay(seen, now);
+			expect(play).toBe(up ? "objectiveFight" : "fight");
+			return plannedChance(seen, play, fightChance(seen, now));
+		};
+		expect(chance("collapse", false)).toBeGreaterThan(chance("siege", false));
+		expect(chance("collapse", true)).toBeGreaterThan(chance("collapse", false));
+	});
+
+	it("scaling concedes the early pits and takes them back after 26:00", () => {
+		const state = createMatch(setupOf(1, "lateScaling", "none"));
+		const points = (minute: number) =>
+			objectiveBonuses(at(state, minute), "dragon", gameSecond(minute, 0))
+				.blue.filter((c) => c.key === "gamePlan")
+				.reduce((sum, c) => sum + c.points, 0);
+		expect(points(8)).toBeLessThan(0);
+		expect(points(30)).toBeGreaterThan(0);
+	});
+});
+
+describe("J2 · who starts a fight", () => {
+	const start = at(createMatch(setupOf(1, "collapse", "siege")), 20);
+	const seeded = (state: MatchState, seed: number): MatchState => ({
+		...state,
+		context: { ...state.context, seed },
+	});
+	const starts = (state: MatchState, chance: number) =>
+		Array.from({ length: 2000 }, (_, seed) =>
+			fightInitiator(seeded(state, seed), chance),
+		).filter((side) => side === "blue").length / 20;
+
+	it("the team that looks for it, and more when the state favours it too", () => {
+		// 170 against 60: 74 % of the level fights.
+		expect(starts(start, 5000)).toBeGreaterThan(70);
+		expect(starts(start, 5000)).toBeLessThan(78);
+		expect(starts(start, 2000)).toBeLessThan(starts(start, 5000));
+		expect(starts(withoutPlans(start), 5000)).toBeGreaterThan(46);
+		expect(starts(withoutPlans(start), 5000)).toBeLessThan(54);
+	});
+
+	it("every fight says who started it, and that never moves who wins it", () => {
+		const outcome = (state: MatchState) =>
+			playMinute(state, MATCH_CONTESTS).events.filter(
+				(e) => e.kind === "fight",
+			);
+		const starters = new Set<Side | undefined>();
+		let fights = 0;
+		for (let seed = 0; seed < 300; seed++) {
+			const state = seeded(start, seed);
+			const { plans } = state.context;
+			const swapped = {
+				...state,
+				context: {
+					...state.context,
+					plans: {
+						blue: { ...plans.blue, engage: plans.red.engage },
+						red: { ...plans.red, engage: plans.blue.engage },
+					},
+				},
+			};
+			const mine = outcome(state);
+			const theirs = outcome(swapped);
+			fights += mine.length;
+			for (const fight of mine) starters.add(fight.initiator);
+			const strip = ({ initiator: _, ...fight }: (typeof mine)[number]) =>
+				fight;
+			expect(mine.map(strip)).toEqual(theirs.map(strip));
+		}
+		expect(fights).toBeGreaterThan(20);
+		expect([...starters].sort()).toEqual(["blue", "red"]);
+	});
+});

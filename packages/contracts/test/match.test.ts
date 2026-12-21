@@ -78,6 +78,13 @@ describe("match.plan", () => {
 			team: "t1",
 			strategy: { tempo: "slow", objectives: "baron", risk: "safe" },
 			causes: [{ key: "tempo.own.late", points: -20000 }],
+			compositions: {
+				own: {
+					identities: ["collapse", "ambush"],
+					plays: [{ play: "engage", when: "from14", percent: 47 }],
+				},
+				rival: { identities: [], plays: [] },
+			},
 		};
 		expect(matchPlan.parse(view)).toEqual(view);
 		expect(
