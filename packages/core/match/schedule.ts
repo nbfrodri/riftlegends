@@ -8,6 +8,7 @@ import { laneMobility } from "./attribution/champion-weights";
 import { roll } from "./contests/contest";
 import { plannedChance } from "./initiative";
 import { LANERS, LANES, type Lane } from "./map-state";
+import { chanceWithin } from "./minute-chance";
 import { gameSecond } from "./player-state";
 import type { MatchState } from "./state";
 
@@ -21,35 +22,7 @@ import type { MatchState } from "./state";
 /** First minute of each span of three in which every lane fights once. */
 export const SPANS = [2, 5, 8, 11] as const;
 
-/**
- * Chance, per 10,000, of a gank in each minute from 3 to 14 before what the
- * teams bring. Set so that the real pool has the pro gank kills (K65: 1.90 a
- * game, E0). A balance constant.
- */
-const GANK_CHANCE = 1100;
-/**
- * What each point of a jungler's skirmishing and lane pressure above 50 adds
- * to that chance, per 10,000 of it: 50 is half a percent of the chance.
- */
-const GANK_PER_POINT = { skirmishing: 50, lanePressure: 50 } as const;
-/** What each team's tempo adds to it, per 10,000 of it. */
-const GANK_TEMPO = { slow: -1000, balanced: 0, fast: 1000 } as const;
 const GANK_LANES = ["top", "mid", "bot"] as const;
-/**
- * Chance, per 10,000, that the grubs are contested in a whole minute they are
- * up; a minute they are up for part of is in proportion. A balance constant
- * (K67; plan 45).
- */
-const GRUB_CHANCE = 5000;
-
-/**
- * A lane contest won in a duel ends in a kill this often, per 10,000. On the
- * variable calendar the early dives take their part of the lane kills (E4,
- * user, 12-12): measured over 1,000 seeds per pool, it keeps the real pool's
- * single deaths before 14:00 under K63's ceiling (3.32) and the top's
- * participation P10 inside K6 (1,150 put it out on the real-champions pool).
- */
-const SOLO_KILL = { today: 2500, variable: 1300 } as const;
 /**
  * Share, per 10,000, of the hunts a laner wins that the dives take (E4, user,
  * 12-12): the dives' kills come from kills a jungler does not score, so the
@@ -58,8 +31,6 @@ const SOLO_KILL = { today: 2500, variable: 1300 } as const;
  * 1,000 seeds per pool with the K6, K23, K24, K62, K63, K65, K68 and K16 bands.
  */
 const DIVE_HUNTS = 1000;
-/** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
-const GRUB_SPLIT = { today: 1500, variable: 2400 } as const;
 
 const stream = (state: MatchState, minute: number, id: number) =>
 	createRng(
@@ -90,20 +61,22 @@ const spanOf = (minute: number) =>
 /** What a side's jungler and plan add to the gank chance, per 10,000 of it. */
 const drive = (state: MatchState, side: Side) => {
 	const { skirmishing, lanePressure, strategy } = state.context[side];
+	const { gank } = state.context.rules.plays;
 	return (
-		(skirmishing.jungle - 50) * GANK_PER_POINT.skirmishing +
-		(lanePressure.jungle - 50) * GANK_PER_POINT.lanePressure +
-		GANK_TEMPO[strategy.tempo]
+		(skirmishing.jungle - 50) * gank.skirmishing +
+		(lanePressure.jungle - 50) * gank.lanePressure +
+		gank.tempo[strategy.tempo]
 	);
 };
 
 /** The chance of a gank in a minute, per 10,000, from what the teams bring. */
 function gankChance(state: MatchState) {
+	const base = state.context.rules.plays.gank.chance;
 	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
 	const chance = plannedChance(
 		state,
 		"gank",
-		idiv(GANK_CHANCE * (scale < 0 ? 0 : scale), 10_000),
+		idiv(base * (scale < 0 ? 0 : scale), 10_000),
 	);
 	return chance > 10_000 ? 10_000 : chance;
 }
@@ -133,16 +106,25 @@ export function gankLane(state: MatchState): Lane | null {
 	return GANK_LANES[weighted(rng, gankWeights(state))] ?? null;
 }
 
-/** Whether the grubs are contested in the current minute, if they are up. */
-export function grubContested(state: MatchState) {
-	const { first, despawn } = state.context.rules.objectives.grub;
+/**
+ * The chance, per 10,000, that the grubs are contested in the current minute:
+ * that of the seconds they are up in it (#1347).
+ */
+export function grubChance(state: MatchState) {
+	const { objectives, plays } = state.context.rules;
+	const { first, despawn } = objectives.grub;
 	const start = gameSecond(state.minute, 0);
 	const from = first > start ? first : start;
 	const to = despawn < start + 60 ? despawn : start + 60;
-	if (from >= to) return false;
-	const rng = stream(state, state.minute, CONTEST_IDS.grubSchedule);
-	return roll(rng, ((GRUB_CHANCE * (to - from)) / 60) | 0);
+	return from < to ? chanceWithin(plays.grub.contest, to - from) : 0;
 }
+
+/** Whether the grubs are contested in the current minute, if they are up. */
+export const grubContested = (state: MatchState) =>
+	roll(
+		stream(state, state.minute, CONTEST_IDS.grubSchedule),
+		grubChance(state),
+	);
 
 /** When the early contests happen and how often a lane duel ends in a kill. */
 export interface Calendar {
@@ -150,13 +132,15 @@ export interface Calendar {
 	/** The lane of the minute's gank; `"draw"` lets the gank draw it, as before E1. */
 	readonly gank: (state: MatchState) => Lane | "draw" | null;
 	readonly grub: (state: MatchState) => boolean;
-	readonly soloKill: number;
+	/** Chance, per 10,000, that a lane won in a duel ends in a kill. */
+	readonly soloKill: (state: MatchState) => number;
 	/**
 	 * First minute a lane duel can end in a kill: before it, the level-1 kills
 	 * are the invades' (plan 45, E5, user 13-12).
 	 */
 	readonly laneKillsFrom: number;
-	readonly grubSplit: number;
+	/** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
+	readonly grubSplit: (state: MatchState) => number;
 	/** Whether a won lane takes plates of the loser's outer tower. */
 	readonly plates: boolean;
 	/** Whether the game has hunts from 14:00 (plan 45, E2). */
@@ -183,9 +167,9 @@ export const TODAY: Calendar = {
 	lane: (state) => TODAY_LANES.has(state.minute),
 	gank: (state) => (TODAY_GANKS.has(state.minute) ? "draw" : null),
 	grub: () => true,
-	soloKill: SOLO_KILL.today,
+	soloKill: () => 2500,
 	laneKillsFrom: 1,
-	grubSplit: GRUB_SPLIT.today,
+	grubSplit: () => 1500,
 	plates: false,
 	hunts: false,
 	sieges: false,
@@ -204,9 +188,9 @@ export const VARIABLE: Calendar = {
 	},
 	gank: gankLane,
 	grub: grubContested,
-	soloKill: SOLO_KILL.variable,
+	soloKill: (state) => state.context.rules.plays.soloKill,
 	laneKillsFrom: 3,
-	grubSplit: GRUB_SPLIT.variable,
+	grubSplit: (state) => state.context.rules.plays.grub.split,
 	plates: true,
 	hunts: true,
 	sieges: true,

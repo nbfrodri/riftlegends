@@ -167,14 +167,18 @@ export function careerModule(options: CareerOptions): HostModule & {
 	 * state, a series record or a row this build does not write is a damaged
 	 * career (#966, #972), refused before the core reads it.
 	 */
-	const readSaved = (id: number, store: CareerStore) => {
+	const readSaved = (
+		id: number,
+		store: CareerStore,
+		moves: ReturnType<CareerStore["moves"]> = [],
+	) => {
 		const saved = store.load();
 		const checked = checkSavedCareer(parsed(saved));
 		if (!checked) throw new CareerUnreadable("Invalid saved career");
 		const read: Session<CareerState> = {
 			id,
 			position: saved.position,
-			state: readCareer(setup(), checked, saved.boardFacts),
+			state: readCareer(setup(), checked, saved.boardFacts, moves),
 			last: saved.last,
 		};
 		const upgraded = upgradeCareer(read);
@@ -210,7 +214,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		try {
 			// The library stamps the career only once its rules are this build's.
 			store = careers().open(id, (opened) => {
-				loaded = readSaved(open.session.id, opened);
+				loaded = readSaved(open.session.id, opened, opened.moves());
 			});
 		} catch (error) {
 			// A disk that cannot take the copy before an upgrade (#1160).
