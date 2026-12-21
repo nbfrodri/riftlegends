@@ -1,8 +1,8 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type Contest, paid } from "./contests/contest";
 import { FARM_SHARE, farmed, restOfEvent, split } from "./economy";
+import { nexusAt } from "./fixtures/nexus";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { playGame } from "./play";
@@ -114,26 +114,9 @@ describe("G1 · in real games", () => {
 		// earn its passive income. A contest of the test drops red's nexus at
 		// 25:00, the start of minute 26, whatever the rest of the game does.
 		const minute = 26;
-		const nexusAtZero: Contest = {
-			id: 9999,
-			due: (state) => state.minute === minute,
-			window: () => [0, 1],
-			resolve: () => [
-				{
-					kind: "nexus",
-					side: "blue",
-					zone: "base-red",
-					second: 0,
-					kills: [],
-					gold: paid("blue", 0),
-					chance: 5000,
-					causes: [],
-				},
-			],
-		};
 		const { events, snapshots } = playMatch(matchSetup({ seed: 0 }), [
 			...MATCH_CONTESTS,
-			nexusAtZero,
+			nexusAt(minute),
 		]);
 		expect(events.at(-1)).toMatchObject({ kind: "nexus", minute, second: 0 });
 		const [before, last] = snapshots.slice(-2);
