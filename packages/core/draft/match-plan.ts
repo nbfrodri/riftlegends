@@ -19,7 +19,6 @@ function composition(content: AiContent, picks: readonly string[]) {
 }
 
 /** Suggests a game plan from both completed drafts, independently of the series seed. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function viewPlan(state: SeriesState): MatchPlan | QueryRejection {
 	const { config, draft, content } = state;
 	if (state.phase !== "result" || !config || !draft) {
@@ -47,6 +46,15 @@ export function viewPlan(state: SeriesState): MatchPlan | QueryRejection {
 		});
 	}
 
+	return { game: state.game, team, ...recommend(own, rival) };
+}
+
+type Composition = NonNullable<ReturnType<typeof composition>>;
+
+function recommend(
+	own: Composition,
+	rival: Composition,
+): Pick<MatchPlan, "strategy" | "causes"> {
 	const causes: MatchPlan["causes"] = [];
 	/** Sums a lever and keeps only the causes that push the same way as the result, strongest first. */
 	const score = (lever: string, factors: Record<string, number>) => {
@@ -85,8 +93,6 @@ export function viewPlan(state: SeriesState): MatchPlan | QueryRejection {
 		late: rival.late - own.late,
 	});
 	return {
-		game: state.game,
-		team,
 		strategy: {
 			tempo: tempo > 0 ? "fast" : tempo < 0 ? "slow" : "balanced",
 			objectives:
