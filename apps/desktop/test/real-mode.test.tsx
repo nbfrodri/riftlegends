@@ -236,6 +236,10 @@ describe("real champions on the board (R4, A3)", () => {
 		for (const [index, mark] of marks.entries()) {
 			const star = stars[index] as HTMLElement;
 			expect(star.textContent).toBe("*");
+			expect(star.parentElement?.tabIndex).toBe(0);
+			expect(star.parentElement?.getAttribute("aria-description")).toContain(
+				"It cannot be measured with stats",
+			);
 			expect(star.getAttribute("aria-hidden")).toBe("true");
 			expect(mark.className).not.toContain("italic");
 			const value = Number(mark.textContent?.match(/^\d+/)?.[0]);

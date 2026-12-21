@@ -202,3 +202,27 @@ test("the broadcast header does not repeat who has first pick; the team column a
 	expect(header.textContent).not.toMatch(/First pick/);
 	expect(screen.getAllByText("First pick")).toHaveLength(1);
 });
+
+test("#1839 I12: reducing motion mid-turn stops the transition at the remaining fraction", async () => {
+	const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const matches = vi.spyOn(media, "matches", "get").mockReturnValue(false);
+	vi.spyOn(window, "matchMedia").mockReturnValue(media);
+	await start(true);
+	await advance(10000);
+	const bar = screen
+		.getByRole("timer")
+		.querySelector<HTMLElement>("[data-timer-bar]");
+	matches.mockReturnValue(true);
+	act(() => {
+		media.dispatchEvent(new Event("change"));
+	});
+	expect(bar?.style.transform).toBe("scaleX(0.667)");
+	expect(bar?.style.transitionDuration).toBe("");
+	matches.mockReturnValue(false);
+	act(() => {
+		media.dispatchEvent(new Event("change"));
+	});
+	expect(
+		Math.ceil(Number.parseFloat(bar?.style.transitionDuration ?? "") / 1000),
+	).toBe(20);
+});
