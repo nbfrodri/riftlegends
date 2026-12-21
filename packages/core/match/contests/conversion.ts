@@ -3,13 +3,19 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
-import { nexusTowersAt, rebuiltNexusTower } from "../map-state";
+import {
+	inhibitorDownIn,
+	nexusTowersAt,
+	rebuiltNexusTower,
+	towersDownAt,
+} from "../map-state";
 import { gameSecond } from "../player-state";
 import {
 	inhibitorDown,
 	LANES,
 	type Lane,
 	type MatchState,
+	nexusTowersDown,
 	other,
 } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
@@ -66,8 +72,63 @@ type Goal =
 	| { kind: "objective"; objective: Objective }
 	| { kind: "structure"; lane: Lane; next: Target };
 
+/** Whether a side with reach `how` can take `next` once it is there. */
+function allowed(next: Target, how: Reach) {
+	if (next.kind === "nexus") return how.closing;
+	if (next.kind === "inhibitor") return how.pressing;
+	return [true, how.inner, how.pressing, how.closing][next.tier - 1];
+}
+
+/** What `loser` has standing in `lane` at second `at`, from its outer tower to the nexus. */
+function wayToNexus(loser: Loss, lane: Lane, at: number): Target[] {
+	const laneTowers = ([1, 2, 3] as const).slice(towersDownAt(loser, lane, at));
+	const inhibitor: Target[] = inhibitorDownIn(loser, lane, at)
+		? []
+		: [{ kind: "inhibitor" }];
+	const nexusTowers = ([4, 4] as const).slice(nexusTowersDown(loser, at));
+	return [
+		...laneTowers.map((tier) => ({ kind: "tower", tier }) as const),
+		...inhibitor,
+		...nexusTowers.map((tier) => ({ kind: "tower", tier }) as const),
+		{ kind: "nexus" },
+	];
+}
+
 /**
- * What the winner goes for at second `at` of the game: the nexus and its
+ * The first structure on the quickest way to the nexus, if `side` can take
+ * it all before second `until`, when the rival is level again (#1848). From
+ * 25:00 the pros end the game within 60 s of 57 % of the fights that kill
+ * four or more with a lane open, and of 92 % with a base turret down.
+ */
+function finish(
+	state: MatchState,
+	side: Side,
+	how: Reach,
+	at: number,
+	until: number,
+): Goal | null {
+	const loser = state[other(side)];
+	const { cost } = state.context.rules.conversion;
+	let quickest = until - at;
+	let first: Goal | null = null;
+	for (const lane of LANES) {
+		const way = wayToNexus(loser, lane, at);
+		if (!way.every((next) => allowed(next, how))) continue;
+		const steps = way.map((next): Goal => ({ kind: "structure", lane, next }));
+		const seconds = steps.reduce(
+			(sum, step) => sum + costOf(cost, step, loser, at),
+			0,
+		);
+		if (seconds >= quickest) continue;
+		quickest = seconds;
+		first = steps[0] ?? null;
+	}
+	return first;
+}
+
+/**
+ * What the winner goes for at second `at` of the game: the end, if it has
+ * the time for it before `until` (`finish`), the nexus and its
  * towers, then a baron or elder, then the rest. With the base open the pros
  * end it: they take 0.10 barons a game with it open, and the sim took 0.26
  * going for the baron first (#1474).
@@ -77,7 +138,10 @@ function goal(
 	side: Side,
 	how: Reach,
 	at: number,
+	until: number,
 ): Goal | null {
+	const end = finish(state, side, how, at, until);
+	if (end) return end;
 	const found = structure(state[other(side)], at, how);
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
@@ -140,7 +204,7 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now);
+	const aim = goal(state, side, reach(state, side, now), now, open.until);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.
