@@ -178,7 +178,15 @@ export const curated: Readonly<Record<string, Profile>> = {
 	],
 	Kayn: [["jungle"], "physical", "mid", ["dive", "skirmish"], 5, 9, 6, true],
 	Kennen: [["top"], "magic", "mid", ["engage", "dive"], 8, 5, 3],
-	Khazix: [["jungle"], "physical", "mid", ["dive", "pick"], 3, 8, 2],
+	Khazix: [
+		["jungle"],
+		"physical",
+		"mid",
+		["dive", "pick", "skirmish"],
+		3,
+		8,
+		2,
+	],
 	Kindred: [
 		["jungle"],
 		"physical",

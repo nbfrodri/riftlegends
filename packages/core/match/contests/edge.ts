@@ -71,7 +71,7 @@ const XP_POINTS = 20;
 export const MID_GAME = 14;
 const LATE_GAME = 26;
 
-const phaseOf = (minute: number) =>
+export const phaseOf = (minute: number) =>
 	minute < MID_GAME ? "early" : minute < LATE_GAME ? "mid" : "late";
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748

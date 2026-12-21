@@ -20,9 +20,17 @@ const UNDER_TOWER = new Set<MatchEvent["kind"]>([
 ]);
 
 /**
+ * The side that goes under a tower in a play marked with one: the one that
+ * started a dive (E4) and the winner of any other play, under the loser's
+ * tower. The `initiator` of a fight says nothing of its tower (#355).
+ */
+export const diversOf = (e: MatchEvent): Side =>
+	e.kind === "dive" ? (e.initiator ?? e.side) : e.side;
+
+/**
  * K68 of one game, as the pros count it: in a play under a tower, the deaths
  * of the tower's side are dive kills and the others', divers' deaths. The
- * tower is the side's that did not start the play (E4).
+ * tower is the other side's (`diversOf`).
  */
 export function divesOf(
 	events: readonly MatchEvent[],
@@ -32,7 +40,7 @@ export function divesOf(
 	let diverDeaths = 0;
 	for (const e of events) {
 		if (e.tier === undefined || !UNDER_TOWER.has(e.kind)) continue;
-		const divers = e.initiator ?? e.side;
+		const divers = diversOf(e);
 		for (const k of e.kills) {
 			if (sides.get(k.victim) === divers) diverDeaths++;
 			else diveKills++;

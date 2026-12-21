@@ -215,11 +215,18 @@ export async function renderWithDraftCore(
 	match = packagedMatchContent,
 	draft = packagedDraftContent,
 	{
+		client = new QueryClient({
+			defaultOptions: {
+				queries: { retry: false },
+				mutations: { retry: false },
+			},
+		}),
 		assets,
 		content = "fictional",
 		aiPace: pace = "fast",
 		advanceAfter,
 	}: {
+		client?: QueryClient;
 		assets?: AssetsApi;
 		content?: "real" | "fictional";
 		aiPace?: AiPace;
@@ -234,9 +241,6 @@ export async function renderWithDraftCore(
 	);
 	const core = draftCore(match, draft, advanceAfter);
 	const i18n = await createI18n(locale);
-	const client = new QueryClient({
-		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-	});
 	const view = render(
 		<I18nextProvider i18n={i18n}>
 			<QueryClientProvider client={client}>

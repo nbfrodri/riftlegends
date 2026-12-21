@@ -67,7 +67,7 @@ export function PlayerPortrait({
 type CardSize = "panel" | "dialog";
 const CARD = {
 	panel: {
-		grid: "mt-2 gap-2",
+		grid: "gap-2",
 		card: "px-2.5 py-2",
 		heading: "mb-1 text-[12px]",
 		rows: "text-[12px] leading-[1.35]",
@@ -353,9 +353,10 @@ export function AttributeGrid<K extends string, A extends string>({
 								return (
 									<div
 										key={key}
-										className={`relative flex justify-between gap-2 ${style.row} ${minor.has(key) ? "opacity-50" : ""}`}
+										className={`relative flex justify-between gap-2 ${style.row} ${minor.has(key) ? "opacity-75" : ""}`}
 									>
 										<Tooltip
+											focusable
 											heading={
 												minor.has(key)
 													? t("draft.board.lowRelevance")
@@ -363,10 +364,7 @@ export function AttributeGrid<K extends string, A extends string>({
 											}
 											content={help(key)}
 										>
-											<dt
-												className="min-w-0 whitespace-nowrap text-muted"
-												aria-description={help(key)}
-											>
+											<dt className="min-w-0 whitespace-nowrap text-muted focus-visible:outline-offset-1">
 												{name(key)}
 											</dt>
 										</Tooltip>
@@ -375,10 +373,11 @@ export function AttributeGrid<K extends string, A extends string>({
 										>
 											{guessed.has(key) ? (
 												<Tooltip
+													focusable
 													heading={t("draft.board.estimated")}
 													content={t("draft.board.estimatedWhy")}
 												>
-													<span className="relative">
+													<span className="relative focus-visible:outline-offset-1">
 														{value}
 														{/* #858: estimated values keep their level color; only this mark sets them apart. */}
 														<span
