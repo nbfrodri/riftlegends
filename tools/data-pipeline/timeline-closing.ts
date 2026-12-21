@@ -1,6 +1,11 @@
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
 import { coreRules as rules } from "../../packages/core/pipeline.ts";
-import { conversionWindow, fightsOf, teamOf } from "./timeline-stats.ts";
+import {
+	conversionWindow,
+	fightsOf,
+	fightWinner,
+	teamOf,
+} from "./timeline-stats.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
 // How the pros close a game once a base is open (#1848): the fights that
@@ -87,12 +92,9 @@ export function openBaseDelays(
  * that won them, within 60 s, if it won them with the loser's base open.
  */
 function openBaseDelay(game: GameDigest, deaths: GameDigest["deaths"]) {
-	const blue = deaths.filter(([, pid]) => teamOf(pid) === 100).length;
-	const red = deaths.length - blue;
-	if (blue === red) return undefined;
-	const winner: Team = blue < red ? 100 : 200;
+	const winner = fightWinner(deaths);
 	const last = deaths.at(-1)?.[0] ?? 0;
-	if (!baseOpen(game, winner, last)) return undefined;
+	if (winner === null || !baseOpen(game, winner, last)) return undefined;
 	const taken = game.objectives.find(
 		([at, , by]) => by === winner && at > last && at <= last + conversionWindow,
 	);

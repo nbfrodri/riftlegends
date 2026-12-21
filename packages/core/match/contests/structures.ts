@@ -50,16 +50,13 @@ const NEXUS_PERCENT = 2;
 const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
+const [FOLLOWED = 0, ALONE = 1] = towers.baseTurretChain.alone;
 /**
- * Chance, per 10,000, that a push that takes a base turret goes on to the
- * inhibitor: the pros followed 71 % of their base turrets with an inhibitor
- * of their own within 15 s, of any lane (`pro-towers.json`,
- * `baseTurretChain`, #1848).
+ * Chance, per 10,000, that a push that takes a base turret goes on to its
+ * inhibitor: with no fight won in the 60 s before, an inhibitor of the pros
+ * followed 59 % of their base turrets within 15 s, of any lane (#1848).
  */
-const CHAIN = idiv(
-	towers.baseTurretChain.followed * SCALE,
-	towers.baseTurretChain.turrets,
-);
+const CHAIN = idiv(FOLLOWED * SCALE, ALONE);
 /** Extra chance per grub stack, and for the voidmites of the third. */
 const GRUB_TAKE = 100;
 const VOIDMITES_TAKE = 150;
@@ -257,7 +254,7 @@ const push: Contest = {
 			// The second this lane's structures would fall at.
 			const second = seconds[took] ?? 59;
 			const fall = gameSecond(state.minute, second);
-			const take = () => {
+			const take = (chance?: number) => {
 				const next = target(
 					lost[loser],
 					lane,
@@ -265,8 +262,9 @@ const push: Contest = {
 					pushReach(state, winner, lost[loser], lane, fall),
 				);
 				if (!next) return null;
-				if (!roll(rng, pushChance(state, winner, next, fall, lost[loser])))
-					return null;
+				const falls =
+					chance ?? pushChance(state, winner, next, fall, lost[loser]);
+				if (!roll(rng, falls)) return null;
 				const taken = structureEvent(
 					next,
 					lane,
@@ -286,12 +284,7 @@ const push: Contest = {
 			if (taken) took++;
 			// A push that takes the base turret goes on to its inhibitor, at the
 			// same second (#1474), as often as the pros (#1848).
-			if (
-				taken?.kind === "tower" &&
-				taken.tier === BASE_TIER &&
-				roll(rng, CHAIN)
-			)
-				take();
+			if (taken?.kind === "tower" && taken.tier === BASE_TIER) take(CHAIN);
 		}
 		return events;
 	},

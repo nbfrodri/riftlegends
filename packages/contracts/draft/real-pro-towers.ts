@@ -8,6 +8,14 @@ const span = z.tuple([count, count]);
 /** The spans from 15:00, 20:00, 25:00 and 30:00, and from 35:00 on. */
 const spans = z.array(span).length(5);
 
+/** The base turrets followed by an inhibitor, and all that fell. */
+const chained = z
+	.tuple([count, count])
+	.refine(
+		([followed, turrets]) => turrets > 0 && followed <= turrets,
+		"The core divides by the turrets, and no more are followed than fell",
+	);
+
 /**
  * The pros' lane towers (#1478), from the same timelines as
  * `realTimelinesSchema`. Only counts over many games. Apart from
@@ -46,13 +54,12 @@ export const realProTowersSchema = z.strictObject({
 				fights.every((n, i) => n > 0 && (inhibitors[i] ?? 0) <= n),
 			"Each count needs fights, no more inhibitors than fights, and inhibitors with three open: the core divides by them",
 		),
-	/** The base turrets that fell and those an inhibitor of their taker followed within 15 s (#1848). */
-	baseTurretChain: z
-		.strictObject({ followed: count, turrets: count })
-		.refine(
-			({ followed, turrets }) => turrets > 0 && followed <= turrets,
-			"The core divides by the turrets, and no more are followed than fell",
-		),
+	/**
+	 * The base turrets an inhibitor of their taker followed within 15 s and
+	 * all that fell, in the 60 s after a fight their taker won and the rest
+	 * (#1848).
+	 */
+	baseTurretChain: z.strictObject({ afterFight: chained, alone: chained }),
 	/**
 	 * The fights (two or more deaths) that started in the 30 s after an
 	 * inhibitor fell from 25:00 whose owner had lost at most one player in

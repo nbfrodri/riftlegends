@@ -57,6 +57,14 @@ export function fightsOf(deaths: GameDigest["deaths"]) {
 	return result;
 }
 
+/** The team that lost fewer players in a fight, if one did. */
+export function fightWinner(deaths: GameDigest["deaths"]): Team | null {
+	const blue = deaths.filter(([, pid]) => teamOf(pid) === 100).length;
+	const red = deaths.length - blue;
+	if (blue === red) return null;
+	return blue < red ? 100 : 200;
+}
+
 /** Level of participant `pid` at `second`. */
 export const levelAt = (digest: GameDigest, pid: number, second: number) =>
 	1 + (digest.levels[pid - 1] ?? []).filter((at) => at <= second).length;

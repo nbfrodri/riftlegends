@@ -1,5 +1,10 @@
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
-import { conversionWindow, fightsOf, teamOf } from "./timeline-stats.ts";
+import {
+	conversionWindow,
+	fightsOf,
+	fightWinner,
+	teamOf,
+} from "./timeline-stats.ts";
 import type { GameDigest, Lane, Team } from "./timelines.ts";
 
 // The pros' lane towers (#1478): how often an outer and an inner tower fall
@@ -126,32 +131,50 @@ export function bigFightInhibitors(
 	return { fights, inhibitors };
 }
 
+/** The seconds of the last deaths of the fights `team` won. */
+const wonFights = (game: GameDigest, team: Team) =>
+	fightsOf(game.deaths)
+		.filter((deaths) => fightWinner(deaths) === team)
+		.map((deaths) => deaths.at(-1)?.[0] ?? 0);
+
+/** `team`'s base turrets: whether it won a fight in the 60 s before, and whether an inhibitor of its own followed. */
+function baseTurretsOf(game: GameDigest, team: Team) {
+	const won = wonFights(game, team);
+	const inhibitors = game.objectives
+		.filter(([, kind, by]) => kind === "inhibitor" && by === team)
+		.map(([second]) => second);
+	const used = new Set<number>();
+	return game.turrets
+		.filter(([, owner, , tier]) => owner !== team && tier === baseTier)
+		.map(([second]) => {
+			const next = inhibitors.findIndex(
+				(at, index) =>
+					at >= second && at <= second + chainSeconds && !used.has(index),
+			);
+			if (next >= 0) used.add(next);
+			return {
+				afterFight: won.some(
+					(last) => last <= second && second <= last + conversionWindow,
+				),
+				followed: next >= 0,
+			};
+		});
+}
+
 /**
- * The base turrets that fell and those whose taker took an inhibitor within
- * 15 s after them, each inhibitor following one turret only (#1848).
+ * The base turrets whose taker took an inhibitor within 15 s after them,
+ * each inhibitor following one turret only, and all that fell: in the 60 s
+ * after a fight their taker won, and the rest (#1848).
  */
 export function baseTurretChain(
 	games: readonly GameDigest[],
 ): RealProTowers["baseTurretChain"] {
-	let followed = 0;
-	let turrets = 0;
-	for (const game of games)
-		for (const team of teams) {
-			const inhibitors = game.objectives
-				.filter(([, kind, by]) => kind === "inhibitor" && by === team)
-				.map(([second]) => second);
-			const used = new Set<number>();
-			for (const [second, owner, , tier] of game.turrets) {
-				if (owner === team || tier !== baseTier) continue;
-				turrets++;
-				const next = inhibitors.findIndex(
-					(at, index) =>
-						at >= second && at <= second + chainSeconds && !used.has(index),
-				);
-				if (next < 0) continue;
-				used.add(next);
-				followed++;
-			}
-		}
-	return { followed, turrets };
+	const turrets = games.flatMap((game) =>
+		teams.flatMap((team) => baseTurretsOf(game, team)),
+	);
+	const count = (after: boolean): [number, number] => {
+		const all = turrets.filter(({ afterFight }) => afterFight === after);
+		return [all.filter(({ followed }) => followed).length, all.length];
+	};
+	return { afterFight: count(true), alone: count(false) };
 }
