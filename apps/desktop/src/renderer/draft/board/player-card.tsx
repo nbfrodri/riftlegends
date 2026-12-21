@@ -67,7 +67,7 @@ export function PlayerPortrait({
 type CardSize = "panel" | "dialog";
 const CARD = {
 	panel: {
-		grid: "mt-2 gap-2",
+		grid: "gap-2",
 		card: "px-2.5 py-2",
 		heading: "mb-1 text-[12px]",
 		rows: "text-[12px] leading-[1.35]",
