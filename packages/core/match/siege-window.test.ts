@@ -472,15 +472,41 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(kinds(topDown(never))).toContain("inhibitor");
 	});
 
-	it("takes none before the nexus can fall, with nobody defending", () => {
+	it("takes none before the nexus can fall, with nobody defending; from then on, with three lanes open, presses at once (#1848)", () => {
 		const { nexusFrom } = content.conversion;
 		expect(kinds(open(0, nexusFrom - 1))).toEqual([]);
-		// Before 25:00 a side goes for its first one as often as the pros (K19):
-		// from the minute the nexus can fall, rarely, and more each minute.
-		expect(firstInhibitorChance(nexusFrom)).toBeGreaterThan(0);
-		expect(firstInhibitorChance(nexusFrom)).toBeLessThan(
-			firstInhibitorChance(25),
+		const pressed = Array.from({ length: 40 }, (_, seed) =>
+			presses(seeded(open(0, nexusFrom), seed + 1)),
 		);
-		expect(kinds(open(0, 26))).toContain("inhibitor");
+		expect(pressed.every(Boolean)).toBe(true);
+	});
+
+	/** `state` with red's lanes down to `towers`: two down opens a lane, its inner tower fallen. */
+	const lanes = (
+		state: MatchState,
+		towers: MatchState["red"]["towers"],
+	): MatchState => ({ ...state, red: { ...state.red, towers } });
+
+	// #1848: after a big fight the pros take their first inhibitor within a
+	// minute in 30 % of them with one lane open, 60 % with two and 79 % with
+	// three; the sim went in alike with one.
+	it("with fewer lanes open, presses for its first inhibitor as often, next to three, as the pros take one after a big fight (#1848)", () => {
+		const seeds = 600;
+		const share = (towers: MatchState["red"]["towers"]) =>
+			Array.from({ length: seeds }, (_, seed) =>
+				presses(seeded(lanes(open(0), towers), seed + 1)),
+			).filter(Boolean).length / seeds;
+		for (const [open, towers] of [
+			[1, { top: 2, mid: 1, bot: 0 }],
+			[2, { top: 2, mid: 0, bot: 2 }],
+		] as const) {
+			const pro = firstInhibitorChance(open) / 10_000;
+			const mine = share(towers);
+			expect(
+				(mine - pro) ** 2,
+				`${open}: ${mine} against ${pro}`,
+			).toBeLessThanOrEqual((16 * pro * (1 - pro)) / seeds);
+		}
+		expect(share({ top: 2, mid: 2, bot: 2 })).toBe(1);
 	});
 });
