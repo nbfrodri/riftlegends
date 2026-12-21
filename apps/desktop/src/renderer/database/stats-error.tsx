@@ -11,9 +11,9 @@ export function StatsError({
 }) {
 	const { t } = useTranslation();
 	return (
-		<div>
+		<div className="flex flex-col items-start gap-3">
 			<CoreErrorMessage error={error} />
-			<Button onClick={() => void refetch()}>
+			<Button variant="secondary" onClick={() => void refetch()}>
 				{t("settings.content.retry")}
 			</Button>
 		</div>
