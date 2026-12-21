@@ -1,4 +1,4 @@
-import { max, min } from "../math";
+import { max, min, SCALE } from "../math";
 import { idiv } from "../math/int";
 import { REBUILT_HEALTH } from "./map-state";
 
@@ -47,6 +47,29 @@ export function effectiveHealth(tier: Tier, at: number, rebuilt = false) {
 		BASE_RESISTANCE + (tier === 4 ? 0 : BULWARK_RESISTANCE) - decayed;
 	const health = idiv(HEALTH[tier] * (200 + resistance), 200);
 	return rebuilt ? idiv(health * REBUILT_HEALTH, 100) : health;
+}
+
+/** Chance, per 10,000, that a won push without buffs takes an inner tower. */
+export const TAKE = 1800;
+/** The tier a push's chance is scaled from: the inner tower. */
+const REFERENCE_TIER = 2;
+
+/**
+ * Chance, per 10,000, that a won push with `chance` of an inner tower takes
+ * the one of `tier` at second `at`: with the inverse of its effective
+ * health (E5), and never over 10,000.
+ */
+export function towerChance(
+	chance: number,
+	tier: Tier,
+	at: number,
+	rebuilt = false,
+) {
+	const reference = effectiveHealth(REFERENCE_TIER, at);
+	return min(
+		SCALE,
+		idiv(chance * reference, effectiveHealth(tier, at, rebuilt)),
+	);
 }
 
 /** The health of a nexus tower that stands: the one `rules.conversion.cost.tower` is for. */
