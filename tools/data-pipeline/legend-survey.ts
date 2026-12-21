@@ -42,11 +42,15 @@ export function sameLinks(people: CargoRow[]) {
 		});
 }
 
-/** The last official year may be in an academy or a minor league. */
+/**
+ * The last official year may be in an academy or a minor league. Top leagues,
+ * some of them second divisions today, already come with their games.
+ */
 function lastYearElsewhere(row: CargoRow): CargoRow[] {
 	return (row.Leagues?.split(",") ?? []).flatMap((entry) => {
 		const [Year, League] = entry.split("|");
-		return Year && Year === row.LastYear && League && otherLeagues.has(League)
+		if (!Year || Year !== row.LastYear || !League) return [];
+		return otherLeagues.has(League) && !leagueId(League)
 			? [{ Year, League }]
 			: [];
 	});

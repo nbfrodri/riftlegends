@@ -282,7 +282,7 @@ En Worlds solo cuenta el evento principal para títulos, finales y participació
 Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se puede medir para años antiguos.
 
 - **Elegibilidad (L2):** no jugó partidas oficiales en la temporada del snapshot ni en la anterior; no está en una plantilla ni en el staff del contenido; en Leaguepedia, sin equipo o con equipo solo como streamer o caster (no coach, mánager ni dueño); fecha de nacimiento; 36 años o menos.
-- **Umbral (decidido, [DU9](#9-decisiones-del-usuario-17-12-2026)): 25 puntos**, con los que entran 21 (con 30 serían 16; con 20, 39). Medido el 21-12, sin las finales regionales.
+- **Umbral (decidido, [DU9](#9-decisiones-del-usuario-17-12-2026)): 25 puntos**, con los que entran 21 (con 30 serían 16; con 20, 40). Medido el 21-12, sin las finales regionales.
 - **Excepciones (L2a):** `legend-exceptions.ts`, con el motivo. Cargo compara los enlaces sin distinguir mayúsculas, y la selección también: Imp tiene partidas y su título de Worlds 2014 enlazados como «imp», así que entra por la regla y deja de ser excepción. En la misma tabla están las competiciones fuera de la lista cuyos campeones cuentan para el último año (el All-Star de la LPL de 2022, fechado en 2023).
 - **Prime (L3, L4):** el año de más nivel con 30 o más partidas en liga top, con las recetas de entonces (§3.1: antes de 2019, visión y daño estimados). Una consulta agregada por liga y año.
 - **Versión actual (decidido, [DU8](#9-decisiones-del-usuario-17-12-2026)):** el núcleo envejece el prime año a año con las curvas del plan 16 al crear la carrera (C2). Lectura y Veteranía quedan como en su mejor año o suben; Mecánicas y Línea bajan con la edad. Los años retirado suman la bajada de agente libre del plan 16. Diferencia con la IDEA: Constancia está en Veteranía desde el plan 16 (11-12), así que no baja con la edad.
@@ -295,7 +295,7 @@ Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se p
 | Corea (10) | Bang 65, Wolf 62, Bengi 47,5, Khan 40, Blank 31,5, GorillA 31,5, PraY 31,5, Imp 26, MaRin 25,5, Ambition 25 |
 | Norteamérica (5) | Xmithie 41,5, Bjergsen 41, WildTurtle 35,5, Jensen 32,5, Svenskeren 30 |
 | China (3) | Uzi 42, Mlxg 27,5, Lwx 26 |
-| LCP (2) | SwordArt 41,5, Hanabi 32,5 |
+| LCP (2) | SwordArt 42,5, Hanabi 32,5 |
 | EMEA (1) | YellOwStaR 33 |
 | Brasil (0) | — |
 
