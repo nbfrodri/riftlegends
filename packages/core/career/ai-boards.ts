@@ -17,7 +17,7 @@ import {
 
 type Clubs = Pick<Career, "team" | "managers" | "sacking">;
 
-/** A decision for #1604. No manager changes or extra facts here. */
+/** The club's verdicts and the decision for its current manager, if any. */
 export interface AiBoard {
 	readonly previous: SeasonResult | undefined;
 	readonly current: SeasonResult;
@@ -25,18 +25,38 @@ export interface AiBoard {
 	readonly reason: SackingReason | null;
 }
 
+const sameVerdicts = (last: AiBoard, current: SeasonResult) =>
+	last.current.season === current.season &&
+	last.current.objectives.length === current.objectives.length;
+
 /** Only a new verdict for this club can trigger a decision (D7, I6). */
 function decision(
 	seasons: SeasonResult[],
 	last: AiBoard | undefined,
 	current: SeasonResult,
 ): SackingReason | null {
-	if (
-		last?.current.season === current.season &&
-		last.current.objectives.length === current.objectives.length
-	)
-		return last.reason;
+	if (last && sameVerdicts(last, current)) return last.reason;
 	return current.objectives.length ? sackingReason(seasons) : null;
+}
+
+/** A vacant club keeps its results but has no manager's history or decision. */
+function reviewClub(
+	current: SeasonResult,
+	sacking: boolean,
+	since?: number,
+	last?: AiBoard,
+): AiBoard {
+	const closed =
+		last?.current.season === current.season ? last.previous : last?.current;
+	// The first season at a club is forgiven, just as in closedResult (D10).
+	const eligible = sacking && since !== undefined && since < current.season;
+	const previous =
+		eligible && closed && closed.season > since ? closed : undefined;
+	const seasons = previous ? [previous, current] : [current];
+	const { trust } = boardTrust(seasons);
+	const reason =
+		eligible && trust === 0 ? decision(seasons, last, current) : null;
+	return { previous, current, trust, reason };
 }
 
 /** The team's objectives stay with the club. Only its manager's stint counts for trust. */
@@ -44,7 +64,7 @@ export function reviewAiBoards(
 	season: BoardSeason | undefined,
 	clubs: Clubs,
 	boards: ReadonlyMap<string, AiBoard> = new Map(),
-): ReadonlyMap<string, AiBoard> {
+) {
 	const result = new Map<string, AiBoard>();
 	if (!season) return result;
 	const content = {
@@ -65,22 +85,38 @@ export function reviewAiBoards(
 				met,
 			})),
 		};
-		const since = arrivals.get(team) ?? season.year;
-		const last = boards.get(team);
-		const closed =
-			last?.current.season === season.year ? last.previous : last?.current;
-		// The first season at a club is forgiven, just as in closedResult (D10).
-		const previous =
-			clubs.sacking && closed && closed.season > since ? closed : undefined;
-		const seasons = previous ? [previous, current] : [current];
-		const { trust } = boardTrust(seasons);
-		const reason =
-			clubs.sacking && since < season.year && trust === 0
-				? decision(seasons, last, current)
-				: null;
-		result.set(team, { previous, current, trust, reason });
+		result.set(
+			team,
+			reviewClub(current, clubs.sacking, arrivals.get(team), boards.get(team)),
+		);
 	}
 	return result;
+}
+
+/** A restored verdict or another league's result cannot open an old vacancy. */
+export function applyAiVerdicts(
+	career: Career,
+	season: BoardSeason | undefined,
+) {
+	const aiBoards = reviewAiBoards(season, career, career.aiBoards);
+	const vacancies: string[] = [];
+	const facts: Emitted[] = [];
+	const managers = career.managers.map((manager) => {
+		const { team, id } = manager;
+		if (team === null) return manager;
+		const board = aiBoards.get(team);
+		const last = career.aiBoards.get(team);
+		if (!board?.reason || (last && sameVerdicts(last, board.current)))
+			return manager;
+		vacancies.push(team);
+		aiBoards.set(team, reviewClub(board.current, career.sacking));
+		facts.push(
+			{ type: "career.managerLeft", team, manager: id, reason: "sacked" },
+			{ type: "career.vacancyOpened", team },
+		);
+		return { ...manager, team: null };
+	});
+	return { managers, aiBoards, vacancies, facts };
 }
 
 /** The AI stint starts when the user leaves, even at a previously AI-led club. */

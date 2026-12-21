@@ -58,7 +58,7 @@ export interface Career {
 	/** The set the career copied, and its copy: later loads never change it. */
 	readonly set: ContentSet;
 	readonly content: SeasonContent;
-	/** Whether the board can sack the user: fixed, but for `enableSacking` (plan 14 §6). */
+	/** Whether boards can sack managers: fixed, but for `enableSacking` (plan 14 §6). */
 	readonly sacking: boolean;
 	/**
 	 * Whether the user chose `sacking` when creating the career. A career saved
@@ -90,8 +90,8 @@ export interface Career {
 	 */
 	readonly staffPositions: Readonly<Record<string, StaffPositions>>;
 	/**
-	 * The AI managers (plan 52, #1758): one per AI club, generated from the
-	 * season's seed. The user's club has none.
+	 * One manager per AI club at creation, generated from the season's seed.
+	 * Sacked managers stay in the catalog without a club (plan 52, §4.4).
 	 */
 	readonly managers: readonly AiManager[];
 	/** Derived from competition results, never written to the save. */

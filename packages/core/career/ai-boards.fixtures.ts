@@ -10,8 +10,8 @@ export const scenarios = [
 	"late activation",
 ] as const;
 
-/** Forge misses its final. In the last case regular play and playoffs are separate splits. */
-export function boardCareer(scenario: (typeof scenarios)[number]) {
+/** Forge misses its final. Two separate splits can trigger a grave failure. */
+export function boardCareer(scenario: (typeof scenarios)[number] | "vacancy") {
 	const game = careerCore({ fictional: forgeAt(0) });
 	const club = () => {
 		const { career } = game.session().state;
@@ -29,7 +29,7 @@ export function boardCareer(scenario: (typeof scenarios)[number]) {
 		team: "shoal",
 		content: "fictional",
 		seed: 7,
-		sacking: scenario === "two moves",
+		sacking: scenario === "two moves" || scenario === "vacancy",
 	});
 	const move = (team: string) => {
 		const offerId = `offer-${team}`;
@@ -45,11 +45,12 @@ export function boardCareer(scenario: (typeof scenarios)[number]) {
 		facts.push(...game.send("career.nextSeason", {}));
 	}
 
-	if (scenario !== "two moves") change({ sackingChosen: false });
+	if (!club().sacking) change({ sackingChosen: false });
 	facts.push(...playToTheEnd(game, "shoal"));
 	close();
 	if (scenario === "two moves") move("forge");
-	if (scenario === "late activation") {
+	const twoSplits = scenario === "late activation" || scenario === "vacancy";
+	if (twoSplits) {
 		const season = club().season.season;
 		if (!season) throw new Error("no season");
 		const formats = structuredClone(season.formats);
@@ -62,9 +63,10 @@ export function boardCareer(scenario: (typeof scenarios)[number]) {
 		change({ season: { ...club().season, season: { ...season, formats } } });
 	}
 	facts.push(...playToTheEnd(game, club().team));
-	if (scenario !== "late activation") close();
+	if (!twoSplits) close();
 	if (scenario === "two moves") move("breakwater");
-	else facts.push(...game.send("career.enableSacking", {}));
+	else if (!club().sacking)
+		facts.push(...game.send("career.enableSacking", {}));
 	const { state } = game.session();
 	const saved = saveCareer(state);
 	return {

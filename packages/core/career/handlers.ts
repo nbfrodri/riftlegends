@@ -5,7 +5,7 @@ import {
 	seasonStateWith,
 } from "../competition/handlers";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
-import { reviewAiBoards } from "./ai-boards";
+import { applyAiVerdicts } from "./ai-boards";
 import {
 	type Career,
 	type CareerState,
@@ -15,7 +15,7 @@ import {
 import { acceptOffer, declineOffer } from "./club-change";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
-import { lapseOffers } from "./offer-flow";
+import { updateOffers } from "./offer-flow";
 import { careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
 import { currentSeason } from "./sacking-state";
@@ -30,10 +30,9 @@ const isBoardResult = ({ type }: { type: string }) =>
 
 /**
  * A season command on the career's season; before the career, `wrong-action`.
- * The board's verdicts that its results allow close the same block (plan 14,
- * O3), and any sacking they bring (§6, D7), then the
- * offers whose day it played (O11). A sacked user has no club to play with
- * (D8).
+ * The same block records verdicts and sackings (O3, D7), then expires old
+ * offers and draws those of newly vacant clubs (O11, O12). A sacked user
+ * has no club to play with (D8).
  */
 const inSeason =
 	<P>(
@@ -60,10 +59,15 @@ const inSeason =
 		const sacked = verdicts.length
 			? sackedBy({ ...career, season, verdicts: resolved })
 			: null;
-		const aiBoards = outcome.facts.some(isBoardResult)
-			? reviewAiBoards(season.season, career, career.aiBoards)
-			: career.aiBoards;
-		const lapsed = lapseOffers(career.offers, season.season);
+		const ai = outcome.facts.some(isBoardResult)
+			? applyAiVerdicts(career, season.season)
+			: {
+					aiBoards: career.aiBoards,
+					managers: career.managers,
+					vacancies: [],
+					facts: [],
+				};
+		const offers = updateOffers(career, season.season, ai.vacancies);
 		return {
 			ok: true,
 			state: {
@@ -72,9 +76,10 @@ const inSeason =
 					...career,
 					season,
 					verdicts: resolved,
-					aiBoards,
+					aiBoards: ai.aiBoards,
+					managers: ai.managers,
 					sacked,
-					offers: lapsed.offers,
+					offers: offers.offers,
 				},
 			},
 			facts: [
@@ -84,7 +89,8 @@ const inSeason =
 					...verdict,
 				})),
 				...(sacked ? [{ type: "career.sacked", ...sacked }] : []),
-				...lapsed.facts,
+				...ai.facts,
+				...offers.facts,
 			],
 		};
 	};
