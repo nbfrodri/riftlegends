@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { idiv } from "../math/int";
 import type { Fact } from "../server/dispatcher";
 import { careerCore } from "./career.fixtures";
 import { dayReached, projectFacts } from "./projections";
@@ -14,8 +15,10 @@ const overviewDay = (game: Game) =>
 
 /** The Monday that opens the week of `day` of `year`, as a season day. */
 function mondayOf(year: number, day: number) {
-	const weekday = new Date(Date.UTC(year, 0, 1 + day)).getUTCDay();
-	return day - ((weekday + 6) % 7);
+	// Sakamoto's weekday of January 1, with Sunday as 0.
+	const y = year - 1;
+	const sunday = (y + idiv(y, 4) - idiv(y, 100) + idiv(y, 400) + 1) % 7;
+	return day - ((sunday + day + 6) % 7);
 }
 
 /** One command, as the renderer sends them: AI days, then the user's series simulated. */

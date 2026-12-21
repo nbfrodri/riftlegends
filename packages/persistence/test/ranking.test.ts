@@ -240,7 +240,11 @@ it("P2/P4 saves the week the date reached closed and keeps it on a rebuild", () 
 it("P4 rebuilds a current version that lost a table, so the next save works", () => {
 	const played = (name: string, lose?: string) => {
 		const path = join(dir(), name);
-		createCareer(path, { meta, content, record: record(log.slice(0, 3)) }).close();
+		createCareer(path, {
+			meta,
+			content,
+			record: record(log.slice(0, 3)),
+		}).close();
 		if (lose) {
 			const db = new DatabaseSync(path);
 			try {
