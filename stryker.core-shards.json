@@ -15,7 +15,8 @@
 	"career": [
 		"packages/core/career/**/*.ts",
 		"packages/core/market/**/*.ts",
-		"packages/core/players/**/*.ts"
+		"packages/core/players/**/*.ts",
+		"packages/core/scouting/**/*.ts"
 	],
 	"staff": ["packages/core/staff/**/*.ts"],
 	"club-ai": [
