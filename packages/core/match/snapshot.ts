@@ -8,7 +8,7 @@ import { creepScore } from "./creep-score";
 import { levelIn } from "./experience";
 import { itemsIn } from "./items";
 import { pitTimers } from "./pits";
-import { type MatchState, minuteOf, SOUL } from "./state";
+import { type MatchState, minuteOf, soulOf } from "./state";
 import { trackPlayerStats } from "./stats";
 
 /**
@@ -21,6 +21,7 @@ const side = (
 	end: number,
 ): MapSnapshot["blue"] => {
 	const s = state[which];
+	const soulType = soulOf(s);
 	/** The minute a buff ends, or null once it has ended. */
 	const until = (minute: number) => (minute > state.minute ? minute : null);
 	// Structures are back at a second of the game (#904).
@@ -39,8 +40,10 @@ const side = (
 			mid: back(s.inhibitors.mid),
 			bot: back(s.inhibitors.bot),
 		},
-		dragons: s.dragons,
-		soul: s.dragons >= SOUL,
+		dragons: s.drakes.length,
+		drakes: [...s.drakes],
+		soul: soulType !== undefined,
+		...(soulType && { soulType }),
 		grubs: s.grubs,
 		heralds: s.heralds,
 		barons: s.barons,

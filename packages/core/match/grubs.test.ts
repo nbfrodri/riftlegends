@@ -8,7 +8,7 @@ import { takeChance } from "./contests/structures";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
-import { TODAY } from "./schedule";
+import { grubChance, TODAY } from "./schedule";
 import { createMatch, GRUBS, type MatchState, other } from "./state";
 
 const { rules } = fictionalMatchContent;
@@ -90,6 +90,16 @@ describe("void grubs (#361)", () => {
 		expect(grub.due(at(9, 1, 2))).toBe(false);
 		for (const state of [at(8), at(16), at(9, 3, 0), at(9, 1, 2)])
 			expect(drawn.due(state)).toBe(false);
+	});
+
+	it("have in their last minute the chance of the 45 s they are up (#1347)", () => {
+		const start = createMatch(matchSetup());
+		const chance = (minute: number) => grubChance({ ...start, minute });
+		expect(chance(8)).toBe(0);
+		expect(chance(9)).toBe(5000);
+		// Until 14:45: 1 - (1 - 0.5)^(45 / 60), not three quarters of a half.
+		expect(chance(15)).toBe(4054);
+		expect(chance(16)).toBe(0);
 	});
 
 	it("only help the team holding the stacks, and more stacks never hurt", () => {

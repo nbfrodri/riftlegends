@@ -95,6 +95,7 @@ describe("SCOPES", () => {
 			managers: 16,
 			playerPersonality: 17,
 			scouting: 18,
+			matchDrakes: 19,
 			market: 20,
 		});
 	});
