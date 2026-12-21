@@ -9,6 +9,7 @@ import { stepWindow } from "./contests/conversion";
 import { firstInhibitorChance, reach } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
+import { withBaron } from "./fixtures/baron";
 import { fictionalMatchContent } from "./fixtures/content";
 import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
@@ -357,21 +358,11 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		reach(state, "blue", state.window?.at ?? at(30, 5)).pressing;
 
 	/** `state` with blue's baron buff up for three more minutes. */
-	const buffed = (state: MatchState): MatchState => ({
-		...state,
-		blue: {
-			...state.blue,
-			buffs: { ...state.blue.buffs, baron: state.minute + 3 },
-		},
-	});
+	const buffed = (state: MatchState) => withBaron(state, state.minute + 3);
 
 	it("can press the base in the last minute of Baron without gaining reach to close (#1478)", () => {
 		const state = open(ROLES.length);
-		const until = (baron: number) =>
-			presses({
-				...state,
-				blue: { ...state.blue, buffs: { ...state.blue.buffs, baron } },
-			});
+		const until = (baron: number) => presses(withBaron(state, baron));
 		expect(until(state.minute + 1)).toBe(true);
 		expect(until(state.minute)).toBe(false);
 	});
@@ -391,6 +382,40 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(reach(siege, "blue", taken + 179).pressing).toBe(true);
 		expect(reach(siege, "blue", taken + 180).pressing).toBe(false);
 		expect(reach(siege, "red", taken + 179).pressing).toBe(false);
+	});
+
+	it("presses from the second Baron falls, not from the start of its minute (#1478)", () => {
+		const state = open(ROLES.length);
+		const taken = at(state.minute, 35);
+		const respawn = state.context.rules.objectives.baron.respawn;
+		const siege = {
+			...state,
+			objectives: { ...NEVER, baron: taken + respawn },
+			blue: {
+				...state.blue,
+				buffs: { ...state.blue.buffs, baron: state.minute + 3 },
+			},
+		};
+		expect(reach(siege, "blue", taken - 1).pressing).toBe(false);
+		expect(reach(siege, "blue", taken).pressing).toBe(true);
+		expect(reach(siege, "blue", taken + 24).pressing).toBe(true);
+	});
+
+	it("five against three in Baron's last minute presses the base but does not close (#1478)", () => {
+		const state = open(closeWithUp + 1);
+		const taken = at(state.minute - 3, 35);
+		const respawn = state.context.rules.objectives.baron.respawn;
+		const last = {
+			...state,
+			objectives: { ...NEVER, baron: taken + respawn },
+			blue: {
+				...state.blue,
+				buffs: { ...state.blue.buffs, baron: state.minute },
+			},
+		};
+		const { pressing, closing } = reach(last, "blue", taken + 179);
+		expect(pressing).toBe(true);
+		expect(closing).toBe(false);
 	});
 
 	it("takes the next one with the reach for sure once one is down", () => {
