@@ -38,6 +38,7 @@ import {
 import { sample, scenario } from "./scenarios";
 import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
+import { soulSample } from "./souls";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
 
@@ -206,6 +207,32 @@ describe("K30 · individual pressure (#767)", () => {
 			expect(low.mental).toEqual(base.mental);
 		}
 	});
+});
+
+// Plan 35 (#911): every type spreads the same points over its contests, so no
+// soul may win more than the others. Equal control teams and at least 600
+// souls of each type, in parts of 1,000 games.
+describe("K36 · balance between the types of soul (#911)", () => {
+	const { parts, rates } = soulSample(10, 1000);
+
+	it.each(parts)(
+		"K36 · plays 1,000 games from seed $from",
+		({ souls }) => {
+			expect(souls().length).toBeGreaterThan(0);
+		},
+		120_000,
+	);
+
+	it("K36 · with each type of soul a team wins within 6 pp of the mean of the six (10,000 games)", () => {
+		const mean = rates().reduce((sum, { rate }) => sum + rate, 0) / 6;
+		for (const { drake, count, rate } of rates()) {
+			expect(count, drake).toBeGreaterThanOrEqual(600);
+			expect(
+				gap(rate, mean),
+				`${drake}: ${rate.toFixed(1)} %, mean ${mean.toFixed(1)} %`,
+			).toBeLessThanOrEqual(6);
+		}
+	}, 60_000);
 });
 
 describe("K9 · identity crossings (#351, plan 41)", () => {

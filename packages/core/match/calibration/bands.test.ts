@@ -50,7 +50,6 @@ const game = (over: Partial<Game> = {}): Game => ({
 		firstDragon: null,
 		firstBaron: null,
 		soul: false,
-		soulType: null,
 		elder: false,
 	},
 	levels: {},
@@ -516,7 +515,6 @@ describe("K35: soul and elder", () => {
 					firstDragon: null,
 					firstBaron: null,
 					soul,
-					soulType: null,
 					elder,
 				},
 			});
