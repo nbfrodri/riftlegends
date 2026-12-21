@@ -360,11 +360,16 @@ describe("deep damage with intact metadata (#1549)", () => {
 
 	it.each([
 		["invalid state", "UPDATE state SET state = '{}'"],
+		[
+			"broken JSON during migration",
+			"UPDATE meta SET schema_version = 14; UPDATE state SET state = '{'",
+			4, // Opening also makes a pre-migration copy of the damaged career.
+		],
 		["fact gap", "DELETE FROM facts WHERE position = 0"],
 		["broken $map tag", "UPDATE state SET state = '{\"$map\":1}'"],
 	])(
 		"marks %s on load and recovers only the newest valid ironman copy",
-		async (_, sql) => {
+		async (_, sql, copies = 3) => {
 			const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
 			core.close();
 			for (const month of ["01", "02", "03"]) {
@@ -382,7 +387,7 @@ describe("deep damage with intact metadata (#1549)", () => {
 				error: { code: "career-damaged" },
 			});
 			expect(await game.library({ action: "list" })).toMatchObject({
-				careers: [{ id, status: "damaged", copies: 3 }],
+				careers: [{ id, status: "damaged", copies }],
 			});
 			const copy = "month-2026-02";
 			expect(await game.library({ action: "backups", id })).toMatchObject({
@@ -613,6 +618,56 @@ describe("an ironman career that is not damaged keeps its copies closed (#1549)"
 });
 
 describe("the copies of a career through the host (B4)", () => {
+	it.each([
+		["first meta read", 1, "ok"],
+		["meta check before migration", 2, "upgrade"],
+	] as const)(
+		"answers save-failed without restoring when the %s hits SQLITE_IOERR",
+		async (_, read, status) => {
+			const { core, id } = newCareer();
+			core.close();
+			const copy = "month-2026-01";
+			copyCareer(id, copy);
+			const db = new DatabaseSync(fileOf(id));
+			db.exec("UPDATE meta SET name = 'Current'");
+			if (status === "upgrade") db.exec("UPDATE meta SET schema_version = 16");
+			db.close();
+			const files = () =>
+				[fileOf(id), join(backupsOf(id), `${copy}.sqlite`)].map((path) =>
+					readFileSync(path),
+				);
+			const before = files();
+			const game = client(host());
+			const prepare = DatabaseSync.prototype.prepare;
+			let reads = 0;
+			const spy = vi
+				.spyOn(DatabaseSync.prototype, "prepare")
+				.mockImplementation(function (this: DatabaseSync, sql: string) {
+					if (/FROM meta\b/i.test(sql) && ++reads === read) {
+						spy.mockRestore();
+						throw Object.assign(new Error("disk I/O error"), {
+							code: "ERR_SQLITE_ERROR",
+							errcode: 10,
+						});
+					}
+					return prepare.call(this, sql);
+				});
+			try {
+				expect(await game.library({ action: "restore", id, copy })).toEqual({
+					ok: false,
+					error: { code: "save-failed", params: { reason: "disk-error" } },
+				});
+			} finally {
+				spy.mockRestore();
+			}
+			expect(readdirSync(backupsOf(id))).toEqual([`${copy}.sqlite`]);
+			expect(files()).toEqual(before);
+			expect(await game.library({ action: "list" })).toMatchObject({
+				careers: [{ id, status, name: "Current" }],
+			});
+		},
+	);
+
 	it.each([
 		["state", "UPDATE state SET state = '{}'", "unknown-backup"],
 		["series", "UPDATE series SET record = '{}'", "unknown-backup"],
