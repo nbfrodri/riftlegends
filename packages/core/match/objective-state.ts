@@ -1,4 +1,9 @@
-import type { MatchContent, MatchEvent, Side } from "@rift-legends/contracts";
+import type {
+	Drake,
+	MatchContent,
+	MatchEvent,
+	Side,
+} from "@rift-legends/contracts";
 import { gameSecond } from "./player-state";
 
 /** Minutes each buff lasts after its objective falls. */
@@ -9,13 +14,14 @@ const TAKEN = { herald: "heralds", baron: "barons", elder: "elders" } as const;
 type Objective = "dragon" | "herald" | "baron" | "elder";
 
 /** A side's dragons that complete its soul and end the dragons. */
-export const SOUL = 4;
+const SOUL = 4;
 
 /** Void grubs in the one group; with all of them a side gets the voidmites. */
 export const GRUBS = 3;
 
 export interface SideObjectives {
-	readonly dragons: number;
+	/** The elements of the dragons this side has taken, in order (#910). */
+	readonly drakes: readonly Drake[];
 	/** Void grubs this side has taken; the stacks never wear off. */
 	readonly grubs: number;
 	/** Objectives this side has taken. */
@@ -25,6 +31,20 @@ export interface SideObjectives {
 	/** Minute each buff wears off; 0 if the side never had it. */
 	readonly buffs: Readonly<Record<keyof typeof BUFF_MINUTES, number>>;
 }
+
+/**
+ * The element of a side's soul, that of the dragon that completes it: the
+ * map's. None without a soul.
+ */
+export const soulOf = ({ drakes }: Pick<SideObjectives, "drakes">) =>
+	drakes[SOUL - 1];
+
+/** Whether a side has its soul, which ends the dragons. */
+export const soulTaken = ({
+	blue,
+	red,
+}: Readonly<Record<Side, Pick<SideObjectives, "drakes">>>) =>
+	(soulOf(blue) ?? soulOf(red)) !== undefined;
 
 /**
  * Second of the game from which each objective can be taken (#904): its
@@ -76,12 +96,12 @@ export function markObjective<T extends SideObjectives>(
 			lost = { ...lost, grubs: lost.grubs + (e.grubs?.[loserSide] ?? 0) };
 			break;
 		case "dragon":
-			won = { ...won, dragons: won.dragons + 1 };
+			if (!e.drake) throw new Error("A dragon was taken without its drake");
+			won = { ...won, drakes: [...won.drakes, e.drake] };
 			objectives = respawn("dragon");
 			// The soul ends the dragons; the elder comes as long after it as
 			// after an elder taken (#905).
-			if (won.dragons === SOUL)
-				objectives = { ...objectives, elder: back("elder") };
+			if (soulOf(won)) objectives = { ...objectives, elder: back("elder") };
 			break;
 		case "herald":
 		case "baron":

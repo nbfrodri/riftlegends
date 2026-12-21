@@ -6,7 +6,7 @@ import { planCause } from "../initiative";
 import { gameSecond } from "../player-state";
 import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
-import { GRUBS, type MatchState, SOUL } from "../state";
+import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, paid, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
@@ -38,18 +38,15 @@ const PRIORITY_POINTS = 30_000;
  */
 const SIEGE_PRIORITY_POINTS = 1_500_000;
 
-const soul = (state: MatchState) =>
-	state.blue.dragons >= SOUL || state.red.dragons >= SOUL;
-
 type Pit = Objective | "grub";
 
 const AVAILABLE: Record<Pit, (state: MatchState) => boolean> = {
 	grub: (state) => state.blue.grubs + state.red.grubs === 0,
-	dragon: (state) => !soul(state),
+	dragon: (state) => !soulTaken(state),
 	// One herald a game: taken, it is gone (#904).
 	herald: (state) => state.blue.heralds + state.red.heralds === 0,
 	baron: () => true,
-	elder: soul,
+	elder: soulTaken,
 };
 
 /** Second of the game a pit's objective leaves, if it does (#904). */
@@ -119,7 +116,7 @@ export function pitChance(state: MatchState, at: number, base = UNFORCED_PIT) {
  */
 function dragonChance(state: MatchState, at: number) {
 	const [from, to] = pitWindow(state, "dragon") ?? [0, 60];
-	const first = state.blue.dragons + state.red.dragons === 0;
+	const first = state.blue.drakes.length + state.red.drakes.length === 0;
 	const perMinute = first ? UNFORCED_DRAGON.first : UNFORCED_DRAGON.later;
 	return pitChance(state, at, idiv(perMinute * (to - from), 60));
 }

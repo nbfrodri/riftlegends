@@ -178,6 +178,17 @@ export const matchStartedFact = {
 	profiles: perSide(teamProfile),
 };
 
+/** The elements of the dragons (plan 35, #910). */
+export const DRAKES = [
+	"infernal",
+	"mountain",
+	"ocean",
+	"cloud",
+	"hextech",
+	"chemtech",
+] as const;
+export type Drake = (typeof DRAKES)[number];
+
 export const matchEventFact = {
 	game: position,
 	minute: position,
@@ -292,6 +303,8 @@ export const matchEventFact = {
 	 * a siege, and the ones left as the tower falls (plan 45, #1395, #1397).
 	 */
 	plates: perSide(z.int().nonnegative()).optional(),
+	/** A dragon's element (plan 35, #910); absent in older logs. */
+	drake: z.enum(DRAKES).optional(),
 	/** The opposing jungler took the objective from the side controlling the pit. */
 	steal: z
 		.strictObject({
@@ -713,8 +726,12 @@ const mapSide = z.strictObject({
 	inhibitors: lanesBack,
 	/** Dragons this side has taken. */
 	dragons: position,
+	/** Their elements, in the order taken (#910); absent in older games. */
+	drakes: z.array(z.enum(DRAKES)).optional(),
 	/** The side has the soul: four dragons. */
 	soul: z.boolean(),
+	/** The element of its soul (#910); absent without one and in older games. */
+	soulType: z.enum(DRAKES).optional(),
 	/** Void grubs taken: each is a permanent stack against structures. */
 	grubs: position,
 	heralds: position,
