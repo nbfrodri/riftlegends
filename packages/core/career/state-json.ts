@@ -43,6 +43,34 @@ function written(key: string, value: unknown): unknown {
 export const writeState = (value: unknown): string =>
 	JSON.stringify(value, written);
 
+/** An already encoded field of a snapshot. Only the outer object is assembled here. */
+export class StateJson {
+	constructor(readonly json: string) {}
+}
+
+export function writeFields(fields: Record<string, unknown>) {
+	written("", fields);
+	let result = "{";
+	for (const [key, value] of Object.entries(fields)) {
+		if (result.length > 1) result += ",";
+		result += `${JSON.stringify(key)}:`;
+		result += value instanceof StateJson ? value.json : writeState(value);
+	}
+	return `${result}}`;
+}
+
+/** A map in the same format as written(), with independently encoded rows. */
+export function writeRows<T>(
+	rows: ReadonlyMap<string, T>,
+	encode: (row: T) => StateJson,
+) {
+	const entries = Array.from(
+		rows,
+		([key, row]) => `[${JSON.stringify(key)},${encode(row).json}]`,
+	);
+	return new StateJson(`{"${MAP}":[${entries.join(",")}]}`);
+}
+
 /** Turns the tags of a parsed state back into what they stand for, in place. */
 function revived(value: unknown): unknown {
 	if (typeof value !== "object" || value === null) return value;
