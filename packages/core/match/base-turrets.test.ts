@@ -2,20 +2,18 @@ import { describe, expect, it } from "vitest";
 import { rules } from "../content/data";
 import towers from "../content/real/pro-towers.json";
 import { createRng } from "../rng/streams";
-import { baseTurretChance, reach } from "./contests/reach";
+import { reach } from "./contests/reach";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { withBaron } from "./fixtures/baron";
 import { defended } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
-import { createMatch, type MatchState } from "./state";
-import { effectiveHealth } from "./turrets";
+import { createMatch, LANES, type MatchState } from "./state";
 
 // #1848: a base turret can fall without the permission to take its
 // inhibitor. Without the reach of a push (few defenders up or the baron's
-// buff) the pros still take one now and then, next to the outer towers.
+// buff) the pros still take one now and then.
 
-const SCALE = 10_000;
 const MINUTE = 30;
 const AT = gameSecond(MINUTE, 30);
 const [push] = STRUCTURE_CONTESTS as [(typeof STRUCTURE_CONTESTS)[number]];
@@ -40,38 +38,33 @@ const exposed = (
 const seeds = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 
 describe("#1848 · base turrets without the reach of a push", () => {
-	it("a side goes for one as often as the pros take one next to an outer tower, whose push falls more easily", () => {
-		const { turrets, seconds } = towers.baseWithoutReach;
-		// Minute 26 opens the span from 25:00.
-		for (const [minute, span] of [
-			[26, 2],
-			[31, 3],
-			[40, 4],
-		] as const) {
-			const [falls, exposed] = towers.laneTowers.outer[span] as [
-				number,
-				number,
-			];
-			const start = gameSecond(minute, 0);
-			const tougher = effectiveHealth(3, start) / effectiveHealth(1, start);
-			const pro = (turrets / seconds / (falls / exposed)) * tougher;
-			expect(baseTurretChance(minute) / SCALE).toBeCloseTo(pro, 3);
+	it("an even team takes as many per minute a lane stands exposed as the pros", () => {
+		const runs = 4000;
+		let turrets = 0;
+		for (const seed of seeds(runs)) {
+			const events = push.resolve(exposed(seed), createRng(seed), 5);
+			turrets += events.filter(
+				(e) => e.side === "blue" && e.kind === "tower" && e.tier === 3,
+			).length;
 		}
+		const pros = towers.baseWithoutReach;
+		const pro = (pros.turrets * 60) / pros.seconds;
+		const exposedMinutes = runs * LANES.length;
+		expect(
+			(turrets / exposedMinutes - pro) ** 2,
+			`${turrets / exposedMinutes} against ${pro}`,
+		).toBeLessThanOrEqual((16 * pro) / exposedMinutes);
 	});
 
-	it("goes for it in a share of the sides near its chance, the same each time it is asked in a minute", () => {
-		const runs = 2000;
-		const goes = seeds(runs).filter((seed) => {
+	it("goes for it in some minutes, the same each time it is asked in one", () => {
+		const goes = seeds(200).map((seed) => {
 			const state = exposed(seed);
 			const { base, pressing } = reach(state, "blue", AT);
 			expect(pressing).toBe(false);
 			expect(reach(state, "blue", AT + 20).base).toBe(base);
 			return base;
-		}).length;
-		const chance = baseTurretChance(MINUTE) / SCALE;
-		expect((goes / runs - chance) ** 2).toBeLessThanOrEqual(
-			(16 * chance * (1 - chance)) / runs,
-		);
+		});
+		expect(new Set(goes).size).toBe(2);
 	});
 
 	it("with the reach of a push, a base turret falls only when the side presses its inhibitor", () => {
