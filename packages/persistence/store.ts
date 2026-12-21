@@ -339,16 +339,19 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 	});
 };
 
+/** Loading and migrating both decode rows written by an earlier save. */
+const readSaved = <T>(read: () => T): T => {
+	try {
+		return read();
+	} catch (error) {
+		if (error instanceof z.ZodError || error instanceof SyntaxError)
+			throw new CareerUnreadable(error);
+		throw error;
+	}
+};
+
 export const storeOf = (db: DatabaseSync): CareerStore => ({
-	load: () => {
-		try {
-			return load(db);
-		} catch (error) {
-			if (error instanceof z.ZodError || error instanceof SyntaxError)
-				throw new CareerUnreadable(error);
-			throw error;
-		}
-	},
+	load: () => readSaved(() => load(db)),
 	save: (record) => {
 		const apply = writes(record);
 		transaction(db, () => apply(db));
@@ -445,7 +448,7 @@ export const openCareer = (
 			)
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
-		migrate(db, migrations);
+		readSaved(() => migrate(db, migrations));
 		syncProjections(db);
 	} catch (error) {
 		db.close();

@@ -15,6 +15,7 @@ import type {
 } from "@rift-legends/contracts";
 import { writeAtomic } from "./atomic";
 import { saveFailure } from "./failure";
+import { JOURNALS, parkSafety } from "./leftovers";
 import { inspect, readMeta } from "./meta";
 import { type pinCopy, writePaced } from "./snapshot";
 
@@ -59,14 +60,20 @@ export function monthlyCopies(
 
 	const copy = async (to: string, bytes: Uint8Array) => {
 		mkdirSync(dir, { recursive: true });
-		await writeAtomic(join(dir, `month-${to}.sqlite`), (path) =>
-			writePaced(path, bytes),
-		);
-		const months = readdirSync(dir)
-			.filter((name) => MONTHLY.test(name))
-			.sort();
-		for (const old of months.slice(0, -MONTHS_KEPT))
-			rmSync(join(dir, old), { force: true });
+		const current = `month-${to}.sqlite`;
+		await writeAtomic(join(dir, current), (path) => writePaced(path, bytes));
+		// A restore can rewind the calendar. Keep this write even on a clock
+		// tie, and the most recently written of the other months (#1829).
+		const previous = readdirSync(dir, { withFileTypes: true })
+			.filter(
+				(entry) =>
+					entry.isFile() && entry.name !== current && MONTHLY.test(entry.name),
+			)
+			.map(({ name }) => join(dir, name))
+			.map((path) => ({ path, time: statSync(path).mtimeMs }))
+			.sort((a, b) => b.time - a.time || b.path.localeCompare(a.path));
+		for (const { path } of previous.slice(MONTHS_KEPT - 1))
+			rmSync(path, { force: true });
 	};
 
 	const publishCopy =
@@ -128,11 +135,13 @@ export function monthlyCopies(
  */
 export type SafetyCopy = "safety" | "safety-migrate";
 
-/**
- * Copies the closed career at `path` to `dir/<name>.sqlite`. It is
- * synchronous: the career is not replaced until its copy is on disk.
- */
-export function safetyCopy(path: string, dir: string, name: SafetyCopy) {
+/** Copies the closed career before replacing it or migrating it. */
+export function safetyCopy(
+	path: string,
+	dir: string,
+	name: SafetyCopy,
+	beforePublish?: () => void,
+) {
 	mkdirSync(dir, { recursive: true });
 	writeAtomic(join(dir, `${name}.sqlite`), (to) => {
 		const db = new DatabaseSync(path);
@@ -141,6 +150,7 @@ export function safetyCopy(path: string, dir: string, name: SafetyCopy) {
 		} finally {
 			db.close();
 		}
+		beforePublish?.();
 	});
 }
 
@@ -205,16 +215,22 @@ export function restoreCopy({
 	validate: (part: string) => void;
 }) {
 	if (!COPY.test(copy)) throw refuse();
-	// The career's file is replaced as every other write is (#973): the copy
-	// is synced before it is renamed into place, and a failure leaves the
-	// career as it was.
-	writeAtomic(path, (part) => {
-		copyFileSync(join(dir, `${copy}.sqlite`), part);
-		validate(part);
-		// The copy is read first: restoring `safety` swaps the two.
-		if (keep) safetyCopy(path, dir, "safety");
-		// A journal left by the career would be read into the copy.
-		for (const journal of ["-wal", "-shm", "-journal"])
-			rmSync(`${path}${journal}`, { force: true });
-	});
+	let previous: ReturnType<typeof parkSafety>;
+	writeAtomic(
+		path,
+		(part) => {
+			copyFileSync(join(dir, `${copy}.sqlite`), part);
+			validate(part);
+			if (keep) {
+				safetyCopy(path, dir, "safety", () => {
+					previous = parkSafety(dir, part);
+				});
+			}
+			// A journal left by the career would be read into the copy.
+			for (const journal of JOURNALS)
+				rmSync(`${path}${journal}`, { force: true });
+		},
+		() => previous?.rollback(),
+	);
+	previous?.discard();
 }

@@ -37,6 +37,11 @@ import {
 // only restores the last copy of a damaged career.
 
 const root = tempDir();
+vi.mock("node:fs", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs")>();
+	return { ...fs, renameSync: vi.fn(fs.renameSync) };
+});
+
 const folder = () => join(root(), "careers");
 const file = (id: string) => join(folder(), `${id}.sqlite`);
 const backups = (id: string) => join(folder(), "backups", id);
@@ -261,6 +266,66 @@ describe("restoring a copy (B4)", () => {
 		await careers.restore("c1", "safety");
 		expect(storedFacts(file("c1"))).toEqual(before);
 		expect(gameDateOf(copyFile("c1", "safety"))).toBe("2026-02-01");
+	});
+
+	it.each([
+		["safety", false],
+		["month-2026-03", false],
+		["safety", true],
+	] as const)(
+		"keeps both recovery points when the final rename restoring %s fails (persistent error: %s)",
+		async (copy, persistent) => {
+			const { careers, id } = await withCopies();
+			await careers.restore(id, "month-2026-02");
+			const before = bytes();
+			const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
+			const failure = Object.assign(new Error("rename failed"), {
+				code: "EIO",
+			});
+			let failed = false;
+			await vi.mocked(renameSync).withImplementation(
+				(from, to) => {
+					if (to === file(id)) failed = true;
+					if (failed && (persistent || to === file(id))) throw failure;
+					fs.renameSync(from, to);
+				},
+				async () => {
+					await expect(careers.restore(id, copy)).rejects.toBe(failure);
+				},
+			);
+			library().removeLeftovers();
+			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-10");
+			expect(bytes()).toEqual(before);
+			await careers.restore(id, "safety");
+			expect(gameDateOf(file(id))).toBe("2026-03-10");
+		},
+	);
+
+	it("keeps February after restoring January with July to September on disk", async () => {
+		const { careers, store, session } = created();
+		store.close();
+		mkdirSync(backups("c1"), { recursive: true });
+		copyFileSync(file("c1"), copyFile("c1", "safety-migrate"));
+		const summer = careers.open("c1");
+		play(summer, session, "2026-07-01", "2026-08-01", "2026-09-01");
+		await summer.backedUp();
+		summer.close();
+		for (const month of ["07", "08", "09"])
+			written("c1", `month-2026-${month}`, `2025-${month}-01T00:00:00Z`);
+
+		await careers.restore("c1", "safety-migrate");
+		const winter = careers.open("c1");
+		play(winter, session, "2026-02-01");
+		await winter.backedUp();
+		winter.close();
+		expect(readdirSync(backups("c1")).sort()).toEqual([
+			"month-2026-02.sqlite",
+			"month-2026-08.sqlite",
+			"month-2026-09.sqlite",
+			"safety-migrate.sqlite",
+			"safety.sqlite",
+		]);
+		expect(gameDateOf(copyFile("c1", "month-2026-02"))).toBe("2026-02-01");
 	});
 
 	it("restores a copy of an earlier schema, which opening migrates", async () => {

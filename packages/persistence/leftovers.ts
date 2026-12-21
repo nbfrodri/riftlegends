@@ -7,9 +7,9 @@ import {
 	renameSync,
 	rmSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { careerId } from "@rift-legends/contracts";
-import { isWriting } from "./atomic";
+import { finish, isWriting } from "./atomic";
 
 // What a process killed in the middle of a write leaves in the careers folder,
 // and the start of the app sweeps away (#810, #1164, #1366). Each name below
@@ -38,6 +38,38 @@ const EXPORT_SCRATCH = /^\.export\.[0-9a-f]{16}\.tmp(?:-wal|-shm|-journal)?$/;
  */
 export const exportScratch = (folder: string) =>
 	join(folder, `.export.${randomBytes(8).toString("hex")}.tmp`);
+
+/** The old safety is paired with the staged career until its rename (#1829). */
+const undoPath = (dir: string, part: string) =>
+	join(dir, basename(part).replace(/\.tmp$/, ".undo"));
+
+export function parkSafety(dir: string, part: string) {
+	const safety = join(dir, "safety.sqlite");
+	if (!lstatSync(safety, { throwIfNoEntry: false })?.isFile()) return;
+	const previous = undoPath(dir, part);
+	if (lstatSync(previous, { throwIfNoEntry: false }))
+		throw new Error("An undo file already exists");
+	finish(safety, previous);
+	return {
+		rollback: () => finish(previous, safety),
+		discard: () =>
+			bestEffort(previous, () => rmSync(previous, { force: true })),
+	};
+}
+
+/** Only an unpublished career still has its temporary at startup. */
+const recoverRestore = (part: string) => {
+	if (!part.endsWith(".tmp")) return;
+	const id = CAREER_TEMPORARY.exec(basename(part))?.[1];
+	if (!id) return;
+	const backups = join(dirname(part), "backups");
+	if (!lstatSync(backups, { throwIfNoEntry: false })?.isDirectory()) return;
+	const dir = join(backups, id);
+	if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return;
+	const previous = undoPath(dir, part);
+	if (lstatSync(previous, { throwIfNoEntry: false })?.isFile())
+		finish(previous, join(dir, "safety.sqlite"));
+};
 
 const ownedByCareers = (name: string) => {
 	const imported = IMPORT.exec(name)?.[1];
@@ -73,13 +105,21 @@ const entriesOf = (dir: string) => {
 };
 
 /** Removes the regular files of `dir` that `owns`; a link is never followed. */
-const sweep = (dir: string, owns: (name: string) => boolean) => {
+const sweep = (
+	dir: string,
+	owns: (name: string) => boolean,
+	beforeRemove?: (path: string) => void,
+) => {
 	// A `Dirent` of a link is not a file: the link stays.
 	for (const entry of entriesOf(dir))
 		if (entry.isFile() && owns(entry.name)) {
 			const path = join(dir, entry.name);
 			if (isWriting(path)) continue;
-			bestEffort(path, () => rmSync(path, { force: true }));
+			bestEffort(path, () => {
+				// A failed rollback must keep both files for the next start.
+				beforeRemove?.(path);
+				rmSync(path, { force: true });
+			});
 		}
 };
 
@@ -152,7 +192,7 @@ export function finishDelete(
  */
 export function removeLeftovers(folder: string) {
 	if (!existsSync(folder)) return;
-	sweep(folder, ownedByCareers);
+	sweep(folder, ownedByCareers, recoverRestore);
 	const backups = join(folder, "backups");
 	if (!existsSync(backups)) return;
 	for (const entry of entriesOf(backups)) {
