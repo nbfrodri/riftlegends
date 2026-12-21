@@ -3,6 +3,7 @@ import {
 	baseTurretChain,
 	baseWithoutReach,
 	bigFightInhibitors,
+	innerTowersByReach,
 	laneTowers,
 } from "./timeline-lane-towers.ts";
 import { emptyPlayers } from "./timeline-players.ts";
@@ -59,6 +60,32 @@ test("each outer and inner tower counts its fall and the seconds it stood expose
 		[0, 200],
 		[0, 0],
 	]);
+});
+
+test("from 20:00 the inner towers count apart with the reach of a push of their taker and without it, next to the outer ones with it (#1848)", () => {
+	const none = [0, 0];
+	expect(
+		innerTowersByReach([
+			game({
+				end: 1700,
+				turrets: [
+					// Red's top outer falls at 18:20 and its inner at 21:40, with
+					// blue's baron up; red's mid outer at 26:40, without it.
+					[1100, 200, "top", 1],
+					[1300, 200, "top", 2],
+					[1600, 200, "mid", 1],
+				],
+				// Blue has the buff from 20:50 to 23:50, both included.
+				objectives: [[1250, "baron", 100]],
+			}),
+		]),
+	).toEqual({
+		// Red's mid and bot stand with their outer tower.
+		outerWithReach: [[0, 2 * 181], none, none, none],
+		// Red's top from 20:50 until it falls, and from 20:00 before.
+		withReach: [[1, 50], none, none, none],
+		withoutReach: [[0, 50], [0, 100], none, none],
+	});
 });
 
 test("a fight from 20:00 that kills 3 or more of a team counts by the lanes its rival had opened, and converts when the rival takes its first inhibitor within 60 s (#1848)", () => {

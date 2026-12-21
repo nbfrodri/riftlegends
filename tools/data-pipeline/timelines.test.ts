@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
 import { realProFightsSchema } from "@rift-legends/contracts/real-pro-fights";
 import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
+import { realProInnerTowersSchema } from "@rift-legends/contracts/real-pro-inner-towers";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import { realProTowersSchema } from "@rift-legends/contracts/real-pro-towers";
 import {
@@ -1712,6 +1713,28 @@ test("the real pro towers file validates, comes from the same games as timelines
 	expect(falls(file.laneTowers.inner)).toBeLessThan(
 		falls(file.laneTowers.outer),
 	);
+});
+
+test("the real pro inner towers file validates, comes from the same games as timelines.json, stays small and adds up to the inner towers from 20:00 (#1848)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-inner-towers.json");
+	const file = realProInnerTowersSchema.parse(JSON.parse(text));
+	const { provenance, games, laneTowers } = realProTowersSchema.parse(
+		JSON.parse(await read("pro-towers.json")),
+	);
+	expect(file.provenance).toEqual(provenance);
+	expect(file.games).toEqual(games);
+	expect(text.length).toBeLessThan(1_000);
+	expect(
+		file.withReach.map(([falls, seconds], i) => [
+			falls + (file.withoutReach[i]?.[0] ?? 0),
+			seconds + (file.withoutReach[i]?.[1] ?? 0),
+		]),
+	).toEqual(laneTowers.inner.slice(1));
 });
 
 test("the real pro fights file validates, comes from the same games as timelines.json and adds up to their fights of two or more deaths from 14:00 (#1471)", async () => {
