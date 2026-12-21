@@ -118,7 +118,7 @@ function hasReach(game: Game, side: Side, at: number) {
 	return (
 		defenders <= closeWithUp ||
 		(up(side) - defenders >= 2 && defenders <= closeWithUp + 1) ||
-		taken(game, side, "baron").some((b) => b <= at && at - b <= BARON_BUFF)
+		taken(game, side, "baron").some((b) => b <= at && at - b < BARON_BUFF)
 	);
 }
 
