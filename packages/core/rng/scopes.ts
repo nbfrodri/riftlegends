@@ -68,11 +68,13 @@ export const CONTEST_IDS = {
 	sidePressure: 43,
 	/** Plan 45, E5 (#1399): invades into the rival's jungle (reserved by #356). */
 	invade: 44,
+	/** #355: which side starts a fight (reserved by plan 08). */
+	fightInitiative: 45,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
 	/**
 	 * Plan 45, E6 (#1400): roams after a kill in another lane, by the contest
-	 * of that kill (new; 45 and 47 stay reserved).
+	 * of that kill (new; 47 stays reserved).
 	 */
 	roam: 48,
 	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */

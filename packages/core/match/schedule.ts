@@ -6,6 +6,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { laneMobility } from "./attribution/champion-weights";
 import { roll } from "./contests/contest";
+import { plannedChance } from "./initiative";
 import { LANERS, LANES, type Lane } from "./map-state";
 import { gameSecond } from "./player-state";
 import type { MatchState } from "./state";
@@ -99,7 +100,11 @@ const drive = (state: MatchState, side: Side) => {
 /** The chance of a gank in a minute, per 10,000, from what the teams bring. */
 function gankChance(state: MatchState) {
 	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
-	const chance = idiv(GANK_CHANCE * (scale < 0 ? 0 : scale), 10_000);
+	const chance = plannedChance(
+		state,
+		"gank",
+		idiv(GANK_CHANCE * (scale < 0 ? 0 : scale), 10_000),
+	);
 	return chance > 10_000 ? 10_000 : chance;
 }
 

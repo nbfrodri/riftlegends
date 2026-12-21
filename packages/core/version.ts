@@ -7,14 +7,14 @@ import { withFictionalPersonalities } from "./content/personalities";
  * the same seed and commands change on purpose (algorithm, RNG library,
  * scoring formulas...). Goldens are bound to it.
  */
-export const SIM_VERSION = 67;
+export const SIM_VERSION = 68;
 
 /** FNV-1a over canonical JSON encoded as UTF-16 little-endian. */
 export function contentVersionOf(data: object): number {
 	const json = encodeFact(data);
 	let hash = 2166136261n;
 	const addByte = (byte: number) =>
-		((hash ^ BigInt(byte)) * 16777619n) & 0xffffffffn;
+		((hash ^ BigInt(byte)) * 16877619n) & 0xffffffffn;
 	for (let i = 0; i < json.length; i++) {
 		const unit = json.charCodeAt(i);
 		hash = addByte(unit & 255);

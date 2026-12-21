@@ -414,3 +414,19 @@ describe("stat radar", () => {
 		expect(screen.getByText("No percentiles. Few games: 3 of 8.")).toBeTruthy();
 	});
 });
+
+test("#1839 I7: Tab reaches formulas and estimated figures with descriptions", async () => {
+	const { user } = await show({ seasons: [2027, "previous"], season: 2027 });
+	const { dt, dd } = row("DTK%");
+	expect(dt.tabIndex).toBe(0);
+	dt.focus();
+	expect(dt.getAttribute("aria-description")).toContain(dt.dataset.tooltip);
+	expect((await screen.findByRole("tooltip")).textContent).toContain(
+		dt.dataset.tooltip,
+	);
+	await user.tab();
+	expect(dd.contains(document.activeElement)).toBe(true);
+	expect(document.activeElement?.getAttribute("aria-description")).toContain(
+		"The simulation estimates it",
+	);
+});

@@ -170,18 +170,19 @@ function StatRow({
 		.join(" ");
 	return (
 		<div className="relative flex justify-between gap-2 pb-[clamp(8px,1.2vh,15px)]">
-			<Tooltip heading={text.name(stat)} content={help}>
-				<dt className="min-w-0 whitespace-nowrap text-muted">
+			<Tooltip focusable heading={text.name(stat)} content={help}>
+				<dt className="min-w-0 whitespace-nowrap text-muted focus-visible:outline-offset-1">
 					{text.abbreviation(stat)}
 				</dt>
 			</Tooltip>
 			<dd className="font-semibold tabular-nums">
 				{estimated ? (
 					<Tooltip
+						focusable
 						heading={t("stats.estimated")}
 						content={t("stats.estimatedWhy")}
 					>
-						<span className="relative">
+						<span className="relative focus-visible:outline-offset-1">
 							{text.format(stat, figure.value)}
 							<span
 								aria-hidden="true"

@@ -4,6 +4,7 @@ import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import { invadeVictim } from "../attribution/victim";
+import { planCause, plannedChance } from "../initiative";
 import { pitTimers } from "../pits";
 import { aliveRoles, gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
@@ -67,23 +68,30 @@ function baseChance(minute: number) {
 /** The chance, per 10,000, of an invade in the current minute. */
 function invadeChance(state: MatchState) {
 	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
-	const chance = idiv(
-		baseChance(state.minute) * (scale < 0 ? 0 : scale),
-		10_000,
+	const chance = plannedChance(
+		state,
+		"invade",
+		idiv(baseChance(state.minute) * (scale < 0 ? 0 : scale), 10_000),
 	);
 	return chance > 10_000 ? 10_000 : chance;
 }
 
+/** What each side brings to an invade on top of its profile (V19, #355). */
+const invadeCauses = (state: MatchState, side: Side) => [
+	visionCause(state, side),
+	...planCause(state, side, "invade"),
+];
+
 /**
  * Who wins an invade, for blue: the jungle contest (the junglers, their
- * skirmishing and the early tempo), with each side's vision against being
+ * skirmishing, the early tempo and the game plans), with each side's vision against being
  * caught in its own jungle (V19).
  */
 export const invadeOdds = (state: MatchState, at: number): Edge =>
 	edge(
 		state,
 		"jungle",
-		{ blue: [visionCause(state, "blue")], red: [visionCause(state, "red")] },
+		{ blue: invadeCauses(state, "blue"), red: invadeCauses(state, "red") },
 		undefined,
 		at,
 	);

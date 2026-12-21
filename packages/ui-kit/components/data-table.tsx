@@ -268,7 +268,12 @@ export function DataTable<Row extends RowData>({
 
 	const onRowKeyDown = (event: KeyboardEvent, index: number) => {
 		const row = rows[index];
-		if (onRowActivate && row && (event.key === "Enter" || event.key === " ")) {
+		if (
+			event.target === event.currentTarget &&
+			onRowActivate &&
+			row &&
+			(event.key === "Enter" || event.key === " ")
+		) {
 			event.preventDefault();
 			onRowActivate(row.original);
 			return;
