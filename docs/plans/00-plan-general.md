@@ -79,7 +79,8 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Estado (21-12-2026):** en curso, con 25 issues abiertos y 166 cerrados en el [hito](https://github.com/nbfrodri/riftlegends/milestone/13).
   Desde el 15-12 entraron E13–E18 ([#1596](https://github.com/nbfrodri/riftlegends/pull/1596), [#1605](https://github.com/nbfrodri/riftlegends/pull/1605), [#1680](https://github.com/nbfrodri/riftlegends/pull/1680), [#1793](https://github.com/nbfrodri/riftlegends/pull/1793), [#1810](https://github.com/nbfrodri/riftlegends/pull/1810) y [#1825](https://github.com/nbfrodri/riftlegends/pull/1825)). Los asedios respetan el orden de caída de las estructuras, las torres interiores caen al ritmo pro y las peleas crecen con la partida.
   E19 ([#1848](https://github.com/nbfrodri/riftlegends/issues/1848), calles de la base e inhibidores, `SIM_VERSION` 67) devuelve K19 de torres de base a su banda. Deja seis bandas fuera hasta [#1869](https://github.com/nbfrodri/riftlegends/issues/1869) y el [tope de fallos esperados](../audits/2026-12-09-fallos-esperados.md) en 19.
-  Quedan los planes por identidad ([#355](https://github.com/nbfrodri/riftlegends/issues/355)), las curvas de poder ([#354](https://github.com/nbfrodri/riftlegends/issues/354)), la IA de draft ([#352](https://github.com/nbfrodri/riftlegends/issues/352)) y los dragones ([#910](https://github.com/nbfrodri/riftlegends/issues/910), [#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
+  E20 ([#1251](https://github.com/nbfrodri/riftlegends/issues/1251) y [#355](https://github.com/nbfrodri/riftlegends/issues/355), `SIM_VERSION` 68) separa las composiciones del pro y hace que cada una elija sus jugadas, con K10 en verde.
+  Quedan las curvas de poder ([#354](https://github.com/nbfrodri/riftlegends/issues/354)), la IA de draft ([#352](https://github.com/nbfrodri/riftlegends/issues/352)) y los dragones ([#910](https://github.com/nbfrodri/riftlegends/issues/910), [#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
   Para cerrar la fase, todas las bandas deben pasar y el tope debe bajar a cero. Después vienen Stryker y la auditoría ([#1381](https://github.com/nbfrodri/riftlegends/issues/1381)).
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
@@ -87,7 +88,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - Hechos: nivel y objetos (#338), ultis (#339), head2head (#337), cruces y su escala (#351, #1228), perfil de daño (#350), víctimas por rol (#410, #1227) y lado del mapa (#363).
 - **Salida (aprobada por el usuario el 11-12):**
   1. **La composición decide la partida:** identidades que se distinguen en el pro (#1251), planes por identidad que cambian la mezcla de jugadas (#355, K10) y curvas de poder (#354, K15), sobre los tipos de evento del plan 45 (E1–E6).
-  2. **Calibrada contra el pro:** bandas del plan 08 en verde, sin `test.todo` de K10 ni K15, y el tope del trinquete de fallos esperados ([inventario](../audits/2026-12-09-fallos-esperados.md)) en **0**.
+  2. **Calibrada contra el pro:** bandas del plan 08 en verde, sin `test.todo` de K15, y el tope del trinquete de fallos esperados ([inventario](../audits/2026-12-09-fallos-esperados.md)) en **0**.
   3. Goldens con `SIM_VERSION` subida, Stryker y auditoría rotativa (#1381).
 
 #### Orden de trabajo (aprobado el 11-12-2026)
@@ -108,7 +109,7 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | 8 | #1472 | Cuota de bajas del jungla asesino y del mid tanque (K6–K7) | Fallo esperado desde #1395 |
 | 9 | #1473 | Presión individual y de línea (K30, K31) | K30 pasa desde #1397 y K31 desde #1478 |
 | 10 | #1484 | Qué efecto de los asedios alarga el cierre tras el primer inhibidor (K40) | Cerrado. La regresión posterior sigue en #1673 |
-| 11 | #355 | Planes de juego por identidad, con K10 (absorbe #357) | Tras #1251 |
+| 11 | #1251, #355 | Rasgos de visión y daño en área que separan composiciones y planes de juego por identidad, con K10 (absorbe #357), en un solo PR (E20) | Tras E19 (#1848) |
 | 12 | #354 | Curvas de poder y desgaste temprano, K15 | — |
 | 13 | #1347 | Disputa del dragón por segundos y constantes a `rules` | Antes de los tipos de dragón |
 | 14 | #910 | Orden de dragones y tipo de alma | — |
@@ -128,7 +129,6 @@ Cada PR `sim:` sube `SIM_VERSION` y regenera los goldens. La cadena se prepara e
 | Issue | Qué | Cuándo |
 | --- | --- | --- |
 | #1394 | Resumen de las timelines con autor, posición, placas y larvas (E0, PR #1418) | Antes de #1395 |
-| #1251 | Rasgos de visión y daño en área que separan composiciones | Antes de #355 |
 | #1401 | Marcas del minimapa de los tipos nuevos | Según entra cada tipo |
 | #913 | Tipo de dragón en la UI | Tras #910 |
 | #364 | IA de draft según el lado del mapa | Hecho (10-12) |

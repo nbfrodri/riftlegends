@@ -21,6 +21,27 @@ Una identidad se activa si basta con campeones distintos que aporten a ella y cu
 
 En la ficha de campeón del draft, «Planes» dice a qué identidades aporta.
 
+## Qué busca cada identidad
+
+El plan de cada composición cambia **qué jugadas hay** en la partida y **quién las empieza**. Las cifras comparan con un equipo sin un plan claro.
+
+| Identidad | Busca más | Evita |
+| --- | --- | --- |
+| Poke / asedio | Asedios con poke +40 % | Iniciar peleas −40 %, peleas −15 % |
+| Engage / wombo | Iniciar peleas +70 %, peleas por objetivo +12 %, peleas +8 % | Asedios con poke −25 %, asedios de línea −8 % |
+| Front-to-back | Torres del centro +30 %, asedios con poke +25 %, iniciar peleas +10 % | Cazadas −30 %, torres laterales −25 %, dives −10 % |
+| Pick | Cazadas +30 % | Iniciar peleas −20 %, peleas por objetivo −10 %, peleas −7 % |
+| Split 1-3-1 | Torres laterales +70 %, asedios de línea +30 % | Torres del centro −50 %, iniciar peleas −40 %, peleas −15 % |
+| Dive | Dives +50 % | Asedios con poke −20 % |
+| Tempo temprano | Invasiones +50 %, dragones y heraldo hasta el 14 +40 %, ganks +30 % | — |
+| Escalado tardío | Desde el 26: iniciar peleas +20 %, peleas por objetivo, dragones y barones +15 %, peleas +10 % | Hasta el 14: dragones y heraldo −70 %. Todo el tiempo: invasiones −40 %, ganks −20 %. Del 14 al 25: iniciar peleas −30 % |
+
+Las peleas se mueven desde el minuto 14. Con dos identidades, la principal cuenta el 75 % y la secundaria el 25 %.
+
+**Ejemplo:** engage como principal y pick como secundaria inician peleas un 48 % más (75 % de +70 y 25 % de −20). Contra un poke puro, con todo igualado empiezan unas 7 de cada 10 peleas.
+
+Empezar una pelea no la gana: eso lo deciden los jugadores, los vivos, los objetos y el cruce de identidades. Y si vas perdiendo, tu plan se impone menos: el oro también cuenta para ver quién empieza.
+
 ## Quién gana a quién
 
 Fases de la partida: **temprana** hasta el minuto 14, **media** del 14 al 25 y **tardía** desde el 26.
@@ -84,7 +105,7 @@ Los efectos de composición tienen topes para que el draft importe sin decidir s
 | Dónde | Qué |
 | --- | --- |
 | Ficha de campeón (clic derecho o I) | Daño, curva de poder, arquetipos, CC, movilidad, primera línea los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
-| Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas» |
-| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro» |
+| Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas». Abajo, la identidad de tu composición y de la rival y las cuatro jugadas que más cambia cada una: «Cazadas 30 % más»; al pasar el ratón, en qué minutos |
+| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro», «por el plan de juego para esta jugada». Cada pelea dice qué equipo la empieza |
 
 Siguiente: [cómo se decide una partida](partida.md).

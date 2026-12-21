@@ -752,6 +752,23 @@ Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `early
 
 Los arquetipos y requisitos de [detección](#detectar-identidades) activan el plan. Los rasgos de la tabla concretan sus oportunidades y objetivos. En todas las identidades, `split` entra por el perfil de daño ya definido al valorar un choque frontal. Publicar `range` y `sustain` junto al resto de rasgos de #321. La ausencia de un rasgo adicional deja neutro ese ajuste, y una alineación sin identidad conserva el plan equilibrado.
 
+**Implementado (#355, 21-12).** Más sencillo que los pasos de abajo; donde difieran, manda esto. No hay una única iniciativa por minuto: las jugadas del [plan 45](45-variedad-de-eventos.md) ya salen al ritmo pro y el plan de cada equipo las mueve.
+
+- **Peso.** [`plans.ts`](../../packages/core/match/composition/plans.ts) da a cada identidad un peso por jugada y fase (100 % es un equipo sin plan), con la principal al 75 % y la secundaria al 25 %. Es la tabla de la [guía](../guia/composiciones.md#qué-busca-cada-identidad).
+- **Cuántas hay.** La probabilidad del minuto se multiplica por la media de los dos pesos. Con los drafts pro, la media de cada jugada queda entre el 98 y el 102 %: los totales pro no se mueven.
+- **De quién es.** El peso multiplica las opciones de imponer la jugada que ya dan el oro, la fase, los cruces y los vivos. En una cazada, un gank, una invasión, un asedio, un empuje o un foso es la causa `gamePlan`. En un dive decide quién se tira, y en una pelea, quién la empieza (`initiator`, flujo 45), sin tocar quién la gana.
+- **Objetivos.** Una pelea con dragón, heraldo, barón o anciano vivo es otra jugada: engage la busca más y pick la evita.
+- Sin identidades, los pesos son neutros y la partida es la misma (J4).
+
+| K10, mediana por partida | Antes | Con planes | Banda |
+| --- | --- | --- | --- |
+| Asedios que inicia poke / engage | 5 / 5 | 5 / 4 | 2–5 y al menos 1 más |
+| Peleas 5v5 que inicia engage / poke | 2 / 2 | 3 / 1 | 3–7 y al menos 1 más |
+| Torres laterales de split / front-to-back | 4 / 4 | 4 / 3 | 1–3 más |
+| Objetivos antes del 14:00 de tempo / escalado | 1 / 1 | 1 / 0 | 1–2 más |
+
+Las cuatro bandas pasan también en otros dos bloques de semillas (10.000 y 20.000).
+
 **Cómo se impone una jugada.** En cada minuto, recortar candidatos por fase, zona, torres en pie y disponibilidad o reaparición del objetivo. Con un plan activo, el gank se puede proponer en los minutos 4–14, una pelea frontal desde el 14 y una pelea de foso cuando el objetivo esté disponible. Cada propuesta identifica lado iniciador, disputa, zona y, si aplica, objetivo o víctima. La estrategia del coach (`tempo`, prioridad de objetivo y riesgo) ajusta los pesos del plan dentro de sus límites. Si compiten un asedio de poke y una entrada de engage por el mismo foso, la tabla de cruces y la situación deciden cuál tiene más peso para imponerse.
 
 1. Partir de pesos enteros iniciales para calibrar. Usar 1.200 para jugadas actuales, 600 para cada jugada nueva solicitada por el plan y 6.000 para seguir sin iniciativa táctica. Sumar 2.400 a lo que el plan busca y restar 1.600 a lo que evita, ponderando principal y secundaria como en la tabla de cruces. El escalado cambia preferencias desde el minuto 26. Antes del pico, farmear añade 1.800 al peso de seguir sin iniciativa y mantiene el oro pasivo y de línea.
