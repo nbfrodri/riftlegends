@@ -17,7 +17,7 @@ import {
 	type MatchState,
 	other,
 } from "../state";
-import { effectiveHealth } from "../turrets";
+import { TAKE, towerChance } from "../turrets";
 import { roll } from "./contest";
 
 /**
@@ -37,6 +37,9 @@ export interface Reach {
 
 /** Towers down in a lane once its inner one has fallen: the lane is open. */
 const INNER_DOWN = 2;
+
+/** The tier of the base turret, the one before the inhibitor. */
+export const BASE_TIER = 3;
 
 /** A reach that stops at the base turrets. */
 export const SHORT: Reach = {
@@ -73,7 +76,7 @@ const LEAD = 2;
  * come; without it, a side goes for one as often as the pros take one in a
  * minute of open base without reach (`NEXT_CHANCE`, #1474). Without that
  * reach, before the first one, a side still takes a base turret alone as
- * often as the pros do (`baseTurretChance`, #1848).
+ * often as the pros do (`BASE_CHANCE`, #1848).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
@@ -133,12 +136,7 @@ function reachPast(
 			pressing ||
 			(!opened &&
 				!first &&
-				goes(
-					state,
-					side,
-					CONTEST_IDS.baseTurret,
-					baseTurretChance(state.minute),
-				)),
+				goes(state, side, CONTEST_IDS.baseTurret, BASE_CHANCE)),
 	};
 }
 
@@ -168,20 +166,6 @@ export function firstInhibitorChance(open: number): number {
 const INNER_FROM = 15 * 60;
 const INNER_SPAN = 5 * 60;
 
-/** The span of `pro-towers.json` minute `minute` of the game is in; before 15:00, the first one. */
-const spanOf = (minute: number) =>
-	min(
-		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
-		towers.laneTowers.outer.length - 1,
-	);
-
-/** The pace of `falls` in `seconds` of exposure next to the pros' outer towers' in `span`, per 10,000. */
-function nextToOuter(falls: number, seconds: number, span: number) {
-	const [outerFalls = 0, outerSeconds = 0] =
-		towers.laneTowers.outer[span] ?? [];
-	return idiv(falls * outerSeconds * SCALE, seconds * outerFalls);
-}
-
 /**
  * Chance, per 10,000, that a side goes for a lane's inner tower in minute
  * `minute` of the game (#1478): the pros' inner towers taken per second they
@@ -191,25 +175,16 @@ function nextToOuter(falls: number, seconds: number, span: number) {
  * 25:00. Before 15:00 the first span holds.
  */
 export function innerTowerChance(minute: number): number {
-	const span = spanOf(minute);
-	const [falls = 0, seconds = 0] = towers.laneTowers.inner[span] ?? [];
-	return min(SCALE, nextToOuter(falls, seconds, span));
-}
-
-/**
- * Chance, per 10,000, that a side without the reach of a push goes for a
- * base turret in minute `minute` of the game (#1848): the pros' base turrets
- * taken so per second they stood exposed over their outer towers' in the
- * same span, and as much more as a push takes them less often, tougher as
- * they are (`pushChance`).
- */
-export function baseTurretChance(minute: number): number {
-	const { turrets, seconds } = towers.baseWithoutReach;
-	const at = gameSecond(minute, 0);
-	const next = nextToOuter(turrets, seconds, spanOf(minute));
+	const { outer, inner } = towers.laneTowers;
+	const span = min(
+		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
+		outer.length - 1,
+	);
+	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
+	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
 	return min(
 		SCALE,
-		idiv(next * effectiveHealth(3, at), effectiveHealth(1, at)),
+		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
 	);
 }
 
@@ -236,6 +211,17 @@ function goes(
 const NEXT_CHANCE = idiv(
 	plays.openBase.inhibitors * 60 * SCALE,
 	plays.openBase.seconds,
+);
+
+/**
+ * Chance, per 10,000, that a side without the reach of a push goes for the
+ * base turrets this minute (#1848): the pros' ones taken so per minute a lane
+ * stood exposed, 1.8 %, over the chance that an even push takes one: the side
+ * wins half of the pushes, and those take it by its health.
+ */
+const BASE_CHANCE = idiv(
+	towers.baseWithoutReach.turrets * 60 * 2 * SCALE * SCALE,
+	towers.baseWithoutReach.seconds * towerChance(TAKE, BASE_TIER, 0),
 );
 
 /**

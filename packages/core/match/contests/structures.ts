@@ -1,7 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import towers from "../../content/real/pro-towers.json";
 import { SCALE } from "../../math";
-import { idiv, min } from "../../math/int";
+import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import {
@@ -25,19 +25,13 @@ import {
 	nexusTowersDown,
 	other,
 } from "../state";
-import { effectiveHealth } from "../turrets";
+import { TAKE, towerChance } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
-import { pushReach, type Reach, SHORT } from "./reach";
+import { BASE_TIER, pushReach, type Reach, SHORT } from "./reach";
 
 /** First minute of pushes: the 16th, from 15:00, once the plates are gone (plan 38). */
 const PUSH_FROM = 16;
-/** Chance, per 10,000, that a won push takes an inner tower; the rest go with their health (E5). */
-const TAKE = 1800;
-/** The tier of the base turret, the one before the inhibitor. */
-const BASE_TIER = 3;
-/** The structure a push chance is scaled from: the inner tower, in tier 2. */
-const REFERENCE_TIER = 2;
 /** Share of that chance, in percent, that a push takes an inhibitor. */
 const INHIBITOR_PERCENT = 250;
 /**
@@ -207,14 +201,10 @@ export function pushChance(
 	if (next.kind === "tower") {
 		const rebuilt =
 			next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
-		const reference = effectiveHealth(REFERENCE_TIER, at);
 		// An inner tower falls as the outer one: how often a side goes for it
 		// is the pros' (`innerTowerChance`, #1478).
 		const tier = next.tier === 2 ? 1 : next.tier;
-		return min(
-			SCALE,
-			idiv(chance * reference, effectiveHealth(tier, at, rebuilt)),
-		);
+		return towerChance(chance, tier, at, rebuilt);
 	}
 	const late =
 		state.minute > NEXUS_RAMP_FROM ? state.minute - NEXUS_RAMP_FROM : 0;

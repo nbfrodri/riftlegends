@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { rules } from "../content/data";
 import towers from "../content/real/pro-towers.json";
 import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
 import { reach } from "./contests/reach";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { withBaron } from "./fixtures/baron";
@@ -18,15 +19,18 @@ const MINUTE = 30;
 const AT = gameSecond(MINUTE, 30);
 const [push] = STRUCTURE_CONTESTS as [(typeof STRUCTURE_CONTESTS)[number]];
 
-/** Red with its three lanes open and `alive` players up. */
+const base = lazy(() => createMatch(matchSetup()));
+
+/** Red with its three lanes open and `alive` players up, in the match of `seed`. */
 const exposed = (
 	seed: number,
 	{ alive = 5, minute = MINUTE } = {},
 ): MatchState => {
-	const state = createMatch(matchSetup({ seed }));
+	const state = base();
 	return defended(
 		{
 			...state,
+			context: { ...state.context, seed },
 			minute,
 			red: { ...state.red, towers: { top: 2, mid: 2, bot: 2 } },
 		},
