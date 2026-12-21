@@ -12,6 +12,7 @@ import { CareerHome, parseCareerSearch } from "./careers/career-home";
 import { CareerLayout } from "./careers/career-layout";
 import { LoadScreen } from "./careers/load-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
+import { RankingScreen } from "./careers/world-ranking";
 import { ChampionsScreen } from "./champions-screen";
 import { CalendarScreen } from "./competition/calendar-screen";
 import { CompetitionHub, parseHubSearch } from "./competition/competition-hub";
@@ -105,6 +106,12 @@ const careerCalendarRoute = createRoute({
 			/>
 		);
 	},
+});
+
+const careerRankingRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "ranking",
+	component: RankingScreen,
 });
 
 const careerCompetitionRoute = createRoute({
@@ -312,6 +319,7 @@ const routeTree = rootRoute.addChildren([
 		careerHomeRoute,
 		careerCalendarRoute,
 		careerCompetitionRoute,
+		careerRankingRoute,
 		careerHubRoute,
 		careerSeriesRoute,
 		careerTeamRoute,
