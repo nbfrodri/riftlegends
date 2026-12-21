@@ -71,7 +71,8 @@ type Goal =
  * structure and the second it ends, or none if `side` cannot take it all or
  * is still at it at `until`. Each step is the one the attempt at its second
  * would find (`target`) and costs what it would (`costOf`), with the ones
- * before it down.
+ * before it down. The reach is that of second `at`: a defender who comes back
+ * on the way is not foreseen, and the attempt after that finds its own (#1869).
  */
 function wayToNexus(
 	state: MatchState,
