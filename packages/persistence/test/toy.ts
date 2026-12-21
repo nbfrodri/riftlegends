@@ -171,6 +171,30 @@ export const peek = <T>(path: string, read: (db: DatabaseSync) => T): T => {
 	}
 };
 
+/** Catches what `write` throws. */
+export const thrown = (write: () => void) => {
+	try {
+		write();
+	} catch (error) {
+		return error;
+	}
+	throw new Error("nothing was thrown");
+};
+
+/** What SQLite throws in `dir` when a file cannot grow, as with a full disk. */
+export function fullDiskError(dir: string) {
+	const db = new DatabaseSync(join(dir, "full.sqlite"));
+	try {
+		db.exec("CREATE TABLE t (x TEXT)");
+		db.exec("PRAGMA max_page_count = 3");
+		return thrown(() => {
+			for (;;) db.prepare("INSERT INTO t VALUES (?)").run("x".repeat(4096));
+		});
+	} finally {
+		db.close();
+	}
+}
+
 export const storedFacts = (path: string) =>
 	peek(path, (db) =>
 		db

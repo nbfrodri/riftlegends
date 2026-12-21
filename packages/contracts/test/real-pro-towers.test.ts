@@ -30,4 +30,25 @@ describe("realProTowersSchema", () => {
 				realProTowersSchema.parse({ ...file, laneTowers: bad }),
 			).toThrow();
 	});
+	it("rejects a span the inner tower chance cannot divide by: no outer falls or no inner seconds", () => {
+		const zero = (i: number, [falls, seconds]: number[], which: 0 | 1) =>
+			which === 0
+				? [i === 2 ? 0 : falls, seconds]
+				: [falls, i === 2 ? 0 : seconds];
+		for (const bad of [
+			{ outer: spans(400).map((s, i) => zero(i, s, 0)), inner: spans(80) },
+			{ outer: spans(400), inner: spans(80).map((s, i) => zero(i, s, 1)) },
+		])
+			expect(() =>
+				realProTowersSchema.parse({ ...file, laneTowers: bad }),
+			).toThrow();
+		// No inner falls or no outer seconds only make the chance zero.
+		const fine = {
+			outer: spans(400).map((s, i) => zero(i, s, 1)),
+			inner: spans(80).map((s, i) => zero(i, s, 0)),
+		};
+		expect(() =>
+			realProTowersSchema.parse({ ...file, laneTowers: fine }),
+		).not.toThrow();
+	});
 });

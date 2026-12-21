@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const rolePaths = {
+export const rolePaths = {
 	top: "M3 14l9-9 9 9-4 4-5-5-5 5z",
 	jungle: "M6 18v-8l6-6h8v8l-6 6z M3 21l11-11",
 	mid: "M12 3l9 9-9 9-9-9z",
