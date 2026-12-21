@@ -66,6 +66,9 @@ export const secondDivisions: readonly SecondDivision[] = [
 /** Folder of the second-division snapshots, inside the content folder. */
 export const secondDivisionDir = "second-divisions";
 
+/** Staff sources of the second divisions, next to `staff-roles.json`. */
+export const secondDivisionStaffFile = "second-division-staff-roles.json";
+
 /** File of a league snapshot: `lck.json`, `lck-cl.json`. */
 export const snapshotFile = (league: string) =>
 	`${league.toLowerCase().replaceAll(" ", "-")}.json`;
