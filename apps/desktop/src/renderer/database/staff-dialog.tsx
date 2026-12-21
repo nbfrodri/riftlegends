@@ -11,10 +11,11 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AreaRadar } from "../attribute-radar";
 import { AttributeGrid } from "../draft/board/player-card";
+import { EstimatedText } from "../estimated-mark";
 import { levelColor, levelOf } from "../level-scale";
 import { compareItem, PersonDialog } from "./person-dialog";
 import {
-	knownRole,
+	KnownRole,
 	type Member,
 	type Staff,
 	staffRows,
@@ -139,6 +140,9 @@ export function StaffDialog({
 	const estimated = member.estimated ?? [];
 	const all = STAFF_ATTRIBUTES.every((key) => estimated.includes(key));
 	const languages = new Intl.DisplayNames(i18n.language, { type: "language" });
+	const spoken = member.languages
+		.map((code) => languages.of(code) ?? code)
+		.join(", ");
 	return (
 		<PersonDialog
 			player={member}
@@ -148,12 +152,18 @@ export function StaffDialog({
 			searchLabel={t("staff.search")}
 			trigger={trigger}
 			onClose={onClose}
-			role={<span>{knownRole(member, t)}</span>}
+			role={
+				<span>
+					<KnownRole member={member} />
+				</span>
+			}
 			details={
 				<span>
-					{member.languages
-						.map((code) => languages.of(code) ?? code)
-						.join(", ")}
+					{estimated.includes("languages") ? (
+						<EstimatedText>{spoken}</EstimatedText>
+					) : (
+						spoken
+					)}
 				</span>
 			}
 			controls={

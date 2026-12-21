@@ -316,6 +316,8 @@
 	"staff.all": "Todos los roles",
 	"staff.search": "Buscar staff",
 	"staff.estimated": "Atributos estimados",
+	"staff.estimatedText": "estimado",
+	"staff.estimatedWhy": "No consta en la fuente, es una estimación",
 	"staff.posts": "Nivel por puesto",
 	"staff.empty": "Sin contratar",
 	"staff.weight": "Peso {{weight}}: {{list}}",

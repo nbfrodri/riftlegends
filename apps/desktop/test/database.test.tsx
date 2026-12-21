@@ -19,8 +19,9 @@ import {
 import { DatabaseScreen } from "../src/renderer/database/database-screen";
 import { PlayerDialog } from "../src/renderer/database/player-dialog";
 import { StaffDialog } from "../src/renderer/database/staff-dialog";
-import { staffRows } from "../src/renderer/database/staff-table";
+import { StaffTable, staffRows } from "../src/renderer/database/staff-table";
 import { StatLeaders } from "../src/renderer/database/stat-leaders";
+import { StaffPosts, TeamList } from "../src/renderer/database/team-list";
 import { BrowseSessionProvider } from "../src/renderer/draft/session";
 import { createAppRouter } from "../src/renderer/router";
 import type { CoreApi } from "../src/shared/bridge";
@@ -589,9 +590,16 @@ it("U1-U4: filters staff, opens a card and compares two profiles", async () => {
 	expect(card.getByText("Estimated attributes")).toBeTruthy();
 	expect(dialog.querySelector('[data-slot="estimated-mark"]')).toBeNull();
 	expect(card.getByRole("list", { name: "Profile by area: Ryu" })).toBeTruthy();
-	expect(card.getByText("Psychologist").parentElement?.textContent).toMatch(
-		/\d+/,
-	);
+	const ryu = staffRows(realDatabase()).find((m) => m.name === "Ryu");
+	for (const [post, level] of [
+		["Head coach", ryu?.levels.headCoach],
+		["Psychologist", ryu?.levels.psychologist],
+	] as const)
+		expect(
+			card.getByText(post, { selector: "section p > span" }).nextElementSibling
+				?.textContent,
+		).toBe(String(level));
+	expect(card.getByText("Current post: Head coach")).toBeTruthy();
 	await user.click(card.getByRole("combobox", { name: "Compare with" }));
 	await user.click(await screen.findByRole("option", { name: /Lyn/ }));
 	expect(
@@ -602,6 +610,83 @@ it("U1-U4: filters staff, opens a card and compares two profiles", async () => {
 	expect(dialog.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
 		25,
 	);
+});
+
+it("a club without staff keeps its coach's name while others have staff (#1440)", async () => {
+	const db = realDatabase();
+	if (!db.staff) throw new Error("Missing staff");
+	const { T1: _, ...positions } = db.staff.positions;
+	await renderWithCore(
+		<TeamList
+			teams={db.teams}
+			players={databasePlayers(db)}
+			members={staffRows(db).filter((member) => member.team !== "T1")}
+			positions={positions}
+			onOpen={() => {}}
+			onStaff={() => {}}
+		/>,
+		databaseCore,
+	);
+	const t1 = within(screen.getByRole("listitem", { name: "T1" }));
+	expect(t1.getByText(/^Coach: .+, .+ style$/)).toBeTruthy();
+	const gen = within(screen.getByRole("listitem", { name: "Gen.G" }));
+	expect(gen.queryByText(/^Coach:/)).toBeNull();
+});
+
+it("shows who holds a post with the level of that post and opens the card (#1440)", async () => {
+	const db = realDatabase();
+	const members = staffRows(db);
+	const team = "Gen.G";
+	const teamId = db.teams.find((t) => t.name === team)?.id ?? "";
+	const analyst = members.find((m) => m.name === "Ryu");
+	if (!db.staff || !analyst) throw new Error("Missing staff");
+	const onStaff = vi.fn();
+	await renderWithCore(
+		<StaffPosts
+			team={teamId}
+			members={members}
+			positions={{
+				[teamId]: { analysts: [analyst.id], positionalCoaches: {} },
+			}}
+			onStaff={onStaff}
+		/>,
+		databaseCore,
+	);
+	const post = (label: string) =>
+		screen.getByText(label, { selector: "dt" }).nextElementSibling;
+	expect(post("Head coach")?.textContent).toBe("Not hired");
+	expect(post("Analyst 1")?.textContent).toBe(`Ryu ${analyst.levels.analyst}`);
+	await userEvent.setup().click(screen.getByRole("button", { name: /Ryu/ }));
+	expect(onStaff.mock.calls[0]?.[0]).toBe(analyst);
+});
+
+it("marks an estimated role and languages in the table and the card (#1440)", async () => {
+	const db = realDatabase();
+	const members = staffRows(db);
+	const guessed = members.find((m) => m.estimated?.includes("role"));
+	const known = members.find((m) => !m.estimated?.includes("role"));
+	if (!db.staff || !guessed || !known) throw new Error("Missing staff");
+	const { rerender } = await renderWithCore(
+		<StaffTable members={[guessed, known]} onOpen={() => {}} />,
+		databaseCore,
+	);
+	const row = (name: string) =>
+		screen.getByText(name).closest('[role="row"], tr') as HTMLElement;
+	expect(within(row(guessed.name)).getByText("(estimated)")).toBeTruthy();
+	expect(within(row(known.name)).queryByText("(estimated)")).toBeNull();
+	const card = (estimated: typeof guessed.estimated) => (
+		<StaffDialog
+			member={{ ...guessed, estimated }}
+			members={members}
+			staff={db.staff as NonNullable<typeof db.staff>}
+			trigger={null}
+			onClose={() => {}}
+		/>
+	);
+	rerender(card(["role", "languages"]));
+	expect(screen.getAllByText("(estimated)")).toHaveLength(2);
+	rerender(card([]));
+	expect(screen.queryByText("(estimated)")).toBeNull();
 });
 
 it("U3-U4: mixed estimates and post weights are accessible in Spanish", async () => {
