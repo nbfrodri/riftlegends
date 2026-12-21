@@ -40,7 +40,8 @@ CREATE TABLE projections_meta (
 	id INTEGER PRIMARY KEY CHECK (id = 1),
 	version INTEGER NOT NULL,
 	position INTEGER NOT NULL,
-	context TEXT
+	context TEXT,
+	reached INTEGER
 ) STRICT;
 
 CREATE TABLE projections_honours (
@@ -167,20 +168,22 @@ const trajectoryOf = (json: string): TrajectoryRow =>
 /** Creates the empty tables of a career with no facts projected yet. */
 export function createProjections(db: DatabaseSync) {
 	db.exec(TABLES);
-	db.prepare("INSERT INTO projections_meta VALUES (1, ?, 0, NULL)").run(
+	db.prepare("INSERT INTO projections_meta VALUES (1, ?, 0, NULL, NULL)").run(
 		PROJECTIONS_VERSION,
 	);
 }
 
 /**
  * Adds the rows of `facts`, the facts of one command from `position` on, and
- * keeps the context for the next one. Runs inside the command's transaction.
+ * keeps the context for the next one, and the season day `reached` after
+ * them for a rebuild. Runs inside the command's transaction.
  */
 export function project(
 	db: DatabaseSync,
 	position: number,
 	facts: readonly Fact[],
 	next: number,
+	reached?: number,
 ) {
 	const meta = metaRow.parse(
 		db.prepare("SELECT position, context FROM projections_meta").get(),
@@ -195,13 +198,12 @@ export function project(
 		!before?.ranking && facts.some((f) => f.type === "season.created")
 			? savedRatings(db)
 			: undefined;
-	const { context, rows } = projectFacts(before, facts, ratings);
+	const { context, rows } = projectFacts(before, facts, ratings, reached);
 	add(db, rows);
 	addRanking(db, rows);
-	db.prepare("UPDATE projections_meta SET position = ?, context = ?").run(
-		next,
-		context && JSON.stringify(context),
-	);
+	db.prepare(
+		"UPDATE projections_meta SET position = ?, context = ?, reached = ?",
+	).run(next, context && JSON.stringify(context), reached ?? null);
 }
 
 function add(
@@ -296,8 +298,9 @@ export function dropProjections(db: DatabaseSync) {
 
 /**
  * Makes the tables of an opened career current: without them, or with
- * another version, they are dropped and every fact is folded again. Then it
- * projects any fact they have not seen yet.
+ * another version, they are dropped and every fact is folded again, up to
+ * the day reached they last saved, if they did. Then it projects any fact
+ * they have not seen yet.
  */
 export function syncProjections(db: DatabaseSync) {
 	const meta = db
@@ -305,8 +308,10 @@ export function syncProjections(db: DatabaseSync) {
 			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'projections_meta'",
 		)
 		.get()
-		? db.prepare("SELECT version, position FROM projections_meta").get()
+		? db.prepare("SELECT * FROM projections_meta").get()
 		: undefined;
+	// Older versions have no `reached`: their week closes at the next save.
+	const reached = typeof meta?.reached === "number" ? meta.reached : undefined;
 	const current = meta?.version === PROJECTIONS_VERSION;
 	const { position: end } = position.parse(
 		db.prepare("SELECT position FROM state").get(),
@@ -328,7 +333,7 @@ export function syncProjections(db: DatabaseSync) {
 			)
 			.all(from, ...PROJECTED_FACTS)
 			.map((row) => factOf(row.fact));
-		project(db, from, facts, end);
+		project(db, from, facts, end, reached);
 		db.exec("COMMIT");
 	} catch (error) {
 		if (db.isTransaction) db.exec("ROLLBACK");

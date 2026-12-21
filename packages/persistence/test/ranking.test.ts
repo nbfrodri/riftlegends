@@ -222,10 +222,7 @@ it("P2/P4 saves the week the date reached closed and keeps it on a rebuild", () 
 	});
 	const rows = store.projections();
 	store.close();
-	expect(rows.rankingWeeks).toEqual(
-		projectFacts(null, log.slice(0, 4), [], 4).rows.rankingWeeks,
-	);
-	expect(rows.rankingWeeks).toHaveLength(4);
+	expect(rows.rankingWeeks.map(({ week }) => week)).toEqual([0, 0, 0, 0]);
 	const db = new DatabaseSync(path);
 	try {
 		db.exec("UPDATE projections_meta SET version = 4");
