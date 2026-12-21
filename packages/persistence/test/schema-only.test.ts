@@ -1,10 +1,12 @@
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { openCareer, SCHEMA_VERSION } from "../index";
+import { withEarlyFade } from "../rules";
 import { peek, tempDir, writeFrozen } from "./toy";
 
 // The core supplies missing managers (#1758) and personalities (#1614) on
-// read. Only the schema advances, so older builds refuse newer files.
+// read, so the file does not get them; its schema advances and older builds
+// refuse it. Of the copy, only the rules of the early fade change (#354).
 
 const dir = tempDir();
 
@@ -17,7 +19,7 @@ const read = (path: string) =>
 	}));
 
 it.each([15, 16])(
-	"opens v%i at this schema with its state, content and facts as they were",
+	"opens v%i at this schema without adding them to its state or content",
 	(version) => {
 		const path = writeFrozen(
 			join(dir(), "career.sqlite"),
@@ -33,6 +35,10 @@ it.each([15, 16])(
 			expect(player).not.toHaveProperty("personality");
 		openCareer(path).close();
 		expect(SCHEMA_VERSION).toBeGreaterThan(version);
-		expect(read(path)).toEqual({ ...before, schema: SCHEMA_VERSION });
+		expect(read(path)).toEqual({
+			...before,
+			content: withEarlyFade(String(before.content)),
+			schema: SCHEMA_VERSION,
+		});
 	},
 );

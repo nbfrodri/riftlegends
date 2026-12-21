@@ -195,7 +195,7 @@ Hoy K9 pide 0–10 pp con 600 pares. Se pasa a **2.000 pares por fila** (1.000 p
 | **Coherencia** | Igual: 2,5 puntos, solo frente a un rival sin identidad completa. En el pro solo 1 de 4.756 equipos no tiene identidad, así que no se puede medir ni importa en la práctica |
 | **Perfil de daño y control** | Iguales (#350) |
 | **K16, K19 y K21** | Ver la prueba de abajo. Regla: mismo veredicto en los tres bloques de semillas, sin ensanchar. Si uno cambia, se baja *k* de 1 en 1 hasta que no cambie; si hace falta bajar de 6, vuelve al usuario |
-| **K10 y K15** | K10 existe desde #355 y mide tempo contra escalado en objetivos tempranos. K15 sigue como `test.todo` (#354) |
+| **K10 y K15** | K10 existe desde #355 y mide tempo contra escalado en objetivos tempranos. K15 tiene test desde #354 |
 
 **Prueba en el bloque 0** (4.000 partidas por pool, `SIM_VERSION` 39, con *k* = 8 y front-to-back contra engage a 1,5; scripts temporales, sin commit):
 

@@ -725,15 +725,35 @@ Ningún rasgo se cura a mano. Salen de los **datos de juego** (issue #340), con 
 
 #### Curva de poder (V1, V2)
 
-El pico de cada campeón (`power: early`, `mid` o `late`) ya da puntos por fase al perfil del equipo. Se añade la viabilidad de la curva:
+**Hecho en #354 (E21, `SIM_VERSION` 69).** El pico de cada campeón (`power: early`, `mid` o `late`) da puntos por fase al perfil del equipo y un equipo temprano que no convierte se desgasta:
 
-| Pieza | Regla inicial |
+| Pieza | Regla |
 | --- | --- |
-| Equilibrio | Con atributos iguales, composición temprana, media y tardía ganan cada una **45–55 %** frente a las otras. Los puntos de fase se ajustan por K15. |
-| Duración | Las tempranas ganan partidas más cortas y las tardías, más largas. Ya lo da el pico por fase y se comprueba en K15. |
-| Desgaste temprano (`earlyFade`) | Desde el minuto 20, cada campeón `power: early` de un equipo cuya ventaja relativa de oro es menor que `earlyConvertLead` (500, un 5 %) resta puntos que crecen en línea recta hasta el minuto 30. Máximo 5.000 por campeón (2,5 puntos con cinco). Si el equipo ya convirtió, el desgaste es cero. |
+| Equilibrio | Con atributos iguales, composición temprana, media y tardía ganan cada una **45–55 %** frente a las otras. Los puntos de fase (`POWER`, en `profile/factors.ts`) se ajustan por K15. |
+| Duración | Las tempranas ganan partidas más cortas y las tardías, más largas. Lo dan los puntos de fase y se comprueba en K15. |
+| Desgaste temprano (`earlyFade`) | Al acabar el minuto 20 se mira una sola vez la ventaja relativa de oro de cada equipo, con el oro útil de G2. Si es menor que `earlyConvertLead` (500, un 5 %), cada campeón `power: early` resta puntos que crecen en línea recta hasta el minuto 30, 15 como máximo por campeón. Si el equipo ya convirtió, el desgaste es cero el resto de la partida, pase lo que pase después con el oro. |
 
-Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (5.000) viven en `rules.json`. La causa `earlyFade` aparece en el desglose.
+Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (150.000) viven en `rules.json`; las carreras guardadas las reciben con el esquema v18. La causa `earlyFade` aparece en el desglose.
+
+**Puntos de cada campeón según su pico:**
+
+| Pico | Fase temprana (antes del 14) | Media (del 14 al 25) | Tardía (desde el 26) |
+| --- | ---: | ---: | ---: |
+| Temprano | 70 | 40 | 0 |
+| Medio | 0 | 45 | 0 |
+| Tardío | 0 | 0 | 32 |
+
+**Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida, y el equipo temprano empieza más alto porque luego se desgasta. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
+
+**Medido (1.000 partidas por lado y pareja, bloques 0, 4.000, 8.000 y 10.000):**
+
+| Pareja | Gana la primera | Diferencia de mediana de duración | Coste del desgaste si no convirtió |
+| --- | --- | --- | --- |
+| Temprana contra media | 48,5–49,6 % | — | 8,3–11,4 pp |
+| Media contra tardía | 47,7–49,3 % | — | — |
+| Temprana contra tardía | 49,9–52,3 % | 2,4–3,3 min | 7,8–10,4 pp |
+
+El test de K15 juega 1.000 partidas por lado en vez de 300: con 300, una tasa tiene 2 pp de error típico y la decidirían las semillas.
 
 #### La composición decide las jugadas
 
