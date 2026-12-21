@@ -67,7 +67,7 @@ const offer: PlayerOffer = {
 	rules,
 	payroll: 200_000,
 	rosterSize: 5,
-	imports: 0,
+	imports: rules.importSlots,
 };
 
 function legal(p: PlayerSituation, o: PlayerOffer) {
@@ -155,20 +155,18 @@ test("P3: even an eager player never sees an illegal offer", () => {
 				...offer,
 				salary,
 				rules: capped,
-				imports: capped.importSlots,
 				payroll: (capped.salaryCap ?? 0) - salary,
 				rosterSize: capped.maxRosterSize - 1,
 			};
-			expect(legal(p, { ...valid, residency: "resident" }).answer).toBe(
-				"accept",
-			);
+			// Import slots limit the starters, not the squad (decision D6).
+			for (const residency of ["local", "resident", "import"] as const)
+				expect(legal(p, { ...valid, residency }).answer).toBe("accept");
 			for (const invalid of [
 				{ salary: capped.minimumSalary - 1 },
 				{ salary: salary + 1 },
 				{ years: 0 },
 				{ years: 1.5 },
 				{ years: 2 ** 52 },
-				{ residency: "import" as const },
 				{ rosterSize: capped.maxRosterSize },
 			]) {
 				expect(decidePlayerOffer(p, { ...valid, ...invalid })).toEqual({
