@@ -78,16 +78,18 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 	const chance = (state: MatchState, tier: 1 | 2 | 3 | 4, second = at(20, 0)) =>
 		pushChance(state, "blue", { kind: "tower", tier }, second);
 
-	it("the outer tower falls less than the inner one, and the inhibitor tower more", () => {
+	it("the inner tower falls as the outer one (#1478), and the inhibitor tower more", () => {
 		const state = { ...base(), minute: 20 };
-		expect(chance(state, 1)).toBeLessThan(chance(state, 2));
+		expect(chance(state, 2)).toBe(chance(state, 1));
 		expect(chance(state, 3)).toBeGreaterThan(chance(state, 2));
 		expect(chance(state, 4)).toBeGreaterThan(chance(state, 3));
 	});
 
-	it("the inner tower is the reference: it falls at the take chance of the side", () => {
+	it("an inner tower's health is the reference: the inhibitor tower falls above the take chance of the side, the lane towers below", () => {
 		const state = { ...base(), minute: 20 };
-		expect(chance(state, 2)).toBe(takeChance(state, "blue"));
+		const take = takeChance(state, "blue");
+		expect(chance(state, 1)).toBeLessThan(take);
+		expect(chance(state, 3)).toBeGreaterThan(take);
 	});
 
 	it("the outer tower is easier to take as its plating decays, until 15:00", () => {

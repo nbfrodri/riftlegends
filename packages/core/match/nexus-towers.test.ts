@@ -51,7 +51,7 @@ function openBase(minutes: readonly number[]): MatchState {
 const at = (minute: number, second: number) => (minute - 1) * 60 + second;
 
 /** A push that can close the game. */
-const CLOSING = { closing: true, pressing: true };
+const CLOSING = { closing: true, pressing: true, inner: true };
 
 /** What a push reaches at second 10 of `minute`, when a tower would fall. */
 const next = (state: MatchState, minute: number) =>
