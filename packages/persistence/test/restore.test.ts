@@ -348,6 +348,40 @@ describe("restoring a copy (B4)", () => {
 		},
 	);
 
+	it("lists the copies once the failed rollback is recovered", async () => {
+		const { careers, id } = await strandedRestore();
+		const safety = careers.backups(id).find(({ copy }) => copy === "safety");
+		expect(safety?.gameDate).toBe("2026-03-10");
+		await careers.restore(id, "safety");
+		expect(gameDateOf(file(id))).toBe("2026-03-10");
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"waits for a linked folder of copies that is not there at the start",
+		async () => {
+			const { id } = await strandedRestore();
+			const elsewhere = join(root(), "elsewhere");
+			const unplugged = join(root(), "unplugged");
+			renameSync(join(folder(), "backups"), unplugged);
+			symlinkSync(elsewhere, join(folder(), "backups"));
+			library().removeLeftovers();
+			renameSync(unplugged, elsewhere);
+			library().removeLeftovers();
+			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-10");
+		},
+	);
+
+	it.skipIf(process.platform === "win32")(
+		"never removes a link with the name of a temporary",
+		async () => {
+			const { careers, id } = await withCopies();
+			const link = join(folder(), `.${id}.sqlite.${"0".repeat(16)}.tmp`);
+			symlinkSync(file(id), link);
+			await careers.restore(id, "month-2026-02");
+			expect(readdirSync(folder())).toContain(basename(link));
+		},
+	);
+
 	it("rotates only files with the name of a month", async () => {
 		const { careers, store, session } = created();
 		const mine = copyFile("c1", "month-2026-99");
