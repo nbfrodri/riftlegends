@@ -1355,6 +1355,14 @@ describe.each(POOLS)(
 							role === "top" &&
 							!assists &&
 							stat === "P10";
+						// Since E20 (#355) the top's participation P10 gives 9.09 pp with
+						// real champions (4,000 games; 8.4 in another block of seeds):
+						// expected to fail until #1869 (user, 21-12).
+						const realTop =
+							pool === "real-champions" &&
+							role === "top" &&
+							assists &&
+							stat === "P10";
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1410,11 +1418,13 @@ describe.each(POOLS)(
 								? "misses"
 								: topKillP10
 									? "misses"
-									: role === "jungle" && !assists && stat === "P90"
-										? pool === "control"
-											? "misses"
-											: "holds"
-										: "holds",
+									: realTop
+										? "misses"
+										: role === "jungle" && !assists && stat === "P90"
+											? pool === "control"
+												? "misses"
+												: "holds"
+											: "holds",
 						);
 					}
 				}

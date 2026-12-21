@@ -787,7 +787,7 @@ Los arquetipos y requisitos de [detección](#detectar-identidades) activan el pl
 | Torres laterales de split / front-to-back | 4 / 4 | 4 / 3 | 1–3 más |
 | Objetivos antes del 14:00 de tempo / escalado | 1 / 1 | 1 / 0 | 1–2 más |
 
-La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke, pero queda por debajo del mínimo de 3. Las otras tres bandas pasan en el bloque inicial. Queda repetir los bloques 10.000 y 20.000 con el recuento corregido.
+La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke, pero queda por debajo del mínimo de 3. Pasa igual en los bloques de semillas 10.000 y 20.000. La banda es una estimación: queda como fallo esperado hasta [#1898](https://github.com/nbfrodri/riftlegends/issues/1898) (decisión del usuario del 21-12). Las otras tres bandas pasan.
 
 **Cómo se impone una jugada.** En cada minuto, recortar candidatos por fase, zona, torres en pie y disponibilidad o reaparición del objetivo. Con un plan activo, el gank se puede proponer en los minutos 4–14, una pelea frontal desde el 14 y una pelea de foso cuando el objetivo esté disponible. Cada propuesta identifica lado iniciador, disputa, zona y, si aplica, objetivo o víctima. La estrategia del coach (`tempo`, prioridad de objetivo y riesgo) ajusta los pesos del plan dentro de sus límites. Si compiten un asedio de poke y una entrada de engage por el mismo foso, la tabla de cruces y la situación deciden cuál tiene más peso para imponerse.
 

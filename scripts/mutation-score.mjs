@@ -32,25 +32,28 @@ function count(mutants) {
 
 function score({ detected, survived, noCoverage }) {
 	const valid = detected + survived + noCoverage;
-	return valid === 0 ? 100 : (100 * detected) / valid;
+	return valid === 0 ? null : (100 * detected) / valid;
 }
 
 const row = (name, totals, bold = false) => {
 	const b = bold ? "**" : "";
-	return `| ${b}${name}${b} | ${b}${score(totals).toFixed(2)} %${b} | ${totals.detected} | ${totals.survived} | ${totals.noCoverage} |`;
+	const value = score(totals);
+	const label = value === null ? "n/a" : `${value.toFixed(2)} %`;
+	return `| ${b}${name}${b} | ${b}${label}${b} | ${totals.detected} | ${totals.survived} | ${totals.noCoverage} |`;
 };
 
-const missing = [];
+const errors = [];
 const rows = [];
 const all = { detected: 0, survived: 0, noCoverage: 0 };
 for (const shard of list.split(",")) {
 	const path = join(dir, `core-${shard}.json`);
 	if (!existsSync(path)) {
-		missing.push(shard);
+		errors.push(`no report for core-${shard}`);
 		continue;
 	}
 	const report = JSON.parse(readFileSync(path, "utf8"));
 	const totals = count(Object.values(report.files).flatMap((f) => f.mutants));
+	if (score(totals) === null) errors.push(`no valid mutants for core-${shard}`);
 	for (const key of Object.keys(all)) all[key] += totals[key];
 	rows.push(row(`core-${shard}`, totals));
 }
@@ -68,16 +71,12 @@ console.log(
 	].join("\n"),
 );
 
-let failed = false;
-for (const shard of missing) {
-	console.error(`Error: no report for core-${shard}`);
-	failed = true;
-}
+for (const message of errors) console.error(`Error: ${message}`);
 const total = score(all);
-if (!partial && total < breakAt) {
+if (!partial && total !== null && total < breakAt) {
 	console.error(
 		`Error: the core score ${total.toFixed(2)} % is under the break of ${breakAt} %`,
 	);
-	failed = true;
+	process.exit(1);
 }
-process.exit(failed ? 1 : 0);
+process.exit(errors.length ? 1 : 0);

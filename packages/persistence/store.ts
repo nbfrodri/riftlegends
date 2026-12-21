@@ -11,14 +11,12 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import {
-	createProjections,
-	project,
 	readHeadToHead,
 	readPlayerStats,
 	readProjections,
 	readTrajectoryRows,
-	syncProjections,
-} from "./projections";
+} from "./projection-reads";
+import { createProjections, project, syncProjections } from "./projections";
 import {
 	type RankingWindow,
 	readRankingSeries,

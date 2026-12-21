@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { rolePaths } from "./role-icon";
 import { Tooltip } from "./tooltip";
 
@@ -14,14 +15,62 @@ const statusPaths = {
 type Common = {
 	/** Accessible name and tooltip text, from the i18n catalogs. */
 	label: string;
-	size?: 16 | 20 | 24;
 };
 
 export type StatusIconProps = Common &
 	(
-		| { status: keyof typeof statusPaths }
-		| { status: "substitute"; role: keyof typeof rolePaths }
+		| { status: keyof typeof statusPaths; size?: 16 | 20 | 24 }
+		| {
+				status: "substitute";
+				role: keyof typeof rolePaths;
+				/** From 20 px: smaller, SUB cannot be read (#1873). */
+				size?: 20 | 24;
+				/** Official position image; the own icon replaces it while missing or broken. */
+				src?: string | undefined;
+		  }
 	);
+
+/** The position icon with SUB as a layer over its middle (#1873). */
+function Substitute(props: {
+	role: keyof typeof rolePaths;
+	src?: string | undefined;
+}) {
+	const { role, src } = props;
+	const mask = useId();
+	const [failed, setFailed] = useState<string>();
+	return (
+		<>
+			{/* A gap in the icon, so SUB reads over any background. */}
+			<mask id={mask} maskUnits="userSpaceOnUse" width="24" height="24">
+				<path d="M0 0h24v7H0z M0 17h24v7H0z" fill="#fff" stroke="none" />
+			</mask>
+			<g data-base mask={`url(#${mask})`}>
+				{src && src !== failed ? (
+					<image
+						href={src}
+						width="24"
+						height="24"
+						onError={() => setFailed(src)}
+					/>
+				) : (
+					<path d={rolePaths[role]} />
+				)}
+			</g>
+			<text
+				x="12"
+				y="15.6"
+				textAnchor="middle"
+				textLength="22"
+				lengthAdjust="spacingAndGlyphs"
+				fill="currentColor"
+				stroke="none"
+				className="font-extrabold font-sans text-[10.5px]"
+			>
+				SUB
+			</text>
+		</>
+	);
+}
 
 /** Own status icons in the Caja style (#1791): they work offline. */
 export function StatusIcon(props: StatusIconProps) {
@@ -41,14 +90,7 @@ export function StatusIcon(props: StatusIconProps) {
 				className="inline-block shrink-0"
 			>
 				{props.status === "substitute" ? (
-					<>
-						<path d={rolePaths[props.role]} transform="scale(0.75)" />
-						<path
-							data-mark="substitute"
-							d="M15 15h7v7h-7z"
-							fill="currentColor"
-						/>
-					</>
+					<Substitute role={props.role} src={props.src} />
 				) : (
 					<path d={statusPaths[props.status]} />
 				)}

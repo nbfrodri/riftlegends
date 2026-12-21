@@ -34,9 +34,11 @@ function Countdown(props: { side: Side }) {
 	const bar = useRef<HTMLDivElement>(null);
 	// The length in Settings when the turn began (plan 32).
 	const [turnMs] = useState(() => pacing.turnMs);
+	const turnEnd = useRef<number | null>(null);
 	const [seconds, setSeconds] = useState(turnMs / 1000);
 	useEffect(() => {
 		const deadline = performance.now() + turnMs;
+		turnEnd.current = deadline;
 		const tick = window.setInterval(() => {
 			setSeconds(Math.max(0, Math.ceil((deadline - performance.now()) / 1000)));
 		}, 1000);
@@ -54,11 +56,22 @@ function Countdown(props: { side: Side }) {
 	}, [send, turnMs]);
 	useLayoutEffect(() => {
 		const line = bar.current;
-		if (reduced || !line) return;
-		// Commit the full line before starting its one transition to empty.
+		if (!line) return;
+		if (reduced) {
+			line.style.transitionProperty = "";
+			line.style.transitionDuration = "";
+			line.style.transitionTimingFunction = "";
+			return;
+		}
+		const remaining =
+			turnEnd.current === null
+				? turnMs
+				: Math.max(0, turnEnd.current - performance.now());
+		line.style.transform = `scaleX(${remaining / turnMs})`;
+		// Commit the remaining length before starting its one transition to empty.
 		line.getBoundingClientRect();
 		line.style.transitionProperty = "transform";
-		line.style.transitionDuration = `${turnMs}ms`;
+		line.style.transitionDuration = `${remaining}ms`;
 		line.style.transitionTimingFunction = "linear";
 		line.style.transform = "scaleX(0)";
 	}, [reduced, turnMs]);

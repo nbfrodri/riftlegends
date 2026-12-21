@@ -190,7 +190,12 @@ export function DraftBoard() {
 			event.currentTarget.querySelector("[data-champion-card]")
 		)
 			return;
-		if (aiOpen) setAiOpen(false);
+		if (cardOpen && inside(event.target, "#player-card")) {
+			setCardOpen(false);
+			event.currentTarget
+				.querySelector<HTMLElement>("#player-card > summary")
+				?.focus();
+		} else if (aiOpen) setAiOpen(false);
 		else if (!inside(event.target, KEEPS_ON_ESCAPE)) clear();
 	};
 	const turn = draftTurn(view);
