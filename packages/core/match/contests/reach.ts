@@ -1,7 +1,8 @@
 import type { Side } from "@rift-legends/contracts";
+import innerTowers from "../../content/real/pro-inner-towers.json";
 import plays from "../../content/real/pro-plays.json";
 import towers from "../../content/real/pro-towers.json";
-import { max, min } from "../../math";
+import { min } from "../../math";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -31,7 +32,7 @@ export interface Reach {
 	readonly pressing: boolean;
 	/** The base turret can fall: when `pressing`, or now and then without it (#1848). */
 	readonly base: boolean;
-	/** A lane's inner tower can fall: the side goes for it this minute (#1478). */
+	/** A lane's inner tower can fall: the side goes for it this minute (#1478, #1848). */
 	readonly inner: boolean;
 }
 
@@ -88,7 +89,7 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 		state,
 		side,
 		CONTEST_IDS.innerTower,
-		innerTowerChance(state.minute),
+		innerTowerChance(state.minute, hasReach(state, side, at)),
 	);
 	if (state.minute < state.context.rules.conversion.nexusFrom)
 		return { ...SHORT, inner };
@@ -108,6 +109,23 @@ function baronPressure(state: MatchState, side: Side, at: number) {
 	return taken <= at && at < taken + BUFF_MINUTES.baron * 60;
 }
 
+/**
+ * Whether `side` has the reach of a push at second `at` (E8, C1): the rival
+ * with `closeWithUp` defenders up or fewer, one more against a lead of two,
+ * or the baron's buff.
+ */
+function hasReach(state: MatchState, side: Side, at: number) {
+	const up = upAt(state, at);
+	const defenders = up[other(side)].length;
+	const ahead = up[side].length - defenders >= LEAD;
+	const { closeWithUp } = state.context.rules.conversion;
+	return (
+		defenders <= closeWithUp ||
+		(ahead && defenders <= closeWithUp + 1) ||
+		baronPressure(state, side, at)
+	);
+}
+
 /** How far past the inner towers a side reaches (`reach`). */
 function reachPast(
 	state: MatchState,
@@ -121,10 +139,7 @@ function reachPast(
 	const { closeWithUp } = state.context.rules.conversion;
 	const buffed = state[side].buffs.baron > state.minute + 1;
 	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
-	const first =
-		defenders <= closes ||
-		(ahead && defenders <= closeWithUp + 1) ||
-		baronPressure(state, side, at);
+	const first = hasReach(state, side, at);
 	const opened = inhibitorDown(state[rival], at);
 	const pressing = opened
 		? first || goes(state, side, CONTEST_IDS.nextInhibitor, NEXT_CHANCE)
@@ -162,29 +177,60 @@ export function firstInhibitorChance(open: number): number {
 	);
 }
 
-/** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
+/** A structure's falls and the seconds it stood exposed. */
+type Falls = readonly number[];
+
+/** How often `falls` come per second next to how often `others` do, per 10,000 and never over it. */
+function ratio(
+	[falls = 0, seconds = 0]: Falls,
+	[otherFalls = 0, otherSeconds = 0]: Falls,
+) {
+	return min(SCALE, idiv(falls * otherSeconds * SCALE, seconds * otherFalls));
+}
+
+/**
+ * Chance, per 10,000, that a side without the reach of a push goes this
+ * minute for what the pros took as `falls` says, so that it falls as often:
+ * their rate per minute over the chance that an even push takes it. The side
+ * wins half of those pushes, and they take it with `taken`, per 10,000.
+ */
+function evenPushChance([falls = 0, seconds = 0]: Falls, taken: number) {
+	return min(SCALE, idiv(falls * 60 * 2 * SCALE * SCALE, seconds * taken));
+}
+
+/**
+ * Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes;
+ * the last one is open. Those of `pro-inner-towers.json` start at the second.
+ */
 const INNER_FROM = 15 * 60;
 const INNER_SPAN = 5 * 60;
+/** The tier a push takes an inner tower as: the outer one (`pushChance`, #1478). */
+const TAKEN_AS = 1;
 
 /**
  * Chance, per 10,000, that a side goes for a lane's inner tower in minute
- * `minute` of the game (#1478): the pros' inner towers taken per second they
- * stood exposed over their outer towers' in the same span. A push takes both
- * alike (`pushChance`), so the inner ones fall on the pros' timing: about a
- * fifth of the outer ones' pace from 15:00 to 19:59 and nearly the same from
- * 25:00. Before 15:00 the first span holds.
+ * `minute` of the game, by the pros' falls per second exposed in its span
+ * (#1478). Up to 20:00, theirs over their outer towers': a push takes both
+ * alike, so the inner ones wait as the pros' do, about a fifth of the outer
+ * ones' pace; before 15:00 the first span holds. From 20:00 (#1848) the pros
+ * take them six to ten times as often with the reach of a push as without
+ * it: with it, theirs over their outer towers' with it too; without it, the
+ * push is even (`evenPushChance`).
  */
-export function innerTowerChance(minute: number): number {
+export function innerTowerChance(minute: number, withReach: boolean): number {
+	const start = gameSecond(minute, 0);
+	const span = idiv(start - INNER_FROM, INNER_SPAN);
 	const { outer, inner } = towers.laneTowers;
-	const span = min(
-		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
-		outer.length - 1,
-	);
-	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
-	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
-	return min(
-		SCALE,
-		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
+	if (span < 1) return ratio(inner[0] ?? [], outer[0] ?? []);
+	const late = min(span, innerTowers.withReach.length) - 1;
+	if (withReach)
+		return ratio(
+			innerTowers.withReach[late] ?? [],
+			innerTowers.outerWithReach[late] ?? [],
+		);
+	return evenPushChance(
+		innerTowers.withoutReach[late] ?? [],
+		towerChance(TAKE, TAKEN_AS, start),
 	);
 }
 
@@ -226,13 +272,12 @@ const NEXT_CHANCE = idiv(
 
 /**
  * Chance, per 10,000, that a side without the reach of a push goes for the
- * base turrets this minute (#1848): the pros' ones taken so per minute a lane
- * stood exposed, 1.8 %, over the chance that an even push takes one: the side
- * wins half of the pushes, and those take it by its health.
+ * base turrets this minute (#1848): the pros took them so 1.8 % of the
+ * minutes a lane stood exposed.
  */
-const BASE_CHANCE = idiv(
-	towers.baseWithoutReach.turrets * 60 * 2 * SCALE * SCALE,
-	towers.baseWithoutReach.seconds * towerChance(TAKE, BASE_TIER, 0),
+const BASE_CHANCE = evenPushChance(
+	[towers.baseWithoutReach.turrets, towers.baseWithoutReach.seconds],
+	towerChance(TAKE, BASE_TIER, 0),
 );
 
 /**

@@ -1,5 +1,5 @@
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
-import { fightGap, fightsOf, teamOf } from "./timeline-stats.ts";
+import { fightGap, fightsOf, other, teamOf } from "./timeline-stats.ts";
 import { diveKill, diverDeath, inLane, isGank } from "./timeline-variety.ts";
 import { zoneAt } from "./timeline-zones.ts";
 import type { GameDigest, Kill, Lane, Team } from "./timelines.ts";
@@ -23,8 +23,6 @@ const teams = [100, 200] as const;
 /** The innermost tower that makes a dive: the inner one. */
 const innerTier = 2;
 const junglerOf: Record<Team, number> = { 100: 2, 200: 7 };
-
-const other = (team: Team): Team => (team === 100 ? 200 : 100);
 
 /** Whether `team` has its outer or inner tower up in one of `inLanes` at `second`. */
 function towerUp(
