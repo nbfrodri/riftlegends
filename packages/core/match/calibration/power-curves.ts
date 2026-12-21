@@ -32,6 +32,9 @@ const withoutFade = (state: MatchState): MatchState => ({
 	},
 });
 
+/** Only an early team fades: any other would replay the same game. */
+const fades = (own: Peak, converted: boolean) => own === "early" && !converted;
+
 const percent = (values: readonly boolean[]) =>
 	(values.filter(Boolean).length * 100) / values.length;
 
@@ -59,8 +62,7 @@ export function powerCurve(own: Peak, rival: Peak, perSide: number, from = 0) {
 				state = playMinute(state, MATCH_CONTESTS).state;
 			const end = finish(state);
 			(end.winner === side ? wins : losses).push(end.seconds / 60);
-			// Only an early composition fades: the others would replay the same game.
-			if (own !== "early" || state.converted[side]) continue;
+			if (!fades(own, state.converted[side])) continue;
 			faded.push(end.winner === side);
 			unfaded.push(finish(withoutFade(state)).winner === side);
 		}
