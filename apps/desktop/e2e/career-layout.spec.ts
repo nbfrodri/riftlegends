@@ -31,10 +31,11 @@ test("the career's sidebar, Main menu and Continue, then deleting the closed car
 		"aria-current",
 		"page",
 	);
-	await expect(sidebar.getByRole("button", { name: "Roster" })).toHaveAttribute(
-		"aria-disabled",
-		"true",
-	);
+	await expect(
+		appWindow.getByRole("heading", { level: 1, name: "Home" }),
+	).toBeFocused();
+	await sidebar.getByRole("button", { name: "Roster" }).press("Enter");
+	await expect(appWindow.getByRole("table", { name: "Roster" })).toBeVisible();
 	await sidebar.getByRole("button", { name: "Competition" }).click();
 	await expect(
 		appWindow.getByRole("heading", { name: "Competition", level: 1 }),

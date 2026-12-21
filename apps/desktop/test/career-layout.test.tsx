@@ -1,4 +1,7 @@
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import {
+	CONTRACT_VERSION,
+	type ContentDatabase,
+} from "@rift-legends/contracts";
 import { RouterProvider } from "@tanstack/react-router";
 import {
 	cleanup,
@@ -121,7 +124,7 @@ test.each([
 		const disabled = buttons
 			.filter((b) => b.getAttribute("aria-disabled") === "true")
 			.map((b) => b.getAttribute("aria-label"));
-		expect(disabled).toEqual([names[2], names[8], names[9], names[10]]);
+		expect(disabled).toEqual([names[8], names[9], names[10]]);
 		for (const name of disabled)
 			expect(
 				sidebar.getByRole("button", {
@@ -405,5 +408,92 @@ test("#1492: every sidebar entry fills the sidebar edge to edge, with no gap abo
 				expect(node.className, `${name} container`).not.toMatch(inset);
 			}
 		}
+	}
+});
+
+test("T1–T4: Roster follows the club and returns focus after opening a card", async () => {
+	careers.create({ name: "Forge" });
+	const { user, sidebar, router, cache, session } = await openCareer("en-US");
+	const button = sidebar.getByRole("button", { name: "Roster" });
+	await user.click(button);
+	const table = within(await screen.findByRole("table", { name: "Roster" }));
+	expect(router.state.location.pathname).toBe("/carrera/plantilla");
+	expect(button.getAttribute("aria-current")).toBe("page");
+	const rows = table.getAllByRole("row").slice(1);
+	expect(
+		rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent),
+	).toEqual(["Top", "Jungle", "Mid", "ADC", "Support"]);
+	expect(table.getByRole("columnheader", { name: "Age" })).toBeTruthy();
+	const first = rows[0] as HTMLElement;
+	first.focus();
+	await user.keyboard("{Enter}");
+	await screen.findByRole("dialog", { name: "Player card: Emberjaw" });
+	await user.keyboard("{Escape}");
+	await waitFor(() => expect(document.activeElement).toBe(first));
+	await user.click(rows[1] as HTMLElement);
+	await screen.findByRole("dialog", { name: /^Player card: / });
+	await user.keyboard("{Escape}");
+	await waitFor(() => expect(document.activeElement).toBe(rows[1]));
+	const club = (team: string | null) =>
+		cache.setQueryData(
+			["core", session, "career.overview", {}],
+			(previous: object | undefined) => ({ ...previous, team }),
+		);
+	club("shoal");
+	await screen.findByText("Brinejack");
+	expect(screen.queryByText("Emberjaw")).toBeNull();
+	club(null);
+	await screen.findByText("You have no team");
+	expect(screen.queryByRole("table")).toBeNull();
+});
+
+test("T2/T5: Plantilla puts seven subs after the starters, even without a photo, age or games", async () => {
+	careers.create({ name: "Forge" });
+	const { user, sidebar, cache, session } = await openCareer();
+	await user.click(sidebar.getByRole("button", { name: "Plantilla" }));
+	const table = within(await screen.findByRole("table", { name: "Plantilla" }));
+	expect(table.getByRole("columnheader", { name: "Edad" })).toBeTruthy();
+	// Like paiN Gaming, a club can field a player listed as a sub.
+	cache.setQueriesData<ContentDatabase>(
+		{ queryKey: ["core", session, "content.database"] },
+		(data) =>
+			data && {
+				...data,
+				players: [
+					...data.players
+						.filter((p) => p.team !== "forge")
+						.slice(0, 7)
+						.map((p, i) => ({
+							...p,
+							team: "forge",
+							sub: true,
+							handle: `Bench${i}`,
+							birthDate: undefined,
+						})),
+					...data.players
+						.filter((p) => p.team === "forge")
+						.map((p) => ({ ...p, sub: true }))
+						.reverse(),
+				],
+			},
+	);
+	await table.findByText("Bench6");
+	const rows = table.getAllByRole("row").slice(1);
+	expect(rows).toHaveLength(12);
+	expect(rows[0]?.textContent).toContain("Emberjaw");
+	expect(table.getAllByLabelText("Suplente")).toHaveLength(7);
+	for (const row of rows.slice(5)) {
+		expect(within(row).getByLabelText("Suplente")).toBeTruthy();
+		expect(within(row).getByLabelText("Edad desconocida")).toBeTruthy();
+		expect(
+			within(row).getByRole("img", { name: /^Retrato de Bench/ }),
+		).toBeTruthy();
+		expect(within(row).getByText("0")).toBeTruthy();
+		expect(
+			within(row)
+				.getAllByRole("cell")
+				.slice(-2)
+				.map((cell) => cell.textContent),
+		).toEqual(["—", "–"]);
 	}
 });
