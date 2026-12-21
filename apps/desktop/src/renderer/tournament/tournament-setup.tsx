@@ -49,18 +49,22 @@ const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 /** The text of a core error at its field, in the user's words. */
 function useErrorText() {
 	const { t } = useTranslation();
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return (error: CoreError, field: Field, block?: string) => {
 		if (error.code === "invalid-format") {
-			if (field.kind === "team") return t("tournament.error.duplicate");
-			if (field.kind === "teams") return t("tournament.error.teams");
-			if (field.kind === "humanTeam") return t("tournament.error.humanTeam");
-			if (field.kind === "stage")
-				return String(error.params.path ?? "").endsWith("size") && block
-					? t(`tournament.error.size.${block}`, {
-							defaultValue: t("tournament.error.stage"),
-						})
-					: t("tournament.error.stage");
+			switch (field.kind) {
+				case "team":
+					return t("tournament.error.duplicate");
+				case "teams":
+					return t("tournament.error.teams");
+				case "humanTeam":
+					return t("tournament.error.humanTeam");
+				case "stage":
+					return String(error.params.path ?? "").endsWith("size") && block
+						? t(`tournament.error.size.${block}`, {
+								defaultValue: t("tournament.error.stage"),
+							})
+						: t("tournament.error.stage");
+			}
 		}
 		const { stage, competition } = error.params;
 		return t(`errors.${error.code}`, {
@@ -75,6 +79,29 @@ function useErrorText() {
 			}),
 		});
 	};
+}
+
+function tournamentErrors(
+	error: CoreError | null,
+	stageIds: ReturnType<typeof customStageIds>,
+	teams: readonly string[],
+	noticeId: string,
+	errorText: ReturnType<typeof useErrorText>,
+) {
+	const field = error && fieldOf(error, stageIds);
+	const errorAt = (target: Field, block?: string) =>
+		error && field && sameField(field, target)
+			? errorText(error, field, block)
+			: undefined;
+
+	// A repeated team: every row that holds it is marked, and the footer names it (#1494).
+	const teamError =
+		error && field?.kind === "team" ? { index: field.index, error } : null;
+	const repeated = teamError ? teams[teamError.index] : undefined;
+	const noticeAt = (index: number) =>
+		repeated !== undefined && teams[index] === repeated ? noticeId : undefined;
+
+	return { errorAt, teamError, repeated, noticeAt };
 }
 
 /** U9: preset or custom, teams, my team or watch only, fearless and seed. */
@@ -128,14 +155,18 @@ export function TournamentSetup(props: {
 	const humanId = useId();
 	const noticeId = useId();
 
-	const bestTeams = ranked.slice(0, CUSTOM_TEAMS).map(({ id }) => id);
-	const teams: readonly string[] =
-		preset === null
-			? (customTeams ?? bestTeams)
-			: (edits[preset] ??
-				(slots.data?.preset === preset
-					? slots.data.slots.map(({ team }) => team)
-					: []));
+	function selectedTeams(): readonly string[] {
+		if (preset === null) {
+			return customTeams ?? ranked.slice(0, CUSTOM_TEAMS).map(({ id }) => id);
+		}
+		return (
+			edits[preset] ??
+			(slots.data?.preset === preset
+				? slots.data.slots.map(({ team }) => team)
+				: [])
+		);
+	}
+	const teams = selectedTeams();
 	const humanTeam = teams.includes(human) ? human : "";
 	const year = options.data?.season ?? new Date().getFullYear();
 	// Two teams at least before the core is asked; until then nothing is checked.
@@ -162,18 +193,13 @@ export function TournamentSetup(props: {
 	);
 	const error = check.data?.error ?? null;
 	const stageIds = preset === null ? customStageIds(custom) : [];
-	const field = error && fieldOf(error, stageIds);
-	const errorAt = (target: Field, block?: string) =>
-		error && field && sameField(field, target)
-			? errorText(error, field, block)
-			: undefined;
-
-	// A repeated team: every row that holds it is marked, and the footer names it (#1494).
-	const teamError =
-		error && field?.kind === "team" ? { index: field.index, error } : null;
-	const repeated = teamError ? teams[teamError.index] : undefined;
-	const noticeAt = (index: number) =>
-		repeated !== undefined && teams[index] === repeated ? noticeId : undefined;
+	const { errorAt, teamError, repeated, noticeAt } = tournamentErrors(
+		error,
+		stageIds,
+		teams,
+		noticeId,
+		errorText,
+	);
 
 	const nameOf = (id: string) =>
 		ranked.find((team) => team.id === id)?.name ?? id;
@@ -220,8 +246,38 @@ export function TournamentSetup(props: {
 	if (!options.data) return null;
 
 	const modes: Mode[] = [...TOURNAMENT_PRESETS, "custom"];
-	const generalError =
-		errorAt({ kind: "general" }) ?? errorAt({ kind: "teams" });
+
+	function renderFooter() {
+		const generalError =
+			errorAt({ kind: "general" }) ?? errorAt({ kind: "teams" });
+		return (
+			<footer className="flex items-center justify-between gap-4 border-line border-t pt-[clamp(8px,1.4vh,14px)]">
+				<div className="flex min-h-9 min-w-0 items-center">
+					{teamError && (
+						<TeamNotice
+							id={noticeId}
+							team={nameOf(repeated ?? "")}
+							text={errorText(teamError.error, {
+								kind: "team",
+								index: teamError.index,
+							})}
+						/>
+					)}
+					<div className="min-w-0 text-muted" aria-live="polite">
+						{generalError && <FieldError id="" text={generalError} />}
+						{rejected && <CoreErrorMessage error={rejected} />}
+					</div>
+				</div>
+				<Button
+					disabled={!ready || !check.data || error !== null || isPending}
+					onClick={() => void start()}
+				>
+					{t("tournament.start")}
+				</Button>
+			</footer>
+		);
+	}
+
 	return (
 		<>
 			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-gap">
@@ -358,30 +414,7 @@ export function TournamentSetup(props: {
 					</div>
 				</section>
 			</div>
-			<footer className="flex items-center justify-between gap-4 border-line border-t pt-[clamp(8px,1.4vh,14px)]">
-				<div className="flex min-h-9 min-w-0 items-center">
-					{teamError && (
-						<TeamNotice
-							id={noticeId}
-							team={nameOf(repeated ?? "")}
-							text={errorText(teamError.error, {
-								kind: "team",
-								index: teamError.index,
-							})}
-						/>
-					)}
-					<div className="min-w-0 text-muted" aria-live="polite">
-						{generalError && <FieldError id="" text={generalError} />}
-						{rejected && <CoreErrorMessage error={rejected} />}
-					</div>
-				</div>
-				<Button
-					disabled={!ready || !check.data || error !== null || isPending}
-					onClick={() => void start()}
-				>
-					{t("tournament.start")}
-				</Button>
-			</footer>
+			{renderFooter()}
 		</>
 	);
 }
