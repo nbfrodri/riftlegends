@@ -33,6 +33,7 @@ const sections = {
 		"Plantilla",
 		"Mercado",
 		"Competición",
+		"Ranking",
 		"Campeones",
 		"Base de datos",
 		"Entrenamiento",
@@ -47,6 +48,7 @@ const sections = {
 		"Roster",
 		"Market",
 		"Competition",
+		"Ranking",
 		"Champions",
 		"Database",
 		"Training",
@@ -119,7 +121,7 @@ test.each([
 		const disabled = buttons
 			.filter((b) => b.getAttribute("aria-disabled") === "true")
 			.map((b) => b.getAttribute("aria-label"));
-		expect(disabled).toEqual([names[2], names[7], names[8], names[9]]);
+		expect(disabled).toEqual([names[2], names[8], names[9], names[10]]);
 		for (const name of disabled)
 			expect(
 				sidebar.getByRole("button", {
@@ -134,7 +136,7 @@ test.each([
 		).toBe("page");
 		// The sidebar's «Menú principal» is the only one: the title bar has none.
 		expect(
-			screen.getAllByRole("button", { name: names[11] as string }),
+			screen.getAllByRole("button", { name: names[12] as string }),
 		).toHaveLength(1);
 	},
 );
@@ -379,6 +381,7 @@ test("#1492: every sidebar entry fills the sidebar edge to edge, with no gap abo
 	const names = [
 		"Inicio",
 		"Competición",
+		"Ranking",
 		"Mercado",
 		"Ajustes",
 		"Menú principal",
