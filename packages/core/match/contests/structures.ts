@@ -1,6 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
+import towers from "../../content/real/pro-towers.json";
 import { SCALE } from "../../math";
-import { idiv, min } from "../../math/int";
+import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import {
@@ -24,25 +25,13 @@ import {
 	nexusTowersDown,
 	other,
 } from "../state";
-import { effectiveHealth } from "../turrets";
+import { TAKE, towerChance } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
-import { pushReach, type Reach, SHORT } from "./reach";
+import { BASE_TIER, pushReach, type Reach, SHORT } from "./reach";
 
-/**
- * First minute teams push for structures: the 16th, from 15:00, when the
- * outer towers have lost their plating and the first one falls (plan 38).
- */
+/** First minute of pushes: the 16th, from 15:00, once the plates are gone (plan 38). */
 const PUSH_FROM = 16;
-/**
- * Chance, per 10,000, that a won push takes an inner tower; the rest go up or
- * down with their health (E5). A balance constant.
- */
-const TAKE = 1800;
-/** The tier of the base turret, the one before the inhibitor. */
-const BASE_TIER = 3;
-/** The structure a push chance is scaled from: the inner tower, in tier 2. */
-const REFERENCE_TIER = 2;
 /** Share of that chance, in percent, that a push takes an inhibitor. */
 const INHIBITOR_PERCENT = 250;
 /**
@@ -55,6 +44,13 @@ const NEXUS_PERCENT = 2;
 const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
 const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
+const [FOLLOWED = 0, ALONE = 1] = towers.baseTurretChain.alone;
+/**
+ * Chance, per 10,000, that a push that takes a base turret goes on to its
+ * inhibitor: with no fight won in the 60 s before, an inhibitor of the pros
+ * followed 59 % of their base turrets within 15 s, of any lane (#1848).
+ */
+const CHAIN = idiv(FOLLOWED * SCALE, ALONE);
 /** Extra chance per grub stack, and for the voidmites of the third. */
 const GRUB_TAKE = 100;
 const VOIDMITES_TAKE = 150;
@@ -78,9 +74,9 @@ export type Target =
 /**
  * The next structure of `loser` the push in `lane` reaches at second `at` of
  * the game, if any, as far as its `reach` goes: the inner tower only when
- * the side goes for it (#1478); the base turret and the
- * inhibitor only when `pressing` (E8): the pros take nearly every base turret
- * on the way to its inhibitor (#1474); the nexus towers and the nexus only
+ * the side goes for it (#1478); the base turret only when `base` (#1848) and
+ * the inhibitor only when `pressing` (E8), or right after its base turret
+ * (`CHAIN`); the nexus towers and the nexus only
  * when `closing` (E6), so a push of the minute never ends the game by itself
  * (plan 08, #530). It counts the structures down at `at`: one that falls
  * later in the minute still stands (#1597).
@@ -96,7 +92,7 @@ export function target(
 	if (down < BASE_TIER - 1)
 		return reach.inner ? { kind: "tower", tier: 2 } : null;
 	if (down < BASE_TIER) {
-		return reach.pressing ? { kind: "tower", tier: BASE_TIER } : null;
+		return reach.base ? { kind: "tower", tier: BASE_TIER } : null;
 	}
 	if (!inhibitorDownIn(loser, lane, at)) {
 		return reach.pressing ? { kind: "inhibitor" } : null;
@@ -205,14 +201,10 @@ export function pushChance(
 	if (next.kind === "tower") {
 		const rebuilt =
 			next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
-		const reference = effectiveHealth(REFERENCE_TIER, at);
 		// An inner tower falls as the outer one: how often a side goes for it
 		// is the pros' (`innerTowerChance`, #1478).
 		const tier = next.tier === 2 ? 1 : next.tier;
-		return min(
-			SCALE,
-			idiv(chance * reference, effectiveHealth(tier, at, rebuilt)),
-		);
+		return towerChance(chance, tier, at, rebuilt);
 	}
 	const late =
 		state.minute > NEXUS_RAMP_FROM ? state.minute - NEXUS_RAMP_FROM : 0;
@@ -252,16 +244,8 @@ const push: Contest = {
 			// The second this lane's structures would fall at.
 			const second = seconds[took] ?? 59;
 			const fall = gameSecond(state.minute, second);
-			const take = () => {
-				const next = target(
-					lost[loser],
-					lane,
-					fall,
-					pushReach(state, winner, lost[loser], lane, fall),
-				);
-				if (!next) return null;
-				if (!roll(rng, pushChance(state, winner, next, fall, lost[loser])))
-					return null;
+			const take = (next: Target, chance: number) => {
+				if (!roll(rng, chance)) return false;
 				const taken = structureEvent(
 					next,
 					lane,
@@ -275,13 +259,22 @@ const push: Contest = {
 				// One push uses the ultimates once, on the first structure it takes.
 				const { spent: _, ...rest } = taken.event;
 				events.push(events.length === 0 ? taken.event : rest);
-				return next;
+				return true;
 			};
-			const taken = take();
-			if (taken) took++;
+			const next = target(
+				lost[loser],
+				lane,
+				fall,
+				pushReach(state, winner, lost[loser], lane, fall),
+			);
+			if (!next) continue;
+			if (!take(next, pushChance(state, winner, next, fall, lost[loser])))
+				continue;
+			took++;
 			// A push that takes the base turret goes on to its inhibitor, at the
-			// same second (#1474).
-			if (taken?.kind === "tower" && taken.tier === BASE_TIER) take();
+			// same second (#1474), as often as the pros (#1848).
+			if (next.kind === "tower" && next.tier === BASE_TIER)
+				take({ kind: "inhibitor" }, CHAIN);
 		}
 		return events;
 	},

@@ -2,11 +2,12 @@ import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import plays from "../content/real/pro-plays.json";
+import { SCALE } from "../math";
 import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
-import { firstInhibitorChance, reach } from "./contests/reach";
+import { firstInhibitorChance, NEXT_TAKEN, reach } from "./contests/reach";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 import { withBaron } from "./fixtures/baron";
@@ -15,7 +16,7 @@ import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
-import { effectiveHealth, siegeSeconds } from "./turrets";
+import { effectiveHealth, siegeSeconds, structureSeconds } from "./turrets";
 
 // Plan 38 (#1115): a siege has to finish before the rival is level again (E3),
 // goes only to the nexus towers when the window can close (E6) and to an
@@ -430,15 +431,16 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 
 	// #1474: with the base open the next inhibitors fell in any minute, so
 	// they came twice as often as with the pros. Without the reach of a push
-	// the pros take one 0.11 times a minute of open base.
-	it("without the reach, goes for the next one in a minute as often as the pros take one (#1474)", () => {
-		const games = 400;
+	// the pros take one 0.11 times a minute of open base, and not every try
+	// takes one (#1848).
+	it("without the reach, goes for the next one often enough to take it as the pros do (#1474, #1848)", () => {
+		const games = 1000;
 		const share =
 			Array.from({ length: games }, (_, seed) =>
 				presses(seeded(topDown(open(ROLES.length)), seed + 1)),
 			).filter(Boolean).length / games;
 		const { inhibitors, seconds } = plays.openBase;
-		const pro = (inhibitors * 60) / seconds;
+		const pro = (inhibitors * 60 * SCALE) / (seconds * NEXT_TAKEN);
 		expect((share - pro) ** 2, `${share} against ${pro}`).toBeLessThanOrEqual(
 			(16 * pro * (1 - pro)) / games,
 		);
@@ -472,15 +474,250 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(kinds(topDown(never))).toContain("inhibitor");
 	});
 
-	it("takes none before the nexus can fall, with nobody defending", () => {
+	it("takes none before the nexus can fall, with nobody defending; from then on, with three lanes open, presses at once (#1848)", () => {
 		const { nexusFrom } = content.conversion;
 		expect(kinds(open(0, nexusFrom - 1))).toEqual([]);
-		// Before 25:00 a side goes for its first one as often as the pros (K19):
-		// from the minute the nexus can fall, rarely, and more each minute.
-		expect(firstInhibitorChance(nexusFrom)).toBeGreaterThan(0);
-		expect(firstInhibitorChance(nexusFrom)).toBeLessThan(
-			firstInhibitorChance(25),
+		const pressed = Array.from({ length: 40 }, (_, seed) =>
+			presses(seeded(open(0, nexusFrom), seed + 1)),
 		);
-		expect(kinds(open(0, 26))).toContain("inhibitor");
+		expect(pressed.every(Boolean)).toBe(true);
+	});
+
+	/** `state` with red's lanes down to `towers`: two down opens a lane, its inner tower fallen. */
+	const lanes = (
+		state: MatchState,
+		towers: MatchState["red"]["towers"],
+	): MatchState => ({ ...state, red: { ...state.red, towers } });
+
+	// #1848: after a big fight the pros take their first inhibitor within a
+	// minute in 30 % of them with one lane open, 60 % with two and 79 % with
+	// three; the sim went in alike with one.
+	it("with fewer lanes open, presses for its first inhibitor as often, next to three, as the pros take one after a big fight (#1848)", () => {
+		const seeds = 600;
+		const share = (towers: MatchState["red"]["towers"]) =>
+			Array.from({ length: seeds }, (_, seed) =>
+				presses(seeded(lanes(open(0), towers), seed + 1)),
+			).filter(Boolean).length / seeds;
+		for (const [open, towers] of [
+			[1, { top: 2, mid: 1, bot: 0 }],
+			[2, { top: 2, mid: 0, bot: 2 }],
+		] as const) {
+			const pro = firstInhibitorChance(open) / 10_000;
+			const mine = share(towers);
+			expect(
+				(mine - pro) ** 2,
+				`${open}: ${mine} against ${pro}`,
+			).toBeLessThanOrEqual((16 * pro * (1 - pro)) / seeds);
+		}
+		expect(share({ top: 2, mid: 2, bot: 2 })).toBe(1);
+	});
+});
+
+// #1848: after a won fight with an outer tower standing, 92 % of the towers
+// the pros take first are outer ones; the sim went for the deepest structure.
+describe("#1848 · the window takes a standing outer tower before a deeper one", () => {
+	const until = at(30, 5) + 400;
+	/** One defender more than it closes with: it presses the base, but cannot end. */
+	const tooMany = closeWithUp + 1;
+	/** Red at minute 30 with its lanes down to `towers`, defended by `alive`, in the match of `seed`. */
+	const sieged = (
+		towers: MatchState["red"]["towers"],
+		seed: number,
+		alive = 0,
+		inhibitors = { top: 0, mid: 0, bot: 0 },
+	): MatchState => {
+		const state = base();
+		return defended(
+			{
+				...state,
+				context: { ...state.context, seed },
+				minute: 30,
+				objectives: NEVER,
+				window: window(30, 5, 400),
+				red: { ...state.red, towers, inhibitors, nexusTowers: [0, 0] },
+			},
+			alive,
+			until,
+		);
+	};
+	/** What blue's window takes, over many draws and matches. */
+	const taken = (state: (seed: number) => MatchState) =>
+		Array.from({ length: 30 }, (_, seed) =>
+			Array.from({ length: 10 }, (_, i) =>
+				stepWindow(state(seed + 1), createRng(i + 1)),
+			),
+		)
+			.flat()
+			.flatMap(({ events }) => events)
+			.map((e) => `${e.kind}${e.tier ?? ""}`);
+
+	it("goes for the outer tower of a closed lane before the base turret of an open one", () => {
+		const outer = taken((seed) =>
+			sieged({ top: 2, mid: 0, bot: 2 }, seed, tooMany),
+		);
+		expect(outer).toContain("tower1");
+		expect(outer).not.toContain("tower3");
+		// With every outer tower down, the same window goes on to the base.
+		expect(
+			taken((seed) => sieged({ top: 2, mid: 1, bot: 2 }, seed, tooMany)),
+		).toContain("tower3");
+	});
+
+	it("goes for it before the inhibitor of a lane whose base turret is down", () => {
+		const outer = taken((seed) =>
+			sieged({ top: 3, mid: 0, bot: 3 }, seed, tooMany),
+		);
+		expect(outer).toContain("tower1");
+		expect(outer).not.toContain("inhibitor");
+	});
+
+	it("still closes: with the base open and as few defenders as it closes with, it goes for the nexus towers", () => {
+		const closing = taken((seed) =>
+			sieged({ top: 3, mid: 0, bot: 3 }, seed, closeWithUp, {
+				top: at(40, 0),
+				mid: 0,
+				bot: 0,
+			}),
+		);
+		expect(closing).toContain("tower4");
+		expect(closing).not.toContain("tower1");
+	});
+});
+
+// #1848: after a fight that killed four or more of the rival from 25:00, the
+// pros with a lane open to the base end the game within 60 s in 57 % of them,
+// and in 92 % with a base turret down (1,220 fights with every outer tower
+// down, in 1,721 games).
+describe("#1848 · a window that has time to end the game goes for the end", () => {
+	const now = at(30, 5);
+	const inhibitorSeconds = structureSeconds(cost.inhibitor, now);
+	const nexusSeconds = structureSeconds(cost.nexus, now);
+	const towerSeconds = (tier: 1 | 3 | 4) =>
+		siegeSeconds(cost.tower, effectiveHealth(tier, now), now);
+	/** Seconds from a standing inhibitor to the end. */
+	const toEnd = inhibitorSeconds + 2 * towerSeconds(4) + nexusSeconds;
+	/** Red with a base turret down in top, an outer tower up in mid and nobody up. */
+	const ace = (
+		length: number,
+		{ alive = 0, baron = false, towers = { top: 3, mid: 0, bot: 3 } } = {},
+	): MatchState => {
+		const state = base();
+		return defended(
+			{
+				...state,
+				minute: 30,
+				objectives: baron ? { ...NEVER, baron: 0 } : NEVER,
+				window: window(30, 5, length),
+				red: { ...state.red, towers, nexusTowers: [0, 0] },
+			},
+			alive,
+			now + length,
+		);
+	};
+	/**
+	 * What the first attempt of the window takes, over the matches where the
+	 * side presses this minute (`firstInhibitorChance`) or, with `pressing`
+	 * false, cannot.
+	 */
+	const firsts = (state: MatchState, pressing = true) => {
+		const matches = Array.from({ length: 60 }, (_, seed) => ({
+			...state,
+			context: { ...state.context, seed },
+		})).filter(
+			(match) =>
+				reach(match, "blue", match.window?.at ?? now).pressing === pressing,
+		);
+		expect(matches.length).toBeGreaterThan(10);
+		return new Set(
+			matches
+				.flatMap((match, i) => stepWindow(match, createRng(i + 1)).events)
+				.map((e) => `${e.kind}${e.tier ?? ""}`),
+		);
+	};
+
+	it("goes past a standing outer tower when the nexus falls before the rival is back", () => {
+		expect(firsts(ace(toEnd + 1))).toEqual(new Set(["inhibitor"]));
+		// The outer tower fits too, but would leave no time for the nexus.
+		const both = towerSeconds(1) + 1;
+		expect(firsts(ace(both))).toEqual(new Set(["inhibitor"]));
+	});
+
+	it("goes past a baron that is up too", () => {
+		expect(firsts(ace(toEnd + 1, { baron: true }))).toEqual(
+			new Set(["inhibitor"]),
+		);
+	});
+
+	it("counts the base turret on the way, and keeps to the outer tower without the time for it all", () => {
+		const towers = { top: 2, mid: 0, bot: 2 };
+		const length = toEnd + towerSeconds(3);
+		expect(firsts(ace(length + 1, { towers }))).toEqual(new Set(["tower3"]));
+		expect(firsts(ace(length, { towers }))).toEqual(new Set(["tower1"]));
+	});
+
+	/** What the first attempt takes at `second` of minute 30 with a baron up, and red's nexus towers back at `nexusTowers`. */
+	const withBaronUp = (
+		length: number,
+		{
+			second = 5,
+			nexusTowers = [0, 0],
+		}: { second?: number; nexusTowers?: MatchState["red"]["nexusTowers"] } = {},
+	) => {
+		const start = at(30, second);
+		const state = ace(length, { baron: true });
+		return firsts(
+			defended(
+				{
+					...state,
+					window: window(30, second, length),
+					red: { ...state.red, nexusTowers },
+				},
+				0,
+				start + length,
+			),
+		);
+	};
+
+	it("counts each step of the way at its own second: the sieges get shorter at 30:00", () => {
+		const second = 59;
+		const start = at(30, second);
+		let end = start + structureSeconds(cost.inhibitor, start);
+		for (let tower = 0; tower < 2; tower++)
+			end += siegeSeconds(cost.tower, effectiveHealth(4, end), end);
+		end += structureSeconds(cost.nexus, end);
+		const length = end - start;
+		// At the pace of 29:59 the way would take longer than it does.
+		expect(length).toBeLessThan(
+			structureSeconds(cost.inhibitor, start) +
+				2 * siegeSeconds(cost.tower, effectiveHealth(4, start), start) +
+				structureSeconds(cost.nexus, start),
+		);
+		expect(withBaronUp(length + 1, { second })).toEqual(new Set(["inhibitor"]));
+		expect(withBaronUp(length, { second })).toEqual(new Set(["baron"]));
+	});
+
+	it("counts each nexus tower with its own health: one rebuilt, one that never fell", () => {
+		const nexusTowers = [at(25, 0), 0] as const;
+		const rebuilt = siegeSeconds(
+			cost.tower,
+			effectiveHealth(4, now, true),
+			now,
+		);
+		const length = inhibitorSeconds + rebuilt + towerSeconds(4) + nexusSeconds;
+		expect(rebuilt).toBeLessThan(towerSeconds(4));
+		expect(withBaronUp(length + 1, { nexusTowers })).toEqual(
+			new Set(["inhibitor"]),
+		);
+		expect(withBaronUp(length, { nexusTowers })).toEqual(new Set(["baron"]));
+	});
+
+	it("keeps to the outer tower when it does not press the base this minute", () => {
+		expect(firsts(ace(400), false)).toEqual(new Set(["tower1"]));
+	});
+
+	it("keeps to the outer tower with too many defenders up to end", () => {
+		expect(firsts(ace(400, { alive: closeWithUp + 1 }))).toEqual(
+			new Set(["tower1"]),
+		);
 	});
 });
