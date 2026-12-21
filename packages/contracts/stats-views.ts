@@ -166,11 +166,7 @@ interface StatValue {
  * than the minimum, a cohort too small, or an international (P4).
  */
 type PercentileReason =
-	| "neutral"
-	| "no-data"
-	| "few-games"
-	| "small-cohort"
-	| "international";
+	"neutral" | "no-data" | "few-games" | "small-cohort" | "international";
 
 /**
  * A percentile among the `cohort` players of the same role, league and
