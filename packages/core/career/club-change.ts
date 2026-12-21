@@ -1,6 +1,7 @@
 import type { RunningSeason } from "../competition/handlers";
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
+import { resetTenure, reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import {
 	boardObjectives,
@@ -59,6 +60,7 @@ export function acceptOffer(
 	// Pending until it is played to its end, drafted or simulated.
 	if (season.pending) return reject("wrong-action");
 	const board = arrivalObjectives(season, offer.team);
+	const managers = resetTenure(career.managers, career.team, season.year);
 	return {
 		ok: true,
 		state: {
@@ -66,6 +68,12 @@ export function acceptOffer(
 			career: {
 				...career,
 				team: offer.team,
+				managers,
+				aiBoards: reviewAiBoards(
+					season,
+					{ ...career, team: offer.team, managers },
+					career.aiBoards,
+				),
 				season: {
 					...career.season,
 					season: { ...season, humanTeam: offer.team },
