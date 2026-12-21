@@ -7,6 +7,7 @@ import { careerStatsQueries } from "../stats-views";
 import { careerId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
+export * from "./managers";
 export {
 	type BoardObjective,
 	boardObjective,
