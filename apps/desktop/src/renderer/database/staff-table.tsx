@@ -32,7 +32,7 @@ export function staffRows(data?: ContentDatabase) {
 	});
 }
 export type Member = ReturnType<typeof staffRows>[number];
-export function knownRole({ knownRole: post }: StaffMember, t: Translate) {
+function knownRole({ knownRole: post }: StaffMember, t: Translate) {
 	const label = t(`staff.role.${post.role}`);
 	return post.role === "positionalCoach"
 		? `${label} (${t(`market.role.${post.position}`)})`
