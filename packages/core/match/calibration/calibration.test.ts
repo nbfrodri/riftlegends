@@ -59,6 +59,7 @@ const POOLS = ["control", "packaged", "real-champions", "real"] as const;
 type Limit = { readonly min: number } | { readonly max: number };
 /** Whether the sim meets a limit; one it still misses is a `test.fails`. */
 type Status = "holds" | "misses";
+type Ratio = (typeof K73_RATIOS)[number];
 
 /**
  * One limit of a band as its own test, with the measured value in the message.
@@ -801,6 +802,10 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
+				// Since E21 (#354) the gank ratio gives 0.934 and the fight one
+				// 1.319: expected to fail until #1869 (user, 21-12).
+				const lowest: Partial<Record<Ratio, Status>> = { fight: "misses" };
+				const highest: Partial<Record<Ratio, Status>> = { gank: "misses" };
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
@@ -808,13 +813,13 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						"holds",
+						lowest[ratio] ?? "holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
 						() => ratios()[ratio],
 						{ max },
-						"holds",
+						highest[ratio] ?? "holds",
 					);
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
@@ -917,11 +922,12 @@ describe.each(POOLS)(
 
 		// Since E19 (#1848) the baron is 10.42 pp under the pros in the control
 		// pool and 10.20 in the packaged one: expected to fail until #1869
-		// (user, 21-12). The real pools hold.
+		// (user, 21-12). So is the real-champions one since E21 (#354), 10.13 pp
+		// under. The real pool holds.
 		const baronTakes: Record<(typeof POOLS)[number], Status> = {
 			control: "misses",
 			packaged: "misses",
-			"real-champions": "holds",
+			"real-champions": "misses",
 			real: "holds",
 		};
 		for (const kind of ["baron", "inhibitor", "tower"] as const) {
@@ -1010,8 +1016,8 @@ describe.each(POOLS)(
 		// The control pool's gap (5.47 since #1396 and #1467, an expected
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
-		// The real pool's gap gives 5.10 since E19 (#1848): expected to fail
-		// until #1869 (user, 21-12).
+		// The real pool's gap, 5.10 with E19 (#1848), held with E20 (#355) and
+		// gives 5.16 with E21 (#354): expected to fail until #1869 (user, 21-12).
 		describe("K8 · role ratings", () => {
 			const teams = even.flatMap((g) => g.teams);
 			const ratingMean = (role: Role) =>
@@ -1225,10 +1231,6 @@ describe.each(POOLS)(
 				}
 			});
 
-			// K10: https://github.com/nbfrodri/riftlegends/issues/355; K15: https://github.com/nbfrodri/riftlegends/issues/354
-			test.todo("K10 · play mix by composition");
-			test.todo("K15 · power curves and early fade");
-
 			describe("K12–K13 · ultimates as a fight resource (#339)", () => {
 				const probes = ultimateProbes(200);
 				const mean = (values: number[]) =>
@@ -1385,14 +1387,9 @@ describe.each(POOLS)(
 							!assists &&
 							stat === "P90";
 						// Since E19 (#1848) the jungle's kill share P90 gives 9.53 pp in
-						// the control pool (4,000 games) and 7.57 in the real-champions
-						// one (1,000): expected to fail until #1869 (user, 21-12).
-						const jungleP90Status: Record<(typeof POOLS)[number], Status> = {
-							control: "misses",
-							packaged: "holds",
-							"real-champions": "misses",
-							real: "holds",
-						};
+						// the control pool (4,000 games): expected to fail until #1869
+						// (user, 21-12). The real-champions one holds again since E20
+						// (#355).
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
@@ -1420,7 +1417,9 @@ describe.each(POOLS)(
 								: topKillP10
 									? "misses"
 									: role === "jungle" && !assists && stat === "P90"
-										? jungleP90Status[pool]
+										? pool === "control"
+											? "misses"
+											: "holds"
 										: "holds",
 						);
 					}

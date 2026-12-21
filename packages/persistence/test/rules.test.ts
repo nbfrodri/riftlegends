@@ -1,9 +1,11 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { matchContent } from "@rift-legends/contracts";
 import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
 import {
+	withEarlyFade,
 	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
@@ -318,6 +320,52 @@ describe("the content copy with the levels and items of #338", () => {
 	it("leaves a copy without rules as it is", () => {
 		const json = JSON.stringify({ content: { players: [] } });
 		expect(withLevelsAndItems(json)).toBe(json);
+	});
+});
+
+// The v18 migration (plan 08, #354): the early compositions of a saved career
+// fade as those of a new one.
+
+describe("the content copy with the early fade of #354", () => {
+	const migrated = (rules: object = V4_RULES) =>
+		rulesOf(withEarlyFade(copy(rules)));
+	const FADE = {
+		earlyConvertLead: 500,
+		earlyFadeFrom: 20,
+		earlyFadeTo: 30,
+		earlyFadePoints: 150_000,
+	};
+
+	it("takes the fade of this build, whatever the copy had, and keeps the rest", () => {
+		expect(packagedMatchContent.rules).toMatchObject(FADE);
+		expect(migrated()).toEqual({ ...V4_RULES, ...FADE });
+		expect(migrated({ ...V4_RULES, earlyFadePoints: 1 })).toEqual(migrated());
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withEarlyFade(copy(V4_RULES));
+		expect(withEarlyFade(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withEarlyFade(json)).toBe(json);
+	});
+});
+
+describe("a saved career of schema v17", () => {
+	it("opens with the rules of this build in a copy the match accepts", () => {
+		const path = join(dir(), "v17.sqlite");
+		writeFrozen(path, "schema-v17.sql");
+
+		openCareer(path).close();
+
+		const saved = new DatabaseSync(path);
+		const { json } = saved.prepare("SELECT json FROM content").get() as {
+			json: string;
+		};
+		saved.close();
+		expect(matchContent.safeParse(JSON.parse(json).match).success).toBe(true);
 	});
 });
 

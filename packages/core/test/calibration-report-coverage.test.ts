@@ -9,10 +9,8 @@ import { sample } from "../match/calibration/scenarios";
 // shows it (#1373). A band without a row needs its reason here.
 const NOT_REPORTED: Readonly<Record<number, string>> = {
 	1: "its own sample of boosted games, not the block's",
-	10: "a test.todo, no band yet (#355)",
 	12: "a probe of fights on its own fixed sample",
 	13: "a probe of fights on its own fixed sample",
-	15: "a test.todo, no band yet (#354)",
 	28: "a probe of ganks on its own fixed sample",
 	29: "a probe of spell uses on its own fixed sample",
 };

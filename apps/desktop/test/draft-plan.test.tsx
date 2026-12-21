@@ -5,12 +5,14 @@ import {
 	type MatchPlan,
 	ROLES,
 } from "@rift-legends/contracts";
+import { packagedDraftContent } from "@rift-legends/core";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, test } from "vitest";
 import enCatalog from "../../../packages/i18n/locales/en.json";
 import { AssetsProvider } from "../src/renderer/assets";
+import { createQueryClient } from "../src/renderer/core";
 import {
 	DraftSessionProvider,
 	useDraftSession,
@@ -101,7 +103,10 @@ function Flow() {
 	);
 }
 
-const render = (assets: AssetStatus = { state: "missing" }) =>
+const render = (
+	assets: AssetStatus = { state: "missing" },
+	draft = packagedDraftContent,
+) =>
 	renderWithDraftCore(
 		<AssetsProvider api={fakeAssets(assets).api}>
 			<DraftSessionProvider>
@@ -111,8 +116,8 @@ const render = (assets: AssetStatus = { state: "missing" }) =>
 		</AssetsProvider>,
 		undefined,
 		undefined,
-		undefined,
-		toPlan,
+		draft,
+		{ ...toPlan, client: createQueryClient() },
 	);
 
 type Core = Awaited<ReturnType<typeof render>>;
@@ -149,7 +154,16 @@ const play = () => screen.getByRole("button", { name: "Play" });
 describe("back to roles (#1283)", () => {
 	test("opens the roles with the assignment, keeps the chosen plan and reflects a change", async () => {
 		const user = userEvent.setup();
-		const core = await render();
+		// Saltspire can split top after the swap, with Mosshelm mid and Quillforge holding the group.
+		const core = await render(undefined, {
+			...packagedDraftContent,
+			champions: packagedDraftContent.champions.map((champion) => {
+				if (champion.id === "mosshelm") return { ...champion, kit: ["duel"] };
+				if (champion.id === "quillforge")
+					return { ...champion, kit: ["disengage"] };
+				return champion;
+			}),
+		});
 		await screen.findByRole("button", { name: "Play" });
 		const before = await core.api.query({
 			v: CONTRACT_VERSION,
@@ -161,6 +175,9 @@ describe("back to roles (#1283)", () => {
 		const side =
 			(before.view as DraftView).blue.team === "forge" ? "blue" : "red";
 		const first = (before.view as DraftView)[side].roles;
+		const own = () =>
+			within(screen.getByRole("group", { name: "Your composition" }));
+		expect(own().queryByText(/Split 1-3-1/)).toBeNull();
 		// A plan other than the suggestion.
 		const plan = await suggestion(core);
 		const other = plan.strategy.tempo === "fast" ? "slow" : "fast";
@@ -193,6 +210,10 @@ describe("back to roles (#1283)", () => {
 		const now = (after.view as DraftView)[side].roles;
 		expect(now?.top).toBe(first?.jungle);
 		expect(now?.jungle).toBe(first?.top);
+		expect((await suggestion(core)).compositions.own.identities).toContain(
+			"sidelanes",
+		);
+		expect(await own().findByText(/Split 1-3-1/)).toBeTruthy();
 	});
 
 	test("confirming the roles unchanged goes back to the plan", async () => {

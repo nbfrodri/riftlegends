@@ -1,20 +1,23 @@
-import type { RunningSeason } from "../competition/handlers";
+import type { RunningSeason, SeasonSession } from "../competition/handlers";
 import { stageKey } from "../competition/stage-model";
 import { max } from "../math/int";
 import type { Career } from "./career";
 import {
 	expiredFacts,
 	type NewFact,
+	type OfferContext,
 	type OpenOffer,
 	offerClubs,
 	preseasonOffers,
+	receivedFact,
+	vacancyOffers,
 } from "./offers";
 import {
+	includingSeason,
 	REPUTATION_SEASONS,
 	reputationOf,
 	type SeasonInput,
 	type SeasonRecord,
-	seasonRecord,
 } from "./reputation";
 
 // The offers of a career as its season goes (plan 14 §6, #1101): the
@@ -51,23 +54,15 @@ export function withSeasonOf(
 	input: SeasonInput,
 	team: string,
 ): SeasonRecord[] {
-	const record = seasonRecord(input, team);
-	return (record ? [...records, record] : [...records]).slice(
-		-REPUTATION_SEASONS,
-	);
+	return includingSeason(records, input, team).slice(-REPUTATION_SEASONS);
 }
 
-/** The last day played, counted from the season start; -1 before any. */
-const lastPlayedDay = ({ playedDays }: RunningSeason) =>
-	[...playedDays.values()].reduce(max, -1);
-
-/** The open offers once `season`'s days are played, and those that lapsed (O11). */
-export function lapseOffers(
+/** The offers still open on this day and those that lapsed (O11). */
+function lapseOffers(
 	offers: readonly OpenOffer[],
-	season: RunningSeason | undefined,
+	day: number,
 ): { offers: readonly OpenOffer[]; facts: NewFact[] } {
-	if (!season || !offers.length) return { offers, facts: [] };
-	const facts = expiredFacts(offers, lastPlayedDay(season));
+	const facts = expiredFacts(offers, day);
 	if (!facts.length) return { offers, facts };
 	const gone = new Set(facts.map(({ offerId }) => offerId));
 	return {
@@ -76,21 +71,21 @@ export function lapseOffers(
 	};
 }
 
-/**
- * The preseason's offers to the user of `career` in `season`, just created
- * (O7): drawn on its first day, with the reputation of the closed seasons.
- */
-export function preseasonDraw(
+/** The newly opened preseason has no results. Vacancies include completed leagues. */
+function offerContext(
 	career: Pick<Career, "sacking" | "records" | "team">,
 	season: RunningSeason,
-): OpenOffer[] {
+	day: number,
+	open: readonly OpenOffer[],
+): OfferContext {
 	const teams = [...season.graph.teams.values()];
-	return preseasonOffers({
+	return {
 		seed: season.seed,
 		season: season.year,
-		day: 0,
+		day,
 		enabled: career.sacking,
-		reputation: reputationOf(career.records, { teams }, career.team).value,
+		reputation: reputationOf(career.records, seasonInput(season), career.team)
+			.value,
 		waitedDays: 0,
 		clubs: offerClubs(teams),
 		current: career.team,
@@ -98,11 +93,42 @@ export function preseasonDraw(
 		region: season.graph.teams.get(career.team)?.region ?? null,
 		// Promotions are not a career option yet (decision of 23-11).
 		promotion: false,
-		open: [],
-	}).map(({ offerId, team, expires, kind }) => ({
-		offerId,
-		team,
-		expires,
-		kind,
-	}));
+		open,
+	};
+}
+
+const openOffer = ({ offerId, team, expires, kind }: OpenOffer): OpenOffer => ({
+	offerId,
+	team,
+	expires,
+	kind,
+});
+
+export function preseasonDraw(
+	career: Pick<Career, "sacking" | "records" | "team">,
+	season: RunningSeason,
+) {
+	return preseasonOffers(offerContext(career, season, 0, [])).map(openOffer);
+}
+
+/** Lapse old offers before checking which vacant clubs can offer today (O9, O12). */
+export function updateOffers(
+	career: Career,
+	{ season, dayLog }: SeasonSession,
+	vacancies: readonly string[],
+) {
+	if (!season || (!career.offers.length && !vacancies.length))
+		return { offers: career.offers, facts: [] };
+	// A partial batch has already reached its day, before playedDays is committed.
+	const day = dayLog?.day ?? [...season.playedDays.values()].reduce(max, -1);
+	const lapsed = lapseOffers(career.offers, day);
+	if (!vacancies.length) return lapsed;
+	const received = vacancyOffers({
+		...offerContext(career, season, day, lapsed.offers),
+		vacancies,
+	}).map(openOffer);
+	return {
+		offers: [...lapsed.offers, ...received],
+		facts: [...lapsed.facts, ...received.map(receivedFact)],
+	};
 }

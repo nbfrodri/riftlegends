@@ -383,7 +383,7 @@ Antes de E1 el total ya era el pro (28 muertes en 13 momentos), pero mal reparti
 
 ### 6.3 Pasos
 
-Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y EN) y su sección de la guía. Los ID 40–44 son los que el plan 08 reservó para #356; el 45 (selector de iniciativa) sigue reservado para #355.
+Cada paso `sim:` sube `SIM_VERSION`, regenera goldens y añade sus textos (ES y EN) y su sección de la guía. Los ID 40–44 son los que el plan 08 reservó para #356; el 45 es quién empieza una pelea (#355).
 
 | Paso | Qué | Flujo (ID) | Hechos, zona y segundo | Causas | Bandas |
 | --- | --- | --- | --- | --- | --- |
@@ -774,7 +774,7 @@ K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por t
 
 **Larvas variables (E1).** El flujo 51 decide, cada minuto que están vivas, si se disputan, como el dragón de #1197; la parte de partidas con todas para un equipo o repartidas sale de E0.
 
-**Identidades.** Los pasos usan tasas base del pro con todas las identidades neutras. Cuando llegue #355, los planes por identidad mueven la mezcla (más cazadas con `pick`, más asedios con `poke`, más dives con `dive`) sin cambiar los totales pro. Sustituye a la tabla «Disputa nueva» del plan 08 donde difiera.
+**Identidades.** Los pasos usan tasas base del pro con todas las identidades neutras. Desde E20 (#355, `SIM_VERSION` 68), los [planes por identidad](08-simulacion-de-partida.md#la-composición-decide-las-jugadas) mueven la mezcla (más cazadas con pick, más asedios con poke, más dives con dive) sin cambiar los totales pro. Sustituye a la tabla «Disputa nueva» del plan 08 donde difiera.
 
 ### 6.4 Versión, carreras y rendimiento
 

@@ -25,7 +25,7 @@ export interface IdentityPick {
 	readonly role?: Role | undefined;
 }
 
-const IDENTITY_IDS = [
+export const IDENTITY_IDS = [
 	"backline",
 	"collapse",
 	"dive",

@@ -2,6 +2,7 @@ import type { Side } from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
+import { planCause } from "../initiative";
 import { gameSecond } from "../player-state";
 import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
@@ -125,8 +126,8 @@ function dragonChance(state: MatchState, at: number) {
 
 /**
  * What a pit's contest at second `at` adds on top, by side: the priority of a
- * strategy that puts it first, the side of the map the pit is on (#363) and a
- * siege of a lane next to it (plan 45, E3).
+ * strategy that puts it first, the side of the map the pit is on (#363), a
+ * siege of a lane next to it (plan 45, E3) and the team's game plan (#355).
  */
 export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	const favoured = priorityOf(kind);
@@ -139,6 +140,7 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 		...(pitPriority(state.sieges, favoured, team, at)
 			? [{ key: "lanePressure", points: SIEGE_PRIORITY_POINTS } as const]
 			: []),
+		...planCause(state, team, "pit"),
 	];
 	return { blue: of("blue"), red: of("red") };
 }
