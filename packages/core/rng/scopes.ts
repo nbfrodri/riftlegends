@@ -91,4 +91,6 @@ export const CONTEST_IDS = {
 	nextInhibitor: 57,
 	/** #1478: whether a side goes for the lanes' inner towers in a minute. */
 	innerTower: 58,
+	/** #1848: whether a closing window takes the base turret of another open lane first. */
+	finalPush: 59,
 } as const;

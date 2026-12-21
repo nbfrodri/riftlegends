@@ -43,6 +43,7 @@ describe("CONTEST_IDS", () => {
 			gankTrade: 56,
 			nextInhibitor: 57,
 			innerTower: 58,
+			finalPush: 59,
 		});
 	});
 
@@ -61,6 +62,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.gankTrade,
 			CONTEST_IDS.nextInhibitor,
 			CONTEST_IDS.innerTower,
+			CONTEST_IDS.finalPush,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(
