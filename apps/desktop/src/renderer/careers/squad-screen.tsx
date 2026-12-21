@@ -1,0 +1,38 @@
+import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { useTranslation } from "react-i18next";
+import { useActiveSeason } from "../competition/active-season";
+import { TeamRoster } from "../competition/team/team-roster";
+import { CoreErrorMessage, useCoreQuery } from "../core";
+import { SeriesContentProvider } from "../draft/session";
+
+export function SquadScreen() {
+	const { t } = useTranslation();
+	const { mine, data } = useActiveSeason();
+	return (
+		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
+			<h1 className="font-bold font-display text-[clamp(24px,2.1vw,40px)] uppercase leading-none tracking-heading">
+				{t("shell.nav.roster")}
+			</h1>
+			{mine && data ? (
+				<Squad key={mine} team={mine} sessionId={data.sessionId} />
+			) : (
+				<p>{t("career.squad.noTeam")}</p>
+			)}
+		</section>
+	);
+}
+
+function Squad({ team, sessionId }: { team: string; sessionId: number }) {
+	const { t } = useTranslation();
+	const profile = useCoreQuery(
+		{ v: CONTRACT_VERSION, kind: "team.profile", sessionId, params: { team } },
+		{ affectedBy: () => false },
+	);
+	if (profile.error) return <CoreErrorMessage error={profile.error} />;
+	if (!profile.data) return <p role="status">{t("draft.loading")}</p>;
+	return (
+		<SeriesContentProvider sessionId={sessionId}>
+			<TeamRoster profile={profile.data} sessionId={sessionId} squad />
+		</SeriesContentProvider>
+	);
+}
