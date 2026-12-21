@@ -46,11 +46,11 @@ const win: CareerTeamRanking["series"][number] = {
 	change: { direction: "up", value: 38 },
 };
 
-async function show(
+async function view(
 	ranking: Partial<CareerTeamRanking>,
 	locale: "es-ES" | "en-US" = "es-ES",
 ) {
-	return render(
+	return (
 		<I18nextProvider i18n={await createI18n(locale)}>
 			<AssetsProvider api={fakeAssets().api}>
 				<TooltipProvider>
@@ -67,13 +67,18 @@ async function show(
 					/>
 				</TooltipProvider>
 			</AssetsProvider>
-		</I18nextProvider>,
+		</I18nextProvider>
 	);
 }
+const show = async (...args: Parameters<typeof view>) =>
+	render(await view(...args));
 const term = (label: string) =>
 	screen.getByText(label, { selector: "dt" }).nextElementSibling;
-const lines = (container: HTMLElement) =>
-	container.querySelectorAll("path.recharts-line-curve");
+/** What the chart draws: one stroke per season. */
+const strokes = (container: HTMLElement) =>
+	[...container.querySelectorAll("path.recharts-line-curve")]
+		.flatMap((path) => (path.getAttribute("d") ?? "").split(/(?=M)/))
+		.filter(Boolean);
 
 describe("timeline", () => {
 	test("numbers the weeks without a hole for the break and splits the seasons", () => {
@@ -123,7 +128,9 @@ describe("chart (U4)", () => {
 				...season(2028, [1, 2, 3]),
 			],
 		});
-		expect(lines(container)).toHaveLength(3);
+		expect(strokes(container)).toHaveLength(3);
+		for (const stroke of strokes(container))
+			expect(stroke.match(/[ML]/g)).toEqual(["M", "L", "L"]);
 		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(
 			2,
 		);
@@ -135,7 +142,7 @@ describe("chart (U4)", () => {
 
 	test("a single season has no separator and names its months", async () => {
 		const { container } = await show({ weeks: season(2026, [8, 5, 6, 6, 7]) });
-		expect(lines(container)).toHaveLength(1);
+		expect(strokes(container)).toHaveLength(1);
 		expect(container.querySelector(".recharts-reference-line")).toBeNull();
 		expect(
 			[...container.querySelectorAll(".recharts-xAxis-tick-labels text")].map(
@@ -169,13 +176,26 @@ describe("chart (U4)", () => {
 		fireEvent.keyDown(chart, { key: "ArrowRight" });
 		expect(await screen.findByText("Puesto 3")).toBeTruthy();
 		expect(readout()).toContain("4–10 de enero de 2027");
+		fireEvent.keyDown(chart, { key: "ArrowLeft" });
+		expect(await screen.findByText("Puesto 5")).toBeTruthy();
 	});
 
 	test("nothing moves on its own, whatever the motion setting", async () => {
-		const { container } = await show({});
+		const next = season(2026, [1, 9, 4]);
+		const { container, rerender } = await show({ weeks: next });
+		const settled = strokes(container);
+		expect(settled).toHaveLength(1);
+		rerender(await view({ weeks: season(2026, [8, 5, 6]) }));
+		expect(strokes(container)).toHaveLength(1);
+		expect(strokes(container)).not.toEqual(settled);
+		// New weeks are in place at once, with no step in between.
+		rerender(await view({ weeks: next }));
+		expect(strokes(container)).toEqual(settled);
+		fireEvent.focus(screen.getByRole("application"));
 		expect(
-			lines(container)[0]?.getAttribute("stroke-dasharray") ?? null,
-		).toBeNull();
+			container.querySelector<HTMLElement>(".recharts-tooltip-wrapper")?.style
+				.transition,
+		).toBe("");
 	});
 
 	test("a table gives every week without the chart, newest first", async () => {
@@ -212,7 +232,7 @@ describe("summary", () => {
 		expect(term("Mejor")?.textContent).toBe("2");
 	});
 
-	test("before the club's first week there is a place but no chart", async () => {
+	test("before the first closed week there is a place but no chart", async () => {
 		const { container } = await show({
 			weeks: [{ year: 2026, week: null, place: 12, points: 1480 }],
 		});
@@ -221,7 +241,7 @@ describe("summary", () => {
 		expect(screen.queryByRole("table")).toBeNull();
 		expect(
 			screen.getByText(
-				"La gráfica empieza el lunes siguiente a su primera serie",
+				"La gráfica empieza cuando se cierre la primera semana con series",
 			),
 		).toBeTruthy();
 		expect(screen.queryByRole("list", { name: "Últimas series" })).toBeNull();
@@ -244,6 +264,19 @@ describe("last series", () => {
 		expect(row.getByText("Peso de fase").nextSibling?.textContent).toBe("40");
 		expect(row.getByText("Marcador").nextSibling?.textContent).toBe("×1,5");
 	});
+
+	test.each([
+		["es-ES", "Sin series en semanas cerradas"],
+		["en-US", "No series in closed weeks"],
+	] as const)(
+		"a club without any says so beside its chart (%s)",
+		async (locale, text) => {
+			const { container } = await show({ series: [] }, locale);
+			expect(screen.getByText(text)).toBeTruthy();
+			expect(strokes(container)).toHaveLength(1);
+			expect(screen.queryByRole("list")).toBeNull();
+		},
+	);
 
 	test("a series of an earlier season carries its year", async () => {
 		await show({

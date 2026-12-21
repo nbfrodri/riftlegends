@@ -114,8 +114,16 @@ test("two closed weeks show world movements that survive reopening", async ({
 				.toBe(true);
 		}
 		await chart.focus();
+		const readout = page.getByRole("status");
+		await expect(readout).toContainText(/^Place \d+/);
+		const firstWeek = await readout.innerText();
 		await page.keyboard.press("ArrowRight");
-		await expect(page.getByRole("status")).toContainText(/^Place \d+/);
+		await expect(readout).toContainText(/^Place \d+/);
+		await expect
+			.poll(() => readout.innerText())
+			.not.toContain(firstWeek.split("\n").at(-1));
+		await page.keyboard.press("ArrowLeft");
+		await expect.poll(() => readout.innerText()).toBe(firstWeek);
 	} finally {
 		await app.close();
 	}
