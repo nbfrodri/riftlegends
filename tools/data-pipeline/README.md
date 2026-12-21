@@ -89,9 +89,9 @@ Cada jugador lleva `honours` ([honours.ts](honours.ts), [plan 16](../../docs/pla
 
 | Campo | Qué es |
 | --- | --- |
-| `titles`, `lostFinals` | Año, club y evento: `worlds`, `msi`, `firstStand` o `league` (playoffs de una liga principal). Sin play-ins, clasificatorios ni «Road to», y sin lo ganado como coach. Cuentan los suplentes que constan en la plantilla |
+| `titles`, `lostFinals` | Año, club y evento: `worlds`, `msi`, `firstStand` o `league` (playoffs de una liga principal). Sin play-ins, clasificatorios ni «Road to», y sin lo ganado como coach. Cuentan los suplentes que constan en la plantilla. Quien consta en los dos finalistas se queda solo con el título |
 | `awards` | Cuántos MVP de liga (`leagueMvp`), MVP de una final (`finalsMvp`) y equipos ideales (`allPro1` a `allPro3`) constan en `IndividualAchievements` |
-| `starterYears` | Temporadas de la ventana con 20 o más partidas en ligas principales |
+| `starterYears` | Temporadas de `seasons` con 20 o más partidas en ligas principales; `parseHistory` rechaza el fichero si no coinciden |
 | `estimated` | Premios que no constan: valen 0, pero no es un 0 comprobado |
 
 - **Club:** la página del equipo en Leaguepedia, igual que el id de los equipos. Un cambio de nombre en la misma página se sigue (DWG KIA es Dplus Kia); un club con página nueva conserva la antigua (SK Telecom T1 no es T1). Estas consultas van en la caché general, porque los nombres cambian.

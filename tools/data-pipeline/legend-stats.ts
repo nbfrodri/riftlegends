@@ -1,7 +1,7 @@
 import type { CargoRow, Client } from "./client.ts";
 import { legendPickExceptions } from "./legend-exceptions.ts";
 import { leagueId } from "./legends.ts";
-import { person } from "./normalization.ts";
+import { hashLink } from "./normalization.ts";
 import { compare, inList } from "./queries.ts";
 import { internationalLeagues, secondDivisions } from "./scope.ts";
 
@@ -19,10 +19,7 @@ export function acquireLegendStats(
 		{
 			join_on: "SP.GameId=G.GameId,G.OverviewPage=T.OverviewPage",
 			group_by: group,
-			cacheRow: (row) => ({
-				...row,
-				Link: row.Link ? person(row.Link).id : null,
-			}),
+			cacheRow: hashLink,
 		},
 	);
 }
@@ -69,10 +66,7 @@ export async function acquireOtherPicks(client: Client, games: CargoRow[]) {
 		{
 			group_by: group,
 			join_on: "SP.OverviewPage=T.OverviewPage",
-			cacheRow: (row) => ({
-				...row,
-				Link: row.Link ? person(row.Link).id : null,
-			}),
+			cacheRow: hashLink,
 		},
 	);
 }

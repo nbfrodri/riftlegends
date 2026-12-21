@@ -8,16 +8,18 @@ import {
 	awardNames,
 	buildHonours,
 	type Honours,
+	hasHonour,
+	starterYearsOf,
 	validateHonours,
 } from "./honours.ts";
 import {
 	field,
+	hashLink,
 	idResolver,
-	person,
 	roleOf,
 	teamResolver,
 } from "./normalization.ts";
-import { compare, readTeams } from "./queries.ts";
+import { compare, inList, readTeams } from "./queries.ts";
 import {
 	domesticLeagues,
 	historySpan,
@@ -30,9 +32,6 @@ import { seasonOf } from "./season.ts";
 /** Regional qualifiers are filed under the Worlds league; they are not international events. */
 const notInternational = /Regional Finals|Qualif/i;
 
-const quote = (values: readonly string[]) =>
-	values.map((value) => `'${value}'`).join(",");
-
 export function historyYears(season: number, span = historySpan): number[] {
 	return Array.from({ length: span }, (_, index) => season - span + index);
 }
@@ -42,11 +41,7 @@ const joinGames = { join_on: "SP.OverviewPage=T.OverviewPage" };
 const official = (year: number) =>
 	`T.Year='${year}' AND T.IsOfficial='1' AND T.TournamentLevel='Primary'`;
 export const historicalLeagueFilter = (year: number) =>
-	`${official(year)} AND T.League IN (${quote(domesticLeagues)})`;
-const cacheRow = (row: CargoRow) => ({
-	...row,
-	Link: row.Link ? person(row.Link).id : null,
-});
+	`${official(year)} AND ${inList("T.League", domesticLeagues)}`;
 
 /** Four aggregated queries per season: about 2 000 rows instead of a million. */
 export async function acquireYear(client: Client, year: number) {
@@ -56,27 +51,30 @@ export async function acquireYear(client: Client, year: number) {
 		"SP.Link=Link,SP.IngameRole=IngameRole,SP.Role=Role,COUNT(*)=Games",
 		historicalLeagueFilter(year),
 		byPosition,
-		{ ...joinGames, group_by: byPosition, cacheRow },
+		{ ...joinGames, group_by: byPosition, cacheRow: hashLink },
 	);
 	const events = await client.cargo(
 		tables,
 		"SP.Link=Link,T.OverviewPage=Page",
-		`${official(year)} AND T.League IN (${quote(internationalLeagues)})`,
+		`${official(year)} AND ${inList("T.League", internationalLeagues)}`,
 		"SP.Link,T.OverviewPage",
-		{ ...joinGames, group_by: "SP.Link,T.OverviewPage", cacheRow },
+		{ ...joinGames, group_by: "SP.Link,T.OverviewPage", cacheRow: hashLink },
 	);
-	const allLeagues = quote([...domesticLeagues, ...internationalLeagues]);
+	const ofAnyLeague = inList("T.League", [
+		...domesticLeagues,
+		...internationalLeagues,
+	]);
 	const byResult =
 		"TP.Link,T.OverviewPage,T.League,TR.Place_Number,TP.Team,TP.Role";
 	const results = await client.cargo(
 		"TournamentPlayers=TP,TournamentResults=TR,Tournaments=T",
 		"TP.Link=Link,T.OverviewPage=Page,T.League=League,TR.Place_Number=Place,TP.Team=Team,TP.Role=Role",
-		`${official(year)} AND TR.Place_Number IN ('1','2') AND T.League IN (${allLeagues}) AND (T.IsPlayoffs='1' OR T.League IN (${quote(internationalLeagues)}))`,
+		`${official(year)} AND TR.Place_Number IN ('1','2') AND ${ofAnyLeague} AND (T.IsPlayoffs='1' OR ${inList("T.League", internationalLeagues)})`,
 		byResult,
 		{
 			join_on: "TP.PageAndTeam=TR.PageAndTeam,TP.OverviewPage=T.OverviewPage",
 			group_by: byResult,
-			cacheRow,
+			cacheRow: hashLink,
 		},
 	);
 	// This table leaves its own Link empty: Player holds the page.
@@ -84,12 +82,12 @@ export async function acquireYear(client: Client, year: number) {
 	const awards = await client.cargo(
 		"IndividualAchievements=IA,Tournaments=T",
 		"IA.Player=Link,T.OverviewPage=Page,T.League=League,T.IsPlayoffs=Playoffs,IA.Display=Display",
-		`${official(year)} AND T.League IN (${allLeagues}) AND IA.Display IN (${quote(awardNames)})`,
+		`${official(year)} AND ${ofAnyLeague} AND ${inList("IA.Display", awardNames)}`,
 		byAward,
 		{
 			join_on: "IA.OverviewPage=T.OverviewPage",
 			group_by: byAward,
-			cacheRow,
+			cacheRow: hashLink,
 		},
 	);
 	return { year, games, events, results, awards };
@@ -182,6 +180,25 @@ export function buildHistory(
 		.sort((a, b) => compare(a.id, b.id));
 }
 
+/** Adds the honours; a player with honours and no season of games is kept. */
+export function withHonours(
+	players: readonly PlayerHistory[],
+	honours: ReadonlyMap<string, Honours>,
+): PlayerHistory[] {
+	const seasons = new Map(players.map((player) => [player.id, player.seasons]));
+	return [...honours]
+		.filter(([id, won]) => seasons.has(id) || hasHonour(won))
+		.map(([id, won]) => {
+			const played = seasons.get(id) ?? [];
+			return {
+				id,
+				seasons: played,
+				honours: { ...won, starterYears: starterYearsOf(played) },
+			};
+		})
+		.sort((a, b) => compare(a.id, b.id));
+}
+
 export interface HistoryFile {
 	provenance: {
 		source: string;
@@ -242,7 +259,8 @@ export function parseHistory(text: string): HistoryFile {
 				numberField(season as unknown as Record<string, unknown>, key);
 			validatePositions(season);
 		}
-		if (player.honours !== undefined) validateHonours(player.honours);
+		if (player.honours !== undefined)
+			validateHonours(player.honours, player.seasons);
 	}
 	return body;
 }
@@ -319,10 +337,7 @@ export async function history(
 	for (const year of years) data.push(await acquireYear(client, year));
 	const teams = client.withCache(options.teamsCacheDir);
 	const honours = buildHonours(data, ids, await clubResolver(teams, data));
-	const players = buildHistory(data, ids).map((player) => {
-		const won = honours.get(player.id);
-		return won ? { ...player, honours: won } : player;
-	});
+	const players = withHonours(buildHistory(data, ids), honours);
 	const queries = new Map([...client.queries, ...teams.queries]);
 	const file: HistoryFile = {
 		provenance: {
