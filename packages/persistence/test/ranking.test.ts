@@ -236,3 +236,28 @@ it("P2/P4 saves the week the date reached closed and keeps it on a rebuild", () 
 		rebuilt.close();
 	}
 });
+
+it("P4 rebuilds a current version that lost a table, so the next save works", () => {
+	const played = (name: string, lose?: string) => {
+		const path = join(dir(), name);
+		createCareer(path, { meta, content, record: record(log.slice(0, 3)) }).close();
+		if (lose) {
+			const db = new DatabaseSync(path);
+			try {
+				db.exec(`DROP TABLE ${lose}`);
+			} finally {
+				db.close();
+			}
+		}
+		const store = openCareer(path);
+		try {
+			store.save(record(log.slice(3)));
+			return store.projections();
+		} finally {
+			store.close();
+		}
+	};
+	const whole = played("whole.sqlite");
+	expect(played("weeks.sqlite", "projections_ranking_weeks")).toEqual(whole);
+	expect(played("honours.sqlite", "projections_honours")).toEqual(whole);
+});
