@@ -2,13 +2,17 @@ import { join } from "node:path";
 import { checkSavedCareer } from "@rift-legends/contracts";
 import { parseCareer, readCareer } from "@rift-legends/core";
 import { expect, it } from "vitest";
-import { boardCareer, scenarios } from "../../core/career/ai-boards.fixtures";
+import {
+	boardCareer,
+	scenarios,
+	vacancies,
+} from "../../core/career/ai-boards.fixtures";
 import { createCareer, openCareer } from "../index";
 import { meta, tempDir } from "./toy";
 
 const dir = tempDir();
 
-const cases = [...scenarios, "vacancy"] as const;
+const cases = [...scenarios, ...vacancies] as const;
 it.each(cases)("reopens the AI board after %s", (scenario) => {
 	const { game, facts, saved } = boardCareer(scenario);
 	const path = join(dir(), "board.sqlite");
@@ -38,19 +42,40 @@ it.each(cases)("reopens the AI board after %s", (scenario) => {
 			back.career?.managers.find(({ id }) => id === left[0]?.manager)?.team,
 		).toBeNull();
 		expect(back.career?.managers).toEqual(state.career?.managers);
+		// Its successor, hired in the same block, is another one.
+		const hired = facts.filter(({ type }) => type === "career.managerHired");
+		expect(hired).toMatchObject([{ team: "forge" }]);
+		expect(hired[0]?.manager).not.toBe(left[0]?.manager);
+	}
+	if (scenario === "open vacancy") {
+		expect(board?.dismissed).toBeDefined();
+		expect(board?.dismissed).toBe(
+			facts.find(({ type }) => type === "career.managerLeft")?.manager,
+		);
 	}
 	expect(board?.previous).toBeUndefined();
 	expect(board?.reason).toBeNull();
 	expect(back.career?.aiBoards).toEqual(state.career?.aiBoards);
 	if (scenario === "two moves") {
-		// A save from before the fix still carries Forge's original start year.
-		const managers = checked.state.managers?.map((manager) => ({
+		// A save from before the takeovers (#1761): every club still has its
+		// first manager, the user's too, with its original start year.
+		const clubs = ["breakwater", "forge"];
+		const first = checked.state.managers?.filter(({ id }) =>
+			/^manager-\d$/.test(id),
+		);
+		const managers = first?.map((manager, n) => ({
 			...manager,
+			team: clubs[n] ?? manager.team,
 			since: 2026,
 		}));
 		const old = { ...checked, state: { ...checked.state, managers } };
 		const reopened = readCareer(state.setup, old, loaded.boardFacts).career;
-		expect(reopened?.managers).toEqual(state.career?.managers);
+		expect(reopened?.managers.map(({ team }) => team)).toEqual([
+			null,
+			"forge",
+			managers?.[2]?.team,
+		]);
+		expect(reopened?.managers[1]?.since).toBe(2028);
 		expect(reopened?.aiBoards).toEqual(state.career?.aiBoards);
 	}
 });

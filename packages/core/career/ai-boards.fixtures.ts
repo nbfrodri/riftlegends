@@ -10,8 +10,14 @@ export const scenarios = [
 	"late activation",
 ] as const;
 
+/** Forge sacks its manager; "open vacancy" waits for the user's answer (#1761). */
+export const vacancies = ["vacancy", "open vacancy"] as const;
+
 /** Forge misses its final. Two separate splits can trigger a grave failure. */
-export function boardCareer(scenario: (typeof scenarios)[number] | "vacancy") {
+export function boardCareer(
+	scenario: (typeof scenarios | typeof vacancies)[number],
+) {
+	const vacancy = scenario === "vacancy" || scenario === "open vacancy";
 	const game = careerCore({ fictional: forgeAt(0) });
 	const club = () => {
 		const { career } = game.session().state;
@@ -29,11 +35,15 @@ export function boardCareer(scenario: (typeof scenarios)[number] | "vacancy") {
 		team: "shoal",
 		content: "fictional",
 		seed: 7,
-		sacking: scenario === "two moves" || scenario === "vacancy",
+		sacking: scenario === "two moves" || vacancy,
 	});
-	const move = (team: string) => {
+	const offer = (team: string, expires: number) => {
 		const offerId = `offer-${team}`;
-		change({ offers: [{ team, offerId, kind: "preseason", expires: 20 }] });
+		change({ offers: [{ team, offerId, kind: "preseason", expires }] });
+		return offerId;
+	};
+	const move = (team: string) => {
+		const offerId = offer(team, 20);
 		facts.push(...game.send("career.acceptOffer", { offerId }));
 	};
 	const archived: SeriesRow[] = [];
@@ -49,7 +59,8 @@ export function boardCareer(scenario: (typeof scenarios)[number] | "vacancy") {
 	facts.push(...playToTheEnd(game, "shoal"));
 	close();
 	if (scenario === "two moves") move("forge");
-	const twoSplits = scenario === "late activation" || scenario === "vacancy";
+	if (scenario === "open vacancy") offer("forge", 900);
+	const twoSplits = scenario === "late activation" || vacancy;
 	if (twoSplits) {
 		const season = club().season.season;
 		if (!season) throw new Error("no season");
