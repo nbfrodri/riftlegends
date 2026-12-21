@@ -56,10 +56,9 @@ export interface PlayerOffer extends Club {
 	readonly salary: Money;
 	readonly years: number;
 	readonly rules: LeagueRules;
-	/** All three totals exclude this player, including on renewal. */
+	/** Both totals exclude this player, including on renewal. */
 	readonly payroll: Money;
 	readonly rosterSize: number;
-	readonly imports: number;
 }
 
 function thresholdFor(situation: PlayerSituation, team: string) {
@@ -81,7 +80,8 @@ const MAX_YEARS = 10;
 
 function legalOffer(offer: PlayerOffer, ceiling: Money) {
 	// The roster minimum applies at the window close, while vacancies can
-	// still be filled one by one during the window.
+	// still be filled one by one during the window. Import slots limit the
+	// starters, so the lineup applies them (plan 17, market decision D6).
 	return (
 		Number.isSafeInteger(offer.years) &&
 		offer.years > 0 &&
@@ -89,9 +89,7 @@ function legalOffer(offer: PlayerOffer, ceiling: Money) {
 		Number.isSafeInteger(offer.salary) &&
 		offer.salary >= offer.rules.minimumSalary &&
 		offer.salary <= ceiling &&
-		offer.rosterSize < offer.rules.maxRosterSize &&
-		offer.imports + Number(offer.residency === "import") <=
-			offer.rules.importSlots
+		offer.rosterSize < offer.rules.maxRosterSize
 	);
 }
 

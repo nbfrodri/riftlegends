@@ -67,7 +67,6 @@ const offer: PlayerOffer = {
 	rules,
 	payroll: 200_000,
 	rosterSize: 5,
-	imports: rules.importSlots,
 };
 
 function legal(p: PlayerSituation, o: PlayerOffer) {
