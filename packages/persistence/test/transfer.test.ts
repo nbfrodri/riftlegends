@@ -124,6 +124,9 @@ const projections = (path: string) =>
 				"teams",
 				"head_to_head",
 				"trajectory",
+				"moves",
+				"placings",
+				"rosters",
 				"ranking_series",
 				"ranking_weeks",
 			].map((name) => [
@@ -226,7 +229,7 @@ describe("exporting a career (X1)", () => {
 		);
 		expect(tables).toEqual(expect.arrayContaining(["meta", "facts", "state"]));
 		// The career itself keeps its projections.
-		expect(Object.keys(projections(file("c1")))).toHaveLength(8);
+		expect(Object.keys(projections(file("c1")))).toHaveLength(11);
 	});
 
 	it("is smaller than the career's SQLite", async () => {
@@ -637,7 +640,7 @@ describe("importing a career (X2, X3)", () => {
 		copyFileSync(file("c1"), from);
 		const db = new DatabaseSync(from);
 		db.exec(
-			"INSERT INTO projections_honours VALUES (2026, 'lec', 'forged');" +
+			"INSERT INTO projections_honours VALUES (2026, 'lec', 'forged', 0, NULL);" +
 				"DROP TABLE projections_players;" +
 				"CREATE TABLE projections_players (old TEXT);",
 		);
