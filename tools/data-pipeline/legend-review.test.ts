@@ -1,8 +1,16 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { Client } from "./client.ts";
+import { writeLegends } from "./legend-content.ts";
 import { acquireSurvey } from "./legend-queries.ts";
 import { selection } from "./legend-survey.ts";
 import { finalPoints, parseLegends } from "./legends.ts";
@@ -20,39 +28,109 @@ test("only the Worlds main event awards title and runner-up points", () => {
 		expect(finalPoints({ League: worlds, Place: "1", Page })).toBe(0);
 	}
 	expect(finalPoints({ League: worlds, Place: "2", Page: main })).toBe(5);
+	expect(
+		finalPoints({
+			League: worlds,
+			Place: "1",
+			Page: "2017 Season World Championship/Main Event",
+		}),
+	).toBe(10);
 });
 test("two players tied at 25 enter together; a regional appearance or a play-in cannot break the threshold", () => {
-	const rows = ["A", "B", "C", "D"].flatMap((Link, i) => [
-		{ Link, Birthdate: "1995", LastYear: "2016", ToWildrift: "0" },
-		...["2013", "2014", "2015", "2016"].map((Year) => ({
-			Link,
-			Year,
-			K: "1",
-			Games: "30",
-			League: "LoL Champions Korea",
-		})),
-		...["2013", "2014"].map((Year) => ({
+	const ids = ["A", "B", "C", "D"];
+	const people = ids.map((Link) => ({
+		Link,
+		Birthdate: "1995",
+		LastYear: "2016",
+	}));
+	const finals = ids.flatMap((Link) =>
+		["2013", "2014"].map((Year) => ({
 			Link,
 			Year,
 			Page: `${Year} Season World Championship`,
 			League: worlds,
 			Place: "1",
 		})),
+	);
+	const games = ids.flatMap((Link, i) => [
+		...["2013", "2014", "2015", "2016"].map((Year) => ({
+			Link,
+			Year,
+			Games: "30",
+			League: "LoL Champions Korea",
+		})),
 		{
 			Link,
 			Year: "2016",
 			League: worlds,
-			K: "1",
-			Pages: i < 2 ? main : i === 2 ? regional : `${main}/Play-In`,
+			Pages:
+				i < 2 ? `${regional},${main}` : i === 2 ? regional : `${main}/Play-In`,
 		},
-		{ Link, Year: "2016", League: worlds, K: "1", Pages: regional },
+		{ Link, Year: "2016", League: worlds, Pages: i < 2 ? main : regional },
 	]);
-	const result = selection(rows, new Map(), 2026);
+	const result = selection({ people, finals, games }, new Map(), 2026);
 	expect(result.players.map((p) => [p.id, p.points])).toEqual([
 		["A", 25],
 		["B", 25],
 	]);
 	expect(result.players[0]?.history.at(-1)?.internationalEvents).toBe(1);
+});
+test("a last year in an academy or a listed exception joins the pool years; unknown leagues do not", () => {
+	const games = ["2013", "2014", "2015", "2016"].map((Year) => ({
+		Link: "A",
+		Year,
+		Games: "30",
+		League: "LoL Champions Korea",
+	}));
+	const finals = ["2013", "2014", "2015"].map((Year) => ({
+		Link: "A",
+		Year,
+		Page: `${Year} Season World Championship`,
+		League: worlds,
+		Place: "1",
+	}));
+	const people = [
+		{
+			Link: "A",
+			Birthdate: "1995",
+			LastYear: "2023",
+			Leagues:
+				"2016|LoL Champions Korea,2023|NA Academy League,2023|LPL All-Star 2022,2023|Unknown Cup",
+		},
+	];
+	const [player] = selection(
+		{ people, finals, games },
+		new Map(),
+		2026,
+	).players;
+	expect(player?.games.filter((r) => r.Year === "2023")).toEqual([
+		{ Year: "2023", League: "NA Academy League" },
+		{ Year: "2023", League: "LPL All-Star 2022" },
+	]);
+	expect(games).toHaveLength(4);
+});
+test("Cargo matches links without case, so a lowercase link counts for its player", () => {
+	const people = [{ Link: "Ace", Birthdate: "1995", LastYear: "2016" }];
+	const games = ["2013", "2014", "2015", "2016"].map((Year) => ({
+		Link: Year === "2014" ? "ace" : "Ace",
+		Year,
+		Games: "30",
+		League: "LoL Champions Korea",
+	}));
+	const finals = ["2013", "2014", "2015"].map((Year) => ({
+		Link: "ace",
+		Year,
+		Page: `${Year} Season World Championship`,
+		League: worlds,
+		Place: "1",
+	}));
+	const [player] = selection(
+		{ people, finals, games },
+		new Map(),
+		2026,
+	).players;
+	expect(player?.points).toBe(34);
+	expect(player?.history.map((s) => s.games)).toEqual([30, 30, 30, 30]);
 });
 test("selection runs grouped Cargo queries by season, hashes disambiguators and replays offline", async () => {
 	const cacheDir = await mkdtemp(join(tmpdir(), "legend-query-"));
@@ -70,12 +148,36 @@ test("selection runs grouped Cargo queries by season, hashes disambiguators and 
 			"TournamentResults=",
 			"ScoreboardPlayers=",
 		])
-			expect(urls.some((p) => p.get("tables")?.includes(table))).toBe(true);
+			expect(
+				urls.some((p) =>
+					p
+						.get("tables")
+						?.split(",")
+						.some((t) => t.startsWith(table)),
+				),
+			).toBe(true);
 		expect(
 			urls.every((p) => p.has("group_by") && !p.toString().includes("Private")),
 		).toBe(true);
 		expect(urls.some((p) => p.get("where")?.includes("2014"))).toBe(true);
-		expect(rows.some((r) => r.Link?.startsWith("Test~"))).toBe(true);
+		expect(
+			Object.values(rows).every((group) =>
+				group.every((r: { Link?: string | null }) =>
+					r.Link?.startsWith("Test~"),
+				),
+			),
+		).toBe(true);
+		const next = new Client({
+			cacheDir,
+			sleep: async () => {},
+			fetch: async (input) => {
+				const where = new URL(String(input)).searchParams.get("where");
+				expect(where).toMatch(/2013|2015/);
+				return Response.json({ cargoquery: [] });
+			},
+		});
+		await acquireSurvey(next, 2015);
+		expect(next.queries.size).toBe(client.queries.size + 2);
 		for (const name of await readdir(cacheDir))
 			expect(await readFile(join(cacheDir, name), "utf8")).not.toContain(
 				"Private",
@@ -83,6 +185,24 @@ test("selection runs grouped Cargo queries by season, hashes disambiguators and 
 		expect(
 			await acquireSurvey(new Client({ cacheDir, offline: true }), 2014),
 		).toEqual(rows);
+	} finally {
+		await rm(cacheDir, { recursive: true, force: true });
+	}
+});
+test("the last official year ignores showmatches and events without a league", async () => {
+	const cacheDir = await mkdtemp(join(tmpdir(), "legend-people-"));
+	try {
+		const client = new Client({
+			cacheDir,
+			sleep: async () => {},
+			fetch: async () => Response.json({ cargoquery: [] }),
+		});
+		await acquireSurvey(client, 2014);
+		const people = [...client.queries.keys()]
+			.map((s) => new URL(s).searchParams)
+			.find((p) => p.get("fields")?.includes("LastYear"));
+		expect(people?.get("where")).toContain("T.TournamentLevel<>'Showmatch'");
+		expect(people?.get("where")).toContain("T.League<>''");
 	} finally {
 		await rm(cacheDir, { recursive: true, force: true });
 	}
@@ -126,4 +246,68 @@ test.each([
 	expect(() => parseLegends(JSON.stringify(file))).toThrow(
 		"Invalid legends roster",
 	);
+});
+
+test("generate a non-default season with an empty cache, then reproduce all bytes offline", async () => {
+	const root = await mkdtemp(join(tmpdir(), "legend-content-"));
+	const cacheDir = join(root, "history");
+	const champion = { id: "Annie", name: "Annie" };
+	const game = {
+		Link: "Froggen",
+		Role: "Mid",
+		League: "LoL The Champions",
+		Games: "30",
+	};
+	const fetch: typeof globalThis.fetch = async (input) => {
+		const params = new URL(String(input)).searchParams;
+		const fields = params.get("fields");
+		if (!fields) return Response.json({ data: { Annie: champion } });
+		const cargo = (...titles: Record<string, string>[]) =>
+			Response.json({ cargoquery: titles.map((title) => ({ title })) });
+		if (fields.includes("LastYear"))
+			return cargo({ Link: "Froggen", Birthdate: "1989", LastYear: "2012" });
+		if (!params.get("where")?.includes("2012") || fields.includes("Place"))
+			return cargo();
+		if (fields.includes("Picks"))
+			return cargo({
+				...game,
+				Team: "Club",
+				Minutes: "900",
+				Won: "Yes",
+				Picks: "Annie",
+			});
+		return cargo({ ...game, CS: "6000", K: "60", D: "60", A: "150" });
+	};
+	try {
+		await mkdir(join(root, "champions"));
+		await writeFile(
+			join(root, "champions/champions.json"),
+			JSON.stringify([champion]),
+		);
+		for (const file of [
+			"players",
+			"staff",
+			"second-division-players",
+			"second-division-staff",
+		])
+			await writeFile(join(root, `${file}.json`), "[]");
+		const build = async (offline: boolean) => {
+			const client = new Client({
+				cacheDir,
+				offline,
+				fetch,
+				sleep: async () => {},
+			});
+			await writeLegends(client, root, root, 2014);
+			return readFile(join(root, "legends.json"), "utf8");
+		};
+		const file = await build(false);
+		expect(parseLegends(file)).toMatchObject({
+			season: 2014,
+			players: [{ id: "Froggen", primeYear: 2012, status: "exception" }],
+		});
+		expect(await build(true)).toBe(file);
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
 });

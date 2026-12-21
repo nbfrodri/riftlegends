@@ -1,12 +1,13 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { careerStrength } from "./career.ts";
-import { type CargoRow, Client } from "./client.ts";
+import type { CargoRow, Client } from "./client.ts";
 import { picksOf, rateSeason } from "./legend-prime.ts";
+import { acquireSurvey } from "./legend-queries.ts";
 import { acquireLegendStats, acquireOtherPicks } from "./legend-stats.ts";
 import {
-	readSurvey,
 	type Selected,
+	sameLinks,
 	seasonsFor,
 	selection,
 } from "./legend-survey.ts";
@@ -48,7 +49,11 @@ function bestSeason(player: Selected, base: CargoRow[], stats: CargoRow[]) {
 	if (!prime) throw new Error(`No qualifying prime for ${player.id}`);
 	return prime;
 }
-async function profiles(client: Client, players: Selected[], base: CargoRow[]) {
+async function profiles(
+	client: Client,
+	{ players, base }: { players: Selected[]; base: CargoRow[] },
+	canonical: (rows: CargoRow[]) => CargoRow[],
+) {
 	const stats: CargoRow[] = [];
 	for (const [year, names] of seasonsFor(players)) {
 		const rows = await acquireLegendStats(
@@ -56,30 +61,20 @@ async function profiles(client: Client, players: Selected[], base: CargoRow[]) {
 			year,
 			[...names].sort(compare),
 		);
-		for (const row of rows) stats.push({ ...row, Year: String(year) });
+		for (const row of canonical(rows))
+			stats.push({ ...row, Year: String(year) });
 	}
 	const primes = players.map((p) => ({
 		player: p,
 		prime: bestSeason(p, base, stats),
 	}));
-	const needed: CargoRow[] = primes.flatMap(({ player, prime }) =>
+	const needed = primes.flatMap(({ player, prime }) =>
 		player.games.filter(
 			(r) =>
 				Number(r.Year) === prime.year || Number(r.Year) === player.lastYear,
 		),
 	);
-	// Leaguepedia files the 2022 LPL All-Star under 2023. It is the only
-	// official Chinese competition missing from the survey for that year.
-	if (
-		players.some(
-			(p) =>
-				p.lastYear === 2023 &&
-				p.residency === "China" &&
-				!p.games.some((r) => r.Year === "2023"),
-		)
-	)
-		needed.push({ Year: "2023", League: "LPL All-Star 2022" });
-	const other = await acquireOtherPicks(client, needed);
+	const other = canonical(await acquireOtherPicks(client, needed));
 	return { primes, stats: [...stats, ...other] };
 }
 export async function writeLegends(
@@ -88,21 +83,20 @@ export async function writeLegends(
 	outputDir: string,
 	season: number,
 ) {
-	const survey = await readSurvey(join(cacheDir, "measure-free-agents"));
-	const selected = selection(survey.rows, await readIds(outputDir), season);
+	const survey = await acquireSurvey(client, season);
+	const selected = selection(survey, await readIds(outputDir), season);
 	const { primes, stats } = await profiles(
 		client,
-		selected.players,
-		selected.base,
+		selected,
+		sameLinks(survey.people),
 	);
 	const champions: { id: string; name: string }[] = JSON.parse(
 		await readFile(join(outputDir, "champions/champions.json"), "utf8"),
 	);
 	const known = new Set(champions.map((c) => c.id));
-	const catalog = await new Client({ cacheDir, offline: true }).get(
-		dataDragonUrl,
-		readChampions,
-	);
+	const catalog = await client
+		.withCache(cacheDir)
+		.get(dataDragonUrl, readChampions);
 	const { find } = championResolver({ champions: catalog });
 	const players = primes.map(({ player, prime }) => {
 		const { id, handle, birthDate, residency, points, status, lastYear } =
@@ -150,7 +144,6 @@ export async function writeLegends(
 		licence: "CC BY-SA 3.0",
 		attribution:
 			"Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
-		survey: survey.source,
 		dataDragonVersion,
 		queries,
 	};

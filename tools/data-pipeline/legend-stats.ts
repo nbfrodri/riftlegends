@@ -1,5 +1,6 @@
 import type { CargoRow, Client } from "./client.ts";
 import { internationalLeagues } from "./history.ts";
+import { legendPickExceptions } from "./legend-exceptions.ts";
 import { leagueId } from "./legends.ts";
 import { person } from "./normalization.ts";
 import { compare, inList } from "./queries.ts";
@@ -27,7 +28,7 @@ export function acquireLegendStats(
 	);
 }
 
-const otherLeagues = new Set<string>([
+export const otherLeagues = new Set<string>([
 	...internationalLeagues,
 	...secondDivisions.map((d) => d.name),
 	"NA Academy League",
@@ -38,7 +39,7 @@ const otherLeagues = new Set<string>([
 	"European Masters",
 	"Liga Latinoamerica",
 	"Garena Premier League",
-	"LPL All-Star 2022",
+	...legendPickExceptions.map((row) => row.league),
 ]);
 
 // Last seasons in academies and other competitions, plus international

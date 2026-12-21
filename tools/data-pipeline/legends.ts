@@ -1,4 +1,5 @@
 import { ageOn } from "@rift-legends/contracts/age";
+import { realLegends } from "@rift-legends/contracts/real-legends";
 import { byGames, pool } from "./champion-pool.ts";
 import type { CargoRow } from "./client.ts";
 import { internationalLeagues } from "./history.ts";
@@ -19,7 +20,7 @@ interface Candidate {
 	occupied?: "staff" | "roster" | undefined;
 }
 
-const historical = new Map<string, string>([
+export const historical = new Map<string, string>([
 	...leagues.map(({ name, id }) => [name, id] as const),
 	["Europe League Championship Series", "LEC"],
 	["North America League Championship Series", "LCS"],
@@ -33,6 +34,16 @@ export function leagueId(name: string) {
 	return historical.get(name);
 }
 
+// Leaguepedia files regional and play-in pages under the same league.
+const worldsMain =
+	/^(?:Season [1-3]|\d{4}(?: Season)?) World Championship(?:\/Main Event)?$/i;
+
+export function isInternational(league: string, page: string) {
+	return league === "World Championship"
+		? worldsMain.test(page)
+		: internationalLeagues.some((name) => name === league);
+}
+
 export function finalPoints(row: CargoRow) {
 	if (
 		/coach|analyst/i.test(row.Role ?? "") ||
@@ -40,8 +51,7 @@ export function finalPoints(row: CargoRow) {
 	)
 		return 0;
 	const league = row.League ?? "";
-	// Plan 53 counts results by Leaguepedia league, including Worlds regional finals.
-	if (internationalLeagues.some((name) => name === league))
+	if (isInternational(league, row.Page ?? ""))
 		return (league === "World Championship" ? 10 : 5) / Number(row.Place);
 	return leagueId(league) && /Playoffs|Season Finals/i.test(row.Page ?? "")
 		? 3 / Number(row.Place)
@@ -51,6 +61,7 @@ function ineligible(p: Candidate, season: number) {
 	if (p.lastYear >= season - 1) return "recent";
 	if (p.occupied) return p.occupied;
 	if (p.team && p.role !== "Streamer" && p.role !== "Caster") return "team";
+	if (!p.birthDate) return "birthDate";
 	if ((ageOn(p.birthDate, `${season}-01-01`) ?? Infinity) > 36) return "age";
 	return undefined;
 }
@@ -112,48 +123,11 @@ export function legendPool(
 		})),
 	};
 }
-interface LegendFile {
-	provenance: {
-		source: string;
-		domain: string;
-		attribution: string;
-		licence: string;
-		retrievedAt: string;
-		queries: { url: string; retrievedAt: string }[];
-	};
-	players: {
-		id: string;
-		handle: string;
-		primeYear: number;
-		lastYear: number;
-		games: number;
-		mastery: unknown[];
-	}[];
-	checklist: Record<string, string>;
-}
+
 export function parseLegends(text: string) {
-	const file = JSON.parse(text) as LegendFile;
-	const p = file?.provenance;
-	if (
-		p?.source !== "Leaguepedia" ||
-		p.domain !== "lol.fandom.com" ||
-		p.licence !== "CC BY-SA 3.0" ||
-		!p.attribution?.trim() ||
-		!Number.isFinite(Date.parse(p.retrievedAt)) ||
-		!Array.isArray(p.queries) ||
-		!p.queries.length ||
-		p.queries.some(
-			(q) =>
-				!q.url.startsWith("https://lol.fandom.com/api.php?") ||
-				!Number.isFinite(Date.parse(q.retrievedAt)),
-		)
-	)
+	const result = realLegends.safeParse(JSON.parse(text));
+	if (result.success) return result.data;
+	if (result.error.issues.some((issue) => issue.path[0] === "provenance"))
 		throw new Error("Invalid legends provenance");
-	if (
-		!Array.isArray(file.players) ||
-		!file.players.length ||
-		new Set(file.players.map((row) => row.id)).size !== file.players.length
-	)
-		throw new Error("Invalid legends roster");
-	return file;
+	throw new Error("Invalid legends roster");
 }

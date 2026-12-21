@@ -6,13 +6,6 @@ export interface LegendException {
 // Exact Leaguepedia identities, never a case-insensitive handle match.
 export const legendExceptions = new Map<string, LegendException>([
 	[
-		"Imp",
-		{
-			action: "include",
-			reason: "Campeón de Worlds 2014 sin título enlazado.",
-		},
-	],
-	[
 		"Ning",
 		{
 			action: "include",
@@ -27,3 +20,15 @@ export const legendExceptions = new Map<string, LegendException>([
 		},
 	],
 ]);
+
+/**
+ * Official competitions outside the leagues the pipeline knows, whose picks
+ * still count for a legend's last year.
+ */
+export const legendPickExceptions = [
+	{
+		league: "LPL All-Star 2022",
+		reason:
+			"Leaguepedia fecha el All-Star de 2022 en 2023 y lo clasifica como torneo secundario: sin él, el último año de algunos jugadores de la LPL no tendría campeones.",
+	},
+] as const;

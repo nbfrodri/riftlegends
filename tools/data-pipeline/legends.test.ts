@@ -31,15 +31,24 @@ const candidate = {
 		{ League: "LoL Champions Korea", Place: "2", Page: "Spring Season" },
 	],
 };
-test("L1: 21 plus four played internationals admits both ties, no rounding", () => {
-	for (const id of ["A", "B"])
-		expect(legendDecision({ ...candidate, id }, 2026)).toMatchObject({
-			points: 25,
-			status: "rule",
-		});
-	expect(legendDecision({ ...candidate, events: 3 }, 2026).status).toBe(
-		"points",
-	);
+test("L1: half-points from finals are not rounded up", () => {
+	expect(
+		legendDecision(
+			{
+				...candidate,
+				events: 2,
+				finals: [
+					...candidate.finals,
+					{
+						League: "LoL Champions Korea",
+						Place: "2",
+						Page: "Summer Playoffs",
+					},
+				],
+			},
+			2026,
+		),
+	).toMatchObject({ points: 24.5, status: "points" });
 });
 test("L2: current team duties, recent games, birth date, age, rosters and staff", () => {
 	for (const role of ["Coach", "Manager", "Owner"])
@@ -57,21 +66,20 @@ test("L2: current team duties, recent games, birth date, age, rosters and staff"
 	expect(legendDecision({ ...candidate, birthDate: "" }, 2026).status).toBe(
 		"birthDate",
 	);
-	for (const birthDate of ["1989-01-01"])
-		expect(legendDecision({ ...candidate, birthDate }, 2026).status).toBe(
-			"age",
-		);
+	expect(
+		legendDecision({ ...candidate, birthDate: "1989-01-01" }, 2026).status,
+	).toBe("age");
 	for (const occupied of ["staff", "roster"] as const)
 		expect(legendDecision({ ...candidate, occupied }, 2026).status).toBe(
 			occupied,
 		);
 });
 test("L2a: exceptions can veto, but cannot override eligibility", () => {
-	const imp = { ...candidate, id: "Imp", events: 0 };
-	expect(legendDecision(imp, 2026).status).toBe("exception");
-	expect(legendDecision({ ...imp, lastYear: 2025 }, 2026)).toMatchObject({
+	const ning = { ...candidate, id: "Ning", events: 0 };
+	expect(legendDecision(ning, 2026).status).toBe("exception");
+	expect(legendDecision({ ...ning, lastYear: 2025 }, 2026)).toMatchObject({
 		status: "recent",
-		warning: expect.stringContaining("Imp"),
+		warning: expect.stringContaining("Ning"),
 	});
 	expect(
 		legendDecision(candidate, 2026, { action: "exclude", reason: "Duplicate" })
@@ -126,7 +134,7 @@ test("L6–L7: published legends and all 24 control decisions", async () => {
 	);
 	const file = parseLegends(await readFile(url, "utf8").catch(() => "{}"));
 	expect(file.players.map((p) => p.handle).sort()).toEqual(
-		"Bang Wolf Ambition GorillA PraY CuVee Bengi Khan Smeb Mystic Haru Blank Watch MaRin Fly Jensen Bjergsen WildTurtle Smoothie Xmithie Meteos Svenskeren Balls Hai Hauntzer LemonNation Stixxay Uzi Ming Zz1tai Condi Mlxg NaMei 957 Yagao SwordArt Unified Hanabi Ziv Westdoor Mountain Albis YellOwStaR Broxah Kobbe Imp Ning Froggen"
+		"Bang Wolf Bengi Khan Blank GorillA PraY Imp MaRin Ambition Uzi Mlxg Lwx SwordArt Hanabi Xmithie Bjergsen WildTurtle Jensen Svenskeren YellOwStaR Ning Froggen"
 			.split(" ")
 			.sort(),
 	);
@@ -137,8 +145,9 @@ test("L6–L7: published legends and all 24 control decisions", async () => {
 	).toBe(true);
 	const checklist: Record<string, string> = {};
 	for (const [status, names] of Object.entries({
-		rule: "Uzi Bang Bjergsen Smeb MaRin Mlxg",
-		exception: "Imp Ning Froggen",
+		rule: "Uzi Bang Bjergsen MaRin Mlxg Imp",
+		points: "Smeb",
+		exception: "Ning Froggen",
 		recent: "Faker TheShy Rookie Doinb Rekkles Jankos Doublelift Maple Levi",
 		staff: "Mata Clearlove Perkz",
 		team: "Deft xPeke brTT",

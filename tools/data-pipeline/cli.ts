@@ -50,6 +50,7 @@ try {
 		allowPositionals: true,
 		options: {
 			"cache-dir": { type: "string" },
+			season: { type: "string" },
 			"max-attempts": { type: "string" },
 			offline: { type: "boolean", default: false },
 			through: { type: "string" },
@@ -58,7 +59,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -112,7 +113,9 @@ try {
 				client,
 				cacheDir,
 				outputDir,
-				await snapshotSeason(outputDir),
+				values.season === undefined
+					? await snapshotSeason(outputDir)
+					: Number(values.season),
 			);
 			console.log(`${count} legends`);
 		} else if (positionals[0] === "photos") {

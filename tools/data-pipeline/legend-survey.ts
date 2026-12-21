@@ -1,58 +1,67 @@
-import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { parseBirthDate } from "./birthdate.ts";
 import type { CargoRow } from "./client.ts";
-import { internationalLeagues } from "./history.ts";
-import { finalPoints, leagueId, legendDecision } from "./legends.ts";
-import { groupBy, person } from "./normalization.ts";
+import type { LegendSurvey } from "./legend-queries.ts";
+import { otherLeagues } from "./legend-stats.ts";
+import {
+	finalPoints,
+	isInternational,
+	leagueId,
+	legendDecision,
+} from "./legends.ts";
+import { groupBy, idResolver } from "./normalization.ts";
 import { compare } from "./queries.ts";
 import { minPlayerGames } from "./season.ts";
 
-// The 17 Dec measurement is the frozen selection survey from plan 53.
-// It predates data:legends. Pin the set of Client cache keys so a partial
-// copy cannot silently turn a missing game into eligibility.
-const surveyKeys =
-	"2554dbae9a0d5cf06d2186352d4edfd87f91fb4d2009bec8c9fe67ec81a2a8c7";
-function surveyPage(row: CargoRow | undefined) {
-	return (
-		row &&
-		("ToWildrift" in row ||
-			"Events" in row ||
-			"Place" in row ||
-			"K" in row ||
-			("LastYear" in row && !("League" in row)))
-	);
-}
-export async function readSurvey(dir: string) {
-	const rows: CargoRow[] = [];
-	const keys = createHash("sha256");
-	for (const name of (await readdir(dir)).sort(compare)) {
-		if (!/^[a-f0-9]{64}\.json$/.test(name)) continue;
-		const page = JSON.parse(await readFile(join(dir, name), "utf8"));
-		const entries: { title: CargoRow }[] = page.body.cargoquery;
+function playedEvents(games: CargoRow[]) {
+	const events = new Map<string, Set<string>>();
+	for (const game of games) {
+		const { Year, League, Pages } = game;
 		if (
-			!page.retrievedAt.startsWith("2026-12-17") ||
-			!surveyPage(entries[0]?.title)
+			!Year ||
+			!League ||
+			!Pages?.split(",").some((page) => isInternational(League, page))
 		)
 			continue;
-		keys.update(name);
-		for (const { title: r } of entries)
-			rows.push({ ...r, Link: person(r.Link ?? r.OverviewPage ?? "").id });
+		const played = events.get(Year) ?? new Set<string>();
+		played.add(League);
+		events.set(Year, played);
 	}
-	if (keys.digest("hex") !== surveyKeys)
-		throw new Error("Missing or unexpected plan 53 survey pages");
-	return { rows, source: { date: "2026-12-17", cacheKeysSha256: surveyKeys } };
+	return events;
 }
+
+/**
+ * Cargo compares links without case, so the people query already counts
+ * "imp" as "Imp". Rows from the other queries must name the same player.
+ */
+export function sameLinks(people: CargoRow[]) {
+	const resolve = idResolver(people.flatMap((r) => r.Link ?? []));
+	return (rows: CargoRow[]) =>
+		rows.map((row) => {
+			const id = row.Link ? resolve(row.Link) : undefined;
+			return id && id !== row.Link ? { ...row, Link: id } : row;
+		});
+}
+
+/** The last official year may be in an academy or a minor league. */
+function lastYearElsewhere(row: CargoRow): CargoRow[] {
+	return (row.Leagues?.split(",") ?? []).flatMap((entry) => {
+		const [Year, League] = entry.split("|");
+		return Year && Year === row.LastYear && League && otherLeagues.has(League)
+			? [{ Year, League }]
+			: [];
+	});
+}
+
 function candidate(
 	row: CargoRow,
-	history: CargoRow[],
+	topGames: CargoRow[],
+	finals: CargoRow[],
 	occupied: Map<string, "staff" | "roster">,
 ) {
 	const id = row.Link ?? "";
-	const games = history.filter((r) => "K" in r);
+	const games = [...topGames, ...lastYearElsewhere(row)];
 	const top = games.filter((r) => leagueId(r.League ?? ""));
-	const finals = history.filter((r) => "Place" in r);
+	const events = playedEvents(games);
 	const years = Array.from(
 		groupBy(top, (r) => r.Year ?? ""),
 		([y, lines]) => {
@@ -66,15 +75,7 @@ function candidate(
 				titles: titles.filter((r) => leagueId(r.League ?? "")).length,
 				internationalTitles: titles.filter((r) => !leagueId(r.League ?? ""))
 					.length,
-				internationalEvents: new Set(
-					games
-						.filter(
-							(r) =>
-								r.Year === y &&
-								internationalLeagues.some((name) => name === r.League),
-						)
-						.map((r) => r.League),
-				).size,
+				internationalEvents: events.get(y)?.size ?? 0,
 			};
 		},
 	).sort((a, b) => a.year - b.year);
@@ -86,12 +87,11 @@ function candidate(
 		occupied: occupied.get(id),
 		birthDate: parseBirthDate(row.Birthdate) ?? "",
 		residency: row.Residency ?? "",
-		lastYear: Math.max(
+		lastYear: Number(row.LastYear),
+		events: [...events.values()].reduce(
+			(total, played) => total + played.size,
 			0,
-			...games.map((r) => Number(r.Year)),
-			...history.filter((r) => "LastYear" in r).map((r) => Number(r.LastYear)),
 		),
-		events: Number(history.find((r) => "Events" in r)?.Events ?? 0),
 		years: years.map((s) => s.games),
 		finals,
 		history: years,
@@ -104,20 +104,29 @@ const controls =
 		" ",
 	);
 export function selection(
-	rows: CargoRow[],
+	survey: LegendSurvey,
 	occupied: Map<string, "staff" | "roster">,
 	season: number,
 ) {
-	const histories = groupBy(rows, (r) => r.Link ?? "");
-	const people = new Map(
-		rows.filter((r) => "ToWildrift" in r).map((r) => [r.Link ?? "", r]),
-	);
-	const decisions = Array.from(people, ([id, row]) => {
-		const player = candidate(row, histories.get(id) ?? [], occupied);
-		const decision = legendDecision(player, season);
-		if (decision.warning) console.warn(decision.warning);
-		return { ...player, ...decision };
-	}).sort((a, b) => b.points - a.points || compare(a.id, b.id));
+	const byPlayer = (r: CargoRow) => r.Link ?? "";
+	const canonical = sameLinks(survey.people);
+	const base = canonical(survey.games);
+	const games = groupBy(base, byPlayer);
+	const finals = groupBy(canonical(survey.finals), byPlayer);
+	const decisions = survey.people
+		.map((row) => {
+			const id = byPlayer(row);
+			const player = candidate(
+				row,
+				games.get(id) ?? [],
+				finals.get(id) ?? [],
+				occupied,
+			);
+			const decision = legendDecision(player, season);
+			if (decision.warning) console.warn(decision.warning);
+			return { ...player, ...decision };
+		})
+		.sort((a, b) => b.points - a.points || compare(a.id, b.id));
 	const checklist = Object.fromEntries(
 		controls.map((name) => [
 			name,
@@ -128,7 +137,7 @@ export function selection(
 	const players = decisions
 		.filter((p) => p.status === "rule" || p.status === "exception")
 		.sort((a, b) => compare(a.id, b.id));
-	return { players, checklist, base: rows.filter((r) => "K" in r) };
+	return { players, checklist, base };
 }
 export type Selected = ReturnType<typeof selection>["players"][number];
 export function seasonsFor(players: Selected[]) {

@@ -2,13 +2,9 @@
 	"provenance": {
 		"source": "Leaguepedia",
 		"domain": "lol.fandom.com",
-		"retrievedAt": "2026-12-21T00:23:47.536Z",
+		"retrievedAt": "2026-12-21T01:19:41.170Z",
 		"licence": "CC BY-SA 3.0",
 		"attribution": "Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
-		"survey": {
-			"date": "2026-12-17",
-			"cacheKeysSha256": "2554dbae9a0d5cf06d2186352d4edfd87f91fb4d2009bec8c9fe67ec81a2a8c7"
-		},
 		"dataDragonVersion": "16.23.1",
 		"queries": [
 			{
@@ -68,92 +64,80 @@
 				"retrievedAt": "2026-12-21T00:17:51.361Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:18:24.447Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:01:21.572Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:18:46.530Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:01:43.930Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:18:57.758Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:01:32.557Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:18:35.668Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:01:54.542Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:19:08.792Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:02:16.592Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:19:30.651Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:02:05.514Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:19:19.444Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:02:27.477Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27LoL+Master+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:19:41.947Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:02:49.479Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27LoL+Master+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:20:03.449Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+Master+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:02:38.605Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27LoL+Master+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:19:52.476Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:03:00.491Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:20:14.512Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:03:22.532Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:20:36.677Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:03:11.607Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:20:25.664Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:03:33.543Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:20:47.635Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:03:55.640Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:21:09.503Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:03:44.593Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+Champions+Korea%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:20:58.449Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:04:06.512Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:21:20.435Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:04:17.565Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:21:42.438Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:04:28.488Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:21:31.580Z"
-			},
-			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:21:53.989Z"
-			},
-			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=1000&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:22:15.495Z"
-			},
-			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27LoL+EMEA+Championship%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
-				"retrievedAt": "2026-12-21T00:22:04.496Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=500&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
+				"retrievedAt": "2026-12-21T01:04:39.493Z"
 			},
 			{
 				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272024%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27League+of+Legends+Championship+Series%27%2C%27Pacific+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
@@ -164,28 +148,220 @@
 				"retrievedAt": "2026-12-21T00:22:37.460Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27LoL+Secondary+Pro+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272022%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27EMEA+Masters%27%2C%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27Mid-Season+Invitational%27%2C%27North+American+Challengers+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=0&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T00:22:52.329Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=0&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:10:57.406Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27LoL+Secondary+Pro+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272022%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27EMEA+Masters%27%2C%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27Mid-Season+Invitational%27%2C%27North+American+Challengers+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T00:23:14.191Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=1000&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:11:20.285Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27LoL+Secondary+Pro+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272022%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27EMEA+Masters%27%2C%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27Mid-Season+Invitational%27%2C%27North+American+Challengers+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T00:23:25.243Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=1500&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:11:33.170Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27LoL+Secondary+Pro+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272022%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27EMEA+Masters%27%2C%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27Mid-Season+Invitational%27%2C%27North+American+Challengers+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=2000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T00:23:36.594Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=2000&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:11:46.176Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27LoL+Secondary+Pro+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272022%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27EMEA+Masters%27%2C%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27Mid-Season+Invitational%27%2C%27North+American+Challengers+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=2500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T00:23:47.536Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=2500&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:13:01.987Z"
 			},
 			{
-				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27LoL+Secondary+Pro+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27NA+Academy+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272022%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27EMEA+Masters%27%2C%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27Mid-Season+Invitational%27%2C%27North+American+Challengers+League%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
-				"retrievedAt": "2026-12-21T00:23:03.181Z"
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=3000&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:13:13.562Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=3500&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:13:26.600Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=4000&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:13:38.430Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT%2CPlayers%3DP&fields=P.OverviewPage%3DLink%2CP.Residency%3DResidency%2CP.Birthdate%3DBirthdate%2CP.Team%3DTeam%2CP.Role%3DRole%2CMAX%28T.Year%29%3DLastYear%2CGROUP_CONCAT%28DISTINCT+CONCAT%28T.Year%2C%27%7C%27%2CT.League%29%29%3DLeagues&where=T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3C%3E%27Showmatch%27+AND+T.League%3C%3E%27%27+AND+T.Year%3C%3D%272026%27&order_by=P.OverviewPage&limit=500&offset=500&join_on=SP.OverviewPage%3DT.OverviewPage%2CSP.Link%3DP.OverviewPage&group_by=P.OverviewPage&having=COUNT%28*%29%3E%3D30",
+				"retrievedAt": "2026-12-21T01:11:08.850Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272011%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:44:06.046Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272012%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:44:27.839Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272013%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:44:49.984Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272013%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:45:01.011Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272014%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:45:23.042Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272014%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:45:34.142Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272015%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:45:56.236Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272015%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:46:07.122Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272016%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:46:29.267Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272016%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:46:40.314Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:47:02.303Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:47:13.207Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:47:35.230Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:47:46.322Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:48:08.203Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:48:19.255Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:48:41.273Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:48:52.321Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:49:14.268Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:49:25.315Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:49:47.263Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:49:58.328Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:50:20.322Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:50:31.376Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272024%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=0&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:50:53.730Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=SP.Link%3DLink%2CT.League%3DLeague%2CSP.Role%3DRole%2CCOUNT%28*%29%3DGames%2CSUM%28SP.Kills%29%3DK%2CSUM%28SP.Deaths%29%3DD%2CSUM%28SP.Assists%29%3DA%2CSUM%28SP.CS%29%3DCS%2CSUM%28SP.Gold%29%3DGold%2CGROUP_CONCAT%28DISTINCT+T.OverviewPage%29%3DPages&where=T.Year%3D%272024%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29&order_by=SP.Link%2CT.League%2CSP.Role&limit=500&offset=500&group_by=SP.Link%2CT.League%2CSP.Role&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:51:04.454Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=0&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:18:57.379Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:19:19.232Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=1500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:19:30.254Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=2000&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:19:41.170Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CTournaments%3DT&fields=T.Year%3DYear%2CSP.Link%3DLink%2CCOUNT%28*%29%3DGames%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.IsOfficial%3D%271%27+AND+%28%28T.Year%3D%272014%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272015%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272016%27+AND+T.League+IN+%28%27World+Championship%27%29%29+OR+%28T.Year%3D%272017%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272018%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272019%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%2C%27Turkish+Championship+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272020%27+AND+T.League+IN+%28%27NA+Academy+League%27%29%29+OR+%28T.Year%3D%272021%27+AND+T.League+IN+%28%27La+Ligue+Fran%C3%A7aise%27%2C%27LoL+Development+League%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272023%27+AND+T.League+IN+%28%27LPL+All-Star+2022%27%2C%27LoL+Japan+League%27%2C%27North+American+Challengers+League%27%2C%27World+Championship%27%29%29+OR+%28T.Year%3D%272024%27+AND+T.League+IN+%28%27Mid-Season+Invitational%27%29%29%29&order_by=T.Year%2CSP.Link&limit=500&offset=500&group_by=T.Year%2CSP.Link&join_on=SP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T01:19:08.217Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272011%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:44:16.873Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272012%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:44:38.829Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272013%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:45:11.872Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272014%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:45:44.878Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272015%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:46:17.988Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272016%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:46:50.937Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272017%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:47:23.945Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272018%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:47:56.920Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272019%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:48:29.954Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272020%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:49:02.936Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272021%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:49:35.928Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272022%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:50:09.022Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272023%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:50:41.977Z"
+			},
+			{
+				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=TournamentPlayers%3DTP%2CTournamentResults%3DTR%2CTournaments%3DT&fields=TP.Link%3DLink%2CT.OverviewPage%3DPage%2CT.League%3DLeague%2CTR.Place_Number%3DPlace%2CTP.Role%3DRole&where=T.Year%3D%272024%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27LoL+Champions+Korea%27%2C%27Tencent+LoL+Pro+League%27%2C%27LoL+EMEA+Championship%27%2C%27League+of+Legends+Championship+Pacific%27%2C%27League+of+Legends+Championship+Series%27%2C%27Circuit+Brazilian+League+of+Legends%27%2C%27Europe+League+Championship+Series%27%2C%27North+America+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27LoL+Master+Series%27%2C%27Pacific+Championship+Series%27%2C%27League+of+Legends+Championship+of+The+Americas+North%27%2C%27League+of+Legends+Championship+of+The+Americas+South%27%2C%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29+AND+TR.Place_Number+IN+%28%271%27%2C%272%27%29+AND+%28T.OverviewPage+LIKE+%27%25Playoffs%25%27+OR+T.OverviewPage+LIKE+%27%25Season+Finals%25%27+OR+T.League+IN+%28%27World+Championship%27%2C%27Mid-Season+Invitational%27%2C%27First+Stand%27%29%29&order_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&limit=500&offset=0&group_by=TP.Link%2CT.OverviewPage%2CTR.Place_Number%2CTP.Role&join_on=TP.PageAndTeam%3DTR.PageAndTeam%2CTP.OverviewPage%3DT.OverviewPage",
+				"retrievedAt": "2026-12-21T00:51:15.107Z"
 			}
 		]
 	},
@@ -194,10 +370,10 @@
 		"Uzi": "rule",
 		"Bang": "rule",
 		"Bjergsen": "rule",
-		"Smeb": "rule",
+		"Smeb": "points",
 		"MaRin": "rule",
 		"Mlxg": "rule",
-		"Imp": "exception",
+		"Imp": "rule",
 		"Ning": "exception",
 		"Froggen": "exception",
 		"Faker": "recent",
@@ -218,261 +394,46 @@
 	},
 	"players": [
 		{
-			"id": "957",
-			"handle": "957",
-			"birthDate": "1993-09-21",
-			"residency": "China",
-			"points": 26,
-			"status": "rule",
-			"lastYear": 2019,
-			"primeYear": 2018,
-			"primeTeam": "Team WE",
-			"attributes": {
-				"lanes": 69,
-				"farming": 70,
-				"waves": 69,
-				"lanePressure": 67,
-				"matchupKnowledge": 79,
-				"macro": 79,
-				"roaming": 76,
-				"vision": 75,
-				"anticipation": 82,
-				"objectiveControl": 77,
-				"teamfight": 78,
-				"mechanics": 64,
-				"positioning": 81,
-				"aggression": 69,
-				"skirmishing": 74,
-				"composure": 78,
-				"resilience": 78,
-				"experience": 90,
-				"consistency": 85,
-				"focus": 75,
-				"shotcalling": 75,
-				"communication": 75,
-				"versatility": 73,
-				"workEthic": 75,
-				"teamwork": 77
-			},
-			"level": 82,
-			"role": "top",
-			"league": "LPL",
-			"games": 99,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Gnar"
-			],
-			"secondary": [
-				"Gangplank",
-				"DrMundo",
-				"Ornn",
-				"Sion",
-				"Chogath"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Gnar",
-					"value": 46
-				},
-				{
-					"champion": "Gangplank",
-					"value": 40
-				},
-				{
-					"champion": "DrMundo",
-					"value": 40
-				},
-				{
-					"champion": "Ornn",
-					"value": 40
-				},
-				{
-					"champion": "Sion",
-					"value": 40
-				},
-				{
-					"champion": "Chogath",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Albis",
-			"handle": "Albis",
-			"birthDate": "1993-12-19",
-			"residency": "Asia Pacific",
-			"points": 29.5,
-			"status": "rule",
-			"lastYear": 2018,
-			"primeYear": 2016,
-			"primeTeam": "ahq eSports Club",
-			"attributes": {
-				"lanes": 83,
-				"farming": 75,
-				"waves": 78,
-				"lanePressure": 83,
-				"matchupKnowledge": 75,
-				"macro": 78,
-				"roaming": 76,
-				"vision": 70,
-				"anticipation": 84,
-				"objectiveControl": 72,
-				"teamfight": 79,
-				"mechanics": 82,
-				"positioning": 80,
-				"aggression": 78,
-				"skirmishing": 72,
-				"composure": 76,
-				"resilience": 74,
-				"experience": 86,
-				"consistency": 84,
-				"focus": 72,
-				"shotcalling": 73,
-				"communication": 72,
-				"versatility": 78,
-				"workEthic": 71,
-				"teamwork": 75
-			},
-			"level": 82,
-			"role": "support",
-			"league": "LCP",
-			"games": 67,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Braum",
-				"TahmKench"
-			],
-			"secondary": [
-				"Alistar",
-				"Morgana",
-				"Bard",
-				"Karma",
-				"Thresh"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Braum",
-					"value": 41
-				},
-				{
-					"champion": "TahmKench",
-					"value": 40
-				},
-				{
-					"champion": "Alistar",
-					"value": 40
-				},
-				{
-					"champion": "Morgana",
-					"value": 40
-				},
-				{
-					"champion": "Bard",
-					"value": 40
-				},
-				{
-					"champion": "Karma",
-					"value": 40
-				},
-				{
-					"champion": "Thresh",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "Ambition",
 			"handle": "Ambition",
 			"birthDate": "1992-10-27",
 			"residency": "Korea",
-			"points": 56,
+			"points": 25,
 			"status": "rule",
 			"lastYear": 2018,
-			"primeYear": 2017,
-			"primeTeam": "Samsung Galaxy",
+			"primeYear": 2015,
+			"primeTeam": "CJ Entus",
 			"attributes": {
-				"lanes": 88,
-				"farming": 89,
-				"waves": 89,
-				"lanePressure": 82,
-				"matchupKnowledge": 80,
-				"macro": 78,
-				"roaming": 75,
+				"lanes": 86,
+				"farming": 84,
+				"waves": 85,
+				"lanePressure": 84,
+				"matchupKnowledge": 79,
+				"macro": 83,
+				"roaming": 84,
 				"vision": 76,
-				"anticipation": 84,
-				"objectiveControl": 74,
-				"teamfight": 78,
-				"mechanics": 74,
-				"positioning": 81,
-				"aggression": 73,
+				"anticipation": 81,
+				"objectiveControl": 84,
+				"teamfight": 83,
+				"mechanics": 82,
+				"positioning": 82,
+				"aggression": 82,
 				"skirmishing": 77,
-				"composure": 81,
-				"resilience": 80,
-				"experience": 91,
-				"consistency": 86,
-				"focus": 76,
-				"shotcalling": 77,
-				"communication": 77,
-				"versatility": 84,
+				"composure": 79,
+				"resilience": 78,
+				"experience": 88,
+				"consistency": 82,
+				"focus": 77,
+				"shotcalling": 78,
+				"communication": 78,
+				"versatility": 90,
 				"workEthic": 76,
 				"teamwork": 79
 			},
 			"level": 85,
 			"role": "jungle",
 			"league": "LCK",
-			"games": 51,
+			"games": 82,
 			"estimated": [
 				"lanes",
 				"waves",
@@ -502,28 +463,24 @@
 				"Sejuani"
 			],
 			"secondary": [
+				"RekSai",
 				"Gragas",
-				"Khazix",
-				"Trundle",
 				"JarvanIV",
-				"Zac"
+				"Nunu",
+				"Trundle"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Sejuani",
-					"value": 41
+					"value": 40
+				},
+				{
+					"champion": "RekSai",
+					"value": 40
 				},
 				{
 					"champion": "Gragas",
-					"value": 40
-				},
-				{
-					"champion": "Khazix",
-					"value": 40
-				},
-				{
-					"champion": "Trundle",
 					"value": 40
 				},
 				{
@@ -531,112 +488,11 @@
 					"value": 40
 				},
 				{
-					"champion": "Zac",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Balls",
-			"handle": "Balls",
-			"birthDate": "1994-06-22",
-			"residency": "North America",
-			"points": 29,
-			"status": "rule",
-			"lastYear": 2017,
-			"primeYear": 2014,
-			"primeTeam": "Cloud9",
-			"attributes": {
-				"lanes": 84,
-				"farming": 80,
-				"waves": 82,
-				"lanePressure": 79,
-				"matchupKnowledge": 74,
-				"macro": 74,
-				"roaming": 68,
-				"vision": 69,
-				"anticipation": 86,
-				"objectiveControl": 64,
-				"teamfight": 74,
-				"mechanics": 72,
-				"positioning": 79,
-				"aggression": 67,
-				"skirmishing": 72,
-				"composure": 75,
-				"resilience": 73,
-				"experience": 85,
-				"consistency": 85,
-				"focus": 71,
-				"shotcalling": 74,
-				"communication": 72,
-				"versatility": 82,
-				"workEthic": 70,
-				"teamwork": 74
-			},
-			"level": 81,
-			"role": "top",
-			"league": "LCS",
-			"games": 69,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Rumble"
-			],
-			"secondary": [
-				"Renekton",
-				"Maokai",
-				"Nautilus",
-				"Shyvana",
-				"Shen"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Rumble",
+					"champion": "Nunu",
 					"value": 40
 				},
 				{
-					"champion": "Renekton",
-					"value": 40
-				},
-				{
-					"champion": "Maokai",
-					"value": 40
-				},
-				{
-					"champion": "Nautilus",
-					"value": 40
-				},
-				{
-					"champion": "Shyvana",
-					"value": 40
-				},
-				{
-					"champion": "Shen",
+					"champion": "Trundle",
 					"value": 40
 				}
 			],
@@ -647,7 +503,7 @@
 			"handle": "Bang",
 			"birthDate": "1996-05-18",
 			"residency": "Korea",
-			"points": 61,
+			"points": 65,
 			"status": "rule",
 			"lastYear": 2021,
 			"primeYear": 2017,
@@ -675,7 +531,7 @@
 				"focus": 77,
 				"shotcalling": 78,
 				"communication": 78,
-				"versatility": 86,
+				"versatility": 84,
 				"workEthic": 77,
 				"teamwork": 81
 			},
@@ -752,42 +608,42 @@
 			"handle": "Bengi",
 			"birthDate": "1993-11-21",
 			"residency": "Korea",
-			"points": 42.5,
+			"points": 47.5,
 			"status": "rule",
 			"lastYear": 2017,
-			"primeYear": 2016,
-			"primeTeam": "SK Telecom T1",
+			"primeYear": 2014,
+			"primeTeam": "SK Telecom T1 K",
 			"attributes": {
-				"lanes": 74,
-				"farming": 72,
-				"waves": 73,
-				"lanePressure": 73,
+				"lanes": 78,
+				"farming": 75,
+				"waves": 76,
+				"lanePressure": 78,
 				"matchupKnowledge": 80,
-				"macro": 74,
-				"roaming": 75,
+				"macro": 86,
+				"roaming": 88,
 				"vision": 76,
-				"anticipation": 78,
-				"objectiveControl": 70,
-				"teamfight": 75,
-				"mechanics": 71,
-				"positioning": 76,
-				"aggression": 70,
-				"skirmishing": 76,
-				"composure": 80,
+				"anticipation": 86,
+				"objectiveControl": 76,
+				"teamfight": 87,
+				"mechanics": 78,
+				"positioning": 86,
+				"aggression": 78,
+				"skirmishing": 77,
+				"composure": 81,
 				"resilience": 79,
-				"experience": 88,
-				"consistency": 80,
-				"focus": 76,
-				"shotcalling": 77,
-				"communication": 76,
-				"versatility": 77,
+				"experience": 90,
+				"consistency": 87,
+				"focus": 77,
+				"shotcalling": 78,
+				"communication": 78,
+				"versatility": 89,
 				"workEthic": 76,
-				"teamwork": 79
+				"teamwork": 80
 			},
-			"level": 82,
+			"level": 86,
 			"role": "jungle",
 			"league": "LCK",
-			"games": 31,
+			"games": 36,
 			"estimated": [
 				"lanes",
 				"waves",
@@ -818,10 +674,10 @@
 			],
 			"secondary": [
 				"LeeSin",
-				"RekSai",
+				"Evelynn",
 				"Graves",
-				"Gragas",
-				"Olaf"
+				"Olaf",
+				"Khazix"
 			],
 			"weak": [],
 			"mastery": [
@@ -834,7 +690,7 @@
 					"value": 40
 				},
 				{
-					"champion": "RekSai",
+					"champion": "Evelynn",
 					"value": 40
 				},
 				{
@@ -842,11 +698,11 @@
 					"value": 40
 				},
 				{
-					"champion": "Gragas",
+					"champion": "Olaf",
 					"value": 40
 				},
 				{
-					"champion": "Olaf",
+					"champion": "Khazix",
 					"value": 40
 				}
 			],
@@ -857,7 +713,7 @@
 			"handle": "Bjergsen",
 			"birthDate": "1996-02-21",
 			"residency": "North America",
-			"points": 54,
+			"points": 41,
 			"status": "rule",
 			"lastYear": 2023,
 			"primeYear": 2017,
@@ -962,7 +818,7 @@
 			"handle": "Blank",
 			"birthDate": "1998-04-30",
 			"residency": "Korea",
-			"points": 27.5,
+			"points": 31.5,
 			"status": "rule",
 			"lastYear": 2023,
 			"primeYear": 2018,
@@ -970,18 +826,18 @@
 			"attributes": {
 				"lanes": 72,
 				"farming": 73,
-				"waves": 73,
+				"waves": 72,
 				"lanePressure": 72,
 				"matchupKnowledge": 81,
-				"macro": 80,
+				"macro": 81,
 				"roaming": 84,
 				"vision": 76,
 				"anticipation": 78,
 				"objectiveControl": 83,
-				"teamfight": 81,
-				"mechanics": 73,
-				"positioning": 79,
-				"aggression": 77,
+				"teamfight": 82,
+				"mechanics": 74,
+				"positioning": 80,
+				"aggression": 78,
 				"skirmishing": 76,
 				"composure": 80,
 				"resilience": 79,
@@ -1063,431 +919,11 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Broxah",
-			"handle": "Broxah",
-			"birthDate": "1997-08-12",
-			"residency": "EMEA",
-			"points": 31.5,
-			"status": "rule",
-			"lastYear": 2021,
-			"primeYear": 2018,
-			"primeTeam": "Fnatic",
-			"attributes": {
-				"lanes": 83,
-				"farming": 79,
-				"waves": 81,
-				"lanePressure": 83,
-				"matchupKnowledge": 76,
-				"macro": 80,
-				"roaming": 78,
-				"vision": 72,
-				"anticipation": 88,
-				"objectiveControl": 74,
-				"teamfight": 81,
-				"mechanics": 83,
-				"positioning": 84,
-				"aggression": 78,
-				"skirmishing": 74,
-				"composure": 77,
-				"resilience": 76,
-				"experience": 83,
-				"consistency": 88,
-				"focus": 73,
-				"shotcalling": 75,
-				"communication": 74,
-				"versatility": 75,
-				"workEthic": 73,
-				"teamwork": 77
-			},
-			"level": 83,
-			"role": "jungle",
-			"league": "LEC",
-			"games": 51,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Trundle"
-			],
-			"secondary": [
-				"Sejuani",
-				"LeeSin",
-				"Skarner",
-				"Olaf",
-				"XinZhao"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Trundle",
-					"value": 52
-				},
-				{
-					"champion": "Sejuani",
-					"value": 47
-				},
-				{
-					"champion": "LeeSin",
-					"value": 46
-				},
-				{
-					"champion": "Skarner",
-					"value": 45
-				},
-				{
-					"champion": "Olaf",
-					"value": 42
-				},
-				{
-					"champion": "XinZhao",
-					"value": 42
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Condi",
-			"handle": "Condi",
-			"birthDate": "1996-11-07",
-			"residency": "China",
-			"points": 28,
-			"status": "rule",
-			"lastYear": 2019,
-			"primeYear": 2017,
-			"primeTeam": "Team WE",
-			"attributes": {
-				"lanes": 85,
-				"farming": 80,
-				"waves": 82,
-				"lanePressure": 85,
-				"matchupKnowledge": 79,
-				"macro": 88,
-				"roaming": 87,
-				"vision": 75,
-				"anticipation": 89,
-				"objectiveControl": 88,
-				"teamfight": 88,
-				"mechanics": 86,
-				"positioning": 89,
-				"aggression": 86,
-				"skirmishing": 77,
-				"composure": 80,
-				"resilience": 79,
-				"experience": 90,
-				"consistency": 89,
-				"focus": 77,
-				"shotcalling": 78,
-				"communication": 77,
-				"versatility": 88,
-				"workEthic": 76,
-				"teamwork": 79
-			},
-			"level": 88,
-			"role": "jungle",
-			"league": "LPL",
-			"games": 97,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"LeeSin"
-			],
-			"secondary": [
-				"Gragas",
-				"Elise",
-				"JarvanIV",
-				"Sejuani",
-				"RekSai"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "LeeSin",
-					"value": 46
-				},
-				{
-					"champion": "Gragas",
-					"value": 45
-				},
-				{
-					"champion": "Elise",
-					"value": 43
-				},
-				{
-					"champion": "JarvanIV",
-					"value": 42
-				},
-				{
-					"champion": "Sejuani",
-					"value": 40
-				},
-				{
-					"champion": "RekSai",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "CuVee",
-			"handle": "CuVee",
-			"birthDate": "1996-09-27",
-			"residency": "Korea",
-			"points": 47,
-			"status": "rule",
-			"lastYear": 2020,
-			"primeYear": 2018,
-			"primeTeam": "KSV eSports",
-			"attributes": {
-				"lanes": 84,
-				"farming": 85,
-				"waves": 85,
-				"lanePressure": 80,
-				"matchupKnowledge": 81,
-				"macro": 77,
-				"roaming": 77,
-				"vision": 76,
-				"anticipation": 73,
-				"objectiveControl": 81,
-				"teamfight": 77,
-				"mechanics": 75,
-				"positioning": 75,
-				"aggression": 77,
-				"skirmishing": 77,
-				"composure": 81,
-				"resilience": 80,
-				"experience": 95,
-				"consistency": 75,
-				"focus": 77,
-				"shotcalling": 78,
-				"communication": 77,
-				"versatility": 78,
-				"workEthic": 76,
-				"teamwork": 80
-			},
-			"level": 86,
-			"role": "top",
-			"league": "LCK",
-			"games": 92,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Gnar"
-			],
-			"secondary": [
-				"Gangplank",
-				"Ornn",
-				"Kennen",
-				"Camille",
-				"Aatrox"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Gnar",
-					"value": 51
-				},
-				{
-					"champion": "Gangplank",
-					"value": 48
-				},
-				{
-					"champion": "Ornn",
-					"value": 46
-				},
-				{
-					"champion": "Kennen",
-					"value": 46
-				},
-				{
-					"champion": "Camille",
-					"value": 44
-				},
-				{
-					"champion": "Aatrox",
-					"value": 43
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Fly~c24de6ed3df03161",
-			"handle": "Fly",
-			"birthDate": "1996-02-25",
-			"residency": "Korea",
-			"points": 25.5,
-			"status": "rule",
-			"lastYear": 2021,
-			"primeYear": 2018,
-			"primeTeam": "Gen.G",
-			"attributes": {
-				"lanes": 64,
-				"farming": 64,
-				"waves": 64,
-				"lanePressure": 69,
-				"matchupKnowledge": 78,
-				"macro": 81,
-				"roaming": 79,
-				"vision": 76,
-				"anticipation": 83,
-				"objectiveControl": 80,
-				"teamfight": 81,
-				"mechanics": 77,
-				"positioning": 82,
-				"aggression": 78,
-				"skirmishing": 76,
-				"composure": 79,
-				"resilience": 78,
-				"experience": 84,
-				"consistency": 84,
-				"focus": 76,
-				"shotcalling": 77,
-				"communication": 76,
-				"versatility": 74,
-				"workEthic": 76,
-				"teamwork": 78
-			},
-			"level": 80,
-			"role": "mid",
-			"league": "LCK",
-			"games": 63,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Orianna"
-			],
-			"secondary": [
-				"Zoe",
-				"Syndra",
-				"Lulu",
-				"Ryze",
-				"Sett"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Orianna",
-					"value": 55
-				},
-				{
-					"champion": "Zoe",
-					"value": 53
-				},
-				{
-					"champion": "Syndra",
-					"value": 50
-				},
-				{
-					"champion": "Lulu",
-					"value": 47
-				},
-				{
-					"champion": "Ryze",
-					"value": 47
-				},
-				{
-					"champion": "Sett",
-					"value": 47
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "Froggen",
 			"handle": "Froggen",
 			"birthDate": "1994-02-21",
 			"residency": "EMEA",
-			"points": 13,
+			"points": 12,
 			"status": "exception",
 			"lastYear": 2020,
 			"primeYear": 2014,
@@ -1498,12 +934,12 @@
 				"waves": 84,
 				"lanePressure": 81,
 				"matchupKnowledge": 76,
-				"macro": 82,
-				"roaming": 77,
+				"macro": 81,
+				"roaming": 76,
 				"vision": 72,
-				"anticipation": 87,
-				"objectiveControl": 78,
-				"teamfight": 81,
+				"anticipation": 86,
+				"objectiveControl": 77,
+				"teamfight": 80,
 				"mechanics": 76,
 				"positioning": 84,
 				"aggression": 76,
@@ -1511,7 +947,7 @@
 				"composure": 76,
 				"resilience": 75,
 				"experience": 88,
-				"consistency": 87,
+				"consistency": 86,
 				"focus": 74,
 				"shotcalling": 76,
 				"communication": 75,
@@ -1592,7 +1028,7 @@
 			"handle": "GorillA",
 			"birthDate": "1994-11-18",
 			"residency": "Korea",
-			"points": 48.5,
+			"points": 31.5,
 			"status": "rule",
 			"lastYear": 2020,
 			"primeYear": 2018,
@@ -1602,7 +1038,7 @@
 				"farming": 78,
 				"waves": 79,
 				"lanePressure": 81,
-				"matchupKnowledge": 82,
+				"matchupKnowledge": 81,
 				"macro": 74,
 				"roaming": 78,
 				"vision": 76,
@@ -1615,7 +1051,7 @@
 				"skirmishing": 78,
 				"composure": 82,
 				"resilience": 81,
-				"experience": 94,
+				"experience": 93,
 				"consistency": 79,
 				"focus": 77,
 				"shotcalling": 79,
@@ -1693,116 +1129,11 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Hai",
-			"handle": "Hai",
-			"birthDate": "1992-09-20",
-			"residency": "North America",
-			"points": 29,
-			"status": "rule",
-			"lastYear": 2018,
-			"primeYear": 2014,
-			"primeTeam": "Cloud9",
-			"attributes": {
-				"lanes": 80,
-				"farming": 74,
-				"waves": 77,
-				"lanePressure": 79,
-				"matchupKnowledge": 74,
-				"macro": 75,
-				"roaming": 73,
-				"vision": 69,
-				"anticipation": 77,
-				"objectiveControl": 74,
-				"teamfight": 76,
-				"mechanics": 77,
-				"positioning": 76,
-				"aggression": 75,
-				"skirmishing": 72,
-				"composure": 75,
-				"resilience": 73,
-				"experience": 85,
-				"consistency": 76,
-				"focus": 71,
-				"shotcalling": 74,
-				"communication": 72,
-				"versatility": 84,
-				"workEthic": 70,
-				"teamwork": 74
-			},
-			"level": 80,
-			"role": "mid",
-			"league": "LCS",
-			"games": 69,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Leblanc"
-			],
-			"secondary": [
-				"Orianna",
-				"Yasuo",
-				"Zed",
-				"Syndra",
-				"Khazix"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Leblanc",
-					"value": 40
-				},
-				{
-					"champion": "Orianna",
-					"value": 40
-				},
-				{
-					"champion": "Yasuo",
-					"value": 40
-				},
-				{
-					"champion": "Zed",
-					"value": 40
-				},
-				{
-					"champion": "Syndra",
-					"value": 40
-				},
-				{
-					"champion": "Khazix",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "Hanabi~d89e770eec6cfece",
 			"handle": "Hanabi",
 			"birthDate": "2000-08-12",
 			"residency": "Asia Pacific",
-			"points": 36.5,
+			"points": 32.5,
 			"status": "rule",
 			"lastYear": 2024,
 			"primeYear": 2021,
@@ -1813,21 +1144,21 @@
 				"waves": 86,
 				"lanePressure": 84,
 				"matchupKnowledge": 75,
-				"macro": 83,
+				"macro": 84,
 				"roaming": 77,
 				"vision": 86,
 				"anticipation": 90,
 				"objectiveControl": 81,
 				"teamfight": 79,
-				"mechanics": 71,
-				"positioning": 84,
-				"aggression": 75,
+				"mechanics": 72,
+				"positioning": 85,
+				"aggression": 76,
 				"skirmishing": 73,
 				"composure": 78,
 				"resilience": 75,
 				"experience": 85,
 				"consistency": 90,
-				"focus": 72,
+				"focus": 71,
 				"shotcalling": 74,
 				"communication": 72,
 				"versatility": 67,
@@ -1902,256 +1233,46 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Haru",
-			"handle": "Haru",
-			"birthDate": "1998-06-03",
-			"residency": "Korea",
-			"points": 28,
-			"status": "rule",
-			"lastYear": 2023,
-			"primeYear": 2018,
-			"primeTeam": "Gen.G",
-			"attributes": {
-				"lanes": 87,
-				"farming": 88,
-				"waves": 88,
-				"lanePressure": 87,
-				"matchupKnowledge": 79,
-				"macro": 71,
-				"roaming": 68,
-				"vision": 76,
-				"anticipation": 75,
-				"objectiveControl": 69,
-				"teamfight": 71,
-				"mechanics": 87,
-				"positioning": 73,
-				"aggression": 79,
-				"skirmishing": 76,
-				"composure": 80,
-				"resilience": 79,
-				"experience": 88,
-				"consistency": 76,
-				"focus": 76,
-				"shotcalling": 77,
-				"communication": 77,
-				"versatility": 80,
-				"workEthic": 76,
-				"teamwork": 79
-			},
-			"level": 82,
-			"role": "jungle",
-			"league": "LCK",
-			"games": 35,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Sejuani"
-			],
-			"secondary": [
-				"Gragas",
-				"Camille",
-				"MonkeyKing",
-				"Rengar",
-				"XinZhao"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Sejuani",
-					"value": 59
-				},
-				{
-					"champion": "Gragas",
-					"value": 56
-				},
-				{
-					"champion": "Camille",
-					"value": 55
-				},
-				{
-					"champion": "MonkeyKing",
-					"value": 52
-				},
-				{
-					"champion": "Rengar",
-					"value": 52
-				},
-				{
-					"champion": "XinZhao",
-					"value": 52
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Hauntzer",
-			"handle": "Hauntzer",
-			"birthDate": "1995-05-20",
-			"residency": "North America",
-			"points": 28.5,
-			"status": "rule",
-			"lastYear": 2023,
-			"primeYear": 2017,
-			"primeTeam": "TSM",
-			"attributes": {
-				"lanes": 85,
-				"farming": 85,
-				"waves": 85,
-				"lanePressure": 84,
-				"matchupKnowledge": 73,
-				"macro": 81,
-				"roaming": 83,
-				"vision": 69,
-				"anticipation": 77,
-				"objectiveControl": 85,
-				"teamfight": 82,
-				"mechanics": 83,
-				"positioning": 79,
-				"aggression": 83,
-				"skirmishing": 71,
-				"composure": 74,
-				"resilience": 73,
-				"experience": 82,
-				"consistency": 77,
-				"focus": 70,
-				"shotcalling": 72,
-				"communication": 71,
-				"versatility": 83,
-				"workEthic": 70,
-				"teamwork": 73
-			},
-			"level": 84,
-			"role": "top",
-			"league": "LCS",
-			"games": 104,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Renekton"
-			],
-			"secondary": [
-				"KSante",
-				"Nautilus",
-				"Maokai",
-				"Shen",
-				"Camille"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Renekton",
-					"value": 65
-				},
-				{
-					"champion": "KSante",
-					"value": 63
-				},
-				{
-					"champion": "Nautilus",
-					"value": 61
-				},
-				{
-					"champion": "Maokai",
-					"value": 59
-				},
-				{
-					"champion": "Shen",
-					"value": 59
-				},
-				{
-					"champion": "Camille",
-					"value": 57
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "Imp",
 			"handle": "Imp",
 			"birthDate": "1995-06-07",
 			"residency": "Korea",
-			"points": 3.5,
-			"status": "exception",
-			"lastYear": 2019,
-			"primeYear": 2017,
+			"points": 26,
+			"status": "rule",
+			"lastYear": 2021,
+			"primeYear": 2015,
 			"primeTeam": "LGD Gaming",
 			"attributes": {
-				"lanes": 81,
-				"farming": 82,
-				"waves": 81,
-				"lanePressure": 82,
-				"matchupKnowledge": 78,
-				"macro": 76,
-				"roaming": 72,
+				"lanes": 78,
+				"farming": 85,
+				"waves": 82,
+				"lanePressure": 81,
+				"matchupKnowledge": 80,
+				"macro": 82,
+				"roaming": 84,
 				"vision": 75,
-				"anticipation": 80,
-				"objectiveControl": 71,
-				"teamfight": 76,
-				"mechanics": 83,
-				"positioning": 78,
-				"aggression": 77,
-				"skirmishing": 79,
+				"anticipation": 79,
+				"objectiveControl": 85,
+				"teamfight": 83,
+				"mechanics": 86,
+				"positioning": 80,
+				"aggression": 85,
+				"skirmishing": 76,
 				"composure": 80,
-				"resilience": 78,
-				"experience": 83,
-				"consistency": 77,
-				"focus": 78,
-				"shotcalling": 81,
-				"communication": 79,
-				"versatility": 89,
-				"workEthic": 77,
-				"teamwork": 80
+				"resilience": 79,
+				"experience": 91,
+				"consistency": 80,
+				"focus": 76,
+				"shotcalling": 78,
+				"communication": 77,
+				"versatility": 87,
+				"workEthic": 75,
+				"teamwork": 79
 			},
-			"level": 81,
+			"level": 87,
 			"role": "bot",
 			"league": "LPL",
-			"games": 87,
+			"games": 115,
 			"estimated": [
 				"lanes",
 				"waves",
@@ -2178,40 +1299,40 @@
 				"teamwork"
 			],
 			"mains": [
-				"Kaisa"
+				"Sivir"
 			],
 			"secondary": [
-				"Sivir",
-				"Varus",
 				"Kalista",
-				"Caitlyn",
-				"KogMaw"
+				"Graves",
+				"Vayne",
+				"KogMaw",
+				"Tristana"
 			],
 			"weak": [],
 			"mastery": [
 				{
-					"champion": "Kaisa",
-					"value": 40
-				},
-				{
 					"champion": "Sivir",
-					"value": 40
-				},
-				{
-					"champion": "Varus",
-					"value": 40
+					"value": 58
 				},
 				{
 					"champion": "Kalista",
-					"value": 40
+					"value": 52
 				},
 				{
-					"champion": "Caitlyn",
-					"value": 40
+					"champion": "Graves",
+					"value": 50
+				},
+				{
+					"champion": "Vayne",
+					"value": 50
 				},
 				{
 					"champion": "KogMaw",
-					"value": 40
+					"value": 49
+				},
+				{
+					"champion": "Tristana",
+					"value": 45
 				}
 			],
 			"poolEstimated": true
@@ -2221,7 +1342,7 @@
 			"handle": "Jensen",
 			"birthDate": "1995",
 			"residency": "Americas",
-			"points": 69.5,
+			"points": 32.5,
 			"status": "rule",
 			"lastYear": 2024,
 			"primeYear": 2017,
@@ -2231,7 +1352,7 @@
 				"farming": 82,
 				"waves": 82,
 				"lanePressure": 83,
-				"matchupKnowledge": 73,
+				"matchupKnowledge": 72,
 				"macro": 85,
 				"roaming": 82,
 				"vision": 69,
@@ -2242,18 +1363,18 @@
 				"positioning": 85,
 				"aggression": 84,
 				"skirmishing": 70,
-				"composure": 74,
-				"resilience": 72,
-				"experience": 83,
-				"consistency": 86,
+				"composure": 72,
+				"resilience": 71,
+				"experience": 79,
+				"consistency": 85,
 				"focus": 70,
 				"shotcalling": 71,
 				"communication": 71,
 				"versatility": 72,
 				"workEthic": 69,
-				"teamwork": 73
+				"teamwork": 72
 			},
-			"level": 85,
+			"level": 84,
 			"role": "mid",
 			"league": "LCS",
 			"games": 101,
@@ -2326,7 +1447,7 @@
 			"handle": "Khan",
 			"birthDate": "1995-12-22",
 			"residency": "Korea",
-			"points": 41,
+			"points": 40,
 			"status": "rule",
 			"lastYear": 2021,
 			"primeYear": 2019,
@@ -2348,8 +1469,8 @@
 				"aggression": 83,
 				"skirmishing": 78,
 				"composure": 82,
-				"resilience": 81,
-				"experience": 93,
+				"resilience": 80,
+				"experience": 92,
 				"consistency": 90,
 				"focus": 78,
 				"shotcalling": 79,
@@ -2426,150 +1547,46 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Kobbe",
-			"handle": "Kobbe",
-			"birthDate": "1996-09-21",
-			"residency": "EMEA",
-			"points": 26.5,
+			"id": "Lwx",
+			"handle": "Lwx",
+			"birthDate": "1998-10-24",
+			"residency": "China",
+			"points": 26,
 			"status": "rule",
-			"lastYear": 2023,
+			"lastYear": 2024,
 			"primeYear": 2019,
-			"primeTeam": "Splyce",
+			"primeTeam": "FunPlus Phoenix",
 			"attributes": {
-				"lanes": 82,
-				"farming": 78,
-				"waves": 80,
-				"lanePressure": 81,
-				"matchupKnowledge": 76,
-				"macro": 80,
-				"roaming": 77,
+				"lanes": 90,
+				"farming": 88,
+				"waves": 89,
+				"lanePressure": 90,
+				"matchupKnowledge": 79,
+				"macro": 84,
+				"roaming": 81,
 				"vision": 75,
-				"anticipation": 80,
+				"anticipation": 89,
 				"objectiveControl": 79,
-				"teamfight": 80,
-				"mechanics": 80,
-				"positioning": 83,
-				"aggression": 81,
-				"skirmishing": 72,
-				"composure": 76,
-				"resilience": 75,
+				"teamfight": 84,
+				"mechanics": 91,
+				"positioning": 86,
+				"aggression": 85,
+				"skirmishing": 77,
+				"composure": 80,
+				"resilience": 78,
 				"experience": 86,
-				"consistency": 84,
-				"focus": 72,
-				"shotcalling": 73,
-				"communication": 73,
-				"versatility": 84,
-				"workEthic": 72,
-				"teamwork": 75
+				"consistency": 89,
+				"focus": 77,
+				"shotcalling": 78,
+				"communication": 77,
+				"versatility": 75,
+				"workEthic": 76,
+				"teamwork": 79
 			},
-			"level": 85,
+			"level": 89,
 			"role": "bot",
-			"league": "LEC",
-			"games": 47,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Xayah"
-			],
-			"secondary": [
-				"Kaisa",
-				"Lucian",
-				"Ezreal",
-				"Sivir",
-				"Tristana"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Xayah",
-					"value": 65
-				},
-				{
-					"champion": "Kaisa",
-					"value": 64
-				},
-				{
-					"champion": "Lucian",
-					"value": 60
-				},
-				{
-					"champion": "Ezreal",
-					"value": 54
-				},
-				{
-					"champion": "Sivir",
-					"value": 52
-				},
-				{
-					"champion": "Tristana",
-					"value": 50
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "LemonNation",
-			"handle": "LemonNation",
-			"birthDate": "1989-06-15",
-			"residency": "North America",
-			"points": 28,
-			"status": "rule",
-			"lastYear": 2018,
-			"primeYear": 2014,
-			"primeTeam": "Cloud9",
-			"attributes": {
-				"lanes": 85,
-				"farming": 70,
-				"waves": 76,
-				"lanePressure": 80,
-				"matchupKnowledge": 74,
-				"macro": 78,
-				"roaming": 75,
-				"vision": 69,
-				"anticipation": 84,
-				"objectiveControl": 72,
-				"teamfight": 79,
-				"mechanics": 73,
-				"positioning": 81,
-				"aggression": 71,
-				"skirmishing": 72,
-				"composure": 75,
-				"resilience": 73,
-				"experience": 85,
-				"consistency": 84,
-				"focus": 72,
-				"shotcalling": 74,
-				"communication": 72,
-				"versatility": 81,
-				"workEthic": 70,
-				"teamwork": 74
-			},
-			"level": 79,
-			"role": "support",
-			"league": "LCS",
-			"games": 69,
+			"league": "LPL",
+			"games": 88,
 			"estimated": [
 				"lanes",
 				"waves",
@@ -2596,40 +1613,40 @@
 				"teamwork"
 			],
 			"mains": [
-				"Morgana"
+				"Kaisa"
 			],
 			"secondary": [
-				"Thresh",
-				"Braum",
-				"Nami",
-				"Janna",
-				"Leona"
+				"Varus",
+				"Lucian",
+				"Kalista",
+				"Caitlyn",
+				"Ezreal"
 			],
 			"weak": [],
 			"mastery": [
 				{
-					"champion": "Morgana",
-					"value": 41
+					"champion": "Kaisa",
+					"value": 73
 				},
 				{
-					"champion": "Thresh",
-					"value": 40
+					"champion": "Varus",
+					"value": 71
 				},
 				{
-					"champion": "Braum",
-					"value": 40
+					"champion": "Lucian",
+					"value": 68
 				},
 				{
-					"champion": "Nami",
-					"value": 40
+					"champion": "Kalista",
+					"value": 66
 				},
 				{
-					"champion": "Janna",
-					"value": 40
+					"champion": "Caitlyn",
+					"value": 55
 				},
 				{
-					"champion": "Leona",
-					"value": 40
+					"champion": "Ezreal",
+					"value": 55
 				}
 			],
 			"poolEstimated": true
@@ -2639,7 +1656,7 @@
 			"handle": "MaRin",
 			"birthDate": "1991-02-12",
 			"residency": "Korea",
-			"points": 26.5,
+			"points": 25.5,
 			"status": "rule",
 			"lastYear": 2018,
 			"primeYear": 2015,
@@ -2650,20 +1667,20 @@
 				"waves": 92,
 				"lanePressure": 92,
 				"matchupKnowledge": 79,
-				"macro": 85,
-				"roaming": 83,
+				"macro": 82,
+				"roaming": 82,
 				"vision": 76,
-				"anticipation": 93,
-				"objectiveControl": 78,
-				"teamfight": 86,
+				"anticipation": 90,
+				"objectiveControl": 75,
+				"teamfight": 84,
 				"mechanics": 91,
-				"positioning": 88,
-				"aggression": 85,
+				"positioning": 86,
+				"aggression": 83,
 				"skirmishing": 78,
 				"composure": 80,
 				"resilience": 79,
 				"experience": 84,
-				"consistency": 91,
+				"consistency": 88,
 				"focus": 78,
 				"shotcalling": 80,
 				"communication": 79,
@@ -2671,10 +1688,10 @@
 				"workEthic": 77,
 				"teamwork": 80
 			},
-			"level": 89,
+			"level": 88,
 			"role": "top",
 			"league": "LCK",
-			"games": 93,
+			"games": 84,
 			"estimated": [
 				"lanes",
 				"waves",
@@ -2750,215 +1767,6 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Meteos",
-			"handle": "Meteos",
-			"birthDate": "1993-06-13",
-			"residency": "North America",
-			"points": 34,
-			"status": "rule",
-			"lastYear": 2020,
-			"primeYear": 2014,
-			"primeTeam": "Cloud9",
-			"attributes": {
-				"lanes": 85,
-				"farming": 82,
-				"waves": 83,
-				"lanePressure": 82,
-				"matchupKnowledge": 74,
-				"macro": 82,
-				"roaming": 75,
-				"vision": 69,
-				"anticipation": 87,
-				"objectiveControl": 77,
-				"teamfight": 81,
-				"mechanics": 78,
-				"positioning": 84,
-				"aggression": 76,
-				"skirmishing": 72,
-				"composure": 75,
-				"resilience": 73,
-				"experience": 86,
-				"consistency": 86,
-				"focus": 72,
-				"shotcalling": 74,
-				"communication": 72,
-				"versatility": 79,
-				"workEthic": 70,
-				"teamwork": 74
-			},
-			"level": 82,
-			"role": "jungle",
-			"league": "LCS",
-			"games": 69,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Elise"
-			],
-			"secondary": [
-				"LeeSin",
-				"Khazix",
-				"Evelynn",
-				"Gragas",
-				"Sejuani"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Elise",
-					"value": 50
-				},
-				{
-					"champion": "LeeSin",
-					"value": 48
-				},
-				{
-					"champion": "Khazix",
-					"value": 45
-				},
-				{
-					"champion": "Evelynn",
-					"value": 42
-				},
-				{
-					"champion": "Gragas",
-					"value": 40
-				},
-				{
-					"champion": "Sejuani",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Ming~9f98ef25b29deb51",
-			"handle": "Ming",
-			"birthDate": "1998-12-22",
-			"residency": "China",
-			"points": 49.5,
-			"status": "rule",
-			"lastYear": 2024,
-			"primeYear": 2021,
-			"primeTeam": "Royal Never Give Up",
-			"attributes": {
-				"lanes": 87,
-				"farming": 81,
-				"waves": 83,
-				"lanePressure": 88,
-				"matchupKnowledge": 80,
-				"macro": 83,
-				"roaming": 85,
-				"vision": 80,
-				"anticipation": 82,
-				"objectiveControl": 83,
-				"teamfight": 83,
-				"mechanics": 80,
-				"positioning": 84,
-				"aggression": 87,
-				"skirmishing": 76,
-				"composure": 81,
-				"resilience": 79,
-				"experience": 92,
-				"consistency": 85,
-				"focus": 76,
-				"shotcalling": 77,
-				"communication": 77,
-				"versatility": 81,
-				"workEthic": 75,
-				"teamwork": 79
-			},
-			"level": 87,
-			"role": "support",
-			"league": "LPL",
-			"games": 97,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Nautilus"
-			],
-			"secondary": [
-				"Alistar",
-				"Leona",
-				"Rell",
-				"Braum",
-				"Rakan"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Nautilus",
-					"value": 73
-				},
-				{
-					"champion": "Alistar",
-					"value": 72
-				},
-				{
-					"champion": "Leona",
-					"value": 70
-				},
-				{
-					"champion": "Rell",
-					"value": 69
-				},
-				{
-					"champion": "Braum",
-					"value": 63
-				},
-				{
-					"champion": "Rakan",
-					"value": 63
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "Mlxg",
 			"handle": "Mlxg",
 			"birthDate": "1996-05-01",
@@ -2985,8 +1793,8 @@
 				"aggression": 84,
 				"skirmishing": 76,
 				"composure": 80,
-				"resilience": 78,
-				"experience": 88,
+				"resilience": 79,
+				"experience": 89,
 				"consistency": 91,
 				"focus": 76,
 				"shotcalling": 77,
@@ -3064,366 +1872,46 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Mountain~a41827246798cee9",
-			"handle": "Mountain",
-			"birthDate": "1995-02-22",
-			"residency": "Asia Pacific",
-			"points": 30.5,
-			"status": "rule",
-			"lastYear": 2019,
-			"primeYear": 2017,
-			"primeTeam": "ahq eSports Club",
-			"attributes": {
-				"lanes": 85,
-				"farming": 85,
-				"waves": 85,
-				"lanePressure": 84,
-				"matchupKnowledge": 76,
-				"macro": 72,
-				"roaming": 74,
-				"vision": 70,
-				"anticipation": 71,
-				"objectiveControl": 73,
-				"teamfight": 73,
-				"mechanics": 82,
-				"positioning": 72,
-				"aggression": 78,
-				"skirmishing": 71,
-				"composure": 76,
-				"resilience": 75,
-				"experience": 89,
-				"consistency": 73,
-				"focus": 72,
-				"shotcalling": 73,
-				"communication": 72,
-				"versatility": 76,
-				"workEthic": 71,
-				"teamwork": 75
-			},
-			"level": 81,
-			"role": "jungle",
-			"league": "LCP",
-			"games": 81,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Gragas",
-				"Khazix"
-			],
-			"secondary": [
-				"LeeSin",
-				"Elise",
-				"Sejuani",
-				"JarvanIV",
-				"Graves"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Gragas",
-					"value": 43
-				},
-				{
-					"champion": "Khazix",
-					"value": 43
-				},
-				{
-					"champion": "LeeSin",
-					"value": 40
-				},
-				{
-					"champion": "Elise",
-					"value": 40
-				},
-				{
-					"champion": "Sejuani",
-					"value": 40
-				},
-				{
-					"champion": "JarvanIV",
-					"value": 40
-				},
-				{
-					"champion": "Graves",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Mystic",
-			"handle": "Mystic",
-			"birthDate": "1995-01-08",
-			"residency": "Korea",
-			"points": 30,
-			"status": "rule",
-			"lastYear": 2020,
-			"primeYear": 2017,
-			"primeTeam": "Team WE",
-			"attributes": {
-				"lanes": 88,
-				"farming": 84,
-				"waves": 85,
-				"lanePressure": 88,
-				"matchupKnowledge": 79,
-				"macro": 85,
-				"roaming": 83,
-				"vision": 75,
-				"anticipation": 85,
-				"objectiveControl": 85,
-				"teamfight": 85,
-				"mechanics": 88,
-				"positioning": 85,
-				"aggression": 86,
-				"skirmishing": 77,
-				"composure": 80,
-				"resilience": 79,
-				"experience": 90,
-				"consistency": 85,
-				"focus": 77,
-				"shotcalling": 78,
-				"communication": 77,
-				"versatility": 90,
-				"workEthic": 76,
-				"teamwork": 79
-			},
-			"level": 89,
-			"role": "bot",
-			"league": "LPL",
-			"games": 97,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Ashe"
-			],
-			"secondary": [
-				"Caitlyn",
-				"Ezreal",
-				"Kalista",
-				"KogMaw",
-				"Xayah"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Ashe",
-					"value": 53
-				},
-				{
-					"champion": "Caitlyn",
-					"value": 51
-				},
-				{
-					"champion": "Ezreal",
-					"value": 50
-				},
-				{
-					"champion": "Kalista",
-					"value": 50
-				},
-				{
-					"champion": "KogMaw",
-					"value": 50
-				},
-				{
-					"champion": "Xayah",
-					"value": 49
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "NaMei",
-			"handle": "NaMei",
-			"birthDate": "1993-05-04",
-			"residency": "China",
-			"points": 27.5,
-			"status": "rule",
-			"lastYear": 2016,
-			"primeYear": 2014,
-			"primeTeam": "EDward Gaming",
-			"attributes": {
-				"lanes": 75,
-				"farming": 84,
-				"waves": 84,
-				"lanePressure": 78,
-				"matchupKnowledge": 79,
-				"macro": 88,
-				"roaming": 85,
-				"vision": 75,
-				"anticipation": 91,
-				"objectiveControl": 85,
-				"teamfight": 88,
-				"mechanics": 78,
-				"positioning": 89,
-				"aggression": 80,
-				"skirmishing": 77,
-				"composure": 80,
-				"resilience": 78,
-				"experience": 86,
-				"consistency": 91,
-				"focus": 76,
-				"shotcalling": 78,
-				"communication": 77,
-				"versatility": 78,
-				"workEthic": 76,
-				"teamwork": 79
-			},
-			"level": 86,
-			"role": "bot",
-			"league": "LPL",
-			"games": 71,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Lucian"
-			],
-			"secondary": [
-				"Twitch",
-				"KogMaw",
-				"Sivir",
-				"Caitlyn",
-				"Corki"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Lucian",
-					"value": 40
-				},
-				{
-					"champion": "Twitch",
-					"value": 40
-				},
-				{
-					"champion": "KogMaw",
-					"value": 40
-				},
-				{
-					"champion": "Sivir",
-					"value": 40
-				},
-				{
-					"champion": "Caitlyn",
-					"value": 40
-				},
-				{
-					"champion": "Corki",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "Ning",
 			"handle": "Ning",
 			"birthDate": "1998-03-12",
 			"residency": "China",
-			"points": 19.5,
+			"points": 22.5,
 			"status": "exception",
 			"lastYear": 2023,
-			"primeYear": 2018,
+			"primeYear": 2019,
 			"primeTeam": "Invictus Gaming",
 			"attributes": {
 				"lanes": 89,
-				"farming": 85,
-				"waves": 87,
-				"lanePressure": 90,
-				"matchupKnowledge": 78,
-				"macro": 75,
-				"roaming": 82,
+				"farming": 89,
+				"waves": 89,
+				"lanePressure": 89,
+				"matchupKnowledge": 80,
+				"macro": 69,
+				"roaming": 77,
 				"vision": 75,
-				"anticipation": 73,
-				"objectiveControl": 77,
-				"teamfight": 79,
+				"anticipation": 69,
+				"objectiveControl": 69,
+				"teamfight": 73,
 				"mechanics": 90,
-				"positioning": 74,
-				"aggression": 84,
-				"skirmishing": 77,
-				"composure": 79,
-				"resilience": 78,
-				"experience": 85,
-				"consistency": 73,
+				"positioning": 69,
+				"aggression": 81,
+				"skirmishing": 76,
+				"composure": 80,
+				"resilience": 79,
+				"experience": 91,
+				"consistency": 70,
 				"focus": 76,
-				"shotcalling": 78,
+				"shotcalling": 77,
 				"communication": 77,
-				"versatility": 90,
-				"workEthic": 76,
-				"teamwork": 78
+				"versatility": 89,
+				"workEthic": 75,
+				"teamwork": 79
 			},
 			"level": 83,
 			"role": "jungle",
 			"league": "LPL",
-			"games": 109,
+			"games": 80,
 			"estimated": [
 				"lanes",
 				"waves",
@@ -3453,32 +1941,32 @@
 				"Sejuani"
 			],
 			"secondary": [
-				"Camille",
-				"Gragas",
-				"XinZhao",
+				"LeeSin",
 				"Vi",
+				"RekSai",
+				"JarvanIV",
 				"MonkeyKing"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Sejuani",
-					"value": 67
+					"value": 64
 				},
 				{
-					"champion": "Camille",
-					"value": 60
-				},
-				{
-					"champion": "Gragas",
-					"value": 60
-				},
-				{
-					"champion": "XinZhao",
-					"value": 60
+					"champion": "LeeSin",
+					"value": 62
 				},
 				{
 					"champion": "Vi",
+					"value": 61
+				},
+				{
+					"champion": "RekSai",
+					"value": 61
+				},
+				{
+					"champion": "JarvanIV",
 					"value": 59
 				},
 				{
@@ -3493,7 +1981,7 @@
 			"handle": "PraY",
 			"birthDate": "1994-01-06",
 			"residency": "Korea",
-			"points": 48.5,
+			"points": 31.5,
 			"status": "rule",
 			"lastYear": 2019,
 			"primeYear": 2018,
@@ -3516,7 +2004,7 @@
 				"skirmishing": 78,
 				"composure": 82,
 				"resilience": 81,
-				"experience": 94,
+				"experience": 93,
 				"consistency": 87,
 				"focus": 77,
 				"shotcalling": 79,
@@ -3594,325 +2082,11 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Smeb",
-			"handle": "Smeb",
-			"birthDate": "1995-06-30",
-			"residency": "Korea",
-			"points": 31.5,
-			"status": "rule",
-			"lastYear": 2020,
-			"primeYear": 2018,
-			"primeTeam": "KT Rolster",
-			"attributes": {
-				"lanes": 88,
-				"farming": 88,
-				"waves": 88,
-				"lanePressure": 86,
-				"matchupKnowledge": 81,
-				"macro": 87,
-				"roaming": 89,
-				"vision": 76,
-				"anticipation": 87,
-				"objectiveControl": 88,
-				"teamfight": 88,
-				"mechanics": 84,
-				"positioning": 87,
-				"aggression": 85,
-				"skirmishing": 77,
-				"composure": 81,
-				"resilience": 80,
-				"experience": 93,
-				"consistency": 88,
-				"focus": 77,
-				"shotcalling": 79,
-				"communication": 78,
-				"versatility": 81,
-				"workEthic": 77,
-				"teamwork": 80
-			},
-			"level": 90,
-			"role": "top",
-			"league": "LCK",
-			"games": 98,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Gnar"
-			],
-			"secondary": [
-				"Gangplank",
-				"Camille",
-				"Jayce",
-				"Ornn",
-				"Aatrox"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Gnar",
-					"value": 50
-				},
-				{
-					"champion": "Gangplank",
-					"value": 45
-				},
-				{
-					"champion": "Camille",
-					"value": 42
-				},
-				{
-					"champion": "Jayce",
-					"value": 41
-				},
-				{
-					"champion": "Ornn",
-					"value": 41
-				},
-				{
-					"champion": "Aatrox",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Smoothie",
-			"handle": "Smoothie",
-			"birthDate": "1997-02-10",
-			"residency": "North America",
-			"points": 42.5,
-			"status": "rule",
-			"lastYear": 2023,
-			"primeYear": 2017,
-			"primeTeam": "Cloud9",
-			"attributes": {
-				"lanes": 69,
-				"farming": 63,
-				"waves": 65,
-				"lanePressure": 73,
-				"matchupKnowledge": 73,
-				"macro": 81,
-				"roaming": 79,
-				"vision": 69,
-				"anticipation": 84,
-				"objectiveControl": 79,
-				"teamfight": 81,
-				"mechanics": 79,
-				"positioning": 82,
-				"aggression": 79,
-				"skirmishing": 70,
-				"composure": 73,
-				"resilience": 72,
-				"experience": 82,
-				"consistency": 84,
-				"focus": 70,
-				"shotcalling": 71,
-				"communication": 70,
-				"versatility": 81,
-				"workEthic": 69,
-				"teamwork": 72
-			},
-			"level": 80,
-			"role": "support",
-			"league": "LCS",
-			"games": 101,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Rakan"
-			],
-			"secondary": [
-				"Lulu",
-				"Thresh",
-				"Karma",
-				"Taric",
-				"Blitzcrank"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Rakan",
-					"value": 68
-				},
-				{
-					"champion": "Lulu",
-					"value": 65
-				},
-				{
-					"champion": "Thresh",
-					"value": 63
-				},
-				{
-					"champion": "Karma",
-					"value": 61
-				},
-				{
-					"champion": "Taric",
-					"value": 58
-				},
-				{
-					"champion": "Blitzcrank",
-					"value": 56
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Stixxay",
-			"handle": "Stixxay",
-			"birthDate": "1997-03-16",
-			"residency": "North America",
-			"points": 26,
-			"status": "rule",
-			"lastYear": 2023,
-			"primeYear": 2023,
-			"primeTeam": "Golden Guardians",
-			"attributes": {
-				"lanes": 74,
-				"farming": 74,
-				"waves": 74,
-				"lanePressure": 77,
-				"matchupKnowledge": 72,
-				"macro": 70,
-				"roaming": 67,
-				"vision": 71,
-				"anticipation": 73,
-				"objectiveControl": 69,
-				"teamfight": 70,
-				"mechanics": 72,
-				"positioning": 72,
-				"aggression": 75,
-				"skirmishing": 69,
-				"composure": 73,
-				"resilience": 72,
-				"experience": 81,
-				"consistency": 76,
-				"focus": 69,
-				"shotcalling": 70,
-				"communication": 70,
-				"versatility": 82,
-				"workEthic": 69,
-				"teamwork": 72
-			},
-			"level": 78,
-			"role": "bot",
-			"league": "LCS",
-			"games": 66,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Zeri"
-			],
-			"secondary": [
-				"Aphelios",
-				"Lucian",
-				"Kaisa",
-				"Ezreal",
-				"Xayah"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Zeri",
-					"value": 62
-				},
-				{
-					"champion": "Aphelios",
-					"value": 58
-				},
-				{
-					"champion": "Lucian",
-					"value": 56
-				},
-				{
-					"champion": "Kaisa",
-					"value": 54
-				},
-				{
-					"champion": "Ezreal",
-					"value": 52
-				},
-				{
-					"champion": "Xayah",
-					"value": 52
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "Svenskeren",
 			"handle": "Svenskeren",
 			"birthDate": "1996-01-02",
 			"residency": "Americas",
-			"points": 32,
+			"points": 30,
 			"status": "rule",
 			"lastYear": 2023,
 			"primeYear": 2019,
@@ -3986,11 +2160,11 @@
 			"mastery": [
 				{
 					"champion": "Sejuani",
-					"value": 61
+					"value": 60
 				},
 				{
 					"champion": "JarvanIV",
-					"value": 58
+					"value": 57
 				},
 				{
 					"champion": "Gragas",
@@ -4016,42 +2190,42 @@
 			"handle": "SwordArt",
 			"birthDate": "1996-12-21",
 			"residency": "Asia Pacific",
-			"points": 40.5,
+			"points": 41.5,
 			"status": "rule",
 			"lastYear": 2024,
-			"primeYear": 2020,
-			"primeTeam": "Suning",
+			"primeYear": 2018,
+			"primeTeam": "Flash Wolves",
 			"attributes": {
-				"lanes": 67,
-				"farming": 66,
-				"waves": 66,
-				"lanePressure": 73,
-				"matchupKnowledge": 78,
-				"macro": 77,
-				"roaming": 77,
-				"vision": 74,
-				"anticipation": 76,
-				"objectiveControl": 77,
-				"teamfight": 77,
-				"mechanics": 77,
-				"positioning": 77,
+				"lanes": 83,
+				"farming": 75,
+				"waves": 78,
+				"lanePressure": 83,
+				"matchupKnowledge": 76,
+				"macro": 84,
+				"roaming": 81,
+				"vision": 70,
+				"anticipation": 91,
+				"objectiveControl": 79,
+				"teamfight": 85,
+				"mechanics": 83,
+				"positioning": 87,
 				"aggression": 80,
-				"skirmishing": 75,
-				"composure": 78,
-				"resilience": 77,
-				"experience": 86,
-				"consistency": 78,
-				"focus": 75,
-				"shotcalling": 76,
-				"communication": 76,
-				"versatility": 86,
-				"workEthic": 75,
+				"skirmishing": 73,
+				"composure": 79,
+				"resilience": 76,
+				"experience": 89,
+				"consistency": 91,
+				"focus": 72,
+				"shotcalling": 75,
+				"communication": 73,
+				"versatility": 78,
+				"workEthic": 71,
 				"teamwork": 77
 			},
-			"level": 81,
+			"level": 86,
 			"role": "support",
-			"league": "LPL",
-			"games": 93,
+			"league": "LCP",
+			"games": 62,
 			"estimated": [
 				"lanes",
 				"waves",
@@ -4059,6 +2233,7 @@
 				"matchupKnowledge",
 				"macro",
 				"roaming",
+				"vision",
 				"anticipation",
 				"objectiveControl",
 				"teamfight",
@@ -4077,144 +2252,40 @@
 				"teamwork"
 			],
 			"mains": [
-				"Leona"
+				"Braum"
 			],
 			"secondary": [
-				"Nautilus",
-				"Bard",
-				"Braum",
+				"Rakan",
+				"Alistar",
 				"TahmKench",
-				"Thresh"
+				"Leona",
+				"Nautilus"
 			],
 			"weak": [],
 			"mastery": [
 				{
-					"champion": "Leona",
-					"value": 73
-				},
-				{
-					"champion": "Nautilus",
+					"champion": "Braum",
 					"value": 71
 				},
 				{
-					"champion": "Bard",
+					"champion": "Rakan",
 					"value": 68
 				},
 				{
-					"champion": "Braum",
-					"value": 66
+					"champion": "Alistar",
+					"value": 67
 				},
 				{
 					"champion": "TahmKench",
-					"value": 65
+					"value": 67
 				},
 				{
-					"champion": "Thresh",
-					"value": 63
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Unified",
-			"handle": "Unified",
-			"birthDate": "1999-06-28",
-			"residency": "Asia Pacific",
-			"points": 39.5,
-			"status": "rule",
-			"lastYear": 2022,
-			"primeYear": 2022,
-			"primeTeam": "PSG Talon",
-			"attributes": {
-				"lanes": 83,
-				"farming": 83,
-				"waves": 83,
-				"lanePressure": 81,
-				"matchupKnowledge": 75,
-				"macro": 85,
-				"roaming": 81,
-				"vision": 83,
-				"anticipation": 84,
-				"objectiveControl": 86,
-				"teamfight": 84,
-				"mechanics": 81,
-				"positioning": 84,
-				"aggression": 81,
-				"skirmishing": 71,
-				"composure": 76,
-				"resilience": 75,
-				"experience": 88,
-				"consistency": 84,
-				"focus": 71,
-				"shotcalling": 73,
-				"communication": 72,
-				"versatility": 72,
-				"workEthic": 71,
-				"teamwork": 75
-			},
-			"level": 87,
-			"role": "bot",
-			"league": "LCP",
-			"games": 70,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Aphelios"
-			],
-			"secondary": [
-				"Zeri",
-				"Jinx",
-				"Sivir",
-				"Xayah",
-				"Tristana"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Aphelios",
-					"value": 58
+					"champion": "Leona",
+					"value": 62
 				},
 				{
-					"champion": "Zeri",
-					"value": 56
-				},
-				{
-					"champion": "Jinx",
-					"value": 55
-				},
-				{
-					"champion": "Sivir",
-					"value": 51
-				},
-				{
-					"champion": "Xayah",
-					"value": 51
-				},
-				{
-					"champion": "Tristana",
-					"value": 43
+					"champion": "Nautilus",
+					"value": 60
 				}
 			],
 			"poolEstimated": true
@@ -4224,7 +2295,7 @@
 			"handle": "Uzi",
 			"birthDate": "1997-04-05",
 			"residency": "China",
-			"points": 60,
+			"points": 42,
 			"status": "rule",
 			"lastYear": 2023,
 			"primeYear": 2019,
@@ -4235,15 +2306,15 @@
 				"waves": 90,
 				"lanePressure": 88,
 				"matchupKnowledge": 81,
-				"macro": 87,
-				"roaming": 87,
+				"macro": 86,
+				"roaming": 86,
 				"vision": 75,
 				"anticipation": 84,
-				"objectiveControl": 89,
-				"teamfight": 87,
+				"objectiveControl": 88,
+				"teamfight": 86,
 				"mechanics": 86,
 				"positioning": 85,
-				"aggression": 87,
+				"aggression": 86,
 				"skirmishing": 76,
 				"composure": 81,
 				"resilience": 80,
@@ -4252,11 +2323,11 @@
 				"focus": 76,
 				"shotcalling": 77,
 				"communication": 76,
-				"versatility": 78,
+				"versatility": 77,
 				"workEthic": 75,
 				"teamwork": 80
 			},
-			"level": 91,
+			"level": 90,
 			"role": "bot",
 			"league": "LPL",
 			"games": 82,
@@ -4325,221 +2396,11 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Watch",
-			"handle": "Watch",
-			"birthDate": "1992-01-02",
-			"residency": "Korea",
-			"points": 27,
-			"status": "rule",
-			"lastYear": 2016,
-			"primeYear": 2015,
-			"primeTeam": "NaJin e-mFire",
-			"attributes": {
-				"lanes": 67,
-				"farming": 69,
-				"waves": 68,
-				"lanePressure": 71,
-				"matchupKnowledge": 77,
-				"macro": 77,
-				"roaming": 79,
-				"vision": 76,
-				"anticipation": 76,
-				"objectiveControl": 78,
-				"teamfight": 78,
-				"mechanics": 76,
-				"positioning": 77,
-				"aggression": 77,
-				"skirmishing": 76,
-				"composure": 77,
-				"resilience": 77,
-				"experience": 83,
-				"consistency": 76,
-				"focus": 77,
-				"shotcalling": 78,
-				"communication": 77,
-				"versatility": 83,
-				"workEthic": 76,
-				"teamwork": 77
-			},
-			"level": 78,
-			"role": "jungle",
-			"league": "LCK",
-			"games": 79,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"RekSai"
-			],
-			"secondary": [
-				"Gragas",
-				"LeeSin",
-				"Elise",
-				"Evelynn",
-				"Graves"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "RekSai",
-					"value": 40
-				},
-				{
-					"champion": "Gragas",
-					"value": 40
-				},
-				{
-					"champion": "LeeSin",
-					"value": 40
-				},
-				{
-					"champion": "Elise",
-					"value": 40
-				},
-				{
-					"champion": "Evelynn",
-					"value": 40
-				},
-				{
-					"champion": "Graves",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Westdoor",
-			"handle": "Westdoor",
-			"birthDate": "1993-10-16",
-			"residency": "LMS",
-			"points": 32,
-			"status": "rule",
-			"lastYear": 2018,
-			"primeYear": 2017,
-			"primeTeam": "ahq eSports Club",
-			"attributes": {
-				"lanes": 71,
-				"farming": 66,
-				"waves": 68,
-				"lanePressure": 70,
-				"matchupKnowledge": 73,
-				"macro": 72,
-				"roaming": 75,
-				"vision": 70,
-				"anticipation": 69,
-				"objectiveControl": 74,
-				"teamfight": 73,
-				"mechanics": 69,
-				"positioning": 71,
-				"aggression": 71,
-				"skirmishing": 70,
-				"composure": 73,
-				"resilience": 73,
-				"experience": 83,
-				"consistency": 71,
-				"focus": 71,
-				"shotcalling": 71,
-				"communication": 71,
-				"versatility": 75,
-				"workEthic": 70,
-				"teamwork": 72
-			},
-			"level": 76,
-			"role": "mid",
-			"league": "LCP",
-			"games": 34,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Cassiopeia"
-			],
-			"secondary": [
-				"Taliyah",
-				"Kassadin",
-				"Corki",
-				"Galio",
-				"Karma"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Cassiopeia",
-					"value": 40
-				},
-				{
-					"champion": "Taliyah",
-					"value": 40
-				},
-				{
-					"champion": "Kassadin",
-					"value": 40
-				},
-				{
-					"champion": "Corki",
-					"value": 40
-				},
-				{
-					"champion": "Galio",
-					"value": 40
-				},
-				{
-					"champion": "Karma",
-					"value": 40
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "WildTurtle",
 			"handle": "WildTurtle",
 			"birthDate": "1995-02-09",
 			"residency": "Americas",
-			"points": 43.5,
+			"points": 35.5,
 			"status": "rule",
 			"lastYear": 2024,
 			"primeYear": 2016,
@@ -4567,7 +2428,7 @@
 				"focus": 70,
 				"shotcalling": 72,
 				"communication": 71,
-				"versatility": 81,
+				"versatility": 80,
 				"workEthic": 70,
 				"teamwork": 74
 			},
@@ -4649,7 +2510,7 @@
 			"handle": "Wolf",
 			"birthDate": "1996-09-09",
 			"residency": "Korea",
-			"points": 57,
+			"points": 62,
 			"status": "rule",
 			"lastYear": 2019,
 			"primeYear": 2017,
@@ -4754,7 +2615,7 @@
 			"handle": "Xmithie",
 			"birthDate": "1991-05-10",
 			"residency": "North America",
-			"points": 42.5,
+			"points": 41.5,
 			"status": "rule",
 			"lastYear": 2020,
 			"primeYear": 2019,
@@ -4854,115 +2715,11 @@
 			"poolEstimated": true
 		},
 		{
-			"id": "Yagao",
-			"handle": "Yagao",
-			"birthDate": "1998-10-19",
-			"residency": "China",
-			"points": 26,
-			"status": "rule",
-			"lastYear": 2024,
-			"primeYear": 2020,
-			"primeTeam": "JD Gaming",
-			"attributes": {
-				"lanes": 85,
-				"farming": 81,
-				"waves": 83,
-				"lanePressure": 85,
-				"matchupKnowledge": 78,
-				"macro": 82,
-				"roaming": 77,
-				"vision": 81,
-				"anticipation": 88,
-				"objectiveControl": 78,
-				"teamfight": 81,
-				"mechanics": 81,
-				"positioning": 86,
-				"aggression": 80,
-				"skirmishing": 76,
-				"composure": 79,
-				"resilience": 77,
-				"experience": 83,
-				"consistency": 91,
-				"focus": 76,
-				"shotcalling": 77,
-				"communication": 76,
-				"versatility": 84,
-				"workEthic": 75,
-				"teamwork": 78
-			},
-			"level": 86,
-			"role": "mid",
-			"league": "LPL",
-			"games": 92,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Corki"
-			],
-			"secondary": [
-				"Azir",
-				"Leblanc",
-				"Zoe",
-				"Taliyah",
-				"Karma"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Corki",
-					"value": 71
-				},
-				{
-					"champion": "Azir",
-					"value": 69
-				},
-				{
-					"champion": "Leblanc",
-					"value": 68
-				},
-				{
-					"champion": "Zoe",
-					"value": 65
-				},
-				{
-					"champion": "Taliyah",
-					"value": 63
-				},
-				{
-					"champion": "Karma",
-					"value": 62
-				}
-			],
-			"poolEstimated": true
-		},
-		{
 			"id": "YellOwStaR",
 			"handle": "YellOwStaR",
 			"birthDate": "1992-02-15",
 			"residency": "EMEA",
-			"points": 33.5,
+			"points": 33,
 			"status": "rule",
 			"lastYear": 2021,
 			"primeYear": 2015,
@@ -4973,11 +2730,11 @@
 				"waves": 87,
 				"lanePressure": 85,
 				"matchupKnowledge": 78,
-				"macro": 83,
-				"roaming": 80,
+				"macro": 84,
+				"roaming": 81,
 				"vision": 72,
 				"anticipation": 89,
-				"objectiveControl": 78,
+				"objectiveControl": 79,
 				"teamfight": 84,
 				"mechanics": 81,
 				"positioning": 86,
@@ -5058,216 +2815,6 @@
 				{
 					"champion": "Leona",
 					"value": 44
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Ziv~9c500daa7ca0e716",
-			"handle": "Ziv",
-			"birthDate": "1994-12-24",
-			"residency": "Asia Pacific",
-			"points": 35,
-			"status": "rule",
-			"lastYear": 2021,
-			"primeYear": 2016,
-			"primeTeam": "ahq eSports Club",
-			"attributes": {
-				"lanes": 85,
-				"farming": 84,
-				"waves": 85,
-				"lanePressure": 84,
-				"matchupKnowledge": 76,
-				"macro": 79,
-				"roaming": 76,
-				"vision": 70,
-				"anticipation": 83,
-				"objectiveControl": 76,
-				"teamfight": 79,
-				"mechanics": 82,
-				"positioning": 81,
-				"aggression": 79,
-				"skirmishing": 72,
-				"composure": 76,
-				"resilience": 75,
-				"experience": 89,
-				"consistency": 83,
-				"focus": 72,
-				"shotcalling": 74,
-				"communication": 73,
-				"versatility": 82,
-				"workEthic": 71,
-				"teamwork": 75
-			},
-			"level": 85,
-			"role": "top",
-			"league": "LCP",
-			"games": 67,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Gnar"
-			],
-			"secondary": [
-				"Gangplank",
-				"Maokai",
-				"Trundle",
-				"Poppy",
-				"Renekton"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Gnar",
-					"value": 53
-				},
-				{
-					"champion": "Gangplank",
-					"value": 45
-				},
-				{
-					"champion": "Maokai",
-					"value": 45
-				},
-				{
-					"champion": "Trundle",
-					"value": 45
-				},
-				{
-					"champion": "Poppy",
-					"value": 42
-				},
-				{
-					"champion": "Renekton",
-					"value": 42
-				}
-			],
-			"poolEstimated": true
-		},
-		{
-			"id": "Zz1tai",
-			"handle": "Zz1tai",
-			"birthDate": "1997-08-25",
-			"residency": "China",
-			"points": 30.5,
-			"status": "rule",
-			"lastYear": 2023,
-			"primeYear": 2018,
-			"primeTeam": "Royal Never Give Up",
-			"attributes": {
-				"lanes": 80,
-				"farming": 80,
-				"waves": 80,
-				"lanePressure": 82,
-				"matchupKnowledge": 77,
-				"macro": 81,
-				"roaming": 73,
-				"vision": 75,
-				"anticipation": 90,
-				"objectiveControl": 73,
-				"teamfight": 79,
-				"mechanics": 84,
-				"positioning": 85,
-				"aggression": 79,
-				"skirmishing": 76,
-				"composure": 78,
-				"resilience": 77,
-				"experience": 82,
-				"consistency": 90,
-				"focus": 75,
-				"shotcalling": 76,
-				"communication": 75,
-				"versatility": 81,
-				"workEthic": 75,
-				"teamwork": 77
-			},
-			"level": 84,
-			"role": "top",
-			"league": "LPL",
-			"games": 47,
-			"estimated": [
-				"lanes",
-				"waves",
-				"lanePressure",
-				"matchupKnowledge",
-				"macro",
-				"roaming",
-				"vision",
-				"anticipation",
-				"objectiveControl",
-				"teamfight",
-				"mechanics",
-				"positioning",
-				"aggression",
-				"skirmishing",
-				"composure",
-				"resilience",
-				"experience",
-				"consistency",
-				"focus",
-				"shotcalling",
-				"communication",
-				"workEthic",
-				"teamwork"
-			],
-			"mains": [
-				"Ornn"
-			],
-			"secondary": [
-				"Swain",
-				"Chogath",
-				"Darius",
-				"Gangplank",
-				"Sion"
-			],
-			"weak": [],
-			"mastery": [
-				{
-					"champion": "Ornn",
-					"value": 54
-				},
-				{
-					"champion": "Swain",
-					"value": 48
-				},
-				{
-					"champion": "Chogath",
-					"value": 45
-				},
-				{
-					"champion": "Darius",
-					"value": 45
-				},
-				{
-					"champion": "Gangplank",
-					"value": 45
-				},
-				{
-					"champion": "Sion",
-					"value": 42
 				}
 			],
 			"poolEstimated": true
