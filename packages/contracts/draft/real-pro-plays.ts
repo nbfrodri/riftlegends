@@ -18,6 +18,19 @@ const byLane = z.strictObject({
  * the order of `ROLES`.
  */
 const sixteen = z.array(count).length(16);
+
+/**
+ * Fights by how many the side that lost more lost (1 to 5, one row each),
+ * counted by the other side's deaths (0 to as many): an even fight counts on
+ * the diagonal.
+ */
+export const fightTable = z.tuple([
+	z.array(count).length(2),
+	z.array(count).length(3),
+	z.array(count).length(4),
+	z.array(count).length(5),
+	z.array(count).length(6),
+]);
 const assistSets = z.strictObject(
 	Object.fromEntries(ROLES.map((role) => [role, sixteen])) as Record<
 		(typeof ROLES)[number],
@@ -70,25 +83,13 @@ export const realProPlaysSchema = z.strictObject({
 	 * one row each), counted by the other side's deaths (0 to as many): an
 	 * even fight counts on the diagonal.
 	 */
-	trades: z.tuple([
-		z.array(count).length(2),
-		z.array(count).length(3),
-		z.array(count).length(4),
-		z.array(count).length(5),
-		z.array(count).length(6),
-	]),
+	trades: fightTable,
 	/**
 	 * As `trades`, the fights of two or more deaths from 2:00 to 14:00 that
 	 * are not all in a lane and have no gank kill (K20, #1535): the early
 	 * skirmishes of the jungle and the pits. The ganks make the rest.
 	 */
-	earlyTrades: z.tuple([
-		z.array(count).length(2),
-		z.array(count).length(3),
-		z.array(count).length(4),
-		z.array(count).length(5),
-		z.array(count).length(6),
-	]),
+	earlyTrades: fightTable,
 	/**
 	 * Of the fights from 14:00 where the winner lost players too, by how many
 	 * the loser lost (2, 3 and 4 or 5): the winner's deaths came first,
