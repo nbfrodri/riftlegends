@@ -111,13 +111,23 @@ it("A4 · uses real teams, players and champions", () => {
 // Since E15 (#1474) base turrets fall only to a push with reach and fewer
 // games trail: 1,413 of 4,900. 5,400 keep 1,568 (5,200 give 1,502, too near
 // the floor), rate 27.2 % (user, 16-12). Since E17 (#1478) only 1,180 of
-// 5,400 trail: expected to fail until #1672 (user, 20-12).
-it.fails("K4 · minute-20 comebacks from at least 3,000 gold down stay within 15–30 % (fictional lone game, 5,400 games)", () => {
-	const { comebacks: won, trailed } = comebacks(fictionalMatchContent, 5400);
-	expect(trailed).toBeGreaterThan(1500);
-	expect(won / trailed).toBeGreaterThanOrEqual(0.15);
-	expect(won / trailed).toBeLessThanOrEqual(0.3);
-}, 600_000);
+// 5,400 trail (1,154 since E18): the sample is expected to fail until #1672,
+// and the rate (29.6 %) is its own test so that mark does not hide it (user, 20-12).
+describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lone game, 5,400 games)", () => {
+	let measured: ReturnType<typeof comebacks> | undefined;
+	const lone = () => {
+		measured ??= comebacks(fictionalMatchContent, 5400);
+		return measured;
+	};
+	it.fails("more than 1,500 games trail", () => {
+		expect(lone().trailed).toBeGreaterThan(1500);
+	}, 600_000);
+	it("the trailing team wins 15–30 %", () => {
+		const { comebacks: won, trailed } = lone();
+		expect(won / trailed).toBeGreaterThanOrEqual(0.15);
+		expect(won / trailed).toBeLessThanOrEqual(0.3);
+	}, 600_000);
+});
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
 // against the same mid at 60, in the decisive game 5 of a final.
@@ -1027,8 +1037,8 @@ describe.each(POOLS)(
 			// With living laners as gank victims (#1567), the real jungler farms
 			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
 			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
-			// Since E17 (#1478) it is 5.09 % below on 1,000 games and 6.68 in the
-			// three blocks: expected to fail until #1812 (user, 20-12).
+			// Off from E17 (#1478; 5.09 % below on 1,000 games), it holds again
+			// with the late fights of E18 (#1471; user, 20-12).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1037,7 +1047,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					pool === "real" && role === "jungle" ? "misses" : "holds",
+					"holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1106,12 +1116,14 @@ describe.each(POOLS)(
 			// 8,000 (user, 14-12). E15 (#1474) takes it to 133 s (2.2 min in
 			// block 0, 2.3 in the others): expected to fail until #1673 (user,
 			// 16-12). E17 (#1478) leaves it at 135 s on the same 4,000 games.
+			// With the pros' late fights of #1471 it holds again: 1.7, 1.8 and
+			// 1.9 min in the three blocks.
 			const bigPace = lazy(() => paceAggregate(big().map((g) => g.pace)));
 			bandTest(
 				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
 				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
-				"misses",
+				"holds",
 			);
 
 			it("K11 · every game counts its towers", () => {
@@ -1245,13 +1257,14 @@ describe.each(POOLS)(
 			});
 		}
 
-		// Since E17 (#1478) the control and packaged pools give 31.1 % and
-		// 31.5 % on 1,000 games: expected to fail until #1672 (user, 20-12).
+		// Since E18 (#1471) late fights are bigger: on 1,000 games the real pool
+		// gives 32.9 %, expected to fail until #1672, while control (22.6 %),
+		// packaged (24.1 %) and real champions (26.8 %) hold (user, 20-12).
 		const comebackStatus: Record<(typeof POOLS)[number], Status> = {
-			control: "misses",
-			packaged: "misses",
+			control: "holds",
+			packaged: "holds",
 			"real-champions": "holds",
-			real: "holds",
+			real: "misses",
 		};
 		(comebackStatus[pool] === "misses" ? it.fails : it)(
 			"K4 · 3,000 gold behind at minute 20, a team wins 15–30 %",
@@ -1348,11 +1361,20 @@ describe.each(POOLS)(
 							role === "jungle" &&
 							!assists &&
 							stat === "P90";
+						// The top's kill share P90 in the control pool too since E18
+						// (#1471): 7.15 on 1,000 games, 4.3 on 4,000; measured on 4,000,
+						// approved by the user (20-12, #1825).
+						const topP90 =
+							pool === "control" &&
+							role === "top" &&
+							!assists &&
+							stat === "P90";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
 							midP90 ||
 							jungleP90 ||
+							topP90 ||
 							(pool === "real-champions" &&
 								role === "top" &&
 								!assists &&
@@ -1378,26 +1400,36 @@ describe.each(POOLS)(
 			// Deaths by role against the pros' mean (#410), with the limit of the
 			// kill share. Fight and gank victims by role close it for top, jungle
 			// and mid (#1227).
-			const dying = even
-				.flatMap((g) => g.teams)
-				.map(({ line }) => ({
-					line,
-					deaths: ROLES.reduce((n, r) => n + line[r].deaths, 0),
-				}))
-				.filter((t) => t.deaths > 0);
-			for (const role of ROLES)
+			const dyingOf = (games: typeof even) =>
+				games
+					.flatMap((g) => g.teams)
+					.map(({ line }) => ({
+						line,
+						deaths: ROLES.reduce((n, r) => n + line[r].deaths, 0),
+					}))
+					.filter((t) => t.deaths > 0);
+			const dying = dyingOf(even);
+			const bigDying = lazy(() => dyingOf(big()));
+			for (const role of ROLES) {
+				// The control mid lands on its edge since E18 (#1471): 3.60 pp on
+				// 1,000 games, 3.0 on 4,000; measured on 4,000, approved by the
+				// user (20-12, #1825).
+				const large = pool === "control" && role === "mid";
 				bandTest(
-					`${role} death share mean is within 3.5 pp of the pros (${DEATH_SHARE[role]} %)`,
+					`${role} death share mean is within 3.5 pp of the pros (${DEATH_SHARE[role]} %)${large ? " (4,000 games)" : ""}`,
 					() =>
 						gap(
 							percent(
-								dying.map((t) => (t.line[role].deaths / t.deaths) * 100),
+								(large ? bigDying() : dying).map(
+									(t) => (t.line[role].deaths / t.deaths) * 100,
+								),
 							)[0],
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
 					"holds",
 				);
+			}
 
 			it("a kill has 2.0–2.6 assists on average", () => {
 				const assists = teams.reduce(
@@ -1482,10 +1514,13 @@ describe.each(POOLS)(
 						// approved by the user (12-12).
 						// The real pool's mid tank too since #1548 (3.59 pp on 1,000
 						// games): measured on 4,000, approved by the user (14-12).
+						// The real-champions jungle assassin too since E18 (#1471):
+						// 3.65 pp on 1,000 games, 3.2 on 4,000; measured on 4,000,
+						// approved by the user (20-12, #1825).
 						const largeKind =
 							(pool === "real-champions" &&
 								role === "jungle" &&
-								kind === "engage") ||
+								(kind === "engage" || kind === "assassin")) ||
 							(role === "mid" && kind === "tank");
 						// The jungle assassin of the real-champions pool, off from #1396
 						// and #1467 (3.54 pp), holds again with the mobility of #1548:
@@ -1580,12 +1615,10 @@ describe.each(POOLS)(
 								(gap(at(dpm(role, large ? big() : even), share), pro) / pro) *
 								100,
 							{ max: limit },
-							// Since E17 (#1478) the support's median in the real pool is
-							// 6.0 % off on 1,000 games (198 to 204 on 4,000): expected to
-							// fail until #1813 (user, 20-12).
-							pool === "real" && role === "support" && name === "median"
-								? "misses"
-								: "holds",
+							// The support's median in the real pool, off from E17 (#1478;
+							// 6.0 % on 1,000 games), holds again with the late fights of
+							// E18 (#1471; user, 20-12).
+							"holds",
 						);
 					});
 			},

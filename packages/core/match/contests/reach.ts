@@ -68,11 +68,14 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 	return { ...reachPast(state, side, at), inner };
 }
 
-/** The buff counter names the minute of expiry. The respawn keeps the
- * second at which Baron fell, so a mid-minute take gets all three minutes. */
+/**
+ * Whether `side` has Baron's buff at second `at`: from the second it fell to
+ * three minutes later. The buff counter names only the minute of expiry; the
+ * respawn keeps the second at which Baron fell, so a mid-minute take gets all
+ * three minutes and none before it.
+ */
 function baronPressure(state: MatchState, side: Side, at: number) {
-	const expires = state[side].buffs.baron;
-	if (expires !== state.minute) return expires > state.minute;
+	if (state[side].buffs.baron < state.minute) return false;
 	const taken =
 		state.objectives.baron - state.context.rules.objectives.baron.respawn;
 	return taken <= at && at < taken + BUFF_MINUTES.baron * 60;
