@@ -5,6 +5,7 @@ import { pick, weighted } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { MatchCause } from "../cause-keys";
+import { planCause, plannedChance } from "../initiative";
 import {
 	LANES,
 	type Lane,
@@ -87,14 +88,21 @@ function platesAt(lost: MatchState["blue"], lane: Lane, at: number) {
 	return platesLeft(lost.towers, lost.plates, lane);
 }
 
-/** The lane pressure a side brings to a siege, on top of its profile. */
-function causes(state: MatchState, side: Side): MatchCause[] {
+/** The lane pressure and game plan a side brings to a siege, on top of its profile. */
+function causes(
+	state: MatchState,
+	side: Side,
+	play: "poke" | "sidePressure",
+): MatchCause[] {
 	const { lanePressure } = state.context[side];
 	const mean = idiv(
 		LANERS.reduce((sum, role) => sum + lanePressure[role], 0),
 		LANERS.length,
 	);
-	return [{ key: "lanePressure", points: (mean - 50) * POINTS_PER_PRESSURE }];
+	return [
+		{ key: "lanePressure", points: (mean - 50) * POINTS_PER_PRESSURE },
+		...planCause(state, side, play),
+	];
 }
 
 /** Plates of one siege, as the pros' sieges take, and never more than `most`. */
@@ -110,11 +118,12 @@ const siege = (id: number, poke: boolean): Contest => ({
 		const at = gameSecond(state.minute, second);
 		const share = poke ? POKE_SHARE : 10_000 - POKE_SHARE;
 		const chance = idiv(siegeRate(at) * standing(state, at) * share, 10_000);
-		if (!roll(rng, chance)) return [];
+		const play = poke ? "poke" : "sidePressure";
+		if (!roll(rng, plannedChance(state, play, chance))) return [];
 		const result = edge(
 			state,
 			"siege",
-			{ blue: causes(state, "blue"), red: causes(state, "red") },
+			{ blue: causes(state, "blue", play), red: causes(state, "red", play) },
 			undefined,
 			at,
 		);

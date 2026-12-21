@@ -1,4 +1,6 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
+import type { Emitted } from "../server/dispatcher";
+import { restoreAiBoards } from "./ai-boards";
 import {
 	type Career,
 	type CareerSetup,
@@ -7,13 +9,13 @@ import {
 } from "./career";
 import { initialManagers } from "./managers";
 import {
-	keepSeason,
 	readKeptSeason,
 	readRecords,
 	type SavedSeason,
 	type SeriesRow,
+	saveSeason,
 } from "./saved-season";
-import { readState, writeState } from "./state-json";
+import { readState, StateJson, writeFields, writeState } from "./state-json";
 
 // How a career is saved and read back (plan 13, #729): one JSON state with its
 // season, one row per series record (#727) and its content copy, written once
@@ -62,9 +64,9 @@ export function saveCareer(
 		managers,
 		season,
 	} = careerOf(state);
-	const { kept, ...rows } = keepSeason(season, previous?.career?.season);
+	const { state: kept, ...rows } = saveSeason(season, previous?.career?.season);
 	return {
-		state: writeState({
+		state: writeFields({
 			id,
 			team,
 			versions,
@@ -79,7 +81,7 @@ export function saveCareer(
 			records,
 			staffPositions,
 			managers,
-			season: kept,
+			season: new StateJson(kept),
 		}),
 		...rows,
 	};
@@ -99,25 +101,22 @@ export const parseCareer = ({ content, state, series }: SavedCareer) => ({
 export function readCareer(
 	setup: CareerSetup,
 	saved: CheckedCareer,
+	boardFacts: readonly Emitted[] = [],
 ): CareerState {
 	const { content } = saved;
-	const { season: kept, managers, ...career } = saved.state;
+	const { season: kept, managers: savedManagers, ...career } = saved.state;
 	const season = {
 		...seasonOf(career.set, content),
 		...readKeptSeason(kept, saved.records, content),
 	};
-	return {
-		setup,
-		career: {
-			...career,
-			content,
-			season,
-			// Saved before the AI managers: the ones of its season's seed (#1758).
-			managers:
-				managers ??
-				(season.season
-					? initialManagers(season.season, content, career.team)
-					: []),
-		},
-	};
+	// Saved before the AI managers: the ones of its season's seed (#1758).
+	const managers =
+		savedManagers ??
+		(season.season ? initialManagers(season.season, content, career.team) : []);
+	const restored = restoreAiBoards(
+		season.season,
+		{ ...career, managers },
+		boardFacts,
+	);
+	return { setup, career: { ...career, content, season, ...restored } };
 }

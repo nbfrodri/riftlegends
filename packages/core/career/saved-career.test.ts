@@ -183,6 +183,25 @@ describe("a saved career (P5, P6)", () => {
 		expect(reread(state).career?.managers).toEqual(managers);
 	});
 
+	it("allows several unemployed managers but only one per club", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const { state } = game.session();
+		const { career } = state;
+		if (!career) throw new Error("no career");
+		const check = (team: string | null) => {
+			const managers = career.managers.map((manager, i) =>
+				i < 2 ? { ...manager, team } : manager,
+			);
+			const saved = saveCareer({ ...state, career: { ...career, managers } });
+			return checkSavedCareer(
+				parseCareer({ content: careerContent(state), ...saved }),
+			);
+		};
+		expect(check(null)).toBeDefined();
+		expect(check("shoal")).toBeUndefined();
+	});
+
 	it("saved before the AI managers, opens with the ones of its seed (#1758)", () => {
 		const game = careerCore();
 		game.send("career.create", forge);

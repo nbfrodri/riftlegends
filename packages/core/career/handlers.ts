@@ -5,6 +5,7 @@ import {
 	seasonStateWith,
 } from "../competition/handlers";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
+import { applyAiVerdicts } from "./ai-boards";
 import {
 	type Career,
 	type CareerState,
@@ -14,7 +15,7 @@ import {
 import { acceptOffer, declineOffer } from "./club-change";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
-import { lapseOffers } from "./offer-flow";
+import { updateOffers } from "./offer-flow";
 import { careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
 import { currentSeason } from "./sacking-state";
@@ -23,12 +24,15 @@ import { assignStaff } from "./staff";
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
 
+// A different league can finish a split without a verdict for the user.
+const isBoardResult = ({ type }: { type: string }) =>
+	type === "competition.stageFinished" || type === "competition.qualified";
+
 /**
  * A season command on the career's season; before the career, `wrong-action`.
- * The board's verdicts that its results allow close the same block (plan 14,
- * O3), and the sacking they bring with the last one (§6, D7), then the
- * offers whose day it played (O11). A sacked user has no club to play with
- * (D8).
+ * The same block records verdicts and sackings (O3, D7), then expires old
+ * offers and draws those of newly vacant clubs (O11, O12). A sacked user
+ * has no club to play with (D8).
  */
 const inSeason =
 	<P>(
@@ -36,9 +40,7 @@ const inSeason =
 	): CommandHandler<CareerState, P> =>
 	(state, payload) => {
 		const { career } = state;
-		if (!career)
-			return { ok: false, error: { code: "wrong-action", params: {} } };
-		if (career.sacked)
+		if (!career || career.sacked)
 			return { ok: false, error: { code: "wrong-action", params: {} } };
 		const outcome = handler(career.season, payload);
 		if (!outcome.ok) return outcome;
@@ -54,11 +56,18 @@ const inSeason =
 		const resolved = verdicts.length
 			? [...career.verdicts, ...verdicts]
 			: career.verdicts;
-		const sacked = sackedBy(
-			{ ...career, season, verdicts: resolved },
-			verdicts,
-		);
-		const lapsed = lapseOffers(career.offers, season.season);
+		const sacked = verdicts.length
+			? sackedBy({ ...career, season, verdicts: resolved })
+			: null;
+		const ai = outcome.facts.some(isBoardResult)
+			? applyAiVerdicts(career, season.season)
+			: {
+					aiBoards: career.aiBoards,
+					managers: career.managers,
+					vacancies: [],
+					facts: [],
+				};
+		const offers = updateOffers(career, season, ai.vacancies);
 		return {
 			ok: true,
 			state: {
@@ -67,8 +76,10 @@ const inSeason =
 					...career,
 					season,
 					verdicts: resolved,
+					aiBoards: ai.aiBoards,
+					managers: ai.managers,
 					sacked,
-					offers: lapsed.offers,
+					offers: offers.offers,
 				},
 			},
 			facts: [
@@ -77,24 +88,17 @@ const inSeason =
 					type: "career.objectiveResolved",
 					...verdict,
 				})),
-				...(sacked && !career.sacked
-					? [{ type: "career.sacked", ...sacked }]
-					: []),
-				...lapsed.facts,
+				...(sacked ? [{ type: "career.sacked", ...sacked }] : []),
+				...ai.facts,
+				...offers.facts,
 			],
 		};
 	};
 
-/**
- * The sacking the verdicts of this block bring: when the last objective of the
- * season is resolved, the option is on, the trust is zero and it is not the
- * first season (D10).
- */
-function sackedBy(career: Career, fresh: readonly unknown[]): Career["sacked"] {
-	const { objectives, verdicts, history, sacking, sacked } = career;
-	if (sacked || !sacking || !fresh.length || history.length === 0)
-		return sacked;
-	if (verdicts.length < objectives.length) return sacked;
+/** Each new verdict can end the stint, except in its first season (D10). */
+function sackedBy(career: Career): Career["sacked"] {
+	const { history, sacking } = career;
+	if (!sacking || !history.length) return null;
 	const season = currentSeason(career);
 	const reason = season && sackingReason([...history, season]);
 	return season && reason ? { season: season.season, reason } : null;

@@ -208,7 +208,7 @@ export function RunProgress({
 				</b>
 				<span className="min-w-0 truncate text-muted">{goal}</span>
 				<span className="ml-auto shrink-0 text-muted tabular-nums">
-					{t("competition.advance.days", { done, total })}
+					{t("competition.advance.days", { done, count: total })}
 				</span>
 			</p>
 			<div

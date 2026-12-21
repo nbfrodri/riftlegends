@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { careerLibrary, openCareer } from "@rift-legends/persistence";
 import { describe, expect, it } from "vitest";
 import { careerFolder, type Point, playCareer } from "./career.fixtures";
 
@@ -33,7 +35,7 @@ const rowsOf = (rows: readonly Row[], year: number) =>
 		.map(({ id, record }) => ({ id: id.slice(`${year}:`.length), record }));
 
 describe("a career that plays two seasons (#1429)", () => {
-	it("keeps every series of the first season as it was played", () => {
+	it("keeps the first season through preseason, another year and export/import (P10)", async () => {
 		const first = playCareer(hosts, {
 			seed: 5,
 			league,
@@ -45,7 +47,7 @@ describe("a career that plays two seasons (#1429)", () => {
 			league,
 			seasons: 2,
 			done: never,
-			close: never,
+			close: (at) => at.preseason,
 		});
 		const firstRows: Row[] = first.saved().series;
 		const series: Row[] = both.saved().series;
@@ -61,6 +63,40 @@ describe("a career that plays two seasons (#1429)", () => {
 			.filter(({ type }) => type === "season.created")
 			.map(({ year }) => year);
 		expect(years).toEqual([2026, 2027]);
+		const store = openCareer(join(hosts.folder(), `${both.id}.sqlite`));
+		const { boardFacts } = store.load();
+		store.close();
+		expect(boardFacts).toEqual([
+			...first.facts.filter(
+				({ type }) =>
+					type === "competition.stageFinished" ||
+					type === "competition.qualified",
+			),
+			both.facts.find(
+				({ type, year }) => type === "season.created" && year === 2027,
+			),
+		]);
+		expect(both.closes.all).toBeGreaterThan(0);
+		const read = (id: string) => {
+			const store = openCareer(join(hosts.folder(), `${id}.sqlite`));
+			try {
+				return store.projections();
+			} finally {
+				store.close();
+			}
+		};
+		const before = read(first.id);
+		const after = read(both.id);
+		for (const key of ["honours", "placings", "rosters", "moves"] as const) {
+			expect(after[key].filter((r) => r.year === 2026)).toEqual(before[key]);
+			if (key !== "moves")
+				expect(after[key].some((r) => r.year === 2027)).toBe(true);
+		}
+		const library = careerLibrary(hosts.folder());
+		const file = join(forks.folder(), "history.rlcareer");
+		await library.export(both.id, file);
+		library.import("rebuilt", file);
+		expect(read("rebuilt")).toEqual(after);
 	});
 
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {

@@ -57,6 +57,10 @@ const rows = (id: string, sql: string) => {
 const savedManagers = (id: string): { team: string | null }[] =>
 	JSON.parse(rows(id, "SELECT state FROM state")[0].state).managers;
 
+/** The players of the career's content copy. */
+const savedPlayers = (id: string): unknown =>
+	JSON.parse(rows(id, "SELECT json FROM content")[0].json).content.players;
+
 describe("the careers of every earlier format (#968)", () => {
 	it("keeps a frozen career from v2 to the version before this one", () => {
 		for (let version = 2; version < SCHEMA_VERSION; version++)
@@ -67,7 +71,7 @@ describe("the careers of every earlier format (#968)", () => {
 		const id = place(name);
 		const before = rows(id, "SELECT position, type, fact FROM facts");
 		const saved = rows(id, "SELECT position FROM state")[0].position;
-		const content = rows(id, "SELECT json FROM content");
+		const players = savedPlayers(id);
 
 		const first = client(host({ packaged: false }));
 		const loaded = first.attempt("career.load", { id });
@@ -115,8 +119,7 @@ describe("the careers of every earlier format (#968)", () => {
 		expect(again.position()).toBeGreaterThan(position);
 		expect(savedManagers(id)).toEqual(managers);
 		// v16 gains personalities in memory only, even after both saves (#1614).
-		if (name === "schema-v16.sql")
-			expect(rows(id, "SELECT json FROM content")).toEqual(content);
+		if (name === "schema-v16.sql") expect(savedPlayers(id)).toEqual(players);
 	});
 });
 

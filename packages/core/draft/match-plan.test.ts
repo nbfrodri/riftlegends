@@ -78,6 +78,37 @@ describe("match.plan", () => {
 		},
 	);
 
+	it("tells what each composition goes for, and nothing for one without a plan (#355)", () => {
+		const state = drafted(loaded(), ["coach", null]);
+		const own = state.draft?.roles.red;
+		const shaped = {
+			...state,
+			content: {
+				...fictionalContent,
+				champions: fictionalContent.champions.map((champion) => ({
+					...champion,
+					power: "mid" as const,
+					kit: champion.id === own?.mid ? (["aoe"] as const).slice() : [],
+					ccKinds: [],
+					archetypes:
+						champion.id === own?.top || champion.id === own?.jungle
+							? (["engage"] as const).slice()
+							: [],
+				})),
+			},
+		};
+		const answer = plan(shaped);
+		if (!answer.ok) throw new Error("a plan");
+		const { own: mine, rival } = (answer.view as MatchPlan).compositions;
+		expect(mine.identities).toEqual(["collapse"]);
+		expect(mine.plays[0]).toEqual({
+			play: "engage",
+			when: "from14",
+			percent: 70,
+		});
+		expect(rival).toEqual({ identities: [], plays: [] });
+	});
+
 	it("only gives reasons that support each lever's chosen direction, strongest first", () => {
 		const state = drafted(loaded(), ["coach", null]);
 		const own = state.draft?.picks.red ?? [];
@@ -137,7 +168,13 @@ describe("match.plan", () => {
 			}),
 		).toEqual({
 			ok: true,
-			view: { game: 1, team: "forge", strategy: balanced, causes: [] },
+			view: {
+				game: 1,
+				team: "forge",
+				strategy: balanced,
+				causes: [],
+				compositions: { own: expect.anything(), rival: expect.anything() },
+			},
 		});
 	});
 
@@ -205,4 +242,18 @@ describe("match.plan", () => {
 			expect(run(state, "match.play", {}).ok).toBe(true);
 		},
 	);
+});
+
+it("checks result prerequisites before resolving the compositions", () => {
+	const state = drafted(loaded(), ["coach", null]);
+	for (const missing of [{ config: null }, { draft: null }]) {
+		expect(plan({ ...state, ...missing })).toMatchObject({
+			ok: false,
+			error: { code: "wrong-action", params: { expected: "result" } },
+		});
+	}
+	expect(plan({ ...state, content: null })).toMatchObject({
+		ok: false,
+		error: { code: "invalid-command", params: { path: "content" } },
+	});
 });

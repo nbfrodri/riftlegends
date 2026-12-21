@@ -1,5 +1,6 @@
 import { type MatchEvent, mapSnapshot } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { nexusAt } from "./fixtures/nexus";
 import { matchSetup } from "./fixtures/setup";
 import { type Contest, MATCH_CONTESTS, matchDuration, playMatch } from "./loop";
 import { playGame } from "./play";
@@ -55,36 +56,46 @@ describe("map snapshots (Q4)", () => {
 		}
 	});
 
+	/** The last snapshot has the player ids, K/D/A and gold of `match.ended`. */
+	const expectSameEnd = (
+		{ snapshots, facts }: ReturnType<typeof playGame>,
+		message: string,
+	) => {
+		const ended = facts.find((fact) => fact.type === "match.ended");
+		if (!ended) throw new Error("missing match.ended");
+		const players = ended.players as {
+			player: string;
+			kills: number;
+			deaths: number;
+			assists: number;
+			gold: number;
+		}[];
+		expect(snapshots.at(-1)?.players, message).toMatchObject(
+			players.map(({ player, kills, deaths, assists, gold }) => ({
+				player,
+				kills,
+				deaths,
+				assists,
+				gold,
+			})),
+		);
+	};
+
 	it("ends with the same player ids, K/D/A and gold as match.ended", () => {
-		let endsOnMinuteBoundary = false;
-		for (let seed = 1; seed <= 400; seed++) {
-			const { snapshots, facts } = playGame(matchSetup({ seed }));
-			const ended = facts.find((fact) => fact.type === "match.ended");
-			if (!ended) throw new Error("missing match.ended");
-			endsOnMinuteBoundary ||= Number(ended.duration) % 60 === 0;
-			const players = ended.players as {
-				player: string;
-				kills: number;
-				deaths: number;
-				assists: number;
-				gold: number;
-			}[];
-			expect(snapshots.at(-1)?.players, `seed ${seed}`).toMatchObject(
-				players.map(({ player, kills, deaths, assists, gold }) => ({
-					player,
-					kills,
-					deaths,
-					assists,
-					gold,
-				})),
-			);
-			// Check at least 64 games and cover the final tick of passive gold.
-			if (seed >= 64 && endsOnMinuteBoundary) break;
-		}
-		expect(
-			endsOnMinuteBoundary,
-			"expected a game to end on an exact minute",
-		).toBe(true);
+		for (let seed = 1; seed <= 64; seed++)
+			expectSameEnd(playGame(matchSetup({ seed })), `seed ${seed}`);
+	});
+
+	it("ends with them too when the game ends on an exact minute, without its passive gold", () => {
+		const game = playGame(matchSetup({ seed: 1 }), [
+			...MATCH_CONTESTS,
+			nexusAt(26),
+		]);
+		expect(game.facts.at(-1)).toMatchObject({
+			type: "match.ended",
+			duration: 25 * 60,
+		});
+		expectSameEnd(game, "nexus at 25:00");
 	});
 
 	it("never decreases any player's K/D/A, gold or CS", () => {

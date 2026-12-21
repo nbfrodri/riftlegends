@@ -114,6 +114,8 @@ export type DataTableProps<Row extends RowData> = FilterProps & {
 	emptyText: string;
 	/** Locale for text sorting; defaults to the runtime's. */
 	locale?: string;
+	sortable?: boolean;
+	isCurrent?: (row: Row) => boolean;
 	className?: string;
 	/** Makes rows open something on click, Enter or Space. */
 	onRowActivate?: (row: Row) => void;
@@ -159,6 +161,8 @@ export function DataTable<Row extends RowData>({
 	emptyText,
 	countLabel,
 	locale,
+	sortable = true,
+	isCurrent,
 	className,
 	onRowActivate,
 	rowActionLabel,
@@ -268,7 +272,12 @@ export function DataTable<Row extends RowData>({
 
 	const onRowKeyDown = (event: KeyboardEvent, index: number) => {
 		const row = rows[index];
-		if (onRowActivate && row && (event.key === "Enter" || event.key === " ")) {
+		if (
+			event.target === event.currentTarget &&
+			onRowActivate &&
+			row &&
+			(event.key === "Enter" || event.key === " ")
+		) {
 			event.preventDefault();
 			onRowActivate(row.original);
 			return;
@@ -343,7 +352,9 @@ export function DataTable<Row extends RowData>({
 								{group.headers.map(({ column }) => {
 									const sorted = column.getIsSorted();
 									const help = helpOf.get(column.id);
-									const sortButton = (
+									const sortButton = !sortable ? (
+										<span>{column.columnDef.header as string}</span>
+									) : (
 										<button
 											type="button"
 											onClick={column.getToggleSortingHandler()}
@@ -412,6 +423,7 @@ export function DataTable<Row extends RowData>({
 									aria-rowindex={index + 2}
 									data-row-id={row.id}
 									tabIndex={isTabStop ? 0 : -1}
+									aria-current={isCurrent?.(row.original) || undefined}
 									data-active={isTabStop}
 									data-odd={index % 2 === 1}
 									aria-description={rowActionLabel?.(row.original)}
@@ -425,6 +437,8 @@ export function DataTable<Row extends RowData>({
 										rowHeight,
 										"hover:bg-surface focus-visible:outline-3 focus-visible:outline-action focus-visible:-outline-offset-3 data-[active=true]:bg-surface",
 										index % 2 === 1 && "bg-canvas/50",
+										isCurrent &&
+											"aria-current:bg-action/15 aria-current:font-semibold",
 										onRowActivate && "cursor-pointer",
 									)}
 								>
