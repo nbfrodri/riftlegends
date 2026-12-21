@@ -70,6 +70,22 @@ const keySteps: Record<string, number> = {
 	ArrowDown: 7,
 };
 
+function navigationDay(key: string, { mode, year, day }: GridProps) {
+	if (key in keySteps) return day + (keySteps[key] as number);
+	switch (key) {
+		case "Home":
+			return day - weekdayOf(year, day);
+		case "End":
+			return day + 6 - weekdayOf(year, day);
+		case "PageUp":
+			return stepDay(mode, year, day, -1);
+		case "PageDown":
+			return stepDay(mode, year, day, 1);
+		default:
+			return undefined;
+	}
+}
+
 export function CalendarGrid(props: GridProps) {
 	const { mode, year, day, title, follow, onDay } = props;
 	const { i18n } = useTranslation();
@@ -98,26 +114,15 @@ export function CalendarGrid(props: GridProps) {
 			?.focus();
 	}, [day, follow]);
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	function onKeyDown(event: KeyboardEvent<HTMLTableElement>) {
 		const target = event.target as HTMLElement;
 		if (target.getAttribute("role") !== "gridcell") return;
-		const weekday = weekdayOf(year, day);
-		const next =
-			event.key in keySteps
-				? day + (keySteps[event.key] as number)
-				: event.key === "Home"
-					? day - weekday
-					: event.key === "End"
-						? day + 6 - weekday
-						: event.key === "PageUp" || event.key === "PageDown"
-							? stepDay(mode, year, day, event.key === "PageUp" ? -1 : 1)
-							: undefined;
 		if (event.key === "Enter" || event.key === " ") {
 			event.preventDefault();
 			onDay(day, "day");
 			return;
 		}
+		const next = navigationDay(event.key, props);
 		if (next === undefined) return;
 		event.preventDefault();
 		follow.current = true;
@@ -207,7 +212,30 @@ function useMonthRowHeight(
 	return weeks === 0 ? 0 : height;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function daySeries(
+	series: readonly ScheduleSlot[],
+	month: boolean,
+	fit: number,
+) {
+	// The month shows the leagues of the day and the series that fit its row
+	// (#990); the rest are «N more», next to the day number.
+	const shown = month ? series.slice(0, fit) : series;
+	const hidden = series.length - shown.length;
+	const leagues = [...new Set(series.map(({ competition }) => competition))];
+	return { shown, hidden, leagues };
+}
+
+function isInMonth(year: number, day: number, cell: number) {
+	const { first, last } = periodOf("month", year, day);
+	return cell >= first && cell <= last;
+}
+
+function dayLabelKey(count: number) {
+	return count
+		? "competition.calendar.daySeries"
+		: "competition.calendar.dayEmpty";
+}
+
 function DayCell({
 	cell,
 	fit,
@@ -224,17 +252,14 @@ function DayCell({
 	const { t, i18n } = useTranslation();
 	const series = byDay.get(cell) ?? [];
 	const isToday = cell === today;
-	const inMonth =
-		mode === "week" ||
-		(cell >= periodOf("month", year, day).first &&
-			cell <= periodOf("month", year, day).last);
-	// The month shows the leagues of the day and the series that fit its row
-	// (#990); the rest are «N more», next to the day number.
 	const month = mode === "month";
-	const shown = month ? series.slice(0, fit) : series;
-	const hidden = series.length - shown.length;
-	const leagues = [...new Set(series.map(({ competition }) => competition))];
-	const stop = (event: MouseEvent) => event.stopPropagation();
+	const { shown, hidden, leagues } = daySeries(series, month, fit);
+
+	function openDay(event: MouseEvent) {
+		event.stopPropagation();
+		onDay(cell, "day");
+	}
+
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: the grid handles the keys of its cells.
 		<td
@@ -243,15 +268,10 @@ function DayCell({
 			data-day={cell}
 			tabIndex={cell === day ? 0 : -1}
 			aria-current={isToday ? "date" : undefined}
-			aria-label={t(
-				series.length
-					? "competition.calendar.daySeries"
-					: "competition.calendar.dayEmpty",
-				{
-					date: dayInWords(year, cell, i18n.language),
-					count: series.length,
-				},
-			)}
+			aria-label={t(dayLabelKey(series.length), {
+				date: dayInWords(year, cell, i18n.language),
+				count: series.length,
+			})}
 			onClick={() => onDay(cell)}
 			className={cn(
 				"cursor-pointer border-line border-r border-b p-1.5 align-top first:border-l outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-action",
@@ -268,13 +288,12 @@ function DayCell({
 								aria-label={t("competition.calendar.openDay", {
 									date: dayInWords(year, cell, i18n.language),
 								})}
-								onClick={(event) => {
-									stop(event);
-									onDay(cell, "day");
-								}}
+								onClick={openDay}
 								className={cn(
 									"press cursor-pointer px-0.5 font-semibold tabular-nums hover:bg-line",
-									isToday || inMonth ? "text-text" : "text-muted",
+									isToday || isInMonth(year, day, cell)
+										? "text-text"
+										: "text-muted",
 								)}
 							>
 								{dayNumber(year, cell, i18n.language)}
@@ -289,10 +308,7 @@ function DayCell({
 							<button
 								type="button"
 								tabIndex={-1}
-								onClick={(event) => {
-									stop(event);
-									onDay(cell, "day");
-								}}
+								onClick={openDay}
 								className="press ml-auto cursor-pointer px-0.5 text-muted hover:bg-line hover:text-text"
 							>
 								{t("competition.calendar.more", { count: hidden })}
