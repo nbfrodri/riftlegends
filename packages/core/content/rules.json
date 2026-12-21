@@ -226,9 +226,9 @@
 			"hextech": {
 				"lane": 0,
 				"jungle": 0,
-				"fight": 30000,
-				"objective": 30000,
-				"siege": 40000
+				"fight": 0,
+				"objective": 0,
+				"siege": 8870
 			},
 			"chemtech": {
 				"lane": 0,
@@ -284,11 +284,11 @@
 		},
 		"hextechHaste": 5,
 		"hasteWorth": {
-			"lane": 0,
-			"jungle": 0,
-			"fight": 0,
-			"objective": 0,
-			"siege": 0
+			"lane": 1420,
+			"jungle": 1584,
+			"fight": 10504,
+			"objective": 4249,
+			"siege": 469
 		},
 		"vengeance": 20000
 	},
