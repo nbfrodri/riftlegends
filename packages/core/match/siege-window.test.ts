@@ -510,3 +510,68 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(share({ top: 2, mid: 2, bot: 2 })).toBe(1);
 	});
 });
+
+// #1848: after a won fight with an outer tower standing, 92 % of the towers
+// the pros take first are outer ones; the sim went for the deepest structure.
+describe("#1848 · the window takes a standing outer tower before a deeper one", () => {
+	const until = at(30, 5) + 400;
+	/** Red at minute 30 with its lanes down to `towers`, defended by `alive`, in the match of `seed`. */
+	const sieged = (
+		towers: MatchState["red"]["towers"],
+		seed: number,
+		alive = 0,
+		inhibitors = { top: 0, mid: 0, bot: 0 },
+	): MatchState => {
+		const state = base();
+		return defended(
+			{
+				...state,
+				context: { ...state.context, seed },
+				minute: 30,
+				objectives: NEVER,
+				window: window(30, 5, 400),
+				red: { ...state.red, towers, inhibitors, nexusTowers: [0, 0] },
+			},
+			alive,
+			until,
+		);
+	};
+	/** What blue's window takes, over many draws and matches. */
+	const taken = (state: (seed: number) => MatchState) =>
+		Array.from({ length: 30 }, (_, seed) =>
+			Array.from({ length: 10 }, (_, i) =>
+				stepWindow(state(seed + 1), createRng(i + 1)),
+			),
+		)
+			.flat()
+			.flatMap(({ events }) => events)
+			.map((e) => `${e.kind}${e.tier ?? ""}`);
+
+	it("goes for the outer tower of a closed lane before the base turret of an open one", () => {
+		const outer = taken((seed) => sieged({ top: 2, mid: 0, bot: 2 }, seed));
+		expect(outer).toContain("tower1");
+		expect(outer).not.toContain("tower3");
+		// With every outer tower down, the same window goes on to the base.
+		expect(taken((seed) => sieged({ top: 2, mid: 1, bot: 2 }, seed))).toContain(
+			"tower3",
+		);
+	});
+
+	it("goes for it before the inhibitor of a lane whose base turret is down", () => {
+		const outer = taken((seed) => sieged({ top: 3, mid: 0, bot: 3 }, seed));
+		expect(outer).toContain("tower1");
+		expect(outer).not.toContain("inhibitor");
+	});
+
+	it("still closes: with the base open and as few defenders as it closes with, it goes for the nexus towers", () => {
+		const closing = taken((seed) =>
+			sieged({ top: 3, mid: 0, bot: 3 }, seed, closeWithUp, {
+				top: at(40, 0),
+				mid: 0,
+				bot: 0,
+			}),
+		);
+		expect(closing).toContain("tower4");
+		expect(closing).not.toContain("tower1");
+	});
+});
