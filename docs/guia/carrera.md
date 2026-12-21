@@ -78,7 +78,7 @@ En camino: la previa con la forma de los dos equipos y el cara a cara (#816) y l
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, Mercado, Competición, Campeones y Base de datos; Plantilla, Entrenamiento, Noticias e Historial, «Próximamente» |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), Mercado, Competición, Campeones y Base de datos. Entrenamiento, Noticias e Historial, «Próximamente» |
 | Inicio | Próxima serie (clic para ver al rival), objetivos con su estado y puesto, últimas 5 series y tu clasificación |
 | Fin de temporada | El resumen de objetivos; «Continuar» abre la pretemporada del año siguiente |
 

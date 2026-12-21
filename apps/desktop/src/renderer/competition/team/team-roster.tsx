@@ -1,3 +1,4 @@
+import { ROLES } from "@rift-legends/contracts";
 import {
 	CellText,
 	DataTable,
@@ -8,7 +9,8 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { PlayerStatusIcon } from "../../assets/status-icon";
-import { useCareerSession } from "../../careers/career-session";
+import { useCareerSession, useGameDate } from "../../careers/career-session";
+import { CoreErrorMessage } from "../../core";
 import {
 	type DatabasePlayer,
 	databasePlayers,
@@ -18,6 +20,7 @@ import { PlayerPortrait } from "../../draft/board/player-card";
 import { CountryFlag } from "../../draft/country-flag";
 import { useSeriesOptions } from "../../draft/session";
 import { levelColor, levelOf } from "../../level-scale";
+import { PlayerAge, playerAge } from "../../player-age";
 import { useContentDatabase } from "../season";
 import { dpmOf, kdaRatio, type TeamProfile } from "./team-text";
 
@@ -26,17 +29,20 @@ import { dpmOf, kdaRatio, type TeamProfile } from "./team-text";
 
 type Player = TeamProfile["players"][number];
 type Line = TeamProfile["stats"]["players"][number];
-type Row = Player & { line: Line | undefined };
+type Row = Player & { birthDate?: string | undefined; line: Line | undefined };
 
 export function TeamRoster({
 	profile,
 	sessionId,
+	squad = false,
 }: {
 	profile: TeamProfile;
 	sessionId: number;
+	squad?: boolean;
 }) {
 	const { t, i18n } = useTranslation();
-	const { champions } = useSeriesOptions();
+	const date = useGameDate();
+	const { champions, teams } = useSeriesOptions();
 	const database = useContentDatabase(sessionId);
 	const cards = useMemo(
 		() =>
@@ -57,16 +63,29 @@ export function TeamRoster({
 	// Only a career's session answers the stats; a tournament's does not.
 	const career = useCareerSession();
 	const stats = career ? { sessionId, career: true } : undefined;
-	const rows = useMemo<Row[]>(
-		() =>
-			[...profile.players]
-				.sort((a, b) => Number(a.sub) - Number(b.sub))
-				.map((player) => ({
-					...player,
-					line: profile.stats.players.find((line) => line.player === player.id),
-				})),
-		[profile],
-	);
+	const rows = useMemo<Row[]>(() => {
+		// A listed substitute can start when their position has no starter.
+		const starters = new Set(
+			teams
+				.find((team) => team.id === profile.team.id)
+				?.players.map((player) => player.id),
+		);
+		const roster = squad
+			? comparable
+					.filter((player) => player.team === profile.team.id)
+					.map((player) => ({ ...player, sub: !starters.has(player.id) }))
+			: [...profile.players];
+		return roster
+			.sort(
+				(a, b) =>
+					Number(a.sub) - Number(b.sub) ||
+					ROLES.indexOf(a.role) - ROLES.indexOf(b.role),
+			)
+			.map((player) => ({
+				...player,
+				line: profile.stats.players.find((line) => line.player === player.id),
+			}));
+	}, [profile, comparable, squad, teams]);
 	const columns = useMemo<DataTableColumn<Row>[]>(
 		() => [
 			{
@@ -102,6 +121,19 @@ export function TeamRoster({
 				),
 				width: "7.5rem",
 			},
+			...(squad
+				? [
+						{
+							id: "age",
+							header: t("database.column.age"),
+							value: (row: Row) =>
+								playerAge(row.birthDate, date) ?? Number.MAX_SAFE_INTEGER,
+							cell: (row: Row) => <PlayerAge birthDate={row.birthDate} />,
+							numeric: true,
+							width: "5.25rem",
+						},
+					]
+				: []),
 			{
 				id: "level",
 				header: t("competition.team.column.rating"),
@@ -123,7 +155,9 @@ export function TeamRoster({
 			},
 			{
 				id: "games",
-				header: t("competition.standings.column.games"),
+				header: squad
+					? t("stats.leaders.games")
+					: t("competition.standings.column.games"),
 				value: (row) => row.line?.games ?? 0,
 				numeric: true,
 				width: "4.5rem",
@@ -154,8 +188,11 @@ export function TeamRoster({
 				width: "5rem",
 			},
 		],
-		[t, i18n.language],
+		[t, i18n.language, squad, date],
 	);
+	if (squad && database.error)
+		return <CoreErrorMessage error={database.error} />;
+	if (squad && !database.data) return <p role="status">{t("draft.loading")}</p>;
 	return (
 		<>
 			<DataTable
