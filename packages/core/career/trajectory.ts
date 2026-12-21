@@ -35,6 +35,8 @@ export type TrajectoryRow =
 	  }
 	| {
 			readonly kind: "sacked";
+			/** Of its fact: nothing the club does from there on counts. */
+			readonly position: number;
 			readonly year: number;
 			readonly team: string;
 			readonly day: number;
@@ -79,12 +81,14 @@ export function trajectory({
 	honours,
 }: Pick<Projections, "trajectory" | "honours">) {
 	const stints: Draft[] = [];
-	const starts: number[] = [];
+	const spans: { from: number; until: number }[] = [];
 	for (const row of rows as readonly TrajectoryRow[]) {
 		if (row.kind === "arrived") {
 			const previous = stints.at(-1);
 			if (previous?.year === row.year) previous.to = row.day;
-			starts.push(row.position);
+			const left = spans.at(-1);
+			if (left) left.until = Math.min(left.until, row.position);
+			spans.push({ from: row.position, until: Number.POSITIVE_INFINITY });
 			stints.push({
 				year: row.year,
 				team: row.team,
@@ -98,7 +102,8 @@ export function trajectory({
 			continue;
 		}
 		const stint = stints.at(-1);
-		if (!stint) continue;
+		const span = spans.at(-1);
+		if (!stint || !span || stint.sacked) continue;
 		if (row.kind === "result") {
 			const { competition, stage, rank } = row;
 			stint.results.push({ competition, stage, rank });
@@ -106,10 +111,16 @@ export function trajectory({
 			stint.objectives[row.met ? "met" : "missed"]++;
 		} else {
 			stint.sacked = { reason: row.reason };
+			span.until = row.position;
 		}
 	}
 	for (const { competition, team, position } of honours) {
-		const stint = stints[starts.filter((start) => start < position).length - 1];
+		const stint =
+			stints[
+				spans.findIndex(
+					({ from, until }) => from < position && position < until,
+				)
+			];
 		if (stint?.team === team) stint.trophies.push(competition);
 	}
 	return { stints } satisfies Trajectory;

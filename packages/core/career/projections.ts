@@ -234,6 +234,7 @@ export function projectFacts(
 			case "career.sacked":
 				trajectory.push({
 					kind: "sacked",
+					position,
 					year,
 					team,
 					day,

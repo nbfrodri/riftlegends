@@ -91,6 +91,7 @@ const trajectoryRow = z.discriminatedUnion("kind", [
 	}),
 	z.strictObject({
 		kind: z.literal("sacked"),
+		position: z.int(),
 		year: z.int(),
 		team: z.string(),
 		day: z.int(),
