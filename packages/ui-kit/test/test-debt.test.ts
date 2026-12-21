@@ -38,9 +38,11 @@ const typeDeclarations = /\btype\s+\w+\s*=[^;]+;/g;
 const sites: [string, RegExp][] = [
 	["fails", /\b(?:it|test)\.fails\b(?!\s*:)/g],
 	["misses", /(?<!===\s*)"misses"/g],
-	["skip", /\b(?:it|test|describe)\.skip\(\s*["'`]/g],
 	["x", /\b(?:xit|xtest|xdescribe)\(/g],
 ];
+// Playwright's conditional overload has a reason string as its second argument.
+const skipSite =
+	/\b(?:it|test|describe)\.skip\s*(?:\.each\s*\(|\((?![^,;{}]*,\s*["'`]))/g;
 const untilSet = /\b\w+_UNTIL_\d+\s*=\s*new Set\(\[([^\]]*)\]/g;
 const selector = /\?\s*(?:it|test)\.(?:skip|fails)\s*:/g;
 
@@ -49,6 +51,8 @@ function countSites(source: string) {
 	// The two lines that turn `"misses"` into `test.fails` name both.
 	const code = withoutComments(source).replace(typeDeclarations, " ");
 	const found: Record<string, number> = {};
+	const skipped = code.match(skipSite)?.length;
+	if (skipped) found.skip = skipped;
 	for (const [kind, pattern] of sites) {
 		let count = 0;
 		for (const line of code.split("\n")) {
@@ -96,8 +100,8 @@ function counted() {
 
 type Entry = { file: string; issue: string; count: number; line: number };
 
-function inventory() {
-	const lines = readFileSync(join(root, inventoryPath), "utf8").split("\n");
+function inventory(source = readFileSync(join(root, inventoryPath), "utf8")) {
+	const lines = source.split("\n");
 	const ceiling = Number(
 		lines.join("\n").match(/^\*\*Tope: (\d+)\*\*/m)?.[1] ?? Number.NaN,
 	);
@@ -126,6 +130,11 @@ test("the guard counts expected failures, skips and misses, and nothing else", (
 		type Status = "holds" | "misses";
 		// test.fails("commented")
 		const note = "// not a comment, test.fails";
+		test.skip(
+			"split", () => {});
+		it.skip.each(rows)("case", () => {});
+		test.skip(title, run);
+		test.skip(condition, "reason");
 		test.skip("d", () => {});
 		describe.skip("e", () => {});
 		xit("f", () => {});
@@ -141,7 +150,7 @@ test("the guard counts expected failures, skips and misses, and nothing else", (
 	expect(countSites(source)).toEqual({
 		fails: 3,
 		misses: 1,
-		skip: 2,
+		skip: 5,
 		x: 1,
 		until: 3,
 	});
@@ -150,10 +159,18 @@ test("the guard counts expected failures, skips and misses, and nothing else", (
 	).toEqual({ unfed: 1 });
 });
 
-test("the inventory has a ceiling and entries", () => {
-	const { ceiling, entries } = inventory();
+function checkInventory({ ceiling, entries }: ReturnType<typeof inventory>) {
 	expect(Number.isInteger(ceiling)).toBe(true);
-	expect(entries.length).toBeGreaterThan(0);
+	expect(entries.reduce((sum, { count }) => sum + count, 0)).toBe(ceiling);
+}
+
+test("the ceiling is the number of sites listed", () => {
+	checkInventory(inventory());
+});
+
+test("only a zero ceiling permits an empty inventory", () => {
+	expect(() => checkInventory(inventory("**Tope: 1**"))).toThrow();
+	checkInventory(inventory("**Tope: 0**"));
 });
 
 test("the test debt is not above the ceiling in the repo", () => {
@@ -187,9 +204,4 @@ test("the inventory lists every site, per file", () => {
 				`${file}: inventory ${listed.get(file) ?? 0}, source ${now.get(file) ?? 0}`,
 		);
 	expect(differences).toEqual([]);
-});
-
-test("the ceiling is the number of sites listed", () => {
-	const { ceiling, entries } = inventory();
-	expect(entries.reduce((sum, { count }) => sum + count, 0)).toBe(ceiling);
 });
