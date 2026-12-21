@@ -47,9 +47,8 @@ const DRAGON_POINTS = 20_000;
  */
 const STRUCTURE_POINTS = 9_000_000;
 /**
- * Share, in percent, a rebuilt nexus tower still counts of a fallen one: the
- * base stays open, since it is back at 40 % of its health and falls again
- * soon (#883, #904). A balance constant (K16, K4).
+ * Share, in percent, a rebuilt nexus tower still counts of a fallen one: back
+ * at 40 % of its health, it falls again soon (#883, #904; for K16 and K4).
  */
 const REBUILT_PERCENT = 80;
 /** Share of those points a fight counts for the side that opened the base (#530). */
