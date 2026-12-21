@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
-import { chooseLastSide, makeDraftMoves } from "./quick-draft-flow";
+import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
 
 // Plan 14, #816, with the real core: «Continuar» stops at the user's series
 // and opens its pre-series (S1). «Jugar el draft» plays it with the draft
@@ -42,6 +42,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	electronApp,
 }) => {
 	test.setTimeout(240_000);
+	const core = await recordCore(electronApp);
 	await page
 		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("region", { name: "Carrera" })
@@ -63,6 +64,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await button(page, "Jugar el draft").click();
 	await expect(heading(page, "Lado y orden")).toBeVisible();
 	await chooseLastSide(page);
+	const sided = await core.mark();
 	await button(page, "Confirmar decisión").click();
 	await button(page, "Ir al draft").click();
 	await expect(heading(page, "Draft")).toBeVisible();
@@ -75,7 +77,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 			.click(),
 	);
 	await expect(heading(page, "Draft")).toBeVisible();
-	await makeDraftMoves(page);
+	await makeDraftMoves(page, undefined, { core, from: sided });
 	await expect(heading(page, "Roles")).toBeVisible();
 	await button(page, "Confirmar reparto").click();
 	await expect(heading(page, "Plan de partida")).toBeVisible();

@@ -1,8 +1,9 @@
-import type { CoreError } from "@rift-legends/contracts";
 import type { Emitted, Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import type { Command, SeasonSession } from "./handlers";
 import {
 	closeDay,
+	continueDayLog,
 	openDayLog,
 	recordSeries,
 	type Slot,
@@ -10,11 +11,6 @@ import {
 } from "./season-play";
 import { playSeasonSeries } from "./season-series";
 import { projectSchedule } from "./season-views";
-
-const reject = (code: CoreError["code"], params: CoreError["params"] = {}) => ({
-	ok: false as const,
-	error: { code, params },
-});
 
 /**
  * Plays the series of a day, at most `maxSeries` of them per command, up to
@@ -35,7 +31,10 @@ export function playDay(
 	const nextDay = schedule[0]?.day;
 	if (nextDay !== day)
 		return reject("wrong-action", { expected: nextDay ?? "season.create" });
-	const log = state.dayLog?.day === day ? state.dayLog.log : openDayLog(season);
+	const log =
+		state.dayLog?.day === day
+			? continueDayLog(season, state.dayLog.log)
+			: openDayLog(season);
 	const before = log.facts.length;
 	let waiting: Slot | undefined;
 	let playing = 0;

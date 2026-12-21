@@ -2,12 +2,19 @@ import { describe, expect, it } from "vitest";
 import towers from "../content/real/pro-towers.json";
 import { abs, min } from "../math";
 import { idiv } from "../math/int";
+import { createRng } from "../rng/streams";
+import { stepWindow } from "./contests/conversion";
 import { innerTowerChance, reach, SHORT } from "./contests/reach";
-import { type Loss, pushChance, target } from "./contests/structures";
+import {
+	type Loss,
+	pushChance,
+	STRUCTURE_CONTESTS,
+	target,
+} from "./contests/structures";
 import { matchSetup } from "./fixtures/setup";
 import { NO_FALL } from "./map-state";
 import { gameSecond } from "./player-state";
-import { createMatch } from "./state";
+import { createMatch, type MatchState } from "./state";
 
 // #1478: a lane's inner tower falls on the pros' timing. A push takes it as
 // it takes the outer one, and a side goes for it in a minute as often, next
@@ -16,6 +23,15 @@ import { createMatch } from "./state";
 const SCALE = 10_000;
 const AT = gameSecond(17, 30);
 const base = createMatch(matchSetup({ seed: 7 }));
+const [push] = STRUCTURE_CONTESTS as [(typeof STRUCTURE_CONTESTS)[number]];
+/** Second of the game each objective is up: never, so a window goes for structures. */
+const NEVER = {
+	grub: 99_999,
+	dragon: 99_999,
+	herald: 99_999,
+	baron: 99_999,
+	elder: 99_999,
+};
 
 /** Red with its top outer tower down at 16:00 and nothing else. */
 const outerDown: Loss = {
@@ -101,5 +117,68 @@ describe("#1478 · inner towers on the pros' timing", () => {
 		}
 		const chance = innerTowerChance(17);
 		expect(abs(idiv(goes * SCALE, runs) - chance)).toBeLessThan(400);
+	});
+});
+
+describe("#1478 · the inner tower gate through a whole push and a whole window", () => {
+	const MINUTE = 17;
+	/** Red with its top outer tower down at 16:00 and two towers down in mid and bot: only top's inner tower is in reach before the base. */
+	const exposed = (seed: number): MatchState => {
+		const state = createMatch(matchSetup({ seed }));
+		return {
+			...state,
+			minute: MINUTE,
+			red: {
+				...state.red,
+				towers: { top: 1, mid: 2, bot: 2 },
+				towerSeconds: {
+					top: [960],
+					mid: [900, 960],
+					bot: [900, 960],
+				},
+			},
+		};
+	};
+	/** A seed whose blue side goes, or does not go, for the inner towers in minute 17. */
+	const seedWhere = (goes: boolean) => {
+		for (let seed = 1; seed < 500; seed++)
+			if (reach(exposed(seed), "blue", AT).inner === goes) return seed;
+		throw new Error(`No seed with inner ${goes}`);
+	};
+	/** Blue's inner tower falls in top over `runs` pushes of the minute. */
+	const pushed = (state: MatchState, runs: number) =>
+		Array.from({ length: runs }, (_, i) =>
+			push.resolve(state, createRng(i + 1), 5),
+		)
+			.flat()
+			.filter((e) => e.side === "blue" && e.kind === "tower" && e.tier === 2);
+	/** Blue's events over `runs` attempts of a window opened at 17:05. */
+	const windowed = (state: MatchState, runs: number) => {
+		const start = gameSecond(MINUTE, 5);
+		const open: MatchState = {
+			...state,
+			objectives: NEVER,
+			window: {
+				side: "blue",
+				at: start,
+				until: start + 400,
+				lead: 5,
+				started: true,
+			},
+		};
+		return Array.from({ length: runs }, (_, i) =>
+			stepWindow(open, createRng(i + 1)),
+		).flatMap(({ events }) => events);
+	};
+
+	it("a push takes the exposed inner tower only in a minute its side goes for it", () => {
+		expect(pushed(exposed(seedWhere(true)), 200).length).toBeGreaterThan(0);
+		expect(pushed(exposed(seedWhere(false)), 200)).toEqual([]);
+	});
+
+	it("a window takes the exposed inner tower only in a minute its side goes for it", () => {
+		const taken = windowed(exposed(seedWhere(true)), 60);
+		expect(taken.some((e) => e.kind === "tower" && e.tier === 2)).toBe(true);
+		expect(windowed(exposed(seedWhere(false)), 60)).toEqual([]);
 	});
 });

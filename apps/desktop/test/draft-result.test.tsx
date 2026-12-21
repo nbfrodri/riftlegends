@@ -299,13 +299,21 @@ describe("game result (U9)", () => {
 			expect(points > 15).toBe(line.gap);
 		});
 		const gaps = lines.flatMap((l, i) => (l.gap ? [ROLES[i]] : []));
-		if (gaps.length > 0) {
+		const calm = lines.flatMap((l, i) => (l.gap ? [] : [ROLES[i]]));
+		// Four or five roles are called as "every role" or "every role but one" (#339).
+		const call =
+			gaps.length === 0
+				? "No big differences"
+				: calm.length === 0
+					? "Big difference in every role"
+					: calm.length === 1
+						? `Big difference in every role but ${calm[0]}`
+						: undefined;
+		if (call) expect(screen.getByText(call)).toBeTruthy();
+		else
 			expect(screen.getByText(/^Big difference in /).textContent).toContain(
 				gaps[0] as string,
 			);
-		} else {
-			expect(screen.getByText("No big differences")).toBeTruthy();
-		}
 	});
 
 	test("continues to the next game", async () => {

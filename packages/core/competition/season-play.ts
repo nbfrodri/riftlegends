@@ -81,12 +81,31 @@ export interface DayLog {
 	readonly versions: PlayVersions;
 }
 
+const versionsOf = (season: RunningSeason): PlayVersions => ({
+	sim: SIM_VERSION,
+	content: season.content.version,
+});
+
 export const openDayLog = (season: RunningSeason): DayLog => ({
-	versions: { sim: SIM_VERSION, content: season.content.version },
+	versions: versionsOf(season),
 	playedDays: new Map(season.playedDays),
 	records: new Map(season.records),
 	today: new Map(),
 	facts: [],
+});
+
+/**
+ * A copy of the log of a day already started, for its next batch. The
+ * session's log stays as it was saved, so a batch whose save fails is played
+ * again (#1828); its series play with the app's versions, which a career
+ * opened by a newer app has changed since the earlier batches.
+ */
+export const continueDayLog = (season: RunningSeason, log: DayLog): DayLog => ({
+	versions: versionsOf(season),
+	playedDays: new Map(log.playedDays),
+	records: new Map(log.records),
+	today: new Map([...log.today].map(([key, results]) => [key, [...results]])),
+	facts: [...log.facts],
 });
 
 interface PlayedSeries {

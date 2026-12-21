@@ -35,6 +35,8 @@ const slow: Record<string, string[]> = {
 		"tools/data-pipeline/content.test.ts",
 		// 50 property runs of the region styles: 0.9 s of CPU (#1461).
 		"tools/data-pipeline/region-styles.test.ts",
+		// Builds the real content twice, with and without the second divisions.
+		"tools/data-pipeline/second-division-content.real.test.ts",
 	],
 	core: [
 		"packages/core/match/calibration/**/*.test.ts",
@@ -77,6 +79,10 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/presence.test.ts",
 		// 300 seeds at two skirmishing values and 800 property runs (#1590).
 		"packages/core/match/skirmishing.test.ts",
+		// The whole real content loaded, saved and read back; a real sample formatted
+		// as the report: ~0.6 s idle, past 5 s under load (#1781).
+		"packages/core/career/saved-career-real.test.ts",
+		"packages/core/test/calibration-report-coverage.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
 		"packages/core/draft/properties.test.ts",
@@ -91,6 +97,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-year.test.ts",
 		// A season played and each AI series replayed twice (#852).
 		"packages/core/competition/season-compact.test.ts",
+		// Plays a season of AI series and replays them (#1776).
+		"packages/core/competition/season-map-replay.test.ts",
 		"packages/core/competition/season-standings.test.ts",
 		"packages/core/competition/season-exhibition.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
@@ -109,6 +117,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/career-next-season.test.ts",
 		// A change of club in the middle of a season played to its end (#1101).
 		"packages/core/career/career-club-change.test.ts",
+		// Creates a career with the whole real content (plan 52, G3; #1758).
+		"packages/core/career/managers-real.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).
