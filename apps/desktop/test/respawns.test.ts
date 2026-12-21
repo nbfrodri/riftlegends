@@ -103,3 +103,11 @@ test("#1496: older logs without respawnAt have no sweep", () => {
 		new Map(),
 	);
 });
+
+test("the last equal-time kill wins even when an older event follows it", () => {
+	const latest = fight(3, 0, [
+		kill("r-top", { respawnAt: 130 }),
+		kill("r-top", { respawnAt: 140 }),
+	]);
+	expect(respawnCountdowns([latest, ...facts], 125).get("r-top")).toBe(15);
+});

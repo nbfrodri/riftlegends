@@ -12,7 +12,7 @@ export type Snapshot<S> = (
 	previous?: S,
 ) => Pick<
 	CommandRecord,
-	"state" | "gameDate" | "series" | "closedSeason" | "simVersion"
+	"state" | "gameDate" | "reached" | "series" | "closedSeason" | "simVersion"
 >;
 
 type Handled<S> = { session: Session<S>; response: Response<Fact> };

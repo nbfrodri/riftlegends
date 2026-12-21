@@ -3,7 +3,7 @@ import { writeGoldens } from "./golden";
 import { goldenCases } from "./golden-cases";
 import { proCrossingsGoldenCase } from "./pro-golden";
 import { writeScheduleToday } from "./schedule-today-golden";
-import { seasonGoldenCase, seasonYearGoldenCase } from "./season-golden";
+import { seasonGoldenCase, yearGoldenCases } from "./season-golden";
 
 // Run only by `pnpm goldens:update` (vitest.goldens.config.ts). Its name does
 // not match `*.test.ts`, so `pnpm test` never regenerates anything.
@@ -11,7 +11,7 @@ test("regenerate goldens", () => {
 	writeGoldens([
 		...goldenCases,
 		seasonGoldenCase,
-		seasonYearGoldenCase,
+		...yearGoldenCases(),
 		proCrossingsGoldenCase,
 	]);
 	writeScheduleToday();

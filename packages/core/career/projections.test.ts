@@ -98,6 +98,8 @@ function merged(batches: readonly Projections[]) {
 		batches.flatMap((rows) => rows[k] as Projections[K][number][]);
 	return {
 		honours: all("honours"),
+		rankingSeries: all("rankingSeries"),
+		rankingWeeks: all("rankingWeeks"),
 		trajectory: all("trajectory"),
 		players: add(all("players"), [
 			"year",
@@ -340,6 +342,8 @@ describe("projections of the career's facts (R1)", () => {
 			teams: [],
 			headToHead: [],
 			trajectory: [],
+			rankingSeries: [],
+			rankingWeeks: [],
 		});
 	});
 
@@ -357,6 +361,8 @@ describe("projections of the career's facts (R1)", () => {
 			teams: [],
 			headToHead: [],
 			trajectory: [],
+			rankingSeries: [],
+			rankingWeeks: [],
 		});
 	});
 

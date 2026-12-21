@@ -14,6 +14,7 @@ import {
 	careerContent,
 	careerDispatcher,
 	careerStateWith,
+	dayReached,
 	type Fact,
 	openSession,
 	parseCareer,
@@ -72,6 +73,7 @@ function gameDate({ career }: CareerState) {
 export const careerSnapshot: Snapshot<CareerState> = (state, previous) => ({
 	...saveCareer(state, previous),
 	gameDate: gameDate(state),
+	reached: dayReached(state),
 	simVersion: state.career?.versions.sim,
 });
 

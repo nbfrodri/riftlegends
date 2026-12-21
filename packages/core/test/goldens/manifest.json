@@ -9,6 +9,7 @@
 		"match/42.golden": "e6561b634ac60671330feb8a556fb0c83abbac24210427818e42face95292294",
 		"season/9.golden": "3742a8707b9efb58134681e9823d8de40e54d0614735a0553d9ae8692c5ea31f",
 		"season-year/9.golden": "602b6cb316744a1e50acb0a0ba3bd1ed2045421eb47e6dc8ddb301503b58425c",
+		"ranking/9.golden": "4bf587df3c1e550189f398f0bfee012bece75fb21ca8cfb8727e4e450c2ae68a",
 		"pro-crossings/2026.golden": "a6475bf559646545efb4f1814a15310f48ebb55b867a14198458f9e0077facff"
 	}
 }

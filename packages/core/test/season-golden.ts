@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import { encodeFact } from "@rift-legends/contracts";
+import { PROJECTED_FACTS, projectFacts } from "../career/projections";
 import {
 	realSeason,
 	realSeasonContentVersion,
 	replaySeason,
 } from "../competition/season-replay.fixtures";
+import { loadRealContent } from "../content";
+import type { Fact } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import { assertGolden, type GoldenCase } from "./golden";
 
@@ -66,12 +69,39 @@ const seasonYearGoldenLog = (
 	}));
 };
 
-export const seasonYearGoldenCase: GoldenCase = {
-	module: "season-year",
-	seed: SEASON_SEED,
-	content: () => realSeasonContentVersion(SEASON_SEED),
-	facts: () => seasonYearGoldenLog(replaySeason(realSeason(SEASON_SEED)).log),
-};
+// Use the very same official results as the year replay, in a career.
+export function yearRanking(log: ReturnType<typeof replaySeason>["log"]) {
+	const { match } = loadRealContent();
+	const facts: Fact[] = [
+		{ type: "career.created", team: "Gen.G", position: 0 },
+	];
+	const projected = new Set<string>(PROJECTED_FACTS);
+	for (const { fact } of log) {
+		const row = fact as Fact;
+		if (projected.has(row.type))
+			facts.push({ ...row, position: row.position + 1 });
+	}
+	const { rankingWeeks } = projectFacts(null, facts, match.teams).rows;
+	return rankingWeeks.filter((row) => row.week === rankingWeeks.at(-1)?.week);
+}
+
+/** The two goldens share one replay when regenerated, none for a header check. */
+export function yearGoldenCases(): GoldenCase[] {
+	let log: ReturnType<typeof replaySeason>["log"] | undefined;
+	const replay = () => (log ??= replaySeason(realSeason(SEASON_SEED)).log);
+	const versions = {
+		seed: SEASON_SEED,
+		content: () => realSeasonContentVersion(SEASON_SEED),
+	};
+	return [
+		{
+			...versions,
+			module: "season-year",
+			facts: () => seasonYearGoldenLog(replay()),
+		},
+		{ ...versions, module: "ranking", facts: () => yearRanking(replay()) },
+	];
+}
 
 /** Fails, naming the first differing day, when `log` differs from the golden. */
 export const assertSeasonYearGolden = (
