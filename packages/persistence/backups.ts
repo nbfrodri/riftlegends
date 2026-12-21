@@ -27,7 +27,7 @@ import { type pinCopy, writePaced } from "./snapshot";
 
 /** Monthly copies kept: the next one deletes the oldest (P1). */
 const MONTHS_KEPT = 3;
-const MONTHLY = /^month-\d{4}-\d{2}\.sqlite$/;
+const MONTHLY = /^month-\d{4}-(0[1-9]|1[0-2])\.sqlite$/;
 type Pinned = ReturnType<typeof pinCopy>;
 
 /** The month of a game date (`2026-02-01` is `2026-02`), if it is one. */
@@ -170,9 +170,10 @@ export const passes = (db: DatabaseSync) => {
 
 /**
  * The copies in `dir` whose meta reads as a career's, the last written first.
- * Half-written copies, links and other files are not copies.
+ * Half-written copies, links and other files are not copies. `read` decides
+ * whether a copy the disk cannot read is left out or throws.
  */
-export function copiesIn(dir: string): Copy[] {
+export function copiesIn(dir: string, read: typeof inspect = inspect): Copy[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir, { withFileTypes: true })
 		.filter((entry) => entry.isFile() && entry.name.endsWith(".sqlite"))
@@ -180,7 +181,7 @@ export function copiesIn(dir: string): Copy[] {
 		.filter((copy) => COPY.test(copy))
 		.flatMap((copy) => {
 			const path = join(dir, `${copy}.sqlite`);
-			const meta = inspect(path, readMeta);
+			const meta = read(path, readMeta);
 			if (!meta) return [];
 			const savedAt = statSync(path).mtime.toISOString();
 			return [

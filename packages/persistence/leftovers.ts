@@ -64,24 +64,43 @@ export function parkSafety(dir: string, part: string) {
 const isSpentUndo = (folder: string, id: string, name: string) => {
 	if (!name.endsWith(".undo")) return false;
 	const part = name.replace(/undo$/, "tmp");
-	return (
-		CAREER_TEMPORARY.exec(part)?.[1] === id && !existsSync(join(folder, part))
-	);
+	if (CAREER_TEMPORARY.exec(part)?.[1] !== id) return false;
+	try {
+		return !lstatSync(join(folder, part), { throwIfNoEntry: false });
+	} catch {
+		// Not read is not gone: the undo may be the only copy left.
+		return false;
+	}
 };
 
-/** Only an unpublished career still has its temporary at startup. */
+/**
+ * Gives `safety` back the copy a restore parked. Only a restore that was not
+ * published still has its temporary, `part`.
+ */
 const recoverRestore = (part: string) => {
 	if (!part.endsWith(".tmp")) return;
 	const id = CAREER_TEMPORARY.exec(basename(part))?.[1];
 	if (!id) return;
-	const backups = join(dirname(part), "backups");
-	if (!lstatSync(backups, { throwIfNoEntry: false })?.isDirectory()) return;
-	const dir = join(backups, id);
-	if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return;
+	const dir = join(dirname(part), "backups", id);
 	const previous = undoPath(dir, part);
 	if (lstatSync(previous, { throwIfNoEntry: false })?.isFile())
 		finish(previous, join(dir, "safety.sqlite"));
 };
+
+/**
+ * Finishes the rollback of a restore of `id` that failed in this session, so
+ * no later start puts its old safety copy over a newer one.
+ */
+export function recoverRestores(folder: string, id: string) {
+	for (const name of readdirSync(folder)) {
+		if (!name.endsWith(".tmp") || CAREER_TEMPORARY.exec(name)?.[1] !== id)
+			continue;
+		const part = join(folder, name);
+		if (isWriting(part)) continue;
+		recoverRestore(part);
+		rmSync(part, { force: true });
+	}
+}
 
 const ownedByCareers = (name: string) => {
 	const imported = IMPORT.exec(name)?.[1];
