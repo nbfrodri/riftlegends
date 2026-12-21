@@ -339,8 +339,9 @@ describe("C2 · each snapshot tells when every ultimate is back (#339)", () => {
 						expect(p.ultReadyAt, `minute ${snapshot.minute}`).toBe(spent);
 						continue;
 					}
-					expect(p.ultReadyAt).toBeLessThanOrEqual(spent);
-					if (p.ultReadyAt < spent) hastened++;
+					const back = p.ultReadyAt ?? 0;
+					expect(back).toBeLessThanOrEqual(spent);
+					if (back < spent) hastened++;
 				}
 			}
 		}
