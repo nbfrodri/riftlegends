@@ -4,7 +4,6 @@ import timelines from "../content/real/timelines.json";
 import { diveOdds } from "./contests/dive";
 import { dragonChance, objectiveBonuses } from "./contests/objectives";
 import { roamChance } from "./contests/roam";
-import { SIDE_PRESSURE_CONTEST } from "./contests/siege";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
@@ -129,6 +128,7 @@ describe("the chances of the plays are rules of the content (#1347)", () => {
 		const after = applyEvents(stateWith(siege({ pitPriority: 4321 }), 20), [
 			{
 				kind: "siege",
+				game: 1,
 				side: "blue",
 				zone: "lane-bot",
 				tier: 2,
@@ -150,7 +150,8 @@ describe("the chances of the plays are rules of the content (#1347)", () => {
 		).toBe(4321);
 
 		const pressures = (lanePressure: number) =>
-			played(siege({ lanePressure }), [SIDE_PRESSURE_CONTEST])
+			played(siege({ lanePressure }))
+				.filter((e) => e.kind === "siege")
 				.flatMap((e) => e.causes)
 				.filter((c) => c.key === "lanePressure" && c.points !== 0);
 		expect(pressures(0)).toHaveLength(0);

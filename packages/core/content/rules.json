@@ -179,5 +179,19 @@
 	"earlyFadeFrom": 20,
 	"earlyFadeTo": 30,
 	"earlyFadePoints": 150000,
+	"plays": {
+		"dragon": { "first": 2525, "later": 5590 },
+		"grub": { "contest": 5000, "split": 2400 },
+		"gank": {
+			"chance": 1100,
+			"skirmishing": 50,
+			"lanePressure": 50,
+			"tempo": { "slow": -1000, "balanced": 0, "fast": 1000 }
+		},
+		"soloKill": 1300,
+		"roam": 8700,
+		"diveTurret": 3800000,
+		"siege": { "pitPriority": 1500000, "lanePressure": 1500 }
+	},
 	"blueSide": 80000
 }

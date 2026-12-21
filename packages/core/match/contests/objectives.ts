@@ -20,22 +20,8 @@ export type Objective = "dragon" | "herald" | "baron" | "elder";
 /** Chance, per 10,000 and minute, that a spawned baron or elder is contested without a fight. */
 const UNFORCED_PIT = 2500;
 
-/**
- * Chance, per 10,000 and whole minute, that a spawned dragon is contested:
- * the first one and the rest, from how long the 2026 pros leave each dragon
- * up (`timelines.json`, K35 `dragonWait`; #1197). The takes after a won
- * fight are out of it: the window of that fight adds its own (#1347).
- */
-export const UNFORCED_DRAGON = { first: 2525, later: 5590 } as const;
-
 /** Edge of a team whose strategy puts this objective first. A balance constant. */
 const PRIORITY_POINTS = 30_000;
-/**
- * Edge of a team that sieged a lane next to the pit in this minute or the
- * last (plan 45, E3). A balance constant: the sieging team takes the pit's
- * next objective about as often as the pros' pokes do (61 %).
- */
-const SIEGE_PRIORITY_POINTS = 1_500_000;
 
 type Pit = Objective | "grub";
 
@@ -111,12 +97,14 @@ export function pitChance(state: MatchState, at: number, base = UNFORCED_PIT) {
 /**
  * Chance, per 10,000, that a spawned dragon is contested at `at` (#1197): the
  * pro chance of the seconds of the minute it is up (#1347), and more often
- * with ultimates ready, as the baron and the elder.
+ * with ultimates ready, as the baron and the elder. The takes after a
+ * won fight are out of it: the window of that fight adds its own.
  */
 export function dragonChance(state: MatchState, at: number) {
 	const [from, to] = pitWindow(state, "dragon") ?? [0, 60];
 	const first = state.blue.drakes.length + state.red.drakes.length === 0;
-	const perMinute = first ? UNFORCED_DRAGON.first : UNFORCED_DRAGON.later;
+	const { dragon } = state.context.rules.plays;
+	const perMinute = first ? dragon.first : dragon.later;
 	return pitChance(state, at, chanceWithin(perMinute, to - from));
 }
 
@@ -128,13 +116,14 @@ export function dragonChance(state: MatchState, at: number) {
 export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	const favoured = priorityOf(kind);
 	const side = pitSide(kind);
+	const siege = state.context.rules.plays.siege.pitPriority;
 	const of = (team: Side): MatchCause[] => [
 		...(state.context[team].strategy.objectives === favoured
 			? [{ key: "strategy", points: PRIORITY_POINTS } as const]
 			: []),
 		...(side[team] ? [side[team]] : []),
 		...(pitPriority(state.sieges, favoured, team, at)
-			? [{ key: "lanePressure", points: SIEGE_PRIORITY_POINTS } as const]
+			? [{ key: "lanePressure", points: siege } as const]
 			: []),
 		...planCause(state, team, "pit"),
 	];
@@ -212,7 +201,7 @@ const grub = (calendar: Calendar): Contest => ({
 			at,
 		);
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
-		const split = roll(rng, calendar.grubSplit);
+		const split = roll(rng, calendar.grubSplit(state));
 		const grubs = { blue: 0, red: 0, [winner]: split ? GRUBS - 1 : GRUBS };
 		if (split) grubs[winner === "blue" ? "red" : "blue"] = 1;
 		const { grub: pay } = state.context.rules.economy;

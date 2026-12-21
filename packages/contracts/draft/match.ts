@@ -430,6 +430,51 @@ const deathTimer = z.strictObject({
 	cap: z.int().min(0).max(100_000),
 });
 
+/** Fixed-point points of an edge: far below what exact arithmetic needs. */
+const edgePoints = z.int().min(0).max(100_000_000);
+/** What a trait or a tempo moves a chance by, per 10,000 of it. */
+const shift = z.int().min(-10_000).max(10_000);
+
+/**
+ * How often the plays of a map happen and what decides them (#1347; plan 35
+ * and plan 45). Chances are per 10,000.
+ */
+const plays = z.strictObject({
+	/**
+	 * Chance that a spawned dragon is contested without a fight won before it,
+	 * in a whole minute: the first of the game and the rest. From how long the
+	 * 2026 pros leave each one up (`timelines.json`, K35 `dragonWait`).
+	 */
+	dragon: z.strictObject({ first: share, later: share }),
+	grub: z.strictObject({
+		/** Chance that they are contested in a whole minute they are up (K67). */
+		contest: share,
+		/** Chance that the loser still takes one (2-1). */
+		split: share,
+	}),
+	gank: z.strictObject({
+		/** Chance in each minute from 3 to 14, before what the teams bring (K65). */
+		chance: share,
+		/** What each point of the jungler's above 50 adds to it. */
+		skirmishing: shift,
+		lanePressure: shift,
+		/** What each team's tempo adds to it. */
+		tempo: z.strictObject({ slow: shift, balanced: shift, fast: shift }),
+	}),
+	/** Chance that a lane contest won in a duel ends in a kill (K63 and K6). */
+	soloKill: share,
+	/** Scale of the pros' chance of a roam after a kill in a lane (0.38 a game). */
+	roam: share,
+	/** Points of the tower for the defender of a dive (K68). */
+	diveTurret: edgePoints,
+	siege: z.strictObject({
+		/** Points at the pit for who sieged a lane next to it (61 % take it). */
+		pitPriority: edgePoints,
+		/** Points per point above 50 of a side's mean lane pressure. */
+		lanePressure: z.int().min(0).max(1_000_000),
+	}),
+});
+
 /** How much each role counts in a contest, per 10,000 (issue #529). */
 const presenceWeight = z.int().min(0).max(10_000);
 const presenceTable = z
@@ -651,7 +696,9 @@ export const matchContent = z
 			/** Minute the fade is complete. */
 			earlyFadeTo: z.int().min(1),
 			/** What a complete fade takes per early champion, in fixed-point points. */
-			earlyFadePoints: z.int().min(0).max(100_000_000),
+			earlyFadePoints: edgePoints,
+			/** How often the plays of a map happen (#1347). */
+			plays,
 			/** Edge of the blue side, in fixed-point points (30,000 = 3 points). */
 			blueSide: points,
 		}),
