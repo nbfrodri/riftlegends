@@ -1,12 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
+import { rateSeason } from "./legend-prime.ts";
 import {
 	leagueId,
 	legendDecision,
 	legendPool,
 	parseLegends,
 	primeOf,
-	rateSeason,
 } from "./legends.ts";
 
 const candidate = {

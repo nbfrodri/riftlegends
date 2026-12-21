@@ -10,6 +10,7 @@ import { internationals } from "./internationals.ts";
 import { writeItemBuilds } from "./item-builds.ts";
 import { writeLeagueFormats } from "./league-formats.ts";
 import { writeLeagueLogos } from "./league-logos.ts";
+import { writeLegends } from "./legend-content.ts";
 import { writeLogos } from "./logos.ts";
 import { nationalities } from "./nationality.ts";
 import { writePhotos } from "./photos.ts";
@@ -57,7 +58,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -102,7 +103,19 @@ try {
 				return fetch(input, options);
 			}) satisfies typeof fetch,
 		};
-		if (positionals[0] === "photos") {
+		if (positionals[0] === "legends") {
+			const client = new Client({
+				...imageOptions,
+				cacheDir: join(historyDir, "legends"),
+			});
+			const count = await writeLegends(
+				client,
+				cacheDir,
+				outputDir,
+				await snapshotSeason(outputDir),
+			);
+			console.log(`${count} legends`);
+		} else if (positionals[0] === "photos") {
 			const result = await writePhotos(imageOptions);
 			console.log(`${result.photos} of ${result.players} player photos`);
 			for (const miss of result.unmatched)
