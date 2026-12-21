@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import innerTowers from "../content/real/pro-inner-towers.json";
 import towers from "../content/real/pro-towers.json";
 import { abs, min } from "../math";
 import { idiv } from "../math/int";
@@ -12,18 +11,14 @@ import {
 	STRUCTURE_CONTESTS,
 	target,
 } from "./contests/structures";
-import { withBaron } from "./fixtures/baron";
-import { defended } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { NO_FALL } from "./map-state";
 import { gameSecond } from "./player-state";
-import { createMatch, LANES, type MatchState } from "./state";
+import { createMatch, type MatchState } from "./state";
 
 // #1478: a lane's inner tower falls on the pros' timing. A push takes it as
 // it takes the outer one, and a side goes for it in a minute as often, next
 // to the outer towers, as the pros take one per minute it stands exposed.
-// From 20:00 (#1848), apart with the reach of a push (few defenders up or the
-// baron's buff) and without it.
 
 const SCALE = 10_000;
 const AT = gameSecond(17, 30);
@@ -49,11 +44,10 @@ const outerDown: Loss = {
 	plates: { top: 0, mid: 0, bot: 0 },
 };
 
-/** How often the inner towers of `inner` fall per exposed second next to the outer ones of `outer`, per 10,000. */
-function proRatio(
-	[innerFalls = 0, innerSeconds = 0]: readonly number[] = [],
-	[outerFalls = 0, outerSeconds = 0]: readonly number[] = [],
-) {
+/** The pros' inner towers per exposed second over their outer ones', per 10,000, in span `i`. */
+function proRatio(i: number) {
+	const [outerFalls = 0, outerSeconds = 0] = towers.laneTowers.outer[i] ?? [];
+	const [innerFalls = 0, innerSeconds = 0] = towers.laneTowers.inner[i] ?? [];
 	return min(
 		SCALE,
 		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
@@ -61,76 +55,20 @@ function proRatio(
 }
 
 describe("#1478 · inner towers on the pros' timing", () => {
-	it("before 20:00 a side goes for an inner tower as often, next to the outer ones, as the pros take one", () => {
-		// Minute 16 is 15:00 to 15:59; before it the first span holds too.
-		const { outer, inner } = towers.laneTowers;
-		const ratio = proRatio(inner[0], outer[0]);
-		for (const minute of [12, 16, 20])
-			for (const withReach of [true, false])
-				expect(innerTowerChance(minute, withReach)).toBe(ratio);
-		// The pros' inner towers wait: about a fifth of the outer ones' pace.
-		expect(ratio).toBeLessThan(2500);
-	});
-
-	it("from 20:00, with the reach of a push it goes as often, next to the outer ones, as the pros with it, by 5-minute span (#1848)", () => {
-		// Minute 21 is 20:00 to 20:59; minute 36 opens the last span.
-		[21, 26, 31, 36].forEach((minute, i) => {
-			const { withReach, outerWithReach } = innerTowers;
-			const ratio = proRatio(withReach[i], outerWithReach[i]);
-			expect(innerTowerChance(minute, true)).toBe(ratio);
-			expect(innerTowerChance(minute + 4, true)).toBe(ratio);
-			expect(innerTowerChance(minute, false)).toBeLessThan(ratio);
+	it("a side goes for an inner tower as often, next to the outer ones, as the pros take one, by 5-minute span from 15:00", () => {
+		// Minute 16 is 15:00 to 15:59; minute 36 opens the last span.
+		const spans = [16, 21, 26, 31, 36];
+		spans.forEach((minute, i) => {
+			expect(innerTowerChance(minute)).toBe(proRatio(i));
+			expect(innerTowerChance(minute + 4)).toBe(proRatio(i));
 		});
-		expect(innerTowerChance(50, true)).toBe(innerTowerChance(36, true));
-	});
-
-	it.each([
-		[22, 0],
-		[27, 1],
-		[32, 2],
-	])(
-		"in minute %i an even team without reach takes as many per minute a lane stands exposed as the pros (#1848)",
-		(minute, span) => {
-			const runs = 4000;
-			let taken = 0;
-			for (let seed = 1; seed <= runs; seed++) {
-				const state = {
-					...base,
-					context: { ...base.context, seed },
-					minute,
-					red: { ...base.red, towers: { top: 1, mid: 1, bot: 1 } },
-				};
-				taken += push
-					.resolve(state, createRng(seed), 5)
-					.filter(
-						(e) => e.side === "blue" && e.kind === "tower" && e.tier === 2,
-					).length;
-			}
-			const [falls = 0, seconds = 0] = innerTowers.withoutReach[span] ?? [];
-			const pro = (falls * 60) / seconds;
-			const minutes = runs * LANES.length;
-			expect(
-				(taken / minutes - pro) ** 2,
-				`${taken / minutes} against ${pro}`,
-			).toBeLessThanOrEqual((16 * pro) / minutes);
-		},
-	);
-
-	it("goes more often with few defenders up or the baron's buff, from 20:00 only (#1848)", () => {
-		const share = (minute: number, change: (state: MatchState) => MatchState) =>
-			Array.from({ length: 1000 }, (_, seed) =>
-				change({ ...createMatch(matchSetup({ seed: seed + 1 })), minute }),
-			).filter((state) => reach(state, "blue", gameSecond(minute, 30)).inner)
-				.length;
-		const alone = (state: MatchState) => state;
-		const few = (minute: number) => (state: MatchState) =>
-			defended(state, 1, gameSecond(minute + 1, 0));
-		const buffed = (minute: number) => (state: MatchState) =>
-			withBaron(state, minute + 3);
-		const late = share(23, alone);
-		expect(share(23, few(23))).toBeGreaterThan(late);
-		expect(share(23, buffed(23))).toBe(share(23, few(23)));
-		expect(share(18, few(18))).toBe(share(18, alone));
+		expect(innerTowerChance(50)).toBe(proRatio(4));
+		// Before 15:00 the first span holds it back too.
+		expect(innerTowerChance(12)).toBe(proRatio(0));
+		// The pros' inner towers wait: about a fifth of the outer ones' pace
+		// from 15:00 to 19:59, nearly the same from 25:00.
+		expect(proRatio(0)).toBeLessThan(2500);
+		expect(proRatio(2)).toBeGreaterThan(7000);
 	});
 
 	it("without going for it, a push or a window stops at the inner tower; the outer ones and the rest still fall", () => {
@@ -177,7 +115,7 @@ describe("#1478 · inner towers on the pros' timing", () => {
 			expect(reach(state, "blue", gameSecond(17, 50)).inner).toBe(first.inner);
 			if (first.inner) goes++;
 		}
-		const chance = innerTowerChance(17, false);
+		const chance = innerTowerChance(17);
 		expect(abs(idiv(goes * SCALE, runs) - chance)).toBeLessThan(400);
 	});
 });
