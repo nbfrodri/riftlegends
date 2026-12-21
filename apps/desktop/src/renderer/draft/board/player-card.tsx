@@ -308,9 +308,10 @@ export function PlayerAttributes({
 								return (
 									<div
 										key={key}
-										className={`relative flex justify-between gap-2 ${style.row} ${minor.has(key) ? "opacity-50" : ""}`}
+										className={`relative flex justify-between gap-2 ${style.row} ${minor.has(key) ? "opacity-75" : ""}`}
 									>
 										<Tooltip
+											focusable
 											heading={
 												minor.has(key)
 													? t("draft.board.lowRelevance")
@@ -318,7 +319,7 @@ export function PlayerAttributes({
 											}
 											content={attributeHelp(key, t)}
 										>
-											<dt className="min-w-0 whitespace-nowrap text-muted">
+											<dt className="min-w-0 whitespace-nowrap text-muted focus-visible:outline-offset-1">
 												<AttributeName attribute={key} />
 											</dt>
 										</Tooltip>
@@ -327,10 +328,11 @@ export function PlayerAttributes({
 										>
 											{guessed.has(key) ? (
 												<Tooltip
+													focusable
 													heading={t("draft.board.estimated")}
 													content={t("draft.board.estimatedWhy")}
 												>
-													<span className="relative">
+													<span className="relative focus-visible:outline-offset-1">
 														{value}
 														{/* #858: estimated values keep their level color; only this mark sets them apart. */}
 														<span

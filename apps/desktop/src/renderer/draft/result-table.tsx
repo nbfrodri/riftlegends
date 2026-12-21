@@ -163,6 +163,9 @@ export function StatsTable({
 										<Tooltip content={t(`draft.roles.role.${line.role}`)}>
 											<span className="flex">
 												<GameRoleIcon role={line.role} size={16} />
+												<span className="sr-only">
+													{t(`draft.roles.role.${line.role}`)}
+												</span>
 											</span>
 										</Tooltip>
 										<ChampionPortrait
