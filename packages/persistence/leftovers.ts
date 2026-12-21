@@ -166,3 +166,11 @@ export function removeLeftovers(folder: string) {
 			sweep(join(backups, entry.name), (name) => COPY_TEMPORARY.test(name));
 	}
 }
+
+/** The files SQLite keeps next to a career while it writes. */
+export const JOURNALS = ["-wal", "-shm", "-journal"] as const;
+
+export const removeFiles = (path: string) => {
+	for (const journal of JOURNALS) rmSync(`${path}${journal}`, { force: true });
+	rmSync(path, { force: true });
+};

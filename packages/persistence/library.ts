@@ -1,41 +1,41 @@
 import {
-	copyFileSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
 	realpathSync,
-	rmSync,
-	type Stats,
 	statSync,
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
 import {
 	type CareerBackup,
 	type CareerCopyStatus,
 	type CareerEntry,
 	type CareerLabel,
-	type CoreError,
 	careerId,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
-import { claimTemporary, finish } from "./atomic";
+import { finish } from "./atomic";
+import { copiesIn, passes, safetyCopy } from "./backups";
+import { careerCopies } from "./copies";
 import {
-	copiesIn,
-	monthlyCopies,
-	passes,
-	restoreCopy,
-	safetyCopy,
-} from "./backups";
-import { isLocked, saveFailure } from "./failure";
+	CareerFileError,
+	damageMarks,
+	inspectOrBusy,
+	readableOrLocked,
+	unlessLocked,
+} from "./damage";
+import { isLocked } from "./failure";
 import {
 	finishDelete,
+	JOURNALS,
 	markDeleted,
+	removeFiles,
 	removeLeftovers,
 	unmarkDeleted,
 } from "./leftovers";
-import { inspect, readCareer, readMeta, setMeta } from "./meta";
-import { LOCK_TIMEOUT, pinCopy } from "./snapshot";
+import { inspect, readMeta, setMeta } from "./meta";
+import { careerRecovery, probeCareer } from "./restore";
+import { LOCK_TIMEOUT } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -43,17 +43,16 @@ import {
 	type CommandRecord,
 	createCareer,
 	openCareer,
-	storeOf,
 } from "./store";
 import {
-	checkImport,
 	copyImport,
 	exportCareer,
-	forgetProjections,
 	MAX_IMPORT_BYTES,
 	uniqueName,
 	unpackImport,
 } from "./transfer";
+
+export { CareerFileError } from "./damage";
 
 // The career library (plan 28, #804): the careers of one folder, each in
 // `<id>.sqlite`. It lists them reading only their meta, creates a career
@@ -61,28 +60,6 @@ import {
 // a career with its journals and its backups (#808 writes them, in
 // `backups/<id>/`). It exports a career and imports a file (#810) and puts a
 // copy in a career's place (#809). An id is only ever a file name.
-
-type CareerFileCode =
-	| "unknown-career"
-	| "career-damaged"
-	| "career-too-new"
-	| "career-busy"
-	| "career-invalid"
-	| "export-failed"
-	| "ironman"
-	| "unknown-backup";
-
-/** Why the library refuses a career; its code is the core error the host answers. */
-export class CareerFileError extends Error {
-	constructor(
-		readonly code: CareerFileCode,
-		readonly id: string,
-		readonly params: CoreError["params"] = {},
-	) {
-		super(`${code}: ${id}`);
-		this.name = "CareerFileError";
-	}
-}
 
 /** A new career: the library stamps when it was opened. */
 interface NewCareer {
@@ -169,9 +146,6 @@ export interface CareerLibrary {
 }
 
 const EXTENSION = ".sqlite";
-/** The files SQLite keeps next to a career while it writes. */
-const JOURNALS = ["-wal", "-shm", "-journal"] as const;
-
 const isId = (id: string) => careerId.safeParse(id).success;
 
 /** The real path of `path`, with case folded where the disk ignores it. */
@@ -213,50 +187,6 @@ const byLastOpened = (a: CareerEntry, b: CareerEntry) => {
 };
 
 /**
- * Whether the career at `path` reads as one. A lock another connection holds
- * is not damage: the export waits for it (#1406). So a career both locked and
- * damaged passes; importing the exported file validates it.
- */
-const readableOrLocked = (path: string) => {
-	try {
-		return readCareer(path, readMeta) !== undefined;
-	} catch (error) {
-		return isLocked(error);
-	}
-};
-
-/** Whether `error` says the career holds rows this build does not write. */
-const isDamage = (error: unknown) =>
-	error instanceof CareerUnreadable ||
-	(error instanceof CareerFileError && error.code === "career-invalid");
-
-/**
- * The careers this library found damaged, each with the file it found (#1549):
- * a hint for `list`, which reads only the meta. A mark holds while the file
- * is the same one; it never authorizes a recovery.
- */
-const damageMarks = () => {
-	const marks = new Map<string, Pick<Stats, "size" | "mtimeMs" | "ino">>();
-	return {
-		mark: (id: string, path: string) => {
-			const { size, mtimeMs, ino } = statSync(path);
-			marks.set(id, { size, mtimeMs, ino });
-		},
-		clear: (id: string) => marks.delete(id),
-		/** Whether `id` is marked and `file` is still the file it was found in. */
-		holds: (id: string, file: Stats) => {
-			const mark = marks.get(id);
-			return (
-				mark !== undefined &&
-				mark.size === file.size &&
-				mark.mtimeMs === file.mtimeMs &&
-				mark.ino === file.ino
-			);
-		},
-	};
-};
-
-/**
  * The library of the careers in `folder` (`userData/careers`). `now` is the
  * host's clock, for `last_opened`; the core never sees it. A monthly copy
  * that fails goes to `onCopyError` and the career goes on: its `copyStatus`
@@ -270,11 +200,7 @@ export function careerLibrary(
 		console.error("Could not back up the career", error),
 	lockTimeout = LOCK_TIMEOUT,
 ): CareerLibrary {
-	/** Careers this library has open: they can be neither reopened nor deleted. */
-	const opened = new Set<string>();
 	const damaged = damageMarks();
-	/** The monthly copies each career opened here started, which outlive it. */
-	const copying = new Map<string, ReturnType<typeof monthlyCopies>>();
 
 	/** The file of `id`; an id that cannot name a file names no career. */
 	const fileOf = (id: string) => {
@@ -284,115 +210,17 @@ export function careerLibrary(
 	/** The copies of a valid id. */
 	const backupsOf = (id: string) => join(folder, "backups", id);
 
-	/** Runs `run`; a lock another connection holds is `career-busy`, never damage. */
-	const unlessLocked = <T>(id: string, run: () => T) => {
-		try {
-			return run();
-		} catch (error) {
-			if (isLocked(error)) throw new CareerFileError("career-busy", id);
-			throw error;
-		}
-	};
-
-	/** As `inspect`, but a career another connection holds is `career-busy`. */
-	const inspectOrBusy = <T>(
-		id: string,
-		path: string,
-		read: (db: DatabaseSync) => T,
-	) =>
-		unlessLocked(id, () => {
-			try {
-				return readCareer(path, read);
-			} catch (error) {
-				if (isLocked(error)) throw error;
-				return undefined;
-			}
-		});
-
-	const removeFiles = (path: string) => {
-		for (const journal of JOURNALS)
-			rmSync(`${path}${journal}`, { force: true });
-		rmSync(path, { force: true });
-	};
-
-	/** Validate the staged file before publishing it or touching safety. */
-	const probeCareer = (
-		part: string,
-		id: string,
-		{
-			restoreTo,
-			accept,
-		}: {
-			restoreTo?: string;
-			accept: ((store: CareerStore) => void) | undefined;
-		},
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-	) => {
-		const refuse = () =>
-			new CareerFileError(restoreTo ? "unknown-backup" : "career-invalid", id);
-		const checked = checkImport(part);
-		if (checked.status === "career-too-new")
-			throw new CareerFileError(checked.status, id);
-		if (checked.status !== "ok") throw refuse();
-		// Preserve the original schema for the pre-migration backup on open.
-		const probe =
-			restoreTo && checked.upgrade ? claimTemporary(restoreTo) : part;
-		let store: CareerStore | undefined;
-		try {
-			if (probe !== part) copyFileSync(part, probe);
-			if (!restoreTo) forgetProjections(part);
-			store = openCareer(probe);
-			accept?.(store);
-			return checked.name;
-		} catch (error) {
-			if (saveFailure(error)) throw error;
-			if (error instanceof CareerFileError && error.code === "career-too-new")
-				throw error;
-			// Only damage the reader finds makes a copy unknown: a lock or a
-			// bug of the reader is no verdict on the copy (#1549).
-			if (store && (!restoreTo || !isDamage(error))) throw error;
-			throw refuse();
-		} finally {
-			try {
-				store?.close();
-			} finally {
-				if (probe !== part) removeFiles(probe);
-			}
-		}
-	};
-
-	/** A career just opened, whose file is at the game date `gameDate`. */
-	const tracked = (
-		id: string,
-		store: CareerStore,
-		gameDate: string,
-	): CareerFile => {
-		opened.add(id);
-		const months = monthlyCopies(
-			backupsOf(id),
-			() => pinCopy(fileOf(id)),
-			gameDate,
-			onCopyError,
-			copying.get(id)?.settled(),
-		);
-		copying.set(id, months);
-		return {
-			...store,
-			save: (record) => {
-				months.beforeSave();
-				store.save(record);
-				months.saved(record.gameDate);
-			},
-			backedUp: months.settled,
-			copyStatus: months.status,
-			close: () => {
-				opened.delete(id);
-				months.close();
-				store.close();
-			},
-		};
-	};
-
+	const { tracked, unopened, closed, settled } = careerCopies(
+		fileOf,
+		backupsOf,
+		onCopyError,
+	);
+	const { backups, restore } = careerRecovery(
+		fileOf,
+		backupsOf,
+		closed,
+		damaged,
+	);
 	const entryOf = (id: string): CareerEntry => {
 		const path = fileOf(id);
 		const file = statSync(path);
@@ -405,97 +233,6 @@ export function careerLibrary(
 			size,
 			copies: copiesIn(backupsOf(id)).length,
 		};
-	};
-
-	/** A closed career with no copy still being written, or `career-busy`. */
-	const closed = async (id: string) => {
-		const path = fileOf(id);
-		if (opened.has(id)) throw new CareerFileError("career-busy", id);
-		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-		for (;;) {
-			const months = copying.get(id);
-			await months?.settled();
-			if (opened.has(id)) throw new CareerFileError("career-busy", id);
-			if (months === copying.get(id)) return path;
-		}
-	};
-
-	/** Probe a copy without migrating it or writing its projections in place. */
-	const validCopy = (
-		id: string,
-		source: string,
-		accept: (store: CareerStore) => void,
-	) => {
-		const path = fileOf(id);
-		const part = claimTemporary(path);
-		try {
-			copyFileSync(source, part);
-			probeCareer(part, id, { restoreTo: path, accept });
-			return true;
-		} catch (error) {
-			if (error instanceof CareerFileError)
-				return source === path && error.code === "career-too-new";
-			throw error;
-		} finally {
-			removeFiles(part);
-		}
-	};
-
-	/** Check the current file without stamping it. Newer rules are not damage. */
-	const canKeep = (
-		id: string,
-		status: CareerEntry["status"] | undefined,
-		accept: (store: CareerStore) => void,
-	) => {
-		const path = fileOf(id);
-		if (!status) return false;
-		if (status === "too-new") return true;
-		if (status === "upgrade") return validCopy(id, path, accept);
-		try {
-			unlessLocked(id, () => readCareer(path, (db) => accept(storeOf(db))));
-			return true;
-		} catch (error) {
-			if (isDamage(error)) return false;
-			if (error instanceof CareerFileError && error.code === "career-too-new")
-				return true;
-			throw error;
-		}
-	};
-
-	/** The file of a career that exists, or `unknown-career`. */
-	const existing = (id: string) => {
-		const path = fileOf(id);
-		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-		return path;
-	};
-
-	/** Whether the career or one of its copies is ironman (B5). */
-	const isIronman = (
-		meta: { ironman: boolean } | undefined,
-		copies: readonly { ironman: boolean }[],
-	) => meta?.ironman === true || copies.some((copy) => copy.ironman);
-
-	/**
-	 * Whether the career can stay, as a safety copy, and the copies it may
-	 * restore: none if it is a sound ironman career, only the last valid one
-	 * if it was ironman and is damaged. `accept` reads the career to tell.
-	 */
-	const restorable = (id: string, accept: (store: CareerStore) => void) => {
-		const path = existing(id);
-		const meta = inspectOrBusy(id, path, (db) =>
-			passes(db) ? readMeta(db) : undefined,
-		);
-		const keep = canKeep(id, meta?.status, accept);
-		if (keep) damaged.clear(id);
-		else damaged.mark(id, path);
-		if (keep && meta?.ironman) throw new CareerFileError("ironman", id);
-		const copies = copiesIn(backupsOf(id));
-		if (keep || !isIronman(meta, copies))
-			return { keep, copies, allowed: copies };
-		const latest = copies.find(({ copy }) =>
-			validCopy(id, join(backupsOf(id), `${copy}.sqlite`), accept),
-		);
-		return { keep, copies, allowed: latest ? [latest] : [] };
 	};
 
 	const list = () => {
@@ -542,9 +279,7 @@ export function careerLibrary(
 		},
 
 		open: (id, accept) => {
-			const path = fileOf(id);
-			if (opened.has(id)) throw new CareerFileError("career-busy", id);
-			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+			const path = unopened(id);
 			const meta = inspectOrBusy(id, path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
@@ -603,37 +338,8 @@ export function careerLibrary(
 			}
 		},
 
-		backups: (id, accept = (store) => store.load()) => {
-			// Only an ironman career needs the costly read of `restorable`.
-			const meta = inspectOrBusy(id, existing(id), readMeta);
-			const copies = copiesIn(backupsOf(id));
-			const allowed = isIronman(meta, copies)
-				? restorable(id, accept).allowed
-				: copies;
-			return allowed.map(({ ironman: _, ...backup }) => backup);
-		},
-
-		restore: async (id, copy, accept = (store) => store.load()) => {
-			const path = await closed(id);
-			const { keep, copies, allowed } = restorable(id, accept);
-			if (!allowed.some((backup) => backup.copy === copy))
-				throw new CareerFileError(
-					copies.some((backup) => backup.copy === copy)
-						? "ironman"
-						: "unknown-backup",
-					id,
-				);
-			restoreCopy({
-				path,
-				dir: backupsOf(id),
-				copy,
-				keep,
-				refuse: () => new CareerFileError("unknown-backup", id),
-				validate: (part) => probeCareer(part, id, { restoreTo: path, accept }),
-			});
-			damaged.clear(id);
-		},
-
+		backups,
+		restore,
 		export: async (id, to) => {
 			const path = fileOf(id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
@@ -687,10 +393,6 @@ export function careerLibrary(
 
 		removeLeftovers: () => removeLeftovers(folder),
 
-		settled: async () => {
-			await Promise.all(
-				[...copying.values()].map((months) => months.settled()),
-			);
-		},
+		settled,
 	};
 }
