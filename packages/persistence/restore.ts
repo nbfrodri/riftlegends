@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { CareerEntry } from "@rift-legends/contracts";
 import { claimTemporary } from "./atomic";
 import { copiesIn, passes, restoreCopy } from "./backups";
@@ -11,7 +11,7 @@ import {
 	unlessLocked,
 } from "./damage";
 import { saveFailure } from "./failure";
-import { removeFiles } from "./leftovers";
+import { recoverRestores, removeFiles } from "./leftovers";
 import type { CareerLibrary } from "./library";
 import { readCareer, readMeta } from "./meta";
 import { type CareerStore, openCareer, storeOf } from "./store";
@@ -124,6 +124,10 @@ export function careerRecovery(
 		return path;
 	};
 
+	/** The copies of `id`. One the disk cannot read throws: it may be the last. */
+	const copiesOf = (id: string) =>
+		copiesIn(backupsOf(id), (path, read) => inspectOrBusy(id, path, read));
+
 	/** Whether the career or one of its copies is ironman (B5). */
 	const isIronman = (
 		meta: { ironman: boolean } | undefined,
@@ -144,7 +148,7 @@ export function careerRecovery(
 		if (keep) damaged.clear(id);
 		else damaged.mark(id, path);
 		if (keep && meta?.ironman) throw new CareerFileError("ironman", id);
-		const copies = copiesIn(backupsOf(id));
+		const copies = copiesOf(id);
 		if (keep || !isIronman(meta, copies))
 			return { keep, copies, allowed: copies };
 		const latest = copies.find(({ copy }) =>
@@ -156,8 +160,10 @@ export function careerRecovery(
 	return {
 		backups: (id, accept = (store) => store.load()) => {
 			// Only an ironman career needs the costly read of `restorable`.
-			const meta = inspectOrBusy(id, existing(id), readMeta);
-			const copies = copiesIn(backupsOf(id));
+			const path = existing(id);
+			recoverRestores(dirname(path), id);
+			const meta = inspectOrBusy(id, path, readMeta);
+			const copies = copiesOf(id);
 			const allowed = isIronman(meta, copies)
 				? restorable(id, accept).allowed
 				: copies;
@@ -166,6 +172,7 @@ export function careerRecovery(
 
 		restore: async (id, copy, accept = (store) => store.load()) => {
 			const path = await closed(id);
+			recoverRestores(dirname(path), id);
 			const { keep, copies, allowed } = restorable(id, accept);
 			if (!allowed.some((backup) => backup.copy === copy))
 				throw new CareerFileError(
