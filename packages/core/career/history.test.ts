@@ -262,3 +262,100 @@ it("excludes quick draft, tournament and exhibition without a career (P9)", () =
 	for (const facts of [[game()], [season(), game(), series(), finish()]])
 		expect(fold(...facts)).toEqual(fold());
 });
+
+/** The rows of `facts` folded one by one, each from the context before it. */
+function foldEach(...facts: Emitted[]) {
+	let context: ReturnType<typeof projectFacts>["context"] = null;
+	const batches = facts.map((f, position) => {
+		const batch = projectFacts(context, [{ ...f, position }]);
+		context = batch.context;
+		return batch.rows;
+	});
+	return {
+		moves: batches.flatMap((r) => r.moves),
+		honours: batches.flatMap((r) => r.honours),
+		rosters: batches.flatMap((r) => r.rosters),
+	};
+}
+const staffOf = (headCoach?: string) => ({
+	...(headCoach && { headCoach }),
+	analysts: [],
+	positionalCoaches: {},
+});
+const assign = (team: string, before?: string, after?: string) => ({
+	type: "staff.assigned",
+	team,
+	post: { role: "headCoach" },
+	person: after ?? null,
+	before: staffOf(before),
+	after: staffOf(after),
+});
+const accept = (from: string, to: string) => ({
+	type: "career.offerAccepted",
+	offerId: "o1",
+	from,
+	to,
+});
+const sacked = { type: "career.sacked", season: 2026, reason: "trust" };
+
+/** The head coach of the title `a` wins after `facts`, in one fold and in many. */
+function coachOfTitle(initial: string | null, ...facts: Emitted[]) {
+	const all = [career, ...facts, game(), series(), finish()];
+	const rows = fold(...all);
+	expect(foldEach(...all).moves).toEqual(rows.moves);
+	const honour = rows.honours.at(-1);
+	if (!honour) throw Error("missing title");
+	return championRoster(honour, { players: [], coach: initial }, rows).coach;
+}
+
+it("gives the old club its AI's head coach back once the user leaves (P7)", () => {
+	const emptied = assign("a", "ana");
+	expect(coachOfTitle("ana", season(), emptied)).toBeNull();
+	expect(coachOfTitle("ana", season(), emptied, accept("a", "b"))).toBe("ana");
+	expect(coachOfTitle("ana", season(), emptied, sacked, accept("a", "b"))).toBe(
+		"ana",
+	);
+	expect(
+		coachOfTitle("ana", season(), emptied, season(), accept("a", "b")),
+	).toBe("ana");
+	// The coach its AI promoted at the career's start, not the content's.
+	const promoted = {
+		type: "staff.promoted",
+		team: "a",
+		person: "bo",
+		from: { role: "assistantCoach" },
+	};
+	expect(
+		coachOfTitle(
+			null,
+			season(),
+			promoted,
+			assign("a", "bo", "cy"),
+			assign("a", "cy"),
+			accept("a", "b"),
+		),
+	).toBe("bo");
+	// Back at the club, the user's own choice counts again.
+	expect(
+		coachOfTitle(
+			"ana",
+			season(),
+			emptied,
+			accept("a", "b"),
+			accept("b", "a"),
+			assign("a", "ana", "cy"),
+		),
+	).toBe("cy");
+});
+
+it("adds no staff move on leaving a club whose head coach is its AI's (P7)", () => {
+	const swap = { ...assign("a", "ana", "ana"), post: { role: "psychologist" } };
+	for (const facts of [
+		[],
+		[swap],
+		[assign("a", "ana"), assign("a", undefined, "ana")],
+	])
+		expect(
+			fold(career, season(), ...facts, accept("a", "b")).moves,
+		).toHaveLength(facts.length);
+});
