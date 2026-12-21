@@ -1,10 +1,4 @@
-import {
-	CONTRACT_VERSION,
-	type PlayerStatLine,
-	type Role,
-	type SeasonStats,
-	type StatLeaders,
-} from "@rift-legends/contracts";
+import { CONTRACT_VERSION, type Role } from "@rift-legends/contracts";
 import { useMemo } from "react";
 import type { CoreFact } from "../../shared/bridge";
 import { useCareerSession } from "../careers/career-session";
@@ -56,7 +50,8 @@ export function useStatSeasons(source: StatsSource) {
 		{ ...query, kind: "career.trajectory" },
 		{ affectedBy: never, enabled: source.career },
 	);
-	return useMemo(() => {
+	const failure = source.career ? failedQuery(overview, trajectory) : undefined;
+	const seasons = useMemo(() => {
 		const current = source.career ? (overview.data?.year ?? null) : null;
 		const years = new Set<number>(current === null ? [] : [current]);
 		for (const { year } of trajectory.data?.stints ?? [])
@@ -73,15 +68,16 @@ export function useStatSeasons(source: StatsSource) {
 			ready: !source.career || overview.data !== undefined,
 		};
 	}, [source.career, overview.data, trajectory.data]);
+	return { ...seasons, failure };
 }
 
-/** The lines of `players` in `season`; `undefined` while they load. */
+/** The active query for the lines of `players` in `season`. */
 export function useSeasonStats(
 	source: StatsSource,
 	season: StatSeason,
 	players: readonly string[],
 	enabled = true,
-): SeasonStats | undefined {
+) {
 	const base = { v: CONTRACT_VERSION, sessionId: source.sessionId } as const;
 	const inCareer = useCoreQuery(
 		{
@@ -99,7 +95,7 @@ export function useSeasonStats(
 		},
 		{ affectedBy: never, enabled: enabled && !source.career },
 	);
-	return (source.career ? inCareer.data : outside.data) ?? undefined;
+	return source.career ? inCareer : outside;
 }
 
 /** The players of a league with the minimum of games; `undefined` while they load. */
@@ -108,7 +104,7 @@ export function useStatLeaders(
 	season: StatSeason,
 	league: string,
 	role: Role | null,
-): readonly PlayerStatLine[] | undefined {
+) {
 	const base = { v: CONTRACT_VERSION, sessionId: source.sessionId } as const;
 	const filter = {
 		league,
@@ -123,11 +119,17 @@ export function useStatLeaders(
 		{ ...base, kind: "content.previousLeaders", params: filter },
 		{ affectedBy: never, enabled: !source.career },
 	);
-	const leaders: StatLeaders | null | undefined = source.career
-		? inCareer.data
-		: outside.data;
-	if (!leaders) return leaders === null ? [] : undefined;
-	return leaders.view === "players" ? leaders.lines : [];
+	const query = source.career ? inCareer : outside;
+	const leaders = query.data;
+	return {
+		lines:
+			leaders === undefined
+				? undefined
+				: leaders?.view === "players"
+					? leaders.lines
+					: [],
+		failure: failedQuery(query),
+	};
 }
 
 /**
@@ -137,18 +139,18 @@ export function useStatLeaders(
 export function usePreviousYear(
 	source: StatsSource,
 	probe: string | undefined,
-): number | null {
+) {
 	const stats = useSeasonStats(
 		source,
 		"previous",
 		probe === undefined ? [] : [probe],
 		probe !== undefined,
 	);
-	return stats?.year ?? null;
+	return { year: stats.data?.year ?? null, failure: failedQuery(stats) };
 }
 
 /** The user's team in a career, `undefined` outside one or while it loads. */
-export function useCareerTeam(source: StatsSource): string | undefined {
+export function useCareerTeam(source: StatsSource) {
 	const overview = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -158,5 +160,19 @@ export function useCareerTeam(source: StatsSource): string | undefined {
 		},
 		{ affectedBy: never, enabled: source.career },
 	);
-	return source.career ? overview.data?.team : undefined;
+	return {
+		team: source.career ? overview.data?.team : undefined,
+		failure: source.career ? failedQuery(overview) : undefined,
+	};
+}
+
+interface StatsQuery {
+	error: Error | null;
+	refetch: () => Promise<unknown>;
+}
+
+export function failedQuery(...queries: StatsQuery[]) {
+	for (const { error, refetch } of queries)
+		if (error) return { error, refetch };
+	return undefined;
 }
