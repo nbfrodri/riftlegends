@@ -11,7 +11,7 @@ import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
 import { createMatch, LANES, type MatchState } from "./state";
 
-// #1848: a base turret can fall without the permission to take its
+// #1848: a push can take a base turret without the permission to go for an
 // inhibitor. Without the reach of a push (few defenders up or the baron's
 // buff) the pros still take one now and then.
 
@@ -104,18 +104,28 @@ describe("#1848 · base turrets without the reach of a push", () => {
 		}
 	});
 
-	it("a push takes it in a minute its side goes for it, and leaves its inhibitor standing", () => {
+	it("a push takes it only in a minute its side goes for it, and goes on to its inhibitor as often as the pros without a won fight", () => {
 		const taken = (goes: boolean) =>
 			seeds(200)
 				.map((seed) => exposed(seed))
 				.filter((state) => reach(state, "blue", AT).base === goes)
 				.flatMap((state) =>
-					seeds(10).flatMap((i) => push.resolve(state, createRng(i), 5)),
+					// Its own streams for each match, so no two draw alike.
+					seeds(20).flatMap((i) =>
+						push.resolve(state, createRng(state.context.seed * 100 + i), 5),
+					),
 				)
 				.filter((e) => e.side === "blue");
 		const going = taken(true);
-		expect(going.some((e) => e.kind === "tower" && e.tier === 3)).toBe(true);
-		expect(going.some((e) => e.kind === "inhibitor")).toBe(false);
+		const turrets = going.filter((e) => e.kind === "tower").length;
+		const inhibitors = going.filter((e) => e.kind === "inhibitor").length;
+		const [followed, all] = towers.baseTurretChain.alone as [number, number];
+		const pro = followed / all;
+		expect(turrets).toBeGreaterThan(100);
+		expect(
+			(inhibitors / turrets - pro) ** 2,
+			`${inhibitors / turrets} against ${pro}`,
+		).toBeLessThanOrEqual((16 * pro * (1 - pro)) / turrets);
 		expect(taken(false)).toEqual([]);
 	});
 });
