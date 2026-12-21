@@ -11,6 +11,7 @@ import { addHistory, HISTORY_TABLES } from "./history";
 import { contextOf, metaRow } from "./projection-rows";
 import { addRanking, RANKING_TABLES, savedRatings } from "./ranking";
 import { factOf, position } from "./rows";
+import { inPlayOrder } from "./series-repair";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
 // team stat sums per competition (plan 42, E5) and head-to-head, in tables
@@ -227,20 +228,20 @@ function rebuildDay(db: DatabaseSync, reached: unknown) {
  * the day reached in the saved career. Then it projects any fact
  * they have not seen yet.
  */
-export function syncProjections(db: DatabaseSync) {
+export function projectionUpdate(db: DatabaseSync, rebuild = false) {
 	const tables = new Set(projectionTables(db));
 	const meta = tables.has("projections_meta")
 		? db.prepare("SELECT * FROM projections_meta").get()
 		: undefined;
 	const current =
+		!rebuild &&
 		meta?.version === PROJECTIONS_VERSION &&
 		CURRENT_TABLES.every((table) => tables.has(table));
 	const { position: end } = position.parse(
 		db.prepare("SELECT position FROM state").get(),
 	);
 	if (current && meta?.position === end) return;
-	db.exec("BEGIN IMMEDIATE");
-	try {
+	return () => {
 		if (!current) {
 			dropProjections(db);
 			createProjections(db);
@@ -255,10 +256,6 @@ export function syncProjections(db: DatabaseSync) {
 			)
 			.all(from, ...PROJECTED_FACTS)
 			.map((row) => factOf(row.fact));
-		project(db, from, facts, end, rebuildDay(db, meta?.reached));
-		db.exec("COMMIT");
-	} catch (error) {
-		if (db.isTransaction) db.exec("ROLLBACK");
-		throw error;
-	}
+		project(db, from, inPlayOrder(facts), end, rebuildDay(db, meta?.reached));
+	};
 }

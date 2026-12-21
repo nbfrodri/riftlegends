@@ -326,49 +326,70 @@ test("K1: Competición and its screens read the career's season, never the exhib
 	expect(core.open.mock.calls.map(([module]) => module)).toEqual(["career"]);
 });
 
-test("K1: an AI series of the career that cannot be replayed says so in text", async () => {
-	const [id] = careers.create({ name: "Forge 2026" });
-	const apis = careers.apis();
-	// An AI series played before this version of the game (plan 13, D4).
-	const game = client(apis.host);
-	game.send("career.load", { id: id as string });
-	const { day } = game.query("season.overview", {}) as { day: number };
-	// Forge's series opens the day (#1035): the coach plays it, then the rest.
-	const pending = game
-		.send("season.playDay", { day })
-		.find(({ type }) => type === "competition.seriesPending");
-	game.send("season.simulateSeries", { series: pending?.series });
-	game.send("season.playDay", { day });
-	const schedule = game.query("competition.schedule", {}) as unknown as {
-		id: string;
-		status: string;
-		teams: string[];
-	}[];
-	const series = schedule.find(
-		({ status, teams }) => status === "played" && !teams.includes("forge"),
-	)?.id as string;
-	const query = apis.core.query;
-	apis.core.query = (async (request: { kind: string }) =>
-		request.kind === "season.matchView"
-			? {
-					ok: false,
-					error: { code: "replay-unavailable", params: { series } },
-				}
-			: query(request as never)) as typeof query;
+test.each([false, true])(
+	"K1: an AI series that cannot be replayed explains the result (missing stats: %s)",
+	async (missing) => {
+		const [id] = careers.create({ name: "Forge 2026" });
+		const apis = careers.apis();
+		// An AI series played before this version of the game (plan 13, D4).
+		const game = client(apis.host);
+		game.send("career.load", { id: id as string });
+		const { day } = game.query("season.overview", {}) as { day: number };
+		// Forge's series opens the day (#1035): the coach plays it, then the rest.
+		const pending = game
+			.send("season.playDay", { day })
+			.find(({ type }) => type === "competition.seriesPending");
+		game.send("season.simulateSeries", { series: pending?.series });
+		game.send("season.playDay", { day });
+		const schedule = game.query("competition.schedule", {}) as unknown as {
+			id: string;
+			status: string;
+			teams: string[];
+		}[];
+		const series = schedule.find(
+			({ status, teams }) => status === "played" && !teams.includes("forge"),
+		)?.id as string;
+		const query = apis.core.query;
+		apis.core.query = (async (request: { kind: string }) => {
+			if (missing && request.kind === "career.overview") {
+				const result = (await query(request as never)) as {
+					ok: boolean;
+					view?: object;
+				};
+				if (result.ok && result.view)
+					return { ...result, view: { ...result.view, missingSeries: 1 } };
+			}
+			return request.kind === "season.matchView"
+				? {
+						ok: false,
+						error: {
+							code: "replay-unavailable",
+							params: { series, ...(missing && { missingStats: 1 }) },
+						},
+					}
+				: query(request as never);
+		}) as typeof query;
 
-	const { router, session } = await openCareer("es-ES", apis);
-	await router.navigate({
-		to: "/carrera/serie/$series",
-		params: { series },
-		search: { session },
-	});
-	expect(
-		await screen.findByText(
-			"La repetición de esta serie no está disponible porque se jugó con otra versión del juego. Su resultado y sus estadísticas se conservan.",
-		),
-	).toBeTruthy();
-	expect(screen.getByRole("complementary")).toBeTruthy();
-});
+		const { router, session } = await openCareer("es-ES", apis);
+		if (missing)
+			expect(
+				await screen.findByText(/Hay series de otra versión que no cuentan/),
+			).toBeTruthy();
+		await router.navigate({
+			to: "/carrera/serie/$series",
+			params: { series },
+			search: { session },
+		});
+		expect(
+			await screen.findByText(
+				missing
+					? "Esta serie se jugó con otra versión. Se conserva el resultado, pero no se pudieron recuperar sus estadísticas."
+					: "La repetición de esta serie no está disponible porque se jugó con otra versión del juego. Su resultado y sus estadísticas se conservan.",
+			),
+		).toBeTruthy();
+		expect(screen.getByRole("complementary")).toBeTruthy();
+	},
+);
 
 /** Classes that would inset an entry from the sidebar's edges or from its neighbours. */
 const inset = /(^|\s)(-?[pm][xytblr]?|gap|space-[xy])-/;

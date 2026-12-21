@@ -117,15 +117,13 @@ interface PlayedSeries {
 	readonly timeline?: SeriesTimeline;
 }
 
-/** Writes a finished series in the log: the same facts whoever played it. */
-export function recordSeries(
-	log: DayLog,
-	slot: Slot,
-	{ key, fixture, seed, fearless, seriesStage }: SlotSeries,
-	played: PlayedSeries,
+/** The same closing fact for a live series and a replayed batch. */
+export function recordedFact(
+	{ competition, stage, day }: Pick<Slot, "competition" | "stage" | "day">,
+	fixture: SeasonFixture,
+	played: Pick<PlayedSeries, "score" | "winner">,
 ) {
-	const { competition, stage, day } = slot;
-	log.facts.push(...played.facts, {
+	return {
 		type: "competition.seriesRecorded",
 		competition,
 		stage,
@@ -135,7 +133,18 @@ export function recordSeries(
 		score: played.score,
 		winner: played.winner,
 		tiebreaker: fixture.tiebreaker ?? false,
-	});
+	};
+}
+
+/** Writes a finished series in the log: the same facts whoever played it. */
+export function recordSeries(
+	log: DayLog,
+	slot: Slot,
+	{ key, fixture, seed, fearless, seriesStage }: SlotSeries,
+	played: PlayedSeries,
+) {
+	const { competition, stage, day } = slot;
+	log.facts.push(...played.facts, recordedFact(slot, fixture, played));
 	log.records.set(slot.id, {
 		id: slot.id,
 		competition,

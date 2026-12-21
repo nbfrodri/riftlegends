@@ -99,7 +99,15 @@ function LoadedSeries({
 					record={
 						summary.data &&
 						slot && (
-							<SeriesRecord slot={slot} summary={summary.data} mine={mine} />
+							<SeriesRecord
+								slot={slot}
+								summary={summary.data}
+								mine={mine}
+								missingStats={
+									failure instanceof CoreRequestError &&
+									failure.error.params.missingStats === 1
+								}
+							/>
 						)
 					}
 					pending={summary.isPending || schedule.isPending}

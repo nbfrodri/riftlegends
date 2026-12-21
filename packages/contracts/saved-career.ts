@@ -24,7 +24,7 @@ import { staffPositions } from "./staff";
 const count = z.int().min(0);
 
 /** A played series, as one row of the `series` table keeps it (#727). */
-const savedSeriesRecord = z.looseObject({
+export const savedSeriesRecord = z.looseObject({
 	id: seriesId,
 	competition: competitionId,
 	stage: stageId,

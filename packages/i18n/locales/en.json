@@ -214,6 +214,8 @@
 	"career.home.placement": "Place {{n}}",
 	"career.home.qualified": "Qualified for {{event}}",
 	"career.home.recent": "Latest series",
+	"career.home.missingSeries": "Some series from another version are missing from stats and head-to-head records. Their results are kept.",
+	"competition.series.missingStats": "This series was played with another version. Its result is kept, but its stats could not be recovered.",
 	"career.home.noRecent": "You have not played a series yet.",
 	"career.home.copyFailed": "This month's copy could not be made.",
 	"career.home.copyFailedNext": "The career is still saved; it tries again when next month starts.",

@@ -130,42 +130,52 @@ function Home({
 		void navigate({ to: "/carrera/equipo/$team", params: { team } });
 
 	return (
-		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)] gap-y-[clamp(12px,2vh,24px)]">
-			{home.day === null ? (
-				<SeasonOver home={home} />
-			) : (
-				<NextSeries
+		<>
+			{home.missingSeries && (
+				<p role="status" className="text-warn">
+					{t("career.home.missingSeries")}
+				</p>
+			)}
+			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)] gap-y-[clamp(12px,2vh,24px)]">
+				{home.day === null ? (
+					<SeasonOver home={home} />
+				) : (
+					<NextSeries
+						home={home}
+						where={where}
+						teamName={teamName}
+						onOpen={openTeam}
+					/>
+				)}
+				<Objectives objectives={home.objectives} />
+				{home.recent.length ? (
+					<TeamSeriesList
+						label={t("career.home.recent")}
+						series={home.recent}
+						year={home.year}
+						where={where}
+						reserveBar={false}
+						onOpen={(series) =>
+							void navigate({
+								to: "/carrera/serie/$series",
+								params: { series },
+							})
+						}
+					/>
+				) : (
+					<Panel title={t("career.home.recent")}>
+						<p className="text-muted">{t("career.home.noRecent")}</p>
+					</Panel>
+				)}
+				<Standings
+					standings={standings}
 					home={home}
-					where={where}
+					season={season}
 					teamName={teamName}
 					onOpen={openTeam}
 				/>
-			)}
-			<Objectives objectives={home.objectives} />
-			{home.recent.length ? (
-				<TeamSeriesList
-					label={t("career.home.recent")}
-					series={home.recent}
-					year={home.year}
-					where={where}
-					reserveBar={false}
-					onOpen={(series) =>
-						void navigate({ to: "/carrera/serie/$series", params: { series } })
-					}
-				/>
-			) : (
-				<Panel title={t("career.home.recent")}>
-					<p className="text-muted">{t("career.home.noRecent")}</p>
-				</Panel>
-			)}
-			<Standings
-				standings={standings}
-				home={home}
-				season={season}
-				teamName={teamName}
-				onOpen={openTeam}
-			/>
-		</div>
+			</div>
+		</>
 	);
 }
 

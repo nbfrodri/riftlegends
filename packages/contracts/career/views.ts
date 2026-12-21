@@ -16,6 +16,8 @@ const scheduleSlot = competitionViews.schedule.element.shape;
 /** What `career.overview` and `career.teams` answer (plan 14, I1 and E1). */
 export const careerViews = {
 	overview: z.strictObject({
+		/** Series whose missing facts could not be replayed (#1849). */
+		missingSeries: count.positive().exactOptional(),
 		team: teamId,
 		/** The content set the career copied; its screens read that copy (K2). */
 		content: contentSet,

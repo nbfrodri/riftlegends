@@ -100,15 +100,33 @@ function timelineOf(state: SeasonSession, series: string) {
 	if (found instanceof QueryRejection) return found;
 	const { season, record } = found;
 	if (record.timeline) return recounted(record.timeline, season.content);
-	if (
-		record.versions.sim !== SIM_VERSION ||
-		record.versions.content !== season.content.version
-	)
+	if (!canReplaySeries(season.content, record.versions))
 		return new QueryRejection({
 			code: "replay-unavailable",
 			params: { series },
 		});
 	return replayed(season, record);
+}
+
+/** Check the versions before reading inputs from an older build (#1302, #1849). */
+export function canReplaySeries(
+	content: SeasonContent,
+	versions: PlayVersions,
+) {
+	return versions.sim === SIM_VERSION && versions.content === content.version;
+}
+
+export function replaySeries(
+	content: SeasonContent,
+	record: Pick<SeriesRecord, "fixture" | "seed" | "fearless" | "seriesStage">,
+) {
+	return playSeasonSeries(
+		content,
+		record.fixture,
+		record.seed,
+		record.fearless,
+		record.seriesStage,
+	);
 }
 
 /**
@@ -126,13 +144,7 @@ const lastReplays = new WeakMap<
 function replayed(season: RunningSeason, record: SeriesRecord) {
 	const kept = lastReplays.get(season);
 	if (kept?.record === record) return kept.timeline;
-	const played = playSeasonSeries(
-		season.content,
-		record.fixture,
-		record.seed,
-		record.fearless,
-		record.seriesStage,
-	);
+	const played = replaySeries(season.content, record);
 	if (!played.ok)
 		return new QueryRejection({ code: played.error.code, params: {} });
 	const { matches, maps } = played.state;

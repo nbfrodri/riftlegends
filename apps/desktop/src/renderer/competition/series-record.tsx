@@ -15,16 +15,26 @@ export function SeriesRecord({
 	slot,
 	summary,
 	mine,
+	missingStats,
 }: {
 	slot: ScheduleView[number];
 	summary: SeriesSummary;
 	/** The user's team, on the left (#1499). */
 	mine: string | undefined;
+	missingStats: boolean;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
 	const { winner } = slot;
-	const reason = <p className="text-muted">{t("errors.replay-unavailable")}</p>;
+	const reason = (
+		<p className="text-muted">
+			{t(
+				missingStats
+					? "competition.series.missingStats"
+					: "errors.replay-unavailable",
+			)}
+		</p>
+	);
 	if (!slot.score) return reason;
 	const [a, b] = inSeriesOrder(slot.teams, slot.teams, mine);
 	const score = inSeriesOrder(slot.score, slot.teams, mine);

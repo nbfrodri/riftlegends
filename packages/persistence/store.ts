@@ -16,7 +16,7 @@ import {
 	readProjections,
 	readTrajectoryRows,
 } from "./projection-reads";
-import { createProjections, project, syncProjections } from "./projections";
+import { createProjections, project, projectionUpdate } from "./projections";
 import {
 	type RankingWindow,
 	readRankingSeries,
@@ -31,6 +31,7 @@ import {
 	schemaVersionOf,
 } from "./schema";
 import { readStatSums, readTeamSums, type StatFilter } from "./season-stats";
+import { mayNeedRepair, seriesRepairs } from "./series-repair";
 
 /** The last applied command, kept to answer a retry after reopening. */
 type LastCommand = NonNullable<Session<unknown>["last"]>;
@@ -84,6 +85,8 @@ interface LoadedCareer {
 }
 
 export interface CareerStore {
+	/** Missing series whose versions prevent a replay (#1849). */
+	readonly unavailableSeries?: readonly string[];
 	load(): LoadedCareer;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
@@ -180,11 +183,12 @@ const removeCareer = (path: string) => {
 		rmSync(`${path}${suffix}`, { force: true });
 };
 
-const transaction = (db: DatabaseSync, write: () => void) => {
+const transaction = <T>(db: DatabaseSync, write: () => T) => {
 	db.exec("BEGIN IMMEDIATE");
 	try {
-		write();
+		const result = write();
 		db.exec("COMMIT");
+		return result;
 	} catch (error) {
 		if (db.isTransaction) db.exec("ROLLBACK");
 		throw error;
@@ -201,6 +205,13 @@ const IN_PLAY_SERIES = "id NOT GLOB '[0-9]*:*'";
 /** Encodes every fact first, so a fact that cannot be stored writes nothing. */
 const encode = (facts: readonly Fact[]) =>
 	facts.map((fact) => [fact.position, fact.type, encodeFact(fact)] as const);
+
+function appendFacts(db: DatabaseSync, lines: ReturnType<typeof encode>) {
+	const insert = db.prepare(
+		"INSERT INTO facts (position, type, fact) VALUES (?, ?, ?)",
+	);
+	for (const line of lines) insert.run(...line);
+}
 
 /**
  * The club the user took in these facts, if any (plan 14 §6, C1): the career
@@ -225,10 +236,7 @@ const writes = (record: CommandRecord) => {
 				`The career is at position ${position}, not ${record.last.expectedPosition}`,
 			);
 		}
-		const insert = db.prepare(
-			"INSERT INTO facts (position, type, fact) VALUES (?, ?, ?)",
-		);
-		for (const line of lines) insert.run(...line);
+		appendFacts(db, lines);
 		project(
 			db,
 			record.last.expectedPosition,
@@ -320,14 +328,17 @@ const load = (db: DatabaseSync): LoadedCareer => {
  * migration that fails leaves the file as it was. A career already there is
  * not written.
  */
-const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
+const pendingMigration = (
+	db: DatabaseSync,
+	migrations: readonly Migration[],
+) => {
 	const version = z
 		.int()
 		.parse(db.prepare("SELECT schema_version FROM meta").get()?.schema_version);
 	const supported = schemaVersionOf(migrations);
 	if (version > supported) throw new CareerTooNew(version, supported);
 	if (version === supported) return;
-	transaction(db, () => {
+	return () => {
 		for (const [index, { sql, state, content }] of migrations.entries()) {
 			const to = index + 2;
 			if (to <= version) continue;
@@ -346,7 +357,7 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 			}
 			db.prepare("UPDATE meta SET schema_version = ?").run(to);
 		}
-	});
+	};
 };
 
 /** Loading and migrating both decode rows written by an earlier save. */
@@ -443,6 +454,28 @@ export const createCareer = (
 	return storeOf(db);
 };
 
+/** Migrations, cache rebuilds and repairs share one commit on open. */
+function reconcile(db: DatabaseSync, migrations: readonly Migration[]) {
+	const migrate = pendingMigration(db, migrations);
+	if (!migrate && !projectionUpdate(db) && !mayNeedRepair(db)) return [];
+	return transaction(db, () => {
+		migrate?.();
+		projectionUpdate(db)?.();
+		if (!mayNeedRepair(db)) return [];
+		const saved = load(db);
+		const { facts, unavailable } = seriesRepairs(db, saved);
+		if (!facts.length) return unavailable;
+		appendFacts(db, encode(facts));
+		const end = saved.position + facts.length;
+		// As for an upgrade, a retry from before the repair is stale.
+		db.prepare(
+			"UPDATE state SET position=?, last_expected=?, last_key='series-repair'",
+		).run(end, saved.position);
+		projectionUpdate(db, true)?.();
+		return unavailable;
+	});
+}
+
 /**
  * Opens the file of a saved career, migrated to the schema of `migrations`
  * (P7); it never creates one. A career of a newer schema throws `CareerTooNew`
@@ -461,11 +494,10 @@ export const openCareer = (
 			)
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
-		readSaved(() => migrate(db, migrations));
-		syncProjections(db);
+		const unavailableSeries = readSaved(() => reconcile(db, migrations));
+		return { ...storeOf(db), unavailableSeries };
 	} catch (error) {
 		db.close();
 		throw error;
 	}
-	return storeOf(db);
 };

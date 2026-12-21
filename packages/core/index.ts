@@ -18,6 +18,12 @@ export {
 	seasonStateWith,
 } from "./competition/handlers";
 export * from "./competition/season";
+export { recordedFact } from "./competition/season-play";
+export {
+	canReplaySeries,
+	gamesOf,
+	replaySeries,
+} from "./competition/season-records";
 export * from "./content/index";
 export * from "./draft/index";
 export * from "./server/debug";

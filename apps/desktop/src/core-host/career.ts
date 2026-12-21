@@ -90,6 +90,32 @@ type Command = CommandOf<typeof careerSessionCommands.kinds>;
 type CoreCommand = Exclude<Command, { kind: "career.load" }>;
 type Upgraded = Extract<ReturnType<typeof upgradeCareer>, { ok: true }>;
 
+/** Unrecoverable series keep their score and summary, but lack stats (#1302). */
+function savedQuery(
+	{ session, store }: CareerSession,
+	query: Parameters<typeof careerDispatcher.query>[1],
+): HostResult {
+	const result = careerDispatcher.query(session, query);
+	const missing = store?.unavailableSeries;
+	if (!missing?.length) return result;
+	if (query.kind === "career.overview" && result.ok && result.view)
+		return {
+			ok: true,
+			view: { ...result.view, missingSeries: missing.length },
+		};
+	if (
+		query.kind === "season.matchView" &&
+		!result.ok &&
+		result.error.code === "replay-unavailable" &&
+		missing.includes(query.params.series)
+	)
+		return reject("replay-unavailable", {
+			series: query.params.series,
+			missingStats: 1,
+		});
+	return result;
+}
+
 /** A career the core refuses to load, such as one of newer rules (P7). */
 class Refused extends Error {
 	constructor(readonly error: CoreError) {
@@ -323,7 +349,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 								},
 							};
 						default:
-							return careerDispatcher.query(open.session, query);
+							return savedQuery(open, query);
 					}
 				},
 				send: (open, command) =>

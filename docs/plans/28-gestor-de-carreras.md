@@ -62,6 +62,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | G1 | No hay botón «Guardar»: cada comando aceptado ya está en disco al responder (plan 13, P1) | |
 | G2 | Si una escritura falla, un diálogo dice «No se pudo guardar» con el motivo en palabras; la carrera queda en el último estado guardado y el siguiente comando lo vuelve a intentar | Disco lleno; carpeta de solo lectura |
 | G3 | Cerrar la app con una carrera abierta espera al comando en curso, hace checkpoint del WAL y cierra la base | Proceso matado: al reabrir, lo mismo que el último `COMMIT` (plan 13, P2) |
+| G4 (#1849) | Al abrir, si falta `competition.seriesRecorded` tras un reintento de lote, se repite la serie de la IA con su semilla. Los hechos se añaden al final con la marca `repair` y las proyecciones se rehacen en orden de juego en la misma transacción | Reabrir no duplica nada. Si cambió la simulación o el contenido, se conserva el resultado y se avisa en Inicio y en la serie (#1302) |
 
 ### Copias
 

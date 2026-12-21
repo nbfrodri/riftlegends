@@ -214,6 +214,8 @@
 	"career.home.placement": "Puesto {{n}}",
 	"career.home.qualified": "Clasificado para {{event}}",
 	"career.home.recent": "Últimas series",
+	"career.home.missingSeries": "Hay series de otra versión que no cuentan en las estadísticas ni en los enfrentamientos directos. Sus resultados se conservan.",
+	"competition.series.missingStats": "Esta serie se jugó con otra versión. Se conserva el resultado, pero no se pudieron recuperar sus estadísticas.",
 	"career.home.noRecent": "Aún no has jugado ninguna serie.",
 	"career.home.copyFailed": "No se pudo hacer la copia de este mes.",
 	"career.home.copyFailedNext": "La carrera se sigue guardando; se vuelve a intentar al empezar el mes que viene.",

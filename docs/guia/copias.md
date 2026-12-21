@@ -18,6 +18,8 @@ Planes: [13, persistencia](../plans/13-persistencia.md) y [28, gestor de carrera
 | La simulación | La carrera sigue con las reglas nuevas sin tocar lo ya jugado. El minuto a minuto de las series antiguas de la IA deja de estar disponible; su resultado y sus estadísticas, no |
 | Una carrera de una versión más nueva | No se abre hasta que actualices el juego |
 
+Si un fallo de guardado dejó una serie sin estadísticas, al abrir la carrera el juego intenta recuperarlas. Si la versión ya no permite repetir la serie, verás un aviso en Inicio y en su ficha. El resultado se conserva.
+
 ## Copias
 
 | Copia | Cuándo | Cuántas |
