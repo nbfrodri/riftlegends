@@ -663,6 +663,38 @@ Probado y descartado: ir a por el nexo con la base abierta según cuántas parti
 
 K40 del pool real vuelve a pasar (1,7, 1,8 y 1,9 min en los tres bloques; #1673) y K26 (aces) sube de 0,05 a 0,26–0,30 por partida (pro 0,94; sigue en #540). Con peleas tardías más grandes, K4 (remontadas) sale del 30 % en el pool real (32,9 % en las 1.000 partidas del test) y vuelve a pasar en control y en el empaquetado; sigue en #1672 (decisión del usuario del 20-12). En las 1.000 partidas del test, tres cuotas de K6 caen en su borde y pasan a medirse con 4.000, bloque 0, como el P90 del mid y del jungla: el P90 de bajas del top en control (7,15 frente a 4,3 en 4.000; límite 6,5), la media de muertes del mid en control (3,60 y 3,0; límite 3,5) y las bajas del jungla asesino en campeones reales (3,65 y 3,2; límite 3,5). K42 del jungla (#1812) y K47 del support (#1813) del pool real vuelven a pasar (decisión del usuario del 20-12). K19, torres de base por partida, cae a 1,47 (pro 1,76): pasaba por compensación, con 0,61 tras el primer inhibidor del ganador frente a 0,45 pro; E18 arregla ese tramo y lo que falta antes del primer inhibidor (1,01 frente a 1,20) sigue en #1848.
 
+**Calles de la base e inhibidores como los pros (E19, #1848, `SIM_VERSION` 67).** El sim rompía la base casi siempre por una sola calle y las torres de base no llegaban al pro. Cada probabilidad sale de `pro-towers.json`, salvo `NEXT_TAKEN`, que se mide en el sim:
+
+- **Primer inhibidor según las calles abiertas:** un bando con alcance va a por él tantas veces como los pros tras una pelea con tres o más muertos, frente a tenerlas abiertas las tres: 30 % con una calle abierta, 60 % con dos y 79 % con tres (`bigFights`).
+- **Torre de base sin alcance:** antes del primer inhibidor, un bando sin alcance toma una en el 1,8 % de los minutos que está expuesta (`baseWithoutReach`). Cambia la regla de E15, que la ataba al alcance.
+- **De la torre de base a su inhibidor:** el empuje sigue el 59 % de las veces, como los pros sin una pelea ganada en el minuto anterior, y no siempre (`baseTurretChain`).
+- **Ventana tras una pelea:** si da tiempo a acabar la partida, va a por el nexo. Si no, toma primero una torre exterior en pie: en el pro, el 92 % de las primeras torres lo son.
+- **Tras un inhibidor, desde el 25:00:** durante 30 s hay peleas al ritmo pro, 2,4 veces el normal (`inhibitorFights`). Una pelea ganada con la base rival abierta se convierte antes (`openBaseDelays`).
+- **Siguiente inhibidor sin alcance:** la probabilidad de perder el empuje se aplicaba dos veces. Un bando va ahora a por él en la mitad de los minutos y lo toma en el 11 %, el ritmo pro. `NEXT_TAKEN` (22,5 % de los intentos lo toman) se mide en 8.000 partidas.
+
+| Pool real | Antes | E19 | Pro |
+| --- | --- | --- | --- |
+| Torres de base por partida (8.000 partidas) | 1,50 | 1,61 | 1,76 |
+| Inhibidores por partida (8.000 partidas) | 1,67 | 1,56 | 1,69 |
+| Calles con la torre interior caída al primer inhibidor del ganador: 1 / 2 / 3 | 64 / 29 / 6 % (600 partidas) | 31 / 44 / 25 % (8.000) | 17 / 38 / 44 % |
+| Del primer inhibidor del ganador al final, P50 (4.000 partidas) | 1,7 min | 1,0 min | 0,7 min |
+
+Las torres de base por partida vuelven a su banda en el test. De 13 bloques de 600 partidas pasan 9, y los inhibidores, 11.
+
+**Fallos esperados de E19 (decisión del usuario, 21-12), hasta [#1869](https://github.com/nbfrodri/riftlegends/issues/1869).** El tope queda en 19: salen de la lista las torres de base y K4 del pool real, y entran seis.
+
+| Prueba | Pool | Medido | Límite |
+| --- | --- | --- | --- |
+| K19, barón tomado con más vivos (a pp del pro) | control / empaquetado | 10,42 / 10,20 | 10 |
+| K6, P90 de la cuota de bajas del jungla (pp) | control / campeones reales | 9,53 / 7,57 | 7,5 |
+| K8, distancia entre notas medias por rol | real | 5,10 | 5 |
+| K42, media de CS por minuto del jungla (% bajo el pro) | real | 5,22 | 5 |
+
+Probado y descartado:
+
+- **Torres interiores desde el 20:00 según el alcance** (con pocos defensores o el barón, o sin ellos): se detalla en el [plan 38](38-estructuras-economia-y-cierre.md#ampliación-torres-interiores-al-ritmo-pro-1478).
+- **Empuje final** que tira las torres de base de otras calles: contaba dos veces las que ya caían y K19 se pasaba por arriba (1,91).
+
 **Efectos de los dives tras E10 y E11 (#1514, decisión del usuario del 15-12).** Medido en E12. El pro sale de la caché de timelines (1.721 partidas) y el sim, de 2.000 partidas por pool.
 
 - **Orden de muertes en un dive con intercambio:** el que bucea cae 1 s después de su baja (`fightSecond`), ya desde la revisión de #1557.
