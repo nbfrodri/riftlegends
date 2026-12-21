@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** What a player weighs when comparing offers (plan 17). */
 export const DECISION_FACTORS = [
 	"money",
@@ -18,14 +20,27 @@ const balanced = {
 	stability: 1,
 } as const satisfies Record<DecisionFactor, number>;
 
-/** Initial relative weights, pending calibration against transfers (M4). */
+/** Relative offer weights (plan 17) and fixed-point effects (plan 49). */
+export const playerPersonalityProfile = z.strictObject({
+	weights: z.record(z.enum(DECISION_FACTORS), z.int().positive()).readonly(),
+	effects: z
+		.strictObject({
+			retirement: z.int().min(5_000).max(15_000),
+		})
+		.readonly(),
+});
+
+const profile = (weights: Record<DecisionFactor, number>, retirement: number) =>
+	playerPersonalityProfile.parse({ weights, effects: { retirement } });
+
+/** Keep the order stable: fictional players draw from these keys by seed. */
 export const PLAYER_PERSONALITIES = {
-	ambitious: { ...balanced, ambition: 2 },
-	loyal: { ...balanced, loyalty: 2 },
-	mercenary: { ...balanced, money: 2 },
-	homebody: { ...balanced, home: 2 },
-	competitor: { ...balanced, minutes: 2 },
-	balanced,
+	ambitious: profile({ ...balanced, ambition: 2 }, 11_500),
+	loyal: profile({ ...balanced, loyalty: 2 }, 11_000),
+	mercenary: profile({ ...balanced, money: 2 }, 8_500),
+	homebody: profile({ ...balanced, home: 2 }, 10_000),
+	competitor: profile({ ...balanced, minutes: 2 }, 7_500),
+	balanced: profile(balanced, 10_000),
 } as const;
 
 export type PlayerPersonality = keyof typeof PLAYER_PERSONALITIES;
