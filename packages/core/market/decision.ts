@@ -7,7 +7,7 @@ import {
 	type PlayerContract,
 	type PlayerPersonality,
 } from "@rift-legends/contracts";
-import { ceilDiv, clamp, idiv } from "../math/int";
+import { ceilDiv, idiv, max, min } from "../math/int";
 import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed, idWords } from "../rng/seeds";
@@ -76,12 +76,16 @@ function thresholdFor(situation: PlayerSituation, team: string) {
 	return situation.baseThreshold + int(createRng(seed), -3, 3);
 }
 
+/** Bounds the score of an offer; no league signs anyone for this long. */
+const MAX_YEARS = 10;
+
 function legalOffer(offer: PlayerOffer, ceiling: Money) {
 	// The roster minimum applies at the window close, while vacancies can
 	// still be filled one by one during the window.
 	return (
 		Number.isSafeInteger(offer.years) &&
 		offer.years > 0 &&
+		offer.years <= MAX_YEARS &&
 		Number.isSafeInteger(offer.salary) &&
 		offer.salary >= offer.rules.minimumSalary &&
 		offer.salary <= ceiling &&
@@ -115,14 +119,15 @@ function home(club: Club) {
 // A free agent has only the fair salary as a reference. Cap the upside so
 // some sporting disadvantages cannot be bought off.
 function salaryScale({ current, fairSalary }: PlayerSituation) {
-	const reference = current
-		? fairSalary + idiv(current.salary - fairSalary, 2)
-		: fairSalary;
-	const step = ceilDiv(reference, 20);
+	const reference = max(
+		1,
+		current ? fairSalary + idiv(current.salary - fairSalary, 2) : fairSalary,
+	);
 	return {
+		// Twice the reference already scores the most: 20 steps above it.
 		points: (salary: Money) =>
-			clamp(-ceilDiv(reference - salary, step), -20, 20),
-		minimum: (points: number) => reference + points * step,
+			-ceilDiv((reference - min(salary, 2 * reference)) * 20, reference),
+		minimum: (points: number) => reference + ceilDiv(points * reference, 20),
 	};
 }
 
