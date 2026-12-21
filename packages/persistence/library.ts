@@ -27,6 +27,7 @@ import {
 import { isLocked } from "./failure";
 import {
 	finishDelete,
+	isDeleting,
 	JOURNALS,
 	markDeleted,
 	removeFiles,
@@ -95,7 +96,8 @@ export interface CareerLibrary {
 	open(id: string, accept?: (store: CareerStore) => void): CareerFile;
 	/**
 	 * Deletes a closed career: its file, its journals and its backups, once
-	 * the copies it was writing are done.
+	 * the copies it was writing are done. It throws if the file stays; a
+	 * journal or a copy that stays waits for `removeLeftovers`.
 	 */
 	remove(id: string): Promise<void>;
 	/**
@@ -211,16 +213,28 @@ export function careerLibrary(
 		if (!isId(id)) throw new CareerFileError("unknown-career", id);
 		return join(folder, `${id}${EXTENSION}`);
 	};
+	/**
+	 * The file of a career the player has, or `unknown-career`: one whose
+	 * delete has started is gone for them (#1835).
+	 */
+	const existing = (id: string) => {
+		const path = fileOf(id);
+		if (!existsSync(path) || isDeleting(folder, id))
+			throw new CareerFileError("unknown-career", id);
+		return path;
+	};
 	/** The copies of a valid id. */
 	const backupsOf = (id: string) => join(folder, "backups", id);
 
 	const { tracked, unopened, closed, settled } = careerCopies(
 		fileOf,
+		existing,
 		backupsOf,
 		onCopyError,
 	);
 	const { backups, restore } = careerRecovery(
 		fileOf,
+		existing,
 		backupsOf,
 		closed,
 		damaged,
@@ -244,7 +258,7 @@ export function careerLibrary(
 		return readdirSync(folder, { withFileTypes: true })
 			.filter((entry) => entry.isFile() && entry.name.endsWith(EXTENSION))
 			.map((entry) => entry.name.slice(0, -EXTENSION.length))
-			.filter(isId)
+			.filter((id) => isId(id) && !isDeleting(folder, id))
 			.map(entryOf)
 			.sort(byLastOpened);
 	};
@@ -344,8 +358,7 @@ export function careerLibrary(
 		backups,
 		restore,
 		export: async (id, to, { maxBytes } = {}) => {
-			const path = fileOf(id);
-			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+			const path = existing(id);
 			if (!readableOrLocked(path))
 				throw new CareerFileError("career-damaged", id);
 			// A copy there could take a career's place.

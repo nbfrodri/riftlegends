@@ -6,6 +6,7 @@ import {
 	readdirSync,
 	renameSync,
 	rmSync,
+	type Stats,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { careerId } from "@rift-legends/contracts";
@@ -170,10 +171,23 @@ const sweep = (
 const DELETING = ".deleting-";
 const markOf = (folder: string, id: string) =>
 	join(folder, "backups", `${DELETING}${id}`);
+/** A mark is the folder of the copies, or the link it was. */
+const isMark = (entry: Pick<Stats, "isDirectory" | "isSymbolicLink">) =>
+	entry.isDirectory() || entry.isSymbolicLink();
 
-/** Runs a removal of `path`: as it is, or `bestEffort`. */
-type Attempt = (path: string, remove: () => void) => void;
-const asItIs: Attempt = (_path, remove) => remove();
+/**
+ * Whether the delete of career `id` has started and could not finish, as when
+ * another program holds its file. The next start deletes it, so until then no
+ * one can open it and lose what they play (#1835).
+ */
+export function isDeleting(folder: string, id: string) {
+	try {
+		return isMark(lstatSync(markOf(folder, id)));
+	} catch {
+		// No mark, or a folder the sweep cannot read either.
+		return false;
+	}
+}
 
 /**
  * Marks the delete of career `id` (#1366): its copies move to
@@ -208,24 +222,21 @@ export function unmarkDeleted(folder: string, id: string) {
 }
 
 /**
- * Deletes the marked career `id`: its journals, its file and then its marked
- * copies (`rmSync` deletes a link without following it). If the career's
- * file stays, it is still listed; at a start, so does the mark, for the next
- * try, while a delete the player asked for undoes it (`unmarkDeleted`).
+ * Deletes the marked career `id`. Its file goes first and throws if it stays:
+ * its log may hold the last saves, so it is never removed alone (#1835). Once
+ * the file is gone, so is the career: a journal or a copy that cannot be
+ * removed keeps the mark, for the next start (`rmSync` deletes a link without
+ * following it).
  */
-export function finishDelete(
-	folder: string,
-	id: string,
-	attempt: Attempt = asItIs,
-) {
+export function finishDelete(folder: string, id: string) {
 	const career = join(folder, `${id}.sqlite`);
-	for (const path of ["-wal", "-shm", "-journal", ""].map(
-		(suffix) => `${career}${suffix}`,
-	))
-		attempt(path, () => rmSync(path, { force: true }));
-	if (lstatSync(career, { throwIfNoEntry: false })) return;
+	rmSync(career, { force: true });
 	const mark = markOf(folder, id);
-	attempt(mark, () => rmSync(mark, { recursive: true, force: true }));
+	bestEffort(career, () => {
+		for (const journal of JOURNALS)
+			rmSync(`${career}${journal}`, { force: true });
+		rmSync(mark, { recursive: true, force: true });
+	});
 }
 
 /**
@@ -243,8 +254,8 @@ export function removeLeftovers(folder: string) {
 			? entry.name.slice(DELETING.length)
 			: undefined;
 		if (marked !== undefined && isId(marked)) {
-			if (entry.isDirectory() || entry.isSymbolicLink())
-				finishDelete(folder, marked, bestEffort);
+			if (isMark(entry))
+				bestEffort(marked, () => finishDelete(folder, marked));
 		} else if (entry.isDirectory() && isId(entry.name))
 			sweep(
 				join(backups, entry.name),

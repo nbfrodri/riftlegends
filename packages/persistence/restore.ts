@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { CareerEntry } from "@rift-legends/contracts";
 import { claimTemporary } from "./atomic";
@@ -71,6 +71,7 @@ export const probeCareer = (
 
 export function careerRecovery(
 	fileOf: (id: string) => string,
+	existing: (id: string) => string,
 	backupsOf: (id: string) => string,
 	closed: (id: string) => Promise<string>,
 	damaged: ReturnType<typeof damageMarks>,
@@ -115,13 +116,6 @@ export function careerRecovery(
 				return true;
 			throw error;
 		}
-	};
-
-	/** The file of a career that exists, or `unknown-career`. */
-	const existing = (id: string) => {
-		const path = fileOf(id);
-		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-		return path;
 	};
 
 	/** The copies of `id`. One the disk cannot read throws: it may be the last. */
