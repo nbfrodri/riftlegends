@@ -109,6 +109,29 @@ test("a last year in an academy or a listed exception joins the pool years; unkn
 	]);
 	expect(games).toHaveLength(4);
 });
+test("a last year in a league that is also a second division keeps its games", () => {
+	const games = ["2020", "2021"].map((Year) => ({
+		Link: "Ning",
+		Year,
+		Games: "30",
+		League: "Pacific Championship Series",
+	}));
+	const people = [
+		{
+			Link: "Ning",
+			Birthdate: "1998",
+			LastYear: "2021",
+			Leagues: "2021|Pacific Championship Series",
+		},
+	];
+	const [player] = selection(
+		{ people, finals: [], games },
+		new Map(),
+		2026,
+	).players;
+	expect(player?.points).toBe(2);
+	expect(player?.history.map((s) => s.games)).toEqual([30, 30]);
+});
 test("Cargo matches links without case, so a lowercase link counts for its player", () => {
 	const people = [{ Link: "Ace", Birthdate: "1995", LastYear: "2016" }];
 	const games = ["2013", "2014", "2015", "2016"].map((Year) => ({
