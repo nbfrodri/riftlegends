@@ -1010,8 +1010,8 @@ describe.each(POOLS)(
 		// The control pool's gap (5.47 since #1396 and #1467, an expected
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
-		// The real pool's gap gives 5.10 since E19 (#1848): expected to fail
-		// until #1869 (user, 21-12).
+		// The real pool's gap, 5.10 with E19 (#1848, #1869), holds again since
+		// the game plans of E20 (#355).
 		describe("K8 · role ratings", () => {
 			const teams = even.flatMap((g) => g.teams);
 			const ratingMean = (role: Role) =>
@@ -1029,7 +1029,7 @@ describe.each(POOLS)(
 					return gap(ordered.at(-1) ?? 0, ordered[0] ?? 0);
 				},
 				{ max: 5 },
-				pool === "real" ? "misses" : "holds",
+				"holds",
 			);
 		});
 
@@ -1384,14 +1384,9 @@ describe.each(POOLS)(
 							!assists &&
 							stat === "P90";
 						// Since E19 (#1848) the jungle's kill share P90 gives 9.53 pp in
-						// the control pool (4,000 games) and 7.57 in the real-champions
-						// one (1,000): expected to fail until #1869 (user, 21-12).
-						const jungleP90Status: Record<(typeof POOLS)[number], Status> = {
-							control: "misses",
-							packaged: "holds",
-							"real-champions": "misses",
-							real: "holds",
-						};
+						// the control pool (4,000 games): expected to fail until #1869
+						// (user, 21-12). The real-champions one holds again since E20
+						// (#355).
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
@@ -1419,7 +1414,9 @@ describe.each(POOLS)(
 								: topKillP10
 									? "misses"
 									: role === "jungle" && !assists && stat === "P90"
-										? jungleP90Status[pool]
+										? pool === "control"
+											? "misses"
+											: "holds"
 										: "holds",
 						);
 					}
