@@ -15,7 +15,7 @@ import { defended, outnumbered } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
-import { effectiveHealth, siegeSeconds } from "./turrets";
+import { effectiveHealth, siegeSeconds, structureSeconds } from "./turrets";
 
 // Plan 38 (#1115): a siege has to finish before the rival is level again (E3),
 // goes only to the nexus towers when the window can close (E6) and to an
@@ -515,6 +515,8 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 // the pros take first are outer ones; the sim went for the deepest structure.
 describe("#1848 · the window takes a standing outer tower before a deeper one", () => {
 	const until = at(30, 5) + 400;
+	/** One defender more than it closes with: it presses the base, but cannot end. */
+	const tooMany = closeWithUp + 1;
 	/** Red at minute 30 with its lanes down to `towers`, defended by `alive`, in the match of `seed`. */
 	const sieged = (
 		towers: MatchState["red"]["towers"],
@@ -548,17 +550,21 @@ describe("#1848 · the window takes a standing outer tower before a deeper one",
 			.map((e) => `${e.kind}${e.tier ?? ""}`);
 
 	it("goes for the outer tower of a closed lane before the base turret of an open one", () => {
-		const outer = taken((seed) => sieged({ top: 2, mid: 0, bot: 2 }, seed));
+		const outer = taken((seed) =>
+			sieged({ top: 2, mid: 0, bot: 2 }, seed, tooMany),
+		);
 		expect(outer).toContain("tower1");
 		expect(outer).not.toContain("tower3");
 		// With every outer tower down, the same window goes on to the base.
-		expect(taken((seed) => sieged({ top: 2, mid: 1, bot: 2 }, seed))).toContain(
-			"tower3",
-		);
+		expect(
+			taken((seed) => sieged({ top: 2, mid: 1, bot: 2 }, seed, tooMany)),
+		).toContain("tower3");
 	});
 
 	it("goes for it before the inhibitor of a lane whose base turret is down", () => {
-		const outer = taken((seed) => sieged({ top: 3, mid: 0, bot: 3 }, seed));
+		const outer = taken((seed) =>
+			sieged({ top: 3, mid: 0, bot: 3 }, seed, tooMany),
+		);
 		expect(outer).toContain("tower1");
 		expect(outer).not.toContain("inhibitor");
 	});
@@ -573,5 +579,82 @@ describe("#1848 · the window takes a standing outer tower before a deeper one",
 		);
 		expect(closing).toContain("tower4");
 		expect(closing).not.toContain("tower1");
+	});
+});
+
+// #1848: after a fight that killed four or more of the rival from 25:00, the
+// pros with a lane open to the base end the game within 60 s in 57 % of them,
+// and in 92 % with a base turret down (1,220 fights with every outer tower
+// down, in 1,721 games).
+describe("#1848 · a window that has time to end the game goes for the end", () => {
+	const now = at(30, 5);
+	const inhibitorSeconds = structureSeconds(cost.inhibitor, now);
+	const nexusSeconds = structureSeconds(cost.nexus, now);
+	const towerSeconds = (tier: 1 | 3 | 4) =>
+		siegeSeconds(cost.tower, effectiveHealth(tier, now), now);
+	/** Seconds from a standing inhibitor to the end. */
+	const toEnd = inhibitorSeconds + 2 * towerSeconds(4) + nexusSeconds;
+	/** Red with a base turret down in top, an outer tower up in mid and nobody up. */
+	const ace = (
+		length: number,
+		{ alive = 0, baron = false, towers = { top: 3, mid: 0, bot: 3 } } = {},
+	): MatchState => {
+		const state = base();
+		return defended(
+			{
+				...state,
+				minute: 30,
+				objectives: baron ? { ...NEVER, baron: 0 } : NEVER,
+				window: window(30, 5, length),
+				red: { ...state.red, towers, nexusTowers: [0, 0] },
+			},
+			alive,
+			now + length,
+		);
+	};
+	/** What the first attempt of the window takes, over many draws. */
+	const firsts = (state: MatchState) =>
+		new Set(
+			Array.from({ length: 60 }, (_, i) => stepWindow(state, createRng(i + 1)))
+				.flatMap(({ events }) => events)
+				.map((e) => `${e.kind}${e.tier ?? ""}`),
+		);
+
+	it("goes past a standing outer tower when the nexus falls before the rival is back", () => {
+		expect(firsts(ace(toEnd + 1))).toEqual(new Set(["inhibitor"]));
+		// The outer tower fits too, but would leave no time for the nexus.
+		const both = towerSeconds(1) + 1;
+		expect(firsts(ace(both))).toEqual(new Set(["inhibitor"]));
+	});
+
+	it("goes past a baron that is up too", () => {
+		expect(firsts(ace(toEnd + 1, { baron: true }))).toEqual(
+			new Set(["inhibitor"]),
+		);
+	});
+
+	it("counts the base turret on the way, and keeps to the outer tower without the time for it all", () => {
+		const towers = { top: 2, mid: 0, bot: 2 };
+		const length = toEnd + towerSeconds(3);
+		const pressing = ace(length + 1, { towers });
+		// With two lanes open a side draws whether to press: over many matches.
+		const seeds = Array.from({ length: 40 }, (_, seed) => ({
+			...pressing,
+			context: { ...pressing.context, seed },
+		}));
+		expect(seeds.flatMap((state) => [...firsts(state)])).toContain("tower3");
+		const short = seeds.map((state) => ({
+			...state,
+			window: window(30, 5, length),
+		}));
+		expect(new Set(short.flatMap((state) => [...firsts(state)]))).toEqual(
+			new Set(["tower1"]),
+		);
+	});
+
+	it("keeps to the outer tower with too many defenders up to end", () => {
+		expect(firsts(ace(400, { alive: closeWithUp + 1 }))).toEqual(
+			new Set(["tower1"]),
+		);
 	});
 });
