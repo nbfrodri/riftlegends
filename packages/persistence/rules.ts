@@ -224,3 +224,31 @@ export function withEarlyFade(json: string): string {
 	Object.assign(rules, EARLY_FADE);
 	return JSON.stringify(copy);
 }
+
+// The v19 migration (plan 35, #1347): how often the plays of a map happen,
+// which was in the code before. Frozen like the migration.
+
+/** The chances of the plays that this build moved to the rules. */
+const PLAYS = {
+	dragon: { first: 2525, later: 5590 },
+	grub: { contest: 5000, split: 2400 },
+	gank: {
+		chance: 1100,
+		skirmishing: 50,
+		lanePressure: 50,
+		tempo: { slow: -1000, balanced: 0, fast: 1000 },
+	},
+	soloKill: 1300,
+	roam: 8700,
+	diveTurret: 3_800_000,
+	siege: { pitPriority: 1_500_000, lanePressure: 1500 },
+};
+
+/** The content copy with the chances of the plays of #1347, whatever it had. */
+export function withPlayChances(json: string): string {
+	const copy = rulesSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	rules.plays = PLAYS;
+	return JSON.stringify(copy);
+}
