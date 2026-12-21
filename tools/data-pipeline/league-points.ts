@@ -43,12 +43,11 @@ export function nearestPoints(
 ) {
 	const reached = firstReaching(valueAt, target);
 	if (reached === lowest) return lowest;
-	// The best value below the target, at the start of its plateau.
-	const below = Math.min(reached, highest + 1) - 1;
-	const belowValue = valueAt(below);
-	const start = firstReaching(valueAt, belowValue);
-	if (reached > highest) return start;
-	return valueAt(reached) - target < target - belowValue ? reached : start;
+	const belowValue = valueAt(reached - 1);
+	if (reached <= highest && valueAt(reached) - target < target - belowValue)
+		return reached;
+	// Only the winning lower value needs a search for the start of its plateau.
+	return firstReaching(valueAt, belowValue);
 }
 
 /** The median; an empty sample is an error, never 0. */
@@ -95,22 +94,23 @@ export function divisionPoints(
 		topMedian: number;
 	},
 ): DivisionPoints {
-	if (bridgePlayers >= minBridgePlayers) {
-		const points = nearestPoints(gapAt, 0);
-		return {
-			league,
-			points,
-			rule: "bridge",
-			bridgePlayers,
-			value: gapAt(points),
-		};
-	}
-	const points = nearestPoints(starterMedianAt, topMedian - belowTop);
+	const bridge = bridgePlayers >= minBridgePlayers;
+	const evaluate = bridge ? gapAt : starterMedianAt;
+	// Both binary searches and the final result can reuse the same league build.
+	const values = new Map<number, number>();
+	const valueAt = (points: number) => {
+		const cached = values.get(points);
+		if (cached !== undefined) return cached;
+		const value = evaluate(points);
+		values.set(points, value);
+		return value;
+	};
+	const points = nearestPoints(valueAt, bridge ? 0 : topMedian - belowTop);
 	return {
 		league,
 		points,
-		rule: "median",
+		rule: bridge ? "bridge" : "median",
 		bridgePlayers,
-		value: starterMedianAt(points),
+		value: valueAt(points),
 	};
 }
