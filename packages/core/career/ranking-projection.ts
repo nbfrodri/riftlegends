@@ -149,6 +149,16 @@ export class RankingProjection {
 			});
 	}
 
+	/**
+	 * The career has reached `day` of the season, the one its overview shows:
+	 * a week before it is over, with no need to wait for the next series (P2).
+	 */
+	reach(day: number) {
+		const { year, week } = this;
+		if (year !== null && week !== null && weekOf(year, day) > week)
+			this.close();
+	}
+
 	private close() {
 		const { year, week } = this;
 		if (year === null || week === null) return;
