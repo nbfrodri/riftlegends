@@ -1,4 +1,8 @@
-import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
+import {
+	type ContentDatabase,
+	type PlayerStatLine,
+	ROLES,
+} from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import {
 	SearchSelect,
@@ -40,6 +44,7 @@ export interface OpenPlayer {
 	/** The view to open on, and its season: the leaders open the stats. */
 	view?: CardView;
 	season?: StatSeason;
+	line?: PlayerStatLine;
 }
 
 /** A player in the comparison search: crest, name, team and rating (#858). */
@@ -355,6 +360,7 @@ export function PlayerDialog({
 						player={player}
 						compare={comparedPlayer}
 						initialSeason={open.season}
+						initialLine={open.line}
 					/>
 				) : (
 					<div className={`flex-1 ${CARD_COLUMNS}`}>

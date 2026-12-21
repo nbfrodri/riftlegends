@@ -69,7 +69,7 @@ Sin signos ni «Δ»: el cambio se dice con icono y palabras.
 
 ### Calibración (Monte Carlo, grupo lento)
 
-Cohorte: los jugadores reales del contenido, envejecidos 10 pretemporadas **sin retiradas ni entrenamiento**, con 20 semillas de carrera. Medias por edad cumplida.
+Cohorte: los jugadores reales del contenido, envejecidos 10 pretemporadas **sin retiradas ni entrenamiento**, con 20 semillas de carrera. A1–A4 comparan a cada jugador consigo mismo antes y después de cada pretemporada y acumulan los cambios medios por edad cumplida para que la distinta composición de cada grupo de edad no distorsione la curva.
 
 | # | Banda | Referencia |
 | --- | --- | --- |
@@ -151,15 +151,15 @@ En cursiva, los seis atributos que el issue no asignaba: asignación aprobada en
 | 22–23 | 0 | 0 | +1,0 | +2,0 |
 | 24 | −0,5 | 0 | 0 | +1,5 |
 | 25 | −1,0 | 0 | 0 | +1,5 |
-| 26 | −1,0 | −0,5 | 0 | +0,5 |
-| 27 | −1,5 | −0,5 | 0 | +0,5 |
+| 26 | −1,0 | −1,0 | 0 | +0,5 |
+| 27 | −1,5 | −1,0 | 0 | +0,5 |
 | 28 | −1,5 | −1,0 | 0 | +0,5 |
 | 29 | −2,0 | −1,0 | −0,5 | +0,5 |
 | 30 | −2,0 | −1,5 | −0,5 | +0,5 |
 | 31 | −2,0 | −1,5 | −0,5 | 0 |
 | ≥ 32 | −2,0 | −1,5 | −1,0 | 0 |
 
-Ejemplo: un mid de 27 sin pico propio y ética media pierde 1,5 en cada mecánica, 0,5 en cada atributo de línea, nada en lectura y gana 0,5 en veteranía. Su nivel apenas baja (menos de 1 punto). Un ADC de 19 sube unos 2 puntos de nivel al año.
+Ejemplo: un mid de 27 sin pico propio y con ética media pierde 1,5 en cada mecánica y 1 en cada atributo de línea, mantiene la lectura y gana 0,5 en veteranía. Si parte sin centésimas acumuladas y sus atributos están en 70, baja 1 punto de nivel. Un ADC de 19 sube unos 2 puntos de nivel al año.
 
 Son valores de partida: A1–A6 los ajustan en el issue de calibración.
 

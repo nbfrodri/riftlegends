@@ -184,6 +184,21 @@ describe("career.sacked (plan 14 §6, D7)", () => {
 	});
 });
 
+it("records the AI manager and club that parted at a verdict", () => {
+	const fact = {
+		type: "career.managerLeft",
+		position: 12,
+		team: "forge",
+		manager: "manager-1",
+		reason: "sacked",
+	};
+	expect(decodeFact(careerFacts, encodeFact(fact))).toEqual(fact);
+	for (const change of [{ manager: "forge" }, { reason: "grave" }])
+		expect(careerFacts.schema.safeParse({ ...fact, ...change }).success).toBe(
+			false,
+		);
+});
+
 describe("career.load (P9)", () => {
 	const load = (id: unknown) =>
 		parseCommand(careerSessionCommands, {

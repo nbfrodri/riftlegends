@@ -10,9 +10,15 @@ import {
 	forgeAt,
 	playToTheEnd,
 } from "./career.fixtures";
-import { seasonInput } from "./offer-flow";
+import { seasonInput, updateOffers } from "./offer-flow";
 import { offerClubs, preseasonOffers, receivedFact } from "./offers";
-import { reputationOfFacts, seasonRecord, seasonRecords } from "./reputation";
+import {
+	maxOfferLevel,
+	reputationOf,
+	reputationOfFacts,
+	seasonRecord,
+	seasonRecords,
+} from "./reputation";
 import {
 	careerContent,
 	parseCareer,
@@ -218,6 +224,40 @@ describe("career.nextSeason after the final stop", () => {
 	});
 });
 
+describe("vacancy offers after the user's league finishes", () => {
+	it("uses the same ceiling as the facts before nextSeason", () => {
+		const { game, facts } = finishedCareer("losing");
+		const club = career(game);
+		const season = club.season.season;
+		if (!season) throw new Error("no season");
+		const clubs = offerClubs([...season.graph.teams.values()]).filter(
+			({ id }) => id !== club.team,
+		);
+		const ceiling = maxOfferLevel(reputationOfFacts(facts).value);
+		const expected = clubs
+			.filter(({ level }) => level <= ceiling)
+			.map(({ id }) => id);
+		const { offers } = updateOffers(
+			club,
+			club.season,
+			clubs.map(({ id }) => id),
+		);
+		expect(offers.map(({ team }) => team)).toEqual(expected);
+		expect(club.records).toEqual([]);
+	});
+
+	it("includes the current league exactly once, even when already recorded", () => {
+		const { game, facts } = finishedCareer("winning");
+		const season = game.season()?.season;
+		if (!season) throw new Error("no season");
+		const input = seasonInput(season);
+		for (const records of [[], seasonRecords(facts)])
+			expect(reputationOf(records, input, start.team)).toEqual(
+				reputationOfFacts(facts),
+			);
+	});
+});
+
 describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 	it("keeps the closed season as the reputation reads it from the facts", () => {
 		const { game, facts } = finishedCareer();
@@ -299,6 +339,25 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		);
 	});
 
+	it("keeps every manager and makes no offers through five losing years with sacking off (D3)", () => {
+		const game = careerCore({ fictional: contents.losing });
+		game.send("career.create", { ...start, team: "shoal", sacking: false });
+		const teams = career(game).managers.map(({ team }) => team);
+		for (let year = 0; year < 5; year++) {
+			const facts = playToTheEnd(game, "shoal");
+			expect(
+				career(game).aiBoards.get("forge")?.current.objectives,
+			).toMatchObject([{ met: false }]);
+			facts.push(...game.send("career.nextSeason", {}));
+			expect(
+				facts.filter(({ type }) =>
+					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),
+				),
+			).toEqual([]);
+			expect(career(game).managers.map(({ team }) => team)).toEqual(teams);
+		}
+	});
+
 	it("lapses the closed season's offers that are still open", () => {
 		const { game } = finishedCareer();
 		const session = game.session();
@@ -375,40 +434,69 @@ describe("the board at each split (plan 14 §6, plan 52)", () => {
 	it("checks every AI club without user facts and recovers its previous verdicts on load", () => {
 		const game = careerCore({ fictional: contents.losing });
 		game.send("career.create", { ...start, team: "shoal" });
+		const managers = career(game).managers;
+		const forge = managers.find(({ team }) => team === "forge");
 		for (const year of [2026, 2027, 2028]) {
+			const before = career(game);
 			const facts = playToTheEnd(game, "shoal");
 			const boards = career(game).aiBoards;
 			expect([...boards.keys()].sort()).toEqual(
-				career(game)
-					.managers.map(({ team }) => team)
-					.sort(),
+				managers.map(({ team }) => team).sort(),
 			);
-			expect(boards.get("forge")).toMatchObject({
+			const verdicts = reviewAiBoards(
+				game.season()?.season,
+				before,
+				before.aiBoards,
+			);
+			expect(verdicts.get("forge")).toMatchObject({
 				current: {
 					season: year,
 					objectives: [{ id: "rift-league", met: false }],
 				},
 				reason: year === 2028 ? "repeated" : null,
 			});
+			expect(boards.get("forge")?.current).toEqual(
+				verdicts.get("forge")?.current,
+			);
+			expect(boards.get("forge")?.reason).toBeNull();
 			expect(
 				facts.filter(({ type }) => type === "career.objectiveResolved"),
 			).toHaveLength(1);
 			expect(facts.some(({ type }) => type === "career.sacked")).toBe(false);
+			const departures = facts.filter(
+				({ type, team }) =>
+					team === "forge" &&
+					(type === "career.managerLeft" || type === "career.vacancyOpened"),
+			);
+			expect(departures).toMatchObject(
+				year === 2028
+					? [
+							{
+								type: "career.managerLeft",
+								manager: forge?.id,
+								reason: "sacked",
+							},
+							{ type: "career.vacancyOpened" },
+						]
+					: [],
+			);
+			expect(
+				career(game).managers.find(({ id }) => id === forge?.id)?.team,
+			).toBe(year === 2028 ? null : "forge");
 			if (year === 2028) {
-				const club = career(game);
 				for (const change of [
 					{ sacking: false },
 					{
-						managers: club.managers.map((manager) => ({
+						managers: before.managers.map((manager) => ({
 							...manager,
 							since: year,
 						})),
 					},
 				]) {
 					const review = reviewAiBoards(
-						club.season.season,
-						{ ...club, ...change },
-						boards,
+						game.season()?.season,
+						{ ...before, ...change },
+						verdicts,
 					).get("forge");
 					expect(review?.current).toEqual(boards.get("forge")?.current);
 					expect(review?.reason).toBeNull();

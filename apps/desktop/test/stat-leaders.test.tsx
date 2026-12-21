@@ -175,6 +175,7 @@ describe("leaders table (U7)", () => {
 		expect(onOpen).toHaveBeenCalledWith(
 			players.get("Chovy"),
 			expect.anything(),
+			expect.objectContaining({ league: "LCK", role: "mid" }),
 		);
 		await user.click(rows[2] as HTMLElement);
 		expect(onOpen).toHaveBeenCalledTimes(1);

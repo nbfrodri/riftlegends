@@ -8,6 +8,7 @@ import { indexContent } from "../../content/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
 import { roundHalfEven } from "../../math/int";
 import { weakLink } from "../weak-link";
+import type { Phase } from "./index";
 
 /** A team's champion in each role. */
 export interface Lineup {
@@ -17,6 +18,17 @@ export interface Lineup {
 
 export type Factors = Readonly<Record<string, Fixed>>;
 
+/**
+ * Points a champion adds in each phase by when it peaks. Calibrated with K15
+ * (plan 08, #354): five of a peak against five of another win 45 to 55 %, and
+ * the early wins are shorter. A late point weighs more, since it decides the
+ * game, and an early team also fades (`early-fade.ts`), so it starts higher.
+ */
+const POWER = {
+	early: { early: 70, mid: 40, late: 0 },
+	mid: { early: 0, mid: 45, late: 0 },
+	late: { early: 0, mid: 0, late: 32 },
+} as const satisfies Record<Phase, Record<Phase, number>>;
 const TIER_POINTS = { "S+": 6, S: 4, A: 2, B: 0, C: -2, D: -4 } as const;
 const OFF_ROLE = -6;
 const TEMPO = { slow: -3, balanced: 0, fast: 3 } as const;
@@ -126,13 +138,15 @@ function draftFactors(draft: AiContent, us: Lineup, them: Lineup) {
 	const count = (test: (c: (typeof ours)[number]["champion"]) => boolean) =>
 		ours.filter(({ champion }) => test(champion)).length;
 	const peel = count((c) => c.archetypes.includes("peel"));
+	const powerIn = (phase: Phase) =>
+		ours.reduce((sum, { champion }) => sum + POWER[champion.power][phase], 0);
 	return {
 		meta: fixed(meta),
 		synergy: fixed(synergy),
 		matchup: fixed(matchup),
-		"power.early": fixed(2 * count((c) => c.power === "early")),
-		"power.mid": fixed(2 * count((c) => c.power === "mid")),
-		"power.late": fixed(2 * count((c) => c.power === "late")),
+		"power.early": fixed(powerIn("early")),
+		"power.mid": fixed(powerIn("mid")),
+		"power.late": fixed(powerIn("late")),
 		peel: fixed(2 * (peel < 2 ? peel : 2)),
 	};
 }
