@@ -96,6 +96,7 @@ describe("SCOPES", () => {
 			playerPersonality: 17,
 			scouting: 18,
 			matchDrakes: 19,
+			valuation: 21,
 		});
 	});
 });
