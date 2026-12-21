@@ -6,11 +6,12 @@ import {
 	readFileSync,
 	renameSync,
 	rmSync,
+	symlinkSync,
 	truncateSync,
 	utimesSync,
 	writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Session } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
@@ -37,6 +38,11 @@ import {
 // only restores the last copy of a damaged career.
 
 const root = tempDir();
+vi.mock("node:fs", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs")>();
+	return { ...fs, renameSync: vi.fn(fs.renameSync) };
+});
+
 const folder = () => join(root(), "careers");
 const file = (id: string) => join(folder(), `${id}.sqlite`);
 const backups = (id: string) => join(folder(), "backups", id);
@@ -72,6 +78,19 @@ const play = (
 			(state) => ({ state: JSON.stringify(state), gameDate }),
 		).session;
 	return session;
+};
+
+/** Plays the first day of each month, each once the copy of the last is written. */
+const playMonths = async (
+	store: CareerFile,
+	from: Session<Toy>,
+	...months: readonly string[]
+) => {
+	let session = from;
+	for (const month of months) {
+		session = play(store, session, `2026-${month}-01`);
+		await store.backedUp();
+	}
 };
 
 /**
@@ -261,6 +280,171 @@ describe("restoring a copy (B4)", () => {
 		await careers.restore("c1", "safety");
 		expect(storedFacts(file("c1"))).toEqual(before);
 		expect(gameDateOf(copyFile("c1", "safety"))).toBe("2026-02-01");
+	});
+
+	it.each([
+		["safety", false],
+		["month-2026-03", false],
+		["safety", true],
+	] as const)(
+		"keeps both recovery points when the final rename restoring %s fails (persistent error: %s)",
+		async (copy, persistent) => {
+			const { careers, id } = await withCopies();
+			await careers.restore(id, "month-2026-02");
+			const before = bytes();
+			const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
+			const failure = Object.assign(new Error("rename failed"), {
+				code: "EIO",
+			});
+			let failed = false;
+			await vi.mocked(renameSync).withImplementation(
+				(from, to) => {
+					if (to === file(id)) failed = true;
+					if (failed && (persistent || to === file(id))) throw failure;
+					fs.renameSync(from, to);
+				},
+				async () => {
+					await expect(careers.restore(id, copy)).rejects.toBe(failure);
+				},
+			);
+			library().removeLeftovers();
+			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-10");
+			expect(bytes()).toEqual(before);
+			await careers.restore(id, "safety");
+			expect(gameDateOf(file(id))).toBe("2026-03-10");
+		},
+	);
+
+	/** Restores March with a disk that fails from the final rename on, rollback included. */
+	const strandedRestore = async () => {
+		const { careers, id } = await withCopies();
+		await careers.restore(id, "month-2026-02");
+		const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
+		let failed = false;
+		await vi.mocked(renameSync).withImplementation(
+			(from, to) => {
+				failed ||= to === file(id);
+				if (failed) throw new Error("rename failed");
+				fs.renameSync(from, to);
+			},
+			async () => {
+				await expect(careers.restore(id, "month-2026-03")).rejects.toThrow(
+					"rename failed",
+				);
+			},
+		);
+		return { careers, id };
+	};
+
+	it("recovers a failed rollback before the next restore, not after it", async () => {
+		const { careers, id } = await strandedRestore();
+		await careers.restore(id, "month-2026-03");
+		library().removeLeftovers();
+		expect(gameDateOf(file(id))).toBe("2026-03-01");
+		expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-02-01");
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"recovers a failed rollback with the copies in a linked folder",
+		async () => {
+			const { id } = await strandedRestore();
+			const elsewhere = join(root(), "elsewhere");
+			renameSync(join(folder(), "backups"), elsewhere);
+			symlinkSync(elsewhere, join(folder(), "backups"));
+			library().removeLeftovers();
+			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-10");
+			expect(readdirSync(backups(id)).sort()).toEqual([
+				"month-2026-02.sqlite",
+				"month-2026-03.sqlite",
+				"safety.sqlite",
+			]);
+		},
+	);
+
+	it("lists the copies once the failed rollback is recovered", async () => {
+		const { careers, id } = await strandedRestore();
+		const safety = careers.backups(id).find(({ copy }) => copy === "safety");
+		expect(safety?.gameDate).toBe("2026-03-10");
+		await careers.restore(id, "safety");
+		expect(gameDateOf(file(id))).toBe("2026-03-10");
+	});
+
+	it.skipIf(process.platform === "win32")(
+		"waits for a linked folder of copies that is not there at the start",
+		async () => {
+			const { id } = await strandedRestore();
+			const elsewhere = join(root(), "elsewhere");
+			const unplugged = join(root(), "unplugged");
+			renameSync(join(folder(), "backups"), unplugged);
+			symlinkSync(elsewhere, join(folder(), "backups"));
+			library().removeLeftovers();
+			renameSync(unplugged, elsewhere);
+			library().removeLeftovers();
+			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-10");
+		},
+	);
+
+	it.skipIf(process.platform === "win32")(
+		"never removes a link with the name of a temporary",
+		async () => {
+			const { careers, id } = await withCopies();
+			const link = join(folder(), `.${id}.sqlite.${"0".repeat(16)}.tmp`);
+			symlinkSync(file(id), link);
+			await careers.restore(id, "month-2026-02");
+			expect(readdirSync(folder())).toContain(basename(link));
+		},
+	);
+
+	it("rotates only files with the name of a month", async () => {
+		const { store, session } = created();
+		const mine = copyFile("c1", "month-2026-99");
+		mkdirSync(backups("c1"), { recursive: true });
+		writeFileSync(mine, "mine");
+		utimesSync(mine, new Date(0), new Date(0));
+		await playMonths(store, session, "02", "03", "04");
+		store.close();
+		expect(readdirSync(backups("c1")).sort()).toEqual([
+			"month-2026-02.sqlite",
+			"month-2026-03.sqlite",
+			"month-2026-04.sqlite",
+			"month-2026-99.sqlite",
+		]);
+	});
+
+	it("sweeps the undo file of a restore killed after its final rename", async () => {
+		const { id } = await withCopies();
+		const before = bytes();
+		const undo = join(backups(id), `.${id}.sqlite.${"0".repeat(16)}.undo`);
+		copyFileSync(copyFile(id, "month-2026-02"), undo);
+		library().removeLeftovers();
+		expect(readdirSync(backups(id))).not.toContain(basename(undo));
+		expect(bytes()).toEqual(before);
+	});
+
+	it("keeps February after restoring January with July to September on disk", async () => {
+		const { careers, store, session } = created();
+		store.close();
+		mkdirSync(backups("c1"), { recursive: true });
+		copyFileSync(file("c1"), copyFile("c1", "safety-migrate"));
+		const summer = careers.open("c1");
+		await playMonths(summer, session, "07", "08", "09");
+		summer.close();
+		for (const month of ["07", "08", "09"])
+			written("c1", `month-2026-${month}`, `2025-${month}-01T00:00:00Z`);
+
+		await careers.restore("c1", "safety-migrate");
+		const winter = careers.open("c1");
+		play(winter, session, "2026-02-01");
+		await winter.backedUp();
+		winter.close();
+		expect(readdirSync(backups("c1")).sort()).toEqual([
+			"month-2026-02.sqlite",
+			"month-2026-08.sqlite",
+			"month-2026-09.sqlite",
+			"safety-migrate.sqlite",
+			"safety.sqlite",
+		]);
+		expect(gameDateOf(copyFile("c1", "month-2026-02"))).toBe("2026-02-01");
 	});
 
 	it("restores a copy of an earlier schema, which opening migrates", async () => {
@@ -455,6 +639,30 @@ describe("ironman (B5)", () => {
 		);
 		await careers.restore("c1", "month-2026-03");
 		expect(gameDateOf(file("c1"))).toBe("2026-03-01");
+	});
+
+	it("never offers an older copy when the disk fails to read the last one", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		writeFileSync(file(id), "not a career any more");
+		const before = bytes();
+		const failure = Object.assign(new Error("disk I/O error"), {
+			code: "ERR_SQLITE_ERROR",
+			errcode: 10,
+		});
+		const prepare = DatabaseSync.prototype.prepare;
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(function (this: DatabaseSync, sql: string) {
+				if (this.location()?.endsWith("month-2026-03.sqlite")) throw failure;
+				return prepare.call(this, sql);
+			});
+		try {
+			expect(() => careers.backups(id)).toThrow(failure);
+			await expect(careers.restore(id, "month-2026-02")).rejects.toBe(failure);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(bytes()).toEqual(before);
 	});
 
 	it("counts as damaged an ironman career whose file fails its check", async () => {
