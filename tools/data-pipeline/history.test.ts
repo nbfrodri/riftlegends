@@ -59,6 +59,19 @@ test("each season costs four aggregated Cargo queries", async () => {
 	expect(awards?.get("tables")).toContain("IndividualAchievements=IA");
 	// The table's own Link is always empty: the page is in Player.
 	expect(awards?.get("fields")).toContain("IA.Player=Link");
+	expect(results?.get("join_on")).toBe(
+		"TP.PageAndTeam=TR.PageAndTeam,TP.OverviewPage=T.OverviewPage",
+	);
+	expect(results?.get("group_by")).toBe(
+		"TP.Link,T.OverviewPage,T.League,TR.Place_Number,TP.Team,TP.Role",
+	);
+	expect(awards?.get("join_on")).toBe("IA.OverviewPage=T.OverviewPage");
+	expect(awards?.get("group_by")).toBe(
+		"IA.Player,T.OverviewPage,T.League,T.IsPlayoffs,IA.Display",
+	);
+	// Pages of 500 rows need a total order: the one of the groups.
+	for (const query of [results, awards])
+		expect(query?.get("order_by")).toBe(query?.get("group_by"));
 	// A cached season is not requested again.
 	await acquireYear(client, 2024);
 	expect(fetch).toHaveBeenCalledTimes(4);

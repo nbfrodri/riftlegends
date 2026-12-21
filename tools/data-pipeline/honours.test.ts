@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type CargoRow, Client, cacheFile } from "./client.ts";
-import { history, parseHistory, type YearData } from "./history.ts";
+import {
+	buildHistory,
+	history,
+	parseHistory,
+	withHonours,
+	type YearData,
+} from "./history.ts";
 import { buildHonours } from "./honours.ts";
 import { person } from "./normalization.ts";
 import { leagues } from "./scope.ts";
@@ -132,31 +138,80 @@ test("F3: an MVP filed under the playoffs is the final's unless the page holds t
 
 test("F3: an award that is not recorded stays at 0 and marked as estimated", () => {
 	const honours = honoursOf({
-		games: [{ Link: "Faker", Games: "20" }],
 		awards: [award("Finals MVP", "LCK/2024 Season/Summer Playoffs")],
 	});
 	expect(honours).toEqual({
 		titles: [],
 		lostFinals: [],
 		awards: { leagueMvp: 0, finalsMvp: 1, allPro1: 0, allPro2: 0, allPro3: 0 },
-		starterYears: 1,
+		starterYears: 0,
 		estimated: ["leagueMvp", "allPro1", "allPro2", "allPro3"],
 	});
 });
 
-test("F3: a year as a starter takes 20 games in main leagues, over every position", () => {
-	const games = (Games: string, Role = "Mid") => ({
-		Link: "Faker",
-		Role,
-		Games,
+test("F3: a year as a starter takes 20 games in main leagues, and follows the published seasons", () => {
+	const season = (year: number, games: number) => ({
+		year,
+		games,
+		internationalEvents: 0,
+		titles: 0,
+		internationalTitles: 0,
 	});
-	const years = [
-		year({ year: 2022, games: [games("19")] }),
-		year({ year: 2023, games: [games("12"), games("8", "Top")] }),
-		year({ year: 2024, games: [games("88")] }),
-	];
-	const honours = buildHonours(years, ["Faker"], (name) => name);
-	expect(honours.get("Faker")?.starterYears).toBe(2);
+	const honours = honoursOf({});
+	if (!honours) throw new Error("Missing honours");
+	const seasons = [season(2022, 19), season(2023, 20), season(2024, 88)];
+	const [player] = withHonours(
+		[{ id: "Faker", seasons }],
+		new Map([["Faker", honours]]),
+	);
+	expect(player?.honours?.starterYears).toBe(2);
+	const file = { players: [{ ...player, seasons: seasons.slice(1, 2) }] };
+	expect(() => parseHistory(JSON.stringify(file))).toThrow(
+		"Invalid history field: starterYears",
+	);
+});
+
+test("F3: a player listed with both finalists keeps only the title, in any row order", () => {
+	const page = "2024 Season World Championship/Main Event";
+	const lost = result(page, worlds, { Place: "2", Team: "BLG" });
+	const won = result(page, worlds);
+	for (const results of [
+		[lost, won],
+		[won, lost],
+	])
+		expect(honoursOf({ results })).toMatchObject({
+			titles: [{ year: 2024, event: "worlds", team: "T1" }],
+			lostFinals: [],
+		});
+});
+
+test("F3: a player whose only record is a lost final or an award is kept", () => {
+	const rows = year({
+		results: [result("LCK/2024 Season/Summer Playoffs", lck, { Place: "2" })],
+		awards: [
+			award("All Pro Team", "LCK/2024 Season/Summer Season", { Link: "Zeus" }),
+		],
+	});
+	const ids = ["Zeus", "Nobody", "Faker"];
+	const players = withHonours(
+		buildHistory([rows], ids),
+		buildHonours([rows], ids, (name) => name),
+	);
+	expect(players.map(({ id, seasons }) => [id, seasons])).toEqual([
+		["Faker", []],
+		["Zeus", []],
+	]);
+});
+
+test("F3: every published player has honours that agree with their seasons", async () => {
+	const { players } = parseHistory(
+		await readFile(join(real, "history.json"), "utf8"),
+	);
+	expect(players.length).toBeGreaterThan(300);
+	for (const { id, seasons, honours } of players)
+		expect(honours?.starterYears, id).toBe(
+			seasons.filter(({ games }) => games >= 20).length,
+		);
 });
 
 let dir: string;
@@ -251,6 +306,10 @@ test("malformed honours are rejected", () => {
 		{ lostFinals: [{ year: 2024, event: "league" }] },
 		{ awards: { leagueMvp: -1 } },
 		{ starterYears: 1.5 },
+		{
+			titles: [{ year: 2024, event: "worlds", team: "T1" }],
+			lostFinals: [{ year: 2024, event: "worlds", team: "BLG" }],
+		},
 		{ estimated: ["finalsMvp", "worlds"] },
 	])
 		expect(() => parse({ ...honours, ...change })).toThrow(
