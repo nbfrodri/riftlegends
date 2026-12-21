@@ -4,6 +4,7 @@ import { SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
+import { planCauses } from "../initiative";
 import {
 	fellInhibitor,
 	fellNexusTower,
@@ -235,7 +236,7 @@ const push: Contest = {
 			const result = edge(
 				state,
 				"siege",
-				{},
+				planCauses(state, lane === "mid" ? "midPush" : "sidePush"),
 				undefined,
 				gameSecond(state.minute, first),
 			);
@@ -268,8 +269,8 @@ const push: Contest = {
 				pushReach(state, winner, lost[loser], lane, fall),
 			);
 			if (!next) continue;
-			if (!take(next, pushChance(state, winner, next, fall, lost[loser])))
-				continue;
+			const chance = pushChance(state, winner, next, fall, lost[loser]);
+			if (!take(next, chance)) continue;
 			took++;
 			// A push that takes the base turret goes on to its inhibitor, at the
 			// same second (#1474), as often as the pros (#1848).
