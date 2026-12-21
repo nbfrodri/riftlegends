@@ -97,8 +97,8 @@ export function pitChance(state: MatchState, at: number, base = UNFORCED_PIT) {
 /**
  * Chance, per 10,000, that a spawned dragon is contested at `at` (#1197): the
  * pro chance of the seconds of the minute it is up (#1347), and more often
- * with ultimates ready, as the baron and the elder. The takes after a
- * won fight are out of it: the window of that fight adds its own.
+ * with ultimates ready, as the baron and the elder. The pro minute after a won
+ * fight is out of it, takes and seconds: that fight's window adds its own.
  */
 export function dragonChance(state: MatchState, at: number) {
 	const [from, to] = pitWindow(state, "dragon") ?? [0, 60];

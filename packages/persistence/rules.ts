@@ -230,7 +230,7 @@ export function withEarlyFade(json: string): string {
 
 /** The chances of the plays that this build moved to the rules. */
 const PLAYS = {
-	dragon: { first: 2525, later: 5590 },
+	dragon: { first: 2987, later: 7133 },
 	grub: { contest: 5000, split: 2400 },
 	gank: {
 		chance: 1100,
