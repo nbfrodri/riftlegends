@@ -1,6 +1,6 @@
-import type { CoreError } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import type { Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import type { CareerState } from "./career";
 import {
 	boardObjectives,
@@ -12,11 +12,6 @@ import { leaveStaff } from "./staff";
 // Taking or turning down an offer (plan 14 §6, C1 to C5 and C7; #1101). The
 // career is kept: the same file, season and series. Only its club changes,
 // also in the middle of a season, and with it the board.
-
-const reject = (code: CoreError["code"]) => ({
-	ok: false as const,
-	error: { code, params: {} },
-});
 
 /**
  * What the new club's board asks of the user (C7): its objectives for the
