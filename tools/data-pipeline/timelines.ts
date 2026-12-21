@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
+import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
@@ -23,6 +24,7 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { dives } from "./timeline-dives.ts";
+import { fightScores } from "./timeline-fight-scores.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
 import { laneTowers } from "./timeline-lane-towers.ts";
@@ -1202,7 +1204,8 @@ export function serializeTimelines(
 		| RealProPlays
 		| RealProGanks
 		| RealProChampions
-		| RealProTowers,
+		| RealProTowers
+		| RealProFights,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1319,6 +1322,15 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			laneTowers: laneTowers(digests),
+		}),
+	);
+	// The fights' scores by phase, apart for the same reason (#1471).
+	await writeFile(
+		join(options.outputDir, "pro-fights.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			scores: fightScores(digests),
 		}),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
