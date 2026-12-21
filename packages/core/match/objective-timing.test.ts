@@ -5,6 +5,7 @@ import { CONTEST_IDS } from "../rng/scopes";
 import { lazy } from "../test/lazy";
 import { type Contest, windowSecond } from "./contests/contest";
 import {
+	dragonChance,
 	OBJECTIVE_CONTESTS,
 	objectiveUp,
 	UNFORCED_DRAGON,
@@ -12,6 +13,7 @@ import {
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
+import { chanceWithin } from "./minute-chance";
 import {
 	applyEvents,
 	createMatch,
@@ -283,7 +285,20 @@ describe("a dragon is not always contested as it spawns (#1197)", () => {
 		expect(share).toBeLessThan(0.7);
 	});
 
-	it("O18 · a dragon up for the last 10 s of a minute falls in that minute a sixth as often", () => {
+	it("O18 · a dragon up for part of a minute has the chance of its seconds (#1347)", () => {
+		const { first, later } = UNFORCED_DRAGON;
+		const up = (state: MatchState, minute: number) =>
+			dragonChance(inMinute(minute, state), at(minute, 59));
+		expect(up(base(), 6)).toBe(first);
+		expect(up(second, 15)).toBe(later);
+		// Up for the last 10 s and, taken at 9:30, for the last half minute.
+		expect(up(lateSecond, 15)).toBe(chanceWithin(later, 10));
+		const half = applyEvents(inMinute(10), [taken("dragon", 10, 30)]);
+		expect(up(half, 15)).toBe(chanceWithin(later, 30));
+		expect(up(half, 16)).toBe(later);
+	});
+
+	it("O18 · a dragon up for the last 10 s of a minute falls in it far less often", () => {
 		const whole = takenShare(inMinute(14, second));
 		const tail = takenShare(inMinute(14, lateSecond));
 		expect(tail).toBeGreaterThan(0);
