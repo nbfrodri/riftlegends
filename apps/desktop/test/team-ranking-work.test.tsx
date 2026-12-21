@@ -9,13 +9,14 @@ import { RankingChart } from "../src/renderer/competition/team/ranking-chart";
 // The chart of a long career (plan 51, U4): its work grows with the weeks, not
 // with seasons × weeks. Counted, never timed.
 
-const work = vi.hoisted(() => ({ reads: 0 }));
+const work = vi.hoisted(() => ({ reads: 0, animated: [] as unknown[] }));
 vi.mock("recharts", async (original) => {
 	const recharts = await original<typeof import("recharts")>();
 	const { useCallback } = await import("react");
 	return {
 		...recharts,
 		Line: ({ dataKey, ...props }: LineProps) => {
+			work.animated.push(props.isAnimationActive);
 			// Each week a line looks at, whatever it draws there.
 			const counted = useCallback(
 				(row: Record<string, unknown>) => {
@@ -46,6 +47,7 @@ const career = (seasons: number): CareerTeamRanking["weeks"] =>
 async function draw(seasons: number) {
 	const i18n = await createI18n("es-ES");
 	work.reads = 0;
+	work.animated = [];
 	render(
 		<I18nextProvider i18n={i18n}>
 			<RankingChart
@@ -62,6 +64,11 @@ test("four times the seasons cost four times the reads", async () => {
 	cleanup();
 	expect(two).toBeGreaterThanOrEqual(2 * WEEKS);
 	expect(await draw(8)).toBe(4 * two);
+});
+
+test("the line is told not to animate, whatever the motion setting", async () => {
+	await draw(1);
+	expect(new Set(work.animated)).toEqual(new Set([false]));
 });
 
 test("the dates of every week share a few formatters", async () => {
