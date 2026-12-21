@@ -134,7 +134,7 @@ test("L6–L7: published legends and all 24 control decisions", async () => {
 	);
 	const file = parseLegends(await readFile(url, "utf8").catch(() => "{}"));
 	expect(file.players.map((p) => p.handle).sort()).toEqual(
-		"Bang Wolf Bengi Khan Blank GorillA PraY Imp MaRin Ambition Uzi Mlxg Lwx SwordArt Hanabi Xmithie Bjergsen WildTurtle Jensen Svenskeren YellOwStaR Ning Froggen"
+		"Bang Wolf Bengi Khan Blank GorillA PraY Imp MaRin Ambition Uzi Mlxg Lwx SwordArt Hanabi Xmithie Bjergsen WildTurtle Jensen Svenskeren YellOwStaR Ning Froggen Smeb"
 			.split(" ")
 			.sort(),
 	);
@@ -146,8 +146,7 @@ test("L6–L7: published legends and all 24 control decisions", async () => {
 	const checklist: Record<string, string> = {};
 	for (const [status, names] of Object.entries({
 		rule: "Uzi Bang Bjergsen MaRin Mlxg Imp",
-		points: "Smeb",
-		exception: "Ning Froggen",
+		exception: "Ning Froggen Smeb",
 		recent: "Faker TheShy Rookie Doinb Rekkles Jankos Doublelift Maple Levi",
 		staff: "Mata Clearlove Perkz",
 		team: "Deft xPeke brTT",
