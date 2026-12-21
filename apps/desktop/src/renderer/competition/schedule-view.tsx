@@ -10,16 +10,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@rift-legends/ui-kit/components/select";
-import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
-import {
-	CoreErrorMessage,
-	useCoreQueries,
-	useCoreQuery,
-	useFacts,
-} from "../core";
+import { CoreErrorMessage, useCoreQueries, useCoreQuery } from "../core";
 import { TeamCrest } from "../draft/team-crest";
 import { useActiveSeason } from "./active-season";
 import { bracketLabels, originText } from "./bracket/bracket-labels";
@@ -215,13 +209,6 @@ export function ScheduleView({
  */
 function useOrigins(sessionId: number, slots: readonly ScheduleSlot[]) {
 	const { t } = useTranslation();
-	const client = useQueryClient();
-	useFacts((facts) => {
-		if (facts.some(seasonFact))
-			void client.invalidateQueries({
-				queryKey: ["core", sessionId, "competition.bracket"],
-			});
-	});
 	const stages = useMemo(
 		() => [
 			...new Map(

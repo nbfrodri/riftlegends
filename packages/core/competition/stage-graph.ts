@@ -4,6 +4,7 @@ import {
 	validateFormat,
 } from "@rift-legends/contracts";
 import { bracketFor } from "./bracket";
+import { collectSource, type Entrants } from "./stage-entrants";
 import {
 	type AwardRule,
 	drawnGroup,
@@ -13,9 +14,7 @@ import {
 	type StageGraph,
 	type StageNode,
 	type StageRef,
-	selectedPlaces,
 	sizePerGroup,
-	sourceRef,
 	sourcesOf,
 	stageError,
 	stageKey,
@@ -26,7 +25,26 @@ const invalidFormat = (path: string): CoreError => ({
 	params: { path },
 });
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function recordAward(
+	awards: Map<string, Map<string, AwardRule[]>>,
+	incoming: Map<string, IncomingPlace[]>,
+	slot: AwardRule["slot"],
+	stage: StageRef,
+) {
+	const league = stage.competition;
+	const byLeague = awards.get(slot.to) ?? new Map<string, AwardRule[]>();
+	const rules = byLeague.get(league) ?? [];
+	const firstPlace = 1 + rules.reduce((n, rule) => n + rule.slot.count, 0);
+	rules.push({ slot, stage, firstPlace });
+	byLeague.set(league, rules);
+	awards.set(slot.to, byLeague);
+	const places = incoming.get(slot.to) ?? [];
+	for (let offset = 0; offset < slot.count; offset++) {
+		places.push({ league, place: firstPlace + offset });
+	}
+	incoming.set(slot.to, places);
+}
+
 function awardRules(
 	competitions: readonly Competition[],
 	nodes: ReadonlyMap<string, StageNode>,
@@ -57,17 +75,7 @@ function awardRules(
 					} as CoreError,
 				};
 
-			const byLeague = awards.get(slot.to) ?? new Map<string, AwardRule[]>();
-			const rules = byLeague.get(competition.id) ?? [];
-			const firstPlace = 1 + rules.reduce((n, rule) => n + rule.slot.count, 0);
-			rules.push({ slot, stage, firstPlace });
-			byLeague.set(competition.id, rules);
-			awards.set(slot.to, byLeague);
-			const places = incoming.get(slot.to) ?? [];
-			for (let offset = 0; offset < slot.count; offset++) {
-				places.push({ league: competition.id, place: firstPlace + offset });
-			}
-			incoming.set(slot.to, places);
+			recordAward(awards, incoming, slot, stage);
 		}
 	}
 	// Stable tie order is the season's competition order, like the RNG indexes.
@@ -81,19 +89,12 @@ interface Edges {
 	readonly ownPlaces: Set<IncomingPlace>;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function collectEdges(
 	graph: StageGraph,
 	node: StageNode,
 	edges: Edges,
 ): CoreError | undefined {
 	const { stage } = node;
-	const seen = new Set<string>();
-	const note = (id: string) => {
-		const repeated = seen.has(id);
-		seen.add(id);
-		return repeated;
-	};
 	const add = (ref: StageRef) => {
 		const key = stageKey(ref);
 		const origin = graph.nodes.get(key);
@@ -106,75 +107,31 @@ function collectEdges(
 		edges.keys.add(key);
 		return origin;
 	};
-	let size = 0;
-	let qualification = false;
-	const grouped = drawnGroup(node);
+	const field: Entrants = {
+		graph,
+		node,
+		add,
+		ownPlaces: edges.ownPlaces,
+		ownsGroup: (drawnGroup(node)?.index ?? 1) === 1,
+		seen: new Set(),
+		size: 0,
+		qualification: false,
+	};
 	for (const stage of node.stage.tiebreakHistory ?? []) {
 		if (!add({ competition: node.ref.competition, stage }))
 			return stageError(node, "invalid-stage-ref", { stage });
 	}
 	for (const source of sourcesOf(stage)) {
-		if (source.kind === "fixed") {
-			for (const id of source.teams) {
-				if (!graph.teams.has(id) || note(JSON.stringify(["team", id])))
-					return stageError(node, "invalid-format", { path: "entrants" });
-				size++;
-			}
-		} else if (source.kind === "standing" || source.kind === "bracket") {
-			const ref = sourceRef(source, node);
-			const origin = add(ref);
-			if (!origin) return stageError(node, "invalid-stage-ref");
-			if (source.kind === "standing") {
-				const play = origin.stage.play;
-				if (
-					source.group &&
-					(play.type !== "groups" ||
-						play.seeding !== "cross" ||
-						play.count !== 2 ||
-						play.size % 2 !== 0)
-				)
-					return stageError(node, "invalid-format", { path: "entrants" });
-				const available = source.group ? play.size / 2 : play.size;
-				if (source.to > available) {
-					return stageError(node, "not-enough-teams", {
-						needed: source.to,
-						available,
-					});
-				}
-				for (let rank = source.from; rank <= source.to; rank++) {
-					if (note(JSON.stringify([ref, source.group, rank])))
-						return stageError(node, "invalid-format", { path: "entrants" });
-					size++;
-				}
-			} else {
-				const match = origin.bracket?.matches.find(
-					(m) => m.id === source.match,
-				);
-				if (!match)
-					return stageError(node, "invalid-stage-ref", { match: source.match });
-				if (note(JSON.stringify([ref, source.match, source.result])))
-					return stageError(node, "invalid-format", { path: "entrants" });
-				size++;
-			}
-		} else {
-			qualification = true;
-			const places = selectedPlaces(graph, node, source);
-			if (!places) return stageError(node, "slots-mismatch");
-			for (const place of places) {
-				if (edges.ownPlaces.has(place))
-					return stageError(node, "slots-mismatch");
-				if ((grouped?.index ?? 1) === 1) edges.ownPlaces.add(place);
-				size++;
-				for (const rule of graph.awards
-					.get(node.ref.competition)
-					?.get(place.league) ?? []) {
-					if (rule.firstPlace <= place.place && !add(rule.stage))
-						return stageError(node, "invalid-stage-ref");
-				}
-			}
-		}
+		const error = collectSource(field, source);
+		if (error) return error;
 	}
-	size = sizePerGroup(node, size) ?? size;
+	return validateField(field);
+}
+
+function validateField(field: Entrants): CoreError | undefined {
+	const { node, qualification } = field;
+	const { stage } = node;
+	const size = sizePerGroup(node, field.size) ?? field.size;
 	if (qualification && size !== stage.play.size)
 		return stageError(node, "slots-mismatch", {
 			actual: size,
@@ -242,7 +199,31 @@ function validateEdges(
 	}
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function addStages(
+	nodes: Map<string, StageNode>,
+	competition: Competition,
+	competitionIndex: number,
+): CoreError | undefined {
+	for (const [stageIndex, stage] of competition.stages.entries()) {
+		const ref = { competition: competition.id, stage: stage.id };
+		try {
+			nodes.set(stageKey(ref), {
+				ref,
+				stage,
+				stageIndex,
+				competitionIndex,
+				tiebreak: stage.tiebreak ?? competition.tiebreak,
+				bracket: bracketFor(stage.play),
+			});
+		} catch (error) {
+			if (!(error instanceof RangeError)) throw error;
+			return invalidFormat(
+				`competitions.${competitionIndex}.stages.${stageIndex}.play`,
+			);
+		}
+	}
+}
+
 export function buildStageGraph(
 	formats: readonly unknown[],
 	teams: readonly SeasonTeam[],
@@ -263,27 +244,8 @@ export function buildStageGraph(
 			};
 		}
 		competitions.push(competition);
-		for (const [stageIndex, stage] of competition.stages.entries()) {
-			const ref = { competition: competition.id, stage: stage.id };
-			try {
-				nodes.set(stageKey(ref), {
-					ref,
-					stage,
-					stageIndex,
-					competitionIndex,
-					tiebreak: stage.tiebreak ?? competition.tiebreak,
-					bracket: bracketFor(stage.play),
-				});
-			} catch (error) {
-				if (!(error instanceof RangeError)) throw error;
-				return {
-					ok: false,
-					error: invalidFormat(
-						`competitions.${competitionIndex}.stages.${stageIndex}.play`,
-					),
-				};
-			}
-		}
+		const error = addStages(nodes, competition, competitionIndex);
+		if (error) return { ok: false, error };
 	}
 	const allocations = awardRules(competitions, nodes);
 	if (allocations.error) return { ok: false, error: allocations.error };

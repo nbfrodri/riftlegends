@@ -1,7 +1,11 @@
 import { CONTRACT_VERSION, type CoreError } from "@rift-legends/contracts";
 import { createI18n } from "@rift-legends/i18n";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+	focusManager,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
@@ -9,6 +13,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
 	CoreErrorMessage,
 	CoreProvider,
+	createQueryClient,
 	useCoreCommand,
 	useCoreQueries,
 	useCoreQuery,
@@ -66,6 +71,7 @@ function fakeCore() {
 	};
 	return {
 		api,
+		listeners,
 		emit,
 		fail: (error: CoreError | null) => {
 			failure = error;
@@ -82,13 +88,15 @@ async function renderWithCore(
 	}),
 ) {
 	const i18n = await createI18n(locale);
-	const view = render(
-		<I18nextProvider i18n={i18n}>
-			<QueryClientProvider client={client}>
-				<CoreProvider api={api}>{ui}</CoreProvider>
-			</QueryClientProvider>
-		</I18nextProvider>,
-	);
+	const view = render(ui, {
+		wrapper: ({ children }) => (
+			<I18nextProvider i18n={i18n}>
+				<QueryClientProvider client={client}>
+					<CoreProvider api={api}>{children}</CoreProvider>
+				</QueryClientProvider>
+			</I18nextProvider>
+		),
+	});
 	return { ...view, i18n };
 }
 
@@ -99,13 +107,233 @@ const countQuery = {
 	params: {},
 } as const;
 
-function Counter() {
+function Counter({ enabled = true }: { enabled?: boolean }) {
 	const count = useCoreQuery(countQuery, {
+		enabled,
 		affectedBy: (fact) => fact.type === "debug.ticked",
 	});
 	if (count.error) return <CoreErrorMessage error={count.error} />;
 	return <output>{count.data?.count ?? "…"}</output>;
 }
+
+async function cachedCounter(client = createQueryClient()) {
+	const core = fakeCore();
+	const view = await renderWithCore(<Counter />, core.api, "en-US", client);
+	await screen.findByText("0");
+	const key = ["core", 1, "debug.count", {}];
+	return { ...core, ...view, client, key };
+}
+
+test("a fact invalidates an inactive view and only remount fetches it", async () => {
+	const { api, client, key, rerender, listeners, unmount } =
+		await cachedCounter();
+	expect(listeners.size).toBe(1);
+	rerender(null);
+	expect(client.getQueryData(key)).toEqual({ count: 0 });
+	await api.send();
+	expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+	expect(api.query).toHaveBeenCalledTimes(1);
+	rerender(<Counter />);
+	await screen.findByText("1");
+	expect(api.query).toHaveBeenCalledTimes(2);
+	unmount();
+	expect(listeners.size).toBe(0);
+});
+
+test("focus does not refetch even a stale view", async () => {
+	const { api, client, key } = await cachedCounter();
+	await client.invalidateQueries({ queryKey: key, refetchType: "none" });
+	try {
+		await act(async () => {
+			focusManager.setFocused(false);
+			focusManager.setFocused(true);
+		});
+		expect(api.query).toHaveBeenCalledTimes(1);
+	} finally {
+		focusManager.setFocused(undefined);
+	}
+});
+
+test("unrelated facts leave active and inactive views fresh", async () => {
+	const { api, emit, client, key, rerender } = await cachedCounter();
+	const unrelated = [{ type: "debug.other", position: 0 }];
+	act(() => emit(unrelated));
+	rerender(null);
+	emit(unrelated);
+	expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+	rerender(<Counter />);
+	expect(screen.getByText("0")).toBeTruthy();
+	expect(api.query).toHaveBeenCalledTimes(1);
+});
+
+function pendingCounter() {
+	const core = fakeCore();
+	let finish!: () => void;
+	core.api.query.mockImplementationOnce(
+		() =>
+			new Promise((resolve) => {
+				finish = () => resolve({ ok: true, view: { count: 0 } });
+			}),
+	);
+	return { ...core, finish: () => finish() };
+}
+
+test("a fact during the first request supersedes the pending response", async () => {
+	const { api, finish } = pendingCounter();
+	await renderWithCore(<Counter />, api);
+	await act(async () => {
+		await api.send();
+		finish();
+	});
+	expect(api.query).toHaveBeenCalledTimes(2);
+	await screen.findByText("1");
+});
+
+test("a late first response cannot clear an inactive view's invalidation", async () => {
+	const { api, finish } = pendingCounter();
+	const client = createQueryClient();
+	const { rerender } = await renderWithCore(<Counter />, api, "en-US", client);
+	const key = ["core", 1, "debug.count", {}];
+	rerender(null);
+	await api.send();
+	await act(async () => finish());
+	expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+	expect(client.getQueryData(key)).toBeUndefined();
+	expect(api.query).toHaveBeenCalledTimes(1);
+	rerender(<Counter />);
+	await screen.findByText("1");
+	expect(api.query).toHaveBeenCalledTimes(2);
+});
+
+test("a disabled view waits for enablement after a fact", async () => {
+	const { api, rerender } = await cachedCounter();
+	rerender(<Counter enabled={false} />);
+	await act(async () => {
+		await api.send();
+	});
+	expect(api.query).toHaveBeenCalledTimes(1);
+	rerender(<Counter />);
+	await screen.findByText("1");
+	expect(api.query).toHaveBeenCalledTimes(2);
+});
+
+test("a collected view fetches again on mount", async () => {
+	const client = createQueryClient();
+	client.setQueryDefaults(["core"], { gcTime: 0 });
+	const { api, rerender, key } = await cachedCounter(client);
+	rerender(null);
+	await waitFor(() => expect(client.getQueryState(key)).toBeUndefined());
+	rerender(<Counter />);
+	await screen.findByText("0");
+	expect(api.query).toHaveBeenCalledTimes(2);
+});
+
+const snapshots = [
+	["match.plan", {}, "game.started"],
+	["career.headToHead", { opponent: "rival" }, "competition.seriesRecorded"],
+	["career.headToHead", { opponent: "rival" }, "season.created"],
+	["career.headToHead", { opponent: "rival" }, "career.offerAccepted"],
+	["team.profile", { team: "rival" }, "season.created"],
+	["career.trajectory", {}, "season.created"],
+	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
+	["season.overview", {}, "season.created"],
+] as const;
+
+function Snapshot({ query }: { query: (typeof snapshots)[number] }) {
+	const [kind, params] = query;
+	useCoreQuery({ ...countQuery, kind, params }, { affectedBy: () => false });
+	return null;
+}
+
+test.each(
+	snapshots.map((query) => ({ query, kind: query[0], type: query[2] })),
+)(
+	"$kind refreshes a cached snapshot on remount after $type",
+	async ({ query, type }) => {
+		const core = fakeCore();
+		const client = createQueryClient();
+		const { rerender } = await renderWithCore(
+			<Snapshot query={query} />,
+			core.api,
+			"en-US",
+			client,
+		);
+		await act(async () => {});
+		rerender(null);
+		core.emit([{ type, position: 0 }]);
+		rerender(<Snapshot query={query} />);
+		expect(core.api.query).toHaveBeenCalledTimes(2);
+	},
+);
+
+function PlayedSeries({ series }: { series: string }) {
+	const summary = useCoreQuery(
+		{ ...countQuery, kind: "season.seriesSummary", params: { series } },
+		{ affectedBy: () => false },
+	);
+	const [game] = useCoreQueries([
+		{ ...countQuery, kind: "season.matchView", params: { series, game: 1 } },
+	]);
+	const end = game?.data?.facts.find((fact) => fact.type === "match.ended");
+	return (
+		<output>
+			{summary.data?.mvp?.player} / {end?.winner}
+		</output>
+	);
+}
+
+test("a fixture reused next season gets that season's summary and replay", async () => {
+	const { api, emit } = fakeCore();
+	const series = JSON.stringify(["league", "split", "round-1"]);
+	let result = { year: 2026, mvp: "Alice", winner: "forge" };
+	const query: CoreApi["query"] = async ({ kind }) => ({
+		ok: true,
+		view:
+			kind === "season.seriesSummary"
+				? { mvp: { player: result.mvp } }
+				: { facts: [{ type: "match.ended", winner: result.winner }] },
+	});
+	const { rerender } = await renderWithCore(
+		<PlayedSeries series={series} />,
+		{ ...api, query },
+		"en-US",
+		createQueryClient(),
+	);
+	await screen.findByText("Alice / forge");
+	rerender(null);
+	result = { year: 2027, mvp: "Bob", winner: "shoal" };
+	emit([{ type: "season.created", position: 1, year: result.year }]);
+	rerender(<PlayedSeries series={series} />);
+	await screen.findByText("Bob / shoal");
+});
+
+function Brackets() {
+	useCoreQueries([
+		{
+			...countQuery,
+			kind: "competition.bracket",
+			params: { competition: "c", stage: "s" },
+		},
+	]);
+	return null;
+}
+
+test("a cached schedule bracket stays mutable after a batch read", async () => {
+	const core = fakeCore();
+	const client = createQueryClient();
+	const { unmount } = await renderWithCore(
+		<Brackets />,
+		core.api,
+		"en-US",
+		client,
+	);
+	await act(async () => {});
+	const [entry] = client.getQueryCache().getAll();
+	act(() => core.emit([{ type: "competition.seriesRecorded", position: 0 }]));
+	expect(core.api.query).toHaveBeenCalledTimes(2);
+	expect(entry?.getObserversCount()).toBe(1);
+	unmount();
+});
 
 test("a query refetches when a fact affects its view (R2)", async () => {
 	const core = fakeCore();
@@ -220,7 +448,7 @@ test.each([
 	async (_hook, ui) => {
 		const core = fakeCore();
 		core.fail({ code: "replay-unavailable", params: { series: "s" } });
-		await renderWithCore(ui, core.api, "en-US", new QueryClient());
+		await renderWithCore(ui, core.api, "en-US", createQueryClient());
 		expect(await screen.findByRole("alert")).toBeTruthy();
 		expect(core.api.query).toHaveBeenCalledTimes(1);
 	},
