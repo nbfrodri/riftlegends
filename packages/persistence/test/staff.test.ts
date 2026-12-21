@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { staffMember } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, openCareer, SCHEMA_VERSION } from "../index";
+import { withEarlyFade } from "../rules";
 import { withStaff } from "../staff";
 import frozen from "../staff-v15.json";
 import { peek, tempDir, writeFrozen } from "./toy";
@@ -91,8 +92,9 @@ describe("a saved career of schema v14", () => {
 		const after = read(path);
 		expect(after.schema).toBe(SCHEMA_VERSION);
 		expect(after.state).toEqual({ ...before.state, staffPositions: {} });
-		// Its content is the fictional set, which has no staff.
-		expect(after.content).toBe(before.content);
+		// Its content is the fictional set, which has no staff: only the early
+		// fade of v18 (#354) is added to it.
+		expect(after.content).toBe(withEarlyFade(String(before.content)));
 		expect(after.facts).toEqual(before.facts);
 	});
 

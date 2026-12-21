@@ -175,5 +175,9 @@
 	"goldOverflow": 1000,
 	"goldLeadPoints": 10000000,
 	"goldMaxPoints": 8000000,
+	"earlyConvertLead": 500,
+	"earlyFadeFrom": 20,
+	"earlyFadeTo": 30,
+	"earlyFadePoints": 150000,
 	"blueSide": 80000
 }

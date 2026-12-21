@@ -21,6 +21,7 @@ import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { markUnderTower } from "./contests/under-tower";
+import { markConversion } from "./early-fade";
 import { recordPlays } from "./events";
 import { earnFarm } from "./experience";
 import { recordMultikills } from "./multikills";
@@ -195,6 +196,7 @@ export function playMinute(
 		blue: { ...current.blue, banked: current.blue.paid },
 		red: { ...current.red, banked: current.red.paid },
 	};
+	current = markConversion(current);
 	// Stable: events of the same second keep the order they resolved in.
 	return { state: current, events: events.sort((a, b) => a.second - b.second) };
 }
