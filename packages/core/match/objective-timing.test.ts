@@ -1,4 +1,4 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import type { Drake, MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import timelines from "../content/real/timelines.json";
 import { CONTEST_IDS } from "../rng/scopes";
@@ -61,6 +61,7 @@ const taken = (
 	chance: 5000,
 	causes: [],
 	...(kind === "tower" ? { tier: 4 as const } : {}),
+	...(kind === "dragon" ? { drake: "ocean" as const } : {}),
 });
 
 describe("objectives at their exact second (#904)", () => {
@@ -178,13 +179,14 @@ describe("objectives at their exact second (#904)", () => {
 // a side its soul, and six minutes after it is taken; without a soul there is
 // none, and it has no time of its own (plan 35, #905).
 describe("the elder after the soul (#905)", () => {
+	const THREE: Drake[] = ["cloud", "ocean", "ocean"];
 	/** Blue with three dragons and red with `red`, at `minute`. */
-	const threeDrakes = (minute: number, red = 0): MatchState => {
+	const threeDrakes = (minute: number, red: Drake[] = []): MatchState => {
 		const state = inMinute(minute);
 		return {
 			...state,
-			blue: { ...state.blue, dragons: 3 },
-			red: { ...state.red, dragons: red },
+			blue: { ...state.blue, drakes: THREE },
+			red: { ...state.red, drakes: red },
 		};
 	};
 	/** Blue's soul taken at `second` of `minute`. */
@@ -197,7 +199,7 @@ describe("the elder after the soul (#905)", () => {
 
 	it("O5 · a soul at 18:00 brings the elder at 24:00, one at 40:00 at 46:00", () => {
 		const early = soulAt(19, 0);
-		expect(early.blue.dragons).toBe(4);
+		expect(early.blue.drakes).toHaveLength(4);
 		expect(early.objectives.elder).toBe(at(25, 0));
 		expect(objectiveUp(inMinute(25, early), "elder", at(24, 59))).toBe(false);
 		expect(objectiveUp(inMinute(25, early), "elder", at(25, 0))).toBe(true);
@@ -223,7 +225,7 @@ describe("the elder after the soul (#905)", () => {
 	});
 
 	it("O5 · without a soul there is no elder, whatever the minute: three dragons each, dragons all game", () => {
-		const level = threeDrakes(30, 3);
+		const level = threeDrakes(30, THREE);
 		for (let minute = 30; minute <= 70; minute += 5) {
 			const state = inMinute(minute, level);
 			expect(elder.due(state)).toBe(false);

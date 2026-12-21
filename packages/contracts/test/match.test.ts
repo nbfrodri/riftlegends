@@ -363,6 +363,22 @@ describe("match.event", () => {
 		rejects({ ...fact, kind: "roam", zone: "lane-top", roamer: "coach" });
 	});
 
+	it("types a dragon by its element, and still reads logs without it (#910)", () => {
+		const dragon = { ...fact, kind: "dragon", zone: "dragon-pit", kills: [] };
+		for (const drake of [
+			"infernal",
+			"mountain",
+			"ocean",
+			"cloud",
+			"hextech",
+			"chemtech",
+		])
+			roundTrips({ ...dragon, drake });
+		// A log of SIM_VERSION 28 has no element (O14).
+		roundTrips(dragon);
+		rejects({ ...dragon, drake: "elder" });
+	});
+
 	it("covers every kind of event and zone the minimap needs", () => {
 		for (const kind of ["kill", "fight", "tower", "inhibitor", "nexus"]) {
 			expect(MATCH_EVENTS).toContain(kind);
@@ -1074,6 +1090,29 @@ describe("match.view", () => {
 			matchView.safeParse({ ...view, snapshots: [{ ...snapshot, minute: -1 }] })
 				.success,
 		).toBe(false);
+	});
+
+	it("stores each side's dragons by element and its soul's, and reads snapshots without them (#910)", () => {
+		const typed = {
+			...snapshot,
+			blue: {
+				...side,
+				dragons: 4,
+				drakes: ["cloud", "ocean", "ocean", "ocean"],
+				soul: true,
+				soulType: "ocean",
+			},
+			red: { ...side, dragons: 1, drakes: ["infernal"] },
+		};
+		const view = { game: 1, facts: [], snapshots: [typed, snapshot] };
+		expect(matchView.parse(view)).toEqual(view);
+		const withBlue = (blue: object) => ({
+			game: 1,
+			facts: [],
+			snapshots: [{ ...snapshot, blue: { ...side, ...blue } }],
+		});
+		for (const bad of [{ drakes: ["elder"] }, { soulType: "elder" }])
+			expect(matchView.safeParse(withBlue(bad)).success).toBe(false);
 	});
 
 	it("stores when each player comes back, and reads snapshots without it", () => {
