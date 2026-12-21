@@ -121,8 +121,7 @@ function columnBoxes(swiss: Swiss, played: number) {
 	return boxes;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-export function layoutSwiss(swiss: Swiss, columnWidth: number) {
+function roundColumns(swiss: Swiss) {
 	const total = Math.max(
 		swiss.totalRounds,
 		...swiss.rounds.map(({ round }) => round),
@@ -138,6 +137,14 @@ export function layoutSwiss(swiss: Swiss, columnWidth: number) {
 			boxes: columnBoxes(swiss, index),
 		};
 	});
+	return { total, top, raw };
+}
+
+function placeColumns(
+	raw: ReturnType<typeof roundColumns>["raw"],
+	top: number,
+	columnWidth: number,
+) {
 	const poolsHeight = (pools: (typeof raw)[number]["pools"]) =>
 		pools.reduce(
 			(sum, pool, i) =>
@@ -186,6 +193,35 @@ export function layoutSwiss(swiss: Swiss, columnWidth: number) {
 			boxes,
 		};
 	});
+	return { columns, body };
+}
+
+function flowTargets(swiss: Swiss, pool: PlacedPool, next: PlacedColumn) {
+	return [
+		[
+			"win",
+			pool.wins + 1 >= swiss.wins
+				? next.boxes.find((box) => box.outcome === "qualified")
+				: next.pools.find(
+						(p) => p.wins === pool.wins + 1 && p.losses === pool.losses,
+					),
+		],
+		[
+			"loss",
+			pool.losses + 1 >= swiss.losses
+				? next.boxes.find((box) => box.outcome === "eliminated")
+				: next.pools.find(
+						(p) => p.wins === pool.wins && p.losses === pool.losses + 1,
+					),
+		],
+	] as const;
+}
+
+function connectColumns(
+	swiss: Swiss,
+	columns: PlacedColumn[],
+	columnWidth: number,
+) {
 	// Elbow lines from block to block, as in the bracket: out of the block's
 	// right edge, along the middle of the gap, into the target block's header.
 	const elbow = (x1: number, y1: number, x2: number, y2: number) =>
@@ -200,25 +236,7 @@ export function layoutSwiss(swiss: Swiss, columnWidth: number) {
 		const next = columns[index + 1];
 		if (!next) continue;
 		for (const pool of column.pools) {
-			const targets = [
-				[
-					"win",
-					pool.wins + 1 >= swiss.wins
-						? next.boxes.find((box) => box.outcome === "qualified")
-						: next.pools.find(
-								(p) => p.wins === pool.wins + 1 && p.losses === pool.losses,
-							),
-				],
-				[
-					"loss",
-					pool.losses + 1 >= swiss.losses
-						? next.boxes.find((box) => box.outcome === "eliminated")
-						: next.pools.find(
-								(p) => p.wins === pool.wins && p.losses === pool.losses + 1,
-							),
-				],
-			] as const;
-			for (const [result, target] of targets)
+			for (const [result, target] of flowTargets(swiss, pool, next))
 				if (target)
 					flows.push({
 						id: `${pool.id}>${target.id}`,
@@ -232,6 +250,13 @@ export function layoutSwiss(swiss: Swiss, columnWidth: number) {
 					});
 		}
 	}
+	return flows;
+}
+
+export function layoutSwiss(swiss: Swiss, columnWidth: number) {
+	const { total, top, raw } = roundColumns(swiss);
+	const { columns, body } = placeColumns(raw, top, columnWidth);
+	const flows = connectColumns(swiss, columns, columnWidth);
 	return {
 		columns,
 		flows,
