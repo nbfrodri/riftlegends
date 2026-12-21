@@ -15,6 +15,14 @@ const valueArb = fc.integer(MARKET_VALUE.limits);
 const yearsArb = fc.integer({ min: 1, max: 10 });
 
 describe("T1–T3: transfer terms today", () => {
+	test("a season that is not a whole year is rejected, never priced", () => {
+		const contract = { ...player, untilSeason: 2028 };
+		expect(() => transferTerms(contract, 2027.5, 100_000)).toThrow(RangeError);
+		expect(() => withSigningBuyout(contract, 2027.5, 100_000)).toThrow(
+			RangeError,
+		);
+	});
+
 	test.each([
 		[1, 60_000],
 		[2, 100_000],
