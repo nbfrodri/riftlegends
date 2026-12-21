@@ -241,7 +241,10 @@ describe("S2: «Jugar el draft»", { timeout: 60_000 }, () => {
 		).toBe("true");
 		expect(
 			opened.sidebar
-				.getByRole("button", { name: "Calendario" })
+				.getByRole("button", {
+					name: "Plantilla",
+					description: "Tu serie está en juego.",
+				})
 				.getAttribute("aria-disabled"),
 		).toBe("true");
 	});

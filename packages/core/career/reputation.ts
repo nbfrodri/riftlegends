@@ -222,23 +222,34 @@ export function startClub(
 /** Before any season: the lowest start, so the value is zero. */
 const NO_CLUB: StartClub = { level: 0, placement: 2, teams: 2 };
 
-/**
- * The reputation of the closed seasons `records`; with none, of the club the
- * user has in `season`, the career's first.
- */
+/** A completed league counts immediately, even before the next preseason. */
+export function includingSeason(
+	records: readonly SeasonRecord[],
+	season: SeasonInput,
+	team: string,
+) {
+	const record = seasonRecord(season, team);
+	if (!record) return [...records];
+	return [...records.filter(({ season }) => season !== record.season), record];
+}
+
+/** Before the first league ends, the user's club stands in for it. */
 export const reputationOf = (
 	records: readonly SeasonRecord[],
-	season: Pick<SeasonInput, "teams"> | null,
+	season: Pick<SeasonInput, "teams"> | SeasonInput | null,
 	team: string,
 ): Reputation =>
 	reputation({
-		seasons: records,
+		seasons:
+			season && "finished" in season
+				? includingSeason(records, season, team)
+				: records,
 		start: (season && startClub(season.teams, team)) ?? NO_CLUB,
 	});
 
 interface Folded {
 	readonly seasons: SeasonRecord[];
-	readonly first: SeasonInput | null;
+	readonly current: SeasonInput | null;
 	readonly team: string | undefined;
 }
 
@@ -251,7 +262,6 @@ type SeasonCreated = Omit<SeasonInput, "finished"> & { humanTeam?: string };
 function fold(facts: readonly Fact[]): Folded {
 	const seasons: SeasonRecord[] = [];
 	let team: string | undefined;
-	let first: SeasonInput | null = null;
 	let current: { input: SeasonInput; finished: StageFinished[] } | null = null;
 	const close = () => {
 		const record = current && team && seasonRecord(current.input, team);
@@ -268,19 +278,20 @@ function fold(facts: readonly Fact[]): Folded {
 			team ??= created.humanTeam;
 			const finished: StageFinished[] = [];
 			current = { input: { ...created, finished }, finished };
-			first ??= current.input;
 		} else if (fact.type === "competition.stageFinished")
 			current?.finished.push(fact as unknown as StageFinished);
 	}
-	close();
-	return { seasons, first, team };
+	return { seasons, current: current?.input ?? null, team };
 }
 
 /** The finished seasons of the user's team that the facts tell of. */
-export const seasonRecords = (facts: readonly Fact[]) => fold(facts).seasons;
+export function seasonRecords(facts: readonly Fact[]) {
+	const { seasons, current, team } = fold(facts);
+	return current && team ? includingSeason(seasons, current, team) : seasons;
+}
 
 /** The reputation the facts give; zero before any season is created (R3). */
 export function reputationOfFacts(facts: readonly Fact[]): Reputation {
-	const { seasons, first, team } = fold(facts);
-	return reputationOf(seasons, first, team ?? "");
+	const { seasons, current, team } = fold(facts);
+	return reputationOf(seasons, current, team ?? "");
 }
