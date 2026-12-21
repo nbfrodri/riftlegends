@@ -16,7 +16,11 @@ const candidate = {
 	events: 4,
 	years: [20, 20, 19],
 	finals: [
-		{ League: "World Championship", Place: "1" },
+		{
+			League: "World Championship",
+			Place: "1",
+			Page: "2016 Season World Championship",
+		},
 		{ League: "Mid-Season Invitational", Place: "1" },
 		{ League: "First Stand", Place: "2" },
 		{
@@ -50,7 +54,10 @@ test("L2: current team duties, recent games, birth date, age, rosters and staff"
 		expect(legendDecision({ ...candidate, lastYear }, 2026).status).toBe(
 			"recent",
 		);
-	for (const birthDate of ["", "1989-01-01"])
+	expect(legendDecision({ ...candidate, birthDate: "" }, 2026).status).toBe(
+		"birthDate",
+	);
+	for (const birthDate of ["1989-01-01"])
 		expect(legendDecision({ ...candidate, birthDate }, 2026).status).toBe(
 			"age",
 		);
