@@ -412,6 +412,15 @@ it("centres the Rating label over its number in the player card", async () => {
 	expect(block.className).not.toMatch(/\btext-right\b/);
 });
 
+it("keeps the coach line without staff and omits the empty list", async () => {
+	await renderWithCore(<DatabaseScreen />, hostCore());
+	await screen.findByRole("table");
+	await userEvent.setup().click(tab("Teams"));
+	const forge = screen.getByRole("listitem", { name: "Forge" });
+	expect(within(forge).getByText(/^Coach: .+, .+ style$/)).toBeTruthy();
+	expect(forge.querySelector("dl")).toBeNull();
+});
+
 it("shows every team with league, seed, coach and roster", async () => {
 	const user = await open();
 	await user.click(tab("Teams"));
@@ -420,12 +429,24 @@ it("shows every team with league, seed, coach and roster", async () => {
 		teams.length,
 	);
 	const t1 = within(list.getByRole("listitem", { name: "T1" }));
-	expect(t1.getAllByText("Not hired").length).toBeGreaterThan(0);
+	const gen = within(list.getByRole("listitem", { name: "Gen.G" }));
+	expect(gen.getByText("Draft style: Balanced")).toBeTruthy();
+	expect(gen.queryByText(/^Coach:/)).toBeNull();
+	expect(gen.getAllByRole("term")).toHaveLength(3);
+	expect(gen.getByText("Head coach").nextElementSibling?.textContent).toContain(
+		"Ryu",
+	);
+	expect(
+		gen.getByText("Assistant coach").nextElementSibling?.textContent,
+	).toContain("Lyn");
+	expect(
+		gen.getByText("Head coach").closest("dl")?.classList.contains("border-t"),
+	).toBe(true);
+	expect(list.queryByText("Not hired")).toBeNull();
 	const seed = teams.find((t) => t.id === "T1")?.seed;
 	expect(t1.getByText(`LCK, seed ${seed}`)).toBeTruthy();
-	expect(t1.getByText(/Coach: /)).toBeTruthy();
-	// The coach line carries the coach icon as well as the word (#1791).
-	const coach = t1.getByText(/Coach: /).closest("p") as HTMLElement;
+	// The draft style keeps the coach icon (#1791).
+	const coach = t1.getByText(/Draft style: /).closest("p") as HTMLElement;
 	expect(within(coach).getByRole("img", { name: "Coach" })).toBeTruthy();
 	// It lines up with the portrait column of the roster below: same inset and a
 	// slot as wide as a portrait, with the icon centred in it.

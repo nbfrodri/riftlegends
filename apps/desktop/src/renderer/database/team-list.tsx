@@ -41,6 +41,7 @@ export function TeamList({
 				const roster = players
 					.filter((player) => player.team === team.id)
 					.sort(rosterOrder);
+				const style = t(`draft.personality.${team.coach.personality}.name`);
 				const headingId = `database-team-${team.id.replace(/\W/g, "-")}`;
 				return (
 					<li
@@ -80,10 +81,13 @@ export function TeamList({
 							<span className="flex w-6 shrink-0 justify-center">
 								<PlayerStatusIcon status="coach" size={16} />
 							</span>
-							{t("database.team.coach", {
-								name: team.coach.name,
-								style: t(`draft.personality.${team.coach.personality}.name`),
-							})}
+							{members.length ? (
+								<span className="whitespace-nowrap">
+									{t("database.team.style", { style })}
+								</span>
+							) : (
+								t("database.team.coach", { name: team.coach.name, style })
+							)}
 						</p>
 						<ul className="m-0 flex list-none flex-col gap-0.5 p-0">
 							{roster.map((player) => (
@@ -118,6 +122,7 @@ export function TeamList({
 							))}
 						</ul>
 						<StaffPosts
+							summary
 							team={team.id}
 							members={members}
 							positions={positions}
@@ -130,22 +135,29 @@ export function TeamList({
 	);
 }
 export function StaffPosts({
+	summary = false,
 	team,
 	members,
 	positions,
 	onStaff,
 }: {
 	team: string;
+	summary?: boolean;
 	members: Member[];
 	positions: Staff["positions"] | undefined;
 	onStaff: (person: Member, trigger: HTMLElement) => void;
 }) {
 	const { t } = useTranslation();
 	const posts = positions?.[team];
-	const slots = staffSlots(posts, t);
+	const slots = staffSlots(posts, t).filter(([, , id]) => !summary || id);
+	if (!slots.length) return null;
 
 	return (
-		<dl className="border-line border-t pt-2 text-[13px]">
+		<dl
+			className={
+				summary ? "border-line border-t pt-2 text-[13px]" : "text-[13px]"
+			}
+		>
 			{slots.map(([role, label, id]) => {
 				const person = id && members.find((m) => m.id === id);
 				return (

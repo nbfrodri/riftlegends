@@ -36,6 +36,12 @@ describe("team page (U8)", () => {
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("radio", { name: "Staff" }));
 		expect(await screen.findAllByText("Not hired")).toHaveLength(11);
+		expect(
+			screen
+				.getByText("Head coach")
+				.closest("dl")
+				?.classList.contains("border-t"),
+		).toBe(false);
 		await user.click(screen.getByRole("radio", { name: "Roster" }));
 
 		const roster = screen.getByRole("table", { name: "Roster" });

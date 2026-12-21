@@ -347,6 +347,7 @@
 	"database.card.label": "Ficha de jugador: {{handle}}",
 	"database.card.close": "Cerrar ficha de jugador",
 	"database.team.coach": "Entrenador: {{name}}, estilo {{style}}",
+	"database.team.style": "Estilo de draft: {{style}}",
 	"shell.nav.roster": "Plantilla",
 	"shell.nav.market": "Mercado",
 	"shell.nav.scouting": "Scouting",
