@@ -85,7 +85,7 @@ export function TeamRoster({
 							<span className="font-semibold">{row.handle}</span>
 						</CellText>
 						{row.sub && (
-							<PlayerStatusIcon status="substitute" role={row.role} size={16} />
+							<PlayerStatusIcon status="substitute" role={row.role} size={20} />
 						)}
 					</span>
 				),

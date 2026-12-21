@@ -1019,3 +1019,14 @@ test("All stats closes on a click on the backdrop and gives focus back to its bu
 	await waitFor(() => expect(document.activeElement).toBe(trigger));
 	spy.mockRestore();
 });
+
+test("#1839 I16: stats row headers include the player's role", async () => {
+	await renderInLocale(
+		<GameReport game={game(2, "forge", "lux")} summary={summary} showWinner />,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "All stats" }));
+	const table = await screen.findByRole("table", { name: "Map 2 stats" });
+	expect(
+		within(table).getByRole("rowheader", { name: /Mid .*Forgemid/ }),
+	).toBeTruthy();
+});

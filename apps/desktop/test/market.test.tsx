@@ -232,3 +232,15 @@ describe("Market with the real players", () => {
 		expect(widths.every(Boolean)).toBe(true);
 	});
 });
+
+test("#1839 I11: cell filters keep Enter and Space after a click", async () => {
+	const user = await open();
+	const filter = within(rowOf("Faker")).getByRole("button", { name: "T1" });
+	let clicks = 0;
+	filter.addEventListener("click", () => clicks++);
+	await user.click(filter);
+	expect(document.activeElement).toBe(filter);
+	await user.keyboard("{Enter} ");
+	expect(clicks).toBe(3);
+	expect(screen.queryByRole("dialog")).toBeNull();
+});
