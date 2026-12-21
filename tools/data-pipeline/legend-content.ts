@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { careerStrength } from "./career.ts";
-import type { CargoRow, Client } from "./client.ts";
+import { type CargoRow, Client } from "./client.ts";
 import { picksOf, rateSeason } from "./legend-prime.ts";
 import { acquireLegendStats, acquireOtherPicks } from "./legend-stats.ts";
 import {
@@ -12,7 +12,8 @@ import {
 } from "./legend-survey.ts";
 import { legendPool, parseLegends, primeOf } from "./legends.ts";
 import { championResolver, groupBy } from "./normalization.ts";
-import { compare } from "./queries.ts";
+import { compare, readChampions } from "./queries.ts";
+import { dataDragonUrl, dataDragonVersion } from "./scope.ts";
 import { minPlayerGames } from "./season.ts";
 
 async function readIds(dir: string) {
@@ -98,7 +99,11 @@ export async function writeLegends(
 		await readFile(join(outputDir, "champions/champions.json"), "utf8"),
 	);
 	const known = new Set(champions.map((c) => c.id));
-	const { find } = championResolver({ champions });
+	const catalog = await new Client({ cacheDir, offline: true }).get(
+		dataDragonUrl,
+		readChampions,
+	);
+	const { find } = championResolver({ champions: catalog });
 	const players = primes.map(({ player, prime }) => {
 		const { id, handle, birthDate, residency, points, status, lastYear } =
 			player;
@@ -119,8 +124,6 @@ export async function writeLegends(
 			known,
 		);
 		if (!pool.mastery.length) throw new Error(`No champion pool for ${id}`);
-		if (!picks.get(lastYear)?.length)
-			console.warn(`${handle}: no picks for ${lastYear}`);
 		return {
 			id,
 			handle,
@@ -148,6 +151,7 @@ export async function writeLegends(
 		attribution:
 			"Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
 		survey: survey.source,
+		dataDragonVersion,
 		queries,
 	};
 	const body = `${JSON.stringify(

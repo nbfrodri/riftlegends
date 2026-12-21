@@ -9,6 +9,7 @@
 			"date": "2026-12-17",
 			"cacheKeysSha256": "2554dbae9a0d5cf06d2186352d4edfd87f91fb4d2009bec8c9fe67ec81a2a8c7"
 		},
+		"dataDragonVersion": "16.23.1",
 		"queries": [
 			{
 				"url": "https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=ScoreboardPlayers%3DSP%2CScoreboardGames%3DG%2CTournaments%3DT&fields=T.League%3DLeague%2CSP.Link%3DLink%2CSP.Role%3DRole%2CT.IsPlayoffs%3DPlayoffs%2CCOUNT%28*%29%3DGames%2CSUM%28G.Gamelength_Number%29%3DMinutes%2CSUM%28SP.DamageToChampions%29%3DDamage%2CSUM%28SP.VisionScore%29%3DVision%2CSUM%28SP.TeamKills%29%3DTeamKills%2CSP.PlayerWin%3DWon%2CSP.Team%3DTeam%2CGROUP_CONCAT%28SP.Champion%29%3DPicks&where=T.Year%3D%272013%27+AND+T.IsOfficial%3D%271%27+AND+T.TournamentLevel%3D%27Primary%27+AND+T.League+IN+%28%27Europe+League+Championship+Series%27%2C%27LoL+The+Champions%27%2C%27North+America+League+Championship+Series%27%2C%27Tencent+LoL+Pro+League%27%29&order_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs&limit=500&offset=0&join_on=SP.GameId%3DG.GameId%2CG.OverviewPage%3DT.OverviewPage&group_by=T.League%2CSP.Link%2CSP.Role%2CSP.Team%2CSP.PlayerWin%2CT.IsPlayoffs",
@@ -287,10 +288,10 @@
 			],
 			"secondary": [
 				"Gangplank",
+				"DrMundo",
 				"Ornn",
 				"Sion",
-				"Shen",
-				"Vladimir"
+				"Chogath"
 			],
 			"weak": [],
 			"mastery": [
@@ -303,6 +304,10 @@
 					"value": 40
 				},
 				{
+					"champion": "DrMundo",
+					"value": 40
+				},
+				{
 					"champion": "Ornn",
 					"value": 40
 				},
@@ -311,11 +316,7 @@
 					"value": 40
 				},
 				{
-					"champion": "Shen",
-					"value": 40
-				},
-				{
-					"champion": "Vladimir",
+					"champion": "Chogath",
 					"value": 40
 				}
 			],
@@ -389,20 +390,24 @@
 			],
 			"mains": [
 				"Braum",
-				"Alistar"
+				"TahmKench"
 			],
 			"secondary": [
+				"Alistar",
 				"Morgana",
 				"Bard",
 				"Karma",
-				"Thresh",
-				"Shen"
+				"Thresh"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Braum",
 					"value": 41
+				},
+				{
+					"champion": "TahmKench",
+					"value": 40
 				},
 				{
 					"champion": "Alistar",
@@ -422,10 +427,6 @@
 				},
 				{
 					"champion": "Thresh",
-					"value": 40
-				},
-				{
-					"champion": "Shen",
 					"value": 40
 				}
 			],
@@ -502,10 +503,10 @@
 			],
 			"secondary": [
 				"Gragas",
+				"Khazix",
 				"Trundle",
-				"Zac",
-				"Rengar",
-				"Skarner"
+				"JarvanIV",
+				"Zac"
 			],
 			"weak": [],
 			"mastery": [
@@ -518,19 +519,19 @@
 					"value": 40
 				},
 				{
+					"champion": "Khazix",
+					"value": 40
+				},
+				{
 					"champion": "Trundle",
 					"value": 40
 				},
 				{
+					"champion": "JarvanIV",
+					"value": 40
+				},
+				{
 					"champion": "Zac",
-					"value": 40
-				},
-				{
-					"champion": "Rengar",
-					"value": 40
-				},
-				{
-					"champion": "Skarner",
 					"value": 40
 				}
 			],
@@ -714,8 +715,8 @@
 				"Varus",
 				"Tristana",
 				"Ezreal",
-				"Twitch",
-				"Xayah"
+				"Kaisa",
+				"Twitch"
 			],
 			"weak": [],
 			"mastery": [
@@ -736,12 +737,12 @@
 					"value": 53
 				},
 				{
-					"champion": "Twitch",
+					"champion": "Kaisa",
 					"value": 51
 				},
 				{
-					"champion": "Xayah",
-					"value": 47
+					"champion": "Twitch",
+					"value": 51
 				}
 			],
 			"poolEstimated": true
@@ -816,16 +817,24 @@
 				"Elise"
 			],
 			"secondary": [
+				"LeeSin",
+				"RekSai",
 				"Graves",
 				"Gragas",
-				"Olaf",
-				"Ivern",
-				"Udyr"
+				"Olaf"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Elise",
+					"value": 40
+				},
+				{
+					"champion": "LeeSin",
+					"value": 40
+				},
+				{
+					"champion": "RekSai",
 					"value": 40
 				},
 				{
@@ -838,14 +847,6 @@
 				},
 				{
 					"champion": "Olaf",
-					"value": 40
-				},
-				{
-					"champion": "Ivern",
-					"value": 40
-				},
-				{
-					"champion": "Udyr",
 					"value": 40
 				}
 			],
@@ -1132,10 +1133,10 @@
 			],
 			"secondary": [
 				"Sejuani",
+				"LeeSin",
 				"Skarner",
 				"Olaf",
-				"Lillia",
-				"Kindred"
+				"XinZhao"
 			],
 			"weak": [],
 			"mastery": [
@@ -1148,6 +1149,10 @@
 					"value": 47
 				},
 				{
+					"champion": "LeeSin",
+					"value": 46
+				},
+				{
 					"champion": "Skarner",
 					"value": 45
 				},
@@ -1156,12 +1161,8 @@
 					"value": 42
 				},
 				{
-					"champion": "Lillia",
-					"value": 40
-				},
-				{
-					"champion": "Kindred",
-					"value": 40
+					"champion": "XinZhao",
+					"value": 42
 				}
 			],
 			"poolEstimated": true
@@ -1233,17 +1234,21 @@
 				"teamwork"
 			],
 			"mains": [
-				"Gragas"
+				"LeeSin"
 			],
 			"secondary": [
+				"Gragas",
 				"Elise",
+				"JarvanIV",
 				"Sejuani",
-				"Rengar",
-				"Graves",
-				"Olaf"
+				"RekSai"
 			],
 			"weak": [],
 			"mastery": [
+				{
+					"champion": "LeeSin",
+					"value": 46
+				},
 				{
 					"champion": "Gragas",
 					"value": 45
@@ -1253,19 +1258,15 @@
 					"value": 43
 				},
 				{
+					"champion": "JarvanIV",
+					"value": 42
+				},
+				{
 					"champion": "Sejuani",
 					"value": 40
 				},
 				{
-					"champion": "Rengar",
-					"value": 40
-				},
-				{
-					"champion": "Graves",
-					"value": 40
-				},
-				{
-					"champion": "Olaf",
+					"champion": "RekSai",
 					"value": 40
 				}
 			],
@@ -1551,17 +1552,25 @@
 				"Orianna"
 			],
 			"secondary": [
+				"Leblanc",
+				"TwistedFate",
 				"Xerath",
 				"Lulu",
-				"Ziggs",
-				"Anivia",
-				"Fizz"
+				"Ziggs"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Orianna",
 					"value": 48
+				},
+				{
+					"champion": "Leblanc",
+					"value": 40
+				},
+				{
+					"champion": "TwistedFate",
+					"value": 40
 				},
 				{
 					"champion": "Xerath",
@@ -1573,14 +1582,6 @@
 				},
 				{
 					"champion": "Ziggs",
-					"value": 40
-				},
-				{
-					"champion": "Anivia",
-					"value": 40
-				},
-				{
-					"champion": "Fizz",
 					"value": 40
 				}
 			],
@@ -1653,17 +1654,21 @@
 				"teamwork"
 			],
 			"mains": [
-				"Braum"
+				"TahmKench"
 			],
 			"secondary": [
+				"Braum",
 				"Alistar",
 				"Nautilus",
 				"Rakan",
-				"Taric",
-				"Thresh"
+				"Taric"
 			],
 			"weak": [],
 			"mastery": [
+				{
+					"champion": "TahmKench",
+					"value": 55
+				},
 				{
 					"champion": "Braum",
 					"value": 50
@@ -1682,10 +1687,6 @@
 				},
 				{
 					"champion": "Taric",
-					"value": 43
-				},
-				{
-					"champion": "Thresh",
 					"value": 43
 				}
 			],
@@ -1758,17 +1759,21 @@
 				"teamwork"
 			],
 			"mains": [
-				"Orianna"
+				"Leblanc"
 			],
 			"secondary": [
+				"Orianna",
 				"Yasuo",
 				"Zed",
 				"Syndra",
-				"Lulu",
-				"Ryze"
+				"Khazix"
 			],
 			"weak": [],
 			"mastery": [
+				{
+					"champion": "Leblanc",
+					"value": 40
+				},
 				{
 					"champion": "Orianna",
 					"value": 40
@@ -1786,11 +1791,7 @@
 					"value": 40
 				},
 				{
-					"champion": "Lulu",
-					"value": 40
-				},
-				{
-					"champion": "Ryze",
+					"champion": "Khazix",
 					"value": 40
 				}
 			],
@@ -1974,7 +1975,7 @@
 				"Camille",
 				"MonkeyKing",
 				"Rengar",
-				"Vi"
+				"XinZhao"
 			],
 			"weak": [],
 			"mastery": [
@@ -1999,8 +2000,8 @@
 					"value": 52
 				},
 				{
-					"champion": "Vi",
-					"value": 50
+					"champion": "XinZhao",
+					"value": 52
 				}
 			],
 			"poolEstimated": true
@@ -2075,17 +2076,21 @@
 				"Renekton"
 			],
 			"secondary": [
+				"KSante",
 				"Nautilus",
 				"Maokai",
 				"Shen",
-				"Camille",
-				"Gnar"
+				"Camille"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Renekton",
 					"value": 65
+				},
+				{
+					"champion": "KSante",
+					"value": 63
 				},
 				{
 					"champion": "Nautilus",
@@ -2101,10 +2106,6 @@
 				},
 				{
 					"champion": "Camille",
-					"value": 57
-				},
-				{
-					"champion": "Gnar",
 					"value": 57
 				}
 			],
@@ -2177,17 +2178,21 @@
 				"teamwork"
 			],
 			"mains": [
-				"Sivir"
+				"Kaisa"
 			],
 			"secondary": [
+				"Sivir",
 				"Varus",
 				"Kalista",
 				"Caitlyn",
-				"Twitch",
-				"Kennen"
+				"KogMaw"
 			],
 			"weak": [],
 			"mastery": [
+				{
+					"champion": "Kaisa",
+					"value": 40
+				},
 				{
 					"champion": "Sivir",
 					"value": 40
@@ -2205,11 +2210,7 @@
 					"value": 40
 				},
 				{
-					"champion": "Twitch",
-					"value": 40
-				},
-				{
-					"champion": "Kennen",
+					"champion": "KogMaw",
 					"value": 40
 				}
 			],
@@ -2493,17 +2494,21 @@
 				"Xayah"
 			],
 			"secondary": [
+				"Kaisa",
 				"Lucian",
 				"Ezreal",
 				"Sivir",
-				"Tristana",
-				"Jinx"
+				"Tristana"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Xayah",
 					"value": 65
+				},
+				{
+					"champion": "Kaisa",
+					"value": 64
 				},
 				{
 					"champion": "Lucian",
@@ -2520,10 +2525,6 @@
 				{
 					"champion": "Tristana",
 					"value": 50
-				},
-				{
-					"champion": "Jinx",
-					"value": 48
 				}
 			],
 			"poolEstimated": true
@@ -2708,8 +2709,8 @@
 				"Fiora",
 				"Hecarim",
 				"Renekton",
-				"Fizz",
-				"Kennen"
+				"DrMundo",
+				"Fizz"
 			],
 			"weak": [],
 			"mastery": [
@@ -2738,11 +2739,11 @@
 					"value": 40
 				},
 				{
-					"champion": "Fizz",
+					"champion": "DrMundo",
 					"value": 40
 				},
 				{
-					"champion": "Kennen",
+					"champion": "Fizz",
 					"value": 40
 				}
 			],
@@ -2818,17 +2819,25 @@
 				"Elise"
 			],
 			"secondary": [
+				"LeeSin",
+				"Khazix",
 				"Evelynn",
 				"Gragas",
-				"Sejuani",
-				"Trundle",
-				"Olaf"
+				"Sejuani"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Elise",
 					"value": 50
+				},
+				{
+					"champion": "LeeSin",
+					"value": 48
+				},
+				{
+					"champion": "Khazix",
+					"value": 45
 				},
 				{
 					"champion": "Evelynn",
@@ -2840,14 +2849,6 @@
 				},
 				{
 					"champion": "Sejuani",
-					"value": 40
-				},
-				{
-					"champion": "Trundle",
-					"value": 40
-				},
-				{
-					"champion": "Olaf",
 					"value": 40
 				}
 			],
@@ -3031,7 +3032,7 @@
 				"Nocturne",
 				"Sejuani",
 				"Camille",
-				"Gragas"
+				"JarvanIV"
 			],
 			"weak": [],
 			"mastery": [
@@ -3056,7 +3057,7 @@
 					"value": 40
 				},
 				{
-					"champion": "Gragas",
+					"champion": "JarvanIV",
 					"value": 40
 				}
 			],
@@ -3129,20 +3130,29 @@
 				"teamwork"
 			],
 			"mains": [
-				"Gragas"
+				"Gragas",
+				"Khazix"
 			],
 			"secondary": [
+				"LeeSin",
 				"Elise",
 				"Sejuani",
-				"Graves",
-				"Rengar",
-				"Zac"
+				"JarvanIV",
+				"Graves"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Gragas",
 					"value": 43
+				},
+				{
+					"champion": "Khazix",
+					"value": 43
+				},
+				{
+					"champion": "LeeSin",
+					"value": 40
 				},
 				{
 					"champion": "Elise",
@@ -3153,15 +3163,11 @@
 					"value": 40
 				},
 				{
+					"champion": "JarvanIV",
+					"value": 40
+				},
+				{
 					"champion": "Graves",
-					"value": 40
-				},
-				{
-					"champion": "Rengar",
-					"value": 40
-				},
-				{
-					"champion": "Zac",
 					"value": 40
 				}
 			],
@@ -3240,8 +3246,8 @@
 				"Caitlyn",
 				"Ezreal",
 				"Kalista",
-				"Xayah",
-				"Aphelios"
+				"KogMaw",
+				"Xayah"
 			],
 			"weak": [],
 			"mastery": [
@@ -3262,12 +3268,12 @@
 					"value": 50
 				},
 				{
-					"champion": "Xayah",
-					"value": 49
+					"champion": "KogMaw",
+					"value": 50
 				},
 				{
-					"champion": "Aphelios",
-					"value": 47
+					"champion": "Xayah",
+					"value": 49
 				}
 			],
 			"poolEstimated": true
@@ -3343,10 +3349,10 @@
 			],
 			"secondary": [
 				"Twitch",
+				"KogMaw",
 				"Sivir",
 				"Caitlyn",
-				"Corki",
-				"Jinx"
+				"Corki"
 			],
 			"weak": [],
 			"mastery": [
@@ -3359,6 +3365,10 @@
 					"value": 40
 				},
 				{
+					"champion": "KogMaw",
+					"value": 40
+				},
+				{
 					"champion": "Sivir",
 					"value": 40
 				},
@@ -3368,10 +3378,6 @@
 				},
 				{
 					"champion": "Corki",
-					"value": 40
-				},
-				{
-					"champion": "Jinx",
 					"value": 40
 				}
 			],
@@ -3449,9 +3455,9 @@
 			"secondary": [
 				"Camille",
 				"Gragas",
+				"XinZhao",
 				"Vi",
-				"MonkeyKing",
-				"Maokai"
+				"MonkeyKing"
 			],
 			"weak": [],
 			"mastery": [
@@ -3468,16 +3474,16 @@
 					"value": 60
 				},
 				{
+					"champion": "XinZhao",
+					"value": 60
+				},
+				{
 					"champion": "Vi",
 					"value": 59
 				},
 				{
 					"champion": "MonkeyKing",
 					"value": 58
-				},
-				{
-					"champion": "Maokai",
-					"value": 56
 				}
 			],
 			"poolEstimated": true
@@ -3555,8 +3561,8 @@
 				"Xayah",
 				"Kalista",
 				"Varus",
-				"Lucian",
-				"Ashe"
+				"Kaisa",
+				"Lucian"
 			],
 			"weak": [],
 			"mastery": [
@@ -3577,11 +3583,11 @@
 					"value": 41
 				},
 				{
-					"champion": "Lucian",
+					"champion": "Kaisa",
 					"value": 40
 				},
 				{
-					"champion": "Ashe",
+					"champion": "Lucian",
 					"value": 40
 				}
 			],
@@ -3868,9 +3874,9 @@
 			"secondary": [
 				"Aphelios",
 				"Lucian",
+				"Kaisa",
 				"Ezreal",
-				"Xayah",
-				"Jinx"
+				"Xayah"
 			],
 			"weak": [],
 			"mastery": [
@@ -3887,16 +3893,16 @@
 					"value": 56
 				},
 				{
+					"champion": "Kaisa",
+					"value": 54
+				},
+				{
 					"champion": "Ezreal",
 					"value": 52
 				},
 				{
 					"champion": "Xayah",
 					"value": 52
-				},
-				{
-					"champion": "Jinx",
-					"value": 50
 				}
 			],
 			"poolEstimated": true
@@ -3970,17 +3976,21 @@
 				"Sejuani"
 			],
 			"secondary": [
+				"JarvanIV",
 				"Gragas",
 				"MonkeyKing",
-				"Elise",
-				"Nocturne",
-				"Vi"
+				"RekSai",
+				"LeeSin"
 			],
 			"weak": [],
 			"mastery": [
 				{
 					"champion": "Sejuani",
 					"value": 61
+				},
+				{
+					"champion": "JarvanIV",
+					"value": 58
 				},
 				{
 					"champion": "Gragas",
@@ -3991,16 +4001,12 @@
 					"value": 52
 				},
 				{
-					"champion": "Elise",
-					"value": 45
+					"champion": "RekSai",
+					"value": 52
 				},
 				{
-					"champion": "Nocturne",
-					"value": 45
-				},
-				{
-					"champion": "Vi",
-					"value": 45
+					"champion": "LeeSin",
+					"value": 50
 				}
 			],
 			"poolEstimated": true
@@ -4077,8 +4083,8 @@
 				"Nautilus",
 				"Bard",
 				"Braum",
-				"Thresh",
-				"Rakan"
+				"TahmKench",
+				"Thresh"
 			],
 			"weak": [],
 			"mastery": [
@@ -4099,12 +4105,12 @@
 					"value": 66
 				},
 				{
-					"champion": "Thresh",
-					"value": 63
+					"champion": "TahmKench",
+					"value": 65
 				},
 				{
-					"champion": "Rakan",
-					"value": 62
+					"champion": "Thresh",
+					"value": 63
 				}
 			],
 			"poolEstimated": true
@@ -4280,17 +4286,21 @@
 				"teamwork"
 			],
 			"mains": [
-				"Xayah"
+				"Kaisa"
 			],
 			"secondary": [
+				"Xayah",
 				"Ezreal",
 				"Sivir",
 				"Lucian",
-				"Vayne",
-				"Varus"
+				"Vayne"
 			],
 			"weak": [],
 			"mastery": [
+				{
+					"champion": "Kaisa",
+					"value": 67
+				},
 				{
 					"champion": "Xayah",
 					"value": 66
@@ -4310,10 +4320,6 @@
 				{
 					"champion": "Vayne",
 					"value": 56
-				},
-				{
-					"champion": "Varus",
-					"value": 54
 				}
 			],
 			"poolEstimated": true
@@ -4385,19 +4391,27 @@
 				"teamwork"
 			],
 			"mains": [
-				"Gragas"
+				"RekSai"
 			],
 			"secondary": [
+				"Gragas",
+				"LeeSin",
 				"Elise",
 				"Evelynn",
-				"Graves",
-				"Kindred",
-				"Sejuani"
+				"Graves"
 			],
 			"weak": [],
 			"mastery": [
 				{
+					"champion": "RekSai",
+					"value": 40
+				},
+				{
 					"champion": "Gragas",
+					"value": 40
+				},
+				{
+					"champion": "LeeSin",
 					"value": 40
 				},
 				{
@@ -4410,14 +4424,6 @@
 				},
 				{
 					"champion": "Graves",
-					"value": 40
-				},
-				{
-					"champion": "Kindred",
-					"value": 40
-				},
-				{
-					"champion": "Sejuani",
 					"value": 40
 				}
 			],
@@ -4709,10 +4715,10 @@
 			],
 			"secondary": [
 				"Alistar",
+				"TahmKench",
 				"Karma",
 				"Nami",
-				"Braum",
-				"Rakan"
+				"Braum"
 			],
 			"weak": [],
 			"mastery": [
@@ -4725,6 +4731,10 @@
 					"value": 45
 				},
 				{
+					"champion": "TahmKench",
+					"value": 45
+				},
+				{
 					"champion": "Karma",
 					"value": 43
 				},
@@ -4734,10 +4744,6 @@
 				},
 				{
 					"champion": "Braum",
-					"value": 40
-				},
-				{
-					"champion": "Rakan",
 					"value": 40
 				}
 			],
@@ -4809,17 +4815,21 @@
 				"teamwork"
 			],
 			"mains": [
-				"Sejuani"
+				"JarvanIV"
 			],
 			"secondary": [
+				"Sejuani",
 				"Skarner",
 				"Trundle",
-				"Gragas",
-				"Olaf",
-				"Graves"
+				"LeeSin",
+				"RekSai"
 			],
 			"weak": [],
 			"mastery": [
+				{
+					"champion": "JarvanIV",
+					"value": 47
+				},
 				{
 					"champion": "Sejuani",
 					"value": 45
@@ -4833,16 +4843,12 @@
 					"value": 44
 				},
 				{
-					"champion": "Gragas",
-					"value": 40
+					"champion": "LeeSin",
+					"value": 43
 				},
 				{
-					"champion": "Olaf",
-					"value": 40
-				},
-				{
-					"champion": "Graves",
-					"value": 40
+					"champion": "RekSai",
+					"value": 43
 				}
 			],
 			"poolEstimated": true
@@ -4917,10 +4923,10 @@
 			],
 			"secondary": [
 				"Azir",
+				"Leblanc",
 				"Zoe",
 				"Taliyah",
-				"Karma",
-				"Lucian"
+				"Karma"
 			],
 			"weak": [],
 			"mastery": [
@@ -4933,6 +4939,10 @@
 					"value": 69
 				},
 				{
+					"champion": "Leblanc",
+					"value": 68
+				},
+				{
 					"champion": "Zoe",
 					"value": 65
 				},
@@ -4942,10 +4952,6 @@
 				},
 				{
 					"champion": "Karma",
-					"value": 62
-				},
-				{
-					"champion": "Lucian",
 					"value": 62
 				}
 			],
@@ -5232,10 +5238,10 @@
 			],
 			"secondary": [
 				"Swain",
+				"Chogath",
 				"Darius",
 				"Gangplank",
-				"Sion",
-				"Vladimir"
+				"Sion"
 			],
 			"weak": [],
 			"mastery": [
@@ -5248,6 +5254,10 @@
 					"value": 48
 				},
 				{
+					"champion": "Chogath",
+					"value": 45
+				},
+				{
 					"champion": "Darius",
 					"value": 45
 				},
@@ -5257,10 +5267,6 @@
 				},
 				{
 					"champion": "Sion",
-					"value": 42
-				},
-				{
-					"champion": "Vladimir",
 					"value": 42
 				}
 			],

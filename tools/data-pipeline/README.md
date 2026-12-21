@@ -81,6 +81,14 @@ Datos de los colaboradores de Leaguepedia, **CC BY-SA 3.0 Unported**. El [aviso 
 
 `pnpm data:snapshot` también escribe `packages/core/content/real/history.json` para los siete años anteriores a la temporada del snapshot. La ventana avanza con la temporada y consulta tres agregados por año con `GROUP BY` (partidas por jugador, eventos internacionales y títulos). La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto `<caché>/history`). El workflow restaura la última y guarda una nueva cuando incorpora consultas. La caché sustituye los desambiguadores personales por huellas y el historial publicado contiene solo los IDs de los jugadores del snapshot.
 
+## Leyendas (plan 53)
+
+`pnpm data:legends` genera `packages/core/content/real/legends.json` a mano. Guarda la selección, el mejor año y las decisiones de los 24 casos de control del [plan 53](../../docs/plans/53-segundas-divisiones-y-leyendas.md#45-leyendas-selección-y-versión-actual). La carrera todavía no lee este fichero.
+
+- La selección usa la medición del 17-12-2026 en `<caché>/measure-free-agents`, el catálogo de Data Dragon en caché y las plantillas y el staff publicados. Hace falta la copia completa de las consultas de la medición. El comando comprueba sus claves y no vuelve a pedirlas. Los resultados cuentan por la liga de Leaguepedia, incluidas las finales regionales bajo Worlds. Las [excepciones](legend-exceptions.ts) respetan la elegibilidad.
+- El cliente guarda los agregados por año cerrado en `<RIFT_LEGENDS_HISTORY_CACHE>/legends`. Con las respuestas en disco, `pnpm data:legends --offline` reproduce el fichero. Las consultas agrupan por jugador y nunca filtran por persona.
+- J1 compara el rol y la liga principales del año. Las tasas usan la duración media de la muestra. Para calcular la cuota de daño de un suplente se estima el daño de su equipo con la media por partida, resultado y fase. Sin datos se usa la estimación de J1. La maestría sale de los campeones del mejor año y del último, una sola vez si coinciden.
+
 ## Nacionalidad
 
 `pnpm data:snapshot` guarda `nationalities.json` junto a las ligas. Consulta la tabla `Players` de Leaguepedia para quienes aparecen en los marcadores o en las plantillas de los torneos del snapshot, y para los jugadores sin partidas añadidos por equipo. Cada enlace se cruza por su página y por la página a la que redirige (`PlayerRedirects`): el marcador puede decir `Ahn (An Shan-Ye)` y la página con el país ser `Ahn`. Usa la misma caché, paginación y espera de Cargo. Solo guarda IDs del snapshot y conserva la huella de los desambiguadores.

@@ -92,6 +92,9 @@ export function legendPool(
 	season: number,
 	known: Set<string>,
 ) {
+	for (const year of new Set([prime, last]))
+		if (!picks.get(year)?.length)
+			throw new Error(`Missing champion picks in ${year}`);
 	const played = [...new Set([prime, last])]
 		.flatMap((year) => picks.get(year) ?? [])
 		.filter((id) => known.has(id));

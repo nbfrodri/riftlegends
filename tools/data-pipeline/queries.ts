@@ -33,7 +33,7 @@ function object(value: unknown): Record<string, unknown> {
 	return value as Record<string, unknown>;
 }
 
-function readChampions(body: unknown) {
+export function readChampions(body: unknown) {
 	const data = object(object(body).data);
 	const entries = Object.values(data).map((entry) => {
 		const { id, name } = object(entry);

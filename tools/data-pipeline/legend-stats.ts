@@ -1,5 +1,9 @@
-import type { Client } from "./client.ts";
+import type { CargoRow, Client } from "./client.ts";
+import { internationalLeagues } from "./history.ts";
+import { leagueId } from "./legends.ts";
 import { person } from "./normalization.ts";
+import { compare, inList } from "./queries.ts";
+import { secondDivisions } from "./scope.ts";
 
 export function acquireLegendStats(
 	client: Client,
@@ -22,12 +26,6 @@ export function acquireLegendStats(
 		},
 	);
 }
-
-import type { CargoRow } from "./client.ts";
-import { internationalLeagues } from "./history.ts";
-import { leagueId } from "./legends.ts";
-import { compare, inList } from "./queries.ts";
-import { secondDivisions } from "./scope.ts";
 
 const otherLeagues = new Set<string>([
 	...internationalLeagues,
