@@ -2,6 +2,7 @@ import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import plays from "../content/real/pro-plays.json";
+import towers from "../content/real/pro-towers.json";
 import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
@@ -573,5 +574,57 @@ describe("#1848 · the window takes a standing outer tower before a deeper one",
 		);
 		expect(closing).toContain("tower4");
 		expect(closing).not.toContain("tower1");
+	});
+});
+
+// #1848: when the window can close, the pros also take the base turrets of
+// the other lanes they had opened: 42 % of those standing a minute before
+// the end fall by it (`pro-towers.json`, `finalPush`).
+describe("#1848 · the final push takes the base turrets of the other open lanes", () => {
+	const until = at(30, 5) + 400;
+	/** Red at minute 30 with its top inhibitor down and nobody up, in the match of `seed`. */
+	const open = (towers: MatchState["red"]["towers"], seed: number) => {
+		const state = base();
+		return defended(
+			{
+				...state,
+				context: { ...state.context, seed },
+				minute: 30,
+				objectives: NEVER,
+				window: window(30, 5, 400),
+				red: {
+					...state.red,
+					towers,
+					inhibitors: { top: at(40, 0), mid: 0, bot: 0 },
+					nexusTowers: [0, 0],
+				},
+			},
+			0,
+			until,
+		);
+	};
+	/** What blue's window takes first in each of 600 matches. */
+	const firsts = (towers: MatchState["red"]["towers"]) =>
+		Array.from({ length: 600 }, (_, seed) => {
+			const [event] = stepWindow(open(towers, seed + 1), createRng(1)).events;
+			return `${event?.kind}${event?.tier ?? ""}`;
+		});
+
+	it("goes for one with two of them standing as often as the pros take either", () => {
+		const { fell, standing } = towers.finalPush;
+		const one = fell / standing;
+		const p = 1 - (1 - one) ** 2;
+		const taken = firsts({ top: 3, mid: 2, bot: 2 });
+		const share = taken.filter((first) => first === "tower3").length / 600;
+		// Within 4 standard deviations of the pros' share.
+		expect((share - p) ** 2).toBeLessThan((16 * p * (1 - p)) / 600);
+		// The rest go for the nexus towers, as before.
+		expect(new Set(taken)).toEqual(new Set(["tower3", "tower4"]));
+	});
+
+	it("never goes for a base turret whose inner tower stands", () => {
+		expect(new Set(firsts({ top: 3, mid: 1, bot: 1 }))).toEqual(
+			new Set(["tower4"]),
+		);
 	});
 });

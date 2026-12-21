@@ -14,12 +14,15 @@ import type { ConversionWindow } from "./conversion-window";
 const { cost: COST } = content.conversion;
 
 import plays from "../content/real/pro-plays.json";
+import towers from "../content/real/pro-towers.json";
 import { lazy } from "../test/lazy";
+import { conversionDelay } from "./conversion-delay";
 import { respawnTime } from "./death-timer";
 import { fictionalMatchContent } from "./fixtures/content";
 import { proLevel } from "./fixtures/pro-level";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
+import { fellInhibitor } from "./map-state";
 import { gameSecond, startPlayers } from "./player-state";
 import { applyEvents, createMatch, type MatchState, other } from "./state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "./turrets";
@@ -528,5 +531,65 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		// 40 % of the health, so about 40 % of the seconds.
 		expect(rebuilt.window?.at).toBe(window.at + seconds(4, window.at, true));
 		expect(seconds(4, window.at, true)).toBeLessThan(seconds(4, window.at));
+	});
+});
+
+// #1848: with the loser's base open, the pros convert a won fight much
+// sooner: half their first objectives come within 7 s, against 20–26 s with
+// it closed (`pro-towers.json`, `openBaseDelays`).
+describe("#1848 · the window of a fight won with the rival's base open", () => {
+	const spans = towers.openBaseDelays;
+	const total = spans.reduce((sum, n) => sum + n, 0);
+
+	it("draws its delay from the pros' delays with the base open, by 5-second span", () => {
+		const delays = Array.from({ length: 40 }, (_, i) =>
+			Array.from({ length: 60 }, (_, second) =>
+				conversionDelay(
+					base().context,
+					fight(base(), "blue", 25 + i, second, { blue: [], red: [] }),
+					new Set(),
+					true,
+				),
+			),
+		).flat();
+		for (const delay of delays) {
+			expect(delay).toBeGreaterThanOrEqual(1);
+			expect(delay).toBeLessThanOrEqual(60);
+		}
+		spans.forEach((count, span) => {
+			const p = count / total;
+			const share =
+				delays.filter((d) => (d - 1 - ((d - 1) % 5)) / 5 === span).length /
+				delays.length;
+			// Within 4 standard deviations of the pros' share.
+			expect((share - p) ** 2).toBeLessThanOrEqual(
+				(16 * p * (1 - p)) / delays.length + 1e-12,
+			);
+		});
+	});
+
+	it("opens after that delay when the loser has an inhibitor down at the last kill", () => {
+		const start = at(30, 20);
+		const event = fight(base(), "blue", 30, 20, {
+			blue: [],
+			red: [
+				["top", 0, start + 90],
+				["mid", 5, start + 95],
+				["bot", 9, start + 99],
+			],
+		});
+		const state = { ...base(), minute: 29 };
+		const opened = {
+			...state,
+			red: fellInhibitor(state.red, "mid", at(29, 0), at(34, 0)),
+		};
+		const winners = new Set(Object.values(state.context.blue.players));
+		const last = start + 9;
+		expect(applyEvents(opened, [event]).window?.at).toBe(
+			last + conversionDelay(state.context, event, winners, true),
+		);
+		expect(applyEvents(state, [event]).window?.at).toBe(
+			last + conversionDelay(state.context, event, winners, false),
+		);
 	});
 });
