@@ -304,7 +304,7 @@ Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se p
 | Jugador | Puntos | Resultado | Motivo |
 | --- | --- | --- | --- |
 | Uzi, Bang, Bjergsen, MaRin, Mlxg, Imp | 42, 65, 41, 25,5, 27,5, 26 | Entra | — |
-| Smeb | 24,5 | Fuera | Por puntos: sus finales regionales ya no cuentan (pendiente de decidir) |
+| Smeb | 24,5 | **Excepción** | Justo por debajo del corte de 25 sin las finales regionales (decisión del usuario, 21-12) |
 | Ning | 22,5 | **Excepción** | Campeón y MVP de Worlds 2018; pocos años en liga top |
 | Froggen | 12 | **Excepción** | Icono de la LEC sin títulos grandes |
 | Faker, TheShy, Rookie, Doinb, Rekkles, Jankos, Doublelift, Maple, Levi | — | Fuera | Jugaron partidas oficiales en 2025 o 2026 |
@@ -312,7 +312,7 @@ Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se p
 | Mata, Clearlove, Perkz | — | Fuera | Están en el staff del contenido |
 | xPeke, brTT | — | Fuera | Dueño de Astralis y mánager de paiN Gaming |
 
-Con las dos excepciones, **23 leyendas**. Smeb es el único nombre de la lista que queda fuera solo por puntos: falta decidir si entra como excepción (L7).
+Con las tres excepciones, **24 leyendas**. Ningún nombre de la lista queda fuera sin un motivo de elegibilidad (L7).
 
 ### 4.6 Leyendas: coste y mercado (decidido, [DU4](#9-decisiones-del-usuario-17-12-2026))
 
@@ -369,7 +369,7 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 
 | Medida | Estimación | Límite |
 | --- | --- | --- |
-| Jugadores nuevos | Unos 680 de segunda (unos 104 equipos), 23 leyendas y unos 680 agentes libres reales: unos 1.765 en total con los 385 de hoy | — |
+| Jugadores nuevos | Unos 680 de segunda (unos 104 equipos), 24 leyendas y unos 680 agentes libres reales: unos 1.765 en total con los 385 de hoy | — |
 | Estado de la carrera | Unos 1.400 jugadores más que evolucionan (×4,6); es lo que más pesa al guardar. Si B2 no cabe, el estado guarda solo los atributos que cambiaron frente al contenido | 50 ms de p95 al guardar (B2) |
 | Contenido empaquetado nuevo | Medido sobre el contenido de hoy: 2,2 KB por jugador con estadísticas del año anterior, 1,55 KB sin ellas y 4,1 KB por equipo con su staff. Segundas, 1,9 MB; agentes libres, 1,05 MB; leyendas, unos 150 KB con la procedencia; perfiles de jugador del staff, 0,12 MB: **unos 3,2 MB** | 3,5 MB (B1) |
 | Snapshots de partidas de segunda en el repo | Unos 7 MB, nunca en la app | Solo los importa el pipeline (D13) |
@@ -439,5 +439,5 @@ Los pasos 1–4, 8 y 9 no cambian hechos de ninguna carrera; 1–4 pueden ir ya.
 | DU6 | Petición: jugadores reales sin equipo | **Agentes libres en el mundo desde el primer día**, también los que ya no juegan o están marcados como retirados; con atributos de sus últimos datos reales, la curva de edad y los años sin jugar. Los regens siguen inventados |
 | DU7 | ¿Desde qué año entran los agentes libres reales? | **Desde 2016** (última partida oficial): unos 680; lo que no traen esos años (daño, visión), estimado y marcado |
 | DU8 | ¿Cómo se calcula la versión actual? | **El mejor año** (el último, para los agentes libres) **envejecido con las curvas del plan 16** y la bajada de agente libre por los años sin jugar |
-| DU9 | ¿Con qué umbral entran las leyendas? | **25 puntos:** 45 por la regla más 3 excepciones (Imp, Ning y Froggen), 48. Desde el 21-12, sin finales regionales: 23 (§4.5) |
+| DU9 | ¿Con qué umbral entran las leyendas? | **25 puntos:** 45 por la regla más 3 excepciones (Imp, Ning y Froggen), 48. Desde el 21-12, sin finales regionales: 24, con Smeb como excepción en lugar de Imp, que entra por la regla (§4.5) |
 | DU10 | ¿Pueden volver a jugar los exjugadores del staff? | **Sí, cualquiera del staff de cualquier club** que cumpla la regla de los agentes libres: oferta de contrato de jugador en ventana, con su buyout de staff si es de otro club; su puesto queda vacío; la IA hace lo mismo |
