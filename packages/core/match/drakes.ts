@@ -1,8 +1,20 @@
-import { DRAKES, type Drake, type MatchEvent } from "@rift-legends/contracts";
+import {
+	DRAKES,
+	type Drake,
+	type MatchEvent,
+	ROLES,
+	type Side,
+} from "@rift-legends/contracts";
+import { roundHalfEven } from "../math/int";
 import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import type { MatchCause } from "./cause-keys";
+import { hasteOf, itemsIn } from "./items";
+import { soulOf } from "./objective-state";
+import { gameSecond, type SidePlayers } from "./player-state";
+import type { Contest } from "./profile";
 import type { MatchState } from "./state";
 
 /**
@@ -25,4 +37,72 @@ export function stampDrake(state: MatchState, event: MatchEvent): MatchEvent {
 	const [first, second, map] = state.context.drakeOrder;
 	const taken = state.blue.drakes.length + state.red.drakes.length;
 	return { ...event, drake: taken === 0 ? first : taken === 1 ? second : map };
+}
+
+type DrakeRules = MatchState["context"]["rules"]["drakes"];
+
+/**
+ * Points of a side's dragons and of its soul in a kind of contest (#911):
+ * each dragon its type's, the soul its type's. Each type is worth the same in
+ * all; only where it weighs changes.
+ */
+export function drakePoints(
+	rules: DrakeRules,
+	drakes: readonly Drake[],
+	contest: Contest,
+) {
+	const soul = soulOf({ drakes });
+	return {
+		dragons: drakes.reduce(
+			(sum, drake) => sum + rules.dragon[drake][contest],
+			0,
+		),
+		soul: soul ? rules.soul[soul][contest] : 0,
+	};
+}
+
+/** Ultimate haste of a side's hextech dragons: the rest of their worth (#911). */
+export const drakeHaste = (rules: DrakeRules, drakes: readonly Drake[]) =>
+	drakes.filter((drake) => drake === "hextech").length * rules.hextechHaste;
+
+/**
+ * Dragon vengeance (#912): in a dragon's contest a side loses points for each
+ * dragon it has, so the side going for its soul finds it harder. Not in the
+ * elder's nor in any other contest.
+ */
+export const dragonVengeance = (
+	rules: DrakeRules,
+	drakes: readonly Drake[],
+): MatchCause[] =>
+	drakes.length > 0
+		? [{ key: "dragonVengeance", points: 0 - rules.vengeance * drakes.length }]
+		: [];
+
+/**
+ * The players of `state` once `event` is marked: a hextech dragon shortens
+ * what is left of each cooldown of its side's ultimates by its haste, as a
+ * haste gained after a cast does (O13b).
+ */
+export function hastened(
+	state: MatchState,
+	event: MatchEvent,
+	players: Record<Side, SidePlayers>,
+): Record<Side, SidePlayers> {
+	if (event.kind !== "dragon" || event.drake !== "hextech") return players;
+	const { rules } = state.context;
+	const side = event.side;
+	const at = gameSecond(event.minute, event.second);
+	const before = drakeHaste(rules.drakes, state[side].drakes);
+	const own = { ...players[side] };
+	for (const role of ROLES) {
+		const { ultReadyAt } = own[role];
+		if (ultReadyAt <= at) continue;
+		const old = 100 + hasteOf(itemsIn(state, side, role), rules.items) + before;
+		const left = roundHalfEven(
+			(ultReadyAt - at) * old,
+			old + rules.drakes.hextechHaste,
+		);
+		own[role] = { ...own[role], ultReadyAt: at + left };
+	}
+	return { ...players, [side]: own };
 }

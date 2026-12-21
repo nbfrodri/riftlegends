@@ -306,27 +306,44 @@ describe("C2 · a played game spends and recovers its ultimates (#339)", () => {
 });
 
 describe("C2 · each snapshot tells when every ultimate is back (#339)", () => {
-	it("is the readyAt of the last spend up to that minute, from the facts alone", () => {
-		const { state, events, snapshots } = playMatch(
-			matchSetup({ seed: 7 }),
-			MATCH_CONTESTS,
-		);
-		const id = (side: Side, role: Role) => state.context[side].players[role];
-		for (const snapshot of snapshots) {
-			const last = new Map<string, number>();
-			for (const event of events) {
-				if (event.minute > snapshot.minute) continue;
-				for (const side of ["blue", "red"] as const) {
-					for (const { role, readyAt } of ultsOf(event.spent?.[side])) {
-						last.set(id(side, role), readyAt);
+	it("is the readyAt of the last spend, sooner only after a hextech dragon of its side (#911)", () => {
+		let hastened = 0;
+		for (const seed of [7, 8, 9, 10, 11, 12]) {
+			const { state, events, snapshots } = playMatch(
+				matchSetup({ seed }),
+				MATCH_CONTESTS,
+			);
+			const id = (side: Side, role: Role) => state.context[side].players[role];
+			for (const snapshot of snapshots) {
+				const last = new Map<string, number>();
+				const hextech = new Map<string, boolean>();
+				for (const event of events) {
+					if (event.minute > snapshot.minute) continue;
+					const at = (event.minute - 1) * 60 + event.second;
+					for (const side of ["blue", "red"] as const) {
+						for (const { role, readyAt } of ultsOf(event.spent?.[side])) {
+							last.set(id(side, role), readyAt);
+							hextech.set(id(side, role), false);
+						}
+						if (event.kind !== "dragon" || event.drake !== "hextech") continue;
+						if (event.side !== side) continue;
+						for (const role of ROLES) {
+							const back = last.get(id(side, role)) ?? 0;
+							if (back > at) hextech.set(id(side, role), true);
+						}
 					}
 				}
-			}
-			for (const p of snapshot.players) {
-				expect(p.ultReadyAt, `minute ${snapshot.minute}`).toBe(
-					last.get(p.player) ?? 0,
-				);
+				for (const p of snapshot.players) {
+					const spent = last.get(p.player) ?? 0;
+					if (!hextech.get(p.player)) {
+						expect(p.ultReadyAt, `minute ${snapshot.minute}`).toBe(spent);
+						continue;
+					}
+					expect(p.ultReadyAt).toBeLessThanOrEqual(spent);
+					if (p.ultReadyAt < spent) hastened++;
+				}
 			}
 		}
+		expect(hastened).toBeGreaterThan(0);
 	});
 });

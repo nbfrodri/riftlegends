@@ -17,7 +17,7 @@ import {
 import { conversionDelay } from "./conversion-delay";
 import type { ConversionWindow } from "./conversion-window";
 import { fightEnd, openWindow } from "./conversion-window";
-import { type DrakeOrder, drakeOrder } from "./drakes";
+import { type DrakeOrder, drakeOrder, hastened } from "./drakes";
 import { type EarlyConversion, NOT_CONVERTED } from "./early-fade";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
@@ -243,7 +243,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 			));
 			break;
 	}
-	const players = markSpent(markDeaths(state, e), e);
+	const players = hastened(state, e, markSpent(markDeaths(state, e), e));
 	const xp = markExperience(state, e);
 	return {
 		...state,

@@ -2,6 +2,7 @@ import type { Side } from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
+import { dragonVengeance } from "../drakes";
 import { planCause } from "../initiative";
 import { chanceWithin } from "../minute-chance";
 import { gameSecond } from "../player-state";
@@ -111,7 +112,8 @@ export function dragonChance(state: MatchState, at: number) {
 /**
  * What a pit's contest at second `at` adds on top, by side: the priority of a
  * strategy that puts it first, the side of the map the pit is on (#363), a
- * siege of a lane next to it (plan 45, E3) and the team's game plan (#355).
+ * siege of a lane next to it (plan 45, E3), the team's game plan (#355) and,
+ * at a dragon, its vengeance (#912).
  */
 export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	const favoured = priorityOf(kind);
@@ -126,6 +128,10 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 			? [{ key: "lanePressure", points: siege } as const]
 			: []),
 		...planCause(state, team, "pit"),
+		// The patch's dragon vengeance: not the elder's (#912).
+		...(kind === "dragon"
+			? dragonVengeance(state.context.rules.drakes, state[team].drakes)
+			: []),
 	];
 	return { blue: of("blue"), red: of("red") };
 }

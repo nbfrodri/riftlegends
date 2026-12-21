@@ -1,6 +1,7 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { min } from "../math";
 import { roundHalfEven } from "../math/int";
+import { drakeHaste } from "./drakes";
 import { levelIn } from "./experience";
 import { hasteOf, itemsIn } from "./items";
 import { isAlive } from "./player-state";
@@ -58,10 +59,14 @@ const rankOf = (state: MatchState, side: Side, role: Role) =>
 
 /**
  * Second of the game an ultimate used at `second` is back: the player's rank
- * and the haste of the items he owns then (#338).
+ * and the haste of the items he owns then (#338) and of his side's hextech
+ * dragons (#911).
  */
 function readyAfter(state: MatchState, side: Side, role: Role, second: number) {
-	const haste = hasteOf(itemsIn(state, side, role), state.context.rules.items);
+	const { rules } = state.context;
+	const haste =
+		hasteOf(itemsIn(state, side, role), rules.items) +
+		drakeHaste(rules.drakes, state[side].drakes);
 	const rank = rankOf(state, side, role) as 1 | 2 | 3;
 	return (
 		second +
