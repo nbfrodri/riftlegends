@@ -4,10 +4,11 @@ import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
 import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
-import { careerId, offerId, teamId, uint32 } from "./schemas";
+import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
 export * from "./managers";
+export * from "./ranking";
 export {
 	type BoardObjective,
 	boardObjective,
@@ -126,6 +127,12 @@ export const careerSessionQueries = defineQueries({
 	}),
 	/** The manager's clubs, results, titles and sackings (plan 14 §6, Y1). */
 	"career.trajectory": z.strictObject({}),
+	/** World places, optionally filtered before taking the leaders and the user's club. */
+	"career.ranking": z.strictObject({
+		region: competitionId.optional(),
+		limit: z.int().positive().optional(),
+	}),
+	"career.teamRanking": z.strictObject({ team: teamId }),
 	/** Whether a monthly copy is being written and why the last one failed (#1367). */
 	"career.copyStatus": z.strictObject({}),
 	/** Pro stats of a season or the previous real one (plan 42, E6). */

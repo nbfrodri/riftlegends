@@ -120,6 +120,73 @@ const seriesRow = z.object({
 	change: z.int(),
 });
 
+function seriesOf(row: unknown): RankingRows["rankingSeries"][number] {
+	const { wins, losses, ...data } = seriesRow.parse(row);
+	return { ...data, score: [wins, losses] };
+}
+
+const standing = weekRow.extend({
+	previousPlace: z.int().nullable(),
+	previousPoints: z.int().nullable(),
+	bestPlace: z.int(),
+});
+
+/** The last two weeks with results, even across a break or a change of year. */
+export function readRankingStandings(db: DatabaseSync) {
+	return db
+		.prepare(`
+		WITH latest AS (
+			SELECT year, week FROM projections_ranking_weeks
+			ORDER BY year DESC, week DESC LIMIT 1
+		), previous AS (
+			SELECT year, week FROM projections_ranking_weeks
+			WHERE (year, week) < (SELECT year, week FROM latest)
+			ORDER BY year DESC, week DESC LIMIT 1
+		)
+		SELECT w.*, p.place AS previousPlace, p.points AS previousPoints,
+			(SELECT MIN(place) FROM projections_ranking_weeks WHERE team = w.team) AS bestPlace
+		FROM projections_ranking_weeks w
+		LEFT JOIN projections_ranking_weeks p ON p.team = w.team
+			AND (p.year, p.week) = (SELECT year, week FROM previous)
+		WHERE (w.year, w.week) = (SELECT year, week FROM latest)
+		ORDER BY w.place`)
+		.all()
+		.map((row) => standing.parse(row));
+}
+
+export function readRankingWeeks(db: DatabaseSync, team: string) {
+	return db
+		.prepare(`SELECT * FROM projections_ranking_weeks
+		WHERE team = ? ORDER BY year, week`)
+		.all(team)
+		.map((row) => weekRow.parse(row));
+}
+
+export interface RankingWindow {
+	readonly year: number;
+	readonly week: number;
+	readonly limit: number;
+	/** The table's tooltip needs the entire week, even when longer than the form. */
+	readonly includeWeek?: boolean;
+}
+
+export function readRankingSeries(
+	db: DatabaseSync,
+	team: string,
+	{ year, week, limit, includeWeek }: RankingWindow,
+) {
+	const count = includeWeek
+		? `MAX(:limit, (SELECT COUNT(*) FROM projections_ranking_series
+			WHERE team = :team AND year = :year AND week = :week))`
+		: ":limit";
+	return db
+		.prepare(`SELECT * FROM projections_ranking_series
+		WHERE team = :team AND (year, week) <= (:year, :week)
+		ORDER BY year DESC, week DESC, position DESC LIMIT ${count}`)
+		.all({ team, year, week, limit })
+		.map(seriesOf);
+}
+
 export function readRanking(db: DatabaseSync): RankingRows {
 	return {
 		rankingSeries: db
@@ -127,10 +194,7 @@ export function readRanking(db: DatabaseSync): RankingRows {
 				"SELECT * FROM projections_ranking_series ORDER BY year, position, team",
 			)
 			.all()
-			.map((row) => {
-				const { wins, losses, ...data } = seriesRow.parse(row);
-				return { ...data, score: [wins, losses] as const };
-			}),
+			.map(seriesOf),
 		rankingWeeks: db
 			.prepare(
 				"SELECT * FROM projections_ranking_weeks ORDER BY year, week, team",

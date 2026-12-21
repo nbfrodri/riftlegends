@@ -1,10 +1,35 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import { AdvanceControls } from "../src/renderer/competition/advance-controls";
+import {
+	AdvanceControls,
+	RunProgress,
+} from "../src/renderer/competition/advance-controls";
 import type { SeasonOverview } from "../src/renderer/competition/season";
 import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
+test.each([
+	["en-US", 1, "0 of 1 day"],
+	["en-US", 3, "0 of 3 days"],
+	["es-ES", 1, "0 de 1 día"],
+	["es-ES", 3, "0 de 3 días"],
+] as const)("%s: progress over %s days", async (locale, total, label) => {
+	await renderInLocale(
+		<RunProgress
+			scope="season"
+			year={2026}
+			run={{
+				mode: "season",
+				fromDay: 1,
+				day: 1,
+				toDay: 1 + total,
+				target: null,
+			}}
+		/>,
+		locale,
+	);
+	expect(screen.getByText(label)).toBeTruthy();
+});
 
 // Issue #1264: the own-series notice shows the two logos, not the names.
 

@@ -631,6 +631,14 @@ export const matchContent = z
 			goldLeadPoints: points,
 			/** Cap of the gold cause, in fixed-point points. */
 			goldMaxPoints: z.int().min(0),
+			/** Relative gold lead that converts an early game, per 10,000 (V2). */
+			earlyConvertLead: share,
+			/** Minute the conversion is settled and the fade starts. */
+			earlyFadeFrom: z.int().min(1),
+			/** Minute the fade is complete. */
+			earlyFadeTo: z.int().min(1),
+			/** What a complete fade takes per early champion, in fixed-point points. */
+			earlyFadePoints: z.int().min(0).max(100_000_000),
 			/** Edge of the blue side, in fixed-point points (30,000 = 3 points). */
 			blueSide: points,
 		}),
@@ -651,6 +659,14 @@ export const matchContent = z
 					message: `Unknown team: ${team}`,
 				});
 		});
+
+		const { earlyFadeFrom, earlyFadeTo } = content.rules;
+		if (earlyFadeTo <= earlyFadeFrom)
+			ctx.addIssue({
+				code: "custom",
+				path: ["rules", "earlyFadeTo"],
+				message: "The early fade ends after it starts",
+			});
 
 		const champions = new Set(content.champions.map((row) => row.id));
 		content.players.forEach(({ mastery }, index) => {

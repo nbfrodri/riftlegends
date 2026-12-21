@@ -70,7 +70,8 @@ Los rasgos **salen de los datos del juego** y solo lo que estos no deciden queda
 | `frontline`, `power`, `archetypes` | `estimated` | El dato no los decide: siguen de la tabla curada y la procedencia los marca siempre como estimados (no entran en `traitsToReview`) |
 | Reparto de daño | `rule` | Cada habilidad con daño pesa 12 repartido entre sus tipos. Los ataques básicos suman físico: 24 los tiradores, 12 los luchadores y asesinos melee y 12 por cada habilidad que potencia o reinicia el ataque (`AttackReset`, `AttackBuff_Duration`, `EmpowerAttack`, `Strike`). Sin tipos en los tooltips: `estimated` |
 | `wombo` | `rule` | La ulti inmoviliza en área |
-| `aoe` | `rule` | Al menos dos habilidades con daño en área |
+| `aoe` | `rule` | La definitiva y otra habilidad hacen daño en área: dos básicas de área solo limpian oleadas (#1251) |
+| `vision` | `rule` | Una habilidad revela o pone visión según su texto (#1251). Sin esa señal, vale la tabla curada y sale en `estimatedKit` |
 | `disengage` | `rule` | Una habilidad empuja (`KnockBack` o estado de empuje) |
 | `enchanter` | `rule` | Clase soporte sin clase tanque y al menos dos habilidades que curan o dan escudo |
 | `antiheal`, `shield`, `shred` | `rule` | «Grievous Wounds» en un tooltip; escudo (`<shield>`, `Shield`, `PassiveShield`); daño verdadero |
@@ -78,7 +79,7 @@ Los rasgos **salen de los datos del juego** y solo lo que estos no deciden queda
 | `projectileBlock` | `rule` | Etiqueta `ProjectileDestruction` |
 | `hook` | `rule` | Estado de arrastre en una habilidad dirigida |
 | `knockupUlt` | `rule` | La ulti necesita un objetivo en el aire (solo «Airborne», sin CC propio) |
-| `siege`, `invade`, `farm`, `vision`, `duel`, `antiDash`, `antiAp`, `antiAd`, `competitive` | `estimated` | El dato del juego no los decide: siguen de la tabla curada y salen en `estimatedKit` para revisarlos |
+| `siege`, `invade`, `farm`, `duel`, `antiDash`, `antiAp`, `antiAd`, `competitive` | `estimated` | El dato del juego no los decide: siguen de la tabla curada y salen en `estimatedKit` para revisarlos |
 
 `damage`, `cc` y `mobility` ya no se leen de la tabla curada cuando hay dato: la tabla solo rellena huecos (Kayn sin tipos de daño, o un campeón sin kit). El pool `real-champions` de `calibration.test.ts` combina esos campeones con dos plantillas sintéticas para aislar el efecto de los perfiles.
 
@@ -178,7 +179,7 @@ El pool `real` pasa las comprobaciones de K1–K7 y K16 del [plan 08](08-simulac
 - **K8 (#348).** Nota media de 75,72 en top, 89,16 en jungla, 81,38 en medio, 83,13 en bot y 85,26 en apoyo. La banda es 56–64 y la separación máxima es de 5 puntos frente a los 13,44 observados.
 - **K11 (#357).** Mediana de 17 torres frente a la banda 8–15.
 
-Las pruebas reales de K9, K10 y K15 quedan como `todo` hasta #320, y K12 y K13 hasta #339. K14 conserva la comprobación de K4. Quedan sus contrastes al minuto 5 y 35 y con la build completa.
+Las pruebas reales de K9 y K15 quedan como `todo` hasta #320, y K12 y K13 hasta #339. K14 conserva la comprobación de K4. Quedan sus contrastes al minuto 5 y 35 y con la build completa.
 
 ## Diseño
 

@@ -78,6 +78,13 @@ describe("match.plan", () => {
 			team: "t1",
 			strategy: { tempo: "slow", objectives: "baron", risk: "safe" },
 			causes: [{ key: "tempo.own.late", points: -20000 }],
+			compositions: {
+				own: {
+					identities: ["collapse", "ambush"],
+					plays: [{ play: "engage", when: "from14", percent: 47 }],
+				},
+				rival: { identities: [], plays: [] },
+			},
 		};
 		expect(matchPlan.parse(view)).toEqual(view);
 		expect(
@@ -574,6 +581,10 @@ describe("MatchContent", () => {
 			goldOverflow: 1000,
 			goldLeadPoints: 3400000,
 			goldMaxPoints: 250000,
+			earlyConvertLead: 500,
+			earlyFadeFrom: 20,
+			earlyFadeTo: 30,
+			earlyFadePoints: 5000,
 			blueSide: 300,
 		},
 	};
@@ -796,6 +807,25 @@ describe("MatchContent", () => {
 						fight: { ...presence.fight, top: 2001 },
 					},
 				},
+			},
+		],
+		[
+			"an early fade that ends as it starts (#354)",
+			{ ...content, rules: { ...content.rules, earlyFadeTo: 20 } },
+		],
+		[
+			"a conversion lead above the whole gold (#354)",
+			{ ...content, rules: { ...content.rules, earlyConvertLead: 10_001 } },
+		],
+		[
+			"an early fade too large for exact arithmetic (#354)",
+			{ ...content, rules: { ...content.rules, earlyFadePoints: 1e15 } },
+		],
+		[
+			"rules without the points of the early fade (#354)",
+			{
+				...content,
+				rules: (({ earlyFadePoints: _, ...rest }) => rest)(content.rules),
 			},
 		],
 		[

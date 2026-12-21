@@ -4,6 +4,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 const pools = ["control", "packaged", "real-champions", "real"];
 const defaultBlocks = "0,4000,8000";
 
+function checkRanges(offsets) {
+	const sorted = [...offsets].sort((a, b) => a - b);
+	if (sorted.some((start, i) => i > 0 && start - sorted[i - 1] < 4000))
+		throw new Error("Seed blocks overlap");
+	return sorted;
+}
+
 function parseBlocks(input) {
 	const entries = input.split(",").map((entry) => entry.trim());
 	if (
@@ -16,7 +23,7 @@ function parseBlocks(input) {
 			"Blocks must be comma-separated, non-negative seed offsets",
 		);
 	}
-	const blocks = [...new Set(entries.map(Number))].sort((a, b) => a - b);
+	const blocks = checkRanges(entries.map(Number));
 	if (blocks.length > 256) throw new Error("At most 256 blocks are supported");
 	return blocks;
 }
@@ -127,6 +134,7 @@ const k18Title = (blocks) =>
 	`## K18 pentakills by role, blocks ${blocks.map((block) => block.block).join(", ")}`;
 
 function renderK18(blocks) {
+	checkRanges(blocks.map((b) => b.block));
 	const rows = pools.flatMap((pool) =>
 		(k18(blocks, pool) ?? []).map((row) => [
 			pool,
@@ -143,6 +151,7 @@ function renderK18(blocks) {
 }
 
 function compareK18(base, head) {
+	for (const blocks of [base, head]) checkRanges(blocks.map((b) => b.block));
 	const value = (row) => (row ? `${row.measured} (${verdict(row)})` : "—");
 	const rows = pools.flatMap((pool) => {
 		const [previous, next] = [k18(base, pool), k18(head, pool)];

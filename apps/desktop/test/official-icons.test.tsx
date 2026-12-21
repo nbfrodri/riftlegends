@@ -544,6 +544,9 @@ describe("match stat headers", () => {
 				/>
 			</AssetsProvider>,
 		);
+		const caption = document.querySelector("figcaption");
+		expect(caption?.textContent).toContain("Gold is even");
+		expect(caption?.textContent).not.toMatch(/Blue|Red/);
 		const table = await screen.findByRole("table", { name: "Face to face" });
 		await waitFor(() => {
 			if (!table.querySelector("img")) throw new Error("no image yet");

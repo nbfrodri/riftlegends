@@ -28,6 +28,8 @@ interface TooltipDetails {
 
 // Rich lines cannot live in `data-*` attributes; each trigger keeps its own here.
 const extras = new WeakMap<Element, ReactNode>();
+// Only the open trigger needs to report changes to its rich line.
+const refreshExtra = new WeakMap<Element, () => void>();
 
 const TRIGGER = "[data-tooltip]";
 // Moving to a nearby trigger shortly after one closes skips the delay.
@@ -100,6 +102,31 @@ export function TooltipProvider({
 }) {
 	const [shown, setShown] = useState<Shown | null>(null);
 	const current = useRef<HTMLElement | null>(null);
+	const anchor = shown?.anchor;
+	useLayoutEffect(() => {
+		if (!anchor) return;
+		const refresh = () => {
+			if (current.current !== anchor) return;
+			if (!anchor.matches(TRIGGER) || !anchor.isConnected)
+				current.current = null;
+			setShown(current.current ? read(anchor) : null);
+		};
+		refreshExtra.set(anchor, refresh);
+		const observer = new MutationObserver(refresh);
+		observer.observe(anchor, {
+			attributes: true,
+			attributeFilter: [
+				"data-tooltip",
+				"data-tooltip-heading",
+				"data-tooltip-shortcut",
+				"data-tooltip-side",
+			],
+		});
+		return () => {
+			observer.disconnect();
+			refreshExtra.delete(anchor);
+		};
+	}, [anchor]);
 
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
@@ -201,11 +228,12 @@ export function TooltipProvider({
 
 /**
  * Shows the Caja tooltip over its child, which must pass `data-*` props to its
- * element. The tooltip is visual only: the child keeps its role, accessible
- * name and keyboard behaviour.
+ * element. The child keeps its role and accessible name. Static explanations
+ * can opt into keyboard focus and a description.
  */
 export function Tooltip({
 	children,
+	focusable,
 	disabled,
 	content,
 	heading,
@@ -214,10 +242,17 @@ export function Tooltip({
 	side,
 }: TooltipDetails & {
 	children: ReactElement;
+	/** For static explanations with no keyboard action of their own. */
+	focusable?: boolean;
 	disabled?: boolean | undefined;
 }) {
 	if (disabled) return children;
 	const props: Record<string, unknown> = {
+		...(focusable && {
+			tabIndex: 0,
+			"aria-description":
+				[heading, content].filter(Boolean).join(". ") || undefined,
+		}),
 		"data-tooltip": content ?? "",
 		"data-tooltip-heading": heading,
 		"data-tooltip-shortcut": shortcut,
@@ -229,7 +264,16 @@ export function Tooltip({
 		props.ref = (element: Element | null) => {
 			if (!element) return;
 			extras.set(element, extra);
-			return () => extras.delete(element);
+			refreshExtra.get(element)?.();
+			return () => {
+				extras.delete(element);
+				// React detaches the old ref before attaching its replacement.
+				const refresh = refreshExtra.get(element);
+				if (refresh)
+					queueMicrotask(() => {
+						if (!extras.has(element)) refresh();
+					});
+			};
 		};
 	return cloneElement(children, props);
 }

@@ -29,6 +29,7 @@ import { TeamCell } from "./player-columns";
 import { type ShownStat, STAT_GROUPS, type StatGroup } from "./stat-format";
 import { StatSeasonSelect } from "./stat-season-select";
 import { type StatSeason, useStatText } from "./stat-text";
+import { StatsError } from "./stats-error";
 import {
 	useCareerTeam,
 	usePreviousYear,
@@ -76,7 +77,11 @@ export function LeadersView({
 	lines: readonly PlayerStatLine[] | undefined;
 	/** The players of the content, by id: who has a card. */
 	players: ReadonlyMap<string, DatabasePlayer>;
-	onOpen: (player: DatabasePlayer, trigger: HTMLElement | null) => void;
+	onOpen: (
+		player: DatabasePlayer,
+		trigger: HTMLElement | null,
+		line: PlayerStatLine,
+	) => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const text = useStatText(season);
@@ -219,6 +224,7 @@ export function LeadersView({
 								document.activeElement instanceof HTMLElement
 									? document.activeElement
 									: null,
+								line,
 							);
 					}}
 					rowActionLabel={(line) =>
@@ -323,6 +329,7 @@ export function StatLeaders({
 		player: DatabasePlayer,
 		trigger: HTMLElement | null,
 		season: StatSeason,
+		line: PlayerStatLine,
 	) => void;
 }) {
 	const source = useStatsSource();
@@ -336,23 +343,26 @@ export function StatLeaders({
 		season === "previous" || seasons.competitions.length === 0
 			? LEAGUES
 			: seasons.competitions;
-	const home = teams.find((team) => team.id === mine)?.league;
+	const home = teams.find((team) => team.id === mine.team)?.league;
 	const league =
 		[chosenLeague, home].find(
 			(id): id is string => id !== undefined && leagues.includes(id),
 		) ??
 		leagues[0] ??
 		"";
-	const lines = useStatLeaders(source, season, league, role);
+	const leaders = useStatLeaders(source, season, league, role);
 	const previousYear = usePreviousYear(source, players[0]?.id);
 	const byId = useMemo(
 		() => new Map(players.map((player) => [player.id, player])),
 		[players],
 	);
+	const failure =
+		seasons.failure ?? mine.failure ?? leaders.failure ?? previousYear.failure;
+	if (failure) return <StatsError {...failure} />;
 	return (
 		<LeadersView
 			seasons={seasons.seasons}
-			previousYear={previousYear}
+			previousYear={previousYear.year}
 			season={season}
 			onSeasonChange={setSeason}
 			leagues={leagues}
@@ -360,9 +370,9 @@ export function StatLeaders({
 			onLeagueChange={setLeague}
 			roleFilter={role}
 			onRoleChange={setRole}
-			lines={lines}
+			lines={leaders.lines}
 			players={byId}
-			onOpen={(player, trigger) => onOpen(player, trigger, season)}
+			onOpen={(player, trigger, line) => onOpen(player, trigger, season, line)}
 		/>
 	);
 }

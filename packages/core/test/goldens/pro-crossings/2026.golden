@@ -1,14 +1,14 @@
-# sim_version=66 content_version=1099397336
+# sim_version=69 content_version=597506112
 {"classified":2378,"skipped":0,"type":"games"}
-{"all":{"expected":595477,"games":1154,"variance":258647,"wins":625},"primary":{"expected":292601,"games":562,"variance":126536,"wins":300},"row":"ambushVsBlind","type":"row"}
-{"all":{"expected":25530,"games":52,"variance":11938,"wins":25},"primary":{"expected":4234,"games":8,"variance":1871,"wins":3},"row":"ambushVsSidelanes","type":"row"}
-{"all":{"expected":618856,"games":1250,"variance":280128,"wins":619},"primary":{"expected":245393,"games":501,"variance":112762,"wins":238},"row":"backlineVsCollapse","type":"row"}
-{"all":{"expected":16159,"games":33,"variance":7211,"wins":21},"primary":{"expected":1071,"games":3,"variance":536,"wins":0},"row":"backlineVsDive","type":"row"}
-{"all":{"expected":164347,"games":338,"variance":75123,"wins":169},"primary":{"expected":15602,"games":34,"variance":7427,"wins":18},"row":"backlineVsDiveGuarded","type":"row"}
-{"all":{"expected":32336,"games":66,"variance":15011,"wins":27},"primary":{"expected":4942,"games":10,"variance":2315,"wins":3},"row":"collapseVsSiege","type":"row"}
-{"all":{"expected":6188,"games":13,"variance":2870,"wins":2},"primary":{"expected":990,"games":2,"variance":480,"wins":0},"row":"diveVsSiege","type":"row"}
-{"all":{"expected":5482,"games":11,"variance":2411,"wins":4},"primary":{"expected":0,"games":0,"variance":0,"wins":0},"row":"scalingVsTempo","type":"row"}
-{"all":{"expected":41371,"games":83,"variance":18711,"wins":41},"primary":{"expected":13026,"games":27,"variance":6056,"wins":16},"row":"sidelanesVsGroup","type":"row"}
-{"all":{"expected":17733,"games":37,"variance":8609,"wins":24},"primary":{"expected":1003,"games":3,"variance":667,"wins":1},"row":"siegeVsBackline","type":"row"}
-{"all":{"expected":5518,"games":11,"variance":2411,"wins":7},"primary":{"expected":0,"games":0,"variance":0,"wins":0},"row":"tempoVsScaling","type":"row"}
-{"expected":914173,"games":1829,"type":"pooled","variance":410234,"wins":933}
+{"all":{"expected":325950,"games":646,"variance":144961,"wins":327},"primary":{"expected":202404,"games":401,"variance":90076,"wins":204},"row":"ambushVsBlind","type":"row"}
+{"all":{"expected":36984,"games":73,"variance":16823,"wins":35},"primary":{"expected":7763,"games":15,"variance":3479,"wins":6},"row":"ambushVsSidelanes","type":"row"}
+{"all":{"expected":554450,"games":1124,"variance":250311,"wins":544},"primary":{"expected":190352,"games":390,"variance":86907,"wins":174},"row":"backlineVsCollapse","type":"row"}
+{"all":{"expected":25652,"games":54,"variance":11900,"wins":33},"primary":{"expected":2548,"games":6,"variance":1208,"wins":2},"row":"backlineVsDive","type":"row"}
+{"all":{"expected":210633,"games":431,"variance":95783,"wins":212},"primary":{"expected":44232,"games":92,"variance":20492,"wins":45},"row":"backlineVsDiveGuarded","type":"row"}
+{"all":{"expected":24467,"games":49,"variance":10775,"wins":23},"primary":{"expected":2770,"games":6,"variance":1334,"wins":1},"row":"collapseVsSiege","type":"row"}
+{"all":{"expected":8159,"games":17,"variance":3810,"wins":3},"primary":{"expected":990,"games":2,"variance":480,"wins":0},"row":"diveVsSiege","type":"row"}
+{"all":{"expected":11882,"games":23,"variance":5040,"wins":8},"primary":{"expected":0,"games":0,"variance":0,"wins":0},"row":"scalingVsTempo","type":"row"}
+{"all":{"expected":46977,"games":98,"variance":22232,"wins":48},"primary":{"expected":11143,"games":23,"variance":5032,"wins":12},"row":"sidelanesVsGroup","type":"row"}
+{"all":{"expected":25412,"games":51,"variance":12001,"wins":29},"primary":{"expected":2163,"games":6,"variance":1370,"wins":3},"row":"siegeVsBackline","type":"row"}
+{"all":{"expected":11118,"games":23,"variance":5040,"wins":15},"primary":{"expected":0,"games":0,"variance":0,"wins":0},"row":"tempoVsScaling","type":"row"}
+{"expected":862261,"games":1751,"type":"pooled","variance":391152,"wins":847}

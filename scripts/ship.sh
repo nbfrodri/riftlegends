@@ -67,7 +67,10 @@ fi
 # Nothing to add: main already has the branch's changes (merged under another PR).
 git diff --quiet origin/main HEAD && { echo "$PR already in main: nothing to merge, close it"; exit 3; }
 
-git push -q origin "$BR"
+push_branch() {
+  git push -q origin "$BR" || { echo "$PR push failed: $BR"; exit 1; }
+}
+push_branch
 # The captures run: its id comes in the output of `gh workflow run`; if not, the newest run
 # of the branch that is not the one listed before the dispatch.
 OLD=""; runs() { gh run list --workflow visual-baselines.yml --branch "$BR" --limit 1 --json databaseId --jq '.[0].databaseId' | grep -vxF "$OLD"; }
@@ -77,16 +80,31 @@ R=$(echo "$WR" | grep -o 'runs/[0-9]*' | head -1 | cut -d/ -f2)
 [ -n "$R" ] || R=$(wait_for 120 runs) || { echo "$PR no captures run after 30 min"; exit 1; }
 until [ "$(gh run view "$R" --json status --jq .status)" = completed ]; do sleep 30; done
 [ "$(gh run view "$R" --json conclusion --jq .conclusion)" = success ] || { echo "$PR baselines failed $R"; exit 1; }
-rm -rf "$D"; gh run download "$R" -n visual-baselines -D "$D"
-CH=$(cd apps/desktop/e2e/visual/__screenshots__ && for f in $(cd "$D" && find . -name '*.png'); do cmp -s "$f" "$D/$f" || echo "$f"; done)
-echo "$PR changed captures: ${CH//$'\n'/ }"
-cp -r "$D"/. apps/desktop/e2e/visual/__screenshots__/; git add apps/desktop/e2e/visual/__screenshots__
-git diff --cached --quiet || git commit -qm "test(visual): refresh baselines after rebase"; git push -q origin "$BR"; sleep 12
+rm -rf "$D" || exit 1
+gh run download "$R" -n visual-baselines -D "$D" || { echo "$PR download failed $R"; exit 1; }
+shots=apps/desktop/e2e/visual/__screenshots__
+shopt -s globstar nullglob
+changed=()
+found=false
+for f in "$D"/**/*.png; do
+  [ -f "$f" ] && [ -s "$f" ] && [ ! -L "$f" ] || continue
+  found=true
+  path=${f#"$D"/}
+  cmp -s "$shots/$path" "$f" || changed+=("$path")
+done
+shopt -u globstar nullglob
+[ "$found" = true ] || { echo "$PR no captures downloaded $R"; exit 1; }
+echo "$PR changed captures: ${changed[*]}"
+cp -r "$D"/. "$shots"/ && git add "$shots" || exit 1
+git diff --cached --quiet || git commit -qm "test(visual): refresh baselines after rebase" || exit 1
+push_branch
+sleep 12
 
 # Sometimes GitHub starts no checks for a push; an empty commit starts them again.
 checks() { gh pr view "$PR" --json statusCheckRollup --jq '[.statusCheckRollup[] | select(.workflowName == "CI")] | length' | grep -vx 0; }
 if ! wait_for 20 checks >/dev/null; then
-  git commit -q --allow-empty -m "ci: retrigger checks" && git push -q origin "$BR"
+  git commit -q --allow-empty -m "ci: retrigger checks" || exit 1
+  push_branch
   echo "$PR no CI checks: pushed an empty commit"; sleep 12
   wait_for 20 checks >/dev/null || { echo "$PR no CI checks after the empty commit"; exit 1; }
 fi

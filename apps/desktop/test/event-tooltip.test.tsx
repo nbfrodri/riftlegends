@@ -145,3 +145,26 @@ test("#1050: a cause under 1 % of the total reads as less than 1 %", async () =>
 	});
 	expect(sections(tip).Helped).toEqual(["The players alive100%", "Vision<1%"]);
 });
+
+test("#1839 I8: short cause lists expose weights on keyboard focus", async () => {
+	await renderInLocale(
+		<EventFeed
+			facts={[{ ...nexus, causes: nexus.causes.slice(0, 2) }] as never}
+			second={1800}
+			names={teams}
+			ids={teams}
+			players={new Map()}
+			ended
+		/>,
+	);
+	const tag = screen.getByRole("img", { name: /^Helped/ });
+	expect(tag.tabIndex).toBe(0);
+	tag.focus();
+	expect((await screen.findByRole("tooltip")).textContent).toContain("77%");
+	expect(tag.getAttribute("aria-description")).toContain("77%");
+});
+test("#1839 I14: cause groups are named by their translated headings", async () => {
+	const tip = await openTooltip("es-ES", nexus);
+	for (const name of ["Le ayudó", "Le frenó", "Disputa"])
+		expect(within(tip).getByRole("group", { name })).toBeTruthy();
+});

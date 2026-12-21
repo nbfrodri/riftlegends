@@ -8,10 +8,16 @@ import {
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import { type CompositionTable, compositionTable } from "./composition/table";
+import type { Plans } from "./composition/plans";
+import {
+	type CompositionTable,
+	compositionTable,
+	gamePlans,
+} from "./composition/table";
 import { conversionDelay } from "./conversion-delay";
 import type { ConversionWindow } from "./conversion-window";
-import { openWindow } from "./conversion-window";
+import { fightEnd, openWindow } from "./conversion-window";
+import { type EarlyConversion, NOT_CONVERTED } from "./early-fade";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
 import { farmExperience, markExperience } from "./experience";
@@ -24,6 +30,7 @@ import {
 	NO_PRIORITY,
 } from "./lane-pressure";
 import {
+	inhibitorDown,
 	type LostPlates,
 	markPlates,
 	markStructure,
@@ -85,6 +92,8 @@ interface MatchContext {
 	/** Experience each role farms in a minute alive (#338). */
 	readonly farmXp: readonly number[];
 	readonly composition: CompositionTable;
+	/** What each team goes for and avoids, from its composition (#355). */
+	readonly plans: Plans;
 }
 
 type SideState = SideEconomy &
@@ -122,6 +131,8 @@ export interface MatchState {
 	readonly laneSeen: LaneSeen;
 	/** Who sieged each lane last, for the pits next to it (plan 45, E3). */
 	readonly sieges: SiegePriority;
+	/** Who had converted its early game, settled once (plan 08, V2). */
+	readonly converted: EarlyConversion;
 }
 
 export const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
@@ -181,6 +192,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 			farm: farmed(setup.match.rules.economy.passive),
 			farmXp: farmExperience(setup.match.rules.experience),
 			composition: compositionTable(setup),
+			plans: gamePlans(setup),
 		},
 		minute: 0,
 		blue: { ...start, players: carried(setup.blue) },
@@ -192,6 +204,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		priority: NO_PRIORITY,
 		laneSeen: NEVER_SEEN,
 		sieges: NO_SIEGES,
+		converted: NOT_CONVERTED,
 	};
 }
 
@@ -242,6 +255,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 							state.context,
 							e,
 							new Set(Object.values(state.context[e.side].players)),
+							inhibitorDown(state[loserSide], fightEnd(e)),
 						),
 					)
 				: state.window,

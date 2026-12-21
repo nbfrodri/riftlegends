@@ -134,7 +134,15 @@ const savedCareerState = z.strictObject({
 	 * The AI managers (plan 52, #1758). A career saved before them has none:
 	 * the core generates them from its seed when it reads it.
 	 */
-	managers: z.array(aiManager).optional(),
+	managers: z
+		.array(aiManager)
+		.refine((managers) => {
+			const teams = managers
+				.map(({ team }) => team)
+				.filter((team) => team !== null);
+			return new Set(teams).size === teams.length;
+		})
+		.optional(),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),
