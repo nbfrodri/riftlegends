@@ -128,15 +128,18 @@ Al marcar el dragón que da el alma (`markObjective`), `readyAt` del anciano = s
 
 ### Dragón sin pelea (#1197, #1347)
 
-Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Cada minuto que está vivo, su disputa empieza con una probabilidad que sale de las timelines pro de 2026 (`timelines.json`, K35 `dragonWait`): la tasa de tomas sin pelea por minuto vivo, `1 − exp(−(tomados − tras pelea) × 60 / segundos vivo)`.
+Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Cada minuto que está vivo, su disputa empieza con una probabilidad que sale de las timelines pro de 2026 (`timelines.json`, K35 `dragonWait`): la tasa de tomas por minuto vivo, `1 − exp(−tomas × 60 / segundos)`, **sin contar los 60 s tras cada pelea ganada**.
 
-| Dragón | Pro: tomados, minutos vivo | De ellos, tras pelea ganada | Probabilidad por minuto (antes de #1347) | Espera pro (P10 / P50 / P90) |
+| Dragón | Pro: tomados, minutos vivo | De ellos, en esos 60 s: tomados (por el ganador), minutos | Probabilidad por minuto (antes de #1347) | Espera pro (P10 / P50 / P90) |
 | --- | --- | --- | --- | --- |
-| Primero | 1.720 en 5.019 | 259 | 25,25 % (29,01 %) | 41 / 138 / 359 s |
-| Siguientes, hasta el alma | 6.068 en 4.857 | 2.091 | 55,90 % (71,33 %) | 15 a 21 / 31 a 43 / 59 a 104 s |
+| Primero | 1.720 en 5.019 | 443 (259) en 1.420 | 29,87 % (29,01 %) | 41 / 138 / 359 s |
+| Siguientes, hasta el alma | 6.068 en 4.857 | 2.488 (2.091) en 1.992 | 71,33 % (71,33 %) | 15 a 21 / 31 a 43 / 59 a 104 s |
 
-- **Tras pelea ganada:** una toma cuenta como conversión si cae hasta 60 s después de la última muerte de una pelea que ganó ese equipo, la ventana de K20. No entra en la probabilidad porque la ventana de conversión ya la da aparte; antes se contaba dos veces. Queda [por decidir](08-simulacion-de-partida.md#dragones-por-segundos-y-con-tipo-1347-910) si también se quita el tiempo de esa ventana.
-- **Minuto incompleto** (el dragón reaparece a mitad): con `s` segundos vivo, la probabilidad es `1 − (1 − p)^(s/60)`, no `p × s / 60`. Con un 55,90 %, medio minuto da un 33,59 %. Se calcula con enteros exactos (`minute-chance.ts`), y las larvas usan la misma cuenta en su último minuto (45 s: 40,54 %, antes 37,5 %).
+- **Ventana tras una pelea ganada:** los 60 s tras su última muerte, como K20. Ahí no se distingue una toma sin pelea de una conversión, que la simulación ya suma aparte, así que salen las tomas y el tiempo. Quitar solo las tomas daría una probabilidad demasiado baja.
+  - **Tomas del perdedor:** también salen, porque su tiempo ya está fuera.
+  - **Ventanas que se solapan,** del mismo equipo o de los dos: cada segundo se quita una vez.
+  - **Bordes:** solo cuenta la parte con el dragón vivo, desde que sale hasta que cae o acaba la partida. Una pelea igualada no abre ventana.
+- **Minuto incompleto** (el dragón reaparece a mitad): con `s` segundos vivo, la probabilidad es `1 − (1 − p)^(s/60)`, no `p × s / 60`. Con un 71,33 %, medio minuto da un 46,46 % (antes, 35,67 %). Se calcula con enteros exactos (`minute-chance.ts`), y las larvas usan la misma cuenta en su último minuto (45 s: 40,54 %, antes 37,5 %).
 - Con definitivas listas sube como la del barón (#339).
 - Si la disputa no empieza, no hay tirada de lado ni robo, y el dragón sigue en su foso. Una pelea ganada cerca también lo da (ventana de conversión).
 - El temporizador del foso no cambia: ya dice que el dragón está vivo desde su segundo.
