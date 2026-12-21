@@ -116,7 +116,7 @@ it("H1–H2 publish the same closed week after reopening without packaged conten
 
 const history = `
 	INSERT INTO projections_ranking_weeks VALUES
-		(2026,3,'forge',1540,1),(2027,4,'forge',1500,3),
+		(2026,3,'forge',1540,1),(2026,3,'shoal',1525,2),(2027,4,'forge',1500,3),
 		(2028,2,'forge',1490,4),(2029,42,'forge',1510,2),
 		(2029,42,'shoal',1500,3),(2029,42,'breakwater',1515,1),
 		(2030,1,'forge',1510,3),(2030,1,'shoal',1520,1),(2030,1,'breakwater',1512,2);
@@ -207,7 +207,7 @@ it("H4 skip unrelated teams, old snapshots and open series even after five seaso
 	const game = career(
 		history +
 			`
-		UPDATE projections_ranking_weeks SET points=9007199254740993 WHERE year=2026;
+		UPDATE projections_ranking_weeks SET points=9007199254740993 WHERE year=2026 AND team='forge';
 		UPDATE projections_ranking_series SET k=9007199254740993 WHERE position IN (1,7);
 		INSERT INTO projections_ranking_series VALUES
 			(2030,6,'breakwater',1,'forge','rift-league','regular',1,0,1504,5000,9007199254740993,10000,8);
@@ -240,4 +240,30 @@ it("H4 only the weekly breakdown needs a sixth series in the same week", () => {
 	expect(
 		other.query("career.teamRanking", { team: "forge" }).series,
 	).toHaveLength(5);
+});
+
+it("H2 dates the initial place of a team that never played by the first ranked season, whatever the board's history", () => {
+	// A change of club empties the board's history (plan 14 §6).
+	const game = career(
+		`INSERT INTO projections_ranking_weeks VALUES (2025,3,'shoal',1525,2)`,
+	);
+	expect(game.query("career.teamRanking", { team: "shoal" }).weeks).toEqual([
+		{ year: 2025, week: null, place: 2, points: 1525 },
+	]);
+});
+
+it("H1 adds no club for a sacked manager", () => {
+	const core = host();
+	const game = client(core);
+	const id = careerId(game.send("career.create", forge));
+	core.close();
+	const db = new DatabaseSync(join(folder(), `${id}.sqlite`));
+	db.exec(`${history}
+		UPDATE state SET state = json_set(state, '$.sacked', json('{"season":2026,"reason":"grave"}'))`);
+	db.close();
+	const reopened = client(host());
+	reopened.send("career.load", { id });
+	expect(reopened.query("career.ranking", { limit: 1 }).rows).toMatchObject([
+		{ team: "shoal" },
+	]);
 });

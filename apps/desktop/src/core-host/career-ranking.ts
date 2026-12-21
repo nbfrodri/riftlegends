@@ -122,7 +122,8 @@ export function teamRanking(
 	if (!series.length) {
 		const start = initial(season).find((row) => row.team === team);
 		if (!start) return null;
-		const year = career.history[0]?.season ?? season.year;
+		// Every closed week places every team, so the first one dates the career.
+		const year = weeks[0]?.year ?? season.year;
 		return {
 			team,
 			weeks: [{ year, week: null, place: start.place, points: start.points }],
