@@ -95,7 +95,8 @@ describe("content.database (#443)", () => {
 		const { players, averages } = database(withReal(), { content: "real" });
 		const leagueOf = new Map(match.teams.map((team) => [team.id, team.league]));
 		const lckMids = players.filter(
-			(p) => p.role === "mid" && leagueOf.get(p.team) === "LCK",
+			(p) =>
+				p.role === "mid" && p.team !== null && leagueOf.get(p.team) === "LCK",
 		);
 		const entry = (reference: string, group?: string) =>
 			averages.find(

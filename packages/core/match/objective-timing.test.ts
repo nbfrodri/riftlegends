@@ -1,17 +1,17 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import type { Drake, MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import timelines from "../content/real/timelines.json";
 import { CONTEST_IDS } from "../rng/scopes";
 import { lazy } from "../test/lazy";
 import { type Contest, windowSecond } from "./contests/contest";
 import {
+	dragonChance,
 	OBJECTIVE_CONTESTS,
 	objectiveUp,
-	UNFORCED_DRAGON,
 } from "./contests/objectives";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { playMinute } from "./loop";
+import { chanceWithin } from "./minute-chance";
 import {
 	applyEvents,
 	createMatch,
@@ -61,6 +61,7 @@ const taken = (
 	chance: 5000,
 	causes: [],
 	...(kind === "tower" ? { tier: 4 as const } : {}),
+	...(kind === "dragon" ? { drake: "ocean" as const } : {}),
 });
 
 describe("objectives at their exact second (#904)", () => {
@@ -178,13 +179,14 @@ describe("objectives at their exact second (#904)", () => {
 // a side its soul, and six minutes after it is taken; without a soul there is
 // none, and it has no time of its own (plan 35, #905).
 describe("the elder after the soul (#905)", () => {
+	const THREE: Drake[] = ["cloud", "ocean", "ocean"];
 	/** Blue with three dragons and red with `red`, at `minute`. */
-	const threeDrakes = (minute: number, red = 0): MatchState => {
+	const threeDrakes = (minute: number, red: Drake[] = []): MatchState => {
 		const state = inMinute(minute);
 		return {
 			...state,
-			blue: { ...state.blue, dragons: 3 },
-			red: { ...state.red, dragons: red },
+			blue: { ...state.blue, drakes: THREE },
+			red: { ...state.red, drakes: red },
 		};
 	};
 	/** Blue's soul taken at `second` of `minute`. */
@@ -197,7 +199,7 @@ describe("the elder after the soul (#905)", () => {
 
 	it("O5 · a soul at 18:00 brings the elder at 24:00, one at 40:00 at 46:00", () => {
 		const early = soulAt(19, 0);
-		expect(early.blue.dragons).toBe(4);
+		expect(early.blue.drakes).toHaveLength(4);
 		expect(early.objectives.elder).toBe(at(25, 0));
 		expect(objectiveUp(inMinute(25, early), "elder", at(24, 59))).toBe(false);
 		expect(objectiveUp(inMinute(25, early), "elder", at(25, 0))).toBe(true);
@@ -223,7 +225,7 @@ describe("the elder after the soul (#905)", () => {
 	});
 
 	it("O5 · without a soul there is no elder, whatever the minute: three dragons each, dragons all game", () => {
-		const level = threeDrakes(30, 3);
+		const level = threeDrakes(30, THREE);
 		for (let minute = 30; minute <= 70; minute += 5) {
 			const state = inMinute(minute, level);
 			expect(elder.due(state)).toBe(false);
@@ -261,14 +263,6 @@ describe("a dragon is not always contested as it spawns (#1197)", () => {
 	const second = applyEvents(inMinute(10), [taken("dragon", 10, 0)]);
 	const lateSecond = applyEvents(inMinute(10), [taken("dragon", 10, 50)]);
 
-	it("O18 · the chances per minute are the pro ones, the first dragon apart from the rest", () => {
-		const { dragonWait } = timelines.bands.k35;
-		expect(UNFORCED_DRAGON).toEqual({
-			first: dragonWait.first.perMinuteBp,
-			later: dragonWait.later.perMinuteBp,
-		});
-	});
-
 	it("O18 · the first dragon falls in its first minute in about three games of ten", () => {
 		const share = takenShare(inMinute(5));
 		expect(share).toBeGreaterThan(0.2);
@@ -281,7 +275,20 @@ describe("a dragon is not always contested as it spawns (#1197)", () => {
 		expect(share).toBeLessThan(0.85);
 	});
 
-	it("O18 · a dragon up for the last 10 s of a minute falls in that minute a sixth as often", () => {
+	it("O18 · a dragon up for part of a minute has the chance of its seconds (#1347)", () => {
+		const { first, later } = fictionalMatchContent.rules.plays.dragon;
+		const up = (state: MatchState, minute: number) =>
+			dragonChance(inMinute(minute, state), at(minute, 59));
+		expect(up(base(), 6)).toBe(first);
+		expect(up(second, 15)).toBe(later);
+		// Up for the last 10 s and, taken at 9:30, for the last half minute.
+		expect(up(lateSecond, 15)).toBe(chanceWithin(later, 10));
+		const half = applyEvents(inMinute(10), [taken("dragon", 10, 30)]);
+		expect(up(half, 15)).toBe(chanceWithin(later, 30));
+		expect(up(half, 16)).toBe(later);
+	});
+
+	it("O18 · a dragon up for the last 10 s of a minute falls in it far less often", () => {
 		const whole = takenShare(inMinute(14, second));
 		const tail = takenShare(inMinute(14, lateSecond));
 		expect(tail).toBeGreaterThan(0);
