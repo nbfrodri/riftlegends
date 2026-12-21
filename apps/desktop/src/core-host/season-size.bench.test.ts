@@ -1,6 +1,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { openCareer } from "@rift-legends/persistence";
 import { afterEach, expect, test } from "vitest";
 import { season } from "../../../../packages/core/competition/season.fixtures";
 import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
@@ -137,7 +139,21 @@ test.skipIf(!process.env.RIFT_BENCH)(
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real career fits the save budget mid-day and in each draft command",
 	() => {
-		const careers = rounds(() => measureCareer("T1", 9, scratch()));
+		const careers = rounds(() => {
+			const dir = scratch();
+			const saves = measureCareer("T1", 9, dir);
+			const path = join(dir, "career.sqlite");
+			// Force the same rebuild as opening a career with an older cache (plan 27).
+			const db = new DatabaseSync(path);
+			db.exec("UPDATE projections_meta SET version = 0");
+			db.close();
+			const start = performance.now();
+			const reopened = openCareer(path);
+			const elapsed = performance.now() - start;
+			reopened.close();
+			console.log(`open and rebuild projections: ${elapsed.toFixed(1)} ms`);
+			return saves;
+		});
 		const [first] = careers;
 		if (!first) throw new Error("one round at least");
 		const kinds = [...new Set(first.map(({ kind }) => kind))];

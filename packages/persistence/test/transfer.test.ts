@@ -117,12 +117,20 @@ const contents = (path: string) =>
 const projections = (path: string) =>
 	peek(path, (db) =>
 		Object.fromEntries(
-			["meta", "honours", "players", "teams", "head_to_head", "trajectory"].map(
-				(name) => [
-					name,
-					db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
-				],
-			),
+			[
+				"meta",
+				"honours",
+				"players",
+				"teams",
+				"head_to_head",
+				"trajectory",
+				"moves",
+				"placings",
+				"rosters",
+			].map((name) => [
+				name,
+				db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
+			]),
 		),
 	);
 
@@ -219,7 +227,7 @@ describe("exporting a career (X1)", () => {
 		);
 		expect(tables).toEqual(expect.arrayContaining(["meta", "facts", "state"]));
 		// The career itself keeps its projections.
-		expect(Object.keys(projections(file("c1")))).toHaveLength(6);
+		expect(Object.keys(projections(file("c1")))).toHaveLength(9);
 	});
 
 	it("is smaller than the career's SQLite", async () => {
@@ -630,7 +638,7 @@ describe("importing a career (X2, X3)", () => {
 		copyFileSync(file("c1"), from);
 		const db = new DatabaseSync(from);
 		db.exec(
-			"INSERT INTO projections_honours VALUES (2026, 'lec', 'forged');" +
+			"INSERT INTO projections_honours VALUES (2026, 'lec', 'forged', 0, NULL);" +
 				"DROP TABLE projections_players;" +
 				"CREATE TABLE projections_players (old TEXT);",
 		);

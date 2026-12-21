@@ -3,12 +3,23 @@ import { statSums, teamStatSums } from "@rift-legends/contracts";
 import {
 	type Fact,
 	PROJECTED_FACTS,
-	type ProjectionContext,
 	type Projections,
 	projectFacts,
-	type TrajectoryRow,
 } from "@rift-legends/core";
-import { z } from "zod";
+import {
+	addHistory,
+	HISTORY_TABLES,
+	readHistory,
+	readHonours,
+} from "./history";
+import {
+	contextOf,
+	metaRow,
+	pairRow,
+	playerRow,
+	teamRow,
+	trajectoryOf,
+} from "./projection-rows";
 import { factOf, position } from "./rows";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
@@ -19,7 +30,7 @@ import { factOf, position } from "./rows";
 // cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
-const PROJECTIONS_VERSION = 4;
+const PROJECTIONS_VERSION = 5;
 
 /** The sums of a player row (plan 42, §3.3), plus those of #731. */
 const STATS = [...Object.keys(statSums.shape), "participation", "rating"];
@@ -36,13 +47,7 @@ CREATE TABLE projections_meta (
 	context TEXT
 ) STRICT;
 
-CREATE TABLE projections_honours (
-	year INTEGER NOT NULL,
-	competition TEXT NOT NULL,
-	team TEXT NOT NULL,
-	PRIMARY KEY (year, competition)
-) STRICT;
-
+${HISTORY_TABLES}
 CREATE TABLE projections_players (
 	year INTEGER NOT NULL,
 	competition TEXT NOT NULL,
@@ -80,81 +85,6 @@ CREATE TABLE projections_trajectory (
 ) STRICT;
 `;
 
-const metaRow = z.object({ position: z.int(), context: z.string().nullable() });
-const playerSums = {
-	player: z.string(),
-	role: z.string(),
-	champion: z.string(),
-	participation: z.int(),
-	rating: z.int(),
-	...statSums.shape,
-};
-const teamSums = { team: z.string(), ...teamStatSums.shape };
-const contextOf = (json: string): ProjectionContext =>
-	z
-		.strictObject({
-			team: z.string().nullable(),
-			day: z.int(),
-			year: z.int().nullable(),
-			finals: z.record(z.string(), z.string()),
-			pending: z
-				.strictObject({
-					players: z.array(z.strictObject(playerSums)),
-					teams: z.array(z.strictObject(teamSums)),
-				})
-				.optional(),
-		})
-		.parse(JSON.parse(json));
-const honourRow = z.object({
-	year: z.int(),
-	competition: z.string(),
-	team: z.string(),
-});
-const keys = { year: z.int(), competition: z.string() };
-const playerRow = z.object({ ...keys, ...playerSums });
-const teamRow = z.object({ ...keys, ...teamSums });
-const pairRow = z.object({
-	year: z.int(),
-	team_a: z.string(),
-	team_b: z.string(),
-	series_a: z.int(),
-	series_b: z.int(),
-	games_a: z.int(),
-	games_b: z.int(),
-});
-
-const trajectoryRow = z.discriminatedUnion("kind", [
-	z.strictObject({
-		kind: z.literal("arrived"),
-		year: z.int(),
-		team: z.string(),
-		day: z.int(),
-	}),
-	z.strictObject({
-		kind: z.literal("result"),
-		year: z.int(),
-		team: z.string(),
-		competition: z.string(),
-		stage: z.string(),
-		rank: z.int(),
-	}),
-	z.strictObject({
-		kind: z.literal("objective"),
-		year: z.int(),
-		team: z.string(),
-		met: z.boolean(),
-	}),
-	z.strictObject({
-		kind: z.literal("sacked"),
-		year: z.int(),
-		team: z.string(),
-		day: z.int(),
-		reason: z.string(),
-	}),
-]);
-const trajectoryOf = (json: string): TrajectoryRow =>
-	trajectoryRow.parse(JSON.parse(json));
-
 /** Creates the empty tables of a career with no facts projected yet. */
 export function createProjections(db: DatabaseSync) {
 	db.exec(TABLES);
@@ -190,15 +120,9 @@ export function project(
 	);
 }
 
-function add(
-	db: DatabaseSync,
-	{ honours, players, teams, headToHead, trajectory }: Projections,
-) {
-	const honour = db.prepare(
-		"INSERT INTO projections_honours (year, competition, team) VALUES (?, ?, ?)",
-	);
-	for (const { year, competition, team } of honours)
-		honour.run(year, competition, team);
+function add(db: DatabaseSync, rows: Projections) {
+	addHistory(db, rows);
+	const { players, teams, headToHead, trajectory } = rows;
 	const player = upsert(
 		db,
 		"projections_players",
@@ -335,14 +259,6 @@ const headToHeadOf = (row: unknown): HeadToHeadRow => {
 	};
 };
 
-const readHonours = (db: DatabaseSync) =>
-	db
-		.prepare(
-			"SELECT year, competition, team FROM projections_honours ORDER BY year, competition",
-		)
-		.all()
-		.map((row) => honourRow.parse(row));
-
 const readTrajectory = (db: DatabaseSync) =>
 	db
 		.prepare("SELECT row FROM projections_trajectory ORDER BY seq")
@@ -393,6 +309,7 @@ export const readTrajectoryRows = (db: DatabaseSync) => ({
 export function readProjections(db: DatabaseSync): Projections {
 	return {
 		...readTrajectoryRows(db),
+		...readHistory(db),
 		players: db
 			.prepare(`SELECT * FROM projections_players ORDER BY ${PLAYER_ORDER}`)
 			.all()

@@ -21,6 +21,7 @@ const fact = (type: string, body: object): Fact => ({
 	...body,
 });
 
+const careerStarted = fact("career.created", { team: "t1" });
 const created = fact("season.created", {
 	year: 2026,
 	competitions: [
@@ -98,6 +99,15 @@ function merged(batches: readonly Projections[]) {
 		batches.flatMap((rows) => rows[k] as Projections[K][number][]);
 	return {
 		honours: all("honours"),
+		placings: all("placings"),
+		moves: all("moves"),
+		rosters: add(all("rosters"), [
+			"year",
+			"competition",
+			"team",
+			"player",
+			"role",
+		]),
 		trajectory: all("trajectory"),
 		players: add(all("players"), [
 			"year",
@@ -124,17 +134,18 @@ function merged(batches: readonly Projections[]) {
 describe("projections of the career's facts (R1)", () => {
 	it("crowns the first of the last stage of each competition", () => {
 		const { context, rows } = projectFacts(null, [
+			careerStarted,
 			created,
 			finished("lck", "split", ["gen", "t1"]),
 			finished("lck", "playoffs", ["t1", "gen"]),
 			finished("msi", "bracket", ["blg", "t1"]),
 		]);
-		expect(rows.honours).toEqual([
+		expect(rows.honours).toMatchObject([
 			{ year: 2026, competition: "lck", team: "t1" },
 			{ year: 2026, competition: "msi", team: "blg" },
 		]);
-		expect(context).toEqual({
-			team: null,
+		expect(context).toMatchObject({
+			team: "t1",
 			day: 0,
 			year: 2026,
 			finals: { lck: "playoffs", msi: "bracket" },
@@ -143,6 +154,7 @@ describe("projections of the career's facts (R1)", () => {
 
 	it("adds up each player's games per competition, role and champion", () => {
 		const { rows } = projectFacts(null, [
+			careerStarted,
 			created,
 			ended("t1", 1800, [
 				line("faker", "t1", "ahri"),
@@ -210,6 +222,7 @@ describe("projections of the career's facts (R1)", () => {
 
 	it("counts each game in the competition of the series recorded after it (J2)", () => {
 		const { rows } = projectFacts(null, [
+			careerStarted,
 			created,
 			ended("t1", 1800, [line("faker", "t1", "ahri")]),
 			recorded(["t1", "gen"], [1, 0], "lck"),
@@ -233,6 +246,7 @@ describe("projections of the career's facts (R1)", () => {
 
 	it("discards unrecorded games when a new season starts", () => {
 		const { context } = projectFacts(null, [
+			careerStarted,
 			created,
 			ended("t1", 1800, [line("faker", "t1", "ahri")]),
 		]);
@@ -266,9 +280,10 @@ describe("projections of the career's facts (R1)", () => {
 			recorded(["t1", "gen"], winner === "t1" ? [2, 0] : [0, 2], competition),
 		];
 		const facts = [
-			fact("career.created", { team: "t1" }),
+			careerStarted,
 			created,
 			...games("t1", "lck"),
+			fact("market.transferred", { player: "sub", from: "t1", to: "gen" }),
 			...games("gen", "msi"),
 			...games("gen", "lck"),
 			finished("lck", "playoffs", ["gen", "t1"]),
@@ -290,8 +305,8 @@ describe("projections of the career's facts (R1)", () => {
 			}
 			expect(merged(batches)).toEqual(merged([whole]));
 		};
-		// Always cut between the first two games, which share a player row.
-		checkCuts([3]);
+		// Cut between games and immediately before the series is recorded.
+		checkCuts([3, 4]);
 		fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: facts.length - 1 }), {
@@ -304,6 +319,7 @@ describe("projections of the career's facts (R1)", () => {
 
 	it("keeps one head-to-head per pair of teams, whatever their order", () => {
 		const { rows } = projectFacts(null, [
+			careerStarted,
 			created,
 			recorded(["t1", "gen"], [2, 1]),
 			recorded(["gen", "t1"], [3, 0]),
@@ -316,12 +332,12 @@ describe("projections of the career's facts (R1)", () => {
 	});
 
 	it("goes on from the context of the facts before", () => {
-		const first = projectFacts(null, [created]);
+		const first = projectFacts(null, [careerStarted, created]);
 		const { rows } = projectFacts(first.context, [
 			finished("msi", "bracket", ["t1"]),
 			recorded(["t1", "gen"], [1, 0]),
 		]);
-		expect(rows.honours).toEqual([
+		expect(rows.honours).toMatchObject([
 			{ year: 2026, competition: "msi", team: "t1" },
 		]);
 		expect(rows.headToHead[0]?.year).toBe(2026);
@@ -333,9 +349,18 @@ describe("projections of the career's facts (R1)", () => {
 			fact("draft.picked", { team: "t1", champion: "ahri" }),
 		]);
 		// `career.created` is projected since #1103: the club waits for its season.
-		expect(context).toEqual({ team: "t1", day: 0, year: null, finals: {} });
+		expect(context).toEqual({
+			team: "t1",
+			day: 0,
+			year: null,
+			finals: {},
+			candidates: {},
+		});
 		expect(rows).toEqual({
 			honours: [],
+			placings: [],
+			rosters: [],
+			moves: [],
 			players: [],
 			teams: [],
 			headToHead: [],
@@ -353,6 +378,9 @@ describe("projections of the career's facts (R1)", () => {
 		expect(context).toBeNull();
 		expect(rows).toEqual({
 			honours: [],
+			placings: [],
+			rosters: [],
+			moves: [],
 			players: [],
 			teams: [],
 			headToHead: [],
@@ -385,15 +413,17 @@ describe("projections of the career's facts (R1)", () => {
 			competition: id,
 			team: champion,
 		}));
-		expect([...rows.honours].sort(byCompetition)).toEqual(
+		expect([...rows.honours].sort(byCompetition)).toMatchObject(
 			champions.sort(byCompetition),
 		);
 		expect(rows.honours.length).toBeGreaterThan(0);
+		expect(rows.honours[0]?.mvp?.team).toBe(rows.honours[0]?.team);
 		const records = facts.filter(
 			({ type }) => type === "competition.seriesRecorded",
 		);
 		const games = facts.filter(({ type }) => type === "match.ended");
 		const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+		expect(sum(rows.rosters.map((r) => r.best))).toBe(games.length);
 		expect(sum(rows.headToHead.map(({ series: [a, b] }) => a + b))).toBe(
 			records.length,
 		);
