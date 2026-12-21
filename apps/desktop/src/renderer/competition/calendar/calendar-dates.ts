@@ -139,3 +139,33 @@ export function dayNumber(year: number, day: number, language: string) {
 		? format(language, { day: "numeric", month: "short" }).format(date)
 		: String(date.getUTCDate());
 }
+
+/** A day of the week `week` of a season year, counted from 0 as the core does. */
+const dayOfWeek = (week: number) => 7 * week;
+
+/** A ranking week in full: «9–15 de febrero de 2026». */
+export const rankingWeek = (year: number, week: number, language: string) =>
+	periodTitle("week", year, dayOfWeek(week), language);
+
+/** The same week for a narrow column: «9–15 feb», with its year if asked. */
+export function shortRankingWeek(
+	year: number,
+	week: number,
+	language: string,
+	withYear: boolean,
+) {
+	const { first, last } = periodOf("week", year, dayOfWeek(week));
+	return format(language, {
+		day: "numeric",
+		month: "short",
+		...(withYear && { year: "numeric" }),
+	}).formatRange(dateOf(year, first), dateOf(year, last));
+}
+
+/** The short name of the month a ranking week ends in, within its year: «feb». */
+export function rankingMonth(year: number, week: number, language: string) {
+	const { last } = periodOf("week", year, dayOfWeek(week));
+	return format(language, { month: "short" }).format(
+		dateOf(year, clampDay(year, last)),
+	);
+}

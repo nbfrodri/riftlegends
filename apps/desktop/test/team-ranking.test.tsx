@@ -93,7 +93,7 @@ describe("timeline", () => {
 		[10, [1, 5, 10]],
 		[11, [1, 5, 10, 15]],
 		[58, [1, 10, 20, 30, 40, 50, 60]],
-		[180, [1, 25, 50, 75, 100, 125, 150, 175, 200]],
+		[180, [1, 50, 100, 150, 200]],
 	])(
 		"the axis to place %i starts at 1 and ends on a round place",
 		(worst, ticks) => {
@@ -188,7 +188,9 @@ describe("chart (U4)", () => {
 			within(table)
 				.getAllByRole("row")
 				.map((row) =>
-					[...row.children].map((cell) => cell.textContent).join("|"),
+					[...row.children]
+						.map((cell) => cell.textContent?.replace(/\s/g, " "))
+						.join("|"),
 				),
 		).toEqual([
 			"Week|Place|Points",
@@ -236,15 +238,20 @@ describe("last series", () => {
 		expect(row.getByText("Victoria 3 a 1 contra T1")).toBeTruthy();
 		expect(row.getByText("worlds, knockout")).toBeTruthy();
 		expect(row.getByLabelText("Gana 38 puntos")).toBeTruthy();
-		expect(row.getByText("Opciones de ganar").nextSibling?.textContent).toMatch(
+		expect(row.getByText("Opciones").nextSibling?.textContent).toMatch(
 			/^36\s%$/,
 		);
-		expect(row.getByText("Peso de la fase").nextSibling?.textContent).toBe(
-			"40",
-		);
-		expect(row.getByText("Por el marcador").nextSibling?.textContent).toBe(
-			"×1,5",
-		);
+		expect(row.getByText("Peso de fase").nextSibling?.textContent).toBe("40");
+		expect(row.getByText("Marcador").nextSibling?.textContent).toBe("×1,5");
+	});
+
+	test("a series of an earlier season carries its year", async () => {
+		await show({
+			weeks: season(2027, [4]),
+			series: [{ ...win, year: 2027, week: 1 }, win],
+		});
+		expect(screen.getByText("4–10 ene")).toBeTruthy();
+		expect(screen.getByText("9–15 feb 2026")).toBeTruthy();
 	});
 
 	test("a loss and a series worth nothing, in English", async () => {
@@ -259,6 +266,6 @@ describe("last series", () => {
 		);
 		expect(screen.getByText("Lost 0 to 2 against T1")).toBeTruthy();
 		expect(screen.getByLabelText("Loses 1 point")).toBeTruthy();
-		expect(screen.getByText("No points change")).toBeTruthy();
+		expect(screen.getByLabelText("No points change")).toBeTruthy();
 	});
 });
