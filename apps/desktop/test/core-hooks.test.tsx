@@ -279,6 +279,25 @@ test("a collected view fetches again on mount", async () => {
 	expect(api.query).toHaveBeenCalledTimes(2);
 });
 
+test("changing clubs refreshes the staff posts of the career's database (#1440)", async () => {
+	const { api, emit } = fakeCore();
+	await renderWithCore(
+		<CareerSessionProvider session={1} date="2026-01-01" content="fictional">
+			<RosterViews sessionId={1} />
+		</CareerSessionProvider>,
+		api,
+		"en-US",
+		createQueryClient(),
+	);
+	api.query.mockClear();
+	await act(async () =>
+		emit([{ type: "career.offerAccepted", position: 0, to: "shoal" }]),
+	);
+	expect(api.query.mock.calls.map(([query]) => query.kind)).toContain(
+		"content.database",
+	);
+});
+
 const snapshots = [
 	["match.plan", {}, "game.started"],
 	["career.headToHead", { opponent: "rival" }, "competition.seriesRecorded"],
