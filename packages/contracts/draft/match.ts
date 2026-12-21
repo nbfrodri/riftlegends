@@ -487,6 +487,8 @@ export const matchContent = z
 				logo: snapshotLogo.optional(),
 				/** Seeding order, with 1 as the best seed. */
 				seed: z.int().positive(),
+				/** Starting Elo offset. Older careers and fictional teams omit it. */
+				rating: z.int().optional(),
 				/** Decides the team's draft AI. */
 				coach: z.strictObject({
 					name: z.string().min(1).max(64),

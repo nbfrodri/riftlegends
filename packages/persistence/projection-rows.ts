@@ -1,6 +1,7 @@
 import { seriesSummary, statSums, teamStatSums } from "@rift-legends/contracts";
 import type { ProjectionContext, TrajectoryRow } from "@rift-legends/core";
 import { z } from "zod";
+import { rankingContext } from "./ranking";
 
 // Validate cached rows and the context handed to the next command.
 export const metaRow = z.object({
@@ -22,6 +23,7 @@ const contextRow = z.strictObject({
 	day: z.int(),
 	year: z.int().nullable(),
 	finals: z.record(z.string(), z.string()),
+	ranking: rankingContext.optional(),
 	pending: z
 		.strictObject({
 			games: z.array(

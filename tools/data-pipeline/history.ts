@@ -4,7 +4,7 @@ import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import { mergeSamePlayers } from "./canonical-players.ts";
 import type { Season } from "./career.ts";
 import { type CargoRow, Client, type ClientOptions } from "./client.ts";
-import { idResolver, person } from "./normalization.ts";
+import { field, idResolver, person, roleOf } from "./normalization.ts";
 import { compare } from "./queries.ts";
 import { historySpan, leagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
@@ -53,12 +53,13 @@ const cacheRow = (row: CargoRow) => ({
 
 /** Three aggregated queries per season: about 1 500 rows instead of a million. */
 export async function acquireYear(client: Client, year: number) {
+	const byPosition = "SP.Link,SP.IngameRole,SP.Role";
 	const games = await client.cargo(
 		tables,
-		"SP.Link=Link,COUNT(*)=Games",
+		"SP.Link=Link,SP.IngameRole=IngameRole,SP.Role=Role,COUNT(*)=Games",
 		historicalLeagueFilter(year),
-		"SP.Link",
-		{ ...joinGames, group_by: "SP.Link", cacheRow },
+		byPosition,
+		{ ...joinGames, group_by: byPosition, cacheRow },
 	);
 	const events = await client.cargo(
 		tables,
@@ -87,7 +88,14 @@ export interface PlayerHistory {
 	seasons: Season[];
 }
 
-const count = (value: string | null | undefined) => Number(value ?? 0) || 0;
+function addGames(season: Season, row: CargoRow) {
+	const games = Number(row.Games ?? 0) || 0;
+	season.games += games;
+	const role = roleOf(field(row, "IngameRole")) ?? roleOf(field(row, "Role"));
+	if (!role) return;
+	season.gamesByRole ??= {};
+	season.gamesByRole[role] = (season.gamesByRole[role] ?? 0) + games;
+}
 
 /**
  * Per player of the snapshot: one record per past season with games in a
@@ -119,7 +127,7 @@ export function buildHistory(
 	for (const { year, games, events, titles } of years) {
 		for (const row of games) {
 			const found = entry(row.Link ?? null, year);
-			if (found) found.season.games += count(row.Games);
+			if (found) addGames(found.season, row);
 		}
 		const played = new Set<string>();
 		for (const row of events) {
@@ -184,6 +192,22 @@ function numberField(row: Record<string, unknown>, key: string) {
 	return value as number;
 }
 
+function validatePositions({ games, gamesByRole }: Season) {
+	if (gamesByRole === undefined) return;
+	if (
+		!gamesByRole ||
+		typeof gamesByRole !== "object" ||
+		Array.isArray(gamesByRole)
+	)
+		throw new Error("Invalid history field: gamesByRole");
+	let total = 0;
+	for (const role of Object.keys(gamesByRole)) {
+		if (roleOf(role) !== role) throw new Error(`Invalid history role: ${role}`);
+		total += numberField(gamesByRole, role);
+	}
+	if (total > games) throw new Error("Position counts exceed season games");
+}
+
 /** Reads history.json; throws on a malformed file. */
 export function parseHistory(text: string): HistoryFile {
 	const body = JSON.parse(text) as HistoryFile;
@@ -201,6 +225,7 @@ export function parseHistory(text: string): HistoryFile {
 				"internationalTitles",
 			])
 				numberField(season as unknown as Record<string, unknown>, key);
+			validatePositions(season);
 		}
 	}
 	return body;

@@ -5,6 +5,7 @@ import {
 	PROJECTED_FACTS,
 	type Projections,
 	projectFacts,
+	savedDayReached,
 } from "@rift-legends/core";
 import {
 	addHistory,
@@ -20,6 +21,12 @@ import {
 	teamRow,
 	trajectoryOf,
 } from "./projection-rows";
+import {
+	addRanking,
+	RANKING_TABLES,
+	readRanking,
+	savedRatings,
+} from "./ranking";
 import { factOf, position } from "./rows";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
@@ -30,7 +37,7 @@ import { factOf, position } from "./rows";
 // cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
-const PROJECTIONS_VERSION = 5;
+const PROJECTIONS_VERSION = 6;
 
 /** The sums of a player row (plan 42, §3.3), plus those of #731. */
 const STATS = [...Object.keys(statSums.shape), "participation", "rating"];
@@ -44,7 +51,8 @@ CREATE TABLE projections_meta (
 	id INTEGER PRIMARY KEY CHECK (id = 1),
 	version INTEGER NOT NULL,
 	position INTEGER NOT NULL,
-	context TEXT
+	context TEXT,
+	reached INTEGER
 ) STRICT;
 
 ${HISTORY_TABLES}
@@ -83,25 +91,28 @@ CREATE TABLE projections_trajectory (
 	seq INTEGER PRIMARY KEY,
 	row TEXT NOT NULL
 ) STRICT;
+${RANKING_TABLES}
 `;
 
 /** Creates the empty tables of a career with no facts projected yet. */
 export function createProjections(db: DatabaseSync) {
 	db.exec(TABLES);
-	db.prepare("INSERT INTO projections_meta VALUES (1, ?, 0, NULL)").run(
+	db.prepare("INSERT INTO projections_meta VALUES (1, ?, 0, NULL, NULL)").run(
 		PROJECTIONS_VERSION,
 	);
 }
 
 /**
  * Adds the rows of `facts`, the facts of one command from `position` on, and
- * keeps the context for the next one. Runs inside the command's transaction.
+ * keeps the context for the next one, and the season day `reached` after
+ * them for a rebuild. Runs inside the command's transaction.
  */
 export function project(
 	db: DatabaseSync,
 	position: number,
 	facts: readonly Fact[],
 	next: number,
+	reached?: number,
 ) {
 	const meta = metaRow.parse(
 		db.prepare("SELECT position, context FROM projections_meta").get(),
@@ -112,12 +123,16 @@ export function project(
 		);
 	}
 	const before = meta.context === null ? null : contextOf(meta.context);
-	const { context, rows } = projectFacts(before, facts);
+	const ratings =
+		!before?.ranking && facts.some((f) => f.type === "season.created")
+			? savedRatings(db)
+			: undefined;
+	const { context, rows } = projectFacts(before, facts, ratings, reached);
 	add(db, rows);
-	db.prepare("UPDATE projections_meta SET position = ?, context = ?").run(
-		next,
-		context && JSON.stringify(context),
-	);
+	addRanking(db, rows);
+	db.prepare(
+		"UPDATE projections_meta SET position = ?, context = ?, reached = ?",
+	).run(next, context && JSON.stringify(context), reached ?? null);
 }
 
 function add(db: DatabaseSync, rows: Projections) {
@@ -197,31 +212,46 @@ function sumOf(row: Readonly<Record<string, unknown>>, name: string): number {
 /** Whether `table` is one of the projections' tables, of any version. */
 export const isProjection = (table: string) => table.startsWith("projections_");
 
-/** Drops every projection table, of any version, so the next open rebuilds them. */
-export function dropProjections(db: DatabaseSync) {
-	const tables = db
+/** The tables of this version, as `TABLES` creates them. */
+const CURRENT_TABLES = [...TABLES.matchAll(/CREATE TABLE (\w+)/g)].map(
+	(match) => String(match[1]),
+);
+
+/** The projection tables the file has, of any version. */
+const projectionTables = (db: DatabaseSync) =>
+	db
 		.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")
 		.all()
 		.map(({ name }) => String(name))
 		.filter(isProjection);
-	for (const name of tables)
+
+/** Drops every projection table, of any version, so the next open rebuilds them. */
+export function dropProjections(db: DatabaseSync) {
+	for (const name of projectionTables(db))
 		db.exec(`DROP TABLE "${name.replaceAll('"', '""')}"`);
 }
 
+/** Exports omit projections_meta, and v4 had no reached column. */
+function rebuildDay(db: DatabaseSync, reached: unknown) {
+	if (typeof reached === "number") return reached;
+	const json = db.prepare("SELECT state FROM state").get()?.state;
+	return typeof json === "string" ? savedDayReached(json) : undefined;
+}
+
 /**
- * Makes the tables of an opened career current: without them, or with
- * another version, they are dropped and every fact is folded again. Then it
- * projects any fact they have not seen yet.
+ * Makes the tables of an opened career current: with one missing, or of
+ * another version, they are dropped and every fact is folded again, up to
+ * the day reached in the saved career. Then it projects any fact
+ * they have not seen yet.
  */
 export function syncProjections(db: DatabaseSync) {
-	const meta = db
-		.prepare(
-			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'projections_meta'",
-		)
-		.get()
-		? db.prepare("SELECT version, position FROM projections_meta").get()
+	const tables = new Set(projectionTables(db));
+	const meta = tables.has("projections_meta")
+		? db.prepare("SELECT * FROM projections_meta").get()
 		: undefined;
-	const current = meta?.version === PROJECTIONS_VERSION;
+	const current =
+		meta?.version === PROJECTIONS_VERSION &&
+		CURRENT_TABLES.every((table) => tables.has(table));
 	const { position: end } = position.parse(
 		db.prepare("SELECT position FROM state").get(),
 	);
@@ -242,7 +272,7 @@ export function syncProjections(db: DatabaseSync) {
 			)
 			.all(from, ...PROJECTED_FACTS)
 			.map((row) => factOf(row.fact));
-		project(db, from, facts, end);
+		project(db, from, facts, end, rebuildDay(db, meta?.reached));
 		db.exec("COMMIT");
 	} catch (error) {
 		if (db.isTransaction) db.exec("ROLLBACK");
@@ -314,6 +344,7 @@ export function readProjections(db: DatabaseSync): Projections {
 	return {
 		...readTrajectoryRows(db),
 		...readHistory(db),
+		...readRanking(db),
 		players: db
 			.prepare(`SELECT * FROM projections_players ORDER BY ${PLAYER_ORDER}`)
 			.all()

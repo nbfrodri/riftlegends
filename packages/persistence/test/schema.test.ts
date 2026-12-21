@@ -29,6 +29,8 @@ describe("schema v1", () => {
 			"projections_moves",
 			"projections_placings",
 			"projections_players",
+			"projections_ranking_series",
+			"projections_ranking_weeks",
 			"projections_rosters",
 			"projections_teams",
 			"projections_trajectory",
@@ -53,10 +55,11 @@ describe("schema v1", () => {
 		// under their year, which older builds would not check (#1429); v14, the
 		// open offers and the closed seasons the reputation reads in the state
 		// (#1101); v15, the staff and its positions (#1438); v16, the AI
-		// managers in the state, which older builds would not check (#1758).
-		expect(SCHEMA_VERSION).toBe(16);
+		// managers in the state (#1758); v17, player personalities in the
+		// content copy (#1614). Older builds reject the new fields.
+		expect(SCHEMA_VERSION).toBe(17);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 16,
+			schemaVersion: 17,
 			...meta,
 			gameDate: "2026-01-02",
 		});

@@ -10,6 +10,12 @@ import {
 	type Roster,
 } from "./history";
 import {
+	type RankingContext,
+	RankingProjection,
+	type RankingSeason,
+	type RankingTeam,
+} from "./ranking-projection";
+import {
 	type HeadToHead,
 	type PendingGames,
 	type PlayerStats,
@@ -23,9 +29,9 @@ export { championRoster, finalPlacings } from "./history";
 
 // Projections of a career (plan 13, R1 and R2, #731): honours, player and
 // team stat sums per season and competition (plan 42, E5), head-to-head and
-// the manager's trajectory, as a fold of its facts. The store adds the
-// rows of each command to its `projections_*` tables, and can drop them and
-// fold every fact again.
+// the manager's trajectory and world ranking, as a fold of its facts. The
+// store adds the rows of each command to its `projections_*` tables, and can
+// drop them and fold every fact again.
 
 /** The only facts that change a projection; the store reads just these. */
 export const PROJECTED_FACTS = [
@@ -36,6 +42,7 @@ export const PROJECTED_FACTS = [
 	"career.sacked",
 	"season.created",
 	"match.ended",
+	"competition.seriesPending",
 	"competition.seriesRecorded",
 	"competition.stageFinished",
 ] as const;
@@ -58,6 +65,7 @@ export interface ProjectionContext {
 	 * Absent when there are none.
 	 */
 	readonly pending?: PendingGames | undefined;
+	readonly ranking?: RankingContext | undefined;
 }
 
 /**
@@ -95,6 +103,8 @@ export type TrajectoryRow =
 	  };
 
 export interface Projections {
+	readonly rankingSeries: Readonly<RankingProjection["series"]>;
+	readonly rankingWeeks: Readonly<RankingProjection["weeks"]>;
 	readonly honours: readonly Honour[];
 	readonly placings: readonly Placing[];
 	readonly moves: readonly Move[];
@@ -149,15 +159,19 @@ function startSeason(
 /**
  * Folds `facts` on from `context` (`null` before the first season). Returns
  * the context after them and the rows they add, one per key: the store adds
- * them to its tables.
+ * them to its tables. `reached` is the season day the career is at after
+ * them, which closes a ranking week before the next series (P2).
  */
 export function projectFacts(
 	context: ProjectionContext | null,
 	facts: readonly Fact[],
+	ratings: readonly RankingTeam[] = [],
+	reached?: number,
 ): { context: ProjectionContext | null; rows: Projections } {
 	// The games waiting for their series live apart, summed in place, and go
 	// back into the context at the end.
 	const waiting = new WaitingGames(context?.pending);
+	const ranking = new RankingProjection(context?.ranking);
 	let current = context;
 	const moves: Move[] = [];
 	const placings: Placing[] = [];
@@ -223,6 +237,7 @@ export function projectFacts(
 		if (fact.type === "season.created") {
 			const next = startSeason(team, fact as unknown as SeasonCreated);
 			waiting.clear();
+			ranking.start(fact as unknown as RankingSeason, ratings);
 			trajectory.push({
 				kind: "arrived",
 				year: Number(fact.year),
@@ -232,6 +247,7 @@ export function projectFacts(
 			return next;
 		}
 		if (year === null) return state;
+		ranking.apply(fact);
 		switch (fact.type) {
 			case "career.offerAccepted": {
 				const to = String(fact.to);
@@ -281,9 +297,16 @@ export function projectFacts(
 			};
 		else if (current) current = step(current, fact);
 	}
+	if (reached !== undefined) ranking.reach(reached);
 	return {
-		context: current && { ...current, pending: waiting.toPending() },
+		context: current && {
+			...current,
+			pending: waiting.toPending(),
+			ranking: ranking.context(),
+		},
 		rows: {
+			rankingSeries: ranking.series,
+			rankingWeeks: ranking.weeks,
 			honours,
 			moves,
 			placings,

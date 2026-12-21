@@ -10,6 +10,7 @@ import { competitionId, offerId, offerKind } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
+import { DEFAULT_PLAYER_PERSONALITY } from "./player-personalities";
 import { previousSeason } from "./previous-season";
 import { staffPositions } from "./staff";
 
@@ -163,11 +164,28 @@ export interface CheckedCareer {
 	readonly records: ReadonlyMap<string, SavedSeriesRecord>;
 }
 
-const isState = (value: unknown): value is SavedCareerState =>
+export const isSavedCareerState = (value: unknown): value is SavedCareerState =>
 	savedCareerState.safeParse(value).success;
 
-const isContent = (value: unknown): value is SavedContent =>
+type ContentCopy = Omit<SavedContent, "content"> & {
+	content: z.input<typeof aiContent>;
+};
+
+const isContent = (value: unknown): value is ContentCopy =>
 	savedContent.safeParse(value).success;
+
+const hasPersonalities = (copy: ContentCopy): copy is SavedContent =>
+	copy.content.players.every((player) => player.personality !== undefined);
+
+/** Keep the saved key order, including for copies from before plan 17. */
+function withPersonalities(copy: ContentCopy): SavedContent {
+	if (hasPersonalities(copy)) return copy;
+	const players = copy.content.players.map((player) => {
+		const { personality = DEFAULT_PLAYER_PERSONALITY } = player;
+		return { ...player, personality };
+	});
+	return { ...copy, content: { ...copy.content, players } };
+}
 
 const isRecord = (value: unknown): value is SavedSeriesRecord =>
 	savedSeriesRecord.safeParse(value).success;
@@ -205,7 +223,7 @@ export function checkSavedCareer({
 	state,
 	records,
 }: ParsedCareer): CheckedCareer | undefined {
-	if (!isState(state)) return undefined;
+	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content)) return undefined;
 	const year = state.season.season?.year;
 	const checked = new Map<string, SavedSeriesRecord>();
@@ -221,5 +239,5 @@ export function checkSavedCareer({
 	if (!closedSeasons(closed, year)) return undefined;
 	const named = state.season.season?.records ?? [];
 	if (!named.every((id) => checked.has(id))) return undefined;
-	return { content, state, records: checked };
+	return { content: withPersonalities(content), state, records: checked };
 }

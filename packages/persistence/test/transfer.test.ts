@@ -127,6 +127,8 @@ const projections = (path: string) =>
 				"moves",
 				"placings",
 				"rosters",
+				"ranking_series",
+				"ranking_weeks",
 			].map((name) => [
 				name,
 				db.prepare(`SELECT * FROM projections_${name} ORDER BY 1, 2`).all(),
@@ -227,7 +229,7 @@ describe("exporting a career (X1)", () => {
 		);
 		expect(tables).toEqual(expect.arrayContaining(["meta", "facts", "state"]));
 		// The career itself keeps its projections.
-		expect(Object.keys(projections(file("c1")))).toHaveLength(9);
+		expect(Object.keys(projections(file("c1")))).toHaveLength(11);
 	});
 
 	it("is smaller than the career's SQLite", async () => {

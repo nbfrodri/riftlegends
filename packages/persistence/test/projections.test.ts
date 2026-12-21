@@ -3,9 +3,30 @@ import { DatabaseSync } from "node:sqlite";
 import { type Fact, type Projections, projectFacts } from "@rift-legends/core";
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
-import { careerCore, playToTheEnd } from "../../core/career/career.fixtures";
-import { type CommandRecord, createCareer, openCareer } from "../index";
-import { content, meta, peek, snapshotTo, storedFacts, tempDir } from "./toy";
+import {
+	careerCore,
+	playToTheEnd,
+	shortLeague,
+} from "../../core/career/career.fixtures";
+import { preseasonRanking } from "../../core/career/ranking";
+import { careerContent } from "../../core/career/saved-career";
+import { packagedDraftContent } from "../../core/content";
+import { CONTENT_VERSION } from "../../core/version";
+import {
+	type CommandRecord,
+	careerLibrary,
+	createCareer,
+	openCareer,
+} from "../index";
+import {
+	content,
+	label,
+	meta,
+	peek,
+	snapshotTo,
+	storedFacts,
+	tempDir,
+} from "./toy";
 
 // Plan 13, R1 and R2 (#731) with a real SQLite file: the projections that
 // each save adds to are the ones a fold of every fact gives, after any
@@ -125,6 +146,7 @@ function folded(): Projections {
 		<T>(key: (row: T) => string) =>
 		(a: T, b: T) =>
 			key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
+	const byTeam = by((r: { team: string }) => r.team);
 	return {
 		moves: rows.moves,
 		placings: [...rows.placings].sort(
@@ -149,6 +171,12 @@ function folded(): Projections {
 			by(({ year, teams }) => `${year} ${teams.join(" ")}`),
 		),
 		trajectory: rows.trajectory,
+		rankingSeries: [...rows.rankingSeries].sort(
+			(a, b) => a.position - b.position || byTeam(a, b),
+		),
+		rankingWeeks: [...rows.rankingWeeks].sort(
+			(a, b) => a.week - b.week || byTeam(a, b),
+		),
 	};
 }
 
@@ -286,6 +314,8 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_moves",
 			"projections_placings",
 			"projections_players",
+			"projections_ranking_series",
+			"projections_ranking_weeks",
 			"projections_rosters",
 			"projections_teams",
 			"projections_trajectory",
@@ -319,7 +349,46 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 5 });
+		).toEqual({ version: 6 });
+	});
+
+	// #1733 shipped version 5 with the ranking and none of the history (#1716).
+	it("rebuilds the tables of version 5 on open, with the history, and saves on", () => {
+		const cut = log.map(({ type }) => type).lastIndexOf("match.ended");
+		const path = join(dir(), "v5.sqlite");
+		createCareer(path, {
+			meta,
+			content,
+			record: record(log.slice(0, cut)),
+		}).close();
+		edit(
+			path,
+			`UPDATE projections_meta SET version = 5,
+				context = json_remove(context, '$.candidates', '$.pending.games');
+			DROP TABLE projections_moves;
+			DROP TABLE projections_placings;
+			DROP TABLE projections_rosters;
+			DROP TABLE projections_honours;
+			CREATE TABLE projections_honours (
+				year INTEGER NOT NULL, competition TEXT NOT NULL, team TEXT NOT NULL,
+				PRIMARY KEY (year, competition)
+			) STRICT;`,
+		);
+		const store = openCareer(path);
+		try {
+			store.save(record(log.slice(cut)));
+		} finally {
+			store.close();
+		}
+		const rows = projections(path);
+		expect(rows).toEqual(folded());
+		expect(
+			peek(path, (db) =>
+				db.prepare("SELECT version FROM projections_meta").get(),
+			),
+		).toEqual({ version: 6 });
+		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
+			expect(rows[key].length).toBeGreaterThan(0);
 	});
 });
 
@@ -327,7 +396,7 @@ describe("the columns of the projections", () => {
 	// The tables are a cache: changing a column without raising the version
 	// leaves old files with the old columns. When this fails, raise
 	// PROJECTIONS_VERSION and pin the new columns and version here.
-	it("are the ones of version 5", () => {
+	it("are the ones of version 6", () => {
 		const path = save(file(), [50]);
 		const columns = (table: string) =>
 			peek(path, (db) =>
@@ -343,9 +412,28 @@ describe("the columns of the projections", () => {
 			honours: columns("projections_honours"),
 			players: columns("projections_players"),
 			teams: columns("projections_teams"),
+			series: columns("projections_ranking_series"),
+			weeks: columns("projections_ranking_weeks"),
 		}).toEqual({
-			version: { version: 5 },
+			version: { version: 6 },
 			honours: ["year", "competition", "team", "position", "mvp"],
+			series: [
+				"year",
+				"position",
+				"team",
+				"week",
+				"opponent",
+				"competition",
+				"stage",
+				"wins",
+				"losses",
+				"before",
+				"expected",
+				"k",
+				"m",
+				"change",
+			],
+			weeks: ["year", "week", "team", "points", "place"],
 			players: [
 				"year",
 				"competition",
@@ -360,6 +448,68 @@ describe("the columns of the projections", () => {
 		});
 	});
 });
+
+it("P5 applies preseason once across a reopen and a two-season export/import", async () => {
+	const match = shortLeague(4);
+	const game = careerCore({
+		fictional: () => ({
+			match,
+			content: packagedDraftContent,
+			version: CONTENT_VERSION,
+		}),
+	});
+	const first = [
+		...game.send("career.create", {
+			team: "forge",
+			content: "fictional",
+			seed: 7,
+		}),
+		...playToTheEnd(game, "forge"),
+	] as Fact[];
+	const teams = [...(game.season()?.season?.graph.teams.values() ?? [])];
+	const careers = careerLibrary(join(dir(), "careers"));
+	const original = careers.create("first", {
+		label,
+		meta,
+		content: careerContent(game.session().state),
+		record: record(first),
+	});
+	let last: Projections["rankingWeeks"];
+	try {
+		last = original.projections().rankingWeeks.slice(-teams.length);
+		original.save(record(game.send("career.nextSeason", {}) as Fact[]));
+	} finally {
+		original.close();
+	}
+	const expected = preseasonRanking(
+		teams,
+		new Map(last.map((r) => [r.team, r.points])),
+	);
+	expect(expected.some((r) => r.before !== r.points)).toBe(true);
+	const reopened = careers.open("first");
+	let rows: Projections;
+	try {
+		reopened.save(record(playToTheEnd(game, "forge") as Fact[]));
+		rows = reopened.projections();
+	} finally {
+		reopened.close();
+	}
+	for (const { team, points } of expected) {
+		const opening = rows.rankingSeries.find(
+			(r) => r.year !== last[0]?.year && r.team === team,
+		);
+		expect(opening?.before).toBe(points);
+	}
+	const file = join(dir(), "two.rlcareer");
+	await careers.export("first", file);
+	careers.import("copy", file);
+	const copy = careers.open("copy");
+	try {
+		expect(copy.projections()).toEqual(rows);
+	} finally {
+		copy.close();
+	}
+}, 60_000);
 
 describe("projections of a copy of the career (#859)", () => {
 	it("are in the copy, the same as in the career", async () => {

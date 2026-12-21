@@ -1,5 +1,6 @@
 import { aiContent } from "@rift-legends/contracts";
 import { champions, identities, matchups, players, synergies } from "./data";
+import { withFictionalPersonalities } from "./personalities";
 
 export const packagedDraftContent = aiContent.parse({
 	champions: champions.map(
@@ -14,7 +15,7 @@ export const packagedDraftContent = aiContent.parse({
 	matchups,
 	synergies,
 	identities,
-	players: players.map(
+	players: withFictionalPersonalities(players).map(
 		({
 			attributes: _attributes,
 			leader: _leader,
