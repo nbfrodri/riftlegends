@@ -218,17 +218,28 @@ export function markPlates(plates: LostPlates, e: MatchEvent): LostPlates {
 	return { ...plates, [lane(e)]: plates[lane(e)] + taken };
 }
 
-/** Both are back their respawn after the second they fell (#904). */
-export function markStructure<T extends SideMap>(
+/**
+ * `lost` once `fallen` falls at second `at`: a lane tower or the inhibitor of
+ * `lane`, or a nexus tower, of no lane. An inhibitor and a nexus tower are
+ * back their respawn after it (#904).
+ */
+export function fellStructure<T extends SideMap>(
+	lost: T,
+	fallen: Pick<MatchEvent, "kind" | "tier">,
+	lane: Lane,
+	at: number,
+	rules: Rebuilds,
+): T {
+	if (fallen.kind === "inhibitor")
+		return fellInhibitor(lost, lane, at, at + rules.inhibitorRespawn);
+	return fallen.tier === 4
+		? fellNexusTower(lost, at, at + rules.nexusTowerRespawn)
+		: fellTower(lost, lane, at);
+}
+
+/** `lost` once the structure of `e` falls at its second. */
+export const markStructure = <T extends SideMap>(
 	lost: T,
 	e: MatchEvent,
 	rules: Rebuilds,
-): T {
-	const fell = gameSecond(e.minute, e.second);
-	if (e.kind === "inhibitor") {
-		return fellInhibitor(lost, lane(e), fell, fell + rules.inhibitorRespawn);
-	}
-	return e.tier === 4
-		? fellNexusTower(lost, fell, fell + rules.nexusTowerRespawn)
-		: fellTower(lost, lane(e), fell);
-}
+): T => fellStructure(lost, e, lane(e), gameSecond(e.minute, e.second), rules);
