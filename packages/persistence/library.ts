@@ -35,7 +35,7 @@ import {
 } from "./leftovers";
 import { inspect, readMeta, setMeta } from "./meta";
 import { careerRecovery, probeCareer } from "./restore";
-import { LOCK_TIMEOUT } from "./snapshot";
+import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -116,7 +116,11 @@ export interface CareerLibrary {
 		accept?: (store: CareerStore) => void,
 	): Promise<void>;
 	/** Writes a consistent copy of a career to `to`, a path main chose (X1). */
-	export(id: string, to: string): Promise<void>;
+	export(
+		id: string,
+		to: string,
+		options?: { maxBytes?: number },
+	): Promise<void>;
 	/**
 	 * Makes the user's file `from` the career `id`, or leaves no file (X2). It
 	 * reads a copy, which must be a career this build knows, and migrates it.
@@ -339,7 +343,7 @@ export function careerLibrary(
 
 		backups,
 		restore,
-		export: async (id, to) => {
+		export: async (id, to, { maxBytes } = {}) => {
 			const path = fileOf(id);
 			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
 			if (!readableOrLocked(path))
@@ -350,8 +354,12 @@ export function careerLibrary(
 					reason: "careers-folder",
 				});
 			try {
-				await exportCareer(path, to, folder, lockTimeout);
+				await exportCareer(path, to, folder, lockTimeout, maxBytes);
 			} catch (error) {
+				if (error instanceof SnapshotTooLarge)
+					throw new CareerFileError("export-failed", id, {
+						reason: "too-large",
+					});
 				// Locked past the wait: as a file another program holds (#1160).
 				if (!isLocked(error)) throw error;
 				throw new CareerFileError("export-failed", id, {

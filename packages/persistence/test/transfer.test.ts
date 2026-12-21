@@ -22,7 +22,18 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
+import { copyImport } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
+
+const disk = vi.hoisted(() => ({ writeLimit: Infinity }));
+vi.mock("node:fs", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs")>();
+	return {
+		...fs,
+		writeSync: (fd: number, bytes: Buffer, offset: number, length: number) =>
+			fs.writeSync(fd, bytes, offset, Math.min(length, disk.writeLimit)),
+	};
+});
 
 /**
  * Set by a test: the snapshot's worker flags it (slot 0 to 1) right before it
@@ -34,7 +45,7 @@ const reading = vi.hoisted(() => ({
 
 vi.mock("node:worker_threads", async (importOriginal) => {
 	const threads = await importOriginal<typeof import("node:worker_threads")>();
-	const READ = "bytes = db.serialize();";
+	const READ = 'const { page_count } = db.prepare("PRAGMA page_count").get();';
 	function Worker(
 		script: string,
 		options: NonNullable<ConstructorParameters<typeof threads.Worker>[1]>,
@@ -194,6 +205,24 @@ const forged = async (change: (db: DatabaseSync) => void) => {
 const notPosixRoot = process.platform === "win32" || process.getuid?.() === 0;
 
 describe("exporting a career (X1)", () => {
+	it("refuses an oversized export without replacing the destination", async () => {
+		const careers = saved();
+		const to = await exported(careers);
+		const maxBytes = gunzipSync(readFileSync(to)).length;
+		const original = Buffer.from("keep");
+		writeFileSync(to, original);
+		await expect(
+			careers.export("c1", to, { maxBytes: maxBytes - 1 }),
+		).rejects.toMatchObject({
+			code: "export-failed",
+			params: { reason: "too-large" },
+		});
+		expect(readFileSync(to)).toEqual(original);
+		await careers.export("c1", to, { maxBytes });
+		careers.import("n1", to, { maxBytes });
+		expect(contents(file("n1"))).toEqual(contents(file("c1")));
+	});
+
 	it("writes the career as one gzip file holding a SQLite with the same contents", async () => {
 		const careers = saved();
 		const to = await exported(careers);
@@ -498,6 +527,39 @@ describe("leftovers of an import the app did not finish", () => {
 });
 
 describe("importing a career (X2, X3)", () => {
+	it("copies every byte across partial writes", () => {
+		saved();
+		const to = join(outside(), "copy.sqlite");
+		disk.writeLimit = 4093;
+		try {
+			expect(copyImport(file("c1"), to, statSync(file("c1")).size)).toBe(true);
+		} finally {
+			disk.writeLimit = Infinity;
+		}
+		expect(readFileSync(to).equals(readFileSync(file("c1")))).toBe(true);
+	});
+
+	it("reports a disk error when a write returns zero bytes", () => {
+		const careers = saved();
+		disk.writeLimit = 0;
+		try {
+			expect(() => careers.import("n1", file("c1"))).toThrowError(
+				expect.objectContaining({ code: "EIO" }),
+			);
+		} finally {
+			disk.writeLimit = Infinity;
+		}
+		expect(existsSync(file("n1"))).toBe(false);
+		expect(existsSync(`${file("n1")}.part`)).toBe(false);
+	});
+
+	it("omits an emoji split by a numbered name suffix", async () => {
+		const prefix = "x".repeat(55);
+		const careers = saved({ name: `${prefix}🚀abc` });
+		careers.import("n1", await exported(careers));
+		expect(metaOf(file("n1")).name).toBe(`${prefix} (2)`);
+	});
+
 	it("copies the file under the new id, checked, and lists it", async () => {
 		const careers = saved({ name: "Mi carrera", ironman: true });
 		const from = await exported(careers);

@@ -24,7 +24,7 @@ import { exportScratch } from "./leftovers";
 import { inspect } from "./meta";
 import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
-import { LOCK_TIMEOUT, snapshot } from "./snapshot";
+import { LOCK_TIMEOUT, SnapshotTooLarge, snapshot } from "./snapshot";
 
 // Exporting and importing a career file (plan 28, #810, #981). The export is a
 // consistent copy of the career, a worker's snapshot that waits for a lock on
@@ -55,12 +55,17 @@ export async function exportCareer(
 	to: string,
 	scratch: string,
 	lockTimeout = LOCK_TIMEOUT,
+	limit = MAX_IMPORT_BYTES,
 ) {
+	const maxBytes = Math.min(limit, MAX_IMPORT_BYTES);
 	await writeAtomic(to, async (part) => {
 		const plain = exportScratch(scratch);
 		try {
 			try {
-				await writeFile(plain, await snapshot(path, lockTimeout));
+				await writeFile(
+					plain,
+					await snapshot(path, lockTimeout, undefined, maxBytes),
+				);
 			} finally {
 				// The worker's read-only connection cannot remove the career's
 				// `-wal` and `-shm`; one that reads it and closes last does.
@@ -77,16 +82,30 @@ export async function exportCareer(
 			} finally {
 				copy.close();
 			}
+			// Import bounds both the unpacked SQLite and the gzip file.
+			if (statSync(plain).size > maxBytes) throw new SnapshotTooLarge();
 			await pipeline(
 				createReadStream(plain),
 				createGzip(),
 				createWriteStream(part),
 			);
+			if (statSync(part).size > maxBytes) throw new SnapshotTooLarge();
 		} finally {
 			for (const suffix of ["", "-wal", "-shm", "-journal"])
 				rmSync(`${plain}${suffix}`, { force: true });
 		}
 	});
+}
+
+function writeChunk(fd: number, chunk: Buffer, length: number) {
+	for (let offset = 0; offset < length; ) {
+		const written = writeSync(fd, chunk, offset, length - offset);
+		if (written === 0)
+			throw Object.assign(new Error("Import write made no progress"), {
+				code: "EIO",
+			});
+		offset += written;
+	}
 }
 
 /**
@@ -120,7 +139,7 @@ export function copyImport(from: string, to: string, max: number): boolean {
 				total += read;
 				// The file may grow after it was measured.
 				if (total > max) return false;
-				writeSync(target, chunk, 0, read);
+				writeChunk(target, chunk, read);
 			}
 			fsyncSync(target);
 		} finally {
@@ -299,7 +318,10 @@ export function uniqueName(name: string, taken: ReadonlySet<string>) {
 	if (!name || !taken.has(name)) return name;
 	for (let n = 2; ; n++) {
 		const suffix = ` (${n})`;
-		const numbered = `${name.slice(0, MAX_NAME - suffix.length).trimEnd()}${suffix}`;
+		const prefix = name
+			.slice(0, MAX_NAME - suffix.length)
+			.replace(/[\uD800-\uDBFF]$/u, "");
+		const numbered = `${prefix.trimEnd()}${suffix}`;
 		if (!taken.has(numbered)) return numbered;
 	}
 }
