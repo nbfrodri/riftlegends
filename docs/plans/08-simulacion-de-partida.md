@@ -818,7 +818,7 @@ Los efectos temporales indican lado y zona y caducan al terminar el minuto sigui
 | Lista | Desde el desbloqueo, o cuando el segundo de partida alcanza `readyAt`. |
 | En recarga | Al usarla, `readyAt = segundo de uso + recarga efectiva`. |
 
-**Recarga real (#340, #338).** La recarga base sale de `cooldownTime` de CommunityDragon por rango de la definitiva. El rango sube con el nivel del campeón (niveles **6, 11 y 16**, #338). La aceleración de habilidad (`haste`) viene de los objetos (#338) y se aplica en entero: `recarga efectiva = round(base × 100 / (100 + haste))`, mitad hacia par, en segundos. Una subida de rango o de objetos solo cambia los usos futuros.
+**Recarga real (#340, #338).** La recarga base sale de `cooldownTime` de CommunityDragon por rango de la definitiva. El rango sube con el nivel del campeón (niveles **6, 11 y 16**, #338). La aceleración de habilidad (`haste`) viene de los objetos (#338) y se aplica en entero: `recarga efectiva = round(base × 100 / (100 + haste))`, mitad hacia par, en segundos. Una subida de rango o de objetos solo cambia los usos futuros. Un dragón hextech sí acorta lo que falta de las recargas de su lado ([#911](35-objetivos-del-parche.md#tipos-de-dragón)).
 
 | Campeón | Recarga base por rango (s) | Con 40 de aceleración (rango 1) |
 | --- | --- | ---: |
