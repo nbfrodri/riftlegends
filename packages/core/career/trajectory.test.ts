@@ -103,6 +103,20 @@ describe("career.trajectory (Y1)", () => {
 		expect(stints[0]?.objectives).toEqual({ met: 0, missed: 1 });
 	});
 
+	it("counts nothing the club does once it has sacked the manager", () => {
+		const { stints } = of(
+			created("forge"),
+			season(2026),
+			finished("split", ["forge", "ember"]),
+			fact("career.sacked", { season: 2026, reason: "trust" }),
+			finished("playoffs", ["forge", "ember"]),
+		);
+		expect(stints[0]).toMatchObject({
+			results: [{ stage: "split", rank: 1 }],
+			trophies: [],
+		});
+	});
+
 	it("is empty for a quick draft with no career", () => {
 		expect(of(season(2026), played(1)).stints).toEqual([]);
 	});
