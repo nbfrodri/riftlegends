@@ -47,7 +47,7 @@ export const otherLeagues = new Set<string>([
 export async function acquireOtherPicks(client: Client, games: CargoRow[]) {
 	const missing = new Map<number, Set<string>>();
 	for (const { League, Year } of games) {
-		if (!League || leagueId(League)) continue;
+		if (!League || leagueId(League, Number(Year))) continue;
 		if (!otherLeagues.has(League) || !Number.isSafeInteger(Number(Year)))
 			throw new Error("Unknown league or year for picks");
 		const names = missing.get(Number(Year)) ?? new Set<string>();

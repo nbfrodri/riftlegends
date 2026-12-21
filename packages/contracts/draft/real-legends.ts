@@ -3,6 +3,9 @@ import { isBirthDate } from "../age.ts";
 import { ROLES } from "../roles.ts";
 import { PLAYER_ATTRIBUTES } from "./player-attributes.ts";
 
+/** Points that make a legend by rule (plan 53, DU9). */
+export const legendThreshold = 25;
+
 const text = z.string().trim().min(1);
 const year = z.int().min(2011);
 const attribute = z.enum(PLAYER_ATTRIBUTES);
@@ -58,6 +61,7 @@ const legend = z
 			.min(1),
 		poolEstimated: z.literal(true),
 	})
+	.refine((row) => row.status !== "rule" || row.points >= legendThreshold)
 	.refine(
 		(row) =>
 			row.primeYear <= row.lastYear &&

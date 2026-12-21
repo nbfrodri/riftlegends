@@ -105,8 +105,9 @@ test("L4: historical leagues use the corresponding modern points", () => {
 			"North America League Championship Series",
 			"LoL Master Series",
 			"Pacific Championship Series",
-		].map(leagueId),
+		].map((name) => leagueId(name, 2018)),
 	).toEqual(["LEC", "LCS", "LCP", "LCP"]);
+	expect(leagueId("Pacific Championship Series", 2025)).toBeUndefined();
 });
 test("L5: combine prime and last year only once, ignore removed champions and decay to 40", () => {
 	const picks = new Map([

@@ -44,27 +44,40 @@ export function sameLinks(people: CargoRow[]) {
 
 /**
  * The last official year may be in an academy or a minor league. Top leagues,
- * some of them second divisions today, already come with their games.
+ * some of them second divisions later, already come with their games.
  */
 function lastYearElsewhere(row: CargoRow): CargoRow[] {
 	return (row.Leagues?.split(",") ?? []).flatMap((entry) => {
 		const [Year, League] = entry.split("|");
 		if (!Year || Year !== row.LastYear || !League) return [];
-		return otherLeagues.has(League) && !leagueId(League)
+		return otherLeagues.has(League) && !leagueId(League, Number(Year))
 			? [{ Year, League }]
 			: [];
 	});
 }
 
+/** One result per tournament: Cargo repeats it for each role of the player. */
+function finalPerTournament(finals: CargoRow[]) {
+	return Array.from(groupBy(finals, (r) => r.Page ?? "").values(), (rows) =>
+		rows.reduce((best, row) =>
+			finalPoints(row) > finalPoints(best) ? row : best,
+		),
+	);
+}
+
+const topLeague = (row: CargoRow) =>
+	leagueId(row.League ?? "", Number(row.Year));
+
 function candidate(
 	row: CargoRow,
 	topGames: CargoRow[],
-	finals: CargoRow[],
-	occupied: Map<string, "staff" | "roster">,
+	results: CargoRow[],
+	occupied: "staff" | "roster" | undefined,
 ) {
 	const id = row.Link ?? "";
 	const games = [...topGames, ...lastYearElsewhere(row)];
-	const top = games.filter((r) => leagueId(r.League ?? ""));
+	const finals = finalPerTournament(results);
+	const top = games.filter(topLeague);
 	const events = playedEvents(games);
 	const years = Array.from(
 		groupBy(top, (r) => r.Year ?? ""),
@@ -76,9 +89,8 @@ function candidate(
 			return {
 				year,
 				games: lines.reduce((n, r) => n + Number(r.Games), 0),
-				titles: titles.filter((r) => leagueId(r.League ?? "")).length,
-				internationalTitles: titles.filter((r) => !leagueId(r.League ?? ""))
-					.length,
+				titles: titles.filter(topLeague).length,
+				internationalTitles: titles.filter((r) => !topLeague(r)).length,
 				internationalEvents: events.get(y)?.size ?? 0,
 			};
 		},
@@ -88,7 +100,7 @@ function candidate(
 		handle: id.split("~")[0] ?? id,
 		team: row.Team ?? "",
 		role: row.Role ?? "",
-		occupied: occupied.get(id),
+		occupied,
 		birthDate: parseBirthDate(row.Birthdate) ?? "",
 		residency: row.Residency ?? "",
 		lastYear: Number(row.LastYear),
@@ -114,6 +126,7 @@ export function selection(
 ) {
 	const byPlayer = (r: CargoRow) => r.Link ?? "";
 	const canonical = sameLinks(survey.people);
+	const contentId = idResolver(occupied.keys());
 	const base = canonical(survey.games);
 	const games = groupBy(base, byPlayer);
 	const finals = groupBy(canonical(survey.finals), byPlayer);
@@ -124,7 +137,7 @@ export function selection(
 				row,
 				games.get(id) ?? [],
 				finals.get(id) ?? [],
-				occupied,
+				occupied.get(contentId(id) ?? id),
 			);
 			const decision = legendDecision(player, season);
 			if (decision.warning) console.warn(decision.warning);

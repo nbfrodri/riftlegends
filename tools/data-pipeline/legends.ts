@@ -1,5 +1,8 @@
 import { ageOn } from "@rift-legends/contracts/age";
-import { realLegends } from "@rift-legends/contracts/real-legends";
+import {
+	legendThreshold,
+	realLegends,
+} from "@rift-legends/contracts/real-legends";
 import { byGames, pool } from "./champion-pool.ts";
 import type { CargoRow } from "./client.ts";
 import { internationalLeagues } from "./history.ts";
@@ -30,8 +33,14 @@ export const historical = new Map<string, string>([
 	["League of Legends Championship of The Americas North", "LCS"],
 	["League of Legends Championship of The Americas South", "CBLOL"],
 ]);
-export function leagueId(name: string) {
-	return historical.get(name);
+/** Top leagues that became second divisions, with their last top year. */
+const lastTopYear = new Map([["Pacific Championship Series", 2024]]);
+
+/** Snapshot league of a top league in that year, also under an old name. */
+export function leagueId(name: string, year: number) {
+	return year > (lastTopYear.get(name) ?? Infinity)
+		? undefined
+		: historical.get(name);
 }
 
 // Leaguepedia files regional and play-in pages under the same league.
@@ -53,7 +62,8 @@ export function finalPoints(row: CargoRow) {
 	const league = row.League ?? "";
 	if (isInternational(league, row.Page ?? ""))
 		return (league === "World Championship" ? 10 : 5) / Number(row.Place);
-	return leagueId(league) && /Playoffs|Season Finals/i.test(row.Page ?? "")
+	return leagueId(league, Number(row.Year)) &&
+		/Playoffs|Season Finals/i.test(row.Page ?? "")
 		? 3 / Number(row.Place)
 		: 0;
 }
@@ -87,7 +97,7 @@ export function legendDecision(
 			points,
 			status: exception.action === "include" ? "exception" : "excluded",
 		};
-	return { points, status: points >= 25 ? "rule" : "points" };
+	return { points, status: points >= legendThreshold ? "rule" : "points" };
 }
 export function primeOf<
 	T extends { year: number; games: number; level: number },

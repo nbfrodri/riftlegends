@@ -94,7 +94,7 @@ export function rateSeason(
 	career: number,
 ) {
 	const top = base.filter(
-		(r) => Number(r.Year) === year && leagueId(r.League ?? ""),
+		(r) => Number(r.Year) === year && leagueId(r.League ?? "", year),
 	);
 	const own = top
 		.filter((r) => r.Link === id)
@@ -105,7 +105,7 @@ export function rateSeason(
 		);
 	const main = own[0];
 	const role = roleOf(main?.Role ?? "");
-	const league = leagueId(main?.League ?? "");
+	const league = leagueId(main?.League ?? "", year);
 	if (!main || !role || !league) return undefined;
 	const rows = stats.filter(
 		(r) => Number(r.Year) === year && r.League === main.League,
