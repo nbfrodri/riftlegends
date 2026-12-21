@@ -234,3 +234,41 @@ export const reread = (state: CareerState) => {
 		throw new Error("The saved career is not one this build writes");
 	return readCareer(noPackagedContent, checked);
 };
+
+/** Every attribute of `player` at `value`. */
+const flat = <P extends { attributes: Record<string, number> }>(
+	player: P,
+	value: number,
+): P => ({
+	...player,
+	attributes: Object.fromEntries(
+		Object.keys(player.attributes).map((key) => [key, value]),
+	) as P["attributes"],
+});
+
+/**
+ * A league of four teams, Forge's players at `forge` and the rest at `rivals`
+ * (as they are, if absent): Forge at 0 misses every objective, and at 100
+ * against 0 meets them all. The content, not a seed, sets the verdicts.
+ */
+export const forgeAt =
+	(forge?: number, rivals?: number) => (): SeasonContent => {
+		const match = shortLeague(4);
+		const forgeOf = (id: string) => id.startsWith("forge-");
+		return {
+			content: packagedDraftContent,
+			match: {
+				...match,
+				players: match.players.map((player) =>
+					forgeOf(player.id)
+						? forge === undefined
+							? player
+							: flat(player, forge)
+						: rivals === undefined
+							? player
+							: flat(player, rivals),
+				),
+			},
+			version: CONTENT_VERSION,
+		};
+	};

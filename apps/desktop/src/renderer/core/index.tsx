@@ -163,7 +163,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.standings": careerFact,
 	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.
-	"match.plan": (fact) => fact.type === "game.started",
+	"match.plan": (fact) =>
+		fact.type === "game.started" || fact.type === "draft.rolesAssigned",
 	"competition.draw": newSeason,
 	// Fixture ids repeat across seasons within the same career session.
 	"season.seriesSummary": newSeason,

@@ -34,6 +34,19 @@ const GROUPS = {
 
 type Contest = Pick<MatchEvent, "kind" | "side" | "down" | "onCooldown">;
 
+function causeWeight(
+	causes: readonly Cause[],
+	language: string,
+	small: string,
+) {
+	const total = causes.reduce((sum, { points }) => sum + Math.abs(points), 0);
+	const percent = new Intl.NumberFormat(language, { style: "percent" });
+	return (points: number) => {
+		const share = Math.abs(points) / total;
+		return share < 0.005 ? small : percent.format(share);
+	};
+}
+
 /** Causes listed per section; the rest are counted. */
 const LISTED = 5;
 
@@ -55,12 +68,11 @@ function CauseDetails({
 }) {
 	const { t, i18n } = useTranslation();
 	// The raw points are huge and mean nothing alone: show each cause's share.
-	const total = groups
-		.flatMap(({ items }) => items)
-		.reduce((sum, { points }) => sum + Math.abs(points), 0);
-	const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
-	const share = (part: number) =>
-		part < 0.005 ? t("draft.match.causes.small") : percent.format(part);
+	const weight = causeWeight(
+		groups.flatMap(({ items }) => items),
+		i18n.language,
+		t("draft.match.causes.small"),
+	);
 	const sections: {
 		key: "favored" | "against" | "contest";
 		points: { text: string; weight: string | null }[];
@@ -70,7 +82,7 @@ function CauseDetails({
 			key: sign,
 			points: items.slice(0, listed).map(({ key, points }) => ({
 				text: t(`draft.match.cause.${key}`, { defaultValue: key }),
-				weight: share(Math.abs(points) / total),
+				weight: weight(points),
 			})),
 			more: Math.max(0, items.length - listed),
 		})),
@@ -91,7 +103,7 @@ function CauseDetails({
 		<span className="block space-y-1.5 text-left">
 			{sections.map(({ key, points, more }) => (
 				// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not tooltip sections.
-				<span key={key} role="group" aria-label={key} className="block">
+				<span key={key} role="group" aria-label={titles[key]} className="block">
 					<h3
 						className={`block font-bold text-[13px] ${key === "favored" ? "text-good" : key === "against" ? "text-bad" : ""}`}
 					>
@@ -165,6 +177,19 @@ export function CauseTags({
 		numbersSentence(event, t, list),
 		resourcesSentence(event, names, t, list),
 	].filter((text): text is string => text !== null);
+	const weight =
+		hidden <= 0
+			? causeWeight(causes, i18n.language, t("draft.match.causes.small"))
+			: null;
+	const description = weight
+		? [
+				...causes.map(
+					({ key, points }) =>
+						`${t(`draft.match.cause.${key}`, { defaultValue: key })} ${weight(points)}`,
+				),
+				...contest,
+			].join(". ")
+		: undefined;
 	const details = <CauseDetails groups={groups} contest={contest} />;
 	return (
 		<>
@@ -173,7 +198,9 @@ export function CauseTags({
 					<p
 						role="img"
 						aria-label={sentence}
-						className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-semibold text-[13px]"
+						aria-description={description}
+						tabIndex={hidden <= 0 ? 0 : undefined}
+						className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-semibold text-[13px] focus-visible:outline-offset-1"
 					>
 						{bySign(causes.slice(0, SHOWN)).map(({ sign, items }) => {
 							const { Icon, color } = GROUPS[sign];

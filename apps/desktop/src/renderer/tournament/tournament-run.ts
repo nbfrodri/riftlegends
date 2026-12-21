@@ -3,6 +3,7 @@ import { useCallback, useMemo } from "react";
 import type { CoreFact } from "../../shared/bridge";
 import type { PendingSeries, PendingStore } from "../competition/advance";
 import type { SeasonHandle } from "../competition/season";
+import { dropSeasonQueries } from "../competition/season-cache";
 import { CoreRequestError, useCore } from "../core";
 
 // The tournament of «Torneo» lives for as long as the app runs (plan 31):
@@ -44,10 +45,16 @@ export function useTournamentSession() {
 			return opened.sessionId;
 		},
 	});
-	const restart = useCallback(
-		() => client.resetQueries({ queryKey: ["tournament"] }),
-		[client],
-	);
+	const restart = useCallback(async () => {
+		const sessionId = client.getQueryData<number>(sessionKey);
+		if (sessionId === undefined) return;
+		await Promise.all([
+			core.end(sessionId),
+			client.resetQueries({ queryKey: sessionKey, exact: true }),
+		]);
+		dropSeasonQueries(client, sessionId);
+		client.removeQueries({ queryKey: runKey(sessionId) });
+	}, [client, core]);
 	return { ...session, restart };
 }
 

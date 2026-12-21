@@ -66,6 +66,24 @@ test("keyboard focus opens the tooltip and Escape dismisses it without moving fo
 	);
 });
 
+test("#1839 I6: an open cooldown follows the trigger without reopening", async () => {
+	const spell = (time: string, value = 1) => (
+		<TooltipProvider>
+			<Tooltip content={time} extra={<b>Vision {value}</b>}>
+				<button type="button">Flash</button>
+			</Tooltip>
+		</TooltipProvider>
+	);
+	const { rerender } = render(spell("4:30"));
+	await userEvent.setup().tab();
+	const popup = await screen.findByRole("tooltip");
+	expect(popup.textContent).toContain("4:30");
+	rerender(spell("4:29"));
+	await waitFor(() => expect(popup.textContent).toContain("4:29"));
+	rerender(spell("4:29", 2));
+	await waitFor(() => expect(popup.textContent).toContain("Vision 2"));
+});
+
 test("moving focus away hides the tooltip", async () => {
 	const user = userEvent.setup();
 	render(

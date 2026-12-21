@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { packagedDraftContent, packagedMatchContent } from "@rift-legends/core";
 import {
 	cleanup,
@@ -8,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vitest";
+import { contrast } from "../../../packages/ui-kit/test/colour-vision";
 import { areaAverages } from "../src/renderer/attribute-areas";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { toBoard } from "./draft-board-kit";
@@ -79,10 +81,10 @@ describe("player card (U5)", () => {
 		await user.click(within(red).getByRole("button", { name: /Gullix/ }));
 		const card = screen.getByRole("group", { name: /Player card/ });
 		const roaming = within(card).getByText("Roaming").closest("div");
-		expect(roaming?.className).toContain("opacity-50");
+		expect(roaming?.className).toContain("opacity-75");
 		expect(roaming?.textContent).toContain("Matters little for this role");
 		const composure = within(card).getByText("Composure").closest("div");
-		expect(composure?.className).not.toContain("opacity-50");
+		expect(composure?.className).not.toContain("opacity-75");
 	});
 
 	test("colors values on a scale and keeps the level readable without color", async () => {
@@ -203,6 +205,12 @@ describe("player card (U5)", () => {
 		const card = await kilnaraCard();
 		const names = within(card).getAllByRole("term");
 		expect(names).toHaveLength(25);
+		for (const name of names) {
+			expect(name.tabIndex).toBe(0);
+			expect(name.getAttribute("aria-description")).toContain(
+				name.dataset.tooltip,
+			);
+		}
 		const tips = names.map((name) => name.getAttribute("data-tooltip"));
 		for (const tip of tips) expect(tip).toMatch(/^[A-Z].{10,}\.$/);
 		expect(new Set(tips).size).toBe(25);
@@ -262,11 +270,11 @@ describe("player card (U5)", () => {
 		const card = screen.getByRole("group", { name: /Player card/ });
 		for (const label of ["Lane pressure", "Matchups"]) {
 			const row = within(card).getByText(label).closest("div");
-			expect(row?.className, label).toContain("opacity-50");
+			expect(row?.className, label).toContain("opacity-75");
 		}
 		for (const label of ["Skirmishing", "Work ethic", "Teamwork"]) {
 			const row = within(card).getByText(label).closest("div");
-			expect(row?.className, label).not.toContain("opacity-50");
+			expect(row?.className, label).not.toContain("opacity-75");
 		}
 	});
 
@@ -367,4 +375,57 @@ describe("player age", () => {
 		expect(within(card).queryByRole("img", { name: "Age unknown" })).toBeNull();
 		expect(within(card).queryByText(/\byears?\b/i)).toBeNull();
 	});
+});
+
+async function openPlayerPanel() {
+	const user = userEvent.setup();
+	await renderWithDraftCore(<DraftScreen />);
+	await toBoard(user);
+	const player = within(
+		screen.getByRole("region", { name: "Red side Shoal" }),
+	).getByRole("button", { name: /Gullix/ });
+	await user.click(player);
+	return {
+		user,
+		player,
+		card: screen.getByRole("group", { name: /Player card/ }),
+	};
+}
+test("#1839 I9: dimmed text keeps AA contrast on the attribute card", async () => {
+	const { card } = await openPlayerPanel();
+	const term = within(card).getByText("Roaming");
+	const opacity =
+		Number(term.closest("div")?.className.match(/opacity-(\d+)/)?.[1]) / 100;
+	expect(opacity).toBeLessThan(1);
+	const css = readFileSync(
+		`${__dirname}/../../../packages/ui-kit/tokens.css`,
+		"utf8",
+	);
+	const token = (key: string) =>
+		css.match(new RegExp(`--color-${key}: (#[a-f0-9]+)`))?.[1] ?? "";
+	const blend = (front: string, back: string, alpha: number) =>
+		"#" +
+		[1, 3, 5]
+			.map((i) => {
+				const channel = (hex: string) =>
+					Number.parseInt(hex.slice(i, i + 2), 16);
+				return Math.round(channel(front) * alpha + channel(back) * (1 - alpha))
+					.toString(16)
+					.padStart(2, "0");
+			})
+			.join("");
+	const background = blend(token("surface"), token("panel"), 0.4);
+	for (const color of ["muted", "good", "bad", "text"])
+		expect(
+			contrast(blend(token(color), background, opacity), background),
+			color,
+		).toBeGreaterThanOrEqual(4.5);
+});
+test("#1839 I10: Escape inside the player panel restores summary focus and preserves selection", async () => {
+	const { user, card, player } = await openPlayerPanel();
+	card.querySelector<HTMLElement>("[data-slot=panel-body]")?.focus();
+	await user.keyboard("{Escape}");
+	expect(card.hasAttribute("open")).toBe(false);
+	expect(document.activeElement).toBe(card.querySelector("summary"));
+	expect(player.getAttribute("aria-pressed")).toBe("true");
 });
