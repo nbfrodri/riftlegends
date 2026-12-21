@@ -63,6 +63,19 @@ describe("a career that plays two seasons (#1429)", () => {
 			.filter(({ type }) => type === "season.created")
 			.map(({ year }) => year);
 		expect(years).toEqual([2026, 2027]);
+		const store = openCareer(join(hosts.folder(), `${both.id}.sqlite`));
+		const { boardFacts } = store.load();
+		store.close();
+		expect(boardFacts).toEqual([
+			...first.facts.filter(
+				({ type }) =>
+					type === "competition.stageFinished" ||
+					type === "competition.qualified",
+			),
+			both.facts.find(
+				({ type, year }) => type === "season.created" && year === 2027,
+			),
+		]);
 		expect(both.closes.all).toBeGreaterThan(0);
 		const read = (id: string) => {
 			const store = openCareer(join(hosts.folder(), `${id}.sqlite`));
