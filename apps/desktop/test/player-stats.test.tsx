@@ -70,6 +70,22 @@ const row = (abbreviation: string) => {
 	return { dt, dd: dt.nextElementSibling as HTMLElement };
 };
 
+test.each([
+	["en-US", 0, 0, "0 games, 0 wins"],
+	["en-US", 1, 1, "1 game, 1 win"],
+	["en-US", 3, 1, "3 games, 1 win"],
+	["es-ES", 0, 0, "0 partidas, 0 victorias"],
+	["es-ES", 1, 0, "1 partida, 0 victorias"],
+	["es-ES", 3, 1, "3 partidas, 1 victoria"],
+	["es-ES", 3, 2, "3 partidas, 2 victorias"],
+] as const)(
+	"%s: %s games and %s wins",
+	async (locale, games, wins, summary) => {
+		await show({ lines: [line({}, { games, wins })] }, locale);
+		expect(screen.getByText(summary)).toBeTruthy();
+	},
+);
+
 describe("season selector (U1)", () => {
 	test("outside a career it offers only the real season, with its year", async () => {
 		const { user } = await show();
