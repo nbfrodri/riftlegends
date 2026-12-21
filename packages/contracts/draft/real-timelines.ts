@@ -32,13 +32,16 @@ const share = z.strictObject({ games: count, bp });
 /**
  * Dragons taken and the seconds they were up before they fell (or the game
  * ended), and the chance per minute up that one falls (#1197). `converted`
- * are the takes by the winner of a fight within 60 s of its last death: they
- * are out of the chance, as the simulation adds them on its own (#1347).
+ * are the takes by the winner of a fight within 60 s of its last death. All
+ * that happens in those 60 s is `censored`: the takes of both teams and the
+ * seconds up are out of the chance, as the simulation adds the conversions on
+ * its own (#1347).
  */
 const dragonWait = z.strictObject({
 	taken: count,
 	converted: count,
 	upSeconds: count,
+	censored: z.strictObject({ taken: count, seconds: count }),
 	perMinuteBp: bp,
 });
 /** A spread over the games that last from `from` minutes up to the next bucket. */
