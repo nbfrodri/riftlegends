@@ -19,6 +19,7 @@ export {
 export * from "./competition/season";
 export * from "./content/index";
 export * from "./draft/index";
+export * from "./market/windows";
 export * from "./server/debug";
 export * from "./server/dispatcher";
 export * from "./stats/lines";

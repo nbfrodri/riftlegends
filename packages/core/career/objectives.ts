@@ -1,6 +1,6 @@
 import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
-import { stageKey } from "../competition/stage-model";
+import { splitsOf, stageKey } from "../competition/stage-model";
 
 // The board's objectives (plan 14, O1 to O5). Pure and without dice: they come
 // from the team's rank among the teams of its league, and their verdicts from
@@ -31,18 +31,6 @@ export type ObjectiveVerdict =
 
 const MSI = "msi";
 const WORLDS = "worlds";
-
-type Stage = Competition["stages"][number];
-
-/** The stages of each split, in order; a league without splits is one. */
-function splitsOf(competition: Competition) {
-	const splits = new Map<Placement["split"], Stage[]>();
-	for (const stage of competition.stages) {
-		const split = stage.name?.split;
-		splits.set(split, [...(splits.get(split) ?? []), stage]);
-	}
-	return [...splits];
-}
 
 const byRank = (
 	a: BoardContent["teams"][number],
