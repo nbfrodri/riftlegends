@@ -188,13 +188,13 @@ const ITEMS = {
 /** What a level and an item over the rival of the same role are worth. */
 const SPIKES = { level: 25, item: 50 };
 
-const levelsSchema = z.looseObject({
+const rulesSchema = z.looseObject({
 	match: z.looseObject({ rules: z.looseObject({}).optional() }).optional(),
 });
 
 /** The content copy with the levels and items of #338, whatever it had. */
 export function withLevelsAndItems(json: string): string {
-	const copy = levelsSchema.parse(JSON.parse(json));
+	const copy = rulesSchema.parse(JSON.parse(json));
 	const rules = copy.match?.rules;
 	if (!rules) return json;
 	delete rules.levelCurve;
@@ -202,5 +202,25 @@ export function withLevelsAndItems(json: string): string {
 	rules.experience = EXPERIENCE;
 	rules.items = ITEMS;
 	rules.spikes = SPIKES;
+	return JSON.stringify(copy);
+}
+
+// The v18 migration (plan 08, #354): when an early composition has converted
+// and how it fades if it has not. Frozen like the migration.
+
+/** The rules of the early fade, calibrated with K15. */
+const EARLY_FADE = {
+	earlyConvertLead: 500,
+	earlyFadeFrom: 20,
+	earlyFadeTo: 30,
+	earlyFadePoints: 150_000,
+};
+
+/** The content copy with the early fade of #354, whatever it had. */
+export function withEarlyFade(json: string): string {
+	const copy = rulesSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	Object.assign(rules, EARLY_FADE);
 	return JSON.stringify(copy);
 }

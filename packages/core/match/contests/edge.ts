@@ -1,6 +1,7 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
+import { earlyFade } from "../early-fade";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
 import { priorityPoints } from "../lane-pressure";
@@ -257,6 +258,7 @@ export function edge(
 	if (experience !== 0)
 		causes.push({ key: "soloExperience", points: experience * XP_POINTS });
 	if (gold !== 0) causes.push({ key: "gold", points: gold });
+	causes.push(...earlyFade(state));
 	const numbers = numbersPoints(contest, present.blue, present.red);
 	if (numbers !== 0) causes.push({ key: "numbers", points: numbers });
 	// A state of the moment, like the players up: counted once, before the risk.
