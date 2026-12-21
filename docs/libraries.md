@@ -35,7 +35,7 @@ Rift Legends es una **app de escritorio instalable** (Electron), no una web: tie
 | Estilos | `tailwindcss` + `@tailwindcss/vite` | 4.3 | MIT | Tokens como variables CSS (`@theme`) en `packages/ui-kit/tokens.css`; plugin de Vite en el renderer. Estilos solo con utilidades: no se importan `.css` desde módulos, porque en dev Vite los inyecta como `<style>` y la CSP los bloquea (#226). Variante `short:` para ventanas de 740 px de alto o menos |
 | Utilidades de clases | `clsx` + `tailwind-merge`, `class-variance-authority` | 2.1 / 3.7 / 0.7 | MIT / MIT / Apache-2.0 | cva para variantes de componentes |
 | Tablas densas | `@tanstack/react-table` | 9.3 | MIT | Mercado, plantilla, estadísticas. Ya en `packages/ui-kit` (9.3.1) como base de `DataTable` |
-| Listas largas | `@tanstack/react-virtual` | 3.14 (fijada 3.14.26) | MIT | Ya en `packages/ui-kit` (3.14.26, la versión medida en el spike S2): `DataTable` monta solo las filas cercanas a la ventana de visión. Para otras listas, cuando superen unas cien filas visibles |
+| Listas largas | `@tanstack/react-virtual` | 3.15 (fijada 3.15.0) | MIT | Ya en `packages/ui-kit`: `DataTable` monta solo las filas cercanas a la ventana de visión. Para otras listas, cuando superen unas cien filas visibles |
 | Navegación entre pantallas | `@tanstack/react-router` | 1.170 | MIT | `createMemoryHistory`, rutas tipadas |
 | Datos del núcleo en la UI | `@tanstack/react-query` | 5.108 | MIT | Caché e invalidación de las consultas IPC al núcleo. Ya en `apps/desktop` (5.108.0) |
 | Estado de UI compartido | `zustand` | 5.1 | MIT | **Aplazado** hasta que dos pantallas compartan estado transitorio |

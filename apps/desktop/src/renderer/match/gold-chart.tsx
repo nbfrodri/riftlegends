@@ -59,7 +59,10 @@ export function GoldChart({
 			lead: leads.at(-1) ?? 0,
 		};
 	}, [snapshots, index, duration]);
-	const leader = chart.lead < 0 ? "red" : "blue";
+	const leader = chart.lead === 0 ? undefined : chart.lead < 0 ? "red" : "blue";
+	const title = leader
+		? t("draft.match.lead", { team: names[leader] })
+		: t("draft.match.faceToFace.gold");
 	const amount =
 		chart.lead === 0 ? t("draft.match.even") : goldDiff(Math.abs(chart.lead));
 	const halves = [
@@ -71,12 +74,10 @@ export function GoldChart({
 			className={`flex min-w-0 flex-col bg-panel px-3.5 py-[9px] [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)] ${className}`}
 		>
 			<figcaption className="flex items-center justify-between gap-2 font-bold text-[13px]">
-				<Tooltip content={t("draft.match.lead", { team: names[leader] })}>
+				<Tooltip content={title}>
 					<span className="flex min-w-0 items-center gap-1.5">
 						<StatIcon stat="gold" size={16} />
-						<span className="truncate">
-							{t("draft.match.lead", { team: names[leader] })}
-						</span>
+						<span className="truncate">{title}</span>
 					</span>
 				</Tooltip>
 				<strong

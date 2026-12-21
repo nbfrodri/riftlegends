@@ -2,16 +2,18 @@ import type { MatchContent } from "@rift-legends/contracts";
 import { div, type Fixed, mul, SCALE } from "../../math";
 import { clamp } from "../../math/int";
 
-type GoldRules = Pick<
+type UsefulGoldRules = Pick<
 	MatchContent["rules"],
-	"fullBuildGold" | "goldOverflow" | "goldLeadPoints" | "goldMaxPoints"
+	"fullBuildGold" | "goldOverflow"
 >;
+type GoldRules = UsefulGoldRules &
+	Pick<MatchContent["rules"], "goldLeadPoints" | "goldMaxPoints">;
 
 /**
  * Gold that still helps a player: all of it up to the full build, and only the
  * overflow share of what is above (plan 08, G3).
  */
-export function usefulGold(gold: number, rules: GoldRules): number {
+export function usefulGold(gold: number, rules: UsefulGoldRules): number {
 	if (gold <= rules.fullBuildGold) return gold;
 	const over = gold - rules.fullBuildGold;
 	// `over * overflow` is exact in a double; round half to even like `mul`.
@@ -26,6 +28,24 @@ export function usefulGold(gold: number, rules: GoldRules): number {
 }
 
 /**
+ * Lead of `own` over `rival` in useful gold, per 10,000 of what both have
+ * (one entry per player); 0 while nobody has any (plan 08, G2).
+ */
+export function relativeLead(
+	own: readonly number[],
+	rival: readonly number[],
+	rules: UsefulGoldRules,
+): Fixed {
+	const useful = (team: readonly number[]) =>
+		team.reduce((sum, gold) => sum + usefulGold(gold, rules), 0);
+	const ownGold = useful(own);
+	const rivalGold = useful(rival);
+	const total = ownGold + rivalGold;
+	if (total === 0) return 0 as Fixed;
+	return div((ownGold - rivalGold) as Fixed, total as Fixed);
+}
+
+/**
  * Points of edge for blue from the gold of both teams (one entry per player).
  * The lead is relative to the useful gold of both sides, so it weighs more
  * early and little once the players are complete (plan 08, G2).
@@ -35,15 +55,8 @@ export function goldLead(
 	red: readonly number[],
 	rules: GoldRules,
 ): number {
-	const useful = (team: readonly number[]) =>
-		team.reduce((sum, gold) => sum + usefulGold(gold, rules), 0);
-	const blueGold = useful(blue);
-	const redGold = useful(red);
-	const total = blueGold + redGold;
-	if (total === 0) return 0;
-	const lead = div((blueGold - redGold) as Fixed, total as Fixed);
 	return clamp(
-		mul(lead, rules.goldLeadPoints as Fixed),
+		mul(relativeLead(blue, red, rules), rules.goldLeadPoints as Fixed),
 		-rules.goldMaxPoints,
 		rules.goldMaxPoints,
 	);

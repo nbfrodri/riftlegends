@@ -94,7 +94,8 @@ describe("SCOPES", () => {
 			season: 15,
 			managers: 16,
 			playerPersonality: 17,
-			market: 18,
+			scouting: 18,
+			market: 20,
 		});
 	});
 });

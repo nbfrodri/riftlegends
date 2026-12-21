@@ -11,14 +11,12 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import {
-	createProjections,
-	project,
 	readHeadToHead,
 	readPlayerStats,
 	readProjections,
 	readTrajectoryRows,
-	syncProjections,
-} from "./projections";
+} from "./projection-reads";
+import { createProjections, project, syncProjections } from "./projections";
 import {
 	type RankingWindow,
 	readRankingSeries,
@@ -69,6 +67,8 @@ export interface CommandRecord {
 }
 
 interface LoadedCareer {
+	/** Last season's results, club changes and the boundary of a late activation. */
+	readonly boardFacts: readonly Fact[];
 	readonly meta: CareerMeta & {
 		readonly schemaVersion: number;
 		readonly gameDate: string;
@@ -264,6 +264,20 @@ const writes = (record: CommandRecord) => {
 	};
 };
 
+/** The current season start separates closed results from those before activation. */
+function boardFacts(db: DatabaseSync) {
+	return db
+		.prepare(`WITH boundary AS (SELECT max(position) AS cutoff FROM facts WHERE type IN ('season.created','career.sackingEnabled'))
+		SELECT fact FROM facts, boundary
+		WHERE position > (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
+		AND (type IN ('season.created','career.offerAccepted','career.sackingEnabled')
+			OR (type IN ('competition.stageFinished','competition.qualified')
+				AND position < cutoff))
+		ORDER BY position`)
+		.all()
+		.map((row) => factOf(row.fact));
+}
+
 const load = (db: DatabaseSync): LoadedCareer => {
 	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
 	const content = z
@@ -294,6 +308,10 @@ const load = (db: DatabaseSync): LoadedCareer => {
 				throw new CareerUnreadable("Fact position differs from its key");
 			return fact;
 		});
+	const series = db
+		.prepare("SELECT id, record FROM series ORDER BY rowid")
+		.all()
+		.map((row) => seriesRow.parse(row));
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -304,11 +322,9 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		},
 		content,
 		position: state.position,
+		boardFacts: series.some(({ id }) => /^\d/.test(id)) ? boardFacts(db) : [],
 		state: state.state,
-		series: db
-			.prepare("SELECT id, record FROM series ORDER BY rowid")
-			.all()
-			.map((row) => seriesRow.parse(row)),
+		series,
 		last: {
 			expectedPosition: state.last_expected,
 			key: state.last_key,

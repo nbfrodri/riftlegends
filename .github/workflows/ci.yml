@@ -106,7 +106,8 @@ jobs:
       - name: E2E
         id: e2e
         run: xvfb-run -a pnpm e2e
-      - name: Upload E2E traces
+      - &e2e-traces
+        name: Upload E2E traces
         if: ${{ failure() && steps.e2e.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -197,7 +198,9 @@ jobs:
       - *store
       - *cache
       - *install
-      - run: pnpm e2e
+      - id: e2e
+        run: pnpm e2e
+      - *e2e-traces
 
   # Required by `protect-main`: green only if both Windows jobs passed.
   verify-windows:

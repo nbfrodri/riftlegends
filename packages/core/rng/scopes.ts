@@ -37,8 +37,11 @@ export const SCOPES = {
 	managers: 16,
 	/** Fictional players' starting personalities, by player id (plan 17). */
 	playerPersonality: 17,
+	/** Annual estimates by user team, player and attribute (plan 19). */
+	scouting: 18,
+	// 19 is reserved by the dragon elements (#1347).
 	/** Player's threshold by season, market window and bidding club (plan 17). */
-	market: 18,
+	market: 20,
 } as const;
 
 /**
@@ -70,11 +73,13 @@ export const CONTEST_IDS = {
 	sidePressure: 43,
 	/** Plan 45, E5 (#1399): invades into the rival's jungle (reserved by #356). */
 	invade: 44,
+	/** #355: which side starts a fight (reserved by plan 08). */
+	fightInitiative: 45,
 	/** The conversion window after a won fight (issue #530). */
 	conversion: 46,
 	/**
 	 * Plan 45, E6 (#1400): roams after a kill in another lane, by the contest
-	 * of that kill (new; 45 and 47 stay reserved).
+	 * of that kill (new; 47 stays reserved).
 	 */
 	roam: 48,
 	/** Plan 45, E1 (#1395): the minutes with a gank and its lane. */

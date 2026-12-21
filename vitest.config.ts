@@ -113,8 +113,11 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/career-objectives.test.ts",
 		"packages/core/career/projections.test.ts",
 		"packages/core/career/trajectory.test.ts",
+		// Builds the real season twice: 1.2 s idle, past 5 s with the CPU busy (#1716).
+		"packages/core/career/history.test.ts",
 		// Careers played to the end of their second season (#1429).
 		"packages/core/career/career-next-season.test.ts",
+		"packages/core/career/ai-boards.test.ts",
 		// A change of club in the middle of a season played to its end (#1101).
 		"packages/core/career/career-club-change.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
@@ -124,6 +127,7 @@ const slow: Record<string, string[]> = {
 		// Exports and imports a played career: 5.9 s on Windows (#810).
 		"packages/persistence/test/transfer.test.ts",
 		"packages/persistence/test/projections.test.ts",
+		"packages/persistence/test/ai-boards.test.ts",
 		// Opens a v2 career with the real content: 5.6 s on Windows (#928).
 		"packages/persistence/test/attributes.test.ts",
 		// Opens a v3 career with the real content: 4 to 5 s on Linux (#934).

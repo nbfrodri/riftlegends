@@ -1,6 +1,7 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
+import { earlyFade } from "../early-fade";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
 import { priorityPoints } from "../lane-pressure";
@@ -46,9 +47,8 @@ const DRAGON_POINTS = 20_000;
  */
 const STRUCTURE_POINTS = 9_000_000;
 /**
- * Share, in percent, a rebuilt nexus tower still counts of a fallen one: the
- * base stays open, since it is back at 40 % of its health and falls again
- * soon (#883, #904). A balance constant (K16, K4).
+ * Share, in percent, a rebuilt nexus tower still counts of a fallen one: back
+ * at 40 % of its health, it falls again soon (#883, #904; for K16 and K4).
  */
 const REBUILT_PERCENT = 80;
 /** Share of those points a fight counts for the side that opened the base (#530). */
@@ -71,7 +71,7 @@ const XP_POINTS = 20;
 export const MID_GAME = 14;
 const LATE_GAME = 26;
 
-const phaseOf = (minute: number) =>
+export const phaseOf = (minute: number) =>
 	minute < MID_GAME ? "early" : minute < LATE_GAME ? "mid" : "late";
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -257,6 +257,7 @@ export function edge(
 	if (experience !== 0)
 		causes.push({ key: "soloExperience", points: experience * XP_POINTS });
 	if (gold !== 0) causes.push({ key: "gold", points: gold });
+	causes.push(...earlyFade(state));
 	const numbers = numbersPoints(contest, present.blue, present.red);
 	if (numbers !== 0) causes.push({ key: "numbers", points: numbers });
 	// A state of the moment, like the players up: counted once, before the risk.

@@ -1,6 +1,7 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import { withMeleeChampions } from "./melee";
 import {
+	withEarlyFade,
 	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
@@ -139,6 +140,9 @@ UPDATE meta SET
 	// as balanced, so the file does not change. Older builds would refuse the
 	// field as damage: they refuse the career as too new.
 	{},
+	// v18 (plan 08, #354): the early fade in the rules of the content copy,
+	// always.
+	{ content: withEarlyFade },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

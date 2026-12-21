@@ -868,43 +868,43 @@
 			"identities": [
 				{
 					"identity": "ambush",
-					"share": 2570,
-					"bias": 823
+					"share": 3645,
+					"bias": 972
 				},
 				{
 					"identity": "backline",
-					"share": 2251,
-					"bias": -796
+					"share": 2819,
+					"bias": -847
 				},
 				{
 					"identity": "collapse",
-					"share": 4731,
-					"bias": 344
+					"share": 2819,
+					"bias": 679
 				},
 				{
 					"identity": "dive",
-					"share": 249,
-					"bias": -1635
+					"share": 438,
+					"bias": -1765
 				},
 				{
 					"identity": "earlyTempo",
-					"share": 70,
-					"bias": -1597
+					"share": 90,
+					"bias": -1957
 				},
 				{
 					"identity": "lateScaling",
-					"share": 10,
-					"bias": -460
+					"share": 40,
+					"bias": -1177
 				},
 				{
 					"identity": "sidelanes",
-					"share": 90,
-					"bias": 463
+					"share": 100,
+					"bias": 352
 				},
 				{
 					"identity": "siege",
-					"share": 30,
-					"bias": -836
+					"share": 40,
+					"bias": -774
 				}
 			],
 			"curve": {
@@ -1825,43 +1825,43 @@
 			"identities": [
 				{
 					"identity": "ambush",
-					"share": 2304,
-					"bias": -226
+					"share": 3296,
+					"bias": -29
 				},
 				{
 					"identity": "backline",
-					"share": 2274,
-					"bias": -723
+					"share": 2941,
+					"bias": -485
 				},
 				{
 					"identity": "collapse",
-					"share": 4741,
-					"bias": 368
+					"share": 2667,
+					"bias": 140
 				},
 				{
 					"identity": "dive",
-					"share": 326,
-					"bias": -220
+					"share": 585,
+					"bias": 144
 				},
 				{
 					"identity": "earlyTempo",
-					"share": 207,
-					"bias": 4179
+					"share": 259,
+					"bias": 3954
 				},
 				{
 					"identity": "lateScaling",
-					"share": 7,
-					"bias": -752
+					"share": 89,
+					"bias": 897
 				},
 				{
 					"identity": "sidelanes",
-					"share": 74,
-					"bias": -174
+					"share": 81,
+					"bias": -361
 				},
 				{
 					"identity": "siege",
-					"share": 67,
-					"bias": 972
+					"share": 74,
+					"bias": 789
 				}
 			],
 			"curve": {
@@ -2772,43 +2772,43 @@
 			"identities": [
 				{
 					"identity": "ambush",
-					"share": 2402,
-					"bias": 160
+					"share": 3355,
+					"bias": 137
 				},
 				{
 					"identity": "backline",
-					"share": 2715,
-					"bias": 935
+					"share": 3303,
+					"bias": 613
 				},
 				{
 					"identity": "collapse",
-					"share": 4439,
-					"bias": -267
+					"share": 2663,
+					"bias": 123
 				},
 				{
 					"identity": "dive",
-					"share": 222,
-					"bias": -1918
+					"share": 405,
+					"bias": -2035
 				},
 				{
 					"identity": "earlyTempo",
 					"share": 104,
-					"bias": -429
+					"bias": -1318
 				},
 				{
 					"identity": "lateScaling",
-					"share": 13,
-					"bias": -249
+					"share": 52,
+					"bias": -586
 				},
 				{
 					"identity": "sidelanes",
 					"share": 65,
-					"bias": -375
+					"bias": -706
 				},
 				{
 					"identity": "siege",
 					"share": 39,
-					"bias": -372
+					"bias": -646
 				}
 			],
 			"curve": {
@@ -3699,43 +3699,43 @@
 			"identities": [
 				{
 					"identity": "ambush",
-					"share": 1979,
-					"bias": -1406
+					"share": 2862,
+					"bias": -1214
 				},
 				{
 					"identity": "backline",
-					"share": 2261,
-					"bias": -715
+					"share": 3110,
+					"bias": 33
 				},
 				{
 					"identity": "collapse",
-					"share": 4894,
-					"bias": 667
+					"share": 2509,
+					"bias": -399
 				},
 				{
 					"identity": "dive",
-					"share": 530,
-					"bias": 3448
+					"share": 919,
+					"bias": 4321
 				},
 				{
 					"identity": "earlyTempo",
-					"share": 177,
-					"bias": 1540
+					"share": 283,
+					"bias": 3412
 				},
 				{
 					"identity": "lateScaling",
-					"share": 35,
-					"bias": 693
+					"share": 177,
+					"bias": 4877
 				},
 				{
 					"identity": "sidelanes",
-					"share": 88,
-					"bias": 265
+					"share": 106,
+					"bias": 408
 				},
 				{
 					"identity": "siege",
 					"share": 35,
-					"bias": -382
+					"bias": -594
 				}
 			],
 			"curve": {
@@ -4586,43 +4586,43 @@
 			"identities": [
 				{
 					"identity": "ambush",
-					"share": 2308,
-					"bias": -192
+					"share": 3115,
+					"bias": -517
 				},
 				{
 					"identity": "backline",
-					"share": 2712,
-					"bias": 884
+					"share": 3308,
+					"bias": 606
 				},
 				{
 					"identity": "collapse",
-					"share": 4346,
-					"bias": -447
+					"share": 2673,
+					"bias": 151
 				},
 				{
 					"identity": "dive",
-					"share": 365,
-					"bias": 417
+					"share": 538,
+					"bias": -379
 				},
 				{
 					"identity": "earlyTempo",
-					"share": 58,
-					"bias": -1249
+					"share": 96,
+					"bias": -1171
 				},
 				{
 					"identity": "lateScaling",
 					"share": 0,
-					"bias": -495
+					"bias": -1572
 				},
 				{
 					"identity": "sidelanes",
-					"share": 96,
-					"bias": 465
+					"share": 115,
+					"bias": 648
 				},
 				{
 					"identity": "siege",
-					"share": 115,
-					"bias": 2937
+					"share": 135,
+					"bias": 3234
 				}
 			],
 			"curve": {
@@ -5513,43 +5513,43 @@
 			"identities": [
 				{
 					"identity": "ambush",
-					"share": 2600,
-					"bias": 891
+					"share": 3564,
+					"bias": 706
 				},
 				{
 					"identity": "backline",
-					"share": 2564,
-					"bias": 358
+					"share": 3109,
+					"bias": 32
 				},
 				{
 					"identity": "collapse",
-					"share": 4255,
-					"bias": -635
+					"share": 2436,
+					"bias": -640
 				},
 				{
 					"identity": "dive",
-					"share": 327,
-					"bias": -133
+					"share": 564,
+					"bias": -119
 				},
 				{
 					"identity": "earlyTempo",
-					"share": 109,
-					"bias": -242
+					"share": 127,
+					"bias": -623
 				},
 				{
 					"identity": "lateScaling",
-					"share": 55,
-					"bias": 2244
+					"share": 73,
+					"bias": 23
 				},
 				{
 					"identity": "sidelanes",
-					"share": 55,
-					"bias": -531
+					"share": 73,
+					"bias": -382
 				},
 				{
 					"identity": "siege",
-					"share": 18,
-					"bias": -786
+					"share": 36,
+					"bias": -556
 				}
 			],
 			"curve": {

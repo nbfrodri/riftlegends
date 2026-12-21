@@ -47,7 +47,7 @@ function seriesWinner(winners: readonly string[]) {
 }
 
 /** The series MVP, only among the series winner's players (#437). */
-function mvpOf(
+export function mvpOf(
 	games: readonly (readonly Line[])[],
 	winner: string | null,
 ): SeriesSummary["mvp"] {
