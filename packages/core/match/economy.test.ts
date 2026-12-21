@@ -1,8 +1,10 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { type Contest, paid } from "./contests/contest";
 import { FARM_SHARE, farmed, restOfEvent, split } from "./economy";
 import { matchSetup } from "./fixtures/setup";
+import { MATCH_CONTESTS, playMatch } from "./loop";
 import { playGame } from "./play";
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -109,24 +111,38 @@ describe("G1 · in real games", () => {
 
 	it("they add up too when the nexus falls at second 0 of a minute", () => {
 		// The game ends as that minute begins: neither the side nor its players
-		// earn its passive income. The first seed whose nexus falls then.
-		const nexusAtZero = (seed: number) => {
-			const game = playGame(matchSetup({ seed }));
-			const nexus = game.facts.find(
-				(f) => f.type === "match.event" && f.kind === "nexus",
-			);
-			return nexus && "second" in nexus && nexus.second === 0
-				? game
-				: undefined;
+		// earn its passive income. A contest of the test drops red's nexus at
+		// 25:00, the start of minute 26, whatever the rest of the game does.
+		const minute = 26;
+		const nexusAtZero: Contest = {
+			id: 9999,
+			due: (state) => state.minute === minute,
+			window: () => [0, 1],
+			resolve: () => [
+				{
+					kind: "nexus",
+					side: "blue",
+					zone: "base-red",
+					second: 0,
+					kills: [],
+					gold: paid("blue", 0),
+					chance: 5000,
+					causes: [],
+				},
+			],
 		};
-		let game: ReturnType<typeof playGame> | undefined;
-		for (let seed = 0; seed < 1000 && !game; seed++) game = nexusAtZero(seed);
-		expect(game).toBeDefined();
-		const last = game?.snapshots.at(-1);
+		const { events, snapshots } = playMatch(matchSetup({ seed: 0 }), [
+			...MATCH_CONTESTS,
+			nexusAtZero,
+		]);
+		expect(events.at(-1)).toMatchObject({ kind: "nexus", minute, second: 0 });
+		const [before, last] = snapshots.slice(-2);
 		const gold = (from: number) =>
 			sum((last?.players ?? []).slice(from, from + 5).map((p) => p.gold));
 		expect(gold(0)).toBe(last?.blue.gold);
 		expect(gold(5)).toBe(last?.red.gold);
+		expect(last?.blue.gold).toBe(before?.blue.gold);
+		expect(last?.red.gold).toBe(before?.red.gold);
 	});
 
 	it("a support never out-earns the ADC of their team", () => {
