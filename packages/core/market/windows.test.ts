@@ -287,7 +287,7 @@ describe("W3: international roster locks", () => {
 			internationals,
 			rules: { ...rules, rosterLockDays: 5 },
 		};
-		for (const entries of [internationals, internationals.toReversed()]) {
+		for (const entries of [internationals, [...internationals].reverse()]) {
 			const both = { ...direct, internationals: entries };
 			expect(marketPermission("sign", { ...both, day: 176 })).toEqual(allowed);
 			expect(marketPermission("sign", { ...both, day: 177 })).toEqual(closed);

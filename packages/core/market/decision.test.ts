@@ -134,7 +134,7 @@ test("P2: veterans want longer contracts and young players prefer short ones", (
 		fc.property(
 			situation,
 			salary,
-			fc.integer({ min: 1, max: 4 }),
+			fc.integer({ min: 1, max: 2 }),
 			(input, salary, years) => {
 				const score = (age: number, years: number) =>
 					legal({ ...player, ...input, age }, { ...offer, salary, years })

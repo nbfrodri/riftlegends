@@ -44,15 +44,17 @@ export function windowsForLeague({
 	if (league.kind !== "league") return [];
 	const windows: TransferWindow[] = [];
 	let openDay = offseasonStart(year, previousFinalDay);
-	const seasonStart = league.stages
-		.map((stage) => stageDays(stage.window, year).startDay)
-		.reduce(min);
-	for (const [index, [, stages]] of splitsOf(league).entries()) {
-		const days = stages.map((stage) => stageDays(stage.window, year));
-		// Parallel stages can have different split labels: the first one counts.
-		const start =
-			index === 0 ? seasonStart : days.map((d) => d.startDay).reduce(min);
-		const end = days.map((d) => d.endDay).reduce(max);
+	// By date: parallel stages can be listed in any order, whatever their split.
+	const splits = splitsOf(league)
+		.map(([, stages]) => {
+			const days = stages.map((stage) => stageDays(stage.window, year));
+			return {
+				start: days.map((d) => d.startDay).reduce(min),
+				end: days.map((d) => d.endDay).reduce(max),
+			};
+		})
+		.sort((a, b) => a.start - b.start);
+	for (const [index, { start, end }] of splits.entries()) {
 		const closeDay = start - rosterLockDays;
 		// A gap entirely consumed by the lock has no market (W1).
 		if (openDay < closeDay || (index === 0 && openDay === closeDay)) {

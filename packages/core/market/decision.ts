@@ -75,8 +75,8 @@ function thresholdFor(situation: PlayerSituation, team: string) {
 	return situation.baseThreshold + int(createRng(seed), -3, 3);
 }
 
-/** Bounds the score of an offer; no league signs anyone for this long. */
-const MAX_YEARS = 10;
+/** Offers last from one to three years (plan 17, market extension). */
+const MAX_YEARS = 3;
 
 function legalOffer(offer: PlayerOffer, ceiling: Money) {
 	// The roster minimum applies at the window close, while vacancies can
