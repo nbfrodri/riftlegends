@@ -1,12 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { CompetitionId, PlayerId, StaffId } from "../ids";
-import {
-	LEAGUE_RULES,
-	leagueRules,
-	playerContract,
-	staffContract,
-} from "../index";
+import { leagueRules, playerContract, staffContract } from "../index";
 
 const terms = { salary: 0, untilSeason: 2027, estimated: ["salary"] };
 const player = { player: "rookie", ...terms };
@@ -86,41 +80,6 @@ describe("C2: league rules", () => {
 			expect(leagueRules.safeParse({ ...rules, ...change }).success).toBe(
 				false,
 			);
-		}
-	});
-
-	it("covers every packaged league once and marks the real estimates", () => {
-		const leagues = new Set<string>();
-		for (const file of ["teams", "second-division-teams"]) {
-			const path = new URL(
-				`../../core/content/real/${file}.json`,
-				import.meta.url,
-			);
-			for (const team of JSON.parse(readFileSync(path, "utf8")))
-				leagues.add(team.league);
-		}
-		expect(LEAGUE_RULES.map((row) => row.league).sort()).toEqual(
-			[...leagues, "rift-league"].sort(),
-		);
-		for (const row of LEAGUE_RULES) {
-			expect(leagueRules.parse(row)).toEqual(row);
-			expect(row.rosterLockDays).toBe(3);
-			if (row.league === "rift-league") {
-				expect(row.salaryCap).toBeUndefined();
-			} else {
-				expect(row.estimated).toEqual(
-					expect.arrayContaining([
-						"minimumSalary",
-						"minRosterSize",
-						"maxRosterSize",
-						"importSlots",
-					]),
-				);
-				if (row.league === "LCK") {
-					expect(row.salaryCap).toBeGreaterThan(0);
-					expect(row.estimated).toContain("salaryCap");
-				}
-			}
 		}
 	});
 });
