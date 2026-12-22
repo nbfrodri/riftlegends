@@ -29,19 +29,19 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 ## Despido y ofertas
 
-La opción «Despido y cambios de club» está activada por defecto al crear la carrera. Si te despiden, «Continuar» se desactiva y te explica el motivo. La espera y las ofertas ya funcionan por dentro, aunque su pantalla aún está pendiente.
+La opción «Despido y cambios de club» está activada por defecto al crear la carrera.
 
-- **Confianza de la directiva.** La directiva revisa su confianza tras cada veredicto, también a mitad de temporada. Si llega a cero, te despide. Tu primer año con cada club está protegido y tampoco cuenta en tu contra después.
+- **Confianza de la directiva.** La directiva revisa su confianza tras cada veredicto, también a mitad de temporada. Si llega a cero, te despide. Tu primer año con cada club está protegido y tampoco cuenta en tu contra después. En Inicio ves la confianza (Alta, Media o Baja, con su porcentaje) y cuánto la movió cada temporada que cuenta. Ejemplo: «Temporada 2025: 1 de 3 objetivos cumplidos. Baja 63 puntos».
 - **Fallo grave.** Si ya se han resuelto al menos dos objetivos esta temporada y los has incumplido todos, te despiden.
 - **Fallo repetido.** Si incumpliste más de la mitad de los objetivos el año anterior y vuelves a incumplir más de la mitad de los resueltos, te despiden. En ese caso basta con fallar el primer split. Un fallo aislado nunca basta.
 - **Vacantes a mitad de temporada.** Las directivas de los demás clubes aplican las mismas reglas. Si despiden a su manager y tu reputación alcanza el nivel del club, puedes recibir una oferta ese mismo día. Si ya tienes una oferta de ese club, no se duplica.
 - **Relevos.** Un club sin manager contrata a otro: el de mejor reputación de los que están sin club o, si ninguno da el nivel, uno nuevo. Si te ha hecho una oferta, espera a tu respuesta o a que caduque. Lo mismo hace tu antiguo club cuando te vas. Sus objetivos y su staff no cambian.
-- **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. En otra región, el idioma de trabajo cuenta. Con club, puedes ignorarlas.
+- **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. Cada una dice el nivel del club en su liga, si su idioma de trabajo es nuevo para ti y cuándo caduca. Aceptar y rechazar te explican antes qué pasa. Con club, puedes ignorarlas: Inicio te avisa junto al título.
 - **Cambiar de club:** al aceptar una oferta, las demás caducan y la carrera sigue con el club nuevo: mismo fichero, fecha y palmarés. A mitad de temporada sigues su temporada desde ese día, y su directiva solo te pide lo que queda por decidir. Si llegas con un split empezado, su objetivo sale en la lista: cumplirlo sube la confianza y fallarlo no la baja. Lo mismo vale para el objetivo de clasificarse si la liga del club ya había empezado. Es una directiva nueva: lo que hiciste con el club anterior no cuenta para su confianza.
-- **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta. Mientras tanto, la temporada sigue sin ti. Cuanto más esperas, más modestos son los clubes que te llaman. Las últimas ofertas son las de la pretemporada: si las rechazas todas o no llega ninguna, la carrera termina y queda en solo lectura.
-- **Reputación:** de 0 a 10.000; pesan tus puestos de las últimas 3 temporadas (40 %), tus títulos e internacionales (30 %) y el nivel de la liga donde los lograste (30 %).
+- **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta y no sigue hasta que respondas a todas. Mientras tanto, la temporada sigue sin ti. Cuanto más esperas, más modestos son los clubes que te llaman. Las últimas ofertas son las de la pretemporada: si las rechazas todas o no llega ninguna, la carrera termina. Al abrirla ves su resumen y tus clubes, y puedes consultar todas sus pantallas.
+- **Reputación:** de 0 a 10.000; pesan tus puestos de las últimas 3 temporadas (40 %), tus títulos e internacionales (30 %) y el nivel de la liga donde los lograste (30 %). La ves con sus tres partes en las ofertas, durante la espera y en «Tu trayectoria».
 - **Tu trayectoria:** la ficha del manager, que no tiene atributos propios (las mejoras vienen del staff). Una página con tus clubes y fechas, resultados por temporada, trofeos, despidos y reputación.
-- **Sin la opción**, los veredictos solo informan. Nadie pierde su puesto y no recibes ofertas. Las carreras anteriores abren sin despido y pueden activarlo una vez.
+- **Sin la opción**, los veredictos solo informan. Nadie pierde su puesto y no recibes ofertas. Las carreras anteriores a la opción abren sin despido y pueden activarlo una vez, en Inicio; no se puede deshacer.
 
 ## Avanzar con «Continuar»
 
@@ -79,8 +79,10 @@ En camino: la previa con la forma de los dos equipos y el cara a cara (#816) y l
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), Mercado, Competición, Campeones y Base de datos. Entrenamiento, Noticias e Historial, «Próximamente» |
-| Inicio | Próxima serie (clic para ver al rival), objetivos con su estado y puesto, últimas 5 series y tu clasificación |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), Mercado, Competición, Ranking, Campeones, Base de datos y Tu trayectoria. Entrenamiento, Noticias e Historial, «Próximamente» |
+| Inicio | Próxima serie (clic para ver al rival), confianza de la directiva, objetivos con su estado y puesto, últimas 5 series y tu clasificación |
+| Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
+| Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |
 | Fin de temporada | El resumen de objetivos; «Continuar» abre la pretemporada del año siguiente |
 
 Siguiente: [competición](competicion.md) y [copias y guardado](copias.md).
