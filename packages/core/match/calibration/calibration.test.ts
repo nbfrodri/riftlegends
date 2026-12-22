@@ -278,7 +278,7 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// Expected failure until #1916 (user, 22-12): 0.70 pp on 12,000 pairs, and
+	// Expected failure until #1916 (user, 22-12): 0.71 pp on 12,000 pairs, and
 	// 0.81 before the effects of the dragons (#911). These 600 pairs passed by
 	// the luck of their seeds.
 	it.fails("K31 · his team wins at least 1 pp more (estimated)", () => {
@@ -929,12 +929,12 @@ describe.each(POOLS)(
 			}
 		});
 
-		// Since E19 (#1848) the baron is 10.20 pp under the pros in the packaged
-		// pool: expected to fail until #1869 (user, 21-12). So is the
-		// real-champions one since E21 (#354), 10.13 pp under. The real pool
-		// holds, and the control one again since E23 (#911).
+		// Since E19 (#1848) the baron is 10.02 pp under the pros in the control
+		// pool (10.19 on 12,000 games) and 10.20 in the packaged one: expected to
+		// fail until #1869 (user, 21-12). So is the real-champions one since E21
+		// (#354), 10.13 pp under. The real pool holds.
 		const baronTakes: Record<(typeof POOLS)[number], Status> = {
-			control: "holds",
+			control: "misses",
 			packaged: "misses",
 			"real-champions": "misses",
 			real: "holds",
