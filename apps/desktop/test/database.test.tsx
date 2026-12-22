@@ -518,7 +518,8 @@ it("keeps the coach line without staff and omits the empty list", async () => {
 	await userEvent.setup().click(tab("Teams"));
 	const forge = screen.getByRole("listitem", { name: "Forge" });
 	expect(within(forge).getByText(/^Coach: .+, .+ style$/)).toBeTruthy();
-	expect(forge.querySelector("dl")).toBeNull();
+	// Only the roster's.
+	expect(within(forge).getAllByRole("list")).toHaveLength(1);
 });
 
 it("shows every team with league, seed, coach and roster", async () => {
@@ -532,16 +533,17 @@ it("shows every team with league, seed, coach and roster", async () => {
 	const gen = within(list.getByRole("listitem", { name: "Gen.G" }));
 	expect(gen.getByText("Draft style: Balanced")).toBeTruthy();
 	expect(gen.queryByText(/^Coach:/)).toBeNull();
-	expect(gen.getAllByRole("term")).toHaveLength(3);
-	expect(gen.getByText("Head coach").nextElementSibling?.textContent).toContain(
-		"Ryu",
-	);
+	// The staff in rows under the players', in the order of the posts.
+	const [, staff] = gen.getAllByRole("list");
 	expect(
-		gen.getByText("Assistant coach").nextElementSibling?.textContent,
-	).toContain("Lyn");
-	expect(
-		gen.getByText("Head coach").closest("dl")?.classList.contains("border-t"),
-	).toBe(true);
+		within(staff as HTMLElement)
+			.getAllByRole("button")
+			.map((row) => row.textContent),
+	).toEqual([
+		expect.stringMatching(/^Ryu .*Head coach/),
+		expect.stringMatching(/^Lyn .*Assistant coach/),
+		expect.stringMatching(/^Nova .*Analyst/),
+	]);
 	expect(list.queryByText("Not hired")).toBeNull();
 	const seed = teams.find((t) => t.id === "T1")?.seed;
 	expect(t1.getByText(`LCK, seed ${seed}`)).toBeTruthy();

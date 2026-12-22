@@ -104,7 +104,7 @@ const CARD = {
 } as const satisfies Record<CardSize, Record<string, string>>;
 
 /** A short bar under a value, as wide as the value out of 100. */
-function LevelBar(props: {
+export function LevelBar(props: {
 	slot: "level-bar" | "mastery-bar";
 	value: number;
 	fill: string;

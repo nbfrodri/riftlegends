@@ -2,8 +2,9 @@ import { ROLES, type StaffPositions } from "@rift-legends/contracts";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StaffRows } from "../src/renderer/database/staff-rows";
 import { type Member, staffRows } from "../src/renderer/database/staff-table";
-import { StaffRows, TeamStaff } from "../src/renderer/database/team-staff";
+import { TeamStaff } from "../src/renderer/database/team-staff";
 import { realDatabase } from "./real-database";
 import { hostCore, renderWithCore } from "./season-core";
 
@@ -13,8 +14,8 @@ import { hostCore, renderWithCore } from "./season-core";
 vi.setConfig({ testTimeout: 30_000 });
 afterEach(cleanup);
 
-const team = "Gen.G";
 const everyone = staffRows(realDatabase());
+const team = (everyone[0] as Member).team;
 /** Eleven people of the team, enough for every post. */
 const people = everyone.slice(0, 11).map((person) => ({ ...person, team }));
 const person = (index: number) => people[index] as Member;
@@ -38,7 +39,10 @@ const everyPost: StaffPositions = {
 async function show(
 	posts: StaffPositions,
 	members: Member[],
-	{ locale = "en-US", View = TeamStaff } = {},
+	{
+		locale = "en-US",
+		View = TeamStaff,
+	}: { locale?: string; View?: typeof TeamStaff | typeof StaffRows } = {},
 ) {
 	const onStaff = vi.fn();
 	await renderWithCore(
@@ -67,7 +71,7 @@ const words = {
 		coaches: "Position coaches",
 		psychologist: "Psychologist",
 		empty: "Not hired",
-		unassigned: /^Unassigned\. Known role: /,
+		unassigned: /^Unassigned\. Known role:/,
 		none: "This team has no staff",
 		areas: ["Draft", "Tactics", "Management", "Development", "Mentality"],
 	},
@@ -78,7 +82,7 @@ const words = {
 		coaches: "Coaches de posición",
 		psychologist: "Psicólogo",
 		empty: "Sin contratar",
-		unassigned: /^Sin puesto\. Rol conocido: /,
+		unassigned: /^Sin puesto\. Rol conocido:/,
 		none: "Este equipo no tiene staff",
 		areas: ["Draft", "Táctica", "Gestión", "Desarrollo", "Mentalidad"],
 	},

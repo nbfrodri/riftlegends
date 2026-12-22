@@ -110,8 +110,8 @@ export function StaffDialog({
 	const { t, i18n } = useTranslation();
 	const [compare, setCompare] = useState("");
 	const current = staffSlots(staff.positions[member.team], t).find(
-		([, , id]) => id === member.id,
-	)?.[1];
+		({ id }) => id === member.id,
+	)?.label;
 	const mean = staff.averages[member.knownRole.role];
 	const label = t("roleAverage.group");
 	const average =
