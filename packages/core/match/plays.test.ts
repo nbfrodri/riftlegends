@@ -32,8 +32,12 @@ const stateWith = (
 ): MatchState => ({ ...createMatch(setupWith(change, seed)), minute });
 
 const SEEDS = Array.from({ length: 12 }, (_, seed) => seed);
-const played = (change: Partial<Plays>, contests = MATCH_CONTESTS) =>
-	SEEDS.flatMap((seed) => playMatch(setupWith(change, seed), contests).events);
+const played = (
+	change: Partial<Plays>,
+	contests = MATCH_CONTESTS,
+	seeds = SEEDS,
+) =>
+	seeds.flatMap((seed) => playMatch(setupWith(change, seed), contests).events);
 const soloKills = (events: readonly MatchEvent[]) =>
 	events.filter((e) => e.kind === "lane" && e.kills.length > 0);
 const splits = (events: readonly MatchEvent[]) =>
@@ -67,13 +71,15 @@ describe("the chances of the plays are rules of the content (#1347)", () => {
 		);
 	});
 
-	it.each([
-		["always", 10_000, SEEDS.length],
-		["never", 0, 0],
-	])("grubs always contested are split %s at %i", (_, split, games) => {
-		const events = played({ grub: { contest: 10_000, split } });
-		expect(splits(events)).toHaveLength(games);
-	});
+	it.each(SEEDS)(
+		"grubs always contested are split once or never, as their chance says (seed %i)",
+		(seed) => {
+			const splitAt = (split: number) =>
+				splits(played({ grub: { contest: 10_000, split } }, undefined, [seed]));
+			expect(splitAt(10_000)).toHaveLength(1);
+			expect(splitAt(0)).toHaveLength(0);
+		},
+	);
 
 	it("the ganks read their chance and what the junglers and the tempo add", () => {
 		const { gank } = rules.plays;
