@@ -96,7 +96,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | U1 | Finanzas: ingresos y gastos por tipo, sueldos por persona con fin de contrato, margen frente al tope; nada se edita | Contrato estimado: marca y tooltip |
-| U2 | Reunión de pretemporada con los dos números, su desglose y «Pedir más» | Petición ya hecha: el botón dice la respuesta |
+| U2 | Reunión de pretemporada con los dos números, su desglose y «Pedir más»; mientras se pueda pedir, Inicio tiene un botón para volver a ella | Petición ya hecha: el botón dice la respuesta |
 | U3 | En el Mercado, una oferta que se pasa desactiva «Ofrecer» con el motivo en el tooltip | ES y EN; lector de pantalla |
 | U4 | Instrucciones del director: sueldo máximo, años y traspaso máximo por operación ([P5](#7-decisiones-del-usuario-16-12-2026)) | Límite vacío: usa el tope |
 | U5 | Cabe a 1280×720 sin scroll de página; capturas visuales; E2E de una pretemporada con petición y un fichaje que se pasa | |

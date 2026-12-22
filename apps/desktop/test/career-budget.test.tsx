@@ -349,7 +349,11 @@ describe("«Reunión con la directiva» on Inicio while «Pedir más» is open",
 			{ name: /^Tu serie contra / },
 			{ timeout: 30_000 },
 		);
-		await user.click(within(series).getByRole("button", { name: close }));
+		await user.click(
+			within(series).getByRole("button", { name: "Que lo juegue el coach" }),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await user.click(await sidebar.findByRole("button", { name: "Inicio" }));
 		await waitFor(async () => expect(await offered()).toBeNull());
 	});
 });

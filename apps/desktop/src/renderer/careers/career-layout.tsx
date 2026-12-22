@@ -42,6 +42,7 @@ import { CareerSeries, usePlayingSeries } from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
 import { useCareerSeason, useLeaveCareer } from "./careers";
+import { OpenMeetingProvider } from "./meeting-button";
 import { OffersDialog, OpenOffersProvider, useOffers } from "./offers";
 import { PreSeries } from "./pre-series";
 import { useSeasonCommand } from "./season-command";
@@ -216,6 +217,14 @@ function Career({
 		[canAnswer],
 	);
 
+	// Not while a meeting is open: its button takes the focus back.
+	const { reopen } = board;
+	const playingDays = advance.run !== null || continuing || nextSeason.sending;
+	const reopenMeeting = useMemo(() => {
+		const now = career.data;
+		return now && !playingDays ? () => reopen(now) : null;
+	}, [career.data, playingDays, reopen]);
+
 	/**
 	 * Plays to the next stop, or only today's series with `step`; any but a draw shows the career's home (A1). The
 	 * user's series opens its pre-series, also when it was already waiting. A
@@ -374,6 +383,7 @@ function Career({
 									meeting={board.meeting}
 									season={season}
 									teamName={teamName}
+									fallback={continueButton}
 									onClose={board.close}
 								/>
 							)}
@@ -432,7 +442,9 @@ function Career({
 							) : (
 								!playing.isPending && (
 									<OpenOffersProvider value={openOffers}>
-										<Outlet />
+										<OpenMeetingProvider value={reopenMeeting}>
+											<Outlet />
+										</OpenMeetingProvider>
 									</OpenOffersProvider>
 								)
 							)}

@@ -2256,6 +2256,7 @@
 	"career.budget.part.base": "Share of the income",
 	"career.budget.part.objectives": "Cut for missed objectives",
 	"career.budget.part.carryover": "Half of what was left last year",
+	"career.budget.part.carryoverCapped": "Left over from last year, up to the cap",
 	"career.budget.part.granted": "Granted when you asked for more",
 	"career.budget.part.leagueMinimum": "Raised to the league's minimum salary",
 	"career.budget.part.distribution": "League distribution",

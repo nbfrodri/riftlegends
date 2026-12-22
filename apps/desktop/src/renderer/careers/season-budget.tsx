@@ -106,6 +106,9 @@ function Amount({
 	const { t } = useTranslation();
 	const money = useMoney();
 	const id = useId();
+	// The carry-over stops at the year's budget: from there on it is not half.
+	const capped =
+		parts.carryover === (parts.base ?? 0) + (parts.objectives ?? 0);
 	const lines = (Object.entries(parts) as [Part, number][]).filter(
 		([, amount]) => amount !== 0,
 	);
@@ -142,7 +145,13 @@ function Amount({
 			>
 				{lines.map(([part, amount]) => (
 					<div key={part} className="flex justify-between gap-3">
-						<dt className="text-muted">{t(`career.budget.part.${part}`)}</dt>
+						<dt className="text-muted">
+							{t(
+								part === "carryover" && capped
+									? "career.budget.part.carryoverCapped"
+									: `career.budget.part.${part}`,
+							)}
+						</dt>
 						{/* A cut is told by its name, not by a sign or its colour. */}
 						<dd className={cn("shrink-0 tabular-nums", tone(part, amount))}>
 							{money(Math.abs(amount))}
@@ -199,6 +208,8 @@ function AskMore({
 				<Button
 					variant="secondary"
 					disabled={!!own || sending}
+					// Natively disabled while sending, a failure would leave no focus.
+					focusableWhenDisabled={sending}
 					onClick={() => {
 						asked.current = true;
 						void send({ kind: "finance.askMore", payload: {} });

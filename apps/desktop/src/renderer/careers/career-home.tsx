@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { useActiveSeason } from "../competition/active-season";
@@ -32,6 +32,7 @@ import { EnableSacking, TrustPanel } from "./board-trust";
 import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
+import { OpenMeetingButton } from "./meeting-button";
 import { NoClubHome } from "./no-club-home";
 import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
@@ -177,6 +178,7 @@ function Home({
 		);
 	return (
 		<ClubHome
+			session={session}
 			home={home}
 			season={season}
 			ranking={ranking}
@@ -188,12 +190,14 @@ function Home({
 
 /** The home of a user with a club: its series, its board and its league. */
 function ClubHome({
+	session,
 	home,
 	season,
 	ranking,
 	standings,
 	teamName,
 }: {
+	session: number;
 	home: CareerOverview;
 	season: SeasonOverview;
 	ranking: ReturnType<typeof useRanking>;
@@ -222,7 +226,9 @@ function ClubHome({
 					)}
 					<BoardStanding home={home} />
 				</div>
-				<Objectives objectives={home.objectives} />
+				<Objectives objectives={home.objectives}>
+					<OpenMeetingButton session={session} />
+				</Objectives>
 			</div>
 			<div className="grid min-h-0 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)]">
 				{home.recent.length ? (
@@ -378,7 +384,13 @@ function SeasonOver({ home }: { home: CareerOverview }) {
 }
 
 /** The board's objectives, each with its state in words (I1). */
-function Objectives({ objectives }: { objectives: readonly Objective[] }) {
+function Objectives({
+	objectives,
+	children,
+}: {
+	objectives: readonly Objective[];
+	children: ReactNode;
+}) {
 	const { t, i18n } = useTranslation();
 	const goal = (objective: BoardObjective) =>
 		capitalize(objectiveGoal(t, i18n.language, objective));
@@ -447,6 +459,7 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 					);
 				})}
 			</ul>
+			{children}
 		</Panel>
 	);
 }

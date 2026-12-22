@@ -6,7 +6,14 @@ import {
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+	type RefObject,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
 import type { SeasonHandle, SeasonOverview } from "../competition/season";
@@ -189,19 +196,29 @@ export function useBoardMeeting(
 		}
 	}, [ask, client, session]);
 
+	/** The season's start once more, asked for on Inicio. */
+	const reopen = useCallback(
+		({ year, objectives }: CareerOverview) =>
+			setMeeting({ year, start: objectives, verdicts: [], fate: null }),
+		[],
+	);
+
 	const close = useCallback(() => setMeeting(null), []);
-	return { meeting, error, open, close };
+	return { meeting, error, open, reopen, close };
 }
 
 export function BoardMeeting({
 	meeting,
 	season,
 	teamName,
+	fallback,
 	onClose,
 }: {
 	meeting: Meeting;
 	season: SeasonHandle;
 	teamName: (id: string) => string;
+	/** Takes the focus when what opened the dialog is gone. */
+	fallback: RefObject<HTMLElement | null>;
 	onClose: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -219,7 +236,7 @@ export function BoardMeeting({
 		.join(" ");
 	const command = useSeasonCommand(season);
 
-	useModalDialog(dialog, { first: button });
+	useModalDialog(dialog, { first: button, fallback });
 
 	const goal = (objective: Objective) =>
 		objectiveGoal(t, i18n.language, objective);
