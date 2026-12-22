@@ -113,6 +113,7 @@ export function TeamSummary({
 						{drakes.length > 0 && <DrakeTypes drakes={drakes} />}
 					</span>
 					<span
+						data-value
 						{...(lead ? { "data-lead": "" } : {})}
 						className={lead ? `font-bold ${colour}` : "text-muted"}
 					>

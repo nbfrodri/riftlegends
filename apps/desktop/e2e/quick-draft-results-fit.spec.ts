@@ -239,7 +239,8 @@ async function expectSummaryFacing(page: Page) {
 /**
  * Review of #1152: each team's logo and name are centred over its own column of
  * values: the centre of the header's content is the centre of every value
- * below it (2 px), blue on the left and red on the right.
+ * below it (2 px), blue on the left and red on the right. The dragons' types
+ * and soul go on the sides of their figure and never move it (#913).
  */
 async function expectSummaryHeadersCentred(page: Page) {
 	const problems = await page
@@ -258,8 +259,11 @@ async function expectSummaryHeadersCentred(page: Page) {
 				const at = centre(head);
 				for (const row of table.querySelectorAll("tbody tr")) {
 					const value = row.children[i === 0 ? 0 : 2];
-					const text = value?.firstElementChild;
-					if (!text) continue;
+					const text = value?.querySelector("[data-value]");
+					if (!text) {
+						out.push(`no value in ${row.textContent}`);
+						continue;
+					}
 					const off = Math.abs(centre(text) - at);
 					if (off > 2)
 						out.push(
