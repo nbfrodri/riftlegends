@@ -13,7 +13,8 @@ import {
 } from "./career.fixtures";
 import { seasonInput, updateOffers } from "./offer-flow";
 import { projectFacts } from "./projections";
-import { reputationOf, reputationOfFacts, seasonRecords } from "./reputation";
+import { reputationOf } from "./reputation";
+import { reputationOfFacts, seasonRecords } from "./reputation-facts";
 import { trajectory } from "./trajectory";
 
 // Plan 14 §6.2, W1 to W5 (#1102): a sacked user waits for offers until the

@@ -211,9 +211,8 @@ export function playToTheEnd(
 }
 
 /**
- * What a career needs before its second season for the board to sack in it, at
- * the first of two splits: a closed season that is not its first, and leagues
- * whose playoffs are a split of their own.
+ * What lets the board sack in the second season, at the first of two splits: a
+ * closed season that is not the first, and playoffs that are their own split.
  */
 export const sackable = <
 	Format extends { readonly stages: readonly { readonly id: string }[] },

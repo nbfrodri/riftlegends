@@ -84,7 +84,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (!opened) return damaged;
 	const board = career.sacked ? null : boardObjectives(payload, career.team);
 	const result = closedResult(career, closed.year);
-	const records = withClosedSeason(career.records, closed, career.team);
+	const records = withClosedSeason(career, closed);
 	const offers = preseasonDraw({ ...career, records }, opened);
 	const hired = handOver({
 		...career,

@@ -12,13 +12,8 @@ import {
 } from "./career.fixtures";
 import { seasonInput, updateOffers } from "./offer-flow";
 import { offerClubs, preseasonOffers, receivedFact } from "./offers";
-import {
-	maxOfferLevel,
-	reputationOf,
-	reputationOfFacts,
-	seasonRecord,
-	seasonRecords,
-} from "./reputation";
+import { maxOfferLevel, reputationOf, seasonRecord } from "./reputation";
+import { reputationOfFacts, seasonRecords } from "./reputation-facts";
 import {
 	careerContent,
 	parseCareer,

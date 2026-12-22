@@ -5,10 +5,9 @@ import {
 	maxOfferLevel,
 	REPUTATION_MAX,
 	reputation,
-	reputationOfFacts,
 	type SeasonRecord,
-	seasonRecords,
 } from "./reputation";
+import { reputationOfFacts, seasonRecords } from "./reputation-facts";
 
 // Plan 14 §6.2, R1 to R5: the manager's reputation is derived from the facts,
 // never saved: 40 % finishing places, 30 % titles and 30 % league level.

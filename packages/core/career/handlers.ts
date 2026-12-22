@@ -16,7 +16,7 @@ import {
 import { acceptOffer, declineOffer } from "./club-change";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
-import { updateOffers } from "./offer-flow";
+import { updateOffers, withClosedSeason } from "./offer-flow";
 import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
@@ -108,7 +108,9 @@ const orWait =
 		if (!career?.sacked) return playDay(state, payload);
 		if (offersToAnswer(career.offers, false).length)
 			return reject("wrong-action", { expected: "career.acceptOffer" });
-		if (!waitIsOver(career)) return playDay(state, payload);
+		// The day must be the next one, as in any season, to end the career.
+		const played = playDay(state, payload);
+		if (!played.ok || !waitIsOver(career)) return played;
 		const ended = "unemployed";
 		return {
 			ok: true,
@@ -132,7 +134,8 @@ function userBoard(career: Career, season: SeasonSession) {
 					career.verdicts.map(({ objective }) => objective),
 				)
 			: [];
-	if (!verdicts.length) return { changes: { season }, facts: [] };
+	if (!season.season || !verdicts.length)
+		return { changes: { season }, facts: [] };
 	const judged = { season, verdicts: [...career.verdicts, ...verdicts] };
 	const resolved = verdicts.map((verdict) => ({
 		type: "career.objectiveResolved",
@@ -145,6 +148,8 @@ function userBoard(career: Career, season: SeasonSession) {
 		changes: {
 			...judged,
 			season: withoutUser(season),
+			// What the club wins from here on is not the user's.
+			records: withClosedSeason(career, season.season),
 			sacked,
 			waitingSince: day,
 		},
@@ -184,7 +189,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 	{ commands: careerCommands, queries: careerQueries },
 	{
 		commands: {
-			"career.create": createCareer,
+			"career.create": unlessEnded(createCareer),
 			"career.enableSacking": unlessEnded(enableSacking),
 			"career.nextSeason": unlessEnded(nextSeason),
 			"career.acceptOffer": unlessEnded(acceptOffer),

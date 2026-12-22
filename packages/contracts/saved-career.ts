@@ -222,8 +222,9 @@ function closedSeasons(years: ReadonlySet<number>, year: number | undefined) {
 }
 
 /**
- * The career if its state, content and records are what this build writes, and every
- * series the season names has its own record; otherwise nothing. The rows of
+ * The career if its state, content and records are what this build writes, every
+ * series the season names has its own record and every open offer is of one of
+ * its teams; otherwise nothing. The rows of
  * closed seasons, `<year>:<id>` of a year before the season in play, are
  * checked as well, but only the season in play's records are kept. It keeps
  * the values it was given, so their keys keep their order: a career read back
@@ -238,6 +239,8 @@ export function checkSavedCareer({
 	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content)) return undefined;
 	const year = state.season.season?.year;
+	const teams = state.season.season?.graph.teams;
+	if (!state.offers.every(({ team }) => teams?.has(team))) return undefined;
 	const checked = new Map<string, SavedSeriesRecord>();
 	const closed = new Set<number>();
 	for (const [row, record] of records) {
