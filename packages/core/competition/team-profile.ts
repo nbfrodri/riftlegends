@@ -11,7 +11,9 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 	const info = season?.content.match.teams.find(({ id }) => id === team);
 	if (!season || !info)
 		return new QueryRejection({ code: "unknown-team", params: { team } });
-	const roster = season.content.content.players
+	const roster = (
+		season.content.roster?.players ?? season.content.content.players
+	)
 		.filter((player) => player.team === team)
 		.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 	const records = [...season.records.values()]

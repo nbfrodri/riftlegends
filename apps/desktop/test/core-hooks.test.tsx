@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, expect, test, vi } from "vitest";
+import { CareerSessionProvider } from "../src/renderer/careers/career-session";
 import {
 	CoreErrorMessage,
 	CoreProvider,
@@ -106,6 +107,56 @@ const countQuery = {
 	sessionId: 1,
 	params: {},
 } as const;
+
+function RosterViews({ sessionId }: { sessionId: number }) {
+	const base = { v: CONTRACT_VERSION, sessionId } as const;
+	useCoreQuery(
+		{ ...base, kind: "series.options", params: { content: "fictional" } },
+		{ affectedBy: () => false },
+	);
+	useCoreQuery(
+		{ ...base, kind: "content.database", params: { content: "fictional" } },
+		{ affectedBy: () => false },
+	);
+	useCoreQueries([
+		{ ...base, kind: "team.profile", params: { team: "forge" } },
+	]);
+	return null;
+}
+
+test("only career roster views refresh on player moves, including signings and releases", async () => {
+	const { api, emit } = fakeCore();
+	await renderWithCore(
+		<>
+			<CareerSessionProvider session={1} date="2026-01-01" content="fictional">
+				<RosterViews sessionId={1} />
+			</CareerSessionProvider>
+			<RosterViews sessionId={2} />
+			<RosterViews sessionId={3} />
+		</>,
+		api,
+		"en-US",
+		createQueryClient(),
+	);
+	expect(api.query).toHaveBeenCalledTimes(9);
+	for (const fact of [
+		{ type: "market.transferred", from: "forge", to: "shoal" },
+		{ type: "market.transferred", from: "shoal", to: null },
+		{ type: "market.transferred", from: null, to: "forge" },
+		{ type: "contract.expired", team: "forge" },
+		{ type: "players.retired", players: [{ player: "forge-top" }] },
+	]) {
+		api.query.mockClear();
+		await act(async () =>
+			emit([{ ...fact, player: "forge-top", position: 1 }]),
+		);
+		expect(api.query).toHaveBeenCalledTimes(3);
+		for (const kind of ["series.options", "content.database", "team.profile"])
+			expect(api.query).toHaveBeenCalledWith(
+				expect.objectContaining({ sessionId: 1, kind }),
+			);
+	}
+});
 
 function Counter({ enabled = true }: { enabled?: boolean }) {
 	const count = useCoreQuery(countQuery, {
@@ -226,6 +277,25 @@ test("a collected view fetches again on mount", async () => {
 	rerender(<Counter />);
 	await screen.findByText("0");
 	expect(api.query).toHaveBeenCalledTimes(2);
+});
+
+test("changing clubs refreshes the staff posts of the career's database (#1440)", async () => {
+	const { api, emit } = fakeCore();
+	await renderWithCore(
+		<CareerSessionProvider session={1} date="2026-01-01" content="fictional">
+			<RosterViews sessionId={1} />
+		</CareerSessionProvider>,
+		api,
+		"en-US",
+		createQueryClient(),
+	);
+	api.query.mockClear();
+	await act(async () =>
+		emit([{ type: "career.offerAccepted", position: 0, to: "shoal" }]),
+	);
+	expect(api.query).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ kind: "content.database" }),
+	);
 });
 
 const snapshots = [

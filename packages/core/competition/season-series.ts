@@ -1,5 +1,8 @@
+import { type AiContent, ROLES } from "@rift-legends/contracts";
+import { indexContent } from "../content/content-index";
 import { draftStateWith } from "../draft";
 import { aiTurn } from "../draft/ai-turn";
+import { fail } from "../draft/outcome";
 import {
 	type LoadedContent,
 	type SeriesState,
@@ -7,6 +10,25 @@ import {
 } from "../draft/series";
 import type { SeriesStage } from "../match/mental";
 import type { Emitted } from "../server/dispatcher";
+
+/** Apply the same chemistry rule to current and recorded lineups. Always
+ * start with the copied pairs so a return or replay can recover a pair. */
+export function lineupContent(
+	original: LoadedContent,
+	players: AiContent["players"],
+) {
+	const content = { ...original.content, players };
+	const { rosters } = indexContent(content);
+	const teams = original.match.teams.map((team) => {
+		const lineup = rosters.get(team.id);
+		const ids = new Set(Array.from(lineup?.values() ?? [], (p) => p.id));
+		const chemistry = team.chemistry.filter(
+			({ a, b }) => ids.has(a) && ids.has(b),
+		);
+		return { ...team, chemistry };
+	});
+	return { content, match: { ...original.match, teams } };
+}
 
 export type Fearless = "hard" | "soft" | "off";
 
@@ -39,6 +61,11 @@ export function startSeasonSeries(
 		readonly stage: SeriesStage;
 	},
 ) {
+	// A departure can leave a role without even a substitute. Neither the
+	// user nor the AI can start a series the match would be unable to play.
+	const { rosters } = indexContent(content);
+	if (fixture.teams.some((team) => rosters.get(team)?.size !== ROLES.length))
+		return fail("invalid-format", { path: "teams" });
 	return seriesCommands["series.start"](draftStateWith(content, match), {
 		teams: fixture.teams,
 		format: `bo${fixture.bestOf}`,

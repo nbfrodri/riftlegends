@@ -1,14 +1,18 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
 import { LeagueLogo } from "../../assets/league-logo";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
+import { useStaffCard } from "../../database/staff-dialog";
+import { StaffPosts } from "../../database/team-list";
 import { SeriesContentProvider } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
 import { useActiveSeason } from "../active-season";
-import { useSeasonOverview } from "../season";
+import { useContentDatabase, useSeasonOverview } from "../season";
 import { TeamChampions } from "./team-champions";
 import { TeamRoster } from "./team-roster";
 import { TeamSeriesList } from "./team-series";
@@ -42,6 +46,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { routes } = useActiveSeason();
+	const [view, setView] = useState<"roster" | "staff">("roster");
 	const overview = useSeasonOverview(sessionId);
 	const profile = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "team.profile", sessionId, params: { team } },
@@ -60,7 +65,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	const played = data.series.length > 0;
 	return (
 		<>
-			<Header profile={data} />
+			<Header profile={data} view={view} setView={setView} />
 			{played ? (
 				<TeamSummary profile={data} />
 			) : (
@@ -68,8 +73,12 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 			)}
 			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
 				<div className="flex min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)]">
-					<TeamRoster profile={data} sessionId={sessionId} />
-					{data.stats.champions.length > 0 && (
+					{view === "roster" ? (
+						<TeamRoster profile={data} sessionId={sessionId} />
+					) : (
+						<TeamStaff sessionId={sessionId} team={team} />
+					)}
+					{view === "roster" && data.stats.champions.length > 0 && (
 						<TeamChampions champions={data.stats.champions} />
 					)}
 				</div>
@@ -91,7 +100,34 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	);
 }
 
-function Header({ profile }: { profile: TeamProfile }) {
+function TeamStaff({ team, sessionId }: { team: string; sessionId: number }) {
+	const { data, error } = useContentDatabase(sessionId);
+	const { members, openStaff, staffCard } = useStaffCard(data);
+	if (error) return <CoreErrorMessage error={error} />;
+	return (
+		data && (
+			<div className="overflow-y-auto bg-panel p-3">
+				<StaffPosts
+					team={team}
+					members={members}
+					positions={data.staff?.positions}
+					onStaff={openStaff}
+				/>
+				{staffCard}
+			</div>
+		)
+	);
+}
+
+function Header({
+	profile,
+	view,
+	setView,
+}: {
+	profile: TeamProfile;
+	view: "roster" | "staff";
+	setView: (view: "roster" | "staff") => void;
+}) {
 	const { t } = useTranslation();
 	const { team } = profile;
 	return (
@@ -121,6 +157,16 @@ function Header({ profile }: { profile: TeamProfile }) {
 					</p>
 				</div>
 			</div>
+			<SegmentedControl
+				className="ms-4 self-center text-[13px]"
+				label={t("database.section")}
+				value={view}
+				onChange={setView}
+				options={[
+					{ value: "roster", label: t("competition.team.roster") },
+					{ value: "staff", label: t("database.tab.staff") },
+				]}
+			/>
 			<Back />
 		</header>
 	);

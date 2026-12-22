@@ -2,6 +2,7 @@ import {
 	careerCommands,
 	careerFacts,
 	checkSavedCareer,
+	contentDatabase,
 	parseCommand,
 	STAFF_ATTRIBUTES,
 	type StaffMember,
@@ -97,6 +98,10 @@ describe("P1 assigning a post", () => {
 			},
 		]);
 		expect(careerOf(game).staffPositions).toEqual({ forge: facts[0]?.after });
+		expect(
+			contentDatabase.parse(game.query("content.database", {})).staff?.positions
+				.forge,
+		).toEqual(facts[0]?.after);
 		for (const fact of facts) careerFacts.schema.parse(fact);
 	});
 

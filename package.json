@@ -2,7 +2,7 @@
 	"name": "rift-legends",
 	"private": true,
 	"type": "module",
-	"packageManager": "pnpm@12.29.0",
+	"packageManager": "pnpm@12.30.1",
 	"scripts": {
 		"postinstall": "pnpm --filter @rift-legends/desktop exec install-electron",
 		"dev": "pnpm --filter @rift-legends/desktop dev",

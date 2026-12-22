@@ -78,6 +78,20 @@ const career = (game: ReturnType<typeof careerCore>) => {
 };
 
 describe("career.nextSeason after the final stop", () => {
+	it("opens the new season with the offseason signing in the user's squad", () => {
+		const { game } = finishedCareer();
+		game.move({
+			type: "market.transferred",
+			player: "shoal-top",
+			from: "shoal",
+			to: "forge",
+		});
+		game.send("career.nextSeason", {});
+		expect(
+			game.query("team.profile", { team: "forge" }).players,
+		).toContainEqual(expect.objectContaining({ id: "shoal-top" }));
+	});
+
 	it("creates the next year's season with the same formats and teams, and a seed of its own", () => {
 		const { game, first } = finishedCareer();
 		const facts = game.send("career.nextSeason", {});

@@ -23,19 +23,25 @@ type Average = ContentDatabase["averages"][number];
 export function averageAttributes(
 	group: readonly Attributes[],
 ): Record<PlayerAttribute, number> {
+	return attributeMeans(PLAYER_ATTRIBUTES, group);
+}
+export function attributeMeans<K extends string>(
+	keys: readonly K[],
+	group: readonly Readonly<Record<K, number>>[],
+): Record<K, number> {
 	return Object.fromEntries(
-		PLAYER_ATTRIBUTES.map((key) => [
+		keys.map((key) => [
 			key,
 			roundHalfEven(
 				group.reduce((sum, player) => sum + player[key], 0),
 				group.length,
 			),
 		]),
-	) as Record<PlayerAttribute, number>;
+	) as Record<K, number>;
 }
 
 interface RatedPlayer {
-	team: string;
+	team: string | null;
 	role: Role;
 	sub: boolean;
 	attributes: Attributes;
@@ -61,7 +67,7 @@ export function roleAverages(
 ): Average[] {
 	const teamOf = new Map(teams.map((team) => [team.id, team]));
 	const groupsOf = (player: RatedPlayer) => {
-		const team = teamOf.get(player.team);
+		const team = player.team === null ? undefined : teamOf.get(player.team);
 		return {
 			league: team?.league,
 			region: team?.region,
