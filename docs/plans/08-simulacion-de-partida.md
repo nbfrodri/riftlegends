@@ -2254,7 +2254,7 @@ E24, 22-12-2026, `SIM_VERSION` **72**.
 - **El barón apenas ayudaba a cerrar.** Fuera de los 60 s tras ganar una pelea, los pros tiran 0,87 torres por minuto con el barón y 0,14 sin él; la simulación, 0,55 y 0,17. Con +90 pp tira 0,83.
 - **Doble cuenta.** La tasa pro sin pelea deja fuera lo que toma quien acaba de ganar una, pero la simulación la aplicaba también ahí.
 
-**La misma regla en los dos lados.** Las timelines y la simulación miden igual: la última pelea ganada, los vivos de ventaja al tomar algo (no las bajas de la pelea) y 60 s como mucho. Cada toma cuenta para una sola pelea. En el pro, 255 de los 1.702 barones de ganadores caen con el rival ya igualado: cuentan como barón sin pelea, porque la ventana de la simulación se cierra ahí.
+**La misma regla en los dos lados.** Las timelines y la simulación miden igual: la última pelea ganada, los vivos de ventaja al tomar algo (no las bajas de la pelea) y 60 s como mucho. Cada toma cuenta para una sola pelea. En el pro, 255 de los 1.702 barones de ganadores caen con el rival ya igualado o por delante: cuentan como barón sin pelea, porque la ventana de la simulación se cierra ahí.
 
 **Si no elige el barón y no hay nada más que tomar, no toma nada.** Se probó que fuera al barón: desde el 20:00 lo tomaba a 0,42 por minuto con ventaja (pro 0,28; sin ese cambio, 0,25) y las partidas con dos o más barones subían al 45,8 % (pro 36,1). Los pros tampoco toman nada tras el 30 % de las peleas ganadas por dos con el primer barón libre.
 
@@ -2264,23 +2264,23 @@ El oro ya pagaba la primera sangre. Las carreras guardadas reciben las reglas nu
 
 | Medida | Límite | Antes | Bloques 0, 4.000 y 8.000 |
 | --- | --- | --- | --- |
-| K35 primer barón P50 (min) | 24,9 ± 1 | 21,4 en los tres | 25,1, 25,1 y 25,0 |
+| K35 primer barón P50 (min) | 24,9 ± 1 | 21,4 en los tres | 25,0, 25,0 y 24,9 |
 | K35 primer barón P90 (min) | 30,2 ± 2 | 24,6, 24,6 y 24,7 | 30,1, 30,2 y 30,1 |
-| K35 barones por partida (nueva) | 1,40 ± 0,15 | sin medir | 1,35, 1,34 y 1,36 |
-| K35 partidas con dos o más barones (%, nueva) | 36,1 ± 5 | sin medir | 37,6, 37,4 y 38,7 |
-| K35 partidas con alma (%) | 47,8 ± 8 | 45,5, 44,2 y 45,5 | 43,1, 41,8 y 43,8 |
-| K19 barón con más vivos, control (%) | 61,8 ± 10 | 51,8, 51,8 y 51,2 | 65,5, 67,0 y 67,2 |
-| K16 oro total a los 30–34 min | mínimo 111.023 | 114,6k, 114,7k y 114,9k | 112,0k, 112,1k y 112,4k |
-| K16 ventaja del ganador, P90 | dentro | 16,9k, 17,3k y 17,1k | 16,5k, 16,5k y 16,6k |
-| K8 distancia entre notas por rol | 5 | 4,73, 4,88 y 4,96 | 4,74, 4,82 y 4,88 |
+| K35 barones por partida (nueva) | 1,40 ± 0,15 | sin medir | 1,35, 1,34 y 1,37 |
+| K35 partidas con dos o más barones (%, nueva) | 36,1 ± 5 | sin medir | 38,1, 37,3 y 38,9 |
+| K35 partidas con alma (%) | 47,8 ± 8 | 45,5, 44,2 y 45,5 | 42,8, 42,5 y 43,8 |
+| K19 barón con más vivos, control (%) | 61,8 ± 10 | 51,8, 51,8 y 51,2 | 54,8, 55,8 y 55,7 |
+| K16 oro total a los 30–34 min | mínimo 111.023 | 114,6k, 114,7k y 114,9k | 112,2k, 112,2k y 112,5k |
+| K16 ventaja del ganador, P90 | dentro | 16,9k, 17,3k y 17,1k | 16,5k, 16,2k y 16,3k |
+| K8 distancia entre notas por rol | 5 | 4,73, 4,88 y 4,96 | 4,81, 4,86 y 4,84 |
 
-En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 119 a 105. El K9 de tempo contra escalado vuelve a cumplir en el bloque 0.
+En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 119 a 104. El K9 de tempo contra escalado vuelve a cumplir en el bloque 0.
 
-**Lo que empeora:** pool de control, P90 de la cuota de bajas del mid (6,3, 7,0 y 6,6 pp → 6,6 en los tres; máximo 6,5) y del jungla en el bloque 8.000 (7,1 → 7,6; máximo 7,5); y la parte de los pentakills que hace el ADC (50,8 → 49,6 % de unos 250; mínimo 50, error típico de 3).
+**Lo que empeora:** pool de control, P90 de la cuota de bajas del jungla en el bloque 8.000 (7,1 → 7,6; máximo 7,5; ya fallaba en los otros dos), y la parte de los pentakills que hace el ADC (50,8 → 49,8 % de unos 260; mínimo 50, error típico de 3).
 
-**Robos de barón:** bajan de 37 a 7 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora casi todos llegan tras una. No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 138). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
+**Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
 
-**Fallos esperados:** el tope baja de 22 a 17. El P90 del mid en control queda como fallo esperado hasta #1255. El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 da 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
+**Fallos esperados:** el tope baja de 22 a 16. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
