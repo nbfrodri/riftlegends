@@ -341,3 +341,19 @@ export function withObjectiveRules(json: string): string {
 	rules.plays = { ...own.parse(rules.plays), baron: BARON_PLAYS };
 	return JSON.stringify(copy);
 }
+
+// The v22 migration (plan 08, #540): how often a won lane ends in a kill.
+// Frozen like the migration.
+
+/** Chance, per 10,000, that a won bot lane kills: the pros' before 14:00. */
+const LANE_KILL = 1570;
+
+/** The content copy with the lane kills of #540, whatever it had. */
+export function withLaneKills(json: string): string {
+	const copy = rulesSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	const own = z.looseObject({}).optional();
+	rules.plays = { ...own.parse(rules.plays), soloKill: LANE_KILL };
+	return JSON.stringify(copy);
+}
