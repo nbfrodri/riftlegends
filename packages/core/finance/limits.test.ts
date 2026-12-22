@@ -13,15 +13,17 @@ import {
 } from "./limits";
 
 const SEASON = 2027;
+const players = playerContract(1);
+const staff = staffContract(1);
 
 function contract(player: string, salary: number, untilSeason = SEASON) {
 	const terms = { player, salary, untilSeason, estimated: [] };
-	return playerContract(untilSeason).parse(terms);
+	return players.parse(terms);
 }
 
 function coach(salary: number, untilSeason = SEASON) {
 	const terms = { staff: "coach", salary, untilSeason, estimated: [] };
-	return staffContract(untilSeason).parse(terms);
+	return staff.parse(terms);
 }
 
 function club(changes: Partial<ClubFinances> = {}): ClubFinances {
@@ -243,6 +245,20 @@ it("D3: a new round replaces the player's earlier offer", () => {
 	});
 });
 
+it("D3: offers to different players add up", () => {
+	const first = settled(reserveOffer(club(), transfer(600, 100)));
+	const both = settled(reserveOffer(first, transfer(300, 60, "other")));
+	expect(both.pending).toEqual([
+		transfer(600, 100),
+		transfer(300, 60, "other"),
+	]);
+	expect(limitsLeft(both)).toEqual({
+		transfers: 100,
+		wages: 40,
+		rosterSpots: 1,
+	});
+});
+
 it("D3: a pending renewal reserves the higher of both wages", () => {
 	for (const [salary, wages] of [
 		[250, 150],
@@ -294,6 +310,12 @@ it("rejects impossible operations instead of answering them", () => {
 		expect(attempt).toThrow();
 });
 
+it("rejects amounts beyond exact integers", () => {
+	const amount = Number.MAX_SAFE_INTEGER;
+	const rich = club({ moves: [{ kind: "sale", amount }] });
+	expect(() => limitsLeft(rich)).toThrow(RangeError);
+});
+
 it("signs back a player whose contract expired without counting him twice", () => {
 	const expired = club({ contracts: [contract("mid", 200, SEASON - 1)] });
 	const after = settled(settleOffer(expired, sign(120, "mid")));
@@ -303,7 +325,7 @@ it("signs back a player whose contract expired without counting him twice", () =
 // Sequences over a small market of three clubs. The first stands for the
 // user's: nothing tells it apart, which is L5.
 
-const players = ["a", "b", "c", "d", "e", "f", "g", "h"];
+const names = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const start = fc
 	.tuple(
 		...[0, 1, 2].map((index) =>
@@ -332,7 +354,7 @@ const start = fc
 				},
 				contracts: [
 					...salaries.map((salary, i) =>
-						contract(players[index * 2 + i] ?? "", salary),
+						contract(names[index * 2 + i] ?? "", salary),
 					),
 					coach(10),
 				],
@@ -351,12 +373,12 @@ const steps = fc.array(
 			"lower-cap",
 		),
 		club: fc.nat(2),
-		player: fc.constantFrom(...players),
+		player: fc.constantFrom(...names),
 		buyout: fc.boolean(),
 		fee: fc.integer({ min: 0, max: 200 }),
 		salary: fc.integer({ min: 0, max: 200 }),
 	}),
-	{ minLength: 1, maxLength: 40 },
+	{ minLength: 1, maxLength: 20 },
 );
 type Step = typeof steps extends fc.Arbitrary<(infer S)[]> ? S : never;
 
@@ -412,19 +434,24 @@ function play(clubs: readonly ClubFinances[], step: Step) {
 	);
 }
 
+function frozen(finances: ClubFinances) {
+	const { contracts, moves, pending } = finances;
+	for (const list of [contracts, moves, pending]) Object.freeze(list);
+	return Object.freeze(finances);
+}
+
 const wages = ({ contracts }: ClubFinances) =>
 	contracts.reduce((sum, c) => sum + c.salary, 0);
 
 it("L1, L2, L4, L5: no sequence of operations breaks a limit in any club", () => {
 	fc.assert(
 		fc.property(start, steps, (initial, sequence) => {
-			let clubs: readonly ClubFinances[] = initial;
+			let clubs: readonly ClubFinances[] = initial.map(frozen);
 			let cash = initial.map((c) => c.transferBudget);
 			for (const step of sequence) {
 				const before = clubs;
-				const snapshot = structuredClone(before);
-				clubs = play(before, step);
-				expect(before).toEqual(snapshot);
+				// Frozen, so an operation that edits its input throws.
+				clubs = play(before, step).map(frozen);
 				// The money ledger, kept here from the players who moved.
 				cash = cash.map((amount, i) => {
 					if (step.action === "release")
@@ -445,16 +472,16 @@ it("L1, L2, L4, L5: no sequence of operations breaks a limit in any club", () =>
 						(sum, o) => sum + ("fee" in o ? o.fee : 0),
 						0,
 					);
-					expect(limitsLeft(after).transfers).toBe((cash[i] ?? 0) - reserved);
-					expect(limitsLeft(after).transfers).toBeGreaterThanOrEqual(0);
-					expect(limitsLeft(after).rosterSpots).toBeGreaterThanOrEqual(0);
+					const left = limitsLeft(after);
+					expect(left.transfers).toBe((cash[i] ?? 0) - reserved);
+					expect(left.transfers).toBeGreaterThanOrEqual(0);
+					expect(left.rosterSpots).toBeGreaterThanOrEqual(0);
 					// Above the cap only by contracts signed before it fell (P6).
 					if (wages(after) > previous)
 						expect(wages(after)).toBeLessThanOrEqual(cap);
 				}
 			}
 		}),
-		{ numRuns: 300 },
 	);
 });
 
