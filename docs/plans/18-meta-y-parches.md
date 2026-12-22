@@ -84,10 +84,10 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| M18 | **Lectura = real + sesgo + error:** la fuerza leída es la real (mezcla de la anterior y la nueva según el avance), más el sesgo de su región, más su error, todo en [pasos de tier](#pasos-de-tier); el desglose dice cuánto pone cada parte (las cifras exactas, solo en tests y depuración) | Avance 0: la del parche anterior. Primer parche de la carrera: avance completo |
+| M18 | **Lectura = real + sesgo + error:** la fuerza leída es la real (mezcla de la anterior y la nueva según el avance), más el sesgo de su región, más su error, todo en [pasos de tier](#pasos-de-tier); el desglose dice cuánto pone cada parte (las cifras exactas, solo en tests y depuración) | Avance 0: un campeón que el parche no cambia se lee igual que antes; uno que cambia parte de su fuerza anterior, con su error nuevo. Primer parche de la carrera: avance completo |
 | M19 | **Mejor staff, menos error** (propiedad): con más calidad de análisis, el error medio nunca sube | Análisis 0 y 100 |
 | M20 | **Avance con la práctica** (propiedad): cada partida oficial y cada scrim en el parche suben el avance, más con mejor análisis; nunca pasa de 1 | Equipo sin partidas en todo el parche |
-| M21 | **Error estable dentro del parche:** el error de un equipo con un campeón sale de `metaReading` con (equipo, parche, campeón, rol); misma lectura cada vez que se pide | Recargar la carrera a mitad del parche |
+| M21 | **El error dura hasta que un parche cambia al campeón** (decisión del usuario, 22-12): sale de `metaReading` con (rol, último parche que cambió su fuerza en ese rol, equipo, campeón). Misma lectura cada vez que se pide, y en los parches que no lo tocan | Misma fuerza en los parches 0 y 1: misma lectura de todos. Recargar la carrera a mitad del parche |
 | M22 | **Entradas:** la calidad de análisis sale del staff real (plan 29): la media de Lectura del meta y Análisis de su mejor analista o head coach. Sin plan 20, la práctica son solo las partidas oficiales | Sin head coach ni analistas: análisis 50 |
 | M23 | **Lectura del usuario = la de su staff:** las vistas de la carrera nunca devuelven la fuerza real ni la lectura de otro equipo | #997 da a las vistas solo tiers (`readTiers`). La comprobación sobre los DTO llega con ellos: draft (#998) y Meta (#1000) |
 
@@ -108,7 +108,7 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| M31 | La pantalla **Meta** de la carrera muestra la tier list del staff por rol, con su confianza en palabras (baja, media, alta) y lo que cambió desde el parche anterior. Cada campeón que cambió de tier en el último parche lleva una flecha verde hacia arriba si su lectura subió y roja hacia abajo si bajó, con el cambio en el tooltip (por ejemplo «Subió de B a A en el parche 3»); es la lectura del staff, no la fuerza real, y se compara con el parche anterior (decisión del usuario, 15-12; se implementa con #1000) | Primer día de un parche: confianza baja |
+| M31 | La pantalla **Meta** de la carrera muestra la tier list del staff por rol, con su confianza en palabras (baja, media, alta) y lo que cambió desde el parche anterior. Cada campeón que cambió de tier en el último parche lleva una flecha verde hacia arriba si su lectura subió y roja hacia abajo si bajó, con el cambio en el tooltip (por ejemplo «Subió de B a A en el parche 3»); es la lectura del staff, no la fuerza real, y se compara con el parche anterior (decisión del usuario, 15-12; se implementa con #1000). Como el error dura (M21), un parche solo mueve a los campeones que cambia, a los que ganan o ceden plaza por ellos y a los que se siguen leyendo mejor con la práctica | Primer día de un parche: confianza baja |
 | M32 | El día del parche, las notas se ven en Inicio y en Meta; es una parada de «Continuar» | Parche sin cambios para los campeones de la plantilla |
 | M33 | En el draft de la carrera, el tier del pool es el de la lectura del staff; en el draft rápido, el del contenido | Cambiar de modo sin reiniciar |
 | M34 | En la página de cada liga (Competición), una pestaña **Estilo** muestra lo que esa liga juega más y menos que la media y sus identidades, con las partidas de la carrera | Liga sin partidas todavía: el dato real del inicio |
@@ -152,7 +152,7 @@ Como la presencia sale de lo que **creen** los equipos y la tasa de victoria de 
 ```
 real visto  = pasos_anterior + (pasos_nuevo − pasos_anterior) × avance
 lectura     = real visto + sesgo de su región + error        (todo en pasos de tier)
-error       = tirada en [−A, A] de metaReading(equipo, parche, campeón, rol), con A = amplitud(análisis)
+error       = tirada en [−A, A] de metaReading(rol, último cambio, equipo, campeón), con A = amplitud(análisis)
 avance      = min(1, notas + práctica × ritmo(análisis))
 ```
 
@@ -164,11 +164,10 @@ avance      = min(1, notas + práctica × ritmo(análisis))
 paso = (tiers desde D, con D = 1 … S+ = 6) × 10.000 − puesto dentro del tier × 10.000 / campeones del tier
 ```
 
-- **Ejemplo:** en un tier A de tres campeones, 40.000, 36.667 y 33.333. El mejor S+ está en 60.000 y todo D, entre 0 y 10.000.
+- **Ejemplo:** en un tier A de tres campeones, 40.000, 36.667 y 33.333. Los que empatan a fuerza comparten la media de sus puestos, para que el id no dé ventaja. El mejor S+ está en 60.000 y todo D, entre 0 y 10.000.
 - **Es la misma medida del pipeline** al calcular los sesgos regionales: puesto dentro del tier, no distancia de presencia. Solo cuenta el orden, así que sin sesgo ni error la lectura da exactamente los tiers reales.
 - **Cada parche se convierte por separado** y se mezclan los pasos, no la presencia.
 - **Tope:** el sesgo se recorta a ±1 paso al leerlo. El límite es sobre la lectura: el tier final sale de los cupos y depende también de cómo se lean los demás.
-
 
 - **Notas:** todos parten del mismo avance inicial, porque las notas dicen la dirección de cada cambio.
 - **Entradas externas** (interfaz para otros planes):
@@ -179,8 +178,11 @@ paso = (tiers desde D, con D = 1 … S+ = 6) × 10.000 − puesto dentro del tie
 | `practice` | Partidas en el parche, en punto fijo (10.000 = 1 oficial) | Partidas oficiales | Más scrims ponderados (plan 20) |
 
 - **Tier leído:** cupos sobre la lectura, igual que el real. La IA sigue viendo tiers, así que la calibración de #468 vale.
-- **Desglose:** `ai.decided` dice que el tier es «según su staff». Las cifras exactas de las partes (real, sesgo y error) solo salen en tests y en la herramienta de depuración, nunca en una vista (M23).
+- **Desglose:** `ai.decided` dice que el tier es «según su staff». Las cifras exactas de las partes (real, sesgo y error) solo salen en tests y en la herramienta de depuración, nunca en una vista (M23). #998 y #1000 lo comprueban sobre los DTO que creen.
 - **No se guarda:** se calcula con la semilla de la carrera, así que recargar da la misma. Cambiar de analista a mitad de parche encoge o agranda los mismos errores, no los sortea de nuevo.
+- **Qué es un cambio:** que el parche mueva la **fuerza real** del campeón en ese rol. No lo es cambiar de tier por cupos porque se movió otro, ni un ajuste que no la mueve porque ya estaba en su límite. Cambiar en un rol no toca los demás.
+- **Quién lo guarda:** la lectura recibe `lastChange`, el parche del último cambio por rol y campeón; quien no está no ha cambiado desde el parche 0. El estado de #993 no lo lleva: lo añade #994 al aplicar cada parche y lo guarda #999. #998 no lo necesita, porque la carrera sigue en el parche 0.
+- **El error ya no se va solo:** por eso pesa más la revelación de los cinco peor leídos (M28b). #999 debe decidir qué pasa con el error de un campeón revelado (por ejemplo, si el staff lo corrige o lo mantiene hasta su próximo cambio).
 
 #### Dónde se ve la lectura
 
@@ -188,12 +190,11 @@ Lo construye #1000 en **Meta** (y el tier, también en el pool y la ficha de cam
 
 | Línea | Qué muestra | De dónde sale |
 | --- | --- | --- |
-| Fuerza real | Un **rango** de tiers («entre B y A»), nunca el tier exacto | Lectura − sesgo ± amplitud |
 | Gusto de tu región | Dirección y tamaño en palabras («La LEC lo valora algo más») | `bias` |
 | Error de tu staff | Un **rango** en tiers («hasta medio tier arriba o abajo») y quién lee el meta | `amplitude` y `metaAnalysis.reader` |
 | Seguimiento del parche | En palabras: solo las notas, a medias o completo | `progress` |
 
-El rango no revela la fuerza real: sale de la lectura y de la amplitud, nunca de `seen` ni de `error`. Hasta que el avance es completo, es el rango de lo que el equipo **ha visto** del parche, y la línea de seguimiento lo avisa.
+**La fuerza real no sale, ni como rango:** «lectura − sesgo ± amplitud» la contiene siempre, y con un staff de análisis 100 es un solo tier más de la mitad de las veces. Nadie la ve hasta que cierra el parche ([decisión 6](#9-decisiones-del-usuario-03-12-2026)). Por lo mismo, el gusto y el error van en palabras, sin la cifra.
 
 ### Cómo la usa cada sistema
 
@@ -242,7 +243,7 @@ El rango no revela la fuerza real: sale de la lectura y de la amplitud, nunca de
 | Snapshot por liga con picks, vetos y roles | Estilos regionales |
 | Detección de identidades (plan 08) | Sesgo por identidad |
 | `pnpm calibrate` (#468) | Medir que el sesgo mejora el top 3 por liga (M16) |
-| Nota del coach y dificultad (plan 07) | Calidad de análisis provisional |
+| Atributos y puestos del staff (plan 29) | Calidad de análisis |
 | Hechos de las series (plan 13) | Estadísticas de cada parche |
 | Migraciones y `career.upgraded` (#730) | Carreras guardadas |
 | Ficha de campeón y pool del draft | Mostrar el tier leído |
@@ -264,12 +265,12 @@ Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997, que van en 
 | --- | --- | --- | --- | --- | --- |
 | 1 | [#992](https://github.com/nbfrodri/riftlegends/issues/992) `feat(data-pipeline)`: publish champion power with its tier | `area:data-pipeline` | M1 | — | No |
 | 2 | [#993](https://github.com/nbfrodri/riftlegends/issues/993) `feat(core)`: champion power, quota tiers and the patch-zero career state | `area:meta` | M1–M3, M29 (migración) | #992 | No |
-| 3 | [#994](https://github.com/nbfrodri/riftlegends/issues/994) `feat(core)`: seeded patches that nerf what dominates and buff the forgotten | `area:meta` | M4–M8, M10 | #993 | No |
+| 3 | [#994](https://github.com/nbfrodri/riftlegends/issues/994) `feat(core)`: seeded patches that nerf what dominates and buff the forgotten | `area:meta` | M4–M8, M10; `lastChange` (M21) | #993 | No |
 | 4 | [#995](https://github.com/nbfrodri/riftlegends/issues/995) `feat(match)`: matches read the true patch tier | `area:match` | M9, M2 | #993 | No (si un golden se mueve, sí) |
 | 5 | [#996](https://github.com/nbfrodri/riftlegends/issues/996) `feat(data-pipeline)`: regional styles from real per-league picks and bans | `area:data-pipeline` | M11–M15 | — | No |
 | 6 | [#997](https://github.com/nbfrodri/riftlegends/issues/997) `feat(core)`: each team's meta reading with region bias and staff error | `area:meta` | M18–M23 | #993, #996 | No |
 | 7 | [#998](https://github.com/nbfrodri/riftlegends/issues/998) `feat(draft)`: the draft AI drafts with its team's reading | `area:draft` | M24–M27, M16, M30 | #997 | **Sí** |
-| 8 | [#999](https://github.com/nbfrodri/riftlegends/issues/999) `feat(core)`: patches on the career calendar | `area:career` | M28, M28b, M29 | #994, #998 | **Sí** |
+| 8 | [#999](https://github.com/nbfrodri/riftlegends/issues/999) `feat(core)`: patches on the career calendar | `area:career` | M28, M28b (y el error de los revelados), M29 | #994, #998 | **Sí** |
 | 9 | [#1000](https://github.com/nbfrodri/riftlegends/issues/1000) `feat(desktop)`: Meta section, patch notes and the staff's tier in the draft | `area:ui` | M31–M33, M35; capturas | #999 | No |
 | 10 | [#1001](https://github.com/nbfrodri/riftlegends/issues/1001) `feat(desktop)`: league style tab in Competition | `area:ui` | M34, M35 | #996 | No |
 | 11 | [#1002](https://github.com/nbfrodri/riftlegends/issues/1002) `feat(core)`: regional styles drift between seasons | `area:meta` | M17 | #997 y la segunda temporada (Fase 6) | **Sí** |

@@ -49,6 +49,12 @@ export interface MetaReader {
 export interface PatchPair {
 	readonly current: MetaState;
 	readonly previous?: MetaState | undefined;
+	/**
+	 * The last patch that moved the true power of each champion in each role;
+	 * one it leaves out has not changed since the career started. A tier that
+	 * moves by quota alone is not a change.
+	 */
+	readonly lastChange?: ByRole<number> | undefined;
 }
 
 /** How a team reads a champion in a role, in tier steps (10,000 = one tier). */
@@ -79,12 +85,16 @@ export function readingProgress(analysis: number, practice: number): number {
 	return min(SCALE, NOTES_PROGRESS + roundHalfEven(practice * pace, SCALE));
 }
 
-/** The team's error with a champion, the same all the patch (M21). */
+/**
+ * The team's error with a champion in a role, drawn when a patch changes it
+ * and kept until the next one that does (M21). The small words go first: one
+ * near the end of the seed would tie the draws of a champion's roles.
+ */
 function errorOf(
 	{ careerSeed, team }: MetaReader,
-	patch: number,
 	champion: string,
 	role: Role,
+	changedIn: number,
 	amplitude: number,
 ): number {
 	const teamId = idWords(team);
@@ -92,12 +102,12 @@ function errorOf(
 	const seed = deriveSeed(
 		careerSeed,
 		SCOPES.metaReading,
+		ROLES.indexOf(role),
+		changedIn,
 		teamId.length,
 		...teamId,
-		patch,
 		championId.length,
 		...championId,
-		ROLES.indexOf(role),
 	);
 	return roundHalfEven(int(createRng(seed), -SCALE, SCALE) * amplitude, SCALE);
 }
@@ -105,7 +115,7 @@ function errorOf(
 /** The reading of the meta of one team (M18). */
 export function metaReading(
 	reader: MetaReader,
-	{ current, previous }: PatchPair,
+	{ current, previous, lastChange }: PatchPair,
 	champions: Champions,
 ): MetaReading {
 	const amplitude = WORST_ERROR - ERROR_PER_POINT * reader.analysis;
@@ -116,6 +126,7 @@ export function metaReading(
 		const counts = tierCountsIn(champions, role);
 		const after = tierSteps(current.power[role], counts);
 		const before = previous && tierSteps(previous.power[role], counts);
+		const changes = lastChange?.[role];
 		const biases = new Map(
 			reader.style.champions
 				.filter((entry) => entry.role === role)
@@ -126,7 +137,13 @@ export function metaReading(
 				const from = before?.get(id) ?? to;
 				const seen = from + roundHalfEven((to - from) * progress, SCALE);
 				const bias = clamp(biases.get(id) ?? 0, -REGION_CAP, REGION_CAP);
-				const error = errorOf(reader, current.patch, id, role, amplitude);
+				const error = errorOf(
+					reader,
+					id,
+					role,
+					changes?.get(id) ?? 0,
+					amplitude,
+				);
 				return [id, { seen, bias, error, steps: seen + bias + error }];
 			}),
 		);

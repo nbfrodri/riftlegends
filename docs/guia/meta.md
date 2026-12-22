@@ -53,7 +53,7 @@ Las ligas se parecen en el ritmo (de 0,79 a 0,91 bajas por minuto y de 32 a 34 m
 
 | Qué | Cómo |
 | --- | --- |
-| Error | De ±1 tier con el peor análisis a ±0,25 con el mejor. El staff no corrige el sesgo de tu región: es el estilo de tu equipo |
+| Error | De ±1 tier con el peor análisis a ±0,25 con el mejor. El error con un campeón dura hasta que un parche lo cambia: si tu staff lo lee mal, lo seguirá leyendo mal. El staff no corrige el sesgo de tu región: es el estilo de tu equipo |
 | Retraso tras un parche | Las notas dan una primera lectura; cada partida oficial (y cada scrim, con el plan 20) la acerca a la real, más rápido con mejor análisis |
 | Confianza | La pantalla **Meta** la dice en palabras: baja, media o alta |
 | Revelación | Al cerrar un parche, las notas del siguiente dicen los 5 campeones que tu staff más sobrevaloró o infravaloró |
