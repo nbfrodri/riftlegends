@@ -76,6 +76,12 @@ export function person(link: string, display?: string) {
 	return { id, name: handle(display ?? bare) };
 }
 
+/** A row to cache: the player's link may hold a legal name, so only its id stays. */
+export const hashLink = (row: CargoRow) => ({
+	...row,
+	Link: row.Link ? person(row.Link).id : null,
+});
+
 /** Maps a Leaguepedia link to a snapshot player id (exact, then ignoring case). */
 export function idResolver(ids: Iterable<string>) {
 	const exact = new Set(ids);
