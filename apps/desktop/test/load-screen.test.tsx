@@ -927,7 +927,10 @@ async function restoring() {
 	careers.backup(id, "month-2026-03", "2026-03-01", "2026-11-21T10:00:00Z");
 	const apis = careers.apis();
 	const restore = apis.careers.restore.getMockImplementation();
-	const { promise, resolve: release } = Promise.withResolvers<void>();
+	let release = () => {};
+	const promise = new Promise<void>((resolve) => {
+		release = resolve;
+	});
 	apis.careers.restore.mockImplementation(async (career, copy) => {
 		await promise;
 		return restore?.(career, copy) as never;

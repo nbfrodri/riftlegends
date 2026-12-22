@@ -1,4 +1,4 @@
-import type { CareerBackup } from "@rift-legends/contracts";
+import type { CareerBackup, CareerStatus } from "@rift-legends/contracts";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -13,8 +13,9 @@ import { useCareerBackups, useRestoreBackup } from "./careers";
 import { Fact, formatGameDate, formatMoment } from "./fact";
 
 // «Copias» (plan 28, B4 and B5): the copies of a career it may restore, each
-// with its game date and when it was saved. «Restaurar» asks first; the career
-// then goes back to the copy and the current one becomes the safety copy.
+// with its game date and when it was saved. «Restaurar» asks first and says
+// whether it can be undone; the career then goes back to the copy. Until the
+// host answers, nothing else in the dialog acts and it stays open (#1830).
 
 /** What each safety copy is; every other copy is a monthly one. */
 const kinds: Record<
@@ -25,11 +26,25 @@ const kinds: Record<
 	"safety-migrate": "careers.backups.migrate",
 };
 
+type Restorable = Exclude<CareerStatus, "unreadable">;
+
+/** What becomes of the current career: only a sound one is kept (#1549). */
+const outcomes = {
+	ok: "careers.backups.confirm.description",
+	upgrade: "careers.backups.confirm.description",
+	"too-new": "careers.backups.confirm.description.too-new",
+	damaged: "careers.backups.confirm.description.damaged",
+} as const satisfies Record<Restorable, string>;
+
 function BackupRow({
 	backup,
+	status,
+	disabled,
 	restore,
 }: {
 	backup: CareerBackup;
+	status: Restorable;
+	disabled: boolean;
 	restore: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -52,12 +67,12 @@ function BackupRow({
 				</dl>
 			</div>
 			<AlertDialog>
-				<AlertDialogTrigger variant="secondary">
+				<AlertDialogTrigger variant="secondary" disabled={disabled}>
 					{t("careers.backups.restore")}
 				</AlertDialogTrigger>
 				<AlertDialogContent
 					title={t("careers.backups.confirm.title", { date })}
-					description={t("careers.backups.confirm.description", { date })}
+					description={t(outcomes[status], { date })}
 				>
 					<AlertDialogCancel>
 						{t("careers.confirmDelete.cancel")}
@@ -75,6 +90,7 @@ function BackupRow({
 export function BackupsDialog({
 	career,
 	name,
+	status,
 	trigger,
 	disabled,
 	onRestored,
@@ -82,6 +98,8 @@ export function BackupsDialog({
 	career: string;
 	/** The career's name, for the title. */
 	name: string;
+	/** As the list shows it: it says what restoring does to it. */
+	status: Restorable;
 	/** «Copias», or «Restaurar copia» for a damaged career. */
 	trigger: string;
 	disabled: boolean;
@@ -92,6 +110,7 @@ export function BackupsDialog({
 	const [open, setOpen] = useState(false);
 	const backups = useCareerBackups(career, open);
 	const restore = useRestoreBackup();
+	const restoring = restore.isPending;
 	const copies = backups.data;
 
 	const body = (
@@ -102,7 +121,13 @@ export function BackupsDialog({
 				</div>
 			)}
 			{copies?.length === 0 && (
-				<p className="text-muted">{t("careers.backups.empty")}</p>
+				<p className="text-muted">
+					{t(
+						status === "damaged"
+							? "careers.backups.noneValid"
+							: "careers.backups.empty",
+					)}
+				</p>
 			)}
 			{copies && copies.length > 0 && (
 				<ul aria-label={t("careers.backups")} className="flex flex-col gap-2">
@@ -110,7 +135,11 @@ export function BackupsDialog({
 						<BackupRow
 							key={backup.copy}
 							backup={backup}
-							restore={() =>
+							status={status}
+							disabled={restoring}
+							restore={() => {
+								// The confirmation can be clicked again while it fades.
+								if (restoring) return;
 								restore.mutate(
 									{ id: career, copy: backup.copy },
 									{
@@ -119,8 +148,8 @@ export function BackupsDialog({
 											onRestored();
 										},
 									},
-								)
-							}
+								);
+							}}
 						/>
 					))}
 				</ul>
@@ -137,6 +166,7 @@ export function BackupsDialog({
 		<AlertDialog
 			open={open}
 			onOpenChange={(next) => {
+				if (restoring) return;
 				setOpen(next);
 				if (!next) restore.reset();
 			}}
@@ -150,7 +180,10 @@ export function BackupsDialog({
 				description={t("careers.backups.description")}
 				body={body}
 			>
-				<AlertDialogCancel disabled={restore.isPending}>
+				<p role="status" className="mr-auto self-center text-muted">
+					{restoring && t("careers.backups.restoring")}
+				</p>
+				<AlertDialogCancel disabled={restoring}>
 					{t("careers.backups.close")}
 				</AlertDialogCancel>
 			</AlertDialogContent>
