@@ -13,48 +13,62 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed, idWords } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 
-/** The player's prospects at a club. Levels are whole points from 0 to 100. */
-interface Club {
+/** What a club offers anyone. Levels are whole points from 0 to 100. */
+export interface Prospects {
 	readonly team: string;
 	readonly teamLevel: number;
 	readonly titleContender: boolean;
 	readonly internationalContender: boolean;
-	/** Best other player at the position, or null for a vacancy. */
-	readonly rivalLevel: number | null;
 	readonly sameRegion: boolean;
 	readonly speaksLanguage: boolean;
+}
+
+/** The player's prospects at a club. */
+interface Club extends Prospects {
+	/** Best other player at the position, or null for a vacancy. */
+	readonly rivalLevel: number | null;
 	readonly residency: "local" | "resident" | "import";
 }
 
-interface CurrentClub
-	extends Club,
-		Pick<PlayerContract, "salary" | "untilSeason"> {
+/** The contract someone has now. */
+export interface Employment
+	extends Pick<PlayerContract, "salary" | "untilSeason"> {
 	readonly yearsAtClub: number;
+}
+
+interface CurrentClub extends Club, Employment {
 	readonly requestsMet: number;
 }
 
-export interface PlayerSituation {
-	readonly player: PlayerContract["player"];
+/** What the answer reads of anyone, player or staff. */
+export interface Situation {
 	readonly seed: number;
 	readonly season: number;
 	/** Window index in the season, 0 for the offseason. */
 	readonly window: number;
-	readonly level: number;
 	readonly age: number;
+	readonly baseThreshold: number;
+}
+
+export interface PlayerSituation extends Situation {
+	readonly player: PlayerContract["player"];
+	readonly level: number;
 	readonly personality: PlayerPersonality;
 	/**
 	 * Yearly salary his market value earns: the value times the salary share of
 	 * his league (plan 30, C3), never the value itself, which is a transfer price.
 	 */
 	readonly fairSalary: Money;
-	readonly baseThreshold: number;
 	readonly current: CurrentClub | null;
 }
 
-export interface PlayerOffer extends Club {
-	readonly id: string;
+export interface Terms {
 	readonly salary: Money;
 	readonly years: number;
+}
+
+export interface PlayerOffer extends Club, Terms {
+	readonly id: string;
 	readonly rules: LeagueRules;
 	/**
 	 * Both totals exclude this player, including on renewal, and the club's
@@ -64,15 +78,15 @@ export interface PlayerOffer extends Club {
 	readonly rosterSize: number;
 }
 
-function thresholdFor(situation: PlayerSituation, team: string) {
-	const player = idWords(situation.player);
+function thresholdFor(situation: Situation, person: string, team: string) {
+	const words = idWords(person);
 	const seed = deriveSeed(
 		situation.seed,
 		SCOPES.market,
 		situation.season,
 		situation.window,
-		player.length,
-		...player,
+		words.length,
+		...words,
 		...idWords(team),
 	);
 	return situation.baseThreshold + int(createRng(seed), -3, 3);
@@ -81,22 +95,23 @@ function thresholdFor(situation: PlayerSituation, team: string) {
 /** Offers last from one to three years (plan 17, market extension). */
 const MAX_YEARS = 3;
 
-function legalOffer(offer: PlayerOffer, ceiling: Money) {
-	// The roster minimum applies at the window close, while vacancies can
-	// still be filled one by one during the window. Import slots limit the
-	// starters, so the lineup applies them (plan 17, market decision D6).
-	return (
-		Number.isSafeInteger(offer.years) &&
-		offer.years > 0 &&
-		offer.years <= MAX_YEARS &&
-		Number.isSafeInteger(offer.salary) &&
-		offer.salary >= offer.rules.minimumSalary &&
-		offer.salary <= ceiling &&
-		offer.rosterSize < offer.rules.maxRosterSize
-	);
-}
+/** What is left under the league's cap for one salary. */
+export const capRoom = (salaryCap: Money | undefined, payroll: Money) =>
+	salaryCap === undefined ? Number.MAX_SAFE_INTEGER : salaryCap - payroll;
 
-function ambition(club: Club) {
+export const legalTerms = (
+	{ salary, years }: Terms,
+	minimum: Money,
+	ceiling: Money,
+) =>
+	Number.isSafeInteger(years) &&
+	years > 0 &&
+	years <= MAX_YEARS &&
+	Number.isSafeInteger(salary) &&
+	salary >= minimum &&
+	salary <= ceiling;
+
+function ambition(club: Prospects) {
 	return (
 		club.teamLevel +
 		(club.titleContender ? 5 : 0) +
@@ -108,18 +123,16 @@ function minutes(level: number, club: Club) {
 	return club.rivalLevel === null || level >= club.rivalLevel ? 10 : -10;
 }
 
-function home(club: Club) {
-	return (
-		(club.sameRegion ? 4 : 0) +
-		(club.speaksLanguage ? 4 : 0) -
-		(club.residency === "import" ? 4 : 0)
-	);
+function home(club: Prospects) {
+	return (club.sameRegion ? 4 : 0) + (club.speaksLanguage ? 4 : 0);
 }
 
-// Each step is 5% of the midpoint between his current and his fair salary.
+const importCost = (club: Club) => (club.residency === "import" ? -4 : 0);
+
+// Each step is 5% of the midpoint between the current and the fair salary.
 // A free agent has only the fair salary as a reference. Cap the upside so
 // some sporting disadvantages cannot be bought off.
-function salaryScale({ current, fairSalary }: PlayerSituation) {
+function salaryScale(fairSalary: Money, current: Employment | null) {
 	const reference = max(
 		1,
 		current ? fairSalary + idiv(current.salary - fairSalary, 2) : fairSalary,
@@ -132,22 +145,21 @@ function salaryScale({ current, fairSalary }: PlayerSituation) {
 	};
 }
 
-function factors(
-	situation: PlayerSituation,
-	offer: PlayerOffer,
-	salaryPoints: number,
+/** Points of each factor before the salary; `own` is what each kind adds. */
+export function factors(
+	situation: Situation,
+	offer: Prospects & Terms,
+	current: (Prospects & Employment) | null,
+	own: Readonly<Record<"minutes" | "home" | "loyalty", number>>,
 ): Record<DecisionFactor, number> {
-	const { current } = situation;
 	const remaining = current ? current.untilSeason - situation.season + 1 : 1;
 	const extraYears = offer.years - remaining;
-	const attachment = current ? current.yearsAtClub + current.requestsMet : 0;
+	const attachment = (current?.yearsAtClub ?? 0) + own.loyalty;
 	return {
-		money: salaryPoints + extraYears,
+		money: extraYears,
 		ambition: ambition(offer) - (current ? ambition(current) : 50),
-		minutes:
-			minutes(situation.level, offer) -
-			(current ? minutes(situation.level, current) : 0),
-		home: home(offer) - (current ? home(current) : 0),
+		minutes: own.minutes,
+		home: home(offer) - (current ? home(current) : 0) + own.home,
 		loyalty: current?.team === offer.team ? attachment : -attachment,
 		stability: extraYears * (situation.age >= 25 ? 4 : -4),
 	};
@@ -167,29 +179,38 @@ function response(
 	return { answer: "counter", ask: scale.minimum(target) } as const;
 }
 
-/** Plan 17 P1–P6. Only legal offers reach the player. The threshold is
- * internal to the core; the visible explanation is the weighted components. */
-export function decidePlayerOffer(
-	situation: PlayerSituation,
-	offer: PlayerOffer,
-) {
-	const ceiling =
-		offer.rules.salaryCap === undefined
-			? Number.MAX_SAFE_INTEGER
-			: offer.rules.salaryCap - offer.payroll;
-	if (!legalOffer(offer, ceiling)) return { answer: "league-rule" } as const;
-
-	const scale = salaryScale(situation);
-	const scores = factors(situation, offer, scale.points(offer.salary));
-	const { weights } = PLAYER_PERSONALITIES[situation.personality];
-	const components = DECISION_FACTORS.map((factor) => ({
-		factor,
-		weight: weights[factor],
-		// Keep zero canonical even for a negative preference.
-		points: scores[factor] === 0 ? 0 : scores[factor] * weights[factor],
-	}));
+/**
+ * The answer to a legal offer, the same for players and staff (plan 29, R4).
+ * The threshold is internal to the core; the visible explanation is the
+ * weighted components.
+ */
+export function answerOffer(input: {
+	readonly situation: Situation;
+	readonly person: string;
+	readonly team: string;
+	readonly salary: Money;
+	readonly fairSalary: Money;
+	readonly current: Employment | null;
+	/** From `factors`, before the salary. */
+	readonly scores: Readonly<Record<DecisionFactor, number>>;
+	readonly weights: Readonly<Record<DecisionFactor, number>>;
+	/** The highest salary the league allows. */
+	readonly ceiling: Money;
+}) {
+	const { scores, weights, salary } = input;
+	const scale = salaryScale(input.fairSalary, input.current);
+	const components = DECISION_FACTORS.map((factor) => {
+		const score =
+			scores[factor] + (factor === "money" ? scale.points(salary) : 0);
+		return {
+			factor,
+			weight: weights[factor],
+			// Keep zero canonical even for a negative preference.
+			points: score === 0 ? 0 : score * weights[factor],
+		};
+	});
 	const utility = components.reduce((sum, c) => sum + c.points, 0);
-	const threshold = thresholdFor(situation, offer.team);
+	const threshold = thresholdFor(input.situation, input.person, input.team);
 	return {
 		components,
 		utility,
@@ -198,10 +219,44 @@ export function decidePlayerOffer(
 			threshold - utility,
 			weights.money,
 			scale,
-			offer.salary,
-			ceiling,
+			salary,
+			input.ceiling,
 		),
 	};
+}
+
+/** Plan 17 P1–P6. Only legal offers reach the player. */
+export function decidePlayerOffer(
+	situation: PlayerSituation,
+	offer: PlayerOffer,
+) {
+	const { current, level, fairSalary } = situation;
+	const { rules } = offer;
+	const ceiling = capRoom(rules.salaryCap, offer.payroll);
+	// The roster minimum applies at the window close, while vacancies can
+	// still be filled one by one during the window. Import slots limit the
+	// starters, so the lineup applies them (plan 17, market decision D6).
+	if (
+		!legalTerms(offer, rules.minimumSalary, ceiling) ||
+		offer.rosterSize >= rules.maxRosterSize
+	)
+		return { answer: "league-rule" } as const;
+
+	return answerOffer({
+		situation,
+		person: situation.player,
+		team: offer.team,
+		salary: offer.salary,
+		fairSalary,
+		current,
+		scores: factors(situation, offer, current, {
+			minutes: minutes(level, offer) - (current ? minutes(level, current) : 0),
+			home: importCost(offer) - (current ? importCost(current) : 0),
+			loyalty: current?.requestsMet ?? 0,
+		}),
+		weights: PLAYER_PERSONALITIES[situation.personality].weights,
+		ceiling,
+	});
 }
 
 /** P7. Keep each explanation in input order, even when the player stays free. */
