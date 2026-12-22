@@ -29,11 +29,10 @@ import {
 	DAMAGE_SHARE,
 	DEATH_SHARE,
 	GOLD_SHARE,
-	KILL_SHARE,
-	PARTICIPATION,
 	PIT_SIDE_PRO,
 	PRO_DPM,
 	PRO_GOLD,
+	proShares,
 	VISION_30,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
@@ -1352,13 +1351,23 @@ describe.each(POOLS)(
 				["P10", 1],
 				["P90", 2],
 			] as const;
+			// The control pool's top is judged against the pro carry tops (#1255,
+			// #1811): a carry top scores 23.8 % of the kills, not the 18.3 % of
+			// the whole role.
+			const pros = proShares(pool);
 			for (const role of ROLES) {
 				// Edges are 1/16 steps of a team's kills; 6.5 admits one step over 6 (#401).
 				// The jungle edge is 7.5 (6.5 before #528): with players down more kills fit in a game
 				// (#528), which lifts the floor of its P10 a step (pro P10 is 0).
 				const kinds = [
-					["kill share", false, KILL_SHARE, 3.5, role === "jungle" ? 7.5 : 6.5],
-					["participation", true, PARTICIPATION, 6, 9],
+					[
+						"kill share",
+						false,
+						pros.killShare,
+						3.5,
+						role === "jungle" ? 7.5 : 6.5,
+					],
+					["participation", true, pros.participation, 6, 9],
 				] as const;
 				for (const [kind, assists, pro, mean, edge] of kinds) {
 					for (const [stat, i] of STATS) {
@@ -1382,8 +1391,8 @@ describe.each(POOLS)(
 							!assists &&
 							stat === "P90";
 						// The top's kill share P90 in the control pool too since E18
-						// (#1471): 7.15 on 1,000 games, 4.3 on 4,000; measured on 4,000,
-						// approved by the user (20-12, #1825).
+						// (#1471): 7.15 on 1,000 games, 4.3 on 4,000, against the whole
+						// role; measured on 4,000, approved by the user (20-12, #1825).
 						const topP90 =
 							pool === "control" &&
 							role === "top" &&
