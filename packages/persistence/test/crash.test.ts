@@ -72,6 +72,7 @@ interface Want {
 	exportDone: boolean;
 	/** The first import (`c2`) and the positions it may have. */
 	imported: readonly number[] | undefined;
+	importDone: boolean;
 }
 
 const COPY = /^(safety|safety-migrate|month-\d{4}-(0[1-9]|1[0-2]))\.sqlite$/;
@@ -159,6 +160,7 @@ function checkCareers(dir: string, want: Want) {
 	}
 	const ids = listed.map(({ id }) => id);
 	if (want.created) expect(ids).toContain("c1");
+	if (want.importDone) expect(ids).toContain("c2");
 	const c1 = listed.find(({ id }) => id === "c1");
 	if (c1?.status === "ok") expect(c1.name).toBe(label.name);
 
@@ -236,6 +238,7 @@ async function play(root: string, ops: readonly Op[]) {
 		exported: undefined,
 		exportDone: false,
 		imported: undefined,
+		importDone: false,
 	};
 	const into = mkdtempSync(join(tmpdir(), "rift-crash-"));
 	arm(root, into, () => ({ ...want }));
@@ -294,6 +297,7 @@ async function play(root: string, ops: readonly Op[]) {
 			} else if (want.exported && want.imported === undefined) {
 				want.imported = want.exported;
 				library.import("c2", exportFile);
+				want.importDone = true;
 			}
 		}
 		file.close();
@@ -359,8 +363,14 @@ describe("a career killed at any write (#975)", () => {
 		let into: string | undefined;
 		try {
 			const saves = [1, 2, 3, 4].map((n) => ({ kind: "save" as const, n }));
-			const played = await play(root, [...saves, { kind: "export" }]);
+			const played = await play(root, [
+				...saves,
+				{ kind: "export" },
+				{ kind: "import" },
+				{ kind: "save", n: 1 },
+			]);
 			into = played.into;
+			expect(played.images.some(({ want }) => want.importDone)).toBe(true);
 			for (const { dir, want } of played.images) {
 				checkCareers(dir, want);
 				checkRecovery(dir, want);
