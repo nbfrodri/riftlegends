@@ -38,11 +38,16 @@ export function spellTimers(
 	return timers;
 }
 
-/** Each player's ultimate at `second`, the same way as the spells (#1183). */
+/**
+ * Each player's ultimate at `second`, the same way as the spells (#1183). A
+ * hextech dragon of the minute shortens the ones of its side from its second,
+ * to what the `next` snapshot says (#911).
+ */
 export function ultTimers(
 	snapshot: MapSnapshot,
 	facts: MatchView["facts"],
 	second: number,
+	next?: MapSnapshot,
 ): Map<string, UltTimer> {
 	const timers = new Map<string, UltTimer>();
 	snapshot.players.forEach((line, i) => {
@@ -56,6 +61,7 @@ export function ultTimers(
 				"ult",
 				facts,
 				second,
+				next?.players[i]?.ultReadyAt,
 			),
 		);
 	});
@@ -75,24 +81,35 @@ function readyAfterEvents(
 	resource: string,
 	facts: MatchView["facts"],
 	second: number,
+	/** The deadline the next snapshot has: a hextech dragon may have cut it. */
+	nextReadyAt?: number,
 ): UltTimer {
 	const side = index < roles.length ? "blue" : "red";
 	const role = roles[index % roles.length];
-	const cast = facts
-		.flatMap((fact) =>
-			fact.type === "match.event"
-				? (fact.spent?.[side] ?? [])
-						.filter((s) => s.role === role && s.resource === resource)
-						.map((s) => ({
-							minute: fact.minute,
-							at: (fact.minute - 1) * 60 + fact.second,
-							readyAt: s.readyAt,
-						}))
-				: [],
+	const told = facts.flatMap((fact) =>
+		fact.type === "match.event"
+			? [{ ...fact, at: (fact.minute - 1) * 60 + fact.second }]
+			: [],
+	);
+	const cast = told
+		.flatMap(({ spent, minute, at }) =>
+			(spent?.[side] ?? [])
+				.filter((s) => s.role === role && s.resource === resource)
+				.map((s) => ({ minute, at, readyAt: s.readyAt })),
 		)
 		.filter(({ at }) => at <= second)
 		.at(-1);
-	const back = cast && cast.minute > minute ? cast.readyAt : readyAt;
+	const full = cast && cast.minute > minute ? cast.readyAt : readyAt;
+	const hastened = told.some(
+		(e) =>
+			e.drake === "hextech" &&
+			e.side === side &&
+			e.minute > minute &&
+			e.at <= second &&
+			e.at >= (cast?.at ?? 0),
+	);
+	// A later cast in the minute has a later deadline: the next one is not his.
+	const back = hastened ? Math.min(full, nextReadyAt ?? full) : full;
 	if (back <= second) return {};
 	const readyIn = back - second;
 	return cast && cast.readyAt >= back

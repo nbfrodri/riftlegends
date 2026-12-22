@@ -8,8 +8,11 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { roundHalfEven } from "../math/int";
+import { createRng } from "../rng/streams";
+import { stepWindow } from "./contests/conversion";
 import { edge } from "./contests/edge";
 import { objectiveBonuses } from "./contests/objectives";
+import { ultHaste } from "./drakes";
 import { levelIn } from "./experience";
 import { matchSetup } from "./fixtures/setup";
 import { hasteOf, itemsIn } from "./items";
@@ -63,6 +66,8 @@ const sum = (drakes: readonly Drake[], contest: Contest) =>
 const drake = fc.constantFrom(...DRAKES);
 /** Up to three dragons a side, so neither has a soul. */
 const noSoul = fc.array(drake, { maxLength: 3 });
+/** Four dragons for one side, its soul, and up to three for the other. */
+const withSoul = fc.array(drake, { minLength: 4, maxLength: 4 });
 const contest = fc.constantFrom(...CONTESTS);
 
 describe("O11 · each drake weighs in its own contests, once", () => {
@@ -156,13 +161,22 @@ describe("O12 · a dragon more never costs its side, and sides mirror", () => {
 
 	it("turns the dragons and the soul round when the sides swap them", () => {
 		fc.assert(
-			fc.property(noSoul, noSoul, contest, (blue, red, [kind, lane]) => {
-				for (const key of ["dragons", "soul"]) {
-					expect(causeOf(holding(blue, red), key, kind, lane)).toBe(
-						0 - causeOf(holding(red, blue), key, kind, lane),
+			fc.property(
+				fc.oneof(noSoul, withSoul),
+				noSoul,
+				contest,
+				(blue, red, [kind, lane]) => {
+					for (const key of ["dragons", "soul"]) {
+						expect(causeOf(holding(blue, red), key, kind, lane)).toBe(
+							0 - causeOf(holding(red, blue), key, kind, lane),
+						);
+					}
+					const soul = blue.length === 4 ? rules.soul[blue[3] as Drake] : null;
+					expect(causeOf(holding(blue, red), "soul", kind, lane)).toBe(
+						soul?.[kind] ?? 0,
 					);
-				}
-			}),
+				},
+			),
 		);
 	});
 });
@@ -188,12 +202,16 @@ describe("O13 · the elder does not depend on the type", () => {
 /** The second of minute 15 the contests of these tests are played at. */
 const AT = gameSecond(15, 0);
 
-/** `state` with every player of `side` at level 11 and the ultimate back at `readyAt`. */
+/** `state` with every ultimate of `side`, cast with the haste it has now, back at `readyAt`. */
 function cooling(state: MatchState, side: Side, readyAt: number): MatchState {
 	const players = Object.fromEntries(
 		ROLES.map((role) => [
 			role,
-			{ ...state[side].players[role], ultReadyAt: readyAt },
+			{
+				...state[side].players[role],
+				ultReadyAt: readyAt,
+				ultHaste: ultHaste(state, side, role),
+			},
 		]),
 	) as MatchState[Side]["players"];
 	return { ...state, [side]: { ...state[side], players } };
@@ -246,9 +264,9 @@ describe("O13b · hextech hastens the ultimates", () => {
 
 	it("shortens what is left of a cooldown when a hextech dragon falls", () => {
 		const before = cooling(
-			cooling(holding(["hextech"]), "blue", AT + 100),
+			cooling(holding(["hextech"]), "blue", AT + 200),
 			"red",
-			AT + 100,
+			AT + 200,
 		);
 		const after = applyEvents(before, [dragonTaken("blue", "hextech")]);
 		for (const role of ROLES) {
@@ -258,14 +276,47 @@ describe("O13b · hextech hastens the ultimates", () => {
 			);
 			const old = 100 + items + rules.hextechHaste;
 			expect(after.blue.players[role].ultReadyAt).toBe(
-				AT + roundHalfEven(100 * old, old + rules.hextechHaste),
+				AT + roundHalfEven(200 * old, old + rules.hextechHaste),
 			);
-			expect(after.red.players[role].ultReadyAt).toBe(AT + 100);
+			expect(after.red.players[role].ultReadyAt).toBe(AT + 200);
 		}
 	});
 
+	// Finding of the E23 review: an item bought during the cooldown took part in
+	// the cut, and plan 08 (#339) keeps items to the uses after them.
+	it("cuts it by the haste it was cast with, not by an item bought since", () => {
+		const event: MatchEvent = {
+			...dragonTaken("blue", "ocean"),
+			kind: "fight",
+			zone: "lane-mid",
+			spent: {
+				blue: [{ role: "mid", resource: "ult", readyAt: AT + 200 }],
+				red: [],
+			},
+		};
+		delete event.drake;
+		const cast = applyEvents(holding([]), [event]);
+		const haste = (state: MatchState) =>
+			hasteOf(itemsIn(state, "blue", "mid"), state.context.rules.items);
+		const rich = {
+			...cast,
+			blue: { ...cast.blue, banked: ROLES.map(() => 12_000) },
+		};
+		expect(haste(cast)).toBe(0);
+		expect(haste(rich)).toBeGreaterThan(0);
+		const once = applyEvents(rich, [dragonTaken("blue", "hextech")]);
+		const { hextechHaste } = rules;
+		const first = roundHalfEven(200 * 100, 100 + hextechHaste);
+		expect(once.blue.players.mid.ultReadyAt).toBe(AT + first);
+		// The next one cuts what is left with the haste the first one gave.
+		const twice = applyEvents(once, [dragonTaken("blue", "hextech")]);
+		expect(twice.blue.players.mid.ultReadyAt).toBe(
+			AT + roundHalfEven(first * (100 + hextechHaste), 100 + 2 * hextechHaste),
+		);
+	});
+
 	it("leaves the cooldowns as they were with another type, or a ready ultimate", () => {
-		const before = cooling(holding([]), "blue", AT + 100);
+		const before = cooling(holding([]), "blue", AT + 200);
 		const after = applyEvents(before, [dragonTaken("blue", "ocean")]);
 		expect(after.blue.players).toEqual(before.blue.players);
 		const ready = cooling(holding([]), "blue", AT - 5);
@@ -312,6 +363,43 @@ describe("O13c · dragon vengeance (#912)", () => {
 			expect(vengeanceOf(soul, kind, "blue")).toBe(0);
 			expect(vengeanceOf(soul, kind, "red")).toBe(0);
 		}
+	});
+
+	// Finding of the E23 review: the dragon a won fight goes for left it out.
+	it("counts too when the winner of a fight goes for the dragon", () => {
+		const until = AT + 60;
+		const contested = (blue: readonly Drake[], red: readonly Drake[]) => {
+			const state = holding(blue, red);
+			const down = { respawnAt: until, diedAt: AT - 5 };
+			const { top, mid } = state.red.players;
+			return {
+				...state,
+				objectives: { ...state.objectives, dragon: 0 },
+				red: {
+					...state.red,
+					players: {
+						...state.red.players,
+						top: { ...top, ...down },
+						mid: { ...mid, ...down },
+					},
+				},
+				window: { side: "blue", at: AT, until, lead: 2, started: true },
+			} satisfies MatchState;
+		};
+		const vengeance = (blue: readonly Drake[], red: readonly Drake[]) =>
+			Array.from({ length: 40 }, (_, seed) =>
+				stepWindow(contested(blue, red), createRng(seed)).events.find(
+					(e) => e.kind === "dragon",
+				),
+			)
+				.filter((e) => e !== undefined)
+				.map(
+					(e) => e.causes.find((c) => c.key === "dragonVengeance")?.points ?? 0,
+				);
+		const taken = vengeance(["ocean"], ["cloud", "infernal"]);
+		expect(taken.length).toBeGreaterThan(0);
+		expect(new Set(taken)).toEqual(new Set([rules.vengeance]));
+		expect(new Set(vengeance([], []))).toEqual(new Set([0]));
 	});
 
 	it("makes three against none harder for the side with three", () => {

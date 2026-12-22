@@ -1,9 +1,8 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { min } from "../math";
 import { roundHalfEven } from "../math/int";
-import { drakeHaste } from "./drakes";
+import { ultHaste } from "./drakes";
 import { levelIn } from "./experience";
-import { hasteOf, itemsIn } from "./items";
 import { isAlive } from "./player-state";
 import { playerPoints, type Weights } from "./presence";
 import type { Contest } from "./profile";
@@ -63,14 +62,14 @@ const rankOf = (state: MatchState, side: Side, role: Role) =>
  * dragons (#911).
  */
 function readyAfter(state: MatchState, side: Side, role: Role, second: number) {
-	const { rules } = state.context;
-	const haste =
-		hasteOf(itemsIn(state, side, role), rules.items) +
-		drakeHaste(rules.drakes, state[side].drakes);
 	const rank = rankOf(state, side, role) as 1 | 2 | 3;
 	return (
 		second +
-		ultCooldown(state.context[side].ultimates[role].tenths, rank, haste)
+		ultCooldown(
+			state.context[side].ultimates[role].tenths,
+			rank,
+			ultHaste(state, side, role),
+		)
 	);
 }
 
