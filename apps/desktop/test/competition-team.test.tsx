@@ -53,7 +53,11 @@ describe("team page (U8)", () => {
 				name: "Portrait of Emberjaw",
 			}),
 		).toBeTruthy();
+		// The position goes with the name: its own column cut the names (#1935).
 		expect(within(rows[0] as HTMLElement).getByText("Top")).toBeTruthy();
+		expect(
+			within(roster).queryByRole("columnheader", { name: "Role" }),
+		).toBeNull();
 		// The level is colored and also read out.
 		expect(within(rows[0] as HTMLElement).getByText("90")).toBeTruthy();
 		expect(within(rows[0] as HTMLElement).getByText("High")).toBeTruthy();
