@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { catalogUrl, communityDragonPatch, readCatalog } from "./champions.ts";
 import { Client } from "./client.ts";
+import { writeContractEnds } from "./contract-ends.ts";
 import { history } from "./history.ts";
 import { internationals } from "./internationals.ts";
 import { writeItemBuilds } from "./item-builds.ts";
@@ -59,7 +60,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|contracts|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -226,6 +227,14 @@ try {
 			logStaff(
 				await secondDivisionStaffRoles(staffOptions),
 				"Second-division staff",
+			);
+		} else if (positionals[0] === "contracts") {
+			const result = await writeContractEnds(
+				imageOptions,
+				await snapshotSeason(outputDir),
+			);
+			console.log(
+				`Contract ends: ${result.players} players and ${result.staff} staff of ${result.people} people`,
 			);
 		} else if (positionals[0] === "leagues") {
 			const result = await writeLeagueLogos(imageOptions);
