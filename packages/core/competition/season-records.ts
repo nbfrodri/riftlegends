@@ -127,7 +127,7 @@ const lastReplays = new WeakMap<
 /** The same starters play every game of a series. A later transfer can
  * change either lineup, even leaving a former starter without a club. */
 function replayContent(set: SeasonContent, record: SeriesRecord) {
-	if (!set.roster) return set;
+	if (!set.roster?.players) return set;
 	const teams = new Map(
 		record.games[0]?.lines.map((line) => [line.player, line.team]),
 	);

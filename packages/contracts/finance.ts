@@ -7,11 +7,18 @@ import { ROLES } from "./roles";
 export const money = z.int().nonnegative();
 export type Money = z.output<typeof money>;
 
+const agreedTerms = {
+	salary: money,
+	untilSeason: z.int().positive(),
+	buyout: money.exactOptional(),
+};
+/** What a fact tells of a contract signed in the career: nothing estimated. */
+export const signedContract = z.strictObject(agreedTerms);
+
 function contractTerms(currentSeason: number) {
 	return {
-		salary: money,
-		untilSeason: z.int().positive().min(currentSeason),
-		buyout: money.exactOptional(),
+		...agreedTerms,
+		untilSeason: agreedTerms.untilSeason.min(currentSeason),
 		estimated: z.array(z.enum(["salary", "untilSeason", "buyout"])),
 	};
 }

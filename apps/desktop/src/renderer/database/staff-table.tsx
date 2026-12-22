@@ -21,25 +21,32 @@ export type Staff = NonNullable<ContentDatabase["staff"]>;
 export function staffRows(data?: ContentDatabase) {
 	const teams = new Map(data?.teams.map((team) => [team.id, team]));
 	return (data?.staff?.members ?? []).map((member) => {
-		const team = teams.get(member.team);
+		const team = member.team === null ? undefined : teams.get(member.team);
 		return {
 			...member,
 			handle: member.name,
-			teamName: team?.name ?? member.team,
+			teamName: team?.name ?? member.team ?? "",
 			...(team?.league && { league: team.league }),
 			level: member.levels[member.knownRole.role],
 		};
 	});
 }
 export type Member = ReturnType<typeof staffRows>[number];
-function knownRole({ knownRole: post }: StaffMember, t: Translate) {
+function knownRole(
+	{ knownRole: post }: Pick<StaffMember, "knownRole">,
+	t: Translate,
+) {
 	const label = t(`staff.role.${post.role}`);
 	return post.role === "positionalCoach"
 		? `${label} (${t(`market.role.${post.position}`)})`
 		: label;
 }
 /** The role read from the source; an estimated one says so (plan 29, D2). */
-export function KnownRole({ member }: { member: StaffMember }) {
+export function KnownRole({
+	member,
+}: {
+	member: Pick<StaffMember, "knownRole" | "estimated">;
+}) {
 	const { t } = useTranslation();
 	const role = knownRole(member, t);
 	return member.estimated?.includes("role") ? (
