@@ -50,7 +50,7 @@ export const readMeta = (db: DatabaseSync) => {
 		!isText(row.game_date)
 	)
 		return undefined;
-	const status: Exclude<CareerStatus, "damaged"> =
+	const status: Exclude<CareerStatus, "damaged" | "unreadable"> =
 		version === SCHEMA_VERSION
 			? "ok"
 			: version < SCHEMA_VERSION

@@ -303,6 +303,21 @@ describe("a delete whose career file stays (#1835)", () => {
 		expect(list()[1]).toMatchObject({ copies: 0 });
 	});
 
+	it("lists the rest when a file is in the place of a damaged career's copies", () => {
+		killed("c1");
+		writeFileSync(file("broken"), "not a career");
+		mkdirSync(backups(), { recursive: true });
+		writeFileSync(join(backups(), "broken"), "a file");
+		expect(careerLibrary(folder()).list()).toEqual([
+			expect.objectContaining({ id: "c1", status: "ok" }),
+			{ id: "broken", status: "damaged", size: 12, copies: null },
+		]);
+		expect(console.error).toHaveBeenCalledWith(
+			"Could not count the copies of broken",
+			expect.objectContaining({ code: "ENOTDIR" }),
+		);
+	});
+
 	it("does not say a damaged career has no copies while a mark holds them", () => {
 		killed("c1");
 		copyIn(mark(), "safety");
