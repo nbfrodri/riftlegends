@@ -113,16 +113,17 @@ describe("the candidates of a patch", () => {
 		expect([...found.forgotten, ...found.others]).not.toContain("c top");
 	});
 
-	it("skips who has no room to move", () => {
+	it("skips who has nobody to pass in its role", () => {
 		const zero = patchZero(champions);
 		const at = (id: string, power: number): MetaState => ({
 			...zero,
 			power: { ...zero.power, mid: new Map(zero.power.mid).set(id, power) },
 		});
 		const nerfed = { a: [90, 45, 20], b: even, d: even } as const;
-		expect(find(nerfed, 200, at("a", 1)).dominant).toEqual(["a mid"]);
-		expect(find(nerfed, 200, at("a", 0)).dominant).toEqual([]);
-		expect(find({ b: even }, 200, at("a", 10000)).forgotten).not.toContain(
+		expect(find(nerfed).dominant).toEqual(["a mid"]);
+		expect(find(nerfed, 200, at("a", 1)).dominant).toEqual([]);
+		expect(find({ b: even }).forgotten).toContain("a mid");
+		expect(find({ b: even }, 200, at("a", 9999)).forgotten).not.toContain(
 			"a mid",
 		);
 	});

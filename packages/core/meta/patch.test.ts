@@ -85,28 +85,27 @@ describe("a patch (M4, M7)", () => {
 		}
 	});
 
-	it("moves the power of who it changes, and of nobody else", () => {
+	it("moves who it changes, and keeps the order of everyone else", () => {
 		fc.assert(
 			fc.property(seed, (careerSeed) => {
 				const { meta, fact } = patchOf(careerSeed);
 				expect(meta.patch).toBe(1);
 				for (const role of ROLES) {
-					const steps = new Map(
+					const [before, after] = [zero.power[role], meta.power[role]];
+					const changed = new Set(
 						fact.changes
 							.filter((change) => change.role === role)
-							.map(({ champion, step }) => [champion, step]),
+							.map(({ champion }) => champion),
 					);
-					expect([...meta.power[role].keys()]).toEqual([
-						...zero.power[role].keys(),
-					]);
-					for (const [id, power] of meta.power[role]) {
-						const moved = power - (zero.power[role].get(id) ?? 0);
-						const step = steps.get(id) ?? 0;
-						expect(moved > 0).toBe(step > 0);
-						expect(moved < 0).toBe(step < 0);
-						expect(power).toBeGreaterThanOrEqual(0);
-						expect(power).toBeLessThanOrEqual(10000);
-						expect(Number.isInteger(power)).toBe(true);
+					expect([...after.keys()]).toEqual([...before.keys()]);
+					const rest = [...before]
+						.filter(([id]) => !changed.has(id))
+						.sort(([, a], [, b]) => b - a);
+					for (const [i, [id, low]] of rest.slice(1).entries()) {
+						const [above, high] = rest[i] as [string, number];
+						const gap = (after.get(above) ?? 0) - (after.get(id) ?? 0);
+						expect(gap > 0).toBe(high > low);
+						expect(gap).toBeGreaterThanOrEqual(0);
 					}
 				}
 			}),

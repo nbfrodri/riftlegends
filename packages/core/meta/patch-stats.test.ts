@@ -51,26 +51,27 @@ describe("the statistics of a patch", () => {
 	});
 
 	it("shares the bans of a champion among its roles as its picks", () => {
-		const flexed = ended(blue, { ...red, mid: "Orianna" });
+		const orianna = { ...red, mid: "Orianna" };
+		const flexed = ended(blue, orianna);
+		const without = ended({ ...blue, top: "Ornn" }, orianna);
 		const stats = countGames(NO_GAMES, [
 			flexed,
 			flexed,
-			ended({ ...blue, top: "Ornn" }, { ...red, mid: "Orianna" }),
-			ended({ ...blue, top: "Ornn", mid: "Gnar" }, { ...red, mid: "Orianna" }),
-			...Array.from({ length: 3 }, () => ban("Gnar")),
+			ended({ ...blue, top: "Ornn", mid: "Gnar" }, orianna),
+			...Array.from({ length: 3 }, () => [ban("Gnar"), without]).flat(),
 		]);
-		// Two games on top, one in mid and three bans in four games.
+		// Two games on top, one in mid and three bans in six games.
 		expect(presenceIn(stats, "Gnar", "top")).toEqual({
 			picks: 2,
 			wins: 2,
 			contested: 4,
-			presence: 10000,
+			presence: 6667,
 		});
 		expect(presenceIn(stats, "Gnar", "mid")).toEqual({
 			picks: 1,
 			wins: 1,
 			contested: 2,
-			presence: 5000,
+			presence: 3333,
 		});
 	});
 
@@ -89,10 +90,30 @@ describe("the statistics of a patch", () => {
 			});
 	});
 
+	it("counts the bans of a game when it ends", () => {
+		const drafting = countGames(NO_GAMES, [
+			ban("Poppy"),
+			ended(blue, red),
+			ban("Poppy"),
+			ban("Azir"),
+		]);
+		expect(presenceIn(drafting, "Poppy", "top").presence).toBe(10000);
+		expect(presenceIn(drafting, "Azir", "mid").presence).toBe(10000);
+		expect(drafting.bans.get("Azir")).toBeUndefined();
+		const over = countGames(drafting, [ended({ ...blue, mid: "Ahri" }, red)]);
+		expect(over.bans.get("Poppy")).toBe(2);
+		expect(presenceIn(over, "Poppy", "top").presence).toBe(10000);
+		expect(presenceIn(over, "Azir", "mid").presence).toBe(10000);
+	});
+
 	it("gives no presence without games", () => {
 		expect(presenceIn(NO_GAMES, "Azir", "mid").presence).toBe(0);
-		expect(
-			presenceIn(countGames(NO_GAMES, [ban("Azir")]), "Azir", "mid").presence,
-		).toBe(0);
+		const drafting = countGames(NO_GAMES, [ban("Azir")]);
+		expect(presenceIn(drafting, "Azir", "mid")).toEqual({
+			picks: 0,
+			wins: 0,
+			contested: 0,
+			presence: 0,
+		});
 	});
 });

@@ -1,11 +1,19 @@
-import { ROLES } from "@rift-legends/contracts";
+import { type AiContent, ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { loadRealContent, packagedDraftContent } from "../content";
+import { abs, idiv } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import { applyPatch } from "./patch";
 import { playedPatch } from "./patch.fixtures";
-import { countGames, NO_GAMES } from "./patch-stats";
-import { type MetaState, metaTiers, patchZero, tierCountsIn } from "./power";
+import { countGames, NO_GAMES, type PatchStats } from "./patch-stats";
+import {
+	byRole,
+	type MetaState,
+	metaTiers,
+	patchZero,
+	tierCountsIn,
+} from "./power";
+import { tierSteps } from "./tier-steps";
 
 // Plan 18, M3: patch after patch, on games drawn from the tiers of each one.
 
@@ -14,7 +22,66 @@ const fictional = packagedDraftContent.champions;
 const zero = patchZero(real);
 const played = (facts: readonly Emitted[]) => countGames(NO_GAMES, facts);
 
+/** 100 games as the tiers of a patch would give them, without playing them. */
+const PICKS = { "S+": 45, S: 30, A: 15, B: 5, C: 1, D: 0 } as const;
+const typicalGames = (
+	meta: MetaState,
+	champions: AiContent["champions"],
+): PatchStats => {
+	const tiers = metaTiers(meta, champions);
+	return {
+		...NO_GAMES,
+		games: 100,
+		picks: byRole(
+			(role) =>
+				new Map(
+					[...tiers[role]].map(([id, tier]) => [
+						id,
+						{ picks: PICKS[tier], wins: idiv(PICKS[tier], 2) },
+					]),
+				),
+		),
+	};
+};
+
 describe("patch after patch", () => {
+	it.each([1, 2, 3])("keep the scale of each role (career %i)", (seed) => {
+		// Without it, nerf after nerf the powers close up, and an id decides
+		// who is in S+.
+		const top = (meta: MetaState, count: number) =>
+			ROLES.map((role) =>
+				[...meta.power[role].values()].sort((a, b) => b - a).slice(0, count),
+			);
+		const misses: number[] = [];
+		let meta = zero;
+		for (let patch = 0; patch < 150; patch++) {
+			const { meta: next, fact } = applyPatch(
+				{ careerSeed: seed, day: 0, meta, stats: typicalGames(meta, real) },
+				real,
+			);
+			for (const { champion, role, step } of fact.changes) {
+				const counts = tierCountsIn(real, role);
+				const [from, to] = [meta, next].map(
+					({ power }) => tierSteps(power[role], counts).get(champion) ?? 0,
+				) as [number, number];
+				if (from >= 40000 && step < 0) misses.push(abs(to - from - step));
+			}
+			meta = next;
+			expect(top(meta, 10)).toEqual(top(zero, 10));
+			for (const role of ROLES) {
+				const slots = tierCountsIn(real, role)[0]?.[1] ?? 0;
+				const [last, first] = [...meta.power[role].values()]
+					.sort((a, b) => b - a)
+					.slice(slots - 1);
+				expect(last).toBeGreaterThan(first ?? 0);
+			}
+		}
+		// Only what the other changes of the role add is left.
+		misses.sort((a, b) => a - b);
+		expect(misses.length).toBeGreaterThan(300);
+		expect(misses[idiv(misses.length, 2)]).toBeLessThan(2500);
+	});
+
 	it.each([
 		["real", real],
 		["fictional", fictional],
