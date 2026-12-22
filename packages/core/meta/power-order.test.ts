@@ -117,14 +117,14 @@ describe("the order of power of a role", () => {
 						picks.map(([n, size]) => [ids[n % ids.length], size]),
 					);
 					const curve = ids.map((_, i) => other.get(`c${i}`) ?? 0);
-					const after = move(power, wanted, curve).power;
+					const { power: after, steps } = move(power, wanted, curve);
 					const at = (id: string) => after.get(id) as number;
 					expect([...after.keys()]).toEqual(ids);
 					for (const value of after.values()) {
 						expect(value).toBeGreaterThanOrEqual(0);
 						expect(value).toBeLessThanOrEqual(MAX_POWER);
 					}
-					const still = best(power).filter((id) => !(id in wanted));
+					const still = best(power).filter((id) => !steps.has(id));
 					for (const [i, id] of still.slice(1).entries()) {
 						const above = still[i] as string;
 						expect(at(above) > at(id)).toBe(
@@ -132,7 +132,8 @@ describe("the order of power of a role", () => {
 						);
 						expect(at(above)).toBeGreaterThanOrEqual(at(id));
 					}
-					for (const id of Object.keys(wanted))
+					// Who moves ties with nobody; who had no room stays as it was.
+					for (const id of steps.keys())
 						expect([...after.values()].filter((p) => p === at(id))).toEqual([
 							at(id),
 						]);
