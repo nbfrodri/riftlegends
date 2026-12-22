@@ -1375,9 +1375,7 @@ describe.each(POOLS)(
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
-						// (10-12). Since E24 (#1254) the mid's gives 6.56 pp there, with
-						// the same mean over the three blocks (6.6): expected to fail
-						// until the pool is judged by kind (#1255; user, 22-12).
+						// (10-12). The mid's holds there since #1395 to #1467.
 						const midP90 =
 							pool === "control" &&
 							role === "mid" &&
@@ -1430,19 +1428,19 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							// The control jungle's mean, off from E6, holds again with
-							// the gank trades of #1535 (user, 14-12).
+							// The control mid's kill share P90 (an expected failure of
+							// #1402 since #1399) holds again since E6. Its jungle's mean,
+							// off from E6, holds again with the gank trades of #1535
+							// (user, 14-12).
 							carryTop
 								? "misses"
 								: topKillP10
 									? "misses"
-									: midP90
-										? "misses"
-										: role === "jungle" && !assists && stat === "P90"
-											? pool === "control"
-												? "misses"
-												: "holds"
-											: "holds",
+									: role === "jungle" && !assists && stat === "P90"
+										? pool === "control"
+											? "misses"
+											: "holds"
+										: "holds",
 						);
 					}
 				}
