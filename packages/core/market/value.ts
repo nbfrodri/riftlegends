@@ -31,8 +31,8 @@ export interface PlayerValueInput {
 	readonly attributes: Readonly<Record<PlayerAttribute, number>>;
 	readonly remainders: Readonly<Partial<Record<PlayerAttribute, number>>>;
 	readonly level: number;
-	/** Level of the player's league, 0 to 10,000 (plan 14 §6). */
-	readonly leagueLevel: number;
+	/** Id of the player's league, which sets the factor by what it pays. */
+	readonly league: string;
 	/**
 	 * Mean role rating of the last 10 official series and the median of the
 	 * role and league, in hundredths of a point (#348); null without series.
@@ -92,7 +92,7 @@ export function playerMarketValue(
 	input: PlayerValueInput,
 	careerSeed: number,
 ): MarketValue<PlayerValuePart> {
-	const league = leagueFactor(input.leagueLevel);
+	const league = leagueFactor(input.league);
 	const bonus = titlesBonus(input.titles);
 	const form = formShare(input.form);
 	const today = baseValue(input.level * SCALE);

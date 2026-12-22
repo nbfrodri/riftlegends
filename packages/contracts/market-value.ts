@@ -7,12 +7,19 @@ import type { StaffRole } from "./staff";
 
 type Row = readonly [level: number, dollars: number];
 
+interface LeagueFactor {
+	readonly factor: number;
+	/** No published wages or transfers of the league back the factor. */
+	readonly estimated: boolean;
+}
+
 /** Plain numbers, not literals: calibration changes them. */
 interface MarketValueTables {
 	/** At least one row, in rising level. */
 	readonly base: readonly [Row, ...Row[]];
 	readonly limits: { readonly min: number; readonly max: number };
-	readonly league: { readonly floor: number; readonly span: number };
+	/** By league id; a league without a row has no value. */
+	readonly league: Readonly<Record<string, LeagueFactor>>;
 	readonly role: Readonly<Record<Role, number>>;
 	readonly form: number;
 	readonly titles: {
@@ -28,22 +35,63 @@ interface MarketValueTables {
 	};
 }
 
+/** A second division pays a quarter of its top league (plan 53 §4.4). */
+const secondDivision = (top: number): LeagueFactor => ({
+	factor: top / 4,
+	estimated: true,
+});
+
+const EAST = 10_000;
+const WEST = 9000;
+/**
+ * The ceiling plan 30 §8.2 sets for the leagues under the western ones. LCP
+ * and CBLOL share it: no published figure tells what they pay apart, and the
+ * level of their players already separates their values.
+ */
+const REST = 6000;
+
+/**
+ * What each league pays, fixed through the career: it does not follow the
+ * strength of its teams. Leagues of the same tier share the factor.
+ */
+const LEAGUE_FACTORS: MarketValueTables["league"] = {
+	LCK: { factor: EAST, estimated: true },
+	LPL: { factor: EAST, estimated: true },
+	LEC: { factor: WEST, estimated: false },
+	LCS: { factor: WEST, estimated: false },
+	LCP: { factor: REST, estimated: true },
+	CBLOL: { factor: REST, estimated: true },
+	"LCK CL": secondDivision(EAST),
+	LFL: secondDivision(WEST),
+	LES: secondDivision(WEST),
+	PRM: secondDivision(WEST),
+	TCL: secondDivision(WEST),
+	NACL: secondDivision(WEST),
+	LRN: secondDivision(WEST),
+	CD: secondDivision(REST),
+	LRS: secondDivision(REST),
+	VCS: secondDivision(REST),
+	LJL: secondDivision(REST),
+	PCS: secondDivision(REST),
+	/** The only league of the fictional content. */
+	"rift-league": { factor: EAST, estimated: false },
+};
+
 export const MARKET_VALUE: MarketValueTables = {
-	/** Level and whole dollars; linear in between, the minimum below 50. */
+	/** Level and whole dollars; linear in between, the first row below 50. */
 	base: [
-		[50, 20_000],
-		[60, 80_000],
-		[70, 300_000],
-		[75, 550_000],
-		[80, 900_000],
-		[85, 1_500_000],
-		[90, 2_500_000],
-		[95, 4_000_000],
-		[100, 6_000_000],
+		[50, 22_000],
+		[60, 88_000],
+		[70, 330_000],
+		[75, 605_000],
+		[80, 990_000],
+		[85, 1_650_000],
+		[90, 2_750_000],
+		[95, 4_400_000],
+		[100, 6_600_000],
 	],
 	limits: { min: 20_000, max: 10_000_000 },
-	/** The league factor: `floor + span × league level / 10,000`. */
-	league: { floor: 3000, span: 7000 },
+	league: LEAGUE_FACTORS,
 	/** 1 in every role: the level is already relative to its role. */
 	role: {
 		top: 10_000,
