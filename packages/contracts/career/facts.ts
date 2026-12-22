@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { contentSet } from "../draft/index";
 import { defineFacts } from "../facts";
+import { metaPatchedFact } from "../meta/patch";
 import { staffId, staffPositions, staffPost } from "../staff";
 import { aiManager } from "./managers";
 import {
@@ -116,6 +117,8 @@ const factCatalog = defineFacts({
 		/** Version of the app that loaded it. */
 		gameVersion: z.string().min(1).max(64),
 	},
+	/** A patch moved the true power of the champions (plan 18). */
+	"meta.patched": metaPatchedFact,
 	/**
 	 * The board's objectives for the season, from the team's rank among the
 	 * teams of its league (plan 14, O1).

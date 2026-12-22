@@ -1,4 +1,4 @@
-import { type AiContent, ROLES, type Role } from "@rift-legends/contracts";
+import type { AiContent, Role } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { packagedDraftContent } from "../content";
 import { patchCandidates } from "./patch-candidates";
@@ -141,6 +141,5 @@ describe("the candidates of a patch", () => {
 		expect(found.dominant).toEqual([]);
 		expect(found.forgotten).toEqual([]);
 		expect(found.others).toHaveLength(5);
-		expect(ROLES.indexOf("top")).toBe(0);
 	});
 });

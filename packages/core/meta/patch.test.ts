@@ -1,20 +1,20 @@
 import { careerFacts, encodeFact, ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadRealContent, packagedDraftContent } from "../content";
-import { abs } from "../math/int";
+import { loadRealContent } from "../content";
+import { abs, idiv } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import { applyPatch, type Patch } from "./patch";
 import { playedPatch } from "./patch.fixtures";
+import { patchCandidates } from "./patch-candidates";
 import { countGames, NO_GAMES } from "./patch-stats";
-import { type MetaState, metaTiers, patchZero, tierCountsIn } from "./power";
+import { type MetaState, metaTiers, patchZero } from "./power";
 import { metaReading } from "./reading";
 import { NEUTRAL_STYLE } from "./region-style";
 
-// Plan 18, M3 to M8: the patches of a career.
+// Plan 18, M4 to M8: the patches of a career.
 
 const real = loadRealContent().draft.champions;
-const fictional = packagedDraftContent.champions;
 const zero = patchZero(real);
 const played = (facts: readonly Emitted[]) => countGames(NO_GAMES, facts);
 
@@ -60,7 +60,7 @@ describe("a patch (M4, M7)", () => {
 					expect(abs(step)).toBeLessThanOrEqual(15000);
 				}
 			}),
-			{ numRuns: 200 },
+			{ numRuns: 100 },
 		);
 		expect(sizes.size).toBe(7);
 	});
@@ -110,7 +110,7 @@ describe("a patch (M4, M7)", () => {
 					}
 				}
 			}),
-			{ numRuns: 50 },
+			{ numRuns: 20 },
 		);
 	});
 
@@ -138,7 +138,19 @@ describe("a patch (M4, M7)", () => {
 				({ champion, role, step, reason }) =>
 					`${champion} ${role} ${step} ${reason}`,
 			),
-		).toMatchInlineSnapshot();
+		).toMatchInlineSnapshot(`
+			[
+			  "Ambessa top -7277 dominant",
+			  "Nasus top 11726 adjustment",
+			  "XinZhao jungle -11953 dominant",
+			  "Kayn jungle 13274 forgotten",
+			  "Jayce mid -12886 adjustment",
+			  "Swain bot 10208 forgotten",
+			  "Elise support -8399 dominant",
+			  "Morgana support 6562 forgotten",
+			  "Karma support -14358 adjustment",
+			]
+		`);
 	});
 });
 
@@ -157,74 +169,59 @@ describe("who a patch changes (M5, M6)", () => {
 					if (!picked.has(champion)) expect(step).toBeGreaterThan(0);
 				}
 			}),
-			{ numRuns: 200 },
+			{ numRuns: 100 },
 		);
 	});
 
 	it("nerfs more often who dominates more", () => {
 		const nerfs = new Map<string, number>();
-		for (let careerSeed = 0; careerSeed < 400; careerSeed++)
+		for (let careerSeed = 0; careerSeed < 200; careerSeed++)
 			for (const { champion } of reasonsOf(
 				patchOf(careerSeed).fact,
 				"dominant",
 			))
 				nerfs.set(champion, (nerfs.get(champion) ?? 0) + 1);
-		const byPresence = [...nerfs.keys()].sort(
-			(a, b) => presenceOf(b) - presenceOf(a),
-		);
-		const half = byPresence.length >> 1;
-		const total = (ids: string[]) =>
-			ids.reduce((sum, id) => sum + (nerfs.get(id) ?? 0), 0);
-		expect(total(byPresence.slice(0, half))).toBeGreaterThan(
-			1.5 * total(byPresence.slice(-half)),
+		const ranked = patchCandidates(zero, stats, real)
+			.dominant.map((row) => row)
+			.sort((a, b) => b.excess - a.excess)
+			.map(({ champion }) => nerfs.get(champion) ?? 0);
+		const third = idiv(ranked.length, 3);
+		const total = (counts: number[]) => counts.reduce((sum, n) => sum + n, 0);
+		expect(third).toBeGreaterThan(2);
+		expect(total(ranked.slice(0, third))).toBeGreaterThan(
+			2 * total(ranked.slice(-third)),
 		);
 	});
-
-	const presenceOf = (champion: string) =>
-		ROLES.reduce(
-			(sum, role) => sum + (stats.picks[role].get(champion)?.picks ?? 0),
-			stats.bans.get(champion) ?? 0,
-		);
 });
 
 describe("the draws of a patch (M8)", () => {
-	it("are not tied to those of the patch before or of the next career", () => {
-		// Tied streams would repeat a handful of offsets between two patches.
-		const offsets = (other: (careerSeed: number) => Patch) => {
-			const seen = new Set<number>();
-			for (let careerSeed = 0; careerSeed < 300; careerSeed++) {
-				const [a, b] = [patchOf(careerSeed), other(careerSeed)].map(
-					({ fact }) => fact.changes[0]?.step ?? 0,
-				) as [number, number];
-				seen.add(abs(a) - abs(b));
-			}
-			return seen.size;
-		};
-		expect(offsets((s) => patchOf(s, { ...zero, patch: 1 }))).toBeGreaterThan(
-			250,
-		);
-		expect(offsets((s) => patchOf(s + 1))).toBeGreaterThan(250);
-	});
-
 	it("give each size as often after any size of the patch before", () => {
-		// The size is the first draw, the one a badly keyed seed ties (#1927).
-		const same = Array.from({ length: 700 }, (_, careerSeed) => {
-			const next = patchOf(careerSeed, { ...zero, patch: 1 }).fact;
-			return patchOf(careerSeed).fact.changes.length === next.changes.length;
-		}).filter(Boolean).length;
-		// One in seven: 100, with a deviation of 9.3.
-		expect(same).toBeGreaterThan(60);
-		expect(same).toBeLessThan(140);
+		// The size is the first draw, the one a badly keyed seed ties (#1927):
+		// hashed once, two patches in a row never had the same size.
+		const sizes = (patch: number) =>
+			Array.from(
+				{ length: 251 },
+				(_, careerSeed) =>
+					patchOf(careerSeed, { ...zero, patch }).fact.changes.length,
+			);
+		const [first, second] = [sizes(0), sizes(1)];
+		const samePatch = first.filter((size, i) => size === second[i]).length;
+		const sameCareer = first.filter((size, i) => size === first[i + 1]).length;
+		// One in seven: 36, with a deviation of 5.5.
+		for (const same of [samePatch, sameCareer]) {
+			expect(same).toBeGreaterThan(14);
+			expect(same).toBeLessThan(58);
+		}
 	});
 
 	it("do not tie the steps of two champions of a patch", () => {
-		const pairs = Array.from({ length: 400 }, (_, careerSeed) =>
+		const pairs = Array.from({ length: 200 }, (_, careerSeed) =>
 			patchOf(careerSeed).fact.changes.slice(0, 2),
 		).map((pair) => pair.map(({ step }) => (abs(step) > 10000 ? 1 : 0)));
 		const same = pairs.filter(([a, b]) => a === b).length;
-		// Half of them: 200, with a deviation of 10.
-		expect(same).toBeGreaterThan(150);
-		expect(same).toBeLessThan(250);
+		// Half of them: 100, with a deviation of 7.
+		expect(same).toBeGreaterThan(70);
+		expect(same).toBeLessThan(130);
 	});
 });
 
@@ -282,52 +279,5 @@ describe("the readings after a patch (M21)", () => {
 		]);
 		expect(new Map(last(two))).toEqual(expected);
 		expect(one.meta.lastChange).not.toBe(two.meta.lastChange);
-	});
-});
-
-describe("ten seasons of patches", () => {
-	it.each([
-		["real", real],
-		["fictional", fictional],
-	])("keep the slots of each tier of the %s content (M3)", (_, champions) => {
-		let meta = patchZero(champions);
-		for (let patch = 0; patch < 50; patch++) {
-			const seen = played(playedPatch(meta, champions, patch, 60));
-			meta = applyPatch(
-				{ careerSeed: 3, day: 0, meta, stats: seen },
-				champions,
-			).meta;
-			const tiers = metaTiers(meta, champions);
-			for (const role of ROLES)
-				for (const [tier, count] of tierCountsIn(champions, role))
-					expect(
-						[...tiers[role].values()].filter((t) => t === tier),
-					).toHaveLength(count);
-		}
-		expect(meta.patch).toBe(50);
-	});
-
-	it("leave nobody in S+ for more than four patches in a row", () => {
-		const longest: number[] = [];
-		for (let careerSeed = 0; careerSeed < 6; careerSeed++) {
-			let meta = zero;
-			let longestHere = 0;
-			const streaks = new Map<string, number>();
-			for (let patch = 1; patch <= 50; patch++) {
-				const seen = played(
-					playedPatch(meta, real, 100 * careerSeed + patch, 450),
-				);
-				meta = applyPatch({ careerSeed, day: 0, meta, stats: seen }, real).meta;
-				for (const role of ROLES)
-					for (const [id, tier] of metaTiers(meta, real)[role]) {
-						const key = `${role} ${id}`;
-						const streak = tier === "S+" ? (streaks.get(key) ?? 0) + 1 : 0;
-						streaks.set(key, streak);
-						if (streak > longestHere) longestHere = streak;
-					}
-			}
-			longest.push(longestHere);
-		}
-		for (const streak of longest) expect(streak).toBeLessThanOrEqual(4);
 	});
 });

@@ -85,15 +85,15 @@ describe("the power ladder of a role", () => {
 				// It passes nobody further away than its step, and everyone nearer.
 				for (const [other, at] of before) {
 					if (other === id) continue;
-					const power_ = power.get(other) as number;
+					const rival = power.get(other) as number;
 					if (at > from + moved.step && at > from)
-						expect(power_).toBeGreaterThanOrEqual(moved.power);
+						expect(rival).toBeGreaterThanOrEqual(moved.power);
 					if (at < from + moved.step && at < from)
-						expect(power_).toBeLessThanOrEqual(moved.power);
+						expect(rival).toBeLessThanOrEqual(moved.power);
 					if (at > from && at <= from + moved.step)
-						expect(power_).toBeLessThanOrEqual(moved.power);
+						expect(rival).toBeLessThanOrEqual(moved.power);
 					if (at < from && at >= from + moved.step)
-						expect(power_).toBeGreaterThanOrEqual(moved.power);
+						expect(rival).toBeGreaterThanOrEqual(moved.power);
 				}
 			}),
 			{ numRuns: 500 },

@@ -24,6 +24,7 @@ export {
 } from "./match/composition/identities.ts";
 export { respawnTime } from "./match/death-timer.ts";
 export {
+	SMALL_SAMPLE,
 	shareOf,
 	TIER_QUOTAS,
 	type Tier,

@@ -29,7 +29,7 @@ describe("the statistics of a patch", () => {
 		expect(stats.games).toBe(1);
 		expect(stats.picks.top.get("Gnar")).toEqual({ picks: 1, wins: 1 });
 		expect(stats.picks.top.get("Sion")).toEqual({ picks: 1, wins: 0 });
-		expect(stats.picks.mid.get("Gnar")).toBeUndefined();
+		expect(stats.picks.mid.get("Sion")).toBeUndefined();
 		expect([...stats.bans]).toEqual([["Poppy", 1]]);
 	});
 
