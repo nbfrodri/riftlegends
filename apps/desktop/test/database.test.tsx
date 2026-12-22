@@ -21,7 +21,7 @@ import { PlayerDialog } from "../src/renderer/database/player-dialog";
 import { StaffDialog } from "../src/renderer/database/staff-dialog";
 import { StaffTable, staffRows } from "../src/renderer/database/staff-table";
 import { StatLeaders } from "../src/renderer/database/stat-leaders";
-import { StaffPosts, TeamList } from "../src/renderer/database/team-list";
+import { TeamList } from "../src/renderer/database/team-list";
 import { BrowseSessionProvider } from "../src/renderer/draft/session";
 import { createAppRouter } from "../src/renderer/router";
 import type { CoreApi } from "../src/shared/bridge";
@@ -631,33 +631,6 @@ it("a club without staff keeps its coach's name while others have staff (#1440)"
 	expect(t1.getByText(/^Coach: .+, .+ style$/)).toBeTruthy();
 	const gen = within(screen.getByRole("listitem", { name: "Gen.G" }));
 	expect(gen.queryByText(/^Coach:/)).toBeNull();
-});
-
-it("shows who holds a post with the level of that post and opens the card (#1440)", async () => {
-	const db = realDatabase();
-	const members = staffRows(db);
-	const team = "Gen.G";
-	const teamId = db.teams.find((t) => t.name === team)?.id ?? "";
-	const analyst = members.find((m) => m.name === "Ryu");
-	if (!db.staff || !analyst) throw new Error("Missing staff");
-	const onStaff = vi.fn();
-	await renderWithCore(
-		<StaffPosts
-			team={teamId}
-			members={members}
-			positions={{
-				[teamId]: { analysts: [analyst.id], positionalCoaches: {} },
-			}}
-			onStaff={onStaff}
-		/>,
-		databaseCore,
-	);
-	const post = (label: string) =>
-		screen.getByText(label, { selector: "dt" }).nextElementSibling;
-	expect(post("Head coach")?.textContent).toBe("Not hired");
-	expect(post("Analyst 1")?.textContent).toBe(`Ryu ${analyst.levels.analyst}`);
-	await userEvent.setup().click(screen.getByRole("button", { name: /Ryu/ }));
-	expect(onStaff.mock.calls[0]?.[0]).toBe(analyst);
 });
 
 it("marks an estimated role and languages in the table and the card (#1440)", async () => {

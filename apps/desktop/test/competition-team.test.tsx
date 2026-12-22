@@ -35,13 +35,9 @@ describe("team page (U8)", () => {
 		expect(screen.getByText("Seed 1")).toBeTruthy();
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("radio", { name: "Staff" }));
-		expect(await screen.findAllByText("Not hired")).toHaveLength(11);
-		expect(
-			screen
-				.getByText("Head coach")
-				.closest("dl")
-				?.classList.contains("border-t"),
-		).toBe(false);
+		// The fictional content has no staff. The view takes the whole page.
+		expect(await screen.findByText("This team has no staff")).toBeTruthy();
+		expect(screen.queryByText("Has not played yet")).toBeNull();
 		await user.click(screen.getByRole("radio", { name: "Roster" }));
 
 		const roster = screen.getByRole("table", { name: "Roster" });
