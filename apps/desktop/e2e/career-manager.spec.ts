@@ -51,9 +51,7 @@ async function launch(
 async function careers(page: Page) {
 	const listed = await page.evaluate(() => window.riftlegends.careers.list());
 	if (!listed.ok) throw new Error(JSON.stringify(listed));
-	return listed.careers.flatMap((career) =>
-		career.status === "damaged" ? [] : [career],
-	);
+	return listed.careers.flatMap((career) => ("name" in career ? [career] : []));
 }
 
 /** The saved career called `name`. */

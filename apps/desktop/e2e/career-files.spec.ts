@@ -80,9 +80,7 @@ test("exports a career and imports the file as a new one", async ({
 			listed.ok &&
 				listed.careers
 					.map((career) =>
-						career.status === "damaged"
-							? ""
-							: `${career.name} ${career.ironman}`,
+						"name" in career ? `${career.name} ${career.ironman}` : "",
 					)
 					.sort(),
 		).toEqual(["Forge 2026 (2) true", "Forge 2026 true"]);

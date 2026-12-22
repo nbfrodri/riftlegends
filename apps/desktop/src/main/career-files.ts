@@ -65,6 +65,8 @@ export function registerCareerFiles(
 		const career = result.careers.find((entry) => entry.id === id);
 		if (!career) return refuse("unknown-career", { id });
 		if (career.status === "damaged") return refuse("career-damaged");
+		if (career.status === "unreadable")
+			return refuse("career-unreadable", { reason: career.reason });
 		return career;
 	};
 
