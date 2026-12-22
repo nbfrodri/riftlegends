@@ -228,6 +228,11 @@ it("names a league rule first, then the budget, then the wage cap", () => {
 	expect(settleOffer(club(), transfer(2000, 400))).toMatchObject({
 		code: "over-budget",
 	});
+	const rules = { minimumSalary: 20, salaryCap: 400, maxRosterSize: 4 };
+	expect(settleOffer(club({ rules }), transfer(2000, 400))).toMatchObject({
+		code: "league-rule",
+		rule: "salaryCap",
+	});
 });
 
 it("L4: a sale adds its fee and frees the wage and the spot at once", () => {
