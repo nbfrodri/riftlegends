@@ -31,7 +31,7 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 La opción «Despido y cambios de club» está activada por defecto al crear la carrera.
 
-- **Confianza de la directiva.** La directiva revisa su confianza tras cada veredicto, también a mitad de temporada. Si llega a cero, te despide. Tu primer año con cada club está protegido y tampoco cuenta en tu contra después. En Inicio ves la confianza (Alta, Media o Baja, con su porcentaje) y cuánto la movió cada temporada que cuenta. Ejemplo: «Temporada 2025: 1 de 3 objetivos cumplidos. Baja 63 puntos».
+- **Confianza de la directiva.** La directiva revisa su confianza tras cada veredicto, también a mitad de temporada. Si llega a cero, te despide. Tu primer año con cada club está protegido y tampoco cuenta en tu contra después. En Inicio ves la confianza (Alta, Media o Baja, con su porcentaje) y cuánto la movió cada temporada que cuenta. Ejemplo: «Temporada 2025: 1 de 3 objetivos cumplidos. Pierde 63 puntos».
 - **Fallo grave.** Si ya se han resuelto al menos dos objetivos esta temporada y los has incumplido todos, te despiden.
 - **Fallo repetido.** Si incumpliste más de la mitad de los objetivos el año anterior y vuelves a incumplir más de la mitad de los resueltos, te despiden. En ese caso basta con fallar el primer split. Un fallo aislado nunca basta.
 - **Vacantes a mitad de temporada.** Las directivas de los demás clubes aplican las mismas reglas. Si despiden a su manager y tu reputación alcanza el nivel del club, puedes recibir una oferta ese mismo día. Si ya tienes una oferta de ese club, no se duplica.

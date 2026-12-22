@@ -136,7 +136,7 @@ export interface CareerContinue {
 }
 
 const row =
-	"flex h-[clamp(34px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
+	"flex h-[clamp(36px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
 function itemAvailability(
 	onClick: (() => void) | undefined,

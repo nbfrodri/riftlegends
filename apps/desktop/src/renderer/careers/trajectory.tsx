@@ -129,7 +129,7 @@ function StintRow({
 			<td className="px-3 py-2.5 font-semibold tabular-nums">{year}</td>
 			<th scope="row" className="px-3 py-2.5 text-left font-normal">
 				<span className="flex min-w-0 items-start gap-2.5">
-					<span aria-hidden="true">
+					<span aria-hidden="true" className="shrink-0">
 						<TeamCrest id={team} name={club} className="h-6 w-8 shrink-0" />
 					</span>
 					<span className="min-w-0 leading-tight">
@@ -238,7 +238,7 @@ export function TrajectoryList({
 	return (
 		<Panel title={t("career.trajectory.clubs")} className="flex-1">
 			<div className="scroll-edge min-h-0 bg-panel">
-				<table className="w-full table-fixed border-collapse text-[14px]">
+				<table className="w-full table-fixed border-collapse text-[14px] leading-tight">
 					<colgroup>
 						<col className="w-24" />
 						<col className="w-[26%]" />
@@ -278,7 +278,7 @@ export function TrajectoryList({
 }
 
 /** The reputation and the totals, beside the list. */
-export function ManagerSummary({
+function ManagerSummary({
 	career,
 	trajectory,
 }: {

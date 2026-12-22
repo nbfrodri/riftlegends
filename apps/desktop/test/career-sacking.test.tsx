@@ -63,7 +63,7 @@ describe("T4: the board's trust on Inicio", () => {
 		expect(
 			trust.getByText("Temporada 2025: 1 de 3 objetivos cumplidos"),
 		).toBeTruthy();
-		expect(trust.getByText("Baja 63 puntos")).toBeTruthy();
+		expect(trust.getByText("Pierde 63 puntos")).toBeTruthy();
 		expect(trust.queryByText(/primer año/)).toBeNull();
 	});
 

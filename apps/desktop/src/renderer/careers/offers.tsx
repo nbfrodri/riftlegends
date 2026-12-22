@@ -250,7 +250,7 @@ function OfferTable({
 						>
 							<th scope="row" className="px-3 py-2 font-normal">
 								<span className="flex min-w-0 items-center gap-3">
-									<span aria-hidden="true">
+									<span aria-hidden="true" className="shrink-0">
 										<TeamCrest
 											id={offer.team}
 											name={club}
@@ -374,7 +374,7 @@ function Confirm({
 		<>
 			<div className="grid gap-[clamp(12px,2vh,20px)] px-[clamp(20px,2.4vw,36px)] py-[clamp(16px,2.6vh,26px)]">
 				<div className="flex items-center gap-4">
-					<span aria-hidden="true">
+					<span aria-hidden="true" className="shrink-0">
 						<TeamCrest
 							id={offer.team}
 							name={club}
