@@ -193,6 +193,9 @@ describe("M3 · map rules", () => {
 
 	it("pays each structure and objective to the side that takes it", () => {
 		const { economy } = rules;
+		// The killer's part and the global one of the five (#893).
+		const pit = (kind: "dragon" | "herald" | "baron" | "elder") =>
+			economy[kind].killer + 5 * economy[kind].each;
 		for (const { events } of games()) {
 			// Seconds each side's nexus towers fell at: one back pays the bounty
 			// of a nexus turret when it falls again (#904).
@@ -201,10 +204,10 @@ describe("M3 · map rules", () => {
 				const pay: Record<string, number> = {
 					tower: economy.tower,
 					inhibitor: economy.inhibitor,
-					dragon: economy.dragon,
-					herald: economy.herald,
-					baron: economy.baron,
-					elder: economy.elder,
+					dragon: pit("dragon"),
+					herald: pit("herald"),
+					baron: pit("baron"),
+					elder: pit("elder"),
 				};
 				const amount = pay[e.kind];
 				if (amount === undefined) continue;
@@ -221,7 +224,9 @@ describe("M3 · map rules", () => {
 				} else if (e.kind === "tower") {
 					// A lane tower pays what its plates did not (plan 45, E3).
 					const taken = PLATES - (e.plates?.[e.side] ?? 0);
-					expect(e.gold[e.side]).toBe(amount - taken * PLATE_GOLD);
+					expect(e.gold[e.side]).toBe(
+						amount - taken * PLATE_GOLD + (e.firstTower ?? 0),
+					);
 				} else expect(e.gold[e.side]).toBe(amount);
 				expect(e.gold[other(e.side)]).toBe(0);
 			}

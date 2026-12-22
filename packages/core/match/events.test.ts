@@ -202,7 +202,7 @@ test("a steal can only award a pit objective and its actual buff to the opposing
 				});
 				if (e.kind !== "baron") continue;
 				barons++;
-				expect(e.gold[e.side]).toBe(rules.baron);
+				expect(e.gold[e.side]).toBe(rules.baron.killer + 5 * rules.baron.each);
 				expect(game.snapshots[e.minute]?.[e.side].buffs.baron).toBeGreaterThan(
 					0,
 				);
