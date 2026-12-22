@@ -18,8 +18,6 @@ export interface MarketValue<Part extends string> {
 	readonly parts: Readonly<Record<Part, number>>;
 }
 
-const LEAGUE_MAX = 10_000;
-
 /** Whole dollars of a level in fixed point, linear between the table rows. */
 export function baseValue(level: number): number {
 	let below: readonly [number, number] = MARKET_VALUE.base[0];
@@ -37,16 +35,13 @@ export function baseValue(level: number): number {
 	return below[1];
 }
 
-export function leagueFactor(leagueLevel: number): number {
-	if (
-		!Number.isSafeInteger(leagueLevel) ||
-		leagueLevel < 0 ||
-		leagueLevel > LEAGUE_MAX
-	) {
-		throw new RangeError(`League level must be 0..10000, got ${leagueLevel}`);
-	}
-	const { floor, span } = MARKET_VALUE.league;
-	return floor + roundHalfEven(span * leagueLevel, LEAGUE_MAX);
+/** What the league pays, as data: a league without a factor is an error. */
+export function leagueFactor(league: string): number {
+	const row = Object.hasOwn(MARKET_VALUE.league, league)
+		? MARKET_VALUE.league[league]
+		: undefined;
+	if (!row) throw new RangeError(`League without a market factor: ${league}`);
+	return row.factor;
 }
 
 export function titlesBonus({ league, international }: Titles): number {
