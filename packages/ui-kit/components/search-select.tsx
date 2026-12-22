@@ -2,6 +2,7 @@ import { Combobox } from "@base-ui/react/combobox";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
+import { UNDER_ANCHOR } from "../lib/popup-position";
 import { withState } from "../lib/utils";
 
 export interface SearchSelectItem {
@@ -45,8 +46,7 @@ export function SearchSelect(props: {
 	invalid?: boolean | undefined;
 }) {
 	// Inside a modal <dialog> (the top layer), the list must live in it, or it
-	// opens behind (#858). Fixed, so it does not widen the dialog's scroll
-	// area (#1934).
+	// opens behind (#858).
 	const [dialog, setDialog] = useState<HTMLElement | null>(null);
 	const findDialog = useCallback(
 		(element: HTMLElement | null) =>
@@ -102,13 +102,7 @@ export function SearchSelect(props: {
 			<CSPProvider disableStyleElements>
 				<Combobox.Portal container={dialog ?? undefined}>
 					{/* Below the dialog layer (z-50), so a dialog opened over this card covers the list (#988). */}
-					<Combobox.Positioner
-						positionMethod="fixed"
-						side="bottom"
-						align="start"
-						sideOffset={4}
-						className="z-40"
-					>
+					<Combobox.Positioner {...UNDER_ANCHOR} className="z-40">
 						<Combobox.Popup
 							aria-label={props.label}
 							className="flex max-h-[min(26rem,var(--available-height))] w-[max(var(--anchor-width),18rem)] flex-col rounded-control border border-line bg-panel text-text transition-opacity duration-100 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
