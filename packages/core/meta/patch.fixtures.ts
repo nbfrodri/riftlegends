@@ -31,7 +31,7 @@ export const ended = (blue: Lineup, red: Lineup): Emitted => ({
 
 /**
  * How often each tier is picked or banned. An S+ ends in 47 % of the games on
- * average and an S in 28 %: less than among the pros, whose S+ reach 70 %.
+ * average, an S in 28 % and an A in 12 %.
  */
 const DRAFTED: Readonly<Record<Tier, number>> = {
 	"S+": 60,
