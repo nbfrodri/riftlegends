@@ -158,12 +158,18 @@ describe("requests that read or write a whole career (#1948)", () => {
 		expect(cores).toHaveLength(2);
 	});
 
-	it("keeps the short limit for a command that only names one", async () => {
+	it.each<[string, (bridge: Bridge) => Promise<unknown>]>([
+		["the list", (bridge) => bridge.library('{"action":"list"}')],
+		["a delete", (bridge) => bridge.library('{"action":"remove","id":"c1"}')],
+		[
+			"a command that only names one",
+			(bridge) =>
+				bridge.send(send("career.create", { name: '"kind":"career.load"' })),
+		],
+	])("keeps the short limit for %s", async (_kind, ask) => {
 		const { bridge, cores, current } = setup(1000);
 		current().emit("spawn");
-		const answer = bridge.send(
-			send("career.create", { name: '"kind":"career.load"' }),
-		);
+		const answer = ask(bridge);
 		await vi.advanceTimersByTimeAsync(1000);
 		await expect(answer).resolves.toMatchObject({
 			error: { code: "core-timeout" },

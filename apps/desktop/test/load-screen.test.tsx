@@ -1020,9 +1020,13 @@ test("#1948: closing Copias tells the list of the damage it found, not before", 
 	expect(library.list).toHaveBeenCalledOnce();
 	await user.click(within(confirm).getByRole("button", { name: "Cancelar" }));
 	await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+	const damaged = await row("Carrera dañada");
 	expect(
-		await screen.findByRole("button", { name: "Restaurar copia" }),
+		within(damaged).getByRole("button", { name: "Restaurar copia" }),
 	).toBeTruthy();
+	// «Copias» is gone with the row it was in.
+	await waitFor(() => expect(document.activeElement).toBe(damaged));
+	expect(screen.getByRole("status").textContent).toBe("Carrera dañada");
 });
 
 /** «Cargar» with a restore the host only answers after `release`. */

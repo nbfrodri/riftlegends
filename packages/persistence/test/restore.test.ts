@@ -595,6 +595,15 @@ describe("how a restore finds the career (#1948)", () => {
 			(path: string) => asFrozen(path, { ironman: false }),
 			"ok",
 		],
+		[
+			"a career with a tab in its name",
+			(path: string) => {
+				const db = new DatabaseSync(path);
+				db.exec("UPDATE meta SET name = 'Mi' || char(9) || 'carrera'");
+				db.close();
+			},
+			"ok",
+		],
 		["a fact gap", withGap, "damaged"],
 		[
 			"a file that is not a career",
