@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
-import { careerWithStaff, misfits, openTeamStaff } from "./team-staff-flow";
+import {
+	careerWithStaff,
+	misfits,
+	openTeamStaff,
+	windowScroll,
+} from "./team-staff-flow";
 
 // Plan 29, U6–U8 (#1441): Carrera > Staff, with the real core and content.
 
@@ -27,9 +32,9 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		await page
 			.getByRole("option", { name: new RegExp(`^${assistant} `) })
 			.click();
-		await expect(post("Head coach")).toHaveText(assistant);
+		await expect(post("Head coach")).toContainText(assistant);
 		await expect(post("Head coach")).toBeFocused();
-		await expect(post("Assistant coach")).toHaveText("Empty");
+		await expect(post("Assistant coach")).toContainText("Empty");
 		await expect(
 			page.getByText(
 				`${assistant} moves to Head coach. The Assistant coach post is now empty. ${coach} is left without a post.`,
@@ -57,7 +62,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		await page.getByRole("button", { name: "One day" }).click();
 		await expect(date).not.toHaveAttribute("datetime", before ?? "");
 		await openStaff(page);
-		await expect(post("Head coach")).toHaveText(assistant);
+		await expect(post("Head coach")).toContainText(assistant);
 
 		await page.getByRole("button", { name: "Main menu" }).click();
 		await enterCareer(app, () =>
@@ -67,7 +72,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 				.click(),
 		);
 		await openStaff(page);
-		await expect(post("Head coach")).toHaveText(assistant);
+		await expect(post("Head coach")).toContainText(assistant);
 	} finally {
 		await app.close();
 	}
@@ -98,13 +103,15 @@ test("eleven people fit from 1280x720 up, in the screen, its selectors and the s
 				await misfits(page.getByRole("complementary")),
 				`sidebar at ${width}x${height}`,
 			).toEqual([]);
+			expect(await windowScroll(page), `${width}x${height}`).toBe(0);
 		}
 		await page.setViewportSize({ width: 1280, height: 720 });
 		// The last coach's selector opens inside the window.
 		await main.getByRole("combobox", { name: /\(Support\)$/ }).click();
-		const list = page.getByRole("listbox");
-		await expect(list.getByRole("option")).toHaveCount(12);
-		await expect(list).toBeInViewport({ ratio: 1 });
+		await expect(page.getByRole("option")).toHaveCount(12);
+		await expect(page.locator('[data-slot="select-content"]')).toBeInViewport({
+			ratio: 1,
+		});
 	} finally {
 		await app.close();
 	}

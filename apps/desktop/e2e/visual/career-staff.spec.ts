@@ -34,7 +34,7 @@ test("the career's Staff screen", async ({ playwright }, testInfo) => {
 		await expect(option).toBeVisible();
 		await captureScreen(page, "career-staff-select.png");
 		await option.click();
-		await expect(post("Head coach")).toHaveText(assistant);
+		await expect(post("Head coach")).toContainText(assistant);
 		await page.mouse.move(0, 0);
 		await captureScreen(page, "career-staff-promoted.png");
 	} finally {

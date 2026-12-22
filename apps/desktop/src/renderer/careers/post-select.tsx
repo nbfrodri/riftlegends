@@ -6,6 +6,7 @@ import {
 	SelectTrigger,
 } from "@rift-legends/ui-kit/components/select";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { CircleDashed } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Level, type Seat, type Slot } from "../database/staff-person";
@@ -50,17 +51,14 @@ export function PostSelect({
 				)
 			}
 		>
-			<SelectTrigger aria-label={slot.label} className={className}>
-				{holder ? (
-					<Tooltip content={holder.name}>
-						<span className="truncate">{holder.name}</span>
-					</Tooltip>
-				) : (
-					<span className="truncate font-normal text-muted">
-						{t("staff.vacant")}
+			{/* On the trigger, so keyboard focus opens it too. */}
+			<Tooltip content={holder?.name} disabled={!holder}>
+				<SelectTrigger aria-label={slot.label} className={className}>
+					<span className={cn("truncate", !holder && "font-normal text-muted")}>
+						{holder?.name ?? t("staff.vacant")}
 					</span>
-				)}
-			</SelectTrigger>
+				</SelectTrigger>
+			</Tooltip>
 			<SelectContent>
 				{candidates.map(({ person, slot: current }) => (
 					<SelectItem
@@ -75,7 +73,7 @@ export function PostSelect({
 							/>
 						}
 					>
-						<span className="flex w-[clamp(270px,22vw,380px)] items-center justify-between gap-4">
+						<span className="flex w-[max(clamp(270px,22vw,380px),calc(var(--anchor-width)-78px))] items-center justify-between gap-4">
 							<span className="min-w-0">
 								<span className="block truncate font-semibold text-[15px]">
 									{person.name}

@@ -235,7 +235,7 @@ function Posts({
 					{error && <CoreErrorMessage error={error} />}
 				</div>
 			</header>
-			<div className="grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
+			<div className="relative grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
 				{head && <HeadCoachPost {...post(head)} />}
 				<div className="flex min-w-0 flex-col gap-[clamp(10px,1.7vh,20px)]">
 					<ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -431,7 +431,7 @@ function CoachPost({ slot, person, help, onStaff, select }: PostProps) {
 				<PostName slot={slot} help={help} short />
 				<CountryFlag country={person?.nationality} />
 			</span>
-			{select("w-full gap-1 text-[14px]")}
+			{select("w-full gap-1 px-1.5 text-[clamp(13px,1.05vw,16px)]")}
 			{person && (
 				<span className="flex items-end justify-between">
 					<CardPhoto
