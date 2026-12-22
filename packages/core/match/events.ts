@@ -1,6 +1,4 @@
-import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
-import type { MatchCause } from "./cause-keys";
-import { killSecond } from "./player-state";
+import type { MatchEvent } from "@rift-legends/contracts";
 import { spreeBounty } from "./spree";
 import type { Lane, MatchState } from "./state";
 
@@ -25,23 +23,6 @@ export const startPlays = (): MatchPlays => ({
 	laneExperience: { top: 0, mid: 0, bot: 0 },
 });
 
-/**
- * Whether the five of `side` are down at `second` of the game: dead since an
- * earlier event, or among the `fallen` of this one, by when each comes back.
- */
-const wipedOut = (
-	state: MatchState,
-	side: Side,
-	second: number,
-	fallen: ReadonlyMap<string, number>,
-) =>
-	ROLES.every((role) => {
-		const own = state[side].players[role];
-		const back = fallen.get(state.context[side].players[role]);
-		if (back !== undefined) return back > second;
-		return own.diedAt <= second && own.respawnAt > second;
-	});
-
 /** Adds kill-derived facts and their gold in contest order. */
 export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	if (resolved.every(({ kills }) => kills.length === 0))
@@ -55,8 +36,6 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	const events = resolved.map((event) => {
 		if (event.kills.length === 0) return event;
 		const gold = { ...event.gold };
-		const fallen = new Map<string, number>();
-		let ace = false;
 		const kills = [...event.kills]
 			.sort((a, b) => (a.fightSecond ?? 0) - (b.fightSecond ?? 0))
 			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -93,17 +72,9 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 					laneExperience[lane] +=
 						side === "blue" ? SOLO_EXPERIENCE : -SOLO_EXPERIENCE;
 				}
-				fallen.set(kill.victim, kill.respawnAt ?? 0);
-				if (wipedOut(current, victimSide, killSecond(event, kill), fallen)) {
-					recorded.ace = true;
-					ace = true;
-				}
 				return recorded;
 			});
-		const causes = ace
-			? [...event.causes, { key: "ace", points: 0 } satisfies MatchCause]
-			: event.causes;
-		return { ...event, kills, gold, causes };
+		return { ...event, kills, gold };
 	});
 	return { plays: { kills: taken, streaks, laneExperience }, events };
 }

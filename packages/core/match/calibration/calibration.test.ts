@@ -953,13 +953,18 @@ describe.each(POOLS)(
 		// it passed by chance: 45 % against the pros' 34 %, and 43.5 % before
 		// E25. The 4,000 games put it more than three standard errors past the
 		// limit; expected to fail until #1951 (user, 22-12).
-		if (pool === "real")
+		if (pool === "real") {
+			it("K19 · the 4,000 games hold more than 1,000 first inhibitors with the baron's buff", () => {
+				expect(evenBuffedInhibitors(big()).count).toBeGreaterThan(1000);
+			});
+
 			bandTest(
 				"K19 · a first inhibitor with the baron's buff falls five against five as often as with the pros, within 4 standard errors (squared, 4,000 games)",
 				() => evenBuffedInhibitors(big()).squaredErrors,
 				{ max: 16 },
 				"misses",
 			);
+		}
 
 		describe("K20 · conversion after a fight: the winner takes an objective in 60 s within 10 pp of the pro rate by margin (pro 39 / 58 / 81 %), growing with the margin (#530)", () => {
 			const fights = even.flatMap((g) => g.fights);
