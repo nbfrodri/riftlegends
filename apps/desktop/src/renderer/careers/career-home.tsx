@@ -34,6 +34,7 @@ import { EnableSacking, TrustPanel } from "./board-trust";
 import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
+import { ManagerNews, useManagerNews } from "./manager-news";
 import { NoClubHome } from "./no-club-home";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 import { OffersNotice, useOffers, useOpenOffers } from "./offers";
@@ -84,6 +85,7 @@ export function CareerHome() {
 				{session !== undefined && (
 					<div className="flex min-w-0 items-start justify-end gap-3">
 						<CopyFailedNotice session={session} />
+						<ManagerNews session={session} />
 						<ClubOffers session={session} />
 					</div>
 				)}
@@ -141,6 +143,7 @@ function Home({
 	const ranking = useRanking(session, 5);
 	const sacked = home?.sacked;
 	const offers = useOffers(session);
+	const news = useManagerNews(session);
 	const trajectory = useTrajectory(session, sacked !== undefined);
 	const standings = useHomeStandings(
 		session,
@@ -158,6 +161,7 @@ function Home({
 				!names.isPending &&
 				!standings.isPending &&
 				!offers.isPending &&
+				!news.isPending &&
 				!(sacked && trajectory.isPending)),
 		heading,
 	);

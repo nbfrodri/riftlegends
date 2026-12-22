@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { careerSession } from "./career-session";
+import { expectToFit } from "./fit";
 import { expect, launchApp, test } from "./fixtures";
 
 // Plan 14 §6, U4 (#1104), with the real core: the board sacks the user, who
@@ -13,11 +14,6 @@ import { expect, launchApp, test } from "./fixtures";
 // screens fit with an offer from every other club and five clubs behind.
 
 declare const riftCore: { send(body: string): Promise<unknown> };
-
-const SIZES = [
-	{ width: 1280, height: 720 },
-	{ width: 1366, height: 768 },
-];
 
 interface SavedState {
 	history: { season: number; objectives: { id: string; met: boolean }[] }[];
@@ -178,30 +174,6 @@ async function playTo(page: Page, until: ReturnType<Page["locator"]>) {
 		await expect(meeting.or(until).first()).toBeVisible({ timeout: 60_000 });
 		if (await until.first().isVisible()) return;
 		await meeting.getByRole("button", { name: "Close" }).click();
-	}
-}
-
-/** Neither the page nor what holds `inside` scrolls. */
-const fits = (inside: ReturnType<Page["locator"]>) =>
-	inside.evaluate((node) => {
-		for (let el = node.parentElement; el; el = el.parentElement) {
-			const { overflowX, overflowY } = getComputedStyle(el);
-			const scrolls =
-				el === document.scrollingElement ||
-				![overflowX, overflowY].every((o) => o === "visible");
-			if (
-				scrolls &&
-				(el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
-			)
-				return false;
-		}
-		return true;
-	});
-
-async function expectToFit(page: Page, inside: ReturnType<Page["locator"]>) {
-	for (const size of SIZES) {
-		await page.setViewportSize(size);
-		await expect.poll(() => fits(inside), JSON.stringify(size)).toBe(true);
 	}
 }
 

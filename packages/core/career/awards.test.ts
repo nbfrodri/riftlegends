@@ -71,6 +71,7 @@ function rows(
 			team,
 			stage: "end",
 			rank: i + 1,
+			position: 0,
 		})),
 	};
 }

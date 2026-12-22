@@ -221,6 +221,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 - **Historial ([plan 27 §3.2](27-historial.md#32-proyecciones-nuevas), #1716).** La caché v6 (la v5 añadió el [ranking](51-ranking-mundial.md)) añade `projections_placings`, `projections_rosters` y `projections_moves`. `projections_honours` guarda también la posición del cierre y el MVP de la final. Cada retirado conserva la posición del hecho colectivo del [plan 16](16-regens-y-retiradas.md), con una fila por persona.
   - En Windows, abrir y reconstruir un año con la caché invalidada tardó 441 ms de mediana al terminar cada una de las tres carreras de `measureCareer` (T1, semilla 9) y 297 ms al repetir tres veces sobre una copia. En el bench aislado, el p95 de guardado superó los 50 ms al cerrar el día (58,1 ms) y a mitad del día (61,3 ms).
+- **Managers de la IA ([plan 52](52-ia-de-los-clubes.md#45-relevo-cuando-el-usuario-cambia-de-club), #1762).** La caché v7 añade `projections_managers` (quién llega a cada club y quién se va) y la posición del cierre en `projections_placings`, para saber quién dirigía al equipo.
 
 ## 4. Entregables
 

@@ -112,6 +112,7 @@ function merged(batches: readonly Projections[]) {
 		rankingSeries: all("rankingSeries"),
 		rankingWeeks: all("rankingWeeks"),
 		trajectory: all("trajectory"),
+		managers: all("managers"),
 		players: add(all("players"), [
 			"year",
 			"competition",
@@ -369,6 +370,7 @@ describe("projections of the career's facts (R1)", () => {
 			teams: [],
 			headToHead: [],
 			trajectory: [],
+			managers: [],
 			rankingSeries: [],
 			rankingWeeks: [],
 		});
@@ -391,6 +393,7 @@ describe("projections of the career's facts (R1)", () => {
 			teams: [],
 			headToHead: [],
 			trajectory: [],
+			managers: [],
 			rankingSeries: [],
 			rankingWeeks: [],
 		});

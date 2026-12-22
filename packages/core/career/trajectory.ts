@@ -41,6 +41,14 @@ export type TrajectoryRow =
 			readonly team: string;
 			readonly day: number;
 			readonly reason: string;
+	  }
+	| {
+			/** Leaving a club without a sacking: only of an AI manager (plan 52, H2). */
+			readonly kind: "left";
+			readonly position: number;
+			readonly year: number;
+			readonly team: string;
+			readonly day: number;
 	  };
 
 /** A stretch of a season with one club; a change of club starts another. */
@@ -103,14 +111,14 @@ export function trajectory({
 		}
 		const stint = stints.at(-1);
 		const span = spans.at(-1);
-		if (!stint || !span || stint.sacked) continue;
+		if (!stint || !span || stint.to !== null) continue;
 		if (row.kind === "result") {
 			const { competition, stage, rank } = row;
 			stint.results.push({ competition, stage, rank });
 		} else if (row.kind === "objective") {
 			stint.objectives[row.met ? "met" : "missed"]++;
 		} else {
-			stint.sacked = { reason: row.reason };
+			if (row.kind === "sacked") stint.sacked = { reason: row.reason };
 			stint.to = row.day;
 			span.until = row.position;
 		}
