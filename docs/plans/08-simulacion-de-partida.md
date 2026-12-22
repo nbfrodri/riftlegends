@@ -737,7 +737,7 @@ Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `early
 
 **Puntos de cada campeón según su pico:**
 
-| Pico | Fase temprana (antes del 14) | Media (del 14 al 25) | Tardía (desde el 26) |
+| Pico | Fase temprana (antes de 14:00) | Media (de 14:00 a 26:00) | Tardía (desde 26:00) |
 | --- | ---: | ---: | ---: |
 | Temprano | 70 | 40 | 0 |
 | Medio | 0 | 45 | 0 |
@@ -2231,6 +2231,50 @@ En el informe cambian de lado cuatro medidas que ya estaban en su borde:
 **Rendimiento:** simular una partida del pool real cuesta entre un 0,6 y un 1,5 % más de CPU que en E22 (máximo 2 %).
 
 **K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Queda como fallo esperado hasta [#1916](https://github.com/nbfrodri/riftlegends/issues/1916) (usuario, 22-12); su máximo (5 pp) se sigue exigiendo.
+
+### Oro de los objetivos, barón y reloj de las fases (#893, #1254, #1905)
+
+E24, 22-12-2026, `SIM_VERSION` **72**.
+
+| Cambio | Antes | Ahora |
+| --- | --- | --- |
+| Reloj de las fases | La media empezaba a las 13:00 y la tardía a las 25:00: el minuto 1 se juega desde 0:00 | Un solo reloj (`phase.ts`): 14:00 y 26:00 |
+| Oro del dragón, cada larva y el heraldo | 400, 150 y 500, a partes iguales | 75, 30 y 100, solo para quien lo mata |
+| Oro del barón y del anciano | 1.100 y 400, a partes iguales | 100 para quien lo mata y 150 para cada uno (850) |
+| Primera torre de la partida | Sin extra | 300 más, a partes iguales |
+| Quién lo mata | No se decía | El jungla (el smite); si está muerto, ADC, mid, top o support |
+| Barón sin pelea | 25 % por minuto desde el 20:00 | La tasa pro por tramo (20:00, 25:00 y 30:00), el primero aparte del resto. Con la ventana de una pelea abierta, cero: esa ventana ya cuenta sus tomas |
+| Barón tras ganar una pelea | Siempre que estaba libre | La cuota pro de lo que toma el ganador, por tramo y vivos de ventaja, el primero aparte del resto; con la base rival abierta, otra más baja |
+| Empuje con el barón | +40 pp de tomar la estructura | +90 pp |
+
+**Por qué el primer barón caía pronto.** Quien ganaba una pelea iba siempre al barón, desde el 20:00. En el pro va el 23 % de las veces con un vivo de ventaja antes del 25:00 y prefiere una torre. Todas las cuotas salen de `timelines.json` (K35 `baron`), sin ajustar ninguna.
+
+**Por qué sobraban segundos barones.** Con lo anterior, el 47 % de las partidas tenía dos o más (pro 36,1). Dos causas:
+
+- **El barón apenas ayudaba a cerrar.** Fuera de los 60 s tras ganar una pelea, los pros tiran 0,87 torres por minuto con el barón y 0,14 sin él; la simulación, 0,55 y 0,17. Con +90 pp tira 0,83.
+- **Doble cuenta.** La tasa pro sin pelea deja fuera esos 60 s, pero la simulación la aplicaba también dentro de la ventana.
+
+El oro ya pagaba la primera sangre. Las carreras guardadas reciben las reglas nuevas con el esquema v21. El barón tras una pelea tira en un flujo propio (60).
+
+**Calibración** (pool real, 4.000 partidas por bloque; antes es E23):
+
+| Medida | Límite | Antes | Bloques 0, 4.000 y 8.000 |
+| --- | --- | --- | --- |
+| K35 primer barón P50 (min) | 24,9 ± 1 | 21,4 en los tres | 25,1, 25,1 y 25,0 |
+| K35 primer barón P90 (min) | 30,2 ± 2 | 24,6, 24,6 y 24,7 | 30,1, 30,2 y 30,1 |
+| K35 barones por partida (nueva) | 1,40 ± 0,15 | sin medir | 1,35, 1,34 y 1,36 |
+| K35 partidas con dos o más barones (%, nueva) | 36,1 ± 5 | sin medir | 37,6, 37,4 y 38,7 |
+| K35 partidas con alma (%) | 47,8 ± 8 | 45,5, 44,2 y 45,5 | 43,1, 41,8 y 43,8 |
+| K19 barón con más vivos, control (%) | 61,8 ± 10 | 51,8, 51,8 y 51,2 | 65,5, 67,0 y 67,2 |
+| K16 oro total a los 30–34 min | mínimo 111.023 | 114,6k, 114,7k y 114,9k | 112,0k, 112,1k y 112,4k |
+| K16 ventaja del ganador, P90 | dentro | 16,9k, 17,3k y 17,1k | 16,5k, 16,5k y 16,6k |
+| K8 distancia entre notas por rol | 5 | 4,73, 4,88 y 4,96 | 4,74, 4,82 y 4,88 |
+
+En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 119 a 105. El K9 de tempo contra escalado vuelve a cumplir en el bloque 0.
+
+**Lo que empeora:** pool de control, P90 de la cuota de bajas del mid (6,3, 7,0 y 6,6 pp → 6,6 en los tres; máximo 6,5) y del jungla en el bloque 8.000 (7,1 → 7,6; máximo 7,5); y la parte de los pentakills que hace el ADC (50,8 → 49,6 % de unos 250; mínimo 50, error típico de 3).
+
+**Fallos esperados:** el tope baja de 22 a 16.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
