@@ -33,6 +33,14 @@ export interface SavedState {
 		expires: number;
 		kind: "preseason" | "vacancy";
 	}[];
+	/** Absent in the careers saved before #1758. */
+	managers?: {
+		id: string;
+		nick: string;
+		nationality?: string;
+		profile: string;
+		team: string | null;
+	}[];
 }
 
 export function careersCore() {
@@ -108,6 +116,34 @@ export function careersCore() {
 			const state = JSON.parse(String(row?.state)) as SavedState;
 			change(state);
 			db.prepare("UPDATE state SET state = ?").run(JSON.stringify(state));
+			db.close();
+		},
+		/**
+		 * Tells, on the closed career's first day, that the clubs sacked or hired
+		 * the manager that `from` has in the saved state (plan 52, V3).
+		 */
+		tellManagers(
+			id: string,
+			moves: { kind: "left" | "hired"; team: string; from: string }[],
+		) {
+			const db = new DatabaseSync(file(id));
+			const row = db.prepare("SELECT state FROM state").get();
+			const { managers } = JSON.parse(String(row?.state)) as SavedState;
+			const insert = db.prepare(
+				"INSERT INTO projections_managers (row) VALUES (?)",
+			);
+			for (const { kind, team, from } of moves)
+				insert.run(
+					JSON.stringify({
+						kind,
+						position: 1,
+						year: 2026,
+						day: 0,
+						team,
+						manager: managers?.find((known) => known.team === from)?.id,
+						reason: kind === "left" ? "sacked" : null,
+					}),
+				);
 			db.close();
 		},
 		/** Sets when the host last opened the career. */
