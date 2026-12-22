@@ -18,7 +18,10 @@ import {
 } from "../src/renderer/database/database-filters";
 import { DatabaseScreen } from "../src/renderer/database/database-screen";
 import { PlayerDialog } from "../src/renderer/database/player-dialog";
+import { StaffDialog } from "../src/renderer/database/staff-dialog";
+import { StaffTable, staffRows } from "../src/renderer/database/staff-table";
 import { StatLeaders } from "../src/renderer/database/stat-leaders";
+import { StaffPosts, TeamList } from "../src/renderer/database/team-list";
 import { BrowseSessionProvider } from "../src/renderer/draft/session";
 import { createAppRouter } from "../src/renderer/router";
 import type { CoreApi } from "../src/shared/bridge";
@@ -509,6 +512,15 @@ it("centres the Rating label over its number in the player card", async () => {
 	expect(block.className).not.toMatch(/\btext-right\b/);
 });
 
+it("keeps the coach line without staff and omits the empty list", async () => {
+	await renderWithCore(<DatabaseScreen />, hostCore());
+	await screen.findByRole("table");
+	await userEvent.setup().click(tab("Teams"));
+	const forge = screen.getByRole("listitem", { name: "Forge" });
+	expect(within(forge).getByText(/^Coach: .+, .+ style$/)).toBeTruthy();
+	expect(forge.querySelector("dl")).toBeNull();
+});
+
 it("shows every team with league, seed, coach and roster", async () => {
 	const user = await open();
 	await user.click(tab("Teams"));
@@ -517,11 +529,24 @@ it("shows every team with league, seed, coach and roster", async () => {
 		teams.length,
 	);
 	const t1 = within(list.getByRole("listitem", { name: "T1" }));
+	const gen = within(list.getByRole("listitem", { name: "Gen.G" }));
+	expect(gen.getByText("Draft style: Balanced")).toBeTruthy();
+	expect(gen.queryByText(/^Coach:/)).toBeNull();
+	expect(gen.getAllByRole("term")).toHaveLength(3);
+	expect(gen.getByText("Head coach").nextElementSibling?.textContent).toContain(
+		"Ryu",
+	);
+	expect(
+		gen.getByText("Assistant coach").nextElementSibling?.textContent,
+	).toContain("Lyn");
+	expect(
+		gen.getByText("Head coach").closest("dl")?.classList.contains("border-t"),
+	).toBe(true);
+	expect(list.queryByText("Not hired")).toBeNull();
 	const seed = teams.find((t) => t.id === "T1")?.seed;
 	expect(t1.getByText(`LCK, seed ${seed}`)).toBeTruthy();
-	expect(t1.getByText(/Coach: /)).toBeTruthy();
-	// The coach line carries the coach icon as well as the word (#1791).
-	const coach = t1.getByText(/Coach: /).closest("p") as HTMLElement;
+	// The draft style keeps the coach icon (#1791).
+	const coach = t1.getByText(/Draft style: /).closest("p") as HTMLElement;
 	expect(within(coach).getByRole("img", { name: "Coach" })).toBeTruthy();
 	// It lines up with the portrait column of the roster below: same inset and a
 	// slot as wide as a portrait, with the icon centred in it.
@@ -538,24 +563,168 @@ it("shows every team with league, seed, coach and roster", async () => {
 	).toBeTruthy();
 });
 
-it("shows every coach with team, league, draft style and level", async () => {
-	const user = await open();
-	await user.click(tab("Coaches"));
+it("U1-U4: filters staff, opens a card and compares two profiles", async () => {
+	const photo = "rift-asset://photos/ryu.png";
+	const user = await open("en-US", { Ryu: photo });
+	await user.click(tab("Staff"));
+	const table = within(screen.getByRole("region", { name: "Staff" }));
 	expect(
-		screen.getAllByRole("columnheader").map((header) => header.textContent),
-	).toEqual(["Coach", "Team", "League", "Draft style", "Level"]);
-	const table = within(screen.getByRole("region", { name: "Coaches" }));
+		table.getByRole("img", { name: "Portrait of Ryu" }).getAttribute("src"),
+	).toBe(photo);
+	const total = real.match.staff?.length;
 	expect(table.getByRole("status").textContent).toBe(
-		`${teams.length} of ${teams.length} coaches`,
+		`${total} of ${total} staff members`,
 	);
-	const geng = teams.find((t) => t.id === "Gen.G");
-	const row = screen
-		.getAllByRole("row")
-		.find((r) => within(r).queryByText("Gen.G")) as HTMLElement;
-	expect(within(row).getByText(geng?.coach.name ?? "")).toBeTruthy();
-	expect(within(row).getByText("Balanced")).toBeTruthy();
-	// Every row is a coach: an icon would repeat what the tab says (#1791).
-	expect(within(row).queryByRole("img", { name: "Coach" })).toBeNull();
+	await user.click(screen.getByRole("combobox", { name: "Known role" }));
+	await user.click(await screen.findByRole("option", { name: "Head coach" }));
+	await user.click(screen.getByRole("combobox", { name: "League" }));
+	await user.click(await screen.findByRole("option", { name: "LCK" }));
+	expect(table.queryByText("Lyn")).toBeNull();
+	expect(table.queryByText("Daeny")).toBeNull();
+	await user.click(table.getByText("Ryu"));
+	const dialog = screen.getByRole("dialog", { name: "Staff card: Ryu" });
+	const card = within(dialog);
+	expect(card.getAllByRole("term")).toHaveLength(25);
+	expect(dialog.querySelectorAll('[data-slot="area-average"]')).toHaveLength(5);
+	expect(dialog.querySelectorAll('[data-slot="level-bar"]')).toHaveLength(25);
+	expect(card.getByText("Estimated attributes")).toBeTruthy();
+	expect(dialog.querySelector('[data-slot="estimated-mark"]')).toBeNull();
+	expect(card.getByRole("list", { name: "Profile by area: Ryu" })).toBeTruthy();
+	const ryu = staffRows(realDatabase()).find((m) => m.name === "Ryu");
+	for (const [post, level] of [
+		["Head coach", ryu?.levels.headCoach],
+		["Psychologist", ryu?.levels.psychologist],
+	] as const)
+		expect(
+			card.getByText(post, { selector: "section p > span" }).nextElementSibling
+				?.textContent,
+		).toBe(String(level));
+	expect(card.getByText("Current post: Head coach")).toBeTruthy();
+	await user.click(card.getByRole("combobox", { name: "Compare with" }));
+	await user.click(await screen.findByRole("option", { name: /Lyn/ }));
+	expect(
+		card.getByRole("list", { name: /Profile by area: Ryu and Lyn/ }),
+	).toBeTruthy();
+	await user.click(card.getByRole("combobox", { name: "Compare with" }));
+	await user.click(await screen.findByRole("option", { name: "Role average" }));
+	expect(dialog.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
+		25,
+	);
+});
+
+it("a club without staff keeps its coach's name while others have staff (#1440)", async () => {
+	const db = realDatabase();
+	if (!db.staff) throw new Error("Missing staff");
+	const { T1: _, ...positions } = db.staff.positions;
+	await renderWithCore(
+		<TeamList
+			teams={db.teams}
+			players={databasePlayers(db)}
+			members={staffRows(db).filter((member) => member.team !== "T1")}
+			positions={positions}
+			onOpen={() => {}}
+			onStaff={() => {}}
+		/>,
+		databaseCore,
+	);
+	const t1 = within(screen.getByRole("listitem", { name: "T1" }));
+	expect(t1.getByText(/^Coach: .+, .+ style$/)).toBeTruthy();
+	const gen = within(screen.getByRole("listitem", { name: "Gen.G" }));
+	expect(gen.queryByText(/^Coach:/)).toBeNull();
+});
+
+it("shows who holds a post with the level of that post and opens the card (#1440)", async () => {
+	const db = realDatabase();
+	const members = staffRows(db);
+	const team = "Gen.G";
+	const teamId = db.teams.find((t) => t.name === team)?.id ?? "";
+	const analyst = members.find((m) => m.name === "Ryu");
+	if (!db.staff || !analyst) throw new Error("Missing staff");
+	const onStaff = vi.fn();
+	await renderWithCore(
+		<StaffPosts
+			team={teamId}
+			members={members}
+			positions={{
+				[teamId]: { analysts: [analyst.id], positionalCoaches: {} },
+			}}
+			onStaff={onStaff}
+		/>,
+		databaseCore,
+	);
+	const post = (label: string) =>
+		screen.getByText(label, { selector: "dt" }).nextElementSibling;
+	expect(post("Head coach")?.textContent).toBe("Not hired");
+	expect(post("Analyst 1")?.textContent).toBe(`Ryu ${analyst.levels.analyst}`);
+	await userEvent.setup().click(screen.getByRole("button", { name: /Ryu/ }));
+	expect(onStaff.mock.calls[0]?.[0]).toBe(analyst);
+});
+
+it("marks an estimated role and languages in the table and the card (#1440)", async () => {
+	const db = realDatabase();
+	const members = staffRows(db);
+	const guessed = members.find((m) => m.estimated?.includes("role"));
+	const known = members.find((m) => !m.estimated?.includes("role"));
+	if (!db.staff || !guessed || !known) throw new Error("Missing staff");
+	const { rerender } = await renderWithCore(
+		<StaffTable members={[guessed, known]} onOpen={() => {}} />,
+		databaseCore,
+	);
+	const row = (name: string) =>
+		screen.getByText(name).closest('[role="row"], tr') as HTMLElement;
+	expect(within(row(guessed.name)).getByText("(estimated)")).toBeTruthy();
+	expect(within(row(known.name)).queryByText("(estimated)")).toBeNull();
+	const card = (estimated: typeof guessed.estimated) => (
+		<StaffDialog
+			member={{ ...guessed, estimated }}
+			members={members}
+			staff={db.staff as NonNullable<typeof db.staff>}
+			trigger={null}
+			onClose={() => {}}
+		/>
+	);
+	rerender(card(["role", "languages"]));
+	expect(screen.getAllByText("(estimated)")).toHaveLength(2);
+	rerender(card([]));
+	expect(screen.queryByText("(estimated)")).toBeNull();
+});
+
+it("U3-U4: mixed estimates and post weights are accessible in Spanish", async () => {
+	const db = realDatabase();
+	const members = staffRows(db);
+	const first = members[0];
+	if (!db.staff || !first) throw new Error("Missing staff");
+	await renderWithCore(
+		<StaffDialog
+			member={{
+				...first,
+				knownRole: { role: "positionalCoach", position: "mid" },
+				estimated: first.estimated?.filter((k) => k !== "analysis"),
+			}}
+			members={members}
+			staff={db.staff}
+			trigger={null}
+			onClose={() => {}}
+		/>,
+		databaseCore,
+		"es-ES",
+	);
+	expect(screen.getByText(/Coach de posición \(/)).toBeTruthy();
+	expect(screen.getByText(/Puesto actual/)).toBeTruthy();
+	expect(screen.queryByText("Atributos estimados")).toBeNull();
+	expect(
+		document.querySelectorAll('[data-slot="estimated-mark"]'),
+	).toHaveLength(24);
+	expect(
+		screen
+			.getByText("Psicólogo")
+			.parentElement?.getAttribute("aria-description"),
+	).toContain("Peso 2");
+	const analysis = screen.getByText("Análisis");
+	expect(analysis.getAttribute("data-tooltip")).toContain("Analista");
+	expect(analysis.getAttribute("aria-description")).toBe(
+		analysis.getAttribute("data-tooltip"),
+	);
 });
 
 it("shows the official photos in the rows and the card, a silhouette without one", async () => {
@@ -636,7 +805,7 @@ it("gives every column a width so the spacing between columns is even", async ()
 		);
 	expect(widths().length).toBeGreaterThan(0);
 	expect(widths().every(Boolean)).toBe(true);
-	await user.click(tab("Coaches"));
+	await user.click(tab("Staff"));
 	expect(widths().length).toBeGreaterThan(0);
 	expect(widths().every(Boolean)).toBe(true);
 });

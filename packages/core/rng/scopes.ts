@@ -41,6 +41,8 @@ export const SCOPES = {
 	scouting: 18,
 	/** The elements of a map's dragons, by game (plan 35, #910). */
 	matchDrakes: 19,
+	/** Player's threshold by season, market window and bidding club (plan 17). */
+	market: 20,
 	/** Market estimates by user team, person and season (plan 30). */
 	valuation: 21,
 } as const;

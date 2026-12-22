@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { competitionId, playerId, staffId } from "./ids";
+import { defineFacts } from "./facts";
+import { competitionId, playerId, staffId, teamId } from "./ids";
 import { ROLES } from "./roles";
 
 /** Annual salaries, buyouts and league limits in whole US dollars. */
@@ -25,6 +26,16 @@ export function staffContract(currentSeason: number) {
 
 export type PlayerContract = z.output<ReturnType<typeof playerContract>>;
 export type StaffContract = z.output<ReturnType<typeof staffContract>>;
+
+/** Plan 17: the fee actually paid, independent of the asking price. */
+export const marketFacts = defineFacts({
+	"market.transferred": {
+		player: playerId,
+		from: teamId,
+		to: teamId,
+		fee: money,
+	},
+});
 
 export const leagueRules = z
 	.strictObject({

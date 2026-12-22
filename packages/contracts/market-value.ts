@@ -21,6 +21,11 @@ interface MarketValueTables {
 		readonly max: number;
 	};
 	readonly staffPosition: Readonly<Record<StaffRole, number>>;
+	readonly transfer: {
+		readonly priceByYears: readonly [number, number, number, number];
+		readonly buyoutFirstYear: number;
+		readonly buyoutPerExtraYear: number;
+	};
 }
 
 export const MARKET_VALUE: MarketValueTables = {
@@ -61,5 +66,11 @@ export const MARKET_VALUE: MarketValueTables = {
 		analyst: 2000,
 		positionalCoach: 2000,
 		psychologist: 2000,
+	},
+	transfer: {
+		/** One, two, three, or four or more seasons remaining. */
+		priceByYears: [6000, 10_000, 11_500, 12_500],
+		buyoutFirstYear: 12_500,
+		buyoutPerExtraYear: 2500,
 	},
 };

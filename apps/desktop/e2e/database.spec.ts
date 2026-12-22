@@ -10,7 +10,7 @@ test.describe("with the fictional set (test seam)", () => {
 		[1280, 720],
 		[1366, 768],
 	] as const) {
-		test(`browses players, teams and coaches at ${width}x${height}`, async ({
+		test(`browses players, teams and staff at ${width}x${height}`, async ({
 			appWindow,
 		}) => {
 			await appWindow.setViewportSize({ width, height });
@@ -61,8 +61,10 @@ test.describe("with the fictional set (test seam)", () => {
 					.getByRole("list", { name: "All teams" })
 					.getByRole("heading", { level: 2 }),
 			).toHaveCount(8);
-			await tabs.getByText("Coaches").click();
-			await expect(appWindow.getByRole("status")).toHaveText("8 of 8 coaches");
+			await tabs.getByText("Staff").click();
+			await expect(
+				appWindow.getByText("No matching staff members."),
+			).toBeVisible();
 		});
 	}
 
@@ -322,6 +324,79 @@ test.describe("with the real content", () => {
 		seedAssetCache: true,
 	});
 
+	for (const spanish of [false, true])
+		test.describe(spanish ? "Spanish staff" : "English staff", () => {
+			test.use({ systemLocale: spanish ? "es-ES" : "en-US" });
+			test("staff table and card fit the window", async ({ appWindow }) => {
+				await appWindow
+					.getByRole("button", {
+						name: spanish ? "Continuar" : "Continue",
+						exact: true,
+					})
+					.click();
+				await appWindow
+					.getByRole("navigation", {
+						name: spanish ? "Menú principal" : "Main menu",
+					})
+					.getByRole("button", { name: spanish ? "Base de datos" : "Database" })
+					.click();
+				await appWindow
+					.getByRole("radio", { name: "Staff" })
+					.check({ force: true });
+				for (const [width, height] of [
+					[1280, 720],
+					[1366, 768],
+					[1920, 1080],
+				] as const) {
+					await appWindow.setViewportSize({ width, height });
+					const row = appWindow.getByRole("row", { name: /\bRyu\b/ });
+					await expect(row).toBeVisible();
+					await appWindow.evaluate(() => document.fonts.ready);
+					expect
+						.soft(
+							await row.evaluate(
+								(el) => el.getBoundingClientRect().right <= window.innerWidth,
+							),
+						)
+						.toBe(true);
+					if (!spanish && process.env.RIFT_STAFF_SHOTS)
+						await appWindow.screenshot({
+							path: `${process.env.RIFT_STAFF_SHOTS}/table-${width}x${height}.png`,
+						});
+					await row.click();
+					const card = appWindow.getByRole("dialog", {
+						name: spanish ? "Ficha de staff: Ryu" : "Staff card: Ryu",
+					});
+					await expect(card.getByRole("term")).toHaveCount(25);
+					if (!spanish && process.env.RIFT_STAFF_SHOTS)
+						await appWindow.screenshot({
+							path: `${process.env.RIFT_STAFF_SHOTS}/card-${width}x${height}.png`,
+						});
+					expect
+						.soft(
+							await card
+								.locator("section h3")
+								.evaluateAll((nodes) =>
+									nodes
+										.filter(
+											(node) =>
+												node.parentElement &&
+												node.parentElement.scrollWidth >
+													node.parentElement.clientWidth,
+										)
+										.map((node) => node.textContent),
+								),
+						)
+						.toEqual([]);
+					const fit = await measureCard(card);
+					expect.soft(fit.brokenNames).toEqual([]);
+					expect.soft(fit.labelsOutside).toEqual([]);
+					expect.soft(fit.overflow).toBe(0);
+					await appWindow.keyboard.press("Escape");
+					await expect(row).toBeFocused();
+				}
+			});
+		});
 	// #578: the table is virtualised, so the rows on screen change while it
 	// scrolls. Column widths must not follow them.
 	test("columns keep their width and position while the players scroll at 1280x720", async ({
