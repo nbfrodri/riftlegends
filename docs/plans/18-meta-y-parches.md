@@ -226,7 +226,7 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 
 ## 7. Troceado en issues
 
-Milestone «Fase 7 — Profundidad de gestión». **SIM** = sube `SIM_VERSION`: esos issues van en serie por la cola de fusión (#998 → #999 → #1002), cada uno con la siguiente libre y sus goldens.
+Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997, que van en la Fase 6 (decisión del 22-12). **SIM** = sube `SIM_VERSION`: esos issues van en serie por la cola de fusión (#998 → #999 → #1002), cada uno con la siguiente libre y sus goldens.
 
 | # | Issue | Área | Test que lo cierra | Depende de | SIM |
 | --- | --- | --- | --- | --- | --- |

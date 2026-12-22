@@ -1,6 +1,6 @@
 # Plan 49: la personalidad del jugador en todos los sistemas
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§7](#7-troceado). Petición del usuario del 16-12: que la personalidad influya en muchos aspectos del jugador, no solo en las ofertas.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§7](#7-troceado). Hecho #1709. Petición del usuario del 16-12: que la personalidad influya en muchos aspectos del jugador, no solo en las ofertas.
 - **Fase:** 6 (catálogo, cambios, peticiones e interfaz) y 7 (moral, charla, química, entrenamiento y la partida). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - **Depende de:** decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): catálogo y estimación), moral y química ([plan 21](21-moral-y-quimica.md)), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), curvas de edad ([plan 16](16-curvas-de-edad.md)), regens y retiradas (ampliación del plan 16, [#1685](https://github.com/nbfrodri/riftlegends/pull/1685), en revisión), scouting ([plan 19](19-scouting.md)), valor de mercado (ampliación del [plan 30](30-finanzas.md), [#1671](https://github.com/nbfrodri/riftlegends/pull/1671), en revisión) y despido del manager ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)).
 - **Ya decidido y no se reabre:** las seis personalidades y sus pesos en las ofertas; la de los jugadores reales sale de su historial en Leaguepedia y va marcada (plan 17, C3 y P2); se ve siempre en la ficha (plan 17, P1), salvo en jugadores poco conocidos por el scouting (plan 19, S7); la personalidad pesa los motivos de la moral (plan 21, O4) y el suplente ambicioso pide minutos (plan 21, K1); la Ética de trabajo es un atributo estable, aparte de la personalidad ([plan 34](34-atributos-nuevos.md)).
@@ -173,7 +173,7 @@ Equilibrado: todo ×1, la base de cada plan. «—» es ×1.
 | Llamadas como líder (partida) | Más riesgo | Menos riesgo | — | Menos riesgo | Más riesgo |
 | Prensa (22, Fase 8) | Exige refuerzos | Defiende al club | Habla de su contrato | — | Pide jugar |
 
-- **Despido del manager** (plan 14 §6): ninguna regla nueva. El Leal es leal al club, no al manager, y su factor `loyalty` ya lo recoge.
+- **Despido del manager** (plan 14 §6): ninguna regla nueva. El Leal es leal al club, no al manager, y su factor `loyalty` ya lo recoge. «Conoce al manager» es una línea de ese mismo factor y va por confianza ([ampliación del plan 21](21-quimica-con-staff-y-manager.md), G7).
 - **Streaming y popularidad:** la popularidad sale de títulos y nivel (#1685) y la personalidad no la toca. Si se aprueba el streaming del plan de regens, se puede bajar el umbral del Mercenario allí.
 - **Ética de trabajo:** atributo aparte (T2). La personalidad solo añade los dos ×1,1 de T1, después de la ética.
 
