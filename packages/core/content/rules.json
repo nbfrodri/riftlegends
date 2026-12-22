@@ -198,7 +198,7 @@
 			"lanePressure": 50,
 			"tempo": { "slow": -1000, "balanced": 0, "fast": 1000 }
 		},
-		"soloKill": 1300,
+		"soloKill": 1570,
 		"roam": 8700,
 		"diveTurret": 3800000,
 		"siege": { "pitPriority": 1500000, "lanePressure": 1500 }

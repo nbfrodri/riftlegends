@@ -8,7 +8,6 @@ import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import { type ChampionKind, killFactor } from "../champion-kind";
-import { fictionalMatchContent } from "../fixtures/content";
 import { matchSetup } from "../fixtures/setup";
 import { SPANS, TODAY } from "../schedule";
 import { createMatch, type MatchState } from "../state";
