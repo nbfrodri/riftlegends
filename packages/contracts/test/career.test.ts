@@ -15,7 +15,7 @@ import {
 
 // The career catalog (plan 13, P1): `career.create` plus the season's kinds,
 // with the very schemas the season and the draft flow use (E4), and the
-// career's own `staff.` kinds (plan 29).
+// career's own `staff.` and `finance.` kinds (plans 29 and 30).
 
 const create = (payload: object) =>
 	parseCommand(careerCommands, {
@@ -29,7 +29,7 @@ const create = (payload: object) =>
 describe("the career catalog", () => {
 	const shared = (kinds: object) =>
 		Object.keys(kinds).filter(
-			(kind) => !kind.startsWith("career.") && !kind.startsWith("staff."),
+			(kind) => !/^(career|staff|finance)\./.test(kind),
 		);
 
 	it.each(shared(careerCommands.kinds))("%s is the season's schema", (kind) => {

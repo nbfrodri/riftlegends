@@ -14,6 +14,7 @@ import {
 import { openSession, type Session } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
+import { moneyOf } from "./finances.fixtures";
 import { careerDispatcher } from "./handlers";
 import { movements } from "./history";
 import { withRosterMoves } from "./rosters";
@@ -249,7 +250,7 @@ export const noPackagedContent: CareerSetup = {
 
 /**
  * Reads back a saved career, which the host's check must accept (#966), with
- * the `facts` its AI boards are rebuilt from.
+ * the `facts` its AI boards and its money are rebuilt from.
  */
 export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	const content = careerContent(state);
@@ -258,7 +259,7 @@ export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked, facts);
+	return readCareer(noPackagedContent, checked, facts, [], moneyOf(facts));
 };
 
 /** Every attribute of `player` at `value`. */
