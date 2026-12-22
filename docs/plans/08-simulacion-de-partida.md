@@ -2225,6 +2225,10 @@ En el informe cambian de lado cuatro medidas que ya estaban en su borde:
 - **Salen:** K42 CS del jungla (bloque 4.000, control: 6,69 con el mínimo en 6,69) y K73 muertes en ganks de un laner móvil (bloque 8.000, real: 0,93 con el máximo en 0,93). En E22 ya fallaban en los otros dos bloques.
 - **Entran:** K19 barón con más vivos (bloques 0 y 4.000, control) y K73 muertes del support melee (bloque 0, real).
 
+**Fallos esperados:** vuelven a pasar K19 del barón en control y K73 de los supports; el tope baja de 22 a 20.
+
+**K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,70 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Pendiente de decidir.
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
