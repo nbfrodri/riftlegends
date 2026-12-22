@@ -242,6 +242,46 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		});
 	});
 
+	/** Minute 30 with a baron up, a window of blue's and a share of the baron by lead. */
+	const baronUp = (
+		shares: [number, number, number],
+		window: Partial<ConversionWindow> = {},
+	): MatchState => {
+		const { context } = base();
+		const { plays } = context.rules;
+		const baron = {
+			...plays.baron,
+			afterFight: {
+				first: [shares, shares, shares] as [
+					typeof shares,
+					typeof shares,
+					typeof shares,
+				],
+				later: plays.baron.afterFight.later,
+				open: plays.baron.afterFight.open,
+			},
+		};
+		return {
+			...base(),
+			context: {
+				...context,
+				rules: { ...context.rules, plays: { ...plays, baron } },
+			},
+			minute: 30,
+			objectives: { ...NEVER, baron: at(21, 0) },
+			window: {
+				side: "blue",
+				at: at(30, 5),
+				until: at(30, 5) + 400,
+				lead: 5,
+				started: true,
+				...window,
+			},
+		};
+	};
+	const takes = (state: MatchState) =>
+		stepWindow(state, createRng(1)).events.map((e) => e.kind);
+
 	// #1254: after a won fight the pros take the baron only sometimes, and the
 	// sim almost always did.
 	it.each([
@@ -250,38 +290,36 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 	])(
 		"with a share of %i for the baron that is up, takes the %s",
 		(share, kind) => {
-			const open: ConversionWindow = {
-				side: "blue",
-				at: at(30, 5),
-				until: at(30, 5) + 400,
-				lead: 5,
-				started: false,
-			};
-			const { context } = base();
-			const { plays } = context.rules;
-			const every = [share, share, share] as [number, number, number];
-			const baron = {
-				...plays.baron,
-				afterFight: {
-					first: [every, every, every],
-					later: [every, every, every],
-					open: every,
-				},
-			};
-			const state = {
-				...base(),
-				context: {
-					...context,
-					rules: { ...context.rules, plays: { ...plays, baron } },
-				},
-				minute: 30,
-				objectives: { ...NEVER, baron: at(21, 0) },
-				window: open,
-			} as MatchState;
-			const { events } = stepWindow(dead(state), createRng(1));
-			expect(events[0]).toMatchObject({ kind, side: "blue" });
+			expect(takes(dead(baronUp([share, share, share])))).toEqual([kind]);
 		},
 	);
+
+	it("the share is that of the players up over the rival at the attempt, not as the window opened", () => {
+		// The window opened by one, and now the five are down.
+		expect(takes(dead(baronUp([0, 0, 10_000], { lead: 1 })))).toEqual([
+			"baron",
+		]);
+		expect(takes(dead(baronUp([10_000, 10_000, 0], { lead: 1 })))).toEqual([
+			"tower",
+		]);
+	});
+
+	// The pro share is of what they took: with nothing else to take, the baron.
+	it("with nothing else it can take, goes for the baron whatever its share", () => {
+		// No time to bring down a tower before the rival is level.
+		const short = { until: at(30, 5) + 5 };
+		expect(takes(dead(baronUp([0, 0, 0], short)))).toEqual(["baron"]);
+		// No tower in reach: the outer ones are down and the five defend.
+		const state = baronUp([0, 0, 0]);
+		const defended = {
+			...state,
+			minute: 22,
+			window: { ...state.window, at: at(22, 5), until: at(22, 5) + 400 },
+			red: { ...state.red, towers: { top: 1, mid: 1, bot: 1 } },
+		} as MatchState;
+		expect(takes({ ...defended, objectives: NEVER })).toEqual([]);
+		expect(takes(defended)).toEqual(["baron"]);
+	});
 
 	// Finding of the E23 review (#911): an attempt due before a fact already told
 	// is played after it, and its effects counted from its old second.

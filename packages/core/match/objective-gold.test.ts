@@ -93,6 +93,28 @@ describe("objective gold of patch 26.1 (#893)", () => {
 		expect(killer(["jungle", "bot", "mid", "top"])).toBe("support");
 	});
 
+	it("with every free player away, the killer is one still standing in the fight, never a dead one", () => {
+		const second = 100;
+		const players = { ...start.blue.players };
+		// All five in a fight until 1:50: the jungler died at 1:35, the ADC falls
+		// at 1:45 and is still up; the rest stay.
+		const until = { busyUntil: 110 };
+		for (const role of ROLES) players[role] = { ...players[role], ...until };
+		players.jungle = { ...players.jungle, diedAt: 95, respawnAt: 130 };
+		players.bot = { ...players.bot, diedAt: 105, respawnAt: 140 };
+		const state = { ...start, blue: { ...start.blue, players } };
+		const pay = (now: MatchState) =>
+			objectiveGold(now, "baron", { blue: 1, red: 0 }, second);
+		expect(pay(state).finishers.blue).toEqual({ role: "bot", gold: 100 });
+		// With the five dead nobody kills it: the killer's part is not paid.
+		const wiped = down(start, ROLES);
+		expect(pay(wiped).finishers).toEqual({});
+		expect(pay(wiped).gold).toEqual({ blue: 750, red: 0 });
+		expect(earned(wiped, event("baron", pay(wiped)))).toEqual([
+			150, 150, 150, 150, 150,
+		]);
+	});
+
 	it("pays the first tower of the game 300 more, and no other", () => {
 		const tower = event("tower", { gold: { blue: economy.tower, red: 0 } });
 		const [first, second] = withFirstTower(start, [tower, tower]);
@@ -103,6 +125,14 @@ describe("objective gold of patch 26.1 (#893)", () => {
 		expect(
 			withFirstTower(after, [{ ...tower, side: "red" }])[0],
 		).not.toHaveProperty("firstTower");
+	});
+
+	it("splits the 300 of the first tower among the five, 60 each, in any lane", () => {
+		const tower = event("tower", { gold: { blue: economy.tower, red: 0 } });
+		const [first] = withFirstTower(start, [tower]) as [MatchEvent];
+		expect(earned(start, first)).toEqual(
+			earned(start, tower).map((gold) => gold + 60),
+		);
 	});
 
 	it("every game pays its pits and one first tower so", () => {
