@@ -19,6 +19,7 @@ import { createGzip, gunzipSync } from "node:zlib";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
+import { passes } from "./backups";
 import { rethrowReadFailure, saveFailure } from "./failure";
 import { exportScratch } from "./leftovers";
 import { inspect, isNewer } from "./meta";
@@ -235,6 +236,56 @@ const hasHeader = (path: string) => {
 	}
 };
 
+/** The one meta row of a file with no trigger or view, if it has it. */
+const rowOf = (db: DatabaseSync) => {
+	const objects = db.prepare("SELECT type, name FROM sqlite_schema").all();
+	if (
+		objects.some(({ type }) => type === "trigger" || type === "view") ||
+		!objects.some(({ type, name }) => type === "table" && name === "meta")
+	)
+		return undefined;
+	const rows = db.prepare("SELECT * FROM meta").all();
+	return rows.length === 1 && Number.isInteger(rows[0]?.schema_version)
+		? rows[0]
+		: undefined;
+};
+
+/**
+ * The meta of a career of a schema this build knows, if its tables are that
+ * schema's and every fact is at its position. Malformed JSON throws.
+ */
+const contentsOf = (db: DatabaseSync, row: Record<string, unknown>) => {
+	const meta = metaRow.safeParse(row).data;
+	if (!meta || objectsOf(db) !== schemaOf(meta.schema_version))
+		return undefined;
+	// Opening a career checks only the facts of its last command.
+	const mismatch = db
+		.prepare(
+			`SELECT 1 FROM facts WHERE json_type(fact, '$.position') IS NOT 'integer'
+			OR json_extract(fact, '$.position') != position LIMIT 1`,
+		)
+		.get();
+	return mismatch ? undefined : meta;
+};
+
+/**
+ * Whether restoring a copy of the career in `db`, which passes `quick_check`,
+ * would take it (#1948). Of a newer schema this build knows nothing more.
+ */
+export const isRestorable = (db: DatabaseSync) => {
+	try {
+		const row = rowOf(db);
+		if (!row) return false;
+		return (
+			Number(row.schema_version) > SCHEMA_VERSION ||
+			contentsOf(db, row) !== undefined
+		);
+	} catch (error) {
+		rethrowReadFailure(error);
+		return false;
+	}
+};
+
 type Checked =
 	| { readonly status: "ok"; readonly name: string; readonly upgrade: boolean }
 	| { readonly status: "career-too-new" | "career-invalid" };
@@ -254,41 +305,15 @@ export function checkImport(path: string): Checked {
 		db.exec("PRAGMA trusted_schema = OFF");
 		db.exec("PRAGMA cell_size_check = ON");
 		db.exec("PRAGMA query_only = ON");
-		const check = db.prepare("PRAGMA quick_check").all();
-		if (check.length !== 1 || check[0]?.quick_check !== "ok") return invalid;
-		const objects = db.prepare("SELECT type, name FROM sqlite_schema").all();
-		if (
-			objects.some(({ type }) => type === "trigger" || type === "view") ||
-			!objects.some(({ type, name }) => type === "table" && name === "meta")
-		)
-			return invalid;
-		const rows = db.prepare("SELECT * FROM meta").all();
-		const [row] = rows;
-		const version = row?.schema_version;
-		if (
-			!row ||
-			rows.length !== 1 ||
-			typeof version !== "number" ||
-			!Number.isInteger(version)
-		)
-			return invalid;
+		const row = passes(db) ? rowOf(db) : undefined;
+		if (!row) return invalid;
 		if (isNewer(row)) return { status: "career-too-new" };
-		const meta = metaRow.safeParse(row);
-		if (!meta.success || objectsOf(db) !== schemaOf(meta.data.schema_version))
-			return invalid;
-		// Only imports and restores check payloads older than the last command.
-		// Malformed JSON throws and is refused by the catch below.
-		const mismatch = db
-			.prepare(
-				`SELECT 1 FROM facts WHERE json_type(fact, '$.position') IS NOT 'integer'
-				OR json_extract(fact, '$.position') != position LIMIT 1`,
-			)
-			.get();
-		if (mismatch) return invalid;
+		const meta = contentsOf(db, row);
+		if (!meta) return invalid;
 		return {
 			status: "ok",
-			name: meta.data.name ?? "",
-			upgrade: version < SCHEMA_VERSION,
+			name: meta.name ?? "",
+			upgrade: meta.schema_version < SCHEMA_VERSION,
 		};
 	} catch (error) {
 		rethrowReadFailure(error);
