@@ -125,7 +125,7 @@ function takenOverExpected<K>(
  * a player with 0 to 7 or more kills takes the next one than one with none,
  * and each role's part of its share of the kills that is not owed to the kills
  * it already has. Both per 1,000, fitted together: each round corrects them by
- * the kills taken over the ones they expect, and 40 settle them.
+ * the kills taken over the ones they expect, and 20 settle them.
  */
 export function killerWeights(
 	games: readonly GameDigest[],
@@ -138,7 +138,7 @@ export function killerWeights(
 	let byKills = Array<number>(mostKills + 1).fill(1);
 	const weight = ({ role, count }: Candidate) =>
 		(byRole.get(role) ?? 0) * (byKills[count] ?? 1);
-	for (let round = 0; round < 40; round++) {
+	for (let round = 0; round < 20; round++) {
 		const ofCount = takenOverExpected(kills, weight, (c) => c.count);
 		byKills = byKills.map((factor, count) => factor * ofCount(count));
 		const ofRole = takenOverExpected(kills, weight, (c) => c.role);
