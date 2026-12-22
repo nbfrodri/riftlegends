@@ -3,6 +3,7 @@ import { loadRealContent } from "../content";
 import { indexContent } from "../content/content-index";
 import { assertGolden } from "../test/golden";
 import {
+	assertAwardsGolden,
 	assertSeasonYearGolden,
 	SEASON_SEED,
 	yearRanking,
@@ -22,11 +23,14 @@ import {
 // which bench.yml runs every week. `pnpm goldens:update` regenerates it.
 
 test.each([SEASON_SEED, 23])(
-	"a real year keeps its fact log and world ranking (P6/P7, seed %i)",
+	"a real year keeps its fact log, awards (A8) and world ranking (P6/P7, seed %i)",
 	(seed) => {
 		const { played, log } = replaySeason(realSeason(seed));
 		expect(played).toBeGreaterThan(100);
-		if (seed === SEASON_SEED) assertSeasonYearGolden(log);
+		if (seed === SEASON_SEED) {
+			assertSeasonYearGolden(log);
+			assertAwardsGolden(log);
+		}
 		const ranking = yearRanking(log);
 		expect(ranking).toHaveLength(realSeason(seed).teams.length);
 		// Spearman's rho against mean starter attributes. All clubs field five
