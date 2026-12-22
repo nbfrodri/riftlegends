@@ -3,10 +3,11 @@ import type {
 	RegionStyles,
 } from "@rift-legends/contracts/region-styles";
 
-type Bias = Pick<RegionStyle, "champions" | "identities" | "curve">;
+/** What a region over and undervalues. */
+export type StyleBias = Pick<RegionStyle, "champions" | "identities" | "curve">;
 
 /** No preference: fictional content and teams outside the real leagues. */
-export const NEUTRAL_STYLE: Bias = Object.freeze({
+export const NEUTRAL_STYLE: StyleBias = Object.freeze({
 	champions: [],
 	identities: [],
 	curve: { early: 0, mid: 0, late: 0 },
@@ -19,7 +20,7 @@ export const NEUTRAL_STYLE: Bias = Object.freeze({
 export function regionStyleFor(
 	styles: RegionStyles | undefined,
 	league: string | undefined,
-): Bias {
+): StyleBias {
 	const region = league === undefined ? undefined : styles?.leagues[league];
 	return (
 		styles?.regions.find((style) => style.region === region) ?? NEUTRAL_STYLE
