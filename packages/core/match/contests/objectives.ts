@@ -11,7 +11,7 @@ import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
 import { type Contest, paid, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
-import { pitSide } from "./pit-side";
+import { pitCauses } from "./pit-side";
 import { used } from "./resources";
 import { trySteal } from "./steal";
 
@@ -110,18 +110,18 @@ export function dragonChance(state: MatchState, at: number) {
 
 /**
  * What a pit's contest at second `at` adds on top, by side: the priority of a
- * strategy that puts it first, the side of the map the pit is on (#363), a
- * siege of a lane next to it (plan 45, E3) and the team's game plan (#355).
+ * strategy that puts it first, what the pit itself adds (`pitCauses`), a siege
+ * of a lane next to it (plan 45, E3) and the team's game plan (#355).
  */
 export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	const favoured = priorityOf(kind);
-	const side = pitSide(kind);
+	const pit = pitCauses(state, kind);
 	const siege = state.context.rules.plays.siege.pitPriority;
 	const of = (team: Side): MatchCause[] => [
 		...(state.context[team].strategy.objectives === favoured
 			? [{ key: "strategy", points: PRIORITY_POINTS } as const]
 			: []),
-		...(side[team] ? [side[team]] : []),
+		...pit[team],
 		...(pitPriority(state.sieges, favoured, team, at)
 			? [{ key: "lanePressure", points: siege } as const]
 			: []),

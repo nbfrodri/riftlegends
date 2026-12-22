@@ -466,6 +466,41 @@ describe("match.ended", () => {
 	])("rejects %s", (_, change) => rejects({ ...fact, ...change }));
 });
 
+/** Points by contest: lane, jungle, fight, objective and siege. */
+const byContest = (
+	lane: number,
+	jungle: number,
+	fight: number,
+	objective: number,
+	siege: number,
+) => ({ lane, jungle, fight, objective, siege });
+
+/**
+ * The effects of each drake type (#911, #912): every type is worth the same
+ * in all, hextech's haste included, and so is every soul.
+ */
+const drakes = {
+	dragon: {
+		infernal: byContest(0, 0, 40_000, 30_000, 30_000),
+		mountain: byContest(0, 0, 50_000, 0, 50_000),
+		ocean: byContest(40_000, 30_000, 0, 0, 30_000),
+		cloud: byContest(0, 40_000, 20_000, 40_000, 0),
+		hextech: byContest(0, 0, 25_000, 25_000, 40_000),
+		chemtech: byContest(0, 0, 60_000, 0, 40_000),
+	},
+	soul: {
+		infernal: byContest(0, 0, 120_000, 90_000, 90_000),
+		mountain: byContest(0, 0, 150_000, 0, 150_000),
+		ocean: byContest(0, 0, 100_000, 100_000, 100_000),
+		cloud: byContest(0, 0, 90_000, 120_000, 90_000),
+		hextech: byContest(0, 0, 150_000, 75_000, 75_000),
+		chemtech: byContest(0, 0, 200_000, 0, 100_000),
+	},
+	hextechHaste: 5,
+	hasteWorth: byContest(0, 0, 1000, 1000, 0),
+	vengeance: 15_000,
+};
+
 describe("MatchContent", () => {
 	const attributes = {
 		lanes: 80,
@@ -615,6 +650,7 @@ describe("MatchContent", () => {
 				diveTurret: 3_800_000,
 				siege: { pitPriority: 1_500_000, lanePressure: 1500 },
 			},
+			drakes,
 			blueSide: 300,
 		},
 	};
@@ -1027,6 +1063,80 @@ describe("MatchContent", () => {
 			matchContent.safeParse({
 				...content,
 				rules: { ...content.rules, plays },
+			}).success,
+		).toBe(false);
+	});
+
+	it("takes the drake effects of the rules (#911, #912)", () => {
+		expect(matchContent.safeParse(content).success).toBe(true);
+	});
+
+	it.each([
+		["no drake effects", undefined],
+		[
+			"an unknown drake type",
+			{
+				...drakes,
+				dragon: { ...drakes.dragon, ice: byContest(0, 0, 0, 0, 100_000) },
+			},
+		],
+		[
+			"a drake type missing",
+			{ ...drakes, soul: (({ ocean: _, ...rest }) => rest)(drakes.soul) },
+		],
+		[
+			"an unknown contest",
+			{
+				...drakes,
+				dragon: {
+					...drakes.dragon,
+					ocean: { ...drakes.dragon.ocean, gank: 0 },
+				},
+			},
+		],
+		[
+			"negative points",
+			{
+				...drakes,
+				dragon: {
+					...drakes.dragon,
+					cloud: byContest(0, 50_000, -10_000, 60_000, 0),
+				},
+			},
+		],
+		["points too large for exact arithmetic", { ...drakes, vengeance: 1e15 }],
+		["a negative vengeance", { ...drakes, vengeance: -1 }],
+		["a haste above the patch's 20 per drake", { ...drakes, hextechHaste: 21 }],
+		[
+			"a type worth more than the rest",
+			{
+				...drakes,
+				dragon: {
+					...drakes.dragon,
+					mountain: byContest(0, 0, 50_000, 10_000, 50_000),
+				},
+			},
+		],
+		[
+			"a soul worth less than the rest",
+			{
+				...drakes,
+				soul: {
+					...drakes.soul,
+					ocean: byContest(0, 0, 100_000, 100_000, 90_000),
+				},
+			},
+		],
+		[
+			"hextech worth more once its haste counts",
+			{ ...drakes, hasteWorth: byContest(0, 0, 2000, 1000, 0) },
+		],
+	])("rejects drake effects with %s (#911, #912)", (_, change) => {
+		const { drakes: __, ...rest } = content.rules;
+		expect(
+			matchContent.safeParse({
+				...content,
+				rules: change === undefined ? rest : { ...rest, drakes: change },
 			}).success,
 		).toBe(false);
 	});

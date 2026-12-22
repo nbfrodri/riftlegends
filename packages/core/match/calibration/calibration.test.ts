@@ -38,6 +38,7 @@ import {
 import { sample, scenario } from "./scenarios";
 import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
+import { soulRates } from "./souls";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
 
@@ -276,9 +277,16 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	it("K31 · his team wins 1–5 pp more (estimated)", () => {
+	// Expected failure until #1916 (user, 22-12): 0.71 pp on 12,000 pairs, and
+	// 0.81 before the effects of the dragons (#911). These 600 pairs passed by
+	// the luck of their seeds.
+	it.fails("K31 · his team wins at least 1 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
+	}, 60_000);
+
+	it("K31 · his team wins at most 5 pp more (estimated)", () => {
+		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
 	}, 60_000);
 
@@ -802,9 +810,9 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
-				// Since E21 (#354) the gank ratio gives 0.934 and the fight one
-				// 1.319: expected to fail until #1869 (user, 21-12).
-				const lowest: Partial<Record<Ratio, Status>> = { fight: "misses" };
+				// Since E21 (#354) the gank ratio gives 0.934: expected to fail
+				// until #1869 (user, 21-12). The fight one holds again since E23
+				// (#911).
 				const highest: Partial<Record<Ratio, Status>> = { gank: "misses" };
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
@@ -813,7 +821,7 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						lowest[ratio] ?? "holds",
+						"holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
@@ -920,10 +928,10 @@ describe.each(POOLS)(
 			}
 		});
 
-		// Since E19 (#1848) the baron is 10.42 pp under the pros in the control
-		// pool and 10.20 in the packaged one: expected to fail until #1869
-		// (user, 21-12). So is the real-champions one since E21 (#354), 10.13 pp
-		// under. The real pool holds.
+		// Since E19 (#1848) the baron is 10.02 pp under the pros in the control
+		// pool (10.19 on 12,000 games) and 10.20 in the packaged one: expected to
+		// fail until #1869 (user, 21-12). So is the real-champions one since E21
+		// (#354), 10.13 pp under. The real pool holds.
 		const baronTakes: Record<(typeof POOLS)[number], Status> = {
 			control: "misses",
 			packaged: "misses",
@@ -1725,6 +1733,44 @@ describe.each(POOLS)(
 				"holds",
 			);
 		});
+
+		// Plan 35 (#911): every type spreads the same points over its contests, so
+		// no soul may win more than the others. Equal teams and at least 600 souls
+		// of each type: the 4,000 shared games and 6,000 more, in parts of 1,000.
+		if (pool === "control") {
+			describe("K36 · balance between the types of soul (#911)", () => {
+				const parts = Array.from({ length: 6 }, (_, i) => {
+					const from = 4000 + i * 1000;
+					const souls = lazy(() =>
+						sample(1000, 0, pool, from).flatMap((g) => g.soul ?? []),
+					);
+					return { from, souls };
+				});
+
+				it.each(parts)(
+					"K36 · plays 1,000 games from seed $from",
+					({ souls }) => {
+						expect(souls().length).toBeGreaterThan(0);
+					},
+					120_000,
+				);
+
+				it("K36 · with each type of soul a team wins within 6 pp of the mean of the six (10,000 games)", () => {
+					const rates = soulRates([
+						...big().flatMap((g) => g.soul ?? []),
+						...parts.flatMap(({ souls }) => souls()),
+					]);
+					const mean = rates.reduce((sum, { rate }) => sum + rate, 0) / 6;
+					for (const { drake, count, rate } of rates) {
+						expect(count, drake).toBeGreaterThanOrEqual(600);
+						expect(
+							gap(rate, mean),
+							`${drake}: ${rate.toFixed(1)} %, mean ${mean.toFixed(1)} %`,
+						).toBeLessThanOrEqual(6);
+					}
+				});
+			});
+		}
 
 		it("K1 · the boosted side (+10 up to 100) wins 60–75 %", () => {
 			const favourite = rate(sample(600, 10, pool), (g) => g.winner === "blue");

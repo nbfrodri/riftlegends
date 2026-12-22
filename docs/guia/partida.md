@@ -122,7 +122,7 @@ Cada jugador sube de nivel con su experiencia, hasta el 18, y compra objetos con
 
 ### Objetivos
 
-Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En camino con los issues del plan 35: los efectos de cada tipo de dragón, su tipo en pantalla y la Venganza. Hoy todos los dragones pesan igual.
+Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). El registro dice el tipo de cada dragón; en el foso y en el mapa, en camino (#913).
 
 | Objetivo | Sale | Reaparece o se va | Qué da |
 | --- | --- | --- | --- |
@@ -138,10 +138,12 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En ca
 | Montaña | Peleas y asedios |
 | Océano | Líneas, jungla y asedios; su alma, en peleas y objetivos |
 | Nube | Jungla y objetivos (llega antes); su alma, en peleas |
-| Hextech | Peleas, objetivos y asedios; además, ultis antes |
+| Hextech | Ultis antes: 5 de aceleración por dragón, también para las que ya están en recarga, y algo en asedios; su alma, en peleas, objetivos y asedios |
 | Químtech | Peleas y asedios |
 
-El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente.
+El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente, aunque poco: con tres, medio punto menos de probabilidad en una disputa igualada. No cuenta en el anciano.
+
+**Todos los tipos valen lo mismo en total;** cambia dónde pesan. **Ejemplo:** con dos dragones de montaña tienes ventaja en peleas y asedios, pero nada en la línea ni en el foso. En el desglose sale como «Los dragones capturados (montaña ×2)», y el alma, con su tipo: «El alma de montaña».
 
 **Un dragón no siempre se disputa al salir**, como en las partidas pro: en cada minuto completo vivo, el primero se disputa sin pelea previa en 3 de cada 10 partidas y los siguientes en 7 de cada 10. El primero cae de mediana hacia las 6:50, cerca del pro (7:17). Mientras nadie lo toma, sigue en su foso; una pelea ganada cerca también lo da.
 

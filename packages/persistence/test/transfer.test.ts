@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
+import { SIM_VERSION } from "@rift-legends/core";
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -22,7 +23,38 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
+import { copyImport } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
+
+const disk = vi.hoisted(() => ({
+	writeLimit: Infinity,
+	/** Reads of a file by chunks that work before the disk fails. */
+	reads: Infinity,
+	/** The call that fails on the file of an import, and with what. */
+	failing: undefined as { call: string; path: string } | undefined,
+}));
+vi.mock("node:fs", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs")>();
+	const on =
+		<A extends unknown[], R>(call: string, run: (...args: A) => R) =>
+		(...args: A): R => {
+			if (disk.failing?.call === call && disk.failing.path === args[0])
+				throw Object.assign(new Error("disk"), { code: "EIO" });
+			return run(...args);
+		};
+	return {
+		...fs,
+		statSync: on("statSync", fs.statSync as (...args: unknown[]) => unknown),
+		openSync: on("openSync", fs.openSync),
+		writeSync: (fd: number, bytes: Buffer, offset: number, length: number) =>
+			fs.writeSync(fd, bytes, offset, Math.min(length, disk.writeLimit)),
+		readSync: (...args: Parameters<typeof fs.readSync>) => {
+			if (disk.reads-- <= 0)
+				throw Object.assign(new Error("disk"), { code: "EIO" });
+			return fs.readSync(...args);
+		},
+	};
+});
 
 /**
  * Set by a test: the snapshot's worker flags it (slot 0 to 1) right before it
@@ -34,7 +66,7 @@ const reading = vi.hoisted(() => ({
 
 vi.mock("node:worker_threads", async (importOriginal) => {
 	const threads = await importOriginal<typeof import("node:worker_threads")>();
-	const READ = "bytes = db.serialize();";
+	const READ = 'const { page_count } = db.prepare("PRAGMA page_count").get();';
 	function Worker(
 		script: string,
 		options: NonNullable<ConstructorParameters<typeof threads.Worker>[1]>,
@@ -156,6 +188,7 @@ const lockCareer = () => {
 	const holder = new DatabaseSync(file("c1"));
 	holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
 	return () => {
+		if (!holder.isOpen) return;
 		holder.exec("COMMIT");
 		holder.close();
 	};
@@ -197,6 +230,24 @@ const forged = async (change: (db: DatabaseSync) => void) => {
 const notPosixRoot = process.platform === "win32" || process.getuid?.() === 0;
 
 describe("exporting a career (X1)", () => {
+	it("refuses an oversized export without replacing the destination", async () => {
+		const careers = saved();
+		const to = await exported(careers);
+		const maxBytes = gunzipSync(readFileSync(to)).length;
+		const original = Buffer.from("keep");
+		writeFileSync(to, original);
+		await expect(
+			careers.export("c1", to, { maxBytes: maxBytes - 1 }),
+		).rejects.toMatchObject({
+			code: "export-failed",
+			params: { reason: "too-large" },
+		});
+		expect(readFileSync(to)).toEqual(original);
+		await careers.export("c1", to, { maxBytes });
+		careers.import("n1", to, { maxBytes });
+		expect(contents(file("n1"))).toEqual(contents(file("c1")));
+	});
+
 	it("writes the career as one gzip file holding a SQLite with the same contents", async () => {
 		const careers = saved();
 		const to = await exported(careers);
@@ -251,7 +302,9 @@ describe("exporting a career (X1)", () => {
 	});
 
 	it("waits for a lock another connection holds on the career (#1406)", async () => {
-		const careers = saved();
+		saved();
+		// The test releases the lock: its wait never runs out by the clock.
+		const careers = careerLibrary(folder(), clock(), undefined, 2 ** 31 - 1);
 		const release = lockCareer();
 		const to = join(outside(), "locked.rlcareer");
 		const flag = new Int32Array(new SharedArrayBuffer(4));
@@ -271,6 +324,7 @@ describe("exporting a career (X1)", () => {
 			release();
 			await exporting;
 		} finally {
+			release();
 			reading.flag = undefined;
 		}
 		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
@@ -501,6 +555,77 @@ describe("leftovers of an import the app did not finish", () => {
 });
 
 describe("importing a career (X2, X3)", () => {
+	it("copies every byte across partial writes", () => {
+		saved();
+		const to = join(outside(), "copy.sqlite");
+		disk.writeLimit = 4093;
+		try {
+			expect(copyImport(file("c1"), to, statSync(file("c1")).size)).toBe(true);
+		} finally {
+			disk.writeLimit = Infinity;
+		}
+		expect(readFileSync(to).equals(readFileSync(file("c1")))).toBe(true);
+	});
+
+	it("reports a disk error when a write returns zero bytes", () => {
+		const careers = saved();
+		disk.writeLimit = 0;
+		try {
+			expect(() => careers.import("n1", file("c1"))).toThrowError(
+				expect.objectContaining({ code: "EIO" }),
+			);
+		} finally {
+			disk.writeLimit = Infinity;
+		}
+		expect(existsSync(file("n1"))).toBe(false);
+		expect(existsSync(`${file("n1")}.part`)).toBe(false);
+	});
+
+	it.each(["statSync", "openSync"])(
+		"reports a disk error of %s on the user's file",
+		async (call) => {
+			const careers = saved();
+			const from = await legacy(careers);
+			disk.failing = { call, path: from };
+			try {
+				expect(() => careers.import("n1", from)).toThrowError(
+					expect.objectContaining({ code: "EIO" }),
+				);
+			} finally {
+				disk.failing = undefined;
+			}
+			expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
+		},
+	);
+
+	it("reports a disk error halfway through reading the user's file", async () => {
+		const careers = saved();
+		const from = await legacy(careers);
+		disk.reads = 1;
+		try {
+			expect(() => careers.import("n1", from)).toThrowError(
+				expect.objectContaining({ code: "EIO" }),
+			);
+		} finally {
+			disk.reads = Infinity;
+		}
+		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
+	});
+
+	it.each([
+		["🚀abc", 55],
+		["🇪🇸ab", 54],
+		["👩‍🚀ab", 53],
+	])(
+		"omits an emoji split by a numbered name suffix (%s)",
+		async (end, length) => {
+			const prefix = "x".repeat(length);
+			const careers = saved({ name: `${prefix}${end}` });
+			careers.import("n1", await exported(careers));
+			expect(metaOf(file("n1")).name).toBe(`${prefix} (2)`);
+		},
+	);
+
 	it("copies the file under the new id, checked, and lists it", async () => {
 		const careers = saved({ name: "Mi carrera", ironman: true });
 		const from = await exported(careers);
@@ -737,6 +862,13 @@ describe("refusing a file that is not a career of this build (X2, X5)", () => {
 	it("refuses a career of a newer schema with career-too-new", async () => {
 		const from = await forged((db) =>
 			db.exec(`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`),
+		);
+		expect(await refusal(from)).toBe("career-too-new");
+	});
+
+	it("refuses a career of newer rules with career-too-new, as opening it does (#1835)", async () => {
+		const from = await forged((db) =>
+			db.exec(`UPDATE meta SET sim_version = ${SIM_VERSION + 1}`),
 		);
 		expect(await refusal(from)).toBe("career-too-new");
 	});

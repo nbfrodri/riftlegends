@@ -363,6 +363,14 @@ describe("projection tables apart from the facts (R2)", () => {
 		]);
 	});
 
+	it("rebuilds them on open when any one of them is missing (#1835)", () => {
+		const path = save(file(), []);
+		for (const table of peek(path, projectionTables)) {
+			edit(path, `DROP TABLE ${table};`);
+			expect(projections(path), table).toEqual(folded());
+		}
+	});
+
 	it("rebuilds them on open when another version of the fold made them", () => {
 		const path = save(file(), [50]);
 		edit(
