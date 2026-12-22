@@ -14,6 +14,7 @@ import { groupBy } from "./normalization.ts";
 import { nick, uniqueHandles } from "./player-handles.ts";
 import { compare } from "./queries.ts";
 import { seasonOf } from "./season.ts";
+import { type GamesByRole, secondaryRoles } from "./secondary-roles.ts";
 
 type Game = RealSnapshot["games"][number];
 type Team = RealSnapshot["teams"][number];
@@ -377,6 +378,19 @@ export function seededContent(
 	return { players, teams };
 }
 
+/** Games of each player by position in the season of these snapshots. */
+function positionGames(snapshots: readonly RealSnapshot[]) {
+	const counts = new Map<string, GamesByRole>();
+	for (const { games } of snapshots)
+		for (const { player, role } of games.flatMap(({ lines }) => lines)) {
+			if (!role) continue;
+			const own = counts.get(player) ?? {};
+			own[role] = (own[role] ?? 0) + 1;
+			counts.set(player, own);
+		}
+	return counts;
+}
+
 export function buildPlayerTeamContent(
 	snapshots: readonly RealSnapshot[],
 	careers: CareerHistory = new Map(),
@@ -396,9 +410,19 @@ export function buildPlayerTeamContent(
 					lanePressure,
 					fullRosters: true,
 				});
-	const { players, teams } = seededContent(built, {
+	const { players: rows, teams } = seededContent(built, {
 		nationalities,
 		birthDates,
+	});
+	const seasonGames = positionGames(snapshots);
+	const players = rows.map((row) => {
+		const secondary = secondaryRoles({
+			main: row.role,
+			seasons: careers.get(row.id) ?? [],
+			thisSeason: seasonGames.get(row.id) ?? {},
+			current: season ?? 0,
+		});
+		return { ...row, ...(secondary.length ? { roles: secondary } : {}) };
 	});
 	const firstSnapshot = snapshots[0];
 	return {

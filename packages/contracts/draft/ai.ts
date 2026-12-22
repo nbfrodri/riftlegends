@@ -6,7 +6,11 @@ import {
 	DEFAULT_PLAYER_PERSONALITY,
 	PLAYER_PERSONALITY_IDS,
 } from "../player-personalities";
-import { checkChampionReference, checkDuplicates } from "./content-validation";
+import {
+	checkChampionReference,
+	checkDuplicates,
+	checkSecondaryRoles,
+} from "./content-validation";
 import { PLAYER_ATTRIBUTES, type PlayerAttribute } from "./player-attributes";
 import { natureProblem, PLAYER_NATURES } from "./player-natures";
 
@@ -315,6 +319,16 @@ export const aiContent = z
 				id,
 				team: id,
 				role: roles,
+				/**
+				 * Positions played besides `role`, with their mastery (plan 50).
+				 * Missing in careers saved before it and in players with only one.
+				 */
+				roles: z
+					.array(
+						z.strictObject({ role: roles, mastery: z.int().min(0).max(100) }),
+					)
+					.min(1)
+					.optional(),
 				/** Esports-style nickname shown instead of team and role. Letters of any script, digits, spaces and . _ -; 1 to 24 characters, no edge spaces. */
 				handle: z
 					.string()
@@ -395,6 +409,7 @@ export const aiContent = z
 					message: problem,
 					path: ["players", index, "nature"],
 				});
+			checkSecondaryRoles(ctx, player, index);
 			for (const pool of ["mains", "secondary", "weak"] as const) {
 				player[pool].forEach((champion, slot) => {
 					checkChampionReference(ctx, champions, champion, [
