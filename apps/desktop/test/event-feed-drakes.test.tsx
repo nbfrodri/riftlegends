@@ -1,4 +1,4 @@
-import type { Drake } from "@rift-legends/contracts";
+import { DRAKES, type Drake } from "@rift-legends/contracts";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { EventFeed } from "../src/renderer/match/event-feed";
@@ -170,4 +170,56 @@ describe("the drake type in the event feed (#911)", () => {
 			expect(sentences()[0]).toContain(text);
 		},
 	);
+
+	const SOULS = {
+		"es-ES": {
+			infernal: "Alma infernal para T1",
+			mountain: "Alma de montaña para T1",
+			ocean: "Alma de océano para T1",
+			cloud: "Alma de nube para T1",
+			hextech: "Alma hextech para T1",
+			chemtech: "Alma químtech para T1",
+		},
+		"en-US": {
+			infernal: "Infernal soul for T1",
+			mountain: "Mountain soul for T1",
+			ocean: "Ocean soul for T1",
+			cloud: "Cloud soul for T1",
+			hextech: "Hextech soul for T1",
+			chemtech: "Chemtech soul for T1",
+		},
+	} as const;
+	test.each(
+		(["es-ES", "en-US"] as const).flatMap((locale) =>
+			DRAKES.map((type) => [locale, type] as const),
+		),
+	)(
+		"in %s the dragon that completes a soul says it is %s's (#913)",
+		async (locale, type) => {
+			await feed(
+				[
+					dragon(6, "red", "ocean"),
+					dragon(11, "blue", "cloud"),
+					dragon(16, "blue", type),
+					dragon(21, "blue", type),
+					dragon(26, "red", type),
+					dragon(31, "blue", type),
+				],
+				locale,
+			);
+			const soul = screen.getByText(SOULS[locale][type]);
+			const rows = screen.getAllByRole("listitem");
+			// Only on the fourth of its side, the last event.
+			expect(rows[0]?.contains(soul)).toBe(true);
+			expect(screen.getAllByText(/Alma|soul for/)).toHaveLength(1);
+		},
+	);
+
+	test("an old log names no soul (#913)", async () => {
+		await feed(
+			[6, 11, 16, 21].map((minute) => dragon(minute, "blue")),
+			"es-ES",
+		);
+		expect(screen.queryByText(/Alma/)).toBeNull();
+	});
 });

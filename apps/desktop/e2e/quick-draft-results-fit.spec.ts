@@ -1,5 +1,11 @@
 import type { ElectronApplication, Page } from "@playwright/test";
-import type { SeriesOptions } from "@rift-legends/contracts";
+import {
+	DRAKES,
+	type MatchView,
+	type SeriesOptions,
+} from "@rift-legends/contracts";
+import en from "../../../packages/i18n/locales/en.json" with { type: "json" };
+import es from "../../../packages/i18n/locales/es.json" with { type: "json" };
 import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, test } from "./fixtures";
 import { playQuickDraftBo5 } from "./quick-draft-flow";
@@ -64,6 +70,114 @@ async function useLongNames(
 			};
 		},
 		{ names: championNames, teamNames },
+	);
+}
+
+/**
+ * #913: every map ends with the widest dragons' row, in both columns: four
+ * dragons and the mountain soul. Only what the screen reads changes.
+ */
+async function useWidestDragons(app: ElectronApplication) {
+	await app.evaluate(() => {
+		const { query } = riftCore;
+		riftCore.query = async (body) => {
+			const result = await query(body);
+			if (
+				!result.ok ||
+				!("view" in result) ||
+				JSON.parse(body).kind !== "match.view"
+			)
+				return result;
+			const match = result.view as MatchView;
+			const widest = {
+				dragons: 4,
+				drakes: ["ocean", "cloud", "mountain", "mountain"],
+				soul: true,
+				soulType: "mountain",
+			} as const;
+			return {
+				...result,
+				view: {
+					...match,
+					snapshots: match.snapshots.map((map, i, all) =>
+						i < all.length - 1
+							? map
+							: {
+									...map,
+									blue: { ...map.blue, ...widest },
+									red: { ...map.red, ...widest },
+								},
+					),
+				},
+			};
+		};
+	});
+}
+
+/** The names of the six souls, in Spanish and in English. */
+const soulNames = [es, en].flatMap((catalog) =>
+	DRAKES.map((drake) => catalog[`draft.match.drake.soulTitle.${drake}`]),
+);
+
+/**
+ * #913: with four dragons, any soul stays inside its cell, clear of the
+ * figure, which keeps the middle, in a row as tall as the others.
+ */
+async function expectDragonNotesInside(page: Page) {
+	const problems = await page
+		.getByRole("table", { name: "Resumen de equipo" })
+		.evaluate((table, names) => {
+			const contentOf = (el: Element) => {
+				const range = document.createRange();
+				range.selectNodeContents(el);
+				return range.getBoundingClientRect();
+			};
+			const out: string[] = [];
+			const cells = [...table.querySelectorAll("td")].filter((cell) =>
+				cell.querySelector("[data-drake]"),
+			);
+			if (cells.length !== 2) out.push(`${cells.length} cells with dragons`);
+			for (const cell of cells) {
+				const figure = cell.querySelector("[data-value]");
+				const soul = figure?.nextElementSibling;
+				const icons = [...cell.querySelectorAll("[data-drake]")];
+				const other = cell.closest("tr")?.previousElementSibling;
+				if (!figure || !soul || !other || icons.length !== 4) {
+					out.push("a cell without its figure, soul or four dragons");
+					continue;
+				}
+				const box = cell.getBoundingClientRect();
+				const { paddingLeft, paddingRight } = getComputedStyle(cell);
+				const left = box.left + Number.parseFloat(paddingLeft);
+				const right = box.right - Number.parseFloat(paddingRight);
+				const shown = soul.textContent;
+				for (const name of names) {
+					soul.textContent = name;
+					const value = contentOf(figure);
+					const text = contentOf(soul);
+					const first = icons[0]?.getBoundingClientRect().left ?? 0;
+					const last = icons.at(-1)?.getBoundingClientRect().right ?? 0;
+					const off = (value.left + value.right - box.left - box.right) / 2;
+					if (Math.abs(off) > 1)
+						out.push(`${name}: the figure is ${off.toFixed(1)} px off`);
+					if (text.right > right + 0.5)
+						out.push(
+							`${name}: ${(text.right - right).toFixed(1)} px past its cell`,
+						);
+					if (first < left - 0.5) out.push(`${name}: the icons leave the cell`);
+					if (last > value.left || value.right > text.left)
+						out.push(`${name}: a note touches the figure`);
+					const taller =
+						(cell.closest("tr")?.offsetHeight ?? 0) -
+						(other as HTMLElement).offsetHeight;
+					if (taller > 1) out.push(`${name}: the row is ${taller} px taller`);
+				}
+				soul.textContent = shown;
+			}
+			return out;
+		}, soulNames);
+	expect(problems, `dragon notes at ${page.viewportSize()?.width}px`).toEqual(
+		[],
 	);
 }
 
@@ -239,7 +353,8 @@ async function expectSummaryFacing(page: Page) {
 /**
  * Review of #1152: each team's logo and name are centred over its own column of
  * values: the centre of the header's content is the centre of every value
- * below it (2 px), blue on the left and red on the right.
+ * below it (2 px), blue on the left and red on the right. The dragons' types
+ * and soul go on the sides of their figure and never move it (#913).
  */
 async function expectSummaryHeadersCentred(page: Page) {
 	const problems = await page
@@ -258,8 +373,11 @@ async function expectSummaryHeadersCentred(page: Page) {
 				const at = centre(head);
 				for (const row of table.querySelectorAll("tbody tr")) {
 					const value = row.children[i === 0 ? 0 : 2];
-					const text = value?.firstElementChild;
-					if (!text) continue;
+					const text = value?.querySelector("[data-value]");
+					if (!text) {
+						out.push(`no value in ${row.textContent}`);
+						continue;
+					}
 					const off = Math.abs(centre(text) - at);
 					if (off > 2)
 						out.push(
@@ -470,6 +588,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 }) => {
 	test.setTimeout(240_000);
 	await useLongNames(electronApp);
+	await useWidestDragons(electronApp);
 	await appWindow.reload();
 	const seen = new Set<string>();
 	// The default window size; the compositor may tile the window otherwise.
@@ -520,6 +639,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
 					await expectSummaryHeadersCentred(appWindow);
+					await expectDragonNotesInside(appWindow);
 					await expectDamageColumnsCentred(appWindow);
 					await expectSummaryCentred(appWindow);
 					await expectGoldChart(appWindow);
@@ -570,6 +690,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
 					await expectSummaryHeadersCentred(appWindow);
+					await expectDragonNotesInside(appWindow);
 					await expectDamageColumnsCentred(appWindow);
 					await expectSummaryCentred(appWindow);
 					await expectDialogToFit(appWindow);
