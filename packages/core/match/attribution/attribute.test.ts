@@ -142,10 +142,12 @@ describe("R1: who scores and who assists", () => {
 
 describe("authors by the pro killers' role (#1396)", () => {
 	// E0's killers by role (`pro-plays.json`, `killers`), times each player's
-	// own factor: his champion's kind and attributes, as before.
-	const { killers } = plays;
+	// own factor: his champion's kind and attributes, as before. Nobody has
+	// kills here: each role has what the pros' leaves without them (#540).
+	const { killers, killerWeights } = plays;
 	const own = (role: Role) =>
-		state().context.blue.attribution[role].kill / KILL_BASE[role];
+		(state().context.blue.attribution[role].kill * killerWeights.roles[role]) /
+		(1000 * KILL_BASE[role]);
 	const cases: readonly [string, Engagement, Readonly<Record<Role, number>>][] =
 		[
 			["hunt", { kind: "hunt" }, killers.hunt],
@@ -199,7 +201,7 @@ describe("who already has kills takes more of the next ones (#540)", () => {
 		"a mid with %i kills, by the pros' weights",
 		(count) => {
 			const pro = plays.killers.hunt;
-			const weight = killerWeights[count < 7 ? count : 7] ?? 0;
+			const weight = killerWeights.kills[count < 7 ? count : 7] ?? 0;
 			const tally = Object.fromEntries(ROLES.map((role) => [role, 0]));
 			const kills = 20_000;
 			for (let kill = 0; kill < kills; kill++) {
@@ -212,7 +214,10 @@ describe("who already has kills takes more of the next ones (#540)", () => {
 				tally[killer] = (tally[killer] ?? 0) + 1;
 			}
 			const expected = (role: Role) =>
-				pro[role] * own(role) * (role === "mid" ? weight : 1000);
+				pro[role] *
+				own(role) *
+				killerWeights.roles[role] *
+				(role === "mid" ? weight : 1000);
 			const total = ROLES.reduce((sum, role) => sum + expected(role), 0);
 			for (const role of ROLES) {
 				const share = (tally[role] ?? 0) / kills;

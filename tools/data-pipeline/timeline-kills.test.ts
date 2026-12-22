@@ -82,8 +82,15 @@ test("a lane kill is a laner killed from 2:00 to 14:00 by the laners of his lane
 	).toEqual([1, 1, 2]);
 });
 
-/** Games whose killers are drawn from equal roles by `weights` of their kills so far. */
-function drawnGames(count: number, weights: readonly number[]) {
+const none = Array<number>(8).fill(1000);
+const equal = { top: 1000, jungle: 1000, mid: 1000, bot: 1000, support: 1000 };
+
+/** Games whose killers are drawn by each role's weight and that of their kills so far. */
+function drawnGames(
+	count: number,
+	weights: readonly number[],
+	byRole: readonly number[],
+) {
 	let seed = 1;
 	const next = (below: number) => {
 		seed = (seed * 48_271) % 2_147_483_647;
@@ -95,7 +102,9 @@ function drawnGames(count: number, weights: readonly number[]) {
 			Array.from({ length: 80 }, (_, i) => {
 				const team = [1, 2, 3, 4, 5].map((pid) => pid + 5 * (i % 2));
 				const own = team.map(
-					(pid) => weights[Math.min(kills.get(pid) ?? 0, 7)] ?? 0,
+					(pid, role) =>
+						(byRole[role] ?? 0) *
+						(weights[Math.min(kills.get(pid) ?? 0, 7)] ?? 0),
 				);
 				let left = next(own.reduce((a, b) => a + b, 0));
 				const index = own.findIndex((weight) => {
@@ -111,23 +120,40 @@ function drawnGames(count: number, weights: readonly number[]) {
 }
 
 test.each([
-	["the same for all", [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000]],
-	["more with each kill", [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400]],
+	["the same for all", none, [1, 1, 1, 1, 1]],
+	["roles that differ", none, [2, 3, 4, 5, 1]],
+	[
+		"more with each kill",
+		[1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400],
+		[2, 3, 4, 5, 1],
+	],
 ])(
-	"the killer weights by kills so far are the ones that drew the games: %s",
-	(_, weights) => {
-		const got = killerWeights(drawnGames(1000, weights));
-		expect(got).toHaveLength(8);
-		expect(got[0]).toBe(1000);
+	"the killer weights are the ones that drew the games: %s",
+	(_, weights, byRole) => {
+		const games = drawnGames(1000, weights, byRole);
+		const got = killerWeights(games);
+		expect(got.kills).toHaveLength(8);
+		expect(got.kills[0]).toBe(1000);
 		for (const [i, weight] of weights.entries())
-			expect(Math.abs((got[i] ?? 0) / weight - 1)).toBeLessThan(0.08);
+			expect(Math.abs((got.kills[i] ?? 0) / weight - 1)).toBeLessThan(0.08);
+		// What a role takes is his weight and the kills it has already brought him:
+		// its factor over its share of the kills gives back the weight alone.
+		const all = games.flatMap(({ kills }) => kills);
+		const share = (["top", "jungle", "mid", "bot", "support"] as const).map(
+			(role, i) =>
+				got.roles[role] * all.filter(([, , pid]) => (pid - 1) % 5 === i).length,
+		);
+		const total = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
+		for (const [i, weight] of byRole.entries())
+			expect(
+				Math.abs((share[i] ?? 0) / total(share) - weight / total(byRole)),
+			).toBeLessThan(0.01);
 	},
 );
 
-test("the killer weights count each player against teammates of his role's share, and no execution", () => {
-	// Mids take every kill: that is their role, not the kills they have.
+test("a role that takes every kill is his role's share, not the kills he has, and an execution counts for none", () => {
 	const mids = game(Array.from({ length: 9 }, (_, i) => kill(100 + i, 6, 3)));
 	const executed = game([kill(100, 6, 0), ...mids.kills]);
-	expect(killerWeights([mids])).toEqual(Array(8).fill(1000));
-	expect(killerWeights([executed])).toEqual(Array(8).fill(1000));
+	expect(killerWeights([mids])).toEqual({ kills: none, roles: equal });
+	expect(killerWeights([executed])).toEqual({ kills: none, roles: equal });
 });
