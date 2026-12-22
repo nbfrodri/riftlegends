@@ -5,6 +5,8 @@ import {
 	type OddsView,
 	parseCommand,
 	type Side,
+	staffId,
+	type WinChance,
 } from "@rift-legends/contracts";
 import {
 	draftDispatcher,
@@ -77,6 +79,21 @@ export function nextDraftStep(
 		: { kind: "draft.ai", payload: {} };
 }
 
+/** A range of the analyst Ana, as `odds.view` gives it. */
+export const oddsRange = (
+	low: number,
+	high: number,
+	provisional = false,
+): WinChance => ({
+	kind: "range",
+	analyst: staffId.parse("ana"),
+	low,
+	high,
+	provisional,
+});
+
+export const oddsAnswer = (view: OddsView) => ({ ok: true as const, view });
+
 /** The real draft dispatcher with the packaged content, behind the renderer's `CoreApi`. */
 export function draftCore(
 	match = packagedMatchContent,
@@ -136,19 +153,10 @@ export function draftCore(
 		query: vi.fn(async (query) => {
 			if (!session) throw new Error("no session");
 			if (query.kind === "odds.view") {
-				const chance = {
-					kind: "range",
-					analyst: "ana",
-					low: 45,
-					high: 65,
-					provisional: false,
-				};
-				return {
-					ok: true as const,
-					view: ((query.params as { screen: string }).screen === "plan"
-						? { before: chance, after: chance }
-						: { chance, name: "Ana" }) as OddsView,
-				};
+				const chance = oddsRange(45, 65);
+				return (query.params as { screen: string }).screen === "plan"
+					? oddsAnswer({ before: chance, after: chance })
+					: oddsAnswer({ chance, name: "Ana" });
 			}
 			return draftDispatcher.query(session, query as never);
 		}),

@@ -12,7 +12,7 @@ import {
 	fearlessDefault,
 } from "../src/renderer/settings/fearless";
 import type { CoreCommand } from "../src/shared/bridge";
-import { renderWithDraftCore } from "./draft-core";
+import { oddsAnswer, oddsRange, renderWithDraftCore } from "./draft-core";
 
 beforeEach(() => {
 	draftTimer.set(defaultDraftTimer);
@@ -236,19 +236,10 @@ test("U1: a provisional Bo5 stays out of the live region and closing cancels wor
 	let provisional = true;
 	api.query.mockImplementation(async (query) => {
 		if (query.kind !== "odds.view") return original(query);
-		return {
-			ok: true as const,
-			view: {
-				name: "Ana",
-				chance: {
-					kind: "range",
-					analyst: "ana",
-					provisional,
-					low: provisional ? 30 : 45,
-					high: 70,
-				},
-			},
-		};
+		return oddsAnswer({
+			name: "Ana",
+			chance: oddsRange(provisional ? 30 : 45, 70, provisional),
+		});
 	});
 	await userEvent.setup().click(bo5);
 	const range = await screen.findByText("30–70 %");
@@ -286,19 +277,7 @@ test("U1: starting the series keeps the range already read", async () => {
 				error: { code: "wrong-action" as const, params: {} },
 			};
 		}
-		return {
-			ok: true as const,
-			view: {
-				name: "Ana",
-				chance: {
-					kind: "range",
-					analyst: "ana",
-					provisional: true,
-					low: 30,
-					high: 70,
-				},
-			},
-		};
+		return oddsAnswer({ name: "Ana", chance: oddsRange(30, 70, true) });
 	});
 	await userEvent.setup().click(bo5);
 	await screen.findByText("30–70 %");

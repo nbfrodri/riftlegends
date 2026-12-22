@@ -4,6 +4,7 @@ import {
 	type DraftView,
 	type MatchPlan,
 	ROLES,
+	type WinChance,
 } from "@rift-legends/contracts";
 import { packagedDraftContent } from "@rift-legends/core";
 import { cleanup, screen, within } from "@testing-library/react";
@@ -18,7 +19,7 @@ import {
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
-import { renderWithDraftCore } from "./draft-core";
+import { oddsAnswer, oddsRange, renderWithDraftCore } from "./draft-core";
 import { fakeAssets } from "./fake-assets";
 
 const en: Record<string, string> = enCatalog;
@@ -381,17 +382,10 @@ test("U2: the chance before the draft shows while the other one is on its way", 
 	await screen.findByText("The draft changes little");
 	const original = api.query.getMockImplementation();
 	if (!original) throw new Error("Missing test core");
-	const range = (low: number) => ({
-		kind: "range",
-		analyst: "ana",
-		low,
-		high: low + 15,
-		provisional: false,
-	});
-	let after: ReturnType<typeof range> | null = null;
+	let after: WinChance | null = null;
 	api.query.mockImplementation(async (query) =>
 		query.kind === "odds.view"
-			? { ok: true as const, view: { before: range(50), after } }
+			? oddsAnswer({ before: oddsRange(50, 65), after })
 			: original(query),
 	);
 	const [other] = screen.getAllByRole("radio", { checked: false });
@@ -401,7 +395,7 @@ test("U2: the chance before the draft shows while the other one is on its way", 
 	expect(screen.getByText("Calculating")).toBeTruthy();
 	const live = document.querySelector('[data-odds] [aria-live="polite"]');
 	expect(live?.textContent).toBe("");
-	after = range(60);
+	after = oddsRange(60, 75);
 	await screen.findByText("60–75%");
 	expect(screen.getByText("The draft favors you")).toBeTruthy();
 	expect(live?.textContent).toContain("60–75%");
