@@ -37,7 +37,7 @@ La opción «Despido y cambios de club» está activada por defecto al crear la 
 - **Vacantes a mitad de temporada.** Las directivas de los demás clubes aplican las mismas reglas. Si despiden a su manager y tu reputación alcanza el nivel del club, puedes recibir una oferta ese mismo día. Si ya tienes una oferta de ese club, no se duplica.
 - **Relevos.** Un club sin manager contrata a otro: el de mejor reputación de los que están sin club o, si ninguno da el nivel, uno nuevo. Si te ha hecho una oferta, espera a tu respuesta o a que caduque. Lo mismo hace tu antiguo club cuando te vas. Sus objetivos y su staff no cambian.
 - **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. Cada una dice el nivel del club en su liga, si su idioma de trabajo es nuevo para ti y cuándo caduca. Aceptar y rechazar te explican antes qué pasa. Con club, puedes ignorarlas: Inicio te avisa junto al título.
-- **Cambiar de club:** al aceptar una oferta, las demás caducan y la carrera sigue con el club nuevo: mismo fichero, fecha y palmarés. A mitad de temporada sigues su temporada desde ese día, y su directiva solo te pide lo que queda por decidir. Si llegas con un split empezado, su objetivo sale en la lista: cumplirlo sube la confianza y fallarlo no la baja. Lo mismo vale para el objetivo de clasificarse si la liga del club ya había empezado. Es una directiva nueva: lo que hiciste con el club anterior no cuenta para su confianza.
+- **Cambiar de club:** al aceptar una oferta, las demás caducan y la carrera sigue con el club nuevo: mismo fichero, fecha y palmarés. A mitad de temporada sigues su temporada desde ese día, y su directiva solo te pide lo que queda por decidir. Si ya estaba todo decidido, te lo dice en la reunión y tendrás objetivos nuevos la temporada siguiente. Si tienes una serie pendiente, juégala antes de aceptar. Si llegas con un split empezado, su objetivo sale en la lista: cumplirlo sube la confianza y fallarlo no la baja. Lo mismo vale para el objetivo de clasificarse si la liga del club ya había empezado. Es una directiva nueva: lo que hiciste con el club anterior no cuenta para su confianza.
 - **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta y no sigue hasta que respondas a todas. Mientras tanto, la temporada sigue sin ti. Cuanto más esperas, más modestos son los clubes que te llaman. Las últimas ofertas son las de la pretemporada: si las rechazas todas o no llega ninguna, la carrera termina. Al abrirla ves su resumen y tus clubes, y puedes consultar todas sus pantallas.
 - **Reputación:** de 0 a 10.000; pesan tus puestos de las últimas 3 temporadas (40 %), tus títulos e internacionales (30 %) y el nivel de la liga donde los lograste (30 %). La ves con sus tres partes en las ofertas, durante la espera y en «Tu trayectoria».
 - **Tu trayectoria:** la ficha del manager, que no tiene atributos propios (las mejoras vienen del staff). Una página con tus clubes y fechas, resultados por temporada, trofeos, despidos y reputación.
@@ -50,9 +50,11 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Parada | Qué abre |
 | --- | --- |
 | Sorteo | La ceremonia del sorteo |
-| Reunión de la directiva | Los objetivos (al empezar) o el veredicto («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros») |
-| Tu serie | La previa |
+| Reunión de la directiva | Los objetivos (al empezar la temporada o llegar a un club) o el veredicto («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»), con si sigues en el cargo |
+| Tu serie | La previa, con la forma de los dos equipos y el cara a cara |
+| Ofertas, solo sin equipo | La lista de ofertas; hay que responder a todas para seguir |
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
+| Fin de la carrera | El resumen y tus clubes; «Continuar» queda desactivado |
 
 En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga. Las plantillas siguen igual hasta que lleguen el mercado y la offseason. Lo jugado en la temporada anterior se conserva.
 
@@ -72,8 +74,6 @@ Antes de cada serie eliges:
 | Delegar | La juega tu coach, con su personalidad y su nivel, como un equipo de la IA |
 
 En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defecto) o «Simular» (siempre delega). Una serie empezada no se abandona.
-
-En camino: la previa con la forma de los dos equipos y el cara a cara (#816) y las reuniones de la directiva (#817).
 
 ## Qué ves en pantalla
 
