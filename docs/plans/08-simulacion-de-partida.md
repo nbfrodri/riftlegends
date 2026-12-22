@@ -282,7 +282,7 @@ Código en `packages/core/match/rating.ts`; `stats.ts` le pasa las métricas. `S
 | Pieza | Valor |
 | --- | --- |
 | Base por 30 min | La media pro (Leaguepedia, 4.756 líneas, `VisionScore × 1800 / segundos`): top 40, jungla 54, mid 40, ADC 40, apoyo 127 |
-| Atributo | ±0,5 % por punto de `vision` sobre 66 (la media de los jugadores reales es 72; los sintéticos de test, 60). Una pendiente mayor separaba demasiado el pool de control del real en K8 |
+| Atributo | ±0,5 % por punto de `vision` sobre 71, la media de los jugadores reales (66 hasta [#540](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)); los sintéticos de test tienen 60. Una pendiente mayor separaba demasiado el pool de control del real en K8 |
 | Disputas | La cuota de disputas de jungla y fosos ganadas por el equipo mueve la puntuación entre −10 % y +10 % (neutra sin disputas) |
 | Nota | El apoyo pondera la visión (20 %, pesos aprobados el 23-11): usa la puntuación por 30 min con anclajes P10 103, referencia 127 (media pro) y P90 151. Sustituye a la cuota de disputas. La jungla también la pondera desde el 25-11 por decisión del usuario (pesos KP 40, objetivos 32, muertes 18, visión 10; anclajes P10 40, referencia 54 y P90 69 del pro) |
 
@@ -931,7 +931,7 @@ El registro usa variantes de texto en español e inglés. Los hechos anteriores 
 | K26 · exterminios por partida / partidas con alguno | 0,94 / 68 % | 0,08 / 8 % | falla |
 | K27 · racha máxima ≥ 5 / ≥ 7 | 84 % / 43 % | 37 % / 9 % | falla |
 
-Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
+Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
 
 ### Troceado propuesto · Fase 3 — Pipeline de contenido real
 
@@ -2281,6 +2281,48 @@ En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 11
 **Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
 
 **Fallos esperados:** el tope baja de 22 a 16. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
+
+### Primera sangre, bajas en solitario, shutdowns, aces y rachas (#540, #1672)
+
+Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.721 timelines de Riot de 2026.
+
+| Causa | Qué cambia |
+| --- | --- |
+| Los duelos de top y mid mataban más que los pros, y por eso había tantas primeras sangres sin asistente | Las bajas de cada línea salen de `pro-plays.json` (`laneKills`). Las carreras guardadas las reciben con el esquema v22 |
+| Un ace solo contaba a los caídos en la misma pelea | Cuenta a los cinco que siguen muertos en el segundo de la baja |
+| La siguiente baja no dependía de las que ya llevaba cada uno | `killerWeights`: con 1 baja remata 1,2 veces más, con 3, 1,5, y con 7 o más, 2,4. Se ajusta a la vez que el rol, así que la cuota de bajas por rol sigue siendo la pro |
+| K24 y K25 medían cosas distintas en el pro y en la simulación | Misma regla en los dos lados (decisión del usuario del 22-12). K24 cuenta toda baja sin asistencias de un top o un mid (pro 1,08). K25, matar a quien lleva 3 bajas o más sin morir (pro 1,75 por partida, 78,4 % de las partidas). Los límites de K25 guardan la proporción que tenían |
+| La puntuación de visión de un pro medio salía entre un 1,5 y un 3 % por encima de la pro | La media pro corresponde ahora al atributo medio de los jugadores reales (71) y no a 66 |
+
+**La visión y K8.** Con menos duelos ganados a solas, los supports participan en más bajas de su equipo, como en el pro, y su nota del pool real pasaba de su límite (64,3; máximo 64). La nota ya estaba alta porque su visión sobraba. Corregida la visión, K8 cumple en los cuatro pools. Refijar la referencia de participación (6.270 → 7.234) arreglaba el pool real, pero sacaba la distancia entre roles en el empaquetado (5,9) y en campeones reales (5,5; máximo 5), así que se descartó.
+
+**Calibración** (4.000 partidas por bloque; antes es E24, bloque 0):
+
+| Medida | Límite | Antes, control y real | Control, bloques 0, 4.000 y 8.000 | Real, bloques 0, 4.000 y 8.000 |
+| --- | --- | --- | --- | --- |
+| K4 remontadas desde 3.000 a los 20 min (%) | 15 a 30 | 23,9 y 24,2 | 24,6, 28,3 y 27,4 | 24,4, 23,7 y 21,8 |
+| K23 primera sangre con asistente (%) | 80 a 95 | 69,4 y 73,5 | 84,7, 85,5 y 84,3 | 86,7, 87,3 y 87,3 |
+| K24 bajas en solitario de top y mid | 0,9 a 1,5 | otra regla | 1,28, 1,26 y 1,26 | 1,22, 1,24 y 1,24 |
+| K25 shutdowns por partida | 1,33 a 2,09 | 2,05 y **2,26** | 2,02, 2,02 y 2,01 | **2,19, 2,22 y 2,23** |
+| K25 partidas con shutdown (%) | mínimo 72,7 | 85,1 y 88,6 | 84,9, 86,8 y 86,0 | 87,7, 88,3 y 88,1 |
+| K26 aces por partida | 0,7 a 1,2 | 0,27 y 0,33 | **0,67, 0,67 y 0,65** | 0,79, 0,78 y 0,77 |
+| K26 partidas con ace (%) | 55 a 80 | 24,5 y 29,2 | **51,2, 51,0 y 50,3** | 57,1, 57,3 y 56,2 |
+| K27 racha de 5 o más (%) | 75 a 90 | 64,0 y 75,4 | **71,3, 71,8 y 71,4** | 78,0, 77,5 y 76,9 |
+| K27 racha de 7 o más (%) | 33 a 50 | 21,7 y 31,2 | **27,2, 29,9 y 27,5** | 36,9, 35,4 y 34,9 |
+| K8 distancia entre notas por rol | 5 | 1,2 y 4,8 | 2,3, 2,7 y 2,0 | 4,3, 3,8 y 4,3 |
+
+En negrita, lo que sigue fuera. Los pools empaquetado y de campeones reales quedan como el de control, un poco más cerca del pro.
+
+**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 16 a 13.
+
+**Remontadas en el pro (K4).** Con la misma regla, en 791 de las 1.721 partidas un equipo iba 3.000 o más por debajo a los 20:00, y remontó en 80: 10,1 % (error típico 1,1). La simulación da de 22 a 28 %. La banda (15 a 30) no se toca: es una decisión del usuario.
+
+| Ventaja a los 20:00 | Partidas | Remontadas |
+| --- | ---: | ---: |
+| 3.000 a 4.000 | 236 | 18,2 % |
+| 4.000 a 5.000 | 182 | 14,3 % |
+| 5.000 a 8.000 | 282 | 3,9 % |
+| 8.000 o más | 91 | 0,0 % |
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
