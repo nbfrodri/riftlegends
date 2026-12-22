@@ -49,7 +49,7 @@ interface TrajectoryStint {
 	readonly team: string;
 	/** The season day the manager arrived. */
 	readonly from: number;
-	/** The season day the next club took over, `null` while it lasts. */
+	/** The season day the next club took over or of the sacking, `null` while it lasts. */
 	readonly to: number | null;
 	readonly results: readonly {
 		readonly competition: string;
@@ -59,7 +59,7 @@ interface TrajectoryStint {
 	readonly objectives: { readonly met: number; readonly missed: number };
 	/** Competitions the club won in the stretch. */
 	readonly trophies: readonly string[];
-	readonly sacked: { readonly reason: string; readonly day: number } | null;
+	readonly sacked: { readonly reason: string } | null;
 }
 
 interface Trajectory {
@@ -85,7 +85,7 @@ export function trajectory({
 	for (const row of rows as readonly TrajectoryRow[]) {
 		if (row.kind === "arrived") {
 			const previous = stints.at(-1);
-			if (previous?.year === row.year) previous.to = row.day;
+			if (previous?.year === row.year) previous.to ??= row.day;
 			const left = spans.at(-1);
 			if (left && row.position < left.until) left.until = row.position;
 			spans.push({ from: row.position, until: Number.POSITIVE_INFINITY });
@@ -110,7 +110,8 @@ export function trajectory({
 		} else if (row.kind === "objective") {
 			stint.objectives[row.met ? "met" : "missed"]++;
 		} else {
-			stint.sacked = { reason: row.reason, day: row.day };
+			stint.sacked = { reason: row.reason };
+			stint.to = row.day;
 			span.until = row.position;
 		}
 	}

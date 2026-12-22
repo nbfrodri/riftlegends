@@ -2,7 +2,10 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { forgeAt } from "../../../../packages/core/career/career.fixtures";
+import {
+	forgeAt,
+	sackable,
+} from "../../../../packages/core/career/career.fixtures";
 import {
 	type Client,
 	careerFolder,
@@ -23,14 +26,12 @@ const hosts = careerFolder();
 const outside = careerFolder();
 
 interface League {
-	stages: { id: string; name?: unknown }[];
+	stages: { id: string }[];
 }
 
 /**
  * Forge, at 0, plays its first season and closes at the final stop. The file
- * is then edited so the board can sack in it: the season is not its first,
- * and its league has two splits, so the sacking of 2027 comes with the
- * playoffs still to play.
+ * is then edited so the board sacks in 2027, with the playoffs still to play.
  */
 async function firstSeason(seed: number) {
 	const core = hosts.host({ fictional: forgeAt(0) });
@@ -44,13 +45,20 @@ async function firstSeason(seed: number) {
 	const state = JSON.parse(
 		String(db.prepare("SELECT state FROM state").get()?.state),
 	);
-	state.history = [{ season: 2025, objectives: [] }];
-	for (const { stages } of state.season.season.formats as League[])
-		for (const stage of stages)
-			stage.name = {
-				split: stage.id === "regular" ? "spring" : "summer",
-				stage: stage.id,
-			};
+	const { history, formats } = sackable(
+		state.season.season.formats as League[],
+	);
+	state.history = history;
+	state.season.season.formats = formats;
+	// A reputation that opens every club, so that only the days without one,
+	// which a reopened career must still count, keep the best from offering.
+	state.records = [2024, 2025].map((season) => ({
+		season,
+		level: 10000,
+		placement: 1,
+		teams: 4,
+		titles: [10000],
+	}));
 	db.prepare("UPDATE state SET state = ?").run(JSON.stringify(state));
 	db.close();
 	return id;

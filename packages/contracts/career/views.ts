@@ -142,7 +142,7 @@ export const careerViews = {
 			z.strictObject({
 				year: z.int(),
 				team: teamId,
-				/** Season day the manager arrived, and the day the next club took over. */
+				/** Season day the manager arrived, and the day they left or were sacked. */
 				from: count,
 				to: count.nullable(),
 				results: z.array(
@@ -154,8 +154,8 @@ export const careerViews = {
 				),
 				objectives: z.strictObject({ met: count, missed: count }),
 				trophies: z.array(teamId),
-				/** Why, and on which season day. */
-				sacked: z.strictObject({ reason: z.string(), day: count }).nullable(),
+				/** Why, when it was the board that ended the stretch, on its day `to`. */
+				sacked: z.strictObject({ reason: z.string() }).nullable(),
 			}),
 		),
 	}),

@@ -2,7 +2,7 @@ import { careerViews } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import type { Career } from "./career";
 import { careerCore } from "./career.fixtures";
-import { reputationOfFacts } from "./reputation";
+import { reputationOfFacts } from "./reputation-facts";
 
 // Plan 14 §6 (#1104): what the screens of the sacking read of
 // `career.overview` besides the trust: the reputation with its parts, whether

@@ -1,6 +1,7 @@
 import { careerFacts, careerViews } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { stageKey } from "../competition/stage-model";
 import type { Career } from "./career";
 import {
 	careerCore,
@@ -8,9 +9,12 @@ import {
 	forgeAt,
 	playToTheEnd,
 	reread,
+	sackable,
 } from "./career.fixtures";
-import { updateOffers } from "./offer-flow";
+import { seasonInput, updateOffers } from "./offer-flow";
 import { projectFacts } from "./projections";
+import { reputationOf } from "./reputation";
+import { reputationOfFacts, seasonRecords } from "./reputation-facts";
 import { trajectory } from "./trajectory";
 
 // Plan 14 §6.2, W1 to W5 (#1102): a sacked user waits for offers until the
@@ -63,17 +67,10 @@ function sackedMidSeason() {
 	facts.push(...playToTheEnd(game, "forge"));
 	const { season } = careerOf(game);
 	if (!season.season) throw new Error("no season");
-	const formats = structuredClone(season.season.formats);
-	for (const { stages } of formats)
-		for (const stage of stages)
-			stage.name = {
-				split: stage.id === "regular" ? "spring" : "summer",
-				stage: stage.id,
-			};
+	const { history, formats } = sackable(season.season.formats);
 	change(game, {
 		season: { ...season, season: { ...season.season, formats } },
-		// The closed season is not the board's first, so it is not forgiven.
-		history: [{ season: 2025, objectives: [] }],
+		history,
 	});
 	facts.push(...game.send("career.nextSeason", {}));
 	change(game, { offers: [] });
@@ -228,6 +225,53 @@ describe("W4 the season goes on without the user", () => {
 		);
 	});
 
+	it("gives the user nothing of what the club does after the sacking", () => {
+		const before = sacked();
+		const own = seasonRecords(before.facts);
+		expect(careerOf(before.game).records).toEqual(own);
+		expect(own.map(({ season }) => season)).toEqual([2026]);
+		const { game, facts } = atTheEnd();
+		// Its league is over: the season is a record of the manager it hired.
+		const { season } = careerOf(game).season;
+		if (!season) throw new Error("no season");
+		expect(reputationOf([], seasonInput(season), "forge").seasons).toBe(1);
+		expect(reputationOfFacts(facts)).toEqual(reputationOfFacts(before.facts));
+		facts.push(...game.send("career.nextSeason", {}));
+		expect(careerOf(game).records).toEqual(own);
+		expect(seasonRecords(facts)).toEqual(own);
+	});
+
+	it("draws the offers with the reputation of the day of the sacking", () => {
+		const offered = (standing: "first" | "last") => {
+			const { game } = sacked();
+			const { season } = careerOf(game).season;
+			if (!season) throw new Error("no season");
+			// The league ends after the sacking, with the old club there.
+			const teams = [...season.graph.teams.keys()].filter((t) => t !== "forge");
+			const order =
+				standing === "first" ? ["forge", ...teams] : [...teams, "forge"];
+			const stages = new Map(season.stages);
+			for (const { id: competition, stages: all } of season.formats)
+				for (const { id: stage } of all) {
+					const key = stageKey({ competition, stage });
+					const progress = season.stages.get(key);
+					const rows = order.map((team, i) => ({ team, rank: i + 1 }));
+					stages.set(key, {
+						...progress,
+						done: true,
+						standings: { ...progress?.standings, rows },
+					} as never);
+				}
+			const club = { ...careerOf(game), records: [] };
+			return updateOffers(
+				club,
+				{ ...club.season, season: { ...season, stages } },
+				teams,
+			).offers.length;
+		};
+		expect(offered("first")).toBe(offered("last"));
+	});
+
 	it("opens the preseason without a club nor objectives, and draws its offers", () => {
 		const { game, next } = preseasonWith((offers) => offers > 0);
 		const created = next.find(({ type }) => type === "season.created");
@@ -267,6 +311,17 @@ describe("W4 the season goes on without the user", () => {
 });
 
 describe("W3 the career ends with no club when the season starts", () => {
+	it("refuses a day that is not the next one, as in any season", () => {
+		const { game } = preseasonWith((offers) => offers === 0);
+		const { day } = game.query("season.overview", {}) as { day: number };
+		for (const wrong of [day + 1, 1000])
+			expect(game.attempt("season.playDay", { day: wrong })).toEqual({
+				ok: false,
+				error: { code: "wrong-action", params: { expected: day } },
+			});
+		expect(careerOf(game).ended).toBeNull();
+	});
+
 	it("ends after a preseason without offers, and then takes no command", () => {
 		const { game } = preseasonWith((offers) => offers === 0);
 		const { day } = game.query("season.overview", {}) as { day: number };
@@ -282,6 +337,10 @@ describe("W3 the career ends with no club when the season starts", () => {
 			["season.simulateSeries", { series: "any" }],
 			["draft.ai", {}],
 			["career.nextSeason", {}],
+			[
+				"career.create",
+				{ team: "forge", content: "fictional", seed: 7, sacking: true },
+			],
 			["career.enableSacking", {}],
 			["career.acceptOffer", { offerId: "any" }],
 			["career.declineOffer", { offerId: "any" }],
@@ -384,6 +443,16 @@ describe("W5 a career read back is where it was (#1105)", () => {
 			state: reread(old, []),
 		});
 		expect(careerOf(game).waitingSince).toBeNull();
+		expect(game.season()?.season).toMatchObject({
+			humanTeam: undefined,
+			pending: undefined,
+		});
+		const reopened = game.session();
+		change(game, { offers: [vacancy] });
+		expect(
+			game.attempt("career.acceptOffer", { offerId: vacancy.offerId }),
+		).toMatchObject({ ok: true });
+		game.restore(reopened);
 		expect(
 			playOn(game).some(({ type }) => type === "competition.seriesPending"),
 		).toBe(false);

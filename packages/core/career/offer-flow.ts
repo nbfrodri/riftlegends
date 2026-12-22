@@ -41,12 +41,16 @@ export function seasonInput(season: RunningSeason): SeasonInput {
 	};
 }
 
-/** `records` with `closed`, the season of `team` that ends, the last few only. */
+/**
+ * The user's records with `season`, the last few only. It counts for the club
+ * the user ends it with, up to the day the user leaves it: once sacked, their
+ * records already have what that club had finished.
+ */
 export const withClosedSeason = (
-	records: readonly SeasonRecord[],
-	closed: RunningSeason,
-	team: string,
-): SeasonRecord[] => withSeasonOf(records, seasonInput(closed), team);
+	{ records, team, sacked }: Pick<Career, "records" | "team" | "sacked">,
+	season: RunningSeason,
+): readonly SeasonRecord[] =>
+	sacked ? records : withSeasonOf(records, seasonInput(season), team);
 
 /** `records` with the season `input` of `team`, if it closed it; the last few only. */
 export function withSeasonOf(
@@ -90,8 +94,11 @@ function offerContext(
 		season: season.year,
 		day,
 		enabled: career.sacking,
-		reputation: reputationOf(career.records, seasonInput(season), career.team)
-			.value,
+		reputation: reputationOf(
+			career.records,
+			career.sacked ? { teams } : seasonInput(season),
+			career.team,
+		).value,
 		waitedDays: waitedDays(career, season.year, day),
 		clubs: offerClubs(teams),
 		current: career.sacked ? null : career.team,

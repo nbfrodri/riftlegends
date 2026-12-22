@@ -100,11 +100,23 @@ describe("career.trajectory (Y1)", () => {
 			resolved("split-1", false),
 			fact("career.sacked", { season: 2026, reason: "trust" }),
 		);
-		expect(stints[0]?.sacked).toEqual({
-			reason: "trust",
-			day: expect.any(Number),
-		});
+		expect(stints[0]?.sacked).toEqual({ reason: "trust" });
 		expect(stints[0]?.objectives).toEqual({ met: 0, missed: 1 });
+	});
+
+	it("ends the stretch the day of the sacking, whatever comes next", () => {
+		const sacked = [
+			created("forge"),
+			season(2026),
+			played(10),
+			fact("career.sacked", { season: 2026, reason: "trust" }),
+		];
+		expect(of(...sacked).stints).toMatchObject([{ from: 0, to: 10 }]);
+		const later = [...sacked, played(40), accepted("forge", "ember")];
+		expect(of(...later).stints).toMatchObject([
+			{ team: "forge", from: 0, to: 10 },
+			{ team: "ember", from: 40, to: null },
+		]);
 	});
 
 	it("counts nothing the club does once it has sacked the manager", () => {
@@ -231,10 +243,7 @@ describe("an ended career (Y3)", () => {
 			fact("career.ended", { reason: "unemployed" }),
 		);
 		expect(stints).toHaveLength(1);
-		expect(stints[0]?.sacked).toEqual({
-			reason: "trust",
-			day: expect.any(Number),
-		});
+		expect(stints[0]?.sacked).toEqual({ reason: "trust" });
 	});
 });
 

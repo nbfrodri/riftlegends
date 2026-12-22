@@ -433,8 +433,10 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 - **Espera.** El bloque del despido termina con `career.waitingStarted { day, until }`: el día de la temporada y el año cuyo inicio la cierra. La temporada se queda sin equipo del usuario, así que `season.playDay` la juega entera con la IA; el club anterior no da más veredictos. Los comandos del club propio siguen en `wrong-action`.
 - **Ofertas.** Con una oferta abierta, `season.playDay` y `career.nextSeason` dan `wrong-action` hasta responderla. El techo baja con los días desde `day`, también al pasar de año (O13).
-- **Pretemporada y fin.** `career.nextSeason` ya funciona sin club: la temporada nueva no lleva `humanTeam` ni objetivos, solo sortea sus ofertas. Si en su primer `season.playDay` sigues sin club, no se juega nada: sale `career.ended { reason: "unemployed" }` y desde ahí todo comando da `career-ended`. Las consultas siguen.
+- **Pretemporada y fin.** `career.nextSeason` ya funciona sin club: la temporada nueva no lleva `humanTeam` ni objetivos, solo sortea sus ofertas. Si en su primer `season.playDay` sigues sin club, no se juega nada (un día que no toca se rechaza como siempre): sale `career.ended { reason: "unemployed" }` y desde ahí todo comando da `career-ended`. Las consultas siguen.
 - **Estado.** El plazo sale de `sacked.season`. El día en que empezó la espera y el fin salen de los hechos al abrir. En una carrera despedida antes de esta versión falta ese día, así que su espera no baja el techo de las ofertas.
+- **Reputación y trayectoria.** Una temporada cuenta para el club con el que la acabas, y solo hasta el día en que lo dejas. El despido guarda en `records` la temporada si su liga ya había acabado, con los títulos de hasta ese día; lo que el club gane después no es tuyo. El tramo de la trayectoria termina el día del despido.
+- **Carrera guardada.** Una oferta abierta de un equipo que no está en la temporada es `career-damaged`.
 - **Consultas.** `career.offers` da las ofertas abiertas con liga, puesto, región, idioma y plazo, también al reabrir. `career.overview` lleva `ended` y, despedido, `next: null`.
 - **Tests.** `career-waiting.test.ts` (núcleo) y `core-host/career-sacked.test.ts` (SQLite real, cerrando durante la espera, tras cambiar de club y al terminar), los dos en el grupo lento.
 
