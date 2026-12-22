@@ -52,7 +52,7 @@ export interface PatchPair {
 }
 
 /** How a team reads a champion in a role, in tier steps (10,000 = one tier). */
-export interface ChampionReading {
+interface ChampionReading {
 	/** The true power, as far as the team has followed the patch. */
 	readonly seen: number;
 	readonly bias: number;
