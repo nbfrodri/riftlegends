@@ -20,7 +20,7 @@
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| R1 | **A igual resto, más sueldo o un puesto mejor nunca bajan la probabilidad de aceptar** (fast-check) | Mismo puesto en los dos clubes: sin puntos por el puesto |
+| R1 | **Más sueldo, o un puesto mejor a igual puntuación de dinero, nunca bajan la probabilidad de aceptar** (fast-check). «Igual puntuación de dinero» es estar igual de bien pagado para ese puesto, no cobrar los mismos dólares | Mismo puesto en los dos clubes: sin puntos por el puesto |
 | R2 | El sueldo justo sale del puesto ofrecido: un assistant pide más para ser head coach que para seguir de assistant | Director deportivo: su nivel es el del plan 30, P4 |
 | R3 | Misma semilla, estado y oferta, misma respuesta. No hay más azar que el listón oculto del plan 17 | Fuera de ventana: el listón de la última que abrió |
 | R4 | Las decisiones de los jugadores no cambian al compartir la función | Golden de respuestas de jugadores, idéntico |
@@ -134,7 +134,7 @@ El usuario decide, o su director deportivo dentro de sus instrucciones. El club 
 | --- | --- |
 | `money` | Sueldo frente al actual y al justo: valor en el puesto ofrecido × 35 % (la parte que fija #1609) |
 | `ambition` | Nivel del equipo y opciones de título, igual |
-| `minutes` | **El puesto.** Mejor que el suyo suma, igual no cuenta y peor resta. El orden es el del factor del puesto del [plan 30](30-finanzas.md#staff). Sin puesto, se compara con su rol conocido |
+| `minutes` | **El puesto.** Mejor que el suyo suma 4, igual no cuenta y peor resta 4 (provisional). Es poco a propósito: como el sueldo justo sube con el puesto, un ascenso atrae, pero cuesta más (R2). El orden es el del factor del puesto del [plan 30](30-finanzas.md#staff). Sin puesto, se compara con su rol conocido |
 | `home` | Región e idioma. Sin plazas de importado |
 | `loyalty` | Años en su club. Con #1778, también su confianza en el manager |
 | `stability` | Años de contrato según su edad, igual |
