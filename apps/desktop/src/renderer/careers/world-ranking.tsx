@@ -7,6 +7,7 @@ import {
 } from "@rift-legends/ui-kit/components/data-table";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
@@ -26,6 +27,8 @@ interface RankingProps {
 }
 type Details = RankingProps & {
 	where: (series: Row["series"][number]) => string;
+	/** Opens the club of a row. */
+	onOpen: (team: string) => void;
 };
 const affectedBy = (fact: CoreFact) =>
 	fact.type.startsWith("career.") ||
@@ -43,12 +46,26 @@ export function useRanking(sessionId: number, limit?: number) {
 	);
 }
 
+/** A club's place week by week and its last series (U4). */
+export function useTeamRanking(sessionId: number, team: string) {
+	return useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.teamRanking",
+			sessionId,
+			params: { team },
+		},
+		{ affectedBy },
+	);
+}
+
 export function RankingScreen() {
 	const career = useCareerSession();
 	return career && <World sessionId={career.session} />;
 }
 function World({ sessionId }: { sessionId: number }) {
 	const { t } = useTranslation();
+	const navigate = useNavigate();
 	const ranking = useRanking(sessionId);
 	const teamName = useTeamNames(sessionId);
 	const overview = useSeasonOverview(sessionId);
@@ -67,27 +84,49 @@ function World({ sessionId }: { sessionId: number }) {
 			teamName={teamName}
 			mine={home.sacked ? null : home.team}
 			where={(series) => whereText(t, season, series)}
+			onOpen={(team) =>
+				void navigate({ to: "/carrera/equipo/$team", params: { team } })
+			}
 		/>
 	);
 }
 
-function Movement({ row, points = false }: { row: Row; points?: boolean }) {
+/** The arrow between two places; nothing when the place did not change. */
+export function PlaceMove({ from, to }: { from: number; to: number }) {
 	const { t } = useTranslation();
-	const { direction, value } = points ? row.pointsChange : row.placeChange;
+	const delta = from - to;
+	if (delta === 0) return null;
+	return (
+		<ChangeArrow
+			delta={delta}
+			label={t(`ranking.${delta > 0 ? "up" : "down"}`, {
+				count: Math.abs(delta),
+				from,
+				to,
+			})}
+		/>
+	);
+}
+
+/** Points won or lost; nothing when they did not change. */
+export function PointsMove({ direction, value }: Row["pointsChange"]) {
+	const { t } = useTranslation();
+	if (direction !== "up" && direction !== "down") return null;
+	return (
+		<ChangeArrow
+			delta={direction === "up" ? value : -value}
+			label={t(`ranking.points${direction}`, { count: value })}
+		/>
+	);
+}
+
+function Movement({ row }: { row: Row }) {
+	const { t } = useTranslation();
+	const { direction, value } = row.placeChange;
 	if (direction === "new")
-		return points ? null : (
-			<span className="text-muted text-xs">{t("ranking.new")}</span>
-		);
-	if (direction === "same") return null;
-	const delta = direction === "up" ? value : -value;
-	const label = points
-		? t(`ranking.points${direction}`, { count: value })
-		: t(`ranking.${direction}`, {
-				count: value,
-				from: row.place + delta,
-				to: row.place,
-			});
-	return <ChangeArrow delta={delta} label={label} />;
+		return <span className="text-muted text-xs">{t("ranking.new")}</span>;
+	const moved = direction === "up" ? value : -value;
+	return <PlaceMove from={row.place + moved} to={row.place} />;
 }
 
 function Points({
@@ -150,7 +189,7 @@ function Form({ row }: { row: Row }) {
 	);
 }
 
-export function RankingTable({ rows, mine, teamName, where }: Details) {
+export function RankingTable({ rows, mine, teamName, where, onOpen }: Details) {
 	const { t } = useTranslation();
 	const [region, setRegion] = useState("");
 	const regions = [...new Set(rows.map((row) => row.region))].sort();
@@ -214,7 +253,7 @@ export function RankingTable({ rows, mine, teamName, where }: Details) {
 			numeric: true,
 			width: "7rem",
 			value: (r) => r.pointsChange.value,
-			cell: (row) => <Movement row={row} points />,
+			cell: (row) => <PointsMove {...row.pointsChange} />,
 		},
 		{
 			id: "form",
@@ -258,6 +297,7 @@ export function RankingTable({ rows, mine, teamName, where }: Details) {
 				data={region ? rows.filter((row) => row.region === region) : rows}
 				getRowId={(row) => row.team}
 				isCurrent={(row) => row.team === mine}
+				onRowActivate={(row) => onOpen(row.team)}
 				filterable={false}
 				sortable={false}
 				emptyText={t("ranking.empty")}
