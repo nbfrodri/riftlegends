@@ -3,10 +3,10 @@ import type { RealStaffSource } from "@rift-legends/contracts/real-staff";
 import type { StaffMember } from "@rift-legends/contracts/staff";
 import { buildBirthDates } from "./birthdate.ts";
 import type { CargoRow } from "./client.ts";
-import { internationalLeagues, notFinal } from "./history.ts";
 import { buildNationalities } from "./nationality.ts";
 import { groupBy, idResolver, roleOf } from "./normalization.ts";
 import { compare, teamKey } from "./queries.ts";
+import { internationalLeagues, isTitlePage } from "./scope.ts";
 
 // Plan 29, D1–D2: who is on each real staff. The snapshot lists the coaches
 // of each roster; Leaguepedia's roster changes give the concrete role, the
@@ -158,13 +158,7 @@ export function buildStaffSources(
 	for (const row of rows.titles) {
 		const id = idOf(row);
 		// `Road to MSI` is a league's qualifier, not its title.
-		if (
-			!id ||
-			!row.Page ||
-			notFinal.test(row.Page) ||
-			/Road to/i.test(row.Page)
-		)
-			continue;
+		if (!id || !row.Page || !isTitlePage(row.Page)) continue;
 		const won = titles.get(id) ?? new Set<string>();
 		won.add(`${row.League ?? ""}\u0000${row.Page}`);
 		titles.set(id, won);

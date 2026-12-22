@@ -48,8 +48,8 @@ export interface CareerRanking extends RankingDate {
 
 export interface CareerTeamRanking {
 	readonly team: string;
-	/** Oldest first. Just the initial standing until the team plays. */
+	/** Oldest first. Just the initial standing until a week closes. */
 	readonly weeks: readonly (RankingDate & Standing)[];
-	/** Latest five official series in closed weeks, newest first. */
+	/** Latest five official series in closed weeks, newest first; none if it has not played. */
 	readonly series: readonly Series[];
 }
