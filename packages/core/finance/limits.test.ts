@@ -7,9 +7,9 @@ import {
 	cancelOffer,
 	limitsLeft,
 	type MarketOffer,
-	releasePlayer,
+	releaseContract,
 	reserveOffer,
-	sellPlayer,
+	sellContract,
 	settleOffer,
 } from "./limits";
 
@@ -21,6 +21,9 @@ function contract(player: string, salary: number, untilSeason = SEASON) {
 	const terms = { player, salary, untilSeason, estimated: [] };
 	return players.parse(terms);
 }
+
+/** His contract names him; its terms do not matter. */
+const person = (name: string) => contract(name, 0);
 
 function coach(salary: number, untilSeason = SEASON, id = "coach") {
 	const terms = { staff: id, salary, untilSeason, estimated: [] };
@@ -133,7 +136,7 @@ it("L2, P6: over a lowered cap contracts stay and deals wait until wages fit", (
 		by: 10,
 	});
 	expect(limitsLeft(settled(settleOffer(over, renew(150)))).wages).toBe(0);
-	expect(limitsLeft(sellPlayer(over, "mid", 0)).wages).toBe(150);
+	expect(limitsLeft(sellContract(over, person("mid"), 0)).wages).toBe(150);
 });
 
 it("L3: a wage below the league minimum or above its cap breaks a league rule", () => {
@@ -237,7 +240,7 @@ it("names a league rule first, then the budget, then the wage cap", () => {
 
 it("L4: a sale adds its fee and frees the wage and the spot at once", () => {
 	const spent = club({ moves: [{ kind: "transfer", amount: 1000 }] });
-	const after = sellPlayer(spent, "mid", 700);
+	const after = sellContract(spent, person("mid"), 700);
 	expect(limitsLeft(after)).toEqual({
 		transfers: 700,
 		wages: 400,
@@ -248,18 +251,22 @@ it("L4: a sale adds its fee and frees the wage and the spot at once", () => {
 });
 
 it("D5: releasing costs this season's wage and frees it", () => {
-	const after = settled(releasePlayer(club({ transferBudget: 200 }), "mid"));
+	const after = settled(
+		releaseContract(club({ transferBudget: 200 }), person("mid")),
+	);
 	expect(limitsLeft(after)).toEqual({
 		transfers: 0,
 		wages: 400,
 		rosterSpots: 4,
 	});
 	expect(after.moves).toEqual([{ kind: "release", amount: 200 }]);
-	expect(releasePlayer(club({ transferBudget: 199 }), "mid")).toEqual({
-		ok: false,
-		code: "over-budget",
-		by: 1,
-	});
+	expect(releaseContract(club({ transferBudget: 199 }), person("mid"))).toEqual(
+		{
+			ok: false,
+			code: "over-budget",
+			by: 1,
+		},
+	);
 });
 
 it("D3: an unanswered offer reserves its fee, wage and roster spot", () => {
@@ -308,13 +315,13 @@ it("D3: offers to different players add up", () => {
 it("D3: an offer that ends without a deal frees only its own reservation", () => {
 	const first = settled(reserveOffer(club(), transfer(600, 100)));
 	const both = settled(reserveOffer(first, renew(250)));
-	expect(cancelOffer(both, "mid")).toEqual(first);
-	expect(limitsLeft(cancelOffer(both, "new"))).toEqual({
+	expect(cancelOffer(both, person("mid"))).toEqual(first);
+	expect(limitsLeft(cancelOffer(both, person("new")))).toEqual({
 		transfers: 1000,
 		wages: 150,
 		rosterSpots: 3,
 	});
-	expect(cancelOffer(both, "stranger")).toEqual(both);
+	expect(cancelOffer(both, person("stranger"))).toEqual(both);
 });
 
 it("D3: a pending renewal reserves the higher of both wages", () => {
@@ -329,8 +336,8 @@ it("D3: a pending renewal reserves the higher of both wages", () => {
 
 it("drops a pending renewal when the player leaves", () => {
 	const waiting = settled(reserveOffer(club(), renew(250)));
-	expect(sellPlayer(waiting, "mid", 10).pending).toEqual([]);
-	expect(settled(releasePlayer(waiting, "mid")).pending).toEqual([]);
+	expect(sellContract(waiting, person("mid"), 10).pending).toEqual([]);
+	expect(settled(releaseContract(waiting, person("mid"))).pending).toEqual([]);
 });
 
 it("L5: a club without money pays no fee but can still sign within its wages", () => {
@@ -354,14 +361,14 @@ it("rejects impossible operations instead of answering them", () => {
 				kind: "sign",
 				contract: contract("new", 50, SEASON - 1),
 			}),
-		() => sellPlayer(club(), "stranger", 10),
+		() => sellContract(club(), person("stranger"), 10),
 		// He moves up for free (plan 53, C5), so he is never signed twice.
 		() =>
 			settleOffer(
 				club({ academy: [contract("young", 60)] }),
 				sign(60, "young"),
 			),
-		() => releasePlayer(expired, "mid"),
+		() => releaseContract(expired, person("mid")),
 		() => settleOffer(club(), transfer(-1)),
 		() => settleOffer(club(), transfer(0.5)),
 		() =>
@@ -369,7 +376,7 @@ it("rejects impossible operations instead of answering them", () => {
 				kind: "sign",
 				contract: { ...contract("new", 50), salary: 50.5 },
 			}),
-		() => sellPlayer(club(), "mid", -1),
+		() => sellContract(club(), person("mid"), -1),
 	])
 		expect(attempt).toThrow();
 });
@@ -482,12 +489,13 @@ function play(clubs: readonly ClubFinances[], step: Step) {
 	const own = at(clubs, step.club);
 	const replace = (next: ClubFinances) =>
 		clubs.map((c, i) => (i === step.club ? next : c));
-	if (step.action === "withdraw") return replace(cancelOffer(own, step.player));
+	if (step.action === "withdraw")
+		return replace(cancelOffer(own, person(step.player)));
 	if (step.action === "lower-cap")
 		return replace({ ...own, wageCap: min(own.wageCap, step.salary * 2) });
 	if (step.action === "release") {
 		if (!has(own, step.player)) return clubs;
-		const result = releasePlayer(own, step.player);
+		const result = releaseContract(own, person(step.player));
 		return result.ok ? replace(result.club) : clubs;
 	}
 	const offer = offerFor(clubs, step);
@@ -497,9 +505,9 @@ function play(clubs: readonly ClubFinances[], step: Step) {
 	return replace(result.club).map((c, i) =>
 		step.action === "settle" && i !== step.club
 			? has(c, step.player)
-				? sellPlayer(c, step.player, "fee" in offer ? offer.fee : 0)
+				? sellContract(c, person(step.player), "fee" in offer ? offer.fee : 0)
 				: // He is gone: a rival's offer for him no longer stands.
-					cancelOffer(c, step.player)
+					cancelOffer(c, person(step.player))
 			: c,
 	);
 }

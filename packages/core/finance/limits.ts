@@ -24,6 +24,9 @@ export type MarketOffer =
 
 type Contract = PlayerContract | StaffContract;
 
+/** Whose contract it is. A contract or an offer's contract names him too. */
+type Person = Pick<PlayerContract, "player">;
+
 /** One club's finances in a season, the same for the user and the AI (L5). */
 export interface ClubFinances {
 	/** Contracts that ended before it no longer count. */
@@ -76,42 +79,37 @@ function feeOf(offer: MarketOffer) {
 	return "fee" in offer ? money.parse(offer.fee) : 0;
 }
 
-function playerIn(
-	contracts: readonly Contract[],
-	season: number,
-	player: string,
-) {
-	return contracts.find(
-		(contract): contract is PlayerContract =>
-			"player" in contract &&
-			contract.player === player &&
-			contract.untilSeason >= season,
-	);
-}
+const belongsTo = (person: Person) => (contract: Person | Contract) =>
+	"player" in contract && contract.player === person.player;
 
-const contractOf = (club: ClubFinances, player: string) =>
-	playerIn(club.contracts, club.season, player);
+const inForce = (contracts: readonly Contract[], season: number) =>
+	contracts.filter((contract) => contract.untilSeason >= season);
 
-function currentContract(club: ClubFinances, player: string) {
-	const contract = contractOf(club, player);
-	if (!contract) throw new RangeError(`${player} has no contract here`);
+const contractOf = (club: ClubFinances, person: Person) =>
+	inForce(club.contracts, club.season).find(belongsTo(person));
+
+const nameOf = (person: Person) => person.player;
+
+function currentContract(club: ClubFinances, person: Person) {
+	const contract = contractOf(club, person);
+	if (!contract) throw new RangeError(`${nameOf(person)} has no contract here`);
 	return contract;
 }
 
 /** Ends an offer without a deal: declined, withdrawn or lapsed. */
-export function cancelOffer(club: ClubFinances, player: string): ClubFinances {
+export function cancelOffer(club: ClubFinances, person: Person): ClubFinances {
+	const isHis = belongsTo(person);
 	return {
 		...club,
-		pending: club.pending.filter((offer) => offer.contract.player !== player),
+		pending: club.pending.filter((offer) => !isHis(offer.contract)),
 	};
 }
 
-function withoutPlayer(club: ClubFinances, player: string): ClubFinances {
+function withoutPerson(club: ClubFinances, person: Person): ClubFinances {
+	const isHis = belongsTo(person);
 	return {
-		...cancelOffer(club, player),
-		contracts: club.contracts.filter(
-			(contract) => !("player" in contract && contract.player === player),
-		),
+		...cancelOffer(club, person),
+		contracts: club.contracts.filter((contract) => !isHis(contract)),
 	};
 }
 
@@ -121,19 +119,19 @@ function withoutPlayer(club: ClubFinances, player: string): ClubFinances {
  */
 export function limitsLeft(club: ClubFinances) {
 	const { rules, pending } = club;
-	const current = (contracts: readonly Contract[]) =>
-		contracts.filter((c) => c.untilSeason >= club.season);
-	const inForce = current(club.contracts);
+	const current = inForce(club.contracts, club.season);
 	const newcomers = pending.filter(
-		(offer) => !contractOf(club, offer.contract.player),
+		({ contract }) => !contractOf(club, contract),
 	);
-	// Until he answers a renewal, the player may stay on his current wage.
+	// Until he answers a renewal, he may stay on his current wage.
 	const reservedWages = pending.map(({ contract }) =>
-		max(0, contract.salary - (contractOf(club, contract.player)?.salary ?? 0)),
+		max(0, contract.salary - (contractOf(club, contract)?.salary ?? 0)),
 	);
-	const wages = sum([...inForce.map((c) => c.salary), ...reservedWages]);
-	const academyWages = sum(current(club.academy).map((c) => c.salary));
-	const players = inForce.filter((c) => "player" in c).length;
+	const wages = sum([...current.map((c) => c.salary), ...reservedWages]);
+	const academyWages = sum(
+		inForce(club.academy, club.season).map((c) => c.salary),
+	);
+	const players = current.filter((c) => "player" in c).length;
 	return {
 		transfers: sum([
 			club.transferBudget,
@@ -168,10 +166,12 @@ function leagueRefusal(
 function assertPossible(club: ClubFinances, { kind, contract }: MarketOffer) {
 	if (contract.untilSeason < club.season)
 		throw new RangeError("Cannot offer an expired contract");
-	const employed = contractOf(club, contract.player) !== undefined;
-	const inAcademy = playerIn(club.academy, club.season, contract.player);
+	const employed = contractOf(club, contract) !== undefined;
+	const inAcademy = inForce(club.academy, club.season).some(
+		belongsTo(contract),
+	);
 	if (inAcademy || employed !== (kind === "renew"))
-		throw new RangeError(`Cannot ${kind} ${contract.player}`);
+		throw new RangeError(`Cannot ${kind} ${nameOf(contract)}`);
 }
 
 /** Null when the offer fits, whatever the player's earlier offer reserved. */
@@ -179,7 +179,7 @@ function refusal(club: ClubFinances, offer: MarketOffer): LimitRefusal | null {
 	assertPossible(club, offer);
 	const salary = money.parse(offer.contract.salary);
 	// As if he were not here: his new terms replace the old ones.
-	const left = limitsLeft(withoutPlayer(club, offer.contract.player));
+	const left = limitsLeft(withoutPerson(club, offer.contract));
 	const league = leagueRefusal(club.rules, salary, left);
 	if (league) return league;
 	const overBudget = sum([feeOf(offer), -left.transfers]);
@@ -196,7 +196,7 @@ export function reserveOffer(
 ): LimitResult {
 	const refused = refusal(club, offer);
 	if (refused) return refused;
-	const others = cancelOffer(club, offer.contract.player);
+	const others = cancelOffer(club, offer.contract);
 	return { ok: true, club: { ...others, pending: [...others.pending, offer] } };
 }
 
@@ -207,7 +207,7 @@ export function settleOffer(
 ): LimitResult {
 	const refused = refusal(club, offer);
 	if (refused) return refused;
-	const others = withoutPlayer(club, offer.contract.player);
+	const others = withoutPerson(club, offer.contract);
 	return {
 		ok: true,
 		club: {
@@ -221,29 +221,28 @@ export function settleOffer(
 	};
 }
 
-function removePlayer(
-	club: ClubFinances,
-	player: string,
-	move: MoneyMove,
-): ClubFinances {
-	return { ...withoutPlayer(club, player), moves: [...club.moves, move] };
-}
-
 /** The selling side of a transfer or a paid buyout. Both effects are immediate. */
-export function sellPlayer(
+export function sellContract(
 	club: ClubFinances,
-	player: string,
+	person: Person,
 	fee: Money,
 ): ClubFinances {
-	currentContract(club, player);
-	return removePlayer(club, player, { kind: "sale", amount: money.parse(fee) });
+	currentContract(club, person);
+	const move = { kind: "sale", amount: money.parse(fee) } as const;
+	return { ...withoutPerson(club, person), moves: [...club.moves, move] };
 }
 
 /** Costs this season's wage from the transfer budget (plan 17, D5). */
-export function releasePlayer(club: ClubFinances, player: string): LimitResult {
-	const { salary } = currentContract(club, player);
+export function releaseContract(
+	club: ClubFinances,
+	person: Person,
+): LimitResult {
+	const { salary } = currentContract(club, person);
 	const over = sum([salary, -limitsLeft(club).transfers]);
 	if (over > 0) return { ok: false, code: "over-budget", by: over };
 	const move = { kind: "release", amount: salary } as const;
-	return { ok: true, club: removePlayer(club, player, move) };
+	return {
+		ok: true,
+		club: { ...withoutPerson(club, person), moves: [...club.moves, move] },
+	};
 }
