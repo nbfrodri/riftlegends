@@ -27,7 +27,7 @@ test("V9: valuing the whole content projects each player two years, once", () =>
 				attributes,
 				remainders: {},
 				level: index % 101,
-				leagueLevel: (index * 37) % 10_001,
+				league: index % 2 ? "LCK" : "CBLOL",
 				form: index % 3 ? { rating: 6000 + (index % 900), median: 6200 } : null,
 				titles: { league: index % 2, international: index % 3 ? 0 : 1 },
 			},
