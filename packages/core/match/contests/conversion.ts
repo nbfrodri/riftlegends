@@ -4,6 +4,7 @@ import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import type { ConversionWindow } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
+import { objectiveGold } from "../objective-gold";
 import { gameSecond } from "../player-state";
 import {
 	inhibitorDown,
@@ -13,7 +14,7 @@ import {
 	other,
 } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
-import { type ContestEvent, paid, roll } from "./contest";
+import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitSide } from "./pit-side";
@@ -239,7 +240,12 @@ export function stepWindow(
 						aim.objective === "dragon" || aim.objective === "elder"
 							? "dragon-pit"
 							: "baron-pit",
-					gold: paid(side, economy[aim.objective]),
+					...objectiveGold(
+						state,
+						aim.objective,
+						{ blue: 0, red: 0, [side]: 1 },
+						now,
+					),
 				}
 			: structureEvent(
 					aim.next,

@@ -303,6 +303,19 @@ export const matchEventFact = {
 	 * a siege, and the ones left as the tower falls (plan 45, #1395, #1397).
 	 */
 	plates: perSide(z.int().nonnegative()).optional(),
+	/**
+	 * Who killed the objective of a pit, by side: he earns the killer's part of
+	 * its gold (#893). A split of the grubs has one on each side; absent in
+	 * older logs.
+	 */
+	finishers: z
+		.strictObject({
+			blue: z.enum(MATCH_ROLES).optional(),
+			red: z.enum(MATCH_ROLES).optional(),
+		})
+		.optional(),
+	/** Gold of the first tower of the game over any other (#893); part of `gold`. */
+	firstTower: z.int().positive().optional(),
 	/** A dragon's element (plan 35, #910); absent in older logs. */
 	drake: z.enum(DRAKES).optional(),
 	/** The opposing jungler took the objective from the side controlling the pit. */
@@ -354,6 +367,8 @@ export const matchEndedFact = {
 const rating = z.int().min(0).max(100);
 const stat = z.int().min(0).max(10);
 const seconds = position;
+/** Gold of an objective: its killer's own, and the global one of each player (#893). */
+const pitGold = z.strictObject({ killer: position, each: position });
 const timer = z.strictObject({ first: seconds, respawn: seconds });
 const perRole = <T extends z.ZodType>(item: T) =>
 	z.strictObject({
@@ -733,12 +748,14 @@ export const matchContent = z
 				 */
 				rebuiltNexusTower: position,
 				inhibitor: position,
-				/** Per grub, for the whole team. */
-				grub: position,
-				dragon: position,
-				herald: position,
-				baron: position,
-				elder: position,
+				/** What the first tower of the game pays over any other (#893). */
+				firstTower: z.int().positive(),
+				/** Each of the three grubs. */
+				grub: pitGold,
+				dragon: pitGold,
+				herald: pitGold,
+				baron: pitGold,
+				elder: pitGold,
 			}),
 			/** Gold of a full build per player: above it gold helps little (G3). */
 			fullBuildGold: z.int().min(1),

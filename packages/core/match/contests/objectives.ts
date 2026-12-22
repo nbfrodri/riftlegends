@@ -5,12 +5,13 @@ import type { MatchCause } from "../cause-keys";
 import { dragonVengeance } from "../drakes";
 import { planCause } from "../initiative";
 import { chanceWithin } from "../minute-chance";
+import { objectiveGold } from "../objective-gold";
 import { gameSecond } from "../player-state";
 import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
-import { type Contest, paid, roll, type Window } from "./contest";
+import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitSide } from "./pit-side";
 import { used } from "./resources";
@@ -179,7 +180,7 @@ const objective = (kind: Objective, id: number): Contest => ({
 					kind === "dragon" || kind === "elder" ? "dragon-pit" : "baron-pit",
 				second,
 				kills: [],
-				gold: paid(award.side, state.context.rules.economy[kind]),
+				...objectiveGold(state, kind, { blue: 0, red: 0, [award.side]: 1 }, at),
 				...award,
 			},
 		];
@@ -210,7 +211,6 @@ const grub = (calendar: Calendar): Contest => ({
 		const split = roll(rng, calendar.grubSplit(state));
 		const grubs = { blue: 0, red: 0, [winner]: split ? GRUBS - 1 : GRUBS };
 		if (split) grubs[winner === "blue" ? "red" : "blue"] = 1;
-		const { grub: pay } = state.context.rules.economy;
 		return [
 			{
 				kind: "grub",
@@ -219,7 +219,7 @@ const grub = (calendar: Calendar): Contest => ({
 				second,
 				kills: [],
 				grubs,
-				gold: { blue: pay * grubs.blue, red: pay * grubs.red },
+				...objectiveGold(state, "grub", grubs, at),
 				...outcome(result, winner),
 			},
 		];

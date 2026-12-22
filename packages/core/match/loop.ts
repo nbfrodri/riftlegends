@@ -26,6 +26,7 @@ import { markConversion } from "./early-fade";
 import { recordPlays } from "./events";
 import { earnFarm } from "./experience";
 import { recordMultikills } from "./multikills";
+import { withFirstTower } from "./objective-gold";
 import { gameSecond, timeDeaths } from "./player-state";
 import { type Calendar, VARIABLE } from "./schedule";
 import { trackSnapshots } from "./snapshot";
@@ -166,7 +167,7 @@ export function playMinute(
 			.filter((event) => event.second < end);
 		const nexus = clipped.findIndex((e) => e.kind === "nexus");
 		if (nexus >= 0) clipped.length = nexus + 1;
-		const timed = clipped.map((event) =>
+		const timed = withFirstTower(current, clipped).map((event) =>
 			stampDrake(current, timeDeaths(current, event)),
 		);
 		const recorded = recordPlays(current, timed.map(recordMultikills));
