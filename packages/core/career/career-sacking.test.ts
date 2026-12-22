@@ -113,6 +113,7 @@ describe("D7 sacked at a split verdict", () => {
 			{ type: "career.sacked", season: 2026, reason: "repeated" },
 			// The club hires a manager of the AI at once (plan 52, H1).
 			{ type: "career.vacancyOpened", team: "forge" },
+			{ type: "career.waitingStarted", until: 2027 },
 			{ type: "career.managerHired", team: "forge" },
 		]);
 		expect(game.session().state.career?.verdicts).toHaveLength(1);
@@ -148,6 +149,7 @@ describe("D7 sacked at a split verdict", () => {
 			"career.objectiveResolved",
 			"career.sacked",
 			"career.vacancyOpened",
+			"career.waitingStarted",
 			"career.managerHired",
 		]);
 		const sacked = blocks.flat().filter(({ type }) => type === "career.sacked");

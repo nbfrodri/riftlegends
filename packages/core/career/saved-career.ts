@@ -18,6 +18,7 @@ import {
 	saveSeason,
 } from "./saved-season";
 import { readState, StateJson, writeFields, writeState } from "./state-json";
+import { restoreWait, withoutUser } from "./waiting";
 
 // How a career is saved and read back (plan 13, #729): one JSON state with its
 // season, one row per series record (#727) and its content copy, written once
@@ -138,6 +139,16 @@ export function readCareer(
 	);
 	return {
 		setup,
-		career: withRosterMoves({ ...career, content, season, ...restored }, moves),
+		career: withRosterMoves(
+			{
+				...career,
+				content,
+				// One sacked before the wait existed still had its user's series.
+				season: career.sacked ? withoutUser(season) : season,
+				...restored,
+				...restoreWait(career.sacked, boardFacts),
+			},
+			moves,
+		),
 	};
 }

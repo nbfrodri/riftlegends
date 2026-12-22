@@ -211,13 +211,15 @@ export function projectFacts(
 			const next = startSeason(team, fact as unknown as SeasonCreated);
 			waiting.clear();
 			ranking.start(fact as unknown as RankingSeason, ratings);
-			trajectory.push({
-				kind: "arrived",
-				position,
-				year: Number(fact.year),
-				team,
-				day: 0,
-			});
+			// Without a club, the user arrives nowhere until an offer (W4).
+			if (fact.humanTeam !== undefined)
+				trajectory.push({
+					kind: "arrived",
+					position,
+					year: Number(fact.year),
+					team,
+					day: 0,
+				});
 			return { ...next, coach: state.coach };
 		}
 		if (year === null) return state;

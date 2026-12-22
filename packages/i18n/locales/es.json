@@ -592,6 +592,7 @@
 	"errors.ironman": "Una carrera ironman no puede restaurar copias.",
 	"errors.unknown-backup": "Esa copia ya no existe o no se puede leer.",
 	"errors.offer-expired": "Esa oferta ya no está disponible.",
+	"errors.career-ended": "Esta carrera ha terminado y solo se puede consultar.",
 	"errors.no-change": "No hay nada que cambiar.",
 	"exportFailed.reason.disk-full": "El disco está lleno.",
 	"exportFailed.reason.read-only": "No se puede escribir en esa carpeta.",

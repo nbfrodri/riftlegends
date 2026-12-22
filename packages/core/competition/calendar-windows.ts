@@ -27,7 +27,7 @@ export interface StageWindow extends Window {
 	readonly separateQualifiers: boolean;
 }
 
-const daysInYear = (year: number) =>
+export const daysInYear = (year: number) =>
 	year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 366 : 365;
 
 interface StageBlock {

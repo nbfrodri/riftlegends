@@ -114,6 +114,12 @@ function withinCeiling(clubs: readonly OfferClub[], ceiling: number) {
 	return clubs.filter(({ level }) => level === weakest);
 }
 
+/** A club works in its region's language: new to a user from another (O14). */
+export const workingLanguage = (region: string, home: string | null) => ({
+	language: region,
+	languagePenalty: home !== null && region !== home,
+});
+
 function offerOf(
 	context: OfferContext,
 	club: OfferClub,
@@ -127,8 +133,7 @@ function offerOf(
 		expires: context.day + int(rng, min, max),
 		kind,
 		region: club.region,
-		language: club.region,
-		languagePenalty: context.region !== null && club.region !== context.region,
+		...workingLanguage(club.region, context.region),
 		promotion: context.promotion && club.division === 2,
 	};
 }

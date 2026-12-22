@@ -19,6 +19,7 @@ const created = (team: string) => fact("career.created", { team });
 const season = (year: number) =>
 	fact("season.created", {
 		year,
+		humanTeam: "forge",
 		competitions: [
 			{ id: "lck", stages: [{ id: "split" }, { id: "playoffs" }] },
 		],
@@ -175,6 +176,7 @@ describe("changing club mid-season (Y2)", () => {
 			created("forge"),
 			fact("season.created", {
 				year: 2026,
+				humanTeam: "forge",
 				competitions: ["first", "away", "back"].map((id) => ({
 					id,
 					stages: [{ id: "final" }],

@@ -162,17 +162,24 @@ function resultsAt(
 	return { ...season, year, stages, qualifications };
 }
 
-/** Recover the start year in saves that kept the previous manager tenure. */
+/**
+ * Recover the start year in saves that kept the previous manager tenure. A user
+ * without a club when the season opened left theirs in an earlier one, and the
+ * manager hired then keeps its tenure (#1102).
+ */
 function restoredTenures(
 	managers: Career["managers"],
 	facts: readonly Emitted[],
 	year: number,
 ) {
+	let clubless = false;
 	for (const row of facts) {
+		if (row.type === "season.created") clubless = row.humanTeam === undefined;
 		if (row.type !== "career.offerAccepted") continue;
 		const fact = careerFacts.schema.safeParse(row).data;
-		if (fact?.type === "career.offerAccepted")
+		if (fact?.type === "career.offerAccepted" && !clubless)
 			managers = resetTenure(managers, fact.from, year);
+		clubless = false;
 	}
 	return managers;
 }
@@ -208,7 +215,7 @@ export function restoreAiBoards(
 		(fact) => fact.type === "season.created" && fact.year === season.year,
 	);
 	const previous = start < 0 ? facts : facts.slice(0, start);
-	const current = start < 0 ? [] : facts.slice(start + 1);
+	const current = start < 0 ? [] : facts.slice(start);
 	managers = restoredTenures(managers, previous, season.year - 1);
 	managers = restoredTenures(managers, current, season.year);
 	const active = { ...clubs, managers };

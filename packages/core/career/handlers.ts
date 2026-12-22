@@ -5,6 +5,7 @@ import {
 	seasonStateWith,
 } from "../competition/handlers";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import { applyAiVerdicts } from "./ai-boards";
 import {
 	type Career,
@@ -16,11 +17,13 @@ import { acceptOffer, declineOffer } from "./club-change";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
 import { updateOffers } from "./offer-flow";
-import { careerOverview, careerTeams } from "./overview";
+import { offersToAnswer } from "./offers";
+import { careerOffers, careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { assignStaff } from "./staff";
 import { handOver } from "./succession";
+import { dayOf, waitIsOver, withoutUser } from "./waiting";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
@@ -33,8 +36,8 @@ const isBoardResult = ({ type }: { type: string }) =>
  * A season command on the career's season; before the career, `wrong-action`.
  * The same block records verdicts and sackings (O3, D7), then expires old
  * offers and draws those of newly vacant clubs (O11, O12). The vacant clubs
- * without an open offer hire (plan 52, H1). A sacked user has no club to play
- * with (D8).
+ * without an open offer hire (plan 52, H1). The board of a sacked user judges
+ * nothing more.
  */
 const inSeason =
 	<P>(
@@ -42,25 +45,11 @@ const inSeason =
 	): CommandHandler<CareerState, P> =>
 	(state, payload) => {
 		const { career } = state;
-		if (!career || career.sacked)
-			return { ok: false, error: { code: "wrong-action", params: {} } };
+		if (!career) return reject("wrong-action");
 		const outcome = handler(career.season, payload);
 		if (!outcome.ok) return outcome;
 		const season = outcome.state;
-		const verdicts = season.season
-			? resolveObjectives(
-					season.season,
-					career.team,
-					career.objectives,
-					career.verdicts.map(({ objective }) => objective),
-				)
-			: [];
-		const resolved = verdicts.length
-			? [...career.verdicts, ...verdicts]
-			: career.verdicts;
-		const sacked = verdicts.length
-			? sackedBy({ ...career, season, verdicts: resolved })
-			: null;
+		const board = userBoard(career, season);
 		const ai = outcome.facts.some(isBoardResult)
 			? applyAiVerdicts(career, season.season)
 			: {
@@ -72,11 +61,9 @@ const inSeason =
 		const offers = updateOffers(career, season, ai.vacancies);
 		const next = handOver({
 			...career,
-			season,
-			verdicts: resolved,
+			...board.changes,
 			aiBoards: ai.aiBoards,
 			managers: ai.managers,
-			sacked,
 			offers: offers.offers,
 		});
 		return {
@@ -84,22 +71,91 @@ const inSeason =
 			state: { ...state, career: next.career },
 			facts: [
 				...outcome.facts,
-				...verdicts.map((verdict) => ({
-					type: "career.objectiveResolved",
-					...verdict,
-				})),
-				...(sacked
-					? [
-							{ type: "career.sacked", ...sacked },
-							{ type: "career.vacancyOpened", team: career.team },
-						]
-					: []),
+				...board.facts,
 				...ai.facts,
 				...offers.facts,
 				...next.facts,
 			],
 		};
 	};
+
+/** Commands of the user's own club: a sacked user has none (D8). */
+const withClub =
+	<P>(
+		handler: CommandHandler<CareerState, P>,
+	): CommandHandler<CareerState, P> =>
+	(state, payload) =>
+		state.career?.sacked ? reject("wrong-action") : handler(state, payload);
+
+/** A career that ended is read-only (W3). */
+const unlessEnded =
+	<P>(
+		handler: CommandHandler<CareerState, P>,
+	): CommandHandler<CareerState, P> =>
+	(state, payload) =>
+		state.career?.ended ? reject("career-ended") : handler(state, payload);
+
+/**
+ * `season.playDay` while the user waits for a club: every open offer is
+ * answered first (W2), and the season they had until does not start (W3).
+ */
+const orWait =
+	<P>(
+		playDay: CommandHandler<CareerState, P>,
+	): CommandHandler<CareerState, P> =>
+	(state, payload) => {
+		const { career } = state;
+		if (!career?.sacked) return playDay(state, payload);
+		if (offersToAnswer(career.offers, false).length)
+			return reject("wrong-action", { expected: "career.acceptOffer" });
+		if (!waitIsOver(career)) return playDay(state, payload);
+		const ended = "unemployed";
+		return {
+			ok: true,
+			state: { ...state, career: { ...career, ended } },
+			facts: [{ type: "career.ended", reason: ended }],
+		};
+	};
+
+/**
+ * What the user's board says of `season` after a command: its new verdicts
+ * and, if they end the stint, the sacking, which leaves the season to the AI
+ * and starts the wait for offers (D7, W1).
+ */
+function userBoard(career: Career, season: SeasonSession) {
+	const verdicts =
+		season.season && !career.sacked
+			? resolveObjectives(
+					season.season,
+					career.team,
+					career.objectives,
+					career.verdicts.map(({ objective }) => objective),
+				)
+			: [];
+	if (!verdicts.length) return { changes: { season }, facts: [] };
+	const judged = { season, verdicts: [...career.verdicts, ...verdicts] };
+	const resolved = verdicts.map((verdict) => ({
+		type: "career.objectiveResolved",
+		...verdict,
+	}));
+	const sacked = sackedBy({ ...career, ...judged });
+	if (!sacked) return { changes: judged, facts: resolved };
+	const day = dayOf(season);
+	return {
+		changes: {
+			...judged,
+			season: withoutUser(season),
+			sacked,
+			waitingSince: day,
+		},
+		facts: [
+			...resolved,
+			{ type: "career.sacked", ...sacked },
+			{ type: "career.vacancyOpened", team: career.team },
+			{ type: "career.waitingStarted", day, until: sacked.season + 1 },
+		],
+	};
+}
 
 /** Each new verdict can end the stint, except in its first season (D10). */
 function sackedBy(career: Career): Career["sacked"] {
@@ -109,6 +165,10 @@ function sackedBy(career: Career): Career["sacked"] {
 	const reason = season && sackingReason([...history, season]);
 	return season && reason ? { season: season.season, reason } : null;
 }
+
+/** A command of the season in play that only the user's own club takes. */
+const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
+	unlessEnded(withClub(inSeason(handler)));
 
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
@@ -125,21 +185,23 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 	{
 		commands: {
 			"career.create": createCareer,
-			"career.enableSacking": enableSacking,
-			"career.nextSeason": nextSeason,
-			"career.acceptOffer": acceptOffer,
-			"career.declineOffer": declineOffer,
-			"staff.assign": assignStaff,
-			"season.playDay": inSeason(commands["season.playDay"]),
-			"season.playSeries": inSeason(commands["season.playSeries"]),
-			"season.simulateSeries": inSeason(commands["season.simulateSeries"]),
-			"side.choose": inSeason(commands["side.choose"]),
-			"draft.ban": inSeason(commands["draft.ban"]),
-			"draft.pick": inSeason(commands["draft.pick"]),
-			"draft.timeout": inSeason(commands["draft.timeout"]),
-			"draft.ai": inSeason(commands["draft.ai"]),
-			"draft.roles": inSeason(commands["draft.roles"]),
-			"match.play": inSeason(commands["match.play"]),
+			"career.enableSacking": unlessEnded(enableSacking),
+			"career.nextSeason": unlessEnded(nextSeason),
+			"career.acceptOffer": unlessEnded(acceptOffer),
+			"career.declineOffer": unlessEnded(declineOffer),
+			"staff.assign": unlessEnded(assignStaff),
+			"season.playDay": unlessEnded(
+				orWait(inSeason(commands["season.playDay"])),
+			),
+			"season.playSeries": inClub(commands["season.playSeries"]),
+			"season.simulateSeries": inClub(commands["season.simulateSeries"]),
+			"side.choose": inClub(commands["side.choose"]),
+			"draft.ban": inClub(commands["draft.ban"]),
+			"draft.pick": inClub(commands["draft.pick"]),
+			"draft.timeout": inClub(commands["draft.timeout"]),
+			"draft.ai": inClub(commands["draft.ai"]),
+			"draft.roles": inClub(commands["draft.roles"]),
+			"match.play": inClub(commands["match.play"]),
 		},
 		queries: {
 			"competition.standings": fromSeason(queries["competition.standings"]),
@@ -169,6 +231,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 				return view;
 			},
 			"career.overview": careerOverview,
+			"career.offers": careerOffers,
 			"career.teams": careerTeams,
 		},
 	},

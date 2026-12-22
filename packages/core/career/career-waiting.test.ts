@@ -285,7 +285,10 @@ describe("W3 the career ends with no club when the season starts", () => {
 			["career.enableSacking", {}],
 			["career.acceptOffer", { offerId: "any" }],
 			["career.declineOffer", { offerId: "any" }],
-			["staff.assign", { team: "forge", post: "headCoach", person: null }],
+			[
+				"staff.assign",
+				{ team: "forge", post: { role: "headCoach" }, person: null },
+			],
 		] as const)
 			expect(game.attempt(kind, payload)).toMatchObject(
 				rejected("career-ended"),
@@ -402,6 +405,15 @@ describe("W5 a career read back is where it was (#1105)", () => {
 		const back = reread(game.session().state, from(2027)).career;
 		expect(back?.managers).toEqual(careerOf(game).managers);
 		// A season later the sacking is out of what it hands over.
+		// One objective for the season: a lone miss does not sack that manager.
+		const { season } = careerOf(game);
+		if (!season.season) throw new Error("no season");
+		const formats = structuredClone(season.season.formats);
+		for (const { stages } of formats)
+			for (const stage of stages) delete stage.name;
+		change(game, {
+			season: { ...season, season: { ...season.season, formats } },
+		});
 		facts.push(...playToTheEnd(game, offer?.team ?? ""));
 		facts.push(...game.send("career.nextSeason", {}));
 		expect(manager()).toMatchObject({ id: hired?.id, since: 2027 });

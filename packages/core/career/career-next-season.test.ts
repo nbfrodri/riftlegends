@@ -527,15 +527,14 @@ describe("the board at each split (plan 14 §6, plan 52)", () => {
 		expect(facts.filter(({ type }) => type === "career.sacked")).toMatchObject([
 			{ season: 2028, reason: "repeated" },
 		]);
-		// Inicio reads it to say why «Continuar» is off.
 		expect(game.query("career.overview", {}).sacked).toEqual({
 			season: 2028,
 			reason: "repeated",
 		});
-		expect(game.attempt("career.nextSeason", {})).toMatchObject({
-			ok: false,
-			error: { code: "wrong-action" },
-		});
+		// The user waits for an offer until the next season starts (W1).
+		expect(facts).toContainEqual(
+			expect.objectContaining({ type: "career.waitingStarted", until: 2029 }),
+		);
 	});
 });
 
