@@ -39,7 +39,9 @@ const DUO_COUNTS = [5, 95];
 /**
  * Who takes a team's next kill, per 1,000: more often the more kills he has,
  * from 0 to 7 or more, and each role by what is not owed to them, so its share
- * of the game's kills stays the pros' (`timelines.json`, `kills.weights`; #540).
+ * of the game's kills stays near the pros' (`timelines.json`, `kills.weights`;
+ * #540). The kills of a contest count once it is over. The played curve is
+ * steeper than the pros': #1927 refits it.
  */
 const { kills: BY_KILLS, roles: BY_ROLE } = timelines.kills.weights;
 

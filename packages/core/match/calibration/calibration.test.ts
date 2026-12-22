@@ -794,7 +794,7 @@ describe.each(POOLS)(
 				// killer's jungler, of any kind of play), the share that is the
 				// only death of its moment, within 10 pp of the pros'. On the
 				// 4,000 games: 64.9 on 1,000 for a limit of 64.5, 63.5 to 63.8 on
-				// the blocks of 4,000 (22-12).
+				// the blocks of 4,000 (user, 22-12).
 				around(
 					"K72 · gank kills alone in their moment, % (4,000 games)",
 					() => {
@@ -1042,7 +1042,7 @@ describe.each(POOLS)(
 		// pros'.
 		describe("K8 · role ratings", () => {
 			// On the 4,000 games: the packaged pool's spread gives 5.16 on 1,000
-			// and 4.3 to 5.0 on the blocks of 4,000 (22-12).
+			// and 4.3 to 5.0 on the blocks of 4,000 (user, 22-12).
 			const teams = lazy(() => big().flatMap((g) => g.teams));
 			const ratingMean = (role: Role) =>
 				teams().reduce((sum, team) => sum + team.line[role].rating, 0) /

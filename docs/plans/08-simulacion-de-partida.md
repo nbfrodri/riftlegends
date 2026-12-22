@@ -2289,10 +2289,19 @@ Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.72
 | Causa | Qué cambia |
 | --- | --- |
 | Los duelos de top y mid mataban más que los pros, y por eso había tantas primeras sangres sin asistente | Las bajas de cada línea salen de `pro-plays.json` (`laneKills`). Las carreras guardadas las reciben con el esquema v22 |
-| Un ace solo contaba a los caídos en la misma pelea | Cuenta a los cinco que siguen muertos en el segundo de la baja |
-| La siguiente baja no dependía de las que ya llevaba cada uno | `timelines.json` (`kills.weights`): con 1 baja remata 1,2 veces más, con 3, 1,5, y con 7 o más, 2,4. Se ajusta a la vez que el rol, así que la cuota de bajas por rol sigue siendo la pro |
+| Un ace solo contaba a los caídos en la misma pelea | Cuenta a los cinco que siguen muertos en el segundo de la baja, aunque cayeran en varias jugadas del mismo minuto. Se escapan 3 de cada 1.000: un ace que acaba en el minuto siguiente y tiene ahí una muerte de otra jugada |
+| La siguiente baja no dependía de las que ya llevaba cada uno | El peso pro de cada número de bajas (`kills.weights` de `timelines.json`). Se ajusta a la vez que el rol, así que la cuota de bajas por rol se mantiene cerca de la pro. Lo que sale en la partida es más, abajo |
 | K24 y K25 medían cosas distintas en el pro y en la simulación | Misma regla en los dos lados (decisión del usuario del 22-12). K24 cuenta toda baja sin asistencias de un top o un mid (pro 1,08). K25, matar a quien lleva 3 bajas o más sin morir (pro 1,75 por partida, 78,4 % de las partidas). Los límites de K25 guardan la proporción que tenían |
 | La puntuación de visión de un pro medio salía entre un 1,5 y un 3 % por encima de la pro | La media pro corresponde ahora al atributo medio de los jugadores reales (71) y no a 66 |
+
+**Quién remata la siguiente: el peso y lo que sale.** Cuántas veces más remata quien ya lleva bajas que quien no lleva ninguna, en el pool real:
+
+| Bajas que lleva | 1 | 3 | 7 o más |
+| --- | ---: | ---: | ---: |
+| Pro, y peso que usa la simulación | 1,2 | 1,5 | 2,4 |
+| Lo que sale en la partida | 1,25 | 1,6–1,7 | 2,7 |
+
+Sale de más porque el peso se aplica encima de los factores del jugador y de su campeón, que ya dan parte del efecto. Además, las bajas de una misma pelea no cuentan para quién remata la siguiente hasta que la pelea acaba; en el pro sí cuentan. Las dos cosas se mezclan con los sorteos enlazados de [#1927](https://github.com/nbfrodri/riftlegends/issues/1927), así que el peso se reajusta ahí.
 
 **La visión y K8.** Con menos duelos ganados a solas, los supports participan en más bajas de su equipo, como en el pro, y su nota del pool real pasaba de su límite (64,3; máximo 64). La nota ya estaba alta porque su visión sobraba. Corregida la visión, K8 cumple en los cuatro pools. Refijar la referencia de participación (6.270 → 7.234) arreglaba el pool real, pero sacaba la distancia entre roles en el empaquetado (5,9) y en campeones reales (5,5; máximo 5), así que se descartó.
 
@@ -2339,7 +2348,7 @@ En el pro, cuanto mayor es la ventaja, menos se remonta:
 
 **Primer inhibidor con barón (K19).** Con el buff del barón, el 45 % de los primeros inhibidores cae con los dos equipos completos (46,1, 44,6 y 45,8 % por bloque; E24 daba 43,5 %; pro 34,0 %). El test jugaba 600 partidas y lo dejaba pasar. Ahora usa las 4.000 del pool real y es fallo esperado hasta [#1951](https://github.com/nbfrodri/riftlegends/issues/1951) (decisión del usuario del 22-12).
 
-**Muestras.** K8, K27 y K72 se leen en las 4.000 partidas que cada pool ya jugaba, sin cambiar sus límites: con 1.000 las semillas decidían su veredicto.
+**Muestras.** K8, K27 y K72 se leen en las 4.000 partidas que cada pool ya jugaba, sin cambiar sus límites. Con las 1.000 de antes fallan K8 del pool empaquetado (5,16; máximo 5) y K72 del real (64,9; máximo 64,5); con las 4.000 cumplen (4,97 y 63,5). Aprobado por el usuario (22-12).
 
 **F13.** El riesgo encoge la ventaja de la partida, la lleve quien la lleve. Por eso se nota en el favorito: con estilo arriesgado pierde más ventajas (28,8 frente a 16,0 %), que son las remontadas del otro equipo. Las remontadas del propio favorito apenas cambian (40,0 frente a 37,5 %; error típico 2,0) y harían falta unas 90.000 semillas para verlo. El test compara las ventajas perdidas con sus 1.800 semillas de siempre; con 1.230 ya acierta el 99,9 % de las veces. Las cifras son de semillas que el test no juega.
 
