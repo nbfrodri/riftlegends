@@ -23,9 +23,9 @@ export interface OddsKey {
 }
 
 /**
- * The seed of each sample. They are consecutive draws of one stream, not
- * hashes of the sample's number: `deriveSeed` barely mixes its last word, so
- * those would link each sample to the next one (#1927).
+ * The seed of each sample: consecutive draws of one stream. Until `createRng`
+ * mixed its seed (#1927), a hash of the sample's number would have linked each
+ * sample to the next one.
  */
 export function oddsSeeds({ series, game, moment }: OddsKey): number[] {
 	const rng = createRng(
