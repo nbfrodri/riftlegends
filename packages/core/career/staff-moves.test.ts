@@ -255,15 +255,17 @@ describe("Q3 one post, in one's own club", () => {
 							),
 						);
 					}
-					const { members, positions } = database(game).staff;
-					expect(members.map(({ id, team }) => [id, team])).toEqual([...clubs]);
-					const held = Object.entries(positions).flatMap(([team, posts]) =>
-						holders(posts).map((id) => ({ id, team })),
-					);
-					for (const { id, team } of held) expect(clubs.get(id)).toBe(team);
-					expect(new Set(held.map(({ id }) => id)).size).toBe(held.length);
 				}
+				// Any prefix is a sequence too, so only its end is looked at.
 				const { staff } = database(game);
+				expect(staff.members.map(({ id, team }) => [id, team])).toEqual([
+					...clubs,
+				]);
+				const held = Object.entries(staff.positions).flatMap(([team, posts]) =>
+					holders(posts).map((id) => ({ id, team })),
+				);
+				for (const { id, team } of held) expect(clubs.get(id)).toBe(team);
+				expect(new Set(held.map(({ id }) => id)).size).toBe(held.length);
 				const session = game.session();
 				const { career, setup } = reread(session.state);
 				if (!career) throw new Error("no career");
