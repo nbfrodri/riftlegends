@@ -64,7 +64,9 @@ describe("objective gold of patch 26.1 (#893)", () => {
 		(kind, total, byRole) => {
 			const pay = objectiveGold(start, kind, { blue: 1, red: 0 }, AT);
 			expect(pay.gold).toEqual({ blue: total, red: 0 });
-			expect(pay.finishers).toEqual({ blue: "jungle" });
+			expect(pay.finishers).toEqual({
+				blue: { role: "jungle", gold: economy[kind].killer },
+			});
 			expect(earned(start, event(kind, pay))).toEqual(byRole);
 		},
 	);
@@ -72,7 +74,10 @@ describe("objective gold of patch 26.1 (#893)", () => {
 	it("pays each grub to who killed it, on both sides of a split", () => {
 		const pay = objectiveGold(start, "grub", { blue: 2, red: 1 }, AT);
 		expect(pay.gold).toEqual({ blue: 60, red: 30 });
-		expect(pay.finishers).toEqual({ blue: "jungle", red: "jungle" });
+		expect(pay.finishers).toEqual({
+			blue: { role: "jungle", gold: 60 },
+			red: { role: "jungle", gold: 30 },
+		});
 		const taken = event("grub", { ...pay, grubs: { blue: 2, red: 1 } });
 		const after = applyEvents(start, [taken]);
 		expect(after.blue.paid[1]).toBe((start.blue.paid[1] as number) + 60);
@@ -82,7 +87,7 @@ describe("objective gold of patch 26.1 (#893)", () => {
 	it("with the jungler down, the killer is another player who is up", () => {
 		const killer = (roles: Role[]) =>
 			objectiveGold(down(start, roles), "dragon", { blue: 1, red: 0 }, AT)
-				.finishers.blue;
+				.finishers.blue?.role;
 		expect(killer(["jungle"])).toBe("bot");
 		expect(killer(["jungle", "bot"])).toBe("mid");
 		expect(killer(["jungle", "bot", "mid", "top"])).toBe("support");
@@ -111,7 +116,7 @@ describe("objective gold of patch 26.1 (#893)", () => {
 				if (!(e.kind in { dragon: 1, herald: 1, baron: 1, elder: 1 })) continue;
 				const { killer, each } = economy[e.kind as GoldPit];
 				expect(e.gold[e.side]).toBe(killer + 5 * each);
-				expect(e.finishers?.[e.side]).toBeDefined();
+				expect(e.finishers?.[e.side]?.gold).toBe(killer);
 			}
 		}
 	});
