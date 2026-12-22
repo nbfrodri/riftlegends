@@ -1,5 +1,6 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import { idiv } from "../../math/int";
+import plays from "../../content/real/pro-plays.json";
+import { idiv, min } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -34,6 +35,13 @@ export interface KillSlot {
  * assistants from the pros' (#1396).
  */
 const DUO_COUNTS = [5, 95];
+
+/**
+ * How much more often a player takes his team's next kill the more he has, from
+ * 0 to 7 or more, per 1,000: the pros', role by role (`pro-plays.json`,
+ * `killerWeights`; #540).
+ */
+const KILLER_WEIGHTS = plays.killerWeights;
 
 /** The pro play behind a kill, or none for a lane's own duel or duo. */
 function proPlay(engagement: Engagement): ProPlay | undefined {
@@ -176,12 +184,22 @@ export function attribute(
 	);
 	const gank = engagement.kind === "gank";
 	// The pros' killers of the play by role, times each player's own factor
-	// (his champion and attributes: his weight over its role base).
+	// (his champion and attributes: his weight over its role base) and the one
+	// of the kills he already has.
 	const pro = proPlay(engagement);
-	const author = draw(rng, roles, (role) =>
-		pro
-			? idiv(pro.killers[role] * weights[role].kill, KILL_BASE[role])
-			: weights[role].kill,
+	const { players } = state.context[side];
+	const form = (role: Role) => {
+		const kills = state.plays.kills.get(players[role]) ?? 0;
+		return KILLER_WEIGHTS[min(kills, KILLER_WEIGHTS.length - 1)] ?? 0;
+	};
+	const author = draw(
+		rng,
+		roles,
+		(role) =>
+			form(role) *
+			(pro
+				? idiv(pro.killers[role] * weights[role].kill, KILL_BASE[role])
+				: weights[role].kill),
 	);
 	const can = local(engagement).filter(
 		(role) => role !== author.role && helpers.includes(role),

@@ -13,11 +13,14 @@ const SOLO_LANES = new Set(["lane-top", "lane-mid"]);
 const SPREE_TIERS = [3, 4, 5, 6, 7, 8] as const;
 
 export interface MatchPlays {
+	/** Kills of the game of each player who has any (#540). */
+	readonly kills: ReadonlyMap<string, number>;
 	readonly streaks: ReadonlyMap<string, number>;
 	readonly laneExperience: Readonly<Record<Lane, number>>;
 }
 
 export const startPlays = (): MatchPlays => ({
+	kills: new Map(),
 	streaks: new Map(),
 	laneExperience: { top: 0, mid: 0, bot: 0 },
 });
@@ -44,6 +47,7 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	if (resolved.every(({ kills }) => kills.length === 0))
 		return { plays: current.plays, events: resolved };
 
+	const taken = new Map(current.plays.kills);
 	const streaks = new Map(current.plays.streaks);
 	const laneExperience = { ...current.plays.laneExperience };
 	const { slots } = current.context;
@@ -65,6 +69,7 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 				streaks.delete(kill.victim);
 				const count = (streaks.get(kill.killer) ?? 0) + 1;
 				streaks.set(kill.killer, count);
+				taken.set(kill.killer, (taken.get(kill.killer) ?? 0) + 1);
 				const spree = SPREE_TIERS[count - 3];
 				if (spree) recorded.spree = spree;
 				if (shutdown > 0) {
@@ -100,5 +105,5 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 			: event.causes;
 		return { ...event, kills, gold, causes };
 	});
-	return { plays: { streaks, laneExperience }, events };
+	return { plays: { kills: taken, streaks, laneExperience }, events };
 }
