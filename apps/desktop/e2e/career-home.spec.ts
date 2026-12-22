@@ -84,6 +84,12 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await expect(meeting.getByRole("group", { name: "Wage cap" })).toBeVisible();
 	expect(await unscrolled()).toBe(true);
+	// Closed without asking, Home has the way back and still fits.
+	await meeting.getByRole("button", { name: "Close" }).click();
+	const back = home.getByRole("button", { name: "Board meeting" });
+	await expect(back).toBeVisible();
+	expect(await fits(appWindow)).toBe(true);
+	await back.click();
 	await meeting.getByRole("button", { name: "Ask for more" }).click();
 	await expect(meeting.getByRole("status").locator("p")).toBeFocused();
 	await expect(
@@ -92,6 +98,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	expect(await unscrolled()).toBe(true);
 	await appWindow.setViewportSize({ width: 1366, height: 768 });
 	await meeting.getByRole("button", { name: "Close" }).click();
+	await expect(back).toHaveCount(0);
 	await next(sidebar);
 	// Its pre-series opens (#816); closed, Continue says the series waits.
 	await appWindow
