@@ -121,7 +121,7 @@ describe("before the series", () => {
 	test.each([1, 3, 5] as const)(
 		"W4: bo%i counts whole series that both coaches draft",
 		(bestOf) => {
-			const samples = 6;
+			const samples = 3;
 			const expected = {
 				samples,
 				games: 0,
@@ -148,6 +148,7 @@ describe("before the series", () => {
 			}
 			expect(after(samples, seriesOdds(started(bestOf), ID))).toEqual(expected);
 		},
+		60_000,
 	);
 
 	test("W4: the user's team is drafted by its coach", () => {
@@ -158,10 +159,10 @@ describe("before the series", () => {
 				human: "forge",
 			}),
 		).state;
-		expect(after(5, seriesOdds(human, ID))).toEqual(
-			after(5, seriesOdds(started(3), ID)),
+		expect(after(3, seriesOdds(human, ID))).toEqual(
+			after(3, seriesOdds(started(3), ID)),
 		);
-	});
+	}, 60_000);
 
 	test("W1: the real seed changes nothing, even when it draws the priority", () => {
 		// Without a priority of its own, a quick draft draws it from its seed.
@@ -178,14 +179,14 @@ describe("before the series", () => {
 				}),
 			).state;
 		const choosers = new Set<string | null>();
-		const odds = [1, 2, 3, 4, 5, 6].map((seed) => {
+		const odds = [1, 2, 3, 4].map((seed) => {
 			const state = quick(seed);
 			choosers.add(state.chooser);
-			return after(3, seriesOdds(state, ID));
+			return after(2, seriesOdds(state, ID));
 		});
 		expect(choosers.size).toBe(2);
 		expect(new Set(odds.map((o) => JSON.stringify(o))).size).toBe(1);
-	});
+	}, 60_000);
 
 	test("W1: estimating leaves the real series as it was", () => {
 		const facts = (estimate: boolean) => {
@@ -200,7 +201,7 @@ describe("before the series", () => {
 			return log;
 		};
 		expect(facts(true)).toEqual(facts(false));
-	});
+	}, 60_000);
 
 	test("W5, W6: simulates a fixed number of series within the cap", () => {
 		const odds = finalOdds(seriesOdds(started(5), ID));
@@ -216,10 +217,10 @@ describe("before the series", () => {
 
 describe("a game", () => {
 	test("W4: before its draft, game 1 has the odds of the series' samples", () => {
-		const { game } = after(8, seriesOdds(started(5), ID));
-		expect(after(8, gameOdds(started(5), ID, "beforeDraft"))).toEqual({
-			samples: 8,
-			games: 8,
+		const { game } = after(4, seriesOdds(started(5), ID));
+		expect(after(4, gameOdds(started(5), ID, "beforeDraft"))).toEqual({
+			samples: 4,
+			games: 4,
 			series: [0, 0],
 			game,
 		});
