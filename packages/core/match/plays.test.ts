@@ -60,15 +60,19 @@ describe("the chances of the plays are rules of the content (#1347)", () => {
 		expect(dragonChance(later, gameSecond(12, 0))).toBe(2222);
 	});
 
-	it("the grubs read how often they are contested and split", () => {
+	it("the grubs read how often they are contested", () => {
 		const { grub } = rules.plays;
 		expect(grubChance(stateWith({ grub: { ...grub, contest: 777 } }, 9))).toBe(
 			777,
 		);
-		const always = played({ grub: { contest: 10_000, split: 10_000 } });
-		expect(splits(always)).toHaveLength(SEEDS.length);
-		const never = played({ grub: { contest: 10_000, split: 0 } });
-		expect(splits(never)).toHaveLength(0);
+	});
+
+	it.each([
+		["always", 10_000, SEEDS.length],
+		["never", 0, 0],
+	])("grubs always contested are split %s at %i", (_, split, games) => {
+		const events = played({ grub: { contest: 10_000, split } });
+		expect(splits(events)).toHaveLength(games);
 	});
 
 	it("the ganks read their chance and what the junglers and the tempo add", () => {
@@ -88,8 +92,11 @@ describe("the chances of the plays are rules of the content (#1347)", () => {
 	});
 
 	it("the lanes read how often a won duel ends in a kill", () => {
-		expect(soloKills(played({ soloKill: 0 }))).toHaveLength(0);
 		expect(soloKills(played({ soloKill: 10_000 })).length).toBeGreaterThan(0);
+	});
+
+	it("no won duel ends in a kill when the lanes read a chance of zero", () => {
+		expect(soloKills(played({ soloKill: 0 }))).toHaveLength(0);
 	});
 
 	it("the calendar before E1 keeps its own, whatever the rules say", () => {
