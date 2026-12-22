@@ -106,6 +106,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 ### Dinero y contratos
 
 - **Moneda:** una sola, dólares enteros, para comparar ligas. Sin decimales.
+- **Cómo se ve** (#1970): en dólares o en euros, según [Ajustes > General](32-ajustes.md#general). Toda pantalla usa `useMoney`. En euros, cada parte de un desglose se redondea y el euro que sobre o falte va a la que más cambió al redondear, para que sumen el total. Lo concedido al pedir más no se retoca, porque también sale en la respuesta.
 - **Contrato:** `{ salary, untilSeason, buyout? }` para jugadores y staff. Las cifras reales no son públicas: el sueldo se estima desde el [valor de mercado](#82-diseño) y la parte salarial de la liga, y el buyout con T5; todo marcado (C3). Si Leaguepedia tiene la fecha de fin de contrato, se usa.
 - **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (cuentan a los cinco titulares; las aplica la alineación, [D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas ([cifras](#cifras-de-cada-liga-1609)).
 

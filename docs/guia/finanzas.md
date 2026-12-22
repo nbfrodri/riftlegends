@@ -4,6 +4,8 @@ Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decision
 
 **En resumen:** el dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que puedes gastar en fichajes y el máximo que puedes pagar en sueldos al año. Los ves en la reunión que abre la temporada.
 
+**En euros:** en **Ajustes > General > Moneda** eliges dólares (por defecto) o euros, a un cambio fijo de 1 € = 1,13 $. Solo cambia cómo se ve el dinero: la carrera es la misma y puedes cambiarlo cuando quieras. Los ejemplos de esta guía van en dólares.
+
 ## De dónde salen
 
 | Número | Qué lo forma |
