@@ -63,7 +63,7 @@ Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../gu
 | K1 | Con una ventaja clara pero no aplastante, el favorito gana entre el 60 y el 75 % |
 | K2 | Duración: mediana de 28 a 34 min, con el 90 % entre 22 y 45 |
 | K3 | Kills por partida: mediana entre 15 y 30 |
-| K4 | Remontadas: con 3.000 de oro en contra en el minuto 20, se gana entre el 15 y el 30 % |
+| K4 | Remontadas: con 3.000 de oro total en contra en el minuto 20, se gana entre el 7 y el 15 % (pro 10,1 %; antes de E25, entre el 15 y el 30 % con el oro de los eventos) |
 | K5 | Lado azul con equipos iguales: entre el 50 y el 54 % |
 | K43 | Objetivos por lado ([#363](#ampliación-09-12-el-lado-del-mapa-favorece-sus-objetivos-363)): la ventaja del azul en larvas, dragón, heraldo y barón, a 4 pp o menos de la del pro |
 
@@ -2300,7 +2300,6 @@ Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.72
 
 | Medida | Límite | Antes, control y real | Control, bloques 0, 4.000 y 8.000 | Real, bloques 0, 4.000 y 8.000 |
 | --- | --- | --- | --- | --- |
-| K4 remontadas desde 3.000 a los 20 min (%) | 15 a 30 | 23,9 y 24,9 | 24,6, 28,3 y 27,4 | 25,1, 23,9 y 22,1 |
 | K23 primera sangre con asistente (%) | 80 a 95 | **69,4** y **73,5** | 84,7, 85,5 y 84,3 | 86,8, 87,3 y 87,3 |
 | K24 bajas en solitario de top y mid | 0,9 a 1,5 | otra regla | 1,28, 1,26 y 1,26 | 1,22, 1,24 y 1,24 |
 | K25 shutdowns por partida | 1,33 a 2,09 | 2,05 y **2,27** | 2,02, 2,02 y 2,01 | **2,20, 2,23 y 2,23** |
@@ -2315,11 +2314,21 @@ Las celdas fuera de su límite bajan de 103 a 51 en los tres bloques; 21 de ella
 
 En negrita, lo que sigue fuera. Los pools empaquetado y de campeones reales quedan como el de control, un poco más cerca del pro.
 
-**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 18 a 11.
+**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 16 a 12.
 
-**Remontadas en el pro (K4).** En 791 de las 1.721 partidas (46 %) un equipo iba 3.000 de oro o más por debajo a los 20:00, y remontó en 80: 10,1 % (error típico 1,1). La banda (15 a 30) no se toca: es una decisión del usuario.
+**Remontadas como en el pro (K4).** En 791 de las 1.721 partidas (46 %) un equipo iba 3.000 de oro o más por debajo a los 20:00, y remontó en 80: 10,1 % (error típico 1,1; `pace.comebacks` de `timelines.json`). Por decisión del usuario (22-12), K4 se mide con el oro total en los dos lados y su banda pasa de 15–30 % a **7–15 %**. Antes solo sumaba el oro de los eventos, una décima parte del total.
 
-La cifra de la calibración no es del todo comparable: suma el oro de los eventos y deja fuera los súbditos que se pierde quien está muerto. Con el oro total, como en el pro, la simulación da 29,3 % en el pool real y 30,5 % en control (2.000 partidas cada uno; error típico 2), y solo el 27 % y el 23 % de las partidas llegan a esa ventaja.
+La simulación remonta el doble o el triple que los pros en todos los pools, así que K4 es fallo esperado hasta #1926. 4.000 partidas por bloque; llegan a esa ventaja del 22 al 28 %:
+
+| Pool | Remontadas, bloques 0, 4.000 y 8.000 (%) |
+| --- | --- |
+| Control | 28,8, 30,8 y 31,6 |
+| Empaquetado | 27,6, 29,1 y 30,9 |
+| Campeones reales | 27,7, 29,3 y 28,9 |
+| Real | 28,1, 26,6 y 26,2 |
+| Partida suelta con contenido ficticio (7.000) | @@LONE@@ |
+
+En el pro, cuanto mayor es la ventaja, menos se remonta:
 
 | Ventaja a los 20:00 | Partidas | Remontadas |
 | --- | ---: | ---: |
@@ -2327,6 +2336,12 @@ La cifra de la calibración no es del todo comparable: suma el oro de los evento
 | 4.000 a 5.000 | 182 | 14,3 % |
 | 5.000 a 8.000 | 282 | 3,9 % |
 | 8.000 o más | 91 | 0,0 % |
+
+**Primer inhibidor con barón (K19).** Con el buff del barón, el 45 % de los primeros inhibidores cae con los dos equipos completos (46,1, 44,6 y 45,8 % por bloque; E24 daba 43,5 %; pro 34,0 %). El test jugaba 600 partidas y lo dejaba pasar. Ahora usa las 4.000 del pool real y es fallo esperado hasta [#1951](https://github.com/nbfrodri/riftlegends/issues/1951) (decisión del usuario del 22-12).
+
+**Muestras.** K8, K27 y K72 se leen en las 4.000 partidas que cada pool ya jugaba, sin cambiar sus límites: con 1.000 las semillas decidían su veredicto.
+
+**F13.** El riesgo encoge la ventaja de la partida, la lleve quien la lleve. Por eso se nota en el favorito: con estilo arriesgado pierde más ventajas (28,8 frente a 16,0 %), que son las remontadas del otro equipo. Las remontadas del propio favorito apenas cambian (40,0 frente a 37,5 %; error típico 2,0) y harían falta unas 90.000 semillas para verlo. El test compara las ventajas perdidas con sus 1.800 semillas de siempre; con 1.230 ya acierta el 99,9 % de las veces. Las cifras son de semillas que el test no juega.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
