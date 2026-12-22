@@ -238,6 +238,12 @@ describe("Q3 one post, in one's own club", () => {
 		}),
 	);
 
+	/** The view's staff, unparsed: the examples above check its shape. */
+	const staffOf = (game: Game) =>
+		game.query("content.database", {}).staff as ReturnType<
+			typeof database
+		>["staff"];
+
 	type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
 
 	/** Takes `steps` from the start, with up to `size` moves a block. */
@@ -277,7 +283,7 @@ describe("Q3 one post, in one's own club", () => {
 			if (block.length >= size) close();
 		}
 		close();
-		return { clubs, moves, staff: database(game).staff };
+		return { clubs, moves, staff: staffOf(game) };
 	}
 
 	it("holds over any sequence of moves, in blocks of any size, reopened too", () => {
@@ -285,6 +291,8 @@ describe("Q3 one post, in one's own club", () => {
 		// An AI club can also have its posts saved.
 		savePosts(game, "shoal", { headCoach: "gus", analysts: ["flo"] });
 		const initial = game.session();
+		// A saved career keeps the content it started with, so one reading does.
+		const opened = reread(initial.state);
 		const steps = fc.array(step, { maxLength: 12 });
 		fc.assert(
 			fc.property(steps, fc.integer({ min: 2, max: 4 }), (taken, size) => {
@@ -302,11 +310,14 @@ describe("Q3 one post, in one's own club", () => {
 				for (const { id, team } of held) expect(clubs.get(id)).toBe(team);
 				expect(new Set(held.map(({ id }) => id)).size).toBe(held.length);
 				const session = game.session();
-				const { career, setup } = reread(session.state);
-				if (!career) throw new Error("no career");
-				const reopened = { setup, career: withRosterMoves(career, moves) };
-				game.restore({ ...session, state: reopened });
-				expect(database(game).staff).toEqual(staff);
+				const saved = session.state.career?.staffPositions;
+				if (!opened.career || !saved) throw new Error("no career");
+				const career = withRosterMoves(
+					{ ...opened.career, staffPositions: saved },
+					moves,
+				);
+				game.restore({ ...session, state: { ...opened, career } });
+				expect(staffOf(game)).toEqual(staff);
 			}),
 		);
 	});
