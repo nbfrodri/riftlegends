@@ -79,6 +79,10 @@ export const isAlive = (
 	return player.respawnAt <= second && player.busyUntil <= second;
 };
 
+/** Whether the player is not dead at `second`, even if still in an exchange. */
+export const isStanding = (player: PlayerState, second: number) =>
+	player.respawnAt <= second || player.diedAt > second;
+
 /** The roles of `side` that are alive at `second`, in `ROLES` order. */
 export const aliveRoles = (state: MatchState, side: Side, second: number) =>
 	ROLES.filter((role) => isAlive(state, side, role, second));

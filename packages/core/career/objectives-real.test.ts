@@ -122,7 +122,8 @@ describe("AI vacancies in the second season with the real formats", () => {
 	// Played apart from the season under test, so each has its own time.
 	beforeAll(() => {
 		const game = careerCore();
-		game.send("career.create", { team, seed: 7 });
+		// A seed whose first vacancy offer lapses with series left that day.
+		game.send("career.create", { team, seed: 8 });
 		for (const block of delegateTheYear(game)) firstSeason.push(...block);
 		finished = game.session();
 	}, 180_000);
