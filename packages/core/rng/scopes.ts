@@ -109,4 +109,6 @@ export const CONTEST_IDS = {
 	innerTower: 58,
 	/** #1848: whether a side without the reach of a push goes for the base turrets in a minute. */
 	baseTurret: 59,
+	/** #1254: whether the winner of a fight goes for the baron that is up. */
+	baronChoice: 60,
 } as const;

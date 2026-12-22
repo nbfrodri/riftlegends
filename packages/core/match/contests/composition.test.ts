@@ -48,8 +48,9 @@ describe("C7 · identity crossings in each contest (#351)", () => {
 
 	it("pick over a blind team only from the mid game, in objectives", () => {
 		const state = game(TEMPLATES.ambush, TEMPLATES.none);
-		expect(row(at(state, 10), "identity")).toEqual([0, 0, 0, 0, 0]);
-		expect(row(at(state, 14), "identity")).toEqual([0, 0, 0, 160_000, 0]);
+		// Minute 14 is played from 13:00 to 14:00 (#1905).
+		expect(row(at(state, 14), "identity")).toEqual([0, 0, 0, 0, 0]);
+		expect(row(at(state, 15), "identity")).toEqual([0, 0, 0, 160_000, 0]);
 	});
 });
 

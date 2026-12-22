@@ -2,14 +2,17 @@ import type { Side } from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
+import { pressesNumbers } from "../conversion-window";
 import { planCause } from "../initiative";
 import { chanceWithin } from "../minute-chance";
+import { objectiveGold } from "../objective-gold";
 import { gameSecond } from "../player-state";
 import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
-import { type Contest, paid, roll, type Window } from "./contest";
+import { baronAlone } from "./baron-choice";
+import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
 import { used } from "./resources";
@@ -17,7 +20,7 @@ import { trySteal } from "./steal";
 
 export type Objective = "dragon" | "herald" | "baron" | "elder";
 
-/** Chance, per 10,000 and minute, that a spawned baron or elder is contested without a fight. */
+/** Chance, per 10,000 and minute, that a spawned elder is contested without a fight. */
 const UNFORCED_PIT = 2500;
 
 /** Edge of a team whose strategy puts this objective first. A balance constant. */
@@ -85,7 +88,7 @@ export const priorityOf = (kind: Pit) =>
 	FAVOURED_BY[kind === "grub" ? "herald" : kind];
 
 /**
- * Chance, per 10,000, that a spawned baron or elder (or a dragon, with its
+ * Chance, per 10,000, that a spawned elder (or a dragon or a baron, with its
  * own `base`) is contested at `at` without a fight: more often for the side
  * with more ultimates ready (#339).
  */
@@ -106,6 +109,29 @@ export function dragonChance(state: MatchState, at: number) {
 	const { dragon } = state.context.rules.plays;
 	const perMinute = first ? dragon.first : dragon.later;
 	return pitChance(state, at, chanceWithin(perMinute, to - from));
+}
+
+/**
+ * As `dragonChance`, that a spawned baron is contested at `at` (#1254). While
+ * the winner of the last fight has more players up only its window takes it,
+ * open or not: the pro chance leaves those seconds out and the pro share of
+ * the baron after a fight counts every take in them.
+ */
+export function baronChance(state: MatchState, at: number) {
+	if (pressesNumbers({ blue: state.blue.players, red: state.red.players }, at))
+		return 0;
+	const [from, to] = pitWindow(state, "baron") ?? [0, 60];
+	return pitChance(state, at, chanceWithin(baronAlone(state, at), to - from));
+}
+
+/** Chance that a pit up is contested at `at`; the herald always is. */
+function contestChance(
+	state: MatchState,
+	kind: Exclude<Objective, "herald">,
+	at: number,
+) {
+	if (kind === "dragon") return dragonChance(state, at);
+	return kind === "baron" ? baronChance(state, at) : pitChance(state, at);
 }
 
 /**
@@ -134,18 +160,13 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 const objective = (kind: Objective, id: number): Contest => ({
 	id,
 	...inPit(kind),
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		// Nobody walks into the pit on its own: the big objectives are mostly
 		// taken in the window after a won fight (plan 08, #530), and a dragon
 		// is not always contested as it spawns (#1197).
-		if (
-			(kind === "baron" || kind === "elder") &&
-			!roll(rng, pitChance(state, at))
-		)
+		if (kind !== "herald" && !roll(rng, contestChance(state, kind, at)))
 			return [];
-		if (kind === "dragon" && !roll(rng, dragonChance(state, at))) return [];
 		const result = edge(
 			state,
 			"objective",
@@ -173,7 +194,7 @@ const objective = (kind: Objective, id: number): Contest => ({
 					kind === "dragon" || kind === "elder" ? "dragon-pit" : "baron-pit",
 				second,
 				kills: [],
-				gold: paid(award.side, state.context.rules.economy[kind]),
+				...objectiveGold(state, kind, { blue: 0, red: 0, [award.side]: 1 }, at),
 				...award,
 			},
 		];
@@ -204,7 +225,6 @@ const grub = (calendar: Calendar): Contest => ({
 		const split = roll(rng, calendar.grubSplit(state));
 		const grubs = { blue: 0, red: 0, [winner]: split ? GRUBS - 1 : GRUBS };
 		if (split) grubs[winner === "blue" ? "red" : "blue"] = 1;
-		const { grub: pay } = state.context.rules.economy;
 		return [
 			{
 				kind: "grub",
@@ -213,7 +233,7 @@ const grub = (calendar: Calendar): Contest => ({
 				second,
 				kills: [],
 				grubs,
-				gold: { blue: pay * grubs.blue, red: pay * grubs.red },
+				...objectiveGold(state, "grub", grubs, at),
 				...outcome(result, winner),
 			},
 		];

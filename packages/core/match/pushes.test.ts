@@ -94,6 +94,13 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 		expect(chance(state, 3)).toBeGreaterThan(take);
 	});
 
+	it("with the baron's buff, a push won takes the structure ahead of it nearly always (#1254)", () => {
+		const state = { ...base(), minute: 26 };
+		const pushing = withBaron(state, 29);
+		expect(takeChance(pushing, "blue")).toBeGreaterThan(9500);
+		expect(takeChance(pushing, "red")).toBe(takeChance(state, "red"));
+	});
+
 	it("the outer tower is easier to take as its plating decays, until 15:00", () => {
 		const state = { ...base(), minute: 16 };
 		expect(chance(state, 1, at(12, 0))).toBeLessThan(
