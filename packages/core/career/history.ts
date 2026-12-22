@@ -18,6 +18,8 @@ export interface Honour extends Entry {
 	readonly mvp: SeriesSummary["mvp"];
 }
 export interface Placing extends Entry {
+	/** Of the fact that ended the stage: who managed the team then (#1762). */
+	readonly position: number;
 	readonly stage: string;
 	readonly rank: number;
 }

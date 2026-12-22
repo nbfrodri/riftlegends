@@ -105,6 +105,7 @@ it("orders by the stage graph and shares places across the LPL ladders (P2)", ()
 		stage: `split-1-${stage}`,
 		team,
 		rank,
+		position: 0,
 	});
 	const rows = [
 		row("high", "x", 1),
@@ -134,6 +135,7 @@ it("ranks the summer finalists above winners of independent earlier splits (P2, 
 		stage,
 		team,
 		rank,
+		position: 0,
 	});
 	expect(
 		finalPlacings(

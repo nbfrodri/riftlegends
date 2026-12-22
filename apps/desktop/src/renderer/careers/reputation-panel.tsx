@@ -11,7 +11,14 @@ type Reputation = CareerOverview["reputation"];
 const PARTS = ["placements", "titles", "level"] as const;
 
 /** «6.120 de 10.000» and its three parts, each out of its share. */
-export function ReputationPanel({ reputation }: { reputation: Reputation }) {
+export function ReputationPanel({
+	reputation,
+	own = true,
+}: {
+	reputation: Reputation;
+	/** The user's, or that of a manager of the AI (plan 52, V1). */
+	own?: boolean;
+}) {
 	const { t, i18n } = useTranslation();
 	const number = new Intl.NumberFormat(i18n.language, {
 		useGrouping: true,
@@ -21,7 +28,9 @@ export function ReputationPanel({ reputation }: { reputation: Reputation }) {
 			value: number.format(value),
 			max: number.format(max),
 		});
-	const label = t("career.reputation.title");
+	const label = t(
+		own ? "career.reputation.title" : "career.manager.reputation",
+	);
 	return (
 		<Panel title={label}>
 			<div className={`${box} grid gap-2.5`}>
@@ -50,8 +59,17 @@ export function ReputationPanel({ reputation }: { reputation: Reputation }) {
 				</dl>
 				<p className="text-[13px] text-muted">
 					{reputation.seasons
-						? t("career.reputation.seasons", { count: reputation.seasons })
-						: t("career.reputation.start")}
+						? t(
+								own
+									? "career.reputation.seasons"
+									: "career.manager.reputation.seasons",
+								{ count: reputation.seasons },
+							)
+						: t(
+								own
+									? "career.reputation.start"
+									: "career.manager.reputation.start",
+							)}
 				</p>
 			</div>
 		</Panel>

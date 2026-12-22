@@ -19,6 +19,7 @@ CREATE TABLE projections_placings (
  stage TEXT NOT NULL,
  team TEXT NOT NULL,
  rank INTEGER NOT NULL,
+ position INTEGER NOT NULL,
  PRIMARY KEY (year,competition,stage,team)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX projections_placings_by_team ON projections_placings(team);
@@ -59,7 +60,12 @@ const honourRow = z.object({
 	position: z.int(),
 	mvp: z.string().nullable(),
 });
-const placingRow = z.object({ ...entry, stage: z.string(), rank: z.int() });
+const placingRow = z.object({
+	...entry,
+	stage: z.string(),
+	rank: z.int(),
+	position: z.int(),
+});
 const rosterRow = z.object({
 	...entry,
 	player: z.string(),
@@ -99,10 +105,10 @@ export function addHistory(
 	}
 	if (placings.length) {
 		const insert = db.prepare(
-			"INSERT INTO projections_placings VALUES (?,?,?,?,?)",
+			"INSERT INTO projections_placings VALUES (?,?,?,?,?,?)",
 		);
 		for (const r of placings)
-			insert.run(r.year, r.competition, r.stage, r.team, r.rank);
+			insert.run(r.year, r.competition, r.stage, r.team, r.rank, r.position);
 	}
 	if (rosters.length) {
 		const insert =
@@ -152,6 +158,17 @@ export const readHonours = (db: DatabaseSync) =>
 					mvp === null ? null : seriesSummary.shape.mvp.parse(JSON.parse(mvp)),
 			};
 		});
+
+/** The places of `teams` in every stage they finished (#1762). */
+export const readPlacings = (db: DatabaseSync, teams: readonly string[]) =>
+	db
+		.prepare(
+			`SELECT * FROM projections_placings
+			WHERE team IN (${teams.map(() => "?").join(", ")})
+			ORDER BY position, team`,
+		)
+		.all(...teams)
+		.map((r) => placingRow.parse(r));
 
 export function readHistory(db: DatabaseSync) {
 	return {
