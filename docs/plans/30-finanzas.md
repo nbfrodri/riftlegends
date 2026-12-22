@@ -225,13 +225,32 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 - **Negocia** con las funciones de decisión del [plan 17](17-decisiones-de-jugadores.md): su nivel mejora la oferta de partida y lo que cede en cada ronda. Nunca acepta fuera de sus instrucciones (D1).
 - **Instrucciones:** límites por operación: sueldo máximo, años y traspaso máximo ([P5](#7-decisiones-del-usuario-16-12-2026)); el usuario las cambia en Staff.
 
+### Pretemporada y «Pedir más» (#1612)
+
+- **Cuándo:** al crear la carrera y al abrir cada temporada, después de `season.created` y antes de los objetivos. Todos los clubes, el del usuario y los de la IA, con la misma función.
+- **De dónde sale:** la temporada que se cierra (en el primer año, la última del contenido), la reputación propia del club y lo que quedó de su presupuesto, con lo concedido y lo movido. Los objetivos fallados son los del club, aunque el manager sea nuevo.
+- **Pedir más** (`finance.askMore`): una vez por temporada y antes de jugar su primer día. Solo sube el presupuesto de fichajes. El límite es del usuario: cambiar de club no da otra petición, y lo concedido se queda en el club donde se pidió.
+- **Respuesta:** la media de la reputación del manager y la confianza de la directiva, las dos de 0 a 10.000. El motivo nombra lo que más falta; si empatan, la reputación.
+
+| Valores de partida, por aprobar y calibrar con M1 | |
+| --- | --- |
+| Lo que se pide | 25 % del presupuesto anual de fichajes, antes del recorte |
+| Media de 7.500 o más | Todo |
+| Media de 5.500 o más | La mitad |
+| Por debajo | Nada |
+
+- **Qué confianza se lee:** la que ve el usuario en Inicio, que perdona su primer año en el club. Con el despido desactivado no hay medidor y toda temporada queda perdonada, así que aquí esas temporadas cuentan con la misma regla: dos años fallados pueden dejarla a cero (A2).
+- **La IA no pide más todavía:** lo hará con esta misma función ([plan 52](52-ia-de-los-clubes.md)).
+- **Reabrir:** el estado guardado no lleva dinero. Al abrir se pliegan los hechos `finance.*` de la temporada en juego, con la misma función que en vivo.
+- **Carreras anteriores:** sin `finance.budgetSet`, los números de su temporada se calculan al abrir, siempre iguales y sin nada que arrastrar. Sin migración ni hechos nuevos; la temporada siguiente ya lleva el suyo.
+
 ### Hechos y estado
 
 | Hecho | Campos |
 | --- | --- |
-| `finance.budgetSet` | `team`, `season`, `income` (desglose), `transferBudget`, `wageCap`, `cut` |
-| `finance.moved` | `team`, `kind` (`transfer`, `buyout`, `sale`, y `release` al rescindir, [plan 17](17-mercado.md)), `amount`, `player`, `counterpart` |
-| `finance.requestResolved` | `team`, `asked`, `granted`, `reason` |
+| `finance.budgetSet` | `season` y `clubs`: por club, `team`, `income`, `transferBudget` y `wageCap`, cada uno con su valor y sus partes. Uno por temporada con todos los clubes, porque lo que pasa de un año a otro depende de todos los anteriores |
+| `finance.moved` | `team`, `kind` (`transfer`, `buyout`, `sale`, y `release` al rescindir, [plan 17](17-mercado.md)), `amount`, `player` o `staff`, y `counterpart` salvo en `release` |
+| `finance.requestResolved` | `team`, `asked`, `granted`, `reason`, `reputation`, `trust` |
 
 - Presupuesto gastado y margen salen de plegar los hechos y los contratos; no se guardan aparte (H1, H2).
 - Contratos en el estado de la carrera, migrados al abrir (H4). Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)).
