@@ -30,6 +30,17 @@ export interface StageWindow extends Window {
 export const daysInYear = (year: number) =>
 	year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 366 : 365;
 
+/** Day zero is January 1. The end of the last week is exclusive. */
+export function stageDays(
+	{ startWeek, weeks }: StageNode["stage"]["window"],
+	year: number,
+): Window {
+	return {
+		startDay: min(startWeek * DAYS_PER_WEEK, daysInYear(year)),
+		endDay: min((startWeek + weeks) * DAYS_PER_WEEK, daysInYear(year)),
+	};
+}
+
 interface StageBlock {
 	group: string | undefined;
 	previous: string[];
@@ -67,15 +78,14 @@ export function stageWindows(
 	outcomes: StageOutcomes,
 ) {
 	const configured = stageOrder(graph).map(({ key, node, after }) => {
-		const { startWeek, weeks, matchDays, maxSeriesPerDay } = node.stage.window;
+		const { matchDays, maxSeriesPerDay } = node.stage.window;
 		return {
 			key,
 			node,
 			after,
 			matchDays,
 			maxSeriesPerDay,
-			startDay: min(startWeek * DAYS_PER_WEEK, daysInYear(year)),
-			endDay: min((startWeek + weeks) * DAYS_PER_WEEK, daysInYear(year)),
+			...stageDays(node.stage.window, year),
 		};
 	});
 	const pending = configured.sort(
