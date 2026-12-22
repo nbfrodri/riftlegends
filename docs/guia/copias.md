@@ -37,7 +37,7 @@ Se elige al crear la carrera, en «Ajustes de la carrera». Solo puedes restaura
 
 | Acción | Qué hace |
 | --- | --- |
-| Exportar | Guarda la carrera en un fichero `.rlcareer` comprimido donde elijas (no dentro de la carpeta de carreras): un año real pasa de unos 71 MB a unos 10 MB. Sirve de copia manual o para llevarla a otro ordenador |
+| Exportar | Guarda la carrera en un fichero `.rlcareer` comprimido donde elijas (no dentro de la carpeta de carreras): un año real pasa de unos 71 MB a unos 10 MB. Sirve de copia manual o para llevarla a otro ordenador. Una carrera de más de 1 GiB no se puede exportar, porque tampoco se podría importar |
 | Importar | Crea **siempre una carrera nueva** y la abre; si el nombre se repite, añade « (2)». Acepta también los `.rlcareer` exportados con versiones anteriores. Rechaza ficheros que no sean carreras de Rift Legends o estén dañados (también los comprimidos que estén cortados) |
 
 ## Qué ves en pantalla

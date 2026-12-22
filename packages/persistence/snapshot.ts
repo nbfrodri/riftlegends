@@ -9,6 +9,8 @@ const PART = 1024 * 1024;
 /** How long an export waits for a lock on the career (ms, #1406). */
 export const LOCK_TIMEOUT = 5_000;
 
+export class SnapshotTooLarge extends Error {}
+
 // Bound the next write's wait for the worker to start and pin the month.
 // Monthly readers use the same lock timeout; missing the pin drops the copy.
 const PIN_TIMEOUT = 100;
@@ -27,8 +29,14 @@ function read() {
 	let bytes;
 	try {
 		db = new DatabaseSync(path, { readOnly: true, timeout });
+		if (pin || workerData.maxBytes !== undefined) db.exec("BEGIN");
+		if (workerData.maxBytes !== undefined) {
+			// Count the same pages serialize will read, including the WAL.
+			const { page_count } = db.prepare("PRAGMA page_count").get();
+			const { page_size } = db.prepare("PRAGMA page_size").get();
+			if (page_count * page_size > workerData.maxBytes) return null;
+		}
 		if (pin) {
-			db.exec("BEGIN");
 			// BEGIN is deferred: the first read fixes the WAL view.
 			db.prepare("SELECT id FROM meta").get();
 			// A writer that timed out may already have abandoned this copy.
@@ -61,6 +69,7 @@ function snapshot() {
 	}
 }
 const bytes = snapshot();
+if (bytes === null) parentPort.postMessage(null);
 if (bytes) parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
@@ -69,13 +78,17 @@ export const snapshot = (
 	path: string,
 	timeout = LOCK_TIMEOUT,
 	flag?: Int32Array,
+	maxBytes?: number,
 ) =>
 	new Promise<Uint8Array>((resolve, reject) => {
 		const worker = new Worker(WORKER, {
 			eval: true,
-			workerData: { path, timeout, flag, Pin, Reader },
+			workerData: { path, timeout, flag, Pin, Reader, maxBytes },
 		});
-		worker.once("message", resolve);
+		worker.once("message", (bytes: Uint8Array | null) => {
+			if (bytes === null) reject(new SnapshotTooLarge());
+			else resolve(bytes);
+		});
 		worker.once("error", reject);
 		worker.once("exit", (code) =>
 			reject(new Error(`The snapshot worker exited with code ${code}`)),

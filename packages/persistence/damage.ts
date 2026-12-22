@@ -91,7 +91,6 @@ export const inspectOrBusy = <T>(
 		try {
 			return readCareer(path, read);
 		} catch (error) {
-			if (isLocked(error)) throw error;
 			rethrowReadFailure(error);
 			return undefined;
 		}

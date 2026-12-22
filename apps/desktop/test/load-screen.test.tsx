@@ -582,6 +582,41 @@ test("B5: a damaged career with copies offers Restaurar copia, which brings it b
 	expect(screen.queryByRole("listitem", { name: "Carrera dañada" })).toBeNull();
 });
 
+test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+	"B5: a damaged career whose copies cannot be read still offers them, to try again",
+	async () => {
+		const [id] = careers.create({ name: "Rota" });
+		careers.backup(
+			id as string,
+			"month-2026-02",
+			"2026-02-01",
+			"2026-11-20T10:00:00Z",
+		);
+		careers.damaged(id as string);
+		const copies = join(careers.folder(), "backups", id as string);
+		chmodSync(copies, 0o000);
+		try {
+			const { user } = await openLoad();
+			const dialog = await openBackups(
+				user,
+				"Carrera dañada",
+				"Restaurar copia",
+			);
+			await within(dialog).findByRole("alert");
+			chmodSync(copies, 0o755);
+			await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+			const again = await openBackups(
+				user,
+				"Carrera dañada",
+				"Restaurar copia",
+			);
+			expect(copyNames(again)).toEqual(["1 feb 2026"]);
+		} finally {
+			chmodSync(copies, 0o755);
+		}
+	},
+);
+
 test("B5: a damaged ironman career offers only its last copy", async () => {
 	const [id] = careers.create({ name: "Hierro", ironman: true });
 	careers.backup(

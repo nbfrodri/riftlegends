@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { CareerEntry } from "@rift-legends/contracts";
 import { claimTemporary } from "./atomic";
@@ -10,8 +10,8 @@ import {
 	isDamage,
 	unlessLocked,
 } from "./damage";
-import { saveFailure } from "./failure";
-import { recoverRestores, removeFiles } from "./leftovers";
+import { isLocked, saveFailure } from "./failure";
+import { recoverCopies, removeFiles } from "./leftovers";
 import type { CareerLibrary } from "./library";
 import { readCareer, readMeta } from "./meta";
 import { type CareerStore, openCareer, storeOf } from "./store";
@@ -22,7 +22,7 @@ const shouldRefuse = (
 	opened: boolean,
 	restoring: boolean,
 ): boolean => {
-	if (saveFailure(error)) return false;
+	if (isLocked(error) || saveFailure(error)) return false;
 	if (error instanceof CareerFileError && error.code === "career-too-new")
 		return false;
 	// Only damage the reader finds makes a copy unknown: a lock or a
@@ -30,17 +30,16 @@ const shouldRefuse = (
 	return !opened || (restoring && isDamage(error));
 };
 
-/** Validate the staged file before publishing it or touching safety. */
-export const probeCareer = (
+interface Probe {
+	/** The career a copy is restored to; none for an import. */
+	readonly restoreTo?: string;
+	readonly accept: ((store: CareerStore) => void) | undefined;
+}
+
+const probeStaged = (
 	part: string,
 	id: string,
-	{
-		restoreTo,
-		accept,
-	}: {
-		restoreTo?: string;
-		accept: ((store: CareerStore) => void) | undefined;
-	},
+	{ restoreTo, accept }: Probe,
 ) => {
 	const refuse = () =>
 		new CareerFileError(restoreTo ? "unknown-backup" : "career-invalid", id);
@@ -69,8 +68,16 @@ export const probeCareer = (
 	}
 };
 
+/**
+ * Validates the staged file before it is published or touches `safety`. A
+ * lock on it is `career-busy`: no verdict on what it holds (#1835).
+ */
+export const probeCareer = (part: string, id: string, probe: Probe) =>
+	unlessLocked(id, () => probeStaged(part, id, probe));
+
 export function careerRecovery(
 	fileOf: (id: string) => string,
+	existing: (id: string) => string,
 	backupsOf: (id: string) => string,
 	closed: (id: string) => Promise<string>,
 	damaged: ReturnType<typeof damageMarks>,
@@ -88,9 +95,9 @@ export function careerRecovery(
 			probeCareer(part, id, { restoreTo: path, accept });
 			return true;
 		} catch (error) {
-			if (error instanceof CareerFileError)
-				return source === path && error.code === "career-too-new";
-			throw error;
+			if (!(error instanceof CareerFileError) || error.code === "career-busy")
+				throw error;
+			return source === path && error.code === "career-too-new";
 		} finally {
 			removeFiles(part);
 		}
@@ -115,13 +122,6 @@ export function careerRecovery(
 				return true;
 			throw error;
 		}
-	};
-
-	/** The file of a career that exists, or `unknown-career`. */
-	const existing = (id: string) => {
-		const path = fileOf(id);
-		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-		return path;
 	};
 
 	/** The copies of `id`. One the disk cannot read throws: it may be the last. */
@@ -161,7 +161,7 @@ export function careerRecovery(
 		backups: (id, accept = (store) => store.load()) => {
 			// Only an ironman career needs the costly read of `restorable`.
 			const path = existing(id);
-			recoverRestores(dirname(path), id);
+			recoverCopies(dirname(path), id);
 			const meta = inspectOrBusy(id, path, readMeta);
 			const copies = copiesOf(id);
 			const allowed = isIronman(meta, copies)
@@ -172,7 +172,7 @@ export function careerRecovery(
 
 		restore: async (id, copy, accept = (store) => store.load()) => {
 			const path = await closed(id);
-			recoverRestores(dirname(path), id);
+			recoverCopies(dirname(path), id);
 			const { keep, copies, allowed } = restorable(id, accept);
 			if (!allowed.some((backup) => backup.copy === copy))
 				throw new CareerFileError(
@@ -181,14 +181,17 @@ export function careerRecovery(
 						: "unknown-backup",
 					id,
 				);
-			restoreCopy({
-				path,
-				dir: backupsOf(id),
-				copy,
-				keep,
-				refuse: () => new CareerFileError("unknown-backup", id),
-				validate: (part) => probeCareer(part, id, { restoreTo: path, accept }),
-			});
+			unlessLocked(id, () =>
+				restoreCopy({
+					path,
+					dir: backupsOf(id),
+					copy,
+					keep,
+					refuse: () => new CareerFileError("unknown-backup", id),
+					validate: (part) =>
+						probeCareer(part, id, { restoreTo: path, accept }),
+				}),
+			);
 			damaged.clear(id);
 		},
 	};

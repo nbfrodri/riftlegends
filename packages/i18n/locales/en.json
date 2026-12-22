@@ -610,6 +610,7 @@
 	"exportFailed.reason.read-only": "That folder cannot be written to.",
 	"exportFailed.reason.disk-error": "The disk failed while writing.",
 	"exportFailed.reason.careers-folder": "A career cannot be exported into the careers folder. Choose another folder.",
+	"exportFailed.reason.too-large": "This career cannot be exported because it exceeds the 1 GiB import limit.",
 	"saveFailed.title": "Could not save",
 	"saveFailed.reason.disk-full": "The disk is full.",
 	"saveFailed.reason.read-only": "The careers folder cannot be written.",
