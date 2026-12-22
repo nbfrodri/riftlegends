@@ -399,8 +399,10 @@ describe.each(POOLS)(
 
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines, 317 games of
 		// LCK, LEC, LCS, LCP and CBLOL. Bands are the pro value ± sampling noise.
-		// The sim misses several of them; each missed limit stays `test.fails` until
-		// it is calibrated (#540).
+		// What it still misses comes from a gold lead that snowballs less than in the
+		// pros, and stays `test.fails` until #1926: the losers' fed players are shut
+		// down too often in the real pool, and the other pools have fewer aces and
+		// long streaks.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -483,7 +485,7 @@ describe.each(POOLS)(
 				"K23 · first blood has an assistant in at least 80 % of games (pro 89 %)",
 				"assisted first blood share",
 				{ min: 0.8 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K23 · first blood has an assistant in at most 95 % of games (pro 89 %)",
@@ -513,7 +515,7 @@ describe.each(POOLS)(
 				"K25 · shutdowns per game at most 120 % of the pros'",
 				"shutdowns per game",
 				{ max: SHUTDOWNS.perGame.max },
-				"holds",
+				pool === "real" ? "misses" : "holds",
 			);
 			band(
 				"K25 · a shutdown in at least 93 % as many games as the pros'",
@@ -525,7 +527,7 @@ describe.each(POOLS)(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
 				"aces per game",
 				{ min: 0.7 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K26 · at most 1.2 aces per game (pro 0.94)",
@@ -537,7 +539,7 @@ describe.each(POOLS)(
 				"K26 · an ace in at least 55 % of games (pro 68 %)",
 				"games with an ace",
 				{ min: 0.55 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K26 · an ace in at most 80 % of games (pro 68 %)",
@@ -549,7 +551,7 @@ describe.each(POOLS)(
 				"K27 · a streak of 5 or more in at least 75 % of games (pro 84 %)",
 				"games with a streak of 5+",
 				{ min: 0.75 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K27 · a streak of 5 or more in at most 90 % of games (pro 84 %)",
@@ -561,7 +563,7 @@ describe.each(POOLS)(
 				"K27 · a streak of 7 or more in at least 33 % of games (pro 43 %)",
 				"games with a streak of 7+",
 				{ min: 0.33 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K27 · a streak of 7 or more in at most 50 % of games (pro 43 %)",
