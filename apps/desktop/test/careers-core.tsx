@@ -4,11 +4,13 @@ import { DatabaseSync } from "node:sqlite";
 import type { CoreError } from "@rift-legends/contracts";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
 import { vi } from "vitest";
+import { forgeAt } from "../../../packages/core/career/career.fixtures";
 import {
 	careerFolder,
 	careerId,
 	client,
 	forge,
+	player,
 } from "../src/core-host/career.fixtures";
 import type { CareersApi } from "../src/shared/bridge";
 import { hostCore } from "./season-core";
@@ -18,6 +20,20 @@ import { hostCore } from "./season-core";
 // and career library both answered by one host on that folder.
 
 type Refusal = { ok: false; error: CoreError };
+
+/** What the tests of the sacking change of a saved career (plan 14 §6). */
+export interface SavedState {
+	sacking: boolean;
+	sackingChosen: boolean;
+	history: { season: number; objectives: { id: string; met: boolean }[] }[];
+	sacked: { season: number; reason: "grave" | "repeated" } | null;
+	offers: {
+		offerId: string;
+		team: string;
+		expires: number;
+		kind: "preseason" | "vacancy";
+	}[];
+}
 
 export function careersCore() {
 	const { folder, host } = careerFolder();
@@ -40,21 +56,46 @@ export function careersCore() {
 				ironman?: boolean;
 				team?: string;
 				league?: number;
+				/** Forge loses its series: its players are at 0. */
+				weak?: boolean;
 			}[]
 		) {
-			return labels.map(({ name, ironman = false, team = "forge", league }) => {
-				const core = host(league ? { league } : {});
-				const id = careerId(
-					client(core).send("career.create", {
-						...forge,
-						team,
-						name,
-						ironman,
-					}),
-				);
-				core.close();
-				return id;
-			});
+			return labels.map(
+				({ name, ironman = false, team = "forge", league, weak }) => {
+					const core = host({
+						...(league && { league }),
+						...(weak && { fictional: forgeAt(0) }),
+					});
+					const id = careerId(
+						client(core).send("career.create", {
+							...forge,
+							team,
+							name,
+							ironman,
+						}),
+					);
+					core.close();
+					return id;
+				},
+			);
+		},
+		/** Plays the closed career's season to its final stop. */
+		playSeason(id: string) {
+			const core = host();
+			const game = client(core);
+			game.send("career.load", { id });
+			const { step } = player(forge.team, 1, 50);
+			while (step(game));
+			core.close();
+		},
+		/** Changes what the closed career's file says of its state. */
+		edit(id: string, change: (state: SavedState) => void) {
+			const db = new DatabaseSync(file(id));
+			const row = db.prepare("SELECT state FROM state").get();
+			const state = JSON.parse(String(row?.state)) as SavedState;
+			change(state);
+			db.prepare("UPDATE state SET state = ?").run(JSON.stringify(state));
+			db.close();
 		},
 		/** Sets when the host last opened the career. */
 		opened: (id: string, iso: string) =>
