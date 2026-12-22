@@ -113,6 +113,9 @@ test("two closed weeks show world movements that survive reopening", async ({
 				)
 				.toBe(true);
 		}
+		// The week under the pointer wins over the keys, and the virtual display
+		// leaves its pointer in the middle of the screen, over the chart.
+		await page.mouse.move(0, 0);
 		await chart.focus();
 		const readout = page.getByRole("status");
 		await expect(readout).toContainText(/^Place \d+/);
