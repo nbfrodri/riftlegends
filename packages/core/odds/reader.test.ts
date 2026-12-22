@@ -1,3 +1,4 @@
+import type { OddsRequest } from "@rift-legends/contracts";
 import { afterEach, expect, test, vi } from "vitest";
 import { staffPerson } from "../career/staff.fixtures";
 import { draftStateWith } from "../draft";
@@ -14,13 +15,13 @@ function* samplesFrom(done = 0): Generator<estimates.Odds, void> {
 		yield { samples: n, games: n, series: [n, 0], game: [0, n] };
 }
 const samples = () => samplesFrom();
-const setup = {
+const setup: Extract<OddsRequest, { screen: "quick" }> = {
 	screen: "quick",
 	content: "fictional",
 	teams: ["forge", "shoal"],
 	format: "bo5",
 	fearless: "off",
-} as const;
+};
 const state = loaded();
 const match = {
 	...core.packagedMatchContent,
@@ -32,11 +33,18 @@ const match = {
 const draft = draftStateWith(core.packagedDraftContent, match);
 const strategy = { tempo: "fast", risk: "safe", objectives: "baron" } as const;
 
+/** The same teams and content once the draft is done. */
+const played = {
+	...drafted(state, [null, "coach"], { format: "bo5" }),
+	content: draft.content,
+	match: draft.match,
+};
+
 test("U1: a Bo5 only discloses 30/60/90/120, a Bo3 only the end", () => {
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(samples);
 	for (const format of ["bo5", "bo3"] as const) {
 		const read = core.createOddsReader();
-		const result = read(draft, { ...setup, teams: [...setup.teams], format });
+		const result = read(draft, { ...setup, format });
 		const steps = [...(result.steps ?? [])];
 		expect(steps.flatMap((step, i) => (step ? [i + 1] : []))).toEqual(
 			format === "bo5" ? [30, 60, 90, 120] : [120],
@@ -64,9 +72,8 @@ test("U2: game one reuses the game's wins and the same analyst, and only resampl
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(samples);
 	const games = vi.spyOn(estimates, "gameOdds").mockImplementation(samples);
 	const read = core.createOddsReader();
-	const preview = read(draft, { ...setup, teams: [...setup.teams] });
+	const preview = read(draft, setup);
 	expect([...(preview.steps ?? [])]).toHaveLength(120);
-	const played = drafted(state, [null, "coach"], { format: "bo5" });
 	const plan = { screen: "plan", strategy } as const;
 	const view = [...(read(played, plan).steps ?? [])].at(-1);
 	expect(view).toMatchObject({
@@ -93,10 +100,9 @@ test("U2: cancelling one sample short leaves just one pre-draft game to simulate
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(samples);
 	const games = vi.spyOn(estimates, "gameOdds");
 	const read = core.createOddsReader();
-	const preview = read(draft, { ...setup, teams: [...setup.teams] });
+	const preview = read(draft, setup);
 	for (let n = 0; n < 119; n++) preview.steps?.next();
 	preview.steps?.return();
-	const played = drafted(state, [null, "coach"], { format: "bo5" });
 	const plan = read(played, { screen: "plan", strategy });
 	plan.steps?.next();
 	plan.steps?.next();
@@ -109,15 +115,14 @@ test("U1: reopening an interrupted preview goes on from its last sample and rang
 		samplesFrom(from?.samples),
 	);
 	const read = core.createOddsReader();
-	const params = { ...setup, teams: [...setup.teams] };
-	const first = read(draft, params);
+	const first = read(draft, setup);
 	let shown: unknown;
 	for (let n = 0; n < 70; n++) shown = first.steps?.next().value ?? shown;
 	first.steps?.return();
-	const again = read(draft, params);
+	const again = read(draft, setup);
 	expect(again.view).toEqual(shown);
 	expect([...(again.steps ?? [])]).toHaveLength(50);
-	expect(read(draft, params).steps).toBeUndefined();
+	expect(read(draft, setup).steps).toBeUndefined();
 });
 
 test("P4: a team without an analyst gets the provisional word of a Bo5 too", () => {
@@ -126,10 +131,7 @@ test("P4: a team without an analyst gets the provisional word of a Bo5 too", () 
 		...match,
 		staff: [],
 	});
-	const { steps } = core.createOddsReader()(vacant, {
-		...setup,
-		teams: [...setup.teams],
-	});
+	const { steps } = core.createOddsReader()(vacant, setup);
 	const views = [...(steps ?? [])].filter(Boolean);
 	expect(views).toHaveLength(4);
 	expect(views[0]).toEqual({
@@ -141,13 +143,12 @@ test("P4: a team without an analyst gets the provisional word of a Bo5 too", () 
 test("U1: other lineups drop the estimate but not who gives it", () => {
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(() => samplesFrom());
 	const read = core.createOddsReader();
-	const params = { ...setup, teams: [...setup.teams] };
-	const analyst = [...(read(draft, params).steps ?? [])].at(-1);
+	const analyst = [...(read(draft, setup).steps ?? [])].at(-1);
 	const vacant = draftStateWith(core.packagedDraftContent, {
 		...match,
 		staff: [],
 	});
-	const changed = read(vacant, params);
+	const changed = read(vacant, setup);
 	expect(changed.view).toBeNull();
 	expect([...(changed.steps ?? [])].at(-1)).toEqual(analyst);
 });
@@ -155,13 +156,12 @@ test("U1: other lineups drop the estimate but not who gives it", () => {
 test("U2: the chance before the draft comes first, and a plan change keeps it", () => {
 	vi.spyOn(estimates, "gameOdds").mockImplementation(() => samplesFrom());
 	const read = core.createOddsReader();
-	const played = drafted(state, [null, "coach"], { format: "bo5" });
 	const plan = { screen: "plan", strategy } as const;
 	const { steps } = read(played, plan);
 	const views = [];
 	for (let n = 0; n < 121; n++) views.push(steps?.next().value);
 	const before = views[119];
-	expect(before).toMatchObject({ before: { kind: "word" }, after: null });
+	expect(before).toMatchObject({ before: { kind: "range" }, after: null });
 	expect(views.slice(0, 119).every((view) => view === null)).toBe(true);
 	const changed = read(played, {
 		...plan,
@@ -176,7 +176,6 @@ test("U2: another series of the same teams estimates its own score", () => {
 	games.mockImplementation(() => samplesFrom());
 	const read = core.createOddsReader();
 	const plan = { screen: "plan", strategy } as const;
-	const played = drafted(state, [null, "coach"], { format: "bo5" });
 	const second = (winner: string) => ({
 		...played,
 		game: 2,

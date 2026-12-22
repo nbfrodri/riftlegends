@@ -27,8 +27,7 @@ export function sessionOdds(state: () => State) {
 				const step = steps.next();
 				if (step.done) return;
 				if (step.value) view = step.value;
-				if (!view || ("chance" in view && view.chance.provisional))
-					schedule(steps);
+				schedule(steps);
 			} catch {
 				// Never log simulation internals or leak them in the error.
 				failed = true;

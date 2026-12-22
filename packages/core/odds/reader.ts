@@ -10,11 +10,14 @@ import type { SeasonSession } from "../competition/handlers";
 import { playSeries } from "../competition/season-human";
 import { humanTeam } from "../draft/outcome";
 import { type SeriesState, seriesCommands } from "../draft/series";
-import { type BestAnalyst, bestAnalyst } from "../staff/analyst";
+import { bestAnalyst } from "../staff/analyst";
 import { aiPositions } from "../staff/positions";
-import { gameOdds, type Odds, seriesOdds } from "./estimate";
+import { gameOdds, type Odds, resumeGameOdds, seriesOdds } from "./estimate";
 import { ODDS_SAMPLES } from "./seeds";
 import { winChance } from "./win-chance";
+
+/** Showing every sample would give the exact estimate away (plan 37, P4). */
+const DISCLOSED_EVERY = 30;
 
 type State = SeriesState | SeasonSession | CareerState;
 type Request = Exclude<OddsRequest, { screen: "cancel" }>;
@@ -104,14 +107,27 @@ function reporter(draft: SeriesState, team: string, career?: Career) {
 
 /** The one series this session is previewing or playing. Never part of a save. */
 interface Forecast {
-	id: string;
-	analyst: BestAnalyst | undefined;
-	name: string | null;
-	slot: 0 | 1;
-	preview?: OddsView;
-	before: Map<number, WinChance>;
-	after: Map<string, WinChance>;
+	readonly id: string;
+	/** Fixed at the first sight of the series: another one would narrow it down. */
+	readonly by: ReturnType<typeof reporter>;
+	readonly slot: 0 | 1;
+	/** What the samples were drawn with; other lineups need new ones. */
+	readonly content: SeriesState["content"];
+	readonly match: SeriesState["match"];
+	/** The last range or word of the series the user could see. */
+	shown?: Extract<OddsView, { chance: WinChance }>;
+	/** Samples of the series so far, for when its preview is interrupted. */
+	partial?: Odds;
+	/** Of each game before its draft, by the score it starts with. */
+	readonly before: Map<string, WinChance>;
+	readonly running: Map<string, Odds>;
+	readonly after: Map<string, WinChance>;
 }
+
+/** The score and the used champions a game starts with, not just its number:
+ * two quick drafts of the same teams share the series' id. */
+const scoreOf = ({ outcomes, previous }: SeriesState) =>
+	JSON.stringify([outcomes, previous]);
 
 function chance(
 	f: Forecast,
@@ -121,23 +137,31 @@ function chance(
 ) {
 	return winChance(
 		{ series: f.id, game, samples: odds.samples, won: odds[kind][f.slot] },
-		f.analyst,
+		f.by.analyst,
 	);
 }
 
+/** A sample between two steps the user can see yields `null`. */
 function* preview(f: Forecast, draft: SeriesState) {
-	const progressive = draft.config?.format === "bo5" && f.analyst;
-	for (const odds of seriesOdds(draft, f.id)) {
+	const progressive = draft.config?.format === "bo5";
+	for (const odds of seriesOdds(draft, f.id, f.partial)) {
+		f.partial = odds;
 		const done = odds.samples === ODDS_SAMPLES;
-		if (done) f.before.set(1, chance(f, 1, odds, "game"));
-		if (!done && !(progressive && odds.samples % 30 === 0)) {
-			yield null;
-			continue;
-		}
-		const view = { chance: chance(f, 1, odds, "series"), name: f.name };
-		if (done) f.preview = view;
-		yield view;
+		if (done) f.before.set(scoreOf(draft), chance(f, 1, odds, "game"));
+		if (done || (progressive && odds.samples % DISCLOSED_EVERY === 0)) {
+			f.shown = { chance: chance(f, 1, odds, "series"), name: f.by.name };
+			yield f.shown;
+		} else yield null;
 	}
+}
+
+/** The samples left of the current game before its draft. */
+function gameLeft(f: Forecast, draft: SeriesState, score: string) {
+	const from =
+		f.running.get(score) ?? (draft.game === 1 ? f.partial : undefined);
+	return from
+		? resumeGameOdds(draft, f.id, from)
+		: gameOdds(draft, f.id, "beforeDraft");
 }
 
 function* compare(
@@ -146,68 +170,82 @@ function* compare(
 	key: string,
 	strategy: TeamStrategy,
 ) {
-	const game = draft.game;
-	let before = f.before.get(game);
-	if (!before) {
-		for (const odds of gameOdds(draft, f.id, "beforeDraft")) {
+	const { game } = draft;
+	const score = scoreOf(draft);
+	let before = f.before.get(score);
+	if (!before)
+		for (const odds of gameLeft(f, draft, score)) {
+			f.running.set(score, odds);
 			if (odds.samples === ODDS_SAMPLES) {
 				before = chance(f, game, odds, "game");
-				f.before.set(game, before);
-			}
-			yield null;
+				f.before.set(score, before);
+				yield { before, after: null };
+			} else yield null;
 		}
-	}
 	if (!before) return;
 	for (const odds of gameOdds(draft, f.id, "afterDraft", strategy)) {
-		if (odds.samples !== ODDS_SAMPLES) {
-			yield null;
-			continue;
-		}
-		const after = chance(f, game, odds, "game");
-		f.after.set(key, after);
-		yield { before, after };
+		if (odds.samples === ODDS_SAMPLES) {
+			const after = chance(f, game, odds, "game");
+			f.after.set(key, after);
+			yield { before, after };
+		} else yield null;
 	}
 }
 
-function reading(
-	current: Forecast,
-	draft: SeriesState,
-	params: Request,
-): Reading {
+function reading(f: Forecast, draft: SeriesState, params: Request): Reading {
 	if (params.screen !== "plan") {
-		return current.preview
-			? { view: current.preview }
-			: { view: null, steps: preview(current, draft) };
+		const view = f.shown ?? null;
+		return view && !view.chance.provisional
+			? { view }
+			: { view, steps: preview(f, draft) };
 	}
-	const key = JSON.stringify([draft.game, draft.draft?.roles, params.strategy]);
-	const before = current.before.get(draft.game);
-	const after = current.after.get(key);
-	return before && after
-		? { view: { before, after } }
-		: { view: null, steps: compare(current, draft, key, params.strategy) };
+	const score = scoreOf(draft);
+	const key = JSON.stringify([score, draft.draft, params.strategy]);
+	const before = f.before.get(score);
+	const after = f.after.get(key) ?? null;
+	const view = before ? { before, after } : null;
+	return after
+		? { view }
+		: { view, steps: compare(f, draft, key, params.strategy) };
 }
 
-/** Fix the analyst (including a vacancy) on first sight, even if the screen
- * closes before the first sample. One next() does at most one sample. */
+/** The user's side of the source, which is a series still to win. */
+function subject(state: State, params: Request) {
+	const input = source(state, params);
+	const config = input?.draft.config;
+	const mine = config && humanTeam(config);
+	if (!input || !config || !mine) throw new RangeError("No user series");
+	if (params.screen === "plan" && input.draft.phase !== "result")
+		throw new RangeError("No game plan");
+	return { ...input, mine, slot: config.teams[0] === mine ? 0 : 1 } as const;
+}
+
+/**
+ * Reads the user's chances of the series a session previews or plays. Who
+ * gives them (or that nobody does) is fixed on first sight, even if the screen
+ * closes before the first sample. One `next()` of the steps runs at most one
+ * sample, so the caller can answer other requests in between.
+ */
 export function createOddsReader() {
 	let current: Forecast | undefined;
 	return (state: State, params: Request): Reading => {
-		const input = source(state, params);
-		const config = input?.draft.config;
-		const mine = config && humanTeam(config);
-		if (!input || !config || !mine) throw new RangeError("No user series");
-		const { draft, id, career } = input;
-		if (params.screen === "plan" && draft.phase !== "result")
-			throw new RangeError("No game plan");
-		if (current?.id !== id) {
-			current = {
-				id,
-				...reporter(draft, mine, career),
-				slot: config.teams[0] === mine ? 0 : 1,
-				before: new Map(),
-				after: new Map(),
-			};
-		}
-		return reading(current, draft, params);
+		const { draft, id, career, mine, slot } = subject(state, params);
+		const { content, match } = draft;
+		const seen = current?.id === id ? current : undefined;
+		const forecast: Forecast =
+			seen?.content === content && seen.match === match
+				? seen
+				: {
+						id,
+						by: seen?.by ?? reporter(draft, mine, career),
+						slot,
+						content,
+						match,
+						before: new Map(),
+						running: new Map(),
+						after: new Map(),
+					};
+		current = forecast;
+		return reading(forecast, draft, params);
 	};
 }
