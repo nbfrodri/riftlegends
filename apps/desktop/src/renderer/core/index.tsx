@@ -30,7 +30,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { CoreApi, CoreFact } from "../../shared/bridge";
 import { useCareerSession } from "../careers/career-session";
-import { reasonKey, SaveFailedDialog } from "./save-failed";
+import { diskReason, reasonKey, SaveFailedDialog } from "./save-failed";
 
 /** A request the core answered with `{ ok: false, error }`. */
 export class CoreRequestError extends Error {
@@ -299,6 +299,8 @@ type ExportFailure = (typeof EXPORT_FAILURES)[number];
 /** Why the disk refused a career file, for the errors that say it (plan 28). */
 function reasonOf({ code, params }: CoreError) {
 	if (code === "save-failed") return reasonKey(params.reason);
+	if (code === "career-unreadable")
+		return `careers.unreadable.reason.${diskReason(params.reason)}` as const;
 	if (
 		code === "export-failed" &&
 		EXPORT_FAILURES.includes(params.reason as ExportFailure)
