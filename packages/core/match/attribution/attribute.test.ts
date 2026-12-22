@@ -181,6 +181,65 @@ describe("authors by the pro killers' role (#1396)", () => {
 	);
 });
 
+describe("who already has kills takes more of the next ones (#540)", () => {
+	const { killerWeights } = plays;
+	const own = (role: Role) =>
+		state().context.blue.attribution[role].kill / KILL_BASE[role];
+	/** Blue's mid with `kills` so far; red's too, which must not matter. */
+	const fed = (kills: number) => {
+		const { blue, red } = state().context;
+		const taken = new Map([
+			[blue.players.mid, kills],
+			[red.players.top, 9],
+		]);
+		return { ...state(), plays: { ...state().plays, kills: taken } };
+	};
+
+	it.each([1, 4, 7, 12])(
+		"a mid with %i kills, by the pros' weights",
+		(count) => {
+			const pro = plays.killers.hunt;
+			const weight = killerWeights[count < 7 ? count : 7] ?? 0;
+			const tally = Object.fromEntries(ROLES.map((role) => [role, 0]));
+			const kills = 20_000;
+			for (let kill = 0; kill < kills; kill++) {
+				const { killer } = attribute(
+					fed(count),
+					"blue",
+					{ kind: "hunt" },
+					at(kill, 40),
+				);
+				tally[killer] = (tally[killer] ?? 0) + 1;
+			}
+			const expected = (role: Role) =>
+				pro[role] * own(role) * (role === "mid" ? weight : 1000);
+			const total = ROLES.reduce((sum, role) => sum + expected(role), 0);
+			for (const role of ROLES) {
+				const share = (tally[role] ?? 0) / kills;
+				expect(share, role).toBeGreaterThan(expected(role) / total - 0.01);
+				expect(share, role).toBeLessThan(expected(role) / total + 0.01);
+			}
+		},
+	);
+
+	it("counts in the bot lane's own kills, and leaves a duel to its laner", () => {
+		const { bot, support } = state().context.blue.players;
+		const adcKills = (kills: ReadonlyMap<string, number>) => {
+			const s = { ...state(), plays: { ...state().plays, kills } };
+			return Array.from(
+				{ length: 4000 },
+				(_, kill) => attribute(s, "blue", { kind: "duo" }, at(kill, 3)).killer,
+			).filter((killer) => killer === "bot").length;
+		};
+		expect(adcKills(new Map([[support, 7]]))).toBeLessThan(
+			adcKills(new Map([[bot, 7]])),
+		);
+		expect(
+			attribute(fed(7), "blue", { kind: "duel", lane: "top" }, at(0, 1)).killer,
+		).toBe("top");
+	});
+});
+
 describe("assistants as a set the pros played (#1396)", () => {
 	// E0's kills of hunts, fights and ganks where the killer's whole team could
 	// assist, by the set of roles that assisted them and the killer's role

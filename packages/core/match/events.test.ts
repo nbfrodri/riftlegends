@@ -199,6 +199,23 @@ test("a kill outside the fight completes the ace while the others are still down
 	);
 });
 
+test("each player's kills of the game add up, his deaths included, and an execution gives none (#540)", () => {
+	const executed = { ...blueKill(), killer: "a-turret" };
+	const { state } = playMinute(base(), [
+		contest(event([blueKill()]), 100),
+		contest(event([redKill()], { side: "red" }), 101),
+		contest(event([executed]), 102),
+	]);
+	const next = playMinute(state, [contest(event([blueKill()]))]).state;
+	const { blue, red } = base().context;
+	expect(next.plays.kills).toEqual(
+		new Map([
+			[blue.players.top, 2],
+			[red.players.top, 1],
+		]),
+	);
+});
+
 test("solo kills pay extra lane gold and give experience pressure only in the winning lane", () => {
 	const duel = event([blueKill()], { kind: "lane", zone: "lane-top" });
 	const solo = playMinute(base(), [
