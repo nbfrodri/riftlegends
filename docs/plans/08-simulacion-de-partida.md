@@ -2313,7 +2313,7 @@ Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.72
 
 En negrita, lo que sigue fuera. Los pools empaquetado y de campeones reales quedan como el de control, un poco más cerca del pro.
 
-**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 16 a 13.
+**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 16 a 11.
 
 **Remontadas en el pro (K4).** Con la misma regla, en 791 de las 1.721 partidas un equipo iba 3.000 o más por debajo a los 20:00, y remontó en 80: 10,1 % (error típico 1,1). La simulación da de 22 a 28 %. La banda (15 a 30) no se toca: es una decisión del usuario.
 

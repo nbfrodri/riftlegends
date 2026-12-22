@@ -1358,18 +1358,12 @@ describe.each(POOLS)(
 						// #1255. The pools with real champions judge kills by kind below.
 						// Since #1396 and #1467 its kill share P10 holds, and since #1397
 						// its P90 too (user, 12-12); its participation P10 (10.2, 4,000
-						// games) misses: same cause, same issue (user, 11-12).
+						// games) misses: same cause, same issue (user, 11-12). Its kill
+						// share P10 and the jungle's P90 hold again since E25 (#540).
 						const carryTop =
 							pool === "control" &&
 							role === "top" &&
 							(assists ? stat === "P10" : stat === "mean");
-						// Since E17 (#1478) its kill share P10 gives 7.1 pp on 1,000
-						// games: expected to fail until #1811 (user, 20-12).
-						const topKillP10 =
-							pool === "control" &&
-							role === "top" &&
-							!assists &&
-							stat === "P10";
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1395,10 +1389,6 @@ describe.each(POOLS)(
 							role === "top" &&
 							!assists &&
 							stat === "P90";
-						// Since E19 (#1848) the jungle's kill share P90 gives 9.53 pp in
-						// the control pool (4,000 games): expected to fail until #1869
-						// (user, 21-12). The real-champions one holds again since E20
-						// (#355).
 						// The jungle's in the real-champions pool lands on a step since
 						// E24: 7.86 on 1,000 games; 7.1, 7.1 and 7.6 on the three blocks
 						// of 4,000, as in E23. Measured on 4,000 (user, 22-12).
@@ -1430,15 +1420,7 @@ describe.each(POOLS)(
 							// #1402 since #1399) holds again since E6. Its jungle's mean,
 							// off from E6, holds again with the gank trades of #1535
 							// (user, 14-12).
-							carryTop
-								? "misses"
-								: topKillP10
-									? "misses"
-									: role === "jungle" && !assists && stat === "P90"
-										? pool === "control"
-											? "misses"
-											: "holds"
-										: "holds",
+							carryTop ? "misses" : "holds",
 						);
 					}
 				}
