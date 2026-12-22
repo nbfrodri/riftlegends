@@ -5,8 +5,8 @@ import {
 	mkdirSync,
 	readdirSync,
 	renameSync,
+	rmdirSync,
 	rmSync,
-	type Stats,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { careerId } from "@rift-legends/contracts";
@@ -171,29 +171,12 @@ const sweep = (
 const DELETING = ".deleting-";
 const markOf = (folder: string, id: string) =>
 	join(folder, "backups", `${DELETING}${id}`);
-/** A mark is the folder of the copies, or the link it was. */
-const isMark = (entry: Pick<Stats, "isDirectory" | "isSymbolicLink">) =>
-	entry.isDirectory() || entry.isSymbolicLink();
-
-/**
- * Whether the delete of career `id` has started and could not finish, as when
- * another program holds its file. The next start deletes it, so until then no
- * one can open it and lose what they play (#1835).
- */
-export function isDeleting(folder: string, id: string) {
-	try {
-		return isMark(lstatSync(markOf(folder, id)));
-	} catch {
-		// No mark, or a folder the sweep cannot read either.
-		return false;
-	}
-}
 
 /**
  * Marks the delete of career `id` (#1366): its copies move to
- * `backups/.deleting-<id>`, or that folder is made if it has none. From then
- * on, a start that finds the mark finishes the delete; a career whose file
- * is gone for any other reason keeps its copies.
+ * `backups/.deleting-<id>`, or that folder is made if it has none. The mark
+ * only tells a deleted career from one whose file is gone for any other
+ * reason, which keeps its copies: until the file goes, nothing is deleted.
  */
 export function markDeleted(folder: string, id: string) {
 	const copies = join(folder, "backups", id);
@@ -207,18 +190,20 @@ export function markDeleted(folder: string, id: string) {
 }
 
 /**
- * Undoes the mark of a delete that failed while career `id` is still there
- * (a file another program holds): its copies go back to `backups/<id>`, so
- * no start deletes the career the player keeps. A folder already there is
- * never written over.
+ * Undoes the mark of a delete that left the file of career `id` (another
+ * program holds it, or the process died): its copies go back to
+ * `backups/<id>`. If the career has made copies since, it only gets those it
+ * lacks, and a mark with any left stays.
  */
 export function unmarkDeleted(folder: string, id: string) {
 	const copies = join(folder, "backups", id);
 	const mark = markOf(folder, id);
-	if (!lstatSync(join(folder, `${id}.sqlite`), { throwIfNoEntry: false }))
-		return;
-	if (lstatSync(copies, { throwIfNoEntry: false })) return;
-	renameSync(mark, copies);
+	if (!lstatSync(copies, { throwIfNoEntry: false }))
+		return renameSync(mark, copies);
+	const since = new Set(readdirSync(copies));
+	for (const name of readdirSync(mark))
+		if (!since.has(name)) renameSync(join(mark, name), join(copies, name));
+	rmdirSync(mark);
 }
 
 /**
@@ -240,6 +225,16 @@ export function finishDelete(folder: string, id: string) {
 }
 
 /**
+ * What a start does with the mark of career `id`: with its file gone it
+ * finishes the delete, and with its file there it undoes it. So no start
+ * deletes a career the player may have gone on with (#1835).
+ */
+const settleDelete = (folder: string, id: string) =>
+	lstatSync(join(folder, `${id}.sqlite`), { throwIfNoEntry: false })
+		? unmarkDeleted(folder, id)
+		: finishDelete(folder, id);
+
+/**
  * Sweeps the careers folder: unfinished imports, temporaries of the atomic
  * writer and of exports, and the deletes a killed process did not finish.
  * Every removal is best-effort.
@@ -254,7 +249,9 @@ export function removeLeftovers(folder: string) {
 			? entry.name.slice(DELETING.length)
 			: undefined;
 		if (marked !== undefined && isId(marked)) {
-			if (isMark(entry)) bestEffort(marked, () => finishDelete(folder, marked));
+			// The folder of the copies, or the link it was.
+			if (entry.isDirectory() || entry.isSymbolicLink())
+				bestEffort(entry.name, () => settleDelete(folder, marked));
 		} else if (entry.isDirectory() && isId(entry.name))
 			sweep(
 				join(backups, entry.name),

@@ -4,6 +4,7 @@ import {
 	type SQLOutputValue,
 } from "node:sqlite";
 import type { CareerStatus } from "@rift-legends/contracts";
+import { SIM_VERSION } from "@rift-legends/core";
 import { SCHEMA_VERSION } from "./schema";
 
 // Reading and writing the `meta` of a career file without trusting it: the
@@ -25,6 +26,14 @@ const onlyTables = (db: DatabaseSync) => {
 		.all();
 	return objects.length === 1 && objects[0]?.type === "table";
 };
+
+/**
+ * Whether a newer app wrote this `meta`, by its schema or its rules: opening
+ * refuses it, so importing or restoring it does too (#1835).
+ */
+export const isNewer = (row: Record<string, SQLOutputValue>) =>
+	Number(row.schema_version) > SCHEMA_VERSION ||
+	Number(row.sim_version) > SIM_VERSION;
 
 /**
  * The meta row as this build writes it, or nothing if it is not one. An older

@@ -27,14 +27,13 @@ import {
 import { isLocked } from "./failure";
 import {
 	finishDelete,
-	isDeleting,
 	JOURNALS,
 	markDeleted,
 	removeFiles,
 	removeLeftovers,
 	unmarkDeleted,
 } from "./leftovers";
-import { inspect, readMeta, setMeta } from "./meta";
+import { inspect, isNewer, readMeta, setMeta } from "./meta";
 import { careerRecovery, probeCareer } from "./restore";
 import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
 import {
@@ -213,14 +212,10 @@ export function careerLibrary(
 		if (!isId(id)) throw new CareerFileError("unknown-career", id);
 		return join(folder, `${id}${EXTENSION}`);
 	};
-	/**
-	 * The file of a career the player has, or `unknown-career`: one whose
-	 * delete has started is gone for them (#1835).
-	 */
+	/** The file of a career that exists, or `unknown-career`. */
 	const existing = (id: string) => {
 		const path = fileOf(id);
-		if (!existsSync(path) || isDeleting(folder, id))
-			throw new CareerFileError("unknown-career", id);
+		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
 		return path;
 	};
 	/** The copies of a valid id. */
@@ -258,7 +253,7 @@ export function careerLibrary(
 		return readdirSync(folder, { withFileTypes: true })
 			.filter((entry) => entry.isFile() && entry.name.endsWith(EXTENSION))
 			.map((entry) => entry.name.slice(0, -EXTENSION.length))
-			.filter((id) => isId(id) && !isDeleting(folder, id))
+			.filter(isId)
 			.map(entryOf)
 			.sort(byLastOpened);
 	};
@@ -301,18 +296,22 @@ export function careerLibrary(
 			const meta = inspectOrBusy(id, path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
-				const simVersion = db
-					.prepare("SELECT sim_version FROM meta")
-					.get()?.sim_version;
-				return { ...read, simVersion: Number(simVersion) };
+				const row = db
+					.prepare("SELECT schema_version, sim_version FROM meta")
+					.get();
+				if (!row) return undefined;
+				return {
+					...read,
+					newer: isNewer(row),
+					simVersion: Number(row.sim_version),
+				};
 			});
 			if (!meta) {
 				damaged.mark(id, path);
 				throw new CareerFileError("career-damaged", id);
 			}
 			// Before opening it, which may write its projections (#1835).
-			if (meta.status === "too-new" || meta.simVersion > SIM_VERSION)
-				throw new CareerFileError("career-too-new", id);
+			if (meta.newer) throw new CareerFileError("career-too-new", id);
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
 			return unlessLocked(id, () => {
@@ -339,8 +338,8 @@ export function careerLibrary(
 		remove: async (id) => {
 			// A copy still being written could keep its folder (on Windows).
 			await closed(id);
-			// The copies are marked first, so a start finishes a delete a
-			// killed process cut, and never takes a missing file for one (#1366).
+			// The copies are marked first, so a start can tell a delete a killed
+			// process cut from a file that is missing (#1366).
 			markDeleted(folder, id);
 			try {
 				finishDelete(folder, id);

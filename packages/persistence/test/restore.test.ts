@@ -729,28 +729,38 @@ describe("a career another program holds is busy, not damaged (#1549)", () => {
 		expect(careers.list()[0]?.status).toBe("ok");
 	});
 
-	it("keeps an earlier schema's career when its temporary copy is locked", async () => {
-		const { careers, id } = await withCopies();
-		asFrozen(file(id), { ironman: false });
-		const before = bytes();
-		const prepare = DatabaseSync.prototype.prepare;
-		// Only the first check of a temporary, that of the career to keep.
-		let locks = 1;
-		const spy = vi
-			.spyOn(DatabaseSync.prototype, "prepare")
-			.mockImplementation(function (this: DatabaseSync, sql: string) {
-				if (this.location()?.endsWith(".tmp") && locks-- > 0) throw lockError();
-				return prepare.call(this, sql);
-			});
-		try {
-			expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
-				"career-busy",
-			);
-		} finally {
-			spy.mockRestore();
-		}
-		expect(bytes()).toEqual(before);
-	});
+	it.each([
+		["checks", 1],
+		["migrates", 2],
+	])(
+		"keeps an earlier schema's career when the temporary it %s is locked",
+		async (_step, locked) => {
+			const { careers, id } = await withCopies();
+			asFrozen(file(id), { ironman: false });
+			const before = bytes();
+			const prepare = DatabaseSync.prototype.prepare;
+			// The temporaries of the career to keep: its copy and the one migrated.
+			const temporaries = new Set<string>();
+			const spy = vi
+				.spyOn(DatabaseSync.prototype, "prepare")
+				.mockImplementation(function (this: DatabaseSync, sql: string) {
+					const path = this.location();
+					if (path?.endsWith(".tmp")) {
+						temporaries.add(path);
+						if (temporaries.size === locked) throw lockError();
+					}
+					return prepare.call(this, sql);
+				});
+			try {
+				expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+					"career-busy",
+				);
+			} finally {
+				spy.mockRestore();
+			}
+			expect(bytes()).toEqual(before);
+		},
+	);
 
 	it("refuses as busy a career locked while it is read", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
