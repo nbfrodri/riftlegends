@@ -32,6 +32,25 @@ export const ASSIST_BASE: Readonly<Record<Role, number>> = {
 	support: 400,
 };
 
+/**
+ * Who takes a team's next kill, per 1,000: more often the more kills he has,
+ * from 0 to 7 or more, and each role by what is left of its share without them
+ * (#540). They are not the pros' own table (`timelines.json`, `kills.weights`)
+ * but what gives it back in the played games: a player's attributes and
+ * champion already make him take more of the kills (#1927). Refit them with
+ * the "Who takes the next kill" table of `pnpm calibrate:match`.
+ */
+export const KILLS_SO_FAR = [
+	1000, 1186, 1298, 1408, 1467, 1562, 1739, 2003,
+] as const;
+export const ROLE_FORM: Readonly<Record<Role, number>> = {
+	top: 977,
+	jungle: 1072,
+	mid: 1010,
+	bot: 926,
+	support: 1225,
+};
+
 const ASSIST_FAVOURS: readonly Archetype[] = ["engage", "peel", "utility"];
 const ASSIST_OPPOSES: readonly Archetype[] = ["carry", "hypercarry"];
 

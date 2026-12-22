@@ -194,7 +194,7 @@
 		"streaks": { "games": 1721, "fiveBp": 8024, "sevenBp": 3911 },
 		"weights": {
 			"kills": [1000, 1226, 1385, 1543, 1645, 1780, 2060, 2389],
-			"roles": { "top": 1057, "jungle": 981, "mid": 983, "bot": 962, "support": 1191 }
+			"shares": { "top": 1808, "jungle": 2204, "mid": 2459, "bot": 3024, "support": 505 }
 		}
 	},
 	"levelCurve": {
