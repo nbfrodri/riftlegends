@@ -4,6 +4,9 @@ import {
 	checkSavedCareer,
 	parseCommand,
 	ROLES,
+	STAFF_ATTRIBUTES,
+	type StaffMember,
+	staffMember,
 } from "@rift-legends/contracts";
 import type { SeasonContent, SeasonSession } from "../competition/handlers";
 import {
@@ -15,7 +18,7 @@ import { openSession, type Session } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
 import { careerDispatcher } from "./handlers";
-import { movements } from "./history";
+import { type Move, movements } from "./history";
 import { withRosterMoves } from "./rosters";
 import {
 	careerContent,
@@ -118,7 +121,7 @@ export function careerCore(
 		loads,
 		session: () => session,
 		/** A synthetic market block until the career has market commands. */
-		move: (...facts: Fact[]) => {
+		move: (...facts: Fact[]): readonly Move[] => {
 			const { career } = session.state;
 			const year = career?.season.season?.year;
 			if (!career || !year) throw new Error("no season");
@@ -130,6 +133,7 @@ export function careerCore(
 				position: session.position + facts.length,
 				state: { ...session.state, career: withRosterMoves(career, moves) },
 			};
+			return moves;
 		},
 		/** Replaces the session, as a core that reads the career back would. */
 		restore: (next: Session<CareerState>) => {
@@ -138,6 +142,42 @@ export function careerCore(
 		/** The season the career plays. */
 		season: (): SeasonSession | undefined => session.state.career?.season,
 	};
+}
+
+export const staffPerson = (
+	id: string,
+	team: string,
+	knownRole: StaffMember["knownRole"],
+) =>
+	staffMember.parse({
+		id,
+		team,
+		name: id,
+		knownRole,
+		attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 50])),
+		languages: ["en"],
+	});
+
+/** Forge has a full head of staff; Shoal has no head coach. */
+const STAFF = [
+	staffPerson("ana", "forge", { role: "headCoach" }),
+	staffPerson("bo", "forge", { role: "assistantCoach" }),
+	staffPerson("cy", "forge", { role: "analyst" }),
+	staffPerson("dee", "shoal", { role: "assistantCoach" }),
+	staffPerson("eli", "shoal", { role: "analyst" }),
+];
+
+/** Forge's career, in a league of four whose content has `staff`. */
+export function staffedCareer(staff: readonly StaffMember[] = STAFF) {
+	const game = careerCore({
+		fictional: () => ({
+			content: packagedDraftContent,
+			match: { ...shortLeague(4), staff: [...staff] },
+			version: CONTENT_VERSION,
+		}),
+	});
+	const start = { team: "forge", content: "fictional", seed: 5 };
+	return { game, created: game.send("career.create", start) };
 }
 
 /** What both a career and an exhibition season answer, to drive them alike. */
@@ -249,16 +289,20 @@ export const noPackagedContent: CareerSetup = {
 
 /**
  * Reads back a saved career, which the host's check must accept (#966), with
- * the `facts` its AI boards are rebuilt from.
+ * the `facts` its AI boards are rebuilt from and the `moves` of its people.
  */
-export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
+export const reread = (
+	state: CareerState,
+	facts: readonly Fact[] = [],
+	moves: readonly Move[] = [],
+) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
 		parseCareer({ content, ...saveCareer(state) }),
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked, facts);
+	return readCareer(noPackagedContent, checked, facts, moves);
 };
 
 /** Every attribute of `player` at `value`. */

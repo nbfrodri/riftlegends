@@ -348,6 +348,44 @@ it("gives the old club its AI's head coach back once the user leaves (P7)", () =
 	).toBe("cy");
 });
 
+it("a head coach who leaves the club wins nothing with it (#1938)", () => {
+	const signed = {
+		type: "staff.signed",
+		person: "ana",
+		from: "a",
+		to: "b",
+		post: { role: "headCoach" },
+	};
+	const released = { type: "contract.released", staff: "ana", team: "a" };
+	const expired = { type: "contract.expired", staff: "ana", team: "a" };
+	for (const leaves of [signed, released, expired]) {
+		expect(coachOfTitle("ana", season(), leaves)).toBeNull();
+		expect(coachOfTitle("bo", season(), leaves)).toBe("bo");
+		// Nor does the old club get back a coach who is gone.
+		expect(
+			coachOfTitle(
+				"ana",
+				season(),
+				assign("a", "ana", "cy"),
+				leaves,
+				accept("a", "b"),
+			),
+		).toBeNull();
+	}
+	expect(
+		fold(career, season(), signed, released).moves.map((m) => [
+			m.kind,
+			m.person,
+			m.from,
+			m.to,
+			m.post,
+		]),
+	).toEqual([
+		["staff", "ana", "a", "b", { role: "headCoach" }],
+		["staff", "ana", "a", null, null],
+	]);
+});
+
 it("adds no staff move on leaving a club whose head coach is its AI's (P7)", () => {
 	const swap = { ...assign("a", "ana", "ana"), post: { role: "psychologist" } };
 	for (const facts of [

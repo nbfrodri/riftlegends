@@ -4,16 +4,11 @@ import {
 	checkSavedCareer,
 	contentDatabase,
 	parseCommand,
-	STAFF_ATTRIBUTES,
-	type StaffMember,
-	staffMember,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import { packagedDraftContent } from "../content";
 import { openSession } from "../server/dispatcher";
-import { CONTENT_VERSION } from "../version";
 import type { CareerSetup } from "./career";
-import { careerCore, type Fact, shortLeague } from "./career.fixtures";
+import { careerCore, type Fact, staffedCareer } from "./career.fixtures";
 import { careerDispatcher } from "./handlers";
 import {
 	careerContent,
@@ -27,43 +22,7 @@ import {
 // and saves; the AI's positions come from the content, and its promotions to
 // head coach are facts of the career's start.
 
-type KnownRole = StaffMember["knownRole"];
-
-const member = (id: string, team: string, knownRole: KnownRole) =>
-	staffMember.parse({
-		id,
-		team,
-		name: id,
-		knownRole,
-		attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 50])),
-		languages: ["en"],
-	});
-
-/** Forge has a full head of staff; Shoal has no head coach. */
-const STAFF = [
-	member("ana", "forge", { role: "headCoach" }),
-	member("bo", "forge", { role: "assistantCoach" }),
-	member("cy", "forge", { role: "analyst" }),
-	member("dee", "shoal", { role: "assistantCoach" }),
-	member("eli", "shoal", { role: "analyst" }),
-];
-
-const start = { team: "forge", content: "fictional", seed: 5 } as const;
-
-/** A career of a league of four whose content has `staff`. */
-function newCareer(staff: readonly StaffMember[] = STAFF) {
-	const game = careerCore({
-		fictional: () => ({
-			content: packagedDraftContent,
-			match: { ...shortLeague(4), staff: [...staff] },
-			version: CONTENT_VERSION,
-		}),
-	});
-	const created = game.send("career.create", start);
-	return { game, created };
-}
-
-const careerOf = (game: ReturnType<typeof newCareer>["game"]) => {
+const careerOf = (game: ReturnType<typeof staffedCareer>["game"]) => {
 	const { career } = game.session().state;
 	if (!career) throw new Error("no career");
 	return career;
@@ -78,7 +37,7 @@ const analyst = (slot: 0 | 1 | 2) => ({ role: "analyst", slot }) as const;
 
 describe("P1 assigning a post", () => {
 	it("puts a person of the user's staff in an empty post on the first day", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		const facts = game.send("staff.assign", {
 			team: "forge",
 			post: PSYCHOLOGIST,
@@ -106,7 +65,7 @@ describe("P1 assigning a post", () => {
 	});
 
 	it("swaps two people in one command, and empties a post with nobody", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		const [swapped] = game.send("staff.assign", {
 			team: "forge",
 			post: HEAD_COACH,
@@ -127,7 +86,7 @@ describe("P1 assigning a post", () => {
 	});
 
 	it("changes nothing, and has no fact, for the post a person holds", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		const position = game.session().position;
 		expect(
 			game.attempt("staff.assign", {
@@ -141,7 +100,7 @@ describe("P1 assigning a post", () => {
 	});
 
 	it("tells no change by the positions, not by the slot asked for", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		const position = game.session().position;
 		// Forge has one analyst, Cy, in the first slot.
 		const unchanged = [
@@ -155,7 +114,7 @@ describe("P1 assigning a post", () => {
 	});
 
 	it("puts an analyst in the next free slot, never past it", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		expect(
 			game.attempt("staff.assign", {
 				team: "forge",
@@ -178,7 +137,7 @@ describe("P1 assigning a post", () => {
 
 describe("P6 only the user's team", () => {
 	it("answers wrong-action for another team, or a person not of the team", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		const attempts = [
 			{ team: "shoal", post: HEAD_COACH, person: "dee" },
 			{ team: "forge", post: HEAD_COACH, person: "dee" },
@@ -193,7 +152,7 @@ describe("P6 only the user's team", () => {
 		const fresh = careerCore();
 		const payload = { team: "forge", post: HEAD_COACH, person: null };
 		expect(fresh.attempt("staff.assign", payload)).toMatchObject(wrongAction);
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		const session = game.session();
 		const career = careerOf(game);
 		game.restore({
@@ -209,7 +168,7 @@ describe("P6 only the user's team", () => {
 
 describe("a change of club", () => {
 	it("gives the old club back to its AI and starts from the new one's", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		game.send("staff.assign", {
 			team: "forge",
 			post: HEAD_COACH,
@@ -249,7 +208,7 @@ describe("P7 a saved assignment", () => {
 	const payload = { team: "forge", post: ASSISTANT, person: "cy", swap: true };
 
 	it("answers a retry of the same command with the same facts, once", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		const first = game.session();
 		const command = parseCommand(careerCommands, {
 			v: 1,
@@ -267,7 +226,7 @@ describe("P7 a saved assignment", () => {
 	});
 
 	it("reads back the positions it saved and goes on as if never closed", () => {
-		const { game } = newCareer();
+		const { game } = staffedCareer();
 		game.send("staff.assign", payload);
 		const session = game.session();
 		const checked = checkSavedCareer(
@@ -296,7 +255,7 @@ describe("P7 a saved assignment", () => {
 
 describe("P8 the AI's head coach at the career's start", () => {
 	it("promotes on a team without one, with a fact, and saves no positions", () => {
-		const { game, created } = newCareer();
+		const { game, created } = staffedCareer();
 		const promoted = created.filter(({ type }) => type === "staff.promoted");
 		expect(promoted).toEqual([
 			{
@@ -313,7 +272,7 @@ describe("P8 the AI's head coach at the career's start", () => {
 	});
 
 	it("has no promotion without staff", () => {
-		const { created } = newCareer([]);
+		const { created } = staffedCareer([]);
 		const types = created.map(({ type }: Fact) => type);
 		expect(types).not.toContain("staff.promoted");
 	});

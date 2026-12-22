@@ -156,6 +156,14 @@ test("only career roster views refresh on player moves, including signings and r
 				expect.objectContaining({ sessionId: 1, kind }),
 			);
 	}
+	// The staff is only in the database view.
+	for (const type of ["staff.signed", "staff.assigned", "staff.promoted"]) {
+		api.query.mockClear();
+		await act(async () => emit([{ type, person: "ana", position: 1 }]));
+		expect(api.query.mock.calls).toEqual([
+			[expect.objectContaining({ sessionId: 1, kind: "content.database" })],
+		]);
+	}
 });
 
 function Counter({ enabled = true }: { enabled?: boolean }) {
