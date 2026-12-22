@@ -42,7 +42,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | C1 | El esquema de contrato exige sueldo anual entero ≥ 0, temporada de fin y buyout entero ≥ 0 o ausente; `estimated` marca lo estimado | Fin anterior a la temporada actual; sueldo decimal |
 | C2 | Cada liga lleva sus reglas como datos: sueldo mínimo, tope salarial de la liga (si existe), tamaño de plantilla y plazas de importados | Liga sin tope; liga ficticia |
 | C3 | Los contratos reales se estiman y van marcados: sueldo = valor de mercado (§8) × parte salarial de su liga ([P11](#88-decisiones-del-usuario-16-12-2026)); dos ejecuciones sin red dan los mismos bytes | Jugador sin edad; agente libre sin contrato |
-| C4 | **Añadir contratos y dinero no cambia ninguna partida:** mismos hechos; solo cambia `content_version` | Golden de la semilla 42 y de la temporada real |
+| C4 | **Añadir contratos y dinero no cambia ninguna partida:** mismos hechos. Los contratos no entran en `content_version` hasta que la carrera los guarde (#1612) | Golden de la semilla 42 y de la temporada real |
 
 ### Ingresos y presupuesto (`packages/core/finance`, puro y sin RNG)
 
@@ -51,7 +51,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | B1 | Los ingresos del año son una función pura de la liga, el tamaño del club y los resultados de la temporada anterior, con desglose por tipo; misma entrada, mismo valor con cualquier semilla (propiedad) | Primera temporada: resultados del contenido |
 | B2 | En la pretemporada, `finance.budgetSet` fija presupuesto de fichajes y tope de sueldos con su desglose | Club recién llegado a mitad de temporada: sus números siguen |
 | B3 | **Monótono:** más ingresos o más objetivos cumplidos nunca bajan ninguno de los dos números (fast-check) | Todos cumplidos y todos incumplidos |
-| B4 | Los objetivos incumplidos recortan el presupuesto de fichajes como mucho lo que diga §3; el tope de sueldos nunca baja de lo que exigen las reglas de la liga | Liga con sueldo mínimo alto |
+| B4 | Los objetivos incumplidos recortan el presupuesto de fichajes como mucho lo que diga §3; el tope de sueldos nunca baja de lo que exigen las reglas de la liga. El tope de la liga es otro límite, sin la academia ([plan 53 §4.4](53-segundas-divisiones-y-leyendas.md#44-academias-decidido-du3)) | Liga con sueldo mínimo alto |
 | B5 | La mitad del presupuesto de fichajes no gastado pasa a la temporada siguiente, con el tope de §3 ([P1](#7-decisiones-del-usuario-16-12-2026)) | Temporada sin fichajes; saldo ya en el tope |
 
 ### Límites (`packages/core/finance`, `market`)
@@ -59,8 +59,8 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | L1 | **Nunca se supera el presupuesto de fichajes:** un traspaso o buyout que lo pasa responde `over-budget` y no cambia nada (fast-check sobre secuencias de operaciones) | Justo el importe que queda |
-| L2 | **Nunca se supera el tope de sueldos:** un fichaje o renovación cuyo sueldo deja la suma por encima responde `over-wage-cap` | Renovar a la baja con la suma ya por encima |
-| L3 | Un contrato por debajo del sueldo mínimo de la liga o por encima de su tope no se puede ofrecer (`league-rule`) | Liga sin tope |
+| L2 | **Nunca se supera el tope de sueldos de la directiva:** un fichaje o renovación cuyo sueldo deja la suma, con la academia, por encima responde `over-wage-cap` | Renovar a la baja con la suma ya por encima |
+| L3 | Un contrato por debajo del sueldo mínimo de la liga, o que deja la suma sin la academia por encima de su tope, no se puede ofrecer (`league-rule`) | Liga sin tope |
 | L4 | Una venta o un buyout cobrado suma al presupuesto de fichajes de esa temporada; un sueldo que sale (venta, fin de contrato) libera el tope al momento | Venta el último día de la ventana |
 | L5 | Los clubes de la IA cumplen L1–L4 con las mismas funciones | Club IA sin presupuesto: no ficha |
 
@@ -107,7 +107,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 
 - **Moneda:** una sola, dólares enteros, para comparar ligas. Sin decimales.
 - **Contrato:** `{ salary, untilSeason, buyout? }` para jugadores y staff. Las cifras reales no son públicas: el sueldo se estima desde el [valor de mercado](#82-diseño) y la parte salarial de la liga, y el buyout con T5; todo marcado (C3). Si Leaguepedia tiene la fecha de fin de contrato, se usa.
-- **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (cuentan a los cinco titulares; las aplica la alineación, [D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas.
+- **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (cuentan a los cinco titulares; las aplica la alineación, [D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas ([cifras](#cifras-de-cada-liga-1609)).
 
 ### Ingresos y los dos números
 
@@ -124,13 +124,80 @@ fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 - **Topes de liga:** duros; no hay impuesto de lujo ([P2](#7-decisiones-del-usuario-16-12-2026)).
 - **Si el tope baja:** los contratos firmados se respetan y solo se bloquean fichajes y renovaciones hasta bajar del tope ([P6](#7-decisiones-del-usuario-16-12-2026)).
 
+### Cifras de cada liga (#1609)
+
+Datos en [`league-rules.ts`](../../packages/core/content/league-rules.ts) y [`league-finances.ts`](../../packages/core/content/league-finances.ts). Solo van sin la marca de estimado las cifras publicadas de la tabla de fuentes.
+
+**Contratos del primer día** ([`opening-contracts.ts`](../../packages/core/market/opening-contracts.ts)):
+
+- **Sueldo** = valor de mercado × 35 %, nunca por debajo del mínimo de la liga si es jugador. El staff no tiene mínimo en el juego: los publicados son para jugadores, salvo el del head coach fijo de la LEC, que no se aplica. El 35 % sale del sueldo medio de un titular de la LEC en 2025 (240.000 €) frente al valor medio que les da el juego. No hay cifras para separar por ligas, así que es igual en todas.
+- **Buyout** = T5, con el mismo valor.
+- **Staff:** se valora por el puesto que ocupa el primer día (`aiPositions`), así que un assistant ascendido cobra como head coach.
+- **Jugador y staff a la vez** (18 personas): un solo contrato. Firma como jugador si es titular o cubre un rol vacío (6) y como staff si no (12). La masa salarial es siempre la suma de estos contratos.
+- **Fin** = el que da Leaguepedia, que copia la Global Contract Database (`contract-ends.json`, `pnpm data:contracts`). Sin fecha conocida, la temporada en curso, que es la más común, marcada como estimada.
+- **El valor usa un pico propio neutro (0):** el pico es oculto y cambia en cada carrera, y un contrato no debe revelarlo.
+- **El sueldo no se guarda en el contenido:** es una función del núcleo sobre los datos publicados. Así tiene una sola fuente, sigue al nivel de cada jugador y la migración (H4, H6) usa la misma regla.
+
+**Reglas de liga:**
+
+- Plantilla de 5 a 20; dos plazas de importado; bloqueo 3 días antes ([plan 17](17-decisiones-de-jugadores.md)).
+- **Residentes:** al empezar la carrera, cada jugador es residente en su liga y en las de su región (`residentFrom`): una liga top y sus segundas divisiones. Los latinoamericanos (LRN y LRS) lo son en la LCS y en el CBLOL.
+- **Tope salarial:** solo la LCK, 8,5 M$, estimado y aprobado por el usuario (22-12): no publica la cifra. Deja un 15 % de margen a la plantilla más cara. La LEC va sin tope duro: su umbral (2 M€ en 2026) solo cuenta a los cinco mejor pagados y se puede superar pagando.
+- **Dos límites separados:** el tope de la directiva cuenta plantilla, staff y academia; el de la liga, sin la academia. `clubBudget` da solo el primero.
+- Segundas divisiones: un cuarto de su liga top ([plan 53 §4.4](53-segundas-divisiones-y-leyendas.md#44-academias-decidido-du3)).
+
+**Regla de los ingresos**, igual para todas:
+
+1. **Dinero de la liga** por club = 1,37 M$ (lo que repartió la LCK en 2024) × el [factor de la liga](#factor-de-la-liga). El 65 % es reparto fijo y el 35 %, premios por victoria.
+2. **Ingresos comerciales**, 60 % patrocinio (depende de la reputación) y 40 % afición (no depende):
+   - **Ligas top:** lo que necesita el club más justo de cada una para que sus sueldos, con staff y academia, ocupen como mucho el 85 % de su tope, redondeado hacia arriba. El último sembrado tiene la mitad que el primero.
+   - **Segundas divisiones:** una base común de 6,5 M$ × el factor de la liga, igual para todos los sembrados porque aún no se juegan. Así un club con una plantilla enorme no hace rica a toda su liga.
+3. **Gasto:** 60 % de los ingresos para sueldos, 20 % para fichajes y el resto, para el funcionamiento del club.
+
+| Liga | Sueldo mínimo | Reparto por club | Premio por victoria | Patrocinio (1.º / último, a reputación máxima) | Afición (1.º / último) |
+| --- | --- | --- | --- | --- | --- |
+| LCK | 42.000 $ | 890.000 $ | 9.590 $ | 11,7 M$ / 5,85 M$ | 7,8 M$ / 3,9 M$ |
+| LCK CL | 10.500 $ | 223.000 $ | 3.996 $ | 975.000 $ | 650.000 $ |
+| LPL | 33.000 $ | 890.000 $ | 9.990 $ | 8,4 M$ / 4,2 M$ | 5,6 M$ / 2,8 M$ |
+| LEC | 67.600 $ | 801.000 $ | 13.486 $ | 4,5 M$ / 2,25 M$ | 3 M$ / 1,5 M$ |
+| LFL | 16.900 $ | 200.000 $ | 3.596 $ | 878.000 $ | 584.000 $ |
+| LES | 16.900 $ | 200.000 $ | 3.596 $ | 878.000 $ | 584.000 $ |
+| PRM | 16.900 $ | 200.000 $ | 3.596 $ | 878.000 $ | 584.000 $ |
+| TCL | 16.900 $ | 200.000 $ | 3.596 $ | 878.000 $ | 584.000 $ |
+| LCS | 75.000 $ | 801.000 $ | 13.077 $ | 3,9 M$ / 1,95 M$ | 2,6 M$ / 1,3 M$ |
+| NACL | 18.750 $ | 200.000 $ | 3.596 $ | 878.000 $ | 584.000 $ |
+| LRN | 18.750 $ | 200.000 $ | 3.596 $ | 878.000 $ | 584.000 $ |
+| LCP | 20.000 $ | 534.000 $ | 8.220 $ | 3,6 M$ / 1,8 M$ | 2,4 M$ / 1,2 M$ |
+| VCS | 5.000 $ | 134.000 $ | 2.398 $ | 585.000 $ | 390.000 $ |
+| LJL | 5.000 $ | 134.000 $ | 2.398 $ | 585.000 $ | 390.000 $ |
+| PCS | 5.000 $ | 134.000 $ | 2.398 $ | 585.000 $ | 390.000 $ |
+| CBLOL | 20.000 $ | 534.000 $ | 8.462 $ | 2,1 M$ / 1,05 M$ | 1,4 M$ / 700.000 $ |
+| CD | 5.000 $ | 134.000 $ | 2.398 $ | 585.000 $ | 390.000 $ |
+| LRS | 5.000 $ | 134.000 $ | 2.398 $ | 585.000 $ | 390.000 $ |
+
+Con el contenido del 22-12-2026, los sueldos de cada club ocupan como mucho el 85 % de su tope; un test lo comprueba también en la liga ficticia. Si una actualización de datos lo rompe, se sube el ingreso comercial de esa liga, o la base común, con la regla 2.
+
+| Cifra publicada | Valor | Fuente |
+| --- | --- | --- |
+| Plantilla mínima y no residentes de la LEC | 5; dos | [Reglamento de la LEC 2025](https://cdn.sanity.io/files/dsfx7636/news_live/4e1b1ac22cbf1429fd81b44c689f094de452b7f6.pdf), §3.1 |
+| Mínimo de la LEC | 60.000 € (67.600 $) para quien juega 18 partidos; aplicado a todos los jugadores, es una estimación | El mismo reglamento, §4.2.2 |
+| Mínimo de la LCK | 60 M₩ (42.000 $) para al menos cinco inscritos; aplicado a todos, es una estimación | [LCK, reglas de 2025](https://lolesports.com/ko-KR/news/2025-lck-ruleset) |
+| Importados en LCS y CBLOL | Dos | [Esports Radar](https://esportsradar.gg/?p=5067) |
+| Sueldo medio de la LEC en 2025 | 240.000 € (270.000 $) | [Mein-MMO](https://mein-mmo.de/en/report-shows-the-salaries-of-all-50-professionals-in-the-lec-in-lol-huge-differences-between-roles,1218609), que cita a Sheep Esports |
+| Reparto de la LCK en 2024 | 18.700 M₩ para diez clubes | [Dealsite](https://dealsite.co.kr/articles/140104) |
+| Parte de los resultados en el fondo global de Riot | 35 % | [Riot Games](https://riotgames.com/en/news/lol-esports-strategy-adjustments-2024) |
+| Sueldos, muy por encima de la mitad del gasto en muchos clubes de la LCK | Base del 60 % | [Sports Khan](https://sports.khan.co.kr/article/202307191102003) |
+| Umbral de la LEC | 2 M€ en 2026 | [Inven Global](https://www.invenglobal.com/articles/26495/lec-cuts-2027-spending-threshold-to-165m) |
+
+Los mínimos de la LCS (75.000 $, de 2019) y de la LPL (20.000 ¥ al mes) salen de extractos de buscador, sin leer la fuente, y por eso van como estimados. LCP y CBLOL no publican el suyo. Cambio medio de 2025, salvo el reparto de la LCK, que va con el de 2024.
+
 ### Límites de cada operación
 
 `packages/core/finance/limits.ts` (#1611): funciones puras que sirven igual al usuario y a la IA (L5). Las cifras del club y de su liga son entradas obligatorias.
 
 | Función | Qué hace |
 | --- | --- |
-| `limitsLeft` | Lo que queda para fichajes y sueldos y las plazas de plantilla. El margen de sueldos es negativo si el tope bajó (P6) |
+| `limitsLeft` | Lo que queda para fichajes y sueldos y las plazas de plantilla. Da el margen de sueldos frente a la directiva y frente a la liga; es negativo si el tope bajó (P6) |
 | `reserveOffer` | Envía una oferta. Reserva su traspaso, su sueldo y su plaza hasta que se resuelve ([D3](17-mercado.md#7-decisiones-del-usuario-21-12-2026)); otra ronda sustituye a la anterior |
 | `cancelOffer` | Acaba una oferta sin acuerdo (rechazada, retirada o caducada) y libera solo su reserva |
 | `settleOffer` | Cierra un traspaso, buyout, fichaje o renovación en el club que se queda al jugador |
@@ -141,10 +208,11 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 
 | Código | Límite |
 | --- | --- |
-| `league-rule` | Sueldo mínimo, tope de la liga o plantilla máxima; `rule` dice cuál |
+| `league-rule` | Sueldo mínimo, tope de la liga (suma de sueldos sin la academia, P2) o plantilla máxima; `rule` dice cuál |
 | `over-budget` | Presupuesto de fichajes |
-| `over-wage-cap` | Suma de sueldos, con el menor entre el tope del club y el de la liga (P2) |
+| `over-wage-cap` | Tope de la directiva: suma de sueldos con la academia |
 
+- **Academia:** sus contratos van en una lista aparte, según el equipo de cada persona y el vínculo de `academies.json`. No ocupan plaza de la plantilla. Estas operaciones son del primer equipo; subir y bajar es #1802.
 - **Renovar:** el sueldo nuevo sustituye al actual desde que se firma. Mientras el jugador no responde, se reserva el mayor de los dos.
 - **Por encima del tope (P6):** una renovación a la baja solo se acepta si con ella la suma ya cabe.
 - **Importados:** no son un límite de la operación. Cuentan a los cinco titulares y los aplica la alineación (D6).
@@ -300,7 +368,7 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | Parte | Regla (valores de partida, a calibrar con M2 y M3) |
 | --- | --- |
 | **Base** | Tabla por nivel con interpolación lineal entera: 50 → 22.000 $; 60 → 88.000; 70 → 330.000; 75 → 605.000; 80 → 990.000; 85 → 1,65 M; 90 → 2,75 M; 95 → 4,4 M; 100 → 6,6 M. Por debajo de 50, 22.000 $. Un 10 % más que la tabla de partida, para cumplir M2 (#1678) |
-| **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve. El nivel de cada año sale de todo el cambio desde hoy, redondeado una vez: redondear año a año, como la carrera, podía hacer valer menos a un jugador mejor (#1674) |
+| **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve. El nivel de cada año sale de todo el cambio desde hoy, redondeado una vez: redondear año a año, como la carrera, podía hacer valer menos a un jugador mejor (#1674). En el segundo año, el freno cerca de 100 cuenta las centésimas y no solo los puntos visibles: así, ganar un punto antes por más ética nunca baja el valor (#1925) |
 | **Liga** | Factor fijo por liga según lo que paga ([tabla](#factor-de-la-liga), [P12](#88-decisiones-del-usuario-16-12-2026)). No cambia si la liga se hace más fuerte o más débil durante la carrera |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
 | **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
