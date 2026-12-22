@@ -5,9 +5,8 @@ import { levelRows } from "./levels";
 import {
 	CS_PER_MINUTE,
 	K20_MARGIN2_SPANS,
-	KILL_SHARE,
-	PARTICIPATION,
 	PRO_GOLD,
+	proShares,
 } from "./pro-bands";
 import type { sample } from "./scenarios";
 
@@ -102,11 +101,12 @@ export function bandRows(games: readonly Game[], pool?: string): BandRow[] {
 			at(list, 0.9),
 		] as const;
 	};
+	const pros = proShares(pool);
 	for (const role of ROLES) {
 		const edge = role === "jungle" ? 7.5 : 6.5;
 		for (const [name, assists, pro, mean, tail] of [
-			["kill share", false, KILL_SHARE, 3.5, edge],
-			["participation", true, PARTICIPATION, 6, 9],
+			["kill share", false, pros.killShare, 3.5, edge],
+			["participation", true, pros.participation, 6, 9],
 		] as const) {
 			const got = share(role, assists);
 			const gaps = got.map((value, i) => gap(value, pro[role][i] ?? 0));
