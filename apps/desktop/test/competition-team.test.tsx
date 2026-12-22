@@ -41,12 +41,13 @@ describe("team page (U8)", () => {
 			const badge = within(pairs).getByRole("img", {
 				name: `${pair}, ${word}`,
 			});
+			expect(badge.tabIndex).toBe(0);
 			expect(within(badge).getByText(pair)).toBeTruthy();
 			expect(within(badge).getByText(word)).toBeTruthy();
 		}
 		await user.hover(within(pairs).getByText("Alta"));
 		expect((await screen.findByRole("tooltip")).textContent).toContain(
-			"Cuanto mayor sea la media de las tres parejas, más opciones tiene el equipo de ganar cada disputa.",
+			"Cuanto mayor sea la media de las parejas con datos, más opciones tiene el equipo de ganar cada disputa.",
 		);
 	});
 
