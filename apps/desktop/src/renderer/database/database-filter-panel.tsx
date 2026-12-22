@@ -43,7 +43,7 @@ export type FilterOptions = {
 	rating: Bounds;
 };
 
-function Choice(props: {
+export function Choice(props: {
 	label: string;
 	searchLabel: string;
 	anyLabel: string;

@@ -15,7 +15,7 @@ import {
 	EMPTY_DATABASE_FILTERS,
 	filterDatabasePlayers,
 } from "./database-filters";
-import { LeagueCell, TeamCell, usePlayerColumns } from "./player-columns";
+import { usePlayerColumns } from "./player-columns";
 import { usePlayerTableFilter } from "./player-table-filter";
 
 type Team = ContentDatabase["teams"][number];
@@ -33,7 +33,7 @@ export function PlayerTable({
 	onOpen: (player: DatabasePlayer, trigger: HTMLElement | null) => void;
 }) {
 	const { t, i18n } = useTranslation();
-	const tableFilter = usePlayerTableFilter(players.length);
+
 	const language = i18n.language;
 	const [filters, setFilters] = useState<DatabaseFilters>(
 		EMPTY_DATABASE_FILTERS,
@@ -76,100 +76,56 @@ export function PlayerTable({
 					onChange={setFilters}
 					labelOf={{ team: teamName, nationality: country }}
 				/>
-				<DataTable
-					className="min-h-0 flex-1"
-					label={t("database.players.label")}
-					data={shown}
+				<PersonTable
+					rows={shown}
 					columns={columns}
-					getRowId={(player) => player.id}
-					{...tableFilter}
-					locale={language}
-					onRowActivate={(player) =>
-						onOpen(
-							player,
-							document.activeElement instanceof HTMLElement
-								? document.activeElement
-								: null,
-						)
-					}
-					rowActionLabel={() => t("database.openCard")}
+					onOpen={onOpen}
+					total={players.length}
 				/>
 			</section>
 		</div>
 	);
 }
 
-/** Every coach: team, league, draft style and level, from the content. */
-export function CoachTable({ teams }: { teams: readonly Team[] }) {
+export function PersonTable<P extends { id: string }>({
+	rows,
+	columns,
+	onOpen,
+	total,
+	staff = false,
+}: {
+	rows: readonly P[];
+	columns: DataTableColumn<P>[];
+	onOpen: (person: P, trigger: HTMLElement | null) => void;
+	total: number;
+	staff?: boolean;
+}) {
 	const { t, i18n } = useTranslation();
-	const columns = useMemo<DataTableColumn<Team>[]>(() => {
-		const tenths = new Intl.NumberFormat(i18n.language, {
-			minimumFractionDigits: 1,
-			maximumFractionDigits: 1,
-		});
-		return [
-			{
-				id: "coach",
-				header: t("database.column.coach"),
-				value: (team) => team.coach.name,
-				cell: (team) => (
-					<span className="font-semibold">{team.coach.name}</span>
-				),
-				width: "9.5rem",
-			},
-			{
-				id: "team",
-				header: t("market.column.team"),
-				value: (team) => team.name,
-				cell: (team) => <TeamCell id={team.id} name={team.name} />,
-				width: "9.5rem",
-			},
-			{
-				id: "league",
-				header: t("database.column.league"),
-				value: (team) => team.league ?? "",
-				cell: (team) => <LeagueCell league={team.league} />,
-				width: "5.5rem",
-			},
-			{
-				id: "style",
-				header: t("database.column.style"),
-				value: (team) => t(`draft.personality.${team.coach.personality}.name`),
-				width: "11rem",
-			},
-			{
-				id: "level",
-				header: t("draft.coach.level"),
-				value: (team) => team.coach.rating,
-				cell: (team) =>
-					t("draft.coach.levelValue", {
-						value: tenths.format(team.coach.rating / 10),
-					}),
-				numeric: true,
-				width: "6.5rem",
-			},
-		];
-	}, [t, i18n.language]);
+	const filter = usePlayerTableFilter(total);
 	return (
-		<section
-			aria-label={t("database.tab.coaches")}
-			className="flex min-h-0 flex-1 flex-col"
-		>
-			<DataTable
-				className="min-h-0 flex-1"
-				label={t("database.coaches.label")}
-				data={teams}
-				columns={columns}
-				getRowId={(team) => team.id}
-				filterLabel={t("market.filter.label")}
-				filterPlaceholder={t("database.coaches.placeholder")}
-				filterClearLabel={t("search.clear")}
-				emptyText={t("database.coaches.empty")}
-				countLabel={(count) =>
-					t("database.coaches.count", { shown: count, total: teams.length })
-				}
-				locale={i18n.language}
-			/>
-		</section>
+		<DataTable
+			className="min-h-0 flex-1"
+			label={staff ? t("database.staff.label") : t("database.players.label")}
+			data={rows}
+			columns={columns}
+			getRowId={(p) => p.id}
+			{...filter}
+			{...(staff && {
+				filterPlaceholder: t("database.staff.placeholder"),
+				emptyText: t("database.staff.empty"),
+				countLabel: (shown: number) =>
+					t("database.staff.count", { shown, total }),
+			})}
+			locale={i18n.language}
+			onRowActivate={(p) =>
+				onOpen(
+					p,
+					document.activeElement instanceof HTMLElement
+						? document.activeElement
+						: null,
+				)
+			}
+			rowActionLabel={() => t(staff ? "staff.open" : "database.openCard")}
+		/>
 	);
 }
