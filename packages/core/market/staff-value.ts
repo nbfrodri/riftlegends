@@ -24,8 +24,8 @@ export interface StaffValueInput {
 	readonly member: Pick<StaffMember, "attributes" | "knownRole">;
 	/** The position held; null values the person by the known role. */
 	readonly position: StaffRole | null;
-	/** Level of the team's league, 0 to 10,000 (plan 14 §6). */
-	readonly leagueLevel: number;
+	/** Id of the team's league, which sets the factor by what it pays. */
+	readonly league: string;
 	readonly titles: Titles;
 }
 
@@ -36,7 +36,7 @@ export function staffMarketValue(
 	input: StaffValueInput,
 ): MarketValue<StaffValuePart> {
 	const position = input.position ?? input.member.knownRole.role;
-	const league = leagueFactor(input.leagueLevel);
+	const league = leagueFactor(input.league);
 	const bonus = titlesBonus(input.titles);
 	const base = baseValue(
 		positionLevel(input.member.attributes, position) * SCALE,

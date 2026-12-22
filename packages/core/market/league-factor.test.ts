@@ -1,6 +1,6 @@
 import { MARKET_VALUE } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import { packagedMatchContent } from "../content";
+import { exhibitionSeason } from "../competition/exhibition";
 import secondDivisions from "../content/real/second-division-teams.json";
 import teams from "../content/real/teams.json";
 import { leagueFactor } from "./factors";
@@ -15,7 +15,10 @@ const FICTIONAL = "rift-league";
 
 describe("the market factor of a league", () => {
 	it("covers every packaged league and no other", () => {
-		expect(leaguesOf(packagedMatchContent.teams)).toEqual([FICTIONAL]);
+		const fictional = exhibitionSeason({ content: "fictional" }).teams;
+		expect(new Set(fictional.map(({ competition }) => competition))).toEqual(
+			new Set([FICTIONAL]),
+		);
 		expect(Object.keys(MARKET_VALUE.league).sort()).toEqual(
 			[...leaguesOf(teams), ...leaguesOf(secondDivisions), FICTIONAL].sort(),
 		);
