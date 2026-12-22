@@ -52,8 +52,10 @@ const MIN_FACTOR = SCALE / 2;
 const MAX_FACTOR = (SCALE * 3) / 2;
 const NEUTRAL_ETHIC = 70;
 const ETHIC_SPAN = 120;
-const CEILING_SPAN = 30;
-const POINT = 100;
+/** Points below 100 over which a rise slows down. */
+export const CEILING_SPAN = 30;
+/** Hundredths in a point, and the highest value of an attribute. */
+export const POINT = 100;
 
 const groupOf = new Map<PlayerAttribute, keyof typeof AGE_GROUPS>(
 	Object.entries(AGE_GROUPS).flatMap(([group, keys]) =>
@@ -93,7 +95,7 @@ function causesOf(
 }
 
 /** Value and remainder after adding `change` hundredths, held within 0..100 (E5, E6). */
-function applyChange(value: number, remainder: number, change: number) {
+export function applyChange(value: number, remainder: number, change: number) {
 	const total = remainder + change;
 	const steps = idiv(total, POINT);
 	const shown = clamp(value + steps, 0, POINT);

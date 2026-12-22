@@ -18,7 +18,8 @@ import {
 function league(id: string) {
 	const rules = LEAGUE_RULES.find((row) => row.league === id);
 	if (!rules) throw Error(id);
-	return rules;
+	// A low minimum of its own, so real figures leave room under each offer.
+	return { ...rules, minimumSalary: 20_000 };
 }
 
 const rules = league("LEC");
