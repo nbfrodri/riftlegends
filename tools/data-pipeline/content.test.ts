@@ -123,28 +123,6 @@ describe("content from the committed snapshot", () => {
 			expect(body, file).toBe(await readFile(`${dir}${file}`, "utf8"));
 	});
 
-	// Plan 50, D5. A data update may move them: the label names the player.
-	test.each([
-		{ handle: "Caps", main: "mid", role: "bot", from: 60, to: 70 },
-		{ handle: "Zven", main: "bot", role: "support", from: 75, to: 90 },
-		{ handle: "Xiaohu", main: "mid", role: "top", from: 70, to: 85 },
-		{ handle: "Ghost", main: "support", role: "bot", from: 85, to: 95 },
-	])(
-		"D5 $handle, $main, also plays $role",
-		({ handle, main, role, from, to }) => {
-			const player = aiContent.shape.players.element
-				.pick({ handle: true, role: true, roles: true })
-				.strip()
-				.array()
-				.parse(JSON.parse(files["players.json"]))
-				.find((row) => row.handle === handle);
-			expect(player?.role, handle).toBe(main);
-			const mastery = player?.roles?.find((row) => row.role === role)?.mastery;
-			expect(mastery, `${handle} ${role}`).toBeGreaterThanOrEqual(from);
-			expect(mastery, `${handle} ${role}`).toBeLessThanOrEqual(to);
-		},
-	);
-
 	test("the cached Leaguepedia nationality reaches real player content", () => {
 		const players = JSON.parse(files["players.json"]);
 		expect(
