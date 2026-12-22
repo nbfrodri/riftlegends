@@ -191,6 +191,32 @@ describe("K6: kill share and participation", () => {
 		);
 	});
 
+	it("compares the control pool's top, all carries, with the pro carry tops (#1255, #1811)", () => {
+		const games = [
+			game({
+				teams: [
+					team(10, { top: { kills: 2, assists: 3 } }),
+					team(10, { top: { kills: 2, assists: 3 } }),
+				],
+			}),
+		];
+		const control = (prefix: string) =>
+			bandRows(games, "control").find((row) => row.band.startsWith(prefix));
+		// Pro carry tops: 23.77, 5 and 41.67; 53.63, 30 and 76.92.
+		const share = control("K6 top kill share");
+		expect(share?.measured).toBe("3.8 / 15.0 / 21.7");
+		expect(share?.limit).toBe("at most 3.5 / 6.5 / 6.5");
+		expect(control("K6 top participation")?.measured).toBe("3.6 / 20.0 / 26.9");
+		// The other roles, and the top of the other pools, keep the whole role.
+		for (const pool of ["packaged", "real-champions", "real"])
+			expect(
+				bandRows(games, pool).filter((row) => row.band.startsWith("K6 ")),
+			).toEqual(bandRows(games).filter((row) => row.band.startsWith("K6 ")));
+		expect(control("K6 mid kill share")).toEqual(
+			rowOf(games, "K6 mid kill share"),
+		);
+	});
+
 	it("holds when every gap is within its limit, and leaves teams without kills out", () => {
 		// 18 of 100 kills: 18 % against the pro 18.27, 0 and 35.71.
 		const lines = (kills: number) => team(100, { top: { kills, assists: 34 } });

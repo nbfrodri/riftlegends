@@ -63,6 +63,7 @@ jobs:
           cp -R packages/core/content/real "$RUNNER_TEMP/snapshot-before"
           pnpm data:snapshot
           pnpm data:content
+          pnpm data:contracts
           pnpm data:logos
           pnpm data:internationals
           pnpm data:league-formats

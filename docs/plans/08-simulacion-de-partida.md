@@ -405,7 +405,7 @@ Precisión del usuario del 23-11: el campeón pesa tanto como el rol. Un tanque 
 | Daño | El 90 % del total del equipo se reparte por la cuota pro del rol y tipo, movida por la duración (pendiente del rol, con la duración acotada a P5–P95 del pro: 1.501–2.553 s); el 10 % sigue a lo que hizo cada jugador. El total del equipo no cambia. Solo cambian `damage` y `rating` de `match.ended`: el daño no decide disputas |
 | Sin azar nuevo | El tipo sale de los datos del campeón; ninguna tirada nueva |
 | Nota | Los pesos y los anclajes P10 y P90 no cambian aquí (los de muertes de jungla y apoyo pasan a los pro en [#1227](#víctimas-de-peleas-y-ganks-por-rol-1227-10-12-2026)). La referencia (el 60) de las métricas que este cambio mueve en el pool real se vuelve a fijar con el método de #348, aprobado por el usuario el 08-12 (donde la media de la simulación puntúa 60; 800 partidas de los pools real y de control): daño del ADC 2.615 (antes 2.740), bajas del mid 1.789 (antes 2.035) y del ADC 2.598 (antes 2.570). El daño de top y mid no se mueve en el pool real y conserva su referencia |
-| Pool de control | Todos sus campeones son `carry`, y un top carry remata el 23,8 % de las bajas en el pro, no el 18,3 % del rol. La media y el P10 de bajas del top en ese pool quedan como fallo esperado de K6 por rol (aprobado por el usuario el 08-12); las bandas por tipo juzgan las bajas en los pools con campeones reales |
+| Pool de control | Todos sus campeones son `carry`, así que su top se juzga por tipo (decisión del usuario, 22-12, #1255 y #1811): K6 lo compara con los **188 tops carry** del pro, en el test y en el informe, con los límites de siempre. Cuota de bajas media 23,77 % (P10–P90 5,00–41,67); participación 53,63 % (30,00–76,92). Son las mismas líneas de Leaguepedia que el resto de la tabla; todo el rol da 18,27 (0–35,71) y 51,84 (27,27–75,00) |
 
 **Bandas nuevas (1.000 partidas por pool, solo pools con campeones reales):**
 
@@ -2318,7 +2318,7 @@ En negrita, lo que sigue fuera. Los pools empaquetado y de campeones reales qued
 
 **Remontadas como en el pro (K4).** En 791 de las 1.721 partidas (46 %) un equipo iba 3.000 de oro o más por debajo a los 20:00, y remontó en 80: 10,1 % (error típico 1,1; `pace.comebacks` de `timelines.json`). Por decisión del usuario (22-12), K4 se mide con el oro total en los dos lados y su banda pasa de 15–30 % a **7–15 %**. Antes solo sumaba el oro de los eventos, una décima parte del total.
 
-La simulación remonta el doble o el triple que los pros en todos los pools, así que K4 es fallo esperado hasta #1926. 4.000 partidas por bloque; llegan a esa ventaja del 22 al 28 %:
+La simulación remonta casi tres veces lo que los pros en todos los pools, así que K4 es fallo esperado hasta #1926. 4.000 partidas por bloque; llegan a esa ventaja del 22 al 28 %:
 
 | Pool | Remontadas, bloques 0, 4.000 y 8.000 (%) |
 | --- | --- |
@@ -2326,7 +2326,7 @@ La simulación remonta el doble o el triple que los pros en todos los pools, as�
 | Empaquetado | 27,6, 29,1 y 30,9 |
 | Campeones reales | 27,7, 29,3 y 28,9 |
 | Real | 28,1, 26,6 y 26,2 |
-| Partida suelta con contenido ficticio (7.000) | @@LONE@@ |
+| Partida suelta con contenido ficticio (7.000) | 27,4 (459 de 1.674) |
 
 En el pro, cuanto mayor es la ventaja, menos se remonta:
 

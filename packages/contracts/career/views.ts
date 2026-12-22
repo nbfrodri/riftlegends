@@ -13,6 +13,7 @@ import {
 } from "./schemas";
 
 const count = z.int().min(0);
+const reputationPart = z.strictObject({ points: count, max: count });
 const status = z.enum(["pending", "met", "missed"]);
 const scheduleSlot = competitionViews.schedule.element.shape;
 
@@ -72,8 +73,25 @@ export const careerViews = {
 						trust: z.int().min(0).max(10000),
 					}),
 				),
+				/** The first year with the club: the board cannot sack in it (D10). */
+				protected: z.boolean(),
 			})
 			.optional(),
+		/** The user's series waits or is in play: they cannot change club (C3). */
+		seriesPending: z.literal(true).optional(),
+		/** A career saved before the option can turn it on, once (I6). */
+		canEnableSacking: z.literal(true).optional(),
+		/** The manager's reputation, from 0 to 10,000, and what it is made of (R1). */
+		reputation: z.strictObject({
+			value: z.int().min(0).max(10000),
+			/** The closed seasons it counts; 0 while the first club stands in. */
+			seasons: count,
+			parts: z.strictObject({
+				placements: reputationPart,
+				titles: reputationPart,
+				level: reputationPart,
+			}),
+		}),
 		/**
 		 * Set once the board sacked the user (plan 14 §6, D8): they have no club
 		 * to play with until they take an offer (#1101).
@@ -138,6 +156,7 @@ export const careerViews = {
 				),
 				objectives: z.strictObject({ met: count, missed: count }),
 				trophies: z.array(teamId),
+				/** Why, when it was the board that ended the stretch, on its day `to`. */
 				sacked: z.strictObject({ reason: z.string() }).nullable(),
 			}),
 		),

@@ -76,11 +76,25 @@ async function afterTooltipDelay(interact: () => void) {
 	}
 }
 
-async function board() {
+const LABELS = {
+	"en-US": {
+		setup: "Set up series",
+		start: "Start series",
+		champions: "Champions",
+	},
+	"es-ES": {
+		setup: "Configurar serie",
+		start: "Empezar serie",
+		champions: "Campeones",
+	},
+} as const;
+
+async function board(locale: keyof typeof LABELS = "en-US") {
+	const labels = LABELS[locale];
 	const user = userEvent.setup();
 	const core = await renderWithDraftCore(
 		<DraftScreen />,
-		"en-US",
+		locale,
 		undefined,
 		fixture,
 		{
@@ -90,13 +104,16 @@ async function board() {
 					: undefined,
 		},
 	);
-	await screen.findByRole("heading", { name: "Set up series" });
+	await screen.findByRole("heading", { name: labels.setup });
 	seedNextSeries();
-	fireEvent.click(screen.getByRole("button", { name: "Start series" }));
-	const grid = within(await screen.findByRole("group", { name: "Champions" }));
+	fireEvent.click(screen.getByRole("button", { name: labels.start }));
+	const grid = within(
+		await screen.findByRole("group", { name: labels.champions }),
+	);
 	return {
 		user,
 		core,
+		grid,
 		tile: grid.getByRole("button", { name: "Rimefoil" }),
 		next: grid.getByRole("button", { name: "Cragbell" }),
 	};
@@ -154,6 +171,24 @@ it("hovering a pool tile shows the right-click icon but no card; right click ope
 	await user.keyboard("{Escape}");
 	expect(queryCard()).toBeNull();
 });
+
+// #1831: the range decides who dies in a fight, so the card shows it.
+it.each([
+	["es-ES", "Alcance", "Melee", "A distancia"],
+	["en-US", "Range", "Melee", "Ranged"],
+] as const)(
+	"in %s the card says whether a support is melee or ranged",
+	async (locale, term, melee, ranged) => {
+		const { user, grid } = await board(locale);
+		const range = async () =>
+			(await screen.findByText(term)).nextElementSibling?.textContent;
+		fireEvent.contextMenu(grid.getByRole("button", { name: "Bronzehook" }));
+		expect(await range()).toBe(melee);
+		await user.keyboard("{Escape}");
+		fireEvent.contextMenu(grid.getByRole("button", { name: "Shellward" }));
+		expect(await range()).toBe(ranged);
+	},
+);
 
 it("focus alone opens no card; the key I opens it and Escape closes it and returns focus", async () => {
 	const { user, tile, next } = await board();

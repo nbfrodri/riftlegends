@@ -2,6 +2,7 @@ import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Select as Primitive } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
+import { UNDER_ANCHOR } from "../lib/popup-position";
 import { cn, withState } from "../lib/utils";
 
 // Pass `items` to <Select> so <SelectValue> shows labels, not raw values. An
@@ -74,9 +75,7 @@ export function SelectContent({
 			<span ref={findDialog} hidden />
 			<Primitive.Portal container={dialog ?? undefined}>
 				<Primitive.Positioner
-					side="bottom"
-					align="start"
-					sideOffset={4}
+					{...UNDER_ANCHOR}
 					alignItemWithTrigger={false}
 					className="z-50"
 				>

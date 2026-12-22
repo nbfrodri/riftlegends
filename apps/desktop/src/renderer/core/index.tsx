@@ -48,8 +48,7 @@ const CoreContext = createContext<CoreApi | null>(null);
  * (plan 28, G2); the screen still gets the rejection.
  */
 export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
-	const [failure, setFailure] = useState<CoreError>();
-	const [failed, setFailed] = useState(false);
+	const [failure, setFailure] = useState<CoreError | null>(null);
 	const api = useMemo<CoreApi>(
 		() => ({
 			open: (module) => props.api.open(module),
@@ -58,10 +57,8 @@ export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
 			subscribe: (listener) => props.api.subscribe(listener),
 			send: async (command) => {
 				const result = await props.api.send(command);
-				if (!result.ok && result.error.code === "save-failed") {
+				if (!result.ok && result.error.code === "save-failed")
 					setFailure(result.error);
-					setFailed(true);
-				}
 				return result;
 			},
 		}),
@@ -71,11 +68,9 @@ export function CoreProvider(props: { api: CoreApi; children: ReactNode }) {
 		<CoreContext value={api}>
 			<CoreQueryInvalidator />
 			{props.children}
-			<SaveFailedDialog
-				error={failure}
-				open={failed}
-				onClose={() => setFailed(false)}
-			/>
+			{failure && (
+				<SaveFailedDialog error={failure} onClose={() => setFailure(null)} />
+			)}
 		</CoreContext>
 	);
 }
@@ -95,9 +90,14 @@ export function useFacts(listener: (facts: readonly CoreFact[]) => void) {
 }
 
 export function createQueryClient() {
+	// The core is local: without this, TanStack Query pauses every query and
+	// command while the machine has no network (#1947).
+	const networkMode = "always";
 	return new QueryClient({
 		defaultOptions: {
+			mutations: { networkMode },
 			queries: {
+				networkMode,
 				staleTime: Number.POSITIVE_INFINITY,
 				refetchOnWindowFocus: false,
 			},
@@ -137,7 +137,7 @@ interface CoreQueryOf<K extends QueryKind> {
  */
 const NO_RETRY = { retry: false } as const;
 
-const queryKeyOf = (query: CoreQueryOf<QueryKind>) => [
+export const queryKeyOf = (query: CoreQueryOf<QueryKind>) => [
 	"core",
 	query.sessionId,
 	query.kind,
@@ -159,7 +159,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
 	"season.overview": seasonFact,
-	"career.overview": careerFact,
+	"career.overview": (fact) => newSeason(fact) || careerFact(fact),
+	"career.offers": (fact) => newSeason(fact) || careerFact(fact),
 	"competition.standings": careerFact,
 	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.

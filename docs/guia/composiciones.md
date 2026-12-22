@@ -122,7 +122,7 @@ Los efectos de composición tienen topes para que el draft importe sin decidir s
 
 | Dónde | Qué |
 | --- | --- |
-| Ficha de campeón (clic derecho o I) | Daño, curva de poder, arquetipos, CC, movilidad, primera línea los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
+| Ficha de campeón (clic derecho o I) | Daño, curva de poder, alcance (melee o a distancia), arquetipos, CC, movilidad, primera línea, los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
 | Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas». Abajo, la identidad de tu composición y de la rival y las cuatro jugadas que más cambia cada una: «Cazadas 30 % más»; al pasar el ratón, en qué minutos |
 | Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro», «por el plan de juego para esta jugada», «por la curva de poder», «por el desgaste de una composición temprana que no sacó ventaja a tiempo». Cada pelea dice qué equipo la empieza |
 

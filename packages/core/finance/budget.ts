@@ -1,31 +1,19 @@
-import type { LeagueRules, Money, TeamStatSums } from "@rift-legends/contracts";
+import type {
+	LeagueFinances,
+	LeagueRules,
+	Money,
+	TeamStatSums,
+} from "@rift-legends/contracts";
 import type { BoardObjectives, ObjectiveVerdict } from "../career/objectives";
 import { SCALE } from "../math/fixed";
-import {
-	assertSafeInteger,
-	clamp,
-	idiv,
-	max,
-	min,
-	roundHalfEven,
-} from "../math/int";
+import { assertSafeInteger, idiv, max, min, roundHalfEven } from "../math/int";
 
-// Plan 30 §3 sets the limits but leaves league tariffs and shares to calibration.
-interface LeagueFinances extends LeagueRules {
-	readonly distribution: Money;
-	readonly prizePerWin: Money;
-	/** Best seed first. Sponsorship is the amount at full reputation. */
-	readonly bySeed: readonly {
-		readonly sponsorship: Money;
-		readonly fans: Money;
-	}[];
-	/** Shares of annual income in units of 1/10,000. */
-	readonly transferShare: number;
-	readonly wageShare: number;
-}
+/** The rules and the finances of a league, without what is estimated. */
+type League = Omit<LeagueRules, "salaryCap" | "estimated"> &
+	Omit<LeagueFinances, "league" | "salaryShare" | "estimated">;
 
 export interface BudgetInput extends Pick<BoardObjectives, "leagueRank"> {
-	readonly league: LeagueFinances;
+	readonly league: League;
 	/** Club reputation from 0 to 10,000. */
 	readonly reputation: number;
 	/** Previous year's team stats (content in year one), null without results. */
@@ -82,22 +70,14 @@ function transferBudget(
 	};
 }
 
-function wageCap(income: Money, league: LeagueFinances) {
+/**
+ * What the board allows for the wages of the club and its academy. The league
+ * cap is a separate limit, without the academy (plan 53 §4.4).
+ */
+function wageCap(income: Money, league: League) {
 	const base = share(income, league.wageShare);
-	const minimum = league.minimumSalary * league.minRosterSize;
-	const value = clamp(
-		base,
-		minimum,
-		league.salaryCap ?? Number.MAX_SAFE_INTEGER,
-	);
-	return {
-		value,
-		parts: {
-			base,
-			leagueMinimum: max(0, value - base),
-			leagueCap: min(0, value - base),
-		},
-	};
+	const value = max(base, league.minimumSalary * league.minRosterSize);
+	return { value, parts: { base, leagueMinimum: value - base } };
 }
 
 /** Plan 30 B1–B5. Each signed dollar breakdown sums to its value. */

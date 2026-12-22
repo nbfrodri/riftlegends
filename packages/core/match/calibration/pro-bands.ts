@@ -1,19 +1,21 @@
 import type { Role } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { roundHalfEven } from "../../math/int";
+import { PRO_BY_KIND } from "../champion-kind";
 
 // Pro values of plan 08 the calibration reads, shared by its tests and by the
 // report of `pnpm calibrate:match` (#1114).
 
+type RoleShares = Readonly<Record<Role, readonly [number, number, number]>>;
 /** Pro bands of plan 08 (Leaguepedia, 4,743 teams): mean, P10 and P90, in %. */
-export const KILL_SHARE: Record<Role, readonly [number, number, number]> = {
+const KILL_SHARE: RoleShares = {
 	top: [18.27, 0, 35.71],
 	jungle: [22.63, 0, 42.86],
 	mid: [24.91, 4.17, 45.45],
 	bot: [29.05, 8.33, 50],
 	support: [5.14, 0, 14.29],
 };
-export const PARTICIPATION: Record<Role, readonly [number, number, number]> = {
+const PARTICIPATION: RoleShares = {
 	top: [51.84, 27.27, 75],
 	jungle: [71.96, 50, 93.33],
 	mid: [65.01, 42.86, 86.96],
@@ -27,6 +29,26 @@ export const PARTICIPATION: Record<Role, readonly [number, number, number]> = {
  * games, standard error 1.1), 7 to 15 (user, 22-12).
  */
 export const COMEBACKS = { min: 7, max: 15 } as const;
+
+/**
+ * What K6 compares a pool with: the whole role, except the control pool's top.
+ * Every champion of that pool is a carry, so its top is judged against the
+ * pros' 188 carry tops (#1255, #1811; user, 22-12).
+ */
+export function proShares(pool?: string) {
+	const { kill, spread } = PRO_BY_KIND.top.carry;
+	if (pool !== "control" || !spread)
+		return { killShare: KILL_SHARE, participation: PARTICIPATION };
+	const [low, high] = spread.kill;
+	const [mean, p10, p90] = spread.participation;
+	return {
+		killShare: { ...KILL_SHARE, top: [kill / 100, low / 100, high / 100] },
+		participation: {
+			...PARTICIPATION,
+			top: [mean / 100, p10 / 100, p90 / 100],
+		},
+	} satisfies Record<string, RoleShares>;
+}
 
 /**
  * Pro mean share of a team's deaths by role, in % (plan 08, K6, #410):
