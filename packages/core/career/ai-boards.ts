@@ -13,9 +13,10 @@ import {
 	type SackingReason,
 	type SeasonResult,
 	sackingReason,
+	TRUST_MAX,
 } from "./sacking";
 
-type Clubs = Pick<Career, "team" | "managers" | "sacking">;
+type Clubs = Pick<Career, "team" | "sacked" | "managers" | "sacking">;
 
 /** The club's verdicts and the decision for its current manager, if any. */
 export interface AiBoard {
@@ -25,6 +26,8 @@ export interface AiBoard {
 	readonly reason: SackingReason | null;
 	/** The manager a vacant club has just sacked, which it does not rehire. */
 	readonly dismissed?: string;
+	/** The season's verdicts from before its manager, which take no trust. */
+	readonly inherited?: readonly string[];
 }
 
 const sameVerdicts = (last: AiBoard, current: SeasonResult) =>
@@ -54,7 +57,15 @@ function reviewClub(
 	const eligible = sacking && since !== undefined && since < current.season;
 	const previous =
 		eligible && closed && closed.season > since ? closed : undefined;
-	const seasons = previous ? [previous, current] : [current];
+	const inherited =
+		since === current.season && last?.current.season === since
+			? last.inherited
+			: undefined;
+	const own = {
+		...current,
+		objectives: current.objectives.filter(({ id }) => !inherited?.includes(id)),
+	};
+	const seasons = previous ? [previous, own] : [own];
 	const { trust } = boardTrust(seasons);
 	const reason =
 		eligible && trust === 0 ? decision(seasons, last, current) : null;
@@ -65,6 +76,38 @@ function reviewClub(
 		trust,
 		reason,
 		...(dismissed && { dismissed }),
+		...(inherited && { inherited }),
+	};
+}
+
+type Content = Parameters<typeof boardObjectives>[0];
+
+const contentOf = (season: BoardSeason): Content => ({
+	competitions: season.formats,
+	teams: [...season.graph.teams.values()],
+});
+
+/** The verdicts of the club's objectives so far this season. */
+function resultOf(season: BoardSeason, content: Content, team: string) {
+	const { objectives } = boardObjectives(content, team);
+	return {
+		season: season.year,
+		objectives: resolveObjectives(season, team, objectives, []).map(
+			({ objective, met }) => ({ id: objective, met }),
+		),
+	};
+}
+
+/** The board of a manager who takes `team` now: full trust (plan 52, §4.5). */
+export function startBoard(season: BoardSeason, team: string): AiBoard {
+	const current = resultOf(season, contentOf(season), team);
+	const inherited = current.objectives.map(({ id }) => id);
+	return {
+		previous: undefined,
+		current,
+		trust: TRUST_MAX,
+		reason: null,
+		...(inherited.length && { inherited }),
 	};
 }
 
@@ -76,24 +119,13 @@ export function reviewAiBoards(
 ) {
 	const result = new Map<string, AiBoard>();
 	if (!season) return result;
-	const content = {
-		competitions: season.formats,
-		teams: [...season.graph.teams.values()],
-	};
+	const content = contentOf(season);
 	const arrivals = new Map(
 		clubs.managers.map(({ team, since }) => [team, since]),
 	);
 	for (const { id: team } of content.teams) {
-		if (team === clubs.team) continue;
-		const { objectives } = boardObjectives(content, team);
-		const verdicts = resolveObjectives(season, team, objectives, []);
-		const current = {
-			season: season.year,
-			objectives: verdicts.map(({ objective, met }) => ({
-				id: objective,
-				met,
-			})),
-		};
+		if (team === clubs.team && !clubs.sacked) continue;
+		const current = resultOf(season, content, team);
 		result.set(
 			team,
 			reviewClub(current, clubs.sacking, arrivals.get(team), boards.get(team)),
@@ -202,6 +234,23 @@ function restoreDismissals(
 	return aiBoards;
 }
 
+/** The boards as they were when their managers took over this season (D1). */
+function restoreStarts(
+	season: BoardSeason,
+	current: readonly Emitted[],
+	boards: ReadonlyMap<string, AiBoard> | undefined,
+) {
+	const started = new Map(boards);
+	current.forEach((row, n) => {
+		if (row.type !== "career.managerHired") return;
+		const fact = careerFacts.schema.safeParse(row).data;
+		if (fact?.type !== "career.managerHired") return;
+		const before = resultsAt(season, season.year, current.slice(0, n));
+		started.set(fact.team, startBoard(before, fact.team));
+	});
+	return started;
+}
+
 /** Only the last closed season and the current one can affect the decision. */
 export function restoreAiBoards(
 	season: BoardSeason | undefined,
@@ -236,6 +285,10 @@ export function restoreAiBoards(
 			active,
 		);
 	}
-	const aiBoards = reviewAiBoards(season, active, boards);
+	const aiBoards = reviewAiBoards(
+		season,
+		active,
+		restoreStarts(season, current, boards),
+	);
 	return { managers, aiBoards: restoreDismissals(aiBoards, managers, facts) };
 }

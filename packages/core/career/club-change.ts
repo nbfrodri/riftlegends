@@ -67,7 +67,7 @@ export function acceptOffer(
 		team: offer.team,
 		aiBoards: reviewAiBoards(
 			season,
-			{ ...career, team: offer.team },
+			{ ...career, team: offer.team, sacked: null },
 			career.aiBoards,
 		),
 		season: {

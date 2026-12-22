@@ -2,7 +2,7 @@ import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Career } from "./career";
-import { careerCore, type Fact, forgeAt } from "./career.fixtures";
+import { careerCore, type Fact, forgeAt, reread } from "./career.fixtures";
 import { managerReputation, nextManagerIndex } from "./managers";
 import type { OpenOffer } from "./offers";
 import {
@@ -153,6 +153,10 @@ describe("H1 a club without a manager hires one", () => {
 		game.send("career.declineOffer", { offerId: "offer-breakwater" });
 		const hired = managerOf(careerOf(game), "forge");
 		expect(hired).toBeDefined();
+		// Its new manager has a board at once, also after reopening.
+		expect(careerOf(game).aiBoards.has("forge")).toBe(true);
+		const back = reread(game.session().state).career;
+		expect(back?.aiBoards).toEqual(careerOf(game).aiBoards);
 		const facts = game.send("career.acceptOffer", { offerId: "offer-shoal" });
 		expect(facts.some(({ type }) => type === "career.vacancyOpened")).toBe(
 			false,
@@ -394,7 +398,9 @@ describe("D1 the same takeovers, closing the app or not", () => {
 								career.offers.some((offer) => offer.team === id),
 						).toBe(true);
 					if (!sacked) expect(managed).not.toContain(team);
-					expect(handOver(next.career).facts).toEqual([]);
+					const again = handOver(next.career);
+					expect(again.facts).toEqual([]);
+					expect(again.career).toBe(next.career);
 				},
 			),
 			{ numRuns: 60 },

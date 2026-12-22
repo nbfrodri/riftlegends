@@ -72,3 +72,39 @@ it("waits for a new club verdict after activation, even across other board revie
 		),
 	);
 });
+
+it("does not charge a new manager for the verdicts before it (plan 52, §4.5)", () => {
+	const { game, facts, saved } = boardCareer("vacancy");
+	const { state } = game.session();
+	const checked = checkSavedCareer(parseCareer(saved));
+	if (!checked) throw new Error("invalid career");
+	const back = readCareer(state.setup, checked, facts);
+	const hired = facts.find(({ type }) => type === "career.managerHired");
+	for (const { career } of [state, back]) {
+		expect(career?.managers.find(({ team }) => team === "forge")?.id).toBe(
+			hired?.manager,
+		);
+		const board = career?.aiBoards.get("forge");
+		// Both misses stay with the club and none with its manager.
+		expect(board?.current.objectives.map(({ met }) => met)).toEqual([
+			false,
+			false,
+		]);
+		expect(board?.trust).toBe(10000);
+	}
+	// Appointed between the two verdicts, it answers for the second alone.
+	const last = facts
+		.map(({ type }) => type)
+		.lastIndexOf("competition.stageFinished");
+	if (!hired) throw new Error("no takeover");
+	const early = [
+		...facts.slice(0, last),
+		hired,
+		...facts.slice(last).filter((fact) => fact !== hired),
+	];
+	const board = readCareer(state.setup, checked, early).career?.aiBoards.get(
+		"forge",
+	);
+	expect(board?.trust).toBeGreaterThan(0);
+	expect(board?.trust).toBeLessThan(10000);
+});

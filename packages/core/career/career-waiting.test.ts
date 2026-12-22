@@ -350,6 +350,8 @@ describe("W5 a career read back is where it was (#1105)", () => {
 		expect(read.career?.waitingSince).toBe(live.career?.waitingSince);
 		expect(read.career?.ended).toBe(live.career?.ended);
 		expect(read.career?.offers).toEqual(live.career?.offers);
+		expect(read.career?.managers).toEqual(live.career?.managers);
+		expect(read.career?.aiBoards).toEqual(live.career?.aiBoards);
 		expect(read.career?.season.season?.humanTeam).toBe(
 			live.career?.season.season?.humanTeam,
 		);
