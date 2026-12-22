@@ -62,6 +62,7 @@ export function SelectContent({
 }: Primitive.Popup.Props) {
 	// Inside a modal <dialog> (the top layer), the list must live in it, or it
 	// opens behind; the hidden mark finds the dialog where the select sits.
+	// Fixed, so it does not widen the dialog's scroll area (#1934).
 	const [dialog, setDialog] = useState<HTMLElement | null>(null);
 	const findDialog = useCallback(
 		(element: HTMLElement | null) =>
@@ -74,6 +75,7 @@ export function SelectContent({
 			<span ref={findDialog} hidden />
 			<Primitive.Portal container={dialog ?? undefined}>
 				<Primitive.Positioner
+					positionMethod="fixed"
 					side="bottom"
 					align="start"
 					sideOffset={4}

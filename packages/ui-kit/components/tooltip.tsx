@@ -213,11 +213,14 @@ export function TooltipProvider({
 				{shown && (
 					// Inside a modal <dialog> (the top layer), the tooltip must live in
 					// it, or it opens behind (#858).
+					// Fixed: inside a <dialog> that scrolls, an absolute popup widens its
+					// scroll area, and the scrollbar moves the whole card (#1934).
 					<Primitive.Portal
 						container={shown.anchor.closest<HTMLElement>("dialog") ?? undefined}
 					>
 						<Primitive.Positioner
 							anchor={shown.anchor}
+							positionMethod="fixed"
 							side={shown.details.side ?? "top"}
 							sideOffset={8}
 							className="pointer-events-none z-50"

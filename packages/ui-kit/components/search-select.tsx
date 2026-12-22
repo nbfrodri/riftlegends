@@ -45,7 +45,8 @@ export function SearchSelect(props: {
 	invalid?: boolean | undefined;
 }) {
 	// Inside a modal <dialog> (the top layer), the list must live in it, or it
-	// opens behind (#858).
+	// opens behind (#858). Fixed, so it does not widen the dialog's scroll
+	// area (#1934).
 	const [dialog, setDialog] = useState<HTMLElement | null>(null);
 	const findDialog = useCallback(
 		(element: HTMLElement | null) =>
@@ -102,6 +103,7 @@ export function SearchSelect(props: {
 				<Combobox.Portal container={dialog ?? undefined}>
 					{/* Below the dialog layer (z-50), so a dialog opened over this card covers the list (#988). */}
 					<Combobox.Positioner
+						positionMethod="fixed"
 						side="bottom"
 						align="start"
 						sideOffset={4}
