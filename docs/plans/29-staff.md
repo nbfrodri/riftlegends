@@ -216,7 +216,7 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 | Comodín de la IA (pockets) | Head coach | Creatividad | Comodín actual | Este plan |
 | Adaptación entre games (`team.adaptation`, `match/mental.ts`) | Head coach | Ajustes entre games | 50 | Este plan |
 | Lectura del meta (`analysis` del plan 18) | Mejor analista o head coach | Lectura del meta, Análisis | 50 | #997 (`metaAnalysis`); su nombre en el desglose, [#1455](https://github.com/nbfrodri/riftlegends/issues/1455) |
-| Rango de la probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)) | Mejor analista | Análisis | Sin rango: una palabra | #1657 (`winChance`); en pantalla, [#1658](https://github.com/nbfrodri/riftlegends/issues/1658) |
+| Rango de la probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)) | Mejor analista | Análisis | Sin rango: una palabra | #1657 (`winChance`); en la previa y en Plan de partida, [#1658](https://github.com/nbfrodri/riftlegends/issues/1658) |
 | Sugerencias en el draft (#1089) | Assistant coach | Preparación, Lectura en vivo, Gestión de pools | — | Ampliación #1089 |
 | Plan de partida (#1048) | Head coach | Plan de partida, Pausas tácticas, Fases tardías, Macro | — | Plan de táctica |
 | Entrenamiento (plan 20) | Coach de posición | Entrenamiento, Especialidad de rol, Recuperación | — | Plan 20 |

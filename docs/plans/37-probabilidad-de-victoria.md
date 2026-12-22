@@ -23,9 +23,9 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 | Dónde | Qué ve |
 | --- | --- |
 | Previa de la serie | Rango de la serie con el nombre del analista; sin analista, una palabra. En un Bo5, primero el provisional con «Calculando» ([P4](#7-decisiones-del-usuario-16-12-2026)) |
-| Plan de partida (tras los roles) | Rango del game antes y después del draft, con una frase («El draft te favorece mucho») |
+| Plan de partida (tras los roles) | Rango del game antes y después del draft, con una frase («El draft te favorece») |
 | Tooltip | Qué es la estimación y por qué es un rango |
-| Guía | Se amplía [Carrera y directiva](../guia/carrera.md) y [Draft](../guia/draft.md), al implementar |
+| Guía | [Carrera y directiva](../guia/carrera.md) y [Draft](../guia/draft.md#probabilidad-de-victoria) |
 
 ## 2. Lista de tests
 
@@ -68,8 +68,10 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 - **Rango (#1657):** `winChance` (`packages/core/odds/win-chance.ts`) da el rango o la palabra (`WinChance` en los contratos). Lee el Análisis del mejor ocupante de un puesto de analista (`bestAnalyst`); el head coach no lo sustituye.
   - **Ancho, provisional:** 35 puntos con Análisis 0, 25 con 50 y 15 con 100, en pasos de 5. El ejemplo inicial (de 30 a 10) se ensancha por el error de muestreo: en una serie igualada (del 45 al 55 %), un rango de 10 puntos contiene la probabilidad real el 64 % de las veces; uno de 15, el 76 %, y uno de 35, el 90 %.
   - **Desplazamiento:** la estimación puede caer en cualquier paso del rango, según la serie y el game. Es el mismo antes y después del draft, así que el rango solo se mueve si cambia la estimación. En el borde se desplaza hacia dentro sin perder ancho.
-  - **Provisional (P4):** a mitad de cálculo, `provisional` es verdadero y el rango suma a cada lado un error estándar de lo que aún puede moverse: 15 puntos con 12 muestras, 10 con 30, 5 desde 55 y 0 al acabar. El ancho nunca crece, pero el centro sí puede moverse. La pantalla (#1658) solo enseña unos pocos pasos (30, 60, 90 y 120 muestras): todos comparten el desplazamiento, y verlos de una en una dejaría deducir la estimación.
-- **No se guarda:** no es un hecho; se recalcula igual al reabrir (W2). Se cachea en memoria por serie y momento.
+  - **Provisional (P4):** a mitad de cálculo, `provisional` es verdadero y el rango suma a cada lado un error estándar de lo que aún puede moverse: 15 puntos con 12 muestras, 10 con 30, 5 desde 55 y 0 al acabar. El ancho nunca crece, pero el centro sí puede moverse. La previa solo enseña unos pocos pasos (30, 60, 90 y 120 muestras): todos comparten el desplazamiento, y verlos de una en una dejaría deducir la estimación.
+- **Pantallas (#1658):** la previa es el diálogo de tu serie en la carrera, el centro del torneo parado en ella y la configuración del draft rápido. Plan de partida enseña primero el «antes» y después el «tras el draft», que se recalcula al cambiar los roles o el plan. Quien da la estimación (o que no haya nadie) se fija la primera vez que se ve la serie en la sesión. En un Bo5 sin analista, la palabra también sale provisional.
+- **Segundo plano:** el `utilityProcess` calcula una muestra por turno, fuera de la cola de peticiones, así que cualquier otra espera como mucho una muestra. La pantalla consulta `odds.view`, que solo lee el último rango o palabra. Salir de la pantalla, cualquier comando aceptado o cerrar la sesión paran el cálculo; al volver sigue donde estaba. El game 1 aprovecha las muestras de la previa.
+- **No se guarda:** no es un hecho; se recalcula igual al reabrir (W2). Se cachea en memoria por serie y momento, con el marcador y los campeones usados; si cambian las plantillas, se recalcula.
 - **`SIM_VERSION`:** no cambia; la estimación usa la partida tal cual y no toca la real (W1).
 - **Coste:** `N` = 120 muestras. Un error estándar es de 4,6 puntos en el peor caso (serie al 50 %), menos que un paso del rango, de 5 puntos (W5); con 100 llegaría justo a 5. No es el error máximo: al 95 % son unos 9 puntos, y cerca del 27 % de las series igualadas se desvían más de 5. #1657 lo tiene en cuenta al fijar los anchos. El tope es de 600 games por estimación (120 Bo5 a cinco games). El error estándar de la diferencia entre antes y después del draft es mayor, hasta 6,5 puntos: un cambio pequeño puede ser solo ruido.
 
