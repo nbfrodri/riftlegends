@@ -234,19 +234,30 @@ function restoreDismissals(
 	return aiBoards;
 }
 
-/** The boards as they were when their managers took over this season (D1). */
+/**
+ * The boards as they were when their managers took over this season (D1). In
+ * saves from before #1761, without hirings, that was when the user left.
+ */
 function restoreStarts(
 	season: BoardSeason,
+	managers: Career["managers"],
 	current: readonly Emitted[],
 	boards: ReadonlyMap<string, AiBoard> | undefined,
 ) {
 	const started = new Map(boards);
-	current.forEach((row, n) => {
-		if (row.type !== "career.managerHired") return;
-		const fact = careerFacts.schema.safeParse(row).data;
-		if (fact?.type !== "career.managerHired") return;
+	const start = (team: string, n: number) => {
 		const before = resultsAt(season, season.year, current.slice(0, n));
-		started.set(fact.team, startBoard(before, fact.team));
+		started.set(team, startBoard(before, team));
+	};
+	const facts = current.map((row) => careerFacts.schema.safeParse(row).data);
+	facts.forEach((fact, n) => {
+		if (fact?.type !== "career.offerAccepted") return;
+		const manager = managers.find(({ team }) => team === fact.from);
+		if (manager?.since === season.year) start(fact.from, n);
+	});
+	// A hiring says who holds the club, whenever the user moved.
+	facts.forEach((fact, n) => {
+		if (fact?.type === "career.managerHired") start(fact.team, n);
 	});
 	return started;
 }
@@ -288,7 +299,7 @@ export function restoreAiBoards(
 	const aiBoards = reviewAiBoards(
 		season,
 		active,
-		restoreStarts(season, current, boards),
+		restoreStarts(season, managers, current, boards),
 	);
 	return { managers, aiBoards: restoreDismissals(aiBoards, managers, facts) };
 }

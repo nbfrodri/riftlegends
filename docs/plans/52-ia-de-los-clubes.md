@@ -220,7 +220,7 @@ La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas s
 
 - **Qué club contrata:** el que no tiene manager, no es del usuario y no tiene una oferta abierta para él. Sale del estado en cada comando, así que una oferta caducada, rechazada o descartada, o el cierre de la temporada, libera la vacante en ese mismo bloque. Con varias vacantes elige antes el club más fuerte.
 - **Quién no vuelve:** un club no contrata al manager que acaba de despedir. No se guarda: al reabrir se lee del hecho `career.managerLeft`.
-- **Confianza:** el manager nuevo solo responde de los veredictos posteriores a su llegada. Los anteriores siguen en el club. Al reabrir se separan con el hecho `career.managerHired`.
+- **Confianza:** el manager nuevo solo responde de los veredictos posteriores a su llegada. Los anteriores siguen en el club. Al reabrir se separan con el hecho `career.managerHired` o, en las carreras anteriores a #1761, con `career.offerAccepted`.
 - **Ofertas de pretemporada:** se sortean con los clubes ordenados por id, para que el orden de los equipos no cambie quién contrata.
 - **Retirada:** al abrir la pretemporada, después de contratar. Cuenta las pretemporadas desde la temporada en que perdió su último club, sin campo propio. Sale del catálogo.
 - **Ids:** los managers nuevos llevan el año (`manager-202701`), para que el id de un retirado no se repita.

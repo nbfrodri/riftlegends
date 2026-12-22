@@ -2,8 +2,9 @@ import { checkSavedCareer } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { applyAiVerdicts } from "./ai-boards";
-import { boardCareer, scenarios } from "./ai-boards.fixtures";
+import { boardCareer, departure, scenarios } from "./ai-boards.fixtures";
 import { playToTheEnd } from "./career.fixtures";
+import { TRUST_MAX } from "./sacking";
 import { parseCareer, readCareer } from "./saved-career";
 
 describe.each(scenarios)("after %s", (scenario) => {
@@ -117,4 +118,31 @@ it("does not charge a new manager for the verdicts before it (plan 52, §4.5)", 
 	);
 	expect(board?.trust).toBeGreaterThan(0);
 	expect(board?.trust).toBeLessThan(10000);
+});
+
+it("charges a manager hired before the user moved with the verdicts since", () => {
+	const { game, facts, saved } = boardCareer(departure);
+	const checked = checkSavedCareer(parseCareer(saved));
+	if (!checked) throw new Error("invalid career");
+	// As after sacking the user: Forge hires, the split ends, the user moves.
+	const isHiring = ({ type, team }: (typeof facts)[number]) =>
+		type === "career.managerHired" && team === "forge";
+	const rest = facts.filter((fact) => !isHiring(fact));
+	const season = rest.findIndex(
+		({ type, year }) => type === "season.created" && year === 2027,
+	);
+	const split = rest.findIndex(
+		({ type }, n) => n > season && type === "competition.stageFinished",
+	);
+	const early = [
+		...rest.slice(0, split),
+		...facts.filter(isHiring),
+		...rest.slice(split),
+	];
+	const { setup } = game.session().state;
+	const forge = (order: typeof facts) =>
+		readCareer(setup, checked, order).career?.aiBoards.get("forge");
+	expect(forge(facts)).toMatchObject({ trust: TRUST_MAX });
+	expect(forge(early)?.current).toEqual(forge(facts)?.current);
+	expect(forge(early)?.trust).toBeLessThan(TRUST_MAX);
 });
