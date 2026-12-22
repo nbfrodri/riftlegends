@@ -27,7 +27,7 @@ import { act, type GameDraft, turn } from "./game";
 import { done, fail } from "./outcome";
 import { playResult } from "./result";
 import { rolesCommand } from "./series-roles";
-import { type Choice, chooseSide, drawPriority } from "./sides";
+import { type Choice, chooseSide, priorityTeam } from "./sides";
 
 export interface SeriesConfig {
 	readonly teams: readonly [string, string];
@@ -240,7 +240,7 @@ export const seriesCommands = {
 			config,
 			game: 1,
 			phase: "side",
-			chooser: config.priority ?? drawPriority(config),
+			chooser: priorityTeam(config, []),
 			choices: [],
 		};
 		const fact = {
