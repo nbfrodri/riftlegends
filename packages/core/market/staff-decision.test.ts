@@ -41,6 +41,7 @@ const situation = {
 	current: {
 		...club,
 		post: "assistantCoach",
+		postsHeld: [],
 		salary: 79_000,
 		untilSeason: 2027,
 		yearsAtClub: 0,
@@ -79,6 +80,7 @@ const situations = fc
 		baseThreshold: fc.integer({ min: -20, max: 20 }),
 		role: fc.constantFrom("headCoach", "assistantCoach", "analyst"),
 		held: fc.option(post),
+		postsHeld: fc.array(post, { maxLength: 2 }),
 		paid: salary,
 		free: fc.boolean(),
 		attributes: fc.record(
@@ -88,11 +90,21 @@ const situations = fc
 		),
 	})
 	.map(
-		({ role, held, paid, free, attributes, ...rest }): StaffSituation => ({
+		({
+			role,
+			held,
+			postsHeld,
+			paid,
+			free,
+			attributes,
+			...rest
+		}): StaffSituation => ({
 			...situation,
 			...rest,
 			member: { ...situation.member, attributes, knownRole: { role } },
-			current: free ? null : { ...situation.current, post: held, salary: paid },
+			current: free
+				? null
+				: { ...situation.current, post: held, postsHeld, salary: paid },
 		}),
 	);
 
@@ -175,6 +187,67 @@ describe("R2 the fair wage of the post offered", () => {
 		expect(money("headCoach", 132_000)).toBe(0);
 		expect(money("assistantCoach", 78_000)).toBeLessThan(0);
 		expect(money("assistantCoach", 80_000)).toBe(0);
+	});
+});
+
+describe("the best of their own posts sets the least they ask", () => {
+	const known = {
+		...situation,
+		member: { ...situation.member, knownRole: { role: "headCoach" as const } },
+	};
+	const askOf = (s: StaffSituation, post: StaffRole) => {
+		const result = legal(s, { ...offer, post, salary: 0 });
+		if (result.answer !== "counter") throw Error("Expected a counter");
+		return result.ask;
+	};
+
+	test("a free head coach is no cheaper as an analyst", () => {
+		const free = { ...known, current: null, baseThreshold: 28 };
+		expect(askOf(free, "headCoach")).toBe(131_670);
+		// Their wage as head coach, and 20% more for the worse post.
+		expect(askOf(free, "analyst")).toBe(158_004);
+	});
+
+	test("a known head coach who works as an analyst still asks as one", () => {
+		const current = { ...situation.current, post: "analyst" as const };
+		const analyst = {
+			...situation,
+			member: {
+				...situation.member,
+				knownRole: { role: "analyst" as const },
+			},
+			current,
+		};
+		expect(askOf({ ...known, current }, "analyst")).toBeGreaterThan(
+			askOf(analyst, "analyst"),
+		);
+	});
+
+	test("a promoted assistant asks the same after a demotion", () => {
+		const { current } = situation;
+		const promoted = { ...current, post: "headCoach" as const };
+		const demoted = { ...current, postsHeld: ["headCoach" as const] };
+		const ask = (current: StaffSituation["current"]) =>
+			askOf({ ...situation, current }, "assistantCoach");
+		expect(ask(demoted)).toBeGreaterThan(ask(current));
+		// The promotion made the assistant's post a worse one: 4 points more.
+		expect(ask(promoted)).toBeGreaterThan(ask(demoted));
+	});
+
+	test("no post that is not better wins them more easily than their best", () => {
+		fc.assert(
+			fc.property(situations, post, salary, (s, post, salary) => {
+				const { current, member } = s;
+				const own = [member.knownRole.role, ...(current?.postsHeld ?? [])];
+				if (current?.post) own.push(current.post);
+				const best = own.reduce((a, b) => (rank(b) > rank(a) ? b : a));
+				fc.pre(rank(post) <= rank(best));
+				const other = legal(s, { ...offer, post, salary });
+				const asBest = legal(s, { ...offer, post: best, salary });
+				expect(other.utility).toBeLessThanOrEqual(asBest.utility);
+				expect(other.threshold).toBe(asBest.threshold);
+			}),
+		);
 	});
 });
 
