@@ -95,7 +95,8 @@ describe("content.database (#443)", () => {
 		const { players, averages } = database(withReal(), { content: "real" });
 		const leagueOf = new Map(match.teams.map((team) => [team.id, team.league]));
 		const lckMids = players.filter(
-			(p) => p.role === "mid" && leagueOf.get(p.team) === "LCK",
+			(p) =>
+				p.role === "mid" && p.team !== null && leagueOf.get(p.team) === "LCK",
 		);
 		const entry = (reference: string, group?: string) =>
 			averages.find(
@@ -151,4 +152,11 @@ describe("content.database (#443)", () => {
 			error: { code: "invalid-command", params: { path: "content" } },
 		});
 	});
+});
+it("returns the staff and the level in each post", () => {
+	const { staff } = database(withReal(), { content: "real" });
+	expect(staff?.members.map((m) => m.id)).toEqual(
+		realContent.match.staff?.map((m) => m.id),
+	);
+	expect(Object.keys(staff?.members[0]?.levels ?? {})).toHaveLength(5);
 });

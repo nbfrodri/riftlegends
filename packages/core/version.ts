@@ -7,7 +7,7 @@ import { withFictionalPersonalities } from "./content/personalities";
  * the same seed and commands change on purpose (algorithm, RNG library,
  * scoring formulas...). Goldens are bound to it.
  */
-export const SIM_VERSION = 69;
+export const SIM_VERSION = 70;
 
 /** FNV-1a over canonical JSON encoded as UTF-16 little-endian. */
 export function contentVersionOf(data: object): number {

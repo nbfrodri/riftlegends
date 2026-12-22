@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+	STAFF_ATTRIBUTES,
+	STAFF_ROLES,
+	staffMember,
+	staffPositions,
+} from "../staff";
 import { ROLES, seriesOptions } from "./index";
 import { matchContent } from "./match";
 
@@ -19,6 +25,27 @@ export const ROLE_AVERAGE_REFERENCES = [
 
 /** What `content.database` answers. Teams and players follow the content order. */
 export const contentDatabase = z.strictObject({
+	staff: z
+		.strictObject({
+			members: z.array(
+				staffMember.extend({
+					levels: z.record(z.enum(STAFF_ROLES), z.int().min(0).max(100)),
+				}),
+			),
+			averages: z.partialRecord(
+				z.enum(STAFF_ROLES),
+				staffMember.shape.attributes,
+			),
+			weights: z.record(
+				z.enum(STAFF_ROLES),
+				z.partialRecord(
+					z.enum(STAFF_ATTRIBUTES),
+					z.union([z.literal(1), z.literal(2)]),
+				),
+			),
+			positions: z.record(z.string(), staffPositions),
+		})
+		.optional(),
 	teams: z.array(
 		option
 			.pick({ id: true, name: true, seed: true, coach: true, league: true })
@@ -30,7 +57,7 @@ export const contentDatabase = z.strictObject({
 	),
 	players: z.array(
 		option.shape.players.element.extend({
-			team: option.shape.id,
+			team: option.shape.id.nullable(),
 			level: z.int().min(0).max(100),
 			/** A bench player rather than the starter of the role. */
 			sub: z.boolean(),

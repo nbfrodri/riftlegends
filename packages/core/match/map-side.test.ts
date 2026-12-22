@@ -1,4 +1,4 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import type { Drake, MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -39,12 +39,13 @@ const MINUTE: Record<Pit, number> = {
 	elder: 30,
 };
 
+const SOUL_DRAKES: Drake[] = ["cloud", "ocean", "ocean", "ocean"];
 const base = lazy(() => createMatch(matchSetup()));
 
 /** The state at `MINUTE[kind]` with only that objective up. */
 function upState(kind: Pit): MatchState {
 	const state = base();
-	const soul = kind === "elder" ? { dragons: 4 } : {};
+	const soul = kind === "elder" ? { drakes: SOUL_DRAKES } : {};
 	return {
 		...state,
 		minute: MINUTE[kind],

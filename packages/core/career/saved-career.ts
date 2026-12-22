@@ -7,7 +7,9 @@ import {
 	type CareerState,
 	seasonOf,
 } from "./career";
+import type { Move } from "./history";
 import { initialManagers } from "./managers";
+import { withRosterMoves } from "./rosters";
 import {
 	readKeptSeason,
 	readRecords,
@@ -117,6 +119,7 @@ export function readCareer(
 	setup: CareerSetup,
 	saved: CheckedCareer,
 	boardFacts: readonly Emitted[] = [],
+	moves: readonly Move[] = [],
 ): CareerState {
 	const { content } = saved;
 	const { season: kept, managers: savedManagers, ...career } = saved.state;
@@ -133,5 +136,8 @@ export function readCareer(
 		{ ...career, managers: withoutReplaced(managers, career) },
 		boardFacts,
 	);
-	return { setup, career: { ...career, content, season, ...restored } };
+	return {
+		setup,
+		career: withRosterMoves({ ...career, content, season, ...restored }, moves),
+	};
 }
