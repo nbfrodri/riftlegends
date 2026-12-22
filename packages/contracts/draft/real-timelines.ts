@@ -412,13 +412,17 @@ export const realTimelinesSchema = z
 			roams: perGame,
 		}),
 		/**
-		 * K24 and K25 (#540), by the simulation's rules: the kills of a top or a
-		 * mid with no assistant, and the kills of a player with three or more
-		 * since his last death, with the share of games that have one.
+		 * K24 to K27, by the simulation's rules: the kills of a top or a mid with
+		 * no assistant, the kills of a player with three or more since his last
+		 * death (#540), the aces, with each death as long as the simulation's
+		 * timer says, and the games whose longest streak reaches 5 and 7 (#1927).
+		 * `withBp` is the share of games that have one.
 		 */
 		kills: z.strictObject({
 			unassisted: perGame,
 			shutdowns: z.strictObject({ ...perGame.shape, withBp: bp }),
+			aces: z.strictObject({ games: count, total: count, withBp: bp }),
+			streaks: z.strictObject({ games: count, fiveBp: bp, sevenBp: bp }),
 			/**
 			 * Who takes a team's next kill (#540), per 1,000: how much more often a
 			 * player with 0 to 7 or more kills than one with none, and each role's part

@@ -931,7 +931,7 @@ El registro usa variantes de texto en español e inglés. Los hechos anteriores 
 | K26 · exterminios por partida / partidas con alguno | 0,94 / 68 % | 0,08 / 8 % | falla |
 | K27 · racha máxima ≥ 5 / ≥ 7 | 84 % / 43 % | 37 % / 9 % | falla |
 
-Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
+Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Desde #1927, K26 y K27 también salen de las 1.721 timelines ([referencia nueva](#aces-y-rachas-contra-las-1721-timelines-1927)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
 
 ### Troceado propuesto · Fase 3 — Pipeline de contenido real
 
@@ -2349,6 +2349,28 @@ En el pro, cuanto mayor es la ventaja, menos se remonta:
 **Primer inhibidor con barón (K19).** Con el buff del barón, el 45 % de los primeros inhibidores cae con los dos equipos completos (46,1, 44,6 y 45,8 % por bloque; E24 daba 43,5 %; pro 34,0 %). El test jugaba 600 partidas y lo dejaba pasar. Ahora usa las 4.000 del pool real y es fallo esperado hasta [#1951](https://github.com/nbfrodri/riftlegends/issues/1951) (decisión del usuario del 22-12).
 
 **Muestras.** K8, K27 y K72 se leen en las 4.000 partidas que cada pool ya jugaba, sin cambiar sus límites. Con las 1.000 de antes fallan K8 del pool empaquetado (5,16; máximo 5) y K72 del real (64,9; máximo 64,5); con las 4.000 cumplen (4,97 y 63,5). Aprobado por el usuario (22-12).
+
+### Aces y rachas contra las 1.721 timelines (#1927)
+
+K26 y K27 seguían midiéndose contra la muestra de 317 partidas de #508. Por decisión del usuario (22-12) usan las mismas 1.721 timelines que K24 y K25, con la regla de la simulación (`kills.aces` y `kills.streaks` de `timelines.json`). Los límites guardan la proporción que tenían, así que **los mínimos bajan**.
+
+| Medida | Pro antes | Límites antes | Pro ahora | Límites ahora |
+| --- | ---: | --- | ---: | --- |
+| K26 aces por partida | 0,94 | 0,70 a 1,20 | 0,91 | 0,68 a 1,17 |
+| K26 partidas con ace (%) | 68 | 55 a 80 | 65,4 | 52,9 a 77,0 |
+| K27 racha de 5 o más (%) | 84 | 75 a 90 | 80,2 | 71,6 a 86,0 |
+| K27 racha de 7 o más (%) | 43 | 33 a 50 | 39,1 | 30,0 a 45,5 |
+
+**Qué cambia por sí solo.** Con el código de E25, sin tocar la simulación, pasan de fallar a cumplir las rachas de los pools empaquetado y de campeones reales y los aces por partida del segundo. En negrita, lo que falla con los límites nuevos. K26 se juzga con 1.000 partidas y K27 con 4.000, como antes:
+
+| Medida (muestra del test) | Control | Empaquetado | Campeones reales | Real |
+| --- | ---: | ---: | ---: | ---: |
+| K26 aces por partida (1.000) | **0,67** | **0,64** | 0,68 | 0,80 |
+| K26 partidas con ace (1.000, %) | **50,6** | **48,8** | **51,5** | 58,1 |
+| K27 racha de 5 o más (4.000, %) | **71,3** | 72,3 | 73,5 | 77,8 |
+| K27 racha de 7 o más (4.000, %) | **27,2** | 31,4 | 32,7 | 37,1 |
+
+El tope de fallos esperados sigue en 12: cada límite que aún falla en algún pool cuenta como un sitio.
 
 **F13.** El riesgo encoge la ventaja de la partida, la lleve quien la lleve. Por eso se nota en el favorito: con estilo arriesgado pierde más ventajas (28,8 frente a 16,0 %), que son las remontadas del otro equipo. Las remontadas del propio favorito apenas cambian (40,0 frente a 37,5 %; error típico 2,0) y harían falta unas 90.000 semillas para verlo. El test compara las ventajas perdidas con sus 1.800 semillas de siempre; con 1.230 ya acierta el 99,9 % de las veces. Las cifras son de semillas que el test no juega.
 

@@ -190,6 +190,8 @@
 	"kills": {
 		"unassisted": { "games": 1721, "per100": 108, "p10": 0, "p50": 1, "p90": 3 },
 		"shutdowns": { "games": 1721, "per100": 175, "p10": 0, "p50": 1, "p90": 4, "withBp": 7838 },
+		"aces": { "games": 1721, "total": 1571, "withBp": 6543 },
+		"streaks": { "games": 1721, "fiveBp": 8024, "sevenBp": 3911 },
 		"weights": {
 			"kills": [1000, 1226, 1385, 1543, 1645, 1780, 2060, 2389],
 			"roles": { "top": 1057, "jungle": 981, "mid": 983, "bot": 962, "support": 1191 }

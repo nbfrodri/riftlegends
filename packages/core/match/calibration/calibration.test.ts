@@ -25,6 +25,7 @@ import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureSample, pressureSetups } from "./pressure";
 import {
+	ACES,
 	COMEBACKS,
 	CS_PER_MINUTE,
 	DAMAGE_BY_LENGTH,
@@ -36,6 +37,7 @@ import {
 	PRO_GOLD,
 	proShares,
 	SHUTDOWNS,
+	STREAKS,
 	VISION_30,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
@@ -394,12 +396,13 @@ describe.each(POOLS)(
 			expect(games(3)).toBeGreaterThan(games(4));
 		});
 
-		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines, 317 games of
-		// LCK, LEC, LCS, LCP and CBLOL. Bands are the pro value ± sampling noise.
+		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines of LCK, LEC,
+		// LCS, LCP and CBLOL. K23 still reads a sample of 317 games; K24 to K27, the
+		// 1,721 of `timelines.json`. Bands are the pro value ± sampling noise.
 		// What it still misses comes from a gold lead that snowballs less than in the
 		// pros, and stays `test.fails` until #1926: the losers' fed players are shut
-		// down too often in the real pool, and the other pools have fewer aces and
-		// long streaks.
+		// down too often in the real pool, the other pools have fewer games with an ace,
+		// and the control one, fewer long streaks.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -407,6 +410,7 @@ describe.each(POOLS)(
 			const mean = (value: (p: (typeof plays)[number]) => number) =>
 				plays.reduce((sum, p) => sum + value(p), 0) / plays.length;
 			const firstBlood = () => plays.map((p) => p.firstBloodMinute ?? 99);
+			const percent = (part: number) => `${(part * 100).toFixed(1)} %`;
 
 			const metrics = {
 				"first blood median minute": () => at(firstBlood(), 0.5),
@@ -526,51 +530,51 @@ describe.each(POOLS)(
 				"holds",
 			);
 			band(
-				"K26 · at least 0.7 aces per game (pro 0.94)",
+				`K26 · at least ${ACES.perGame.min.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 				"aces per game",
-				{ min: 0.7 },
-				pool === "real" ? "holds" : "misses",
+				{ min: ACES.perGame.min },
+				pool === "control" || pool === "packaged" ? "misses" : "holds",
 			);
 			band(
-				"K26 · at most 1.2 aces per game (pro 0.94)",
+				`K26 · at most ${ACES.perGame.max.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 				"aces per game",
-				{ max: 1.2 },
+				{ max: ACES.perGame.max },
 				"holds",
 			);
 			band(
-				"K26 · an ace in at least 55 % of games (pro 68 %)",
+				`K26 · an ace in at least ${percent(ACES.games.min)} of games (pro ${percent(ACES.games.pro)})`,
 				"games with an ace",
-				{ min: 0.55 },
+				{ min: ACES.games.min },
 				pool === "real" ? "holds" : "misses",
 			);
 			band(
-				"K26 · an ace in at most 80 % of games (pro 68 %)",
+				`K26 · an ace in at most ${percent(ACES.games.max)} of games (pro ${percent(ACES.games.pro)})`,
 				"games with an ace",
-				{ max: 0.8 },
+				{ max: ACES.games.max },
 				"holds",
 			);
 			band(
-				"K27 · a streak of 5 or more in at least 75 % of games (pro 84 %)",
+				`K27 · a streak of 5 or more in at least ${percent(STREAKS.five.min)} of games (pro ${percent(STREAKS.five.pro)})`,
 				"games with a streak of 5+",
-				{ min: 0.75 },
-				pool === "real" ? "holds" : "misses",
+				{ min: STREAKS.five.min },
+				pool === "control" ? "misses" : "holds",
 			);
 			band(
-				"K27 · a streak of 5 or more in at most 90 % of games (pro 84 %)",
+				`K27 · a streak of 5 or more in at most ${percent(STREAKS.five.max)} of games (pro ${percent(STREAKS.five.pro)})`,
 				"games with a streak of 5+",
-				{ max: 0.9 },
+				{ max: STREAKS.five.max },
 				"holds",
 			);
 			band(
-				"K27 · a streak of 7 or more in at least 33 % of games (pro 43 %)",
+				`K27 · a streak of 7 or more in at least ${percent(STREAKS.seven.min)} of games (pro ${percent(STREAKS.seven.pro)})`,
 				"games with a streak of 7+",
-				{ min: 0.33 },
-				pool === "real" ? "holds" : "misses",
+				{ min: STREAKS.seven.min },
+				pool === "control" ? "misses" : "holds",
 			);
 			band(
-				"K27 · a streak of 7 or more in at most 50 % of games (pro 43 %)",
+				`K27 · a streak of 7 or more in at most ${percent(STREAKS.seven.max)} of games (pro ${percent(STREAKS.seven.pro)})`,
 				"games with a streak of 7+",
-				{ max: 0.5 },
+				{ max: STREAKS.seven.max },
 				"holds",
 			);
 		});

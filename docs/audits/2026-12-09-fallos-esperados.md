@@ -30,7 +30,7 @@ Cada fila es un fichero, el issue que lo cierra y cuántos sitios cubre. El test
 | `packages/core/match/calibration/calibration.test.ts` | #1951 | 1 | K19, primer inhibidor con el buff del barón y los mismos vivos en los dos equipos, pool real: 46,1 % en 4.000 partidas (pro 34,0 %; máximo, 4 errores típicos). Ya ocurría en E24 (43,5 %), pero el test jugaba 600 partidas (decisión del usuario del 22-12) |
 | `packages/core/match/calibration/calibration.test.ts` | #1916 | 1 | K31, mínimo de victorias del equipo del mid con Presión de línea 80 frente a 40: +0,71 pp en 12.000 pares (mínimo 1; error típico de 0,11). Sin E23 daba +0,81 (decisión del usuario del 22-12) |
 | `packages/core/match/calibration/play-mix.test.ts` | #1898 | 1 | K10, peleas 5 contra 5 que inicia engage: mediana de 2 (mínimo 3), sin contar las peleas pequeñas de la jungla (decisión del usuario del 21-12) |
-| `packages/core/match/calibration/calibration.test.ts` | #1926 | 5 | K25 a K27, jugadas especiales contra las timelines pro. Quien va ganando aprovecha su ventaja menos que en el pro. En el pool real sobran shutdowns por partida; en los otros tres faltan aces (partidas y media) y rachas de 5 y de 7. El resto de K23 a K27 pasa desde E25 (#540) |
+| `packages/core/match/calibration/calibration.test.ts` | #1926 | 5 | K25 a K27, jugadas especiales contra las timelines pro. Quien va ganando aprovecha su ventaja menos que en el pro. En el pool real sobran shutdowns por partida; en los otros tres faltan aces (partidas y media), y en el de control, rachas de 5 y de 7 (desde #1927, contra las 1.721 timelines). El resto de K23 a K27 pasa desde E25 (#540) |
 
 ## Cómo cambia
 

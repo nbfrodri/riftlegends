@@ -163,7 +163,7 @@ export const VISION_30: Record<Role, readonly [number, number, number]> = {
 	support: [126.6, 103, 150.5],
 };
 
-const { shutdowns } = timelines.kills;
+const { shutdowns, aces, streaks } = timelines.kills;
 const SHUTDOWN_GAMES = shutdowns.withBp / 10_000;
 /**
  * K25 (#540; user, 22-12): the pros' shutdowns by the simulation's rule, a
@@ -179,4 +179,22 @@ export const SHUTDOWNS = {
 		max: roundHalfEven(shutdowns.per100 * 55, 46) / 100,
 	},
 	games: { pro: SHUTDOWN_GAMES, min: (SHUTDOWN_GAMES * 90) / 97 },
+} as const;
+
+/** The limits of a band `[min, max]` around `was`, in proportion around `pro`. */
+const inProportion = (pro: number, was: number, [min, max]: [number, number]) =>
+	({ pro, min: (pro * min) / was, max: (pro * max) / was }) as const;
+/**
+ * K26 and K27 (#1927; user, 22-12): the pros' aces and streaks in the 1,721
+ * timelines, by the simulation's rules. The reference until then was a sample
+ * of 317 games (0.94 aces, 68 % of games with one; 84 and 43 % with a streak
+ * of 5 and 7); its bands keep their proportions around the new values.
+ */
+export const ACES = {
+	perGame: inProportion(aces.total / aces.games, 0.94, [0.7, 1.2]),
+	games: inProportion(aces.withBp / 10_000, 0.68, [0.55, 0.8]),
+} as const;
+export const STREAKS = {
+	five: inProportion(streaks.fiveBp / 10_000, 0.84, [0.75, 0.9]),
+	seven: inProportion(streaks.sevenBp / 10_000, 0.43, [0.33, 0.5]),
 } as const;
