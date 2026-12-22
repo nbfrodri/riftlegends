@@ -82,6 +82,8 @@ const slow: Record<string, string[]> = {
 		// The whole real content loaded, saved and read back; a real sample formatted
 		// as the report: ~0.6 s idle, past 5 s under load (#1781).
 		"packages/core/career/saved-career-real.test.ts",
+		// Creates careers with the whole real content and reads one back (#993).
+		"packages/core/career/meta-state.test.ts",
 		"packages/core/test/calibration-report-coverage.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
