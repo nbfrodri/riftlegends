@@ -29,6 +29,8 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		await openStaff(page);
 		const coach = (await post("Head coach").innerText()).trim();
 		const assistant = (await post("Assistant coach").innerText()).trim();
+		// The live region is there before the first change, for it to be read.
+		await expect(page.getByRole("main").getByRole("status")).toHaveCount(1);
 		await post("Head coach").press("Enter");
 		await page
 			.getByRole("option", { name: new RegExp(`^${assistant} `) })

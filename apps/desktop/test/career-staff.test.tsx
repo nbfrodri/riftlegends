@@ -189,6 +189,76 @@ it("does not offer an analyst another analyst's place: they are the same", async
 	expect(screen.getByText("Todo tu staff tiene puesto.")).toBeTruthy();
 });
 
+const ANALYSTS = [
+	...STAFF,
+	member("Eve", { role: "analyst" }, 65),
+	member("Fay", { role: "analyst" }, 55),
+];
+
+it("says the analysts' post is empty only when none is left", async () => {
+	const { user } = await openStaff(ANALYSTS);
+	const choose = async (selector: string, name: RegExp) => {
+		await user.click(await screen.findByRole("combobox", { name: selector }));
+		await user.click(await screen.findByRole("option", { name }));
+	};
+	const says = (text: string) =>
+		waitFor(() => expect(screen.getByRole("status").textContent).toBe(text));
+	await choose("Psicólogo", /^Cy/);
+	await says("Cy pasa a Psicólogo.");
+	await waitFor(() => expect(holder("Analista 3")).toBe("Vacío"));
+	const [first, second] = [holder("Analista 1"), holder("Analista 2")];
+	await choose("Analista 1", /^Vacío/);
+	await says(`${first} se queda sin puesto.`);
+	await waitFor(() => expect(holder("Analista 1")).toBe(second));
+	await choose("Analista 1", /^Vacío/);
+	await says(
+		`El puesto de Analista queda vacío. ${second} se queda sin puesto.`,
+	);
+});
+
+it("takes no other change until it shows the last one", async () => {
+	const { user, core } = await openStaff(ANALYSTS);
+	await screen.findByRole("combobox", { name: "Analista 3" });
+	const [first, second, third] = [1, 2, 3].map((n) => holder(`Analista ${n}`));
+	const query = core.query.getMockImplementation();
+	if (!query) throw new Error("The core does not answer");
+	let release = () => {};
+	const held = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	core.query.mockImplementation(async (request) => {
+		if (request.kind === "content.database") await held;
+		return query(request);
+	});
+	await user.click(post("Analista 1"));
+	await user.click(await screen.findByRole("option", { name: "Vacío" }));
+	// Saved, but the screen still shows who was there.
+	await screen.findByText(`${first} se queda sin puesto.`);
+	expect(holder("Analista 1")).toBe(first);
+	await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+	const sent = core.send.mock.calls.length;
+	await user.click(post("Analista 2"));
+	expect(screen.queryByRole("listbox")).toBeNull();
+	expect(post("Analista 2").getAttribute("aria-readonly")).toBe("true");
+	// Not disabled: the keyboard keeps its place.
+	expect(post("Analista 2").hasAttribute("disabled")).toBe(false);
+	expect(core.send.mock.calls).toHaveLength(sent);
+
+	release();
+	await waitFor(() => expect(holder("Analista 1")).toBe(second));
+	await user.click(post("Analista 1"));
+	await user.click(await screen.findByRole("option", { name: "Vacío" }));
+	await waitFor(() => expect(holder("Analista 1")).toBe(third));
+});
+
+it("has its live region from the start, for the first change to be read", async () => {
+	await openStaff();
+	await screen.findByRole("combobox", { name: "Head coach" });
+	const status = screen.getByRole("status");
+	expect(status.textContent).toBe("");
+	expect(status.className).not.toMatch(/hidden/);
+});
+
 it("keeps who was there and says why when the core refuses", async () => {
 	const { user, core } = await openStaff();
 	await user.click(await screen.findByRole("combobox", { name: "Head coach" }));
