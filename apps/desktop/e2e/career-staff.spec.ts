@@ -1,0 +1,113 @@
+import type { Page } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
+import { expect, test } from "./fixtures";
+import { careerWithStaff, misfits, openTeamStaff } from "./team-staff-flow";
+
+// Plan 29, U6–U8 (#1441): Carrera > Staff, with the real core and content.
+
+const openStaff = (page: Page) =>
+	page.getByRole("button", { name: "Staff", exact: true }).click();
+
+test("the assistant promoted to head coach stays there in every view, the next day and after reopening", async ({
+	playwright,
+}, testInfo) => {
+	const { app, page } = await careerWithStaff(playwright, {
+		profileDir: testInfo.outputPath("profile"),
+		systemLocale: "en-US",
+		full: "Hanwha Life Esports",
+		none: "Dplus Kia",
+		keep: ["Gen.G"],
+	});
+	try {
+		const post = (name: string) => page.getByRole("combobox", { name });
+		await openStaff(page);
+		const coach = (await post("Head coach").innerText()).trim();
+		const assistant = (await post("Assistant coach").innerText()).trim();
+		await post("Head coach").press("Enter");
+		await page
+			.getByRole("option", { name: new RegExp(`^${assistant} `) })
+			.click();
+		await expect(post("Head coach")).toHaveText(assistant);
+		await expect(post("Head coach")).toBeFocused();
+		await expect(post("Assistant coach")).toHaveText("Empty");
+		await expect(
+			page.getByText(
+				`${assistant} moves to Head coach. The Assistant coach post is now empty. ${coach} is left without a post.`,
+			),
+		).toBeVisible();
+
+		// The club's own page and its card in the Database say the same.
+		const promoted = page
+			.getByRole("main")
+			.getByRole("button", {
+				name: new RegExp(`^${assistant}\\b.*Head coach`),
+			});
+		await openTeamStaff(page, "Gen.G");
+		await expect(promoted).toBeVisible();
+		await page.getByRole("button", { name: "Database", exact: true }).click();
+		await page.getByRole("radio", { name: "Teams" }).check({ force: true });
+		await expect(promoted).toBeVisible();
+
+		// A day later, with the season's first meeting closed.
+		const date = page.getByRole("complementary").locator("time");
+		const before = await date.getAttribute("datetime");
+		await page.getByRole("button", { name: "One day" }).click();
+		await page
+			.getByRole("dialog", { name: "Board meeting" })
+			.getByRole("button", { name: "Close" })
+			.click();
+		await page.getByRole("button", { name: "One day" }).click();
+		await expect(date).not.toHaveAttribute("datetime", before ?? "");
+		await openStaff(page);
+		await expect(post("Head coach")).toHaveText(assistant);
+
+		await page.getByRole("button", { name: "Main menu" }).click();
+		await enterCareer(app, () =>
+			page
+				.getByRole("region", { name: "Career" })
+				.getByRole("button", { name: "Continue" })
+				.click(),
+		);
+		await openStaff(page);
+		await expect(post("Head coach")).toHaveText(assistant);
+	} finally {
+		await app.close();
+	}
+});
+
+test("eleven people fit from 1280x720 up, in the screen, its selectors and the sidebar", async ({
+	playwright,
+}, testInfo) => {
+	const { app, page } = await careerWithStaff(playwright, {
+		profileDir: testInfo.outputPath("profile"),
+		systemLocale: "es-ES",
+		full: "Gen.G",
+		none: "Dplus Kia",
+		keep: [],
+	});
+	try {
+		const main = page.getByRole("main");
+		await openStaff(page);
+		await expect(main.getByRole("combobox")).toHaveCount(11);
+		for (const [width, height] of [
+			[1280, 720],
+			[1366, 768],
+			[1920, 1080],
+		] as const) {
+			await page.setViewportSize({ width, height });
+			expect(await misfits(main), `${width}x${height}`).toEqual([]);
+			expect(
+				await misfits(page.getByRole("complementary")),
+				`sidebar at ${width}x${height}`,
+			).toEqual([]);
+		}
+		await page.setViewportSize({ width: 1280, height: 720 });
+		// The last coach's selector opens inside the window.
+		await main.getByRole("combobox", { name: /\(Support\)$/ }).click();
+		const list = page.getByRole("listbox");
+		await expect(list.getByRole("option")).toHaveCount(12);
+		await expect(list).toBeInViewport({ ratio: 1 });
+	} finally {
+		await app.close();
+	}
+});

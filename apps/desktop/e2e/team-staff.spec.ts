@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { careerWithStaff, openTeamStaff } from "./team-staff-flow";
+import { careerWithStaff, misfits, openTeamStaff } from "./team-staff-flow";
 
 // #1935: the Staff view of the team page. Its worst case is a team with its
 // eleven posts covered; the usual one has two people.
@@ -16,22 +16,6 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 	});
 	try {
 		const main = page.getByRole("main");
-		/** What scrolls, spills out of its card or reads cut in the page. */
-		const misfits = () =>
-			main.evaluate((root) =>
-				[root, ...root.querySelectorAll("*")]
-					.filter((el) => {
-						const { overflowX, overflowY } = getComputedStyle(el);
-						const box =
-							el.matches("button") || /auto|scroll/.test(overflowX + overflowY);
-						return (
-							((box || el.matches(".truncate")) &&
-								el.scrollWidth > el.clientWidth + 1) ||
-							(box && el.scrollHeight > el.clientHeight + 1)
-						);
-					})
-					.map((el) => el.textContent),
-			);
 		const coaches = main.getByRole("list", { name: "Position coaches" });
 
 		await openTeamStaff(page, "Gen.G");
@@ -43,7 +27,7 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 				.getByRole("button", { name: /^Lyn / })
 				.getByText("Mentality", { exact: true }),
 		).toBeVisible();
-		expect(await misfits()).toEqual([]);
+		expect(await misfits(main)).toEqual([]);
 
 		// A vacant post stays small: one person's spare room is not for it.
 		await page.setViewportSize({ width: 1920, height: 1080 });
@@ -63,7 +47,7 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 		await openTeamStaff(page, "Hanwha Life Esports");
 		await expect(coaches.getByRole("button")).toHaveCount(5);
 		await expect(main.getByText("Not hired")).toHaveCount(0);
-		expect(await misfits()).toEqual([]);
+		expect(await misfits(main)).toEqual([]);
 
 		const support = coaches.getByRole("button").last();
 		await support.click();
