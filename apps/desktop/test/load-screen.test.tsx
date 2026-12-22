@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -797,5 +798,215 @@ test("B4: the copies speak English too", async () => {
 		within(confirm).getByText(
 			"The career goes back to Feb 1, 2026. The current one is kept as a safety backup, so this can be undone.",
 		),
+	).toBeTruthy();
+});
+
+/** A closed career at 10 Mar 2026 with a monthly copy of 1 Feb 2026. */
+function withCopy(ironman = false) {
+	const id = careers.create({ name: "Forge 2026", ironman })[0] as string;
+	careers.backup(id, "month-2026-02", "2026-02-01", "2026-11-20T10:00:00Z");
+	careers.played(id, "2026-03-10");
+	return id;
+}
+
+const backupsOf = async (
+	library: ReturnType<typeof careers.apis>["careers"],
+	id: string,
+) => {
+	const listed: { ok: boolean; backups?: { copy: string }[] } =
+		await library.backups(id);
+	return listed.backups?.map(({ copy }) => copy);
+};
+
+// #1830: what the confirmation says is what the restore then does.
+const damage = {
+	name: { es: "Carrera dañada", en: "Damaged career" },
+	button: { es: "Restaurar copia", en: "Restore a backup" },
+	es: "La carrera vuelve al 1 feb 2026. La actual está dañada y no se guarda, así que no se puede deshacer.",
+	en: "The career goes back to Feb 1, 2026. The current one is damaged and is not kept, so this cannot be undone.",
+};
+const CONFIRMATIONS = [
+	{
+		career: "a sound career",
+		ironman: false,
+		change: () => {},
+		name: { es: "Forge 2026", en: "Forge 2026" },
+		button: { es: "Copias", en: "Backups" },
+		es: "La carrera vuelve al 1 feb 2026. La actual se guarda como copia de seguridad, así que se puede deshacer.",
+		en: "The career goes back to Feb 1, 2026. The current one is kept as a safety backup, so this can be undone.",
+		keeps: true,
+		undo: { ok: true },
+	},
+	{
+		career: "a career of a newer version",
+		ironman: false,
+		change: careers.tooNew,
+		name: { es: "Forge 2026", en: "Forge 2026" },
+		button: { es: "Copias", en: "Backups" },
+		es: "La carrera vuelve al 1 feb 2026. La actual se guarda como copia de seguridad, pero solo podrás volver a ella cuando actualices el juego.",
+		en: "The career goes back to Feb 1, 2026. The current one is kept as a safety backup, but you can only go back to it after updating the game.",
+		keeps: true,
+		undo: { ok: false, error: { code: "career-too-new", params: {} } },
+	},
+	{
+		career: "a damaged career",
+		ironman: false,
+		change: careers.damaged,
+		...damage,
+		keeps: false,
+		undo: { ok: false, error: { code: "unknown-backup", params: {} } },
+	},
+	{
+		career: "a damaged ironman career",
+		ironman: true,
+		change: careers.damaged,
+		...damage,
+		keeps: false,
+		undo: { ok: false, error: { code: "ironman", params: {} } },
+	},
+] as const;
+
+test.each(CONFIRMATIONS)(
+	"I1: the confirmation says whether restoring $career can be undone",
+	async ({ ironman, change, name, button, es, en, keeps, undo }) => {
+		const id = withCopy(ironman);
+		change(id);
+
+		const english = await openLoad({ locale: "en-US" });
+		let dialog = await openBackups(english.user, name.en, button.en);
+		await english.user.click(
+			await within(dialog).findByRole("button", { name: "Restore" }),
+		);
+		expect(
+			(await screen.findByRole("alertdialog", { name: /^Restore the/ }))
+				.textContent,
+		).toContain(en);
+		cleanup();
+
+		const { user, careers: library } = await openLoad();
+		dialog = await openBackups(user, name.es, button.es);
+		await user.click(
+			await within(dialog).findByRole("button", { name: "Restaurar" }),
+		);
+		const confirm = await screen.findByRole("alertdialog", {
+			name: /^¿Restaurar/,
+		});
+		expect(confirm.textContent).toContain(es);
+
+		await user.click(
+			within(confirm).getByRole("button", { name: "Restaurar" }),
+		);
+		await screen.findByRole("heading", { name: "Inicio", level: 1 });
+		const copies = await backupsOf(library, id);
+		if (!ironman) expect(copies?.includes("safety")).toBe(keeps);
+		expect(await library.restore(id, "safety")).toEqual(undo);
+	},
+);
+
+test("I1: a damaged ironman career whose copies are damaged too says none can be restored", async () => {
+	const id = withCopy(true);
+	const copy = new DatabaseSync(
+		join(careers.folder(), "backups", id, "month-2026-02.sqlite"),
+	);
+	copy.exec("UPDATE state SET state = '{}'");
+	copy.close();
+	careers.damaged(id);
+	const { user } = await openLoad();
+	const dialog = await openBackups(user, "Carrera dañada", "Restaurar copia");
+	expect(
+		await within(dialog).findByText(
+			"No hay ninguna copia que se pueda restaurar.",
+		),
+	).toBeTruthy();
+	expect(within(dialog).queryByText("Aún no hay copias.")).toBeNull();
+});
+
+/** «Cargar» with a restore the host only answers after `release`. */
+async function restoring() {
+	const id = withCopy();
+	careers.backup(id, "month-2026-03", "2026-03-01", "2026-11-21T10:00:00Z");
+	const apis = careers.apis();
+	const restore = apis.careers.restore.getMockImplementation();
+	const { promise, resolve: release } = Promise.withResolvers<void>();
+	apis.careers.restore.mockImplementation(async (career, copy) => {
+		await promise;
+		return restore?.(career, copy) as never;
+	});
+	const { user } = await openLoad({ apis });
+	const dialog = await openBackups(user, "Forge 2026");
+	const copy = within(dialog).getByRole("listitem", { name: "1 feb 2026" });
+	await user.click(within(copy).getByRole("button", { name: "Restaurar" }));
+	await user.dblClick(
+		within(
+			await screen.findByRole("alertdialog", { name: /^¿Restaurar/ }),
+		).getByRole("button", { name: "Restaurar" }),
+	);
+	await waitFor(() =>
+		expect(within(dialog).getByRole("status").textContent).toBe(
+			"Restaurando la copia",
+		),
+	);
+	return { id, user, dialog, library: apis.careers, release };
+}
+
+test("I2: while a copy is restored nothing else in the dialog acts and Escape keeps it open", async () => {
+	const { id, user, dialog, library, release } = await restoring();
+	const buttons = within(dialog).getAllByRole("button");
+	expect(buttons.map((button) => button.textContent)).toEqual([
+		"Restaurar",
+		"Restaurar",
+		"Cerrar",
+	]);
+	for (const button of buttons) {
+		expect(button.matches(":disabled, [aria-disabled=true]")).toBe(true);
+		await user.click(button);
+	}
+	expect(dialog.contains(document.activeElement)).toBe(true);
+	await user.keyboard("{Escape}");
+	expect(screen.getAllByRole("alertdialog")).toEqual([dialog]);
+	expect(within(dialog).getByRole("status").textContent).toBe(
+		"Restaurando la copia",
+	);
+
+	release();
+	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+	expect(library.restore.mock.calls).toEqual([[id, "month-2026-02"]]);
+});
+
+test("I2: a restore that fails says why, and the dialog acts and closes again", async () => {
+	const { id, user, dialog, library, release } = await restoring();
+	rmSync(join(careers.folder(), "backups", id), { recursive: true });
+	release();
+	expect((await within(dialog).findByRole("alert")).textContent).toBe(
+		"Esa copia ya no existe o no se puede leer.",
+	);
+	expect(within(dialog).getByRole("status").textContent).toBe("");
+	expect(
+		within(dialog)
+			.getAllByRole("button")
+			.some((button) => button.matches(":disabled, [aria-disabled=true]")),
+	).toBe(false);
+	await user.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+	expect(library.restore).toHaveBeenCalledOnce();
+});
+
+test("B5: a restored damaged career opens even if its copies are slow to read", async () => {
+	const id = withCopy();
+	careers.damaged(id);
+	const apis = careers.apis();
+	const { user } = await openLoad({ apis });
+	const dialog = await openBackups(user, "Carrera dañada", "Restaurar copia");
+	await user.click(
+		await within(dialog).findByRole("button", { name: "Restaurar" }),
+	);
+	apis.careers.backups.mockImplementation(() => new Promise(() => {}) as never);
+	await user.click(
+		within(
+			await screen.findByRole("alertdialog", { name: /^¿Restaurar/ }),
+		).getByRole("button", { name: "Restaurar" }),
+	);
+	expect(
+		await screen.findByRole("heading", { name: "Inicio", level: 1 }),
 	).toBeTruthy();
 });
