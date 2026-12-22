@@ -11,10 +11,15 @@ import {
 	AlertDialogTrigger,
 } from "@rift-legends/ui-kit/components/alert-dialog";
 import { Button } from "@rift-legends/ui-kit/components/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
-import { useCareerBackups, useCareerHealth, useRestoreBackup } from "./careers";
+import {
+	useCareerBackups,
+	useCareerHealth,
+	useRefreshCareers,
+	useRestoreBackup,
+} from "./careers";
 import { Fact, formatGameDate, formatMoment } from "./fact";
 
 // «Copias» (plan 28, B4 and B5): the copies of a career it may restore, each
@@ -142,6 +147,14 @@ export function BackupsDialog({
 	const restore = useRestoreBackup();
 	const restoring = restore.isPending;
 	const copies = backups.data;
+
+	// Not while it is open: the career's row changes, and its dialog with it.
+	// The answer may also come once closed.
+	const refresh = useRefreshCareers();
+	const foundDamage = !open && health.data === "damaged";
+	useEffect(() => {
+		if (foundDamage) void refresh();
+	}, [foundDamage, refresh]);
 
 	const body = (
 		<div className="mt-4 flex flex-col gap-2">

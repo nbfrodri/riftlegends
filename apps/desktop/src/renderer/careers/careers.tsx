@@ -325,6 +325,15 @@ export function useCareerHealth(id: string, enabled: boolean) {
 	});
 }
 
+/** Reads the list again: a career of it is not as it was listed. */
+export function useRefreshCareers() {
+	const client = useQueryClient();
+	return useCallback(
+		() => client.invalidateQueries({ queryKey: careersKey, exact: true }),
+		[client],
+	);
+}
+
 /** Puts a copy in the career's place; a sound one becomes the safety copy (B4). */
 export function useRestoreBackup() {
 	const careers = useCareersApi();
