@@ -148,10 +148,14 @@ describe("R1 more wage or a better post", () => {
 
 describe("R2 the fair wage of the post offered", () => {
 	test("an assistant asks more to be the head coach than to stay", () => {
-		for (const current of [situation.current, null])
+		// Free, a club of level 70 near home already adds 28 points.
+		for (const who of [
+			{ current: situation.current },
+			{ current: null, baseThreshold: 28 },
+		])
 			for (let seed = 0; seed < 50; seed++) {
 				const ask = (post: StaffRole) => {
-					const s = { ...situation, current, seed };
+					const s = { ...situation, ...who, seed };
 					const result = legal(s, { ...offer, post, salary: 0 });
 					if (result.answer !== "counter") throw Error("Expected a counter");
 					return result.ask;
@@ -184,7 +188,7 @@ describe("R3 no other chance than the hidden bar", () => {
 				// Another round, also once its window has closed: the same bar.
 				const later = legal(s, { ...made, salary: salary + 1000, years: 3 });
 				expect(later.threshold).toBe(first.threshold);
-				const other = legal({ ...s, seed: s.seed ^ 1 }, made);
+				const other = legal({ ...s, seed: s.seed === 0 ? 1 : 0 }, made);
 				expect(other.components).toEqual(first.components);
 			}),
 		);

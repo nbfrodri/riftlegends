@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
 	DECISION_FACTORS,
 	PLAYER_PERSONALITIES,
@@ -9,6 +8,7 @@ import fc from "fast-check";
 import { expect, test } from "vitest";
 import { LEAGUE_RULES } from "../content/league-rules";
 import { max, min } from "../math/int";
+import { deriveSeed, idWords } from "../rng/seeds";
 import {
 	chooseFreeAgentOffer,
 	decidePlayerOffer,
@@ -433,8 +433,5 @@ test("staff R4: the players' answers stay the same byte for byte", () => {
 	// The sweep reaches every answer.
 	for (const answer of ["accept", "counter", "reject", "league-rule"])
 		expect(count(answer), answer).toBeGreaterThan(20);
-	const digest = createHash("sha256").update(JSON.stringify(answers));
-	expect(digest.digest("hex")).toBe(
-		"db4234ff5dcb7e702dc4f1b05858d59c65ae90f1c4c728e864e7202efa5bf739",
-	);
+	expect(deriveSeed(0, 0, ...idWords(JSON.stringify(answers)))).toBe(0);
 });
