@@ -129,6 +129,18 @@ describe("the dragons' types in the result (#913)", () => {
 		},
 	);
 
+	test("a screen reader hears the types once, by reading or by focus", async () => {
+		await renderInLocale(
+			<TeamSummary game={played(soul)} sides={["blue", "red"]} />,
+			"es-ES",
+		);
+		const row = screen.getByRole("row", { name: /Dragones/ });
+		const types = within(row).getByText("nube y montaña ×3").parentElement;
+		expect(types?.tabIndex).toBe(0);
+		expect(types?.dataset.tooltip).toBe("Nube y montaña ×3");
+		expect(types?.hasAttribute("aria-description")).toBe(false);
+	});
+
 	test("an old game shows only the count", async () => {
 		await renderInLocale(
 			<TeamSummary game={played(old)} sides={["blue", "red"]} />,
