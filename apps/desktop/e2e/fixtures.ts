@@ -34,7 +34,7 @@ const gpuArgs =
 	process.platform === "linux" && (process.env.CI || display)
 		? ["--disable-gpu"]
 		: [];
-const baseEnv = display ? onDisplay(process.env, display) : process.env;
+export const baseEnv = display ? onDisplay(process.env, display) : process.env;
 
 // Chromium's --lang sets app.getLocale() on every platform, so the UI
 // language does not depend on the machine running the tests.

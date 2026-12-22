@@ -30,6 +30,8 @@ export interface SavedCareer {
 	readonly content: string;
 	readonly state: string;
 	readonly series: Iterable<SeriesRow>;
+	/** The year of the first season its facts tell, when its file is read. */
+	readonly firstSeason?: number | undefined;
 }
 
 const careerOf = ({ career }: CareerState): Career => {
@@ -90,10 +92,16 @@ export function saveCareer(
 }
 
 /** What a saved career's JSON gives back, before the host checks it (#966). */
-export const parseCareer = ({ content, state, series }: SavedCareer) => ({
+export const parseCareer = ({
+	content,
+	state,
+	series,
+	firstSeason,
+}: SavedCareer) => ({
 	content: readState(content),
 	state: readState(state),
 	records: readRecords(series),
+	firstSeason,
 });
 
 /**

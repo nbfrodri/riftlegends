@@ -1,7 +1,7 @@
 import { mkdir, readFile, rmdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isWayland } from "../src/main/window";
-import { expect, launchApp, test } from "./fixtures";
+import { baseEnv, expect, launchApp, test } from "./fixtures";
 import { installTestCache } from "./test-cache";
 
 // #933: Electron paints a window white until its page paints, and the page was
@@ -200,7 +200,7 @@ test("the window opens dark on the loading screen and keeps it until the menu", 
 		// Until the page paints, the window shows the canvas colour, not white.
 		expect.soft(background?.toLowerCase()).toBe(token(tokens, "canvas"));
 		// Off Wayland it only shows once the page has painted.
-		if (!isWayland(process.platform, process.env))
+		if (!isWayland(process.platform, baseEnv))
 			expect.soft(paintedBeforeShow).toBe(true);
 		// The first frame painted is the loading screen, with its card.
 		expect.soft(painted?.white).toBeLessThan(0.01);

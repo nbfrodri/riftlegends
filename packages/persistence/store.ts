@@ -83,6 +83,8 @@ interface LoadedCareer {
 	 * the host checks them all.
 	 */
 	readonly series: readonly SeriesRow[];
+	/** The year of the first season, so the host can tell a closed one is lost. */
+	readonly firstSeason: number | undefined;
 	readonly last: LastCommand;
 }
 
@@ -286,6 +288,19 @@ function boardFacts(db: DatabaseSync) {
 		.map((row) => factOf(row.fact));
 }
 
+/**
+ * The year of the first season the career created. It is among its first
+ * facts, so this reads no further into a long career.
+ */
+const firstSeason = (db: DatabaseSync) => {
+	const row = db
+		.prepare(
+			"SELECT fact FROM facts WHERE type = 'season.created' ORDER BY position LIMIT 1",
+		)
+		.get();
+	return row && z.int().parse(factOf(row.fact).year);
+};
+
 const load = (db: DatabaseSync): LoadedCareer => {
 	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
 	const content = z
@@ -333,6 +348,7 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		boardFacts: series.some(({ id }) => /^\d/.test(id)) ? boardFacts(db) : [],
 		state: state.state,
 		series,
+		firstSeason: firstSeason(db),
 		last: {
 			expectedPosition: state.last_expected,
 			key: state.last_key,

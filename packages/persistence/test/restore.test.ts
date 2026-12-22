@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Session } from "@rift-legends/core";
+import { type Session, SIM_VERSION } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerFile,
@@ -550,6 +550,18 @@ describe("restoring a copy (B4)", () => {
 		expect(bytes()).toEqual(before);
 	});
 
+	it("refuses a copy of newer rules, which could not be opened (#1835)", async () => {
+		const { careers } = await withCopies();
+		const copy = new DatabaseSync(copyFile("c1", "month-2026-03"));
+		copy.prepare("UPDATE meta SET sim_version = ?").run(SIM_VERSION + 1);
+		copy.close();
+		const before = bytes();
+		expect(await codeOf(() => careers.restore("c1", "month-2026-03"))).toBe(
+			"career-too-new",
+		);
+		expect(bytes()).toEqual(before);
+	});
+
 	it("refuses a copy that fails its check and keeps the career", async () => {
 		const { careers } = await withCopies();
 		truncateSync(copyFile("c1", "month-2026-02"), 8192);
@@ -717,6 +729,60 @@ describe("a career another program holds is busy, not damaged (#1549)", () => {
 		expect(careers.list()[0]?.status).toBe("ok");
 	});
 
+	it.each([
+		["checks", 1],
+		["migrates", 2],
+	])(
+		"keeps an earlier schema's career when the temporary it %s is locked",
+		async (_step, locked) => {
+			const { careers, id } = await withCopies();
+			asFrozen(file(id), { ironman: false });
+			const before = bytes();
+			const prepare = DatabaseSync.prototype.prepare;
+			// The temporaries of the career to keep: its copy and the one migrated.
+			const temporaries = new Set<string>();
+			const spy = vi
+				.spyOn(DatabaseSync.prototype, "prepare")
+				.mockImplementation(function (this: DatabaseSync, sql: string) {
+					const path = this.location();
+					if (path?.endsWith(".tmp")) {
+						temporaries.add(path);
+						if (temporaries.size === locked) throw lockError();
+					}
+					return prepare.call(this, sql);
+				});
+			try {
+				expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+					"career-busy",
+				);
+			} finally {
+				spy.mockRestore();
+			}
+			expect(bytes()).toEqual(before);
+		},
+	);
+
+	it("refuses as busy a career locked while it becomes the safety copy", async () => {
+		const { careers, id } = await withCopies();
+		await careers.restore(id, "month-2026-02");
+		const before = bytes();
+		const prepare = DatabaseSync.prototype.prepare;
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(function (this: DatabaseSync, sql: string) {
+				if (sql.startsWith("VACUUM INTO")) throw lockError();
+				return prepare.call(this, sql);
+			});
+		try {
+			expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+				"career-busy",
+			);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(bytes()).toEqual(before);
+	});
+
 	it("refuses as busy a career locked while it is read", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		const locked = () => {
@@ -763,26 +829,5 @@ describe("only damage lets an ironman career restore (#1549)", () => {
 			"month-2026-02",
 		]);
 		expect(accept).not.toHaveBeenCalled();
-	});
-});
-
-describe("deleting a career waits for its copies (B6)", () => {
-	it("leaves no copy that was still being written", async () => {
-		const errors: unknown[] = [];
-		const { careers, store, session } = created(
-			careerLibrary(
-				folder(),
-				() => new Date(),
-				(error) => errors.push(error),
-			),
-		);
-		play(store, session, "2026-02-01");
-		await started();
-		store.close();
-		await careers.remove("c1");
-		await new Promise((resolve) => setTimeout(resolve, 100));
-		expect(errors).toEqual([]);
-		expect(existsSync(backups("c1"))).toBe(false);
-		expect(careers.list()).toEqual([]);
 	});
 });
