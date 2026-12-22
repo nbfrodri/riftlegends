@@ -131,9 +131,10 @@ function finish(
  * towers, then a baron, as often as the pros do (#1254), or an elder, then
  * the rest. The draw that leaves the baron stands with nothing else to take:
  * the pros take nothing after 30 % of the fights won by two with the first one
- * up. Going for it then took 0.42 barons a minute from 20:00 against their
- * 0.28. With the base open the pros end it: they take 0.10 barons a game with
- * it open, and the sim took 0.26 going for the baron first (#1474).
+ * up, and going for it then left 45.8 % of the games with two barons or more
+ * against their 36.1 %. With the base open the pros end it: they take 0.10
+ * barons a game with it open, and the sim took 0.26 going for the baron first
+ * (#1474).
  */
 function goal(
 	state: MatchState,
