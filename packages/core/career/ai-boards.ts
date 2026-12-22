@@ -1,10 +1,7 @@
-import { careerFacts, competitionFacts } from "@rift-legends/contracts";
-import { stageKey } from "../competition/stage-model";
 import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
 import {
 	type BoardSeason,
-	type BoardStage,
 	boardObjectives,
 	resolveObjectives,
 } from "./objectives";
@@ -16,7 +13,10 @@ import {
 	TRUST_MAX,
 } from "./sacking";
 
-type Clubs = Pick<Career, "team" | "sacked" | "managers" | "sacking">;
+export type BoardClubs = Pick<
+	Career,
+	"team" | "sacked" | "managers" | "sacking"
+>;
 
 /** The club's verdicts and the decision for its current manager, if any. */
 export interface AiBoard {
@@ -114,7 +114,7 @@ export function startBoard(season: BoardSeason, team: string): AiBoard {
 /** The team's objectives stay with the club. Only its manager's stint counts for trust. */
 export function reviewAiBoards(
 	season: BoardSeason | undefined,
-	clubs: Clubs,
+	clubs: BoardClubs,
 	boards: ReadonlyMap<string, AiBoard> = new Map(),
 ) {
 	const result = new Map<string, AiBoard>();
@@ -161,138 +161,4 @@ export function applyAiVerdicts(
 		return { ...manager, team: null };
 	});
 	return { managers, aiBoards, vacancies, facts };
-}
-
-/** The AI stint starts when the user leaves, even at a previously AI-led club. */
-function resetTenure(managers: Career["managers"], team: string, year: number) {
-	return managers.map((manager) =>
-		manager.team === team && manager.since < year
-			? { ...manager, since: year }
-			: manager,
-	);
-}
-
-/** Rebuild standings and international places up to a season or activation boundary. */
-function resultsAt(
-	season: BoardSeason,
-	year: number,
-	facts: readonly Emitted[],
-) {
-	const stages = new Map<string, BoardStage>();
-	const qualifications = new Map<string, Emitted>();
-	for (const row of facts) {
-		const fact = competitionFacts.schema.safeParse(row).data;
-		if (fact?.type === "competition.stageFinished") {
-			stages.set(stageKey(fact), {
-				done: true,
-				standings: { rows: fact.standings },
-			});
-		} else if (fact?.type === "competition.qualified") {
-			qualifications.set(String(fact.position), fact);
-		}
-	}
-	return { ...season, year, stages, qualifications };
-}
-
-/** Recover the start year in saves that kept the previous manager tenure. */
-function restoredTenures(
-	managers: Career["managers"],
-	facts: readonly Emitted[],
-	year: number,
-) {
-	for (const row of facts) {
-		if (row.type !== "career.offerAccepted") continue;
-		const fact = careerFacts.schema.safeParse(row).data;
-		if (fact?.type === "career.offerAccepted")
-			managers = resetTenure(managers, fact.from, year);
-	}
-	return managers;
-}
-
-/** Who each club still vacant sacked: the save does not keep it (D1). */
-function restoreDismissals(
-	aiBoards: Map<string, AiBoard>,
-	managers: Career["managers"],
-	facts: readonly Emitted[],
-) {
-	const managed = new Set(managers.map(({ team }) => team));
-	for (const row of facts) {
-		if (row.type !== "career.managerLeft" || row.reason !== "sacked") continue;
-		const fact = careerFacts.schema.safeParse(row).data;
-		if (fact?.type !== "career.managerLeft" || !fact.team) continue;
-		const board = aiBoards.get(fact.team);
-		if (board && !managed.has(fact.team))
-			aiBoards.set(fact.team, { ...board, dismissed: fact.manager });
-	}
-	return aiBoards;
-}
-
-/**
- * The boards as they were when their managers took over this season (D1). In
- * saves from before #1761, without hirings, that was when the user left.
- */
-function restoreStarts(
-	season: BoardSeason,
-	managers: Career["managers"],
-	current: readonly Emitted[],
-	boards: ReadonlyMap<string, AiBoard> | undefined,
-) {
-	const started = new Map(boards);
-	const start = (team: string, n: number) => {
-		const before = resultsAt(season, season.year, current.slice(0, n));
-		started.set(team, startBoard(before, team));
-	};
-	const facts = current.map((row) => careerFacts.schema.safeParse(row).data);
-	facts.forEach((fact, n) => {
-		if (fact?.type !== "career.offerAccepted") return;
-		const manager = managers.find(({ team }) => team === fact.from);
-		if (manager?.since === season.year) start(fact.from, n);
-	});
-	// A hiring says who holds the club, whenever the user moved.
-	facts.forEach((fact, n) => {
-		if (fact?.type === "career.managerHired") start(fact.team, n);
-	});
-	return started;
-}
-
-/** Only the last closed season and the current one can affect the decision. */
-export function restoreAiBoards(
-	season: BoardSeason | undefined,
-	clubs: Clubs,
-	facts: readonly Emitted[],
-) {
-	let { managers } = clubs;
-	if (!season || !facts.length)
-		return { managers, aiBoards: reviewAiBoards(season, clubs) };
-	const start = facts.findIndex(
-		(fact) => fact.type === "season.created" && fact.year === season.year,
-	);
-	const previous = start < 0 ? facts : facts.slice(0, start);
-	const current = start < 0 ? [] : facts.slice(start + 1);
-	managers = restoredTenures(managers, previous, season.year - 1);
-	managers = restoredTenures(managers, current, season.year);
-	const active = { ...clubs, managers };
-	const enabled = current.findIndex(
-		(fact) => fact.type === "career.sackingEnabled",
-	);
-	let boards: ReadonlyMap<string, AiBoard> | undefined;
-	if (enabled >= 0) {
-		// Closed seasons were disabled. Start exactly where enableSacking left the live boards.
-		const before = resultsAt(season, season.year, current.slice(0, enabled));
-		boards = reviewAiBoards(before, { ...active, sacking: false });
-	} else if (
-		clubs.sacking &&
-		managers.some(({ since }) => since < season.year - 1)
-	) {
-		boards = reviewAiBoards(
-			resultsAt(season, season.year - 1, previous),
-			active,
-		);
-	}
-	const aiBoards = reviewAiBoards(
-		season,
-		active,
-		restoreStarts(season, managers, current, boards),
-	);
-	return { managers, aiBoards: restoreDismissals(aiBoards, managers, facts) };
 }
