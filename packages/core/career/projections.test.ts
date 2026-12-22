@@ -24,6 +24,7 @@ const fact = (type: string, body: object): Fact => ({
 const careerStarted = fact("career.created", { team: "t1" });
 const created = fact("season.created", {
 	year: 2026,
+	humanTeam: "t1",
 	competitions: [
 		{ id: "lck", stages: [{ id: "split" }, { id: "playoffs" }] },
 		{ id: "msi", stages: [{ id: "bracket" }] },
@@ -255,6 +256,7 @@ describe("projections of the career's facts (R1)", () => {
 		const { rows } = projectFacts(context, [
 			fact("season.created", {
 				year: 2027,
+				humanTeam: "t1",
 				competitions: [{ id: "lck", stages: [{ id: "split" }] }],
 			}),
 			ended("t1", 1600, [line("faker", "t1", "ahri")]),
