@@ -16,6 +16,7 @@ const openStaff = (page: Page) =>
 test("the assistant promoted to head coach stays there in every view, the next day and after reopening", async ({
 	playwright,
 }, testInfo) => {
+	test.setTimeout(120_000);
 	const { app, page } = await careerWithStaff(playwright, {
 		profileDir: testInfo.outputPath("profile"),
 		systemLocale: "en-US",
@@ -51,16 +52,26 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		await page.getByRole("radio", { name: "Teams" }).check({ force: true });
 		await expect(promoted).toBeVisible();
 
-		// A day later, with the season's first meeting closed.
+		// A day later, after the board's meeting and the club's first series.
+		const day = page.getByRole("button", { name: "One day" });
+		const answer = (dialog: string | RegExp, button: string) =>
+			page
+				.getByRole("dialog", { name: dialog })
+				.getByRole("button", { name: button })
+				.click();
+		await day.click();
+		await answer("Board meeting", "Close");
+		await day.click();
+		await answer(/^Your series against /, "Let the coach play it");
+		await expect(
+			page.getByRole("button", { name: "Back", exact: true }),
+		).toBeVisible({ timeout: 60_000 });
 		const date = page.getByRole("complementary").locator("time");
 		const before = await date.getAttribute("datetime");
-		await page.getByRole("button", { name: "One day" }).click();
-		await page
-			.getByRole("dialog", { name: "Board meeting" })
-			.getByRole("button", { name: "Close" })
-			.click();
-		await page.getByRole("button", { name: "One day" }).click();
-		await expect(date).not.toHaveAttribute("datetime", before ?? "");
+		await day.click();
+		await expect(date).not.toHaveAttribute("datetime", before ?? "", {
+			timeout: 60_000,
+		});
 		await openStaff(page);
 		await expect(post("Head coach")).toContainText(assistant);
 

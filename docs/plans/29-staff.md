@@ -212,6 +212,7 @@ Hecho en [#1441](https://github.com/nbfrodri/riftlegends/issues/1441), con el as
 
 - **Un selector por puesto:** tu staff de mayor a menor nivel en ese puesto, con su puesto actual y, si es otro, su rol conocido; al final, «Vacío».
 - **Se guarda al momento** con `staff.assign`, sin `swap`. Un aviso dice quién pasa a dónde, qué puesto queda vacío y quién se queda sin puesto.
+- **Coaches de posición:** de dos en dos, no en la tira de cinco de la vista del equipo, para que a 1280×720 quepa el nombre junto al selector.
 - **Analistas:** solo se ve la siguiente plaza libre, porque no dejan huecos entre ellos. Quien ya es analista no sale en el selector de otro analista: las tres plazas son iguales.
 - **Bloqueado mientras la carrera avanza**, con el motivo. Sin club, lo dice.
 - **No dice qué mejora cada puesto** hasta que su sistema lea al staff ([qué se ve en el equipo](#qué-se-ve-en-el-equipo)).

@@ -30,7 +30,6 @@ import {
 	staffSlots,
 } from "../database/staff-table";
 import { Areas, EstimatedNote, Name } from "../database/team-staff";
-import { CountryFlag } from "../draft/country-flag";
 import { useOpenOffers } from "./offers";
 import { PostSelect } from "./post-select";
 import { useSeasonCommand } from "./season-command";
@@ -223,7 +222,7 @@ function Posts({
 	const [head, ...rest] = seats;
 	return (
 		<>
-			<header className="flex min-h-10 items-center gap-[clamp(16px,2vw,36px)]">
+			<header className="flex min-h-[clamp(40px,4.8vh,52px)] items-center gap-[clamp(16px,2vw,36px)]">
 				<Heading />
 				<div className="min-w-0 text-[clamp(13px,1.9vh,16px)] leading-snug">
 					<p className="text-muted">
@@ -245,11 +244,11 @@ function Posts({
 								<PostRow key={seat.slot.label} {...post(seat)} />
 							))}
 					</ul>
-					<Group title={t("staff.positionCoaches")} className="grid-cols-5">
+					<Group title={t("staff.positionCoaches")} className="grid-cols-2">
 						{rest
 							.filter(({ slot }) => slot.position)
 							.map((seat) => (
-								<CoachPost key={seat.slot.label} {...post(seat)} />
+								<PostRow key={seat.slot.label} {...post(seat)} small />
 							))}
 					</Group>
 					<Unassigned
@@ -286,7 +285,7 @@ function PostName({
 }: {
 	slot: Slot;
 	help: string;
-	short?: boolean;
+	short?: boolean | undefined;
 }) {
 	const { t } = useTranslation();
 	return (
@@ -370,27 +369,64 @@ function HeadCoachPost({ slot, person, help, onStaff, select }: PostProps) {
 	);
 }
 
-function PostRow({ slot, person, help, onStaff, select }: PostProps) {
+/** A post in one line; `small` for the five coaches, two to a line. */
+function PostRow({
+	slot,
+	person,
+	help,
+	onStaff,
+	select,
+	small,
+}: PostProps & { small?: boolean }) {
 	return (
 		<li
-			className={`${boxOf(person)} flex h-[clamp(54px,8.2vh,92px)] items-center gap-3 px-3`}
+			className={cn(
+				boxOf(person),
+				"flex min-w-0 items-center",
+				small
+					? "h-[clamp(44px,6.4vh,70px)] gap-2 px-2"
+					: "h-[clamp(54px,8.2vh,92px)] gap-3 px-3",
+			)}
 		>
 			<CardPhoto
 				person={person}
 				onStaff={onStaff}
-				size="h-[clamp(40px,6.4vh,74px)] w-[clamp(32px,5.1vh,59px)]"
+				size={
+					small
+						? "h-[clamp(35px,5.2vh,58px)] w-[clamp(28px,4.2vh,46px)]"
+						: "h-[clamp(40px,6.4vh,74px)] w-[clamp(32px,5.1vh,59px)]"
+				}
 			/>
-			<span className="w-[clamp(136px,13vw,230px)] shrink-0 text-[clamp(14px,1.8vh,18px)]">
-				<PostName slot={slot} help={help} />
+			<span
+				className={cn(
+					"shrink-0",
+					small
+						? "w-[clamp(70px,5.5vw,110px)] text-[clamp(13px,1.7vh,16px)]"
+						: "w-[clamp(136px,13vw,230px)] text-[clamp(14px,1.8vh,18px)]",
+				)}
+			>
+				<PostName slot={slot} help={help} short={small} />
 			</span>
 			{select(
-				"flex-1 px-3 py-[clamp(5px,0.9vh,10px)] font-semibold text-[clamp(15px,2vh,20px)]",
+				small
+					? "flex-1 gap-1 px-1.5 text-[clamp(13px,1.7vh,17px)]"
+					: "flex-1 px-3 py-[clamp(5px,0.9vh,10px)] font-semibold text-[clamp(15px,2vh,20px)]",
 			)}
-			<span className="flex w-[clamp(44px,4.2vw,72px)] shrink-0 justify-end">
+			<span
+				className={cn(
+					"flex shrink-0 justify-end",
+					small ? "w-[clamp(34px,3vw,54px)]" : "w-[clamp(44px,4.2vw,72px)]",
+				)}
+			>
 				{person && (
 					<Level
 						value={levelIn({ person, slot })}
-						className="font-bold font-display text-[clamp(22px,3.6vh,36px)]"
+						className={cn(
+							"font-bold font-display",
+							small
+								? "text-[clamp(18px,2.9vh,28px)]"
+								: "text-[clamp(22px,3.6vh,36px)]",
+						)}
 					/>
 				)}
 			</span>
@@ -398,7 +434,7 @@ function PostRow({ slot, person, help, onStaff, select }: PostProps) {
 	);
 }
 
-/** A titled strip of small boxes. */
+/** A titled grid of small boxes. */
 function Group({
 	title,
 	className,
@@ -424,31 +460,6 @@ function Group({
 	);
 }
 
-function CoachPost({ slot, person, help, onStaff, select }: PostProps) {
-	return (
-		<li className={`${boxOf(person)} flex min-w-0 flex-col gap-2 p-2`}>
-			<span className="flex items-center justify-between gap-1 text-[13px]">
-				<PostName slot={slot} help={help} short />
-				<CountryFlag country={person?.nationality} />
-			</span>
-			{select("w-full gap-1 px-1.5 text-[clamp(13px,1.05vw,16px)]")}
-			{person && (
-				<span className="flex items-end justify-between">
-					<CardPhoto
-						person={person}
-						onStaff={onStaff}
-						size="h-[clamp(36px,5.4vh,72px)] w-[clamp(29px,4.3vh,58px)]"
-					/>
-					<Level
-						value={levelIn({ person, slot })}
-						className="font-bold font-display text-[clamp(18px,2.9vh,28px)]"
-					/>
-				</span>
-			)}
-		</li>
-	);
-}
-
 /** Who has no post, with the role they are known for and their level in it. */
 function Unassigned({
 	people,
@@ -463,7 +474,7 @@ function Unassigned({
 	return (
 		<Group
 			title={t("staff.unassigned")}
-			className="grid-cols-[repeat(auto-fill,minmax(190px,1fr))]"
+			className="grid-cols-[repeat(auto-fill,minmax(max(230px,15vw),1fr))]"
 		>
 			{people.map((seat) => (
 				<li
