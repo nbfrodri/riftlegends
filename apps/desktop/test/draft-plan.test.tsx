@@ -38,7 +38,8 @@ function Driver() {
 			fearless: "soft",
 			timer: false,
 			pool: options.pool,
-			seed: 7,
+			// With this seed the coach leaves Forge the picks that can split.
+			seed: 2,
 			ai: [null, "coach"],
 		}).then((ok) => {
 			if (ok) setMine("forge");
