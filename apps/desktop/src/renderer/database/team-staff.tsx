@@ -97,13 +97,13 @@ export function TeamStaff({ onStaff, ...staff }: StaffProps) {
 		(seat) => seat !== head && !coaches.includes(seat),
 	);
 	return (
-		<div className="grid max-h-[820px] min-h-0 flex-1 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
+		<div className="grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
 			{head ? (
 				<HeadCoach seat={head} onStaff={onStaff} />
 			) : (
 				<OpenPost post="headCoach">{t("staff.role.headCoach")}</OpenPost>
 			)}
-			<div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+			<div className="flex min-w-0 flex-col gap-2">
 				{rest.length > 0 && (
 					<ul
 						className="m-0 flex max-h-[calc(var(--people)*clamp(150px,30vh,320px))] list-none flex-col gap-2 p-0"
@@ -140,14 +140,14 @@ function HeadCoach({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 		<button
 			type="button"
 			onClick={(event) => onStaff(person, event.currentTarget)}
-			className="press flex min-h-0 cursor-pointer flex-col justify-between gap-3 rounded-control bg-panel p-[clamp(16px,1.7vw,28px)] text-left hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
+			className="press flex cursor-pointer flex-col gap-[clamp(12px,2.2vh,26px)] rounded-control bg-panel p-[clamp(16px,1.7vw,28px)] text-left hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
 		>
 			<span className="order-1 block w-full min-w-0">
 				<Name
 					person={person}
 					className="font-bold font-display text-[clamp(24px,4.1vh,44px)] leading-tight tracking-heading"
 				/>{" "}
-				<span className="mt-1 flex items-center gap-2 text-[15px]">
+				<span className="mt-1 flex items-center gap-2 text-[clamp(15px,1.9vh,20px)]">
 					<PostIcon post="headCoach" />
 					<span>{t("staff.role.headCoach")}</span>
 				</span>
@@ -164,7 +164,7 @@ function HeadCoach({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 			</span>{" "}
 			<Areas
 				person={person}
-				className="order-2 flex w-full flex-col gap-[clamp(6px,1.3vh,14px)] text-[14px]"
+				className="order-2 flex w-full flex-col gap-[clamp(6px,1.3vh,16px)] text-[clamp(14px,1.9vh,20px)]"
 			/>
 		</button>
 	);
@@ -175,7 +175,7 @@ function PersonRow({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 	const { t } = useTranslation();
 	const { person, slot } = seat;
 	return (
-		<li className="min-h-[54px] flex-1 [container-type:size]">
+		<li className="min-h-[clamp(54px,13vh-40px,100px)] flex-1 [container-type:size]">
 			<button
 				type="button"
 				onClick={(event) => onStaff(person, event.currentTarget)}
@@ -221,7 +221,7 @@ function PersonRow({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 	);
 }
 
-/** The place of a post nobody holds: an outline, with a vacant portrait if it is tall. */
+/** The place of a post nobody holds: a small outline, however much room is left. */
 function OpenPost({
 	post,
 	position,
@@ -232,26 +232,13 @@ function OpenPost({
 	children: ReactNode;
 }) {
 	const { t } = useTranslation();
-	const icon = <PostIcon post={post} position={position} />;
 	return (
-		<div className="h-full min-h-[54px] min-w-0 [container-type:size]">
-			<div className="flex h-full flex-col justify-center gap-1 rounded-control border border-line px-3 text-[13px] text-muted [@container(min-height:110px)]:justify-between [@container(min-height:110px)]:py-3">
-				<span
-					aria-hidden="true"
-					className="hidden h-[min(46cqh,112px)] w-[min(36.8cqh,90px)] items-center justify-center border border-line border-dashed [@container(min-height:110px)]:flex [&>*]:scale-150"
-				>
-					{icon}
-				</span>
-				<span className="flex min-w-0 flex-col gap-0.5">
-					<span className="flex items-center gap-1.5 font-semibold text-[14px] text-text">
-						<span className="contents [@container(min-height:110px)]:hidden">
-							{icon}
-						</span>
-						<span className="truncate">{children}</span>
-					</span>
-					<span className="truncate">{t("staff.empty")}</span>
-				</span>
-			</div>
+		<div className="flex h-[clamp(54px,7.4vh,76px)] min-w-0 flex-col justify-center gap-0.5 self-start rounded-control border border-line px-3 text-[13px] text-muted">
+			<span className="flex items-center gap-1.5 font-semibold text-[14px] text-text">
+				<PostIcon post={post} position={position} />
+				<span className="truncate">{children}</span>
+			</span>
+			<span className="truncate">{t("staff.empty")}</span>
 		</div>
 	);
 }
@@ -265,7 +252,7 @@ function OpenPosts({ open }: { open: readonly Slot[] }) {
 			counts.set(role, (counts.get(role) ?? 0) + 1);
 	if (!counts.size) return null;
 	return (
-		<ul className="m-0 grid min-h-[54px] flex-1 list-none auto-cols-fr grid-flow-col gap-2 p-0">
+		<ul className="m-0 grid list-none auto-cols-fr grid-flow-col gap-2 p-0">
 			{[...counts].map(([role, count]) => (
 				<li key={role} className="min-w-0">
 					<OpenPost post={role}>
@@ -288,13 +275,13 @@ function PositionCoaches({
 }) {
 	const { t } = useTranslation();
 	return (
-		<section className="flex flex-1 flex-col">
+		<section>
 			<h2 id="position-coaches" className="mt-1 mb-1.5 font-bold text-[15px]">
 				{t("staff.positionCoaches")}
 			</h2>
 			<ul
 				aria-labelledby="position-coaches"
-				className="m-0 grid flex-1 list-none grid-cols-5 gap-2 p-0"
+				className="m-0 grid list-none grid-cols-5 gap-2 p-0"
 			>
 				{ROLES.map((position) => {
 					const seat = seats.find(({ slot }) => slot?.position === position);
