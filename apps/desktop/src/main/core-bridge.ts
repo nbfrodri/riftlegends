@@ -25,10 +25,12 @@ const failure = (code: CoreError["code"]): HostResult => ({
 });
 
 /**
- * Whether a command's text opens a saved career. A value of the text cannot
- * match: JSON escapes its quotes. It only sets how long main waits.
+ * Whether a request's text asks the core to read a whole career file (#1948).
+ * A value of the text cannot match: JSON escapes its quotes. It only sets how
+ * long main waits.
  */
-const opensCareer = (body: string) => body.includes('"kind":"career.load"');
+const readsCareer = (body: string) =>
+	/"kind":"career\.load"|"action":"(?:backups|check|restore)"/.test(body);
 
 /**
  * Main's side of the core: starts the process, pairs each request with its
@@ -71,6 +73,9 @@ export const createCoreBridge = (options: {
 			core.kill();
 		}, entry.timeoutMs);
 	};
+
+	const timeoutOf = (body: string) =>
+		readsCareer(body) ? fileTimeoutMs : options.timeoutMs;
 
 	const start = () => {
 		const current = options.spawn();
@@ -115,16 +120,13 @@ export const createCoreBridge = (options: {
 	return {
 		open: (module: CoreModule) => request({ id: nextId++, op: "open", module }),
 		send: (body: string) =>
-			request(
-				{ id: nextId++, op: "send", body },
-				opensCareer(body) ? fileTimeoutMs : options.timeoutMs,
-			),
+			request({ id: nextId++, op: "send", body }, timeoutOf(body)),
 		query: (body: string) => request({ id: nextId++, op: "query", body }),
 		/** Ends a session; the core checks the id (plan 14, M5). */
 		end: (sessionId: number) => request({ id: nextId++, op: "end", sessionId }),
 		/** A request of the career library (plan 28), as the renderer's text. */
 		library: (body: string) =>
-			request({ id: nextId++, op: "library", body }, fileTimeoutMs),
+			request({ id: nextId++, op: "library", body }, timeoutOf(body)),
 		/** Exports the career `career` to `path`, from main's save dialog. */
 		exportCareer: (career: string, path: string) =>
 			request({ id: nextId++, op: "export", career, path }, fileTimeoutMs),
