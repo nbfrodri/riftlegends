@@ -9,7 +9,8 @@ import { expect, launchApp, test } from "./fixtures";
 // Plan 14 §6, U4 (#1104), with the real core: the board sacks the user, who
 // waits, takes an offer of the preseason and, back in the career, manages the
 // new club with the old one in «Your track record». The same career that turns
-// every offer down ends, and opens on its summary (W5).
+// every offer down ends, and opens on its summary (W5). In Spanish, the
+// screens fit with an offer from every other club and five clubs behind.
 
 const SIZES = [
 	{ width: 1280, height: 720 },
@@ -53,24 +54,105 @@ function forceTheSacking(file: string) {
 	}
 }
 
-const menu = (page: Page) =>
-	page.getByRole("navigation", { name: "Main menu" });
-const sidebarOf = (page: Page) =>
-	page.getByRole("complementary", { name: "Sidebar" });
-const homeOf = (page: Page) =>
-	page.getByRole("heading", { name: "Home", level: 1 });
+const EN = {
+	menu: "Main menu",
+	sidebar: "Sidebar",
+	home: "Home",
+	career: "Career",
+	proceed: "Continue",
+};
+const ES: typeof EN = {
+	menu: "Menú principal",
+	sidebar: "Barra lateral",
+	home: "Inicio",
+	career: "Carrera",
+	proceed: "Continuar",
+};
+
+const menu = (page: Page, text = EN) =>
+	page.getByRole("navigation", { name: text.menu });
+const sidebarOf = (page: Page, text = EN) =>
+	page.getByRole("complementary", { name: text.sidebar });
+const homeOf = (page: Page, text = EN) =>
+	page.getByRole("heading", { name: text.home, level: 1 });
 
 /** Opens the last career from the main menu. */
-async function openCareer(app: ElectronApplication) {
+async function openCareer(app: ElectronApplication, text = EN) {
 	const page = await app.firstWindow();
 	await enterCareer(app, () =>
-		menu(page)
-			.getByRole("region", { name: "Career" })
-			.getByRole("button", { name: "Continue" })
+		menu(page, text)
+			.getByRole("region", { name: text.career })
+			.getByRole("button", { name: text.proceed })
 			.click(),
 	);
-	await expect(homeOf(page)).toBeVisible();
+	await expect(homeOf(page, text)).toBeVisible();
 	return page;
+}
+
+const OTHERS = [
+	"shoal",
+	"breakwater",
+	"sunspoke",
+	"nightjar",
+	"switchyard",
+	"longreach",
+	"flintwake",
+];
+
+/**
+ * The closed career with an offer from every other club, as many vacancies of
+ * one day could bring, and five clubs behind it, four of which sacked the user.
+ */
+function crowd(file: string) {
+	const db = new DatabaseSync(file);
+	try {
+		const state = JSON.parse(
+			String(db.prepare("SELECT state FROM state").get()?.state),
+		);
+		state.offers = OTHERS.map((team) => ({
+			offerId: `offer-2026-0-${team}`,
+			team,
+			expires: 20,
+			kind: "vacancy",
+		}));
+		state.history = [
+			{ season: 2024, objectives: [{ id: "a", met: true }] },
+			{
+				season: 2025,
+				objectives: [
+					{ id: "a", met: true },
+					{ id: "b", met: false },
+				],
+			},
+		];
+		db.prepare("UPDATE state SET state = ?").run(JSON.stringify(state));
+		const clubs = [...OTHERS.slice(0, 4), "forge"];
+		const rows = clubs.flatMap((team, index) => {
+			const year = 2026 - (clubs.length - 1 - index);
+			const arrived = { kind: "arrived", position: index, year, team, day: 0 };
+			if (team === "forge") return [arrived];
+			return [
+				arrived,
+				{ kind: "objective", year, team, met: true },
+				{ kind: "objective", year, team, met: false },
+				{
+					kind: "sacked",
+					position: index,
+					year,
+					team,
+					day: 200,
+					reason: "repeated",
+				},
+			];
+		});
+		db.exec("DELETE FROM projections_trajectory");
+		const insert = db.prepare(
+			"INSERT INTO projections_trajectory (row) VALUES (?)",
+		);
+		for (const row of rows) insert.run(JSON.stringify(row));
+	} finally {
+		db.close();
+	}
 }
 
 /** «Continue», until one of `until` shows; the meetings in between are closed. */
@@ -235,4 +317,82 @@ test("sacked, the user waits and takes an offer; without one the career ends", a
 		).toHaveAccessibleDescription("The career is over.");
 		await expectToFit(page, homeOf(page));
 	});
+});
+
+test("in Spanish, every club's offer and five clubs fit, and a failed save is told over the offers", async ({
+	playwright,
+}, testInfo) => {
+	const profileDir = testInfo.outputPath("profile");
+	const launch = () =>
+		launchApp(
+			{ playwright },
+			{ profileDir, systemLocale: "es-ES", env: { RIFT_E2E_CORE: "1" } },
+		);
+	let app = await launch();
+	let file = "";
+	try {
+		await expect(menu(await app.firstWindow(), ES)).toBeVisible();
+		const game = await careerSession(app);
+		const created = await game.send("career.create", {
+			team: "forge",
+			content: "fictional",
+			seed: 5,
+			name: "Ofertas",
+			ironman: false,
+		});
+		const id = created.find(({ type }) => type === "career.created")?.id;
+		file = join(profileDir, "careers", `${id}.sqlite`);
+	} finally {
+		await app.close();
+	}
+	crowd(file);
+
+	app = await launch();
+	try {
+		const page = await openCareer(app, ES);
+		await expect(
+			page.getByText("Tienes 7 ofertas de otros clubes"),
+		).toBeVisible();
+		await expectToFit(page, homeOf(page, ES));
+
+		await page.getByRole("button", { name: "Ver ofertas" }).click();
+		const offers = page.getByRole("dialog", {
+			name: "Ofertas de otros clubes",
+		});
+		await expect(offers.getByRole("row")).toHaveCount(OTHERS.length + 1);
+		// Only the list scrolls: the way out and the reputation stay in sight.
+		await expectToFit(page, offers.getByRole("button", { name: "Cerrar" }));
+
+		// The disk refuses the answer: the alert is reached over the dialog.
+		await offers
+			.getByRole("button", { name: "Rechazar la oferta de Shoal" })
+			.click();
+		const lock = new DatabaseSync(file);
+		try {
+			lock.exec("BEGIN IMMEDIATE");
+			await page.getByRole("button", { name: "Rechazar oferta" }).click();
+			const alert = page.getByRole("alertdialog", {
+				name: "No se pudo guardar",
+			});
+			await expect(
+				alert.getByRole("button", { name: "Entendido" }),
+			).toBeFocused();
+			await page.keyboard.press("Enter");
+			await expect(alert).toHaveCount(0);
+		} finally {
+			lock.close();
+		}
+		await page.getByRole("button", { name: "Rechazar oferta" }).click();
+		await expect(offers.getByRole("row")).toHaveCount(OTHERS.length);
+		await offers.getByRole("button", { name: "Cerrar" }).click();
+
+		await sidebarOf(page, ES)
+			.getByRole("button", { name: "Tu trayectoria" })
+			.click();
+		const clubs = page.getByRole("region", { name: "Clubes" }).getByRole("row");
+		await expect(clubs).toHaveCount(6);
+		await expectToFit(page, clubs.first());
+	} finally {
+		await app.close();
+	}
 });
