@@ -42,7 +42,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | C1 | El esquema de contrato exige sueldo anual entero ≥ 0, temporada de fin y buyout entero ≥ 0 o ausente; `estimated` marca lo estimado | Fin anterior a la temporada actual; sueldo decimal |
 | C2 | Cada liga lleva sus reglas como datos: sueldo mínimo, tope salarial de la liga (si existe), tamaño de plantilla y plazas de importados | Liga sin tope; liga ficticia |
 | C3 | Los contratos reales se estiman y van marcados: sueldo = valor de mercado (§8) × parte salarial de su liga ([P11](#88-decisiones-del-usuario-16-12-2026)); dos ejecuciones sin red dan los mismos bytes | Jugador sin edad; agente libre sin contrato |
-| C4 | **Añadir contratos y dinero no cambia ninguna partida:** mismos hechos; solo cambia `content_version` | Golden de la semilla 42 y de la temporada real |
+| C4 | **Añadir contratos y dinero no cambia ninguna partida:** mismos hechos. Los contratos no entran en `content_version` hasta que la carrera los guarde (#1612) | Golden de la semilla 42 y de la temporada real |
 
 ### Ingresos y presupuesto (`packages/core/finance`, puro y sin RNG)
 
@@ -107,7 +107,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 
 - **Moneda:** una sola, dólares enteros, para comparar ligas. Sin decimales.
 - **Contrato:** `{ salary, untilSeason, buyout? }` para jugadores y staff. Las cifras reales no son públicas: el sueldo se estima desde el [valor de mercado](#82-diseño) y la parte salarial de la liga, y el buyout con T5; todo marcado (C3). Si Leaguepedia tiene la fecha de fin de contrato, se usa.
-- **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (cuentan a los cinco titulares; las aplica la alineación, [D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas.
+- **Reglas de la liga** (datos del contenido): sueldo mínimo, tope salarial si la liga lo tiene, tamaño de plantilla y plazas de importados (cuentan a los cinco titulares; las aplica la alineación, [D6](17-mercado.md#7-decisiones-del-usuario-21-12-2026)). Cifras de fuentes públicas cuando las haya; si no, estimadas y marcadas ([cifras](#cifras-de-cada-liga-1609)).
 
 ### Ingresos y los dos números
 
@@ -123,6 +123,67 @@ fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 - **Saldo:** pasa la mitad del presupuesto de fichajes no gastado, con un tope (valor inicial a calibrar: un presupuesto anual) ([P1](#7-decisiones-del-usuario-16-12-2026)). Lo comprueba M1.
 - **Topes de liga:** duros; no hay impuesto de lujo ([P2](#7-decisiones-del-usuario-16-12-2026)).
 - **Si el tope baja:** los contratos firmados se respetan y solo se bloquean fichajes y renovaciones hasta bajar del tope ([P6](#7-decisiones-del-usuario-16-12-2026)).
+
+### Cifras de cada liga (#1609)
+
+Datos en [`league-rules.ts`](../../packages/core/content/league-rules.ts) y [`league-finances.ts`](../../packages/core/content/league-finances.ts). Solo van sin la marca de estimado las cifras publicadas de la tabla de fuentes.
+
+**Contratos del primer día** ([`opening-contracts.ts`](../../packages/core/finance/opening-contracts.ts)):
+
+- **Sueldo** = valor de mercado × 35 %, nunca por debajo del mínimo de la liga. El 35 % sale del sueldo medio de un titular de la LEC en 2025 (240.000 €) frente al valor medio que les da el juego. No hay cifras para separar por ligas, así que es igual en todas.
+- **Buyout** = T5, con el mismo valor.
+- **Fin** = el que da Leaguepedia, que copia la Global Contract Database (`contract-ends.json`, `pnpm data:contracts`). Sin fecha conocida, la temporada en curso, que es la más común, marcada como estimada.
+- **El valor usa un pico propio neutro (0):** el pico es oculto y cambia en cada carrera, y un contrato no debe revelarlo.
+- **El sueldo no se guarda en el contenido:** es una función del núcleo sobre los datos publicados. Así tiene una sola fuente, sigue al nivel de cada jugador y la migración (H4, H6) usa la misma regla.
+
+**Reglas de liga:**
+
+- Plantilla de 5 a 20; dos plazas de importado; bloqueo 3 días antes ([plan 17](17-decisiones-de-jugadores.md)).
+- **Residentes:** al empezar la carrera, cada jugador es residente en su liga y en las de su región (`residentFrom`): una liga top y sus segundas divisiones. Los latinoamericanos (LRN y LRS) lo son en la LCS y en el CBLOL.
+- **Tope salarial:** solo la LCK, 8,5 M$, estimado: no publica la cifra. Deja un 15 % de margen a la plantilla más cara. El umbral de la LEC (2 M€ en 2026) no se aplica: solo cuenta a los cinco mejor pagados y se puede superar pagando, y como tope duro dejaría fuera a los clubes más caros.
+- Segundas divisiones: un cuarto de su liga top ([plan 53 §4.4](53-segundas-divisiones-y-leyendas.md#44-academias-decidido-du3)).
+
+**Regla de los ingresos**, igual para todas:
+
+1. **Dinero de la liga** por club = 1,37 M$ (lo que repartió la LCK en 2024) × el [factor de la liga](#factor-de-la-liga). El 65 % es reparto fijo y el 35 %, premios por victoria.
+2. **Ingresos comerciales** de cada liga = lo que necesita su club más justo para que sus sueldos, con staff y academia, ocupen como mucho el 85 % de su tope, redondeado hacia arriba. El último sembrado tiene la mitad que el primero. El 60 % es patrocinio y depende de la reputación; el 40 %, afición, y no depende.
+3. **Gasto:** 60 % de los ingresos para sueldos, 20 % para fichajes y el resto, para el funcionamiento del club.
+
+| Liga | Sueldo mínimo | Reparto por club | Premio por victoria | Patrocinio (1.º / último, a reputación máxima) | Afición (1.º / último) |
+| --- | --- | --- | --- | --- | --- |
+| LCK | 42.000 $ | 890.000 $ | 9.590 $ | 11,7 M$ / 5,85 M$ | 7,8 M$ / 3,9 M$ |
+| LCK CL | 10.500 $ | 223.000 $ | 3.996 $ | 720.000 $ / 360.000 $ | 480.000 $ / 240.000 $ |
+| LPL | 33.000 $ | 890.000 $ | 9.990 $ | 8,4 M$ / 4,2 M$ | 5,6 M$ / 2,8 M$ |
+| LEC | 67.600 $ | 801.000 $ | 13.486 $ | 4,5 M$ / 2,25 M$ | 3 M$ / 1,5 M$ |
+| LFL | 16.900 $ | 200.000 $ | 3.596 $ | 600.000 $ / 300.000 $ | 400.000 $ / 200.000 $ |
+| LES | 16.900 $ | 200.000 $ | 3.596 $ | 660.000 $ / 330.000 $ | 440.000 $ / 220.000 $ |
+| PRM | 16.900 $ | 200.000 $ | 3.596 $ | 540.000 $ / 270.000 $ | 360.000 $ / 180.000 $ |
+| TCL | 16.900 $ | 200.000 $ | 3.596 $ | 1,41 M$ / 705.000 $ | 940.000 $ / 470.000 $ |
+| LCS | 75.000 $ | 801.000 $ | 13.077 $ | 3,9 M$ / 1,95 M$ | 2,6 M$ / 1,3 M$ |
+| NACL | 18.750 $ | 200.000 $ | 3.596 $ | 360.000 $ / 180.000 $ | 240.000 $ / 120.000 $ |
+| LRN | 18.750 $ | 200.000 $ | 3.596 $ | 1,17 M$ / 585.000 $ | 780.000 $ / 390.000 $ |
+| LCP | 20.000 $ | 534.000 $ | 8.220 $ | 3,6 M$ / 1,8 M$ | 2,4 M$ / 1,2 M$ |
+| VCS | 5.000 $ | 134.000 $ | 2.398 $ | 480.000 $ / 240.000 $ | 320.000 $ / 160.000 $ |
+| LJL | 5.000 $ | 134.000 $ | 2.398 $ | 300.000 $ / 150.000 $ | 200.000 $ / 100.000 $ |
+| PCS | 5.000 $ | 134.000 $ | 2.398 $ | 210.000 $ / 105.000 $ | 140.000 $ / 70.000 $ |
+| CBLOL | 20.000 $ | 534.000 $ | 8.462 $ | 2,1 M$ / 1,05 M$ | 1,4 M$ / 700.000 $ |
+| CD | 5.000 $ | 134.000 $ | 2.398 $ | 90.000 $ / 45.000 $ | 60.000 $ / 30.000 $ |
+| LRS | 5.000 $ | 134.000 $ | 2.398 $ | 330.000 $ / 165.000 $ | 220.000 $ / 110.000 $ |
+
+Con el contenido del 22-12-2026, ningún club empieza con más sueldos que tope; un test lo comprueba también en la liga ficticia. Si una actualización de datos lo rompe, se sube el ingreso comercial de esa liga con la regla 2.
+
+| Cifra publicada | Valor | Fuente |
+| --- | --- | --- |
+| Mínimo de la LEC, plantilla mínima y no residentes | 60.000 € (67.600 $); 5; dos | [Reglamento de la LEC 2025](https://cdn.sanity.io/files/dsfx7636/news_live/4e1b1ac22cbf1429fd81b44c689f094de452b7f6.pdf), §3.1 y §4.2.2 |
+| Mínimo de la LCK | 60 M₩ (42.000 $) | [LCK, reglas de 2025](https://lolesports.com/ko-KR/news/2025-lck-ruleset) |
+| Importados en LCS y CBLOL | Dos | [Esports Radar](https://esportsradar.gg/?p=5067) |
+| Sueldo medio de la LEC en 2025 | 240.000 € (270.000 $) | [Mein-MMO](https://mein-mmo.de/en/report-shows-the-salaries-of-all-50-professionals-in-the-lec-in-lol-huge-differences-between-roles,1218609), que cita a Sheep Esports |
+| Reparto de la LCK en 2024 | 18.700 M₩ para diez clubes | [Dealsite](https://dealsite.co.kr/articles/140104) |
+| Parte de los resultados en el fondo global de Riot | 35 % | [Riot Games](https://riotgames.com/en/news/lol-esports-strategy-adjustments-2024) |
+| Sueldos, muy por encima de la mitad del gasto en muchos clubes de la LCK | Base del 60 % | [Sports Khan](https://sports.khan.co.kr/article/202307191102003) |
+| Umbral de la LEC | 2 M€ en 2026 | [Inven Global](https://www.invenglobal.com/articles/26495/lec-cuts-2027-spending-threshold-to-165m) |
+
+Los mínimos de la LCS (75.000 $, de 2019) y de la LPL (20.000 ¥ al mes) salen de extractos de buscador, sin leer la fuente, y por eso van como estimados. LCP y CBLOL no publican el suyo. Cambio medio de 2025, salvo el reparto de la LCK, que va con el de 2024.
 
 ### Director deportivo
 
