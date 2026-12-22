@@ -2256,6 +2256,7 @@
 	"career.budget.part.base": "Parte de los ingresos",
 	"career.budget.part.objectives": "Recorte por objetivos no cumplidos",
 	"career.budget.part.carryover": "Mitad de lo que sobró el año pasado",
+	"career.budget.part.carryoverCapped": "Lo que sobró el año pasado, hasta el máximo",
 	"career.budget.part.granted": "Concedido al pedir más",
 	"career.budget.part.leagueMinimum": "Ajuste al sueldo mínimo de la liga",
 	"career.budget.part.distribution": "Reparto de la liga",

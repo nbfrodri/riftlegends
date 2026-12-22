@@ -6,12 +6,20 @@ import {
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+	type RefObject,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
 import type { SeasonHandle, SeasonOverview } from "../competition/season";
 import { CoreRequestError, queryKeyOf, useCore } from "../core";
 import { useModalDialog } from "../modal-dialog";
+import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 import { financesQuery, SeasonBudget } from "./season-budget";
 import { useSeasonCommand } from "./season-command";
@@ -188,19 +196,29 @@ export function useBoardMeeting(
 		}
 	}, [ask, client, session]);
 
+	/** The season's start once more, asked for on Inicio. */
+	const reopen = useCallback(
+		({ year, objectives }: CareerOverview) =>
+			setMeeting({ year, start: objectives, verdicts: [], fate: null }),
+		[],
+	);
+
 	const close = useCallback(() => setMeeting(null), []);
-	return { meeting, error, open, close };
+	return { meeting, error, open, reopen, close };
 }
 
 export function BoardMeeting({
 	meeting,
 	season,
 	teamName,
+	fallback,
 	onClose,
 }: {
 	meeting: Meeting;
 	season: SeasonHandle;
 	teamName: (id: string) => string;
+	/** Takes the focus when what opened the dialog is gone. */
+	fallback: RefObject<HTMLElement | null>;
 	onClose: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -218,7 +236,7 @@ export function BoardMeeting({
 		.join(" ");
 	const command = useSeasonCommand(season);
 
-	useModalDialog(dialog, { first: button });
+	useModalDialog(dialog, { first: button, fallback });
 
 	const goal = (objective: Objective) =>
 		objectiveGoal(t, i18n.language, objective);
@@ -269,21 +287,24 @@ export function BoardMeeting({
 						{meeting.verdicts.map((objective) => (
 							<p
 								key={objective.id}
-								className="font-display text-[clamp(18px,2.6vh,23px)] leading-snug tracking-[-0.02em]"
+								className="flex items-start gap-3 font-display text-[clamp(18px,2.6vh,23px)] leading-snug tracking-[-0.02em]"
 							>
-								<b
-									className={cn(
-										"font-bold",
-										objective.status === "met" ? "text-good" : "text-bad",
-									)}
-								>
-									{t(
-										objective.status === "met"
-											? "career.meeting.met"
-											: "career.meeting.missed",
-									)}
-								</b>{" "}
-								{verdict(objective)}
+								<ObjectiveLogos objective={objective} />
+								<span>
+									<b
+										className={cn(
+											"font-bold",
+											objective.status === "met" ? "text-good" : "text-bad",
+										)}
+									>
+										{t(
+											objective.status === "met"
+												? "career.meeting.met"
+												: "career.meeting.missed",
+										)}
+									</b>{" "}
+									{verdict(objective)}
+								</span>
 							</p>
 						))}
 						{meeting.fate && <Fate fate={meeting.fate} />}
@@ -337,21 +358,24 @@ function StartObjectives({
 					{objectives.map((objective) => (
 						<li
 							key={objective.id}
-							className="border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
+							className="flex items-center gap-2.5 border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
 						>
-							<span className="block font-semibold">
-								{capitalize(objectiveGoal(t, i18n.language, objective))}
-							</span>
-							<span className="block text-[13px] text-muted">
-								{objective.kind === "placement"
-									? objectiveScope(t, objective)
-									: t("career.home.season")}
-							</span>
-							{objective.inherited && (
-								<span className="block text-[13px] text-muted">
-									{t("career.objectives.inherited")}
+							<ObjectiveLogos objective={objective} />
+							<span className="min-w-0">
+								<span className="block font-semibold">
+									{capitalize(objectiveGoal(t, i18n.language, objective))}
 								</span>
-							)}
+								<span className="block text-[13px] text-muted">
+									{objective.kind === "placement"
+										? objectiveScope(t, objective)
+										: t("career.home.season")}
+								</span>
+								{objective.inherited && (
+									<span className="block text-[13px] text-muted">
+										{t("career.objectives.inherited")}
+									</span>
+								)}
+							</span>
 						</li>
 					))}
 				</ul>

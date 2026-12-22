@@ -20,7 +20,7 @@ Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decision
 
 ## Pedir más
 
-En esa misma reunión puedes pedir más dinero para fichajes: un 25 % de tu presupuesto anual. Solo una vez por temporada y antes de jugar el primer día, también si cambias de club.
+En esa misma reunión puedes pedir más dinero para fichajes: un 25 % de tu presupuesto anual antes del recorte. Solo una vez por temporada y antes de jugar el primer día, también si cambias de club. Si cierras la reunión sin pedirlo, Inicio tiene el botón «Reunión con la directiva» bajo los objetivos, para volver.
 
 La directiva mira tu reputación y su confianza en ti, sin azar:
 
