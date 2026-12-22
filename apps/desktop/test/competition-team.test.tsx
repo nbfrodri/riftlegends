@@ -29,6 +29,27 @@ const heading = (name: string) =>
 	screen.findByRole("heading", { level: 1, name }, { timeout: 30_000 });
 
 describe("team page (U8)", () => {
+	it("shows Forge's pair chemistry and explains its effect", async () => {
+		const { user } = await render("/sandbox/equipo/forge", "es-ES");
+		await heading("Forge");
+		const pairs = screen.getByRole("region", { name: "Química" });
+		for (const [pair, word] of [
+			["Top y Jungla", "Alta"],
+			["Mid y Jungla", "Excelente"],
+			["ADC y Support", "Buena"],
+		] as const) {
+			const badge = within(pairs).getByRole("img", {
+				name: `${pair}, ${word}`,
+			});
+			expect(within(badge).getByText(pair)).toBeTruthy();
+			expect(within(badge).getByText(word)).toBeTruthy();
+		}
+		await user.hover(within(pairs).getByText("Alta"));
+		expect((await screen.findByRole("tooltip")).textContent).toContain(
+			"Cuanto mayor sea la media de las tres parejas, más opciones tiene el equipo de ganar cada disputa.",
+		);
+	});
+
 	it("shows the header and the roster with photos before any series", async () => {
 		await render("/sandbox/equipo/forge");
 		await heading("Forge");
