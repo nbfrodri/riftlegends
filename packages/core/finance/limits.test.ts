@@ -22,8 +22,8 @@ function contract(player: string, salary: number, untilSeason = SEASON) {
 	return players.parse(terms);
 }
 
-function coach(salary: number, untilSeason = SEASON) {
-	const terms = { staff: "coach", salary, untilSeason, estimated: [] };
+function coach(salary: number, untilSeason = SEASON, id = "coach") {
+	const terms = { staff: id, salary, untilSeason, estimated: [] };
 	return staff.parse(terms);
 }
 
@@ -181,7 +181,7 @@ it("plan 53 §4.4: the academy counts for the board's cap, not for the league's"
 	const academy = [
 		contract("young", 60),
 		contract("gone", 500, SEASON - 1),
-		{ ...coach(40), staff: "academy-coach" },
+		coach(40, SEASON, "academy-coach"),
 	];
 	const parent = club({ rules, academy });
 	// The league leaves 100 and the board 500 - 300 - 100, the same.

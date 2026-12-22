@@ -59,8 +59,8 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | L1 | **Nunca se supera el presupuesto de fichajes:** un traspaso o buyout que lo pasa responde `over-budget` y no cambia nada (fast-check sobre secuencias de operaciones) | Justo el importe que queda |
-| L2 | **Nunca se supera el tope de sueldos:** un fichaje o renovación cuyo sueldo deja la suma por encima responde `over-wage-cap` | Renovar a la baja con la suma ya por encima |
-| L3 | Un contrato por debajo del sueldo mínimo de la liga o por encima de su tope no se puede ofrecer (`league-rule`) | Liga sin tope |
+| L2 | **Nunca se supera el tope de sueldos de la directiva:** un fichaje o renovación cuyo sueldo deja la suma, con la academia, por encima responde `over-wage-cap` | Renovar a la baja con la suma ya por encima |
+| L3 | Un contrato por debajo del sueldo mínimo de la liga, o que deja la suma sin la academia por encima de su tope, no se puede ofrecer (`league-rule`) | Liga sin tope |
 | L4 | Una venta o un buyout cobrado suma al presupuesto de fichajes de esa temporada; un sueldo que sale (venta, fin de contrato) libera el tope al momento | Venta el último día de la ventana |
 | L5 | Los clubes de la IA cumplen L1–L4 con las mismas funciones | Club IA sin presupuesto: no ficha |
 
@@ -197,7 +197,7 @@ Los mínimos de la LCS (75.000 $, de 2019) y de la LPL (20.000 ¥ al mes) salen 
 
 | Función | Qué hace |
 | --- | --- |
-| `limitsLeft` | Lo que queda para fichajes y sueldos y las plazas de plantilla. El margen de sueldos es negativo si el tope bajó (P6) |
+| `limitsLeft` | Lo que queda para fichajes y sueldos y las plazas de plantilla. Da el margen de sueldos frente a la directiva y frente a la liga; es negativo si el tope bajó (P6) |
 | `reserveOffer` | Envía una oferta. Reserva su traspaso, su sueldo y su plaza hasta que se resuelve ([D3](17-mercado.md#7-decisiones-del-usuario-21-12-2026)); otra ronda sustituye a la anterior |
 | `cancelOffer` | Acaba una oferta sin acuerdo (rechazada, retirada o caducada) y libera solo su reserva |
 | `settleOffer` | Cierra un traspaso, buyout, fichaje o renovación en el club que se queda al jugador |
@@ -208,10 +208,11 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 
 | Código | Límite |
 | --- | --- |
-| `league-rule` | Sueldo mínimo, tope de la liga o plantilla máxima; `rule` dice cuál |
+| `league-rule` | Sueldo mínimo, tope de la liga (suma de sueldos sin la academia, P2) o plantilla máxima; `rule` dice cuál |
 | `over-budget` | Presupuesto de fichajes |
-| `over-wage-cap` | Suma de sueldos, con el menor entre el tope del club y el de la liga (P2) |
+| `over-wage-cap` | Tope de la directiva: suma de sueldos con la academia |
 
+- **Academia:** sus contratos van en una lista aparte, según el equipo de cada persona y el vínculo de `academies.json`. No ocupan plaza de la plantilla. Estas operaciones son del primer equipo; subir y bajar es #1802.
 - **Renovar:** el sueldo nuevo sustituye al actual desde que se firma. Mientras el jugador no responde, se reserva el mayor de los dos.
 - **Por encima del tope (P6):** una renovación a la baja solo se acepta si con ella la suma ya cabe.
 - **Importados:** no son un límite de la operación. Cuentan a los cinco titulares y los aplica la alineación (D6).
