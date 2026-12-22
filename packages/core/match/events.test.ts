@@ -199,6 +199,48 @@ test("a kill outside the fight completes the ace while the others are still down
 	);
 });
 
+/** The minute's aces: when each fell, and the events that tell one. */
+const acesOf = (events: readonly MatchEvent[]) => ({
+	seconds: events.flatMap((e) =>
+		e.kills
+			.filter((casualty) => "ace" in casualty)
+			.map((casualty) => e.second + (casualty.fightSecond ?? 0)),
+	),
+	told: events
+		.filter((e) => e.causes.some(({ key }) => key === "ace"))
+		.map((e) => e.second),
+});
+/** Red's `victims` fall one by one at `seconds`, in a fight that starts with the first. */
+const fightOf = (victims: readonly Role[], seconds: readonly number[]) => {
+	const start = seconds[0] ?? 0;
+	return event(
+		falls(victims).map((casualty, i) => ({
+			...casualty,
+			fightSecond: (seconds[i] ?? 0) - start,
+		})),
+		{ second: start },
+	);
+};
+
+test("the deaths of a gank and its trades make one ace between them (#540)", () => {
+	const gank = fightOf(["top", "jungle", "mid"], [10, 11, 12]);
+	const trade = fightOf(["bot", "support"], [14, 15]);
+	const { events } = playMinute(base(), [
+		{ id: 100, due: () => true, resolve: () => [gank, trade] },
+	]);
+	expect(acesOf(events)).toEqual({ seconds: [15], told: [14] });
+});
+
+test("a death told later but earlier in the game completes the ace of a fight (#540)", () => {
+	const [early, late] = resolvesFirst([100, 101]);
+	const fight = fightOf(["top", "jungle", "mid", "bot"], [10, 11, 12, 19]);
+	const { events } = playMinute(base(), [
+		contest(fight, early),
+		contest(fightOf(["support"], [16]), late),
+	]);
+	expect(acesOf(events)).toEqual({ seconds: [19], told: [10] });
+});
+
 test("each player's kills of the game add up, his deaths included, and an execution gives none (#540)", () => {
 	const executed = { ...blueKill(), killer: "a-turret" };
 	const { state } = playMinute(base(), [
