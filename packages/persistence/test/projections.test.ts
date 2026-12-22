@@ -171,6 +171,7 @@ function folded(): Projections {
 			by(({ year, teams }) => `${year} ${teams.join(" ")}`),
 		),
 		trajectory: rows.trajectory,
+		managers: rows.managers,
 		rankingSeries: [...rows.rankingSeries].sort(
 			(a, b) => a.position - b.position || byTeam(a, b),
 		),
@@ -351,6 +352,7 @@ describe("projection tables apart from the facts (R2)", () => {
 		expect(peek(save(file(), []), projectionTables)).toEqual([
 			"projections_head_to_head",
 			"projections_honours",
+			"projections_managers",
 			"projections_meta",
 			"projections_moves",
 			"projections_placings",
@@ -398,7 +400,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 6 });
+		).toEqual({ version: 7 });
 	});
 
 	// #1733 shipped version 5 with the ranking and none of the history (#1716).
@@ -435,7 +437,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 6 });
+		).toEqual({ version: 7 });
 		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
 			expect(rows[key].length).toBeGreaterThan(0);
 	});
@@ -445,7 +447,7 @@ describe("the columns of the projections", () => {
 	// The tables are a cache: changing a column without raising the version
 	// leaves old files with the old columns. When this fails, raise
 	// PROJECTIONS_VERSION and pin the new columns and version here.
-	it("are the ones of version 6", () => {
+	it("are the ones of version 7", () => {
 		const path = save(file(), [50]);
 		const columns = (table: string) =>
 			peek(path, (db) =>
@@ -461,11 +463,15 @@ describe("the columns of the projections", () => {
 			honours: columns("projections_honours"),
 			players: columns("projections_players"),
 			teams: columns("projections_teams"),
+			placings: columns("projections_placings"),
+			managers: columns("projections_managers"),
 			series: columns("projections_ranking_series"),
 			weeks: columns("projections_ranking_weeks"),
 		}).toEqual({
-			version: { version: 6 },
+			version: { version: 7 },
 			honours: ["year", "competition", "team", "position", "mvp"],
+			placings: ["year", "competition", "stage", "team", "rank", "position"],
+			managers: ["seq", "row"],
 			series: [
 				"year",
 				"position",
@@ -622,6 +628,27 @@ describe("queries that read only their rows (#1166)", () => {
 		const store = openCareer(path);
 		try {
 			expect(store.trajectoryRows()).toEqual({ trajectory, honours });
+		} finally {
+			store.close();
+		}
+	});
+
+	it("managerRows gives who held each club and how the clubs asked did (#1762)", () => {
+		const path = save(file(), [100]);
+		const { managers, placings, honours } = folded();
+		unconstrained(path, "projections_players");
+		unconstrained(path, "projections_trajectory");
+		const store = openCareer(path);
+		try {
+			expect(store.managers()).toEqual(managers);
+			const rows = store.managerRows("manager-1", "shoal");
+			expect(rows).toMatchObject({ managers, honours });
+			const own = placings.filter(({ team }) => team === "shoal");
+			expect(own.length).toBeGreaterThan(0);
+			expect(rows.placings).toEqual(
+				own.sort((a, b) => a.position - b.position),
+			);
+			expect(store.managerRows("manager-1", null).placings).toEqual([]);
 		} finally {
 			store.close();
 		}

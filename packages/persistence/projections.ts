@@ -20,7 +20,7 @@ import { factOf, position } from "./rows";
 // cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
-const PROJECTIONS_VERSION = 6;
+const PROJECTIONS_VERSION = 7;
 
 /** The sums of a player row (plan 42, §3.3), plus those of #731. */
 const STATS = [...Object.keys(statSums.shape), "participation", "rating"];
@@ -74,6 +74,11 @@ CREATE TABLE projections_trajectory (
 	seq INTEGER PRIMARY KEY,
 	row TEXT NOT NULL
 ) STRICT;
+
+CREATE TABLE projections_managers (
+	seq INTEGER PRIMARY KEY,
+	row TEXT NOT NULL
+) STRICT;
 ${RANKING_TABLES}
 `;
 
@@ -120,12 +125,14 @@ export function project(
 
 function add(db: DatabaseSync, rows: Projections) {
 	addHistory(db, rows);
-	const { players, teams, headToHead, trajectory } = rows;
-	if (trajectory.length) {
-		const step = db.prepare(
-			"INSERT INTO projections_trajectory (row) VALUES (?)",
-		);
-		for (const row of trajectory) step.run(JSON.stringify(row));
+	const { players, teams, headToHead, trajectory, managers } = rows;
+	for (const [table, steps] of [
+		["projections_trajectory", trajectory],
+		["projections_managers", managers],
+	] as const) {
+		if (!steps.length) continue;
+		const step = db.prepare(`INSERT INTO ${table} (row) VALUES (?)`);
+		for (const row of steps) step.run(JSON.stringify(row));
 	}
 	// Draft turns, movements and pending games contribute no series rows.
 	if (!players.length && !teams.length && !headToHead.length) return;
