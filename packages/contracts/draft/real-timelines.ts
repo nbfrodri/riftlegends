@@ -217,9 +217,9 @@ export const realTimelinesSchema = z
 				/**
 				 * The barons (#1254): games with 0 to 4 and with 5 or more; how
 				 * often one falls without a won fight, the first and the rest; and
-				 * its share of what the winner of a fight by 1, 2 and 3 or more
-				 * takes in the next 60 s: by span with the base shut, the first and
-				 * the rest, and with it open.
+				 * its share of what the winner of a fight takes in the next 60 s
+				 * while he has 1, 2 and 3 or more players up over the rival: by span
+				 * with the base shut, the first and the rest, and with it open.
 				 */
 				baron: z.strictObject({
 					perGame: z.tuple([count, count, count, count, count, count]),

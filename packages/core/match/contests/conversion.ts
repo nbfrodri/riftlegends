@@ -27,8 +27,8 @@ type Conversion = MatchContent["rules"]["conversion"];
 /** The contest id of the conversion: its stream is `(…, minute, 46, second)`. */
 export const CONVERSION_ID = CONTEST_IDS.conversion;
 
-/** The objectives a winner goes for after the baron, best first. */
-const OBJECTIVES: readonly Objective[] = ["elder", "dragon", "herald"];
+/** The objectives a winner goes for, best first. */
+const OBJECTIVES: readonly Objective[] = ["baron", "elder", "dragon", "herald"];
 
 /** How far along an outer tower is: the first of its lane. */
 const OUTER = 1;
@@ -129,10 +129,11 @@ function finish(
  * What the winner goes for at second `at` of the game: the end, if it has
  * the time for it before `until` (`finish`), the nexus and its
  * towers, then a baron, as often as the pros do (#1254), or an elder, then
- * the rest. The pro share of the baron is of what they took, so with nothing
- * else it can take it goes for it. With the base open the pros end it: they
- * take 0.10 barons a game with it open, and the sim took 0.26 going for the
- * baron first (#1474).
+ * the rest. The draw that leaves the baron stands with nothing else to take:
+ * the pros take nothing after 30 % of the fights won by two with the first one
+ * up. Going for it then took 0.42 barons a minute from 20:00 against their
+ * 0.28. With the base open the pros end it: they take 0.10 barons a game with
+ * it open, and the sim took 0.26 going for the baron first (#1474).
  */
 function goal(
 	state: MatchState,
@@ -146,29 +147,15 @@ function goal(
 	const found = structure(state[other(side)], at, how);
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
-	const pit = (kind: Objective): Goal | null =>
-		objectiveUp(state, kind, at)
-			? { kind: "objective", objective: kind }
-			: null;
-	const baron = pit("baron");
-	const lead = leadAt(
-		{ blue: state.blue.players, red: state.red.players },
-		side,
-		at,
+	const players = { blue: state.blue.players, red: state.red.players };
+	const objective = OBJECTIVES.find(
+		(kind) =>
+			objectiveUp(state, kind, at) &&
+			(kind !== "baron" ||
+				aimsBaron(state, side, leadAt(players, side, at), at)),
 	);
-	if (baron && aimsBaron(state, side, lead, at)) return baron;
-	for (const kind of OBJECTIVES) {
-		const next = pit(kind);
-		if (next) return next;
-	}
-	const siege: Goal | null = found && { kind: "structure", ...found };
-	const { cost } = state.context.rules.conversion;
-	if (
-		baron &&
-		(!siege || at + costOf(cost, siege, state[other(side)], at) >= until)
-	)
-		return baron;
-	return siege;
+	if (objective) return { kind: "objective", objective };
+	return found ? { kind: "structure", ...found } : null;
 }
 
 /**

@@ -279,8 +279,8 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			},
 		};
 	};
-	const takes = (state: MatchState, seed = 1) =>
-		stepWindow(state, createRng(seed)).events.map((e) => e.kind);
+	const takes = (state: MatchState) =>
+		stepWindow(state, createRng(1)).events.map((e) => e.kind);
 
 	// #1254: after a won fight the pros take the baron only sometimes, and the
 	// sim almost always did.
@@ -304,24 +304,13 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		]);
 	});
 
-	// The pro share is of what they took: with nothing else to take, the baron.
-	it("with nothing else it can take, goes for the baron whatever its share", () => {
-		// No time to bring down a tower before the rival is level.
+	// The pros take nothing after 30 % of the fights won by two with the first
+	// baron up: a winner that leaves the baron does not go back to it for want of
+	// anything else.
+	it("leaving the baron, takes nothing when nothing else can be taken in time", () => {
 		const short = { until: at(30, 5) + 5 };
-		expect(takes(dead(baronUp([0, 0, 0], short)))).toEqual(["baron"]);
-		// No tower in reach: the outer ones are down and the five defend.
-		const state = baronUp([0, 0, 0]);
-		const defended = {
-			...state,
-			minute: 22,
-			window: { ...state.window, at: at(22, 5), until: at(22, 5) + 400 },
-			red: { ...state.red, towers: { top: 1, mid: 1, bot: 1 } },
-		} as MatchState;
-		// Five against five, he does not always win it.
-		const over = (now: MatchState) =>
-			new Set(Array.from({ length: 40 }, (_, seed) => takes(now, seed)).flat());
-		expect(over({ ...defended, objectives: NEVER })).toEqual(new Set());
-		expect(over(defended)).toEqual(new Set(["baron"]));
+		expect(takes(dead(baronUp([0, 0, 0], short)))).toEqual([]);
+		expect(takes(dead(baronUp([0, 0, 10_000], short)))).toEqual(["baron"]);
 	});
 
 	// Finding of the E23 review (#911): an attempt due before a fact already told
