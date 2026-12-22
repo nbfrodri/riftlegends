@@ -6,6 +6,7 @@ import {
 	AlertDialogContent,
 	AlertDialogTrigger,
 } from "@rift-legends/ui-kit/components/alert-dialog";
+import { Button } from "@rift-legends/ui-kit/components/button";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
@@ -67,7 +68,16 @@ function BackupRow({
 				</dl>
 			</div>
 			<AlertDialog>
-				<AlertDialogTrigger variant="secondary" disabled={disabled}>
+				{/* It keeps the focus while its copy is restored. */}
+				<AlertDialogTrigger
+					render={
+						<Button
+							variant="secondary"
+							disabled={disabled}
+							focusableWhenDisabled
+						/>
+					}
+				>
 					{t("careers.backups.restore")}
 				</AlertDialogTrigger>
 				<AlertDialogContent

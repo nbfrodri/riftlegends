@@ -955,6 +955,9 @@ async function restoring() {
 test("I2: while a copy is restored nothing else in the dialog acts and Escape keeps it open", async () => {
 	const { id, user, dialog, library, release } = await restoring();
 	const buttons = within(dialog).getAllByRole("button");
+	// The pressed button keeps the focus, which a `disabled` one loses.
+	await waitFor(() => expect(document.activeElement).toBe(buttons[1]));
+	expect(buttons[1]?.matches(":disabled")).toBe(false);
 	expect(buttons.map((button) => button.textContent)).toEqual([
 		"Restaurar",
 		"Restaurar",
@@ -964,7 +967,6 @@ test("I2: while a copy is restored nothing else in the dialog acts and Escape ke
 		expect(button.matches(":disabled, [aria-disabled=true]")).toBe(true);
 		await user.click(button);
 	}
-	expect(dialog.contains(document.activeElement)).toBe(true);
 	await user.keyboard("{Escape}");
 	expect(screen.getAllByRole("alertdialog")).toEqual([dialog]);
 	expect(within(dialog).getByRole("status").textContent).toBe(
