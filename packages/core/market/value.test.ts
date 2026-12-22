@@ -12,7 +12,11 @@ import { max, min } from "../math/int";
 import { agePeak } from "../players/age";
 import { leagueFactor } from "./factors";
 import { transferTerms, withSigningBuyout } from "./transfer";
-import { type PlayerValueInput, playerMarketValue } from "./value";
+import {
+	type PlayerValueInput,
+	playerMarketValue,
+	playerValueAtPeak,
+} from "./value";
 
 const flat = (value: number) =>
 	Object.fromEntries(PLAYER_ATTRIBUTES.map((key) => [key, value])) as Record<
@@ -352,4 +356,14 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 			}),
 		);
 	});
+});
+
+test("the value at the player's own peak is the career's; a neutral one hides it", () => {
+	const young = still({ age: 19, attributes: flat(70), level: 70 });
+	const values = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+		const value = playerMarketValue(young, seed);
+		expect(playerValueAtPeak(young, agePeak(seed, young.id))).toEqual(value);
+		return value.value;
+	});
+	expect(new Set(values).size).toBeGreaterThan(1);
 });
