@@ -21,6 +21,7 @@ import { championDeathsOf, picksOf } from "./champion-deaths";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
 import { pitCounts } from "./sides";
+import { soulResult } from "./souls";
 import {
 	deathTimes,
 	fightOutcomes,
@@ -282,6 +283,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
 			championDeaths: championDeathsOf(events, picksOf(state)),
 			teams,
+			soul: soulResult(state),
 			winner: state.winner as Side,
 			minutes: state.minute,
 			kills: state.blue.kills + state.red.kills,

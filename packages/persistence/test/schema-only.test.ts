@@ -1,13 +1,13 @@
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { openCareer, SCHEMA_VERSION } from "../index";
-import { withEarlyFade, withPlayChances } from "../rules";
+import { withDrakeEffects, withEarlyFade, withPlayChances } from "../rules";
 import { peek, tempDir, writeFrozen } from "./toy";
 
 // The core supplies missing managers (#1758) and personalities (#1614) on
 // read, so the file does not get them; its schema advances and older builds
-// refuse it. Of the copy, only the rules change: they get the early fade (#354)
-// and the chances of the plays (#1347).
+// refuse it. Of the copy, only the rules change: they get the early fade
+// (#354), the chances of the plays (#1347) and the drake effects (#911).
 
 const dir = tempDir();
 
@@ -38,7 +38,9 @@ it.each([15, 16])(
 		expect(SCHEMA_VERSION).toBeGreaterThan(version);
 		expect(read(path)).toEqual({
 			...before,
-			content: withPlayChances(withEarlyFade(String(before.content))),
+			content: withDrakeEffects(
+				withPlayChances(withEarlyFade(String(before.content))),
+			),
 			schema: SCHEMA_VERSION,
 		});
 	},

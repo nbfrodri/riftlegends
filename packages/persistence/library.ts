@@ -24,18 +24,19 @@ import {
 	readableOrLocked,
 	unlessLocked,
 } from "./damage";
-import { isLocked } from "./failure";
+import { isLocked, saveFailure } from "./failure";
 import {
 	finishDelete,
+	isMarked,
 	JOURNALS,
 	markDeleted,
 	removeFiles,
 	removeLeftovers,
 	unmarkDeleted,
 } from "./leftovers";
-import { inspect, readMeta, setMeta } from "./meta";
+import { inspect, isNewer, readMeta, setMeta } from "./meta";
 import { careerRecovery, probeCareer } from "./restore";
-import { LOCK_TIMEOUT } from "./snapshot";
+import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -95,7 +96,8 @@ export interface CareerLibrary {
 	open(id: string, accept?: (store: CareerStore) => void): CareerFile;
 	/**
 	 * Deletes a closed career: its file, its journals and its backups, once
-	 * the copies it was writing are done.
+	 * the copies it was writing are done. It throws if the file stays; a
+	 * journal or a copy that stays waits for `removeLeftovers`.
 	 */
 	remove(id: string): Promise<void>;
 	/**
@@ -116,7 +118,11 @@ export interface CareerLibrary {
 		accept?: (store: CareerStore) => void,
 	): Promise<void>;
 	/** Writes a consistent copy of a career to `to`, a path main chose (X1). */
-	export(id: string, to: string): Promise<void>;
+	export(
+		id: string,
+		to: string,
+		options?: { maxBytes?: number },
+	): Promise<void>;
 	/**
 	 * Makes the user's file `from` the career `id`, or leaves no file (X2). It
 	 * reads a copy, which must be a career this build knows, and migrates it.
@@ -207,20 +213,44 @@ export function careerLibrary(
 		if (!isId(id)) throw new CareerFileError("unknown-career", id);
 		return join(folder, `${id}${EXTENSION}`);
 	};
+	/** The file of a career that exists, or `unknown-career`. */
+	const existing = (id: string) => {
+		const path = fileOf(id);
+		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+		return path;
+	};
 	/** The copies of a valid id. */
 	const backupsOf = (id: string) => join(folder, "backups", id);
 
 	const { tracked, unopened, closed, settled } = careerCopies(
 		fileOf,
+		existing,
 		backupsOf,
 		onCopyError,
 	);
 	const { backups, restore } = careerRecovery(
 		fileOf,
+		existing,
 		backupsOf,
 		closed,
 		damaged,
 	);
+	/**
+	 * How many copies the career `id` has, or `null` while the disk does not
+	 * tell: they cannot be read, or a delete that failed still holds some.
+	 */
+	const countCopies = (id: string) => {
+		try {
+			if (isMarked(folder, id)) return null;
+			return copiesIn(backupsOf(id), (path, read) =>
+				inspectOrBusy(id, path, read),
+			).length;
+		} catch (error) {
+			if (error instanceof CareerFileError || saveFailure(error)) return null;
+			throw error;
+		}
+	};
+
 	const entryOf = (id: string): CareerEntry => {
 		const path = fileOf(id);
 		const file = statSync(path);
@@ -231,7 +261,7 @@ export function careerLibrary(
 			id,
 			status: "damaged",
 			size,
-			copies: copiesIn(backupsOf(id)).length,
+			copies: countCopies(id),
 		};
 	};
 
@@ -283,17 +313,22 @@ export function careerLibrary(
 			const meta = inspectOrBusy(id, path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
-				const simVersion = db
-					.prepare("SELECT sim_version FROM meta")
-					.get()?.sim_version;
-				return { ...read, simVersion: Number(simVersion) };
+				const row = db
+					.prepare("SELECT schema_version, sim_version FROM meta")
+					.get();
+				if (!row) return undefined;
+				return {
+					...read,
+					newer: isNewer(row),
+					simVersion: Number(row.sim_version),
+				};
 			});
 			if (!meta) {
 				damaged.mark(id, path);
 				throw new CareerFileError("career-damaged", id);
 			}
-			if (meta.status === "too-new")
-				throw new CareerFileError("career-too-new", id);
+			// Before opening it, which may write its projections (#1835).
+			if (meta.newer) throw new CareerFileError("career-too-new", id);
 			// The schema migration below and the simulation upgrade of
 			// `career.load` (#730) replace the career: a copy goes first (B2).
 			return unlessLocked(id, () => {
@@ -320,8 +355,8 @@ export function careerLibrary(
 		remove: async (id) => {
 			// A copy still being written could keep its folder (on Windows).
 			await closed(id);
-			// The copies are marked first, so a start finishes a delete a
-			// killed process cut, and never takes a missing file for one (#1366).
+			// The copies are marked first, so a start can tell a delete a killed
+			// process cut from a file that is missing (#1366).
 			markDeleted(folder, id);
 			try {
 				finishDelete(folder, id);
@@ -339,9 +374,8 @@ export function careerLibrary(
 
 		backups,
 		restore,
-		export: async (id, to) => {
-			const path = fileOf(id);
-			if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
+		export: async (id, to, { maxBytes } = {}) => {
+			const path = existing(id);
 			if (!readableOrLocked(path))
 				throw new CareerFileError("career-damaged", id);
 			// A copy there could take a career's place.
@@ -350,8 +384,12 @@ export function careerLibrary(
 					reason: "careers-folder",
 				});
 			try {
-				await exportCareer(path, to, folder, lockTimeout);
+				await exportCareer(path, to, folder, lockTimeout, maxBytes);
 			} catch (error) {
+				if (error instanceof SnapshotTooLarge)
+					throw new CareerFileError("export-failed", id, {
+						reason: "too-large",
+					});
 				// Locked past the wait: as a file another program holds (#1160).
 				if (!isLocked(error)) throw error;
 				throw new CareerFileError("export-failed", id, {

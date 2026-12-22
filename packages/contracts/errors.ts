@@ -71,6 +71,7 @@ export const EXPORT_FAILURES = [
 	"read-only",
 	"disk-error",
 	"careers-folder",
+	"too-large",
 ] as const satisfies readonly string[];
 
 export const errorKey = (code: ErrorCode) => `errors.${code}` as const;
