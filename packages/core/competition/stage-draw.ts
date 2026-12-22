@@ -3,6 +3,7 @@ import { shuffle } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import type { BracketDrawResult } from "./bracket-draw";
 import { resolveBracket } from "./bracket-state";
 import { assignGroups } from "./groups";
 import { drawPots, type StageNode } from "./stage-model";
@@ -14,6 +15,31 @@ interface DrawTeam {
 }
 
 const DRAW_ROUND = 0xfffffffd;
+
+/** A bracket draw, or this stage's group of a draw by pots (#648). */
+export type StageDraw =
+	| (Omit<BracketDrawResult, "order"> & { readonly kind?: undefined })
+	| (Omit<BracketDrawResult, "order" | "relaxed"> & {
+			readonly kind: "pots";
+			readonly relaxed: "league"[];
+	  });
+
+/**
+ * The teams of a stage in the seed order of the draw it announced. The draw is
+ * kept, not drawn again: another `sim_version` can draw other numbers from the
+ * same seed (#1927).
+ */
+export function keptEntrants<T extends DrawTeam>(
+	teams: readonly T[],
+	{ kind, tiers }: StageDraw,
+) {
+	const byId = new Map(teams.map((entry) => [entry.team, entry]));
+	return tiers.map(({ team, tier }, index) => {
+		const entry = byId.get(team);
+		if (!entry) throw new RangeError(`Drawn team ${team} is not in the stage`);
+		return { ...entry, seed: index + 1, ...(kind && { pot: tier }) };
+	});
+}
 
 /** `items` cut in `count` runs in order, the first ones one longer if needed. */
 export function split<T>(items: readonly T[], count: number): T[][] {

@@ -183,6 +183,7 @@ export function closeDay(season: RunningSeason, log: DayLog, day: number) {
 			year: season.year,
 			seed: season.seed,
 			outcomes: next.outcomes,
+			stages: next.stages,
 			extraFixtures,
 			skipFixture: (ref, id) =>
 				isUnusedReservation(next.stages.get(stageKey(ref)), id),
