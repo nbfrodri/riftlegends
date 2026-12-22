@@ -1,6 +1,7 @@
-import { type MatchEvent, ROLES } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { min } from "../math";
 import type { MatchCause } from "./cause-keys";
+import { killSecond } from "./player-state";
 import type { Lane, MatchState } from "./state";
 
 type Kill = MatchEvent["kills"][number];
@@ -25,9 +26,23 @@ export const startPlays = (): MatchPlays => ({
 });
 
 /**
- * Adds kill-derived facts and their gold in contest order. Inside a fight, a
- * casualty stays down for that exchange unless a later action shows a return.
+ * Whether the five of `side` are down at `second` of the game: dead since an
+ * earlier event, or among the `fallen` of this one, by when each comes back.
  */
+const wipedOut = (
+	state: MatchState,
+	side: Side,
+	second: number,
+	fallen: ReadonlyMap<string, number>,
+) =>
+	ROLES.every((role) => {
+		const own = state[side].players[role];
+		const back = fallen.get(state.context[side].players[role]);
+		if (back !== undefined) return back > second;
+		return own.diedAt <= second && own.respawnAt > second;
+	});
+
+/** Adds kill-derived facts and their gold in contest order. */
 export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	if (resolved.every(({ kills }) => kills.length === 0))
 		return { plays: current.plays, events: resolved };
@@ -39,10 +54,7 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	const events = resolved.map((event) => {
 		if (event.kills.length === 0) return event;
 		const gold = { ...event.gold };
-		const dead = { blue: new Set<string>(), red: new Set<string>() };
-		const timedFight =
-			event.kind === "fight" &&
-			event.kills.every(({ fightSecond }) => fightSecond !== undefined);
+		const fallen = new Map<string, number>();
 		let ace = false;
 		const kills = [...event.kills]
 			.sort((a, b) => (a.fightSecond ?? 0) - (b.fightSecond ?? 0))
@@ -79,15 +91,10 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 					laneExperience[lane] +=
 						side === "blue" ? SOLO_EXPERIENCE : -SOLO_EXPERIENCE;
 				}
-				if (timedFight) {
-					dead[side].delete(kill.killer);
-					for (const assister of kill.assists) dead[side].delete(assister);
-					const alreadyDown = dead[victimSide].has(kill.victim);
-					dead[victimSide].add(kill.victim);
-					if (!alreadyDown && dead[victimSide].size === ROLES.length) {
-						recorded.ace = true;
-						ace = true;
-					}
+				fallen.set(kill.victim, kill.respawnAt ?? 0);
+				if (wipedOut(current, victimSide, killSecond(event, kill), fallen)) {
+					recorded.ace = true;
+					ace = true;
 				}
 				return recorded;
 			});
