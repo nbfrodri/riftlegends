@@ -203,6 +203,29 @@ describe.each(locales)("the budget in the meeting in %s (U2)", (locale) => {
 	});
 });
 
+test("in green what adds to a limit, in red what cuts it, the rest plain", async () => {
+	const { budget, says } = await meet("es-ES", (view) => ({
+		...view,
+		transferBudget: {
+			value: 1_000_000,
+			parts: {
+				base: 1_000_000,
+				objectives: -500_000,
+				carryover: 250_000,
+				granted: 250_000,
+			},
+		},
+	}));
+	const amounts = within(
+		group(budget, says.transfers),
+	).getAllByRole("definition");
+	expect(
+		amounts.map(({ classList }) =>
+			["text-good", "text-bad"].filter((tone) => classList.contains(tone)),
+		),
+	).toEqual([[], ["text-bad"], ["text-good"], ["text-good"]]);
+});
+
 test("in the middle of a season it has the numbers and no request", async () => {
 	const { budget, says } = await meet("es-ES", (view) => ({
 		...view,
