@@ -188,7 +188,7 @@ test("a kill outside the fight completes the ace while the others are still down
 				const [, last] = playMinute(base(), [
 					contest(event(together(first)), early),
 					contest(
-						event(together(rest), { kind: "hunt", zone: "river", second }),
+						event(together(rest), { kind: "kill", zone: "lane-mid", second }),
 						late,
 					),
 				]).events;
