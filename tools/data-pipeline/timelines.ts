@@ -29,7 +29,7 @@ import { dives } from "./timeline-dives.ts";
 import { fightScores } from "./timeline-fight-scores.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
-import { laneKills, specialKills } from "./timeline-kills.ts";
+import { killerWeights, laneKills, specialKills } from "./timeline-kills.ts";
 import {
 	baseTurretChain,
 	baseWithoutReach,
@@ -430,6 +430,7 @@ export function proPlays(
 		dives: dives(games),
 		invades: invades(games),
 		laneKills: laneKills(games),
+		killerWeights: killerWeights(games),
 		roams: roams(games, roamerKinds),
 	};
 }

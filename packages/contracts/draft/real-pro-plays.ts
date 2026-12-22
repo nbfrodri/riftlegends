@@ -195,6 +195,11 @@ export const realProPlaysSchema = z.strictObject({
 	 */
 	laneKills: z.tuple([count, count, count]),
 	/**
+	 * How much more often a player with 0 to 7 or more kills takes his team's
+	 * next kill than one of his role with none, per 1,000 (#540).
+	 */
+	killerWeights: z.array(count.min(1)).length(8),
+	/**
 	 * The invades of plan 45, E5: lone kills (the only death of their moment)
 	 * in the victim's own jungle from 2:00 to 14:00, by the minute of the game
 	 * they fall in (2:00 to 2:59 first), with their victims and killers by

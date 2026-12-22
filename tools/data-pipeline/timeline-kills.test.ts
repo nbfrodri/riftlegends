@@ -92,7 +92,7 @@ function drawnGames(count: number, weights: readonly number[]) {
 	return Array.from({ length: count }, () => {
 		const kills = new Map<number, number>();
 		return game(
-			Array.from({ length: 24 }, (_, i) => {
+			Array.from({ length: 80 }, (_, i) => {
 				const team = [1, 2, 3, 4, 5].map((pid) => pid + 5 * (i % 2));
 				const own = team.map(
 					(pid) => weights[Math.min(kills.get(pid) ?? 0, 7)] ?? 0,
@@ -116,7 +116,7 @@ test.each([
 ])(
 	"the killer weights by kills so far are the ones that drew the games: %s",
 	(_, weights) => {
-		const got = killerWeights(drawnGames(3000, weights));
+		const got = killerWeights(drawnGames(1000, weights));
 		expect(got).toHaveLength(8);
 		expect(got[0]).toBe(1000);
 		for (const [i, weight] of weights.entries())
