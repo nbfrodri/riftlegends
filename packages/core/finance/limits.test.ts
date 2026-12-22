@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { max, min } from "../math/int";
 import {
 	type ClubFinances,
+	cancelOffer,
 	limitsLeft,
 	type MarketOffer,
 	releasePlayer,
@@ -259,6 +260,18 @@ it("D3: offers to different players add up", () => {
 	});
 });
 
+it("D3: an offer that ends without a deal frees only its own reservation", () => {
+	const first = settled(reserveOffer(club(), transfer(600, 100)));
+	const both = settled(reserveOffer(first, renew(250)));
+	expect(cancelOffer(both, "mid")).toEqual(first);
+	expect(limitsLeft(cancelOffer(both, "new"))).toEqual({
+		transfers: 1000,
+		wages: 150,
+		rosterSpots: 3,
+	});
+	expect(cancelOffer(both, "stranger")).toEqual(both);
+});
+
 it("D3: a pending renewal reserves the higher of both wages", () => {
 	for (const [salary, wages] of [
 		[250, 150],
@@ -314,6 +327,17 @@ it("rejects amounts beyond exact integers", () => {
 	const amount = Number.MAX_SAFE_INTEGER;
 	const rich = club({ moves: [{ kind: "sale", amount }] });
 	expect(() => limitsLeft(rich)).toThrow(RangeError);
+	// The total fits, but adding up to it would lose a dollar on the way.
+	const swing = club({
+		transferBudget: 2,
+		moves: [
+			{ kind: "sale", amount },
+			{ kind: "transfer", amount: 3 },
+		],
+	});
+	expect(() => limitsLeft(swing)).toThrow(RangeError);
+	const indebted = club({ contracts: [contract("mid", amount)], wageCap: 0 });
+	expect(() => settleOffer(indebted, sign(20))).toThrow(RangeError);
 });
 
 it("signs back a player whose contract expired without counting him twice", () => {
@@ -405,11 +429,7 @@ function play(clubs: readonly ClubFinances[], step: Step) {
 	const own = at(clubs, step.club);
 	const replace = (next: ClubFinances) =>
 		clubs.map((c, i) => (i === step.club ? next : c));
-	if (step.action === "withdraw")
-		return replace({
-			...own,
-			pending: own.pending.filter((o) => o.contract.player !== step.player),
-		});
+	if (step.action === "withdraw") return replace(cancelOffer(own, step.player));
 	if (step.action === "lower-cap")
 		return replace({ ...own, wageCap: min(own.wageCap, step.salary * 2) });
 	if (step.action === "release") {
@@ -425,11 +445,8 @@ function play(clubs: readonly ClubFinances[], step: Step) {
 		step.action === "settle" && i !== step.club
 			? has(c, step.player)
 				? sellPlayer(c, step.player, "fee" in offer ? offer.fee : 0)
-				: {
-						...c,
-						// He is gone: a rival's offer for him no longer stands.
-						pending: c.pending.filter((o) => o.contract.player !== step.player),
-					}
+				: // He is gone: a rival's offer for him no longer stands.
+					cancelOffer(c, step.player)
 			: c,
 	);
 }
@@ -440,68 +457,171 @@ function frozen(finances: ClubFinances) {
 	return Object.freeze(finances);
 }
 
-const wages = ({ contracts }: ClubFinances) =>
-	contracts.reduce((sum, c) => sum + c.salary, 0);
+/**
+ * An independent balance of one club: running cash and one row per player,
+ * where the code under test derives everything from facts and contracts.
+ */
+interface Model {
+	cash: number;
+	cap: number;
+	readonly leagueCap: number;
+	readonly wages: Map<string, number>;
+	readonly offers: Map<string, { fee: number; salary: number }>;
+}
 
-it("L1, L2, L4, L5: no sequence of operations breaks a limit in any club", () => {
+function modelOf({ transferBudget, wageCap, rules, contracts }: ClubFinances) {
+	const wages = new Map<string, number>();
+	for (const c of contracts) if ("player" in c) wages.set(c.player, c.salary);
+	const leagueCap = rules.salaryCap ?? Number.MAX_SAFE_INTEGER;
+	const model: Model = {
+		cash: transferBudget,
+		cap: wageCap,
+		leagueCap,
+		wages,
+		offers: new Map(),
+	};
+	return model;
+}
+
+function balance({ cash, cap, leagueCap, wages, offers }: Model, skip = "") {
+	// Every club starts with four spots and a coach on 10.
+	const left = {
+		transfers: cash,
+		wages: min(cap, leagueCap) - 10,
+		rosterSpots: 4,
+	};
+	for (const name of names) {
+		if (name === skip) continue;
+		const wage = wages.get(name);
+		const offer = offers.get(name);
+		if (wage === undefined && offer === undefined) continue;
+		left.transfers -= offer?.fee ?? 0;
+		left.wages -= max(wage ?? 0, offer?.salary ?? 0);
+		left.rosterSpots -= 1;
+	}
+	return left;
+}
+
+function accepts(model: Model, name: string, fee: number, salary: number) {
+	const left = balance(model, name);
+	return (
+		salary >= 20 &&
+		salary <= model.leagueCap &&
+		left.rosterSpots >= 1 &&
+		fee <= left.transfers &&
+		salary <= left.wages
+	);
+}
+
+/** Applies the step to the models, unless it breaks a limit. */
+function playModel(models: readonly Model[], step: Step) {
+	const own = models[step.club];
+	if (!own) throw new Error(`No club ${step.club}`);
+	const { action, player, salary } = step;
+	if (action === "withdraw") own.offers.delete(player);
+	if (action === "lower-cap") own.cap = min(own.cap, salary * 2);
+	if (action === "release") {
+		const wage = own.wages.get(player);
+		if (wage === undefined || wage > balance(own).transfers) return;
+		own.cash -= wage;
+		own.wages.delete(player);
+		own.offers.delete(player);
+	}
+	if (action !== "settle" && action !== "reserve") return;
+	const seller = models.find((m) => m !== own && m.wages.has(player));
+	const fee = seller ? step.fee : 0;
+	if (!accepts(own, player, fee, salary)) return;
+	if (action === "reserve") {
+		own.offers.set(player, { fee, salary });
+		return;
+	}
+	for (const model of models) {
+		model.offers.delete(player);
+		model.wages.delete(player);
+	}
+	own.wages.set(player, salary);
+	own.cash -= fee;
+	if (seller) seller.cash += fee;
+}
+
+it("L1, L2, L4, L5: every sequence matches an independent balance in all clubs", () => {
 	fc.assert(
 		fc.property(start, steps, (initial, sequence) => {
 			let clubs: readonly ClubFinances[] = initial.map(frozen);
-			let cash = initial.map((c) => c.transferBudget);
+			const models = initial.map(modelOf);
 			for (const step of sequence) {
-				const before = clubs;
 				// Frozen, so an operation that edits its input throws.
-				clubs = play(before, step).map(frozen);
-				// The money ledger, kept here from the players who moved.
-				cash = cash.map((amount, i) => {
-					if (step.action === "release")
-						return amount - max(0, wages(at(before, i)) - wages(at(clubs, i)));
-					if (step.action !== "settle") return amount;
-					const had = has(at(before, i), step.player);
-					const holds = has(at(clubs, i), step.player);
-					const paid = before.some((c) => has(c, step.player)) ? step.fee : 0;
-					return amount + (Number(had) - Number(holds)) * paid;
-				});
-				for (const [i, after] of clubs.entries()) {
-					const previous = wages(at(before, i));
-					const cap = min(
-						after.wageCap,
-						after.rules.salaryCap ?? Number.MAX_SAFE_INTEGER,
-					);
-					const reserved = after.pending.reduce(
-						(sum, o) => sum + ("fee" in o ? o.fee : 0),
-						0,
-					);
-					const left = limitsLeft(after);
-					expect(left.transfers).toBe((cash[i] ?? 0) - reserved);
-					expect(left.transfers).toBeGreaterThanOrEqual(0);
-					expect(left.rosterSpots).toBeGreaterThanOrEqual(0);
-					// Above the cap only by contracts signed before it fell (P6).
-					if (wages(after) > previous)
-						expect(wages(after)).toBeLessThanOrEqual(cap);
+				clubs = play(clubs, step).map(frozen);
+				playModel(models, step);
+				expect(clubs.map((c) => limitsLeft(c))).toEqual(
+					models.map((m) => balance(m)),
+				);
+				expect(clubs.map((c) => modelOf(c).wages)).toEqual(
+					models.map((m) => m.wages),
+				);
+				for (const { transfers, rosterSpots } of clubs.map(limitsLeft)) {
+					expect(transfers).toBeGreaterThanOrEqual(0);
+					expect(rosterSpots).toBeGreaterThanOrEqual(0);
 				}
 			}
 		}),
 	);
 });
 
-it("D3: every reserved offer can still be settled, in any order", () => {
+const newcomers = ["b", "c", "d", "e"];
+const terms = fc.record({
+	fee: fc.nat(200),
+	salary: fc.integer({ min: 20, max: 200 }),
+});
+
+function inOrder(offers: readonly MarketOffer[], order: readonly number[]) {
+	return order.flatMap((index) => offers[index] ?? []);
+}
+
+const anyOrder = fc.shuffledSubarray([0, 1, 2, 3, 4], { minLength: 5 });
+
+it("D3: offers that exactly fill the limits are all accepted and settle in any order", () => {
 	fc.assert(
-		fc.property(start, steps, fc.boolean(), ([own], sequence, reverse) => {
-			if (!own) throw new Error("No club");
-			let current = own;
-			for (const step of sequence) {
-				const result = reserveOffer(
-					current,
-					offerFor([current], { ...step, club: 0 }),
-				);
-				if (result.ok) current = result.club;
-			}
-			const offers = reverse ? [...current.pending].reverse() : current.pending;
-			for (const offer of offers)
-				current = settled(settleOffer(current, offer));
-			expect(current.pending).toEqual([]);
-		}),
+		fc.property(
+			fc.array(terms, { minLength: 4, maxLength: 4 }),
+			fc.integer({ min: 20, max: 200 }),
+			fc.integer({ min: 20, max: 200 }),
+			anyOrder,
+			anyOrder,
+			(signings, wage, renewed, sent, answered) => {
+				const offers = [
+					renew(renewed, "a"),
+					...newcomers.map((name, i) => {
+						const { fee, salary } = signings[i] ?? { fee: 0, salary: 20 };
+						return transfer(fee, salary, name);
+					}),
+				];
+				const total = (key: "fee" | "salary") =>
+					signings.reduce((sum, offer) => sum + offer[key], 0);
+				let current = club({
+					rules: { minimumSalary: 20, maxRosterSize: 5 },
+					transferBudget: total("fee"),
+					wageCap: 10 + max(wage, renewed) + total("salary"),
+					contracts: [contract("a", wage), coach(10)],
+				});
+				for (const offer of inOrder(offers, sent))
+					current = settled(reserveOffer(current, offer));
+				expect(current.pending).toHaveLength(5);
+				expect(limitsLeft(current)).toEqual({
+					transfers: 0,
+					wages: 0,
+					rosterSpots: 0,
+				});
+				for (const offer of inOrder(offers, answered))
+					current = settled(settleOffer(current, offer));
+				expect(current.pending).toEqual([]);
+				expect(limitsLeft(current)).toEqual({
+					transfers: 0,
+					wages: max(wage, renewed) - renewed,
+					rosterSpots: 0,
+				});
+			},
+		),
 	);
 });
 
