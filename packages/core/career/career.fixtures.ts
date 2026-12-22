@@ -210,6 +210,29 @@ export function playToTheEnd(
 	}
 }
 
+/**
+ * What a career needs before its second season for the board to sack in it, at
+ * the first of two splits: a closed season that is not its first, and leagues
+ * whose playoffs are a split of their own.
+ */
+export const sackable = <
+	Format extends { readonly stages: readonly { readonly id: string }[] },
+>(
+	formats: readonly Format[],
+) => ({
+	history: [{ season: 2025, objectives: [] }],
+	formats: formats.map((format) => ({
+		...format,
+		stages: format.stages.map((stage) => ({
+			...stage,
+			name: {
+				split: stage.id === "regular" ? "spring" : "summer",
+				stage: stage.id,
+			},
+		})),
+	})),
+});
+
 /** Loaders that fail: a career read back must never load a packaged set. */
 export const noPackagedContent: CareerSetup = {
 	id: "unused",

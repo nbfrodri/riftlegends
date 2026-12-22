@@ -212,6 +212,33 @@ describe("a change of club (#1101)", () => {
 		expect(two).toMatchObject({ season: 2027, placement: 1 });
 	});
 
+	it("gives a sacked user what the club did before the sacking only", () => {
+		const year = season(2026, ["me", "a"], true);
+		const sacked = fact("career.sacked", { season: 2026, reason: "grave" });
+		// The league ends at the fourth fact and MSI at the fifth: "me" wins both.
+		const at = (n: number) => [
+			created,
+			...year.slice(0, n),
+			sacked,
+			...year.slice(n),
+		];
+		expect(seasonRecords(at(3))).toEqual([]);
+		expect(reputationOfFacts(at(3))).toEqual(
+			reputationOfFacts([created, ...year.slice(0, 3)]),
+		);
+		const [one, ...others] = seasonRecords(at(4));
+		expect(one).toMatchObject({ season: 2026, placement: 1 });
+		expect(one?.titles).toHaveLength(1);
+		expect(others).toEqual([]);
+		// The next season, without a club, adds nothing either.
+		const next = season(2027, ["me", "a"], true);
+		expect(seasonRecords([...at(4), ...next])).toEqual([one]);
+		// The club taken that season is the one the user ends it with.
+		expect(seasonRecords([...at(4), accepted])).toMatchObject([
+			{ season: 2026, placement: 2, titles: [] },
+		]);
+	});
+
 	it("starts from the club the user has in the first season", () => {
 		const opened = season(2026, ["me", "a"], false).slice(0, 1);
 		expect(reputationOfFacts([created, ...opened, accepted])).toEqual(
