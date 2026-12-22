@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { laneKills, specialKills } from "./timeline-kills.ts";
+import { killerWeights, laneKills, specialKills } from "./timeline-kills.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest, Kill } from "./timelines.ts";
 
@@ -80,4 +80,54 @@ test("a lane kill is a laner killed from 2:00 to 14:00 by the laners of his lane
 			]),
 		]),
 	).toEqual([1, 1, 2]);
+});
+
+/** Games whose killers are drawn from equal roles by `weights` of their kills so far. */
+function drawnGames(count: number, weights: readonly number[]) {
+	let seed = 1;
+	const next = (below: number) => {
+		seed = (seed * 48_271) % 2_147_483_647;
+		return seed % below;
+	};
+	return Array.from({ length: count }, () => {
+		const kills = new Map<number, number>();
+		return game(
+			Array.from({ length: 24 }, (_, i) => {
+				const team = [1, 2, 3, 4, 5].map((pid) => pid + 5 * (i % 2));
+				const own = team.map(
+					(pid) => weights[Math.min(kills.get(pid) ?? 0, 7)] ?? 0,
+				);
+				let left = next(own.reduce((a, b) => a + b, 0));
+				const index = own.findIndex((weight) => {
+					left -= weight;
+					return left < 0;
+				});
+				const killer = team[index] ?? 0;
+				kills.set(killer, (kills.get(killer) ?? 0) + 1);
+				return kill(100 + i, killer > 5 ? 1 : 6, killer);
+			}),
+		);
+	});
+}
+
+test.each([
+	["the same for all", [1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000]],
+	["more with each kill", [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400]],
+])(
+	"the killer weights by kills so far are the ones that drew the games: %s",
+	(_, weights) => {
+		const got = killerWeights(drawnGames(3000, weights));
+		expect(got).toHaveLength(8);
+		expect(got[0]).toBe(1000);
+		for (const [i, weight] of weights.entries())
+			expect(Math.abs((got[i] ?? 0) / weight - 1)).toBeLessThan(0.08);
+	},
+);
+
+test("the killer weights count each player against teammates of his role's share, and no execution", () => {
+	// Mids take every kill: that is their role, not the kills they have.
+	const mids = game(Array.from({ length: 9 }, (_, i) => kill(100 + i, 6, 3)));
+	const executed = game([kill(100, 6, 0), ...mids.kills]);
+	expect(killerWeights([mids])).toEqual(Array(8).fill(1000));
+	expect(killerWeights([executed])).toEqual(Array(8).fill(1000));
 });
