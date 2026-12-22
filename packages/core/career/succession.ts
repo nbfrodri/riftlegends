@@ -3,7 +3,7 @@ import type { RunningSeason } from "../competition/handlers";
 import { nickKey } from "../identity/nick";
 import { max } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
-import { reviewAiBoards } from "./ai-boards";
+import { startBoard } from "./ai-boards";
 import type { Career } from "./career";
 import {
 	generateManager,
@@ -29,14 +29,16 @@ interface Succession {
 
 /** The clubs that can hire now, the strongest first: it chooses before. */
 function hiringClubs(career: Career, season: RunningSeason): OfferClub[] {
-	const taken = new Set([
-		...career.managers.map(({ team }) => team),
-		// A club that waits for the user's answer hires after it (H1).
-		...career.offers.map(({ team }) => team),
-		career.sacked ? null : career.team,
-	]);
-	return offerClubs([...season.graph.teams.values()])
-		.filter(({ id }) => !taken.has(id))
+	const { teams } = season.graph;
+	const held = new Set(career.managers.map(({ team }) => team));
+	if (!career.sacked) held.add(career.team);
+	// A club that waits for the user's answer hires after it (H1).
+	for (const { team } of career.offers) held.add(team);
+	const vacant = [...teams.keys()].filter((team) => !held.has(team));
+	// Most commands leave every club held: they stop here.
+	if (!vacant.length) return [];
+	return offerClubs([...teams.values()])
+		.filter(({ id }) => vacant.includes(id))
 		.sort((a, b) => b.level - a.level || (a.id < b.id ? -1 : 1));
 }
 
@@ -96,8 +98,8 @@ function hire(career: Career, season: RunningSeason, club: OfferClub) {
 /**
  * Leaves every club with who should hold it: the AI manager of the user's
  * club goes to the pool (H2), and each vacant club without an open offer to
- * the user hires (H1). The new boards start with full trust; nothing else of
- * the club changes (H3). With nothing to do, it returns the same career.
+ * the user hires (H1). Its board starts with full trust; nothing else of the
+ * club changes (H3). With nothing to do, it returns the same career.
  */
 export function handOver(career: Career): Succession {
 	const { season } = career.season;
@@ -114,9 +116,11 @@ export function handOver(career: Career): Succession {
 		return { ...manager, team: null };
 	});
 	let next: Career = { ...career, managers };
+	const aiBoards = new Map(career.aiBoards);
 	for (const club of hiringClubs(next, season)) {
 		const hired = hire(next, season, club);
 		next = hired.career;
+		aiBoards.set(club.id, startBoard(season, club.id));
 		facts.push({
 			type: "career.managerHired",
 			team: club.id,
@@ -124,7 +128,6 @@ export function handOver(career: Career): Succession {
 		});
 	}
 	if (!facts.length) return { career, facts };
-	const aiBoards = reviewAiBoards(season, next, career.aiBoards);
 	return { career: { ...next, aiBoards }, facts };
 }
 

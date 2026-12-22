@@ -366,7 +366,7 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		const seeds = Array.from({ length: 10 }, (_, seed) => seed);
 		const inOrder = seeds.map((seed) => opened(seed, saved));
 		expect(inOrder.flat().length).toBeGreaterThan(0);
-		expect(seeds.map((seed) => opened(seed, saved.toReversed()))).toEqual(
+		expect(seeds.map((seed) => opened(seed, [...saved].reverse()))).toEqual(
 			inOrder,
 		);
 	});

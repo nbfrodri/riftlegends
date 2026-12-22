@@ -183,7 +183,12 @@ export function createCareer(
 				records: [],
 				staffPositions: {},
 				managers,
-				aiBoards: reviewAiBoards(opened, { team, managers, sacking }),
+				aiBoards: reviewAiBoards(opened, {
+					team,
+					sacked: null,
+					managers,
+					sacking,
+				}),
 			},
 		},
 		facts: [

@@ -93,16 +93,15 @@ it("does not charge a new manager for the verdicts before it (plan 52, §4.5)", 
 		expect(board?.trust).toBe(10000);
 	}
 	// Appointed between the two verdicts, it answers for the second alone.
-	const verdict = facts.findLastIndex(
-		({ type }) => type === "competition.stageFinished",
-	);
+	const last = facts
+		.map(({ type }) => type)
+		.lastIndexOf("competition.stageFinished");
+	if (!hired) throw new Error("no takeover");
 	const early = [
-		...facts.slice(0, verdict),
-		{ ...hired, position: facts[verdict]?.position } as (typeof facts)[number],
-		...facts.slice(verdict),
-	].filter(
-		(fact, n, all) => fact.type !== "career.managerHired" || n < all.length - 1,
-	);
+		...facts.slice(0, last),
+		hired,
+		...facts.slice(last).filter((fact) => fact !== hired),
+	];
 	const board = readCareer(state.setup, checked, early).career?.aiBoards.get(
 		"forge",
 	);

@@ -398,7 +398,9 @@ describe("D1 the same takeovers, closing the app or not", () => {
 								career.offers.some((offer) => offer.team === id),
 						).toBe(true);
 					if (!sacked) expect(managed).not.toContain(team);
-					expect(handOver(next.career).facts).toEqual([]);
+					const again = handOver(next.career);
+					expect(again.facts).toEqual([]);
+					expect(again.career).toBe(next.career);
 				},
 			),
 			{ numRuns: 60 },
