@@ -112,24 +112,21 @@ export function teamRanking(
 	if (!career || !store || !season?.graph.teams.has(team)) return null;
 	const weeks = store.rankingWeeks(team);
 	const last = weeks.at(-1);
-	const series = last
-		? store.rankingSeries(team, {
-				year: last.year,
-				week: last.week,
-				limit: RECENT,
-			})
-		: [];
-	if (!series.length) {
+	if (!last) {
 		const start = initial(season).find((row) => row.team === team);
 		if (!start) return null;
-		// Every closed week places every team, so the first one dates the career.
-		const year = weeks[0]?.year ?? season.year;
+		const { place, points } = start;
 		return {
 			team,
-			weeks: [{ year, week: null, place: start.place, points: start.points }],
+			weeks: [{ year: season.year, week: null, place, points }],
 			series: [],
 		};
 	}
+	const series = store.rankingSeries(team, {
+		year: last.year,
+		week: last.week,
+		limit: RECENT,
+	});
 	return {
 		team,
 		weeks: weeks.map(({ year, week, place, points }) => ({
