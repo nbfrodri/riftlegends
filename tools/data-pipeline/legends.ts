@@ -5,10 +5,9 @@ import {
 } from "@rift-legends/contracts/real-legends";
 import { byGames, pool } from "./champion-pool.ts";
 import type { CargoRow } from "./client.ts";
-import { internationalLeagues } from "./history.ts";
 import { type LegendException, legendExceptions } from "./legend-exceptions.ts";
 import { groupBy } from "./normalization.ts";
-import { leagues } from "./scope.ts";
+import { isInternational, leagues, starterGames } from "./scope.ts";
 import { minPlayerGames } from "./season.ts";
 
 interface Candidate {
@@ -43,16 +42,6 @@ export function leagueId(name: string, year: number) {
 		: historical.get(name);
 }
 
-// Leaguepedia files regional and play-in pages under the same league.
-const worldsMain =
-	/^(?:Season [1-3]|\d{4}(?: Season)?) World Championship(?:\/Main Event)?$/i;
-
-export function isInternational(league: string, page: string) {
-	return league === "World Championship"
-		? worldsMain.test(page)
-		: internationalLeagues.some((name) => name === league);
-}
-
 export function finalPoints(row: CargoRow) {
 	if (
 		/coach|analyst/i.test(row.Role ?? "") ||
@@ -82,7 +71,7 @@ export function legendDecision(
 ) {
 	const points =
 		p.events +
-		p.years.filter((n) => n >= 20).length +
+		p.years.filter((n) => n >= starterGames).length +
 		p.finals.reduce((total, row) => total + finalPoints(row), 0);
 	const reason = ineligible(p, season);
 	if (reason)
