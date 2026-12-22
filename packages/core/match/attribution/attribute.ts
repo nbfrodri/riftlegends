@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import plays from "../../content/real/pro-plays.json";
+import timelines from "../../content/real/timelines.json";
 import { idiv, min } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
@@ -39,9 +39,9 @@ const DUO_COUNTS = [5, 95];
 /**
  * Who takes a team's next kill, per 1,000: more often the more kills he has,
  * from 0 to 7 or more, and each role by what is not owed to them, so its share
- * of the game's kills stays the pros' (`pro-plays.json`, `killerWeights`; #540).
+ * of the game's kills stays the pros' (`timelines.json`, `kills.weights`; #540).
  */
-const { kills: BY_KILLS, roles: BY_ROLE } = plays.killerWeights;
+const { kills: BY_KILLS, roles: BY_ROLE } = timelines.kills.weights;
 
 /** The pro play behind a kill, or none for a lane's own duel or duo. */
 function proPlay(engagement: Engagement): ProPlay | undefined {

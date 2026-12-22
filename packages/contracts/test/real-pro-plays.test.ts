@@ -107,10 +107,6 @@ const file = {
 		},
 	},
 	laneKills: [402, 224, 1081],
-	killerWeights: {
-		kills: [1000, 1200, 1300, 1500, 1600, 1700, 1900, 2200],
-		roles: { top: 1010, jungle: 1000, mid: 990, bot: 970, support: 1100 },
-	},
 	invades: {
 		minutes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
 		victims: { top: 1, jungle: 2, mid: 3, bot: 4, support: 5 },

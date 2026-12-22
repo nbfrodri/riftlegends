@@ -239,6 +239,10 @@ const file = {
 			p90: 4,
 			withBp: 7838,
 		},
+		weights: {
+			kills: [1000, 1200, 1300, 1500, 1600, 1700, 1900, 2200],
+			roles: { top: 1010, jungle: 1000, mid: 990, bot: 970, support: 1100 },
+		},
 	},
 	levelCurve: {
 		top: [10, 20],

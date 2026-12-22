@@ -27,7 +27,7 @@ const isUnassisted = ([, , killer, assists]: Kill) =>
 	assists.length === 0 &&
 	(roleOf(killer) === "top" || roleOf(killer) === "mid");
 
-/** K24 and K25: unassisted kills of the tops and mids, and the shutdowns. */
+/** K24 and K25: unassisted kills of the tops and mids, and the shutdowns; and who takes the kills. */
 export function specialKills(
 	games: readonly GameDigest[],
 ): RealTimelines["kills"] {
@@ -40,6 +40,7 @@ export function specialKills(
 			...perGame(shutdowns),
 			withBp: bp(shutdowns.filter((count) => count > 0).length, games.length),
 		},
+		weights: killerWeights(games),
 	};
 }
 
@@ -129,7 +130,7 @@ function takenOverExpected<K>(
  */
 export function killerWeights(
 	games: readonly GameDigest[],
-): RealProPlays["killerWeights"] {
+): RealTimelines["kills"]["weights"] {
 	const kills = games.flatMap(candidatesOf);
 	const taken = (role: Role) =>
 		kills.filter((team) => team.some((c) => c.took && c.role === role)).length;

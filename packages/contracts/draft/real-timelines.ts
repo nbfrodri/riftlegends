@@ -417,6 +417,15 @@ export const realTimelinesSchema = z
 		kills: z.strictObject({
 			unassisted: perGame,
 			shutdowns: z.strictObject({ ...perGame.shape, withBp: bp }),
+			/**
+			 * Who takes a team's next kill (#540), per 1,000: how much more often a
+			 * player with 0 to 7 or more kills than one with none, and each role's part
+			 * of its share of the kills that is not owed to the ones it already has.
+			 */
+			weights: z.strictObject({
+				kills: z.array(count.min(1)).length(8),
+				roles: byKey(ROLES),
+			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(

@@ -115,8 +115,9 @@ it("A4 · uses real teams, players and champions", () => {
 // Since E15 (#1474) base turrets fall only to a push with reach and fewer
 // games trail: 1,413 of 4,900. 5,400 keep 1,568 (5,200 give 1,502, too near
 // the floor), rate 27.2 % (user, 16-12). Since E17 (#1478) only 1,180 of
-// 5,400 trail (1,154 since E18): the sample is expected to fail until #1672,
-// and the rate (29.6 %) is its own test so that mark does not hide it (user, 20-12).
+// 5,400 trail (1,154 since E18, 710 with E25): the sample is expected to fail
+// until #1926, and the rate (23.5 %) is its own test so that mark does not hide
+// it (user, 20-12).
 describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lone game, 5,400 games)", () => {
 	let measured: ReturnType<typeof comebacks> | undefined;
 	const lone = () => {

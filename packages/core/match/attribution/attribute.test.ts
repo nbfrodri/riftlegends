@@ -2,12 +2,14 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import plays from "../../content/real/pro-plays.json";
+import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import { attribute, type Engagement } from "./attribute";
 import { KILL_BASE } from "./weights";
 
+const { weights: killerWeights } = timelines.kills;
 const state = lazy(() => createMatch(matchSetup()));
 const at = (kill: number, contest = 30, event = 0) => ({
 	contest,
@@ -144,7 +146,7 @@ describe("authors by the pro killers' role (#1396)", () => {
 	// E0's killers by role (`pro-plays.json`, `killers`), times each player's
 	// own factor: his champion's kind and attributes, as before. Nobody has
 	// kills here: each role has what the pros' leaves without them (#540).
-	const { killers, killerWeights } = plays;
+	const { killers } = plays;
 	const own = (role: Role) =>
 		(state().context.blue.attribution[role].kill * killerWeights.roles[role]) /
 		(1000 * KILL_BASE[role]);
@@ -184,7 +186,6 @@ describe("authors by the pro killers' role (#1396)", () => {
 });
 
 describe("who already has kills takes more of the next ones (#540)", () => {
-	const { killerWeights } = plays;
 	const own = (role: Role) =>
 		state().context.blue.attribution[role].kill / KILL_BASE[role];
 	/** Blue's mid with `kills` so far; red's too, which must not matter. */
