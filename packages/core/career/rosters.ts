@@ -53,7 +53,7 @@ export function withRosterMoves(
 	return {
 		...career,
 		...(staff.size && {
-			staffPositions: staffedBy(career.staffPositions, current),
+			staffPositions: staffedBy(career.staffPositions, current, moves),
 		}),
 		season: {
 			...career.season,

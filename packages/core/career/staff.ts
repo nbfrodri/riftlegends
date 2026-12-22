@@ -11,6 +11,7 @@ import {
 	withoutDeparted,
 } from "../staff/positions";
 import type { Career, CareerState } from "./career";
+import type { Move } from "./history";
 
 // Plan 29, P1, P6–P8 (#1600): the staff positions of the career's teams. The
 // manager sets the user's with `staff.assign`, which the career keeps; any
@@ -82,20 +83,40 @@ export function assignStaff(
 	};
 }
 
-/** The saved positions of each club, without whoever has left it (Q3). */
-export const staffedBy = (
+/**
+ * Who left each club after its posts were last assigned: coming back does not
+ * give them their post again. It reads the same from the moves of one block as
+ * from all the career's, when it is opened.
+ */
+function departures(moves: readonly Move[]) {
+	const left = new Map<string, Set<string>>();
+	for (const { kind, person, from, to } of moves) {
+		if (kind !== "staff" || from === null) continue;
+		if (from === to) left.delete(from);
+		else if (person) left.set(from, (left.get(from) ?? new Set()).add(person));
+	}
+	return left;
+}
+
+/**
+ * The saved positions of each club once `moves` are made, without whoever is
+ * not in it or has left it (Q3).
+ */
+export function staffedBy(
 	positions: Career["staffPositions"],
 	content: Pick<SeasonContent, "match">,
-): Career["staffPositions"] =>
-	Object.fromEntries(
-		Object.entries(positions).map(([team, posts]) => [
-			team,
-			withoutDeparted(
-				posts,
-				new Set(membersOf(content, team).map(({ id }) => id)),
-			),
-		]),
+	moves: readonly Move[],
+): Career["staffPositions"] {
+	const left = departures(moves);
+	return Object.fromEntries(
+		Object.entries(positions).map(([team, posts]) => {
+			const kept = membersOf(content, team)
+				.map(({ id }) => id)
+				.filter((id) => !left.get(team)?.has(id));
+			return [team, withoutDeparted(posts, new Set(kept))];
+		}),
 	);
+}
 
 /**
  * The staff positions once the manager leaves `from`: its AI holds them again,

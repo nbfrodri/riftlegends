@@ -74,8 +74,13 @@ export interface CoachPost {
 	readonly now: string | null;
 }
 
-/** `post` after an assignment by the user, who is the only one to make them. */
-export function assignedCoach(post: CoachPost | undefined, fact: Fact) {
+/** `post`, of the user's `team`, after an assignment there or in another club. */
+export function assignedCoach(
+	post: CoachPost | undefined,
+	fact: Fact,
+	team: string,
+) {
+	if (fact.team !== team) return post;
 	const { before } = fact as unknown as { before?: { headCoach?: string } };
 	const ai = post ? post.ai : (before?.headCoach ?? null);
 	const { coach } = staffChange(fact);

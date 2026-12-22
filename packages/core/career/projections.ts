@@ -259,7 +259,7 @@ export function projectFacts(
 				return record(state, year, fact as unknown as SeriesRecorded);
 			case "staff.assigned":
 				moves.push(...movements(fact, year, day));
-				return { ...state, coach: assignedCoach(state.coach, fact) };
+				return { ...state, coach: assignedCoach(state.coach, fact, team) };
 			default: {
 				const added = movements(fact, year, day);
 				moves.push(...added);

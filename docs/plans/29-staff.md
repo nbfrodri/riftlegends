@@ -203,7 +203,7 @@ Las tablas de pesos van como datos en `packages/core/staff`; los números finale
 **Hecho en #1938.** El staff sigue a los hechos, como los jugadores desde #1880 (`packages/core/career/rosters.ts`). Es el primer paso de la ampliación de contratación ([#1936](https://github.com/nbfrodri/riftlegends/issues/1936)); aún no hay comando que emita estos hechos.
 
 - **Club:** `staff.signed` y el fin de contrato (`contract.expired` o `contract.released`, con `staff`) deciden dónde está cada persona. Quien queda libre sigue en la Base de datos, sin equipo ni puesto.
-- **Puestos:** quien deja un club pierde el suyo también en `staffPositions`, sea del usuario o de la IA, y los analistas corren su plaza. `staff.signed` no reparte puestos: eso solo lo hacen `staff.assigned` y `staff.promoted`, que van en su mismo bloque.
+- **Puestos:** quien deja un club pierde el suyo también en `staffPositions`, sea del usuario o de la IA, y los analistas corren su plaza. Volver al club no se lo devuelve. `staff.signed` no reparte puestos: eso solo lo hacen `staff.assigned` y `staff.promoted`, que van en su mismo bloque.
 - **Historial:** un head coach que se fue antes de la final no figura en el título.
 
 ## 4. Qué sistema lee cada atributo
