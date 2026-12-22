@@ -297,6 +297,15 @@ describe("content database (#443)", () => {
 		expect(query({ content: "fantasy" }).ok).toBe(false);
 	});
 
+	it("allows an unattached player without a team or league (Q2)", () => {
+		const view = {
+			teams: [],
+			players: [{ ...player, team: null }],
+			averages: [],
+		};
+		expect(contentDatabase.parse(view)).toEqual(view);
+	});
+
 	it("answers every player with team, level and sub, and every team", () => {
 		const view = { teams: [team], players: [player], averages: [] };
 		expect(contentDatabase.parse(view)).toEqual(view);

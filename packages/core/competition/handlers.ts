@@ -2,7 +2,7 @@ import {
 	competitionCommands,
 	competitionQueries,
 } from "@rift-legends/contracts";
-import { viewDatabase } from "../draft/database";
+import { type RosterPlayer, viewDatabase } from "../draft/database";
 import { viewOptions } from "../draft/options";
 import {
 	initialSeries,
@@ -56,6 +56,12 @@ export type ScheduleQuery = Extract<
 
 export interface SeasonContent extends LoadedContent {
 	readonly version: number;
+	/** After a move, the full list including free agents. Only signed players enter the draft. */
+	readonly roster?: {
+		readonly players: readonly RosterPlayer[];
+		/** Untouched player preferences and chemistry for historical lineups. */
+		readonly original: LoadedContent;
+	};
 }
 
 export interface RunningSeason {
@@ -227,8 +233,18 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 				[...(state.season?.qualifications.values() ?? [])].filter(
 					({ to }) => to === competition,
 				),
-			"series.options": (state, params) => viewOptions(state.browse, params),
-			"content.database": (state, params) => viewDatabase(state.browse, params),
+			"series.options": (state, params) =>
+				viewOptions(
+					state.browse,
+					params,
+					state.season?.content.roster?.players,
+				),
+			"content.database": (state, params) =>
+				viewDatabase(
+					state.browse,
+					params,
+					state.season?.content.roster?.players,
+				),
 		},
 	},
 );

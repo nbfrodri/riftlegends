@@ -17,7 +17,9 @@ import type { DatabasePlayer } from "./database-filters";
 
 // The player columns of the Database (#443) and the Market (#719).
 
-export function TeamCell({ id, name }: { id: string; name: string }) {
+export function TeamCell({ id, name }: { id: string | null; name: string }) {
+	const { t } = useTranslation();
+	if (id === null) return <CellText>{t("status.freeAgent")}</CellText>;
 	return (
 		<span className="inline-flex max-w-full items-center gap-2 align-middle">
 			<TeamCrest id={id} name={name} className="size-5 shrink-0" />
@@ -164,11 +166,15 @@ export function usePlayerColumns(
 				header: t("market.column.team"),
 				value: (player) => player.teamName,
 				cell: (player) =>
-					filterable(
-						"team",
-						player,
-						player.teamName,
-						<TeamCell id={player.team} name={player.teamName} />,
+					player.team === null ? (
+						<TeamCell id={null} name="" />
+					) : (
+						filterable(
+							"team",
+							player,
+							player.teamName,
+							<TeamCell id={player.team} name={player.teamName} />,
+						)
 					),
 				width: "9.5rem",
 			},

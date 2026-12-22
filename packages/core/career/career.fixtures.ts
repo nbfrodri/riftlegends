@@ -15,6 +15,8 @@ import { openSession, type Session } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
 import { careerDispatcher } from "./handlers";
+import { movements } from "./history";
+import { withRosterMoves } from "./rosters";
 import {
 	careerContent,
 	parseCareer,
@@ -115,6 +117,20 @@ export function careerCore(
 		query,
 		loads,
 		session: () => session,
+		/** A synthetic market block until the career has market commands. */
+		move: (...facts: Fact[]) => {
+			const { career } = session.state;
+			const year = career?.season.season?.year;
+			if (!career || !year) throw new Error("no season");
+			const moves = facts.flatMap((fact, i) =>
+				movements({ ...fact, position: session.position + i }, year, 0),
+			);
+			session = {
+				...session,
+				position: session.position + facts.length,
+				state: { ...session.state, career: withRosterMoves(career, moves) },
+			};
+		},
 		/** Replaces the session, as a core that reads the career back would. */
 		restore: (next: Session<CareerState>) => {
 			session = next;
