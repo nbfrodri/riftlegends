@@ -1,8 +1,6 @@
+import { readFileSync } from "node:fs";
 import { aiContent } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
-import players from "../../packages/core/content/real/players.json" with {
-	type: "json",
-};
 import type { Season } from "./career.ts";
 import {
 	line,
@@ -97,6 +95,22 @@ test("D4 secondary positions leave the level and attributes as they were", () =>
 	expect(played({ support: 60 })).toEqual(played());
 });
 
+const players = aiContent.shape.players.element
+	.pick({ handle: true, role: true, roles: true })
+	.strip()
+	.array()
+	.parse(
+		JSON.parse(
+			readFileSync(
+				new URL(
+					"../../packages/core/content/real/players.json",
+					import.meta.url,
+				),
+				"utf8",
+			),
+		),
+	);
+
 // D5 on the committed content (content.test.ts checks that it is what the
 // snapshot produces). A data update may move them: the label names the player.
 test.each([
@@ -107,12 +121,9 @@ test.each([
 ])(
 	"D5 $handle, $main, also plays $role",
 	({ handle, main, role, from, to }) => {
-		const player = aiContent.shape.players.element
-			.pick({ handle: true, role: true, roles: true })
-			.strip()
-			.parse(players.find((row) => row.handle === handle));
-		expect(player.role, handle).toBe(main);
-		const mastery = player.roles?.find((row) => row.role === role)?.mastery;
+		const player = players.find((row) => row.handle === handle);
+		expect(player?.role, handle).toBe(main);
+		const mastery = player?.roles?.find((row) => row.role === role)?.mastery;
 		expect(mastery, `${handle} ${role}`).toBeGreaterThanOrEqual(from);
 		expect(mastery, `${handle} ${role}`).toBeLessThanOrEqual(to);
 	},
