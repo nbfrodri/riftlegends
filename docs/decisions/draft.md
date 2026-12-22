@@ -27,7 +27,7 @@ Reglas de draft y series, IA de draft y el tablero del draft rápido. Forma de l
 
 | Fecha | Decisión | Fuente |
 | --- | --- | --- |
-| 2026-11-20 | Umbrales del draft broadcast: ≤ 100 ms p95 al confirmar, ≥ 55 FPS de media, p95 entre fotogramas ≤ 25 ms; retoque con un agente ≤ 30 min. Medición de GPU en el Arch del usuario; Windows solo funcional en CI (T1 se repite a mano en Windows antes de la primera release) | [plan 03](../plans/03-spikes.md) |
+| 2026-11-20 | Umbrales del draft broadcast: ≤ 100 ms p95 al confirmar (solo con GPU real, #1834), ≥ 55 FPS de media, p95 entre fotogramas ≤ 25 ms; retoque con un agente ≤ 30 min. Medición de GPU en el Arch del usuario; Windows solo funcional en CI (T1 se repite a mano en Windows antes de la primera release) | [plan 03](../plans/03-spikes.md) |
 | 2026-11-21 | El único equipo humano puede consultar y sustituir su **plan de partida** para el game actual | [plan 09, Q7](../archive/plans/09-draft-rapido-en-la-app.md#plan-de-partida-q7) |
 | 2026-11-22 | En el pool de campeones, el buscador comparte fila con los filtros de rol por icono. Cada casilla muestra solo el retrato y conserva el nombre del campeón como etiqueta accesible. | [#308](https://github.com/nbfrodri/riftlegends/issues/308) |
 | 2026-11-23 | Cada pick y su previsualización ocupan la fila del jugador que elige. En Roles se intercambian campeones entre titulares fijos. La IA registra primero su quinteto según posiciones, tier y preferencias del coach. Ambos quintetos se ven antes de confirmar | [Plan 06](../archive/plans/06-reglas-de-draft.md), [#379](https://github.com/nbfrodri/riftlegends/issues/379) |

@@ -1,6 +1,6 @@
 # Plan 46: objetos reales en pantalla
 
-- **Estado:** aprobado por el usuario (13-12-2026; [decisiones](#8-decisiones-del-usuario-13-12-2026)). Issue paraguas [#1498](https://github.com/nbfrodri/riftlegends/issues/1498); troceado en #1526–#1528.
+- **Estado:** aprobado por el usuario (13-12-2026; [decisiones](#8-decisiones-del-usuario-13-12-2026)). Issue paraguas [#1498](https://github.com/nbfrodri/riftlegends/issues/1498); hecho en #1526–#1528.
 - **Fase:** Mantenimiento (milestone de sus issues).
 - **Depende de:** [plan 08](08-simulacion-de-partida.md#ampliación-08-12-nivel-y-objetos-por-jugador-338) (objetos genéricos, #338), [plan 11](11-datos-reales.md) (Leaguepedia y caché de CommunityDragon) y el cara a cara y el resultado de #1202.
 
