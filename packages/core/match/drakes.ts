@@ -3,6 +3,7 @@ import {
 	type Drake,
 	type MatchEvent,
 	ROLES,
+	type Role,
 	type Side,
 } from "@rift-legends/contracts";
 import { roundHalfEven } from "../math/int";
@@ -65,6 +66,11 @@ export function drakePoints(
 export const drakeHaste = (rules: DrakeRules, drakes: readonly Drake[]) =>
 	drakes.filter((drake) => drake === "hextech").length * rules.hextechHaste;
 
+/** Haste of an ultimate cast now: the player's items (#338) and his side's hextech dragons. */
+export const ultHaste = (state: MatchState, side: Side, role: Role) =>
+	hasteOf(itemsIn(state, side, role), state.context.rules.items) +
+	drakeHaste(state.context.rules.drakes, state[side].drakes);
+
 /**
  * Dragon vengeance (#912): in a dragon's contest a side loses points for each
  * dragon it has, so the side going for its soul finds it harder. Not in the
@@ -80,8 +86,8 @@ export const dragonVengeance = (
 
 /**
  * The players of `state` once `event` is marked: a hextech dragon shortens
- * what is left of each cooldown of its side's ultimates by its haste, as a
- * haste gained after a cast does (O13b).
+ * what is left of each cooldown of its side's ultimates by its haste, over the
+ * one each was cast with: an item bought since does not count (O13b).
  */
 export function hastened(
 	state: MatchState,
@@ -89,20 +95,20 @@ export function hastened(
 	players: Record<Side, SidePlayers>,
 ): Record<Side, SidePlayers> {
 	if (event.kind !== "dragon" || event.drake !== "hextech") return players;
-	const { rules } = state.context;
+	const { hextechHaste } = state.context.rules.drakes;
 	const side = event.side;
 	const at = gameSecond(event.minute, event.second);
-	const before = drakeHaste(rules.drakes, state[side].drakes);
 	const own = { ...players[side] };
 	for (const role of ROLES) {
-		const { ultReadyAt } = own[role];
+		const { ultReadyAt, ultHaste } = own[role];
 		if (ultReadyAt <= at) continue;
-		const old = 100 + hasteOf(itemsIn(state, side, role), rules.items) + before;
-		const left = roundHalfEven(
-			(ultReadyAt - at) * old,
-			old + rules.drakes.hextechHaste,
-		);
-		own[role] = { ...own[role], ultReadyAt: at + left };
+		const old = 100 + ultHaste;
+		const left = roundHalfEven((ultReadyAt - at) * old, old + hextechHaste);
+		own[role] = {
+			...own[role],
+			ultReadyAt: at + left,
+			ultHaste: ultHaste + hextechHaste,
+		};
 	}
 	return { ...players, [side]: own };
 }

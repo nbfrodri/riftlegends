@@ -12,6 +12,7 @@ import { createRng } from "../rng/streams";
 import { stepWindow } from "./contests/conversion";
 import { edge } from "./contests/edge";
 import { objectiveBonuses } from "./contests/objectives";
+import { ultHaste } from "./drakes";
 import { levelIn } from "./experience";
 import { matchSetup } from "./fixtures/setup";
 import { hasteOf, itemsIn } from "./items";
@@ -201,12 +202,16 @@ describe("O13 · the elder does not depend on the type", () => {
 /** The second of minute 15 the contests of these tests are played at. */
 const AT = gameSecond(15, 0);
 
-/** `state` with every player of `side` at level 11 and the ultimate back at `readyAt`. */
+/** `state` with every ultimate of `side`, cast with the haste it has now, back at `readyAt`. */
 function cooling(state: MatchState, side: Side, readyAt: number): MatchState {
 	const players = Object.fromEntries(
 		ROLES.map((role) => [
 			role,
-			{ ...state[side].players[role], ultReadyAt: readyAt },
+			{
+				...state[side].players[role],
+				ultReadyAt: readyAt,
+				ultHaste: ultHaste(state, side, role),
+			},
 		]),
 	) as MatchState[Side]["players"];
 	return { ...state, [side]: { ...state[side], players } };
@@ -259,9 +264,9 @@ describe("O13b · hextech hastens the ultimates", () => {
 
 	it("shortens what is left of a cooldown when a hextech dragon falls", () => {
 		const before = cooling(
-			cooling(holding(["hextech"]), "blue", AT + 100),
+			cooling(holding(["hextech"]), "blue", AT + 200),
 			"red",
-			AT + 100,
+			AT + 200,
 		);
 		const after = applyEvents(before, [dragonTaken("blue", "hextech")]);
 		for (const role of ROLES) {
@@ -271,9 +276,9 @@ describe("O13b · hextech hastens the ultimates", () => {
 			);
 			const old = 100 + items + rules.hextechHaste;
 			expect(after.blue.players[role].ultReadyAt).toBe(
-				AT + roundHalfEven(100 * old, old + rules.hextechHaste),
+				AT + roundHalfEven(200 * old, old + rules.hextechHaste),
 			);
-			expect(after.red.players[role].ultReadyAt).toBe(AT + 100);
+			expect(after.red.players[role].ultReadyAt).toBe(AT + 200);
 		}
 	});
 
@@ -283,9 +288,9 @@ describe("O13b · hextech hastens the ultimates", () => {
 		const event: MatchEvent = {
 			...dragonTaken("blue", "ocean"),
 			kind: "fight",
-			zone: "mid",
+			zone: "lane-mid",
 			spent: {
-				blue: [{ role: "mid", resource: "ult", readyAt: AT + 100 }],
+				blue: [{ role: "mid", resource: "ult", readyAt: AT + 200 }],
 				red: [],
 			},
 		};
@@ -301,7 +306,7 @@ describe("O13b · hextech hastens the ultimates", () => {
 		expect(haste(rich)).toBeGreaterThan(0);
 		const once = applyEvents(rich, [dragonTaken("blue", "hextech")]);
 		const { hextechHaste } = rules;
-		const first = roundHalfEven(100 * 100, 100 + hextechHaste);
+		const first = roundHalfEven(200 * 100, 100 + hextechHaste);
 		expect(once.blue.players.mid.ultReadyAt).toBe(AT + first);
 		// The next one cuts what is left with the haste the first one gave.
 		const twice = applyEvents(once, [dragonTaken("blue", "hextech")]);
@@ -311,7 +316,7 @@ describe("O13b · hextech hastens the ultimates", () => {
 	});
 
 	it("leaves the cooldowns as they were with another type, or a ready ultimate", () => {
-		const before = cooling(holding([]), "blue", AT + 100);
+		const before = cooling(holding([]), "blue", AT + 200);
 		const after = applyEvents(before, [dragonTaken("blue", "ocean")]);
 		expect(after.blue.players).toEqual(before.blue.players);
 		const ready = cooling(holding([]), "blue", AT - 5);
