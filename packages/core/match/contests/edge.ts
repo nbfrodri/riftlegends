@@ -70,8 +70,15 @@ const XP_POINTS = 20;
 export const MID_GAME = 14;
 const LATE_GAME = 26;
 
-export const phaseOf = (minute: number) =>
-	minute < MID_GAME ? "early" : minute < LATE_GAME ? "mid" : "late";
+/**
+ * The phase of the minute being played, on the clock of the game: simulation
+ * minute 1 is played from 0:00, so the mid game starts at 14:00 in minute 15
+ * and the late one at 26:00 in minute 27 (#1905).
+ */
+export const phaseOf = ({ minute }: Pick<MatchState, "minute">) => {
+	const elapsed = minute - 1;
+	return elapsed < MID_GAME ? "early" : elapsed < LATE_GAME ? "mid" : "late";
+};
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function strength(
@@ -89,7 +96,7 @@ function strength(
 	small = false,
 ) {
 	const { profile } = state.context[side];
-	const phase = phaseOf(state.minute);
+	const phase = phaseOf(state);
 	const byKey = new Map<MatchCauseKey, number>();
 	const add = (key: MatchCauseKey, points: number) =>
 		byKey.set(key, (byKey.get(key) ?? 0) + points);
@@ -109,7 +116,7 @@ function strength(
 		for (const { key, points } of scored?.causes ?? []) add(key, points);
 	}
 	for (const { key, points } of mind.causes) add(key, points);
-	// Priority of the lanes, to move before minute 14 (#907).
+	// Priority of the lanes, to move before 14:00 (#907).
 	const priority =
 		phase === "early" ? priorityPoints(state, side, contest, weights, up) : 0;
 	if (priority > 0) add("lanePressure", priority);
@@ -225,7 +232,7 @@ export function edge(
 	const red = strengthOf("red");
 	// Communication counts in the contest and in the phase it is played in (#768).
 	const share = (shareOf(contest, "communication") +
-		shareOf(phaseOf(state.minute), "communication")) as Fixed;
+		shareOf(phaseOf(state), "communication")) as Fixed;
 	const struggledOf = (side: Side) =>
 		struggles(
 			minds[side],
@@ -249,7 +256,7 @@ export function edge(
 	}
 	// Both compositions, already a margin and under their cap (#350, #351).
 	if (contest !== "lane" && contest !== "jungle") {
-		causes.push(...state.context.composition[contest][phaseOf(state.minute)]);
+		causes.push(...state.context.composition[contest][phaseOf(state)]);
 	}
 	const gold = goldLead(state.blue.paid, state.red.paid, state.context.rules);
 	const experience =

@@ -20,9 +20,8 @@ import type { MatchState } from "./state";
 // crossings, players up), which side imposes it. Two teams without a plan
 // play the same game to the last draw (J4).
 
-// Simulation minute 1 starts at 00:00. Plans use the elapsed minutes on the clock.
 const weightOf = (state: MatchState, side: Side, play: Play) =>
-	state.context.plans[side][play][phaseOf(state.minute - 1)];
+	state.context.plans[side][play][phaseOf(state)];
 
 /**
  * Chance per 10,000 after both plans. Neutral weights preserve the exact
