@@ -1,6 +1,6 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import type { PendingSeries } from "../competition/advance";
@@ -10,6 +10,7 @@ import { whereText } from "../competition/team/team-text";
 import { CoreErrorMessage, type CoreRequestError, useCoreQuery } from "../core";
 import { SeriesContentProvider } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
+import { useModalDialog } from "../modal-dialog";
 
 // The pre-series (plan 14, S1): when the career stops at the user's series, a
 // modal dialog with the rival, where it is played, its Bo and fearless, the
@@ -83,17 +84,7 @@ function Dialog({
 		{ affectedBy: never },
 	);
 
-	useEffect(() => {
-		const current = dialog.current;
-		const previous = document.activeElement;
-		current?.showModal();
-		play.current?.focus({ preventScroll: true });
-		return () => {
-			current?.close();
-			if (previous instanceof HTMLElement)
-				previous.focus({ preventScroll: true });
-		};
-	}, []);
+	useModalDialog(dialog, { first: play });
 
 	const next = career.data?.next;
 	const season = overview.data;

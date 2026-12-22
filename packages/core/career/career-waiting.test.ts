@@ -241,6 +241,15 @@ describe("W4 the season goes on without the user", () => {
 		expect(seasonRecords(facts)).toEqual(own);
 	});
 
+	it("shows that same reputation in career.overview (#1104)", () => {
+		const { game, facts } = atTheEnd();
+		const { reputation } = game.query("career.overview", {}) as {
+			reputation: { value: number; seasons: number };
+		};
+		const { value, seasons } = reputationOfFacts(facts);
+		expect(reputation).toMatchObject({ value, seasons });
+	});
+
 	it("draws the offers with the reputation of the day of the sacking", () => {
 		const offered = (standing: "first" | "last") => {
 			const { game } = sacked();

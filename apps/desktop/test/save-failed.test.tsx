@@ -89,6 +89,20 @@ describe("a failed save (G2)", () => {
 		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 	});
 
+	// A native modal is in the top layer: what is outside it cannot be reached.
+	test("opens over the dialog that sent the command, with the focus in it", async () => {
+		const user = await send(saveFailed("disk-full"));
+		const alert = await screen.findByRole("alertdialog");
+		expect(alert.matches("dialog[open]")).toBe(true);
+		const ok = within(alert).getByRole("button", { name: "OK" });
+		await waitFor(() => expect(document.activeElement).toBe(ok));
+		await user.keyboard("{Enter}");
+		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+		expect(document.activeElement).toBe(
+			screen.getByRole("button", { name: "Send" }),
+		);
+	});
+
 	test("says each reason in words, in Spanish too", async () => {
 		await send(saveFailed("read-only"), "es-ES");
 		const dialog = await screen.findByRole("alertdialog", {
