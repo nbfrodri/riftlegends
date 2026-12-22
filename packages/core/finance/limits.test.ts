@@ -35,6 +35,7 @@ function club(changes: Partial<ClubFinances> = {}): ClubFinances {
 		wageCap: 500,
 		moves: [],
 		contracts: [contract("mid", 200), coach(100)],
+		academy: [],
 		pending: [],
 		...changes,
 	};
@@ -164,11 +165,50 @@ it("P2: the league cap is hard even when the board allows more", () => {
 	const capped = club({
 		rules: { minimumSalary: 20, salaryCap: 400, maxRosterSize: 4 },
 	});
-	expect(limitsLeft(capped).wages).toBe(100);
-	expect(settleOffer(capped, sign(101))).toMatchObject({
+	expect(limitsLeft(capped)).toMatchObject({ wages: 200, leagueWages: 100 });
+	expect(settleOffer(capped, sign(100)).ok).toBe(true);
+	expect(settleOffer(capped, sign(101))).toEqual({
+		ok: false,
+		code: "league-rule",
+		rule: "salaryCap",
+		by: 1,
+	});
+	expect(limitsLeft(club()).leagueWages).toBeUndefined();
+});
+
+it("plan 53 §4.4: the academy counts for the board's cap, not for the league's", () => {
+	const rules = { minimumSalary: 20, salaryCap: 400, maxRosterSize: 2 };
+	const academy = [
+		contract("young", 60),
+		contract("gone", 500, SEASON - 1),
+		{ ...coach(40), staff: "academy-coach" },
+	];
+	const parent = club({ rules, academy });
+	// The league leaves 100 and the board 500 - 300 - 100, the same.
+	expect(limitsLeft(parent)).toEqual({
+		transfers: 1000,
+		wages: 100,
+		leagueWages: 100,
+		rosterSpots: 1,
+	});
+	expect(settleOffer(parent, sign(100)).ok).toBe(true);
+	expect(settleOffer({ ...parent, wageCap: 499 }, sign(100))).toEqual({
+		ok: false,
 		code: "over-wage-cap",
 		by: 1,
 	});
+	expect(settleOffer({ ...parent, wageCap: 600 }, sign(101))).toEqual({
+		ok: false,
+		code: "league-rule",
+		rule: "salaryCap",
+		by: 1,
+	});
+});
+
+it("an unanswered offer reserves its wage from both caps", () => {
+	const rules = { minimumSalary: 20, salaryCap: 450, maxRosterSize: 4 };
+	const waiting = settled(reserveOffer(club({ rules }), sign(90)));
+	expect(limitsLeft(waiting)).toMatchObject({ wages: 110, leagueWages: 60 });
 });
 
 it("L3: a full squad cannot add a player", () => {
@@ -310,6 +350,12 @@ it("rejects impossible operations instead of answering them", () => {
 				contract: contract("new", 50, SEASON - 1),
 			}),
 		() => sellPlayer(club(), "stranger", 10),
+		// He moves up for free (plan 53, C5), so he is never signed twice.
+		() =>
+			settleOffer(
+				club({ academy: [contract("young", 60)] }),
+				sign(60, "young"),
+			),
 		() => releasePlayer(expired, "mid"),
 		() => settleOffer(club(), transfer(-1)),
 		() => settleOffer(club(), transfer(0.5)),
@@ -359,6 +405,7 @@ const start = fc
 				salaryCap: fc.option(fc.integer({ min: 100, max: 400 }), {
 					nil: undefined,
 				}),
+				academyWage: fc.integer({ min: 0, max: 60 }),
 				salaries: fc.tuple(
 					fc.integer({ min: 20, max: 150 }),
 					fc.integer({ min: 20, max: 150 }),
@@ -368,7 +415,7 @@ const start = fc
 		),
 	)
 	.map((clubs) =>
-		clubs.map(({ salaryCap, salaries, index, ...budget }) =>
+		clubs.map(({ salaryCap, academyWage, salaries, index, ...budget }) =>
 			club({
 				...budget,
 				rules: {
@@ -382,6 +429,7 @@ const start = fc
 					),
 					coach(10),
 				],
+				academy: [contract(`young-${index}`, academyWage)],
 			}),
 		),
 	);
@@ -452,8 +500,8 @@ function play(clubs: readonly ClubFinances[], step: Step) {
 }
 
 function frozen(finances: ClubFinances) {
-	const { contracts, moves, pending } = finances;
-	for (const list of [contracts, moves, pending]) Object.freeze(list);
+	const { contracts, academy, moves, pending } = finances;
+	for (const list of [contracts, academy, moves, pending]) Object.freeze(list);
 	return Object.freeze(finances);
 }
 
@@ -464,49 +512,54 @@ function frozen(finances: ClubFinances) {
 interface Model {
 	cash: number;
 	cap: number;
-	readonly leagueCap: number;
+	readonly leagueCap: number | undefined;
+	/** Only the board counts it. */
+	readonly academy: number;
 	readonly wages: Map<string, number>;
 	readonly offers: Map<string, { fee: number; salary: number }>;
 }
 
-function modelOf({ transferBudget, wageCap, rules, contracts }: ClubFinances) {
+function modelOf(finances: ClubFinances) {
+	const { transferBudget, wageCap, rules, contracts, academy } = finances;
 	const wages = new Map<string, number>();
 	for (const c of contracts) if ("player" in c) wages.set(c.player, c.salary);
-	const leagueCap = rules.salaryCap ?? Number.MAX_SAFE_INTEGER;
 	const model: Model = {
 		cash: transferBudget,
 		cap: wageCap,
-		leagueCap,
+		leagueCap: rules.salaryCap,
+		academy: academy.reduce((total, { salary }) => total + salary, 0),
 		wages,
 		offers: new Map(),
 	};
 	return model;
 }
 
-function balance({ cash, cap, leagueCap, wages, offers }: Model, skip = "") {
+function balance(model: Model, skip = "") {
+	const { cash, cap, leagueCap, academy, wages, offers } = model;
 	// Every club starts with four spots and a coach on 10.
-	const left = {
-		transfers: cash,
-		wages: min(cap, leagueCap) - 10,
-		rosterSpots: 4,
-	};
+	const left = { transfers: cash, rosterSpots: 4 };
+	let squad = 10;
 	for (const name of names) {
 		if (name === skip) continue;
 		const wage = wages.get(name);
 		const offer = offers.get(name);
 		if (wage === undefined && offer === undefined) continue;
 		left.transfers -= offer?.fee ?? 0;
-		left.wages -= max(wage ?? 0, offer?.salary ?? 0);
+		squad += max(wage ?? 0, offer?.salary ?? 0);
 		left.rosterSpots -= 1;
 	}
-	return left;
+	return {
+		...left,
+		wages: cap - squad - academy,
+		leagueWages: leagueCap === undefined ? undefined : leagueCap - squad,
+	};
 }
 
 function accepts(model: Model, name: string, fee: number, salary: number) {
 	const left = balance(model, name);
 	return (
 		salary >= 20 &&
-		salary <= model.leagueCap &&
+		salary <= (left.leagueWages ?? salary) &&
 		left.rosterSpots >= 1 &&
 		fee <= left.transfers &&
 		salary <= left.wages
@@ -647,7 +700,10 @@ it("a refusal gives the exact amount that breaks the limit", () => {
 						: `${answer.code} ${"rule" in answer ? answer.rule : ""}`;
 				expect(result.by).toBeGreaterThan(0);
 				// Wages can be so far over the cap that no legal salary fits.
-				if (result.code === "over-wage-cap" && salary - result.by < 20) return;
+				const wages =
+					result.code === "over-wage-cap" ||
+					(result.code === "league-rule" && result.rule === "salaryCap");
+				if (wages && salary - result.by < 20) return;
 				expect(reason(settleOffer(own, amended(result.by - 1)))).toBe(
 					reason(result),
 				);
