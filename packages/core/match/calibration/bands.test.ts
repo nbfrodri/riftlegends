@@ -147,20 +147,20 @@ describe("K4: comebacks", () => {
 			"K4 comebacks from 3,000 down at 20 min, % of 4 games",
 		);
 		expect(row.measured).toBe("50.0");
-		expect(row.limit).toBe("15 to 30");
+		expect(row.limit).toBe("7 to 15");
 		expect(row.holds).toBe(false);
 	});
 
-	it("holds from 15 % to 30 %", () => {
+	it("holds from 7 % to 15 % (pro 10.1)", () => {
 		const share = (won: number, of: number) =>
 			rowOf(
 				Array.from({ length: of }, (_, i) => behind(i < won ? "blue" : "red")),
 				"K4 ",
 			);
-		expect(share(3, 20).holds).toBe(true);
-		expect(share(6, 20).holds).toBe(true);
-		expect(share(2, 20).holds).toBe(false);
-		expect(share(7, 20).holds).toBe(false);
+		expect(share(7, 100).holds).toBe(true);
+		expect(share(15, 100).holds).toBe(true);
+		expect(share(6, 100).holds).toBe(false);
+		expect(share(16, 100).holds).toBe(false);
 		expect(rowOf([], "K4 ").measured).toBe("0.0");
 	});
 });
