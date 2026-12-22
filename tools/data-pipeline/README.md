@@ -151,6 +151,7 @@ Escribe `contract-ends.json`: la última temporada del contrato de cada jugador 
 - Sale de la tabla `Contracts` de Leaguepedia, que copia la Global Contract Database de Riot. Las consultas filtran por fecha y por equipo, nunca por persona.
 - Vale el contrato con su equipo, con cualquiera de sus nombres; si no hay, el del club de su academia o al revés. Con varios, el que acaba más tarde.
 - Un fin en enero cuenta como la temporada anterior. De un texto como «Day After Worlds 2027» sale el año.
+- Una respuesta vacía, o que pierde más de la mitad de los contratos en vigor de jugadores o de staff, falla y deja el fichero publicado.
 - Quien no está en el fichero no tiene fecha conocida (todo el staff de la LPL, y la LRN, la LRS y la LJL enteras).
 - **Sueldos y buyouts no se generan aquí:** los calcula el núcleo desde el valor de mercado ([plan 30](../../docs/plans/30-finanzas.md#cifras-de-cada-liga-1609)).
 
