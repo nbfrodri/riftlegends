@@ -30,14 +30,14 @@ test("V8: a role factor of 1.5 adds half the value before form and titles", () =
 		attributes: flat,
 		remainders: {},
 		level: 85,
-		leagueLevel: 10_000,
+		league: "LCK",
 		form: null,
 		titles: { league: 0, international: 0 },
 	};
 	const top = playerMarketValue({ ...player, role: "top" }, 1);
-	expect(top.parts.role).toBe(750_000);
-	expect(top.value).toBe(2_250_000);
+	expect(top.parts.role).toBe(825_000);
+	expect(top.value).toBe(2_475_000);
 	expect(playerMarketValue({ ...player, role: "mid" }, 1).value).toBe(
-		1_500_000,
+		1_650_000,
 	);
 });
