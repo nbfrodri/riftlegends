@@ -2294,14 +2294,7 @@ Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.72
 | K24 y K25 medían cosas distintas en el pro y en la simulación | Misma regla en los dos lados (decisión del usuario del 22-12). K24 cuenta toda baja sin asistencias de un top o un mid (pro 1,08). K25, matar a quien lleva 3 bajas o más sin morir (pro 1,75 por partida, 78,4 % de las partidas). Los límites de K25 guardan la proporción que tenían |
 | La puntuación de visión de un pro medio salía entre un 1,5 y un 3 % por encima de la pro | La media pro corresponde ahora al atributo medio de los jugadores reales (71) y no a 66 |
 
-**Quién remata la siguiente: el peso y lo que sale.** Cuántas veces más remata quien ya lleva bajas que quien no lleva ninguna, en el pool real:
-
-| Bajas que lleva | 1 | 3 | 7 o más |
-| --- | ---: | ---: | ---: |
-| Pro, y peso que usa la simulación | 1,2 | 1,5 | 2,4 |
-| Lo que sale en la partida | 1,25 | 1,6–1,7 | 2,7 |
-
-Sale de más porque el peso se aplica encima de los factores del jugador y de su campeón, que ya dan parte del efecto. Además, las bajas de una misma pelea no cuentan para quién remata la siguiente hasta que la pelea acaba; en el pro sí cuentan. Las dos cosas se mezclan con los sorteos enlazados de [#1927](https://github.com/nbfrodri/riftlegends/issues/1927), así que el peso se reajusta ahí.
+**Quién remata la siguiente.** En E25 el peso era el del pro tal cual y en la partida salía de más. Reajustado en [#1927](#sorteos-independientes-y-quién-remata-la-siguiente-1927).
 
 **La visión y K8.** Con menos duelos ganados a solas, los supports participan en más bajas de su equipo, como en el pro, y su nota del pool real pasaba de su límite (64,3; máximo 64). La nota ya estaba alta porque su visión sobraba. Corregida la visión, K8 cumple en los cuatro pools. Refijar la referencia de participación (6.270 → 7.234) arreglaba el pool real, pero sacaba la distancia entre roles en el empaquetado (5,9) y en campeones reales (5,5; máximo 5), así que se descartó.
 
@@ -2350,6 +2343,8 @@ En el pro, cuanto mayor es la ventaja, menos se remonta:
 
 **Muestras.** K8, K27 y K72 se leen en las 4.000 partidas que cada pool ya jugaba, sin cambiar sus límites. Con las 1.000 de antes fallan K8 del pool empaquetado (5,16; máximo 5) y K72 del real (64,9; máximo 64,5); con las 4.000 cumplen (4,97 y 63,5). Aprobado por el usuario (22-12).
 
+**F13.** El riesgo encoge la ventaja de la partida, la lleve quien la lleve. Por eso se nota en el favorito: con estilo arriesgado pierde más ventajas (28,8 frente a 16,0 %), que son las remontadas del otro equipo. Las remontadas del propio favorito apenas cambian (40,0 frente a 37,5 %; error típico 2,0) y harían falta unas 90.000 semillas para verlo. El test compara las ventajas perdidas con sus 1.800 semillas de siempre; con 1.230 ya acierta el 99,9 % de las veces. Las cifras son de semillas que el test no juega.
+
 ### Aces y rachas contra las 1.721 timelines (#1927)
 
 K26 y K27 seguían midiéndose contra la muestra de 317 partidas de #508. Por decisión del usuario (22-12) usan las mismas 1.721 timelines que K24 y K25, con la regla de la simulación (`kills.aces` y `kills.streaks` de `timelines.json`). Los límites guardan la proporción que tenían, así que **los mínimos bajan**.
@@ -2372,7 +2367,39 @@ K26 y K27 seguían midiéndose contra la muestra de 317 partidas de #508. Por de
 
 El tope de fallos esperados sigue en 12: cada límite que aún falla en algún pool cuenta como un sitio.
 
-**F13.** El riesgo encoge la ventaja de la partida, la lleve quien la lleve. Por eso se nota en el favorito: con estilo arriesgado pierde más ventajas (28,8 frente a 16,0 %), que son las remontadas del otro equipo. Las remontadas del propio favorito apenas cambian (40,0 frente a 37,5 %; error típico 2,0) y harían falta unas 90.000 semillas para verlo. El test compara las ventajas perdidas con sus 1.800 semillas de siempre; con 1.230 ya acierta el 99,9 % de las veces. Las cifras son de semillas que el test no juega.
+### Sorteos independientes y quién remata la siguiente (#1927)
+
+Paso E26 de la cadena, `SIM_VERSION` 74, sin migración.
+
+**El fallo.** Las semillas que solo se diferencian en su última palabra (la primera baja de una pelea, la segunda…) daban primeras tiradas enlazadas. En una pelea, las bajas seguidas repetían autor más de lo debido, y la primera y la quinta víctima casi nunca compartían rol: el 1,4 % de las veces, cuando debe ser el 21 %. `createRng` mezcla ahora la semilla y los flujos salen independientes ([plan 05](05-rng-determinismo.md)). Las semillas derivadas no cambian.
+
+**Las bajas de una pelea ya cuentan para la siguiente.** Antes solo contaban al acabar la pelea. Ahora cuentan al momento, también la del gank antes de su intercambio y la primera de un roam, como en el pro.
+
+**El peso, ajustado a lo que sale en la partida.** El peso se aplica encima del jugador y su campeón, que ya dan parte del efecto. Por eso se ajusta hasta que las partidas simuladas dan las proporciones de las 1.721 timelines, medidas en los dos lados con la misma función (`killer-weights.ts`):
+
+| Veces que remata quien ya lleva bajas, frente a quien no | 1 | 2 | 3 | 4 | 5 | 6 | 7 o más |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pro | 1,23 | 1,39 | 1,54 | 1,65 | 1,78 | 2,06 | 2,39 |
+| Simulación | 1,25 | 1,40 | 1,56 | 1,67 | 1,76 | 2,06 | 2,38 |
+| Peso que usa | 1,20 | 1,30 | 1,42 | 1,48 | 1,56 | 1,76 | 2,01 |
+
+| Cuota de bajas por rol (%) | Top | Jungla | Mid | ADC | Support |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pro | 18,08 | 22,04 | 24,59 | 30,24 | 5,05 |
+| Simulación | 18,05 | 21,98 | 24,61 | 30,35 | 5,02 |
+
+Regla fijada antes de ajustar: comprobar con partidas que el ajuste no ha visto y, si falla, repetir con más partidas y otro rango nuevo. Nunca se ajusta a una banda.
+
+| Paso | Partidas del pool real |
+| --- | --- |
+| Ajuste 1 | 100.000 a 103.999 |
+| Ajuste 2 | 104.000 a 107.999 |
+| Ajuste 3 | 100.000 a 115.999 |
+| Comprobación | 120.000 a 123.999: pasa a la primera, a menos de 1,3 errores típicos en los 12 valores |
+
+La comparación sale en el informe de `pnpm calibrate:match` y la vigilan 12 tests.
+
+@@CAL@@
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
