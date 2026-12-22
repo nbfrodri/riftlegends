@@ -1,9 +1,9 @@
 import { type MatchEvent, ROLES } from "@rift-legends/contracts";
-import { soulOf } from "../objective-state";
+import { soulTaken } from "../objective-state";
 import type { MatchState } from "../state";
 
 /**
- * Second of the first dragon and the first baron (null if none fell),
+ * Second of the first dragon and the first baron (null if none fell), and
  * whether a side got its soul and an elder fell (K35, plan 35).
  */
 export function objectiveTimes(
@@ -17,7 +17,7 @@ export function objectiveTimes(
 	return {
 		firstDragon: first("dragon"),
 		firstBaron: first("baron"),
-		soul: soulOf(state.blue) !== undefined || soulOf(state.red) !== undefined,
+		soul: soulTaken(state),
 		elder: events.some((e) => e.kind === "elder"),
 	};
 }
