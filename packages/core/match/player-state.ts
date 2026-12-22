@@ -27,6 +27,8 @@ export interface PlayerState {
 	readonly busyUntil: number;
 	/** Second of the game the ultimate is back; it runs while the player is dead (#339). */
 	readonly ultReadyAt: number;
+	/** Haste his last ultimate was cast with, and what a hextech dragon added since (#911). */
+	readonly ultHaste: number;
 	/** The two summoner spells, in the order of the assignment, and when each is back (#374). */
 	readonly spells: readonly [SpellState, SpellState];
 }
@@ -50,6 +52,7 @@ export const startPlayers = (
 				diedAt: 0,
 				busyUntil: 0,
 				ultReadyAt: 0,
+				ultHaste: 0,
 				spells: [
 					{ id: pairs[role][0], readyAt: 0 },
 					{ id: pairs[role][1], readyAt: 0 },
@@ -145,10 +148,14 @@ export function markDeaths(
 	return players;
 }
 
-/** Puts on cooldown, on both sides, the ultimates and spells a contest counted (#339, #374). */
+/**
+ * Puts on cooldown, on both sides, the ultimates and spells a contest counted
+ * (#339, #374). `haste` is the one each player has as he casts.
+ */
 export function markSpent(
 	players: Record<Side, SidePlayers>,
 	event: MatchEvent,
+	haste: (side: Side, role: Role) => number,
 ): Record<Side, SidePlayers> {
 	const { spent } = event;
 	if (!spent) return players;
@@ -160,7 +167,7 @@ export function markSpent(
 				spell.id === resource ? { id: spell.id, readyAt } : spell;
 			next[side][role] =
 				resource === "ult"
-					? { ...own, ultReadyAt: readyAt }
+					? { ...own, ultReadyAt: readyAt, ultHaste: haste(side, role) }
 					: {
 							...own,
 							spells: own.spells.map(back) as [SpellState, SpellState],

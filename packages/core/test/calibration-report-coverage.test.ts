@@ -13,6 +13,7 @@ const NOT_REPORTED: Readonly<Record<number, string>> = {
 	13: "a probe of fights on its own fixed sample",
 	28: "a probe of ganks on its own fixed sample",
 	29: "a probe of spell uses on its own fixed sample",
+	36: "10,000 control games: a block of 4,000 has too few souls of each type",
 };
 
 /** The K ids the `describe.each(POOLS)` block of the calibration tests names. */

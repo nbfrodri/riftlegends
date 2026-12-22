@@ -1,6 +1,6 @@
 # Plan 35: objetivos que siguen el parche actual
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934), el anciano tras el alma (#905) y el [dragón sin pelea](#dragón-sin-pelea-1197-1347) (#1197, corregido en #1347) y el [orden de los dragones con el tipo de alma](#tipos-de-dragón), aún sin efecto (#910); siguen #911, #912, #913 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934), el anciano tras el alma (#905) y el [dragón sin pelea](#dragón-sin-pelea-1197-1347) (#1197, corregido en #1347), el [orden de los dragones con el tipo de alma](#tipos-de-dragón) (#910), los efectos de cada tipo (#911) y la Venganza del dragón (#912); siguen #913 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** #888 (temporizadores de los fosos), #883 (torres del nexo) y el [plan 34](34-atributos-nuevos.md) (comparten `SIM_VERSION` y goldens).
 
@@ -83,12 +83,12 @@ Efectos de cada tipo (página [Dragon Slayer](https://wiki.leagueoflegends.com/e
 | O7 | **Orden del mapa elemental** (propiedad): los dos primeros dragones son distintos, el tercero distinto de ambos, y del tercero en adelante todos son del tipo del mapa; el alma es de ese tipo | Partida de 2 dragones: no hay mapa. 7 dragones (3 + 3 + alma) |
 | O8 | **Reparto uniforme:** en 6.000 semillas, cada tipo es el primer dragón y el del mapa entre el 14 y el 19 % de las veces | — |
 | O9 | **Flujo propio:** el orden sale de un ámbito RNG nuevo (`matchDrakes`); misma semilla, mismo orden en Linux y Windows; ningún otro flujo se mueve | — |
-| O10 | **Tipos sin efecto, mismos resultados:** con todos los tipos al valor plano de hoy (20.000 en cada disputa, alma 60.000), la partida da los mismos ganadores, minutos y oro que con el reparto plano; solo cambia el campo nuevo `drake` | Golden de la semilla 42 |
+| O10 | **Los tipos solo actúan por sus efectos:** con los mismos puntos en los seis tipos y sin aceleración hextech, otro orden de dragones da la misma partida; solo cambia el campo `drake` | Con los efectos de `rules.drakes`, el orden sí la cambia |
 | O11 | **Sin efectos duplicados:** en cada disputa, los puntos de la causa `dragons` son la suma, por dragón, del valor de su tipo en esa disputa; los de `soul`, el del tipo del alma. Ningún tipo cuenta fuera de sus disputas | Disputa de línea con 1 dragón de nube (0 puntos) |
 | O12 | **Monotonía y simetría** (fast-check): un dragón más nunca baja la probabilidad de su lado en ninguna disputa salvo la del dragón (Venganza, O13c); invertir lados invierte la probabilidad | Alma frente a 3 dragones |
 | O13 | El anciano no depende del tipo: su buff es el de hoy | — |
 | O13b | **Hextech acelera las definitivas:** cada dragón hextech suma su aceleración a `ultHaste` del lado, y esa parte sale de sus puntos (no cuenta dos veces) | Hextech con la definitiva ya en recarga: la recarga restante se acorta |
-| O13c | **Venganza del dragón:** en la disputa del dragón elemental, cada lado resta puntos por cada dragón que ya tiene (causa `dragonVengeance`); no cuenta en el anciano ni en otras disputas | 0 dragones: nada. 3 frente a 0: el de 3 lo tiene más difícil, pero un dragón más nunca baja su probabilidad en las demás disputas |
+| O13c | **Venganza del dragón:** al disputar el dragón elemental, también tras ganar una pelea, cada lado resta puntos por cada dragón que ya tiene (causa `dragonVengeance`); no cuenta en el anciano ni en otras disputas | 0 dragones: nada. 3 frente a 0: el de 3 lo tiene más difícil, pero un dragón más nunca baja su probabilidad en las demás disputas |
 
 ### Contratos, temporizadores e interfaz
 
@@ -146,11 +146,11 @@ Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Ca
 
 ### Tipos de dragón
 
-**Hecho en #910:** el orden, el tipo de cada dragón en su hecho (`drake`), los tipos y el alma de cada lado en el estado del mapa. Sin efecto hasta #911 ni pantalla hasta #913, y el orden que viene no sale del núcleo.
+**Hecho en #910:** el orden, el tipo de cada dragón en su hecho (`drake`), los tipos y el alma de cada lado en el estado del mapa. **Hecho en #911:** los efectos, y el tipo en el registro y en sus causas. El temporizador del foso, el mapa y el resultado llegan con #913. El orden que viene no sale del núcleo.
 
 - **Orden:** al crear la partida se sacan tres tipos de un flujo propio, `deriveSeed(seed, SCOPES.matchDrakes, game)` (ámbito 19): el primero entre 6, el segundo entre los 5 restantes y el del mapa entre los 4 restantes. El dragón *n* es `orden[min(n, 3) − 1]`, con *n* contado entre los dos equipos. Ninguna disputa tira más (O9).
 - **Estado:** `drakes: Drake[]` por lado en lugar del contador `dragons` (que pasa a ser `drakes.length`), y el tipo del alma = tipo del mapa.
-- **Efecto sin duplicar:** el valor plano de hoy (`DRAGON_POINTS` 20.000 en las cinco disputas, 100.000 por dragón; `SOUL_POINTS` 60.000, 300.000 en total) se **reparte** por tipo entre las disputas que encajan con su efecto real. Cada dragón vale lo mismo en total y solo cambia dónde pesa. Valores iniciales, en `rules.drakes` (contenido, no código), a calibrar con K36:
+- **Efecto sin duplicar:** el valor plano de hoy (`DRAGON_POINTS` 20.000 en las cinco disputas, 100.000 por dragón; `SOUL_POINTS` 60.000, 300.000 en total) se **reparte** por tipo entre las disputas que encajan con su efecto real. Cada dragón vale lo mismo en total y solo cambia dónde pesa. Valores en `rules.drakes` (contenido, no código), comprobados con K36. El esquema exige que los seis tipos sumen lo mismo, y las seis almas también:
 
 | Tipo | Por dragón (línea / jungla / pelea / objetivo / asedio) | Alma (línea / jungla / pelea / objetivo / asedio) | Por qué |
 | --- | --- | --- | --- |
@@ -158,15 +158,28 @@ Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Ca
 | Montaña | 0 / 0 / 50k / 0 / 50k | 0 / 0 / 150k / 0 / 150k | Aguanta en peleas largas y bajo torre |
 | Océano | 40k / 30k / 0 / 0 / 30k | 0 / 0 / 100k / 100k / 100k | Recupera vida entre jugadas; el alma cura en pelea |
 | Nube | 0 / 40k / 20k / 40k / 0 | 0 / 0 / 90k / 120k / 90k | Llega antes a ganks y fosos; el alma, a cada pelea |
-| Hextech | 0 / 0 / 30k / 30k / 40k | 0 / 0 / 150k / 75k / 75k | Más velocidad de ataque y recargas |
+| Hextech | 0 / 0 / 0 / 0 / 8,87k, más 5 de aceleración | 0 / 0 / 150k / 75k / 75k | Más velocidad de ataque y recargas |
 | Químtech | 0 / 0 / 60k / 0 / 40k | 0 / 0 / 200k / 0 / 100k | Tenacidad y curaciones en pelea |
 
-- **Desglose:** las causas siguen siendo `dragons` y `soul` (sin claves nuevas); el texto del evento y el tooltip de la causa dicen el tipo a partir del estado del mapa.
+- **Desglose:** las causas siguen siendo `dragons` y `soul` (sin claves nuevas). El registro dice el tipo de cada dragón, y las causas, los del equipo al que favorecen: «los dragones capturados (infernal y nube ×2)», «el alma de nube». Salen de los hechos anteriores; un log antiguo sin tipos se lee como antes.
 - **Hextech y las definitivas** (decisión 2): cada dragón hextech suma 5 de aceleración a la definitiva de su lado (20 con 4, el valor real), sobre `rules.ultHaste` (#339). Esa parte **sale de su reparto**: sus puntos de la tabla bajan lo que valga la aceleración, para que el dragón valga lo mismo en total. Se mide con K12 y K36.
+  - **Lo que vale la aceleración:** 91.130 de los 100.000 puntos. Se midió en 1.000 partidas del pool real, por la ventaja de definitivas que dan 5 puntos más en cada disputa: línea 7.100, jungla 7.920, pelea 52.520, objetivo 21.245 y asedio 2.345 (`hasteWorth`, por punto de aceleración).
+  - **Lo que queda en puntos:** 8.870, cerca del 9 %, en asedio, donde menos cubre la aceleración. Antes de medir, la tabla daba 0 / 0 / 30k / 30k / 40k.
+  - **Con la definitiva en recarga,** se acorta lo que falta, en proporción a la aceleración con la que se usó: un objeto comprado después no cuenta (O13b). En la reproducción se ve desde el segundo de la captura.
 
 ### Venganza del dragón
 
-En la disputa del dragón elemental (no en el anciano), cada lado suma `−VENGEANCE_POINTS × sus dragones` con la causa nueva `dragonVengeance` (ES y EN). Es el 15 % de reducción por dragón del parche: al que va a por el alma le cuesta más. `VENGEANCE_POINTS` vive en `rules.drakes` y se calibra con K35 (% de partidas con alma) y K36. Sin tiradas nuevas.
+Al disputar el dragón elemental (no el anciano), en su propia disputa o tras ganar una pelea, cada lado suma `−vengeance × sus dragones` con la causa nueva `dragonVengeance` (ES y EN). Es el 15 % de reducción por dragón del parche: al que va a por el alma le cuesta más. Sin tiradas nuevas.
+
+**Valor: 20.000 por dragón** (`rules.drakes.vengeance`). Es poco a propósito: a un equipo con tres dragones le quita 0,6 pp en una disputa igualada, en la misma escala que el resto de ventajas de dragón. Partidas con alma en el pool real, 4.000 por bloque (pro 47,8 %, K35 admite ± 8):
+
+| Puntos por dragón | Bloque 0 | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- |
+| 0 | 45,6 % | 44,5 % | 45,7 % |
+| **20.000** | 45,5 % | 44,2 % | 45,5 % |
+| 100.000 | 44,7 % | 43,4 % | 44,5 % |
+
+La simulación ya tiene menos almas que el pro, y más Venganza la aleja. Con 20.000 sale en el desglose sin mover la banda.
 
 ### Interacción con otros sistemas
 
@@ -188,7 +201,7 @@ En la disputa del dragón elemental (no en el anciano), cada lado suma `−VENGE
 
 - **Partidas un minuto más lentas:** todos los objetivos salen ~1 min más tarde, así que puede bajar K10 (objetivos tempranos) y subir K2. Se recalibra sin ensanchar.
 - **Tipos que deciden demasiado:** concentrar el valor en una o dos disputas puede hacer que un alma gane más que otra; K36 lo vigila.
-- **Datos pro de K35 sin medir:** si el sim queda lejos (p. ej., demasiadas almas), se ajusta `VENGEANCE_POINTS` antes que otras constantes.
+- **Datos pro de K35 sin medir:** si el sim queda lejos (p. ej., demasiadas almas), se ajusta la Venganza antes que otras constantes.
 - **Dos planes con `SIM_VERSION`:** goldens y repeticiones cambian varias veces seguidas.
 
 ## 6. Troceado en issues (propuesto, sin crear)
@@ -213,7 +226,8 @@ El 5 puede ir en paralelo. Después del plan va el oro de los objetivos (#893). 
 | Tiempos y anciano | `packages/core/match/objective-state.ts`, `contests/objectives.ts`, `content/rules.json` |
 | Ventana del minuto | `packages/core/match/loop.ts`, `contests/contest.ts` |
 | Orden de tipos | `packages/core/match/state.ts`, `rng/scopes.ts` |
-| Efectos y Venganza | `packages/core/match/contests/edge.ts`, `contests/objectives.ts`, `rules.drakes` |
+| Efectos y Venganza | `packages/core/match/drakes.ts`, `contests/edge.ts`, `contests/pit-side.ts`, `rules.drakes` |
+| Tipo en el registro y sus causas | `apps/desktop/src/renderer/match/drake-causes.ts`, `event-title.tsx` |
 | Hextech en las definitivas | `packages/core/match/ultimates.ts` |
 | Contratos | `packages/contracts/draft/match.ts` |
 | Temporizadores | `packages/core/match/pits.ts` (#888), `apps/desktop/src/renderer/match/` |
