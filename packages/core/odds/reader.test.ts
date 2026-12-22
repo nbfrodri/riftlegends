@@ -149,7 +149,7 @@ test("U1: other lineups drop the estimate but not who gives it", () => {
 		staff: [],
 	});
 	const changed = read(vacant, setup);
-	expect(changed.view).toBeNull();
+	expect(changed.view).toEqual({ chance: null, name: "cy" });
 	expect([...(changed.steps ?? [])].at(-1)).toEqual(analyst);
 });
 

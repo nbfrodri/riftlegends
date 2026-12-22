@@ -37,6 +37,19 @@ test("T1: Caja theme matches ADR 0002", () => {
 	});
 });
 
+/** `color-mix(in srgb, a share, b)` of two `#rrggbb` colours. */
+const mix = (a: string, b: string, share: number) =>
+	`#${[1, 3, 5]
+		.map((at) => {
+			const [from, to] = [a, b].map((hex) =>
+				Number.parseInt(hex.slice(at, at + 2), 16),
+			) as [number, number];
+			return Math.round(from * share + to * (1 - share))
+				.toString(16)
+				.padStart(2, "0");
+		})
+		.join("")}`;
+
 const BACKGROUNDS = ["canvas", "panel", "surface"] as const;
 
 test("T2: every Caja text/background pair meets AA for normal text", () => {
@@ -63,6 +76,27 @@ test("T2: every Caja text/background pair meets AA for normal text", () => {
 			),
 			`${foreground} on ${background}`,
 		).toBeGreaterThanOrEqual(4.5);
+	}
+});
+
+// #1658: the soft tones of a win chance mix the strong ones with the text.
+test("the soft good and bad come from their tokens and are AA text", () => {
+	const tokens = readTokens();
+	const text = tokens["color-text"] ?? "";
+	for (const tone of ["good", "bad"]) {
+		const [, share] =
+			tokens[`color-${tone}-soft`]?.match(
+				new RegExp(
+					`^color-mix\\(in srgb, var\\(--color-${tone}\\) (\\d+)%, var\\(--color-text\\)\\)$`,
+				),
+			) ?? [];
+		const soft = mix(tokens[`color-${tone}`] ?? "", text, Number(share) / 100);
+		expect(soft).toMatch(/^#[0-9a-f]{6}$/);
+		for (const background of BACKGROUNDS)
+			expect(
+				contrast(soft, tokens[`color-${background}`] ?? ""),
+				`${tone}-soft on ${background}`,
+			).toBeGreaterThanOrEqual(4.5);
 	}
 });
 
