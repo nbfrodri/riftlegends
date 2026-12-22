@@ -122,7 +122,7 @@ Cada jugador sube de nivel con su experiencia, hasta el 18, y compra objetos con
 
 ### Objetivos
 
-Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En camino con los issues del plan 35: hoy cada objetivo sale al empezar su minuto, un minuto antes, y los dragones aún no tienen tipo ni Venganza.
+Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En camino con los issues del plan 35: los efectos de cada tipo de dragón, su tipo en pantalla y la Venganza. Hoy todos los dragones pesan igual.
 
 | Objetivo | Sale | Reaparece o se va | Qué da |
 | --- | --- | --- | --- |
@@ -143,7 +143,7 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). En ca
 
 El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente.
 
-**Un dragón no siempre se disputa al salir**, como en las partidas pro: en cada minuto completo vivo, el primero se disputa en 3 de cada 10 partidas y los siguientes en 7 de cada 10. El primero cae de mediana hacia las 7:00, como en el pro (7:17). Mientras nadie lo toma, sigue en su foso; una pelea ganada cerca también lo da.
+**Un dragón no siempre se disputa al salir**, como en las partidas pro: en cada minuto completo vivo, el primero se disputa sin pelea previa en 3 de cada 10 partidas y los siguientes en 7 de cada 10. El primero cae de mediana hacia las 6:50, cerca del pro (7:17). Mientras nadie lo toma, sigue en su foso; una pelea ganada cerca también lo da.
 
 ## Backdoor
 

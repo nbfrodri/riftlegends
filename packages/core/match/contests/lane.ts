@@ -95,7 +95,7 @@ const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 		// bot lane, #410) and someone of the winner's lane. Before
 		// `laneKillsFrom` the roll is still taken, so no other draw moves.
 		const finished =
-			roll(rng, soloKill(state, winner, lane, calendar.soloKill)) &&
+			roll(rng, soloKill(state, winner, lane, calendar.soloKill(state))) &&
 			state.minute >= calendar.laneKillsFrom;
 		const victim =
 			finished &&

@@ -64,12 +64,14 @@ describe("objectiveTimes (K35)", () => {
 			soul: false,
 			elder: false,
 		});
+		const drakes = (count: number) =>
+			Array.from({ length: count }, () => "ocean" as const);
 		const souls = (blueDragons: number, redDragons: number) =>
 			objectiveTimes(
 				{
 					...base,
-					blue: { ...base.blue, dragons: blueDragons },
-					red: { ...base.red, dragons: redDragons },
+					blue: { ...base.blue, drakes: drakes(blueDragons) },
+					red: { ...base.red, drakes: drakes(redDragons) },
 				},
 				[],
 			).soul;
