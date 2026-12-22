@@ -62,7 +62,7 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 ## 3. Diseño
 
 - **Módulo (#1656):** `packages/core/odds`. `seriesOdds` (serie) y `gameOdds` (game, antes o después del draft) reciben el estado de la serie tal como la empieza su modo y un id estable de ella; nunca leen su semilla. Dan el recuento acumulado tras cada muestra, así que quien llama puede parar o intercalar otro trabajo (U1). Ese recuento es la estimación exacta: del núcleo solo sale el rango (R5).
-- **Semillas:** el flujo parte de la raíz 0, no de la semilla de la carrera. El número de muestra no va como última palabra de `deriveSeed`, porque ligaría cada muestra con la siguiente ([#1927](https://github.com/nbfrodri/riftlegends/issues/1927)); un test lo comprueba.
+- **Semillas:** el flujo parte de la raíz 0, no de la semilla de la carrera. Las muestras son tiradas seguidas de un flujo, así que son independientes entre sí; un test lo comprueba.
 - **Antes de la serie:** `N` series simuladas con drafts de la IA para los dos equipos; la parte de victorias es la estimación.
 - **Tras el draft:** `N` games con el draft real y, si el usuario ya la eligió, su estrategia; se compara con la estimación del game sin draft (en el game 1, las mismas muestras de antes, solo ese game; en los siguientes, `N` games con drafts nuevos y el marcador y los campeones usados de la serie).
 - **Rango:** ancho según el Análisis del mejor analista (plan 29); por ejemplo 30 puntos con 0 y 10 con 100. Valores a calibrar.
