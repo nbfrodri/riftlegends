@@ -118,10 +118,10 @@ describe("M2: the market value scale of a real career", () => {
 	});
 
 	it("has the best of each role across LEC and LCS between 1 and 3 M$", () => {
-		for (const { seed, starters } of scales) {
+		for (const { seed, of } of scales) {
 			for (const role of ROLES) {
 				const [best = 0] = descending(
-					starters(...WEST)
+					of(WEST)
 						.filter(({ input }) => input.role === role)
 						.map(({ value }) => value),
 				);

@@ -1,5 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import type { MatchCause } from "../cause-keys";
+import { dragonVengeance } from "../drakes";
+import type { MatchState } from "../state";
 
 type Pit = "grub" | "dragon" | "herald" | "baron" | "elder";
 
@@ -26,4 +28,23 @@ export function pitSide(kind: Pit): Partial<Record<Side, MatchCause>> {
 	return favoured
 		? { [favoured.side]: { key: "pitSide", points: favoured.points } }
 		: {};
+}
+
+/**
+ * What the pit of `kind` itself adds to every contest for it, by side, in its
+ * own one or after a won fight: the side of the map it is on (#363) and, at a
+ * dragon, its vengeance; the elder has none (#912).
+ */
+export function pitCauses(
+	state: MatchState,
+	kind: Pit,
+): Record<Side, MatchCause[]> {
+	const favoured = pitSide(kind);
+	const of = (side: Side): MatchCause[] => [
+		...(favoured[side] ? [favoured[side]] : []),
+		...(kind === "dragon"
+			? dragonVengeance(state.context.rules.drakes, state[side].drakes)
+			: []),
+	];
+	return { blue: of("blue"), red: of("red") };
 }

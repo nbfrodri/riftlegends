@@ -191,6 +191,31 @@ Con el contenido del 22-12-2026, los sueldos de cada club ocupan como mucho el 8
 
 Los mínimos de la LCS (75.000 $, de 2019) y de la LPL (20.000 ¥ al mes) salen de extractos de buscador, sin leer la fuente, y por eso van como estimados. LCP y CBLOL no publican el suyo. Cambio medio de 2025, salvo el reparto de la LCK, que va con el de 2024.
 
+### Límites de cada operación
+
+`packages/core/finance/limits.ts` (#1611): funciones puras que sirven igual al usuario y a la IA (L5). Las cifras del club y de su liga son entradas obligatorias.
+
+| Función | Qué hace |
+| --- | --- |
+| `limitsLeft` | Lo que queda para fichajes y sueldos y las plazas de plantilla. El margen de sueldos es negativo si el tope bajó (P6) |
+| `reserveOffer` | Envía una oferta. Reserva su traspaso, su sueldo y su plaza hasta que se resuelve ([D3](17-mercado.md#7-decisiones-del-usuario-21-12-2026)); otra ronda sustituye a la anterior |
+| `cancelOffer` | Acaba una oferta sin acuerdo (rechazada, retirada o caducada) y libera solo su reserva |
+| `settleOffer` | Cierra un traspaso, buyout, fichaje o renovación en el club que se queda al jugador |
+| `sellPlayer` | El club que vende: cobra y libera sueldo y plaza al momento (L4) |
+| `releasePlayer` | Rescinde y cobra el sueldo de esta temporada (D5). La ventana y el mínimo de plantilla los comprueba #1883 |
+
+Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rompe varios, da el primero de esta lista:
+
+| Código | Límite |
+| --- | --- |
+| `league-rule` | Sueldo mínimo, tope de la liga o plantilla máxima; `rule` dice cuál |
+| `over-budget` | Presupuesto de fichajes |
+| `over-wage-cap` | Suma de sueldos, con el menor entre el tope del club y el de la liga (P2) |
+
+- **Renovar:** el sueldo nuevo sustituye al actual desde que se firma. Mientras el jugador no responde, se reserva el mayor de los dos.
+- **Por encima del tope (P6):** una renovación a la baja solo se acepta si con ella la suma ya cabe.
+- **Importados:** no son un límite de la operación. Cuentan a los cinco titulares y los aplica la alineación (D6).
+
 ### Director deportivo
 
 - **Sexto puesto** del staff (`sportingDirector`) con atributos que ya existen: su nivel es la media de Comunicación, Reputación y Análisis ([P4](#7-decisiones-del-usuario-16-12-2026)). Un solo director por club; vacío por defecto en los equipos reales (Leaguepedia no lo lista como staff de juego), como el psicólogo.
@@ -342,7 +367,7 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | Parte | Regla (valores de partida, a calibrar con M2 y M3) |
 | --- | --- |
 | **Base** | Tabla por nivel con interpolación lineal entera: 50 → 22.000 $; 60 → 88.000; 70 → 330.000; 75 → 605.000; 80 → 990.000; 85 → 1,65 M; 90 → 2,75 M; 95 → 4,4 M; 100 → 6,6 M. Por debajo de 50, 22.000 $. Un 10 % más que la tabla de partida, para cumplir M2 (#1678) |
-| **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve. El nivel de cada año sale de todo el cambio desde hoy, redondeado una vez: redondear año a año, como la carrera, podía hacer valer menos a un jugador mejor (#1674) |
+| **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve. El nivel de cada año sale de todo el cambio desde hoy, redondeado una vez: redondear año a año, como la carrera, podía hacer valer menos a un jugador mejor (#1674). En el segundo año, el freno cerca de 100 cuenta las centésimas y no solo los puntos visibles: así, ganar un punto antes por más ética nunca baja el valor (#1925) |
 | **Liga** | Factor fijo por liga según lo que paga ([tabla](#factor-de-la-liga), [P12](#88-decisiones-del-usuario-16-12-2026)). No cambia si la liga se hace más fuerte o más débil durante la carrera |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
 | **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |

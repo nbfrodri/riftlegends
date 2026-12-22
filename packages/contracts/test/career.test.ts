@@ -199,6 +199,19 @@ it("records the AI manager and club that parted at a verdict", () => {
 		);
 });
 
+it("records who takes a club, and who retires without one (plan 52, §4.5)", () => {
+	const valid = (fact: object) =>
+		careerFacts.schema.safeParse({ position: 3, ...fact }).success;
+	const hired = { type: "career.managerHired", manager: "manager-9" };
+	expect(valid({ ...hired, team: "forge" })).toBe(true);
+	expect(valid(hired)).toBe(false);
+	const left = { type: "career.managerLeft", manager: "manager-9" };
+	expect(valid({ ...left, team: "forge", reason: "replaced" })).toBe(true);
+	expect(valid({ ...left, reason: "replaced" })).toBe(false);
+	expect(valid({ ...left, reason: "retired" })).toBe(true);
+	expect(valid({ ...left, team: "forge", reason: "retired" })).toBe(false);
+});
+
 describe("career.load (P9)", () => {
 	const load = (id: unknown) =>
 		parseCommand(careerSessionCommands, {

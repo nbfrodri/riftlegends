@@ -137,9 +137,9 @@ Revisados los planes 14, 16 (curvas y la ampliación de regens, #1685), 17 (con 
 | 21 | Director deportivo e instrucciones | 30 | **No** (vacío en los clubes reales y nadie lo contrata) | — |
 | 22 | Contratar y despedir staff | 29 (ampliación sin escribir) | **No** (#1685 crea staff nuevo, pero nadie lo contrata) | — |
 | 23 | Despido del manager por la directiva | 14, #1604 | **Sí** ([§4.4](#44-despido-de-managers-de-la-ia-1604)) | — |
-| 24 | Aceptar el banquillo de otro club | 14 | **No** | Relevo pendiente (#1761) |
+| 24 | Aceptar el banquillo de otro club | 14 | **Sí** ([§4.5](#45-relevo-cuando-el-usuario-cambia-de-club)) | — |
 
-La IA toma 12 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 3 pendientes.
+La IA toma 13 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 2 pendientes.
 
 ## 4. Diseño
 
@@ -201,7 +201,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 
 ### 4.5 Relevo cuando el usuario cambia de club
 
-Hoy C3 del plan 14 (#1101) solo devuelve el club anterior a la IA. Con managers de la IA:
+Cada club sin manager contrata a otro. Así funciona:
 
 1. **El club que el usuario deja** (porque acepta otra oferta o lo despiden) abre su vacante. Si de ahí sale una oferta para el usuario (O12), espera a que caduque o se rechace; mientras tanto decide su head coach con el perfil Estable.
 2. **Contrata a un manager** de la bolsa de managers sin club: los despedidos (§4.4), los que el usuario desplazó (punto 4) y los que se quedaron sin club. Elige al de más reputación cuya reputación llega al nivel del club, con la misma regla `maxOfferLevel` que decide qué clubes ofrecen banquillo al usuario; empate por id. Si nadie llega, se genera uno ([§4.2](#42-manager-de-la-ia-y-su-perfil)) con la reputación de ese nivel. Hecho: `career.managerHired { team, manager }`.
@@ -214,7 +214,17 @@ Hoy C3 del plan 14 (#1101) solo devuelve el club anterior a la IA. Con managers 
    - **Motivo de moral de una vez** cuando el manager se va ([plan 21](21-moral-y-quimica.md)), más fuerte cuantas más temporadas juntos; decae como los demás motivos.
    - El Leal sigue leal al club, como dice el plan 49: el factor no le hace pedir salir.
 
-La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas se retira, en el paso de retiradas de #1685 (H1).
+La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas se retira (H4).
+
+**Hecho en #1761** (`career/succession.ts`), sin migración. Falta el punto 7 (#1764, #1767) y lo que ve el usuario (punto 6, #1762).
+
+- **Qué club contrata:** el que no tiene manager, no es del usuario y no tiene una oferta abierta para él. Sale del estado en cada comando, así que una oferta caducada, rechazada o descartada, o el cierre de la temporada, libera la vacante en ese mismo bloque. Con varias vacantes elige antes el club más fuerte.
+- **Quién no vuelve:** un club no contrata al manager que acaba de despedir. No se guarda: al reabrir se lee del hecho `career.managerLeft`.
+- **Confianza:** el manager nuevo solo responde de los veredictos posteriores a su llegada. Los anteriores siguen en el club. Al reabrir se separan con el hecho `career.managerHired` o, en las carreras anteriores a #1761, con `career.offerAccepted`.
+- **Ofertas de pretemporada:** se sortean con los clubes ordenados por id, para que el orden de los equipos no cambie quién contrata.
+- **Retirada:** al abrir la pretemporada, después de contratar. Cuenta las pretemporadas desde la temporada en que perdió su último club, sin campo propio. Sale del catálogo.
+- **Ids:** los managers nuevos llevan el año (`manager-202701`), para que el id de un retirado no se repita.
+- **Carreras anteriores:** al abrirlas, el manager que seguía en el club del usuario pasa a la bolsa. Los clubes sin manager contratan con el siguiente comando de la temporada, o al responder a una oferta o abrir la pretemporada. Asignar staff no los cubre.
 
 ### 4.6 Coste y presupuesto de CPU
 
@@ -245,7 +255,7 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 | Hecho | Campos |
 | --- | --- |
 | `career.managerHired` | `team`, `manager` |
-| `career.managerLeft` | `team`, `manager`, `reason` (`sacked`, `replaced`, `retired`) |
+| `career.managerLeft` | `team` (no en `retired`: ya no tenía club), `manager`, `reason` (`sacked`, `replaced`, `retired`) |
 | `career.vacancyOpened` | `team` (ya existe) |
 
 - Estado: catálogo `managers` de la carrera (id, nick, nacionalidad, perfil, reputación base) y el club de cada uno, plegado de los hechos. Unos 60 managers más la bolsa: pocos KB.
@@ -257,7 +267,7 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 - **Generación:** flujo `managers` (ámbito 16) por semilla y año de la temporada, índice y club; perfil sin señal, nacionalidad de los jugadores de la liga del club y nick de `core/identity` (N1, N2), que reutilizarán los regens ([#1690](https://github.com/nbfrodri/riftlegends/issues/1690)). Hasta que #1690 fije el reparto local, la nacionalidad incluye a los importados de la liga.
 - **Migración:** el fichero solo sube de esquema; el núcleo genera los managers al abrir una carrera sin ellos, con la semilla de su temporada en curso, y los guarda con el siguiente comando. Los hechos no cambian.
 - **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Aún no lo usa ninguna decisión: llegan con #1763 y #1765.
-**Hecho en #1604.** El manager despedido queda en el catálogo con `team: null`. El esquema v16 ya admite managers sin club y ofertas de vacantes. No hace falta migración. El relevo y el desplazamiento del manager al aceptar una oferta de pretemporada quedan para #1761 (H1, H2).
+**Hecho en #1604.** El manager despedido queda en el catálogo con `team: null`. El esquema v16 ya admite managers sin club y ofertas de vacantes. No hace falta migración.
 
 ## 5. Troceado
 

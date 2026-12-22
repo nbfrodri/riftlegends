@@ -20,6 +20,7 @@ import { careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { assignStaff } from "./staff";
+import { handOver } from "./succession";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
@@ -31,8 +32,9 @@ const isBoardResult = ({ type }: { type: string }) =>
 /**
  * A season command on the career's season; before the career, `wrong-action`.
  * The same block records verdicts and sackings (O3, D7), then expires old
- * offers and draws those of newly vacant clubs (O11, O12). A sacked user
- * has no club to play with (D8).
+ * offers and draws those of newly vacant clubs (O11, O12). The vacant clubs
+ * without an open offer hire (plan 52, H1). A sacked user has no club to play
+ * with (D8).
  */
 const inSeason =
 	<P>(
@@ -68,29 +70,33 @@ const inSeason =
 					facts: [],
 				};
 		const offers = updateOffers(career, season, ai.vacancies);
+		const next = handOver({
+			...career,
+			season,
+			verdicts: resolved,
+			aiBoards: ai.aiBoards,
+			managers: ai.managers,
+			sacked,
+			offers: offers.offers,
+		});
 		return {
 			ok: true,
-			state: {
-				...state,
-				career: {
-					...career,
-					season,
-					verdicts: resolved,
-					aiBoards: ai.aiBoards,
-					managers: ai.managers,
-					sacked,
-					offers: offers.offers,
-				},
-			},
+			state: { ...state, career: next.career },
 			facts: [
 				...outcome.facts,
 				...verdicts.map((verdict) => ({
 					type: "career.objectiveResolved",
 					...verdict,
 				})),
-				...(sacked ? [{ type: "career.sacked", ...sacked }] : []),
+				...(sacked
+					? [
+							{ type: "career.sacked", ...sacked },
+							{ type: "career.vacancyOpened", team: career.team },
+						]
+					: []),
 				...ai.facts,
 				...offers.facts,
+				...next.facts,
 			],
 		};
 	};

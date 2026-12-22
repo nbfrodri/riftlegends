@@ -4,6 +4,7 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
+import { causeText, type DrakesTaken, NO_DRAKES } from "./drake-causes";
 import { numbersSentence } from "./numbers-note";
 import { resourcesSentence } from "./resources-note";
 
@@ -59,10 +60,13 @@ const LISTED = 5;
 function CauseDetails({
 	groups,
 	contest,
+	words,
 	listed = LISTED,
 }: {
 	groups: readonly { sign: "favored" | "against"; items: readonly Cause[] }[];
 	contest: readonly string[];
+	/** What a cause is called, with the drake types of the event. */
+	words: (cause: Cause) => string;
 	/** Causes listed per section; unfolded in the feed, all of them (#1271). */
 	listed?: number;
 }) {
@@ -80,9 +84,9 @@ function CauseDetails({
 	}[] = [
 		...groups.map(({ sign, items }) => ({
 			key: sign,
-			points: items.slice(0, listed).map(({ key, points }) => ({
-				text: t(`draft.match.cause.${key}`, { defaultValue: key }),
-				weight: weight(points),
+			points: items.slice(0, listed).map((cause) => ({
+				text: words(cause),
+				weight: weight(cause.points),
 			})),
 			more: Math.max(0, items.length - listed),
 		})),
@@ -141,15 +145,20 @@ export function CauseTags({
 	causes,
 	event,
 	names,
+	drakes = NO_DRAKES,
 }: {
 	causes: readonly Cause[];
 	event: Contest;
 	names: TeamNames;
+	/** The dragons each side had when the event began (#911). */
+	drakes?: DrakesTaken;
 }) {
 	const { t, i18n } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const id = useId();
 	const list = new Intl.ListFormat(i18n.language);
+	const words = (cause: Cause) =>
+		causeText(cause, { side: event.side, drakes }, t, list);
 	const bySign = (items: readonly Cause[]) =>
 		(["favored", "against"] as const)
 			.map((sign) => ({
@@ -165,11 +174,7 @@ export function CauseTags({
 	const sentence = groups
 		.map(({ sign, items }) =>
 			t(`draft.match.${sign}`, {
-				factor: list.format(
-					items.map(({ key }) =>
-						t(`draft.match.cause.${key}`, { defaultValue: key }),
-					),
-				),
+				factor: list.format(items.map(words)),
 			}),
 		)
 		.join(" ");
@@ -183,14 +188,13 @@ export function CauseTags({
 			: null;
 	const description = weight
 		? [
-				...causes.map(
-					({ key, points }) =>
-						`${t(`draft.match.cause.${key}`, { defaultValue: key })} ${weight(points)}`,
-				),
+				...causes.map((cause) => `${words(cause)} ${weight(cause.points)}`),
 				...contest,
 			].join(". ")
 		: undefined;
-	const details = <CauseDetails groups={groups} contest={contest} />;
+	const details = (
+		<CauseDetails groups={groups} contest={contest} words={words} />
+	);
 	return (
 		<>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -251,6 +255,7 @@ export function CauseTags({
 					<CauseDetails
 						groups={groups}
 						contest={contest}
+						words={words}
 						listed={Number.POSITIVE_INFINITY}
 					/>
 				</div>

@@ -1,12 +1,19 @@
 import {
 	MARKET_VALUE,
+	PLAYER_ATTRIBUTES,
 	type PlayerAttribute,
 	type Role,
 } from "@rift-legends/contracts";
 import { SCALE } from "../math/fixed";
-import { clamp, roundHalfEven } from "../math/int";
+import { clamp, min, roundHalfEven } from "../math/int";
 import { agePeak } from "../players/age";
-import { developPlayer } from "../players/development";
+import {
+	applyChange,
+	CEILING_SPAN,
+	type Development,
+	developPlayer,
+	POINT,
+} from "../players/development";
 import { levelAfter } from "../players/level";
 import {
 	baseValue,
@@ -44,7 +51,31 @@ export interface PlayerValueInput {
 export type PlayerValuePart =
 	"base" | "age" | "league" | "role" | "form" | "titles" | "limit";
 
-const PROJECTED_YEARS = 2;
+const PROJECTED_LEVELS = 3;
+
+/**
+ * The attributes after the second projected year. A rise slows down near 100
+ * by the hundredths reached, not by the whole points shown as the career
+ * does: there, showing a point a year earlier slows the next rise at once,
+ * and a better prospect could end below a worse one (#1925).
+ */
+function secondYearAttributes(first: Development, second: Development) {
+	const attributes = { ...second.attributes };
+	for (const key of PLAYER_ATTRIBUTES) {
+		const cause = second.causes[key];
+		if (!cause || cause.age <= 0) continue;
+		const value = first.attributes[key];
+		const remainder = first.remainders[key] ?? 0;
+		const room = POINT * POINT - (value * POINT + remainder);
+		const span = CEILING_SPAN * POINT;
+		const rise = roundHalfEven(
+			(cause.age + cause.workEthic) * min(span, room),
+			span,
+		);
+		attributes[key] = applyChange(value, remainder, rise).value;
+	}
+	return attributes;
+}
 
 /**
  * Mean of today's level and the next two years', in fixed point. Each year's
@@ -53,28 +84,17 @@ const PROJECTED_YEARS = 2;
  * level below a worse one, tens of thousands of dollars.
  */
 function expectedLevel(input: PlayerValueInput, peak: number): number {
-	let year = {
-		attributes: input.attributes,
-		remainders: input.remainders,
-		level: input.level,
-	};
-	let total = input.level;
-	for (let ahead = 0; ahead < PROJECTED_YEARS; ahead++) {
-		year = developPlayer({
-			...year,
-			role: input.role,
-			age: input.age + ahead,
-			peak,
-			trained: 0,
-		});
-		total += levelAfter(
-			input.role,
-			input.level,
-			input.attributes,
-			year.attributes,
-		);
-	}
-	return roundHalfEven(total * SCALE, PROJECTED_YEARS + 1);
+	const { role, age, level } = input;
+	const yearly = { role, peak, trained: 0 };
+	const first = developPlayer({ ...input, ...yearly });
+	const second = developPlayer({ ...first, ...yearly, age: age + 1 });
+	const levelWith = (attributes: Development["attributes"]) =>
+		levelAfter(role, level, input.attributes, attributes);
+	const total =
+		level +
+		levelWith(first.attributes) +
+		levelWith(secondYearAttributes(first, second));
+	return roundHalfEven(total * SCALE, PROJECTED_LEVELS);
 }
 
 const formShare = (form: PlayerValueInput["form"]) =>

@@ -56,6 +56,19 @@ describe("preseason offers from their own stream (O7)", () => {
 		);
 	});
 
+	it("gives the same offers whatever the order of the clubs", () => {
+		const shuffled = fc.shuffledSubarray([...clubs], {
+			minLength: clubs.length,
+		});
+		fc.assert(
+			fc.property(seeds, shuffled, (seed, order) => {
+				expect(preseasonOffers(context({ seed, clubs: order }))).toEqual(
+					preseasonOffers(context({ seed })),
+				);
+			}),
+		);
+	});
+
 	it("gives other offers for another seed", () => {
 		const all = new Set(
 			Array.from({ length: 30 }, (_, seed) =>

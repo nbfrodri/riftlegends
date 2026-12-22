@@ -57,11 +57,11 @@ describe("schema v1", () => {
 		// (#1101); v15, the staff and its positions (#1438); v16, the AI
 		// managers in the state (#1758); v17, player personalities in the
 		// content copy (#1614); v18, the early fade in its rules (#354); v19,
-		// the chances of the plays in them (#1347). Older builds reject the new
-		// fields.
-		expect(SCHEMA_VERSION).toBe(19);
+		// the chances of the plays in them (#1347); v20, the drake effects in
+		// them (#911, #912). Older builds reject the new fields.
+		expect(SCHEMA_VERSION).toBe(20);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 19,
+			schemaVersion: 20,
 			...meta,
 			gameDate: "2026-01-02",
 		});

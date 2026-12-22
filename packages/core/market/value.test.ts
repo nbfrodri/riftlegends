@@ -270,6 +270,77 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 		);
 	});
 
+	test("V4: a point of work ethic that shows a rise a year earlier keeps the value", () => {
+		// #1925: laning reaches 88 in the first year instead of 87 and 99
+		// hundredths, and the brake near 100 must not jump with it.
+		const value = (workEthic: number) =>
+			playerMarketValue(
+				{
+					id: "p2",
+					role: "support",
+					age: 17,
+					level: 78,
+					league: "VCS",
+					form: { rating: 8029, median: 9987 },
+					titles: { league: 2, international: 3 },
+					remainders: {
+						lanes: -6,
+						farming: 6,
+						waves: 69,
+						lanePressure: 99,
+						roaming: 69,
+						vision: 4,
+						anticipation: 59,
+						objectiveControl: 95,
+						teamfight: -25,
+						mechanics: 71,
+						positioning: -75,
+						aggression: -65,
+						skirmishing: -81,
+						resilience: 38,
+						experience: -75,
+						consistency: -91,
+						focus: 1,
+						shotcalling: -45,
+						communication: 17,
+						versatility: -75,
+						teamwork: -5,
+					},
+					attributes: {
+						...{
+							lanes: 87,
+							farming: 79,
+							waves: 45,
+							lanePressure: 44,
+							matchupKnowledge: 9,
+							macro: 42,
+							roaming: 20,
+							vision: 34,
+							anticipation: 96,
+							objectiveControl: 13,
+							teamfight: 37,
+							mechanics: 35,
+							positioning: 70,
+							aggression: 56,
+							skirmishing: 19,
+							composure: 27,
+							resilience: 99,
+							experience: 42,
+							consistency: 56,
+							focus: 70,
+							shotcalling: 66,
+							communication: 78,
+							versatility: 77,
+							teamwork: 88,
+						},
+						workEthic,
+					},
+				},
+				2643830170,
+			).value;
+		expect(value(97)).toBeGreaterThanOrEqual(value(96));
+	});
+
 	test("V5: two careers give the same value when the player's peak is the same", () => {
 		fc.assert(
 			fc.property(inputArb, seedArb, seedArb, (input, a, b) => {
