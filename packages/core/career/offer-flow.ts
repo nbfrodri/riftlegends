@@ -81,6 +81,20 @@ type OfferCareer = Pick<
 	"sacking" | "records" | "team" | "sacked" | "waitingSince"
 >;
 
+/**
+ * The user's reputation in `season` (R1). A sacked user earns nothing from it:
+ * only its clubs count, for the level of their league.
+ */
+export const standingOf = (
+	{ records, sacked, team }: Pick<Career, "records" | "sacked" | "team">,
+	season: RunningSeason,
+) =>
+	reputationOf(
+		records,
+		sacked ? { teams: [...season.graph.teams.values()] } : seasonInput(season),
+		team,
+	);
+
 /** The newly opened preseason has no results. Vacancies include completed leagues. */
 function offerContext(
 	career: OfferCareer,
@@ -94,11 +108,7 @@ function offerContext(
 		season: season.year,
 		day,
 		enabled: career.sacking,
-		reputation: reputationOf(
-			career.records,
-			career.sacked ? { teams } : seasonInput(season),
-			career.team,
-		).value,
+		reputation: standingOf(career, season).value,
 		waitedDays: waitedDays(career, season.year, day),
 		clubs: offerClubs(teams),
 		current: career.sacked ? null : career.team,

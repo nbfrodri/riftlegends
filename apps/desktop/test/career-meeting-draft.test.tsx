@@ -64,7 +64,7 @@ function verdictAfter(apis: Apis, kind: string) {
 const verdict = {
 	name: "Reunión con la directiva",
 	description:
-		"Objetivo no cumplido: acabar entre los cuatro primeros en Liga Rift. Acabasteis en el puesto 6.",
+		"Objetivo no cumplido: acabar entre los cuatro primeros en Liga Rift. Acabasteis en el puesto 6. Seguirás en el cargo.",
 };
 
 /** Into the career, past the opening meeting, to the user's pre-series. */

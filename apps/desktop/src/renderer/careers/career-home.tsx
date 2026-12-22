@@ -6,10 +6,11 @@ import {
 } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, type RefObject, useId, useRef } from "react";
+import { type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { LeagueLogo } from "../assets/league-logo";
+import { useActiveSeason } from "../competition/active-season";
 import {
 	competitionLogoId,
 	competitionName,
@@ -29,10 +30,15 @@ import { CoreErrorMessage, useCoreQuery } from "../core";
 import { SeriesContentProvider, useSeriesContentError } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
 import { ScoreText } from "../score-text";
+import { EnableSacking, TrustPanel } from "./board-trust";
 import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
+import { NoClubHome } from "./no-club-home";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
+import { OffersNotice, useOffers, useOpenOffers } from "./offers";
+import { box, Panel } from "./panel";
+import { useTrajectory } from "./trajectory";
 import { RankingCard, useRanking } from "./world-ranking";
 
 // The career's home (plan 14, I2 and I3): the next series, the board's
@@ -59,11 +65,6 @@ const careerFact = (fact: CoreFact) =>
 const page =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
 
-const heading =
-	"font-semibold text-[13px] text-muted uppercase tracking-[0.055em]";
-
-const box = "bg-panel p-[clamp(12px,1.8vh,18px)]";
-
 export function CareerHome() {
 	const { t } = useTranslation();
 	const session = useCareerSession()?.session;
@@ -80,7 +81,12 @@ export function CareerHome() {
 				>
 					{t("shell.nav.home")}
 				</h1>
-				{session !== undefined && <CopyFailedNotice session={session} />}
+				{session !== undefined && (
+					<div className="flex min-w-0 items-start justify-end gap-3">
+						<CopyFailedNotice session={session} />
+						<ClubOffers session={session} />
+					</div>
+				)}
 			</div>
 			{session !== undefined && (
 				<SeriesContentProvider sessionId={session}>
@@ -89,6 +95,23 @@ export function CareerHome() {
 			)}
 		</section>
 	);
+}
+
+/** The offers a user with a club can take or leave (C6). */
+function ClubOffers({ session }: { session: number }) {
+	const count = useOffers(session).data?.length ?? 0;
+	const { mine } = useActiveSeason();
+	return count > 0 && mine ? <OffersNotice count={count} /> : null;
+}
+
+/** What the board thinks of the user, or the control that lets it act. */
+function BoardStanding({ home }: { home: CareerOverview }) {
+	const { data: season } = useActiveSeason();
+	const idle = useOpenOffers() !== null;
+	if (home.board) return <TrustPanel board={home.board} />;
+	return home.canEnableSacking && season ? (
+		<EnableSacking season={season} busy={!idle} />
+	) : null;
 }
 
 type Objective = CareerOverview["objectives"][number];
@@ -101,8 +124,6 @@ function Home({
 	session: number;
 	heading: RefObject<HTMLHeadingElement | null>;
 }) {
-	const { t } = useTranslation();
-	const navigate = useNavigate();
 	const overview = useSeasonOverview(session);
 	const teamName = useTeamNames(session);
 	const names = useContentDatabase(session);
@@ -118,8 +139,16 @@ function Home({
 	const season = overview.data;
 	const home = career.data;
 	const ranking = useRanking(session, 5);
-	const standings = useHomeStandings(session, home ?? undefined, season);
-	const error = career.error ?? overview.error;
+	const sacked = home?.sacked;
+	const offers = useOffers(session);
+	const trajectory = useTrajectory(session, sacked !== undefined);
+	const standings = useHomeStandings(
+		session,
+		sacked ? undefined : (home ?? undefined),
+		season,
+	);
+	const error =
+		career.error ?? overview.error ?? offers.error ?? trajectory.error;
 	// Everything the home paints has arrived: the loading screen goes (#1490).
 	useCareerEntered(
 		!!error ||
@@ -127,11 +156,53 @@ function Home({
 				!!home &&
 				!ranking.isPending &&
 				!names.isPending &&
-				!standings.isPending),
+				!standings.isPending &&
+				!offers.isPending &&
+				!(sacked && trajectory.isPending)),
 		heading,
 	);
 	if (error) return <CoreErrorMessage error={error} />;
 	if (!season || !home) return null;
+	if (sacked)
+		return (
+			trajectory.data && (
+				<NoClubHome
+					home={home}
+					sacked={sacked}
+					offers={offers.data ?? []}
+					trajectory={trajectory.data}
+					season={season}
+					teamName={teamName}
+				/>
+			)
+		);
+	return (
+		<ClubHome
+			home={home}
+			season={season}
+			ranking={ranking}
+			standings={standings}
+			teamName={teamName}
+		/>
+	);
+}
+
+/** The home of a user with a club: its series, its board and its league. */
+function ClubHome({
+	home,
+	season,
+	ranking,
+	standings,
+	teamName,
+}: {
+	home: CareerOverview;
+	season: SeasonOverview;
+	ranking: ReturnType<typeof useRanking>;
+	standings: ReturnType<typeof useHomeStandings>;
+	teamName: (id: string) => string;
+}) {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
 	const where: Where = (series) => whereText(t, season, series);
 	const openTeam = (team: string) =>
 		void navigate({ to: "/carrera/equipo/$team", params: { team } });
@@ -139,16 +210,19 @@ function Home({
 	return (
 		<div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)] gap-y-[clamp(12px,2vh,24px)]">
 			<div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)]">
-				{home.day === null ? (
-					<SeasonOver home={home} />
-				) : (
-					<NextSeries
-						home={home}
-						where={where}
-						teamName={teamName}
-						onOpen={openTeam}
-					/>
-				)}
+				<div className="flex min-w-0 flex-col gap-[clamp(10px,1.6vh,20px)]">
+					{home.day === null ? (
+						<SeasonOver home={home} />
+					) : (
+						<NextSeries
+							home={home}
+							where={where}
+							teamName={teamName}
+							onOpen={openTeam}
+						/>
+					)}
+					<BoardStanding home={home} />
+				</div>
 				<Objectives objectives={home.objectives} />
 			</div>
 			<div className="grid min-h-0 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)]">
@@ -185,29 +259,13 @@ function Home({
 						<RankingCard
 							rows={ranking.data.rows}
 							teamName={teamName}
-							mine={home.sacked ? null : home.team}
+							mine={home.team}
 							open={() => void navigate({ to: "/carrera/ranking" })}
 						/>
 					)
 				)}
 			</div>
 		</div>
-	);
-}
-
-/** A block of the home: a section named by its heading. */
-function Panel({ title, children }: { title: ReactNode; children: ReactNode }) {
-	const id = useId();
-	return (
-		<section
-			aria-labelledby={id}
-			className="flex min-h-0 min-w-0 flex-col gap-1.5"
-		>
-			<h2 id={id} className={heading}>
-				{title}
-			</h2>
-			{children}
-		</section>
 	);
 }
 
@@ -307,12 +365,14 @@ function SeasonOver({ home }: { home: CareerOverview }) {
 				<h3 className="font-bold font-display text-[clamp(18px,1.6vw,26px)] leading-tight tracking-[-0.03em]">
 					{t("career.home.over", { year: home.year })}
 				</h3>
-				<p className="text-[14px]">
-					{t("career.home.overSummary", {
-						met,
-						total: home.objectives.length,
-					})}
-				</p>
+				{home.objectives.length > 0 && (
+					<p className="text-[14px]">
+						{t("career.home.overSummary", {
+							met,
+							total: home.objectives.length,
+						})}
+					</p>
+				)}
 			</div>
 		</Panel>
 	);
@@ -342,6 +402,12 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 				})
 			: null;
 	};
+	if (!objectives.length)
+		return (
+			<Panel title={t("career.home.objectives")}>
+				<p className="text-muted">{t("career.objectives.none")}</p>
+			</Panel>
+		);
 	return (
 		<Panel title={t("career.home.objectives")}>
 			<ul className="grid content-start bg-panel">
@@ -368,6 +434,11 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 									<span className="block text-[12px] text-muted">
 										{scope(objective)}
 									</span>
+									{objective.inherited && objective.status !== "met" && (
+										<span className="block text-[12px] text-muted">
+											{t("career.objectives.inherited")}
+										</span>
+									)}
 								</span>
 							</span>
 							<span className="shrink-0 text-right leading-tight">

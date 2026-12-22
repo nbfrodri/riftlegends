@@ -305,6 +305,8 @@ const snapshots = [
 	["career.headToHead", { opponent: "rival" }, "career.offerAccepted"],
 	["team.profile", { team: "rival" }, "season.created"],
 	["career.trajectory", {}, "season.created"],
+	["career.overview", {}, "season.created"],
+	["career.offers", {}, "career.offerDeclined"],
 	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
 	["season.overview", {}, "season.created"],
 ] as const;
