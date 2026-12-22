@@ -210,6 +210,44 @@ describe("S1: the pre-series", { timeout: 60_000 }, () => {
 		expect(await screen.findByRole("dialog")).toBeTruthy();
 		expect(sent(opened, "season.playDay")).toHaveLength(days);
 	});
+
+	// #1830: the pre-series is a native modal, so an alert outside the top
+	// layer would stay inert under it.
+	test("a choice that cannot be saved says so over the pre-series, by keyboard too, and leaves it open", async () => {
+		careers.create({ name: "Forge 2026" });
+		const opened = await openCareer();
+		const { user, core } = opened;
+		const preSeries = await toPreSeries(opened);
+		core.send.mockResolvedValueOnce({
+			ok: false,
+			error: { code: "save-failed", params: { reason: "disk-full" } },
+		});
+		await user.click(
+			preSeries.getByRole("button", { name: "Que lo juegue el coach" }),
+		);
+		const alert = await screen.findByRole("alertdialog", {
+			name: "No se pudo guardar",
+		});
+		expect(alert.matches("dialog[open]")).toBe(true);
+		expect(alert.textContent).toContain("El disco está lleno.");
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				within(alert).getByRole("button", { name: "Entendido" }),
+			),
+		);
+		await user.keyboard("{Enter}");
+		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+		expect(preSeries.getByRole("alert").textContent).toBe(
+			"No se pudo guardar la carrera. El disco está lleno.",
+		);
+		await waitFor(() =>
+			expect(
+				preSeries
+					.getByRole("button", { name: "Jugar el draft" })
+					.hasAttribute("disabled"),
+			).toBe(false),
+		);
+	});
 });
 
 describe("S2: «Jugar el draft»", { timeout: 60_000 }, () => {
