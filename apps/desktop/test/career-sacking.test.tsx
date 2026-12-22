@@ -319,6 +319,7 @@ describe("U2: offers with a club", () => {
 		expect(meeting.getByText(none)).toBeTruthy();
 		await user.click(button("Cerrar", meeting));
 		expect(within(await region("Objetivos")).getByText(none)).toBeTruthy();
+		expect(screen.getAllByText(none)).toHaveLength(1);
 		expect(screen.queryByText(/0 de 0/)).toBeNull();
 
 		await user.click(button("Tu trayectoria", sidebar));

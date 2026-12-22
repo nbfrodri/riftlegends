@@ -365,14 +365,14 @@ function SeasonOver({ home }: { home: CareerOverview }) {
 				<h3 className="font-bold font-display text-[clamp(18px,1.6vw,26px)] leading-tight tracking-[-0.03em]">
 					{t("career.home.over", { year: home.year })}
 				</h3>
-				<p className="text-[14px]">
-					{home.objectives.length
-						? t("career.home.overSummary", {
-								met,
-								total: home.objectives.length,
-							})
-						: t("career.objectives.none")}
-				</p>
+				{home.objectives.length > 0 && (
+					<p className="text-[14px]">
+						{t("career.home.overSummary", {
+							met,
+							total: home.objectives.length,
+						})}
+					</p>
+				)}
 			</div>
 		</Panel>
 	);
