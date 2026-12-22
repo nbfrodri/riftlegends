@@ -1,4 +1,5 @@
 import { MARKET_VALUE } from "@rift-legends/contracts";
+import { leagueFinances } from "../content/league-finances";
 import { SCALE } from "../math/fixed";
 import { clamp, min, roundHalfEven } from "../math/int";
 
@@ -67,3 +68,7 @@ export function limited(dollars: number) {
 	const value = clamp(dollars, low, high);
 	return { value, limit: value - dollars };
 }
+
+/** The yearly wage a value earns in `league` (plan 30, C3 and P11). */
+export const wageOf = (value: number, league: string) =>
+	times(value, leagueFinances(league).salaryShare);

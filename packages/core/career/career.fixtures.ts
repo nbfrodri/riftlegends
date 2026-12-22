@@ -15,7 +15,7 @@ import { openSession, type Session } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
 import { careerDispatcher } from "./handlers";
-import { movements } from "./history";
+import { type Move, movements } from "./history";
 import { withRosterMoves } from "./rosters";
 import {
 	careerContent,
@@ -118,7 +118,7 @@ export function careerCore(
 		loads,
 		session: () => session,
 		/** A synthetic market block until the career has market commands. */
-		move: (...facts: Fact[]) => {
+		move: (...facts: Fact[]): readonly Move[] => {
 			const { career } = session.state;
 			const year = career?.season.season?.year;
 			if (!career || !year) throw new Error("no season");
@@ -130,6 +130,7 @@ export function careerCore(
 				position: session.position + facts.length,
 				state: { ...session.state, career: withRosterMoves(career, moves) },
 			};
+			return moves;
 		},
 		/** Replaces the session, as a core that reads the career back would. */
 		restore: (next: Session<CareerState>) => {
@@ -247,10 +248,8 @@ export const noPackagedContent: CareerSetup = {
 	},
 };
 
-/**
- * Reads back a saved career, which the host's check must accept (#966), with
- * the `facts` its AI boards are rebuilt from.
- */
+/** Reads back a saved career, which the host's check must accept (#966), with
+ * the `facts` its AI boards are rebuilt from. */
 export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
