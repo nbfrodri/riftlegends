@@ -276,7 +276,7 @@ const writes = (record: CommandRecord) => {
  */
 function boardFacts(db: DatabaseSync) {
 	return db
-		.prepare(`WITH boundary AS (SELECT max(position) AS cutoff, max(position) FILTER (WHERE type = 'season.created') AS season
+		.prepare(`WITH boundary AS MATERIALIZED (SELECT max(position) AS cutoff, max(position) FILTER (WHERE type = 'season.created') AS season
 			FROM facts WHERE type IN ('season.created','career.offerAccepted','career.managerHired','career.sackingEnabled'))
 		SELECT fact FROM facts, boundary
 		WHERE position >= (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
