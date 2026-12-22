@@ -131,7 +131,7 @@ function Amount({
 				<b
 					className={cn(
 						"font-bold font-display leading-none tracking-[-0.03em] tabular-nums",
-						main ? "text-[clamp(20px,3.2vh,28px)]" : "text-[17px]",
+						main ? "text-[clamp(20px,3.2vh,28px)] text-good" : "text-[17px]",
 					)}
 				>
 					{money(value)}
