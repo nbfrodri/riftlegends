@@ -49,6 +49,8 @@ export const SCOPES = {
 	metaReading: 23,
 	/** The changes of each patch of a career, by its number (plan 18). */
 	metaPatch: 24,
+	/** The samples of a win probability, never a real game (plan 37). */
+	odds: 25,
 } as const;
 
 /**

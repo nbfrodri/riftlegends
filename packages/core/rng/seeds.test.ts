@@ -100,6 +100,7 @@ describe("SCOPES", () => {
 			valuation: 21,
 			metaReading: 23,
 			metaPatch: 24,
+			odds: 25,
 		});
 	});
 });
