@@ -294,7 +294,8 @@
 		},
 		"firstTower": { "games": 1721, "p10": 770, "p50": 946, "p90": 1100 },
 		"firstInhibitor": { "games": 1721, "p10": 1483, "p50": 1819, "p90": 2207 },
-		"winnerInhibitorToEnd": { "games": 1721, "p10": 19, "p50": 40, "p90": 304 }
+		"winnerInhibitorToEnd": { "games": 1721, "p10": 19, "p50": 40, "p90": 304 },
+		"comebacks": { "games": 791, "won": 80, "wonBp": 1011 }
 	},
 	"base": {
 		"laneTowers": {

@@ -3,6 +3,7 @@ import timelines from "../../content/real/timelines.json";
 import { at, f, gap, rate } from "./band-math";
 import { levelRows } from "./levels";
 import {
+	COMEBACKS,
 	CS_PER_MINUTE,
 	K20_MARGIN2_SPANS,
 	KILL_SHARE,
@@ -83,8 +84,8 @@ export function bandRows(games: readonly Game[], pool?: string): BandRow[] {
 		row(
 			`K4 comebacks from 3,000 down at 20 min, % of ${behind.length} games`,
 			comebacks,
-			"15 to 30",
-			comebacks >= 15 && comebacks <= 30,
+			`${COMEBACKS.min} to ${COMEBACKS.max}`,
+			comebacks >= COMEBACKS.min && comebacks <= COMEBACKS.max,
 		),
 	);
 

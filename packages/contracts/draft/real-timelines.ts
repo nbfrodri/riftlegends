@@ -278,7 +278,8 @@ export const realTimelinesSchema = z
 		 * it) and at the last frame; per 5-minute span (0, 5, ..., 35 and
 		 * later) the towers and inhibitors taken per 100 games; towers per
 		 * game; seconds of the first tower, the first inhibitor and from the
-		 * winner's first inhibitor to the end.
+		 * winner's first inhibitor to the end; games 3,000 or more of total
+		 * gold apart at 20:00 and how many the team behind wins (K4).
 		 */
 		pace: z.strictObject({
 			gold: z.strictObject({
@@ -301,6 +302,7 @@ export const realTimelinesSchema = z
 			firstTower: spread,
 			firstInhibitor: spread,
 			winnerInhibitorToEnd: spread,
+			comebacks: z.strictObject({ games: count, won: count, wonBp: bp }),
 		}),
 		/**
 		 * Base pace (plan 39, §9; #1220): references, not bands. Towers per

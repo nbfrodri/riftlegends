@@ -22,6 +22,13 @@ export const PARTICIPATION: Record<Role, readonly [number, number, number]> = {
 };
 
 /**
+ * K4: how often the team 3,000 or more of total gold behind at minute 20 wins,
+ * in %: the pros' 10.1 (`pace.comebacks` of `timelines.json`: 80 of 791
+ * games, standard error 1.1), 7 to 15 (user, 22-12).
+ */
+export const COMEBACKS = { min: 7, max: 15 } as const;
+
+/**
  * Pro mean share of a team's deaths by role, in % (plan 08, K6, #410):
  * Leaguepedia, the 4,756 teams of 2026 of the rating anchors, over the teams
  * with at least one death.
