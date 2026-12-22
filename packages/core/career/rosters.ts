@@ -1,49 +1,60 @@
-import type { AiContent } from "@rift-legends/contracts";
+import type { AiContent, StaffMember } from "@rift-legends/contracts";
+import type { SeasonContent } from "../competition/handlers";
 import { lineupContent } from "../competition/season-series";
 import { indexContent } from "../content/content-index";
+import type { RosterView } from "../draft/database";
 import { type Career, seasonOf } from "./career";
 import type { Move } from "./history";
+import { staffedBy } from "./staff";
 
-/** The last destination wins, including null for a free agent. Preserve the
- * copy's order: it breaks ties for a starting spot in the draft and match. */
+type Clubs = ReadonlyMap<string, string | null>;
+interface Person {
+	readonly id: string;
+	readonly team: string | null;
+}
+
+/** The last destination wins, including null for a free agent. An assignment
+ * inside a club moves nobody. */
+function lastClubs(moves: readonly Move[], kind: Move["kind"]): Clubs {
+	const clubs = new Map<string, string | null>();
+	for (const { kind: of, person, from, to } of moves)
+		if (of === kind && person !== null && (to === null || from !== to))
+			clubs.set(person, to);
+	return clubs;
+}
+
+/** `people` in their clubs. Their order is the copy's: it breaks ties for a
+ * starting spot in the draft and match, and for a post of the staff. */
+const inClubs = <P extends Person>(people: readonly P[], clubs: Clubs) =>
+	people.map((person) => {
+		const team = clubs.get(person.id);
+		return team === undefined || team === person.team
+			? person
+			: { ...person, team };
+	});
+
+/** The career's people once `moves`, all of them or the new ones, are made. */
 export function withRosterMoves(
 	career: Career,
 	moves: readonly Move[],
 ): Career {
 	const { season, human } = career.season;
 	if (!season) return career;
-	const copy = season.content;
-	const teams = new Map<string, string | null>();
-	for (const { kind, person, to } of moves) {
-		if (kind === "player" && person !== null) teams.set(person, to);
-	}
-	if (!teams.size) return career;
-	for (const { id, team } of copy.roster?.players ?? []) {
-		if (!teams.has(id)) teams.set(id, team);
-	}
-	// A temporary promotion must never change the next lineup's priority.
-	const original = career.content;
-	const assigned = original.content.players.map((player) => {
-		const team = teams.get(player.id);
-		return team === undefined || team === player.team
-			? player
-			: { ...player, team };
-	});
-	const players = assigned.filter(
-		(p): p is AiContent["players"][number] => p.team !== null,
-	);
-	const lineup = lineupContent(original, players);
-	const { rosters } = indexContent(lineup.content);
-	const shown = assigned.map((player) => ({
-		...player,
-		sub:
-			player.team !== null &&
-			rosters.get(player.team)?.get(player.role)?.id !== player.id,
-	}));
-	const current = { ...copy, ...lineup, roster: { players: shown, original } };
+	const players = lastClubs(moves, "player");
+	const staff = lastClubs(moves, "staff");
+	if (!players.size && !staff.size) return career;
+	const squads = players.size
+		? withPlayers(career.content, season.content, players)
+		: season.content;
+	const current = staff.size
+		? withStaff(career.content, squads, staff)
+		: squads;
 	const session = seasonOf(career.set, current);
 	return {
 		...career,
+		...(staff.size && {
+			staffPositions: staffedBy(career.staffPositions, current),
+		}),
 		season: {
 			...career.season,
 			...session,
@@ -60,5 +71,60 @@ export function withRosterMoves(
 				},
 			}),
 		},
+	};
+}
+
+const rosterWith = (
+	original: SeasonContent,
+	copy: SeasonContent,
+	moved: RosterView,
+) => ({ ...copy.roster, original, ...moved });
+
+function withPlayers(
+	original: SeasonContent,
+	copy: SeasonContent,
+	moved: Clubs,
+): SeasonContent {
+	const earlier = copy.roster?.players ?? [];
+	const clubs = new Map([
+		...earlier.map(({ id, team }) => [id, team] as const),
+		...moved,
+	]);
+	// From the original: a temporary promotion must never change the next
+	// lineup's priority.
+	const assigned = inClubs(original.content.players, clubs);
+	const lineup = lineupContent(
+		original,
+		assigned.filter((p): p is AiContent["players"][number] => p.team !== null),
+	);
+	const { rosters } = indexContent(lineup.content);
+	const players = assigned.map((player) => ({
+		...player,
+		sub:
+			player.team !== null &&
+			rosters.get(player.team)?.get(player.role)?.id !== player.id,
+	}));
+	const { staff } = copy.match;
+	return {
+		...copy,
+		content: lineup.content,
+		match: { ...lineup.match, ...(staff && { staff }) },
+		roster: rosterWith(original, copy, { players }),
+	};
+}
+
+function withStaff(
+	original: SeasonContent,
+	copy: SeasonContent,
+	moved: Clubs,
+): SeasonContent {
+	const everyone = copy.roster?.staff ?? copy.match.staff;
+	if (!everyone) return copy;
+	const staff = inClubs(everyone, moved);
+	const hired = staff.filter((p): p is StaffMember => p.team !== null);
+	return {
+		...copy,
+		match: { ...copy.match, staff: hired },
+		roster: rosterWith(original, copy, { staff }),
 	};
 }

@@ -8,22 +8,27 @@ import {
 	type Post,
 	reachable,
 	samePositions,
+	withoutDeparted,
 } from "../staff/positions";
 import type { Career, CareerState } from "./career";
 
 // Plan 29, P1, P6–P8 (#1600): the staff positions of the career's teams. The
 // manager sets the user's with `staff.assign`, which the career keeps; any
 // other team holds the ones its AI gives it, which come from the content and
-// are not saved. Nothing reads them yet: the systems of §4 will, from the
-// next series.
+// are not saved. Nobody keeps a post in a club they left (#1938). Nothing
+// reads them yet: the systems of §4 will, from the next series.
 
-const membersOf = (content: SeasonContent, team: string) =>
+const membersOf = (content: Pick<SeasonContent, "match">, team: string) =>
 	(content.match.staff ?? []).filter((member) => member.team === team);
+
+/** The career's copy with the staff's moves so far (#1938). */
+const currentContent = ({ season, content }: Career) =>
+	season.season?.content ?? content;
 
 /** The positions of `team`: the ones its manager set, or its AI's. */
 const teamPositions = (career: Career, team: string): StaffPositions =>
 	career.staffPositions[team] ??
-	aiPositions(membersOf(career.content, team)).positions;
+	aiPositions(membersOf(currentContent(career), team)).positions;
 
 /**
  * The promotions to head coach of the content's teams without one (P8), the
@@ -56,7 +61,7 @@ export function assignStaff(
 	const { career } = state;
 	if (!career || career.sacked || team !== career.team)
 		return reject("wrong-action");
-	const members = membersOf(career.content, team);
+	const members = membersOf(currentContent(career), team);
 	if (person !== null && !members.some(({ id }) => id === person))
 		return reject("wrong-action");
 	const before = teamPositions(career, team);
@@ -76,6 +81,21 @@ export function assignStaff(
 		facts: [{ type: "staff.assigned", team, post, person, before, after }],
 	};
 }
+
+/** The saved positions of each club, without whoever has left it (Q3). */
+export const staffedBy = (
+	positions: Career["staffPositions"],
+	content: Pick<SeasonContent, "match">,
+): Career["staffPositions"] =>
+	Object.fromEntries(
+		Object.entries(positions).map(([team, posts]) => [
+			team,
+			withoutDeparted(
+				posts,
+				new Set(membersOf(content, team).map(({ id }) => id)),
+			),
+		]),
+	);
 
 /**
  * The staff positions once the manager leaves `from`: its AI holds them again,

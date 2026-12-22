@@ -31,6 +31,7 @@ export type Roster = Entry & {
 
 export const MOVE_FACTS = [
 	...PLAYER_MOVE_FACTS,
+	"staff.signed",
 	"staff.assigned",
 	"staff.promoted",
 ] as const;
@@ -101,6 +102,24 @@ export function returnedCoach(
 	];
 }
 
+/** The coaches of the user's club once `moves` take one of them away. */
+export function remainingCoach(
+	post: CoachPost | undefined,
+	team: string,
+	moves: readonly Move[],
+): CoachPost | undefined {
+	const stays = (coach: string | null) =>
+		moves.some((move) => leaves(move, team, coach)) ? null : coach;
+	return post && { ai: stays(post.ai), now: stays(post.now) };
+}
+
+/** Whether `move` takes `person` of the staff out of `team`. */
+const leaves = (
+	{ kind, person: who, from, to }: Move,
+	team: string,
+	person: string | null,
+) => kind === "staff" && from === team && to !== team && who === person;
+
 export function movements(fact: Fact, year: number, day: number): Move[] {
 	const { position, type } = fact;
 	const when = {
@@ -134,21 +153,25 @@ export function movements(fact: Fact, year: number, day: number): Move[] {
 			post: null,
 		}));
 	}
-	if (type !== "market.transferred" && type !== "contract.expired") return [];
-	const { player, from, team, to } = fact as unknown as {
-		player: string;
-		from?: string;
+	if (!MOVE_FACTS.some((move) => move === type)) return [];
+	const { player, person, staff, from, team, to, post } = fact as unknown as {
+		player?: string;
+		person?: string;
+		staff?: string;
+		from?: string | null;
 		team?: string;
-		to?: string;
+		to?: string | null;
+		post?: StaffPost;
 	};
+	const member = person ?? staff;
 	return [
 		{
 			...when,
-			person: player,
-			kind: "player",
+			person: member ?? player ?? null,
+			kind: member === undefined ? "player" : "staff",
 			from: from ?? team ?? null,
 			to: to ?? null,
-			post: null,
+			post: post ?? null,
 		},
 	];
 }
@@ -172,6 +195,7 @@ export function championRoster(
 		if (move.kind === "staff") {
 			if (move.to === honour.team && move.coach !== undefined)
 				coach = move.coach;
+			else if (leaves(move, honour.team, coach)) coach = null;
 			continue;
 		}
 		movePlayer(players, honour.team, move);
