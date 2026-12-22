@@ -49,7 +49,7 @@ interface TrajectoryStint {
 	readonly team: string;
 	/** The season day the manager arrived. */
 	readonly from: number;
-	/** The season day the next club took over, `null` while it lasts. */
+	/** The season day the next club took over or of the sacking, `null` while it lasts. */
 	readonly to: number | null;
 	readonly results: readonly {
 		readonly competition: string;
@@ -85,7 +85,7 @@ export function trajectory({
 	for (const row of rows as readonly TrajectoryRow[]) {
 		if (row.kind === "arrived") {
 			const previous = stints.at(-1);
-			if (previous?.year === row.year) previous.to = row.day;
+			if (previous?.year === row.year) previous.to ??= row.day;
 			const left = spans.at(-1);
 			if (left && row.position < left.until) left.until = row.position;
 			spans.push({ from: row.position, until: Number.POSITIVE_INFINITY });
@@ -111,6 +111,7 @@ export function trajectory({
 			stint.objectives[row.met ? "met" : "missed"]++;
 		} else {
 			stint.sacked = { reason: row.reason };
+			stint.to = row.day;
 			span.until = row.position;
 		}
 	}

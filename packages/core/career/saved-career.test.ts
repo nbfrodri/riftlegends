@@ -202,6 +202,25 @@ describe("a saved career (P5, P6)", () => {
 		expect(check("shoal")).toBeUndefined();
 	});
 
+	it("is not a career of this build with an offer of a team it does not have", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const { state } = game.session();
+		const { career } = state;
+		if (!career) throw new Error("no career");
+		const check = (team: string) => {
+			const offers = [
+				{ offerId: "o", team, expires: 9, kind: "vacancy" as const },
+			];
+			const saved = saveCareer({ ...state, career: { ...career, offers } });
+			return checkSavedCareer(
+				parseCareer({ content: careerContent(state), ...saved }),
+			);
+		};
+		expect(check("shoal")).toBeDefined();
+		expect(check("nowhere")).toBeUndefined();
+	});
+
 	it("is not a career of this build with two managers of one id, idle or not", () => {
 		const game = careerCore();
 		game.send("career.create", forge);

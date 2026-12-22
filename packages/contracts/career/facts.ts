@@ -5,6 +5,7 @@ import { staffId, staffPositions, staffPost } from "../staff";
 import { aiManager } from "./managers";
 import {
 	boardObjective,
+	careerEnd,
 	careerId,
 	competitionId,
 	offerId,
@@ -47,6 +48,13 @@ const factCatalog = defineFacts({
 		season: z.int(),
 		reason: z.enum(["grave", "repeated"]),
 	},
+	/**
+	 * A sacked user waits for offers from season day `day` until the season of
+	 * the year `until` starts (plan 14 §6, W1).
+	 */
+	"career.waitingStarted": { day: z.int().min(0), until: z.int() },
+	/** The user had no club when the season started (plan 14 §6, W3). */
+	"career.ended": { reason: careerEnd },
 	/**
 	 * An AI manager lost its club: sacked, or replaced by the user (plan 52,
 	 * §4.5). One that retires had none, so it names no `team`.

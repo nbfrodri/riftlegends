@@ -29,7 +29,7 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay u
 
 ## Despido y ofertas
 
-La opción «Despido y cambios de club» está activada por defecto al crear la carrera. Si te despiden, «Continuar» se desactiva y te explica el motivo. Las ofertas ya se guardan, aunque su pantalla aún está pendiente.
+La opción «Despido y cambios de club» está activada por defecto al crear la carrera. Si te despiden, «Continuar» se desactiva y te explica el motivo. La espera y las ofertas ya funcionan por dentro, aunque su pantalla aún está pendiente.
 
 - **Confianza de la directiva.** La directiva revisa su confianza tras cada veredicto, también a mitad de temporada. Si llega a cero, te despide. Tu primer año con cada club está protegido y tampoco cuenta en tu contra después.
 - **Fallo grave.** Si ya se han resuelto al menos dos objetivos esta temporada y los has incumplido todos, te despiden.
@@ -38,7 +38,7 @@ La opción «Despido y cambios de club» está activada por defecto al crear la 
 - **Relevos.** Un club sin manager contrata a otro: el de mejor reputación de los que están sin club o, si ninguno da el nivel, uno nuevo. Si te ha hecho una oferta, espera a tu respuesta o a que caduque. Lo mismo hace tu antiguo club cuando te vas. Sus objetivos y su staff no cambian.
 - **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. En otra región, el idioma de trabajo cuenta. Con club, puedes ignorarlas.
 - **Cambiar de club:** al aceptar una oferta, las demás caducan y la carrera sigue con el club nuevo: mismo fichero, fecha y palmarés. A mitad de temporada sigues su temporada desde ese día, y su directiva solo te pide lo que queda por decidir. Si llegas con un split empezado, su objetivo sale en la lista: cumplirlo sube la confianza y fallarlo no la baja. Lo mismo vale para el objetivo de clasificarse si la liga del club ya había empezado. Es una directiva nueva: lo que hiciste con el club anterior no cuenta para su confianza.
-- **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta. Si entonces no tienes club, la carrera termina y queda en solo lectura.
+- **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta. Mientras tanto, la temporada sigue sin ti. Cuanto más esperas, más modestos son los clubes que te llaman. Las últimas ofertas son las de la pretemporada: si las rechazas todas o no llega ninguna, la carrera termina y queda en solo lectura.
 - **Reputación:** de 0 a 10.000; pesan tus puestos de las últimas 3 temporadas (40 %), tus títulos e internacionales (30 %) y el nivel de la liga donde los lograste (30 %).
 - **Tu trayectoria:** la ficha del manager, que no tiene atributos propios (las mejoras vienen del staff). Una página con tus clubes y fechas, resultados por temporada, trofeos, despidos y reputación.
 - **Sin la opción**, los veredictos solo informan. Nadie pierde su puesto y no recibes ofertas. Las carreras anteriores abren sin despido y pueden activarlo una vez.
