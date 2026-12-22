@@ -69,6 +69,7 @@ describe("a career that plays two seasons (#1429)", () => {
 		expect(boardFacts).toEqual([
 			...first.facts.filter(
 				({ type }) =>
+					type === "season.created" ||
 					type === "competition.stageFinished" ||
 					type === "competition.qualified",
 			),

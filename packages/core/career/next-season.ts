@@ -8,7 +8,7 @@ import type { Career, CareerState } from "./career";
 import { closeManagerSeasons } from "./managers";
 import { boardObjectives } from "./objectives";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
-import { receivedFact } from "./offers";
+import { offersToAnswer, receivedFact } from "./offers";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { handOver, retireIdle } from "./succession";
@@ -48,7 +48,9 @@ function closedResult(career: Career, year: number): SeasonResult | null {
 }
 
 /**
- * The `career.nextSeason` command: only at the final stop and with a club.
+ * The `career.nextSeason` command: only at the final stop. A sacked user
+ * answers every offer first (W2); without a club, the new season has no user
+ * and no objectives, only the preseason's offers (W4).
  * Its facts are the new season's, then `career.objectivesSet`, then the
  * closed season's offers that lapse and the preseason's (plan 14 §6, O7),
  * then the managers that vacant clubs hire and those that retire (plan 52).
@@ -58,8 +60,8 @@ function closedResult(career: Career, year: number): SeasonResult | null {
 export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const { career } = state;
 	const closed = career?.season.season;
-	if (!career || !closed || career.sacked || !finished(closed))
-		return wrongAction;
+	if (!career || !closed || !finished(closed)) return wrongAction;
+	if (offersToAnswer(career.offers, !career.sacked).length) return wrongAction;
 	const year = closed.year + 1;
 	const parsed = competitionCommands.kinds["season.create"].safeParse({
 		// The formats and teams the career saved: an update of the app that
@@ -68,7 +70,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		teams: [...closed.graph.teams.values()],
 		year,
 		seed: deriveSeed(closed.seed, SCOPES.season, year),
-		humanTeam: career.team,
+		...(!career.sacked && { humanTeam: career.team }),
 	});
 	// The host checks them when it reads the career: only a state it did not
 	// read gets here, and the career stays as it is.
@@ -80,14 +82,14 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (!created.ok) return created;
 	const opened = created.state.season;
 	if (!opened) return damaged;
-	const board = boardObjectives(payload, career.team);
+	const board = career.sacked ? null : boardObjectives(payload, career.team);
 	const result = closedResult(career, closed.year);
-	const records = withClosedSeason(career.records, closed, career.team);
+	const records = withClosedSeason(career, closed);
 	const offers = preseasonDraw({ ...career, records }, opened);
 	const hired = handOver({
 		...career,
 		season: created.state,
-		objectives: board.objectives,
+		objectives: board?.objectives ?? [],
 		verdicts: [],
 		history: result ? [...career.history, result] : career.history,
 		offers,
@@ -101,7 +103,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		state: { ...state, career: retired.career },
 		facts: [
 			...created.facts,
-			{ type: "career.objectivesSet", ...board },
+			...(board ? [{ type: "career.objectivesSet", ...board }] : []),
 			...career.offers.map(({ offerId }) => ({
 				type: "career.offerExpired",
 				offerId,

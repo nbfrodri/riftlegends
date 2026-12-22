@@ -48,6 +48,8 @@ export const ERROR_CODES = [
 	"unknown-backup",
 	// Club changes (plan 14 §6): the offer lapsed or was answered
 	"offer-expired",
+	// The user had no club when the season started: the career is read-only
+	"career-ended",
 	// A command that would leave things as they are (plan 29, staff positions)
 	"no-change",
 ] as const;

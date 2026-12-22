@@ -1,7 +1,6 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
 import { patchZero } from "../meta/power";
 import type { Emitted } from "../server/dispatcher";
-import { restoreAiBoards } from "./ai-boards";
 import {
 	type Career,
 	type CareerSetup,
@@ -10,6 +9,7 @@ import {
 } from "./career";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
+import { restoreAiBoards } from "./restored-boards";
 import { withRosterMoves } from "./rosters";
 import {
 	readKeptSeason,
@@ -19,6 +19,7 @@ import {
 	saveSeason,
 } from "./saved-season";
 import { readState, StateJson, writeFields, writeState } from "./state-json";
+import { restoreWait, withoutUser } from "./waiting";
 
 // How a career is saved and read back (plan 13, #729): one JSON state with its
 // season, one row per series record (#727) and its content copy, written once
@@ -143,9 +144,11 @@ export function readCareer(
 			{
 				...career,
 				content,
-				season,
+				// One sacked before the wait existed still had its user's series.
+				season: career.sacked ? withoutUser(season) : season,
 				meta: patchZero(content.content.champions),
 				...restored,
+				...restoreWait(career.sacked, boardFacts),
 			},
 			moves,
 		),

@@ -1,5 +1,5 @@
 import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { SeasonContent } from "../competition/handlers";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { CONTENT_VERSION } from "../version";
@@ -50,11 +50,45 @@ const forgeAt = (forge: number, rivals?: number) => (): SeasonContent => ({
 });
 
 // The same seed for both: the content, not the seed, decides the verdict.
-const missed = { team: "forge", content: "fictional", seed: 1 } as const;
-const met = missed;
-/** A career whose season will miss the objective, or meet it. */
-const missing = () => careerCore({ fictional: forgeAt(0) });
-const meeting = () => careerCore({ fictional: forgeAt(100, 0) });
+const created = { team: "forge", content: "fictional", seed: 1 } as const;
+
+type Session = ReturnType<ReturnType<typeof careerCore>["session"]>;
+
+/** The career as it was just before the command that gives its verdict. */
+const eveOfVerdict = (content: () => SeasonContent): Session => {
+	const game = careerCore({ fictional: content });
+	game.send("career.create", created);
+	let eve: Session | undefined;
+	const send: typeof game.send = (kind, payload) => {
+		const before = game.session();
+		const facts = game.send(kind, payload);
+		if (facts.some(({ type }) => type === "career.objectiveResolved"))
+			eve ??= before;
+		return facts;
+	};
+	playToTheEnd({ ...game, send }, created.team, undefined, () => !!eve);
+	if (!eve) throw new Error("no verdict");
+	return eve;
+};
+
+// Each season is played once; the tests start on the eve of its verdict.
+let missedEve: Session;
+let metEve: Session;
+beforeAll(() => {
+	missedEve = eveOfVerdict(forgeAt(0));
+});
+beforeAll(() => {
+	metEve = eveOfVerdict(forgeAt(100, 0));
+});
+
+const at = (eve: Session) => {
+	const game = careerCore();
+	game.restore(eve);
+	return game;
+};
+/** A career about to miss the objective, or to meet it. */
+const missing = () => at(missedEve);
+const meeting = () => at(metEve);
 
 /** A career whose earlier season history is `history`. */
 const withHistory = (
@@ -81,7 +115,7 @@ const pending = {
 	target: "final",
 } as const;
 
-/** Plays the season and returns each block of facts. */
+/** Plays the rest of the season and returns each block of facts. */
 const play = (game: ReturnType<typeof careerCore>, team: string) => {
 	const blocks: Fact[][] = [];
 	playToTheEnd(
@@ -101,7 +135,6 @@ const play = (game: ReturnType<typeof careerCore>, team: string) => {
 describe("D7 sacked at a split verdict", () => {
 	it("checks the first missed split while another objective is still pending", () => {
 		const game = missing();
-		game.send("career.create", missed);
 		withHistory(game, earlier, {
 			objectives: [...(game.session().state.career?.objectives ?? []), pending],
 		});
@@ -113,6 +146,7 @@ describe("D7 sacked at a split verdict", () => {
 			{ type: "career.sacked", season: 2026, reason: "repeated" },
 			// The club hires a manager of the AI at once (plan 52, H1).
 			{ type: "career.vacancyOpened", team: "forge" },
+			{ type: "career.waitingStarted", until: 2027 },
 			{ type: "career.managerHired", team: "forge" },
 		]);
 		expect(game.session().state.career?.verdicts).toHaveLength(1);
@@ -120,7 +154,6 @@ describe("D7 sacked at a split verdict", () => {
 
 	it("sacks on a second miss with no bad previous season", () => {
 		const game = missing();
-		game.send("career.create", missed);
 		withHistory(game, [{ season: 2025, objectives: [] }], {
 			objectives: [
 				{ ...pending, id: "winter", split: "winter" },
@@ -136,7 +169,6 @@ describe("D7 sacked at a split verdict", () => {
 
 	it("emits career.sacked once, after the verdict in the same block", () => {
 		const game = missing();
-		game.send("career.create", missed);
 		withHistory(game, earlier);
 		const blocks = play(game, "forge");
 		const withVerdict = blocks.filter((facts) =>
@@ -148,6 +180,7 @@ describe("D7 sacked at a split verdict", () => {
 			"career.objectiveResolved",
 			"career.sacked",
 			"career.vacancyOpened",
+			"career.waitingStarted",
 			"career.managerHired",
 		]);
 		const sacked = blocks.flat().filter(({ type }) => type === "career.sacked");
@@ -162,7 +195,6 @@ describe("D7 sacked at a split verdict", () => {
 
 	it("does not sack when the objective is met", () => {
 		const game = meeting();
-		game.send("career.create", met);
 		withHistory(game, earlier);
 		const facts = play(game, "forge").flat();
 		expect(facts.some(({ type }) => type === "career.sacked")).toBe(false);
@@ -170,8 +202,7 @@ describe("D7 sacked at a split verdict", () => {
 
 	it("does not sack with the option off, whatever the verdicts", () => {
 		const game = missing();
-		game.send("career.create", { ...missed, sacking: false });
-		withHistory(game, earlier);
+		withHistory(game, earlier, { sacking: false });
 		const facts = play(game, "forge").flat();
 		expect(facts.some(({ type }) => type === "career.objectiveResolved")).toBe(
 			true,
@@ -183,7 +214,6 @@ describe("D7 sacked at a split verdict", () => {
 describe("D10 no sacking in the first season", () => {
 	it("keeps the user in the first season of the career, trust zero or not", () => {
 		const game = missing();
-		game.send("career.create", missed);
 		withHistory(game, [], {
 			objectives: [
 				{ ...pending, id: "winter", split: "winter" },
@@ -205,7 +235,6 @@ describe("D10 no sacking in the first season", () => {
 describe("D8 a sacked user has no club to play with", () => {
 	const sackedGame = () => {
 		const game = missing();
-		game.send("career.create", missed);
 		withHistory(game, earlier);
 		play(game, "forge");
 		return game;
@@ -252,7 +281,6 @@ describe("D10 a protected earlier season in the history", () => {
 
 	it("is saved and read back, and does not count for the trust", () => {
 		const game = meeting();
-		game.send("career.create", met);
 		withHistory(game, protectedEarlier);
 		const { state } = game.session();
 		const content = careerContent(state);
@@ -273,7 +301,6 @@ describe("D10 a protected earlier season in the history", () => {
 describe("T4 the trust meter in the overview", () => {
 	it("shows the trust and what moved it", () => {
 		const game = missing();
-		game.send("career.create", missed);
 		expect(game.query("career.overview", {}).board).toMatchObject({
 			trust: 10000,
 			steps: [],
@@ -293,8 +320,8 @@ describe("T4 the trust meter in the overview", () => {
 	});
 
 	it("has no meter with the option off", () => {
-		const game = missing();
-		game.send("career.create", { ...missed, sacking: false });
+		const game = careerCore();
+		game.send("career.create", { ...created, sacking: false });
 		expect(game.query("career.overview", {}).board).toBeUndefined();
 	});
 });
