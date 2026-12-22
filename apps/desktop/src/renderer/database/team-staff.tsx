@@ -33,16 +33,26 @@ import { KnownRole, type Member } from "./staff-table";
 
 type OnStaff = StaffProps["onStaff"];
 
-function Name({ person, className }: { person: Member; className: string }) {
+function Name({
+	person,
+	flag = true,
+	className,
+}: {
+	person: Member;
+	flag?: boolean;
+	className: string;
+}) {
 	return (
 		<span className={`flex min-w-0 items-center gap-[0.4em] ${className}`}>
 			<Tooltip content={person.name}>
 				<span className="truncate">{person.name}</span>
 			</Tooltip>{" "}
-			<CountryFlag
-				country={person.nationality}
-				className="h-[max(12px,0.6em)] w-[max(18px,0.9em)]"
-			/>
+			{flag && (
+				<CountryFlag
+					country={person.nationality}
+					className="h-[max(12px,0.6em)] w-[max(18px,0.9em)]"
+				/>
+			)}
 		</span>
 	);
 }
@@ -56,7 +66,7 @@ function Areas({ person, className }: { person: Member; className: string }) {
 				const value = areaAverage(person.attributes, attributes);
 				return (
 					<span key={area} className="block min-w-0">
-						<span className="flex items-baseline justify-between gap-2">
+						<span className="flex items-baseline justify-between gap-1">
 							<span className="truncate text-muted">
 								{t(`staff.area.${area as keyof typeof STAFF_AREAS}`)}
 							</span>{" "}
@@ -96,7 +106,7 @@ export function TeamStaff({ onStaff, ...staff }: StaffProps) {
 			<div className="flex min-h-0 flex-col gap-2 overflow-y-auto">
 				{rest.length > 0 && (
 					<ul
-						className="m-0 flex max-h-[calc(var(--people)*clamp(150px,25vh,260px))] list-none flex-col gap-2 p-0"
+						className="m-0 flex max-h-[calc(var(--people)*clamp(150px,30vh,320px))] list-none flex-col gap-2 p-0"
 						style={
 							{
 								"--people": rest.length,
@@ -135,7 +145,7 @@ function HeadCoach({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 			<span className="order-1 block w-full min-w-0">
 				<Name
 					person={person}
-					className="font-bold font-display text-[clamp(24px,4.4vh,44px)] leading-tight tracking-heading"
+					className="font-bold font-display text-[clamp(24px,4.1vh,44px)] leading-tight tracking-heading"
 				/>{" "}
 				<span className="mt-1 flex items-center gap-2 text-[15px]">
 					<PostIcon post="headCoach" />
@@ -173,12 +183,15 @@ function PersonRow({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 			>
 				<Photo
 					person={person}
-					size="h-[min(80cqh,200px)] w-[min(64cqh,160px)]"
+					size="h-[min(80cqh,10.25vw)] w-[min(64cqh,8.2vw)]"
 				/>
 				<span className="flex min-w-0 flex-1 flex-col gap-[clamp(10px,12cqh,28px)]">
 					<span className="flex items-center gap-3">
 						<span className="min-w-0 flex-1">
-							<Name person={person} className="font-semibold text-[16px]" />{" "}
+							<Name
+								person={person}
+								className="font-semibold text-[clamp(16px,10cqh,24px)]"
+							/>{" "}
 							<span className="mt-0.5 flex items-center gap-1.5 text-[13px]">
 								<PostIcon post={slot?.role} position={slot?.position} />
 								<span className="truncate">
@@ -200,7 +213,7 @@ function PersonRow({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 					</span>{" "}
 					<Areas
 						person={person}
-						className="hidden grid-cols-5 gap-3 text-[13px] [@container(min-height:96px)]:grid"
+						className="hidden grid-cols-5 gap-2 text-[clamp(12px,0.95vw,14px)] [@container(min-height:96px)]:grid"
 					/>
 				</span>
 			</button>
@@ -208,7 +221,7 @@ function PersonRow({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 	);
 }
 
-/** The place of a post nobody holds: an outline, never a card. */
+/** The place of a post nobody holds: an outline, with a vacant portrait if it is tall. */
 function OpenPost({
 	post,
 	position,
@@ -219,13 +232,26 @@ function OpenPost({
 	children: ReactNode;
 }) {
 	const { t } = useTranslation();
+	const icon = <PostIcon post={post} position={position} />;
 	return (
-		<div className="flex h-full min-w-0 flex-col justify-center gap-1 rounded-control border border-line px-3 py-2 text-[13px] text-muted">
-			<span className="flex items-center gap-1.5 font-semibold text-text">
-				<PostIcon post={post} position={position} />
-				<span className="truncate">{children}</span>
-			</span>
-			<span className="truncate">{t("staff.empty")}</span>
+		<div className="h-full min-h-[54px] min-w-0 [container-type:size]">
+			<div className="flex h-full flex-col justify-center gap-1 rounded-control border border-line px-3 text-[13px] text-muted [@container(min-height:110px)]:justify-between [@container(min-height:110px)]:py-3">
+				<span
+					aria-hidden="true"
+					className="hidden h-[min(46cqh,112px)] w-[min(36.8cqh,90px)] items-center justify-center border border-line border-dashed [@container(min-height:110px)]:flex [&>*]:scale-150"
+				>
+					{icon}
+				</span>
+				<span className="flex min-w-0 flex-col gap-0.5">
+					<span className="flex items-center gap-1.5 font-semibold text-[14px] text-text">
+						<span className="contents [@container(min-height:110px)]:hidden">
+							{icon}
+						</span>
+						<span className="truncate">{children}</span>
+					</span>
+					<span className="truncate">{t("staff.empty")}</span>
+				</span>
+			</div>
 		</div>
 	);
 }
@@ -299,10 +325,17 @@ function PositionCoach({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 			className="press flex h-full w-full min-w-0 cursor-pointer flex-col justify-between gap-1 rounded-control bg-panel p-2 text-left hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
 		>
 			<span className="flex w-full flex-col-reverse gap-1">
-				<Name person={person} className="font-semibold text-[14px]" />{" "}
+				<Name
+					person={person}
+					flag={false}
+					className="font-semibold text-[14px]"
+				/>{" "}
 				<span className="flex items-center gap-1.5 text-[13px]">
 					<PostIcon post={slot?.role} position={slot?.position} />
 					{slot?.position && t(`market.role.${slot.position}`)}
+					<span className="ms-auto inline-flex">
+						<CountryFlag country={person.nationality} />
+					</span>
 				</span>
 			</span>{" "}
 			<span className="flex w-full flex-row-reverse items-end justify-between">

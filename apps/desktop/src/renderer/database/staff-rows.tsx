@@ -14,7 +14,7 @@ export function StaffRows({ onStaff, ...staff }: StaffProps) {
 	const { people } = useTeamStaff(staff);
 	if (!people.length) return null;
 	return (
-		<ul className="m-0 flex list-none flex-col gap-0.5 border-line border-t p-0 pt-2">
+		<ul className="relative m-0 flex list-none flex-col gap-0.5 border-line border-t p-0 pt-2">
 			{people.map((seat) => (
 				<li key={seat.person.id}>
 					<button
