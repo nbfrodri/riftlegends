@@ -15,7 +15,7 @@ vi.setConfig({ testTimeout: 30_000 });
 afterEach(cleanup);
 
 const everyone = staffRows(realDatabase());
-const team = (everyone[0] as Member).team;
+const team = (everyone[0] as Member).team as string;
 /** Eleven people of the team, enough for every post. */
 const people = everyone.slice(0, 11).map((person) => ({ ...person, team }));
 const person = (index: number) => people[index] as Member;

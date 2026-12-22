@@ -108,7 +108,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 5 | #893 + #1254 | Ajustar el oro de objetivos al parche 26.1 y calibrar cuándo cae el primer barón y cuántos caen por partida (K35). |
 | 5, añadido el 22-12 | #1905 | Empezar cada fase de la partida en su minuto y no uno antes. Va en el mismo paso que #893 y #1254. |
 | 6 | #540 + #1672 | Calibrar primera sangre, shutdowns, aces, rachas y remontadas (K23–K27 y K4). |
-| 7 | #1869 + #1811 + #1255 + #1577 + #1896 + #1898 + #1916 | Revisar las bandas que mueven E19 y E21, el reparto de bajas del grupo de control y las muertes en ganks (K6, K8, K10, K19, K42 y K73). El grupo de control se juzga por tipo de campeón (#1255 y #1811, decisión del 22-12): solo tests, sin `SIM_VERSION`. Además, el efecto de la presión de línea en las victorias (K31, #1916). |
+| 7 | #1869 + #1811 + #1255 + #1577 + #1896 + #1898 + #1916 | Revisar las bandas que mueven E19 y E21, el reparto de bajas del grupo de control y las muertes en ganks (K6, K8, K10, K19, K42 y K73). Hecho, en su propio PR antes de E25: el grupo de control se juzga por tipo de campeón (#1255 y #1811, decisión del 22-12); solo tests, sin `SIM_VERSION`. Además, el efecto de la presión de línea en las victorias (K31, #1916). |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |
@@ -245,7 +245,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; troceado en #1714–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); contratación, roles y draft delegado, en ampliaciones | 6 |
+| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; troceado en #1938–#1945); roles y draft delegado, en ampliaciones | 6 |
 | 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |

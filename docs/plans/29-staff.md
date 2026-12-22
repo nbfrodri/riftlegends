@@ -1,6 +1,6 @@
 # Plan 29: staff
 
-- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 2 hecho ([#1437](https://github.com/nbfrodri/riftlegends/issues/1437), ver [§6](#6-staff-real-y-ficticio)); paso 3 hecho ([#1438](https://github.com/nbfrodri/riftlegends/issues/1438), ver [§6](#6-staff-real-y-ficticio)); paso 4 hecho: la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), ver [§3](#nivel-en-el-puesto). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan.
+- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 2 hecho ([#1437](https://github.com/nbfrodri/riftlegends/issues/1437), ver [§6](#6-staff-real-y-ficticio)); paso 3 hecho ([#1438](https://github.com/nbfrodri/riftlegends/issues/1438), ver [§6](#6-staff-real-y-ficticio)); paso 4 hecho: la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), ver [§3](#nivel-en-el-puesto). Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan. La de [contratación](29-staff-contratacion.md) está aprobada y troceada (#1938–#1945).
 - **Fase:** 6.
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)), carrera ([plan 14](14-carrera.md)), meta ([plan 18](18-meta-y-parches.md), entrada `analysis`), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y la ficha de jugador con radar ([#858](https://github.com/nbfrodri/riftlegends/issues/858)).
 - **Ya decidido y no se reabre:** los cinco roles del staff y que cada uno mejora un sistema visible en su desglose (22-11; el head coach es la excepción desde el 11-12); el manager no tiene atributos (05-12); nacionalidad e idioma también para el staff (22-11); la IA de cada equipo sale de su coach y su staff (21-11); lo no medido se estima y se marca (22-11); la propuesta de 25 atributos de #1060 (aprobada en líneas generales el 04-12).
@@ -11,7 +11,7 @@ Hoy un coach es un nombre, una personalidad de draft y una nota de 0 a 5 que sol
 
 | Entra | Queda fuera |
 | --- | --- |
-| Catálogo de 25 atributos y su peso en cada puesto | Contratar, despedir, sueldos y contratos del staff (ampliación de este plan, con los planes 17 y 30) |
+| Catálogo de 25 atributos y su peso en cada puesto | Contratar, despedir, sueldos y contratos del staff ([ampliación](29-staff-contratacion.md)) |
 | Staff real desde Leaguepedia: rol conocido, nacionalidad, nacimiento y atributos estimados | Director deportivo (#1061, en el [plan 30](30-finanzas.md#director-deportivo)) |
 | Puestos del equipo; el usuario los asigna en la pantalla Staff de la carrera | Botón de recomendación en el draft (#1089, [ampliación propuesta](29-staff-sugerencias-en-el-draft.md)) |
 | La IA mantiene los roles conocidos y asciende al cubrir un head coach vacante | Efectos en entrenamiento, scouting, moral y fichajes: solo la interfaz (§4); cada efecto llega con su plan |
@@ -199,6 +199,12 @@ Las tablas de pesos van como datos en `packages/core/staff`; los números finale
 - **`staff.promoted`:** al crear la carrera, uno por cada equipo sin head coach (también el del usuario, que empieza con los puestos de su IA), al final del bloque de `career.created`. Una carrera migrada (#1438) no los tiene: sus hechos no cambian.
 - **IA:** sus puestos salen del contenido con `aiPositions` cada vez que se piden y no se guardan.
 - **Cuándo cuenta:** el comando vale en cualquier momento. Ningún sistema lee aún los puestos; el primero que los lea (#1442, #1443) toma los del inicio de cada serie.
+
+**Hecho en #1938.** El staff sigue a los hechos, como los jugadores desde #1880 (`packages/core/career/rosters.ts`). Es el primer paso de la ampliación de contratación ([#1936](https://github.com/nbfrodri/riftlegends/issues/1936)); aún no hay comando que emita estos hechos.
+
+- **Club:** `staff.signed` y el fin de contrato (`contract.expired` o `contract.released`, con `staff`) deciden dónde está cada persona. Quien queda libre sigue en la Base de datos, sin equipo ni puesto.
+- **Puestos:** quien deja un club pierde el suyo también en `staffPositions`, sea del usuario o de la IA, y los analistas corren su plaza. Volver al club no se lo devuelve. `staff.signed` no reparte puestos: eso solo lo hacen `staff.assigned` y `staff.promoted`, que van en su mismo bloque.
+- **Historial:** un head coach que se fue antes de la final no figura en el título.
 
 ## 4. Qué sistema lee cada atributo
 
