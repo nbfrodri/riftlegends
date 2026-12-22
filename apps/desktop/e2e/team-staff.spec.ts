@@ -12,7 +12,7 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 		systemLocale: "en-US",
 		full: "Hanwha Life Esports",
 		none: "Dplus Kia",
-		keep: ["Gen.G"],
+		keep: ["Gen.G", "Oh My God"],
 	});
 	try {
 		const main = page.getByRole("main");
@@ -44,6 +44,21 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 				.getByText("Mentality", { exact: true }),
 		).toBeVisible();
 		expect(await misfits()).toEqual([]);
+
+		// A vacant post stays small: one person's spare room is not for it.
+		await page.setViewportSize({ width: 1920, height: 1080 });
+		const vacant = () =>
+			coaches
+				.getByRole("listitem")
+				.first()
+				.evaluate((el) => el.clientHeight);
+		const besideThree = await vacant();
+		await openTeamStaff(page, "Oh My God");
+		await expect(
+			main.getByRole("button", { name: /^Yondaime / }),
+		).toBeVisible();
+		expect(await vacant()).toBe(besideThree);
+		await page.setViewportSize({ width: 1280, height: 720 });
 
 		await openTeamStaff(page, "Hanwha Life Esports");
 		await expect(coaches.getByRole("button")).toHaveCount(5);
