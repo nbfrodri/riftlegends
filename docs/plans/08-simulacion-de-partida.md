@@ -2242,17 +2242,21 @@ E24, 22-12-2026, `SIM_VERSION` **72**.
 | Oro del dragón, cada larva y el heraldo | 400, 150 y 500, a partes iguales | 75, 30 y 100, solo para quien lo mata |
 | Oro del barón y del anciano | 1.100 y 400, a partes iguales | 100 para quien lo mata y 150 para cada uno (850) |
 | Primera torre de la partida | Sin extra | 300 más, a partes iguales |
-| Quién lo mata | No se decía | El jungla (el smite); si está muerto, ADC, mid, top o support |
-| Barón sin pelea | 25 % por minuto desde el 20:00 | La tasa pro por tramo (20:00, 25:00 y 30:00), el primero aparte del resto. Con la ventana de una pelea abierta, cero: esa ventana ya cuenta sus tomas |
-| Barón tras ganar una pelea | Siempre que estaba libre | La cuota pro de lo que toma el ganador, por tramo y vivos de ventaja, el primero aparte del resto; con la base rival abierta, otra más baja |
+| Quién lo mata | No se decía | El jungla (el smite); si no está libre, ADC, mid, top o support. Con los cinco en otra pelea, uno que siga en pie. Un muerto nunca: con los cinco muertos, esa parte no se paga |
+| Barón sin pelea | 25 % por minuto desde el 20:00 | La tasa pro por tramo (20:00, 25:00 y 30:00), el primero aparte del resto. Mientras el ganador de la última pelea tiene más vivos (60 s como mucho), cero: ahí cuenta la cuota de abajo |
+| Barón tras ganar una pelea | Siempre que estaba libre | La cuota pro de lo que toma el ganador, por tramo y vivos de ventaja en ese momento, el primero aparte del resto; con la base rival abierta, otra más baja |
 | Empuje con el barón | +40 pp de tomar la estructura | +90 pp |
 
-**Por qué el primer barón caía pronto.** Quien ganaba una pelea iba siempre al barón, desde el 20:00. En el pro va el 23 % de las veces con un vivo de ventaja antes del 25:00 y prefiere una torre. Todas las cuotas salen de `timelines.json` (K35 `baron`), sin ajustar ninguna.
+**Por qué el primer barón caía pronto.** Quien ganaba una pelea iba siempre al barón, desde el 20:00. En el pro, con un vivo de ventaja antes del 25:00, el barón es el 33 % de lo que toma. Todas las cuotas salen de `timelines.json` (K35 `baron`), sin ajustar ninguna.
 
 **Por qué sobraban segundos barones.** Con lo anterior, el 47 % de las partidas tenía dos o más (pro 36,1). Dos causas:
 
 - **El barón apenas ayudaba a cerrar.** Fuera de los 60 s tras ganar una pelea, los pros tiran 0,87 torres por minuto con el barón y 0,14 sin él; la simulación, 0,55 y 0,17. Con +90 pp tira 0,83.
-- **Doble cuenta.** La tasa pro sin pelea deja fuera esos 60 s, pero la simulación la aplicaba también dentro de la ventana.
+- **Doble cuenta.** La tasa pro sin pelea deja fuera lo que toma quien acaba de ganar una, pero la simulación la aplicaba también ahí.
+
+**La misma regla en los dos lados.** Las timelines y la simulación miden igual: la última pelea ganada, los vivos de ventaja al tomar algo (no las bajas de la pelea) y 60 s como mucho. Cada toma cuenta para una sola pelea. En el pro, 255 de los 1.702 barones de ganadores caen con el rival ya igualado: cuentan como barón sin pelea, porque la ventana de la simulación se cierra ahí.
+
+**Si no elige el barón y no hay nada más que tomar, no toma nada.** Se probó que fuera al barón: desde el 20:00 lo tomaba a 0,42 por minuto con ventaja (pro 0,28; sin ese cambio, 0,25) y las partidas con dos o más barones subían al 45,8 % (pro 36,1). Los pros tampoco toman nada tras el 30 % de las peleas ganadas por dos con el primer barón libre.
 
 El oro ya pagaba la primera sangre. Las carreras guardadas reciben las reglas nuevas con el esquema v21. El barón tras una pelea tira en un flujo propio (60).
 
