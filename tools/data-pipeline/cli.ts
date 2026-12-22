@@ -260,7 +260,7 @@ try {
 				client.withCache(historyDir),
 			);
 			const career = await history(
-				{ ...options, cacheDir: historyDir },
+				{ ...options, cacheDir: historyDir, teamsCacheDir: cacheDir },
 				client.withCache(historyDir),
 			);
 			console.error(
