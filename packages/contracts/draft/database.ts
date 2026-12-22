@@ -29,6 +29,8 @@ export const contentDatabase = z.strictObject({
 		.strictObject({
 			members: z.array(
 				staffMember.extend({
+					/** `null` without a club (plan 29, hiring). */
+					team: option.shape.id.nullable(),
 					levels: z.record(z.enum(STAFF_ROLES), z.int().min(0).max(100)),
 				}),
 			),
