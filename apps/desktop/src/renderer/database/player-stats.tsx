@@ -38,6 +38,7 @@ export function PlayerStatsView({
 	season,
 	onSeasonChange,
 	lines,
+	initialLine,
 	radar,
 }: {
 	seasons: readonly StatSeason[];
@@ -46,13 +47,22 @@ export function PlayerStatsView({
 	onSeasonChange: (season: StatSeason) => void;
 	/** The player's lines in `season`: one per league and role played. */
 	lines: readonly PlayerStatLine[];
+	initialLine?: PlayerStatLine | undefined;
 	/** The radar of the line shown, in a column of its own beside the stats. */
 	radar?: (line: PlayerStatLine) => ReactNode;
 }) {
 	const { t } = useTranslation();
 	const text = useStatText(season);
 	const sorted = byGames(lines);
-	const [chosen, setChosen] = useState(0);
+	const [chosen, setChosen] = useState(() =>
+		Math.max(
+			0,
+			sorted.findIndex(
+				(line) =>
+					line.league === initialLine?.league && line.role === initialLine.role,
+			),
+		),
+	);
 	const index = Math.min(chosen, Math.max(sorted.length - 1, 0));
 	const line = sorted[index];
 	const stats = (
@@ -84,7 +94,10 @@ export function PlayerStatsView({
 				)}
 				{line && (
 					<span className="text-muted">
-						{t("stats.summary", { games: line.games, wins: line.wins })}
+						{t("stats.summary", {
+							count: line.games,
+							wins: t("draft.roles.record.wins", { count: line.wins }),
+						})}
 					</span>
 				)}
 			</div>
