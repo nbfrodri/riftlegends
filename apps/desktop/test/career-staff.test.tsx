@@ -71,8 +71,7 @@ const words = {
 		unassigned: "Unassigned",
 		promoted:
 			"Bo moves to Head coach. The Assistant coach post is now empty. Ana is left without a post.",
-		emptied:
-			"The Head coach post is now empty. Ana is left without a post.",
+		emptied: "The Head coach post is now empty. Ana is left without a post.",
 	},
 };
 
@@ -87,10 +86,11 @@ async function openStaff(staff = STAFF, locale: keyof typeof words = "es-ES") {
 }
 
 const post = (name: string) => screen.getByRole("combobox", { name });
-const holder = (name: string) => post(name).textContent;
+/** The arrow of the selector is only drawn. */
+const holder = (name: string) => post(name).textContent?.replace("▼", "");
 const optionNames = async () =>
 	(await screen.findAllByRole("option")).map(
-		(option) => option.textContent?.match(/^(Vacío|Empty|[A-Z][a-z]+?)(?=[A-Z]|$)/)?.[1],
+		(option) => option.textContent?.match(/^\S+/)?.[0],
 	);
 const lastSent = (core: Awaited<ReturnType<typeof openStaff>>["core"]) =>
 	core.send.mock.lastCall?.[0];
@@ -119,7 +119,9 @@ describe.each(["es-ES", "en-US"] as const)("in %s", (locale) => {
 
 	it("saves a promotion at once and says what it leaves empty", async () => {
 		const { user, core } = await openStaff(STAFF, locale);
-		await user.click(await screen.findByRole("combobox", { name: "Head coach" }));
+		await user.click(
+			await screen.findByRole("combobox", { name: "Head coach" }),
+		);
 		await user.click(await screen.findByRole("option", { name: /^Bo/ }));
 		await waitFor(() => expect(holder("Head coach")).toContain("Bo"));
 		expect(lastSent(core)).toMatchObject({
@@ -137,7 +139,9 @@ describe.each(["es-ES", "en-US"] as const)("in %s", (locale) => {
 
 	it("leaves a post empty", async () => {
 		const { user } = await openStaff(STAFF, locale);
-		await user.click(await screen.findByRole("combobox", { name: "Head coach" }));
+		await user.click(
+			await screen.findByRole("combobox", { name: "Head coach" }),
+		);
 		await user.click(await screen.findByRole("option", { name: text.empty }));
 		await waitFor(() => expect(holder("Head coach")).toBe(text.empty));
 		expect(screen.getByRole("status").textContent).toBe(text.emptied);
@@ -228,7 +232,7 @@ it("waits for the career to stop before taking changes", async () => {
 	await next();
 	await user.click(
 		within(await screen.findByRole("dialog")).getByRole("button", {
-			name: "Empezar",
+			name: "Cerrar",
 		}),
 	);
 	await user.click(sidebar.getByRole("button", { name: "Staff" }));
@@ -237,7 +241,9 @@ it("waits for the career to stop before taking changes", async () => {
 	// A day that does not end: the career goes on.
 	core.send.mockReturnValueOnce(new Promise(() => {}));
 	await next();
-	await screen.findByText("Podrás cambiar los puestos cuando pares la carrera.");
+	await screen.findByText(
+		"Podrás cambiar los puestos cuando pares la carrera.",
+	);
 	expect(post("Head coach").hasAttribute("disabled")).toBe(true);
 });
 

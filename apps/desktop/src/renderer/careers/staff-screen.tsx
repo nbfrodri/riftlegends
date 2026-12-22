@@ -1,0 +1,492 @@
+import {
+	ROLES,
+	type StaffId,
+	type StaffPositions,
+	type StaffPost,
+} from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { type ReactNode, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { CoreFact } from "../../shared/bridge";
+import { useActiveSeason } from "../competition/active-season";
+import { type SeasonHandle, useContentDatabase } from "../competition/season";
+import { CoreErrorMessage } from "../core";
+import { usePostHelp, useStaffCard } from "../database/staff-dialog";
+import {
+	Level,
+	levelIn,
+	Photo,
+	PostIcon,
+	type Seat,
+	type Slot,
+	useTeamStaff,
+} from "../database/staff-person";
+import {
+	KnownRole,
+	type Member,
+	type Staff,
+	staffSlots,
+} from "../database/staff-table";
+import { Areas, EstimatedNote, Name } from "../database/team-staff";
+import { CountryFlag } from "../draft/country-flag";
+import { useOpenOffers } from "./offers";
+import { PostSelect } from "./post-select";
+import { useSeasonCommand } from "./season-command";
+
+// Carrera > Staff (plan 29, U6; #1441): who holds each post of the user's
+// club, with the look of the team page's Staff view. Each choice is saved at
+// once. Like that view, it does not say what a post improves: nothing in the
+// game reads the staff yet.
+
+export function StaffScreen() {
+	const { t } = useTranslation();
+	const { mine, data } = useActiveSeason();
+	return (
+		<section className="flex min-h-full flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
+			{mine && data ? (
+				<ClubStaff key={mine} team={mine} season={data} />
+			) : (
+				<>
+					<Heading />
+					<p>{t("career.squad.noTeam")}</p>
+				</>
+			)}
+		</section>
+	);
+}
+
+function Heading() {
+	const { t } = useTranslation();
+	return (
+		<h1 className="font-bold font-display text-[clamp(24px,2.1vw,40px)] uppercase leading-none tracking-heading">
+			{t("shell.nav.staff")}
+		</h1>
+	);
+}
+
+/** The post as the command names it; an analyst's is their place in the list. */
+function postOf({ role, position }: Slot, analyst: number): StaffPost {
+	if (role === "analyst") return { role, slot: analyst as 0 | 1 | 2 };
+	if (role === "positionalCoach")
+		return { role, position: position ?? ROLES[0] };
+	return { role };
+}
+
+type Assigned = { before: StaffPositions; after: StaffPositions };
+const isAssigned = (fact: CoreFact): fact is CoreFact & Assigned =>
+	fact.type === "staff.assigned";
+
+/** What a change did: who took the post, what is empty now and who is out. */
+function changeText(
+	{ before, after }: Assigned,
+	person: StaffId | null,
+	members: readonly Member[],
+	t: Translate,
+): string {
+	const name = (id: StaffId) =>
+		members.find((member) => member.id === id)?.name ?? id;
+	const seats = (posts: StaffPositions) =>
+		staffSlots(posts, t).flatMap(({ id, ...slot }) =>
+			id ? [{ ...slot, id }] : [],
+		);
+	const was = seats(before);
+	const is = seats(after);
+	// The places of the analysts are all the same post.
+	const post = ({ role, label }: Omit<Slot, "id">) =>
+		role === "analyst" ? t("staff.role.analyst") : label;
+	const taken = is.find(({ id }) => id === person);
+	const out = was.find(({ id }) => !is.some((seat) => seat.id === id));
+	const left = person ? was.find(({ id }) => id === person) : out;
+	return [
+		person &&
+			taken &&
+			t("staff.moved", { name: name(person), post: post(taken) }),
+		left && t("staff.vacated", { post: post(left) }),
+		out && t("staff.out", { name: name(out.id) }),
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
+function ClubStaff({ team, season }: { team: string; season: SeasonHandle }) {
+	const { data, error } = useContentDatabase(season.sessionId);
+	const { t } = useTranslation();
+	if (data?.staff)
+		return (
+			<Posts team={team} season={season} database={data} staff={data.staff} />
+		);
+	return (
+		<>
+			<Heading />
+			{error ? (
+				<CoreErrorMessage error={error} />
+			) : data ? (
+				<NoStaff />
+			) : (
+				<p role="status">{t("draft.loading")}</p>
+			)}
+		</>
+	);
+}
+
+function NoStaff() {
+	const { t } = useTranslation();
+	return <p className="bg-panel p-4 text-muted">{t("staff.none")}</p>;
+}
+
+type OnStaff = (person: Member, trigger: HTMLElement) => void;
+
+function Posts({
+	team,
+	season,
+	database,
+	staff,
+}: {
+	team: string;
+	season: SeasonHandle;
+	database: NonNullable<ReturnType<typeof useContentDatabase>["data"]>;
+	staff: Staff;
+}) {
+	const { t } = useTranslation();
+	const { members, openStaff, staffCard } = useStaffCard(database);
+	const { people } = useTeamStaff({
+		team,
+		members,
+		positions: staff.positions,
+	});
+	const help = usePostHelp(staff.weights);
+	const { send, sending, error } = useSeasonCommand(season);
+	const [change, setChange] = useState("");
+	// While the career plays, the core only takes the days it plays.
+	const locked = useOpenOffers() === null;
+	const analysts = staff.positions[team]?.analysts.length ?? 0;
+
+	async function assign(slot: Slot, person: StaffId | null) {
+		if (sending) return;
+		setChange("");
+		const facts = await send({
+			kind: "staff.assign",
+			payload: {
+				team,
+				// A new analyst takes the first free place.
+				post: postOf(
+					slot,
+					slot.id
+						? (staff.positions[team]?.analysts.indexOf(slot.id) ?? 0)
+						: analysts,
+				),
+				person,
+				swap: false,
+			},
+		});
+		const assigned = facts?.find(isAssigned);
+		if (assigned) setChange(changeText(assigned, person, members, t));
+	}
+
+	if (!people.length)
+		return (
+			<>
+				<Heading />
+				<NoStaff />
+			</>
+		);
+
+	const seats = staffSlots(staff.positions[team], t)
+		// The analysts close any gap, so only their first free place is offered.
+		.filter(
+			({ role, id }, i, all) =>
+				role !== "analyst" ||
+				id ||
+				all[i - 1]?.role !== "analyst" ||
+				all[i - 1]?.id,
+		)
+		.map((slot) => ({
+			slot,
+			person: people.find(({ person }) => person.id === slot.id)?.person,
+		}));
+	const post = (seat: (typeof seats)[number]): PostProps => ({
+		...seat,
+		help: help(seat.slot.role),
+		onStaff: openStaff,
+		select: (className) => (
+			<PostSelect
+				slot={seat.slot}
+				people={people}
+				disabled={locked}
+				className={className}
+				onChange={(person) => void assign(seat.slot, person)}
+			/>
+		),
+	});
+	const [head, ...rest] = seats;
+	return (
+		<>
+			<header className="flex min-h-10 items-center gap-[clamp(16px,2vw,36px)]">
+				<Heading />
+				<div className="min-w-0 text-[clamp(13px,1.9vh,16px)] leading-snug">
+					<p className="text-muted">
+						{t(locked ? "staff.locked" : "staff.saved")}
+					</p>
+					<p role="status" className="font-semibold empty:hidden">
+						{change}
+					</p>
+					{error && <CoreErrorMessage error={error} />}
+				</div>
+			</header>
+			<div className="grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
+				{head && <HeadCoachPost {...post(head)} />}
+				<div className="flex min-w-0 flex-col gap-[clamp(10px,1.7vh,20px)]">
+					<ul className="m-0 flex list-none flex-col gap-2 p-0">
+						{rest
+							.filter(({ slot }) => !slot.position)
+							.map((seat) => (
+								<PostRow key={seat.slot.label} {...post(seat)} />
+							))}
+					</ul>
+					<Group title={t("staff.positionCoaches")} className="grid-cols-5">
+						{rest
+							.filter(({ slot }) => slot.position)
+							.map((seat) => (
+								<CoachPost key={seat.slot.label} {...post(seat)} />
+							))}
+					</Group>
+					<Unassigned
+						people={people.filter(({ slot }) => !slot)}
+						onStaff={openStaff}
+					/>
+					<EstimatedNote people={people} />
+				</div>
+			</div>
+			{staffCard}
+		</>
+	);
+}
+
+type PostProps = {
+	slot: Slot;
+	person: Member | undefined;
+	/** Which attributes count in the post. */
+	help: string;
+	onStaff: OnStaff;
+	select: (className: string) => ReactNode;
+};
+
+const boxOf = (person: Member | undefined) =>
+	cn(
+		"rounded-control border",
+		person ? "border-transparent bg-panel" : "border-line",
+	);
+
+function PostName({
+	slot,
+	help,
+	short,
+}: {
+	slot: Slot;
+	help: string;
+	short?: boolean;
+}) {
+	const { t } = useTranslation();
+	return (
+		<Tooltip heading={slot.label} content={help}>
+			<span className="flex min-w-0 items-center gap-1.5">
+				<PostIcon post={slot.role} position={slot.position} />
+				<span className="truncate">
+					{short && slot.position
+						? t(`market.role.${slot.position}`)
+						: slot.label}
+				</span>
+			</span>
+		</Tooltip>
+	);
+}
+
+/** The portrait, which opens the card; an empty frame without anyone. */
+function CardPhoto({
+	person,
+	size,
+	onStaff,
+}: {
+	person: Member | undefined;
+	size: string;
+	onStaff: OnStaff;
+}) {
+	const { t } = useTranslation();
+	if (!person)
+		return (
+			<span
+				aria-hidden="true"
+				className={`${size} block shrink-0 border border-line border-dashed`}
+			/>
+		);
+	const label = t("staff.label", { handle: person.name });
+	return (
+		<Tooltip content={label}>
+			<button
+				type="button"
+				aria-label={label}
+				onClick={(event) => onStaff(person, event.currentTarget)}
+				className="press shrink-0 cursor-pointer outline-offset-0 hover:outline-2 hover:outline-muted focus-visible:outline-2 focus-visible:outline-action"
+			>
+				<Photo person={person} size={size} />
+			</button>
+		</Tooltip>
+	);
+}
+
+function HeadCoachPost({ slot, person, help, onStaff, select }: PostProps) {
+	return (
+		<section
+			className={`${boxOf(person)} flex flex-col gap-[clamp(12px,2vh,24px)] p-[clamp(16px,1.6vw,28px)]`}
+		>
+			<h2 className="font-semibold text-[clamp(15px,1.9vh,20px)]">
+				<PostName slot={slot} help={help} />
+			</h2>
+			<div className="flex items-end justify-between gap-4">
+				<CardPhoto
+					person={person}
+					onStaff={onStaff}
+					size="h-[clamp(130px,24vh,300px)] w-[clamp(104px,19.2vh,240px)]"
+				/>
+				{person && (
+					<Level
+						value={levelIn({ person, slot })}
+						className="font-bold font-display text-[clamp(56px,10.5vh,108px)]"
+					/>
+				)}
+			</div>
+			{select(
+				"w-full px-3 py-[clamp(6px,1vh,12px)] font-bold font-display text-[clamp(19px,3.1vh,32px)]",
+			)}
+			{person && (
+				<Areas
+					person={person}
+					className="flex w-full flex-col gap-[clamp(6px,1.3vh,16px)] text-[clamp(14px,1.9vh,20px)]"
+				/>
+			)}
+		</section>
+	);
+}
+
+function PostRow({ slot, person, help, onStaff, select }: PostProps) {
+	return (
+		<li
+			className={`${boxOf(person)} flex h-[clamp(54px,8.2vh,92px)] items-center gap-3 px-3`}
+		>
+			<CardPhoto
+				person={person}
+				onStaff={onStaff}
+				size="h-[clamp(40px,6.4vh,74px)] w-[clamp(32px,5.1vh,59px)]"
+			/>
+			<span className="w-[clamp(136px,13vw,230px)] shrink-0 text-[clamp(14px,1.8vh,18px)]">
+				<PostName slot={slot} help={help} />
+			</span>
+			{select(
+				"flex-1 px-3 py-[clamp(5px,0.9vh,10px)] font-semibold text-[clamp(15px,2vh,20px)]",
+			)}
+			<span className="flex w-[clamp(44px,4.2vw,72px)] shrink-0 justify-end">
+				{person && (
+					<Level
+						value={levelIn({ person, slot })}
+						className="font-bold font-display text-[clamp(22px,3.6vh,36px)]"
+					/>
+				)}
+			</span>
+		</li>
+	);
+}
+
+/** A titled strip of small boxes. */
+function Group({
+	title,
+	className,
+	children,
+}: {
+	title: string;
+	className: string;
+	children: ReactNode;
+}) {
+	const id = useId();
+	return (
+		<section>
+			<h2 id={id} className="mb-1.5 font-bold text-[15px]">
+				{title}
+			</h2>
+			<ul
+				aria-labelledby={id}
+				className={`m-0 grid list-none gap-2 p-0 ${className}`}
+			>
+				{children}
+			</ul>
+		</section>
+	);
+}
+
+function CoachPost({ slot, person, help, onStaff, select }: PostProps) {
+	return (
+		<li className={`${boxOf(person)} flex min-w-0 flex-col gap-2 p-2`}>
+			<span className="flex items-center justify-between gap-1 text-[13px]">
+				<PostName slot={slot} help={help} short />
+				<CountryFlag country={person?.nationality} />
+			</span>
+			{select("w-full gap-1 text-[14px]")}
+			{person && (
+				<span className="flex items-end justify-between">
+					<CardPhoto
+						person={person}
+						onStaff={onStaff}
+						size="h-[clamp(36px,5.4vh,72px)] w-[clamp(29px,4.3vh,58px)]"
+					/>
+					<Level
+						value={levelIn({ person, slot })}
+						className="font-bold font-display text-[clamp(18px,2.9vh,28px)]"
+					/>
+				</span>
+			)}
+		</li>
+	);
+}
+
+/** Who has no post, with the role they are known for and their level in it. */
+function Unassigned({
+	people,
+	onStaff,
+}: {
+	people: readonly Seat[];
+	onStaff: OnStaff;
+}) {
+	const { t } = useTranslation();
+	if (!people.length)
+		return <p className="text-[14px] text-muted">{t("staff.allPlaced")}</p>;
+	return (
+		<Group
+			title={t("staff.unassigned")}
+			className="grid-cols-[repeat(auto-fill,minmax(190px,1fr))]"
+		>
+			{people.map((seat) => (
+				<li
+					key={seat.person.id}
+					className="flex min-w-0 items-center gap-2 rounded-control bg-panel p-2"
+				>
+					<CardPhoto
+						person={seat.person}
+						onStaff={onStaff}
+						size="h-[clamp(36px,5.4vh,72px)] w-[clamp(29px,4.3vh,58px)]"
+					/>
+					<span className="min-w-0 flex-1">
+						<Name person={seat.person} className="font-semibold text-[15px]" />
+						<span className="block truncate text-[13px] text-muted">
+							<KnownRole member={seat.person} />
+						</span>
+					</span>
+					<Level
+						value={levelIn(seat)}
+						className="font-bold font-display text-[clamp(18px,2.9vh,28px)]"
+					/>
+				</li>
+			))}
+		</Group>
+	);
+}
