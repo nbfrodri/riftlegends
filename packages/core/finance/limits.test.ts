@@ -27,7 +27,7 @@ function coach(salary: number, untilSeason = SEASON, id = "coach") {
 	return staff.parse(terms);
 }
 
-/** "mid" is a player and "@mid" someone of the staff with the same id. */
+/** "mid" plays and "@mid" is the same person hired as staff. */
 const signed = (name: string, salary: number, untilSeason = SEASON) =>
 	name.startsWith("@")
 		? coach(salary, untilSeason, name.slice(1))
@@ -480,17 +480,48 @@ it("staff L3: over a lowered cap only a renewal that makes the sum fit is signed
 
 it("staff L4: offers to a player and a coach reserve together and end apart", () => {
 	const first = settled(reserveOffer(club(), transfer(600, 100)));
-	// Same id as the player: they are still two people.
-	const both = settled(reserveOffer(first, buyout(400, 100, "@new")));
+	const both = settled(reserveOffer(first, buyout(400, 100, "@analyst")));
 	expect(limitsLeft(both)).toEqual({
 		transfers: 0,
 		wages: 0,
 		rosterSpots: 2,
 	});
-	expect(cancelOffer(both, person("@new"))).toEqual(first);
+	expect(cancelOffer(both, person("@analyst"))).toEqual(first);
 	expect(cancelOffer(both, person("new")).pending).toEqual([
-		buyout(400, 100, "@new"),
+		buyout(400, 100, "@analyst"),
 	]);
+});
+
+it("one person has one contract: no offer for the other role while it is in force", () => {
+	const academy = [contract("young", 60), coach(40, SEASON, "young-coach")];
+	const own = club({ academy });
+	for (const name of ["@mid", "coach", "@young", "young-coach"])
+		for (const offer of [
+			sign(50, name),
+			buyout(10, 50, name),
+			renew(50, name),
+		]) {
+			expect(() => settleOffer(own, offer)).toThrow(RangeError);
+			expect(() => reserveOffer(own, offer)).toThrow(RangeError);
+		}
+	for (const name of ["@mid", "coach"]) {
+		expect(() => releaseContract(own, person(name))).toThrow(RangeError);
+		expect(() => sellContract(own, person(name), 10)).toThrow(RangeError);
+	}
+});
+
+it("one person has one offer: the one for the other role replaces it", () => {
+	const player = settled(reserveOffer(club(), sign(150)));
+	const both = settled(reserveOffer(player, sign(90, "@new")));
+	expect(both.pending).toEqual([sign(90, "@new")]);
+	expect(limitsLeft(both)).toMatchObject({ wages: 110, rosterSpots: 3 });
+	expect(cancelOffer(both, person("new")).pending).toEqual([]);
+});
+
+it("signs as staff a player whose contract expired, with a single contract", () => {
+	const expired = club({ contracts: [contract("mid", 200, SEASON - 1)] });
+	const after = settled(settleOffer(expired, sign(120, "@mid")));
+	expect(after.contracts).toEqual([coach(120, SEASON, "mid")]);
 });
 
 it("staff: the club that loses someone gets the buyout", () => {
@@ -503,9 +534,9 @@ it("staff: rejects impossible operations instead of answering them", () => {
 	const academy = [coach(40, SEASON, "young")];
 	for (const attempt of [
 		() => settleOffer(club(), sign(50, "@coach")),
-		() => settleOffer(club(), renew(50, "@mid")),
+		() => settleOffer(club(), renew(50, "@stranger")),
 		() => settleOffer(club({ academy }), sign(50, "@young")),
-		() => releaseContract(club(), person("@mid")),
+		() => releaseContract(club(), person("@stranger")),
 	])
 		expect(attempt).toThrow(RangeError);
 });
@@ -513,7 +544,7 @@ it("staff: rejects impossible operations instead of answering them", () => {
 // Sequences over a small market of three clubs. The first stands for the
 // user's: nothing tells it apart, which is L5.
 
-const names = ["a", "b", "c", "d", "e", "f", "g", "h", "@a", "@b", "@c", "@d"];
+const names = ["a", "b", "c", "d", "e", "f", "g", "h", "@w", "@x", "@y", "@z"];
 const start = fc
 	.tuple(
 		...[0, 1, 2].map((index) =>
@@ -745,7 +776,7 @@ it("L1, L2, L4, L5: every sequence matches an independent balance in all clubs",
 	);
 });
 
-const newcomers = ["b", "c", "d", "@b"];
+const newcomers = ["b", "c", "d", "@e"];
 const terms = fc.record({
 	fee: fc.nat(200),
 	salary: fc.integer({ min: 20, max: 200 }),
