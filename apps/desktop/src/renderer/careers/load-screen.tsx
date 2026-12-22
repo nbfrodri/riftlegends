@@ -246,6 +246,7 @@ function CareerRow({
 						<BackupsDialog
 							career={career.id}
 							name={name}
+							status={career.status}
 							trigger={t("careers.restoreBackup")}
 							disabled={busy}
 							onRestored={openRestored}
@@ -272,6 +273,7 @@ function CareerRow({
 					<BackupsDialog
 						career={career.id}
 						name={name}
+						status={career.status}
 						trigger={t("careers.backups")}
 						disabled={busy}
 						onRestored={openRestored}
