@@ -1,7 +1,7 @@
 import { careerFacts, encodeFact, ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
-import { loadRealContent } from "../content";
+import { loadRealContent, packagedDraftContent } from "../content";
 import { abs, idiv } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import { applyPatch, type Patch } from "./patch";
@@ -133,22 +133,30 @@ describe("a patch (M4, M7)", () => {
 	});
 
 	it("draws the same patch on every machine and version", () => {
+		// The fictional content: a new snapshot of the real one never moves it.
+		const { champions } = packagedDraftContent;
+		const meta = patchZero(champions);
+		const games = played(playedPatch(meta, champions, 11, 200));
+		const { fact } = applyPatch(
+			{ careerSeed: 7, day: 40, meta, stats: games },
+			champions,
+		);
 		expect(
-			patchOf(7).fact.changes.map(
+			fact.changes.map(
 				({ champion, role, step, reason }) =>
 					`${champion} ${role} ${step} ${reason}`,
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "Ambessa top -7277 dominant",
-			  "Nasus top 11726 adjustment",
-			  "XinZhao jungle -11953 dominant",
-			  "Kayn jungle 13274 forgotten",
-			  "Jayce mid -12886 adjustment",
-			  "Swain bot 10208 forgotten",
-			  "Elise support -8399 dominant",
-			  "Morgana support 6562 forgotten",
-			  "Karma support -14358 adjustment",
+			  "gravelspan top -8399 dominant",
+			  "quillforge top 6562 forgotten",
+			  "kettlesheaf jungle 10208 forgotten",
+			  "duskroot jungle -14358 adjustment",
+			  "whetstone bot -11953 dominant",
+			  "sporebastion support -7277 dominant",
+			  "mirethorn support 13274 forgotten",
+			  "urnward support 11726 adjustment",
+			  "pumicesong support -12886 adjustment",
 			]
 		`);
 	});
