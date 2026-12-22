@@ -622,11 +622,12 @@ describe("MatchContent", () => {
 				tower: 550,
 				rebuiltNexusTower: 250,
 				inhibitor: 50,
-				grub: 150,
-				dragon: 200,
-				herald: 300,
-				baron: 1500,
-				elder: 300,
+				firstTower: 300,
+				grub: { killer: 30, each: 0 },
+				dragon: { killer: 75, each: 0 },
+				herald: { killer: 100, each: 0 },
+				baron: { killer: 100, each: 150 },
+				elder: { killer: 100, each: 150 },
 			},
 			fullBuildGold: 17000,
 			goldOverflow: 1000,
@@ -638,6 +639,15 @@ describe("MatchContent", () => {
 			earlyFadePoints: 5000,
 			plays: {
 				dragon: { first: 2500, later: 5600 },
+				baron: {
+					first: [300, 700, 1400],
+					later: [0, 2000, 3300],
+					afterFight: [
+						[2300, 4800, 4900],
+						[4800, 6400, 4900],
+						[5100, 4700, 1800],
+					],
+				},
 				grub: { contest: 5000, split: 2400 },
 				gank: {
 					chance: 1100,
@@ -1055,6 +1065,10 @@ describe("MatchContent", () => {
 		["a chance above 10,000", { dragon: { first: 10_001, later: 5600 } }],
 		["a negative chance", { soloKill: -1 }],
 		["a dragon without its later chance", { dragon: { first: 2500 } }],
+		[
+			"a baron without its last span",
+			{ baron: { first: [1, 2], later: [1, 2, 3], afterFight: [] } },
+		],
 		["an unknown play", { elder: 2500 }],
 		["points too large for exact arithmetic", { diveTurret: 1e15 }],
 	])("rejects plays with %s (#1347)", (_, change) => {

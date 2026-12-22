@@ -30,27 +30,18 @@ export function objectiveGold(
 } {
 	const { killer, each } = state.context.rules.economy[kind];
 	const total = killer + ROLES.length * each;
-	const finishers: { blue?: Role; red?: Role } = {};
-	for (const side of ["blue", "red"] as const) {
-		if (taken[side] > 0)
-			finishers[side] =
-				KILLERS.find((role) => isAlive(state, side, role, at)) ?? "jungle";
-	}
+	const finisher = (side: Side) => {
+		if (taken[side] === 0) return {};
+		const role = KILLERS.find((role) => isAlive(state, side, role, at));
+		return {
+			[side]: { role: role ?? "jungle", gold: killer * taken[side] },
+		};
+	};
 	return {
 		gold: { blue: total * taken.blue, red: total * taken.red },
-		finishers,
+		finishers: { ...finisher("blue"), ...finisher("red") },
 	};
 }
-
-/** The pit an event was played for, if any. */
-export const goldPit = ({ kind }: Pick<MatchEvent, "kind">): GoldPit | null =>
-	kind === "grub" ||
-	kind === "dragon" ||
-	kind === "herald" ||
-	kind === "baron" ||
-	kind === "elder"
-		? kind
-		: null;
 
 /** `events` with the bounty of the first tower of the game, if it is there. */
 export function withFirstTower(

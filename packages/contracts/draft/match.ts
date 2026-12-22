@@ -189,6 +189,8 @@ export const DRAKES = [
 ] as const;
 export type Drake = (typeof DRAKES)[number];
 
+const finisher = z.strictObject({ role: z.enum(MATCH_ROLES), gold: position });
+
 export const matchEventFact = {
 	game: position,
 	minute: position,
@@ -304,14 +306,14 @@ export const matchEventFact = {
 	 */
 	plates: perSide(z.int().nonnegative()).optional(),
 	/**
-	 * Who killed the objective of a pit, by side: he earns the killer's part of
-	 * its gold (#893). A split of the grubs has one on each side; absent in
+	 * Who killed the objective of a pit and the gold it paid him alone, by
+	 * side; the rest is the five players' (#893). A split of the grubs has one on each side; absent in
 	 * older logs.
 	 */
 	finishers: z
 		.strictObject({
-			blue: z.enum(MATCH_ROLES).optional(),
-			red: z.enum(MATCH_ROLES).optional(),
+			blue: finisher.optional(),
+			red: finisher.optional(),
 		})
 		.optional(),
 	/** Gold of the first tower of the game over any other (#893); part of `gold`. */

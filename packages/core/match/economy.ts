@@ -8,7 +8,6 @@ import {
 import { idiv, max, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import { SOLO_GOLD } from "./events";
-import { goldPit } from "./objective-gold";
 import type { MatchState } from "./state";
 
 /**
@@ -122,18 +121,11 @@ export function paidByRole(
 				);
 		}
 	}
-	const pit = goldPit(event);
 	for (const side of ["blue", "red"] as const) {
 		// An objective pays its killer his own part; the rest is the team's (#893).
 		const finisher = event.finishers?.[side];
-		if (pit && finisher) {
-			const shared = ROLES.length * economy[pit].each;
-			pay(
-				side,
-				{ side, index: ROLES.indexOf(finisher) },
-				max(0, left[side] - shared),
-			);
-		}
+		if (finisher)
+			pay(side, { side, index: ROLES.indexOf(finisher.role) }, finisher.gold);
 		restOfEvent(event, left[side]).forEach((gold, i) => {
 			paid[side][i] = (paid[side][i] as number) + gold;
 		});
