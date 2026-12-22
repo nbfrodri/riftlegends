@@ -1,18 +1,19 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
-import { Button } from "@rift-legends/ui-kit/components/button";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
-import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
 import { LeagueLogo } from "../../assets/league-logo";
 import { useCareerSession } from "../../careers/career-session";
+import { ClubManager } from "../../careers/club-manager";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { useStaffCard } from "../../database/staff-dialog";
 import { StaffPosts } from "../../database/team-list";
 import { SeriesContentProvider } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
 import { useActiveSeason } from "../active-season";
+import { BackButton } from "../back-button";
 import { useContentDatabase, useSeasonOverview } from "../season";
 import { TeamChampions } from "./team-champions";
 import { TeamRanking } from "./team-ranking";
@@ -50,6 +51,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { routes } = useActiveSeason();
+	const inCareer = useCareerSession() !== null;
 	const [view, setView] = useState<View>("roster");
 	const overview = useSeasonOverview(sessionId);
 	const profile = useCoreQuery(
@@ -59,7 +61,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	if (profile.error)
 		return (
 			<>
-				<Back />
+				<BackButton className="ms-auto" />
 				<CoreErrorMessage error={profile.error} />
 			</>
 		);
@@ -79,6 +81,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	return (
 		<>
 			<Header profile={data} view={view} setView={setView} />
+			{inCareer && <ClubManager sessionId={sessionId} team={team} />}
 			{played ? (
 				<TeamSummary profile={data} />
 			) : (
@@ -185,26 +188,7 @@ function Header({
 						: []),
 				]}
 			/>
-			<Back />
+			<BackButton className="ms-auto" />
 		</header>
-	);
-}
-
-function Back() {
-	const { t } = useTranslation();
-	const router = useRouter();
-	const navigate = useNavigate();
-	const canGoBack = useCanGoBack();
-	const { routes } = useActiveSeason();
-	return (
-		<Button
-			variant="secondary"
-			className="ms-auto"
-			onClick={() =>
-				canGoBack ? router.history.back() : void navigate({ to: routes.home })
-			}
-		>
-			{t("competition.series.back")}
-		</Button>
 	);
 }

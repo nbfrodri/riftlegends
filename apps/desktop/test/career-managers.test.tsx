@@ -36,7 +36,7 @@ const withManager = (
 	change: Partial<Managers[number]>,
 	state: SavedState,
 ) => {
-	state.managers = state.managers?.map((manager) =>
+	state.managers = (state.managers ?? []).map((manager) =>
 		manager.team === team ? { ...manager, ...change } : manager,
 	);
 };
@@ -83,7 +83,9 @@ describe("V1: the manager on the club's page", () => {
 			const words = WORDS[locale];
 			const box = await strip();
 			expect(within(box).getByText("Vexel")).toBeTruthy();
-			expect(within(box).getByRole("img", { name: words.country })).toBeTruthy();
+			expect(
+				within(box).getByRole("img", { name: words.country }),
+			).toBeTruthy();
 			expect(within(box).getByText(words.profile)).toBeTruthy();
 			expect(within(box).getByText(words.about)).toBeTruthy();
 			expect(term(box, words.reputation)).toMatch(/^\d[\d.,]*$/);
@@ -102,7 +104,9 @@ describe("V1: the manager on the club's page", () => {
 			expect(
 				screen.queryByText(locale === "es-ES" ? "Objetivos" : "Objectives"),
 			).toBeNull();
-			expect(screen.queryByText(/^(Tu reputación|Your reputation)$/)).toBeNull();
+			expect(
+				screen.queryByText(/^(Tu reputación|Your reputation)$/),
+			).toBeNull();
 			await user.click(
 				screen.getByRole("button", {
 					name: locale === "es-ES" ? "Volver" : "Back",
@@ -124,7 +128,9 @@ describe("V1: the manager on the club's page", () => {
 			within(box).getByRole("button", { name: "Ver trayectoria" }),
 		);
 		await screen.findByRole("heading", { level: 1, name: "Tu trayectoria" });
-		expect(screen.getByRole("columnheader", { name: "Objetivos" })).toBeTruthy();
+		expect(
+			screen.getByRole("columnheader", { name: "Objetivos" }),
+		).toBeTruthy();
 	});
 
 	test("a club without one says so, and that it waits for the user's answer", async () => {
@@ -167,7 +173,9 @@ describe("V3: the managers' news on Inicio", () => {
 	test("nothing to tell shows nothing", async () => {
 		saved();
 		await openCareer(careers);
-		expect(screen.queryByRole("list", { name: "Cambios de manager" })).toBeNull();
+		expect(
+			screen.queryByRole("list", { name: "Cambios de manager" }),
+		).toBeNull();
 	});
 
 	test("leaving a club tells who took it, and leads to their page", async () => {
@@ -175,8 +183,12 @@ describe("V3: the managers' news on Inicio", () => {
 			state.offers = [offerOf("shoal")];
 		});
 		const { user } = await openCareer(careers);
-		await user.click(await screen.findByRole("button", { name: "Ver ofertas" }));
-		await user.click(await screen.findByRole("button", { name: /^Aceptar la/ }));
+		await user.click(
+			await screen.findByRole("button", { name: "Ver ofertas" }),
+		);
+		await user.click(
+			await screen.findByRole("button", { name: /^Aceptar la/ }),
+		);
 		await user.click(screen.getByRole("button", { name: "Aceptar oferta" }));
 		await user.click(await screen.findByRole("button", { name: "Cerrar" }));
 
@@ -209,30 +221,33 @@ describe("V3: the managers' news on Inicio", () => {
 				"Breakwater has sacked its manager, Orrin",
 			],
 		],
-	] as const)("two clubs on one day go in one notice (%s)", async (locale, texts) => {
-		const id = saved((state) => {
-			withManager("shoal", { nick: "Vexel" }, state);
-			withManager("breakwater", { nick: "Orrin" }, state);
-			withManager("sunspoke", { nick: "Lyrak" }, state);
-		});
-		careers.tellManagers(id, [
-			{ kind: "left", team: "breakwater", from: "breakwater" },
-			{ kind: "left", team: "shoal", from: "shoal" },
-			{ kind: "hired", team: "shoal", from: "sunspoke" },
-		]);
-		await openCareer(careers, locale);
-		const list = await screen.findByRole("list", {
-			name: locale === "es-ES" ? "Cambios de manager" : "Manager changes",
-		});
-		await waitFor(() =>
-			expect(within(list).getAllByRole("button")).toHaveLength(2),
-		);
-		expect(screen.getAllByRole("status")).toHaveLength(1);
-		within(list)
-			.getAllByRole("button")
-			.forEach((row, index) => {
-				expect(row.textContent).toContain(texts[index]);
-				expect(row.textContent).not.toMatch(/antiguo|former/i);
+	] as const)(
+		"two clubs on one day go in one notice (%s)",
+		async (locale, texts) => {
+			const id = saved((state) => {
+				withManager("shoal", { nick: "Vexel" }, state);
+				withManager("breakwater", { nick: "Orrin" }, state);
+				withManager("sunspoke", { nick: "Lyrak" }, state);
 			});
-	});
+			careers.tellManagers(id, [
+				{ kind: "left", team: "breakwater", from: "breakwater" },
+				{ kind: "left", team: "shoal", from: "shoal" },
+				{ kind: "hired", team: "shoal", from: "sunspoke" },
+			]);
+			await openCareer(careers, locale);
+			const list = await screen.findByRole("list", {
+				name: locale === "es-ES" ? "Cambios de manager" : "Manager changes",
+			});
+			await waitFor(() =>
+				expect(within(list).getAllByRole("button")).toHaveLength(2),
+			);
+			expect(screen.getAllByRole("status")).toHaveLength(1);
+			within(list)
+				.getAllByRole("button")
+				.forEach((row, index) => {
+					expect(row.textContent).toContain(texts[index]);
+					expect(row.textContent).not.toMatch(/antiguo|former/i);
+				});
+		},
+	);
 });
