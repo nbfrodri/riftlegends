@@ -52,8 +52,7 @@ const PROJECTED_YEARS = 2;
  * year, as the career does, could put a better prospect up to a third of a
  * level below a worse one, tens of thousands of dollars.
  */
-function expectedLevel(input: PlayerValueInput, careerSeed: number): number {
-	const peak = agePeak(careerSeed, input.id);
+function expectedLevel(input: PlayerValueInput, peak: number): number {
 	let year = {
 		attributes: input.attributes,
 		remainders: input.remainders,
@@ -88,15 +87,15 @@ const formShare = (form: PlayerValueInput["form"]) =>
  * breakdown as the difference each step makes, so the parts add up to the
  * value (V6). The contract years do not count (P7).
  */
-export function playerMarketValue(
+export function playerValueAtPeak(
 	input: PlayerValueInput,
-	careerSeed: number,
+	peak: number,
 ): MarketValue<PlayerValuePart> {
 	const league = leagueFactor(input.league);
 	const bonus = titlesBonus(input.titles);
 	const form = formShare(input.form);
 	const today = baseValue(input.level * SCALE);
-	const expected = baseValue(expectedLevel(input, careerSeed));
+	const expected = baseValue(expectedLevel(input, peak));
 	const inLeague = times(expected, league);
 	const inRole = times(inLeague, MARKET_VALUE.role[input.role]);
 	const inForm = times(inRole, SCALE + form);
@@ -115,3 +114,9 @@ export function playerMarketValue(
 		},
 	};
 }
+
+/** The value in a career, with the player's own hidden peak. */
+export const playerMarketValue = (
+	input: PlayerValueInput,
+	careerSeed: number,
+) => playerValueAtPeak(input, agePeak(careerSeed, input.id));

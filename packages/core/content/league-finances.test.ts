@@ -6,9 +6,11 @@ import { openingContracts } from "../finance/opening-contracts";
 import { realOpening } from "../finance/opening-contracts.fixtures";
 import { LEAGUE_FINANCES, leagueFinances } from "./league-finances";
 import { LEAGUE_RULES } from "./league-rules";
+import fictionalPlayers from "./players.json";
 import academies from "./real/academies.json";
 import teamStats from "./real/team-stats.json";
 import topTeams from "./real/teams.json";
+import fictionalTeams from "./teams.json";
 
 // Plan 30 §3 (#1609): the club income of each league and the wages it pays.
 
@@ -21,8 +23,11 @@ const total = (amounts: readonly number[]) =>
 const leagueTeams = (league: string) =>
 	teams.filter((team) => team.league === league);
 
-const rankOf = ({ league, seed }: (typeof teams)[number]) =>
-	leagueTeams(league).filter((rival) => rival.seed < seed).length + 1;
+type Team = (typeof teams)[number];
+
+const rankIn = (ranked: readonly Team[], { league, seed }: Team) =>
+	ranked.filter((rival) => rival.league === league && rival.seed < seed)
+		.length + 1;
 
 /** Players and staff of a team, without its academy. */
 const wagesOf = (team: string) =>
@@ -46,10 +51,7 @@ const billOf = (team: string) =>
 		].map(wagesOf),
 	);
 
-function openingBudget(
-	team: (typeof teams)[number],
-	ranked: readonly (typeof teams)[number][],
-) {
+function openingBudget(team: Team, ranked: readonly Team[]) {
 	const start = startClub(
 		ranked.map(({ id, league, seed }) => ({
 			id,
@@ -61,7 +63,7 @@ function openingBudget(
 	if (!start) throw new Error(`No start for ${team.id}`);
 	return clubBudget({
 		league: leagueFinances(team.league),
-		leagueRank: rankOf(team),
+		leagueRank: rankIn(ranked, team),
 		reputation: reputation({ seasons: [], start }).value,
 		results: teamStats.teams.find((row) => row.team === team.id) ?? null,
 		verdicts: [],
@@ -110,6 +112,29 @@ it("no club starts with wages over its cap", () => {
 			.map((ranked) => openingBudget(team, ranked).wageCap.value)
 			.filter((cap) => bill > cap)
 			.map((cap) => `${team.league} ${team.id}: ${bill} over ${cap}`);
+	});
+	expect(over).toEqual([]);
+});
+
+it("no club of the fictional league starts over its cap either", () => {
+	const fictional = fictionalTeams.map((team) => ({
+		...team,
+		league: "rift-league",
+	}));
+	const signed = openingContracts({
+		season: world.season,
+		players: fictionalPlayers as typeof world.players,
+		staff: [],
+		teams: fictional,
+		ends: { players: [], staff: [] },
+	});
+	const over = fictional.filter((team) => {
+		const bill = total(
+			fictionalPlayers.flatMap((player, index) =>
+				player.team === team.id ? [signed.players[index]?.salary ?? 0] : [],
+			),
+		);
+		return bill > openingBudget(team, fictional).wageCap.value;
 	});
 	expect(over).toEqual([]);
 });

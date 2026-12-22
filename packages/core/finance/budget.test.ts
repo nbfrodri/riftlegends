@@ -105,14 +105,14 @@ it("B4: funds the minimum roster and respects a hard cap when present", () => {
 		value: 1_800_000,
 		parts: { base: 900_000, leagueMinimum: 900_000, leagueCap: 0 },
 	});
-	const lck = { ...league("LCK"), distribution: 9_500_000 };
+	const lck = { ...league("LCK"), distribution: 19_500_000 };
 	if (lck.salaryCap === undefined) throw new Error("Missing LCK cap");
 	expect(clubBudget({ ...opening, league: lck }).wageCap).toEqual({
 		value: lck.salaryCap,
 		parts: {
-			base: 6_000_000,
+			base: 12_000_000,
 			leagueMinimum: 0,
-			leagueCap: lck.salaryCap - 6_000_000,
+			leagueCap: lck.salaryCap - 12_000_000,
 		},
 	});
 });

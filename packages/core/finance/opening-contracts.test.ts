@@ -1,12 +1,6 @@
-import {
-	playerContract,
-	type StaffMember,
-	staffContract,
-} from "@rift-legends/contracts";
+import { playerContract, staffContract } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
-import players from "../content/real/players.json";
-import staff from "../content/real/staff.json";
 import teams from "../content/real/teams.json";
 import { withSigningBuyout } from "../market/transfer";
 import { openingContracts } from "./opening-contracts";
@@ -18,8 +12,8 @@ const season = 2026;
 const opening = realOpening();
 const contracts = openingContracts(opening);
 
-const faker = players.find(({ id }) => id === "Faker");
-const coach = staff.find(({ team }) => team === "T1");
+const faker = opening.players.find(({ id }) => id === "Faker");
+const coach = opening.staff.find(({ team }) => team === "T1");
 if (!faker || !coach) throw new Error("Missing T1");
 
 /** Only one player and one coach, with the ends given. */
@@ -27,7 +21,7 @@ const pair = (ends: Partial<typeof opening.ends>) =>
 	openingContracts({
 		...opening,
 		players: [faker],
-		staff: [coach as StaffMember],
+		staff: [coach],
 		ends: { players: [], staff: [], ...ends },
 	});
 
