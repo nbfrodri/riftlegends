@@ -44,6 +44,11 @@ const INHIBITOR_PERCENT = 250;
 const NEXUS_PERCENT = 2;
 const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
+/**
+ * What each buff adds to that chance. The baron's: away from the window of a
+ * won fight, the pros take 0.87 towers a minute with it and 0.14 without, and
+ * the simulation took 0.55 with it at 4000 (#1254).
+ */
 const BUFF_TAKE = { herald: 2500, baron: 9000, elder: 5000 } as const;
 const [FOLLOWED = 0, ALONE = 1] = towers.baseTurretChain.alone;
 /**
