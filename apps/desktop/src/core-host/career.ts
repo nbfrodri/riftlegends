@@ -45,7 +45,7 @@ import {
 	playerRecords,
 } from "./career-views";
 import { failureOf } from "./careers";
-import type { HostResult } from "./host";
+import type { HostResult, Report } from "./host";
 import { type HostModule, sessionModule } from "./module";
 import { type SessionOdds, sessionOdds } from "./odds";
 
@@ -60,6 +60,8 @@ export interface CareerOptions {
 	readonly gameVersion: string;
 	/** The packaged content sets, which only `career.create` copies. */
 	readonly content: CareerSetup["content"];
+	/** Where a bug outside a request is logged (#1160). */
+	readonly report: Report;
 }
 
 /** The day the career has reached, as a date: the last day it played. */
@@ -295,7 +297,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 				open: (sessionId): CareerSession => {
 					const open: CareerSession = {
 						session: openSession(sessionId, careerStateWith(setup())),
-						odds: sessionOdds(() => open.session.state),
+						odds: sessionOdds(() => open.session.state, options.report),
 					};
 					return open;
 				},

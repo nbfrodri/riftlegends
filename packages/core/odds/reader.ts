@@ -115,7 +115,7 @@ interface Forecast {
 	readonly content: SeriesState["content"];
 	readonly match: SeriesState["match"];
 	/** The last range or word of the series the user could see. */
-	shown?: Extract<OddsView, { chance: WinChance }>;
+	shown?: WinChance;
 	/** Samples of the series so far, for when its preview is interrupted. */
 	partial?: Odds;
 	/** Of each game before its draft, by the score it starts with. */
@@ -149,8 +149,8 @@ function* preview(f: Forecast, draft: SeriesState) {
 		const done = odds.samples === ODDS_SAMPLES;
 		if (done) f.before.set(scoreOf(draft), chance(f, 1, odds, "game"));
 		if (done || (progressive && odds.samples % DISCLOSED_EVERY === 0)) {
-			f.shown = { chance: chance(f, 1, odds, "series"), name: f.by.name };
-			yield f.shown;
+			f.shown = chance(f, 1, odds, "series");
+			yield { chance: f.shown, name: f.by.name };
 		} else yield null;
 	}
 }
@@ -194,8 +194,8 @@ function* compare(
 
 function reading(f: Forecast, draft: SeriesState, params: Request): Reading {
 	if (params.screen !== "plan") {
-		const view = f.shown ?? null;
-		return view && !view.chance.provisional
+		const view = { chance: f.shown ?? null, name: f.by.name };
+		return view.chance?.provisional === false
 			? { view }
 			: { view, steps: preview(f, draft) };
 	}
@@ -209,14 +209,13 @@ function reading(f: Forecast, draft: SeriesState, params: Request): Reading {
 		: { view, steps: compare(f, draft, key, params.strategy) };
 }
 
-/** The user's side of the source, which is a series still to win. */
+/** The user's side of the source; nothing when it has no chance to give. */
 function subject(state: State, params: Request) {
 	const input = source(state, params);
 	const config = input?.draft.config;
 	const mine = config && humanTeam(config);
-	if (!input || !config || !mine) throw new RangeError("No user series");
-	if (params.screen === "plan" && input.draft.phase !== "result")
-		throw new RangeError("No game plan");
+	if (!input || !config || !mine) return;
+	if (params.screen === "plan" && input.draft.phase !== "result") return;
 	return { ...input, mine, slot: config.teams[0] === mine ? 0 : 1 } as const;
 }
 
@@ -224,12 +223,15 @@ function subject(state: State, params: Request) {
  * Reads the user's chances of the series a session previews or plays. Who
  * gives them (or that nobody does) is fixed on first sight, even if the screen
  * closes before the first sample. One `next()` of the steps runs at most one
- * sample, so the caller can answer other requests in between.
+ * sample, so the caller can answer other requests in between. Without a series
+ * of the user for that screen it reads nothing.
  */
 export function createOddsReader() {
 	let current: Forecast | undefined;
-	return (state: State, params: Request): Reading => {
-		const { draft, id, career, mine, slot } = subject(state, params);
+	return (state: State, params: Request): Reading | undefined => {
+		const input = subject(state, params);
+		if (!input) return;
+		const { draft, id, career, mine, slot } = input;
 		const { content, match } = draft;
 		const seen = current?.id === id ? current : undefined;
 		const forecast: Forecast =

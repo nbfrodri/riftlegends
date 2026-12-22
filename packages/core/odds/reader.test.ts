@@ -33,6 +33,16 @@ const match = {
 const draft = draftStateWith(core.packagedDraftContent, match);
 const strategy = { tempo: "fast", risk: "safe", objectives: "baron" } as const;
 
+/** A reader that must find a chance to give. */
+function reader() {
+	const read = core.createOddsReader();
+	return (...asked: Parameters<typeof read>) => {
+		const reading = read(...asked);
+		if (!reading) throw new Error("no series");
+		return reading;
+	};
+}
+
 /** The same teams and content once the draft is done. */
 const played = {
 	...drafted(state, [null, "coach"], { format: "bo5" }),
@@ -43,14 +53,14 @@ const played = {
 test("U1: a Bo5 only discloses 30/60/90/120, a Bo3 only the end", () => {
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(samples);
 	for (const format of ["bo5", "bo3"] as const) {
-		const read = core.createOddsReader();
+		const read = reader();
 		const result = read(draft, { ...setup, format });
 		const steps = [...(result.steps ?? [])];
 		expect(steps.flatMap((step, i) => (step ? [i + 1] : []))).toEqual(
 			format === "bo5" ? [30, 60, 90, 120] : [120],
 		);
 		const widths = steps.flatMap((step) =>
-			step && "chance" in step && step.chance.kind === "range"
+			step && "chance" in step && step.chance?.kind === "range"
 				? [step.chance.high - step.chance.low]
 				: [],
 		);
@@ -71,7 +81,7 @@ test("U1: a Bo5 only discloses 30/60/90/120, a Bo3 only the end", () => {
 test("U2: game one reuses the game's wins and the same analyst, and only resamples after a plan change", () => {
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(samples);
 	const games = vi.spyOn(estimates, "gameOdds").mockImplementation(samples);
-	const read = core.createOddsReader();
+	const read = reader();
 	const preview = read(draft, setup);
 	expect([...(preview.steps ?? [])]).toHaveLength(120);
 	const plan = { screen: "plan", strategy } as const;
@@ -99,7 +109,7 @@ test("U2: game one reuses the game's wins and the same analyst, and only resampl
 test("U2: cancelling one sample short leaves just one pre-draft game to simulate", () => {
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(samples);
 	const games = vi.spyOn(estimates, "gameOdds");
-	const read = core.createOddsReader();
+	const read = reader();
 	const preview = read(draft, setup);
 	for (let n = 0; n < 119; n++) preview.steps?.next();
 	preview.steps?.return();
@@ -114,7 +124,7 @@ test("U1: reopening an interrupted preview goes on from its last sample and rang
 	series.mockImplementation((_state, _series, from) =>
 		samplesFrom(from?.samples),
 	);
-	const read = core.createOddsReader();
+	const read = reader();
 	const first = read(draft, setup);
 	let shown: unknown;
 	for (let n = 0; n < 70; n++) shown = first.steps?.next().value ?? shown;
@@ -131,7 +141,7 @@ test("P4: a team without an analyst gets the provisional word of a Bo5 too", () 
 		...match,
 		staff: [],
 	});
-	const { steps } = core.createOddsReader()(vacant, setup);
+	const { steps } = reader()(vacant, setup);
 	const views = [...(steps ?? [])].filter(Boolean);
 	expect(views).toHaveLength(4);
 	expect(views[0]).toEqual({
@@ -142,7 +152,7 @@ test("P4: a team without an analyst gets the provisional word of a Bo5 too", () 
 
 test("U1: other lineups drop the estimate but not who gives it", () => {
 	vi.spyOn(estimates, "seriesOdds").mockImplementation(() => samplesFrom());
-	const read = core.createOddsReader();
+	const read = reader();
 	const analyst = [...(read(draft, setup).steps ?? [])].at(-1);
 	const vacant = draftStateWith(core.packagedDraftContent, {
 		...match,
@@ -155,7 +165,7 @@ test("U1: other lineups drop the estimate but not who gives it", () => {
 
 test("U2: the chance before the draft comes first, and a plan change keeps it", () => {
 	vi.spyOn(estimates, "gameOdds").mockImplementation(() => samplesFrom());
-	const read = core.createOddsReader();
+	const read = reader();
 	const plan = { screen: "plan", strategy } as const;
 	const { steps } = read(played, plan);
 	const views = [];
@@ -174,7 +184,7 @@ test("U2: the chance before the draft comes first, and a plan change keeps it", 
 test("U2: another series of the same teams estimates its own score", () => {
 	const games = vi.spyOn(estimates, "gameOdds");
 	games.mockImplementation(() => samplesFrom());
-	const read = core.createOddsReader();
+	const read = reader();
 	const plan = { screen: "plan", strategy } as const;
 	const second = (winner: string) => ({
 		...played,

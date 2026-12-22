@@ -54,7 +54,10 @@ export const oddsQueries = defineQueries({
 	]),
 });
 export type OddsRequest = z.infer<(typeof oddsQueries.kinds)["odds.view"]>;
-/** The chance after the draft is `null` until its own samples end. */
+/**
+ * `name` is the analyst's, known before the first range. A chance is `null`
+ * until its samples give one to show.
+ */
 export type OddsView =
-	| { chance: WinChance; name: string | null }
+	| { chance: WinChance | null; name: string | null }
 	| { before: WinChance; after: WinChance | null };

@@ -292,11 +292,13 @@ export const createCoreHost = ({
 	const library = careers === undefined ? undefined : careerLibrary(careers);
 	// An import that a closed or killed core did not finish (#810).
 	library?.removeLeftovers();
-	const career = careerModule({ library, gameVersion, content });
+	const career = careerModule({ library, gameVersion, content, report });
+	const odds = (state: Parameters<typeof sessionOdds>[0]) =>
+		sessionOdds(state, report);
 	const files = careerFiles(library, career.readable);
 	const host = createHost(
 		{
-			quick: hostModule(draftDispatcher, draftState, sessionOdds),
+			quick: hostModule(draftDispatcher, draftState, odds),
 			season: hostModule(
 				seasonDispatcher,
 				() =>
@@ -308,7 +310,7 @@ export const createCoreHost = ({
 						};
 						yield loadRealExhibitionContent();
 					}, draftState()),
-				sessionOdds,
+				odds,
 			),
 			career,
 			debug: hostModule(debugDispatcher, () => initialDebugState),
