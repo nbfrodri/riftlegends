@@ -3,13 +3,14 @@ import {
 	type StatSums,
 	type TeamStatSums,
 } from "@rift-legends/contracts";
-import { mvpOf, type SummaryGame } from "../draft/summary";
+import type { SummaryGame } from "../draft/summary";
 import {
 	addStatSumsInto,
 	addTeamStatSumsInto,
 	type EndedGame,
 	gameSums,
 } from "../stats/sums";
+import { playerOfGame } from "./awards";
 import type { Roster } from "./history";
 
 // The stat rows of the career projections (plan 42, E5): the sums of each
@@ -134,8 +135,9 @@ function addRosters(
 	year: number,
 	competition: string,
 ) {
-	for (const { lines, winner } of games) {
-		const best = mvpOf([lines], winner)?.player;
+	for (const game of games) {
+		const { lines, winner } = game;
+		const best = playerOfGame(game)?.player;
 		lines.forEach(({ player, team }, i) => {
 			const role =
 				lines.length === 2 * ROLES.length
