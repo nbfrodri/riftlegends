@@ -1,6 +1,5 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
-import { restoreAiBoards } from "./ai-boards";
 import {
 	type Career,
 	type CareerSetup,
@@ -9,6 +8,7 @@ import {
 } from "./career";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
+import { restoreAiBoards } from "./restored-boards";
 import { withRosterMoves } from "./rosters";
 import {
 	readKeptSeason,
