@@ -1,8 +1,7 @@
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
-import { careerSession } from "./career-session";
+import { offerOfShoal, playSeries } from "./career-managers-flow";
 import { expectToFit } from "./fit";
 import { expect, launchApp, test } from "./fixtures";
 
@@ -10,47 +9,6 @@ import { expect, launchApp, test } from "./fixtures";
 // club after the first series of the season. Inicio tells who took the old
 // one, whose page shows the new manager, and the manager the user replaced has
 // a trajectory that ends that day. It is all there after reopening.
-
-/** Plays the open career up to `series` series of its own, simulated. */
-async function playSeries(app: ElectronApplication, series: number) {
-	const game = await careerSession(app);
-	const created = await game.send("career.create", {
-		team: "forge",
-		content: "fictional",
-		seed: 5,
-		name: "Managers",
-		ironman: false,
-	});
-	for (let played = 0; played < series; ) {
-		const { day } = await game.query<{ day: number }>("season.overview");
-		const facts = await game.send("season.playDay", { day });
-		const pending = facts.find(
-			({ type }) => type === "competition.seriesPending",
-		);
-		if (!pending) continue;
-		await game.send("season.simulateSeries", { series: pending.series });
-		played++;
-	}
-	return created.find(({ type }) => type === "career.created")?.id;
-}
-
-/** Leaves the closed career an offer of Shoal, whose manager is Vexel. */
-function offerOfShoal(file: string) {
-	const db = new DatabaseSync(file);
-	try {
-		const state = JSON.parse(
-			String(db.prepare("SELECT state FROM state").get()?.state),
-		);
-		state.offers = [
-			{ offerId: "offer-1", team: "shoal", expires: 300, kind: "vacancy" },
-		];
-		for (const manager of state.managers)
-			if (manager.team === "shoal") manager.nick = "Vexel";
-		db.prepare("UPDATE state SET state = ?").run(JSON.stringify(state));
-	} finally {
-		db.close();
-	}
-}
 
 async function openCareer(app: ElectronApplication) {
 	const page = await app.firstWindow();
