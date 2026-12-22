@@ -88,7 +88,7 @@ Efectos de cada tipo (página [Dragon Slayer](https://wiki.leagueoflegends.com/e
 | O12 | **Monotonía y simetría** (fast-check): un dragón más nunca baja la probabilidad de su lado en ninguna disputa salvo la del dragón (Venganza, O13c); invertir lados invierte la probabilidad | Alma frente a 3 dragones |
 | O13 | El anciano no depende del tipo: su buff es el de hoy | — |
 | O13b | **Hextech acelera las definitivas:** cada dragón hextech suma su aceleración a `ultHaste` del lado, y esa parte sale de sus puntos (no cuenta dos veces) | Hextech con la definitiva ya en recarga: la recarga restante se acorta |
-| O13c | **Venganza del dragón:** en la disputa del dragón elemental, cada lado resta puntos por cada dragón que ya tiene (causa `dragonVengeance`); no cuenta en el anciano ni en otras disputas | 0 dragones: nada. 3 frente a 0: el de 3 lo tiene más difícil, pero un dragón más nunca baja su probabilidad en las demás disputas |
+| O13c | **Venganza del dragón:** al disputar el dragón elemental, también tras ganar una pelea, cada lado resta puntos por cada dragón que ya tiene (causa `dragonVengeance`); no cuenta en el anciano ni en otras disputas | 0 dragones: nada. 3 frente a 0: el de 3 lo tiene más difícil, pero un dragón más nunca baja su probabilidad en las demás disputas |
 
 ### Contratos, temporizadores e interfaz
 
@@ -165,19 +165,19 @@ Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Ca
 - **Hextech y las definitivas** (decisión 2): cada dragón hextech suma 5 de aceleración a la definitiva de su lado (20 con 4, el valor real), sobre `rules.ultHaste` (#339). Esa parte **sale de su reparto**: sus puntos de la tabla bajan lo que valga la aceleración, para que el dragón valga lo mismo en total. Se mide con K12 y K36.
   - **Lo que vale la aceleración:** 91.130 de los 100.000 puntos. Se midió en 1.000 partidas del pool real, por la ventaja de definitivas que dan 5 puntos más en cada disputa: línea 7.100, jungla 7.920, pelea 52.520, objetivo 21.245 y asedio 2.345 (`hasteWorth`, por punto de aceleración).
   - **Lo que queda en puntos:** 8.870, cerca del 9 %, en asedio, donde menos cubre la aceleración. Antes de medir, la tabla daba 0 / 0 / 30k / 30k / 40k.
-  - **Con la definitiva en recarga,** se acorta lo que falta, en proporción (O13b).
+  - **Con la definitiva en recarga,** se acorta lo que falta, en proporción a la aceleración con la que se usó: un objeto comprado después no cuenta (O13b). En la reproducción se ve desde el segundo de la captura.
 
 ### Venganza del dragón
 
-En la disputa del dragón elemental (no en el anciano), cada lado suma `−vengeance × sus dragones` con la causa nueva `dragonVengeance` (ES y EN). Es el 15 % de reducción por dragón del parche: al que va a por el alma le cuesta más. Sin tiradas nuevas.
+Al disputar el dragón elemental (no el anciano), en su propia disputa o tras ganar una pelea, cada lado suma `−vengeance × sus dragones` con la causa nueva `dragonVengeance` (ES y EN). Es el 15 % de reducción por dragón del parche: al que va a por el alma le cuesta más. Sin tiradas nuevas.
 
 **Valor: 20.000 por dragón** (`rules.drakes.vengeance`). Es poco a propósito: a un equipo con tres dragones le quita 0,6 pp en una disputa igualada, en la misma escala que el resto de ventajas de dragón. Partidas con alma en el pool real, 4.000 por bloque (pro 47,8 %, K35 admite ± 8):
 
 | Puntos por dragón | Bloque 0 | Bloque 4.000 | Bloque 8.000 |
 | --- | --- | --- | --- |
-| 0 | 45,6 % | 44,5 % | 45,6 % |
-| **20.000** | 45,5 % | 44,2 % | 45,4 % |
-| 100.000 | 44,7 % | 43,4 % | sin medir |
+| 0 | 45,6 % | 44,5 % | 45,7 % |
+| **20.000** | 45,5 % | 44,2 % | 45,5 % |
+| 100.000 | 44,7 % | 43,4 % | 44,5 % |
 
 La simulación ya tiene menos almas que el pro, y más Venganza la aleja. Con 20.000 sale en el desglose sin mover la banda.
 
@@ -226,7 +226,7 @@ El 5 puede ir en paralelo. Después del plan va el oro de los objetivos (#893). 
 | Tiempos y anciano | `packages/core/match/objective-state.ts`, `contests/objectives.ts`, `content/rules.json` |
 | Ventana del minuto | `packages/core/match/loop.ts`, `contests/contest.ts` |
 | Orden de tipos | `packages/core/match/state.ts`, `rng/scopes.ts` |
-| Efectos y Venganza | `packages/core/match/drakes.ts`, `contests/edge.ts`, `contests/objectives.ts`, `rules.drakes` |
+| Efectos y Venganza | `packages/core/match/drakes.ts`, `contests/edge.ts`, `contests/pit-side.ts`, `rules.drakes` |
 | Tipo en el registro y sus causas | `apps/desktop/src/renderer/match/drake-causes.ts`, `event-title.tsx` |
 | Hextech en las definitivas | `packages/core/match/ultimates.ts` |
 | Contratos | `packages/contracts/draft/match.ts` |
