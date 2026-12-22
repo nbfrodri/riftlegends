@@ -422,5 +422,24 @@ describe("W5 a career read back is where it was (#1105)", () => {
 		const later = reread(game.session().state, from(2028)).career;
 		expect(later?.managers).toEqual(careerOf(game).managers);
 		expect(later?.aiBoards).toEqual(careerOf(game).aiBoards);
+		// Nor does a move restart the board of a manager from an earlier season.
+		// The user's own wait never lasts that long, so this one is made up.
+		const board = careerOf(game).aiBoards.get("forge");
+		expect(board?.previous).toMatchObject({ season: 2028 });
+		const moved = from(2028).map((fact) =>
+			fact.type === "season.created" && fact.year === 2029
+				? { ...fact, humanTeam: undefined }
+				: fact,
+		);
+		moved.push({
+			type: "career.offerAccepted",
+			position: game.session().position,
+			offerId: "late",
+			from: "forge",
+			to: "shoal",
+		});
+		expect(
+			reread(game.session().state, moved).career?.aiBoards.get("forge"),
+		).toEqual(board);
 	});
 });
