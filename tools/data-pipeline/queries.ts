@@ -15,7 +15,7 @@ export function inList(field: string, values: readonly string[]) {
 	return `${field} IN (${values.map((value) => `'${value.replaceAll("'", "''")}'`).join(",")})`;
 }
 
-function batches<T>(items: readonly T[], size: number): T[][] {
+export function batches<T>(items: readonly T[], size: number): T[][] {
 	return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
 		items.slice(index * size, (index + 1) * size),
 	);

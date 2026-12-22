@@ -139,6 +139,22 @@ mise exec -- pnpm data:snapshot && mise exec -- pnpm data:content
 
 El staff aún no cambia ninguna partida: solo entra en la versión de contenido de la carrera.
 
+## Fin de los contratos (plan 30)
+
+```sh
+mise exec -- pnpm data:contracts
+mise exec -- pnpm data:contracts --offline
+```
+
+Escribe `contract-ends.json`: la última temporada del contrato de cada jugador y miembro del staff de las ligas top y de las segundas divisiones, con su procedencia. Se ejecuta después de `data:content`, porque parte de sus jugadores, staff y academias. No cambia `content_version` ni los goldens.
+
+- Sale de la tabla `Contracts` de Leaguepedia, que copia la Global Contract Database de Riot. Las consultas filtran por fecha y por equipo, nunca por persona.
+- Vale el contrato con su equipo, con cualquiera de sus nombres; si no hay, el del club de su academia o al revés. Con varios, el que acaba más tarde.
+- Un fin en enero cuenta como la temporada anterior. De un texto como «Day After Worlds 2027» sale el año.
+- Una respuesta vacía, o que pierde más de la mitad de los contratos en vigor de jugadores o de staff, falla y deja el fichero publicado. La actualización semanal de datos se para ahí, y seguirá parándose cada semana hasta que se resuelva. Si la bajada es real, borra `packages/core/content/real/contract-ends.json` y repite `data:contracts`: sin fichero anterior no hay con qué comparar y se acepta (una respuesta vacía sigue fallando). Después sube el fichero nuevo en un PR.
+- Quien no está en el fichero no tiene fecha conocida (todo el staff de la LPL, y la LRN, la LRS y la LJL enteras).
+- **Sueldos y buyouts no se generan aquí:** los calcula el núcleo desde el valor de mercado ([plan 30](../../docs/plans/30-finanzas.md#cifras-de-cada-liga-1609)).
+
 ## Logos de equipos
 
 ```sh
@@ -265,7 +281,7 @@ Publica en `packages/core/content/real/item-builds.json` (validado con [real-ite
 
 El [workflow](../../.github/workflows/data-snapshot.yml) se ejecuta los lunes a las 05:23 UTC y también se puede lanzar desde **Actions → Real data snapshot → Run workflow** en la rama por defecto. Las respuestas crudas viven en `actions/cache` (privada del repositorio, con clave por fecha UTC): no se suben como artefacto ni se commitean, porque los desambiguadores de `Link` pueden incluir nombres reales. Un día nuevo consulta de nuevo la fuente. Si solo cambian las fechas de consulta, se conservan los bytes y la procedencia de la última versión publicada.
 
-El workflow regenera el snapshot, los jugadores, los equipos, los logos, los torneos internacionales y, sin red, los formatos de liga y los estilos regionales que salen de ellos (#1513). Los goldens con contenido real se regeneran a mano en el PR (`pnpm goldens:update`). Si cambia algún fichero, abre o actualiza el PR de `chore/data-snapshot`. El resumen compara con la rama por defecto y avisa del cambio de temporada. Incluye fichajes, equipos nuevos, campeones nuevos en las partidas y recuentos por liga. La revisión y la fusión son manuales.
+El workflow regenera el snapshot, los jugadores, los equipos, el fin de los contratos, los logos, los torneos internacionales y, sin red, los formatos de liga y los estilos regionales que salen de ellos (#1513). Los goldens con contenido real se regeneran a mano en el PR (`pnpm goldens:update`). Si cambia algún fichero, abre o actualiza el PR de `chore/data-snapshot`. El resumen compara con la rama por defecto y avisa del cambio de temporada. Incluye fichajes, equipos nuevos, campeones nuevos en las partidas y recuentos por liga. La revisión y la fusión son manuales.
 
 En **Settings → Actions → General**, el repositorio debe permitir que GitHub Actions cree pull requests. Tras crear o actualizar el PR, el workflow lanza `ci.yml` en su rama si el commit aún no tiene una ejecución de CI. Si la ejecución falla o se cancela, puedes repetirla desde Actions.
 
