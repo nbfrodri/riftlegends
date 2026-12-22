@@ -205,11 +205,17 @@ describe("the draws of a patch (M8)", () => {
 	it("give each size as often after any size of the patch before", () => {
 		// The size is the first draw, the one a badly keyed seed ties (#1927):
 		// hashed once, two patches in a row never had the same size.
+		// It needs no games nor the real content, which take longer.
+		const { champions } = packagedDraftContent;
+		const meta = patchZero(champions);
 		const sizes = (patch: number) =>
 			Array.from(
 				{ length: 251 },
 				(_, careerSeed) =>
-					patchOf(careerSeed, { ...zero, patch }).fact.changes.length,
+					applyPatch(
+						{ careerSeed, day: 0, meta: { ...meta, patch }, stats: NO_GAMES },
+						champions,
+					).fact.changes.length,
 			);
 		const [first, second] = [sizes(0), sizes(1)];
 		const samePatch = first.filter((size, i) => size === second[i]).length;
