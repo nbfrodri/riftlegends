@@ -237,18 +237,21 @@ it("takes no other change until it shows the last one", async () => {
 	expect(holder("Analista 1")).toBe(first);
 	await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 	const sent = core.send.mock.calls.length;
+	// The next list opens, but a choice waits; nothing is disabled, so the
+	// keyboard keeps its place.
 	await user.click(post("Analista 2"));
-	expect(screen.queryByRole("listbox")).toBeNull();
 	expect(post("Analista 2").getAttribute("aria-readonly")).toBe("true");
-	// Not disabled: the keyboard keeps its place.
 	expect(post("Analista 2").hasAttribute("disabled")).toBe(false);
+	await user.click(await screen.findByRole("option", { name: "Vacío" }));
 	expect(core.send.mock.calls).toHaveLength(sent);
 
 	release();
 	await waitFor(() => expect(holder("Analista 1")).toBe(second));
-	await user.click(post("Analista 1"));
+	expect(holder("Analista 2")).toBe(third);
 	await user.click(await screen.findByRole("option", { name: "Vacío" }));
-	await waitFor(() => expect(holder("Analista 1")).toBe(third));
+	await screen.findByText(`${third} se queda sin puesto.`);
+	await waitFor(() => expect(holder("Analista 2")).toBe("Vacío"));
+	expect(holder("Analista 1")).toBe(second);
 });
 
 it("has its live region from the start, for the first change to be read", async () => {

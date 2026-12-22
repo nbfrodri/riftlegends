@@ -21,12 +21,15 @@ export function PostSelect({
 	slot,
 	people,
 	disabled,
+	readOnly,
 	className,
 	onChange,
 }: {
 	slot: Slot;
 	people: readonly Seat[];
 	disabled: boolean;
+	/** For now its list opens but takes no choice; it keeps the focus. */
+	readOnly: boolean;
 	className: string;
 	onChange: (person: StaffId | null) => void;
 }) {
@@ -45,11 +48,16 @@ export function PostSelect({
 		<Select
 			value={holder?.id ?? NOBODY}
 			disabled={disabled}
-			onValueChange={(value) =>
+			readOnly={readOnly}
+			onValueChange={(value, { reason }) => {
+				// Only a choice in the list is saved: the select also resets itself
+				// when the holder leaves an open list, and typing over it closed
+				// would change the post unseen.
+				if (reason !== "item-press") return;
 				onChange(
 					people.find(({ person }) => person.id === value)?.person.id ?? null,
-				)
-			}
+				);
+			}}
 		>
 			{/* On the trigger, so keyboard focus opens it too. */}
 			<Tooltip content={holder?.name} disabled={!holder}>

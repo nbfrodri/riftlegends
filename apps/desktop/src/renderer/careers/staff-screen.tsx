@@ -98,11 +98,15 @@ function changeText(
 	const taken = is.find(({ id }) => id === person);
 	const out = was.find(({ id }) => !is.some((seat) => seat.id === id));
 	const left = person ? was.find(({ id }) => id === person) : out;
+	const vacated =
+		left?.role === "analyst" && is.some(({ role }) => role === "analyst")
+			? undefined
+			: left;
 	return [
 		person &&
 			taken &&
 			t("staff.moved", { name: name(person), post: post(taken) }),
-		left && t("staff.vacated", { post: post(left) }),
+		vacated && t("staff.vacated", { post: post(vacated) }),
 		out && t("staff.out", { name: name(out.id) }),
 	]
 		.filter(Boolean)
@@ -110,11 +114,17 @@ function changeText(
 }
 
 function ClubStaff({ team, season }: { team: string; season: SeasonHandle }) {
-	const { data, error } = useContentDatabase(season.sessionId);
+	const { data, error, isFetching } = useContentDatabase(season.sessionId);
 	const { t } = useTranslation();
 	if (data?.staff)
 		return (
-			<Posts team={team} season={season} database={data} staff={data.staff} />
+			<Posts
+				team={team}
+				season={season}
+				database={data}
+				staff={data.staff}
+				updating={isFetching}
+			/>
 		);
 	return (
 		<>
@@ -142,11 +152,14 @@ function Posts({
 	season,
 	database,
 	staff,
+	updating,
 }: {
 	team: string;
 	season: SeasonHandle;
 	database: NonNullable<ReturnType<typeof useContentDatabase>["data"]>;
 	staff: Staff;
+	/** The posts are being read again: those on screen may be old. */
+	updating: boolean;
 }) {
 	const { t } = useTranslation();
 	const { members, openStaff, staffCard } = useStaffCard(database);
@@ -160,10 +173,11 @@ function Posts({
 	const [change, setChange] = useState("");
 	// While the career plays, the core only takes the days it plays.
 	const locked = useOpenOffers() === null;
+	const busy = sending || updating;
 	const analysts = staff.positions[team]?.analysts.length ?? 0;
 
 	async function assign(slot: Slot, person: StaffId | null) {
-		if (sending) return;
+		if (busy) return;
 		setChange("");
 		const facts = await send({
 			kind: "staff.assign",
@@ -214,6 +228,7 @@ function Posts({
 				slot={seat.slot}
 				people={people}
 				disabled={locked}
+				readOnly={busy}
 				className={className}
 				onChange={(person) => void assign(seat.slot, person)}
 			/>
@@ -228,7 +243,7 @@ function Posts({
 					<p className="text-muted">
 						{t(locked ? "staff.locked" : "staff.saved")}
 					</p>
-					<p role="status" className="font-semibold empty:hidden">
+					<p role="status" className="font-semibold">
 						{change}
 					</p>
 					{error && <CoreErrorMessage error={error} />}
