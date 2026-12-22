@@ -7,6 +7,7 @@ import { z } from "zod";
 type Figure = LeagueRules["estimated"][number];
 
 interface TopLeague {
+	/** Of a player: staff have none. */
 	readonly minimumSalary: number;
 	readonly salaryCap?: number;
 	readonly seconds: readonly string[];
@@ -16,20 +17,20 @@ interface TopLeague {
 }
 
 const TOP_LEAGUES: Readonly<Record<string, TopLeague>> = {
-	// 60 million won. The league does not publish its cap: this one leaves the
-	// most expensive squad of the content room to renew.
+	// 60 million won, which the league only asks for five of the players. It
+	// does not publish its cap: this one leaves the most expensive squad of the
+	// content room to renew.
 	LCK: {
 		minimumSalary: 42_000,
 		salaryCap: 8_500_000,
 		seconds: ["LCK CL"],
-		published: ["minimumSalary"],
 	},
 	LPL: { minimumSalary: 33_000, seconds: [] },
-	// 60,000 euros.
+	// 60,000 euros, which the league only asks for those who play 18 matches.
 	LEC: {
 		minimumSalary: 67_600,
 		seconds: ["LFL", "LES", "PRM", "TCL"],
-		published: ["minimumSalary", "minRosterSize", "importSlots"],
+		published: ["minRosterSize", "importSlots"],
 	},
 	LCS: {
 		minimumSalary: 75_000,

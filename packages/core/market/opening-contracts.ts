@@ -8,9 +8,11 @@ import {
 	staffContract,
 } from "@rift-legends/contracts";
 import type { ContractEnd } from "@rift-legends/contracts/real-contract-ends";
+import { lineupsOf } from "../content/content-index";
 import { leagueFinances } from "../content/league-finances";
 import { max } from "../math/int";
 import { developmentAge, roleMedianAges } from "../players/age";
+import { aiPositions, postOf } from "../staff/positions";
 import { times } from "./factors";
 import { staffMarketValue } from "./staff-value";
 import { withSigningBuyout } from "./transfer";
@@ -63,12 +65,53 @@ function endsIn(season: number, ends: readonly ContractEnd[]) {
 	};
 }
 
-/** One contract per person, in the order of the content. */
+/**
+ * Some people are in both lists: nearly all, coaches registered as an
+ * emergency substitute. One person signs once, as a player if fielded and as
+ * staff if not.
+ */
+function signers({
+	players,
+	staff,
+}: Pick<OpeningContent, "players" | "staff">) {
+	const fielded = new Set(
+		[...lineupsOf(players).values()].flatMap((lineup) =>
+			[...lineup.values()].map(({ id }) => id),
+		),
+	);
+	const coaches = new Set<string>(staff.map(({ id }) => id));
+	const playing = players.filter(
+		({ id }) => fielded.has(id) || !coaches.has(id),
+	);
+	const signed = new Set(playing.map(({ id }) => id));
+	return { players: playing, staff: staff.filter(({ id }) => !signed.has(id)) };
+}
+
+/** The role each staff member holds on the first day, as the career has it. */
+function openingRoles(staff: readonly StaffMember[]) {
+	const teams = new Set(staff.map(({ team }) => team));
+	return new Map(
+		[...teams].flatMap((team) => {
+			const members = staff.filter((member) => member.team === team);
+			const { positions } = aiPositions(members);
+			return members.map(
+				({ id }) => [id, postOf(positions, id)?.role ?? null] as const,
+			);
+		}),
+	);
+}
+
+/**
+ * One contract per person, in the order of the content. The payroll of a club
+ * is the sum of these, never of the players and the staff on their own.
+ */
 export function openingContracts(content: OpeningContent): {
 	players: PlayerContract[];
 	staff: StaffContract[];
 } {
-	const { season, players, staff } = content;
+	const { season } = content;
+	const { players, staff } = signers(content);
+	const roles = openingRoles(content.staff);
 	const leagues = new Map(content.teams.map(({ id, league }) => [id, league]));
 	const leagueOf = (team: string) => {
 		const league = leagues.get(team);
@@ -76,13 +119,12 @@ export function openingContracts(content: OpeningContent): {
 		return league;
 	};
 	const today = `${season}-01-15`;
-	const medians = roleMedianAges(players, today);
+	const medians = roleMedianAges(content.players, today);
 	const playerEnd = endsIn(season, content.ends.players);
 	const staffEnd = endsIn(season, content.ends.staff);
 	const terms = (league: string, value: number, end: number | null) => {
-		const { minimumSalary, salaryShare } = leagueFinances(league);
 		return {
-			salary: max(minimumSalary, times(value, salaryShare)),
+			salary: times(value, leagueFinances(league).salaryShare),
 			// Most known contracts end with the season.
 			untilSeason: end ?? season,
 			estimated: ["salary", "buyout", ...(end === null ? ["untilSeason"] : [])],
@@ -105,9 +147,13 @@ export function openingContracts(content: OpeningContent): {
 				},
 				NEUTRAL_PEAK,
 			);
+			const offer = terms(league, value, playerEnd(player));
+			// The leagues set their minimum for the players only.
+			const { minimumSalary } = leagueFinances(league);
 			const contract = playerContract(season).parse({
 				player: player.id,
-				...terms(league, value, playerEnd(player)),
+				...offer,
+				salary: max(minimumSalary, offer.salary),
 			});
 			return withSigningBuyout(contract, season, value);
 		}),
@@ -115,7 +161,7 @@ export function openingContracts(content: OpeningContent): {
 			const league = leagueOf(member.team);
 			const { value } = staffMarketValue({
 				member,
-				position: null,
+				position: roles.get(member.id) ?? null,
 				league,
 				titles: NO_TITLES,
 			});

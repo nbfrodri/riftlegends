@@ -25,10 +25,10 @@ interface Person {
  * "Day After Worlds 2027".
  */
 export function lastSeason({ End, Text }: CargoRow) {
-	const [, year, month] = /^(\d{4})-(\d{2})/.exec(End ?? "") ?? [];
-	if (year) return Number(year) - (month === "01" ? 1 : 0);
-	const written = /\b20\d{2}\b/.exec(Text ?? "")?.[0];
-	return written ? Number(written) : undefined;
+	const date = End || Text || "";
+	const year = /\b20\d{2}\b/.exec(date)?.[0];
+	const january = /^\d{4}-01\b|\bjan(uary)?\b/i.test(date);
+	return year ? Number(year) - (january ? 1 : 0) : undefined;
 }
 
 /** The contracts still in force in `season` and the other names of `teams`. */
@@ -121,16 +121,35 @@ const withoutDates = ({ provenance, ...ends }: RealContractEnds) =>
 		},
 	});
 
-/** The published bytes when only the retrieval dates changed. */
-async function publishedBytes(path: string, file: RealContractEnds) {
+/** The published file, or null when it is missing or unreadable. */
+async function readPublished(path: string) {
 	try {
 		const body = await readFile(path, "utf8");
-		const published = realContractEnds.parse(JSON.parse(body));
-		if (withoutDates(published) === withoutDates(file)) return body;
+		return { body, file: realContractEnds.parse(JSON.parse(body)) };
 	} catch {
-		// Missing or unreadable: write the new one.
+		return null;
 	}
-	return serialize(file);
+}
+
+/**
+ * Leaguepedia can answer well and with almost nothing. Losing over half of
+ * the ends still in force is taken as that, never as news.
+ */
+function assertNoSharpDrop(
+	published: RealContractEnds,
+	file: RealContractEnds,
+	season: number,
+) {
+	for (const kind of ["players", "staff"] as const) {
+		const before = published[kind].filter(
+			({ untilSeason }) => untilSeason >= season,
+		).length;
+		const now = file[kind].length;
+		if (now * 2 < before)
+			throw new Error(
+				`Leaguepedia only gives the contract of ${now} of ${before} ${kind}; the published file stays`,
+			);
+	}
 }
 
 interface ContractOptions extends ClientOptions {
@@ -161,6 +180,8 @@ export async function writeContractEnds(
 		season,
 		academies,
 	};
+	if (source.rows.length === 0)
+		throw new Error("Leaguepedia gives no contracts; the published file stays");
 	const queries = [...client.queries]
 		.sort(([a], [b]) => compare(a, b))
 		.map(([url, retrievedAt]) => ({ url, retrievedAt }));
@@ -178,7 +199,11 @@ export async function writeContractEnds(
 		staff: buildContractEnds(staff, source),
 	};
 	const path = join(options.outputDir, "contract-ends.json");
-	await writeFile(path, await publishedBytes(path, file));
+	const published = await readPublished(path);
+	if (published) assertNoSharpDrop(published.file, file, season);
+	// New retrieval dates alone keep the published bytes.
+	const same = published && withoutDates(published.file) === withoutDates(file);
+	await writeFile(path, same ? published.body : serialize(file));
 	return {
 		players: file.players.length,
 		staff: file.staff.length,

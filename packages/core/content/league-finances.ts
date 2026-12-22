@@ -10,8 +10,10 @@ import { LEAGUE_RULES } from "./league-rules";
 
 // Plan 30 §3 (#1609): one rule gives the income of every club. The league
 // money of a club is what the LCK shared in 2024 times what its league pays.
-// Nobody publishes the commercial income of the clubs, so each league has the
-// one its most stretched club needs to pay its squad.
+// Nobody publishes the commercial income of the clubs, so each top league has
+// the one its most stretched club needs to pay its squad. The second divisions
+// share a single base times what their league pays, so one club with a large
+// squad does not make its whole league rich.
 
 /** 18.7 billion won for ten clubs. */
 const LEAGUE_MONEY = 1_370_000;
@@ -19,8 +21,10 @@ const LEAGUE_MONEY = 1_370_000;
 const PRIZES = 3500;
 /** Of the commercial income. The rest, from fans, ignores the reputation. */
 const SPONSORSHIP = 6000;
-/** Commercial income of the last seed, against the first's. */
+/** Commercial income of the last seed of a top league, against the first's. */
 const LAST_SEED = 5000;
+/** Commercial income of a second division's club, times what its league pays. */
+const SECOND_DIVISION = 6_500_000;
 
 /**
  * An average LEC starter earned 240,000 euros in 2025, 35 % of the value the
@@ -29,56 +33,70 @@ const LAST_SEED = 5000;
  */
 const SHARES = { salaryShare: 3500, transferShare: 2000, wageShare: 6000 };
 
+const times = (dollars: number, share: number) =>
+	roundHalfEven(dollars * share, SCALE);
+
 interface League {
 	readonly clubs: number;
 	/** Average wins of a club in a year, to share the prizes. */
 	readonly wins: number;
 	/** Sponsorship and fans of the first seed at full reputation. */
 	readonly commercial: number;
+	readonly lastSeed: number;
 }
 
-const second = (clubs: number, commercial: number): League => ({
+const top = (clubs: number, wins: number, commercial: number): League => ({
 	clubs,
-	wins: 30,
+	wins,
 	commercial,
+	lastSeed: LAST_SEED,
 });
 
-const LEAGUES: Readonly<Record<string, League>> = {
-	LCK: { clubs: 10, wins: 50, commercial: 19_500_000 },
-	LPL: { clubs: 14, wins: 48, commercial: 14_000_000 },
-	LEC: { clubs: 10, wins: 32, commercial: 7_500_000 },
-	LCS: { clubs: 8, wins: 33, commercial: 6_500_000 },
-	LCP: { clubs: 8, wins: 35, commercial: 6_000_000 },
-	CBLOL: { clubs: 8, wins: 34, commercial: 3_500_000 },
-	"LCK CL": second(10, 1_200_000),
-	LFL: second(10, 1_000_000),
-	LES: second(8, 1_100_000),
-	PRM: second(10, 900_000),
-	TCL: second(9, 2_350_000),
-	NACL: second(10, 600_000),
-	LRN: second(8, 1_950_000),
-	VCS: second(6, 800_000),
-	LJL: second(8, 500_000),
-	PCS: second(8, 350_000),
-	CD: second(10, 150_000),
-	LRS: second(8, 550_000),
-	"rift-league": { clubs: 8, wins: 40, commercial: 10_000_000 },
+/** Without matches, no seed is worth more than another. */
+const second = (clubs: number, pays: number): League => ({
+	clubs,
+	wins: 30,
+	commercial: times(SECOND_DIVISION, pays),
+	lastSeed: SCALE,
+});
+
+const TOP_LEAGUES: Readonly<Record<string, League>> = {
+	LCK: top(10, 50, 19_500_000),
+	LPL: top(14, 48, 14_000_000),
+	LEC: top(10, 32, 7_500_000),
+	LCS: top(8, 33, 6_500_000),
+	LCP: top(8, 35, 6_000_000),
+	CBLOL: top(8, 34, 3_500_000),
+	"rift-league": top(8, 40, 10_000_000),
+};
+
+const SECOND_DIVISION_CLUBS: Readonly<Record<string, number>> = {
+	"LCK CL": 10,
+	LFL: 10,
+	LES: 8,
+	PRM: 10,
+	TCL: 9,
+	NACL: 10,
+	LRN: 8,
+	VCS: 6,
+	LJL: 8,
+	PCS: 8,
+	CD: 10,
+	LRS: 8,
 };
 
 /** Published amounts are not that exact. */
 const thousands = (dollars: number) => roundHalfEven(dollars, 1000) * 1000;
 
-const times = (dollars: number, share: number) =>
-	roundHalfEven(dollars * share, SCALE);
-
 function financesOf(league: string) {
-	const row = LEAGUES[league];
-	const pays = MARKET_VALUE.league[league];
+	const pays = MARKET_VALUE.league[league]?.factor ?? 0;
+	const clubs = SECOND_DIVISION_CLUBS[league];
+	const row = clubs === undefined ? TOP_LEAGUES[league] : second(clubs, pays);
 	if (!row || !pays) throw new RangeError(`League without finances: ${league}`);
-	const pool = times(LEAGUE_MONEY, pays.factor);
+	const pool = times(LEAGUE_MONEY, pays);
 	const prizes = times(pool, PRIZES);
 	const bySeed = Array.from({ length: row.clubs }, (_, index) => {
-		const weight = SCALE - idiv((SCALE - LAST_SEED) * index, row.clubs - 1);
+		const weight = SCALE - idiv((SCALE - row.lastSeed) * index, row.clubs - 1);
 		const commercial = times(row.commercial, weight);
 		const sponsorship = thousands(times(commercial, SPONSORSHIP));
 		return { sponsorship, fans: thousands(commercial) - sponsorship };

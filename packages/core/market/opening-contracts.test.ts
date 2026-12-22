@@ -2,6 +2,7 @@ import {
 	playerContract,
 	type StaffMember,
 	staffContract,
+	staffId,
 } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
@@ -55,7 +56,7 @@ it("C3: everyone in a team has one valid contract with the money marked as estim
 });
 
 it("who plays and coaches signs as a player if fielded, and as staff if not", () => {
-	const both = { ...coach, id: faker.id };
+	const both = { ...coach, id: staffId.parse(faker.id) };
 	const sign = (sub: boolean) =>
 		openingContracts({
 			...opening,
@@ -78,10 +79,10 @@ it("T6: staff are valued by the position they hold on the first day", () => {
 		({ knownRole }) => knownRole.role === "assistantCoach",
 	);
 	if (!assistant) throw new Error("Missing assistant");
-	const alone = { ...assistant, id: "Promoted" };
+	const alone = { ...assistant, id: staffId.parse("Promoted") };
 	const boss = {
 		...assistant,
-		id: "Boss",
+		id: staffId.parse("Boss"),
 		knownRole: { role: "headCoach" as const },
 	};
 	const buyoutOf = (staff: StaffMember[]) =>
