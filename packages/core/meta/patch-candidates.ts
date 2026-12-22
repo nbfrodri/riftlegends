@@ -2,8 +2,9 @@ import { type AiContent, ROLES, type Role } from "@rift-legends/contracts";
 import { SCALE } from "../math/fixed";
 import { max, roundHalfEven } from "../math/int";
 import { type PatchStats, presenceIn, presenceOf } from "./patch-stats";
-import type { MetaState } from "./power";
-import { MAX_POWER } from "./power-ladder";
+import { type MetaState, tierCountsIn } from "./power";
+import { hasRoom } from "./power-order";
+import { tierSteps } from "./tier-steps";
 import { SMALL_SAMPLE } from "./tiers";
 
 // Who a patch can change and which way (plan 18, §4, step 2; M5 and M6).
@@ -61,15 +62,15 @@ export function patchCandidates(
 	stats: PatchStats,
 	champions: AiContent["champions"],
 ): PatchCandidates {
-	const rows = ROLES.flatMap((role) =>
-		champions
+	const rows = ROLES.flatMap((role) => {
+		const steps = tierSteps(power[role], tierCountsIn(champions, role));
+		return champions
 			.filter(({ positions }) => positions.some((p) => p.role === role))
 			.map(({ id }): Candidate => {
 				const row = presenceIn(stats, id, role);
-				const own = power[role].get(id) ?? 0;
 				const directions: Direction[] = [];
-				if (own < MAX_POWER) directions.push(1);
-				if (own > 0 && row.picks > 0) directions.push(-1);
+				if (hasRoom(steps, id, 1)) directions.push(1);
+				if (row.picks > 0 && hasRoom(steps, id, -1)) directions.push(-1);
 				return {
 					champion: id,
 					role,
@@ -79,8 +80,8 @@ export function patchCandidates(
 					excess: excessOf(row),
 					directions,
 				};
-			}),
-	);
+			});
+	});
 	const dominating = new Set(
 		rows.filter(({ excess }) => excess > 0).map(({ champion }) => champion),
 	);

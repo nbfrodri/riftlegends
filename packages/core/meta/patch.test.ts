@@ -147,15 +147,15 @@ describe("a patch (M4, M7)", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "gravelspan top -8399 dominant",
-			  "quillforge top 6562 forgotten",
-			  "kettlesheaf jungle 10208 forgotten",
-			  "duskroot jungle -14358 adjustment",
-			  "whetstone bot -11953 dominant",
-			  "sporebastion support -7277 dominant",
-			  "mirethorn support 13274 forgotten",
-			  "urnward support 11726 adjustment",
-			  "pumicesong support -12886 adjustment",
+			  "gravelspan top -15000 dominant",
+			  "quillforge top 2500 forgotten",
+			  "kettlesheaf jungle 12500 forgotten",
+			  "duskroot jungle -15000 adjustment",
+			  "whetstone bot -12500 dominant",
+			  "sporebastion support -15000 dominant",
+			  "mirethorn support 12500 forgotten",
+			  "urnward support 13750 adjustment",
+			  "pumicesong support -11250 adjustment",
 			]
 		`);
 	});

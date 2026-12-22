@@ -21,6 +21,8 @@ const move = (
 		tierCounts(power.size),
 		new Map(Object.entries(wanted)),
 	);
+const room = (power: ReadonlyMap<string, number>, id: string, way: 1 | -1) =>
+	hasRoom(tierSteps(power, tierCounts(power.size)), id, way);
 const best = (power: ReadonlyMap<string, number>) =>
 	[...power].sort(([, a], [, b]) => b - a).map(([id]) => id);
 
@@ -76,10 +78,10 @@ describe("the order of power of a role", () => {
 	});
 
 	it("does not move who has nobody to pass", () => {
-		expect(hasRoom(ten, "c0", 1)).toBe(false);
-		expect(hasRoom(ten, "c0", -1)).toBe(true);
-		expect(hasRoom(ten, "c9", 1)).toBe(true);
-		expect(hasRoom(ten, "c9", -1)).toBe(false);
+		expect(room(ten, "c0", 1)).toBe(false);
+		expect(room(ten, "c0", -1)).toBe(true);
+		expect(room(ten, "c9", 1)).toBe(true);
+		expect(room(ten, "c9", -1)).toBe(false);
 		const { power, steps } = move(ten, { c0: 9000, c9: -9000 });
 		expect(power).toEqual(ten);
 		expect(steps.size).toBe(0);
@@ -87,7 +89,9 @@ describe("the order of power of a role", () => {
 
 	it("breaks a tie on the way it goes, and keeps the rest of it", () => {
 		const power = named([900, 500, 500, 500, 100]);
-		expect(hasRoom(named([500, 500]), "c0", 1)).toBe(true);
+		// Two level champions of two tiers: the id already put one first.
+		const pair = named([500, 500]);
+		expect([room(pair, "c0", 1), room(pair, "c1", 1)]).toEqual([false, true]);
 		const up = move(power, { c3: 5000 }).power;
 		expect(best(up)).toEqual(["c0", "c3", "c1", "c2", "c4"]);
 		expect(up.get("c1")).toBe(up.get("c2"));
@@ -147,7 +151,7 @@ describe("the order of power of a role", () => {
 				const { power: after, steps } = move(power, { [id]: wanted });
 				const direction = wanted > 0 ? 1 : -1;
 				const taken = steps.get(id);
-				expect(taken !== undefined).toBe(hasRoom(power, id, direction));
+				expect(taken !== undefined).toBe(room(power, id, direction));
 				if (taken === undefined) return;
 				const from = before.get(id) as number;
 				expect(tierSteps(after, counts).get(id)).toBe(from + taken);

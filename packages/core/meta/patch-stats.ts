@@ -17,12 +17,18 @@ export interface PatchStats {
 	readonly games: number;
 	readonly picks: ByRole<Picks>;
 	readonly bans: ReadonlyMap<string, number>;
+	/**
+	 * The bans of the game being drafted. They count when it ends, as the game
+	 * does: otherwise a champion could be in more games than were played.
+	 */
+	readonly drafting: readonly string[];
 }
 
 export const NO_GAMES: PatchStats = {
 	games: 0,
 	picks: byRole(() => new Map()),
 	bans: new Map(),
+	drafting: [],
 };
 
 /** What `match.ended` gives here: blue's five in role order, then red's. */
@@ -34,21 +40,23 @@ interface EndedGame {
 	}[];
 }
 
-/** `stats` plus the bans and finished games among `facts`. */
+/** `stats` plus the games that end among `facts`, with their bans. */
 export function countGames(
 	stats: PatchStats,
 	facts: readonly Emitted[],
 ): PatchStats {
-	let { games } = stats;
+	let { games, drafting } = stats;
 	const bans = new Map(stats.bans);
 	const picks = byRole((role) => new Map(stats.picks[role]));
 	for (const fact of facts) {
 		if (fact.type === "draft.banned" && fact.champion !== null) {
-			const champion = fact.champion as string;
-			bans.set(champion, (bans.get(champion) ?? 0) + 1);
+			drafting = [...drafting, fact.champion as string];
 		}
 		if (fact.type !== "match.ended") continue;
 		games++;
+		for (const champion of drafting)
+			bans.set(champion, (bans.get(champion) ?? 0) + 1);
+		drafting = [];
 		const { winner, players } = fact as unknown as EndedGame;
 		for (const [i, { team, champion }] of players.entries()) {
 			const inRole = picks[ROLES[i % ROLES.length] as Role];
@@ -59,7 +67,7 @@ export function countGames(
 			});
 		}
 	}
-	return { games, picks, bans };
+	return { games, picks, bans, drafting };
 }
 
 /** What the games of a patch say of a champion in a role. */

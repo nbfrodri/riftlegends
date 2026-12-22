@@ -5,15 +5,15 @@ import {
 	type PatchReason,
 	ROLES,
 } from "@rift-legends/contracts";
-import { roundHalfEven } from "../math/int";
+import { clamp, roundHalfEven } from "../math/int";
 import { int, pick, weighted } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
 import { type Candidate, patchCandidates } from "./patch-candidates";
 import type { PatchStats } from "./patch-stats";
-import { byRole, type MetaState, tierCountsIn } from "./power";
-import { powerLadder } from "./power-ladder";
+import { byRole, type MetaState, patchZero, tierCountsIn } from "./power";
+import { reorder } from "./power-order";
 
 // The patches of a career (plan 18, §4): each one nerfs what dominated the
 // games since the last one, buffs what nobody played and adjusts a few more.
@@ -23,7 +23,7 @@ const MIN_CHANGES = 8;
 const MAX_CHANGES = 14;
 /** Changes for dominance or oblivion, in ten (plan 18, decision 5). */
 const TARGETED_IN_TEN = 7;
-/** Smallest change, in tier steps; the largest one is `MAX_PATCH_STEP`. */
+/** Smallest step a champion is sent, in tier steps; the largest, `MAX_PATCH_STEP`. */
 const MIN_STEP = 5000;
 
 export interface PatchInput {
@@ -107,23 +107,35 @@ export function applyPatch(
 ): Patch {
 	const patch = meta.patch + 1;
 	const rng = patchRng(careerSeed, patch);
-	const power = byRole((role) => new Map(meta.power[role]));
-	const lastChange = byRole((role) => new Map(meta.lastChange?.[role]));
-	const ladders = byRole((role) =>
-		powerLadder(meta.power[role], tierCountsIn(champions, role)),
-	);
-	const changes: PatchChange[] = [];
-	for (const chosen of choose(rng, patchCandidates(meta, stats, champions))) {
-		const { champion, role, reason, presence, picks, wins } = chosen;
+	const wanted = byRole(() => new Map<string, number>());
+	const chosen = choose(rng, patchCandidates(meta, stats, champions));
+	for (const candidate of chosen) {
 		const size = int(rng, MIN_STEP, MAX_PATCH_STEP);
-		const moved = ladders[role].move(champion, directionOf(rng, chosen) * size);
-		if (!moved) continue;
-		power[role].set(champion, moved.power);
+		wanted[candidate.role].set(
+			candidate.champion,
+			directionOf(rng, candidate) * size,
+		);
+	}
+	const start = patchZero(champions).power;
+	const moved = byRole((role) =>
+		reorder(
+			meta.power[role],
+			[...start[role].values()],
+			tierCountsIn(champions, role),
+			wanted[role],
+		),
+	);
+	const lastChange = byRole((role) => new Map(meta.lastChange?.[role]));
+	const changes: PatchChange[] = [];
+	for (const { champion, role, reason, presence, picks, wins } of chosen) {
+		const step = moved[role].steps.get(champion);
+		if (step === undefined) continue;
 		lastChange[role].set(champion, patch);
 		changes.push({
 			champion,
 			role,
-			step: moved.step,
+			// A whole tie or a tier with few places can be further than the limit.
+			step: clamp(step, -MAX_PATCH_STEP, MAX_PATCH_STEP),
 			reason,
 			presence,
 			picks,
@@ -132,7 +144,7 @@ export function applyPatch(
 	}
 	changes.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 	return {
-		meta: { patch, power, lastChange },
+		meta: { patch, power: byRole((role) => moved[role].power), lastChange },
 		fact: { type: "meta.patched", patch, day, changes },
 	};
 }

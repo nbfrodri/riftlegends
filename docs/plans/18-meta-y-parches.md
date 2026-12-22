@@ -137,7 +137,7 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 
 1. **Estadísticas del parche:** presencia y tasa de victoria por campeón y rol en todas las partidas de la carrera desde el parche anterior, de todas las ligas (salen de los hechos de las series).
 2. **Candidatos:** dominantes (presencia o victorias sobre el umbral, con muestra suficiente) para nerf; olvidados (presencia baja) para mejora; más una parte al azar para ajustes ([decisión 5](#9-decisiones-del-usuario-03-12-2026)).
-3. **Elección y tamaño:** del flujo `deriveSeed(seed, SCOPES.metaPatch, parche)`; cada cambio mueve `power` entre `minStep` y `maxStep`, dentro de sus límites.
+3. **Elección y tamaño:** del flujo `deriveSeed(seed, SCOPES.metaPatch, parche)`; cada cambio mueve al campeón entre `minStep` y `maxStep` en el orden de su rol.
 4. **Tiers nuevos** por cupos (M3), hecho `meta.patched` y notas generadas de los cambios (plantillas i18n).
 
 #### Cómo funciona (#994)
@@ -146,18 +146,20 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 
 | Paso | Regla |
 | --- | --- |
-| Partidas | `countGames` suma vetos y partidas acabadas de los hechos, por partes. La presencia por rol reparte los vetos como los picks, igual que el pipeline |
+| Partidas | `countGames` suma de los hechos, por partes, las partidas acabadas con sus vetos; los de un draft a medias esperan a que acabe. La presencia por rol reparte los vetos como los picks, igual que el pipeline |
 | Dominante | Presencia en el rol ≥ 40 %, o victorias ≥ 56 % tras sumar 40 partidas igualadas (así una racha corta no cuenta). En los datos de 2026, por quinto de año, dan de 12 a 16 y de 4 a 10 |
 | Olvidado | Presencia total < 1 % (de 68 a 81 campeones de 173 en esos datos) |
 | Reparto | De 8 a 14 cambios, un rol por campeón. Siete de cada diez, a medias entre nerfs y mejoras; el resto, ajustes. Si falta de un grupo, se completa con los otros |
 | Quién | Al azar. Entre los dominantes pesa cuánto pasan del umbral; en el resto, todos igual |
 | Ajuste | Sube o baja al azar. Sin picks en ese rol, solo sube. Nunca toca a quien domina, tampoco en otro rol |
-| Tamaño | De 0,5 a 1,5 pasos de tier, menos si llega a su límite. `powerLadder` lo convierte en fuerza entre los campeones que tiene alrededor, porque la fuerza es presencia. Por encima del mejor queda un paso libre, para que se le pueda superar |
+| Tamaño | De 0,5 a 1,5 pasos de tier. `reorder` pasa al campeón por delante (o por detrás) de los que tiene a esa distancia, y siempre al menos de uno: un S+ solo en su tier baja un tier entero aunque le toque medio. El hecho guarda lo que se movió de verdad |
+| Escala | Cada puesto del rol conserva la fuerza que tenía en el parche 0, la ocupe quien la ocupe. Si no, los nerfs juntarían las fuerzas (de 4.800 a 724 en 200 parches) y el id acabaría decidiendo el S+. Quien no cambia mantiene su orden y sus empates con los demás; su cifra solo se ajusta a su puesto |
 | Quién cambió | `lastChange` (en `MetaState`) lleva el parche del último cambio; la lectura solo sortea de nuevo esos errores (M21) |
 | Notas | `patchNotes` da por rol la dirección, el motivo y las partidas, sin el tamaño. Los textos i18n llegan con la pantalla (#1000) |
 
 - **Flujo:** la semilla pasa dos veces por `deriveSeed`. Con una sola, dos parches seguidos nunca tenían el mismo número de cambios ([#1927](https://github.com/nbfrodri/riftlegends/issues/1927)).
 - **Vetos:** los registros de las series no los guardan. #999 debe sumar los hechos de cada comando con `countGames` y guardar esa cuenta, con el parche anterior, en su migración.
+- **Paso oculto:** los hechos de un comando llegan enteros a la pantalla. #999 debe quitar `step` de `meta.patched` antes, porque nadie ve la fuerza (decisión 6).
 
 Como la presencia sale de lo que **creen** los equipos y la tasa de victoria de lo que **es**, el bucle se corrige solo: un campeón sobrevalorado tiene mucha presencia y pocas victorias.
 
@@ -199,7 +201,7 @@ paso = (tiers desde D, con D = 1 … S+ = 6) × 10.000 − puesto dentro del tie
 - **Tier leído:** cupos sobre la lectura, igual que el real. La IA sigue viendo tiers, así que la calibración de #468 vale.
 - **Desglose:** `ai.decided` dice que el tier es «según su staff». Las cifras exactas de las partes (real, sesgo y error) solo salen en tests y en la herramienta de depuración, nunca en una vista (M23). #998 y #1000 lo comprueban sobre los DTO que creen.
 - **No se guarda:** se calcula con la semilla de la carrera, así que recargar da la misma. Cambiar de analista a mitad de parche encoge o agranda los mismos errores, no los sortea de nuevo.
-- **Qué es un cambio:** que el parche mueva la **fuerza real** del campeón en ese rol. No lo es cambiar de tier por cupos porque se movió otro, ni un ajuste que no la mueve porque ya estaba en su límite. Cambiar en un rol no toca los demás.
+- **Qué es un cambio:** que el parche elija al campeón en ese rol y lo mueva de puesto. No lo es bajar o subir un puesto, o un tier, porque pasó otro: su fuerza se ajusta al puesto, pero su error no se sortea de nuevo. Cambiar en un rol no toca los demás.
 - **Quién lo guarda:** la lectura recibe `lastChange`, el parche del último cambio por rol y campeón; quien no está no ha cambiado desde el parche 0. Va en `MetaState`: lo pone cada parche (#994) y lo guardará #999. #998 no lo necesita, porque la carrera sigue en el parche 0.
 - **El error ya no se va solo:** por eso pesa más la revelación de los cinco peor leídos (M28b). #999 debe decidir qué pasa con el error de un campeón revelado (por ejemplo, si el staff lo corrige o lo mantiene hasta su próximo cambio).
 
@@ -246,7 +248,7 @@ Lo construye #1000 en **Meta** (y el tier, también en el pool y la ficha de cam
 
 | Pieza | Ubicación |
 | --- | --- |
-| Fuerza, tiers y parches | `packages/core/meta/power.ts`, `tiers.ts` (también lo usa el pipeline), `patch-stats.ts`, `patch-candidates.ts`, `power-ladder.ts`, `patch.ts`, `notes.ts` |
+| Fuerza, tiers y parches | `packages/core/meta/power.ts`, `tiers.ts` (también lo usa el pipeline), `patch-stats.ts`, `patch-candidates.ts`, `power-order.ts`, `patch.ts`, `notes.ts` |
 | Estilos y deriva | `packages/core/meta/region-style.ts`, `tools/data-pipeline/region-styles.ts` |
 | Lectura | `packages/core/meta/reading.ts`, `tier-steps.ts` (pasos de tier) y `analysis.ts` (calidad de análisis) |
 | Contratos | `packages/contracts/meta/` (hechos y vistas) |
@@ -310,7 +312,7 @@ Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997, que van en 
 
 Con análisis 50, cada partida oficial da 0,1 de avance; con 0, 0,05; con 100, 0,15.
 
-**S+ sin calibrar:** con partidas sorteadas a partir de los tiers (no con la IA), en tres carreras de 50 parches hay rachas en S+ de hasta 34 parches, aunque la mayoría duran 4 o menos. Un nerf de medio tier no siempre saca del S+. Se mide y ajusta con los drafts reales de la carrera, en #999. Lo que más las acortó en esa prueba, sin llegar al objetivo, fue que un nerf quite al menos un tier y que caiga antes quien está más arriba.
+**S+ sin calibrar:** con partidas sorteadas a partir de los tiers (no con la IA), en tres carreras de 50 parches, 93 de 313 rachas en S+ pasan de 4 parches y la más larga llega a 36. Los nerfs de más de un tier sacan del S+ siempre (101 de 101); los de un tier o menos al mejor del rol, la mitad de las veces (100 de 197). Lo que más pesa es que hay unos 15 dominantes para unos 4 nerfs por parche. Se mide y ajusta con los drafts reales de la carrera, en #999.
 
 Los de la lectura son constantes de `reading.ts` (#997): `rules.meta` no existe aún en el contenido, y añadirlo cambia su versión. Si M16 o M25 los mueven, #998 decide si pasan al contenido.
 

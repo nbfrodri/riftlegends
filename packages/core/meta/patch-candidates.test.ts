@@ -18,7 +18,7 @@ const champions = [
 	champion("a", "mid"),
 	champion("b", "mid"),
 	champion("c", "mid", "top"),
-	champion("d", "mid"),
+	champion("d", "mid", "top"),
 ];
 
 /** 200 games where each champion has `[picks, wins, bans]` in mid. */
@@ -36,6 +36,7 @@ const stats = (
 				)
 			: new Map(),
 	),
+	drafting: [],
 	bans: new Map(Object.entries(mid).map(([id, [, , bans]]) => [id, bans])),
 });
 const find = (
@@ -90,7 +91,7 @@ describe("the candidates of a patch", () => {
 		const found = find({ a: [1, 0, 0], b: [1, 1, 1], d: even });
 		// `c` plays two roles and neither was seen.
 		expect(found.forgotten).toEqual(["c top", "a mid", "c mid"]);
-		expect(found.others).toEqual(["b mid", "d mid"]);
+		expect(found.others).toEqual(["d top", "b mid", "d mid"]);
 	});
 
 	it("does not forget who is played in one region only", () => {
@@ -141,6 +142,6 @@ describe("the candidates of a patch", () => {
 		const found = find({}, 0);
 		expect(found.dominant).toEqual([]);
 		expect(found.forgotten).toEqual([]);
-		expect(found.others).toHaveLength(5);
+		expect(found.others).toHaveLength(6);
 	});
 });

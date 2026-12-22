@@ -14,8 +14,9 @@ export const MAX_PATCH_STEP = 15_000;
 const count = z.int().min(0);
 
 /**
- * A change of the true power of a champion in a role. Its `step` is hidden
- * from the player (plan 18, decision 6): a view carries its direction only.
+ * A change of the true power of a champion in a role. Its `step` is what it
+ * moved on its own, before the other changes of the role; it is hidden from
+ * the player (plan 18, decision 6): a view carries its direction only.
  */
 export const patchChange = z
 	.strictObject({

@@ -79,7 +79,7 @@ describe("patch after patch", () => {
 		// Only what the other changes of the role add is left.
 		misses.sort((a, b) => a - b);
 		expect(misses.length).toBeGreaterThan(300);
-		expect(misses[idiv(misses.length, 2)]).toBeLessThan(2500);
+		expect(misses[idiv(misses.length, 2)]).toBeLessThan(1000);
 	});
 
 	it.each([
