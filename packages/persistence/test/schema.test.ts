@@ -59,11 +59,11 @@ describe("schema v1", () => {
 		// content copy (#1614); v18, the early fade in its rules (#354); v19,
 		// the chances of the plays in them (#1347); v20, the drake effects in
 		// them (#911, #912); v21, the objective gold of patch 26.1 (#893) and
-		// how often the baron is taken (#1254). Older builds reject the new
-		// fields.
-		expect(SCHEMA_VERSION).toBe(21);
+		// how often the baron is taken (#1254); v22, how often a won lane kills
+		// (#540). Older builds reject the new fields.
+		expect(SCHEMA_VERSION).toBe(22);
 		expect(loaded.meta).toEqual({
-			schemaVersion: 21,
+			schemaVersion: 22,
 			...meta,
 			gameDate: "2026-01-02",
 		});
