@@ -8,6 +8,8 @@ Planes: [06, reglas](../archive/plans/06-reglas-de-draft.md), [07, IA de draft](
 
 En la carrera, en Torneo y al configurar un draft rápido ves tus opciones de ganar la serie. El juego simula la serie muchas veces, sin conocer el resultado real, y tu analista te da un rango: «55–70 %». Cuanto mejor es, más estrecho es el rango. Sin analista solo verás «Favorito», «Igualado» o «No favorito».
 
+El color ayuda a leerlo: verde si eres favorito, blanco si está igualado y rojo si lo es el rival; más intenso, más claro.
+
 Es una probabilidad: con un 55–70 % también se pierden series. En un Bo5 sale antes un rango provisional, con «Calculando», que se estrecha hasta el definitivo.
 
 ## Antes del draft: lado y orden
@@ -129,6 +131,6 @@ Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugie
 | Objetivos | Dragones, Equilibrado, Barón |
 | Riesgo | Seguro (menos vuelcos para los dos), Equilibrado, Arriesgado (más premio y más formas de perder) |
 
-Abajo ves tu probabilidad de ganar **este mapa** antes y después del draft, por ejemplo de 50–65 % a 60–75 %: «El draft te favorece». Si el rango no se mueve, «El draft no cambia mucho». Al cambiar los roles o el plan se recalcula la segunda.
+Abajo ves tu probabilidad de ganar **este mapa** antes y después del draft, por ejemplo de 50–65 % a 60–75 %: «El draft te favorece». Si se mueve menos de 10 puntos, «El draft no cambia mucho». Al cambiar los roles o el plan se recalcula la segunda.
 
 Siguiente: [composiciones](composiciones.md) y [cómo se decide una partida](partida.md).
