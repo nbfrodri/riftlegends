@@ -1,7 +1,30 @@
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { flagBaselineOffset } from "./flag-baseline";
 import { hoverTooltip } from "./hover";
 import { measureCard } from "./player-card-fit";
+
+/**
+ * Watches the scroll area of `card` in every frame. The returned function
+ * stops and gives each state it was in: "fits", or the sizes that did not.
+ */
+async function recordScrollAreas(card: Locator) {
+	const states = await card.evaluateHandle((element) => {
+		const seen = new Set<string>();
+		const watch = () => {
+			const { scrollWidth, clientWidth, scrollHeight, clientHeight } = element;
+			seen.add(
+				scrollWidth > clientWidth || scrollHeight > clientHeight
+					? `${scrollWidth}x${scrollHeight} in ${clientWidth}x${clientHeight}`
+					: "fits",
+			);
+			if (element.isConnected) requestAnimationFrame(watch);
+		};
+		watch();
+		return seen;
+	});
+	return () => states.evaluate((seen) => [...seen]);
+}
 
 test.describe("with the fictional set (test seam)", () => {
 	test.use({ appEnv: { RIFT_E2E_CONTENT: "fictional" } });
@@ -323,6 +346,52 @@ test.describe("with the real content", () => {
 		appEnv: { RIFT_E2E_CONTENT: "real" },
 		seedAssetCache: true,
 	});
+
+	for (const [width, height] of [
+		[1280, 720],
+		[1366, 768],
+	] as const)
+		test(`the card stays still while it compares at ${width}x${height}`, async ({
+			appWindow,
+		}) => {
+			await appWindow.setViewportSize({ width, height });
+			await appWindow
+				.getByRole("button", { name: "Continue", exact: true })
+				.click();
+			await appWindow
+				.getByRole("navigation", { name: "Main menu" })
+				.getByRole("button", { name: "Database" })
+				.click();
+			await appWindow.getByRole("row", { name: /\bChovy\b/ }).click();
+			const card = appWindow.getByRole("dialog", {
+				name: "Player card: Chovy",
+			});
+			await expect(card).toBeVisible();
+			await appWindow.evaluate(() => document.fonts.ready);
+			// The popups of the card must never widen its scroll area: a scrollbar
+			// that comes and goes moves all of it (#1934).
+			const recorded = await recordScrollAreas(card);
+
+			await card.getByRole("combobox", { name: "Compare with" }).click();
+			await expect(
+				appWindow.getByRole("group", { name: "Similar level" }),
+			).toBeVisible();
+			await appWindow
+				.getByRole("combobox", { name: "Search player" })
+				.fill("a");
+			await appWindow.getByRole("option").nth(1).click();
+			await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
+			await expect(appWindow.getByRole("option")).toHaveCount(0);
+			// The label nearest the right edge has its tooltip past the card.
+			const axes = card.locator('[data-slot="radar-axis"]');
+			const rights = await axes.evaluateAll((labels) =>
+				labels.map((label) => label.getBoundingClientRect().right),
+			);
+			await axes.nth(rights.indexOf(Math.max(...rights))).hover();
+			await expect(card.locator('[data-slot="tooltip-content"]')).toBeVisible();
+
+			expect(await recorded()).toEqual(["fits"]);
+		});
 
 	for (const spanish of [false, true])
 		test.describe(spanish ? "Spanish staff" : "English staff", () => {
