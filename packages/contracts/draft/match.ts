@@ -189,6 +189,8 @@ export const DRAKES = [
 ] as const;
 export type Drake = (typeof DRAKES)[number];
 
+const finisher = z.strictObject({ role: z.enum(MATCH_ROLES), gold: position });
+
 export const matchEventFact = {
 	game: position,
 	minute: position,
@@ -303,6 +305,20 @@ export const matchEventFact = {
 	 * a siege, and the ones left as the tower falls (plan 45, #1395, #1397).
 	 */
 	plates: perSide(z.int().nonnegative()).optional(),
+	/**
+	 * Who killed the objective of a pit and the gold it paid him alone, by
+	 * side; the rest is the five players' (#893). A split of the grubs has one
+	 * on each side. None for a side with its five players down, and absent in
+	 * older logs.
+	 */
+	finishers: z
+		.strictObject({
+			blue: finisher.optional(),
+			red: finisher.optional(),
+		})
+		.optional(),
+	/** Gold of the first tower of the game over any other (#893); part of `gold`. */
+	firstTower: z.int().positive().optional(),
 	/** A dragon's element (plan 35, #910); absent in older logs. */
 	drake: z.enum(DRAKES).optional(),
 	/** The opposing jungler took the objective from the side controlling the pit. */
@@ -354,6 +370,8 @@ export const matchEndedFact = {
 const rating = z.int().min(0).max(100);
 const stat = z.int().min(0).max(10);
 const seconds = position;
+/** Gold of an objective: its killer's own, and the global one of each player (#893). */
+const pitGold = z.strictObject({ killer: position, each: position });
 const timer = z.strictObject({ first: seconds, respawn: seconds });
 const perRole = <T extends z.ZodType>(item: T) =>
 	z.strictObject({
@@ -435,6 +453,7 @@ const edgePoints = z.int().min(0).max(100_000_000);
 /** What a trait or a tempo moves a chance by, per 10,000 of it. */
 const shift = z.int().min(-10_000).max(10_000);
 
+const baronSpans = z.tuple([share, share, share]);
 /**
  * How often the plays of a map happen and what decides them (#1347; plan 35
  * and plan 45). Chances are per 10,000.
@@ -446,6 +465,22 @@ const plays = z.strictObject({
 	 * 2026 pros leave each one up (`timelines.json`, K35 `dragonWait`).
 	 */
 	dragon: z.strictObject({ first: share, later: share }),
+	/**
+	 * The baron, from 20:00 to 25:00, to 30:00 and from there on (#1254; K35
+	 * `baron`): chance in a whole minute that the first and the rest are
+	 * contested without a won fight, and that the winner of a fight goes for the
+	 * one that is up by the players he has up over the rival (1, 2 and 3 or
+	 * more), apart with the rival's base open.
+	 */
+	baron: z.strictObject({
+		first: baronSpans,
+		later: baronSpans,
+		afterFight: z.strictObject({
+			first: z.tuple([baronSpans, baronSpans, baronSpans]),
+			later: z.tuple([baronSpans, baronSpans, baronSpans]),
+			open: baronSpans,
+		}),
+	}),
 	grub: z.strictObject({
 		/** Chance that they are contested in a whole minute they are up (K67). */
 		contest: share,
@@ -733,12 +768,14 @@ export const matchContent = z
 				 */
 				rebuiltNexusTower: position,
 				inhibitor: position,
-				/** Per grub, for the whole team. */
-				grub: position,
-				dragon: position,
-				herald: position,
-				baron: position,
-				elder: position,
+				/** What the first tower of the game pays over any other (#893). */
+				firstTower: z.int().positive(),
+				/** Each of the three grubs. */
+				grub: pitGold,
+				dragon: pitGold,
+				herald: pitGold,
+				baron: pitGold,
+				elder: pitGold,
 			}),
 			/** Gold of a full build per player: above it gold helps little (G3). */
 			fullBuildGold: z.int().min(1),
