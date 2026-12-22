@@ -213,7 +213,7 @@ Todas las recomendaciones, aprobadas por el usuario.
 ## 8. Ampliación: valor de mercado y precio de traspaso (#1670)
 
 - **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8.8](#88-decisiones-del-usuario-16-12-2026); troceado en [§8.7](#87-troceado). Issue [#1670](https://github.com/nbfrodri/riftlegends/issues/1670), pedido por el usuario el 16-12. Va antes de los pasos de este plan y del [plan 17](17-decisiones-de-jugadores.md) que leen el valor (#1608–#1613, #1614–#1620).
-- **Depende de:** curvas de edad y pico propio ([plan 16](16-curvas-de-edad.md)), puestos y nivel del staff ([plan 29](29-staff.md)), nivel de la liga de la reputación ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)), nota por rol (#348) y palmarés de las proyecciones ([plan 13](13-persistencia.md), #731). Los rangos encajan con el ojeo del [plan 19](19-scouting.md).
+- **Depende de:** curvas de edad y pico propio ([plan 16](16-curvas-de-edad.md)), puestos y nivel del staff ([plan 29](29-staff.md)), nota por rol (#348) y palmarés de las proyecciones ([plan 13](13-persistencia.md), #731). Los rangos encajan con el ojeo del [plan 19](19-scouting.md).
 - **Ya decidido y no se reabre:** dólares enteros (§3); con contrato se negocia con el club y pagar el buyout fuerza la salida (IDEA §7); lo no medido se estima y se marca (22-11); la evolución por edad no tiene azar y el pico propio está oculto ([plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026), D2 y D4); lo ajeno se ve como rango ([plan 19](19-scouting.md#7-decisiones-del-usuario-16-12-2026), P1); el nivel del director deportivo es la media de Comunicación, Reputación y Análisis (P4).
 
 El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los traspasos llevan `fee`, pero nada decía cómo se calculan. Esta ampliación define tres números. Cambia lo que pedía el issue: los años de contrato no entran en el valor, solo en el precio de traspaso ([P7](#88-decisiones-del-usuario-16-12-2026)).
@@ -239,11 +239,11 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | --- | --- | --- |
 | V1 | **Puro y determinista:** misma persona, mismo estado y misma semilla de carrera dan el mismo valor en dólares enteros; calcularlo no mueve ningún flujo de RNG (propiedad) | Linux y Windows: mismos bytes |
 | V2 | **Monótono en el nivel:** a igual resto, más nivel nunca baja el valor (fast-check) | De 99 a 100; nivel 0 |
-| V3 | **Monótono en la liga, la forma y los títulos:** más nivel de liga, mejor forma o más títulos nunca bajan el valor (fast-check) | Liga de nivel 0; sin series en la temporada |
+| V3 | **Monótono en la liga, la forma y los títulos:** una liga que paga más, mejor forma o más títulos nunca bajan el valor (fast-check) | La liga que menos paga; sin series en la temporada; una liga sin factor es un error, nunca 1,0 |
 | V4 | **Edad frente a su curva:** a igual nivel, quien según el plan 16 va a subir vale lo mismo o más que quien va a bajar; más ética de trabajo nunca baja el valor (fast-check) | 17 años con ética 100; 32 años con ética 0 |
 | V5 | **El pico oculto cuenta:** el mismo jugador vale distinto en dos carreras solo si su pico propio o sus hechos cambian; el pico sale de `agePeak` y no de un flujo nuevo | Pico −2 y +2 con el mismo nivel |
 | V6 | **El desglose suma el valor:** base, edad, liga, rol, forma, títulos y el ajuste a los límites suman exactamente el valor | Todo en el mínimo |
-| V7 | **Límites:** el valor está entre el mínimo y el máximo de §8.2; con las entradas máximas no hay desbordamiento (enteros seguros) | Nivel 100, liga 10.000, forma y títulos al tope |
+| V7 | **Límites:** el valor está entre el mínimo y el máximo de §8.2; con las entradas máximas no hay desbordamiento (enteros seguros) | Nivel 100, la liga que más paga, forma y títulos al tope |
 | V8 | Rol: con los factores por rol iguales, dos jugadores iguales salvo el rol valen lo mismo | Factores como datos en `contracts` |
 | V9 | **Rendimiento:** valorar todo el contenido (≈ 1.500 jugadores) cuenta una pasada por jugador y dos años proyectados, sin repetir la proyección | Medido por conteo, no por reloj |
 | V10 | **Añadir el valor no cambia ninguna partida:** mismos hechos; ni `SIM_VERSION` ni goldens cambian | Golden de la semilla 42 y de la temporada real |
@@ -275,7 +275,7 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | --- | --- | --- |
 | H5 | El valor no se guarda: sale del estado y los hechos; el buyout se guarda en el contrato al firmar y el `fee` en `market.transferred` | Abrir, jugar y reabrir da lo mismo |
 | H6 | Las carreras guardadas reciben el buyout de sus contratos con la regla de T5 al migrar (H4 de este plan), sin tocar sus hechos | Carrera del esquema v2 |
-| M2 | **Bandas de la escala (grupo lento), al empezar una carrera real:** valor del 1 % más alto de LCK y LPL entre 3 y 8 M$; el mejor de su rol en LCS o LEC entre 1 y 3 M$; mediana de los titulares de LCK, LPL, LEC y LCS entre 0,3 y 1 M$; medianas por liga en el orden LCK y LPL ≥ LEC y LCS ≥ LCP ≥ CBLOL | Contenido ficticio: solo el orden |
+| M2 | **Bandas de la escala (grupo lento), al empezar una carrera real:** valor que abre el 1 % más alto de LCK y LPL juntas entre 3 y 8 M$; el mejor de cada rol entre LEC y LCS juntas, de 1 a 3 M$; mediana de los titulares de LCK, LPL, LEC y LCS juntas entre 0,3 y 1 M$; medianas de cada liga en el orden LCK y LPL ≥ LEC y LCS ≥ LCP ≥ CBLOL. Se cumple con cada una de 20 semillas de carrera, sin forma ni títulos ([medidas](#medidas-de-m2-1678)) | Contenido ficticio: tiene una sola liga, así que su orden no comprueba nada |
 | M3 | **Bandas de 10 temporadas IA contra IA** con varias semillas: la mediana del valor de cada liga no se aleja más de un 30 % de la inicial, y los traspasos pagados en cada ventana (mediana y P99) quedan en la banda de M2 | Ventana sin traspasos |
 
 #### UI (`apps/desktop`)
@@ -299,13 +299,25 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 
 | Parte | Regla (valores de partida, a calibrar con M2 y M3) |
 | --- | --- |
-| **Base** | Tabla por nivel con interpolación lineal entera: 50 → 20.000 $; 60 → 80.000; 70 → 300.000; 75 → 550.000; 80 → 900.000; 85 → 1,5 M; 90 → 2,5 M; 95 → 4 M; 100 → 6 M. Por debajo de 50, 20.000 $ (el mínimo) |
+| **Base** | Tabla por nivel con interpolación lineal entera: 50 → 22.000 $; 60 → 88.000; 70 → 330.000; 75 → 605.000; 80 → 990.000; 85 → 1,65 M; 90 → 2,75 M; 95 → 4,4 M; 100 → 6,6 M. Por debajo de 50, 22.000 $. Un 10 % más que la tabla de partida, para cumplir M2 (#1678) |
 | **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve. El nivel de cada año sale de todo el cambio desde hoy, redondeado una vez: redondear año a año, como la carrera, podía hacer valer menos a un jugador mejor (#1674) |
-| **Liga** | `0,3 + 0,7 × nivel de la liga / 10.000`, con el nivel de la liga de la reputación (plan 14 §6). Corrige que el nivel sea relativo a rol y liga ([plan 16 §8](16-curvas-de-edad.md#8-riesgos)) |
+| **Liga** | Factor fijo por liga según lo que paga ([tabla](#factor-de-la-liga), [P12](#88-decisiones-del-usuario-16-12-2026)). No cambia si la liga se hace más fuerte o más débil durante la carrera |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
 | **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
 | **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones |
 | **Límites** | Mínimo 20.000 $; máximo 10 M$ |
+
+##### Factor de la liga
+
+| Ligas | Factor | De dónde sale |
+| --- | --- | --- |
+| LCK, LPL | 1,0 | Las que más pagan; estimado, sin cifras públicas |
+| LEC, LCS | 0,9 | Sueldos y traspasos publicados de §8.4 |
+| LCP, CBLOL | 0,6 | Estimado: el máximo que aprobó el usuario para las dos. Comparten factor porque ninguna cifra pública dice cuál paga más; el nivel de sus jugadores ya separa sus valores |
+| Segundas divisiones | Un cuarto del de su liga top: LCK CL 0,25; LFL, LES, PRM, TCL, NACL y LRN 0,225; CD, LRS, VCS, LJL y PCS 0,15 | Estimado: la misma parte que sus topes y mínimos de sueldo ([plan 53 §4.4](53-segundas-divisiones-y-leyendas.md#44-academias-decidido-du3)) |
+| Liga del contenido ficticio | 1,0 | Es su única liga |
+
+Una liga sin factor es un error, y un test comprueba que lo tienen todas las del contenido empaquetado. Antes el factor salía del nivel de la liga (`0,3 + 0,7 × nivel`). No servía para M2: la LCS queda por debajo de la LCP en nivel de liga y en nivel de sus titulares, aunque paga más.
 
 **Contrato fuera del valor** ([P7](#88-decisiones-del-usuario-16-12-2026)): el valor dice lo que vale la persona; los años que quedan solo cambian el precio de traspaso. Así el factor `money` del plan 17 compara sueldos con un número que no depende del club actual.
 
@@ -372,8 +384,30 @@ Los traspasos de LoL casi nunca se publican. Se usan las pocas cifras publicadas
 | Sueldo medio en la LEC (2019) | Unos 250.000 € al año, según el fundador de H2K | [ESPN](https://www.espn.com/gaming/story/_/id/27668371) | Orden de las ligas (M2) |
 | Global Contract Database de Riot | Fecha de fin de contrato pública de LCK, LPL, LEC, LCS, CBLOL y LCP | [Sheep Esports](https://sheepesports.com/articles/league-of-legends-the-global-contract-database/en) | Años que quedan (T5), junto a Leaguepedia |
 
-- **Fuera:** cifras de rumores sin confirmar o desmentidas (traspasos de la LPL de 2019, un buyout de 3 M€ en la LCS de 2026). Sin cifras públicas de la LCK, la LPL, la LCP ni el CBLOL: su escala sale del factor de liga y se marca como estimada.
+- **Fuera:** cifras de rumores sin confirmar o desmentidas (traspasos de la LPL de 2019, un buyout de 3 M€ en la LCS de 2026). Sin cifras públicas de la LCK, la LPL, la LCP ni el CBLOL: su factor de liga se marca como estimado en los datos.
 - **Moneda:** cifras en euros o yuanes se pasan a dólares al cambio del año de la noticia, solo para fijar bandas.
+
+#### Medidas de M2 (#1678)
+
+Al empezar una carrera real (contenido del 22-12-2026), del menor al mayor de 20 semillas. El margen es lo que le falta a la peor semilla para salir de la banda.
+
+| Cifra | Antes | Ahora | Banda | Margen |
+| --- | --- | --- | --- | --- |
+| 1 % más alto de LCK y LPL | 2,78–2,95 M$ | 3,52–3,74 M$ | 3–8 M$ | 17 % |
+| Mejor top de LEC y LCS | 0,92–0,98 M$ | 1,45–1,55 M$ | 1–3 M$ | 45 % |
+| Mejor jungla | 1,11–1,19 M$ | 1,75–1,88 M$ | 1–3 M$ | 37 % |
+| Mejor mid | 1,28–1,32 M$ | 2,01–2,08 M$ | 1–3 M$ | 31 % |
+| Mejor ADC | 0,98–1,11 M$ | 1,55–1,75 M$ | 1–3 M$ | 42 % |
+| Mejor support | 0,72–0,79 M$ | 1,13–1,25 M$ | 1–3 M$ | 13 % |
+| Mediana de titulares de las cuatro ligas | 599.000–621.000 $ | 862.000–887.000 $ | 0,3–1 M$ | 11 % |
+
+| Mediana de titulares | LCK | LPL | LEC | LCS | LCP | CBLOL |
+| --- | --- | --- | --- | --- | --- | --- |
+| Miles de $ | 1.298–1.342 | 1.056–1.122 | 695–752 | 470–478 | 341–371 | 179–186 |
+
+En el orden de las ligas, el paso más justo es LCS sobre LCP: un 27 % en la peor semilla.
+
+- **Hay que medir M2 otra vez** cuando [#1721](https://github.com/nbfrodri/riftlegends/issues/1721) lleve los títulos reales a la carrera: suben hasta un 25 % el valor de quien los ganó.
 
 ### 8.5 Riesgos
 
@@ -403,7 +437,7 @@ Issues del milestone de la Fase 6, en el tablero.
 | — | [#1613](https://github.com/nbfrodri/riftlegends/issues/1613) (paso 6 de §4): buyout de los contratos migrados | H6 | Como estaba, tras #1609 |
 | 3 | [#1676](https://github.com/nbfrodri/riftlegends/issues/1676) `feat(core)`: market value range from the analyst or sporting director | R1–R5 | Tras 1 y [#1600](https://github.com/nbfrodri/riftlegends/issues/1600); el director entra con [#1621](https://github.com/nbfrodri/riftlegends/issues/1621) |
 | 4 | [#1677](https://github.com/nbfrodri/riftlegends/issues/1677) `feat(desktop)`: market value range in player and staff cards and the market | U6–U8 | Tras 2 y 3; junto a [#1620](https://github.com/nbfrodri/riftlegends/issues/1620) y [#1622](https://github.com/nbfrodri/riftlegends/issues/1622) |
-| 5 | [#1678](https://github.com/nbfrodri/riftlegends/issues/1678) `test(calibration)`: market value scale bands | M2, M3 | M2 tras 1; M3 tras 2 y [#1619](https://github.com/nbfrodri/riftlegends/issues/1619) |
+| 5 | [#1678](https://github.com/nbfrodri/riftlegends/issues/1678) `test(calibration)`: market value scale bands | M2, M3 | M2, hecha; M3 tras 2 y [#1619](https://github.com/nbfrodri/riftlegends/issues/1619) |
 
 ### 8.8 Decisiones del usuario (16-12-2026)
 
@@ -416,3 +450,4 @@ Todas las recomendaciones, aprobadas por el usuario.
 | P9 | ¿Quién estima el rango que ve el usuario? | **El mejor entre el analista** (Detectar talento) **y el director deportivo** (su nivel) |
 | P10 | ¿El staff tiene precio de traspaso? | **Solo buyout**: para llevarte a alguien con contrato pagas su cláusula |
 | P11 | ¿Los sueldos estimados de C3 salen del valor? | **Sí**: sueldo estimado = valor × parte salarial de su liga, una sola fuente |
+| P12 | ¿De qué sale el factor de la liga? (22-12-2026, #1678) | **De lo que paga cada liga**, un número fijo: LCK y LPL 1,0, LEC y LCS 0,9, LCP y CBLOL como mucho 0,6; y todos los valores, un 10 % más. Sustituye al factor por nivel de la liga |
