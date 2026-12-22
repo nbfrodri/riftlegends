@@ -1,7 +1,13 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Projections } from "@rift-legends/core";
-import { readHistory, readHonours } from "./history";
-import { pairRow, playerRow, teamRow, trajectoryOf } from "./projection-rows";
+import { readHistory, readHonours, readPlacings } from "./history";
+import {
+	managerOf,
+	pairRow,
+	playerRow,
+	teamRow,
+	trajectoryOf,
+} from "./projection-rows";
 import { readRanking } from "./ranking";
 
 // What the store reads from the projection tables, validated row by row.
@@ -24,6 +30,31 @@ const readTrajectory = (db: DatabaseSync) =>
 		.prepare("SELECT row FROM projections_trajectory ORDER BY seq")
 		.all()
 		.map((row) => trajectoryOf(String(row.row)));
+
+/** Who took and lost each AI club, in the order of the facts (#1762). */
+export const readManagers = (db: DatabaseSync) =>
+	db
+		.prepare("SELECT row FROM projections_managers ORDER BY seq")
+		.all()
+		.map((row) => managerOf(String(row.row)));
+
+/** The rows the trajectory of the AI manager `manager`, now at `team`, is told from. */
+export function readManagerRows(
+	db: DatabaseSync,
+	manager: string,
+	team: string | null,
+) {
+	const managers = readManagers(db);
+	const clubs = managers.flatMap((row) =>
+		row.kind !== "season" && row.manager === manager ? [row.team] : [],
+	);
+	const teams = new Set([...clubs, ...(team === null ? [] : [team])]);
+	return {
+		managers,
+		placings: readPlacings(db, [...teams]),
+		honours: readHonours(db),
+	};
+}
 
 const PLAYER_ORDER = "year, competition, player, role, champion";
 
@@ -69,6 +100,7 @@ export const readTrajectoryRows = (db: DatabaseSync) => ({
 export function readProjections(db: DatabaseSync): Projections {
 	return {
 		...readTrajectoryRows(db),
+		managers: readManagers(db),
 		...readHistory(db),
 		...readRanking(db),
 		players: db

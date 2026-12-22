@@ -1,5 +1,9 @@
 import { seriesSummary, statSums, teamStatSums } from "@rift-legends/contracts";
-import type { ProjectionContext, TrajectoryRow } from "@rift-legends/core";
+import type {
+	ProjectionContext,
+	Projections,
+	TrajectoryRow,
+} from "@rift-legends/core";
 import { z } from "zod";
 import { rankingContext } from "./ranking";
 
@@ -100,3 +104,22 @@ const trajectoryRow = z.discriminatedUnion("kind", [
 ]);
 export const trajectoryOf = (json: string): TrajectoryRow =>
 	trajectoryRow.parse(JSON.parse(json));
+
+const managerRow = z.discriminatedUnion("kind", [
+	z.strictObject({
+		kind: z.literal("season"),
+		position: z.int(),
+		year: z.int(),
+	}),
+	z.strictObject({
+		kind: z.enum(["hired", "left"]),
+		position: z.int(),
+		year: z.int(),
+		day: z.int(),
+		team: z.string(),
+		manager: z.string(),
+		reason: z.enum(["sacked", "replaced"]).nullable(),
+	}),
+]);
+export const managerOf = (json: string): Projections["managers"][number] =>
+	managerRow.parse(JSON.parse(json));

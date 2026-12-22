@@ -11,6 +11,7 @@ import { CareerEntryProvider } from "./careers/career-entry";
 import { CareerHome, parseCareerSearch } from "./careers/career-home";
 import { CareerLayout } from "./careers/career-layout";
 import { LoadScreen } from "./careers/load-screen";
+import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
 import { SquadScreen } from "./careers/squad-screen";
 import { TrajectoryScreen } from "./careers/trajectory";
@@ -169,6 +170,15 @@ const careerTrajectoryRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "trayectoria",
 	component: TrajectoryScreen,
+});
+
+const careerManagerRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "manager/$manager",
+	component: function Manager() {
+		const { manager } = careerManagerRoute.useParams();
+		return <ManagerScreen key={manager} manager={manager} />;
+	},
 });
 
 // The career's session answers them with its copy of the content (K2).
@@ -339,6 +349,7 @@ const routeTree = rootRoute.addChildren([
 		careerTeamRoute,
 		careerSquadRoute,
 		careerTrajectoryRoute,
+		careerManagerRoute,
 		careerMarketRoute,
 		careerChampionsRoute,
 		careerDatabaseRoute,
