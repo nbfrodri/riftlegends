@@ -2244,7 +2244,7 @@ E24, 22-12-2026, `SIM_VERSION` **72**.
 | Primera torre de la partida | Sin extra | 300 más, a partes iguales |
 | Quién lo mata | No se decía | El jungla (el smite); si no está libre, ADC, mid, top o support. Con los cinco en otra pelea, uno que siga en pie. Un muerto nunca: con los cinco muertos, esa parte no se paga |
 | Barón sin pelea | 25 % por minuto desde el 20:00 | La tasa pro por tramo (20:00, 25:00 y 30:00), el primero aparte del resto. Mientras el ganador de la última pelea tiene más vivos (60 s como mucho), cero: ahí cuenta la cuota de abajo |
-| Barón tras ganar una pelea | Siempre que estaba libre | La cuota pro de lo que toma el ganador, por tramo y vivos de ventaja en ese momento, el primero aparte del resto; con la base rival abierta, otra más baja |
+| Barón tras ganar una pelea | Siempre que estaba libre | La cuota pro de lo que toma el ganador, por tramo y vivos de ventaja en ese momento, el primero aparte del resto; con la base rival abierta, otra: con dos o más vivos de ventaja, bastante más baja |
 | Empuje con el barón | +40 pp de tomar la estructura | +90 pp |
 
 **Por qué el primer barón caía pronto.** Quien ganaba una pelea iba siempre al barón, desde el 20:00. En el pro, con un vivo de ventaja antes del 25:00, el barón es el 33 % de lo que toma. Todas las cuotas salen de `timelines.json` (K35 `baron`), sin ajustar ninguna.
@@ -2254,9 +2254,9 @@ E24, 22-12-2026, `SIM_VERSION` **72**.
 - **El barón apenas ayudaba a cerrar.** Fuera de los 60 s tras ganar una pelea, los pros tiran 0,87 torres por minuto con el barón y 0,14 sin él; la simulación, 0,55 y 0,17. Con +90 pp tira 0,83.
 - **Doble cuenta.** La tasa pro sin pelea deja fuera lo que toma quien acaba de ganar una, pero la simulación la aplicaba también ahí.
 
-**La misma regla en los dos lados.** Las timelines y la simulación miden igual: la última pelea ganada, los vivos de ventaja al tomar algo (no las bajas de la pelea) y 60 s como mucho. Cada toma cuenta para una sola pelea. En el pro, 255 de los 1.702 barones de ganadores caen con el rival ya igualado o por delante: cuentan como barón sin pelea, porque la ventana de la simulación se cierra ahí.
+**La misma regla en los dos lados.** Las timelines y la simulación miden igual: la última pelea ganada, los vivos de ventaja al tomar algo (no las bajas de la pelea) y 60 s como mucho. Cada toma cuenta para una sola pelea. En el pro, 243 de los 1.686 barones de ganadores caen con el rival ya igualado o por delante: cuentan como barón sin pelea, porque la ventana de la simulación se cierra ahí. La elección no mira el tope de 60 s: con muertes largas, el ganador aún puede ir al barón pasado el minuto (6 de 1.325 en 1.000 partidas).
 
-**Si no elige el barón y no hay nada más que tomar, no toma nada.** Se probó que fuera al barón: desde el 20:00 lo tomaba a 0,42 por minuto con ventaja (pro 0,28; sin ese cambio, 0,25) y las partidas con dos o más barones subían al 45,8 % (pro 36,1). Los pros tampoco toman nada tras el 30 % de las peleas ganadas por dos con el primer barón libre.
+**Si no elige el barón y no hay nada más que tomar, no toma nada.** Se probó que fuera al barón y las partidas con dos o más subían al 45,8 % (pro 36,1 ± 5; sin ese cambio, 36,8). Los pros tampoco toman nada tras el 30 % de las peleas ganadas por dos con el primer barón libre. **Límite:** con más vivos y el barón libre, el ganador lo toma a 0,37 por minuto (pro 0,46; con el cambio probado, 0,54). El primero, entre el 20:00 y el 25:00, va cerca del pro (probabilidad por minuto 0,25 frente a 0,28); desde el 25:00 se queda corta, y desde el 30:00 es poco más de la mitad de la pro (0,30 frente a 0,53 el primero; 0,25 frente a 0,43 los siguientes).
 
 El oro ya pagaba la primera sangre. Las carreras guardadas reciben las reglas nuevas con el esquema v21. El barón tras una pelea tira en un flujo propio (60).
 
@@ -2280,7 +2280,7 @@ En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 11
 
 **Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
 
-**Fallos esperados:** el tope baja de 22 a 16. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
+**Fallos esperados:** el tope baja de 22 a 16 y, con los datos reales del 22-12 (#1871), queda en 18: en el pool real se salen por poco el máximo de K4 (30,3 %, #1672), la distancia entre notas de K8 (5,14, #1869) y K27 de rachas de 5 o más (74,5 %, #540, que ya contaba por otros pools). Lo decidió el usuario el 22-12. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
 
 ### Primera sangre, bajas en solitario, shutdowns, aces y rachas (#540, #1672)
 
@@ -2313,7 +2313,7 @@ Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.72
 
 En negrita, lo que sigue fuera. Los pools empaquetado y de campeones reales quedan como el de control, un poco más cerca del pro.
 
-**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 16 a 11.
+**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 18 a 11.
 
 **Remontadas en el pro (K4).** Con la misma regla, en 791 de las 1.721 partidas un equipo iba 3.000 o más por debajo a los 20:00, y remontó en 80: 10,1 % (error típico 1,1). La simulación da de 22 a 28 %. La banda (15 a 30) no se toca: es una decisión del usuario.
 

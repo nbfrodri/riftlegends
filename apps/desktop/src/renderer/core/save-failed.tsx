@@ -12,13 +12,14 @@ const reasons = {
 	"disk-error": "saveFailed.reason.disk-error",
 } as const satisfies Record<SaveFailure, string>;
 
-/** The words for a reason; one this build does not know is a disk error. */
-export const reasonKey = (reason: unknown) =>
-	reasons[
-		typeof reason === "string" && Object.hasOwn(reasons, reason)
-			? (reason as SaveFailure)
-			: "disk-error"
-	];
+/** A reason of the disk; one this build does not know is a disk error. */
+export const diskReason = (reason: unknown) =>
+	typeof reason === "string" && Object.hasOwn(reasons, reason)
+		? (reason as SaveFailure)
+		: "disk-error";
+
+/** The words for why a career could not be written. */
+export const reasonKey = (reason: unknown) => reasons[diskReason(reason)];
 
 /**
  * «Could not save» (plan 28, G2): the core could not write a command, so the

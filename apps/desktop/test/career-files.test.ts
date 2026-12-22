@@ -24,6 +24,7 @@ const careers = [
 		size: 10,
 	},
 	{ id: "broken", status: "damaged", size: 3 },
+	{ id: "offline", status: "unreadable", reason: "disk-error" },
 ];
 
 function setup({
@@ -123,7 +124,7 @@ describe("exporting a career (X1)", () => {
 		expect(dialog.showSaveDialog).not.toHaveBeenCalled();
 	});
 
-	test("opens no dialog for a career it does not list or a damaged one", async () => {
+	test("opens no dialog for a career it does not list, a damaged one or one it could not read", async () => {
 		const { invoke, dialog } = setup();
 		expect(await invoke(careerChannels.export, ["missing"])).toEqual({
 			ok: false,
@@ -132,6 +133,10 @@ describe("exporting a career (X1)", () => {
 		expect(await invoke(careerChannels.export, ["broken"])).toEqual({
 			ok: false,
 			error: { code: "career-damaged", params: {} },
+		});
+		expect(await invoke(careerChannels.export, ["offline"])).toEqual({
+			ok: false,
+			error: { code: "career-unreadable", params: { reason: "disk-error" } },
 		});
 		expect(dialog.showSaveDialog).not.toHaveBeenCalled();
 	});

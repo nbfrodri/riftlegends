@@ -1013,8 +1013,9 @@ describe.each(POOLS)(
 		// The control pool's gap (5.47 since #1396 and #1467, an expected
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
-		// The real pool's gap, 5.10 with E19 (#1848), held with E20 (#355) and
-		// gives 5.16 with E21 (#354): expected to fail until #1869 (user, 21-12).
+		// The real pool's gap, 5.14 with E24 and the data of 22-12 (#1871),
+		// holds again since E25 (#540): the average pro's vision score is the
+		// pros'.
 		describe("K8 · role ratings", () => {
 			const teams = even.flatMap((g) => g.teams);
 			const ratingMean = (role: Role) =>
@@ -1293,21 +1294,30 @@ describe.each(POOLS)(
 			});
 		}
 
-		// The real pool gave 32.9 % on 1,000 games with the late fights of E18
-		// (#1471); with E19 (#1848) it holds again (#1672).
-		it("K4 · 3,000 gold behind at minute 20, a team wins 15–30 %", () => {
+		// The real pool gave 30.3 % with the data of 22-12 (#1871) and E24; it
+		// holds again since E25 (#1672).
+		describe("K4 · 3,000 gold behind at minute 20", () => {
 			const behind = even.filter(
 				(g) =>
 					g.goldAt20.blue - g.goldAt20.red >= 3000 ||
 					g.goldAt20.red - g.goldAt20.blue >= 3000,
 			);
-			expect(behind.length).toBeGreaterThan(100);
-			const comebacks = rate(
-				behind,
-				(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+			const comebacks = () =>
+				rate(
+					behind,
+					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+				);
+
+			it("K4 · more than 100 games trail, and a team wins at least 15 %", () => {
+				expect(behind.length).toBeGreaterThan(100);
+				expect(comebacks()).toBeGreaterThanOrEqual(0.15);
+			});
+			bandTest(
+				"K4 · a team wins at most 30 %",
+				comebacks,
+				{ max: 0.3 },
+				"holds",
 			);
-			expect(comebacks).toBeGreaterThanOrEqual(0.15);
-			expect(comebacks).toBeLessThanOrEqual(0.3);
 		});
 
 		describe("K6 · kills and participation by role", () => {
