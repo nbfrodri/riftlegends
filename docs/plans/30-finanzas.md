@@ -14,7 +14,7 @@ La directiva lleva el dinero y el usuario solo gestiona **dos números**: el **p
 | Ingresos del club calculados, con su desglose (reparto de la liga, patrocinio, premios y afición) | Gestionar patrocinios, entradas, precios, instalaciones o bootcamps |
 | Presupuesto de fichajes y tope de sueldos por temporada, deterministas | Primas por títulos: no entran, para que sea simple; se pueden añadir después |
 | Contratos de jugadores y staff como datos: sueldo, fin y buyout | Qué decide el jugador ante una oferta y el mercado de la IA ([plan 17](17-decisiones-de-jugadores.md)) |
-| Reglas salariales de cada liga como datos | Contratar y despedir staff (ampliación del [plan 29](29-staff.md)): aquí solo su sueldo |
+| Reglas salariales de cada liga como datos | Contratar y despedir staff ([ampliación del plan 29](29-staff-contratacion.md)): aquí solo su sueldo |
 | Pedir más a la directiva y recorte por objetivos incumplidos | Modo club propio, con más detalle (Fase 10, [#1058](https://github.com/nbfrodri/riftlegends/issues/1058)) |
 | Director deportivo: puesto opcional que negocia según instrucciones | Ojeadores y su coste (plan 19) |
 | Pantalla de finanzas, solo de lectura | |

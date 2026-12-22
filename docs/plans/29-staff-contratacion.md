@@ -1,6 +1,6 @@
 # Plan 29, ampliación: contratar, despedir y pagar al staff
 
-- **Estado:** propuesto (22-12-2026). Faltan las [decisiones de §7](#7-decisiones-para-el-usuario). Issue [#1936](https://github.com/nbfrodri/riftlegends/issues/1936).
+- **Estado:** aprobado por el usuario (22-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-22-12-2026); troceado en [§5](#5-troceado). Issue [#1936](https://github.com/nbfrodri/riftlegends/issues/1936).
 - **Fase:** 6. Es la ampliación de contratación que dejó pendiente el [plan 29](29-staff.md).
 - **Depende de:** puestos y nivel ([plan 29](29-staff.md)), ofertas y ventanas ([plan 17](17-decisiones-de-jugadores.md)), pantalla del Mercado ([ampliación del plan 17](17-mercado.md)), dinero, valor y buyout ([plan 30](30-finanzas.md)), staff nuevo y retiradas ([plan 16](16-regens-y-retiradas.md#6-staff-retiradas-exjugadores-y-staff-nuevo)) y clubes de la IA ([plan 52](52-ia-de-los-clubes.md)).
 - **Bloquea:** la contratación de la IA ([#1765](https://github.com/nbfrodri/riftlegends/issues/1765)) y la confianza del staff ([#1778](https://github.com/nbfrodri/riftlegends/issues/1778)).
@@ -38,7 +38,7 @@
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| F1 | Fichar a alguien libre funciona con la ventana abierta y cerrada ([D1](#7-decisiones-para-el-usuario)) | Tu equipo en un internacional: también |
+| F1 | Fichar a alguien libre funciona con la ventana abierta y cerrada | Tu equipo en un internacional: también |
 | F2 | Pagar un buyout solo se puede en ventana; fuera, `window-closed`. El club no puede negarse; la persona sí | Contrato sin buyout: no se puede |
 | F3 | Toda oferta lleva un puesto. **Cupo lleno:** quien lo ocupaba queda sin puesto, sigue en el club y sigue cobrando | Tres analistas: hay que elegir a cuál sustituye |
 | F4 | Contratos de uno a tres años; el buyout se fija al firmar con el valor en el puesto ofrecido | Renovación: buyout nuevo |
@@ -50,7 +50,7 @@
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| E1 | **Despedir al head coach a mitad de temporada:** cobra lo que diga [D2](#7-decisiones-para-el-usuario), libera su sueldo, lo deja libre y su puesto queda vacío | Sin presupuesto: `over-budget`; se le puede quitar del puesto |
+| E1 | **Despedir al head coach a mitad de temporada:** cuesta su sueldo de esta temporada, del presupuesto de fichajes; libera su sueldo, lo deja libre y su puesto queda vacío | Sin presupuesto: `over-budget`; se le puede quitar del puesto |
 | E2 | Un puesto vacío usa el valor base del [plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo). En el club del usuario nadie asciende solo | Club de la IA: asciende como en P8 |
 | E3 | **Fin de contrato:** sin renovar, queda libre al abrir la offseason, como los jugadores | Se retira en ese cierre: no sale en el Mercado |
 | E4 | **Oferta como jugador** (plan 53, S1–S6): si acepta, acaba su contrato de staff, su puesto queda vacío y se anulan sus ofertas de staff | Es de tu club: sin buyout |
@@ -65,8 +65,8 @@
 | A2 | Tras la offseason, ningún club de la IA tiene un puesto vacío que pueda pagar (plan 52, K5) | Nadie asequible: queda vacío |
 | A3 | La IA renueva a quien ocupa un puesto y acaba contrato, si no tiene a alguien claramente mejor | No acepta: busca sustituto |
 | A4 | La IA solo despide en la offseason, para meter a alguien claramente mejor dentro del tope (plan 52) | Sin presupuesto: no despide |
-| A5 | La IA paga buyouts de staff solo como diga [D4](#7-decisiones-para-el-usuario), y la persona puede negarse | Tu head coach: aviso en Inicio si se va |
-| B1 | La bolsa inicial sale de la semilla, con la regla de «Staff nuevo» del plan 16, y no toca ninguna partida ([D3](#7-decisiones-para-el-usuario)) | Contenido ficticio sin staff: sin bolsa |
+| A5 | La IA paga buyouts de staff solo en la offseason, y cada club pierde así como mucho a una persona por offseason (fast-check). La persona puede negarse | Dos clubes quieren a dos de los tuyos: solo se va una, con aviso en Inicio |
+| B1 | La bolsa inicial sale de la semilla, con la regla de «Staff nuevo» del plan 16, y no toca ninguna partida | Contenido ficticio sin staff: sin bolsa |
 | B2 | **Bandas de 10 temporadas** (grupo lento): menos de un 5 % de puestos vacíos tras cada offseason, sueldos del staff por debajo del 20 % de los de cada liga y saldos dentro de M1 del plan 30 | Se calibran al implementar |
 
 ### Carreras guardadas (`packages/persistence`)
@@ -93,7 +93,7 @@ Hoy el staff es fijo: puedes cambiarlo de puesto, pero no contratar ni despedir.
 
 | Entra | Queda fuera |
 | --- | --- |
-| Fichar, pagar el buyout, renovar y despedir | Personalidades propias del staff ([D5](#7-decisiones-para-el-usuario)) |
+| Fichar, pagar el buyout, renovar y despedir | Personalidades propias del staff, [por ahora](#7-decisiones-del-usuario-22-12-2026) |
 | Fin de contrato y staff libre | Peticiones del staff y poner en venta: solo tiene buyout |
 | Pestaña «Staff» y vista «Contrato» en su ficha | Asignar puestos (#1441) |
 | Regla única para el usuario y la IA | Instrucciones del director deportivo (#1621) |
@@ -101,7 +101,7 @@ Hoy el staff es fijo: puedes cambiarlo de puesto, pero no contratar ni despedir.
 
 ## Cómo se le explica al jugador
 
-En Mercado > Staff buscas a quien te falta: eliges un puesto y ves quién lo haría mejor, cuánto vale y si está libre. Le ofreces un sueldo, unos años y un puesto, y te responde como un jugador, con lo que pesa a favor y en contra. Si trabaja en otro club, antes pagas su buyout. Su sueldo cuenta en el mismo tope que el de tus jugadores. Si despides a alguien, pagas una parte de su contrato y su puesto queda vacío hasta que pongas a otro.
+En Mercado > Staff buscas a quien te falta: eliges un puesto y ves quién lo haría mejor, cuánto vale y si está libre. Le ofreces un sueldo, unos años y un puesto, y te responde como un jugador, con lo que pesa a favor y en contra. Si trabaja en otro club, antes pagas su buyout. Su sueldo cuenta en el mismo tope que el de tus jugadores. Si despides a alguien, pagas su sueldo de esta temporada y su puesto queda vacío hasta que pongas a otro.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -118,10 +118,10 @@ En Mercado > Staff buscas a quien te falta: eliges un puesto y ves quién lo har
 
 | Acción | Con ventana | Sin ventana |
 | --- | --- | --- |
-| Fichar a alguien libre | Sí | Sí ([D1](#7-decisiones-para-el-usuario)) |
+| Fichar a alguien libre | Sí | Sí |
 | Pagar un buyout | Sí | No |
 | Renovar | Sí | Sí |
-| Despedir | Sí | Sí ([D2](#7-decisiones-para-el-usuario)) |
+| Despedir | Sí | Sí |
 | Cambiar de puesto | Siempre (plan 29) | Siempre |
 
 El bloqueo de plantilla por un internacional sigue valiendo para los buyouts, como en los jugadores. No afecta al staff libre.
@@ -148,7 +148,7 @@ El usuario decide, o su director deportivo dentro de sus instrucciones. El club 
 
 - **Sueldos:** cuentan en el tope de la directiva y en el de la liga, si lo tiene. Un cambio de puesto no cambia el sueldo; el nuevo valor entra al renovar.
 - **Buyout:** sale del presupuesto de fichajes de quien ficha y entra en el del club que lo pierde.
-- **Despido:** sale del presupuesto de fichajes, como rescindir a un jugador.
+- **Despido:** cuesta el sueldo de esta temporada, del presupuesto de fichajes, como rescindir a un jugador.
 - **Orden de magnitud** en la LEC: un head coach de nivel 78 vale unos 376.000 $, cobra unos 132.000 $ al año y, con dos años firmados, su buyout es de unos 564.000 $.
 
 Con el contenido de hoy y ese 35 %, el staff de un club de liga top cuesta de unos 14.000 $ a 1,5 M$ al año (cálculo aproximado, por rol conocido). Llenar los seis puestos que empiezan vacíos con gente de nivel 66 cuesta unos 100.000 $ más en la LCK.
@@ -157,14 +157,15 @@ Con el contenido de hoy y ese 35 %, el staff de un club de liga top cuesta de un
 
 - **Tu club:** el puesto queda vacío, el sistema usa su valor base y lo dice en su desglose. El diálogo de despido ofrece «Elegir sustituto», que abre Staff.
 - **Club de la IA:** si pierde a su head coach, asciende a alguien en el acto (P8). El resto lo cubre en la siguiente ventana.
-- **IA entre splits:** solo cubre huecos. Despedir para mejorar, solo en la offseason.
+- **IA entre splits:** solo cubre huecos con gente libre. Pagar buyouts y despedir para mejorar, solo en la offseason.
+- **Límite a la IA:** cada club pierde como mucho a una persona por offseason por un buyout de la IA. Vale para el tuyo y para los demás.
 
 ### De dónde sale el staff
 
 1. **Fin de contrato.** De los 193 contratos de staff con fecha conocida, segundas incluidas, 140 acaban en 2026 (datos de la rama de #1609, aún sin fusionar). El primer noviembre ya habrá mucha gente libre.
 2. **Despidos** de cualquier club.
 3. **Exjugadores y gente nueva** en cada cierre (#1692, #1693).
-4. **Bolsa inicial** al crear la carrera, con la función de #1692 ([D3](#7-decisiones-para-el-usuario)). Hoy las 149 personas del contenido tienen club, así que sin bolsa no habría nadie libre, ni un solo psicólogo, hasta el primer cierre.
+4. **Bolsa inicial** al crear la carrera, con la función de #1692. Es gente inventada, como la que llega cada año. Hoy las 149 personas del contenido tienen club, así que sin bolsa no habría nadie libre, ni un solo psicólogo, hasta el primer cierre.
 
 Los clubes de segunda entran con #1803, con las mismas funciones.
 
@@ -237,7 +238,7 @@ Sin migración propia si #1613, #1617 y #1693 admiten staff desde el principio. 
 | --- | --- |
 | [#1441](https://github.com/nbfrodri/riftlegends/issues/1441) Pantalla Staff | No cambia y puede salir ya. Allí se reparten los puestos; aquí se contrata. El paso 7 añade fin de contrato y «Ver candidatos» |
 | [#1621](https://github.com/nbfrodri/riftlegends/issues/1621) Director deportivo | Se ficha aquí como cualquier puesto; nadie lo trae de rol conocido, así que manda su nivel. Negocia también staff, salvo su propio contrato |
-| [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) IA | Usa las funciones de los pasos 2 y 3. Se le suman renovar (A3) y [D4](#7-decisiones-para-el-usuario) |
+| [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) IA | Usa las funciones de los pasos 2 y 3. Se le suman renovar (A3) y los buyouts con su límite (A5) |
 | [#1778](https://github.com/nbfrodri/riftlegends/issues/1778) Confianza | Entra en `loyalty`, sin otra función. Hasta entonces solo cuentan los años en el club |
 | [#1692](https://github.com/nbfrodri/riftlegends/issues/1692) y [#1693](https://github.com/nbfrodri/riftlegends/issues/1693) Staff nuevo | #1692 debe poder llamarse al crear la carrera |
 | [#1804](https://github.com/nbfrodri/riftlegends/issues/1804) Vuelve a jugar | Reutiliza la salida del club del paso 4 (E4) |
@@ -245,18 +246,18 @@ Sin migración propia si #1613, #1617 y #1693 admiten staff desde el principio. 
 
 ## 5. Troceado
 
-Propuesta; los issues se crean al aprobar el plan. Todos con milestone de la Fase 6.
+Todos con milestone de la Fase 6.
 
 | # | Issue | Área | Tests que lo cierran | Depende de |
 | --- | --- | --- | --- | --- |
-| 1 | `feat(career)`: staff follow their moves and free staff in every career view | `area:career` | Q1–Q3 | — |
-| 2 | `feat(core)`: a staff member's answer to an offer for a post | `area:market` | R1–R4 | #1609 |
-| 3 | `feat(core)`: staff contracts in the limits of each operation | `area:market` | L1–L4 | #1609 |
-| 4 | `feat(career)`: hire, renew and sack staff | `area:career` | F1–F7, E1, E2, E5, E6, M1 (contratos), M2 | 1–3, #1612, #1613, #1617 |
-| 5 | `feat(core)`: free staff when a career starts | `area:career` | B1, M1 (bolsa) | 1, #1692 |
-| 6 | `feat(desktop)`: Staff tab in the market | `area:ui` | U1, U6 (tabla) | 4, #1881, #1884 |
-| 7 | `feat(desktop)`: Contract view in the staff card | `area:ui` | U2–U6 | 6, #1441, #1885, #1886 |
-| 8 | `feat(career)`: staff contracts end | `area:career` | E3 | 4, junto a #1765 |
+| 1 | [#1938](https://github.com/nbfrodri/riftlegends/issues/1938) `feat(career)`: staff follow their moves and free staff in every career view | `area:career` | Q1–Q3 | — |
+| 2 | [#1939](https://github.com/nbfrodri/riftlegends/issues/1939) `feat(core)`: a staff member's answer to an offer for a post | `area:market` | R1–R4 | #1609 |
+| 3 | [#1940](https://github.com/nbfrodri/riftlegends/issues/1940) `feat(core)`: staff contracts in the limits of each operation | `area:market` | L1–L4 | #1609 |
+| 4 | [#1941](https://github.com/nbfrodri/riftlegends/issues/1941) `feat(career)`: hire, renew and sack staff | `area:career` | F1–F7, E1, E2, E5, E6, M1 (contratos), M2 | 1–3, #1612, #1613, #1617 |
+| 5 | [#1942](https://github.com/nbfrodri/riftlegends/issues/1942) `feat(core)`: free staff when a career starts | `area:career` | B1, M1 (bolsa) | 1, #1692 |
+| 6 | [#1943](https://github.com/nbfrodri/riftlegends/issues/1943) `feat(desktop)`: Staff tab in the market | `area:ui` | U1, U6 (tabla) | 4, #1881, #1884 |
+| 7 | [#1944](https://github.com/nbfrodri/riftlegends/issues/1944) `feat(desktop)`: Contract view in the staff card | `area:ui` | U2–U6 | 6, #1441, #1885, #1886 |
+| 8 | [#1945](https://github.com/nbfrodri/riftlegends/issues/1945) `feat(career)`: staff contracts end | `area:career` | E3 | 4, junto a #1765 |
 
 E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff se añaden a #1881.
 
@@ -270,12 +271,13 @@ E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff se
 | La función compartida cambia las respuestas de los jugadores | R4 |
 | Sueldos y atributos estimados | Marcados como estimados, como hoy |
 
-## 7. Decisiones para el usuario
+## 7. Decisiones del usuario (22-12-2026)
 
-| # | Pregunta | Opciones | Recomendada y motivo |
-| --- | --- | --- | --- |
-| D1 | ¿Cuándo se puede fichar staff? | **a)** Libre, siempre; con contrato, solo en ventana. **b)** Solo en ventana, como los jugadores. **c)** Siempre, también pagando buyouts | **a.** Si despides a tu head coach en mitad de un split puedes sustituirlo, y nadie desmonta a un rival fuera de ventana |
-| D2 | ¿Cuándo se despide y qué cuesta? | **a)** Siempre, por el sueldo de esta temporada. **b)** Siempre, por todos los años que le quedan. **c)** Solo en ventana, por el sueldo de esta temporada | **a.** Es el coste de rescindir a un jugador y permite cambiar de head coach cuando va mal |
-| D3 | ¿Hay staff libre el primer año? | **a)** Sí, una bolsa inicial generada por región. **b)** No, hasta el primer cierre de temporada | **a.** Sin ella la pestaña empieza sin nadie libre y no podrías tener psicólogo ni coaches de posición en todo el primer año. Es gente inventada, como la que llega cada año |
-| D4 | ¿Puede la IA pagar el buyout de tu staff? | **a)** Sí, en la offseason y como mucho uno por club. **b)** No: la IA solo contrata a gente libre, como dice hoy el plan 52. **c)** Sí, en cualquier ventana y sin límite | **a.** Son tus mismas reglas y renovar a tiempo gana sentido. El límite evita que cada offseason se mueva todo el staff |
-| D5 | ¿El staff tiene personalidad al negociar? | **a)** No: todos pesan igual los factores. **b)** Sí, por semilla y visible en la ficha. **c)** Sí, estimada desde su historial | **a.** Las respuestas ya cambian por puesto, sueldo, región y años. Se puede añadir después sin rehacer nada |
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Cuándo se puede fichar staff? | **Libres, siempre; con contrato, solo en ventana.** Así puedes sustituir a un head coach en mitad de un split, y nadie desmonta a un rival fuera de ventana |
+| D2 | ¿Cuándo se despide y qué cuesta? | **Siempre, por el sueldo de esta temporada**, como rescindir a un jugador |
+| D3 | ¿Hay staff libre el primer año? | **Sí, una bolsa inicial** generada por región |
+| D4 | ¿Puede la IA pagar el buyout de tu staff? | **Sí, en la offseason y como mucho una persona por club que la pierde.** Cambia el plan 52, donde la IA solo contrataba a gente libre |
+
+**Sin decidir por el usuario:** el staff no tiene personalidad al negociar, por ahora. Es el valor por defecto y se puede cambiar después sin rehacer nada.
