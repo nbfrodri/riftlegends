@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
 	DECISION_FACTORS,
 	PLAYER_PERSONALITIES,
@@ -384,4 +385,56 @@ test("P7: a free agent can decline the only offer with a breakdown", () => {
 		choice: null,
 		decisions: [{ id: offer.id, ...legal(free, offer) }],
 	});
+});
+
+test("staff R4: the players' answers stay the same byte for byte", () => {
+	const pick = <T>(options: readonly T[], index: number) =>
+		options[index % options.length] as T;
+	const answers = Array.from({ length: 2000 }, (_, i) => {
+		const p: PlayerSituation = {
+			...player,
+			player: contract(`p${i % 7}`).player,
+			seed: i,
+			window: i % 5,
+			level: 50 + (i % 41),
+			age: 17 + (i % 17),
+			personality: pick(PLAYER_PERSONALITY_IDS, i),
+			fairSalary: 40_000 + (i % 13) * 25_000,
+			baseThreshold: (i % 9) * 3 - 12,
+			current:
+				i % 4 === 0
+					? null
+					: {
+							...player.current,
+							salary: 30_000 + (i % 11) * 30_000,
+							teamLevel: 60 + (i % 19),
+							rivalLevel: i % 3 === 0 ? null : 70,
+							yearsAtClub: i % 6,
+							requestsMet: i % 3,
+						},
+		};
+		return decidePlayerOffer(p, {
+			...offer,
+			team: pick(["a", "b", "c"], i),
+			salary: 15_000 + (i % 23) * 20_000,
+			years: 1 + (i % 3),
+			teamLevel: 55 + (i % 31),
+			titleContender: i % 5 === 0,
+			internationalContender: i % 2 === 0,
+			rivalLevel: 60 + (i % 29),
+			sameRegion: i % 3 !== 0,
+			speaksLanguage: i % 7 !== 0,
+			residency: pick(["local", "resident", "import"] as const, i),
+			rules: i % 2 ? rules : capped,
+		});
+	});
+	const count = (answer: string) =>
+		answers.filter((a) => a.answer === answer).length;
+	// The sweep reaches every answer.
+	for (const answer of ["accept", "counter", "reject", "league-rule"])
+		expect(count(answer), answer).toBeGreaterThan(20);
+	const digest = createHash("sha256").update(JSON.stringify(answers));
+	expect(digest.digest("hex")).toBe(
+		"db4234ff5dcb7e702dc4f1b05858d59c65ae90f1c4c728e864e7202efa5bf739",
+	);
 });
