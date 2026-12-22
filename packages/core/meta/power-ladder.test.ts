@@ -62,6 +62,12 @@ describe("the power ladder of a role", () => {
 		expect(ladder.move("nobody", 5000)).toBeUndefined();
 	});
 
+	it("passes a whole tie, even the part of it in the next tier", () => {
+		// Ten equal champions fill every tier by id: nothing is between them.
+		const power = new Map(Array.from({ length: 10 }, (_, i) => [`c${i}`, 0]));
+		expect(ladderOf(power).move("c9", 5000)).toEqual({ step: 5000, power: 1 });
+	});
+
 	it("moves the power the way of the step, within it and the limits", () => {
 		fc.assert(
 			fc.property(powers, step, fc.nat(), (power, wanted, n) => {
@@ -84,8 +90,9 @@ describe("the power ladder of a role", () => {
 				expect(moved.power).toBeLessThanOrEqual(MAX_POWER);
 				// It passes nobody further away than its step, and everyone nearer.
 				for (const [other, at] of before) {
-					if (other === id) continue;
 					const rival = power.get(other) as number;
+					// A tie can span two tiers, and one point passes all of it.
+					if (rival === own) continue;
 					if (at > from + moved.step && at > from)
 						expect(rival).toBeGreaterThanOrEqual(moved.power);
 					if (at < from + moved.step && at < from)

@@ -57,7 +57,8 @@ export function powerLadder(
 	return {
 		/**
 		 * Moves a champion `step` tier steps, as far as the limits let it, and
-		 * always by a point at least; `undefined` for one already at its limit.
+		 * always by a point at least, which passes all of a tie, also where it
+		 * spans two tiers; `undefined` for one already at its limit.
 		 */
 		move(id: string, step: number): Move | undefined {
 			const own = power.get(id);
