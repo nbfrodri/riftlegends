@@ -4,12 +4,14 @@ import {
 	STAFF_ROLES,
 	type StaffAttribute,
 	type StaffRole,
+	staffContract,
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max } from "../math/int";
 import { positionLevel } from "../staff/level";
 import { type StaffValueInput, staffMarketValue } from "./staff-value";
+import { transferTerms, withSigningBuyout } from "./transfer";
 
 const flat = (value: number) =>
 	Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, value])) as Record<
@@ -26,6 +28,30 @@ function coach(overrides: Partial<StaffValueInput> = {}): StaffValueInput {
 		...overrides,
 	};
 }
+
+test("P10: staff have only the buyout fixed at signing", () => {
+	const contract = staffContract(2027).parse({
+		staff: "coach",
+		salary: 100_000,
+		untilSeason: 2028,
+		estimated: [],
+	});
+	const signed = withSigningBuyout(
+		contract,
+		2027,
+		staffMarketValue(coach()).value,
+	);
+	expect(signed).toEqual({ ...contract, buyout: 1_875_000 });
+	const today = staffMarketValue(coach({ position: "analyst" }));
+	expect(transferTerms(signed, 2028, today.value)).toEqual({
+		price: null,
+		buyout: 1_875_000,
+	});
+	expect(transferTerms(signed, 2029, today.value)).toEqual({
+		price: null,
+		buyout: null,
+	});
+});
 
 const attributesArb = fc.record(
 	Object.fromEntries(
