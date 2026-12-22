@@ -21,6 +21,8 @@ function Profile({ card }: { card: ChampionCardView }) {
 				<dd>{t(`draft.card.damage.${card.damage}`)}</dd>
 				<dt className="text-muted">{t("draft.card.power")}</dt>
 				<dd>{t(`draft.card.power.${card.power}`)}</dd>
+				<dt className="text-muted">{t("draft.card.range")}</dt>
+				<dd>{t(`draft.card.range.${card.melee ? "melee" : "ranged"}`)}</dd>
 				<dt className="text-muted">{t("draft.card.archetypes")}</dt>
 				<dd>
 					{card.archetypes

@@ -8,6 +8,7 @@ import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-cont
 import { Pause, Play, SkipForward } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { riftElements } from "../../shared/rift-elements";
 import { CoreErrorMessage, useCoreQuery } from "../core";
 import { PageHeader } from "../draft/page-header";
 import {
@@ -21,7 +22,7 @@ import { EventFeed } from "./event-feed";
 import { FaceToFace } from "./face-to-face";
 import { GoldChart } from "./gold-chart";
 import { MatchLoading } from "./match-loading";
-import { pitsAt } from "./pit-timers";
+import { drakesAhead, pitsAt } from "./pit-timers";
 import { markSeconds, playsAt } from "./play-marks";
 import { clockTime, usePlayback } from "./playback";
 import { respawnCountdowns, respawnFractions } from "./respawns";
@@ -84,6 +85,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		: Math.floor(player.second / 60);
 	const snapshot = match.snapshots[index];
 	const pits = pitsAt(match, index, player.second);
+	const drakes = drakesAhead(match.facts, player.second);
 	if (start?.type !== "match.started" || !end || !snapshot) return null;
 	const names = {
 		blue: teamName(options, start.blue),
@@ -160,6 +162,9 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 								ids={start}
 								views={views}
 								pits={pits}
+								drakes={drakes}
+								// Chemtech has no rift of its own: it keeps the base one.
+								rift={riftElements.find((element) => element === drakes.map)}
 								second={player.second}
 								stolen={stealAt(match.facts, player.second)}
 								plays={playsAt(match.facts, player.second, {

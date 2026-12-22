@@ -81,7 +81,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
   E20 ([#1251](https://github.com/nbfrodri/riftlegends/issues/1251) y [#355](https://github.com/nbfrodri/riftlegends/issues/355), `SIM_VERSION` 68) separa las composiciones del pro y hace que cada una elija sus jugadas. K10 y el P10 del top de K6 quedan como fallo esperado ([#1898](https://github.com/nbfrodri/riftlegends/issues/1898), [#1869](https://github.com/nbfrodri/riftlegends/issues/1869)) y el tope sigue en 19.
   E21 ([#354](https://github.com/nbfrodri/riftlegends/issues/354), `SIM_VERSION` 69) hace viables las composiciones tempranas, medias y tardías y desgasta a la temprana que no convierte, con K15 en verde. Cuatro bandas salen por poco hasta #1869 y el tope sube a 22.
   E22 ([#1347](https://github.com/nbfrodri/riftlegends/issues/1347) y [#910](https://github.com/nbfrodri/riftlegends/issues/910), `SIM_VERSION` 70) corrige la probabilidad pro del dragón, pasa las de las jugadas a `rules` y da tipo a cada dragón y al alma, sin efecto todavía.
-  Quedan la IA de draft ([#352](https://github.com/nbfrodri/riftlegends/issues/352)) y los dragones ([#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
+  Queda la IA de draft ([#352](https://github.com/nbfrodri/riftlegends/issues/352)). Los dragones están hechos ([#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
   Para cerrar la fase, todas las bandas deben pasar y el tope debe bajar a cero. Después vienen Stryker y la auditoría ([#1381](https://github.com/nbfrodri/riftlegends/issues/1381)).
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
@@ -120,7 +120,7 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 
 | Issue | Trabajo | Cuándo |
 | --- | --- | --- |
-| #913 + #1831 | Mostrar el tipo de dragón y las marcas de support melee y poca movilidad en la interfaz, en un PR. | Tras #911 y #912. |
+| #913 + #1831 | Mostrar el tipo de dragón y las marcas de support melee y poca movilidad en la interfaz, en un PR. | Hecho. |
 
 ### Fase 4 — Competición ✅ (terminada el 09-12-2026: planes 12, 31 y 33)
 - Formatos: liga, grupos, Swiss propio (restricciones de región, sin revanchas) y eliminatorias simple y doble; calendario y ligas top; First Stand, MSI y Worlds.
