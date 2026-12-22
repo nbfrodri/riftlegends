@@ -1,5 +1,5 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
@@ -46,16 +46,16 @@ const known = { nick: "Vexel", nationality: "KR", profile: "buyer" };
 const WORDS = {
 	"es-ES": {
 		open: "Ver trayectoria",
+		profileLabel: "Perfil",
 		profile: "Comprador",
-		about: "Ficha aunque no tenga hueco y gasta todo el presupuesto.",
 		reputation: "Reputación",
 		since: "En el club desde",
 		country: "Corea del Sur",
 	},
 	"en-US": {
 		open: "See track record",
+		profileLabel: "Profile",
 		profile: "Buyer",
-		about: "Signs players even without a gap and spends the whole budget.",
 		reputation: "Reputation",
 		since: "At the club since",
 		country: "South Korea",
@@ -86,8 +86,7 @@ describe("V1: the manager on the club's page", () => {
 			expect(
 				within(box).getByRole("img", { name: words.country }),
 			).toBeTruthy();
-			expect(within(box).getByText(words.profile)).toBeTruthy();
-			expect(within(box).getByText(words.about)).toBeTruthy();
+			expect(term(box, words.profileLabel)).toBe(words.profile);
 			expect(term(box, words.reputation)).toMatch(/^\d[\d.,]*$/);
 			expect(term(box, words.since)).toBe("2026");
 
@@ -100,6 +99,11 @@ describe("V1: the manager on the club's page", () => {
 			);
 			expect(clubs.getAllByRole("row")).toHaveLength(2);
 			expect(clubs.getByText("Shoal")).toBeTruthy();
+			expect(
+				within(
+					screen.getByRole("region", { name: words.profileLabel }),
+				).getByText(words.profile),
+			).toBeTruthy();
 			// Nobody keeps the verdicts of an AI club: neither a column nor a total.
 			expect(
 				screen.queryByText(locale === "es-ES" ? "Objetivos" : "Objectives"),
@@ -147,6 +151,47 @@ describe("V1: the manager on the club's page", () => {
 		).toBeTruthy();
 		expect(within(box).queryByRole("button")).toBeNull();
 	});
+
+	test.each(["waits", "fails"] as const)(
+		"a vacant club claims nothing while the query of the offers %s",
+		async (how) => {
+			saved((state) => {
+				withManager("shoal", { team: null }, state);
+				state.offers = [offerOf("shoal")];
+			});
+			let answer = () => {};
+			const held = new Promise<void>((resolve) => {
+				answer = resolve;
+			});
+			const { router } = await openCareer({
+				...careers,
+				apis() {
+					const apis = careers.apis();
+					const { query } = apis.core;
+					apis.core.query = vi.fn(async (asked) => {
+						if (asked.kind !== "career.offers") return query(asked);
+						if (how === "fails")
+							return {
+								ok: false,
+								error: { code: "internal-error" },
+							} as never;
+						await held;
+						return query(asked);
+					});
+					return apis;
+				},
+			});
+			await goTo(router, "shoal");
+			const box = await strip();
+			expect(within(box).getByText("Sin manager")).toBeTruthy();
+			expect(within(box).queryByText("El club busca uno.")).toBeNull();
+			if (how === "fails") return;
+			answer();
+			expect(
+				await within(box).findByText("Espera tu respuesta a su oferta."),
+			).toBeTruthy();
+		},
+	);
 
 	test("a career from before the managers has them on opening (#1758)", async () => {
 		saved((state) => {
