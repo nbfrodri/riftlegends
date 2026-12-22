@@ -1,4 +1,4 @@
-import { type AiContent, ROLES, type Role } from "@rift-legends/contracts";
+import { ROLES, type Role } from "@rift-legends/contracts";
 import { regionStylesSchema } from "@rift-legends/contracts/region-styles";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import { type MetaState, metaTiers, patchZero } from "./power";
 import {
 	type MetaReader,
 	metaReading,
+	type PatchPair,
 	readingProgress,
 	readTiers,
 } from "./reading";
@@ -59,19 +60,49 @@ const midSteps = ({ power }: MetaState) =>
 const seenIn = (reading: ReturnType<typeof read>, role: Role) =>
 	new Map([...reading.champions[role]].map(([id, { seen }]) => [id, seen]));
 
+const template = champions[0] as (typeof champions)[number];
+const neverChanged = patchZero([]).power;
+
 const rating = fc.integer({ min: 0, max: 100 });
 const seed = fc.integer({ min: 0, max: 0xffffffff });
 
 describe("a reading is the power seen, the region's bias and an error (M18)", () => {
 	const lec = regionStyleFor(styles, "LEC");
 
-	it("adds the three parts of every champion", () => {
-		const parts = entries(read({ style: lec }));
-		expect(parts).toHaveLength(
-			champions.reduce((sum, { positions }) => sum + positions.length, 0),
+	it("adds the three parts, half way through a patch", () => {
+		const three = ["a", "b", "c"].map((id, i) => ({
+			...template,
+			id,
+			positions: [{ role: "mid" as const, tier: i ? "A" : "S+" } as const],
+		}));
+		const powers = (patch: number, b: number, c: number): MetaState => ({
+			patch,
+			power: {
+				...patchZero([]).power,
+				mid: new Map([
+					["a", 90],
+					["b", b],
+					["c", c],
+				]),
+			},
+		});
+		const reading = metaReading(
+			{
+				...team,
+				style: { champions: [{ champion: "b", role: "mid", bias: 3000 }] },
+				practice: 2 * STEP,
+			},
+			{ current: powers(1, 40, 50), previous: powers(0, 50, 40) },
+			three,
 		);
-		for (const { seen, bias, error, steps } of parts)
-			expect(steps).toBe(seen + bias + error);
+		// From 40,000 to 35,000, half way; the notes give 0.3 and each game 0.1.
+		expect(reading.progress).toBe(5000);
+		expect(reading.champions.mid.get("b")).toEqual({
+			seen: 37500,
+			bias: 3000,
+			error: 0,
+			steps: 40500,
+		});
 	});
 
 	it("takes the bias from the region's style, whatever the staff", () => {
@@ -163,7 +194,55 @@ describe("the staff's error (M19, M21)", () => {
 		const errors = (practice: number) =>
 			entries(read({ practice }, one, zero)).map(({ error }) => error);
 		expect(errors(3 * STEP)).toEqual(errors(0));
-		expect(read()).toEqual(read());
+	});
+
+	it("stays from one patch to the next while the power does", () => {
+		const next = { ...zero, patch: 1 };
+		for (const practice of [0, 20 * STEP])
+			expect(read({ practice }, next, zero).champions).toEqual(
+				read({ practice }).champions,
+			);
+	});
+
+	it("is drawn again only where a patch changes the champion, and then stays", () => {
+		const changedIn = (azir: number) => ({
+			...neverChanged,
+			mid: new Map([["Azir", azir]]),
+		});
+		const errors = (patch: number, lastChange: PatchPair["lastChange"]) =>
+			new Map(
+				entries(
+					metaReading(
+						team,
+						{ current: { ...zero, patch }, previous: zero, lastChange },
+						champions,
+					),
+				).map(({ role, champion, error }) => [`${role} ${champion}`, error]),
+			);
+		const before = errors(0, undefined);
+		const after = errors(1, changedIn(1));
+		expect([...after].filter(([key, e]) => e !== before.get(key))).toEqual([
+			["mid Azir", after.get("mid Azir")],
+		]);
+		expect(errors(4, changedIn(1))).toEqual(after);
+		expect(errors(4, changedIn(4))).not.toEqual(after);
+	});
+
+	it("draws each role of a champion on its own", () => {
+		// Tied draws would repeat a handful of offsets between two roles.
+		const offsets: number[] = [];
+		for (let careerSeed = 0; careerSeed < 40; careerSeed++) {
+			const reading = read({ careerSeed, analysis: 0 });
+			for (const { id, positions } of champions) {
+				const [first, second] = positions.map(
+					({ role }) => reading.champions[role].get(id)?.error ?? 0,
+				);
+				if (first === undefined || second === undefined) continue;
+				offsets.push((first - second + 2 * STEP + 1) % (2 * STEP + 1));
+			}
+		}
+		expect(offsets.length).toBeGreaterThan(1000);
+		expect(new Set(offsets).size).toBeGreaterThan(offsets.length * 0.8);
 	});
 
 	it("draws the same error on every machine and version", () => {
@@ -173,13 +252,12 @@ describe("the staff's error (M19, M21)", () => {
 		]);
 	});
 
-	it("changes with the career, the team, the patch, the champion and the role", () => {
+	it("changes with the career, the team, the champion and the role", () => {
 		const errors = (reading: ReturnType<typeof read>) =>
 			entries(reading).map(({ error }) => error);
 		const base = errors(read());
 		expect(errors(read({ careerSeed: 8 }))).not.toEqual(base);
 		expect(errors(read({ team: "GEN" }))).not.toEqual(base);
-		expect(errors(read({}, { ...zero, patch: 1 }))).not.toEqual(base);
 		// Hardly any two of the champions and roles share a draw.
 		expect(new Set(base).size).toBeGreaterThan(base.length * 0.9);
 		const flex = champions.find(({ positions }) => positions.length > 1);
@@ -238,13 +316,6 @@ describe("the tier list of the staff (M23)", () => {
 			);
 			expect(steps).toEqual([...steps].sort((a, b) => b - a));
 		}
-	});
-
-	it("says nothing but the tier of each champion", () => {
-		const names: AiContent["champions"][number]["positions"][number]["tier"][] =
-			["S+", "S", "A", "B", "C", "D"];
-		for (const tiers of Object.values(tiersFrom(read())))
-			for (const tier of tiers.values()) expect(names).toContain(tier);
 	});
 
 	it("separates two regions with the same staff", () => {

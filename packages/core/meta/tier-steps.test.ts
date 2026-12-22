@@ -38,6 +38,25 @@ describe("tierSteps", () => {
 		});
 	});
 
+	it("gives champions of equal power in a tier the mean of their places", () => {
+		const level = ["a", "b", "c", "d"].map((id) => [id, 50] as const);
+		expect(Object.fromEntries(tierSteps(new Map(level), [["A", 4]]))).toEqual({
+			a: 6250,
+			b: 6250,
+			c: 6250,
+			d: 6250,
+		});
+		// "a" is over the cut, so only the three below it share a place.
+		expect(
+			Object.fromEntries(
+				tierSteps(new Map([["top", 90], ...level]), [
+					["A", 2],
+					["B", 3],
+				]),
+			),
+		).toEqual({ top: 20000, a: 15000, b: 6667, c: 6667, d: 6667 });
+	});
+
 	it("is the same whatever the gaps of power", () => {
 		const wide = new Map([
 			["a", 9000],
