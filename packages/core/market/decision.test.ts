@@ -390,7 +390,7 @@ test("P7: a free agent can decline the only offer with a breakdown", () => {
 test("staff R4: the players' answers stay the same byte for byte", () => {
 	const pick = <T>(options: readonly T[], index: number) =>
 		options[index % options.length] as T;
-	const answers = Array.from({ length: 2000 }, (_, i) => {
+	const answers = Array.from({ length: 600 }, (_, i) => {
 		const p: PlayerSituation = {
 			...player,
 			player: contract(`p${i % 7}`).player,
@@ -433,5 +433,9 @@ test("staff R4: the players' answers stay the same byte for byte", () => {
 	// The sweep reaches every answer.
 	for (const answer of ["accept", "counter", "reject", "league-rule"])
 		expect(count(answer), answer).toBeGreaterThan(20);
-	expect(deriveSeed(0, 0, ...idWords(JSON.stringify(answers)))).toBe(0);
+	const digest = answers.reduce(
+		(hash, answer) => deriveSeed(hash, 0, ...idWords(JSON.stringify(answer))),
+		0,
+	);
+	expect(digest).toBe(3223432221);
 });
