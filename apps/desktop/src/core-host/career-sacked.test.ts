@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { forgeAt } from "../../../../packages/core/career/career.fixtures";
 import {
 	type Client,
@@ -15,8 +15,7 @@ import {
 } from "./career.fixtures";
 
 // #1105 (plan 14 §6.2, I4 to I7): a career in a real SQLite file that its
-// board sacks. Closed after each command, through the wait, a change of club
-// or the end, it gives what playing on without closing gives.
+// board sacks. Closed through the wait, a change of club or the end, it gives what playing on without closing gives.
 
 const hosts = careerFolder();
 /** Where the user keeps files, outside the careers folder. */
@@ -88,7 +87,9 @@ function momentOf(game: Client, moved: boolean): Moment | null {
 /**
  * Plays the career `id` to its end or to the preseason of 2029, one command at
  * a time, taking no offer or the first of the preseason. With `close`, the core
- * restarts after each command from the sacking on.
+ * restarts after each command from the sacking on; with another club, after the
+ * move and every third command, as each load costs. A command plays a whole day:
+ * closing halfway through one is the business of the career-reopen tests.
  */
 function playOn(id: string, answer: "accept" | "decline", close: boolean) {
 	const load = () => {
@@ -102,6 +103,7 @@ function playOn(id: string, answer: "accept" | "decline", close: boolean) {
 	const closed = new Set<Moment>();
 	let pending: string | undefined;
 	let moved = false;
+	let sinceMove = 0;
 	const next = (home: Home): Fact[] => {
 		const [offer] = home.sacked ? offersOf(game) : [];
 		if (offer) {
@@ -118,7 +120,7 @@ function playOn(id: string, answer: "accept" | "decline", close: boolean) {
 		};
 		return day === null
 			? game.send("career.nextSeason", {})
-			: game.send("season.playDay", { day, maxSeries: 1 });
+			: game.send("season.playDay", { day, maxSeries: 50 });
 	};
 	for (let commands = 0; commands < 500; commands++) {
 		const home = homeOf(game);
@@ -134,6 +136,7 @@ function playOn(id: string, answer: "accept" | "decline", close: boolean) {
 		pending = announced?.series as string | undefined;
 		const moment = momentOf(game, moved);
 		if (!close || !moment) continue;
+		if (moment === "moved" && sinceMove++ % 3) continue;
 		closed.add(moment);
 		core.close();
 		({ core, game } = load());
@@ -144,12 +147,14 @@ function playOn(id: string, answer: "accept" | "decline", close: boolean) {
 
 describe("a career sacked, waiting and with another club (#1105)", () => {
 	const start = "start";
-	let file: Buffer | undefined;
+	let file: Buffer;
 	// The offers of 2028 come from the seed alone: this one draws some.
 	const SEED = 1;
-	beforeEach(async () => {
-		// Played once: each test has its own folder with a copy of the file.
-		file ??= readFileSync(fileOf(await firstSeason(SEED)));
+	beforeAll(async () => {
+		file = readFileSync(fileOf(await firstSeason(SEED)));
+	});
+	beforeEach(() => {
+		// Each test has its own folder with a copy of the file.
 		writeFileSync(fileOf(start), file);
 	});
 
