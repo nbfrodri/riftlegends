@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { careerCore, type Fact, reread } from "./career.fixtures";
 
 // Plan 14, O3 and O4 with the real formats (slow group): a career whose coach
@@ -28,18 +28,26 @@ const recordedDay = (block: Fact[]) =>
 /** Leave the offer unanswered until the first batch on or past its deadline. */
 function checkExpiry(
 	game: ReturnType<typeof careerCore>,
-	offerId: string,
-	expires: number,
+	{
+		offerId,
+		team,
+		expires,
+	}: { offerId: string; team: string; expires: number },
 ) {
 	for (const block of delegateTheYear(game, { maxSeries: 1 })) {
 		const expired = block.filter(
 			(fact) => fact.type === "career.offerExpired" && fact.offerId === offerId,
 		);
 		const day = recordedDay(block);
+		const hired = block.filter(
+			(fact) => fact.type === "career.managerHired" && fact.team === team,
+		);
 		if (typeof day !== "number" || day < expires) {
-			expect(expired).toEqual([]);
+			expect([...expired, ...hired]).toEqual([]);
 			continue;
 		}
+		// The vacant club hires in the block where its offer lapses (H1).
+		expect(hired).toHaveLength(1);
 		expect(game.season()?.dayLog?.day).toBe(day);
 		expect(expired).toHaveLength(1);
 		const session = game.session();
@@ -104,21 +112,36 @@ describe("the board with the real formats", () => {
 			qualified: worlds >= 0 ? "worlds" : null,
 		});
 	}, 180_000);
+});
+
+describe("AI vacancies in the second season with the real formats", () => {
+	const team = "Gen.G";
+	const firstSeason: Fact[] = [];
+	let finished: ReturnType<ReturnType<typeof careerCore>["session"]>;
+
+	// Played apart from the season under test, so each has its own time.
+	beforeAll(() => {
+		const game = careerCore();
+		game.send("career.create", { team, seed: 7 });
+		for (const block of delegateTheYear(game)) firstSeason.push(...block);
+		finished = game.session();
+	}, 180_000);
+
+	it("sacks no AI manager in the first season (D5)", () => {
+		const departures = firstSeason.filter(
+			({ type }) =>
+				type === "career.managerLeft" || type === "career.vacancyOpened",
+		);
+		expect(departures).toEqual([]);
+	});
 
 	it("offers an AI vacancy on the verdict day and lets the user take it mid-season (D6)", () => {
 		const game = careerCore();
-		const team = "Gen.G";
-		game.send("career.create", { team, seed: 7 });
-		for (const block of delegateTheYear(game))
-			expect(
-				block.some(
-					({ type }) =>
-						type === "career.managerLeft" || type === "career.vacancyOpened",
-				),
-			).toBe(false);
-		game.send("career.nextSeason", {});
+		game.restore(finished);
+		const facts = game.send("career.nextSeason", {});
 		const managers = game.session().state.career?.managers;
 		for (const block of delegateTheYear(game)) {
+			facts.push(...block);
 			const offer = block.find(
 				({ type, kind }) =>
 					type === "career.offerReceived" && kind === "vacancy",
@@ -146,9 +169,11 @@ describe("the board with the real formats", () => {
 			if (
 				typeof day !== "number" ||
 				typeof offer.expires !== "number" ||
-				typeof offer.offerId !== "string"
+				typeof offer.offerId !== "string" ||
+				typeof offer.team !== "string"
 			)
 				throw new Error("Missing series day or vacancy deadline");
+			const { offerId, expires, team: vacant } = offer;
 			expect(offer.offerId).toBe(`offer-${season.year}-${day}-${offer.team}`);
 			expect(offer.expires - day).toBeGreaterThanOrEqual(5);
 			expect(offer.expires - day).toBeLessThanOrEqual(10);
@@ -165,7 +190,7 @@ describe("the board with the real formats", () => {
 				from: team,
 				to: offer.team,
 			});
-			const back = reread(session.state);
+			const back = reread(session.state, facts);
 			expect(
 				back.career?.managers.find((m) => m.id === manager?.id)?.team,
 			).toBeNull();
@@ -180,7 +205,7 @@ describe("the board with the real formats", () => {
 			);
 
 			game.restore({ ...session, state: back });
-			checkExpiry(game, offer.offerId, offer.expires);
+			checkExpiry(game, { offerId, team: vacant, expires });
 			return;
 		}
 		throw new Error("No mid-season vacancy offer");

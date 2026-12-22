@@ -91,7 +91,8 @@ export interface Career {
 	readonly staffPositions: Readonly<Record<string, StaffPositions>>;
 	/**
 	 * One manager per AI club at creation, generated from the season's seed.
-	 * Sacked managers stay in the catalog without a club (plan 52, §4.4).
+	 * Those without a club wait in the catalog for one until they retire
+	 * (plan 52, §4.5).
 	 */
 	readonly managers: readonly AiManager[];
 	/** Derived from competition results, never written to the save. */
@@ -182,7 +183,12 @@ export function createCareer(
 				records: [],
 				staffPositions: {},
 				managers,
-				aiBoards: reviewAiBoards(opened, { team, managers, sacking }),
+				aiBoards: reviewAiBoards(opened, {
+					team,
+					sacked: null,
+					managers,
+					sacking,
+				}),
 			},
 		},
 		facts: [

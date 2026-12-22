@@ -13,9 +13,10 @@ import {
 	type SackingReason,
 	type SeasonResult,
 	sackingReason,
+	TRUST_MAX,
 } from "./sacking";
 
-type Clubs = Pick<Career, "team" | "managers" | "sacking">;
+type Clubs = Pick<Career, "team" | "sacked" | "managers" | "sacking">;
 
 /** The club's verdicts and the decision for its current manager, if any. */
 export interface AiBoard {
@@ -23,6 +24,10 @@ export interface AiBoard {
 	readonly current: SeasonResult;
 	readonly trust: number;
 	readonly reason: SackingReason | null;
+	/** The manager a vacant club has just sacked, which it does not rehire. */
+	readonly dismissed?: string;
+	/** The season's verdicts from before its manager, which take no trust. */
+	readonly inherited?: readonly string[];
 }
 
 const sameVerdicts = (last: AiBoard, current: SeasonResult) =>
@@ -52,11 +57,58 @@ function reviewClub(
 	const eligible = sacking && since !== undefined && since < current.season;
 	const previous =
 		eligible && closed && closed.season > since ? closed : undefined;
-	const seasons = previous ? [previous, current] : [current];
+	const inherited =
+		since === current.season && last?.current.season === since
+			? last.inherited
+			: undefined;
+	const own = {
+		...current,
+		objectives: current.objectives.filter(({ id }) => !inherited?.includes(id)),
+	};
+	const seasons = previous ? [previous, own] : [own];
 	const { trust } = boardTrust(seasons);
 	const reason =
 		eligible && trust === 0 ? decision(seasons, last, current) : null;
-	return { previous, current, trust, reason };
+	const dismissed = since === undefined ? last?.dismissed : undefined;
+	return {
+		previous,
+		current,
+		trust,
+		reason,
+		...(dismissed && { dismissed }),
+		...(inherited && { inherited }),
+	};
+}
+
+type Content = Parameters<typeof boardObjectives>[0];
+
+const contentOf = (season: BoardSeason): Content => ({
+	competitions: season.formats,
+	teams: [...season.graph.teams.values()],
+});
+
+/** The verdicts of the club's objectives so far this season. */
+function resultOf(season: BoardSeason, content: Content, team: string) {
+	const { objectives } = boardObjectives(content, team);
+	return {
+		season: season.year,
+		objectives: resolveObjectives(season, team, objectives, []).map(
+			({ objective, met }) => ({ id: objective, met }),
+		),
+	};
+}
+
+/** The board of a manager who takes `team` now: full trust (plan 52, §4.5). */
+export function startBoard(season: BoardSeason, team: string): AiBoard {
+	const current = resultOf(season, contentOf(season), team);
+	const inherited = current.objectives.map(({ id }) => id);
+	return {
+		previous: undefined,
+		current,
+		trust: TRUST_MAX,
+		reason: null,
+		...(inherited.length && { inherited }),
+	};
 }
 
 /** The team's objectives stay with the club. Only its manager's stint counts for trust. */
@@ -67,24 +119,13 @@ export function reviewAiBoards(
 ) {
 	const result = new Map<string, AiBoard>();
 	if (!season) return result;
-	const content = {
-		competitions: season.formats,
-		teams: [...season.graph.teams.values()],
-	};
+	const content = contentOf(season);
 	const arrivals = new Map(
 		clubs.managers.map(({ team, since }) => [team, since]),
 	);
 	for (const { id: team } of content.teams) {
-		if (team === clubs.team) continue;
-		const { objectives } = boardObjectives(content, team);
-		const verdicts = resolveObjectives(season, team, objectives, []);
-		const current = {
-			season: season.year,
-			objectives: verdicts.map(({ objective, met }) => ({
-				id: objective,
-				met,
-			})),
-		};
+		if (team === clubs.team && !clubs.sacked) continue;
+		const current = resultOf(season, content, team);
 		result.set(
 			team,
 			reviewClub(current, clubs.sacking, arrivals.get(team), boards.get(team)),
@@ -109,7 +150,10 @@ export function applyAiVerdicts(
 		if (!board?.reason || (last && sameVerdicts(last, board.current)))
 			return manager;
 		vacancies.push(team);
-		aiBoards.set(team, reviewClub(board.current, career.sacking));
+		aiBoards.set(team, {
+			...reviewClub(board.current, career.sacking),
+			dismissed: id,
+		});
 		facts.push(
 			{ type: "career.managerLeft", team, manager: id, reason: "sacked" },
 			{ type: "career.vacancyOpened", team },
@@ -120,11 +164,7 @@ export function applyAiVerdicts(
 }
 
 /** The AI stint starts when the user leaves, even at a previously AI-led club. */
-export function resetTenure(
-	managers: Career["managers"],
-	team: string,
-	year: number,
-) {
+function resetTenure(managers: Career["managers"], team: string, year: number) {
 	return managers.map((manager) =>
 		manager.team === team && manager.since < year
 			? { ...manager, since: year }
@@ -169,6 +209,52 @@ function restoredTenures(
 	return managers;
 }
 
+/** Who each club still vacant sacked: the save does not keep it (D1). */
+function restoreDismissals(
+	aiBoards: Map<string, AiBoard>,
+	managers: Career["managers"],
+	facts: readonly Emitted[],
+) {
+	const managed = new Set(managers.map(({ team }) => team));
+	for (const row of facts) {
+		if (row.type !== "career.managerLeft" || row.reason !== "sacked") continue;
+		const fact = careerFacts.schema.safeParse(row).data;
+		if (fact?.type !== "career.managerLeft" || !fact.team) continue;
+		const board = aiBoards.get(fact.team);
+		if (board && !managed.has(fact.team))
+			aiBoards.set(fact.team, { ...board, dismissed: fact.manager });
+	}
+	return aiBoards;
+}
+
+/**
+ * The boards as they were when their managers took over this season (D1). In
+ * saves from before #1761, without hirings, that was when the user left.
+ */
+function restoreStarts(
+	season: BoardSeason,
+	managers: Career["managers"],
+	current: readonly Emitted[],
+	boards: ReadonlyMap<string, AiBoard> | undefined,
+) {
+	const started = new Map(boards);
+	const start = (team: string, n: number) => {
+		const before = resultsAt(season, season.year, current.slice(0, n));
+		started.set(team, startBoard(before, team));
+	};
+	const facts = current.map((row) => careerFacts.schema.safeParse(row).data);
+	facts.forEach((fact, n) => {
+		if (fact?.type !== "career.offerAccepted") return;
+		const manager = managers.find(({ team }) => team === fact.from);
+		if (manager?.since === season.year) start(fact.from, n);
+	});
+	// A hiring says who holds the club, whenever the user moved.
+	facts.forEach((fact, n) => {
+		if (fact?.type === "career.managerHired") start(fact.team, n);
+	});
+	return started;
+}
+
 /** Only the last closed season and the current one can affect the decision. */
 export function restoreAiBoards(
 	season: BoardSeason | undefined,
@@ -203,5 +289,10 @@ export function restoreAiBoards(
 			active,
 		);
 	}
-	return { managers, aiBoards: reviewAiBoards(season, active, boards) };
+	const aiBoards = reviewAiBoards(
+		season,
+		active,
+		restoreStarts(season, managers, current, boards),
+	);
+	return { managers, aiBoards: restoreDismissals(aiBoards, managers, facts) };
 }
