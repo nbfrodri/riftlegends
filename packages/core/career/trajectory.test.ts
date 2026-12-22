@@ -100,7 +100,10 @@ describe("career.trajectory (Y1)", () => {
 			resolved("split-1", false),
 			fact("career.sacked", { season: 2026, reason: "trust" }),
 		);
-		expect(stints[0]?.sacked).toEqual({ reason: "trust" });
+		expect(stints[0]?.sacked).toEqual({
+			reason: "trust",
+			day: expect.any(Number),
+		});
 		expect(stints[0]?.objectives).toEqual({ met: 0, missed: 1 });
 	});
 
@@ -228,7 +231,10 @@ describe("an ended career (Y3)", () => {
 			fact("career.ended", { reason: "unemployed" }),
 		);
 		expect(stints).toHaveLength(1);
-		expect(stints[0]?.sacked).toEqual({ reason: "trust" });
+		expect(stints[0]?.sacked).toEqual({
+			reason: "trust",
+			day: expect.any(Number),
+		});
 	});
 });
 
