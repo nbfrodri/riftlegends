@@ -4,8 +4,9 @@ import { playGame } from "../match/play";
 import type { Contest } from "../match/profile";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import type { GameDraft } from "./game";
-import { done, fail, humanTeam, other, WINS_NEEDED } from "./outcome";
+import { done, fail, humanTeam, WINS_NEEDED } from "./outcome";
 import type { SeriesConfig, SeriesState } from "./series";
+import { priorityTeam } from "./sides";
 
 /** What the mental layer reads about the series, seen from `team`. */
 function seriesContext(
@@ -78,7 +79,7 @@ export function finishGame(
 			maps,
 			game: state.game + 1,
 			phase: "side",
-			chooser: other(config, winner),
+			chooser: priorityTeam(config, outcomes),
 			choices: [],
 		},
 		...played,
