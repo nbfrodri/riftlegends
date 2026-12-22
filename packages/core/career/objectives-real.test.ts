@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { careerCore, type Fact, reread } from "./career.fixtures";
 
 // Plan 14, O3 and O4 with the real formats (slow group): a career whose coach
@@ -112,18 +112,32 @@ describe("the board with the real formats", () => {
 			qualified: worlds >= 0 ? "worlds" : null,
 		});
 	}, 180_000);
+});
+
+describe("AI vacancies in the second season with the real formats", () => {
+	const team = "Gen.G";
+	const firstSeason: Fact[] = [];
+	let finished: ReturnType<ReturnType<typeof careerCore>["session"]>;
+
+	// Played apart from the season under test, so each has its own time.
+	beforeAll(() => {
+		const game = careerCore();
+		game.send("career.create", { team, seed: 7 });
+		for (const block of delegateTheYear(game)) firstSeason.push(...block);
+		finished = game.session();
+	}, 180_000);
+
+	it("sacks no AI manager in the first season (D5)", () => {
+		const departures = firstSeason.filter(
+			({ type }) =>
+				type === "career.managerLeft" || type === "career.vacancyOpened",
+		);
+		expect(departures).toEqual([]);
+	});
 
 	it("offers an AI vacancy on the verdict day and lets the user take it mid-season (D6)", () => {
 		const game = careerCore();
-		const team = "Gen.G";
-		game.send("career.create", { team, seed: 7 });
-		for (const block of delegateTheYear(game))
-			expect(
-				block.some(
-					({ type }) =>
-						type === "career.managerLeft" || type === "career.vacancyOpened",
-				),
-			).toBe(false);
+		game.restore(finished);
 		const facts = game.send("career.nextSeason", {});
 		const managers = game.session().state.career?.managers;
 		for (const block of delegateTheYear(game)) {
