@@ -1,6 +1,6 @@
 # Plan 35: objetivos que siguen el parche actual
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934), el anciano tras el alma (#905) y el [dragón sin pelea](#dragón-sin-pelea-1197-1347) (#1197, corregido en #1347), el [orden de los dragones con el tipo de alma](#tipos-de-dragón) (#910), los efectos de cada tipo (#911) y la Venganza del dragón (#912); siguen #913 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934), el anciano tras el alma (#905) y el [dragón sin pelea](#dragón-sin-pelea-1197-1347) (#1197, corregido en #1347), el [orden de los dragones con el tipo de alma](#tipos-de-dragón) (#910), los efectos de cada tipo (#911), la Venganza del dragón (#912) y los tipos en pantalla (#913); sigue #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** #888 (temporizadores de los fosos), #883 (torres del nexo) y el [plan 34](34-atributos-nuevos.md) (comparten `SIM_VERSION` y goldens).
 
@@ -146,7 +146,7 @@ Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Ca
 
 ### Tipos de dragón
 
-**Hecho en #910:** el orden, el tipo de cada dragón en su hecho (`drake`), los tipos y el alma de cada lado en el estado del mapa. **Hecho en #911:** los efectos, y el tipo en el registro y en sus causas. El temporizador del foso, el mapa y el resultado llegan con #913. El orden que viene no sale del núcleo.
+**Hecho en #910:** el orden, el tipo de cada dragón en su hecho (`drake`), los tipos y el alma de cada lado en el estado del mapa. **Hecho en #911:** los efectos, y el tipo en el registro y en sus causas. **Hecho en #913:** el tipo en el foso, el mapa elemental, el alma en el registro y en el panel del equipo, y los tipos en el resultado. El orden que viene no sale del núcleo: la pantalla lee el tipo del siguiente del dragón que se tomó después, así que el que nadie toma sale sin tipo. Desde el segundo dragón tomado se sabe el del mapa, si se llegó a tomar un tercero.
 
 - **Orden:** al crear la partida se sacan tres tipos de un flujo propio, `deriveSeed(seed, SCOPES.matchDrakes, game)` (ámbito 19): el primero entre 6, el segundo entre los 5 restantes y el del mapa entre los 4 restantes. El dragón *n* es `orden[min(n, 3) − 1]`, con *n* contado entre los dos equipos. Ninguna disputa tira más (O9).
 - **Estado:** `drakes: Drake[]` por lado en lugar del contador `dragons` (que pasa a ser `drakes.length`), y el tipo del alma = tipo del mapa.
