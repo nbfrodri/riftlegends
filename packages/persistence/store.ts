@@ -83,6 +83,8 @@ interface LoadedCareer {
 	 * the host checks them all.
 	 */
 	readonly series: readonly SeriesRow[];
+	/** The year of the first season, so the host can tell a closed one is lost. */
+	readonly firstSeason: number | undefined;
 	readonly last: LastCommand;
 }
 
@@ -268,7 +270,8 @@ const writes = (record: CommandRecord) => {
 };
 
 /**
- * What the AI boards are rebuilt from: the last closed season and the current.
+ * What the AI boards and the wait of a sacked user are rebuilt from: the last
+ * closed season, from its start, and the current.
  * The results count up to the last season start, move, takeover or activation.
  */
 function boardFacts(db: DatabaseSync) {
@@ -276,8 +279,8 @@ function boardFacts(db: DatabaseSync) {
 		.prepare(`WITH boundary AS (SELECT max(position) AS cutoff, max(position) FILTER (WHERE type = 'season.created') AS season
 			FROM facts WHERE type IN ('season.created','career.offerAccepted','career.managerHired','career.sackingEnabled'))
 		SELECT fact FROM facts, boundary
-		WHERE position > (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
-		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled')
+		WHERE position >= (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
+		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled','career.waitingStarted','career.ended')
 			OR (type = 'career.managerHired' AND position > season)
 			OR (type IN ('competition.stageFinished','competition.qualified')
 				AND position < cutoff))
@@ -285,6 +288,19 @@ function boardFacts(db: DatabaseSync) {
 		.all()
 		.map((row) => factOf(row.fact));
 }
+
+/**
+ * The year of the first season the career created. It is among its first
+ * facts, so this reads no further into a long career.
+ */
+const firstSeason = (db: DatabaseSync) => {
+	const row = db
+		.prepare(
+			"SELECT fact FROM facts WHERE type = 'season.created' ORDER BY position LIMIT 1",
+		)
+		.get();
+	return row && z.int().parse(factOf(row.fact).year);
+};
 
 const load = (db: DatabaseSync): LoadedCareer => {
 	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
@@ -333,6 +349,7 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		boardFacts: series.some(({ id }) => /^\d/.test(id)) ? boardFacts(db) : [],
 		state: state.state,
 		series,
+		firstSeason: firstSeason(db),
 		last: {
 			expectedPosition: state.last_expected,
 			key: state.last_key,

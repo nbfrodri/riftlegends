@@ -106,6 +106,8 @@ export const careerQueries = defineQueries({
 	...seasonQueries,
 	/** The career's home: date, next series, objectives and latest series (I1). */
 	"career.overview": z.strictObject({}),
+	/** The offers of other clubs still open (plan 14 §6, O9). */
+	"career.offers": z.strictObject({}),
 	/**
 	 * The teams of the top leagues of a content set, with what their board
 	 * would ask; it needs no career (E1).

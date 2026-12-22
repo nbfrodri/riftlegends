@@ -19,12 +19,12 @@ import { createGzip, gunzipSync } from "node:zlib";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
-import { rethrowReadFailure } from "./failure";
+import { rethrowReadFailure, saveFailure } from "./failure";
 import { exportScratch } from "./leftovers";
-import { inspect } from "./meta";
+import { inspect, isNewer } from "./meta";
 import { dropProjections, isProjection } from "./projections";
 import { MIGRATIONS, SCHEMA_V1, SCHEMA_VERSION } from "./schema";
-import { LOCK_TIMEOUT, snapshot } from "./snapshot";
+import { LOCK_TIMEOUT, SnapshotTooLarge, snapshot } from "./snapshot";
 
 // Exporting and importing a career file (plan 28, #810, #981). The export is a
 // consistent copy of the career, a worker's snapshot that waits for a lock on
@@ -55,12 +55,17 @@ export async function exportCareer(
 	to: string,
 	scratch: string,
 	lockTimeout = LOCK_TIMEOUT,
+	limit = MAX_IMPORT_BYTES,
 ) {
+	const maxBytes = Math.min(limit, MAX_IMPORT_BYTES);
 	await writeAtomic(to, async (part) => {
 		const plain = exportScratch(scratch);
 		try {
 			try {
-				await writeFile(plain, await snapshot(path, lockTimeout));
+				await writeFile(
+					plain,
+					await snapshot(path, lockTimeout, undefined, maxBytes),
+				);
 			} finally {
 				// The worker's read-only connection cannot remove the career's
 				// `-wal` and `-shm`; one that reads it and closes last does.
@@ -77,11 +82,14 @@ export async function exportCareer(
 			} finally {
 				copy.close();
 			}
+			// Import bounds both the unpacked SQLite and the gzip file.
+			if (statSync(plain).size > maxBytes) throw new SnapshotTooLarge();
 			await pipeline(
 				createReadStream(plain),
 				createGzip(),
 				createWriteStream(part),
 			);
+			if (statSync(part).size > maxBytes) throw new SnapshotTooLarge();
 		} finally {
 			for (const suffix of ["", "-wal", "-shm", "-journal"])
 				rmSync(`${plain}${suffix}`, { force: true });
@@ -89,11 +97,22 @@ export async function exportCareer(
 	});
 }
 
+function writeChunk(fd: number, chunk: Buffer, length: number) {
+	for (let offset = 0; offset < length; ) {
+		const written = writeSync(fd, chunk, offset, length - offset);
+		if (written === 0)
+			throw Object.assign(new Error("Import write made no progress"), {
+				code: "EIO",
+			});
+		offset += written;
+	}
+}
+
 /**
  * Copies the user's file `from` to `to`, a new file of the careers folder,
  * reading at most `max` bytes. False when `from` is not a regular file this
  * process can read within the limit: a device or a pipe is never read, since
- * it might never end. Errors writing `to` are thrown, as a full disk.
+ * it might never end. Errors of the disk are thrown, as when it is full.
  */
 export function copyImport(from: string, to: string, max: number): boolean {
 	let source: number;
@@ -101,7 +120,8 @@ export function copyImport(from: string, to: string, max: number): boolean {
 		const stat = statSync(from);
 		if (!isAbsolute(from) || !stat.isFile() || stat.size > max) return false;
 		source = openSync(from, "r");
-	} catch {
+	} catch (error) {
+		if (saveFailure(error) === "disk-error") throw error;
 		return false;
 	}
 	try {
@@ -113,14 +133,15 @@ export function copyImport(from: string, to: string, max: number): boolean {
 				let read: number;
 				try {
 					read = readSync(source, chunk, 0, chunk.length, null);
-				} catch {
+				} catch (error) {
+					rethrowReadFailure(error);
 					return false;
 				}
 				if (read === 0) break;
 				total += read;
 				// The file may grow after it was measured.
 				if (total > max) return false;
-				writeSync(target, chunk, 0, read);
+				writeChunk(target, chunk, read);
 			}
 			fsyncSync(target);
 		} finally {
@@ -242,15 +263,17 @@ export function checkImport(path: string): Checked {
 		)
 			return invalid;
 		const rows = db.prepare("SELECT * FROM meta").all();
-		const version = rows[0]?.schema_version;
+		const [row] = rows;
+		const version = row?.schema_version;
 		if (
+			!row ||
 			rows.length !== 1 ||
 			typeof version !== "number" ||
 			!Number.isInteger(version)
 		)
 			return invalid;
-		if (version > SCHEMA_VERSION) return { status: "career-too-new" };
-		const meta = metaRow.safeParse(rows[0]);
+		if (isNewer(row)) return { status: "career-too-new" };
+		const meta = metaRow.safeParse(row);
 		if (!meta.success || objectsOf(db) !== schemaOf(meta.data.schema_version))
 			return invalid;
 		// Only imports and restores check payloads older than the last command.
@@ -297,9 +320,15 @@ const MAX_NAME = 60;
 /** `name`, or `name (2)`, `name (3)`… if a career has it already (X3). */
 export function uniqueName(name: string, taken: ReadonlySet<string>) {
 	if (!name || !taken.has(name)) return name;
+	// As the player sees them: an emoji of several code points is one.
+	const characters = new Intl.Segmenter().segment(name);
 	for (let n = 2; ; n++) {
 		const suffix = ` (${n})`;
-		const numbered = `${name.slice(0, MAX_NAME - suffix.length).trimEnd()}${suffix}`;
+		const prefix = name.slice(
+			0,
+			characters.containing(MAX_NAME - suffix.length)?.index,
+		);
+		const numbered = `${prefix.trimEnd()}${suffix}`;
 		if (!taken.has(numbered)) return numbered;
 	}
 }

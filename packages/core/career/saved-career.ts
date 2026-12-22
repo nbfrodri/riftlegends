@@ -1,6 +1,5 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
-import { restoreAiBoards } from "./ai-boards";
 import {
 	type Career,
 	type CareerSetup,
@@ -9,6 +8,7 @@ import {
 } from "./career";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
+import { restoreAiBoards } from "./restored-boards";
 import { withRosterMoves } from "./rosters";
 import {
 	readKeptSeason,
@@ -18,6 +18,7 @@ import {
 	saveSeason,
 } from "./saved-season";
 import { readState, StateJson, writeFields, writeState } from "./state-json";
+import { restoreWait, withoutUser } from "./waiting";
 
 // How a career is saved and read back (plan 13, #729): one JSON state with its
 // season, one row per series record (#727) and its content copy, written once
@@ -30,6 +31,8 @@ export interface SavedCareer {
 	readonly content: string;
 	readonly state: string;
 	readonly series: Iterable<SeriesRow>;
+	/** The year of the first season its facts tell, when its file is read. */
+	readonly firstSeason?: number | undefined;
 }
 
 const careerOf = ({ career }: CareerState): Career => {
@@ -90,10 +93,16 @@ export function saveCareer(
 }
 
 /** What a saved career's JSON gives back, before the host checks it (#966). */
-export const parseCareer = ({ content, state, series }: SavedCareer) => ({
+export const parseCareer = ({
+	content,
+	state,
+	series,
+	firstSeason,
+}: SavedCareer) => ({
 	content: readState(content),
 	state: readState(state),
 	records: readRecords(series),
+	firstSeason,
 });
 
 /**
@@ -138,6 +147,16 @@ export function readCareer(
 	);
 	return {
 		setup,
-		career: withRosterMoves({ ...career, content, season, ...restored }, moves),
+		career: withRosterMoves(
+			{
+				...career,
+				content,
+				// One sacked before the wait existed still had its user's series.
+				season: career.sacked ? withoutUser(season) : season,
+				...restored,
+				...restoreWait(career.sacked, boardFacts),
+			},
+			moves,
+		),
 	};
 }
