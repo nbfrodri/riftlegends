@@ -110,8 +110,13 @@ export function dragonChance(state: MatchState, at: number) {
 	return pitChance(state, at, chanceWithin(perMinute, to - from));
 }
 
-/** As `dragonChance`, that a spawned baron is contested at `at` (#1254). */
+/**
+ * As `dragonChance`, that a spawned baron is contested at `at` (#1254). While
+ * the winner of a fight presses its numbers it is that window that takes it:
+ * the pro share of the baron after a fight counts every take in it.
+ */
 export function baronChance(state: MatchState, at: number) {
+	if (state.window && at < state.window.until) return 0;
 	const [from, to] = pitWindow(state, "baron") ?? [0, 60];
 	return pitChance(state, at, chanceWithin(baronAlone(state, at), to - from));
 }
