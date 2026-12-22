@@ -232,7 +232,7 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 - **Pedir más** (`finance.askMore`): una vez por temporada y antes de jugar su primer día. Solo sube el presupuesto de fichajes. El límite es del usuario: cambiar de club no da otra petición, y lo concedido se queda en el club donde se pidió.
 - **Respuesta:** la media de la reputación del manager y la confianza de la directiva, las dos de 0 a 10.000. El motivo nombra lo que más falta; si empatan, la reputación.
 
-| Valores de partida, por aprobar y calibrar con M1 | |
+| Valores aprobados por el usuario (22-12), a calibrar con M1 | |
 | --- | --- |
 | Lo que se pide | 25 % del presupuesto anual de fichajes, antes del recorte |
 | Media de 7.500 o más | Todo |
