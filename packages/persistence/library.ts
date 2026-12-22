@@ -114,6 +114,7 @@ export interface CareerLibrary {
 	/**
 	 * How `restore` would find the career: it reads it whole, with the same
 	 * check, and refuses what `restore` refuses before it looks at the copies.
+	 * One the disk fails to read is `career-unreadable`.
 	 */
 	check(id: string, accept?: (store: CareerStore) => void): CareerHealth;
 	/**
