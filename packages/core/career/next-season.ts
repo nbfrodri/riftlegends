@@ -3,6 +3,7 @@ import { createSeason, type RunningSeason } from "../competition/handlers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
+import { reviewAiBoards } from "./ai-boards";
 import type { Career, CareerState } from "./career";
 import { closeManagerSeasons } from "./managers";
 import { boardObjectives } from "./objectives";
@@ -94,6 +95,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 				offers,
 				records,
 				managers: closeManagerSeasons(career.managers, closed),
+				aiBoards: reviewAiBoards(opened, career, career.aiBoards),
 			},
 		},
 		facts: [
