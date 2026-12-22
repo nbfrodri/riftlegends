@@ -1,6 +1,6 @@
 # Plan 50: jugadores con varios roles y cambios de rol
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hecho #1700. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1700 y #1701. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
 - **Fase:** 6. Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:` ([§7](#7-qué-cambia-la-partida-y-qué-espera)).
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md): `history.ts`), campeones fuera de posición ([plan 08, #1289](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289)), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), curvas de edad ([plan 16](16-curvas-de-edad.md)), staff ([plan 29](29-staff.md): coach de posición), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md)), scouting ([plan 19](19-scouting.md)) y regens y retiradas (ampliación del plan 16, en redacción en paralelo; [§6](#6-relación-con-regens-y-retiradas)).
 - **Ya decidido y no se reabre:** un campeón fuera de sus posiciones cuesta unos 20 puntos de victorias y la Versatilidad lo reduce hasta la mitad (16-12, [simulacion.md](../decisions/simulacion.md)); la mejora se entrena con coste de oportunidad, coach de posición, ética y edad (16-12, [plan 20](20-entrenamiento-y-scrims.md#7-decisiones-del-usuario-16-12-2026)); support +1 año en la curva de edad (11-12, [plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026)); un puesto de coach por posición (11-12, [plan 29](29-staff.md#7-decisiones-del-usuario-11-12-2026)); los atributos de los rivales se ven como rangos ([plan 19](19-scouting.md)).
@@ -39,9 +39,9 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 | # | Comportamiento | Casos límite |
 | --- | --- | --- |
 | D1 | `history.json` guarda, por temporada, las partidas por posición; `games` es su suma y `careerStrength` no cambia | Fila sin `IngameRole`: cuenta su `Role`; sin ninguno, suma a `games` y a ninguna posición |
-| D2 | **Dominio secundario:** con 5 o más partidas en una posición que no es la principal, `40 + round(55 × w / (w + 20))`, con `w` = partidas ponderadas 0,85 por año (como `careerStrength`) más las de la temporada actual con peso 1 | 4 partidas: no hay secundario; un jugador con dos secundarios |
+| D2 | **Dominio secundario:** con 5 o más partidas en una posición que no es la principal, `40 + round(55 × w / (w + 20))`, con `w` = partidas ponderadas 0,85 por año (como `careerStrength`: la temporada anterior cuenta entera) más las de la temporada actual con peso 1 | 4 partidas: no hay secundario; un jugador con dos secundarios |
 | D3 | El principal es el rol del contenido (temporada actual), aunque tenga más partidas en otra posición | Ghost: principal support, ADC 89 |
-| D4 | `players.json` lleva `roles` solo con los secundarios, ordenados por posición; mismos bytes en dos ejecuciones; solo ids del contenido | Jugador sin historial: sin `roles` |
+| D4 | `players.json` lleva `roles` (`[{ role, mastery }]`) solo con los secundarios, ordenados por posición; mismos bytes en dos ejecuciones; solo ids del contenido | Jugador sin historial: sin `roles` |
 | D5 | Test con el contenido real: Caps ADC 60–70, Zven support 75–90, Xiaohu top 70–85 | Datos actualizados: el test dice qué jugador cambió |
 
 ### 2.2 Núcleo (`packages/core/players/roles.ts`, puro, sin azar)
@@ -130,6 +130,8 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 | Hiro02 (TSW) | Top | Mid en 2021 y 2023, jungla 7 en 2024 | Mid 75, jungla 53 | 69 |
 | Vsta (SHG) | Support | ADC en 2020 (35) | ADC 64 | 82 |
 | ShowMaker (DK) | Mid | ADC 10 partidas | ADC 51 | 90 |
+
+**Contenido publicado (#1701, 22-12-2026):** 22 de 385 jugadores tienen secundario, dos de ellos dos (Hiro02 y Artemis). Las segundas divisiones no llevan `roles`, porque no tienen historial.
 
 Ghost y Kakkun son reconversiones recientes: el principal es la posición de la temporada actual, aunque el historial tenga más partidas en otra.
 
