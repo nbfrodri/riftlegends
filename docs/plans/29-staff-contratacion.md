@@ -21,7 +21,7 @@
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | R1 | **Más sueldo, o un puesto mejor a igual puntuación de dinero, nunca bajan la probabilidad de aceptar** (fast-check). «Igual puntuación de dinero» es estar igual de bien pagado para ese puesto, no cobrar los mismos dólares | Mismo puesto en los dos clubes: sin puntos por el puesto |
-| R2 | El sueldo justo sale del puesto ofrecido: un assistant pide más para ser head coach que para seguir de assistant | Director deportivo: su nivel es el del plan 30, P4 |
+| R2 | El sueldo justo es el mayor de sus puestos: el ofrecido, los que ha ocupado con este contrato y su rol conocido. Un assistant pide más para ser head coach que para seguir de assistant, y un head coach no sale más barato de analista | Director deportivo: su nivel es el del plan 30, P4 |
 | R3 | Misma semilla, estado y oferta, misma respuesta. No hay más azar que el listón oculto del plan 17 | Fuera de ventana: el listón de la última que abrió |
 | R4 | Las decisiones de los jugadores no cambian al compartir la función | Golden de respuestas de jugadores, idéntico |
 
@@ -122,7 +122,7 @@ En Mercado > Staff buscas a quien te falta: eliges un puesto y ves quién lo har
 | Pagar un buyout | Sí | No |
 | Renovar | Sí | Sí |
 | Despedir | Sí | Sí |
-| Cambiar de puesto | Siempre (plan 29) | Siempre |
+| Cambiar de puesto, sin cambiar el sueldo hasta renovar | Siempre (plan 29) | Siempre |
 
 El bloqueo de plantilla por un internacional sigue valiendo para los buyouts, como en los jugadores. No afecta al staff libre.
 
@@ -132,7 +132,7 @@ El usuario decide, o su director deportivo dentro de sus instrucciones. El club 
 
 | Factor | En el staff |
 | --- | --- |
-| `money` | Sueldo frente al actual y al justo: valor en el puesto ofrecido × 35 % (la parte que fija #1609) |
+| `money` | Sueldo frente al actual y al justo: el mayor valor entre el puesto ofrecido, los que ha ocupado con este contrato y su rol conocido, × 35 % (la parte que fija #1609). Ejemplo: un head coach libre de nivel 78 en la LEC que pide 131.670 $ pide 158.004 $ de analista, no 63.202 $ |
 | `ambition` | Nivel del equipo y opciones de título, igual |
 | `minutes` | **El puesto.** Mejor que el suyo suma 4, igual no cuenta y peor resta 4 (provisional). Es poco a propósito: como el sueldo justo sube con el puesto, un ascenso atrae, pero cuesta más (R2). El orden es el del factor del puesto del [plan 30](30-finanzas.md#staff). Sin puesto, se compara con su rol conocido |
 | `home` | Región e idioma. Sin plazas de importado |
@@ -146,7 +146,7 @@ El usuario decide, o su director deportivo dentro de sus instrucciones. El club 
 
 ### Dinero
 
-- **Sueldos:** cuentan en el tope de la directiva y en el de la liga, si lo tiene. Un cambio de puesto no cambia el sueldo; el nuevo valor entra al renovar.
+- **Sueldos:** cuentan en el tope de la directiva y en el de la liga, si lo tiene. Un cambio de puesto no cambia el sueldo; el nuevo valor entra al renovar. Ascender a tu assistant es gratis hasta entonces, a propósito. Al renovar cuentan todos los puestos del contrato, así que bajarlo antes no lo abarata. Fichar a un head coach como analista para ascenderlo después tampoco ahorra: pide el sueldo de head coach.
 - **Buyout:** sale del presupuesto de fichajes de quien ficha y entra en el del club que lo pierde.
 - **Despido:** cuesta el sueldo de esta temporada, del presupuesto de fichajes, como rescindir a un jugador.
 - **Orden de magnitud** en la LEC: un head coach de nivel 78 vale unos 376.000 $, cobra unos 132.000 $ al año y, con dos años firmados, su buyout es de unos 564.000 $.

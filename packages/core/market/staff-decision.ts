@@ -7,6 +7,7 @@ import {
 	type StaffMember,
 	type StaffRole,
 } from "@rift-legends/contracts";
+import { max } from "../math/int";
 import {
 	answerOffer,
 	capRoom,
@@ -22,7 +23,7 @@ import { type StaffValueInput, staffMarketValue } from "./staff-value";
 
 // Plan 29, hiring (#1939): the staff answers an offer as the players do, with
 // the same function and hidden bar. What changes is the offered post, which
-// takes the place of the minutes and sets the fair wage.
+// takes the place of the minutes and counts in the fair wage.
 
 /**
  * `league` is the one of their club or, for a free person, of the club that
@@ -38,6 +39,12 @@ export interface StaffSituation
 				Employment & {
 					/** The post held, or null without one. */
 					readonly post: StaffRole | null;
+					/**
+					 * Every post held since the contract was signed. A promotion
+					 * leaves the known role as it is, so without them a demotion
+					 * just before renewing would hide it.
+					 */
+					readonly postsHeld: readonly StaffRole[];
 				})
 		| null;
 }
@@ -64,11 +71,21 @@ function postPoints(offered: StaffRole, own: StaffRole) {
 	return gap === 0 ? 0 : gap > 0 ? POST_POINTS : -POST_POINTS;
 }
 
-/** The wage that their value in the offered post earns. */
-function fairSalary(situation: StaffSituation, position: StaffRole) {
-	const { member, league, titles } = situation;
-	const { value } = staffMarketValue({ member, position, league, titles });
-	return wageOf(value, league);
+/**
+ * The highest wage their value earns in the offered post or in any of their
+ * own: held under this contract or known for. Whoever is worth a better post
+ * is not cheaper in a lower one, to be promoted later for free.
+ */
+function fairSalary(situation: StaffSituation, offered: StaffRole) {
+	const { member, league, titles, current } = situation;
+	const posts = [offered, member.knownRole.role, ...(current?.postsHeld ?? [])];
+	if (current?.post) posts.push(current.post);
+	return posts
+		.map((position) => {
+			const { value } = staffMarketValue({ member, position, league, titles });
+			return wageOf(value, league);
+		})
+		.reduce(max);
 }
 
 /** R1–R3. Only offers within the league's rules reach the person. */
