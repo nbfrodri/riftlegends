@@ -6,7 +6,6 @@ import { PlayerStatusIcon } from "../assets/status-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { TeamCrest } from "../draft/team-crest";
 import type { DatabasePlayer } from "./database-filters";
-import { StaffProposal, staffProposal } from "./staff-proposals";
 import { type Member, type Staff, staffSlots } from "./staff-table";
 
 type Team = ContentDatabase["teams"][number];
@@ -149,18 +148,6 @@ export function StaffPosts({
 	onStaff: (person: Member, trigger: HTMLElement) => void;
 }) {
 	const { t } = useTranslation();
-	const proposal = staffProposal();
-	if (proposal)
-		return (
-			<StaffProposal
-				proposal={proposal}
-				compact={summary}
-				team={team}
-				members={members}
-				positions={positions}
-				onStaff={onStaff}
-			/>
-		);
 	const posts = positions?.[team];
 	const slots = staffSlots(posts, t).filter(([, , id]) => !summary || id);
 	if (!slots.length) return null;

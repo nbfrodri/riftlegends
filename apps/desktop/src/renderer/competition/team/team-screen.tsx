@@ -9,7 +9,6 @@ import { useCareerSession } from "../../careers/career-session";
 import { ClubManager } from "../../careers/club-manager";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { useStaffCard } from "../../database/staff-dialog";
-import { staffProposal } from "../../database/staff-proposals";
 import { StaffPosts } from "../../database/team-list";
 import { SeriesContentProvider } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
@@ -79,14 +78,6 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 				<TeamRanking sessionId={sessionId} team={team} where={where} />
 			</>
 		);
-	if (view === "staff" && staffProposal())
-		return (
-			<>
-				<Header profile={data} view={view} setView={setView} />
-				{inCareer && <ClubManager sessionId={sessionId} team={team} />}
-				<TeamStaff sessionId={sessionId} team={team} />
-			</>
-		);
 	return (
 		<>
 			<Header profile={data} view={view} setView={setView} />
@@ -131,13 +122,7 @@ function TeamStaff({ team, sessionId }: { team: string; sessionId: number }) {
 	if (error) return <CoreErrorMessage error={error} />;
 	return (
 		data && (
-			<div
-				className={
-					staffProposal()
-						? "flex min-h-0 flex-1 flex-col"
-						: "overflow-y-auto bg-panel p-3"
-				}
-			>
+			<div className="overflow-y-auto bg-panel p-3">
 				<StaffPosts
 					team={team}
 					members={members}
