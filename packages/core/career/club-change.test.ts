@@ -102,6 +102,9 @@ describe("C1 accepting an offer", () => {
 			"career.offerAccepted",
 			"career.offerExpired",
 			"career.objectivesSet",
+			"career.vacancyOpened",
+			"career.managerLeft",
+			"career.managerHired",
 		]);
 		expect(facts[0]).toMatchObject({
 			offerId: "offer-2026-0-shoal",

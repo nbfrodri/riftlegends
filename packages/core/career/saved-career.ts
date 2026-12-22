@@ -105,6 +105,21 @@ export const parseCareer = ({
 });
 
 /**
+ * A career saved before the takeovers (#1761) kept the manager of the club the
+ * user took: it goes to the pool. In the club of a sacked user, only one hired
+ * since the sacking holds the bench.
+ */
+const withoutReplaced = (
+	managers: Career["managers"],
+	{ team, sacked }: Pick<Career, "team" | "sacked">,
+) =>
+	managers.map((manager) =>
+		manager.team === team && (!sacked || manager.since < sacked.season)
+			? { ...manager, team: null }
+			: manager,
+	);
+
+/**
  * Reads a saved career with its own content, on the setup of this core. Its
  * state and records are the ones `checkSavedCareer` accepted (#966).
  */
@@ -126,7 +141,7 @@ export function readCareer(
 		(season.season ? initialManagers(season.season, content, career.team) : []);
 	const restored = restoreAiBoards(
 		season.season,
-		{ ...career, managers },
+		{ ...career, managers: withoutReplaced(managers, career) },
 		boardFacts,
 	);
 	return {
