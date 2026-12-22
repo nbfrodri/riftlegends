@@ -18,11 +18,11 @@ Antes de la serie, el analista dice **entre qué valores** está tu probabilidad
 
 ## Cómo se le explica al jugador
 
-En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu analista te dice tus opciones: «Entre el 55 y el 70 %». No es una cifra exacta: sale de simular la serie muchas veces, y cuanto mejor es tu analista, más estrecho es el rango. Sin analista solo sabes si eres favorito, no favorito o si está igualado. Después del draft de cada game, el analista te dice cuánto ha cambiado tu probabilidad de ganar ese game: «El draft te favorece: de 50–65 % a 60–75 %». El resultado real se decide aparte; la estimación nunca lo conoce.
+En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu analista te dice tus opciones: «Entre el 55 y el 70 %». No es una cifra exacta: sale de simular la serie muchas veces, y cuanto mejor es tu analista, más estrecho es el rango. En una serie larga ves enseguida un rango provisional, marcado como «Calculando», que se estrecha hasta el definitivo. Sin analista solo sabes si eres favorito, no favorito o si está igualado. Después del draft de cada game, el analista te dice cuánto ha cambiado tu probabilidad de ganar ese game: «El draft te favorece: de 50–65 % a 60–75 %». El resultado real se decide aparte; la estimación nunca lo conoce.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Previa de la serie | Rango de la serie con el nombre del analista; sin analista, una palabra |
+| Previa de la serie | Rango de la serie con el nombre del analista; sin analista, una palabra. En un Bo5, primero el provisional con «Calculando» ([P4](#7-decisiones-del-usuario-16-12-2026)) |
 | Plan de partida (tras los roles) | Rango del game antes y después del draft, con una frase («El draft te favorece mucho») |
 | Tooltip | Qué es la estimación y por qué es un rango |
 | Guía | Se amplía [Carrera y directiva](../guia/carrera.md) y [Draft](../guia/draft.md), al implementar |
@@ -34,10 +34,10 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | W1 | **No conoce el resultado:** cambiar la semilla real de la serie no cambia la estimación, y estimar no mueve ningún flujo de la serie real (mismos hechos con y sin estimar) | Estimar el mismo día que se juega |
-| W2 | **Determinista:** mismas entradas, misma estimación en Linux y Windows; las semillas salen del ámbito `odds` con (serie, game, momento, muestra) | Reabrir la carrera antes de la serie |
+| W2 | **Determinista:** mismas entradas, misma estimación en Linux y Windows; las semillas salen de un flujo del ámbito `odds` por (serie, game, momento), una tirada por muestra | Reabrir la carrera antes de la serie |
 | W3 | **Coherente:** a igual resto, subir el nivel de un equipo nunca baja su estimación de forma clara (fast-check con tolerancia del error de muestreo) | Equipos idénticos: cerca del 50 % |
 | W4 | Antes de la serie, los drafts de cada muestra los hace la IA de los dos equipos con sus personalidades; tras el draft, el draft real fijo | Serie Bo1, Bo3 y Bo5 |
-| W5 | El número de muestras hace que el error de muestreo sea menor que la mitad del rango más estrecho | Analista perfecto |
+| W5 | El número de muestras hace que el error de muestreo (un error estándar, en el peor caso) sea menor que la mitad del rango más estrecho | Analista perfecto |
 | W6 | Coste: se cuentan las partidas simuladas por estimación, con tope fijo; el tiempo lo mide el bench semanal, no los tests | Bo5 antes de la serie |
 
 ### Rango del analista
@@ -55,18 +55,32 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | La previa muestra el rango siempre al abrirse ([P3](#7-decisiones-del-usuario-16-12-2026)), sin bloquear: se calcula en el `utilityProcess` y aparece al terminar | Serie que se empieza antes de que termine: se cancela |
+| U1 | La previa muestra el rango siempre al abrirse ([P3](#7-decisiones-del-usuario-16-12-2026)), sin bloquear: se calcula en el `utilityProcess`; en un Bo5 sale enseguida el provisional, con «Calculando», y se estrecha hasta el definitivo ([P4](#7-decisiones-del-usuario-16-12-2026)); en el resto aparece al terminar | Serie que se empieza antes de que termine: se cancela |
 | U2 | Plan de partida muestra el antes y el después del draft; textos en ES y EN, lector de pantalla | Draft que no mueve nada: «El draft no cambia mucho» |
 | U3 | Capturas de la previa y del Plan de partida con el rango | 1280×720 |
 
 ## 3. Diseño
 
+- **Módulo (#1656):** `packages/core/odds`. `seriesOdds` (serie) y `gameOdds` (game, antes o después del draft) reciben el estado de la serie tal como la empieza su modo y un id estable de ella; nunca leen su semilla. Dan el recuento acumulado tras cada muestra, así que quien llama puede parar o intercalar otro trabajo (U1). Ese recuento es la estimación exacta: del núcleo solo sale el rango (R5).
+- **Semillas:** el flujo parte de la raíz 0, no de la semilla de la carrera. El número de muestra no va como última palabra de `deriveSeed`, porque ligaría cada muestra con la siguiente ([#1927](https://github.com/nbfrodri/riftlegends/issues/1927)); un test lo comprueba.
 - **Antes de la serie:** `N` series simuladas con drafts de la IA para los dos equipos; la parte de victorias es la estimación.
-- **Tras el draft:** `N` games con el draft real; se compara con la estimación del game sin draft (las mismas muestras de antes, solo ese game).
+- **Tras el draft:** `N` games con el draft real y, si el usuario ya la eligió, su estrategia; se compara con la estimación del game sin draft (en el game 1, las mismas muestras de antes, solo ese game; en los siguientes, `N` games con drafts nuevos y el marcador y los campeones usados de la serie).
 - **Rango:** ancho según el Análisis del mejor analista (plan 29); por ejemplo 30 puntos con 0 y 10 con 100. Valores a calibrar.
 - **No se guarda:** no es un hecho; se recalcula igual al reabrir (W2). Se cachea en memoria por serie y momento.
 - **`SIM_VERSION`:** no cambia; la estimación usa la partida tal cual y no toca la real (W1).
-- **Coste:** `N` a fijar con el bench del PC medio; el objetivo es que la previa muestre el rango en un par de segundos.
+- **Coste:** `N` = 120 muestras. Un error estándar es de 4,6 puntos en el peor caso (serie al 50 %), menos de la mitad del rango más estrecho (W5); con 100 llegaría justo a 5. No es el error máximo: al 95 % son unos 9 puntos, y cerca del 27 % de las series igualadas se desvían más de 5. #1657 lo tiene en cuenta al fijar los anchos. El tope es de 600 games por estimación (120 Bo5 a cinco games). El error estándar de la diferencia entre antes y después del draft es mayor, hasta 6,5 puntos: un cambio pequeño puede ser solo ruido.
+
+  CPU medida con dos equipos reales de la LCK en un i7-1185G7 con otras tareas en marcha (22-12-2026, cuatro pasadas de `odds.bench`):
+
+  | Estimación | Games | CPU |
+  | --- | ---: | ---: |
+  | Bo5 | 489 | 15–19 s |
+  | Bo3 | 290 | 6–7 s |
+  | Bo1 | 120 | 3–5 s |
+  | Game antes del draft | 120 | 3–4 s |
+  | Game tras el draft | 120 | 2 s |
+
+  El rango definitivo de un Bo5 no llega en un par de segundos, así que la previa no lo espera: muestra uno provisional ([P4](#7-decisiones-del-usuario-16-12-2026), [#1658](https://github.com/nbfrodri/riftlegends/issues/1658)).
 
 ## 4. Troceado
 
@@ -93,10 +107,11 @@ Issues del milestone de la Fase 7, en el tablero. Ninguno cambia la partida, as�
 
 ## 7. Decisiones del usuario (16-12-2026)
 
-Todas las recomendaciones, aprobadas por el usuario.
+Todas las recomendaciones, aprobadas por el usuario; P4, del 22-12-2026.
 
 | # | Pregunta | Decisión |
 | --- | --- | --- |
 | P1 | ¿En qué modos sale? | **En todos** (carrera, Torneo y draft rápido), con el analista del equipo |
 | P2 | ¿Cómo se ve lo que movió el draft? | **Rango antes y después** del draft |
 | P3 | ¿Cuándo se calcula antes de la serie? | **Siempre, al abrir la previa** |
+| P4 | ¿Qué muestra la previa de un Bo5 mientras se calcula? | **Enseguida, un rango provisional** marcado como «Calculando», que se estrecha hasta el definitivo; nunca espera a la estimación entera |

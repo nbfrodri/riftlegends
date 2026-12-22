@@ -10,6 +10,7 @@ import {
 	movements,
 	type Placing,
 	type Roster,
+	remainingCoach,
 	returnedCoach,
 } from "./history";
 import { type ManagerRow, managerRow } from "./manager-history";
@@ -245,9 +246,12 @@ export function projectFacts(
 				return record(state, year, fact as unknown as SeriesRecorded);
 			case "staff.assigned":
 				moves.push(...movements(fact, year, day));
-				return { ...state, coach: assignedCoach(state.coach, fact) };
-			default:
-				moves.push(...movements(fact, year, day));
+				return { ...state, coach: assignedCoach(state.coach, fact, team) };
+			default: {
+				const added = movements(fact, year, day);
+				moves.push(...added);
+				return { ...state, coach: remainingCoach(state.coach, team, added) };
+			}
 		}
 		return state;
 	}

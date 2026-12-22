@@ -31,8 +31,19 @@ export const sideOptions = (state: SeriesState): SideChoice[] => {
 };
 
 /** Game 1's priority: a draw with the core RNG, without seeding. */
-export const drawPriority = (config: SeriesConfig) =>
+const drawPriority = (config: SeriesConfig) =>
 	pick(createRng(deriveSeed(config.seed, SCOPES.draft, 0)), config.teams);
+
+/** The team with the priority of the next game: the last loser, or game 1's. */
+export const priorityTeam = (
+	config: SeriesConfig,
+	outcomes: SeriesState["outcomes"],
+) => {
+	const last = outcomes.at(-1);
+	return last
+		? other(config, last.winner)
+		: (config.priority ?? drawPriority(config));
+};
 
 /** Why the team choosing first in this game has the priority (#1297). */
 export const priorityReason = (config: SeriesConfig, state: SeriesState) =>

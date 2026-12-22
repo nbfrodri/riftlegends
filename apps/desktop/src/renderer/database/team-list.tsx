@@ -82,7 +82,11 @@ export function TeamList({
 							<span className="flex w-6 shrink-0 justify-center">
 								<PlayerStatusIcon status="coach" size={16} />
 							</span>
-							{members.some((member) => member.team === team.id) ? (
+							{members.some(
+								({ team: club, name }) =>
+									// The content's coach may have left the club.
+									club === team.id || name === team.coach.name,
+							) ? (
 								<span className="whitespace-nowrap">
 									{t("database.team.style", { style })}
 								</span>

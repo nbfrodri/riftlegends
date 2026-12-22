@@ -13,7 +13,7 @@ import { leagueFinances } from "../content/league-finances";
 import { max } from "../math/int";
 import { developmentAge, roleMedianAges } from "../players/age";
 import { aiPositions, postOf } from "../staff/positions";
-import { times } from "./factors";
+import { wageOf } from "./factors";
 import { staffMarketValue } from "./staff-value";
 import { withSigningBuyout } from "./transfer";
 import { playerValueAtPeak } from "./value";
@@ -124,7 +124,7 @@ export function openingContracts(content: OpeningContent): {
 	const staffEnd = endsIn(season, content.ends.staff);
 	const terms = (league: string, value: number, end: number | null) => {
 		return {
-			salary: times(value, leagueFinances(league).salaryShare),
+			salary: wageOf(value, league),
 			// Most known contracts end with the season.
 			untilSeason: end ?? season,
 			estimated: ["salary", "buyout", ...(end === null ? ["untilSeason"] : [])],
