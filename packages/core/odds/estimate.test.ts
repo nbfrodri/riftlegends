@@ -10,7 +10,7 @@ import { aiStep } from "../draft/ai-step";
 import { drafted, loaded, ok, run } from "../draft/match-test-fixture";
 import type { SeriesState } from "../draft/series";
 import { fictionalMatchContent } from "../match/fixtures/content";
-import { clamp } from "../math";
+import { clamp } from "../math/int";
 import {
 	finalOdds,
 	gameOdds,
@@ -211,7 +211,7 @@ describe("before the series", () => {
 		expect(odds.games).toBeLessThanOrEqual(MAX_ODDS_GAMES);
 		// The worst variance is a fair coin's; the narrowest range is 10 points.
 		expect(0.25 / ODDS_SAMPLES).toBeLessThan(0.05 ** 2);
-	});
+	}, 60_000);
 });
 
 describe("a game", () => {
@@ -273,7 +273,7 @@ describe("a game", () => {
 		expect((game[0] / samples - 0.5) ** 2).toBeLessThan(
 			(3.5 * 0.5) ** 2 / samples,
 		);
-	});
+	}, 60_000);
 
 	test("W3: a better team is never clearly worse", () => {
 		const samples = 40;
@@ -301,7 +301,7 @@ describe("a game", () => {
 		);
 		// The tolerance hides nothing as large as this.
 		expect(wins(30, ID)).toBeGreaterThan(wins(-30, ID) + samples / 4);
-	});
+	}, 60_000);
 
 	test("rejects a game without a draft, and a series that is not on", () => {
 		expect(() => after(1, gameOdds(started(1), ID, "afterDraft"))).toThrow(

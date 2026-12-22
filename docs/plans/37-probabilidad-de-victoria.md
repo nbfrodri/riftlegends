@@ -34,7 +34,7 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | W1 | **No conoce el resultado:** cambiar la semilla real de la serie no cambia la estimación, y estimar no mueve ningún flujo de la serie real (mismos hechos con y sin estimar) | Estimar el mismo día que se juega |
-| W2 | **Determinista:** mismas entradas, misma estimación en Linux y Windows; las semillas salen del ámbito `odds` con (serie, game, momento, muestra) | Reabrir la carrera antes de la serie |
+| W2 | **Determinista:** mismas entradas, misma estimación en Linux y Windows; las semillas salen de un flujo del ámbito `odds` por (serie, game, momento), una tirada por muestra | Reabrir la carrera antes de la serie |
 | W3 | **Coherente:** a igual resto, subir el nivel de un equipo nunca baja su estimación de forma clara (fast-check con tolerancia del error de muestreo) | Equipos idénticos: cerca del 50 % |
 | W4 | Antes de la serie, los drafts de cada muestra los hace la IA de los dos equipos con sus personalidades; tras el draft, el draft real fijo | Serie Bo1, Bo3 y Bo5 |
 | W5 | El número de muestras hace que el error de muestreo sea menor que la mitad del rango más estrecho | Analista perfecto |
@@ -61,12 +61,26 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 
 ## 3. Diseño
 
+- **Módulo (#1656):** `packages/core/odds`. `seriesOdds` (serie) y `gameOdds` (game, antes o después del draft) reciben el estado de la serie tal como la empieza su modo y un id estable de ella; nunca leen su semilla. Dan el recuento acumulado tras cada muestra, así que quien llama puede parar o intercalar otro trabajo (U1). Ese recuento es la estimación exacta: del núcleo solo sale el rango (R5).
+- **Semillas:** el flujo parte de la raíz 0, no de la semilla de la carrera. El número de muestra no va como última palabra de `deriveSeed`, porque ligaría cada muestra con la siguiente ([#1927](https://github.com/nbfrodri/riftlegends/issues/1927)); un test lo comprueba.
 - **Antes de la serie:** `N` series simuladas con drafts de la IA para los dos equipos; la parte de victorias es la estimación.
-- **Tras el draft:** `N` games con el draft real; se compara con la estimación del game sin draft (las mismas muestras de antes, solo ese game).
+- **Tras el draft:** `N` games con el draft real; se compara con la estimación del game sin draft (en el game 1, las mismas muestras de antes, solo ese game; en los siguientes, `N` games con drafts nuevos y el marcador y los campeones usados de la serie).
 - **Rango:** ancho según el Análisis del mejor analista (plan 29); por ejemplo 30 puntos con 0 y 10 con 100. Valores a calibrar.
 - **No se guarda:** no es un hecho; se recalcula igual al reabrir (W2). Se cachea en memoria por serie y momento.
 - **`SIM_VERSION`:** no cambia; la estimación usa la partida tal cual y no toca la real (W1).
-- **Coste:** `N` a fijar con el bench del PC medio; el objetivo es que la previa muestre el rango en un par de segundos.
+- **Coste:** `N` = 120 muestras. El error de muestreo es de 4,6 puntos como mucho, menos de la mitad del rango más estrecho (W5); con 100 llegaría justo a 5. El tope es de 600 games por estimación (120 Bo5 a cinco games). El error de la diferencia entre antes y después del draft es mayor, hasta 6,5 puntos: #1657 lo tiene en cuenta al decir cuánto movió el draft.
+
+  CPU medida con dos equipos reales de la LCK en un i7-1185G7 con otras tareas en marcha (22-12-2026, cuatro pasadas de `odds.bench`):
+
+  | Estimación | Games | CPU |
+  | --- | ---: | ---: |
+  | Bo5 | 489 | 15–19 s |
+  | Bo3 | 290 | 6–7 s |
+  | Bo1 | 120 | 3–5 s |
+  | Game antes del draft | 120 | 3–4 s |
+  | Game tras el draft | 120 | 2 s |
+
+  Un Bo5 no llega al objetivo de un par de segundos en la previa. Cómo se resuelve se decide en #1658; #1751 abarata cada game.
 
 ## 4. Troceado
 

@@ -45,6 +45,8 @@ export const SCOPES = {
 	market: 20,
 	/** Market estimates by user team, person and season (plan 30). */
 	valuation: 21,
+	/** The samples of a win probability, never a real game (plan 37). */
+	odds: 25,
 } as const;
 
 /**
