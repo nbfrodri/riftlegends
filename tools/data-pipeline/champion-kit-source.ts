@@ -5,7 +5,7 @@
 
 type SlotId = "q" | "w" | "e" | "r" | "p";
 type DamageType = "physical" | "magic" | "true";
-type Mark = "heal" | "shield" | "antiheal" | "speed" | "dash";
+type Mark = "heal" | "shield" | "antiheal" | "speed" | "dash" | "vision";
 
 export interface KitSlot {
 	/** Spell tags without the `Trait_` prefix, limited to {@link tagWhitelist}. */
@@ -115,6 +115,21 @@ export function normalizeStatus(word: string): string | undefined {
 	return statusWords.find(([pattern]) => pattern.test(text))?.[1];
 }
 
+/**
+ * Tooltips that show enemies or a place: a grant of vision or True Sight, or a
+ * reveal of an enemy, an area or the wards in it. A champion that reveals
+ * itself, or an effect on enemies someone else revealed, is none.
+ */
+const visionTexts: readonly RegExp[] = [
+	/\b(grant(s|ing)? vision|(?<!visible to enemies with )true sight)\b/i,
+	/\breveal(s|ing) (and \w+ )?(them|it|enem(y|ies)|the (first|area|target)|nearby|non-stealthed|an? (large )?(area|location))\b/i,
+	/\b(are|and) (also )?revealed\b/i,
+];
+
+/** A tooltip without its markup, in one line. */
+const plainText = (text: string) =>
+	text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+
 function describe(text: string) {
 	const statuses = new Set<string>();
 	// "<status>Knocking</status> <status>Up</status>" is one status.
@@ -142,6 +157,8 @@ function describe(text: string) {
 		)
 	)
 		marks.push("dash");
+	const plain = plainText(text);
+	if (visionTexts.some((pattern) => pattern.test(plain))) marks.push("vision");
 	return { statuses: [...statuses], damage, marks };
 }
 

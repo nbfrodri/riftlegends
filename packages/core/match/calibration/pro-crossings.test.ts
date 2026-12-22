@@ -152,6 +152,23 @@ describe("P1 · the pro measure classifies games with the match's detector (plan
 	});
 });
 
+describe("P3 · the kit traits separate the pro compositions (#1251)", () => {
+	const sides = proLines().lines.flatMap(({ sides }) => [
+		sides.blue,
+		sides.red,
+	]);
+	const share = (test: (side: (typeof sides)[number]) => boolean) =>
+		(sides.filter(test).length * 100) / sides.length;
+
+	it("engage leads fewer teams than with the traits of plan 41 (46.1 %)", () => {
+		expect(share((s) => s.primary === "collapse")).toBeLessThan(46);
+	});
+
+	it("fewer teams are blind than with the traits of plan 41 (84.1 %)", () => {
+		expect(share((s) => s.blind)).toBeLessThan(84);
+	});
+});
+
 describe("P2 · the pro measure is a golden of the content (plan 41)", () => {
 	it("gives the same table for the same content", () => {
 		assertGolden("pro-crossings", 2026, proCrossingFacts(), undefined, {
