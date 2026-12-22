@@ -1,0 +1,248 @@
+import {
+	DECISION_FACTORS,
+	STAFF_ATTRIBUTES,
+	STAFF_ROLES,
+	type StaffAttribute,
+	type StaffRole,
+	staffId,
+} from "@rift-legends/contracts";
+import fc from "fast-check";
+import { describe, expect, test } from "vitest";
+import { max, min } from "../math/int";
+import {
+	decideStaffOffer,
+	type StaffOffer,
+	type StaffSituation,
+} from "./staff-decision";
+
+const club = {
+	team: "a",
+	teamLevel: 70,
+	titleContender: false,
+	internationalContender: false,
+	sameRegion: true,
+	speaksLanguage: true,
+};
+const situation = {
+	member: {
+		id: staffId.parse("s"),
+		attributes: Object.fromEntries(
+			STAFF_ATTRIBUTES.map((key) => [key, 78]),
+		) as Record<StaffAttribute, number>,
+		knownRole: { role: "assistantCoach" },
+	},
+	league: "LEC",
+	titles: { league: 0, international: 0 },
+	seed: 42,
+	season: 2027,
+	window: 0,
+	age: 28,
+	baseThreshold: 0,
+	current: {
+		...club,
+		post: "assistantCoach",
+		salary: 79_000,
+		untilSeason: 2027,
+		yearsAtClub: 0,
+	},
+} satisfies StaffSituation;
+const offer: StaffOffer = {
+	...club,
+	post: "assistantCoach",
+	salary: 79_000,
+	years: 1,
+	rules: {},
+	payroll: 0,
+};
+
+function legal(s: StaffSituation, o: StaffOffer) {
+	const result = decideStaffOffer(s, o);
+	if (result.answer === "league-rule") throw Error("Expected a legal offer");
+	return result;
+}
+function pointsOf(
+	{ components }: ReturnType<typeof legal>,
+	factor: (typeof DECISION_FACTORS)[number],
+) {
+	const found = components.find((c) => c.factor === factor);
+	if (!found) throw Error(factor);
+	return found.points;
+}
+
+const salary = fc.integer({ min: 0, max: 600_000 });
+const post = fc.constantFrom(...STAFF_ROLES);
+const situations = fc
+	.record({
+		seed: fc.integer({ min: 0, max: 0xffff_ffff }),
+		window: fc.integer({ min: 0, max: 5 }),
+		age: fc.integer({ min: 20, max: 65 }),
+		baseThreshold: fc.integer({ min: -20, max: 20 }),
+		role: fc.constantFrom("headCoach", "assistantCoach", "analyst"),
+		held: fc.option(post),
+		paid: salary,
+		free: fc.boolean(),
+		attributes: fc.record(
+			Object.fromEntries(
+				STAFF_ATTRIBUTES.map((key) => [key, fc.integer({ min: 0, max: 100 })]),
+			) as Record<StaffAttribute, fc.Arbitrary<number>>,
+		),
+	})
+	.map(
+		({ role, held, paid, free, attributes, ...rest }): StaffSituation => ({
+			...situation,
+			...rest,
+			member: { ...situation.member, attributes, knownRole: { role } },
+			current: free ? null : { ...situation.current, post: held, salary: paid },
+		}),
+	);
+
+/** The better the post, the higher; the last three are worth the same. */
+const rank = (role: StaffRole) => max(0, 2 - STAFF_ROLES.indexOf(role));
+
+describe("R1 more wage or a better post", () => {
+	test("raising the wage never loses an acceptance", () => {
+		fc.assert(
+			fc.property(situations, post, salary, salary, (s, post, a, b) => {
+				const low = legal(s, { ...offer, post, salary: min(a, b) });
+				const high = legal(s, { ...offer, post, salary: max(a, b) });
+				expect(high.utility).toBeGreaterThanOrEqual(low.utility);
+				if (low.answer === "accept") expect(high.answer).toBe("accept");
+			}),
+		);
+	});
+
+	test("with the same money points, a better post never lowers the chance", () => {
+		fc.assert(
+			fc.property(situations, post, post, salary, (s, a, b, salary) => {
+				const [worse, better] = rank(a) <= rank(b) ? [a, b] : [b, a];
+				const low = legal(s, { ...offer, post: worse, salary });
+				const high = legal(s, { ...offer, post: better, salary });
+				const equallyPaid =
+					high.utility - pointsOf(high, "money") + pointsOf(low, "money");
+				expect(equallyPaid).toBeGreaterThanOrEqual(low.utility);
+				expect(high.threshold).toBe(low.threshold);
+			}),
+		);
+	});
+
+	test.each<[StaffRole | null, StaffRole, number]>([
+		["assistantCoach", "headCoach", 1],
+		["assistantCoach", "assistantCoach", 0],
+		["assistantCoach", "analyst", -1],
+		// Worth the same.
+		["analyst", "psychologist", 0],
+		// Without a post, the known role counts: here, assistant.
+		[null, "headCoach", 1],
+		[null, "assistantCoach", 0],
+		[null, "positionalCoach", -1],
+	])("from %s to %s, the post counts %i", (held, post, sign) => {
+		const signOf = (current: StaffSituation["current"]) => {
+			const answer = legal({ ...situation, current }, { ...offer, post });
+			const points = pointsOf(answer, "minutes");
+			return points === 0 ? 0 : points > 0 ? 1 : -1;
+		};
+		expect(signOf({ ...situation.current, post: held })).toBe(sign);
+		if (held === null) expect(signOf(null)).toBe(sign);
+	});
+});
+
+describe("R2 the fair wage of the post offered", () => {
+	test("an assistant asks more to be the head coach than to stay", () => {
+		for (const current of [situation.current, null])
+			for (let seed = 0; seed < 50; seed++) {
+				const ask = (post: StaffRole) => {
+					const s = { ...situation, current, seed };
+					const result = legal(s, { ...offer, post, salary: 0 });
+					if (result.answer !== "counter") throw Error("Expected a counter");
+					return result.ask;
+				};
+				expect(ask("headCoach")).toBeGreaterThan(ask("assistantCoach"));
+			}
+	});
+
+	test("the fair wage is the value in that post times the league's share", () => {
+		const money = (post: StaffRole, salary: number) =>
+			pointsOf(
+				legal({ ...situation, current: null }, { ...offer, post, salary }),
+				"money",
+			);
+		// A 78 is worth about $376,000 as head coach in the LEC (plan 29).
+		expect(money("headCoach", 131_000)).toBeLessThan(0);
+		expect(money("headCoach", 132_000)).toBe(0);
+		expect(money("assistantCoach", 78_000)).toBeLessThan(0);
+		expect(money("assistantCoach", 80_000)).toBe(0);
+	});
+});
+
+describe("R3 no other chance than the hidden bar", () => {
+	test("the same state and offer give the same answer", () => {
+		fc.assert(
+			fc.property(situations, post, salary, (s, post, salary) => {
+				const made = { ...offer, post, salary };
+				const first = legal(s, made);
+				expect(legal(structuredClone(s), structuredClone(made))).toEqual(first);
+				// Another round, also once its window has closed: the same bar.
+				const later = legal(s, { ...made, salary: salary + 1000, years: 3 });
+				expect(later.threshold).toBe(first.threshold);
+				const other = legal({ ...s, seed: s.seed ^ 1 }, made);
+				expect(other.components).toEqual(first.components);
+			}),
+		);
+	});
+
+	test("the bar moves with the seed, the window, the person and the club", () => {
+		const variants = Array.from({ length: 24 }, (_, i) => i);
+		const bar = (changes: Partial<StaffSituation>, team = "a") =>
+			legal({ ...situation, ...changes }, { ...offer, team }).threshold;
+		const named = (id: string) => ({
+			member: { ...situation.member, id: staffId.parse(id) },
+		});
+		for (const bars of [
+			variants.map((seed) => bar({ seed })),
+			variants.map((i) => bar({ season: 2027 + i })),
+			variants.map((window) => bar({ window })),
+			variants.map((i) => bar(named(`s${i}`))),
+			variants.map((i) => bar({}, `t${i}`)),
+		])
+			expect(new Set(bars).size).toBeGreaterThan(1);
+	});
+});
+
+test("the breakdown adds up, with every factor at the same weight", () => {
+	fc.assert(
+		fc.property(situations, post, salary, (s, post, salary) => {
+			const result = legal(s, { ...offer, post, salary });
+			const { components, utility, threshold } = result;
+			expect(components.map((c) => c.factor)).toEqual(DECISION_FACTORS);
+			expect(components.every((c) => c.weight === 1)).toBe(true);
+			expect(utility).toBe(components.reduce((sum, c) => sum + c.points, 0));
+			expect(result.answer === "accept").toBe(utility >= threshold);
+			if (result.answer !== "counter") return;
+			const raised = legal(s, { ...offer, post, salary: result.ask });
+			expect(raised.answer).toBe("accept");
+		}),
+	);
+});
+
+test("the years at the club weigh for staying and against leaving", () => {
+	const s = { ...situation, current: { ...situation.current, yearsAtClub: 4 } };
+	expect(pointsOf(legal(s, offer), "loyalty")).toBe(4);
+	expect(pointsOf(legal(s, { ...offer, team: "b" }), "loyalty")).toBe(-4);
+});
+
+test("only the years and the league's cap make an offer illegal", () => {
+	const eager = { ...situation, baseThreshold: -1000 };
+	const capped = { ...offer, rules: { salaryCap: 500_000 }, payroll: 400_000 };
+	for (const salary of [0, 100_000])
+		expect(legal(eager, { ...capped, salary }).answer).toBe("accept");
+	for (const illegal of [
+		{ salary: 100_001 },
+		{ salary: -1 },
+		{ salary: 0.5 },
+		{ years: 0 },
+		{ years: 4 },
+	])
+		expect(decideStaffOffer(eager, { ...capped, ...illegal })).toEqual({
+			answer: "league-rule",
+		});
+});
