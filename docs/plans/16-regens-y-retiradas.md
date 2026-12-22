@@ -168,7 +168,7 @@ Contenido real (`packages/core/content/real`, 07-12-2026): 385 jugadores de las 
 | Edad de esos debutantes | Mediana 20; de 17 a 23 casi todos (uno de 25 y otro de 30) | Edad al nacer y al debutar (G4, B4) |
 | Nivel de esos debutantes | Mediana 68 (frente a 76 de todos), P90 76, máximo 82 | Nivel al nacer y potencial (G5, B4) |
 | Años desde el debut en una liga principal | 0: 60; 1: 48; 2: 35; 3: 43; 4: 34; 5: 44; 6: 40; 7 o más: 81 | B6 |
-| Títulos en `history.json` (2019–2025) | 341 de liga y 57 internacionales, sin separar Worlds, MSI y First Stand; sin finales ni premios | F3: el pipeline los separa con la misma consulta de resultados |
+| Títulos en `history.json` (2019–2025) | 341 de liga y 57 internacionales, sin separar Worlds, MSI y First Stand; sin finales ni premios | F3, hecho en #1686: `honours` los separa y añade finales, premios y años de titular ([pipeline](../../tools/data-pipeline/README.md#palmarés-f3-del-plan-16)) |
 | Nacionalidad por liga | LCK 65 de 66 KR; LPL 71 CN y 16 KR; LCS 19 US y 17 KR; CBLOL 40 BR y 12 KR; LEC 15 KR y el resto europeos; LCP 23 VN y 17 TW | Reparto local de los regens (N4): sin los importados, que llegan por el mercado |
 
 Cálculo: `players.json`, `history.json`, `birthdates.json` y `nationalities.json`; edad a 15-01-2026 como en el plan 16. Leaguepedia no da quién se retiró, así que la tasa de retiradas no se mide directamente: se calibra con B1–B3. Las edades de retirada públicas están en el [plan 16 §3](16-curvas-de-edad.md#3-datos).

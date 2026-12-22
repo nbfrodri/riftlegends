@@ -8,12 +8,13 @@ import {
 	type RealStaffRoles,
 	realStaffRoles,
 } from "@rift-legends/contracts/real-staff";
-import { type CargoRow, Client, type ClientOptions } from "./client.ts";
-import { domesticLeagues, internationalLeagues } from "./history.ts";
+import { Client, type ClientOptions } from "./client.ts";
 import { acquireNationalities } from "./nationality.ts";
-import { person } from "./normalization.ts";
+import { hashLink } from "./normalization.ts";
 import { compare, inList } from "./queries.ts";
 import {
+	domesticLeagues,
+	internationalLeagues,
 	leagues,
 	secondDivisionDir,
 	secondDivisionStaffFile,
@@ -28,10 +29,6 @@ import { buildStaffSources, type StaffRows } from "./staff-roles.ts";
 // `staff-roles.json`. Every query filters by tournament, so no person's link
 // reaches a URL, the cache or the provenance.
 
-const hashLink = (row: CargoRow) => ({
-	...row,
-	Link: row.Link ? person(row.Link).id : null,
-});
 const coaching = (role: string) => `${role} LIKE '%Coach%'`;
 
 /** The four queries of the staff: roster places, roster changes, titles and people. */
