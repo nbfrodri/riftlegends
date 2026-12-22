@@ -41,11 +41,19 @@ const sqliteCode = (error: unknown) => {
 /** Whether `error` is SQLite's: another connection holds the file (#1406). */
 export const isLocked = (error: unknown) => sqliteCode(error) === SQLITE_BUSY;
 
+/**
+ * Why a career could not be read, or `undefined` if what it holds is to
+ * blame. A lock is as a file another program holds (#1160).
+ */
+export const readFailure = (error: unknown): SaveFailure | undefined => {
+	const code = sqliteCode(error);
+	if (code === SQLITE_CORRUPT || code === SQLITE_NOTADB) return undefined;
+	return isLocked(error) ? "read-only" : saveFailure(error);
+};
+
 /** A lock or a disk failure says nothing about the contents of a career. */
 export const rethrowReadFailure = (error: unknown) => {
-	const code = sqliteCode(error);
-	if (code === SQLITE_CORRUPT || code === SQLITE_NOTADB) return;
-	if (isLocked(error) || saveFailure(error)) throw error;
+	if (readFailure(error)) throw error;
 };
 
 /**

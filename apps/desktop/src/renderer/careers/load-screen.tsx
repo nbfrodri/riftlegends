@@ -13,6 +13,7 @@ import {
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
 import { TeamCrest } from "../draft/team-crest";
@@ -31,7 +32,8 @@ import { Fact, formatGameDate, formatMoment } from "./fact";
 // «Cargar» (plan 28, L2, L3, B4 to B6, X1 and X2): a row per saved career
 // with «Abrir», «Copias», «Exportar» and «Borrar», and «Importar» above the
 // list. An ironman career has no «Copias»; a damaged one with copies has
-// «Restaurar copia». A refusal of the host shows in the career's own row, or
+// «Restaurar copia», and one the disk could not read only «Reintentar» (L7).
+// A refusal of the host shows in the career's own row, or
 // under the title for imports.
 
 /**
@@ -72,15 +74,82 @@ function useTeamNames(contents: readonly string[]) {
 	return (id: string) => names.get(id) ?? id;
 }
 
+const row =
+	"col-span-full grid grid-cols-subgrid items-center gap-y-2 border border-line bg-panel px-4 py-3";
+const rowName =
+	"truncate font-bold font-display text-[clamp(17px,1.4vw,22px)] leading-tight tracking-heading";
+
+type Unread = Extract<CareerEntry, { status: "unreadable" }>;
+
+/** The career whose button was pressed last, and how to announce its row. */
+interface Acted {
+	readonly id: RefObject<string | undefined>;
+	readonly announce: (text: string) => void;
+}
+
+/**
+ * The row of a career the player acted on, when reading the list again gives
+ * it other buttons: the pressed one is gone, so the row takes the focus unless
+ * it is elsewhere, and a screen reader hears `text`, what the row is now.
+ */
+function useChangedRow(id: string, acted: Acted, text: string) {
+	const item = useRef<HTMLLIElement>(null);
+	useEffect(() => {
+		if (acted.id.current !== id) return;
+		acted.id.current = undefined;
+		acted.announce(text);
+		if (document.activeElement === document.body) item.current?.focus();
+	}, [id, acted, text]);
+	return item;
+}
+
+/**
+ * A career the disk could not read (L7): it may be sound, so the row says why
+ * and never offers to delete it or to put a copy in its place.
+ */
+function UnreadRow({
+	career,
+	acted,
+	retrying,
+	retry,
+}: {
+	career: Unread;
+	acted: Acted;
+	retrying: boolean;
+	retry: () => void;
+}) {
+	const { t } = useTranslation();
+	const name = t("careers.unreadable");
+	const reason = t(`careers.unreadable.reason.${career.reason}`);
+	const item = useChangedRow(career.id, acted, `${name}. ${reason}`);
+	return (
+		<li ref={item} tabIndex={-1} aria-label={name} className={row}>
+			<span aria-hidden="true" className="size-14" />
+			<p className={rowName}>{name}</p>
+			<p className="col-span-3 text-center text-muted">{reason}</p>
+			<Button
+				className="justify-self-end"
+				disabled={retrying}
+				focusableWhenDisabled
+				onClick={retry}
+			>
+				{t("careers.retry")}
+			</Button>
+		</li>
+	);
+}
+
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function CareerRow({
 	career,
+	acted,
 	teamName,
 	open,
 	remove,
 	exportCareer,
 }: {
-	career: CareerEntry;
+	career: Exclude<CareerEntry, Unread>;
+	acted: Acted;
 	teamName: (id: string) => string;
 	open: ReturnType<typeof useOpenCareer>;
 	remove: ReturnType<typeof useRemoveCareer>;
@@ -91,6 +160,11 @@ function CareerRow({
 	const damaged = career.status === "damaged";
 	const team = damaged ? "" : teamName(career.team);
 	const name = damaged ? t("careers.damaged") : career.name || team;
+	const item = useChangedRow(
+		career.id,
+		acted,
+		damaged ? name : t("careers.readAgain", { name }),
+	);
 	const mine = (mutation: {
 		variables?: string | { id: string } | undefined;
 	}) =>
@@ -116,19 +190,14 @@ function CareerRow({
 	}).format(career.size / 1_000_000);
 
 	return (
-		<li
-			aria-label={name}
-			className="col-span-full grid grid-cols-subgrid items-center gap-y-2 border border-line bg-panel px-4 py-3"
-		>
+		<li ref={item} tabIndex={-1} aria-label={name} className={row}>
 			{damaged ? (
 				<span aria-hidden="true" className="size-14" />
 			) : (
 				<TeamCrest id={career.team} name={team} className="size-14" />
 			)}
 			<div className="min-w-0">
-				<p className="truncate font-bold font-display text-[clamp(17px,1.4vw,22px)] leading-tight tracking-heading">
-					{name}
-				</p>
+				<p className={rowName}>{name}</p>
 				{!damaged && (
 					<p className="mt-0.5 flex gap-3 text-muted">
 						<span className="truncate">{team}</span>
@@ -211,7 +280,10 @@ function CareerRow({
 				<Button
 					variant="secondary"
 					disabled={damaged || busy}
-					onClick={() => exportCareer.mutate(career.id)}
+					onClick={() => {
+						acted.id.current = career.id;
+						exportCareer.mutate(career.id);
+					}}
 				>
 					{t("careers.export")}
 				</Button>
@@ -248,10 +320,13 @@ export function LoadScreen() {
 	const remove = useRemoveCareer();
 	const exportCareer = useExportCareer();
 	const importCareer = useImportCareer();
+	const [announcement, announce] = useState("");
+	const actedId = useRef<string>(undefined);
+	const acted = useMemo(() => ({ id: actedId, announce }), []);
 	const careers = list.data ?? [];
 	const teamName = useTeamNames(
 		careers.flatMap((career) =>
-			career.status === "damaged" ? [] : [career.contentLabel],
+			"contentLabel" in career ? [career.contentLabel] : [],
 		),
 	);
 
@@ -292,18 +367,35 @@ export function LoadScreen() {
 					aria-label={t("careers.list")}
 					className="scroll-edge-[clamp(14px,1.35vw,28px)] grid min-h-0 grid-cols-[56px_fit-content(30%)_repeat(3,minmax(0,1fr))_auto] content-start gap-x-5 gap-y-2"
 				>
-					{careers.map((career) => (
-						<CareerRow
-							key={career.id}
-							career={career}
-							teamName={teamName}
-							open={open}
-							remove={remove}
-							exportCareer={exportCareer}
-						/>
-					))}
+					{careers.map((career) =>
+						career.status === "unreadable" ? (
+							<UnreadRow
+								key={career.id}
+								career={career}
+								retrying={list.isFetching}
+								acted={acted}
+								retry={() => {
+									actedId.current = career.id;
+									list.refetch();
+								}}
+							/>
+						) : (
+							<CareerRow
+								key={career.id}
+								career={career}
+								acted={acted}
+								teamName={teamName}
+								open={open}
+								remove={remove}
+								exportCareer={exportCareer}
+							/>
+						),
+					)}
 				</ul>
 			)}
+			<p role="status" aria-live="polite" className="sr-only">
+				{announcement}
+			</p>
 		</section>
 	);
 }

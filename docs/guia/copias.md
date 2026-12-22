@@ -48,6 +48,7 @@ Se elige al crear la carrera, en «Ajustes de la carrera». Solo puedes restaura
 | Cargar | Cada carrera con su equipo, fecha del juego, última vez abierta, tamaño e «Ironman»; «Abrir», «Exportar» y «Borrar» en cada fila e «Importar» arriba |
 | Borrar | Pide confirmación: borra la carrera y sus copias y no se puede deshacer |
 | Carrera dañada | «No se puede abrir» en su fila |
+| Carrera que el disco no deja leer | «No se ha podido leer», el motivo (falló el disco, otro programa la usa o falta permiso) y «Reintentar». Puede estar perfectamente, así que no se puede borrar ni restaurar hasta que se lea |
 | Pantalla de carga | Al entrar en una carrera (abrir, continuar, crear, importar o restaurar), su escudo, nombre, temporada y fecha del juego, con «Abriendo la carrera» o, si hay que pasarla a esta versión del juego, «Actualizando la carrera». Solo sale si la carga tarda más de un instante (150 ms) y se quita cuando Inicio está listo; si la carrera no se puede abrir, vuelves a la pantalla de antes con el motivo |
 | Inicio | «No se pudo hacer la copia de este mes», con el motivo, si falló la última copia mensual |
 
