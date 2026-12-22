@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
 import type { SeasonOverview } from "../competition/season";
 import { CoreRequestError, useCore } from "../core";
+import { useModalDialog } from "../modal-dialog";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 
 // The board meeting (plan 14, O6): «Continuar» stops at it when the season
@@ -20,7 +21,10 @@ type Objective = CareerOverview["objectives"][number];
 /** What a meeting says: the season's objectives, the new verdicts, or both. */
 export interface Meeting {
 	readonly year: number;
-	/** At the start of the season: every objective; otherwise `null`. */
+	/**
+	 * At the start of the season, or of a new board: every objective, none if
+	 * the season had decided them all; otherwise `null`.
+	 */
 	readonly start: readonly Objective[] | null;
 	readonly verdicts: readonly Objective[];
 	/**
@@ -71,10 +75,6 @@ const seenOf = (seen: Seen, career: CareerOverview): Seen =>
 				verdicts: new Set<string>(),
 			};
 
-/** A user without a club has no objectives to be told. */
-const objectivesOf = (career: CareerOverview) =>
-	career.sacked ? [] : career.objectives;
-
 const fateOf = ({ board, sacked }: CareerOverview): Meeting["fate"] =>
 	sacked ? sacked.reason : board ? "kept" : null;
 
@@ -90,8 +90,9 @@ function dueMeeting(
 	const arrived = stored !== undefined && stored.team !== team;
 	const start =
 		!seen.start &&
-		(arrived || !started(season)) &&
-		objectivesOf(career).length > 0;
+		// A user without a club has no board to hear.
+		!career.sacked &&
+		(arrived || (!started(season) && career.objectives.length > 0));
 	const verdicts = resolved(career).filter(({ id }) => !seen.verdicts.has(id));
 	return {
 		seen: {
@@ -190,17 +191,7 @@ export function BoardMeeting({
 	const title = useId();
 	const body = useId();
 
-	useEffect(() => {
-		const current = dialog.current;
-		const previous = document.activeElement;
-		current?.showModal();
-		button.current?.focus({ preventScroll: true });
-		return () => {
-			current?.close();
-			if (previous instanceof HTMLElement)
-				previous.focus({ preventScroll: true });
-		};
-	}, []);
+	useModalDialog(dialog, { first: button });
 
 	const goal = (objective: Objective) =>
 		objectiveGoal(t, i18n.language, objective);
@@ -270,28 +261,32 @@ export function BoardMeeting({
 							<h3 className="text-center font-bold font-display text-[clamp(20px,3.2vh,30px)] leading-tight tracking-[-0.03em]">
 								{t("career.meeting.start", { year: meeting.year })}
 							</h3>
-							<ul className="grid bg-surface">
-								{meeting.start.map((objective) => (
-									<li
-										key={objective.id}
-										className="border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
-									>
-										<span className="block font-semibold">
-											{capitalize(goal(objective))}
-										</span>
-										<span className="block text-[13px] text-muted">
-											{objective.kind === "placement"
-												? objectiveScope(t, objective)
-												: t("career.home.season")}
-										</span>
-										{objective.inherited && (
-											<span className="block text-[13px] text-muted">
-												{t("career.objectives.inherited")}
+							{meeting.start.length ? (
+								<ul className="grid bg-surface">
+									{meeting.start.map((objective) => (
+										<li
+											key={objective.id}
+											className="border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
+										>
+											<span className="block font-semibold">
+												{capitalize(goal(objective))}
 											</span>
-										)}
-									</li>
-								))}
-							</ul>
+											<span className="block text-[13px] text-muted">
+												{objective.kind === "placement"
+													? objectiveScope(t, objective)
+													: t("career.home.season")}
+											</span>
+											{objective.inherited && (
+												<span className="block text-[13px] text-muted">
+													{t("career.objectives.inherited")}
+												</span>
+											)}
+										</li>
+									))}
+								</ul>
+							) : (
+								<p className="text-[15px]">{t("career.objectives.none")}</p>
+							)}
 						</section>
 					)}
 				</div>

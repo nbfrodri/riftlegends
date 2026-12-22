@@ -5,14 +5,24 @@ import {
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { createContext, use, useEffect, useId, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+	createContext,
+	type RefObject,
+	use,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { LeagueLogo } from "../assets/league-logo";
 import { competitionName, dayDate } from "../competition/names";
 import { type SeasonHandle, useTeamNames } from "../competition/season";
-import { CoreErrorMessage, useCoreQuery } from "../core";
+import { CoreErrorMessage, queryKeyOf, useCoreQuery } from "../core";
 import { TeamCrest } from "../draft/team-crest";
+import { useModalDialog } from "../modal-dialog";
 import { ReputationPanel } from "./reputation-panel";
 import { useSeasonCommand } from "./season-command";
 
@@ -27,11 +37,32 @@ type Answer = "accept" | "decline";
 const careerFact = (fact: CoreFact) =>
 	fact.type.startsWith("career.") || fact.type === "season.created";
 
+const offersQuery = (sessionId: number) =>
+	({
+		v: CONTRACT_VERSION,
+		kind: "career.offers",
+		sessionId,
+		params: {},
+	}) as const;
+
 export function useOffers(sessionId: number) {
-	return useCoreQuery(
-		{ v: CONTRACT_VERSION, kind: "career.offers", sessionId, params: {} },
-		{ affectedBy: careerFact },
-	);
+	return useCoreQuery(offersQuery(sessionId), { affectedBy: careerFact });
+}
+
+/**
+ * Takes out at once what an answer closes, before the core's new list comes:
+ * the offer turned down or, with one accepted, all of them (C4).
+ */
+function useCloseOffers(sessionId: number) {
+	const client = useQueryClient();
+	return ({ offer, answer }: { offer: Offer; answer: Answer }) =>
+		client.setQueryData<CareerOffers>(
+			queryKeyOf(offersQuery(sessionId)),
+			(open) =>
+				answer === "accept"
+					? []
+					: open?.filter(({ offerId }) => offerId !== offer.offerId),
+		);
 }
 
 /** Opens the dialog from the career's home; `null` while the career plays. */
@@ -76,15 +107,15 @@ export function OffersDialog({
 	season,
 	career,
 	offers,
-	seriesPending,
+	fallback,
 	onAccepted,
 	onClose,
 }: {
 	season: SeasonHandle;
 	career: CareerOverview;
 	offers: CareerOffers;
-	/** The user's series waits: it is played before changing club (C3). */
-	seriesPending: boolean;
+	/** Takes the focus when what opened the dialog is gone. */
+	fallback: RefObject<HTMLElement | null>;
 	onAccepted: () => void;
 	onClose: () => void;
 }) {
@@ -92,22 +123,16 @@ export function OffersDialog({
 	const dialog = useRef<HTMLDialogElement>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
 	const title = useId();
-	const { send, sending, error } = useSeasonCommand(season);
+	const { send, sending, error, clear } = useSeasonCommand(season);
+	const closeOffers = useCloseOffers(season.sessionId);
+	// The user's series waits: it is played before changing club (C3).
+	const seriesPending = career.seriesPending === true;
 	const [answering, setAnswering] = useState<{
 		offer: Offer;
 		answer: Answer;
 	} | null>(null);
 
-	useEffect(() => {
-		const current = dialog.current;
-		const previous = document.activeElement;
-		current?.showModal();
-		return () => {
-			current?.close();
-			if (previous instanceof HTMLElement)
-				previous.focus({ preventScroll: true });
-		};
-	}, []);
+	useModalDialog(dialog, { fallback });
 
 	// What was focused goes with each change of view: its heading is read next.
 	const shown = answering ? answering.offer.offerId : offers.length;
@@ -122,9 +147,16 @@ export function OffersDialog({
 			payload: { offerId: offer.offerId },
 		});
 		if (!facts) return;
+		closeOffers({ offer, answer });
 		setAnswering(null);
 		if (answer === "accept") onAccepted();
 		else if (offers.length === 1) onClose();
+	}
+
+	/** Back to the list, without what the core said of the last answer. */
+	function back() {
+		clear();
+		setAnswering(null);
 	}
 
 	return (
@@ -134,12 +166,14 @@ export function OffersDialog({
 			onCancel={(event) => {
 				event.preventDefault();
 				if (sending) return;
-				if (answering) setAnswering(null);
+				if (answering) back();
 				else onClose();
 			}}
 			className={cn(
 				"m-auto max-w-none border border-line bg-panel p-0 text-text backdrop:bg-black/65",
-				answering ? "w-[min(92vw,560px)]" : "w-[min(94vw,1000px)]",
+				answering
+					? "w-[min(92vw,560px)]"
+					: "w-[min(94vw,1000px)] flex-col overflow-hidden open:flex",
 			)}
 		>
 			{answering ? (
@@ -158,12 +192,12 @@ export function OffersDialog({
 							error && <CoreErrorMessage error={error} />
 						)
 					}
-					onBack={() => setAnswering(null)}
+					onBack={back}
 					onConfirm={() => void confirm(answering)}
 				/>
 			) : (
 				<>
-					<div className="grid gap-[clamp(12px,2vh,20px)] px-[clamp(20px,2.4vw,36px)] py-[clamp(16px,2.6vh,26px)]">
+					<div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-[clamp(12px,2vh,20px)] px-[clamp(20px,2.4vw,36px)] py-[clamp(16px,2.6vh,26px)]">
 						<header>
 							<h2
 								ref={heading}
@@ -183,13 +217,16 @@ export function OffersDialog({
 										)}
 							</p>
 						</header>
-						<OfferTable
-							offers={offers}
-							career={career}
-							season={season}
-							seriesPending={seriesPending}
-							onAnswer={(offer, answer) => setAnswering({ offer, answer })}
-						/>
+						{/* Many vacancies of one day: only the list scrolls. */}
+						<div className="overflow-y-auto">
+							<OfferTable
+								offers={offers}
+								career={career}
+								season={season}
+								seriesPending={seriesPending}
+								onAnswer={(offer, answer) => setAnswering({ offer, answer })}
+							/>
+						</div>
 						<ReputationPanel reputation={career.reputation} />
 					</div>
 					<footer className="flex justify-end border-line border-t px-[clamp(20px,2.4vw,36px)] py-[clamp(12px,2vh,18px)]">
@@ -220,7 +257,7 @@ function OfferTable({
 	const teamName = useTeamNames(season.sessionId);
 	return (
 		<table className="w-full border-collapse text-left text-[14px]">
-			<thead className="text-[12px] text-muted">
+			<thead className="sticky top-0 z-10 bg-panel text-[12px] text-muted">
 				<tr>
 					<th scope="col" className="px-3 pb-1.5 font-semibold">
 						{t("career.offers.club")}
@@ -358,7 +395,7 @@ function Confirm({
 	/** The offers that stay open besides this one. */
 	others: number;
 	season: SeasonHandle;
-	heading: React.RefObject<HTMLHeadingElement | null>;
+	heading: RefObject<HTMLHeadingElement | null>;
 	title: string;
 	sending: boolean;
 	error: React.ReactNode;

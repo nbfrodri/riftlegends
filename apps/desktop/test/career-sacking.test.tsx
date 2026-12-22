@@ -30,12 +30,15 @@ type Core = Awaited<ReturnType<typeof openCareer>>["core"];
 function hold(core: Core, kind: string) {
 	const query = core.query.getMockImplementation();
 	if (!query) throw new Error("no query");
-	const gate = Promise.withResolvers<void>();
+	let release = () => {};
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
 	core.query.mockImplementation(async (request) => {
-		if (request.kind === kind) await gate.promise;
+		if (request.kind === kind) await gate;
 		return query(request);
 	});
-	return gate.resolve;
+	return release;
 }
 
 /** A saved career of Forge with `change` made to its state. */

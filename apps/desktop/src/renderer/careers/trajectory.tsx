@@ -106,6 +106,7 @@ function StintRow({
 	stint,
 	next,
 	current,
+	deciding,
 	season,
 	teamName,
 }: {
@@ -114,6 +115,8 @@ function StintRow({
 	next: Stint | undefined;
 	/** The user still manages the club. */
 	current: boolean;
+	/** Its board still has objectives to resolve. */
+	deciding: boolean;
 	season: SeasonOverview;
 	teamName: (id: string) => string;
 }) {
@@ -183,7 +186,11 @@ function StintRow({
 					t("career.trajectory.objectivesMet", { met: objectives.met, total })
 				) : (
 					<span className="text-muted">
-						{t("career.trajectory.noObjectives")}
+						{t(
+							deciding
+								? "career.trajectory.undecided"
+								: "career.trajectory.noObjectives",
+						)}
 					</span>
 				)}
 			</td>
@@ -227,11 +234,14 @@ export function TrajectoryList({
 	season,
 	teamName,
 	hasClub,
+	deciding = false,
 }: {
 	trajectory: CareerTrajectory;
 	season: SeasonOverview;
 	teamName: (id: string) => string;
 	hasClub: boolean;
+	/** The current club's board still has objectives to resolve. */
+	deciding?: boolean;
 }) {
 	const { t } = useTranslation();
 	const stints = shownStints(trajectory.stints);
@@ -266,6 +276,7 @@ export function TrajectoryList({
 								stint={stint}
 								next={stints[index - 1]}
 								current={hasClub && index === 0}
+								deciding={deciding && index === 0}
 								season={season}
 								teamName={teamName}
 							/>
@@ -335,6 +346,10 @@ function Trajectory({ session }: { session: number }) {
 				season={overview.data}
 				teamName={teamName}
 				hasClub={!career.data.sacked}
+				deciding={
+					!career.data.sacked &&
+					career.data.objectives.some(({ status }) => status === "pending")
+				}
 			/>
 			<ManagerSummary career={career.data} trajectory={trajectory.data} />
 		</div>

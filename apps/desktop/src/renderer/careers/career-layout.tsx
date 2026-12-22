@@ -5,6 +5,7 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 	useSyncExternalStore,
 } from "react";
@@ -147,6 +148,11 @@ function Career({
 	const home =
 		useRouterState({ select: (state) => state.location.pathname }) ===
 		"/carrera";
+	// From the click of «Continuar» until all it opens is known: nothing else
+	// starts or opens meanwhile. The ref also stops a click before the render.
+	const going = useRef(false);
+	const [continuing, setContinuing] = useState(false);
+	const continueButton = useRef<HTMLButtonElement>(null);
 	const { open: openMeeting } = board;
 	useEffect(() => {
 		if (!owed || !home) return;
@@ -199,6 +205,7 @@ function Career({
 			? t("career.offers.mustAnswer")
 			: null;
 	const busy =
+		continuing ||
 		advance.busy ||
 		nextSeason.sending ||
 		advance.draw !== null ||
@@ -241,9 +248,21 @@ function Career({
 		if (stops.includes("offers")) setOffersOpen(true);
 	}
 
+	/** One «Continuar» or «Un día» at a time. */
+	async function proceed(mode?: "step") {
+		if (going.current) return;
+		going.current = true;
+		setContinuing(true);
+		try {
+			await onContinue(mode);
+		} finally {
+			going.current = false;
+			setContinuing(false);
+		}
+	}
+
 	/** The next year's season and its board meeting, on Inicio (P3). */
 	async function openNextSeason() {
-		if (nextSeason.sending) return;
 		const facts = await nextSeason.send({
 			kind: "career.nextSeason",
 			payload: {},
@@ -327,8 +346,9 @@ function Career({
 						blocked,
 						waiting,
 						busy,
-						onContinue: () => void onContinue(),
-						onDay: () => void onContinue("step"),
+						button: continueButton,
+						onContinue: () => void proceed(),
+						onDay: () => void proceed("step"),
 						onStop: advance.stop,
 					}
 				}
@@ -379,7 +399,7 @@ function Career({
 										season={season}
 										career={career.data}
 										offers={offers.data}
-										seriesPending={advance.pending !== null}
+										fallback={continueButton}
 										onAccepted={() => void onAccepted()}
 										onClose={() => setOffersOpen(false)}
 									/>

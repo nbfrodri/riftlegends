@@ -68,7 +68,11 @@ export function TrustPanel({ board }: { board: Board }) {
 				<ul className="grid gap-0.5 text-[13px] leading-snug">
 					{moves.map(({ season, met, total, moved }) => (
 						<li key={season} className="flex justify-between gap-3">
-							<span>{t("career.trust.season", { season, met, total })}</span>
+							<span>
+								{total
+									? t("career.trust.season", { season, met, count: total })
+									: t("career.trust.inherited", { season })}
+							</span>
 							<span
 								className={cn(
 									"shrink-0 font-semibold",
@@ -80,7 +84,7 @@ export function TrustPanel({ board }: { board: Board }) {
 								{moved === 0
 									? t("career.trust.same")
 									: t(moved > 0 ? "career.trust.up" : "career.trust.down", {
-											points: Math.abs(moved),
+											count: Math.abs(moved),
 										})}
 							</span>
 						</li>

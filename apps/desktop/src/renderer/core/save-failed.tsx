@@ -1,10 +1,8 @@
 import type { CoreError, SaveFailure } from "@rift-legends/contracts";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogContent,
-} from "@rift-legends/ui-kit/components/alert-dialog";
+import { Button } from "@rift-legends/ui-kit/components/button";
+import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useModalDialog } from "../modal-dialog";
 
 const reasons = {
 	"disk-full": "saveFailed.reason.disk-full",
@@ -23,32 +21,51 @@ export const reasonKey = (reason: unknown) =>
 /**
  * «Could not save» (plan 28, G2): the core could not write a command, so the
  * career stays as it was last saved. It says why in words; the next command
- * tries again.
+ * tries again. A native modal, so it opens over the native modal the command
+ * may come from: a portalled alert would stay under it, out of reach.
  */
 export function SaveFailedDialog({
 	error,
-	open,
 	onClose,
 }: {
-	/** The last `save-failed` rejection; it stays while the dialog fades out. */
-	error: CoreError | undefined;
-	open: boolean;
+	/** The last `save-failed` rejection. */
+	error: CoreError;
 	onClose(): void;
 }) {
 	const { t } = useTranslation();
+	const dialog = useRef<HTMLDialogElement>(null);
+	const button = useRef<HTMLButtonElement>(null);
+	const title = useId();
+	const description = useId();
+
+	useModalDialog(dialog, { first: button });
+
 	return (
-		<AlertDialog
-			open={open}
-			onOpenChange={(open) => {
-				if (!open) onClose();
+		<dialog
+			ref={dialog}
+			role="alertdialog"
+			aria-labelledby={title}
+			aria-describedby={description}
+			onCancel={(event) => {
+				event.preventDefault();
+				onClose();
 			}}
+			className="m-auto w-[min(460px,calc(100vw-32px))] max-w-none border border-line bg-panel p-6 text-text transition-opacity duration-150 ease-out backdrop:bg-canvas/80 motion-reduce:transition-none starting:opacity-0"
 		>
-			<AlertDialogContent
-				title={t("saveFailed.title")}
-				description={`${t(reasonKey(error?.params.reason))} ${t("saveFailed.kept")}`}
+			<h2
+				id={title}
+				className="font-bold font-display text-[clamp(18px,1.6vw,24px)] leading-[1.1] tracking-[-0.045em]"
 			>
-				<AlertDialogAction>{t("saveFailed.close")}</AlertDialogAction>
-			</AlertDialogContent>
-		</AlertDialog>
+				{t("saveFailed.title")}
+			</h2>
+			<p id={description} className="mt-2 text-muted">
+				{`${t(reasonKey(error.params.reason))} ${t("saveFailed.kept")}`}
+			</p>
+			<div className="mt-6 flex justify-end">
+				<Button ref={button} onClick={onClose}>
+					{t("saveFailed.close")}
+				</Button>
+			</div>
+		</dialog>
 	);
 }

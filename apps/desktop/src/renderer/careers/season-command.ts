@@ -16,7 +16,7 @@ type CareerCommand = Body<CommandOf<typeof careerCommands.kinds>>;
 /**
  * Sends one command at a time to the career of `season` and keeps the
  * position its next one needs. `send` gives the facts, or `null` when the core
- * refuses: the refusal stays in `error` until the next command.
+ * refuses: the refusal stays in `error` until the next command or `clear`.
  */
 export function useSeasonCommand(season: SeasonHandle) {
 	const core = useCore();
@@ -45,5 +45,6 @@ export function useSeasonCommand(season: SeasonHandle) {
 		},
 		[core, season],
 	);
-	return { send, sending, error };
+	const clear = useCallback(() => setError(null), []);
+	return { send, sending, error, clear };
 }

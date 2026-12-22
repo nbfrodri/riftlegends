@@ -366,10 +366,12 @@ function SeasonOver({ home }: { home: CareerOverview }) {
 					{t("career.home.over", { year: home.year })}
 				</h3>
 				<p className="text-[14px]">
-					{t("career.home.overSummary", {
-						met,
-						total: home.objectives.length,
-					})}
+					{home.objectives.length
+						? t("career.home.overSummary", {
+								met,
+								total: home.objectives.length,
+							})
+						: t("career.objectives.none")}
 				</p>
 			</div>
 		</Panel>
@@ -400,6 +402,12 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 				})
 			: null;
 	};
+	if (!objectives.length)
+		return (
+			<Panel title={t("career.home.objectives")}>
+				<p className="text-muted">{t("career.objectives.none")}</p>
+			</Panel>
+		);
 	return (
 		<Panel title={t("career.home.objectives")}>
 			<ul className="grid content-start bg-panel">

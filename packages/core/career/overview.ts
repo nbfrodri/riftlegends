@@ -101,6 +101,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 			};
 		}),
 		recent: "recent" in profile ? profile.recent : [],
+		...(season.season?.pending && { seriesPending: true as const }),
 		...(career.sacking && { board: boardOf(career) }),
 		...(!career.sacking &&
 			!career.sackingChosen && { canEnableSacking: true as const }),

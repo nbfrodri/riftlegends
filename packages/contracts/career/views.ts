@@ -77,6 +77,8 @@ export const careerViews = {
 				protected: z.boolean(),
 			})
 			.optional(),
+		/** The user's series waits or is in play: they cannot change club (C3). */
+		seriesPending: z.literal(true).optional(),
 		/** A career saved before the option can turn it on, once (I6). */
 		canEnableSacking: z.literal(true).optional(),
 		/** The manager's reputation, from 0 to 10,000, and what it is made of (R1). */

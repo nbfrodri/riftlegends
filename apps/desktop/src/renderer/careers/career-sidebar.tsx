@@ -24,7 +24,7 @@ import {
 	Trophy,
 	Users,
 } from "lucide-react";
-import { useEffect, useId, useSyncExternalStore } from "react";
+import { type RefObject, useEffect, useId, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
 import { storedSetting } from "../settings/stored-setting";
@@ -129,6 +129,8 @@ export interface CareerContinue {
 	readonly waiting?: string | null | undefined;
 	/** From the click until the run's state is known. */
 	readonly busy: boolean;
+	/** «Continuar», for the focus a closed dialog leaves without a place. */
+	readonly button?: RefObject<HTMLButtonElement | null>;
 	readonly onContinue: () => void;
 	/** «Un día»: plays only today's series, then stops (#1074). */
 	readonly onDay: () => void;
@@ -380,6 +382,7 @@ function AdvanceAction({
 	onClick,
 	variant,
 	expandedClass,
+	ref,
 }: {
 	label: string;
 	Icon: LucideIcon;
@@ -390,6 +393,7 @@ function AdvanceAction({
 	onClick: () => void;
 	variant: "default" | "secondary";
 	expandedClass: string;
+	ref?: RefObject<HTMLButtonElement | null> | undefined;
 }) {
 	return (
 		<Tooltip
@@ -399,6 +403,7 @@ function AdvanceAction({
 			content={reason ?? label}
 		>
 			<Button
+				ref={ref}
 				variant={variant}
 				aria-label={expanded ? undefined : label}
 				aria-describedby={reason ? blockedId : undefined}
@@ -455,6 +460,7 @@ function ContinueButton({
 				</span>
 			)}
 			<AdvanceAction
+				ref={advance.button}
 				label={label}
 				Icon={Icon}
 				expanded={expanded}
