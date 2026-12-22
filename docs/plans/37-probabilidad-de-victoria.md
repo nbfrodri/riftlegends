@@ -37,7 +37,7 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 | W2 | **Determinista:** mismas entradas, misma estimación en Linux y Windows; las semillas salen de un flujo del ámbito `odds` por (serie, game, momento), una tirada por muestra | Reabrir la carrera antes de la serie |
 | W3 | **Coherente:** a igual resto, subir el nivel de un equipo nunca baja su estimación de forma clara (fast-check con tolerancia del error de muestreo) | Equipos idénticos: cerca del 50 % |
 | W4 | Antes de la serie, los drafts de cada muestra los hace la IA de los dos equipos con sus personalidades; tras el draft, el draft real fijo | Serie Bo1, Bo3 y Bo5 |
-| W5 | El número de muestras hace que el error de muestreo (un error estándar, en el peor caso) sea menor que la mitad del rango más estrecho | Analista perfecto |
+| W5 | El número de muestras hace que el error de muestreo (un error estándar, en el peor caso) sea menor que un paso del rango (5 puntos) | Analista perfecto |
 | W6 | Coste: se cuentan las partidas simuladas por estimación, con tope fijo; el tiempo lo mide el bench semanal, no los tests | Bo5 antes de la serie |
 
 ### Rango del analista
@@ -71,7 +71,7 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
   - **Provisional (P4):** a mitad de cálculo, `provisional` es verdadero y el rango suma a cada lado un error estándar de lo que aún puede moverse: 15 puntos con 12 muestras, 10 con 30, 5 desde 55 y 0 al acabar. El ancho nunca crece, pero el centro sí puede moverse.
 - **No se guarda:** no es un hecho; se recalcula igual al reabrir (W2). Se cachea en memoria por serie y momento.
 - **`SIM_VERSION`:** no cambia; la estimación usa la partida tal cual y no toca la real (W1).
-- **Coste:** `N` = 120 muestras. Un error estándar es de 4,6 puntos en el peor caso (serie al 50 %), menos de la mitad del rango más estrecho (W5); con 100 llegaría justo a 5. No es el error máximo: al 95 % son unos 9 puntos, y cerca del 27 % de las series igualadas se desvían más de 5. #1657 lo tiene en cuenta al fijar los anchos. El tope es de 600 games por estimación (120 Bo5 a cinco games). El error estándar de la diferencia entre antes y después del draft es mayor, hasta 6,5 puntos: un cambio pequeño puede ser solo ruido.
+- **Coste:** `N` = 120 muestras. Un error estándar es de 4,6 puntos en el peor caso (serie al 50 %), menos que un paso del rango, de 5 puntos (W5); con 100 llegaría justo a 5. No es el error máximo: al 95 % son unos 9 puntos, y cerca del 27 % de las series igualadas se desvían más de 5. #1657 lo tiene en cuenta al fijar los anchos. El tope es de 600 games por estimación (120 Bo5 a cinco games). El error estándar de la diferencia entre antes y después del draft es mayor, hasta 6,5 puntos: un cambio pequeño puede ser solo ruido.
 
   CPU medida con dos equipos reales de la LCK en un i7-1185G7 con otras tareas en marcha (22-12-2026, cuatro pasadas de `odds.bench`):
 
