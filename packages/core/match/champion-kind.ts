@@ -14,6 +14,15 @@ interface ProCell {
 	/** Mean share of the team's kills and damage, per 10,000. */
 	readonly kill: number;
 	readonly damage: number;
+	/**
+	 * P10 and P90 of the kill share, and mean, P10 and P90 of the
+	 * participation, per 10,000. Only the top carries have them: K6 judges
+	 * the control pool's top, always a carry, against them (#1255, #1811).
+	 */
+	readonly spread?: {
+		readonly kill: readonly [number, number];
+		readonly participation: readonly [number, number, number];
+	};
 }
 
 /** Pro mean share of the team's kills and damage by role, per 10,000 (plan 08). */
@@ -25,11 +34,12 @@ const ROLE_PRO: Readonly<Record<Role, Omit<ProCell, "lines">>> = {
 	support: { kill: 514, damage: 790 },
 };
 
-const cell = (lines: number, kill: number, damage: number): ProCell => ({
-	lines,
-	kill,
-	damage,
-});
+const cell = (
+	lines: number,
+	kill: number,
+	damage: number,
+	spread?: ProCell["spread"],
+): ProCell => ({ lines, kill, damage, ...(spread && { spread }) });
 
 /**
  * Pro kill and damage shares by role and champion kind (plan 08, #326):
@@ -41,7 +51,10 @@ export const PRO_BY_KIND: Readonly<
 	top: {
 		enchanter: cell(0, 0, 0),
 		tank: cell(1160, 1354, 1853),
-		carry: cell(188, 2377, 2376),
+		carry: cell(188, 2377, 2376, {
+			kill: [500, 4167],
+			participation: [5363, 3000, 7692],
+		}),
 		engage: cell(1157, 1865, 2498),
 		mage: cell(251, 2218, 2546),
 		assassin: cell(2000, 1978, 2302),

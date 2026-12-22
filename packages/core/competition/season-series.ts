@@ -1,7 +1,7 @@
 import { type AiContent, ROLES } from "@rift-legends/contracts";
 import { indexContent } from "../content/content-index";
 import { draftStateWith } from "../draft";
-import { aiTurn } from "../draft/ai-turn";
+import { aiStep } from "../draft/ai-step";
 import { fail } from "../draft/outcome";
 import {
 	type LoadedContent,
@@ -140,10 +140,7 @@ export function playSeasonSeries(
 	let state = started.state;
 	const facts: Emitted[] = [...started.facts];
 	while (state.phase !== "over") {
-		const step =
-			state.phase === "result"
-				? seriesCommands["match.play"](state, {})
-				: aiTurn(state, {});
+		const step = aiStep(state);
 		if (!step.ok) return step;
 		facts.push(...step.facts.filter((fact) => !isTimeline(fact)));
 		state = step.state;

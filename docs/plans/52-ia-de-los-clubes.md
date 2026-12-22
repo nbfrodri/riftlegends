@@ -135,7 +135,7 @@ Revisados los planes 14, 16 (curvas y la ampliación de regens, #1685), 17 (con 
 | 19 | Objetivos de la directiva | 14 | **Sí** (#1760) | — |
 | 20 | Esconder pockets en un scrim | 20 | **No especificado** | — |
 | 21 | Director deportivo e instrucciones | 30 | **No** (vacío en los clubes reales y nadie lo contrata) | — |
-| 22 | Contratar y despedir staff | 29 (ampliación sin escribir) | **No** (#1685 crea staff nuevo, pero nadie lo contrata) | — |
+| 22 | Contratar y despedir staff | 29 ([ampliación](29-staff-contratacion.md)) | **No** (#1685 crea staff nuevo, pero nadie lo contrata) | — |
 | 23 | Despido del manager por la directiva | 14, #1604 | **Sí** ([§4.4](#44-despido-de-managers-de-la-ia-1604)) | — |
 | 24 | Aceptar el banquillo de otro club | 14 | **Sí** ([§4.5](#45-relevo-cuando-el-usuario-cambia-de-club)) | — |
 
@@ -182,7 +182,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 | 17 | Peticiones | Renovar: como 15. Salir: lo pone a la venta si no está en su alineación (Comprador, siempre). Jugar más: se responde con la alineación de C3; la moral hace el resto | 6 y 7 | No |
 | 18 | «Pedir más» | Una vez por pretemporada, con la función A1 del plan 30, si tiene una necesidad sin dinero (Ahorrador, nunca) | 6 | No |
 | 19 | Objetivos | `boardObjectives` para cada club al crear la temporada y `resolveObjectives` en cada veredicto, sin hechos nuevos: salen de la temporada | 6 | No |
-| 21, 22 | Staff | En la ventana de la offseason cubre sus puestos vacíos, director incluido, con los agentes libres del staff (#1685, S4) y la función de contratación de la ampliación del plan 29; despide solo para meter a alguien claramente mejor dentro del tope | 6 | No (el efecto del staff en la partida ya existe) |
+| 21, 22 | Staff | En la ventana de la offseason cubre sus puestos vacíos, director incluido, con staff libre (#1685, S4) o pagando buyouts, con la función de la [ampliación del plan 29](29-staff-contratacion.md). Cada club pierde así como mucho a una persona por offseason (decisión del 22-12; antes, solo staff libre). Entre splits solo cubre huecos con gente libre. Renueva a quien ocupa un puesto y despide solo para meter a alguien claramente mejor dentro del tope | 6 | No (el efecto del staff en la partida ya existe) |
 | 10 | Puestos | Al contratar, reparte con `assignPost` y la misma regla que la pantalla del usuario | 6 | Sí, si cambia al head coach: con la cadena `sim:` |
 | 23 | Despido de managers | [§4.4](#44-despido-de-managers-de-la-ia-1604) | 6 | No |
 | 24 | Managers que cambian de club | [§4.5](#45-relevo-cuando-el-usuario-cambia-de-club) | 6 | No |
@@ -311,7 +311,7 @@ Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó pa
 - [Plan 21](21-moral-y-quimica.md): motivo de moral de una vez cuando se va el manager (J4).
 - [Plan 19](19-scouting.md): I1 suma el ojeador de la IA en su región.
 - [Plan 20](20-entrenamiento-y-scrims.md): la IA esconde pockets (§4.3).
-- [Plan 29](29-staff.md): la ampliación de contratación usa la misma función para el usuario y la IA.
+- [Plan 29](29-staff.md): la [ampliación de contratación](29-staff-contratacion.md) usa la misma función para el usuario y la IA; sus tests A1–A5 los cierra #1765.
 - [Plan 30](30-finanzas.md): la IA pide más (A1) y contrata director.
 - Plan 49 (#1697): «Despido del manager», en los efectos por personalidad, sigue valiendo (el Leal es leal al club); «Conoce al manager» va dentro de `loyalty`, por confianza (P3).
 

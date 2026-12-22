@@ -635,6 +635,54 @@ it("a club without staff keeps its coach's name while others have staff (#1440)"
 	expect(gen.queryByText(/^Coach:/)).toBeNull();
 });
 
+it("free staff has no club, league or post in any view (#1938)", async () => {
+	const db = realDatabase();
+	const coach = db.staff?.members.find((m) => m.team === "Disguised");
+	if (!db.staff || !coach) throw new Error("Missing staff");
+	const members = staffRows({
+		...db,
+		staff: {
+			...db.staff,
+			members: db.staff.members.map((m) =>
+				m === coach ? { ...m, team: null } : m,
+			),
+		},
+	});
+	const free = members.find((m) => m.id === coach.id);
+	if (!free) throw new Error("Missing free staff");
+	expect(free).not.toHaveProperty("league");
+	const { rerender } = await renderWithCore(
+		<StaffTable members={[free]} onOpen={() => {}} />,
+		databaseCore,
+	);
+	expect(screen.getByText("Free agent")).toBeTruthy();
+	rerender(
+		<StaffDialog
+			member={free}
+			members={members}
+			staff={db.staff}
+			trigger={null}
+			onClose={() => {}}
+		/>,
+	);
+	expect(screen.getByText("Free agent")).toBeTruthy();
+	expect(screen.getByText(/Unassigned/)).toBeTruthy();
+	// The club does not go on naming the coach who left.
+	const team = db.teams.filter(({ id }) => id === "Disguised");
+	expect(team[0]?.coach.name).toBe(coach.name);
+	rerender(
+		<TeamList
+			teams={team}
+			players={[]}
+			members={members}
+			positions={{ Disguised: { analysts: [], positionalCoaches: {} } }}
+			onOpen={() => {}}
+			onStaff={() => {}}
+		/>,
+	);
+	expect(screen.queryByText(new RegExp(coach.name))).toBeNull();
+});
+
 it("marks an estimated role and languages in the table and the card (#1440)", async () => {
 	const db = realDatabase();
 	const members = staffRows(db);

@@ -63,6 +63,18 @@ describe("R1 · pro kill and damage shares by role and kind (#326)", () => {
 		expect(damageShareOf("support", null)).toBe(790);
 	});
 
+	it("keeps the spread of the carry tops around their means (#1255, #1811)", () => {
+		const { lines, kill, spread } = PRO_BY_KIND.top.carry;
+		expect(lines).toBe(188);
+		const [low = 0, high = 0] = spread?.kill ?? [];
+		expect(low).toBeLessThan(kill);
+		expect(high).toBeGreaterThan(kill);
+		const [mean = 0, p10 = 0, p90 = 0] = spread?.participation ?? [];
+		expect(p10).toBeLessThan(mean);
+		expect(p90).toBeGreaterThan(mean);
+		expect(mean).toBeGreaterThan(kill);
+	});
+
 	it("a mage support out-damages an enchanter, and tanks deal the least", () => {
 		expect(damageShareOf("support", "mage")).toBe(925);
 		expect(damageShareOf("support", "enchanter")).toBe(668);
