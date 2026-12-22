@@ -200,6 +200,12 @@ Las tablas de pesos van como datos en `packages/core/staff`; los números finale
 - **IA:** sus puestos salen del contenido con `aiPositions` cada vez que se piden y no se guardan.
 - **Cuándo cuenta:** el comando vale en cualquier momento. Ningún sistema lee aún los puestos; el primero que los lea (#1442, #1443) toma los del inicio de cada serie.
 
+**Hecho en #1938.** El staff sigue a los hechos, como los jugadores desde #1880 (`packages/core/career/rosters.ts`). Es el primer paso de la ampliación de contratación ([#1936](https://github.com/nbfrodri/riftlegends/issues/1936)); aún no hay comando que emita estos hechos.
+
+- **Club:** `staff.signed` y el fin de contrato (`contract.expired` o `contract.released`, con `staff`) deciden dónde está cada persona. Quien queda libre sigue en la Base de datos, sin equipo ni puesto.
+- **Puestos:** quien deja un club pierde el suyo también en `staffPositions`, sea del usuario o de la IA, y los analistas corren su plaza. Volver al club no se lo devuelve. `staff.signed` no reparte puestos: eso solo lo hacen `staff.assigned` y `staff.promoted`, que van en su mismo bloque.
+- **Historial:** un head coach que se fue antes de la final no figura en el título.
+
 ## 4. Qué sistema lee cada atributo
 
 Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quien ocupa el puesto. Con varios candidatos cuenta el mejor (S5). Con el puesto vacío, el valor base (S4). Esta tabla es la interfaz para los planes que aún no existen, como hizo el plan 18 con `analysis`. El head coach es el único puesto que mejora varios sistemas, cada uno con su línea en el desglose (decisión 1).

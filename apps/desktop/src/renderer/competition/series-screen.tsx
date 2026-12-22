@@ -1,6 +1,5 @@
 import { CONTRACT_VERSION, type ScheduleView } from "@rift-legends/contracts";
-import { Button } from "@rift-legends/ui-kit/components/button";
-import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,6 +18,7 @@ import {
 import { TeamCrest } from "../draft/team-crest";
 import { teamsInOrder } from "../series-order";
 import { useActiveSeason } from "./active-season";
+import { BackButton } from "./back-button";
 import { competitionName, dayDate, stageRowOf, stageText } from "./names";
 import { useSeasonOverview } from "./season";
 import { SeriesRecord } from "./series-record";
@@ -161,10 +161,6 @@ function Header({
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
-	const router = useRouter();
-	const navigate = useNavigate();
-	const canGoBack = useCanGoBack();
-	const { routes } = useActiveSeason();
 	const overview = useSeasonOverview(sessionId);
 	const year = overview.data?.year;
 	return (
@@ -196,14 +192,7 @@ function Header({
 					</p>
 				)}
 			</div>
-			<Button
-				variant="secondary"
-				onClick={() =>
-					canGoBack ? router.history.back() : void navigate({ to: routes.home })
-				}
-			>
-				{t("competition.series.back")}
-			</Button>
+			<BackButton />
 		</header>
 	);
 }

@@ -13,6 +13,9 @@ import { positionLevel } from "./level";
 // fills them by known role and promotes when its head coach is missing (P8).
 // The career command that stores them is #1600.
 
+/** What decides the post of a member of the staff. */
+type Candidate = Pick<StaffMember, "id" | "knownRole" | "attributes">;
+
 /** One post of a team; analysts have three slots, in order. */
 export type Post = StaffPost;
 
@@ -105,6 +108,19 @@ function positionsOf(holders: ReadonlyMap<string, StaffId>): StaffPositions {
 	return positions;
 }
 
+/**
+ * The posts without whoever is not in `members`; the analysts close the gap.
+ * With everybody in, the same positions.
+ */
+export function withoutDeparted(
+	positions: StaffPositions,
+	members: ReadonlySet<StaffId>,
+): StaffPositions {
+	const holders = holdersOf(positions);
+	const kept = [...holders].filter(([, person]) => members.has(person));
+	return kept.length === holders.size ? positions : positionsOf(new Map(kept));
+}
+
 /** Whether two positions have the same holder in every post. */
 export function samePositions(a: StaffPositions, b: StaffPositions): boolean {
 	const left = holdersOf(a);
@@ -155,7 +171,7 @@ export function assignPost(
 	return positionsOf(holders);
 }
 
-const fits = (post: Post, { knownRole }: StaffMember): boolean =>
+const fits = (post: Post, { knownRole }: Candidate): boolean =>
 	post.role === knownRole.role &&
 	(post.role !== "positionalCoach" ||
 		(knownRole.role === "positionalCoach" &&
@@ -166,7 +182,7 @@ const fits = (post: Post, { knownRole }: StaffMember): boolean =>
  * first free post of their known role, and whoever does not fit has none
  * (P5). Without a head coach, it promotes one (P8).
  */
-export function aiPositions(members: readonly StaffMember[]): Staffing {
+export function aiPositions(members: readonly Candidate[]): Staffing {
 	const holders = new Map<string, StaffId>();
 	for (const member of members) {
 		const free = POSTS.find(
@@ -184,11 +200,11 @@ export function aiPositions(members: readonly StaffMember[]): Staffing {
  */
 export function promoteHeadCoach(
 	positions: StaffPositions,
-	members: readonly StaffMember[],
+	members: readonly Candidate[],
 ): Staffing {
 	if (positions.headCoach !== undefined) return { positions, promoted: null };
 	const byId = new Map(members.map((member) => [member.id, member]));
-	let best: { readonly member: StaffMember; readonly from: Post } | undefined;
+	let best: { readonly member: Candidate; readonly from: Post } | undefined;
 	for (const from of POSTS.filter(isPromotable)) {
 		const holder = holderIn(positions, from);
 		const member = holder === undefined ? undefined : byId.get(holder);
@@ -207,8 +223,8 @@ const isPromotable = ({ role }: Post) =>
 	role === "assistantCoach" || role === "analyst";
 
 /** Strictly better as head coach: level first, then Experience. */
-function outranks(a: StaffMember, b: StaffMember): boolean {
-	const level = (member: StaffMember) =>
+function outranks(a: Candidate, b: Candidate): boolean {
+	const level = (member: Candidate) =>
 		positionLevel(member.attributes, "headCoach");
 	if (level(a) !== level(b)) return level(a) > level(b);
 	return a.attributes.experience > b.attributes.experience;
