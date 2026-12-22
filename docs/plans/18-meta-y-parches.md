@@ -152,13 +152,14 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 | Reparto | De 8 a 14 cambios, un rol por campeón. Siete de cada diez, a medias entre nerfs y mejoras; el resto, ajustes. Si falta de un grupo, se completa con los otros |
 | Quién | Al azar. Entre los dominantes pesa cuánto pasan del umbral; en el resto, todos igual |
 | Ajuste | Sube o baja al azar. Sin picks en ese rol, solo sube. Nunca toca a quien domina, tampoco en otro rol |
-| Tamaño | De 0,5 a 1,5 pasos de tier. `reorder` pasa al campeón por delante (o por detrás) de los que tiene a esa distancia, y siempre al menos de uno: un S+ solo en su tier baja un tier entero aunque le toque medio. El hecho guarda lo que se movió de verdad |
+| Tamaño | Se sortean de 0,5 a 1,5 pasos de tier. `reorder` pasa al campeón por delante (o por detrás) de los que tiene a esa distancia, y de los que haga falta para que acabe más arriba (o más abajo) de donde estaba, aunque otros cambios del rol vayan en su misma dirección. Un S+ solo en su tier baja un tier entero aunque le toque medio. Si no le queda nadie a quien pasar, el parche se sortea de nuevo sin él: no sale en el hecho ni en las notas |
+| Paso del hecho | Lo que se movió de verdad, con todos los cambios del rol ya hechos, y como mucho 1,5 tiers: si pasó de ahí (12 de 1.786 cambios en la prueba), dice 1,5 |
 | Escala | Cada puesto del rol conserva la fuerza que tenía en el parche 0, la ocupe quien la ocupe. Si no, los nerfs juntarían las fuerzas (de 4.800 a 724 en 200 parches) y el id acabaría decidiendo el S+. Quien no cambia mantiene su orden y sus empates con los demás; su cifra solo se ajusta a su puesto |
 | Quién cambió | `lastChange` (en `MetaState`) lleva el parche del último cambio; la lectura solo sortea de nuevo esos errores (M21) |
 | Notas | `patchNotes` da por rol la dirección, el motivo y las partidas, sin el tamaño. Los textos i18n llegan con la pantalla (#1000) |
 
 - **Flujo:** la semilla pasa dos veces por `deriveSeed`. Con una sola, dos parches seguidos nunca tenían el mismo número de cambios ([#1927](https://github.com/nbfrodri/riftlegends/issues/1927)).
-- **Vetos:** los registros de las series no los guardan. #999 debe sumar los hechos de cada comando con `countGames` y guardar esa cuenta, con el parche anterior, en su migración.
+- **Vetos:** los registros de las series no los guardan. #999 debe sumar los hechos de cada comando con `countGames` y guardar esa cuenta, con el parche anterior, en su migración. Los vetos de un draft a medias (`drafting`) son una sola lista: hay que conservarla si el parche llega a mitad del draft, y separarla si otra partida puede acabar mientras tanto.
 - **Paso oculto:** los hechos de un comando llegan enteros a la pantalla. #999 debe quitar `step` de `meta.patched` antes, porque nadie ve la fuerza (decisión 6).
 
 Como la presencia sale de lo que **creen** los equipos y la tasa de victoria de lo que **es**, el bucle se corrige solo: un campeón sobrevalorado tiene mucha presencia y pocas victorias.
@@ -312,7 +313,7 @@ Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997, que van en 
 
 Con análisis 50, cada partida oficial da 0,1 de avance; con 0, 0,05; con 100, 0,15.
 
-**S+ sin calibrar:** con partidas sorteadas a partir de los tiers (no con la IA), en tres carreras de 50 parches, 93 de 313 rachas en S+ pasan de 4 parches y la más larga llega a 36. Los nerfs de más de un tier sacan del S+ siempre (101 de 101); los de un tier o menos al mejor del rol, la mitad de las veces (100 de 197). Lo que más pesa es que hay unos 15 dominantes para unos 4 nerfs por parche. Se mide y ajusta con los drafts reales de la carrera, en #999.
+**S+ sin calibrar:** con partidas sorteadas a partir de los tiers (no con la IA), en tres carreras de 50 parches, 92 de 335 rachas en S+ pasan de 4 parches y la más larga llega a 40. Los nerfs de más de un tier sacan del S+ siempre (101 de 101); los de un tier o menos al mejor del rol, algo más de la mitad de las veces (99 de 182). Lo que más pesa es que hay unos 15 dominantes para unos 4 nerfs por parche. Se mide y ajusta con los drafts reales de la carrera, en #999.
 
 Los de la lectura son constantes de `reading.ts` (#997): `rules.meta` no existe aún en el contenido, y añadirlo cambia su versión. Si M16 o M25 los mueven, #998 decide si pasan al contenido.
 

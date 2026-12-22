@@ -179,7 +179,7 @@ describe("a patch (M4, M7)", () => {
 			  "duskroot jungle -15000 adjustment",
 			  "whetstone bot -12500 dominant",
 			  "sporebastion support -15000 dominant",
-			  "mirethorn support 12500 forgotten",
+			  "mirethorn support 10000 forgotten",
 			  "urnward support 13750 adjustment",
 			  "pumicesong support -11250 adjustment",
 			]

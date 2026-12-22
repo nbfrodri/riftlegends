@@ -10,7 +10,11 @@ import { int, pick, weighted } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
-import { type Candidate, patchCandidates } from "./patch-candidates";
+import {
+	type Candidate,
+	type PatchCandidates,
+	patchCandidates,
+} from "./patch-candidates";
 import type { PatchStats } from "./patch-stats";
 import { byRole, type MetaState, patchZero, tierCountsIn } from "./power";
 import { reorder } from "./power-order";
@@ -62,15 +66,17 @@ const patchRng = (careerSeed: number, patch: number) =>
 /**
  * Who the patch changes: the nerfs and the buffs share seven in ten, and the
  * adjustments take the rest. What a short pool leaves goes to the next ones.
+ * Nobody in `stuck` can be chosen.
  */
 function choose(
 	rng: Rng,
-	{ dominant, forgotten, others }: ReturnType<typeof patchCandidates>,
+	{ dominant, forgotten, others }: PatchCandidates,
+	stuck: ReadonlySet<string>,
 ): Chosen[] {
 	const total = int(rng, MIN_CHANGES, MAX_CHANGES);
 	const targeted = roundHalfEven(total * TARGETED_IN_TEN, 10);
 	const chosen: Chosen[] = [];
-	const taken = new Set<string>();
+	const taken = new Set(stuck);
 	const fill = (
 		pool: readonly Candidate[],
 		reason: PatchReason,
@@ -107,24 +113,38 @@ export function applyPatch(
 ): Patch {
 	const patch = meta.patch + 1;
 	const rng = patchRng(careerSeed, patch);
-	const wanted = byRole(() => new Map<string, number>());
-	const chosen = choose(rng, patchCandidates(meta, stats, champions));
-	for (const candidate of chosen) {
-		const size = int(rng, MIN_STEP, MAX_PATCH_STEP);
-		wanted[candidate.role].set(
-			candidate.champion,
-			directionOf(rng, candidate) * size,
-		);
-	}
 	const start = patchZero(champions).power;
-	const moved = byRole((role) =>
-		reorder(
-			meta.power[role],
-			[...start[role].values()],
-			tierCountsIn(champions, role),
-			wanted[role],
-		),
-	);
+	const candidates = patchCandidates(meta, stats, champions);
+	const draw = (stuck: ReadonlySet<string>) => {
+		const chosen = choose(rng, candidates, stuck);
+		const wanted = byRole(() => new Map<string, number>());
+		for (const candidate of chosen) {
+			const size = int(rng, MIN_STEP, MAX_PATCH_STEP);
+			wanted[candidate.role].set(
+				candidate.champion,
+				directionOf(rng, candidate) * size,
+			);
+		}
+		const moved = byRole((role) =>
+			reorder(
+				meta.power[role],
+				[...start[role].values()],
+				tierCountsIn(champions, role),
+				wanted[role],
+			),
+		);
+		return { chosen, moved };
+	};
+	// A champion whose rivals all move its way cannot change, so it is not
+	// news: the patch is drawn again without it, and keeps its size.
+	const stuck = new Set<string>();
+	let { chosen, moved } = draw(stuck);
+	for (;;) {
+		const still = chosen.filter((c) => !moved[c.role].steps.has(c.champion));
+		if (still.length === 0) break;
+		for (const { champion } of still) stuck.add(champion);
+		({ chosen, moved } = draw(stuck));
+	}
 	const lastChange = byRole((role) => new Map(meta.lastChange?.[role]));
 	const changes: PatchChange[] = [];
 	for (const { champion, role, reason, presence, picks, wins } of chosen) {
@@ -134,7 +154,7 @@ export function applyPatch(
 		changes.push({
 			champion,
 			role,
-			// A whole tie or a tier with few places can be further than the limit.
+			// Passing a tie, or making way for other changes, can take it further.
 			step: clamp(step, -MAX_PATCH_STEP, MAX_PATCH_STEP),
 			reason,
 			presence,

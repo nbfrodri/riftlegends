@@ -8,15 +8,16 @@ import { ROLES } from "../roles.ts";
 const PATCH_REASONS = ["dominant", "forgotten", "adjustment"] as const;
 export type PatchReason = (typeof PATCH_REASONS)[number];
 
-/** Largest change of a champion in one patch, in tier steps (10,000 = a tier). */
+/** Largest step a patch draws or tells, in tier steps (10,000 = a tier). */
 export const MAX_PATCH_STEP = 15_000;
 
 const count = z.int().min(0);
 
 /**
  * A change of the true power of a champion in a role. Its `step` is what it
- * moved on its own, before the other changes of the role; it is hidden from
- * the player (plan 18, decision 6): a view carries its direction only.
+ * moved with every change of the role made, cut at `MAX_PATCH_STEP`. It is
+ * hidden from the player (plan 18, decision 6): a view carries its direction
+ * only.
  */
 export const patchChange = z
 	.strictObject({

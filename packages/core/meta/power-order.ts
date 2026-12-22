@@ -19,17 +19,6 @@ export function hasRoom(steps: Values, id: string, direction: Direction) {
 	return next !== undefined && (next - own) * direction >= 0;
 }
 
-/** Who `id` passes last on its way to `to`: the nearest one at least. */
-function lastPassed(steps: Values, id: string, to: number, side: Direction) {
-	const own = steps.get(id) ?? 0;
-	const [last] = [...steps]
-		.filter(([rival, at]) => rival !== id && (at - own) * side >= 0)
-		.sort(([, a], [, b]) => (a - b) * side)
-		.filter(([, rival], i) => i === 0 || (to - rival) * side >= 0)
-		.slice(-1);
-	return last?.[0];
-}
-
 /** A champion in the new order: at a power of the old one, or by its side. */
 interface Place {
 	readonly id: string;
@@ -66,11 +55,12 @@ function regrade(order: readonly Place[], curve: readonly number[]) {
 }
 
 /**
- * Moves some champions of a role by tier steps (`tierSteps`): each one passes
- * those within its step, with all of a tie, and one at least. They all start
- * from the order before the patch, so the order of the changes does not
- * matter, and who does not change keeps its order and its ties. `steps` is
- * what each one took on its own; who has nobody to pass is not in it.
+ * Moves some champions of a role by tier steps (`tierSteps`). Each one passes
+ * those within its step, with all of a tie, and as many more as it takes to
+ * end further its way: at least one, and one for each champion sent the same
+ * way that overtakes it. Who does not change keeps its order and its ties.
+ * `steps` is what each one really moved; who has nobody left to pass stays
+ * where it was and is not in it.
  */
 export function reorder(
 	power: Values,
@@ -79,26 +69,55 @@ export function reorder(
 	wanted: Values,
 ): { readonly power: Values; readonly steps: Values } {
 	const before = tierSteps(power, counts);
-	// The steps of each place when nobody ties, the best place first.
+	const from = (id: string) => before.get(id) ?? 0;
+	// The steps of each place when nobody ties, from the worst place.
 	const untied = new Map([...power.keys()].map((id, i) => [id, -i]));
-	const places = [...tierSteps(untied, counts).values()];
-	const steps = new Map<string, number>();
-	const order = [...power].map(([id, own]): Place => {
-		const from = before.get(id) ?? 0;
-		const step = wanted.get(id) ?? 0;
-		const side = step > 0 ? 1 : -1;
-		const to = from + step;
-		const rival = step === 0 ? undefined : lastPassed(before, id, to, side);
-		if (rival === undefined) return { id, at: own, side: 0, to };
-		const at = power.get(rival) ?? 0;
-		const beyond = [...power.values()].filter((p) => (p - at) * side > 0);
-		const place = side > 0 ? beyond.length : places.length - 1 - beyond.length;
-		steps.set(id, (places[place] ?? 0) - from);
-		return { id, at, side, to };
-	});
-	const after = regrade(order.sort(inOrder), curve);
-	return {
-		power: new Map([...power].map(([id, own]) => [id, after.get(id) ?? own])),
-		steps,
+	const places = [...tierSteps(untied, counts).values()].reverse();
+	/** The rivals each champion that moves has to pass, at least. */
+	const least = new Map<string, number>();
+	const sideOf = (id: string): Place["side"] => {
+		if (!least.has(id)) return 0;
+		return (wanted.get(id) ?? 0) > 0 ? 1 : -1;
 	};
+	/** Those level with `id` or beyond that do not move its way, nearest first. */
+	const rivalsOf = (id: string) => {
+		const side = sideOf(id);
+		return [...before]
+			.filter(([rival, at]) => rival !== id && (at - from(id)) * side >= 0)
+			.filter(([rival]) => sideOf(rival) !== side)
+			.sort(([, a], [, b]) => (a - b) * side);
+	};
+	const placeOf = (id: string, own: number): Place => {
+		const side = sideOf(id);
+		if (side === 0) return { id, at: own, side, to: 0 };
+		const to = from(id) + (wanted.get(id) ?? 0);
+		const [last] = rivalsOf(id)
+			.filter(([, at], i) => i < (least.get(id) ?? 0) || (to - at) * side >= 0)
+			.slice(-1);
+		return { id, at: power.get(last?.[0] ?? id) ?? own, side, to };
+	};
+	let short = [...wanted].filter(([, step]) => step !== 0).map(([id]) => id);
+	for (const id of short) least.set(id, 0);
+	for (;;) {
+		for (const id of short) {
+			const next = (least.get(id) ?? 0) + 1;
+			if (next > rivalsOf(id).length) least.delete(id);
+			else least.set(id, next);
+		}
+		const order = [...power].map(([id, own]) => placeOf(id, own)).sort(inOrder);
+		const steps = new Map(
+			order.flatMap(({ id, side }, i) =>
+				side === 0 ? [] : [[id, (places[i] ?? 0) - from(id)] as const],
+			),
+		);
+		short = [...steps]
+			.filter(([id, step]) => step * (sideOf(id) || 1) <= 0)
+			.map(([id]) => id);
+		if (short.length > 0) continue;
+		const after = regrade(order, curve);
+		return {
+			power: new Map([...power].map(([id, own]) => [id, after.get(id) ?? own])),
+			steps,
+		};
+	}
 }
