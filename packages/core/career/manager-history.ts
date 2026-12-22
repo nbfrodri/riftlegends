@@ -54,19 +54,23 @@ export function managerRow(
 /**
  * The club the manager held before the first row about it, and since when. The
  * career's first managers were hired by no fact, and only their state tells
- * the season: one hired again since dates from the oldest of the catalog.
+ * the season: for one hired again since, the oldest trace of any manager.
  */
 function openingClub(
 	manager: AiManager,
 	managers: readonly AiManager[],
 	rows: readonly ManagerRow[],
 ) {
-	const first = rows.find((row) => row.kind !== "season");
+	const moves = rows.filter((row) => row.kind !== "season");
+	const first = moves.find((row) => row.manager === manager.id);
 	if (!first) return { team: manager.team, since: manager.since };
 	if (first.kind !== "left") return { team: null, since: first.year };
 	return {
 		team: first.team,
-		since: managers.map(({ since }) => since).reduce(min, first.year),
+		since: [
+			...managers.map(({ since }) => since),
+			...moves.map((r) => r.year),
+		].reduce(min, first.year),
 	};
 }
 
@@ -106,7 +110,7 @@ export function managerTrajectory(
 	const own = rows.filter(
 		(row) => row.kind === "season" || row.manager === manager.id,
 	);
-	const opening = openingClub(manager, managers, own);
+	const opening = openingClub(manager, managers, rows);
 	let team = opening.team;
 	const steps: TrajectoryRow[] = [];
 	const inOrder = [

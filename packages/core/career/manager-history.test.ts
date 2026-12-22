@@ -200,6 +200,29 @@ describe("the trajectory of an AI manager (V1)", () => {
 		]);
 	});
 
+	it("keeps the first seasons once everyone has moved since", () => {
+		const facts = [
+			created(),
+			season(2026),
+			left("shoal", "sacked", "manager-2"),
+			season(2027),
+			season(2028),
+			left("ember", "replaced"),
+			hired("forge"),
+		];
+		const all = [manager({ id: "manager-2", team: null, since: 2028 })];
+		expect(
+			of(manager({ team: "forge", since: 2028 }), facts, all).map(
+				({ year, team }) => [year, team],
+			),
+		).toEqual([
+			[2026, "ember"],
+			[2027, "ember"],
+			[2028, "ember"],
+			[2028, "forge"],
+		]);
+	});
+
 	it("is empty for one of an older save nobody knows the club of", () => {
 		expect(
 			of(manager({ team: null }), [created(), season(2026), played(1)]),
