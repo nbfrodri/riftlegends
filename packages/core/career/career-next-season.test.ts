@@ -2,7 +2,7 @@ import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
-import { reviewAiBoards } from "./ai-boards";
+import { type AiBoard, reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import {
 	careerCore,
@@ -421,25 +421,6 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		);
 	});
 
-	it("keeps every manager and makes no offers through five losing years with sacking off (D3)", () => {
-		const game = careerCore({ fictional: contents.losing });
-		game.send("career.create", { ...start, team: "shoal", sacking: false });
-		const teams = career(game).managers.map(({ team }) => team);
-		for (let year = 0; year < 5; year++) {
-			const facts = playToTheEnd(game, "shoal");
-			expect(
-				career(game).aiBoards.get("forge")?.current.objectives,
-			).toMatchObject([{ met: false }]);
-			facts.push(...game.send("career.nextSeason", {}));
-			expect(
-				facts.filter(({ type }) =>
-					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),
-				),
-			).toEqual([]);
-			expect(career(game).managers.map(({ team }) => team)).toEqual(teams);
-		}
-	});
-
 	it("lapses the closed season's offers that are still open", () => {
 		const { game } = finishedCareer();
 		const session = game.session();
@@ -462,6 +443,54 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 			false,
 		);
 	});
+});
+
+describe("five losing years with sacking off (plan 52, D3)", () => {
+	interface Year {
+		readonly session: ReturnType<ReturnType<typeof careerCore>["session"]>;
+		readonly forge: AiBoard | undefined;
+		readonly facts: readonly Fact[];
+	}
+	const years: Year[] = [];
+
+	/** The career after `count` years: each is played once and goes on from the last. */
+	function afterYears(count: number) {
+		const game = careerCore({ fictional: contents.losing });
+		const last = years.at(-1);
+		if (last) game.restore(last.session);
+		else {
+			game.send("career.create", { ...start, team: "shoal", sacking: false });
+		}
+		while (years.length < count) {
+			const facts = playToTheEnd(game, "shoal");
+			const forge = career(game).aiBoards.get("forge");
+			facts.push(...game.send("career.nextSeason", {}));
+			years.push({ session: game.session(), forge, facts });
+		}
+		return years[count - 1] as Year;
+	}
+
+	it.each([1, 2, 3, 4, 5])(
+		"keeps every manager and makes no offers in year %i",
+		(count) => {
+			const { session, forge, facts } = afterYears(count);
+			expect(forge?.current).toMatchObject({
+				season: 2025 + count,
+				objectives: [{ met: false }],
+			});
+			expect(
+				facts.filter(({ type }) =>
+					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),
+				),
+			).toEqual([]);
+			// The clubs of the managers when the career was created.
+			expect(session.state.career?.managers.map(({ team }) => team)).toEqual([
+				"breakwater",
+				"forge",
+				"sunspoke",
+			]);
+		},
+	);
 });
 
 describe("the board at each split (plan 14 §6, plan 52)", () => {

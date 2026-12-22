@@ -1,31 +1,41 @@
 import { checkSavedCareer } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { applyAiVerdicts } from "./ai-boards";
 import { boardCareer, scenarios } from "./ai-boards.fixtures";
 import { playToTheEnd } from "./career.fixtures";
 import { parseCareer, readCareer } from "./saved-career";
 
-it.each(scenarios)(
-	"judges only the AI manager's eligible misses after %s",
-	(scenario) => {
-		const { game, facts, saved } = boardCareer(scenario);
-		const session = game.session();
-		const checked = checkSavedCareer(parseCareer(saved));
-		if (!checked) throw new Error("invalid career");
-		const back = readCareer(session.state.setup, checked, facts);
-		for (const state of [session.state, back]) {
+describe.each(scenarios)("after %s", (scenario) => {
+	// Its two seasons are played once; each test plays its own from there.
+	let board: ReturnType<typeof boardCareer>;
+	let session: ReturnType<(typeof board)["game"]["session"]>;
+	beforeAll(() => {
+		board = boardCareer(scenario);
+		session = board.game.session();
+	});
+
+	it.each(["never closed", "reopened"] as const)(
+		"judges only the AI manager's eligible misses, %s",
+		(kind) => {
+			const { game, facts, saved } = board;
+			const checked = checkSavedCareer(parseCareer(saved));
+			if (!checked) throw new Error("invalid career");
+			const state =
+				kind === "reopened"
+					? readCareer(session.state.setup, checked, facts)
+					: session.state;
 			game.restore({ ...session, state });
 			if (scenario !== "late activation")
 				playToTheEnd(game, checked.state.team);
-			const board = game.session().state.career?.aiBoards.get("forge");
-			expect(board?.current.objectives.map(({ met }) => met)).toEqual(
+			const forge = game.session().state.career?.aiBoards.get("forge");
+			expect(forge?.current.objectives.map(({ met }) => met)).toEqual(
 				scenario === "late activation" ? [false, false] : [false],
 			);
-			expect(board?.reason).toBeNull();
-		}
-	},
-);
+			expect(forge?.reason).toBeNull();
+		},
+	);
+});
 
 it("waits for a new club verdict after activation, even across other board reviews", () => {
 	const { game, facts, saved } = boardCareer("late activation");

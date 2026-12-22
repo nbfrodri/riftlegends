@@ -13,12 +13,11 @@ export const scenarios = [
 /** Forge sacks its manager; "open vacancy" waits for the user's answer (#1761). */
 export const vacancies = ["vacancy", "open vacancy"] as const;
 
-/** Forge misses its final. Two separate splits can trigger a grave failure. */
-export function boardCareer(
-	scenario: (typeof scenarios | typeof vacancies)[number],
-) {
-	const vacancy = scenario === "vacancy" || scenario === "open vacancy";
+/** A career of Shoal's, its facts and the series rows of its closed seasons. */
+function openCareer() {
 	const game = careerCore({ fictional: forgeAt(0) });
+	const facts: Fact[] = [];
+	const archived: SeriesRow[] = [];
 	const club = () => {
 		const { career } = game.session().state;
 		if (!career) throw new Error("no career");
@@ -31,33 +30,71 @@ export function boardCareer(
 			state: { ...state, career: { ...club(), ...patch } },
 		});
 	};
-	const facts = game.send("career.create", {
+	const send = (kind: string, payload: object) =>
+		facts.push(...(game.send(kind, payload) as Fact[]));
+	/** Plays the season to its end with the user's club. */
+	const play = () => facts.push(...(playToTheEnd(game, club().team) as Fact[]));
+	const close = () => {
+		const { state } = game.session();
+		const year = club().season.season?.year;
+		for (const row of saveCareer(state).series)
+			archived.push({ ...row, id: `${year}:${row.id}` });
+		send("career.nextSeason", {});
+	};
+	return { game, facts, archived, club, change, send, play, close };
+}
+
+/** The first season, the same in every scenario but for the option, by it. */
+const firstSeasons = new Map<
+	boolean,
+	Pick<ReturnType<typeof openCareer>, "facts" | "archived"> & {
+		readonly session: ReturnType<ReturnType<typeof careerCore>["session"]>;
+	}
+>();
+
+/** A career that has closed its first season, which is played only once. */
+function secondSeason(sacking: boolean) {
+	const career = openCareer();
+	const { game, facts, archived } = career;
+	const played = firstSeasons.get(sacking);
+	if (played) {
+		game.restore(played.session);
+		facts.push(...played.facts);
+		archived.push(...played.archived);
+		return career;
+	}
+	career.send("career.create", {
 		team: "shoal",
 		content: "fictional",
 		seed: 7,
-		sacking: scenario === "two moves" || vacancy,
+		sacking,
 	});
+	if (!sacking) career.change({ sackingChosen: false });
+	career.play();
+	career.close();
+	firstSeasons.set(sacking, {
+		session: game.session(),
+		facts: [...facts],
+		archived: [...archived],
+	});
+	return career;
+}
+
+/** Forge misses its final. Two separate splits can trigger a grave failure. */
+export function boardCareer(
+	scenario: (typeof scenarios | typeof vacancies)[number],
+) {
+	const vacancy = scenario === "vacancy" || scenario === "open vacancy";
+	const career = secondSeason(scenario === "two moves" || vacancy);
+	const { game, facts, archived, club, change, send, play, close } = career;
 	const offer = (team: string, expires: number) => {
 		const offerId = `offer-${team}`;
 		change({ offers: [{ team, offerId, kind: "preseason", expires }] });
 		return offerId;
 	};
-	const move = (team: string) => {
-		const offerId = offer(team, 20);
-		facts.push(...game.send("career.acceptOffer", { offerId }));
-	};
-	const archived: SeriesRow[] = [];
-	function close() {
-		const { state } = game.session();
-		const year = club().season.season?.year;
-		for (const row of saveCareer(state).series)
-			archived.push({ ...row, id: `${year}:${row.id}` });
-		facts.push(...game.send("career.nextSeason", {}));
-	}
+	const move = (team: string) =>
+		send("career.acceptOffer", { offerId: offer(team, 20) });
 
-	if (!club().sacking) change({ sackingChosen: false });
-	facts.push(...playToTheEnd(game, "shoal"));
-	close();
 	if (scenario === "two moves") move("forge");
 	if (scenario === "open vacancy") offer("forge", 900);
 	const twoSplits = scenario === "late activation" || vacancy;
@@ -73,16 +110,15 @@ export function boardCareer(
 				};
 		change({ season: { ...club().season, season: { ...season, formats } } });
 	}
-	facts.push(...playToTheEnd(game, club().team));
+	play();
 	if (!twoSplits) close();
 	if (scenario === "two moves") move("breakwater");
-	else if (!club().sacking)
-		facts.push(...game.send("career.enableSacking", {}));
+	else if (!club().sacking) send("career.enableSacking", {});
 	const { state } = game.session();
 	const saved = saveCareer(state);
 	return {
 		game,
-		facts: facts as Fact[],
+		facts,
 		saved: {
 			content: careerContent(state),
 			state: saved.state,
