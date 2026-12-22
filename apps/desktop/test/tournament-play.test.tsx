@@ -98,6 +98,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		const mine = await within(advance()).findByRole("button", {
 			name: "Play my series",
 		});
+		expect(screen.getByText("Series win chance")).toBeTruthy();
 		expect(within(advance()).getByRole("img", { name: best })).toBeTruthy();
 		await waitFor(() => expect(mine.hasAttribute("disabled")).toBe(false));
 		await user.click(mine);
@@ -122,6 +123,7 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		const mine = await within(advance()).findByRole("button", {
 			name: "Play my series",
 		});
+		expect(screen.getByText("Series win chance")).toBeTruthy();
 		const timer = within(advance()).getByRole("radiogroup", {
 			name: "Time per turn",
 		});

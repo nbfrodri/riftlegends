@@ -134,6 +134,22 @@ export function draftCore(
 		end: async () => ({ ok: true as const }),
 		query: vi.fn(async (query) => {
 			if (!session) throw new Error("no session");
+			if (query.kind === "odds.view") {
+				const chance = {
+					kind: "range",
+					analyst: "ana",
+					low: 45,
+					high: 65,
+					provisional: false,
+				};
+				return {
+					ok: true as const,
+					view:
+						(query.params as { screen: string }).screen === "plan"
+							? { before: chance, after: chance }
+							: { chance, name: "Ana" },
+				};
+			}
 			return draftDispatcher.query(session, query as never);
 		}),
 		subscribe: (listener: (facts: readonly CoreFact[]) => void) => {
@@ -149,6 +165,22 @@ export function draftCore(
 	 */
 	const apply = (kind: string, payload: unknown) => {
 		if (!session) throw new Error("no session");
+		if (query.kind === "odds.view") {
+			const chance = {
+				kind: "range",
+				analyst: "ana",
+				low: 45,
+				high: 65,
+				provisional: false,
+			};
+			return {
+				ok: true as const,
+				view:
+					(query.params as { screen: string }).screen === "plan"
+						? { before: chance, after: chance }
+						: { chance, name: "Ana" },
+			};
+		}
 		const parsed = parseCommand(draftCommands, {
 			v: CONTRACT_VERSION,
 			kind,

@@ -111,6 +111,7 @@ describe("S1: the pre-series", { timeout: 60_000 }, () => {
 		const rival = await opened.teamName(next.opponent);
 		const forge = await opened.teamName("forge");
 		const dialog = await toPreSeries(opened);
+		expect(dialog.getByText("Probabilidad de ganar la serie")).toBeTruthy();
 
 		expect(
 			screen.getByRole("dialog", { name: `Tu serie contra ${rival}` }),

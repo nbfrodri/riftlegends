@@ -42,6 +42,7 @@ describe("series setup (U1)", () => {
 		).toBeTruthy();
 		// The draft screen opens a session of the quick draft (plan 13, E1).
 		expect(api.open).toHaveBeenCalledWith("quick");
+		expect(screen.getByText("Series win chance")).toBeTruthy();
 		expect(
 			screen.getByRole("combobox", { name: "My team" }).textContent,
 		).toContain("Forge");

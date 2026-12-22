@@ -366,3 +366,12 @@ describe("game plan (U12)", () => {
 		});
 	});
 });
+
+test("U2: the game plan compares both moments and describes an unchanged range", async () => {
+	await render();
+	await screen.findByRole("button", { name: "Play" });
+	expect(screen.getByText("Before draft")).toBeTruthy();
+	expect(screen.getByText("After draft")).toBeTruthy();
+	expect(await screen.findByText("The draft changes little")).toBeTruthy();
+	expect(screen.getAllByText("45–65%")).toHaveLength(2);
+});
