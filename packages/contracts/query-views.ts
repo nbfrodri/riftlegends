@@ -3,6 +3,8 @@ import type {
 	CareerCopyStatus,
 	CareerFinances,
 	CareerHeadToHead,
+	CareerManager,
+	CareerManagerNews,
 	CareerOffers,
 	CareerOverview,
 	CareerPlayerRecords,
@@ -96,7 +98,10 @@ export interface QueryViews {
 	"career.headToHead": CareerHeadToHead | null;
 	/** `null` before `career.create`. */
 	"career.playerRecords": CareerPlayerRecords | null;
-	/** `null` before `career.create`. */
+	/** `null` for a club without a manager, or one that retired. */
+	"career.manager": CareerManager | null;
+	"career.managerNews": CareerManagerNews;
+	/** `null` before `career.create`, or for a manager that retired. */
 	"career.trajectory": CareerTrajectory | null;
 	"career.ranking": CareerRanking | null;
 	/** Also null for a team outside the career. */

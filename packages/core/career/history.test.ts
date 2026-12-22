@@ -105,6 +105,7 @@ it("orders by the stage graph and shares places across the LPL ladders (P2)", ()
 		stage: `split-1-${stage}`,
 		team,
 		rank,
+		position: 0,
 	});
 	const rows = [
 		row("high", "x", 1),
@@ -134,6 +135,7 @@ it("ranks the summer finalists above winners of independent earlier splits (P2, 
 		stage,
 		team,
 		rank,
+		position: 0,
 	});
 	expect(
 		finalPlacings(
@@ -346,6 +348,54 @@ it("gives the old club its AI's head coach back once the user leaves (P7)", () =
 			assign("a", "ana", "cy"),
 		),
 	).toBe("cy");
+});
+
+it("an AI club's assignment leaves the coach of the user's club alone (#1938)", () => {
+	const change = assign("a", "ana", "cy");
+	const rival = assign("b", "flo", "gus");
+	expect(coachOfTitle("ana", season(), change, rival, accept("a", "b"))).toBe(
+		"ana",
+	);
+	const { moves } = fold(career, season(), rival, accept("a", "b"));
+	expect(moves).toHaveLength(1);
+});
+
+it("a head coach who leaves the club wins nothing with it (#1938)", () => {
+	const signed = {
+		type: "staff.signed",
+		person: "ana",
+		from: "a",
+		to: "b",
+		post: { role: "headCoach" },
+	};
+	const released = { type: "contract.released", staff: "ana", team: "a" };
+	const expired = { type: "contract.expired", staff: "ana", team: "a" };
+	for (const leaves of [signed, released, expired]) {
+		expect(coachOfTitle("ana", season(), leaves)).toBeNull();
+		expect(coachOfTitle("bo", season(), leaves)).toBe("bo");
+		// Nor does the old club get back a coach who is gone.
+		expect(
+			coachOfTitle(
+				"ana",
+				season(),
+				assign("a", "ana", "cy"),
+				leaves,
+				accept("a", "b"),
+			),
+		).toBeNull();
+	}
+	expect(
+		fold(career, season(), signed, released).moves.map((m) => [
+			m.kind,
+			m.person,
+			m.from,
+			m.to,
+			m.post,
+		]),
+	).toEqual([
+		["staff", "ana", "a", "b", { role: "headCoach" }],
+		["staff", "ana", "a", null, null],
+	]);
 });
 
 it("adds no staff move on leaving a club whose head coach is its AI's (P7)", () => {

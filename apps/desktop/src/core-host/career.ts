@@ -38,6 +38,7 @@ import {
 import { careerRanking, teamRanking } from "./career-ranking";
 import {
 	careerLeaders,
+	careerManagerNews,
 	careerStats,
 	careerTrajectory,
 	headToHead,
@@ -311,7 +312,12 @@ export function careerModule(options: CareerOptions): HostModule & {
 								view: playerRecords(open, query.params.players),
 							};
 						case "career.trajectory":
-							return { ok: true, view: careerTrajectory(open) };
+							return {
+								ok: true,
+								view: careerTrajectory(open, query.params.manager),
+							};
+						case "career.managerNews":
+							return { ok: true, view: careerManagerNews(open) };
 						case "career.ranking":
 							return { ok: true, view: careerRanking(open, query.params) };
 						case "career.teamRanking":

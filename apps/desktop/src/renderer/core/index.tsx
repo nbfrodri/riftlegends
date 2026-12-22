@@ -163,6 +163,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"career.offers": (fact) => newSeason(fact) || careerFact(fact),
 	"career.finances": (fact) =>
 		newSeason(fact) || careerFact(fact) || fact.type.startsWith("finance."),
+	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
+	"career.managerNews": (fact) => newSeason(fact) || careerFact(fact),
 	"competition.standings": careerFact,
 	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.
@@ -187,7 +189,7 @@ const careerRules: typeof sharedRules = {
 	"series.options": rosterFact,
 	"content.database": (fact) =>
 		rosterFact(fact) ||
-		fact.type === "staff.assigned" ||
+		fact.type.startsWith("staff.") ||
 		// The club that is left gets its AI's posts back.
 		fact.type === "career.offerAccepted",
 	"team.profile": (fact) => profileFact(fact) || rosterFact(fact),

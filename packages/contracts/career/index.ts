@@ -4,6 +4,7 @@ import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
 import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
+import { aiManager } from "./managers";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
@@ -116,6 +117,11 @@ export const careerQueries = defineQueries({
 	"career.offers": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
+	/** Who manages `team`, or the AI manager of an id (plan 52, V1). */
+	"career.manager": z.union([
+		z.strictObject({ team: teamId }),
+		z.strictObject({ manager: aiManager.shape.id }),
+	]),
 	/**
 	 * The teams of the top leagues of a content set, with what their board
 	 * would ask; it needs no career (E1).
@@ -135,8 +141,15 @@ export const careerSessionQueries = defineQueries({
 	"career.playerRecords": z.strictObject({
 		players: z.array(teamId).max(10),
 	}),
-	/** The manager's clubs, results, titles and sackings (plan 14 §6, Y1). */
-	"career.trajectory": z.strictObject({}),
+	/**
+	 * The clubs, results, titles and sackings of the user (plan 14 §6, Y1), or
+	 * of the AI manager `manager` (plan 52, V1).
+	 */
+	"career.trajectory": z.strictObject({
+		manager: aiManager.shape.id.optional(),
+	}),
+	/** The sackings and takeovers that Inicio tells (plan 52, V3). */
+	"career.managerNews": z.strictObject({}),
 	/** World places, optionally filtered before taking the leaders and the user's club. */
 	"career.ranking": z.strictObject({
 		region: competitionId.optional(),

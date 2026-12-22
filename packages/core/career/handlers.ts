@@ -14,6 +14,7 @@ import {
 	enableSacking,
 } from "./career";
 import { acceptOffer, declineOffer } from "./club-change";
+import { clubManager } from "./club-manager";
 import { askMore, financesView } from "./finances";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
@@ -240,6 +241,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,
 			"career.finances": financesView,
+			"career.manager": clubManager,
 			"career.teams": careerTeams,
 		},
 	},
