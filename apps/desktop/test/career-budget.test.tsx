@@ -255,6 +255,17 @@ test("in green what adds to a limit, in red what cuts it, the rest plain", async
 	).toEqual([[], ["text-bad"], ["text-good"], ["text-good"]]);
 });
 
+test("the two limits are in green and the club's income is plain", async () => {
+	const { budget, says } = await meet("es-ES", (view) => view);
+	const isGreen = (name: string) =>
+		group(budget, name).querySelector("b")?.classList.contains("text-good");
+	expect([says.transfers, says.wages, says.income].map(isGreen)).toEqual([
+		true,
+		true,
+		false,
+	]);
+});
+
 test("in the middle of a season it has the numbers and no request", async () => {
 	const { budget, says } = await meet("es-ES", (view) => ({
 		...view,
