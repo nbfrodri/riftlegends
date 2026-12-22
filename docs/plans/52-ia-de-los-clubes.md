@@ -21,11 +21,11 @@ Para eso cada club de la IA tiene un **manager de la IA** con un **perfil** prop
 
 ## Cómo se le explica al jugador
 
-Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóvenes y otros ahorran: lo ves en su ficha como un **perfil** con una frase. Los managers de la IA fichan, renuevan, contratan staff y piden dinero a su directiva con las mismas reglas que tú, y su directiva también los despide si fallan. Cuando un rival ficha a alguien, ves por qué («Necesitaba un ADC; su manager es Comprador»). Si dejas un club, otro manager ocupa tu sitio y lo ves en la ficha del club y en Inicio.
+Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóvenes y otros ahorran: lo ves en su ficha como un **perfil**, con una frase desde #1763. Los managers de la IA fichan, renuevan, contratan staff y piden dinero a su directiva con las mismas reglas que tú, y su directiva también los despide si fallan. Cuando un rival ficha a alguien, ves por qué («Necesitaba un ADC; su manager es Comprador»). Si dejas un club, otro manager ocupa tu sitio y lo ves en la ficha del club y en Inicio.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Ficha de un club | «Manager»: nick, bandera, perfil con su frase, reputación y desde cuándo; enlace a su trayectoria |
+| Ficha de un club | «Manager»: nick, bandera, perfil (con su frase desde #1763), reputación y desde cuándo; enlace a su trayectoria |
 | Mercado | Movimientos de la IA con el club, el manager y el motivo en una línea (sale del desglose) |
 | Inicio | Avisos: despido o relevo en tu liga o en tu antiguo club; un rival que te gana un agente libre |
 | Parada del mercado (plan 17, P8) | Si un agente libre al que ofreciste elige otro club, qué club y por qué |
@@ -93,7 +93,7 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| V1 | La ficha del club muestra manager, perfil con su frase, reputación y desde cuándo; ES y EN | Club del usuario: el usuario |
+| V1 | La ficha del club muestra manager, perfil (su frase, con #1763), reputación y desde cuándo; ES y EN | Club del usuario: el usuario |
 | V2 | El Mercado lista los movimientos de la IA con su motivo en una línea | Ventana sin movimientos |
 | V3 | Inicio avisa del despido o relevo en tu liga o en tu antiguo club | Dos relevos el mismo día: un aviso |
 | V4 | Cabe a 1280×720; capturas visuales; E2E: cambiar de club y ver al manager nuevo en el antiguo | |
@@ -161,7 +161,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 
 - **Identidad generada** ([P1](#8-decisiones-del-usuario-16-12-2026)): nombre (nick) y nacionalidad con las reglas de los regens y del staff nuevo ([plan 16, regens](16-regens-y-retiradas.md), N1–N6: nunca uno real), con la nacionalidad de la región del club. Leaguepedia no lista managers de forma fiable (en `staff-roles.json` no hay ningún rol «Manager»).
 - **Reputación:** la misma función que la del usuario (`career/reputation.ts`) sobre la trayectoria de ese manager. Al crear la carrera, la del nivel de su club, marcada como estimada.
-- **Perfil:** un catálogo de cinco, como datos con pesos enteros (como las personalidades de draft y de los jugadores). Sale de la semilla con el flujo `managers` (P1), uno por manager, y no cambia. Se ve en la ficha del club con su frase.
+- **Perfil:** un catálogo de cinco, como datos con pesos enteros (como las personalidades de draft y de los jugadores). Sale de la semilla con el flujo `managers` (P1), uno por manager, y no cambia. Se ve en la ficha del club; su frase llega con #1763.
 
 | Perfil | Qué pesa más |
 | --- | --- |
@@ -229,8 +229,9 @@ La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas s
 **Hecho en #1762** (punto 6), sin migración.
 
 - **Ficha del club:** una franja con el manager (`career.manager`), en Plantilla y Staff y solo en una carrera. En tu club sales tú. Un club sin manager dice si busca uno o espera tu respuesta.
+- **Perfil, solo el nombre** (decisión del usuario, 22-12): la IA aún no actúa según su perfil. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
 - **Trayectoria:** la misma página que la tuya, sin objetivos, porque los veredictos de la IA no dejan hechos. Sale de `career.managerHired` y `career.managerLeft`, guardados en la caché `projections_managers` (`PROJECTIONS_VERSION` 7), con los puestos y títulos de sus clubes mientras los dirigía. En una carrera anterior a #1758 empieza en la temporada en que se generaron los managers.
-- **Avisos de Inicio** (`career.managerNews`): uno solo junto al título, con una línea por club de tu liga o que hayas dirigido. Dura hasta tu siguiente serie. Si te despidieron, desde ese día hasta el fin de la temporada. No avisa del manager al que tú sustituyes.
+- **Avisos de Inicio** (`career.managerNews`): uno solo junto al título, con una línea por club de tu liga o que hayas dirigido. Dura hasta tu siguiente serie o hasta el cambio de temporada, lo que llegue antes. Si te despidieron, desde ese día hasta el cambio de temporada. No avisa del manager al que tú sustituyes.
 
 ### 4.6 Coste y presupuesto de CPU
 

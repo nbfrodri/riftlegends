@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { boardCareer } from "./ai-boards.fixtures";
 import type { Career } from "./career";
 import { careerCore, forgeAt } from "./career.fixtures";
-import type { ManagerRow } from "./manager-history";
+import { type ManagerRow, managerTrajectory } from "./manager-history";
 import { managerNews } from "./manager-news";
+import { projectFacts } from "./projections";
 
 // Plan 52, V3 (#1762): Inicio tells who was sacked and who took over in the
 // user's league or at a club they managed, until they play again.
@@ -79,7 +81,6 @@ describe("the managers' news of Inicio (V3)", () => {
 			{
 				team: "shoal",
 				former: false,
-				day: 40,
 				sacked: who(old),
 				hired: who(fresh),
 			},
@@ -91,18 +92,15 @@ describe("the managers' news of Inicio (V3)", () => {
 		expect(news).toMatchObject({ sacked: who(old), hired: null });
 	});
 
-	it("dates it by the last change, the latest club first", () => {
+	it("puts the club that changed last first", () => {
 		const rows = [
 			row({ team: "breakwater", manager: fresh.id, day: 30 }),
 			row({ day: 41 }),
 			hired({ day: 55 }),
 		];
 		expect(
-			managerNews(career, rows, ["forge"]).map(({ team, day }) => [team, day]),
-		).toEqual([
-			["shoal", 55],
-			["breakwater", 30],
-		]);
+			managerNews(career, rows, ["forge"]).map(({ team }) => team),
+		).toEqual(["shoal", "breakwater"]);
 	});
 
 	it("leaves other leagues out, but for a club the user managed", () => {
@@ -137,6 +135,50 @@ describe("the managers' news of Inicio (V3)", () => {
 		const rows = [row({ day: 20 }), hired({ team: "forge", day: 40 })];
 		expect(managerNews(sacked, rows, ["forge"])).toMatchObject([
 			{ team: "forge", former: true, hired: who(fresh) },
+		]);
+	});
+});
+
+// The same from a board that really sacks: nothing here writes a fact.
+describe("a club of the league that sacks its manager (#1604, #1761)", () => {
+	const played = (scenario: "vacancy" | "open vacancy") => {
+		const { game, facts } = boardCareer(scenario);
+		const { career: now } = game.session().state;
+		const left = facts.find(({ type }) => type === "career.managerLeft");
+		if (!now || !left) throw new Error("nobody was sacked");
+		const { rows } = projectFacts(null, facts);
+		const manager = now.managers.find(({ id }) => id === left.manager);
+		if (!manager) throw new Error("the sacked manager is gone");
+		return {
+			now,
+			manager,
+			news: managerNews(now, rows.managers, ["shoal"]),
+			stints: managerTrajectory(manager, now.managers, rows).stints,
+		};
+	};
+
+	it("is told with who takes over, and ends the sacked one's stretch", () => {
+		const { now, manager, news, stints } = played("vacancy");
+		const next = now.managers.find(({ team }) => team === "forge");
+		if (!next) throw new Error("nobody took over");
+		expect(news).toEqual([
+			{ team: "forge", former: false, sacked: who(manager), hired: who(next) },
+		]);
+		expect(stints.map(({ year, team }) => [year, team])).toEqual([
+			[2026, "forge"],
+			[2027, "forge"],
+		]);
+		const [first, last] = stints;
+		expect(first).toMatchObject({ to: null, sacked: null });
+		expect(last?.sacked).toEqual({ reason: "sacked" });
+		expect(last?.to).toBeGreaterThan(0);
+		expect(last?.results.length).toBeGreaterThan(0);
+	});
+
+	it("is told alone while its vacancy waits for the user", () => {
+		const { manager, news } = played("open vacancy");
+		expect(news).toEqual([
+			{ team: "forge", former: false, sacked: who(manager), hired: null },
 		]);
 	});
 });

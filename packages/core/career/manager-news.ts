@@ -49,14 +49,13 @@ export function managerNews(
 	const news = new Map<string, CareerManagerNews[number]>();
 	for (const row of rows) {
 		if (row.kind === "season" || !matters(row)) continue;
-		const { team, day, manager, kind } = row;
+		const { team, manager, kind } = row;
 		const known = news.get(team);
 		// Deleted first, so that the club goes last in the map.
 		news.delete(team);
 		news.set(team, {
 			team,
 			former: former.includes(team),
-			day,
 			...(kind === "left"
 				? { sacked: nameOf(manager), hired: null }
 				: { sacked: known?.sacked ?? null, hired: nameOf(manager) }),
