@@ -308,6 +308,8 @@ describe("O13b · hextech hastens the ultimates", () => {
 		const { hextechHaste } = rules;
 		const first = roundHalfEven(200 * 100, 100 + hextechHaste);
 		expect(once.blue.players.mid.ultReadyAt).toBe(AT + first);
+		// Asserted apart: the rounding of the next cut can hide a lost haste.
+		expect(once.blue.players.mid.ultHaste).toBe(hextechHaste);
 		// The next one cuts what is left with the haste the first one gave.
 		const twice = applyEvents(once, [dragonTaken("blue", "hextech")]);
 		expect(twice.blue.players.mid.ultReadyAt).toBe(
