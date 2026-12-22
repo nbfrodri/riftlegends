@@ -7,7 +7,6 @@ import {
 	type StaffMember,
 	type StaffRole,
 } from "@rift-legends/contracts";
-import { leagueFinances } from "../content/league-finances";
 import {
 	answerOffer,
 	capRoom,
@@ -18,13 +17,18 @@ import {
 	type Situation,
 	type Terms,
 } from "./decision";
-import { times } from "./factors";
+import { wageOf } from "./factors";
 import { type StaffValueInput, staffMarketValue } from "./staff-value";
 
 // Plan 29, hiring (#1939): the staff answers an offer as the players do, with
 // the same function and hidden bar. What changes is the offered post, which
 // takes the place of the minutes and sets the fair wage.
 
+/**
+ * `league` is the one of their club or, for a free person, of the club that
+ * makes the offer. `window` is the open one; outside the windows, the caller
+ * gives the last that opened (R3).
+ */
 export interface StaffSituation
 	extends Situation,
 		Pick<StaffValueInput, "league" | "titles"> {
@@ -60,11 +64,11 @@ function postPoints(offered: StaffRole, own: StaffRole) {
 	return gap === 0 ? 0 : gap > 0 ? POST_POINTS : -POST_POINTS;
 }
 
-/** The value in the offered post times the share of it that is wage. */
+/** The wage that their value in the offered post earns. */
 function fairSalary(situation: StaffSituation, position: StaffRole) {
 	const { member, league, titles } = situation;
 	const { value } = staffMarketValue({ member, position, league, titles });
-	return times(value, leagueFinances(league).salaryShare);
+	return wageOf(value, league);
 }
 
 /** R1–R3. Only offers within the league's rules reach the person. */

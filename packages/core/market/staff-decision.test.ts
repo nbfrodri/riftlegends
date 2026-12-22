@@ -185,7 +185,7 @@ describe("R3 no other chance than the hidden bar", () => {
 				const made = { ...offer, post, salary };
 				const first = legal(s, made);
 				expect(legal(structuredClone(s), structuredClone(made))).toEqual(first);
-				// Another round, also once its window has closed: the same bar.
+				// Another round with the same window index: the same bar.
 				const later = legal(s, { ...made, salary: salary + 1000, years: 3 });
 				expect(later.threshold).toBe(first.threshold);
 				const other = legal({ ...s, seed: s.seed === 0 ? 1 : 0 }, made);
@@ -226,6 +226,43 @@ test("the breakdown adds up, with every factor at the same weight", () => {
 			expect(raised.answer).toBe("accept");
 		}),
 	);
+});
+
+test("each factor gives its exact points, employed or free", () => {
+	// Twice the reference wage already scores the most, 20.
+	const made = { ...offer, salary: 600_000, years: 2 };
+	const points = (s: StaffSituation, o: StaffOffer) =>
+		Object.fromEntries(
+			legal(s, o).components.map(({ factor, points }) => [factor, points]),
+		);
+	const employed = {
+		...situation,
+		current: { ...situation.current, yearsAtClub: 3 },
+	};
+	const promotion = {
+		...made,
+		team: "b",
+		teamLevel: 80,
+		speaksLanguage: false,
+		post: "headCoach" as const,
+	};
+	expect(points(employed, promotion)).toEqual({
+		money: 21,
+		ambition: 10,
+		minutes: 4,
+		home: -4,
+		loyalty: -3,
+		stability: 4,
+	});
+	const free = { ...situation, current: null };
+	expect(points(free, { ...made, post: "analyst" })).toEqual({
+		money: 21,
+		ambition: 20,
+		minutes: -4,
+		home: 8,
+		loyalty: 0,
+		stability: 4,
+	});
 });
 
 test("the years at the club weigh for staying and against leaving", () => {

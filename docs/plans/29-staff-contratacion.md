@@ -128,7 +128,7 @@ El bloqueo de plantilla por un internacional sigue valiendo para los buyouts, co
 
 ### Quién decide y cómo responde
 
-El usuario decide, o su director deportivo dentro de sus instrucciones. El club de origen no decide nada, porque solo hay buyout. La persona usa la función del plan 17 (`decidePlayerOffer`), con hasta tres rondas y el mismo listón:
+El usuario decide, o su director deportivo dentro de sus instrucciones. El club de origen no decide nada, porque solo hay buyout. La persona responde con `decideStaffOffer`, que comparte `answerOffer` con los jugadores (`decidePlayerOffer`, plan 17), con hasta tres rondas y el mismo listón. Su valor usa la liga de su club; si está libre, la del club que hace la oferta. Fuera de ventana, quien llama pasa la última que abrió:
 
 | Factor | En el staff |
 | --- | --- |
