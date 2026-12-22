@@ -1,9 +1,9 @@
 import {
 	type LeagueFinances,
 	leagueFinances as leagueFinancesSchema,
+	MARKET_VALUE,
 } from "@rift-legends/contracts";
 import { z } from "zod";
-import { leagueFactor, times } from "../market/factors";
 import { SCALE } from "../math/fixed";
 import { idiv, roundHalfEven } from "../math/int";
 import { LEAGUE_RULES } from "./league-rules";
@@ -68,10 +68,14 @@ const LEAGUES: Readonly<Record<string, League>> = {
 /** Published amounts are not that exact. */
 const thousands = (dollars: number) => roundHalfEven(dollars, 1000) * 1000;
 
+const times = (dollars: number, share: number) =>
+	roundHalfEven(dollars * share, SCALE);
+
 function financesOf(league: string) {
 	const row = LEAGUES[league];
-	if (!row) throw new RangeError(`League without finances: ${league}`);
-	const pool = times(LEAGUE_MONEY, leagueFactor(league));
+	const pays = MARKET_VALUE.league[league];
+	if (!row || !pays) throw new RangeError(`League without finances: ${league}`);
+	const pool = times(LEAGUE_MONEY, pays.factor);
 	const prizes = times(pool, PRIZES);
 	const bySeed = Array.from({ length: row.clubs }, (_, index) => {
 		const weight = SCALE - idiv((SCALE - LAST_SEED) * index, row.clubs - 1);

@@ -2,9 +2,9 @@ import { playerContract, staffContract } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
 import teams from "../content/real/teams.json";
-import { withSigningBuyout } from "../market/transfer";
 import { openingContracts } from "./opening-contracts";
 import { realOpening } from "./opening-contracts.fixtures";
+import { withSigningBuyout } from "./transfer";
 
 // Plan 30, C3 and T5 (#1609): what each real person earns on the first day.
 

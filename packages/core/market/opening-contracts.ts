@@ -9,12 +9,12 @@ import {
 } from "@rift-legends/contracts";
 import type { ContractEnd } from "@rift-legends/contracts/real-contract-ends";
 import { leagueFinances } from "../content/league-finances";
-import { times } from "../market/factors";
-import { staffMarketValue } from "../market/staff-value";
-import { withSigningBuyout } from "../market/transfer";
-import { playerValueAtPeak } from "../market/value";
 import { max } from "../math/int";
 import { developmentAge, roleMedianAges } from "../players/age";
+import { times } from "./factors";
+import { staffMarketValue } from "./staff-value";
+import { withSigningBuyout } from "./transfer";
+import { playerValueAtPeak } from "./value";
 
 // Plan 30, C3 and T5 (#1609): the contracts of the first day of a career. The
 // wages of real people are not public, so they come from the market value and

@@ -128,7 +128,7 @@ fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 
 Datos en [`league-rules.ts`](../../packages/core/content/league-rules.ts) y [`league-finances.ts`](../../packages/core/content/league-finances.ts). Solo van sin la marca de estimado las cifras publicadas de la tabla de fuentes.
 
-**Contratos del primer día** ([`opening-contracts.ts`](../../packages/core/finance/opening-contracts.ts)):
+**Contratos del primer día** ([`opening-contracts.ts`](../../packages/core/market/opening-contracts.ts)):
 
 - **Sueldo** = valor de mercado × 35 %, nunca por debajo del mínimo de la liga. El 35 % sale del sueldo medio de un titular de la LEC en 2025 (240.000 €) frente al valor medio que les da el juego. No hay cifras para separar por ligas, así que es igual en todas.
 - **Buyout** = T5, con el mismo valor.
