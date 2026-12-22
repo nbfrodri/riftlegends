@@ -4,15 +4,16 @@ Consulta el [orden de la Fase 3.5](../plans/00-plan-general.md#orden-de-trabajo)
 
 ## Al retomar
 
-- Espera al informe de E19 antes de cerrar #1571 y #1192. En #1571 comprueba las muertes del support y K73 del support melee. En #1192 revisa K16, K18 y K21 y decide qué queda del [plan 39](../plans/39-cierre-y-peleas-tardias.md).
-- Antes de dejar vacío el [inventario de fallos esperados](../audits/2026-12-09-fallos-esperados.md), comprueba que haya entrado [#1870](https://github.com/nbfrodri/riftlegends/pull/1870) (#1833). El test exige al menos una fila.
+- La cadena `sim:` va por E22 (`SIM_VERSION` 70). Sigue E23 (#911 y #912), en la rama `sim/911-dragon-effects`.
+- #1571 y #1192 están cerrados. La condición de K73 del support melee que quedaba en #1571 pasó a #1869. #1848 sigue abierto con lo que falta: las calles abiertas al caer el primer inhibidor.
+- Ramas que se conservan: `feat/1900-staff-photos` (#1900, aparcado por el usuario) y la de la PR #1849 (cerrada sin fusionar).
 - Revisa los solapes y las pantallas sin plan en la [auditoría del 20-12](../audits/2026-12-20-auditoria-codex.md).
 
 ## Encargos de Codex remoto recuperados (20-12)
 
 | Encargo | Issue | PR | Estado |
 | --- | --- | --- | --- |
-| `r1732` (`--from-github`, escritura) | #1732 | #1846 | El encargo sigue en `failed (5)`: falló la exportación y el parche se recuperó con `--recover-patch` (sha256 `3f4600d6…`). Vinculado el 20-12 con `agentbridge pr link` como parche recuperado (`recovered: true`). No repetir el encargo, no cambiar su estado ni borrar su copia |
+| `r1732` (`--from-github`, escritura) | #1732 | #1846 | El encargo sigue en `failed (5)`: falló la exportación y el parche se recuperó con `--recover-patch` (sha256 `3f4600d6…`). Vinculado el 20-12 con `agentbridge pr link` como parche recuperado (`recovered: true`). PR #1846 fusionada el 21-12. No repetir el encargo, no cambiar su estado ni borrar su copia |
 
 ## Avisos
 

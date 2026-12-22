@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import type { CareerRanking, CareerTeamRanking } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import {
 	careerFolder,
@@ -195,10 +196,26 @@ it("H2 H3 give all closed weeks oldest first and the last five series newest fir
 			{ year: 2027 },
 		],
 	});
-	expect(game.query("career.teamRanking", { team: "shoal" })).toEqual({
+});
+
+it("H2 a club without series keeps its closed weeks, as the world table does", () => {
+	const game = career(history);
+	const profile = game.query("career.teamRanking", { team: "shoal" });
+	expect(profile).toEqual({
 		team: "shoal",
-		weeks: [{ year: 2026, week: null, place: 2, points: 1525 }],
+		weeks: [
+			{ year: 2026, week: 3, place: 2, points: 1525 },
+			{ year: 2029, week: 42, place: 3, points: 1500 },
+			{ year: 2030, week: 1, place: 1, points: 1520 },
+		],
 		series: [],
+	});
+	const { rows } = game.query("career.ranking", {}) as unknown as CareerRanking;
+	const { weeks } = profile as unknown as CareerTeamRanking;
+	expect(rows.find(({ team }) => team === "shoal")).toMatchObject({
+		place: weeks.at(-1)?.place,
+		points: weeks.at(-1)?.points,
+		bestPlace: Math.min(...weeks.map(({ place }) => place)),
 	});
 });
 
@@ -242,13 +259,13 @@ it("H4 only the weekly breakdown needs a sixth series in the same week", () => {
 	).toHaveLength(5);
 });
 
-it("H2 dates the initial place of a team that never played by the first ranked season, whatever the board's history", () => {
+it("H2 a closed week places a team that never played, whatever the board's history", () => {
 	// A change of club empties the board's history (plan 14 §6).
 	const game = career(
 		`INSERT INTO projections_ranking_weeks VALUES (2025,3,'shoal',1525,2)`,
 	);
 	expect(game.query("career.teamRanking", { team: "shoal" }).weeks).toEqual([
-		{ year: 2025, week: null, place: 2, points: 1525 },
+		{ year: 2025, week: 3, place: 2, points: 1525 },
 	]);
 });
 

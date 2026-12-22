@@ -35,37 +35,50 @@ export function TeamSummary({ profile }: { profile: TeamProfile }) {
 		<ScoreText left={wins} right={losses} />
 	);
 	return (
-		<dl className="flex flex-wrap items-end gap-x-[clamp(20px,2.6vw,44px)] gap-y-2 bg-panel px-4 py-3">
-			<Item label={t("competition.team.form")}>
+		<SummaryLine>
+			<SummaryItem label={t("competition.team.form")}>
 				<TeamForm label={t("competition.team.form")} series={profile.recent} />
-			</Item>
+			</SummaryItem>
 			{streak && (
-				<Item label={t("competition.team.streak")}>
+				<SummaryItem label={t("competition.team.streak")}>
 					{t(`competition.team.streak.${streak.result}`, {
 						count: streak.length,
 					})}
-				</Item>
+				</SummaryItem>
 			)}
-			<Item label={t("competition.standings.column.series")}>
+			<SummaryItem label={t("competition.standings.column.series")}>
 				{record(stats.seriesWon, stats.seriesLost)}
-			</Item>
-			<Item label={t("competition.standings.column.games")}>
+			</SummaryItem>
+			<SummaryItem label={t("competition.standings.column.games")}>
 				{record(stats.gamesWon, stats.gamesLost)}
-			</Item>
+			</SummaryItem>
 			{winRate !== null && (
-				<Item label={t("competition.team.winRate")}>{winRate}%</Item>
+				<SummaryItem label={t("competition.team.winRate")}>
+					{winRate}%
+				</SummaryItem>
 			)}
 			{kills !== null && (
-				<Item label={t("competition.team.killsPerGame")}>{kills}</Item>
+				<SummaryItem label={t("competition.team.killsPerGame")}>
+					{kills}
+				</SummaryItem>
 			)}
 			{kda !== null && games > 0 && (
-				<Item label={t("competition.team.kda")}>{kda}</Item>
+				<SummaryItem label={t("competition.team.kda")}>{kda}</SummaryItem>
 			)}
 			{stats.averageDuration !== null && (
-				<Item label={t("competition.team.duration")}>
+				<SummaryItem label={t("competition.team.duration")}>
 					{minutes(stats.averageDuration)}
-				</Item>
+				</SummaryItem>
 			)}
+		</SummaryLine>
+	);
+}
+
+/** The strip of `SummaryItem`s under the header of a view of the team page. */
+export function SummaryLine({ children }: { children: ReactNode }) {
+	return (
+		<dl className="flex flex-wrap items-end gap-x-[clamp(20px,2.6vw,44px)] gap-y-2 bg-panel px-4 py-3">
+			{children}
 		</dl>
 	);
 }
@@ -110,7 +123,13 @@ export function TeamForm({
 	);
 }
 
-function Item({ label, children }: { label: string; children: ReactNode }) {
+export function SummaryItem({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
 	return (
 		<div className="flex flex-col gap-0.5">
 			<dt className="font-semibold text-[12px] text-muted uppercase tracking-[0.055em]">

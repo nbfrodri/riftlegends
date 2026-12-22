@@ -107,6 +107,8 @@ describe("C2: league rules", () => {
 		for (const change of [
 			{ minimumSalary: -1 },
 			{ salaryCap: 1.5 },
+			// Below the minimum salary of the smallest roster.
+			{ salaryCap: 49 },
 			{ minRosterSize: 4 },
 			{ maxRosterSize: 4 },
 			{ importSlots: 9 },
