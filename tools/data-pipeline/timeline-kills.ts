@@ -75,66 +75,93 @@ const teams = [
 	[6, 7, 8, 9, 10],
 ];
 
-/** A teammate when his team takes a kill: his kills so far, his role's and if it was his. */
+/** A teammate when his team takes a kill: his role, his kills so far and if it was his. */
 interface Candidate {
+	readonly role: Role;
 	readonly count: number;
-	readonly share: number;
 	readonly took: boolean;
 }
 
-/** The five candidates of each kill of the games. */
-function candidatesOf(games: readonly GameDigest[]): Candidate[][] {
-	const scored = games.map(({ kills }) =>
-		kills.map(([, , killer]) => killer).filter((killer) => killer > 0),
-	);
-	const all = scored.flat();
-	const byRole = new Map(
-		roles.map((role) => [role, all.filter((p) => roleOf(p) === role).length]),
-	);
-	return scored.flatMap((killers) => {
-		const soFar = new Map<number, number>();
-		return killers.map((killer) => {
-			const team = teams.find((pids) => pids.includes(killer)) ?? [];
-			const candidates = team.map((pid) => ({
-				count: Math.min(soFar.get(pid) ?? 0, mostKills),
-				share: byRole.get(roleOf(pid)) ?? 0,
-				took: pid === killer,
-			}));
-			soFar.set(killer, (soFar.get(killer) ?? 0) + 1);
-			return candidates;
-		});
+/** The five candidates of each kill of a game. */
+function candidatesOf({ kills }: GameDigest): Candidate[][] {
+	const soFar = new Map<number, number>();
+	return kills.flatMap(([, , killer]) => {
+		if (killer === 0) return [];
+		const team = teams.find((pids) => pids.includes(killer)) ?? [];
+		const candidates = team.map((pid) => ({
+			role: roleOf(pid),
+			count: Math.min(soFar.get(pid) ?? 0, mostKills),
+			took: pid === killer,
+		}));
+		soFar.set(killer, (soFar.get(killer) ?? 0) + 1);
+		return [candidates];
 	});
 }
 
-/** The factors corrected once by the kills taken over the ones they expect. */
-function corrected(kills: readonly Candidate[][], factors: readonly number[]) {
-	const taken = factors.map(() => 0);
-	const expected = factors.map(() => 0);
+/** Kills taken over the ones the weights expect, by what `key` reads of each candidate. */
+function takenOverExpected<K>(
+	kills: readonly Candidate[][],
+	weight: (candidate: Candidate) => number,
+	key: (candidate: Candidate) => K,
+) {
+	const sums = new Map<K, { taken: number; expected: number }>();
 	for (const candidates of kills) {
-		const weights = candidates.map((c) => c.share * (factors[c.count] ?? 1));
-		const total = weights.reduce((a, b) => a + b, 0);
-		for (const [i, { count, took }] of candidates.entries()) {
-			expected[count] = (expected[count] ?? 0) + (weights[i] ?? 0) / total;
-			taken[count] = (taken[count] ?? 0) + (took ? 1 : 0);
+		const total = candidates.reduce((sum, c) => sum + weight(c), 0);
+		for (const candidate of candidates) {
+			const sum = sums.get(key(candidate)) ?? { taken: 0, expected: 0 };
+			sum.expected += weight(candidate) / total;
+			if (candidate.took) sum.taken++;
+			sums.set(key(candidate), sum);
 		}
 	}
-	return factors.map((factor, i) =>
-		expected[i] ? (factor * (taken[i] ?? 0)) / expected[i] : factor,
-	);
+	return (of: K) => {
+		const { taken, expected } = sums.get(of) ?? { taken: 0, expected: 0 };
+		return expected > 0 ? taken / expected : 1;
+	};
 }
 
 /**
- * How much more often a player with 0 to 7 or more kills takes his team's next
- * kill than one of his role with none, per 1,000 (#540). They are the factors
- * under which, with each role's own share of the kills, the players with each
- * count are expected the kills they took; 30 rounds settle them.
+ * What decides who takes a team's kill in the pros (#540): how much more often
+ * a player with 0 to 7 or more kills takes the next one than one with none,
+ * and each role's part of its share of the kills that is not owed to the kills
+ * it already has. Both per 1,000, fitted together: each round corrects them by
+ * the kills taken over the ones they expect, and 40 settle them.
  */
 export function killerWeights(
 	games: readonly GameDigest[],
 ): RealProPlays["killerWeights"] {
-	const kills = candidatesOf(games);
-	let factors = Array<number>(mostKills + 1).fill(1);
-	for (let round = 0; round < 30; round++) factors = corrected(kills, factors);
-	const [none = 1] = factors;
-	return factors.map((factor) => Math.round((1000 * factor) / none));
+	const kills = games.flatMap(candidatesOf);
+	const taken = (role: Role) =>
+		kills.filter((team) => team.some((c) => c.took && c.role === role)).length;
+	const shares = new Map(roles.map((role) => [role, taken(role)]));
+	let byRole = new Map(shares);
+	let byKills = Array<number>(mostKills + 1).fill(1);
+	const weight = ({ role, count }: Candidate) =>
+		(byRole.get(role) ?? 0) * (byKills[count] ?? 1);
+	for (let round = 0; round < 40; round++) {
+		const ofCount = takenOverExpected(kills, weight, (c) => c.count);
+		byKills = byKills.map((factor, count) => factor * ofCount(count));
+		const ofRole = takenOverExpected(kills, weight, (c) => c.role);
+		byRole = new Map(
+			[...byRole].map(([role, factor]) => [role, factor * ofRole(role)]),
+		);
+	}
+	const [none = 1] = byKills;
+	const scale = kills.length / [...byRole.values()].reduce((a, b) => a + b, 0);
+	const part = (role: Role) => {
+		const share = shares.get(role) ?? 0;
+		return share > 0
+			? Math.round((1000 * scale * (byRole.get(role) ?? 0)) / share)
+			: 1000;
+	};
+	return {
+		kills: byKills.map((factor) => Math.round((1000 * factor) / none)),
+		roles: {
+			top: part("top"),
+			jungle: part("jungle"),
+			mid: part("mid"),
+			bot: part("bot"),
+			support: part("support"),
+		},
+	};
 }

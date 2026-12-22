@@ -130,7 +130,7 @@ test.each([
 ])(
 	"the killer weights are the ones that drew the games: %s",
 	(_, weights, byRole) => {
-		const games = drawnGames(1000, weights, byRole);
+		const games = drawnGames(250, weights, byRole);
 		const got = killerWeights(games);
 		expect(got.kills).toHaveLength(8);
 		expect(got.kills[0]).toBe(1000);

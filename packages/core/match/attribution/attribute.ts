@@ -37,11 +37,11 @@ export interface KillSlot {
 const DUO_COUNTS = [5, 95];
 
 /**
- * How much more often a player takes his team's next kill the more he has, from
- * 0 to 7 or more, per 1,000: the pros', role by role (`pro-plays.json`,
- * `killerWeights`; #540).
+ * Who takes a team's next kill, per 1,000: more often the more kills he has,
+ * from 0 to 7 or more, and each role by what is not owed to them, so its share
+ * of the game's kills stays the pros' (`pro-plays.json`, `killerWeights`; #540).
  */
-const KILLER_WEIGHTS = plays.killerWeights;
+const { kills: BY_KILLS, roles: BY_ROLE } = plays.killerWeights;
 
 /** The pro play behind a kill, or none for a lane's own duel or duo. */
 function proPlay(engagement: Engagement): ProPlay | undefined {
@@ -190,7 +190,8 @@ export function attribute(
 	const { players } = state.context[side];
 	const form = (role: Role) => {
 		const kills = state.plays.kills.get(players[role]) ?? 0;
-		return KILLER_WEIGHTS[min(kills, KILLER_WEIGHTS.length - 1)] ?? 0;
+		const more = BY_KILLS[min(kills, BY_KILLS.length - 1)] ?? 0;
+		return idiv(more * BY_ROLE[role], 1000);
 	};
 	const author = draw(
 		rng,
