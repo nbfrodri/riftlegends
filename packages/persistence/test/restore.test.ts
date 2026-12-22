@@ -762,6 +762,27 @@ describe("a career another program holds is busy, not damaged (#1549)", () => {
 		},
 	);
 
+	it("refuses as busy a career locked while it becomes the safety copy", async () => {
+		const { careers, id } = await withCopies();
+		await careers.restore(id, "month-2026-02");
+		const before = bytes();
+		const prepare = DatabaseSync.prototype.prepare;
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(function (this: DatabaseSync, sql: string) {
+				if (sql.startsWith("VACUUM INTO")) throw lockError();
+				return prepare.call(this, sql);
+			});
+		try {
+			expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+				"career-busy",
+			);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(bytes()).toEqual(before);
+	});
+
 	it("refuses as busy a career locked while it is read", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		const locked = () => {

@@ -1,4 +1,13 @@
-import { copyFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import {
+	copyFileSync,
+	lstatSync,
+	mkdirSync,
+	readdirSync,
+	renameSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { careerLibrary, persistCommand } from "../index";
@@ -178,7 +187,129 @@ describe("a delete whose career file stays (#1835)", () => {
 			"safety.sqlite",
 		]);
 		expect(statSync(join(backups(), "c1", "safety.sqlite")).ino).toBe(since);
+		// The career wrote `safety` again, which replaces the older one.
+		expect(readdirSync(backups())).toEqual(["c1"]);
 		expect(listed()).toEqual(["c1"]);
+	});
+
+	it("keeps the older copies when a delete fails again after its undo failed", async () => {
+		killed("c1");
+		copyIn(join(backups(), "c1"), "month-2026-01");
+		refused.rm = file("c1");
+		refused.rename = mark();
+		await expect(careerLibrary(folder()).remove("c1")).rejects.toThrow("EBUSY");
+		copyIn(join(backups(), "c1"), "month-2026-02");
+
+		delete refused.rename;
+		await expect(careerLibrary(folder()).remove("c1")).rejects.toThrow("EBUSY");
+
+		expect(readdirSync(join(backups(), "c1")).sort()).toEqual([
+			"month-2026-01.sqlite",
+			"month-2026-02.sqlite",
+		]);
+	});
+
+	it("deletes nothing while the older copies cannot go back", async () => {
+		const { facts } = killed("c1");
+		copyIn(mark(), "month-2026-01");
+		copyIn(join(backups(), "c1"), "month-2026-02");
+		refused.rename = join(mark(), "month-2026-01.sqlite");
+		await expect(careerLibrary(folder()).remove("c1")).rejects.toThrow("EPERM");
+		expect(readdirSync(mark())).toEqual(["month-2026-01.sqlite"]);
+		expect(readdirSync(join(backups(), "c1"))).toEqual([
+			"month-2026-02.sqlite",
+		]);
+		expect(storedFacts(file("c1"))).toEqual(facts);
+	});
+
+	it.skipIf(process.platform === "win32").each(["mark", "copies"])(
+		"moves nothing through a link when the %s is one",
+		(linked) => {
+			killed("c1");
+			const elsewhere = join(root(), "elsewhere");
+			copyIn(elsewhere, "month-2026-01");
+			writeFileSync(join(elsewhere, "mine.txt"), "mine");
+			const copies = join(backups(), "c1");
+			const [link, real] =
+				linked === "mark" ? [mark(), copies] : [copies, mark()];
+			copyIn(real, "month-2026-02");
+			symlinkSync(elsewhere, link);
+
+			start();
+
+			expect(readdirSync(elsewhere).sort()).toEqual([
+				"mine.txt",
+				"month-2026-01.sqlite",
+			]);
+			expect(readdirSync(real)).toEqual(["month-2026-02.sqlite"]);
+			expect(lstatSync(link).isSymbolicLink()).toBe(true);
+		},
+	);
+
+	/** A restore whose rollback failed: its temporary and the parked safety. */
+	const pendingRestore = (dir: string) => {
+		const name = `.c1.sqlite.${"0".repeat(16)}`;
+		copyIn(dir, "safety");
+		renameSync(join(dir, "safety.sqlite"), join(dir, `${name}.undo`));
+		copyFileSync(file("c1"), join(folder(), `${name}.tmp`));
+	};
+
+	it("recovers the safety copy a restore parked in the mark of a delete", () => {
+		killed("c1");
+		pendingRestore(mark());
+		start();
+		start();
+		expect(readdirSync(join(backups(), "c1"))).toEqual(["safety.sqlite"]);
+		expect(readdirSync(folder()).sort()).toEqual([
+			"backups",
+			"c1.sqlite",
+			"c1.sqlite-wal",
+		]);
+	});
+
+	it("keeps both files of that restore while the mark cannot be undone", () => {
+		killed("c1");
+		pendingRestore(mark());
+		refused.rename = mark();
+		start();
+		start();
+		allowAll();
+		start();
+		expect(readdirSync(join(backups(), "c1"))).toEqual(["safety.sqlite"]);
+	});
+
+	it("gives a career its copies back when the player asks for them", () => {
+		killed("c1");
+		pendingRestore(mark());
+		expect(
+			careerLibrary(folder())
+				.backups("c1")
+				.map(({ copy }) => copy),
+		).toEqual(["safety"]);
+	});
+
+	it("lists the rest when the copies of a damaged career cannot be read", () => {
+		killed("c1");
+		writeFileSync(file("broken"), "not a career");
+		const copies = join(backups(), "broken");
+		mkdirSync(copies, { recursive: true });
+		refused.readdir = copies;
+		const list = () => careerLibrary(folder()).list();
+		expect(list()).toEqual([
+			expect.objectContaining({ id: "c1", status: "ok" }),
+			{ id: "broken", status: "damaged", size: 12, copies: null },
+		]);
+		allowAll();
+		expect(list()[1]).toMatchObject({ copies: 0 });
+	});
+
+	it("does not say a damaged career has no copies while a mark holds them", () => {
+		killed("c1");
+		copyIn(mark(), "safety");
+		writeFileSync(file("c1"), "not a career");
+		expect(careerLibrary(folder()).list()).toMatchObject([
+			{ id: "c1", status: "damaged", copies: null },
+		]);
 	});
 
 	it.each(["-wal", "mark"])(

@@ -30,11 +30,22 @@ const disk = vi.hoisted(() => ({
 	writeLimit: Infinity,
 	/** Reads of a file by chunks that work before the disk fails. */
 	reads: Infinity,
+	/** The call that fails on the file of an import, and with what. */
+	failing: undefined as { call: string; path: string } | undefined,
 }));
 vi.mock("node:fs", async (importOriginal) => {
 	const fs = await importOriginal<typeof import("node:fs")>();
+	const on =
+		<A extends unknown[], R>(call: string, run: (...args: A) => R) =>
+		(...args: A): R => {
+			if (disk.failing?.call === call && disk.failing.path === args[0])
+				throw Object.assign(new Error("disk"), { code: "EIO" });
+			return run(...args);
+		};
 	return {
 		...fs,
+		statSync: on("statSync", fs.statSync as (...args: unknown[]) => unknown),
+		openSync: on("openSync", fs.openSync),
 		writeSync: (fd: number, bytes: Buffer, offset: number, length: number) =>
 			fs.writeSync(fd, bytes, offset, Math.min(length, disk.writeLimit)),
 		readSync: (...args: Parameters<typeof fs.readSync>) => {
@@ -569,6 +580,23 @@ describe("importing a career (X2, X3)", () => {
 		expect(existsSync(file("n1"))).toBe(false);
 		expect(existsSync(`${file("n1")}.part`)).toBe(false);
 	});
+
+	it.each(["statSync", "openSync"])(
+		"reports a disk error of %s on the user's file",
+		async (call) => {
+			const careers = saved();
+			const from = await legacy(careers);
+			disk.failing = { call, path: from };
+			try {
+				expect(() => careers.import("n1", from)).toThrowError(
+					expect.objectContaining({ code: "EIO" }),
+				);
+			} finally {
+				disk.failing = undefined;
+			}
+			expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
+		},
+	);
 
 	it("reports a disk error halfway through reading the user's file", async () => {
 		const careers = saved();
