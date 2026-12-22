@@ -1,13 +1,9 @@
 import type { CargoRow, Client } from "./client.ts";
-import { internationalLeagues } from "./history.ts";
 import { historical } from "./legends.ts";
-import { person } from "./normalization.ts";
+import { hashLink } from "./normalization.ts";
 import { inList } from "./queries.ts";
+import { internationalLeagues } from "./scope.ts";
 
-const cacheRow = (row: CargoRow) => ({
-	...row,
-	Link: row.Link ? person(row.Link).id : null,
-});
 async function closedYear(client: Client, year: number) {
 	const where = `T.Year='${year}' AND T.IsOfficial='1' AND T.TournamentLevel='Primary' AND ${inList("T.League", [...historical.keys(), ...internationalLeagues])}`;
 	const group = "SP.Link,T.League,SP.Role";
@@ -16,7 +12,11 @@ async function closedYear(client: Client, year: number) {
 		"SP.Link=Link,T.League=League,SP.Role=Role,COUNT(*)=Games,SUM(SP.Kills)=K,SUM(SP.Deaths)=D,SUM(SP.Assists)=A,SUM(SP.CS)=CS,SUM(SP.Gold)=Gold,GROUP_CONCAT(DISTINCT T.OverviewPage)=Pages",
 		where,
 		group,
-		{ group_by: group, join_on: "SP.OverviewPage=T.OverviewPage", cacheRow },
+		{
+			group_by: group,
+			join_on: "SP.OverviewPage=T.OverviewPage",
+			cacheRow: hashLink,
+		},
 	);
 	const results = "TP.Link,T.OverviewPage,TR.Place_Number,TP.Role";
 	const finals = await client.cargo(
@@ -27,7 +27,7 @@ async function closedYear(client: Client, year: number) {
 		{
 			group_by: results,
 			join_on: "TP.PageAndTeam=TR.PageAndTeam,TP.OverviewPage=T.OverviewPage",
-			cacheRow,
+			cacheRow: hashLink,
 		},
 	);
 	const date = (row: CargoRow) => ({ ...row, Year: String(year) });
@@ -66,7 +66,7 @@ export async function acquireSurvey(
 			join_on: "SP.OverviewPage=T.OverviewPage,SP.Link=P.OverviewPage",
 			group_by: "P.OverviewPage",
 			having: "COUNT(*)>=30",
-			cacheRow,
+			cacheRow: hashLink,
 		},
 	);
 	return { games, finals, people };

@@ -109,7 +109,7 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 | Líneas de cada game de cada serie | Registro de la serie (`SeriesRecord.games`), archivado como `<año>:<id>` al cerrar la temporada | MVP de la serie (#437) sin volver a simular; las de años cerrados no se abren hasta #1595 |
 | Puestos de cada fase de todos los equipos | Hecho `competition.stageFinished` | Puestos finales y subcampeón (hoy nadie los guarda) |
 | Nota y participación de cada jugador en cada game | Hecho `match.ended` | «Jugador del partido» |
-| **Historial real** | `packages/core/content/real/history.json`, entrada del pipeline | Por jugador y año, de 2019 a 2025: partidas en liga principal, cuántos internacionales jugó, cuántas ligas y cuántos internacionales ganó. **Son solo cuentas:** sin competición, club, finales ni premios, nada antes de 2019 ni de la temporada del contenido (2026). No llega a la app: solo calcula la fuerza de carrera que sube el nivel (`career.ts`, `careerStrength`) |
+| **Historial real** | `packages/core/content/real/history.json`, entrada del pipeline | Por jugador y año, de 2019 a 2025: partidas en liga principal, cuántos internacionales jugó, cuántas ligas y cuántos internacionales ganó. Desde #1686, `honours` añade títulos y finales con año, evento y club, premios y años de titular; de una liga no dice cuál. Nada antes de 2019 ni de la temporada del contenido (2026). No llega a la app: solo calcula la fuerza de carrera que sube el nivel (`career.ts`, `careerStrength`) |
 
 No se guarda quién estaba en la plantilla ni quién era head coach en cada momento: el contenido da los de partida y los cambios llegarán como hechos (plan 17 y plan 29).
 

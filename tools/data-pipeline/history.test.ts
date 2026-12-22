@@ -30,7 +30,7 @@ test("the history window is the span of seasons before the snapshot season", () 
 	expect(historyYears(2027, 7)[0]).toBe(2020);
 });
 
-test("each season costs three aggregated Cargo queries", async () => {
+test("each season costs four aggregated Cargo queries", async () => {
 	const urls: URL[] = [];
 	const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
 		urls.push(new URL(String(input)));
@@ -42,8 +42,8 @@ test("each season costs three aggregated Cargo queries", async () => {
 		sleep: async () => {},
 	});
 	await acquireYear(client, 2024);
-	expect(urls).toHaveLength(3);
-	const [games, events, titles] = urls.map((url) => url.searchParams);
+	expect(urls).toHaveLength(4);
+	const [games, events, results, awards] = urls.map((url) => url.searchParams);
 	expect(games?.get("group_by")).toBe("SP.Link,SP.IngameRole,SP.Role");
 	expect(games?.get("order_by")).toBe(games?.get("group_by"));
 	expect(games?.get("fields")).toBe(
@@ -54,11 +54,27 @@ test("each season costs three aggregated Cargo queries", async () => {
 	expect(games?.get("where")).toContain("'LoL Champions Korea'");
 	expect(events?.get("where")).toContain("'World Championship'");
 	expect(events?.get("group_by")).toBe("SP.Link,T.OverviewPage");
-	expect(titles?.get("where")).toContain("TR.Place_Number='1'");
-	expect(titles?.get("tables")).toContain("TournamentResults=TR");
+	expect(results?.get("where")).toContain("TR.Place_Number IN ('1','2')");
+	expect(results?.get("tables")).toContain("TournamentResults=TR");
+	expect(awards?.get("tables")).toContain("IndividualAchievements=IA");
+	// The table's own Link is always empty: the page is in Player.
+	expect(awards?.get("fields")).toContain("IA.Player=Link");
+	expect(results?.get("join_on")).toBe(
+		"TP.PageAndTeam=TR.PageAndTeam,TP.OverviewPage=T.OverviewPage",
+	);
+	expect(results?.get("group_by")).toBe(
+		"TP.Link,T.OverviewPage,T.League,TR.Place_Number,TP.Team,TP.Role",
+	);
+	expect(awards?.get("join_on")).toBe("IA.OverviewPage=T.OverviewPage");
+	expect(awards?.get("group_by")).toBe(
+		"IA.Player,T.OverviewPage,T.League,T.IsPlayoffs,IA.Display",
+	);
+	// Pages of 500 rows need a total order: the one of the groups.
+	for (const query of [results, awards])
+		expect(query?.get("order_by")).toBe(query?.get("group_by"));
 	// A cached season is not requested again.
 	await acquireYear(client, 2024);
-	expect(fetch).toHaveBeenCalledTimes(3);
+	expect(fetch).toHaveBeenCalledTimes(4);
 });
 
 const faker = person("Faker").id;
@@ -67,7 +83,8 @@ const year = (fields: Partial<YearData>): YearData => ({
 	year: 2024,
 	games: [],
 	events: [],
-	titles: [],
+	results: [],
+	awards: [],
 	...fields,
 });
 
@@ -86,21 +103,30 @@ test("builds per-season records only for players of the snapshot", () => {
 					{ Link: "Faker", Page: "2023 Mid-Season Invitational/Main Event" },
 					{ Link: "Faker", Page: "LCK/2023 Season/Regional Finals" },
 				],
-				titles: [
+				results: [
 					{
 						Link: "Faker",
 						Page: "2023 Season World Championship/Main Event",
 						League: "World Championship",
+						Place: "1",
 					},
 					{
 						Link: "Faker",
 						Page: "LCK/2023 Season/Summer Playoffs",
 						League: "LoL Champions Korea",
+						Place: "1",
 					},
 					{
 						Link: "Faker",
 						Page: "2023 Season World Championship/Play-In",
 						League: "World Championship",
+						Place: "1",
+					},
+					{
+						Link: "Faker",
+						Page: "LCK/2023 Season/Spring Playoffs",
+						League: "LoL Champions Korea",
+						Place: "2",
 					},
 				],
 			}),
@@ -242,5 +268,5 @@ test("historical Cargo cache replaces private disambiguators with fingerprints",
 	}
 	const offline = new Client({ cacheDir: dir, offline: true, fetch });
 	expect(await acquireYear(offline, 2024)).toEqual(downloaded);
-	expect(fetch).toHaveBeenCalledTimes(3);
+	expect(fetch).toHaveBeenCalledTimes(4);
 });
