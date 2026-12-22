@@ -12,7 +12,7 @@ Cuando el usuario draftea él en la carrera, en su turno puede **pedir una recom
 | Entra | Queda fuera |
 | --- | --- |
 | Calidad de «Pedir ayuda» en la carrera según el assistant coach | El botón, su desglose y el draft delegado en todos los modos (#1276) |
-| La sugerencia usa la lectura del meta del staff | Calcular esa lectura con los analistas ([#1455](https://github.com/nbfrodri/riftlegends/issues/1455), Fase 7): hasta entonces, la entrada provisional del plan 18 |
+| La sugerencia usa la lectura del meta del staff | Calcular esa lectura: la da el [plan 18](18-meta-y-parches.md#lectura-de-cada-equipo) con los analistas o el head coach (#997) |
 | Número de opciones, límite de consultas y si sale sola | Probabilidad de victoria tras el draft (plan 37) |
 | Línea del assistant en el desglose | Contratar al assistant (ampliación de contratación del plan 29) |
 
@@ -60,7 +60,7 @@ La sugerencia es la **IA de draft del propio equipo** ejecutada para el turno de
 | Ajuste | De dónde sale |
 | --- | --- |
 | Dificultad | La media de Preparación, Lectura en vivo y Gestión de pools da uno de los tres niveles, con los umbrales del head coach ([P5](#6-decisiones-del-usuario-16-12-2026)) |
-| Lectura del meta | La del staff del equipo ([plan 18](18-meta-y-parches.md#lectura-de-cada-equipo)); hasta #1455, la entrada provisional `analysis` |
+| Lectura del meta | La del staff del equipo ([plan 18](18-meta-y-parches.md#lectura-de-cada-equipo)) |
 | Personalidad | La del equipo, la misma que usa el draft delegado (plan 29 §4: los atributos dicen cuánto sabe; la personalidad, cómo draftea) |
 | Opciones | La elegida y sus dos primeras alternativas de `ai.decided` |
 
@@ -84,7 +84,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | --- | --- |
 | #1276 iba en la Fase 7 | Adelantado a la Fase 6 ([P1](#6-decisiones-del-usuario-16-12-2026)) |
 | Una sugerencia mala parece un fallo del juego | La cabecera dice quién la da y su nivel; el desglose enseña por qué |
-| Con la lectura provisional, todos los assistants leen el meta igual | Cambia sola con #1455; T2 ya prueba el enganche |
+| Sin la lectura conectada al draft (#998), todos los assistants leen el meta igual | Cambia sola con #998; T2 ya prueba el enganche |
 
 ## 6. Decisiones del usuario (16-12-2026)
 

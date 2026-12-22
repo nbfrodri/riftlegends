@@ -24,3 +24,10 @@ export {
 } from "./match/composition/identities.ts";
 export { respawnTime } from "./match/death-timer.ts";
 export { spreeBounty } from "./match/spree.ts";
+export {
+	shareOf,
+	TIER_QUOTAS,
+	type Tier,
+	tierCounts,
+	tiersInOrder,
+} from "./meta/tiers.ts";
