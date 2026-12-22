@@ -12,6 +12,7 @@ import {
 	type Roster,
 	returnedCoach,
 } from "./history";
+import { type ManagerRow, managerRow } from "./manager-history";
 import {
 	type RankingContext,
 	RankingProjection,
@@ -42,6 +43,8 @@ export const PROJECTED_FACTS = [
 	...MOVE_FACTS,
 	"career.created",
 	"career.objectiveResolved",
+	"career.managerHired",
+	"career.managerLeft",
 	"career.offerAccepted",
 	"career.sacked",
 	"season.created",
@@ -85,6 +88,7 @@ export interface Projections {
 	readonly teams: readonly TeamStats[];
 	readonly headToHead: readonly HeadToHead[];
 	readonly trajectory: readonly TrajectoryRow[];
+	readonly managers: readonly ManagerRow[];
 }
 
 interface SeasonCreated {
@@ -149,6 +153,7 @@ export function projectFacts(
 	const placings: Placing[] = [];
 
 	const trajectory: TrajectoryRow[] = [];
+	const managers: ManagerRow[] = [];
 	const honours: Honour[] = [];
 	const totals = new SeriesTotals();
 	function record(
@@ -179,7 +184,14 @@ export function projectFacts(
 		const { competition, stage, standings } = fact as unknown as StageFinished;
 		for (const { team, rank, seriesWins, seriesLosses } of standings) {
 			if (seriesWins !== 0 || seriesLosses !== 0)
-				placings.push({ year, competition, stage, team, rank });
+				placings.push({
+					position: fact.position,
+					year,
+					competition,
+					stage,
+					team,
+					rank,
+				});
 			if (team === state.team)
 				trajectory.push({
 					kind: "result",
@@ -212,6 +224,7 @@ export function projectFacts(
 			waiting.clear();
 			ranking.start(fact as unknown as RankingSeason, ratings);
 			const opening = { position, year: Number(fact.year), team, day: 0 };
+			managers.push({ kind: "season", position, year: opening.year });
 			// Without a club, the user arrives nowhere until an offer (W4).
 			if (fact.humanTeam !== undefined)
 				trajectory.push({ kind: "arrived", ...opening });
@@ -228,6 +241,10 @@ export function projectFacts(
 				);
 				return { ...state, team: to, coach: undefined };
 			}
+			case "career.managerHired":
+			case "career.managerLeft":
+				managers.push(...managerRow(fact, year, day));
+				break;
 			case "career.sacked":
 				trajectory.push({
 					kind: "sacked",
@@ -291,6 +308,7 @@ export function projectFacts(
 			placings,
 			...totals.rows(),
 			trajectory,
+			managers,
 		},
 	};
 }

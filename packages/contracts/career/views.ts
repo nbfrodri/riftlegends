@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { competitionViews } from "../competition/views";
 import { contentSet } from "../draft/index";
+import { aiManager } from "./managers";
 import {
 	boardObjective,
 	careerEnd,
@@ -14,6 +15,17 @@ import {
 
 const count = z.int().min(0);
 const reputationPart = z.strictObject({ points: count, max: count });
+const reputation = z.strictObject({
+	value: z.int().min(0).max(10000),
+	/** The closed seasons it counts; 0 while the first club stands in. */
+	seasons: count,
+	parts: z.strictObject({
+		placements: reputationPart,
+		titles: reputationPart,
+		level: reputationPart,
+	}),
+});
+const managerName = aiManager.pick({ id: true, nick: true });
 const status = z.enum(["pending", "met", "missed"]);
 const scheduleSlot = competitionViews.schedule.element.shape;
 
@@ -82,16 +94,7 @@ export const careerViews = {
 		/** A career saved before the option can turn it on, once (I6). */
 		canEnableSacking: z.literal(true).optional(),
 		/** The manager's reputation, from 0 to 10,000, and what it is made of (R1). */
-		reputation: z.strictObject({
-			value: z.int().min(0).max(10000),
-			/** The closed seasons it counts; 0 while the first club stands in. */
-			seasons: count,
-			parts: z.strictObject({
-				placements: reputationPart,
-				titles: reputationPart,
-				level: reputationPart,
-			}),
-		}),
+		reputation,
 		/**
 		 * Set once the board sacked the user (plan 14 §6, D8): they have no club
 		 * to play with until they take an offer (#1101).
@@ -154,13 +157,44 @@ export const careerViews = {
 						rank: z.int().min(1),
 					}),
 				),
-				objectives: z.strictObject({ met: count, missed: count }),
+				/** `null` for an AI manager: its verdicts are not kept (plan 52, K6). */
+				objectives: z.strictObject({ met: count, missed: count }).nullable(),
 				trophies: z.array(teamId),
 				/** Why, when it was the board that ended the stretch, on its day `to`. */
 				sacked: z.strictObject({ reason: z.string() }).nullable(),
 			}),
 		),
 	}),
+	/** Who manages a club (plan 52, V1), and since which season. */
+	manager: z.discriminatedUnion("kind", [
+		z.strictObject({ kind: z.literal("user"), since: z.int(), reputation }),
+		aiManager
+			.pick({
+				id: true,
+				nick: true,
+				nationality: true,
+				profile: true,
+				team: true,
+				since: true,
+			})
+			.extend({ kind: z.literal("ai"), reputation }),
+	]),
+	/**
+	 * The sackings and takeovers Inicio tells (plan 52, V3), one per club, the
+	 * latest first.
+	 */
+	managerNews: z.array(
+		z.strictObject({
+			team: teamId,
+			/** A club the user has managed. */
+			former: z.boolean(),
+			/** The season day of its last change. */
+			day: count,
+			sacked: managerName.nullable(),
+			/** `null` while the club has no manager. */
+			hired: managerName.nullable(),
+		}),
+	),
 	/**
 	 * The monthly copies of an open career (plan 28, B1; #1367): whether one
 	 * is being written, and why the last one failed, if it did.
@@ -196,5 +230,7 @@ export type CareerOffers = z.infer<typeof careerViews.offers>;
 export type CareerHeadToHead = z.infer<typeof careerViews.headToHead>;
 export type CareerPlayerRecords = z.infer<typeof careerViews.playerRecords>;
 export type CareerTrajectory = z.infer<typeof careerViews.trajectory>;
+export type CareerManager = z.infer<typeof careerViews.manager>;
+export type CareerManagerNews = z.infer<typeof careerViews.managerNews>;
 export type CareerTeams = z.infer<typeof careerViews.teams>;
 export type CareerCopyStatus = z.infer<typeof careerViews.copyStatus>;

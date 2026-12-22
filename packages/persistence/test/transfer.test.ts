@@ -156,6 +156,7 @@ const projections = (path: string) =>
 				"teams",
 				"head_to_head",
 				"trajectory",
+				"managers",
 				"moves",
 				"placings",
 				"rosters",
@@ -280,7 +281,7 @@ describe("exporting a career (X1)", () => {
 		);
 		expect(tables).toEqual(expect.arrayContaining(["meta", "facts", "state"]));
 		// The career itself keeps its projections.
-		expect(Object.keys(projections(file("c1")))).toHaveLength(11);
+		expect(Object.keys(projections(file("c1")))).toHaveLength(12);
 	});
 
 	it("is smaller than the career's SQLite", async () => {
