@@ -53,6 +53,7 @@ const baronWait = byBaronSpan(
 );
 /** The barons among what the winners of a fight took with it up. */
 const baronShare = z.strictObject({ barons: count, takes: count, bp });
+const baronShares = z.tuple([baronShare, baronShare, baronShare]);
 
 /** A spread over the games that last from `from` minutes up to the next bucket. */
 const durationSpread = z.strictObject({ from: count, ...spread.shape });
@@ -217,14 +218,17 @@ export const realTimelinesSchema = z
 				 * The barons (#1254): games with 0 to 4 and with 5 or more; how
 				 * often one falls without a won fight, the first and the rest; and
 				 * its share of what the winner of a fight by 1, 2 and 3 or more
-				 * takes in the next 60 s with the base shut.
+				 * takes in the next 60 s: by span with the base shut, the first and
+				 * the rest, and with it open.
 				 */
 				baron: z.strictObject({
 					perGame: z.tuple([count, count, count, count, count, count]),
 					alone: z.strictObject({ first: baronWait, later: baronWait }),
-					afterFight: byBaronSpan(
-						z.tuple([baronShare, baronShare, baronShare]),
-					),
+					afterFight: z.strictObject({
+						first: byBaronSpan(baronShares),
+						later: byBaronSpan(baronShares),
+						open: baronShares,
+					}),
 				}),
 			}),
 			/**

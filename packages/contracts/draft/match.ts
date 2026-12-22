@@ -468,12 +468,16 @@ const plays = z.strictObject({
 	 * The baron, from 20:00 to 25:00, to 30:00 and from there on (#1254; K35
 	 * `baron`): chance in a whole minute that the first and the rest are
 	 * contested without a won fight, and that the winner of a fight by 1, 2 and
-	 * 3 or more goes for the one that is up.
+	 * 3 or more goes for the one that is up, apart with the rival's base open.
 	 */
 	baron: z.strictObject({
 		first: baronSpans,
 		later: baronSpans,
-		afterFight: z.tuple([baronSpans, baronSpans, baronSpans]),
+		afterFight: z.strictObject({
+			first: z.tuple([baronSpans, baronSpans, baronSpans]),
+			later: z.tuple([baronSpans, baronSpans, baronSpans]),
+			open: baronSpans,
+		}),
 	}),
 	grub: z.strictObject({
 		/** Chance that they are contested in a whole minute they are up (K67). */

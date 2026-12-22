@@ -148,7 +148,7 @@ function goal(
 	const objective = OBJECTIVES.find(
 		(kind) =>
 			objectiveUp(state, kind, at) &&
-			(kind !== "baron" || aimsBaron(state, lead, at)),
+			(kind !== "baron" || aimsBaron(state, side, lead, at)),
 	);
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;

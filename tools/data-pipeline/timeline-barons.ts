@@ -78,23 +78,40 @@ export function baronTimings(games: readonly GameDigest[]): Barons {
 	};
 }
 
-/** The baron among what the winners take with it up, by span and margin. */
-function baronShares(games: readonly GameDigest[]) {
+/**
+ * The baron among what the winners take with it up, by margin: with the base
+ * shut also by span, the first of the game apart from the rest.
+ */
+function baronShares(games: readonly GameDigest[]): Barons["afterFight"] {
 	const takes = games.flatMap((game) => {
 		const up = baronsUp(game);
 		return wonFights(game)
 			.flatMap((fight) => takesOf(game, fight))
-			.filter(({ at }) => up.some(({ from, to }) => from <= at && at <= to));
+			.flatMap((take) => {
+				const baron = up.find(
+					({ from, to }) => from <= take.at && take.at <= to,
+				);
+				return baron ? [{ ...take, first: baron.index === 0 }] : [];
+			});
 	});
-	return [0, 1, 2].map((span) =>
+	const byMargin = (cell: (take: (typeof takes)[number]) => boolean) =>
 		[0, 1, 2].map((margin) => {
-			const own = takes.filter(
-				(take) => spanOf(take.at) === span && take.margin === margin,
-			);
+			const own = takes.filter((take) => take.margin === margin && cell(take));
 			const barons = own.filter(({ kind }) => kind === "baron").length;
 			return { barons, takes: own.length, bp: bp(barons, own.length) };
-		}),
-	) as Barons["afterFight"];
+		}) as Barons["afterFight"]["open"];
+	const bySpan = (first: boolean) =>
+		[0, 1, 2].map((span) =>
+			byMargin(
+				(take) =>
+					!take.open && take.first === first && spanOf(take.at) === span,
+			),
+		) as Barons["afterFight"]["first"];
+	return {
+		first: bySpan(true),
+		later: bySpan(false),
+		open: byMargin(({ open }) => open),
+	};
 }
 
 /**
@@ -119,19 +136,25 @@ function exposeAlone(
 }
 
 /**
- * What the winner takes in the window of its fight. With the base open, or at
- * the nexus towers, it goes for the end and not for the baron (#1474).
+ * What the winner takes in the window of its fight, and whether the rival's
+ * base was open. The nexus towers are out: there it goes for the end (#1474).
  */
 const takesOf = (game: GameDigest, fight: WonFight) =>
 	game.objectives.flatMap(([at, kind, team]) =>
 		team === fight.winner &&
 		inWindow(fight, at) &&
-		!baseOpen(game, team, at - 1) &&
 		!game.turrets.some(
 			([fell, owner, , tier]) =>
 				fell === at && owner !== team && tier === nexusTier,
 		)
-			? [{ at, kind, margin: fight.margin }]
+			? [
+					{
+						at,
+						kind,
+						margin: fight.margin,
+						open: baseOpen(game, team, at - 1),
+					},
+				]
 			: [],
 	);
 

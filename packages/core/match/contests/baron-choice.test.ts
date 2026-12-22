@@ -28,9 +28,13 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		const { baron } = rules.plays;
 		for (const kind of ["first", "later"] as const)
 			expect(baron[kind]).toEqual(pro.alone[kind].map((s) => s.perMinuteBp));
-		expect(baron.afterFight).toEqual(
-			pro.afterFight.map((span) => span.map(({ bp }) => bp)),
-		);
+		const shares = (cells: readonly { bp: number }[]) =>
+			cells.map(({ bp }) => bp);
+		expect(baron.afterFight).toEqual({
+			first: pro.afterFight.first.map(shares),
+			later: pro.afterFight.later.map(shares),
+			open: shares(pro.afterFight.open),
+		});
 	});
 
 	it.each([

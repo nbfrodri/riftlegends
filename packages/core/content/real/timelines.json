@@ -73,23 +73,47 @@
 						{ "taken": 289, "upSeconds": 43238, "perMinuteBp": 3304 }
 					]
 				},
-				"afterFight": [
-					[
-						{ "barons": 234, "takes": 1032, "bp": 2267 },
-						{ "barons": 232, "takes": 482, "bp": 4813 },
-						{ "barons": 291, "takes": 595, "bp": 4891 }
+				"afterFight": {
+					"first": [
+						[
+							{ "barons": 234, "takes": 1032, "bp": 2267 },
+							{ "barons": 232, "takes": 482, "bp": 4813 },
+							{ "barons": 291, "takes": 595, "bp": 4891 }
+						],
+						[
+							{ "barons": 194, "takes": 413, "bp": 4697 },
+							{ "barons": 153, "takes": 234, "bp": 6538 },
+							{ "barons": 214, "takes": 405, "bp": 5284 }
+						],
+						[
+							{ "barons": 51, "takes": 99, "bp": 5152 },
+							{ "barons": 48, "takes": 77, "bp": 6234 },
+							{ "barons": 46, "takes": 135, "bp": 3407 }
+						]
 					],
-					[
-						{ "barons": 233, "takes": 482, "bp": 4834 },
-						{ "barons": 179, "takes": 279, "bp": 6416 },
-						{ "barons": 241, "takes": 492, "bp": 4898 }
+					"later": [
+						[
+							{ "barons": 0, "takes": 0, "bp": 0 },
+							{ "barons": 0, "takes": 0, "bp": 0 },
+							{ "barons": 0, "takes": 0, "bp": 0 }
+						],
+						[
+							{ "barons": 39, "takes": 69, "bp": 5652 },
+							{ "barons": 26, "takes": 45, "bp": 5778 },
+							{ "barons": 27, "takes": 87, "bp": 3103 }
+						],
+						[
+							{ "barons": 127, "takes": 247, "bp": 5142 },
+							{ "barons": 83, "takes": 203, "bp": 4089 },
+							{ "barons": 57, "takes": 439, "bp": 1298 }
+						]
 					],
-					[
-						{ "barons": 178, "takes": 346, "bp": 5145 },
-						{ "barons": 131, "takes": 280, "bp": 4679 },
-						{ "barons": 103, "takes": 574, "bp": 1794 }
+					"open": [
+						{ "barons": 49, "takes": 101, "bp": 4851 },
+						{ "barons": 8, "takes": 34, "bp": 2353 },
+						{ "barons": 5, "takes": 59, "bp": 847 }
 					]
-				]
+				}
 			}
 		},
 		"k44": [
