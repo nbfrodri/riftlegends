@@ -436,7 +436,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 - **Pretemporada y fin.** `career.nextSeason` ya funciona sin club: la temporada nueva no lleva `humanTeam` ni objetivos, solo sortea sus ofertas. Si en su primer `season.playDay` sigues sin club, no se juega nada: sale `career.ended { reason: "unemployed" }` y desde ahí todo comando da `career-ended`. Las consultas siguen.
 - **Estado.** El plazo sale de `sacked.season`. El día en que empezó la espera y el fin salen de los hechos al abrir. En una carrera despedida antes de esta versión falta ese día, así que su espera no baja el techo de las ofertas.
 - **Consultas.** `career.offers` da las ofertas abiertas con liga, puesto, región, idioma y plazo, también al reabrir. `career.overview` lleva `ended` y, despedido, `next: null`.
-- **Tests.** `career-waiting.test.ts` (núcleo) y `core-host/career-sacked.test.ts` (SQLite real, cerrando tras cada comando), los dos en el grupo lento.
+- **Tests.** `career-waiting.test.ts` (núcleo) y `core-host/career-sacked.test.ts` (SQLite real, cerrando durante la espera, tras cambiar de club y al terminar), los dos en el grupo lento.
 
 | Tema | Diseño |
 | --- | --- |

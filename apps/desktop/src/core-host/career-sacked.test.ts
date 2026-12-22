@@ -15,7 +15,8 @@ import {
 } from "./career.fixtures";
 
 // #1105 (plan 14 §6.2, I4 to I7): a career in a real SQLite file that its
-// board sacks. Closed through the wait, a change of club or the end, it gives what playing on without closing gives.
+// board sacks. Closed through the wait, a change of club or the end, it gives
+// what playing on without closing gives.
 
 const hosts = careerFolder();
 /** Where the user keeps files, outside the careers folder. */
