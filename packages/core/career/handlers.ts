@@ -20,7 +20,7 @@ import { updateOffers, withClosedSeason } from "./offer-flow";
 import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
-import { currentSeason } from "./sacking-state";
+import { currentSeason, isProtectedYear } from "./sacking-state";
 import { assignStaff } from "./staff";
 import { handOver } from "./succession";
 import { dayOf, waitIsOver, withoutUser } from "./waiting";
@@ -165,7 +165,7 @@ function userBoard(career: Career, season: SeasonSession) {
 /** Each new verdict can end the stint, except in its first season (D10). */
 function sackedBy(career: Career): Career["sacked"] {
 	const { history, sacking } = career;
-	if (!sacking || !history.length) return null;
+	if (!sacking || isProtectedYear(career)) return null;
 	const season = currentSeason(career);
 	const reason = season && sackingReason([...history, season]);
 	return season && reason ? { season: season.season, reason } : null;

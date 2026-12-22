@@ -1,6 +1,10 @@
 import type { Career } from "./career";
 import type { SeasonResult } from "./sacking";
 
+/** The first year with the club: its board cannot sack in it (D10). */
+export const isProtectedYear = ({ history }: Pick<Career, "history">) =>
+	!history.length;
+
 /**
  * The verdicts of the season in play so far, or `null` before the first. A
  * missed objective inherited with the club (C7) is left out: it takes no
