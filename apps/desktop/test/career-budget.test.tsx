@@ -1,0 +1,234 @@
+import type { CareerFinances } from "@rift-legends/contracts";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { mySeries } from "../src/renderer/settings/my-series";
+import { careersCore } from "./careers-core";
+import { openCareer } from "./open-career";
+
+// Plan 30, U2 (#1612), with the real core and a fictional career: the meeting
+// that opens the season tells the two limits of the board, what they are made
+// of, and answers «Pedir más» once.
+
+afterEach(cleanup);
+beforeEach(() => {
+	localStorage.clear();
+	mySeries.set("stop");
+});
+
+const careers = careersCore();
+
+const texts = {
+	"es-ES": {
+		meeting: "Reunión con la directiva",
+		budget: "Presupuesto de la temporada",
+		transfers: "Fichajes",
+		wages: "Tope de sueldos",
+		income: "Ingresos del club",
+		ask: "Pedir más",
+		denied: "Petición denegada",
+		granted: /^Concedido: [\d.]+\s\$$/,
+		answer: /^La directiva te da .* que pedías: /,
+		none: /^La directiva no te da los 250\.000\s\$ que pedías: te falta reputación\.$/,
+		elsewhere: /^Ya pediste más esta temporada, cuando dirigías a /,
+		cut: "Recorte por objetivos no cumplidos",
+		close: "Cerrar",
+		reputation: "Tu reputación",
+		trust: "Confianza de la directiva",
+		money: (amount: number) =>
+			`${String(amount).replace(/\B(?=(\d{3})+$)/g, ".")} $`,
+	},
+	"en-US": {
+		meeting: "Board meeting",
+		budget: "Season budget",
+		transfers: "Transfers",
+		wages: "Wage cap",
+		income: "Club income",
+		ask: "Ask for more",
+		denied: "Request denied",
+		granted: /^Granted: \$[\d,]+$/,
+		answer: /^The board gives you .* you asked for: /,
+		none: /^The board does not give you the \$250,000 you asked for: you lack reputation\.$/,
+		elsewhere: /^You already asked for more this season, when you managed /,
+		cut: "Cut for missed objectives",
+		close: "Close",
+		reputation: "Your reputation",
+		trust: "Board trust",
+		money: (amount: number) =>
+			`$${String(amount).replace(/\B(?=(\d{3})+$)/g, ",")}`,
+	},
+} as const;
+type Locale = keyof typeof texts;
+const locales = Object.keys(texts) as Locale[];
+
+type Apis = ReturnType<typeof careers.apis>;
+
+/** `career.finances` answers `change` of what the core says. */
+function withFinances(
+	apis: Pick<Apis, "core">,
+	change: (view: CareerFinances) => CareerFinances,
+) {
+	const query = apis.core.query.getMockImplementation();
+	if (!query) throw new Error("no query");
+	apis.core.query.mockImplementation(async (request) => {
+		const result = (await query(request)) as { ok: boolean; view?: unknown };
+		return request.kind === "career.finances" && result.ok
+			? ({
+					...result,
+					view: change(result.view as CareerFinances),
+				} as never)
+			: (result as never);
+	});
+}
+
+/** Opens the meeting that starts the season and gives its budget. */
+async function meet(
+	locale: Locale,
+	change: (view: CareerFinances) => CareerFinances = (view) => view,
+) {
+	const says = texts[locale];
+	careers.create({ name: "Forge 2026" });
+	const opened = await openCareer(careers, locale);
+	let view: CareerFinances | undefined;
+	withFinances(opened, (real) => {
+		view = change(real);
+		return view;
+	});
+	await opened.next();
+	const dialog = await screen.findByRole("dialog", { name: says.meeting });
+	const budget = within(
+		within(dialog).getByRole("region", { name: says.budget }),
+	);
+	if (!view) throw new Error("the meeting asked for no budget");
+	return { ...opened, says, dialog, budget, view };
+}
+
+const group = (
+	budget: Awaited<ReturnType<typeof meet>>["budget"],
+	name: string,
+) => budget.getByRole("group", { name });
+const plain = (element: Element | null) =>
+	element?.textContent?.replace(/\u00a0|\u202f/g, " ");
+
+describe.each(locales)("the budget in the meeting in %s (U2)", (locale) => {
+	test("tells the two limits and the income, with what each is made of", async () => {
+		const { says, budget, view } = await meet(locale);
+		for (const [name, { value, parts }] of [
+			[says.transfers, view.transferBudget],
+			[says.wages, view.wageCap],
+			[says.income, view.income],
+		] as const) {
+			const card = group(budget, name);
+			expect(plain(card)).toContain(says.money(value));
+			// Only what counted has a line.
+			const amounts = Object.values(parts).filter((part) => part !== 0);
+			expect(
+				within(card)
+					.getAllByRole("definition")
+					.map((line) => plain(line)),
+			).toEqual(amounts.map((part) => says.money(part)));
+		}
+	});
+
+	test("answers «Pedir más» once, in the button and in a sentence with its reasons", async () => {
+		const { says, budget, user, core, view } = await meet(locale);
+		await user.click(budget.getByRole("button", { name: says.ask }));
+		const answer = await budget.findByText(says.answer);
+		expect(budget.getByRole("status").contains(answer)).toBe(true);
+		await waitFor(() => expect(document.activeElement).toBe(answer));
+		const button = budget.getByRole("button", { name: says.granted });
+		expect(
+			button.getAttribute("aria-disabled") ?? button.hasAttribute("disabled"),
+		).toBeTruthy();
+		expect(budget.queryByRole("button", { name: says.ask })).toBeNull();
+		expect(budget.getByRole("meter", { name: says.reputation })).toBeTruthy();
+		expect(budget.getByRole("meter", { name: says.trust })).toBeTruthy();
+		const sent = core.send.mock.calls.filter(
+			([command]) => command.kind === "finance.askMore",
+		);
+		expect(sent).toHaveLength(1);
+		const [, amount] = /(\d[\d.,]*)/.exec(button.textContent ?? "") ?? [];
+		const granted = Number(amount?.replace(/[.,]/g, ""));
+		await waitFor(() =>
+			expect(plain(group(budget, says.transfers))).toContain(
+				says.money(view.transferBudget.value + granted),
+			),
+		);
+	});
+
+	test("says why the board turned it down, and shows a cut without a sign", async () => {
+		const { says, budget } = await meet(locale, (view) => ({
+			...view,
+			transferBudget: {
+				value: 500_000,
+				parts: {
+					base: 1_000_000,
+					objectives: -500_000,
+					carryover: 0,
+					granted: 0,
+				},
+			},
+			request: {
+				team: view.team,
+				asked: 250_000,
+				granted: 0,
+				reason: "reputation",
+				reputation: 1000,
+				trust: 5000,
+			},
+			canAsk: null,
+		}));
+		expect(budget.getByText(says.none)).toBeTruthy();
+		expect(budget.getByRole("button", { name: says.denied })).toBeTruthy();
+		expect(
+			budget.getByText(says.cut).nextElementSibling?.textContent,
+		).not.toMatch(/[-−+]/);
+	});
+
+	test("of a club the user came to says that they already asked at another", async () => {
+		const { says, budget } = await meet(locale, (view) => ({
+			...view,
+			request: {
+				team: "shoal",
+				asked: 250_000,
+				granted: 250_000,
+				reason: "trusted",
+				reputation: 9000,
+				trust: 9000,
+			},
+			canAsk: null,
+		}));
+		expect(budget.getByText(says.elsewhere)).toBeTruthy();
+		expect(budget.queryByRole("button")).toBeNull();
+		expect(budget.queryByText(says.answer)).toBeNull();
+	});
+});
+
+test("in the middle of a season it has the numbers and no request", async () => {
+	const { budget, says } = await meet("es-ES", (view) => ({
+		...view,
+		canAsk: null,
+	}));
+	expect(group(budget, says.transfers)).toBeTruthy();
+	expect(budget.queryByRole("button")).toBeNull();
+	expect(budget.queryByRole("status")?.textContent ?? "").toBe("");
+});
+
+test("the meeting waits for the answer before it can be closed", async () => {
+	const { budget, says, user, core, dialog } = await meet("es-ES");
+	const send = core.send.getMockImplementation();
+	if (!send) throw new Error("no send");
+	let answer = () => {};
+	core.send.mockImplementationOnce(async (command) => {
+		await new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		return send(command);
+	});
+	await user.click(budget.getByRole("button", { name: says.ask }));
+	await user.click(within(dialog).getByRole("button", { name: says.close }));
+	expect(screen.getByRole("dialog", { name: says.meeting })).toBe(dialog);
+	answer();
+	await budget.findByText(says.answer);
+	await user.click(within(dialog).getByRole("button", { name: says.close }));
+	expect(screen.queryByRole("dialog")).toBeNull();
+});
