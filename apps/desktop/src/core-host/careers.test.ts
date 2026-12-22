@@ -219,6 +219,10 @@ describe("career.load through the library (L6)", () => {
 			"UPDATE state SET state = json_remove(state, '$.season.season.graph.teams.\"$map\"[0][1].rank')",
 		],
 		[
+			"an open offer of a team the season does not have",
+			`UPDATE state SET state = json_set(state, '$.offers', json('[{"offerId":"o","team":"nowhere","expires":9,"kind":"vacancy"}]'))`,
+		],
+		[
 			"a content copy with a player without attributes",
 			"UPDATE content SET json = json_remove(json, '$.match.players[0].attributes')",
 		],

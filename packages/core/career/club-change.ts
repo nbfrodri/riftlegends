@@ -10,6 +10,7 @@ import {
 } from "./objectives";
 import { leaveStaff } from "./staff";
 import { handOver } from "./succession";
+import { NOT_WAITING } from "./waiting";
 
 // Taking or turning down an offer (plan 14 §6, C1 to C5 and C7; #1101). The
 // career is kept: the same file, season and series. Only its club changes,
@@ -78,6 +79,7 @@ export function acceptOffer(
 		verdicts: [],
 		history: [],
 		sacked: null,
+		...NOT_WAITING,
 		staffPositions: leaveStaff(career.staffPositions, career.team),
 	});
 	return {

@@ -56,8 +56,22 @@ const LANE_SHARE: Record<string, readonly number[]> = {
 	"lane-bot": weightsOf({ bot: 80, support: 20 }),
 };
 
-/** The gold of an event that no kill paid, by role: lane gold goes to its laners. */
+/**
+ * The gold of an event that no kill paid, by role: lane gold goes to its
+ * laners, and what the first tower of the game pays more, to the five alike.
+ */
 export function restOfEvent(
+	event: Pick<MatchEvent, "kind" | "zone" | "tier" | "firstTower">,
+	total: number,
+): number[] {
+	const bounty = min(event.firstTower ?? 0, total);
+	const each = split(bounty, EQUAL);
+	return restByZone(event, total - bounty).map(
+		(gold, i) => gold + (each[i] as number),
+	);
+}
+
+function restByZone(
 	event: Pick<MatchEvent, "kind" | "zone" | "tier">,
 	amount: number,
 ): number[] {

@@ -1,4 +1,5 @@
 import {
+	cpSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
@@ -72,6 +73,7 @@ interface Want {
 	exportDone: boolean;
 	/** The first import (`c2`) and the positions it may have. */
 	imported: readonly number[] | undefined;
+	importDone: boolean;
 }
 
 const COPY = /^(safety|safety-migrate|month-\d{4}-(0[1-9]|1[0-2]))\.sqlite$/;
@@ -159,6 +161,7 @@ function checkCareers(dir: string, want: Want) {
 	}
 	const ids = listed.map(({ id }) => id);
 	if (want.created) expect(ids).toContain("c1");
+	if (want.importDone) expect(ids).toContain("c2");
 	const c1 = listed.find(({ id }) => id === "c1");
 	if (c1?.status === "ok") expect(c1.name).toBe(label.name);
 
@@ -182,6 +185,17 @@ const safeList = (dir: string) => {
 		return [];
 	}
 };
+
+/**
+ * An image read as it is and as the next start leaves it. Reading a career
+ * checkpoints its log, so the start gets an untouched copy of the image.
+ */
+function checkImage({ dir, want }: Image<Want>) {
+	const untouched = `${dir}-start`;
+	cpSync(dir, untouched, { recursive: true });
+	checkCareers(dir, want);
+	checkRecovery(untouched, want);
+}
 
 /** Everything an app start sweeps away is gone after `removeLeftovers`. */
 function checkRecovery(dir: string, want: Want) {
@@ -236,6 +250,7 @@ async function play(root: string, ops: readonly Op[]) {
 		exported: undefined,
 		exportDone: false,
 		imported: undefined,
+		importDone: false,
 	};
 	const into = mkdtempSync(join(tmpdir(), "rift-crash-"));
 	arm(root, into, () => ({ ...want }));
@@ -294,6 +309,7 @@ async function play(root: string, ops: readonly Op[]) {
 			} else if (want.exported && want.imported === undefined) {
 				want.imported = want.exported;
 				library.import("c2", exportFile);
+				want.importDone = true;
 			}
 		}
 		file.close();
@@ -317,10 +333,7 @@ describe("a career killed at any write (#975)", () => {
 					try {
 						const played = await play(root, ops);
 						into = played.into;
-						for (const { dir, want } of played.images) {
-							checkCareers(dir, want);
-							checkRecovery(dir, want);
-						}
+						for (const image of played.images) checkImage(image);
 						points += played.images.length;
 						expect(played.images.length).toBeGreaterThan(0);
 					} finally {
@@ -359,12 +372,15 @@ describe("a career killed at any write (#975)", () => {
 		let into: string | undefined;
 		try {
 			const saves = [1, 2, 3, 4].map((n) => ({ kind: "save" as const, n }));
-			const played = await play(root, [...saves, { kind: "export" }]);
+			const played = await play(root, [
+				...saves,
+				{ kind: "export" },
+				{ kind: "import" },
+				{ kind: "save", n: 1 },
+			]);
 			into = played.into;
-			for (const { dir, want } of played.images) {
-				checkCareers(dir, want);
-				checkRecovery(dir, want);
-			}
+			expect(played.images.some(({ want }) => want.importDone)).toBe(true);
+			for (const image of played.images) checkImage(image);
 			const closed = read(join(root, "out", "c1.rlcareer"))?.series;
 			expect(closed?.map(({ id }) => id)).toEqual([
 				"2026:d-1",

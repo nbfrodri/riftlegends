@@ -23,6 +23,7 @@ import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
 import { staffPromotions } from "./staff";
+import { NOT_WAITING } from "./waiting";
 
 // The career module (plan 13, P1): one state and one position that compose the
 // season, and in Phase 6 the market, the staff and the finances.
@@ -77,6 +78,12 @@ export interface Career {
 		readonly season: number;
 		readonly reason: SackingReason;
 	} | null;
+	/**
+	 * The season day a sacked user's wait for offers started (W1), and why the
+	 * career is over (W3). Both come from the facts, never from the save.
+	 */
+	readonly waitingSince: number | null;
+	readonly ended: "unemployed" | null;
 	/** The offers of other clubs still open (plan 14 §6, O9). */
 	readonly offers: readonly OpenOffer[];
 	/**
@@ -179,6 +186,7 @@ export function createCareer(
 				verdicts: [],
 				history: [],
 				sacked: null,
+				...NOT_WAITING,
 				offers: [],
 				records: [],
 				staffPositions: {},

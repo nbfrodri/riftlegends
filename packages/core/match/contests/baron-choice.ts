@@ -24,8 +24,8 @@ export function baronAlone(state: MatchState, at: number): number {
 }
 
 /**
- * Whether `side`, the winner of a fight by `lead`, goes at `at` for the baron
- * that is up or for what comes after it: with the rival's base open, much
+ * Whether `side`, the winner of a fight with `lead` more players up at `at`,
+ * goes for the baron that is up or for what comes after it: with the rival's base open, much
  * less often. It draws on its own stream, by the second of the attempt.
  */
 export function aimsBaron(

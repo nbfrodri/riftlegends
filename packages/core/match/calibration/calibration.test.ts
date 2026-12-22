@@ -1397,12 +1397,21 @@ describe.each(POOLS)(
 						// the control pool (4,000 games): expected to fail until #1869
 						// (user, 21-12). The real-champions one holds again since E20
 						// (#355).
+						// The jungle's in the real-champions pool lands on a step since
+						// E24: 7.86 on 1,000 games; 7.1, 7.1 and 7.6 on the three blocks
+						// of 4,000, as in E23. Measured on 4,000 (user, 22-12).
+						const jungleRealP90 =
+							pool === "real-champions" &&
+							role === "jungle" &&
+							!assists &&
+							stat === "P90";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
 							midP90 ||
 							jungleP90 ||
 							topP90 ||
+							jungleRealP90 ||
 							(pool === "real-champions" &&
 								role === "top" &&
 								!assists &&

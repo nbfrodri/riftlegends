@@ -1,3 +1,4 @@
+import type { Role, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import timelines from "../../content/real/timelines.json";
 import { min } from "../../math";
@@ -51,14 +52,45 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		expect(baronChance(minute(at, 1), second)).toBe(later[span]);
 	});
 
-	it("while the winner of a fight presses its numbers, only that window takes it", () => {
-		const until = gameSecond(28, 40);
-		const state: MatchState = {
-			...minute(28),
-			window: { side: "blue", at: until - 20, until, lead: 1, started: false },
+	// The pro chance leaves out the seconds in which the winner of the last
+	// fight has more players up, for 60 s at most: so does this one.
+	it("while the winner of the last fight has more players up, for 60 s at most, it is not contested without a fight", () => {
+		const died = gameSecond(28, 0);
+		const chance = rules.plays.baron.first[1];
+		type Death = readonly [Side, Role, number, number];
+		const after = (fallen: readonly Death[], at: number) => {
+			const state = minute(28);
+			const players = {
+				blue: { ...state.blue.players },
+				red: { ...state.red.players },
+			};
+			for (const [side, role, diedAt, respawnAt] of fallen)
+				players[side][role] = { ...players[side][role], diedAt, respawnAt };
+			return baronChance(
+				{
+					...state,
+					blue: { ...state.blue, players: players.blue },
+					red: { ...state.red, players: players.red },
+				},
+				at,
+			);
 		};
-		expect(baronChance(state, until - 1)).toBe(0);
-		expect(baronChance(state, until)).toBe(rules.plays.baron.first[1]);
+		const one: Death = ["red", "top", died, died + 40];
+		// No window needs to be open: the winner may have failed or declined.
+		expect(after([one], died + 39)).toBe(0);
+		expect(after([one], died + 40)).toBe(chance);
+		// Before the fight, and an even trade.
+		expect(after([one], died)).toBe(chance);
+		const even: Death = ["blue", "mid", died + 15, died + 60];
+		expect(after([one, even], died + 20)).toBe(chance);
+		// 16 s later it is another fight, won by red: level until red's is back.
+		const later: Death = ["blue", "mid", died + 16, died + 70];
+		expect(after([one, later], died + 20)).toBe(chance);
+		expect(after([one, later], died + 41)).toBe(0);
+		// A long death: 60 s after the fight the baron counts again.
+		const long: Death = ["red", "top", died, died + 90];
+		expect(after([long], died + 60)).toBe(0);
+		expect(after([long], died + 61)).toBe(chance);
 	});
 
 	it("a minute it is up only in part has its part of the chance", () => {
@@ -110,9 +142,14 @@ describe("whether the winner of a fight goes for the baron (#1254)", () => {
 		}
 	});
 
-	it("the same attempt always answers the same", () => {
-		expect(aimsBaron(closed, "blue", 1, at)).toBe(
-			aimsBaron(closed, "blue", 1, at),
-		);
+	it("each second of the minute draws its own answer, and always the same", () => {
+		const start = gameSecond(28, 0);
+		const answers = () =>
+			Array.from({ length: 60 }, (_, second) =>
+				aimsBaron(closed, "blue", 1, start + second),
+			);
+		const first = answers();
+		expect(new Set(first)).toEqual(new Set([true, false]));
+		expect(answers()).toEqual(first);
 	});
 });

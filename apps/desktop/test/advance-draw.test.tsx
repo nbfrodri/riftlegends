@@ -8,6 +8,7 @@ import {
 } from "../src/renderer/competition/advance";
 import { CoreProvider } from "../src/renderer/core";
 import type { CoreApi, CoreCommand } from "../src/shared/bridge";
+import { closeDrawAndFlush } from "./close-draw";
 
 // Plan 33, SV20 to SV22 (#715): the advance stops on the day a draw becomes
 // known, hands its ceremony to the screen and, once closed, goes on alone.
@@ -278,8 +279,7 @@ describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", 
 		});
 		const hook = advance(api);
 		await play(hook, "day");
-		act(() => hook.result.current.closeDraw());
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		await closeDrawAndFlush(hook.result.current.closeDraw);
 		expect(playedDays()).toEqual([0, 0]);
 		expect(hook.result.current.run).toBeNull();
 		expect(hook.result.current.busy).toBe(false);
@@ -302,8 +302,7 @@ describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", 
 			competition: "msi",
 			stage: "bracket",
 		});
-		act(() => hook.result.current.closeDraw());
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		await closeDrawAndFlush(hook.result.current.closeDraw);
 		expect(playedDays()).toEqual([0, 0, 1]);
 		expect(hook.result.current.busy).toBe(false);
 	});
@@ -325,10 +324,9 @@ describe("SV22: the ceremony comes before the user's series", () => {
 			series: "s1",
 			teams: ["t1", "gen"],
 		});
-		act(() => hook.result.current.closeDraw());
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		await closeDrawAndFlush(hook.result.current.closeDraw);
 		expect(hook.result.current.draw).toBeNull();
 		expect(hook.result.current.pending).not.toBeNull();
-		expect(Math.max(...playedDays())).toBe(2);
+		expect(playedDays()).toEqual([0, 0, 1, 1, 2, 2]);
 	});
 });

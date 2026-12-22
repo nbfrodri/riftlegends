@@ -307,7 +307,8 @@ export const matchEventFact = {
 	plates: perSide(z.int().nonnegative()).optional(),
 	/**
 	 * Who killed the objective of a pit and the gold it paid him alone, by
-	 * side; the rest is the five players' (#893). A split of the grubs has one on each side; absent in
+	 * side; the rest is the five players' (#893). A split of the grubs has one
+	 * on each side. None for a side with its five players down, and absent in
 	 * older logs.
 	 */
 	finishers: z
@@ -467,8 +468,9 @@ const plays = z.strictObject({
 	/**
 	 * The baron, from 20:00 to 25:00, to 30:00 and from there on (#1254; K35
 	 * `baron`): chance in a whole minute that the first and the rest are
-	 * contested without a won fight, and that the winner of a fight by 1, 2 and
-	 * 3 or more goes for the one that is up, apart with the rival's base open.
+	 * contested without a won fight, and that the winner of a fight goes for the
+	 * one that is up by the players he has up over the rival (1, 2 and 3 or
+	 * more), apart with the rival's base open.
 	 */
 	baron: z.strictObject({
 		first: baronSpans,

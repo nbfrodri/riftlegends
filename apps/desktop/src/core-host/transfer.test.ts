@@ -99,6 +99,33 @@ describe("exporting and importing through the host (X1 to X4)", () => {
 		expect(readdirSync(folder()).sort()).toEqual(before);
 	});
 
+	it("reports a disk error while inspecting the imported copy, not a bad file", async () => {
+		const { core, id } = played();
+		const path = join(outside(), "forge.rlcareer");
+		expect(await exportCareer(core, id, path)).toEqual({ ok: true });
+		const before = readdirSync(folder()).sort();
+		const prepare = DatabaseSync.prototype.prepare;
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(function (this: DatabaseSync, sql: string) {
+				if (sql !== "PRAGMA quick_check") return prepare.call(this, sql);
+				throw Object.assign(new Error("disk I/O error"), {
+					code: "ERR_SQLITE_ERROR",
+					errcode: 266,
+				});
+			});
+		try {
+			expect(await importCareer(core, path)).toEqual({
+				ok: false,
+				error: { code: "save-failed", params: { reason: "disk-error" } },
+			});
+			expect(spy).toHaveBeenCalledWith("PRAGMA quick_check");
+		} finally {
+			spy.mockRestore();
+		}
+		expect(readdirSync(folder()).sort()).toEqual(before);
+	});
+
 	it("imports an exported career as a new one that loads where it was", async () => {
 		const { core, game, id } = played();
 		const path = join(outside(), "Forge 2026.rlcareer");
