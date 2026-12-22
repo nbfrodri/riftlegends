@@ -1,6 +1,6 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect } from "../fixtures";
-import { hoverTooltip } from "../hover";
+import { hoverTooltip, withoutPointer } from "../hover";
 
 const cajaFonts = [
 	...[400, 500, 550, 600, 700].map(
@@ -82,36 +82,6 @@ export async function waitForCaptureAssets(page: Page) {
 		}
 		if (attempt === 20) throw new Error("The window never settled");
 		await page.waitForTimeout(250);
-	}
-}
-
-// Under Xvfb the OS pointer stays mid-screen, and after a repaint Chromium
-// re-applies :hover from it, so a button under that spot was hovered in some
-// runs only (#501). While capturing, no element receives the pointer: hover
-// stays off in every run. Playwright's own clicks need it back afterwards.
-async function withoutPointer<T>(
-	page: Page,
-	run: () => Promise<T>,
-): Promise<T> {
-	// A constructed stylesheet: the app's CSP refuses inline <style>.
-	await page.evaluate(() => {
-		const sheet = new CSSStyleSheet();
-		sheet.replaceSync(
-			"*, *::before, *::after { pointer-events: none !important; }",
-		);
-		Object.assign(window, { __noPointer: sheet });
-		document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-	});
-	try {
-		return await run();
-	} finally {
-		await page.evaluate(() => {
-			const sheet = (window as unknown as { __noPointer: CSSStyleSheet })
-				.__noPointer;
-			document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
-				(each) => each !== sheet,
-			);
-		});
 	}
 }
 

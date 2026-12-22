@@ -1,59 +1,59 @@
-# sim_version=71 content_version=4021673240
-{"place":1,"points":1850,"team":"Bilibili Gaming","week":44,"year":2026}
-{"place":2,"points":1819,"team":"Gen.G","week":44,"year":2026}
-{"place":3,"points":1762,"team":"LNG Esports","week":44,"year":2026}
-{"place":4,"points":1740,"team":"Hanwha Life Esports","week":44,"year":2026}
-{"place":5,"points":1701,"team":"JD Gaming","week":44,"year":2026}
-{"place":6,"points":1672,"team":"T1","week":44,"year":2026}
-{"place":7,"points":1646,"team":"Karmine Corp","week":44,"year":2026}
-{"place":8,"points":1641,"team":"Dplus Kia","week":44,"year":2026}
-{"place":9,"points":1636,"team":"Top Esports","week":44,"year":2026}
-{"place":10,"points":1626,"team":"Ninjas in Pyjamas.CN","week":44,"year":2026}
-{"place":11,"points":1624,"team":"HANJIN BRION","week":44,"year":2026}
-{"place":12,"points":1619,"team":"Anyone's Legend","week":44,"year":2026}
-{"place":13,"points":1617,"team":"KT Rolster","week":44,"year":2026}
-{"place":14,"points":1611,"team":"Nongshim RedForce","week":44,"year":2026}
-{"place":15,"points":1596,"team":"Weibo Gaming","week":44,"year":2026}
-{"place":16,"points":1576,"team":"BNK FEARX","week":44,"year":2026}
-{"place":17,"points":1575,"team":"Movistar KOI","week":44,"year":2026}
-{"place":18,"points":1574,"team":"DN SOOPers","week":44,"year":2026}
-{"place":19,"points":1567,"team":"Kiwoom DRX","week":44,"year":2026}
-{"place":20,"points":1566,"team":"G2 Esports","week":44,"year":2026}
-{"place":21,"points":1564,"team":"Natus Vincere","week":44,"year":2026}
-{"place":22,"points":1561,"team":"Invictus Gaming","week":44,"year":2026}
-{"place":23,"points":1561,"team":"LGD Gaming","week":44,"year":2026}
-{"place":24,"points":1556,"team":"Team Secret Whales","week":44,"year":2026}
-{"place":25,"points":1541,"team":"EDward Gaming","week":44,"year":2026}
-{"place":26,"points":1536,"team":"GAM Esports","week":44,"year":2026}
-{"place":27,"points":1528,"team":"Team WE","week":44,"year":2026}
-{"place":28,"points":1522,"team":"ThunderTalk Gaming","week":44,"year":2026}
-{"place":29,"points":1521,"team":"FURIA","week":44,"year":2026}
-{"place":30,"points":1513,"team":"Ultra Prime","week":44,"year":2026}
-{"place":31,"points":1498,"team":"Oh My God","week":44,"year":2026}
+# sim_version=71 content_version=3423951825
+{"place":1,"points":1855,"team":"Bilibili Gaming","week":44,"year":2026}
+{"place":2,"points":1762,"team":"Gen.G","week":44,"year":2026}
+{"place":3,"points":1747,"team":"Hanwha Life Esports","week":44,"year":2026}
+{"place":4,"points":1744,"team":"LNG Esports","week":44,"year":2026}
+{"place":5,"points":1734,"team":"JD Gaming","week":44,"year":2026}
+{"place":6,"points":1665,"team":"KT Rolster","week":44,"year":2026}
+{"place":7,"points":1660,"team":"T1","week":44,"year":2026}
+{"place":8,"points":1637,"team":"Top Esports","week":44,"year":2026}
+{"place":9,"points":1633,"team":"Ninjas in Pyjamas.CN","week":44,"year":2026}
+{"place":10,"points":1630,"team":"Dplus Kia","week":44,"year":2026}
+{"place":11,"points":1622,"team":"Karmine Corp","week":44,"year":2026}
+{"place":12,"points":1617,"team":"Anyone's Legend","week":44,"year":2026}
+{"place":13,"points":1610,"team":"Team Secret Whales","week":44,"year":2026}
+{"place":14,"points":1599,"team":"BNK FEARX","week":44,"year":2026}
+{"place":15,"points":1597,"team":"Weibo Gaming","week":44,"year":2026}
+{"place":16,"points":1586,"team":"Nongshim RedForce","week":44,"year":2026}
+{"place":17,"points":1580,"team":"Movistar KOI","week":44,"year":2026}
+{"place":18,"points":1572,"team":"DN SOOPers","week":44,"year":2026}
+{"place":19,"points":1566,"team":"G2 Esports","week":44,"year":2026}
+{"place":20,"points":1562,"team":"Invictus Gaming","week":44,"year":2026}
+{"place":21,"points":1561,"team":"LGD Gaming","week":44,"year":2026}
+{"place":22,"points":1559,"team":"HANJIN BRION","week":44,"year":2026}
+{"place":23,"points":1558,"team":"Kiwoom DRX","week":44,"year":2026}
+{"place":24,"points":1541,"team":"EDward Gaming","week":44,"year":2026}
+{"place":25,"points":1540,"team":"Team Liquid","week":44,"year":2026}
+{"place":26,"points":1528,"team":"Team WE","week":44,"year":2026}
+{"place":27,"points":1522,"team":"ThunderTalk Gaming","week":44,"year":2026}
+{"place":28,"points":1513,"team":"Ultra Prime","week":44,"year":2026}
+{"place":29,"points":1498,"team":"Oh My God","week":44,"year":2026}
+{"place":30,"points":1495,"team":"FURIA","week":44,"year":2026}
+{"place":31,"points":1495,"team":"GAM Esports","week":44,"year":2026}
 {"place":32,"points":1489,"team":"GIANTX","week":44,"year":2026}
-{"place":33,"points":1480,"team":"CTBC Flying Oyster","week":44,"year":2026}
-{"place":34,"points":1464,"team":"Team Vitality","week":44,"year":2026}
-{"place":35,"points":1422,"team":"Cloud9","week":44,"year":2026}
-{"place":36,"points":1422,"team":"Team Liquid","week":44,"year":2026}
-{"place":37,"points":1418,"team":"MVK Esports","week":44,"year":2026}
+{"place":33,"points":1475,"team":"CTBC Flying Oyster","week":44,"year":2026}
+{"place":34,"points":1471,"team":"Natus Vincere","week":44,"year":2026}
+{"place":35,"points":1470,"team":"Cloud9","week":44,"year":2026}
+{"place":36,"points":1464,"team":"Team Vitality","week":44,"year":2026}
+{"place":37,"points":1422,"team":"Sentinels","week":44,"year":2026}
 {"place":38,"points":1413,"team":"Shifters","week":44,"year":2026}
-{"place":39,"points":1412,"team":"Fnatic","week":44,"year":2026}
-{"place":40,"points":1403,"team":"LYON (2024 American Team)","week":44,"year":2026}
-{"place":41,"points":1395,"team":"FlyQuest","week":44,"year":2026}
-{"place":42,"points":1382,"team":"SK Gaming","week":44,"year":2026}
-{"place":43,"points":1376,"team":"Sentinels","week":44,"year":2026}
-{"place":44,"points":1369,"team":"LOUD","week":44,"year":2026}
-{"place":45,"points":1368,"team":"Deep Cross Gaming","week":44,"year":2026}
+{"place":39,"points":1412,"team":"MVK Esports","week":44,"year":2026}
+{"place":40,"points":1412,"team":"Fnatic","week":44,"year":2026}
+{"place":41,"points":1406,"team":"FlyQuest","week":44,"year":2026}
+{"place":42,"points":1402,"team":"LYON (2024 American Team)","week":44,"year":2026}
+{"place":43,"points":1382,"team":"SK Gaming","week":44,"year":2026}
+{"place":44,"points":1368,"team":"Deep Cross Gaming","week":44,"year":2026}
+{"place":45,"points":1362,"team":"RED Canids","week":44,"year":2026}
 {"place":46,"points":1362,"team":"Fukuoka SoftBank HAWKS gaming","week":44,"year":2026}
-{"place":47,"points":1360,"team":"RED Canids","week":44,"year":2026}
+{"place":47,"points":1359,"team":"LOUD","week":44,"year":2026}
 {"place":48,"points":1305,"team":"Team Heretics","week":44,"year":2026}
-{"place":49,"points":1293,"team":"Ground Zero Gaming","week":44,"year":2026}
-{"place":50,"points":1291,"team":"LØS","week":44,"year":2026}
-{"place":51,"points":1290,"team":"Shopify Rebellion","week":44,"year":2026}
-{"place":52,"points":1271,"team":"Keyd Stars","week":44,"year":2026}
-{"place":53,"points":1250,"team":"Fluxo W7M","week":44,"year":2026}
-{"place":54,"points":1242,"team":"Dignitas","week":44,"year":2026}
-{"place":55,"points":1240,"team":"Disguised","week":44,"year":2026}
-{"place":56,"points":1201,"team":"PaiN Gaming","week":44,"year":2026}
+{"place":49,"points":1292,"team":"Ground Zero Gaming","week":44,"year":2026}
+{"place":50,"points":1292,"team":"LØS","week":44,"year":2026}
+{"place":51,"points":1276,"team":"Disguised","week":44,"year":2026}
+{"place":52,"points":1273,"team":"Keyd Stars","week":44,"year":2026}
+{"place":53,"points":1258,"team":"Shopify Rebellion","week":44,"year":2026}
+{"place":54,"points":1252,"team":"Fluxo W7M","week":44,"year":2026}
+{"place":55,"points":1228,"team":"Dignitas","week":44,"year":2026}
+{"place":56,"points":1203,"team":"PaiN Gaming","week":44,"year":2026}
 {"place":57,"points":1200,"team":"DetonatioN FocusMe","week":44,"year":2026}
-{"place":58,"points":1158,"team":"Leviatan","week":44,"year":2026}
+{"place":58,"points":1159,"team":"Leviatan","week":44,"year":2026}
