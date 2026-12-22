@@ -21,7 +21,8 @@ main_red() {
 DONE=()
 for a in "$@"; do
   R=$(red "${DONE[@]}"); [ -n "$R" ] && { echo "$R"; echo "STOP before $a: main CI not green"; exit 1; }
-  R=$(main_red); [ -n "$R" ] && { echo "STOP before $a: $R"; exit 1; }
+  R=$(main_red) || { echo "STOP before $a: cannot check main CI"; exit 1; }
+  [ -n "$R" ] && { echo "STOP before $a: $R"; exit 1; }
   # shellcheck disable=SC2086 # "PR BRANCH WORKTREE" splits into the three arguments.
   "$HERE/ship.sh" $a; S=$?
   [ "$S" = 3 ] && continue
