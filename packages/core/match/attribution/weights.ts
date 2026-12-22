@@ -41,14 +41,14 @@ export const ASSIST_BASE: Readonly<Record<Role, number>> = {
  * the "Who takes the next kill" table of `pnpm calibrate:match`.
  */
 export const KILLS_SO_FAR = [
-	1000, 1186, 1298, 1408, 1467, 1562, 1739, 2003,
+	1000, 1202, 1297, 1419, 1483, 1561, 1756, 2011,
 ] as const;
 export const ROLE_FORM: Readonly<Record<Role, number>> = {
-	top: 977,
-	jungle: 1072,
-	mid: 1010,
-	bot: 926,
-	support: 1225,
+	top: 983,
+	jungle: 1060,
+	mid: 1017,
+	bot: 921,
+	support: 1260,
 };
 
 const ASSIST_FAVOURS: readonly Archetype[] = ["engage", "peel", "utility"];
