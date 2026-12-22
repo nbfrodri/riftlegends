@@ -16,7 +16,7 @@ import { isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pipeline } from "node:stream/promises";
 import { createGzip, gunzipSync } from "node:zlib";
-import { contentSet } from "@rift-legends/contracts";
+import { careerName, contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
 import { passes } from "./backups";
@@ -182,11 +182,8 @@ const metaRow = z.strictObject({
 	content_version: z.int(),
 	sim_version: z.int(),
 	game_date: z.iso.date(),
-	name: z
-		.string()
-		.max(60)
-		.regex(/^\P{Cc}*$/u)
-		.optional(),
+	// Empty in a career migrated from v1.
+	name: z.union([z.literal(""), careerName]).optional(),
 	ironman: z.union([z.literal(0), z.literal(1)]).optional(),
 	team: z.string().max(64).optional(),
 	content_label: z.union([contentSet, z.literal("")]).optional(),
