@@ -459,9 +459,8 @@ it("staff L2: takes no roster spot and has no league minimum wage", () => {
 	expect(limitsLeft(after)).toMatchObject({ wages: 195, rosterSpots: 0 });
 });
 
-it("staff L3: over a lowered cap nobody leaves and only a sum that fits is signed", () => {
+it("staff L3: over a lowered cap only a renewal that makes the sum fit is signed", () => {
 	const over = club({ wageCap: 250 });
-	expect(over.contracts).toEqual(club().contracts);
 	expect(settleOffer(over, sign(1, "@new"))).toMatchObject({
 		code: "over-wage-cap",
 		by: 51,

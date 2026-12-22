@@ -149,6 +149,7 @@ El usuario decide, o su director deportivo dentro de sus instrucciones. El club 
 - **Sueldos:** cuentan en el tope de la directiva y en el de la liga, si lo tiene. Un cambio de puesto no cambia el sueldo; el nuevo valor entra al renovar.
 - **Buyout:** sale del presupuesto de fichajes de quien ficha y entra en el del club que lo pierde.
 - **Despido:** cuesta el sueldo de esta temporada, del presupuesto de fichajes, como rescindir a un jugador.
+- **Límites:** las mismas funciones que los jugadores ([plan 30](30-finanzas.md#límites-de-cada-operación)).
 - **Orden de magnitud** en la LEC: un head coach de nivel 78 vale unos 376.000 $, cobra unos 132.000 $ al año y, con dos años firmados, su buyout es de unos 564.000 $.
 
 Con el contenido de hoy y ese 35 %, el staff de un club de liga top cuesta de unos 14.000 $ a 1,5 M$ al año (cálculo aproximado, por rol conocido). Llenar los seis puestos que empiezan vacíos con gente de nivel 66 cuesta unos 100.000 $ más en la LCK.

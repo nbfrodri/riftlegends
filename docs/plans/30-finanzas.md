@@ -193,16 +193,16 @@ Los mínimos de la LCS (75.000 $, de 2019) y de la LPL (20.000 ¥ al mes) salen 
 
 ### Límites de cada operación
 
-`packages/core/finance/limits.ts` (#1611): funciones puras que sirven igual al usuario y a la IA (L5). Las cifras del club y de su liga son entradas obligatorias.
+`packages/core/finance/limits.ts` (#1611, staff desde #1940): funciones puras que sirven igual al usuario y a la IA (L5), para jugadores y staff. Las cifras del club y de su liga son entradas obligatorias.
 
 | Función | Qué hace |
 | --- | --- |
 | `limitsLeft` | Lo que queda para fichajes y sueldos y las plazas de plantilla. Da el margen de sueldos frente a la directiva y frente a la liga; es negativo si el tope bajó (P6) |
 | `reserveOffer` | Envía una oferta. Reserva su traspaso, su sueldo y su plaza hasta que se resuelve ([D3](17-mercado.md#7-decisiones-del-usuario-21-12-2026)); otra ronda sustituye a la anterior |
 | `cancelOffer` | Acaba una oferta sin acuerdo (rechazada, retirada o caducada) y libera solo su reserva |
-| `settleOffer` | Cierra un traspaso, buyout, fichaje o renovación en el club que se queda al jugador |
-| `sellPlayer` | El club que vende: cobra y libera sueldo y plaza al momento (L4) |
-| `releasePlayer` | Rescinde y cobra el sueldo de esta temporada (D5). La ventana y el mínimo de plantilla los comprueba #1883 |
+| `settleOffer` | Cierra un traspaso, buyout, fichaje o renovación en el club que se queda a la persona |
+| `sellContract` | El club que vende o pierde a alguien por su buyout: cobra y libera sueldo y plaza al momento (L4) |
+| `releaseContract` | Rescinde o despide y cobra el sueldo de esta temporada (D5); si no cabe, `over-budget`. La ventana y el mínimo de plantilla los comprueba #1883 |
 
 Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rompe varios, da el primero de esta lista:
 
@@ -212,8 +212,9 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 | `over-budget` | Presupuesto de fichajes |
 | `over-wage-cap` | Tope de la directiva: suma de sueldos con la academia |
 
+- **Staff:** no ocupa plaza ni tiene sueldo mínimo de liga; con contrato, solo sale por su buyout (P10). Un jugador y alguien del staff con el mismo id son personas distintas.
 - **Academia:** sus contratos van en una lista aparte, según el equipo de cada persona y el vínculo de `academies.json`. No ocupan plaza de la plantilla. Estas operaciones son del primer equipo; subir y bajar es #1802.
-- **Renovar:** el sueldo nuevo sustituye al actual desde que se firma. Mientras el jugador no responde, se reserva el mayor de los dos.
+- **Renovar:** el sueldo nuevo sustituye al actual desde que se firma. Mientras no hay respuesta, se reserva el mayor de los dos.
 - **Por encima del tope (P6):** una renovación a la baja solo se acepta si con ella la suma ya cabe.
 - **Importados:** no son un límite de la operación. Cuentan a los cinco titulares y los aplica la alineación (D6).
 

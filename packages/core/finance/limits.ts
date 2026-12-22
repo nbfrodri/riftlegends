@@ -13,19 +13,27 @@ interface MoneyMove {
 	readonly amount: Money;
 }
 
-/** `contract` is what the club offers. A free agent and a renewal cost no fee. */
+type Contract = PlayerContract | StaffContract;
+
+/**
+ * `contract` is what the club offers. A free agent and a renewal cost no fee.
+ * Staff under contract only leave for their buyout (plan 30, P10).
+ */
 export type MarketOffer =
 	| {
-			readonly kind: "transfer" | "buyout";
+			readonly kind: "transfer";
 			readonly contract: PlayerContract;
 			readonly fee: Money;
 	  }
-	| { readonly kind: "sign" | "renew"; readonly contract: PlayerContract };
-
-type Contract = PlayerContract | StaffContract;
+	| {
+			readonly kind: "buyout";
+			readonly contract: Contract;
+			readonly fee: Money;
+	  }
+	| { readonly kind: "sign" | "renew"; readonly contract: Contract };
 
 /** Whose contract it is. A contract or an offer's contract names him too. */
-type Person = Pick<PlayerContract, "player">;
+type Person = Pick<PlayerContract, "player"> | Pick<StaffContract, "staff">;
 
 /** One club's finances in a season, the same for the user and the AI (L5). */
 export interface ClubFinances {
@@ -47,7 +55,7 @@ export interface ClubFinances {
 	 * cap, not towards the league's (plan 53 §4.4).
 	 */
 	readonly academy: readonly Contract[];
-	/** Unanswered offers, at most one per player. They reserve money (D3). */
+	/** Unanswered offers, at most one per person. They reserve money (D3). */
 	readonly pending: readonly MarketOffer[];
 }
 
@@ -79,8 +87,11 @@ function feeOf(offer: MarketOffer) {
 	return "fee" in offer ? money.parse(offer.fee) : 0;
 }
 
-const belongsTo = (person: Person) => (contract: Person | Contract) =>
-	"player" in contract && contract.player === person.player;
+/** A player and someone of the staff can share an id. */
+const belongsTo = (person: Person) => (contract: Contract) =>
+	"player" in person
+		? "player" in contract && contract.player === person.player
+		: "staff" in contract && contract.staff === person.staff;
 
 const inForce = (contracts: readonly Contract[], season: number) =>
 	contracts.filter((contract) => contract.untilSeason >= season);
@@ -88,7 +99,8 @@ const inForce = (contracts: readonly Contract[], season: number) =>
 const contractOf = (club: ClubFinances, person: Person) =>
 	inForce(club.contracts, club.season).find(belongsTo(person));
 
-const nameOf = (person: Person) => person.player;
+const nameOf = (person: Person) =>
+	"player" in person ? person.player : person.staff;
 
 function currentContract(club: ClubFinances, person: Person) {
 	const contract = contractOf(club, person);
@@ -121,7 +133,7 @@ export function limitsLeft(club: ClubFinances) {
 	const { rules, pending } = club;
 	const current = inForce(club.contracts, club.season);
 	const newcomers = pending.filter(
-		({ contract }) => !contractOf(club, contract),
+		({ contract }) => "player" in contract && !contractOf(club, contract),
 	);
 	// Until he answers a renewal, he may stay on his current wage.
 	const reservedWages = pending.map(({ contract }) =>
@@ -149,13 +161,15 @@ export function limitsLeft(club: ClubFinances) {
 
 function leagueRefusal(
 	rules: ClubFinances["rules"],
-	salary: Money,
+	contract: Contract,
 	left: ReturnType<typeof limitsLeft>,
 ): LimitRefusal | null {
+	const { salary } = contract;
+	const isPlayer = "player" in contract;
 	const excesses = [
-		["minimumSalary", rules.minimumSalary - salary],
+		["minimumSalary", isPlayer ? rules.minimumSalary - salary : 0],
 		["salaryCap", sum([salary, -(left.leagueWages ?? salary)])],
-		["maxRosterSize", 1 - left.rosterSpots],
+		["maxRosterSize", isPlayer ? 1 - left.rosterSpots : 0],
 	] as const;
 	const broken = excesses.find(([, by]) => by > 0);
 	if (!broken) return null;
@@ -174,13 +188,13 @@ function assertPossible(club: ClubFinances, { kind, contract }: MarketOffer) {
 		throw new RangeError(`Cannot ${kind} ${nameOf(contract)}`);
 }
 
-/** Null when the offer fits, whatever the player's earlier offer reserved. */
+/** Null when the offer fits, whatever his earlier offer reserved. */
 function refusal(club: ClubFinances, offer: MarketOffer): LimitRefusal | null {
 	assertPossible(club, offer);
 	const salary = money.parse(offer.contract.salary);
 	// As if he were not here: his new terms replace the old ones.
 	const left = limitsLeft(withoutPerson(club, offer.contract));
-	const league = leagueRefusal(club.rules, salary, left);
+	const league = leagueRefusal(club.rules, offer.contract, left);
 	if (league) return league;
 	const overBudget = sum([feeOf(offer), -left.transfers]);
 	if (overBudget > 0) return { ok: false, code: "over-budget", by: overBudget };
@@ -189,7 +203,7 @@ function refusal(club: ClubFinances, offer: MarketOffer): LimitRefusal | null {
 	return null;
 }
 
-/** Sends an offer, replacing the player's earlier one. It reserves its cost. */
+/** Sends an offer, replacing his earlier one. It reserves its cost. */
 export function reserveOffer(
 	club: ClubFinances,
 	offer: MarketOffer,
@@ -200,7 +214,7 @@ export function reserveOffer(
 	return { ok: true, club: { ...others, pending: [...others.pending, offer] } };
 }
 
-/** Closes a deal for the club that gets or keeps the player. */
+/** Closes a deal for the club that gets or keeps him. */
 export function settleOffer(
 	club: ClubFinances,
 	offer: MarketOffer,
