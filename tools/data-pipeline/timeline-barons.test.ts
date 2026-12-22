@@ -72,7 +72,7 @@ test("the 60 s after a won fight are out, takes and seconds; an even trade does 
 	).toMatchObject({ taken: 1, upSeconds: 50 });
 });
 
-test("what the winner of a fight takes with the baron up: the baron's share by span and margin", () => {
+test("what the winner of a fight takes with the baron up: the baron's share by span and margin, the first apart from the rest", () => {
 	const { afterFight } = baronTimings([
 		game({
 			deaths: [
@@ -100,12 +100,28 @@ test("what the winner of a fight takes with the baron up: the baron's share by s
 			objectives: [[1880, "baron", 200]],
 		}),
 	]);
-	expect(afterFight[0][0]).toEqual({ barons: 1, takes: 2, bp: 5000 });
-	expect(afterFight[1][1]).toEqual({ barons: 0, takes: 0, bp: 0 });
-	expect(afterFight[2][2]).toEqual({ barons: 1, takes: 1, bp: 10000 });
+	const { first, later } = afterFight;
+	expect(first[0][0]).toEqual({ barons: 1, takes: 2, bp: 5000 });
+	expect(first[1][1]).toEqual({ barons: 0, takes: 0, bp: 0 });
+	expect(first[2][2]).toEqual({ barons: 1, takes: 1, bp: 10000 });
+	expect(later.flat().every(({ takes }) => takes === 0)).toBe(true);
 });
 
-test("with the base open, or a nexus tower, what the winner takes is not a choice about the baron", () => {
+test("the second baron of a game counts among the rest", () => {
+	const { afterFight } = baronTimings([
+		game({
+			deaths: [[1700, 6]],
+			objectives: [
+				[1300, "baron", 100],
+				[1720, "baron", 100],
+			],
+		}),
+	]);
+	expect(afterFight.later[1][0]).toEqual({ barons: 1, takes: 1, bp: 10000 });
+	expect(afterFight.first.flat().every(({ takes }) => takes === 0)).toBe(true);
+});
+
+test("with the base open the share is apart, and a nexus tower is not a choice about the baron", () => {
 	const { afterFight } = baronTimings([
 		game({
 			deaths: [[1300, 6]],
@@ -120,5 +136,6 @@ test("with the base open, or a nexus tower, what the winner takes is not a choic
 			objectives: [[1320, "tower", 100]],
 		}),
 	]);
-	expect(afterFight.flat().every(({ takes }) => takes === 0)).toBe(true);
+	expect(afterFight.open[0]).toEqual({ barons: 0, takes: 1, bp: 0 });
+	expect(afterFight.first.flat().every(({ takes }) => takes === 0)).toBe(true);
 });

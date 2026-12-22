@@ -47,7 +47,11 @@ const file = {
 					first: baronSpans(3),
 					later: baronSpans(1),
 				},
-				afterFight: [choices, choices, choices],
+				afterFight: {
+					first: [choices, choices, choices],
+					later: [choices, choices, choices],
+					open: choices,
+				},
 			},
 			dragonWait: {
 				first: {

@@ -642,11 +642,19 @@ describe("MatchContent", () => {
 				baron: {
 					first: [300, 700, 1400],
 					later: [0, 2000, 3300],
-					afterFight: [
-						[2300, 4800, 4900],
-						[4800, 6400, 4900],
-						[5100, 4700, 1800],
-					],
+					afterFight: {
+						first: [
+							[2300, 4800, 4900],
+							[4800, 6400, 4900],
+							[5100, 4700, 1800],
+						],
+						later: [
+							[0, 0, 0],
+							[5500, 5600, 3000],
+							[5200, 4000, 1200],
+						],
+						open: [4900, 2400, 900],
+					},
 				},
 				grub: { contest: 5000, split: 2400 },
 				gank: {
@@ -1067,7 +1075,7 @@ describe("MatchContent", () => {
 		["a dragon without its later chance", { dragon: { first: 2500 } }],
 		[
 			"a baron without its last span",
-			{ baron: { first: [1, 2], later: [1, 2, 3], afterFight: [] } },
+			{ baron: { first: [1, 2], later: [1, 2, 3], afterFight: {} } },
 		],
 		["an unknown play", { elder: 2500 }],
 		["points too large for exact arithmetic", { diveTurret: 1e15 }],

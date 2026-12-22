@@ -4,6 +4,7 @@ import { min } from "../../math";
 import { gap } from "../calibration/band-math";
 import { fictionalMatchContent } from "../fixtures/content";
 import { matchSetup } from "../fixtures/setup";
+import { fellInhibitor } from "../map-state";
 import { chanceWithin } from "../minute-chance";
 import { gameSecond } from "../player-state";
 import { createMatch, type MatchState } from "../state";
@@ -59,21 +60,45 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 });
 
 describe("whether the winner of a fight goes for the baron (#1254)", () => {
-	it("draws the pro share of its span and margin, on its own stream", () => {
-		const state = minute(28);
-		const at = gameSecond(28, 10);
-		const seeds = Array.from({ length: 4000 }, (_, seed) => seed);
+	const at = gameSecond(28, 10);
+	const { first, later, open } = rules.plays.baron.afterFight;
+	const closed = minute(28);
+	const opened: MatchState = {
+		...closed,
+		red: {
+			...closed.red,
+			...fellInhibitor(
+				closed.red,
+				"mid",
+				gameSecond(27, 30),
+				gameSecond(32, 30),
+			),
+		},
+	};
+	const seeds = Array.from({ length: 4000 }, (_, seed) => seed);
+
+	it.each([
+		["the first", closed, first[1]],
+		["a later one", minute(28, 1), later[1]],
+		["any, with the rival's base open", opened, open],
+	])("draws the pro share of its margin for %s", (_, state, shares) => {
 		for (const lead of [1, 2, 3, 5]) {
 			const went = seeds.filter((seed) =>
-				aimsBaron({ ...state, context: { ...state.context, seed } }, lead, at),
+				aimsBaron(
+					{ ...state, context: { ...state.context, seed } },
+					"blue",
+					lead,
+					at,
+				),
 			).length;
-			const share = rules.plays.baron.afterFight[1][min(lead, 3) - 1] as number;
+			const share = shares[min(lead, 3) - 1] as number;
 			expect(gap(went / seeds.length, share / 10_000)).toBeLessThan(0.03);
 		}
 	});
 
 	it("the same attempt always answers the same", () => {
-		const state = minute(28);
-		expect(aimsBaron(state, 1, 1650)).toBe(aimsBaron(state, 1, 1650));
+		expect(aimsBaron(closed, "blue", 1, at)).toBe(
+			aimsBaron(closed, "blue", 1, at),
+		);
 	});
 });

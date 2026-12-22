@@ -260,7 +260,14 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			const { context } = base();
 			const { plays } = context.rules;
 			const every = [share, share, share] as [number, number, number];
-			const baron = { ...plays.baron, afterFight: [every, every, every] };
+			const baron = {
+				...plays.baron,
+				afterFight: {
+					first: [every, every, every],
+					later: [every, every, every],
+					open: every,
+				},
+			};
 			const state = {
 				...base(),
 				context: {
