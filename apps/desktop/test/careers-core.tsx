@@ -64,6 +64,19 @@ export function careersCore() {
 			setMeta(id, `UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`),
 		/** A file of the folder that is not a career. */
 		damaged: (id: string) => writeFileSync(file(id), "not a career"),
+		/** The disk fails to read the career, until the spy is restored. */
+		unreadable(id: string) {
+			const prepare = DatabaseSync.prototype.prepare;
+			return vi
+				.spyOn(DatabaseSync.prototype, "prepare")
+				.mockImplementation(function (this: DatabaseSync, sql: string) {
+					if (this.location() !== file(id)) return prepare.call(this, sql);
+					throw Object.assign(new Error("disk I/O error"), {
+						code: "ERR_SQLITE_ERROR",
+						errcode: 10,
+					});
+				});
+		},
 		/** Sets the game date the career has reached. */
 		played: (id: string, gameDate: string) =>
 			setMeta(id, `UPDATE meta SET game_date = '${gameDate}'`),

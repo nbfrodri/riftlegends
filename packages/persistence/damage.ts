@@ -1,13 +1,14 @@
 import { type Stats, statSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import type { CoreError } from "@rift-legends/contracts";
-import { isLocked, rethrowReadFailure } from "./failure";
+import { isLocked, readFailure, rethrowReadFailure } from "./failure";
 import { readCareer, readMeta } from "./meta";
 import { CareerUnreadable } from "./store";
 
 type CareerFileCode =
 	| "unknown-career"
 	| "career-damaged"
+	| "career-unreadable"
 	| "career-too-new"
 	| "career-busy"
 	| "career-invalid"
@@ -28,16 +29,21 @@ export class CareerFileError extends Error {
 }
 
 /**
- * Whether the career at `path` reads as one. A lock another connection holds
- * is not damage: the export waits for it (#1406). So a career both locked and
- * damaged passes; importing the exported file validates it.
+ * Refuses to export the career `id` if it is damaged or the disk fails to
+ * read it. A lock another connection holds is neither: the export waits for
+ * it (#1406). So a career both locked and damaged passes; importing the
+ * exported file validates it.
  */
-export const readableOrLocked = (path: string) => {
+export const assertExportable = (id: string, path: string) => {
+	let meta: ReturnType<typeof readMeta>;
 	try {
-		return readCareer(path, readMeta) !== undefined;
+		meta = readCareer(path, readMeta);
 	} catch (error) {
-		return isLocked(error);
+		if (isLocked(error)) return;
+		const reason = readFailure(error);
+		if (reason) throw new CareerFileError("career-unreadable", id, { reason });
 	}
+	if (!meta) throw new CareerFileError("career-damaged", id);
 };
 
 /** Whether `error` says the career holds rows this build does not write. */
@@ -81,17 +87,25 @@ export const unlessLocked = <T>(id: string, run: () => T) => {
 	}
 };
 
-/** Only unreadable data permits recovery. Propagate disk errors and locks. */
+/**
+ * Reads the career at `path`, or nothing if what it holds is damaged. Disk
+ * errors and locks throw: they say nothing about it.
+ */
+export const inspectContents = <T>(
+	path: string,
+	read: (db: DatabaseSync) => T,
+) => {
+	try {
+		return readCareer(path, read);
+	} catch (error) {
+		rethrowReadFailure(error);
+		return undefined;
+	}
+};
+
+/** As `inspectContents`, with a lock as `career-busy`. */
 export const inspectOrBusy = <T>(
 	id: string,
 	path: string,
 	read: (db: DatabaseSync) => T,
-) =>
-	unlessLocked(id, () => {
-		try {
-			return readCareer(path, read);
-		} catch (error) {
-			rethrowReadFailure(error);
-			return undefined;
-		}
-	});
+) => unlessLocked(id, () => inspectContents(path, read));
