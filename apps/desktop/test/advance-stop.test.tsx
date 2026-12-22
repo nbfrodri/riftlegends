@@ -6,6 +6,7 @@ import { useSeasonAdvance } from "../src/renderer/competition/advance";
 import { CoreProvider } from "../src/renderer/core";
 import { mySeries } from "../src/renderer/settings/my-series";
 import type { CoreApi, CoreCommand, CoreFact } from "../src/shared/bridge";
+import { closeDrawAndFlush } from "./close-draw";
 
 // Plan 14, A1 to A4 (#815): «Continuar» plays the career day after day, a few
 // series at a time, until the next stop: a draw, a board verdict, the user's
@@ -195,8 +196,7 @@ describe("A1: «Continuar» plays until the next stop", () => {
 			competition: "msi",
 			stage: "bracket",
 		});
-		act(() => hook.result.current.closeDraw());
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		await closeDrawAndFlush(hook.result.current.closeDraw);
 		expect(hook.result.current.draw).toBeNull();
 		expect(played()).toEqual([0, 0, 1, 1]);
 		expect(hook.result.current.busy).toBe(false);
@@ -213,8 +213,7 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		});
 		expect(stops).toEqual(["draw"]);
 		expect(hook.result.current.draw).not.toBeNull();
-		act(() => hook.result.current.closeDraw());
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		await closeDrawAndFlush(hook.result.current.closeDraw);
 		expect(played()).toEqual([]);
 		// The next «Un día» plays that day and stops.
 		await act(async () => {

@@ -65,7 +65,8 @@ export type CareerEntry =
 			readonly id: string;
 			readonly status: "damaged";
 			readonly size: number;
-			readonly copies: number;
+			/** `null` while the disk does not tell. */
+			readonly copies: number | null;
 	  }
 	| (CareerLabel & {
 			readonly id: string;

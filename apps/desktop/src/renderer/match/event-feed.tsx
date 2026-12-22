@@ -8,6 +8,7 @@ import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { TeamCrest } from "../draft/team-crest";
 import { CauseTags } from "./cause-tags";
 import { eventLines, panelTitle } from "./classes";
+import { type DrakesTaken, drakesBefore, NO_DRAKES } from "./drake-causes";
 import type { EventPlayer } from "./event-player";
 import { EventTitle, namedKind } from "./event-title";
 import { FightKills } from "./fight-kills";
@@ -26,12 +27,15 @@ import { StruggleNote } from "./struggle-note";
 
 const EventRow = memo(function EventRow({
 	event,
+	drakes,
 	after,
 	teams,
 	players,
 	animate,
 }: {
 	event: MatchEvent;
+	/** The dragons each side had when it began (#911). */
+	drakes: DrakesTaken;
 	/** What the winner of a fight took after it (#1272). */
 	after: readonly MatchEvent[];
 	/** Both teams' names and ids; the event's side is its own. */
@@ -87,7 +91,12 @@ const EventRow = memo(function EventRow({
 				)}
 				<FightStarter event={event} names={teams.names} />
 				<FightKills event={event} after={after} players={players} />
-				<CauseTags names={teams.names} causes={causes} event={event} />
+				<CauseTags
+					names={teams.names}
+					causes={causes}
+					event={event}
+					drakes={drakes}
+				/>
 				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
 				<PlatesNote event={event} />
 				<StruggleNote event={event} players={players} />
@@ -120,14 +129,18 @@ export function EventFeed({
 	const { t } = useTranslation();
 	const reduceMotion = useReducedMotion();
 	const [limit, setLimit] = useState(12);
-	const events = useMemo(
-		() =>
-			facts
-				.filter((f) => f.type === "match.event")
-				.map((event, index) => ({ event, index, at: when(event) }))
-				.sort((a, b) => b.at - a.at || b.index - a.index),
-		[facts],
-	);
+	const events = useMemo(() => {
+		const played = facts.filter((f) => f.type === "match.event");
+		const taken = drakesBefore(played);
+		return played
+			.map((event, index) => ({
+				event,
+				index,
+				at: when(event),
+				drakes: taken[index] ?? NO_DRAKES,
+			}))
+			.sort((a, b) => b.at - a.at || b.index - a.index);
+	}, [facts]);
 	const teams = useMemo(() => ({ names, ids }), [names, ids]);
 	const all = useMemo(() => events.map(({ event }) => event), [events]);
 	const sideOf = (id: string) => players.get(id)?.side;
@@ -156,11 +169,12 @@ export function EventFeed({
 									lanes={item.lanes.map(({ event }) => event)}
 								/>
 							);
-						const { event, index } = item.entry;
+						const { event, index, drakes } = item.entry;
 						return (
 							<EventRow
 								key={index}
 								event={event}
+								drakes={drakes}
 								after={
 									event.kind === "fight"
 										? takenAfter(event, all, sideOf, second)

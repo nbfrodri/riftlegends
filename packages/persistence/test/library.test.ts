@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { SIM_VERSION } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import {
 	type CareerLibrary,
@@ -381,6 +382,25 @@ describe("opening a career (L6)", () => {
 		expect(snapshotOf(folder())).toEqual(before);
 	});
 
+	// Its projections may be of another fold too: opening it would rebuild them.
+	it("refuses a career of newer rules without touching it (#1835)", () => {
+		const careers = library();
+		create(careers, "c1");
+		setMeta("c1", `UPDATE meta SET sim_version = ${SIM_VERSION + 1}`);
+		setMeta("c1", "UPDATE projections_meta SET version = version + 1");
+		const before = snapshotOf(folder());
+		let read = false;
+		expect(
+			codeOf(() =>
+				careers.open("c1", () => {
+					read = true;
+				}),
+			),
+		).toBe("career-too-new");
+		expect(read).toBe(false);
+		expect(snapshotOf(folder())).toEqual(before);
+	});
+
 	it("writes nothing to a career the caller refuses once it has read it", () => {
 		const careers = library();
 		create(careers, "c1");
@@ -473,7 +493,7 @@ describe("deleting a career (B6)", () => {
 
 	// #1366: deleting removed the career and then its copies, so a process
 	// killed in between left copies no list shows. The copies are marked
-	// first; a start finishes a delete it finds marked.
+	// first; a start finishes a marked delete whose career is gone.
 	// A delete that fails (a file another program holds, as an antivirus or
 	// an export on Windows) leaves the career, which the player keeps: its
 	// mark goes back, or the next start would delete it.
@@ -496,32 +516,40 @@ describe("deleting a career (B6)", () => {
 		expect(snapshotOf(folder())).toEqual(before);
 	});
 
-	it.each([
-		["the career's file is still there", true],
-		["the career's file is gone", false],
-	])(
-		"a delete cut between the mark and the final removal is finished at the next start (%s)",
-		(_case, careerLeft) => {
-			const careers = library();
-			withFiles(careers, "kept");
-			withFiles(careers, "gone");
-			const kept = snapshotOf(folder()).filter(
-				([path]) => !/^(backups\/)?gone\b/.test(path),
-			);
-			renameSync(
-				join(folder(), "backups", "gone"),
-				join(folder(), "backups", ".deleting-gone"),
-			);
-			if (!careerLeft)
-				for (const suffix of ["", "-wal", "-shm", "-journal"])
-					rmSync(`${file("gone")}${suffix}`);
+	it("a delete cut once the career's file is gone is finished at the next start", () => {
+		const careers = library();
+		withFiles(careers, "kept");
+		withFiles(careers, "gone");
+		const kept = snapshotOf(folder()).filter(
+			([path]) => !/^(backups\/)?gone\b/.test(path),
+		);
+		renameSync(
+			join(folder(), "backups", "gone"),
+			join(folder(), "backups", ".deleting-gone"),
+		);
+		rmSync(file("gone"));
 
-			careers.removeLeftovers();
+		careers.removeLeftovers();
 
-			expect(snapshotOf(folder())).toEqual(kept);
-			expect(careers.list().map(({ id }) => id)).toEqual(["kept"]);
-		},
-	);
+		expect(snapshotOf(folder())).toEqual(kept);
+		expect(careers.list().map(({ id }) => id)).toEqual(["kept"]);
+	});
+
+	// Before its file goes, nothing is deleted yet: the career stays (#1835).
+	it("a delete cut before the career's file is gone is undone at the next start", () => {
+		const careers = library();
+		withFiles(careers, "kept");
+		withFiles(careers, "gone");
+		const before = snapshotOf(folder());
+		renameSync(
+			join(folder(), "backups", "gone"),
+			join(folder(), "backups", ".deleting-gone"),
+		);
+
+		careers.removeLeftovers();
+
+		expect(snapshotOf(folder())).toEqual(before);
+	});
 
 	// A file moved away, quarantined or unreadable is not a delete: its copies
 	// are the only way to rebuild it.

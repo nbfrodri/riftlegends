@@ -1,6 +1,7 @@
-import { mkdir, readdir, rm, utimes } from "node:fs/promises";
+import { mkdir, readdir, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { behindOwner } from "./cache-lock-test-kit";
 import { useCacheFixture } from "./cache-test-kit";
 
 describe("main asset cache locks", () => {
@@ -15,19 +16,14 @@ describe("main asset cache locks", () => {
 
 	it("D0 waits for a live cache owner before issuing any request", async () => {
 		await mkdir(lock(process.pid), { recursive: true });
-		const pending = create().sync();
-		try {
-			const result = await Promise.race([
-				pending,
-				new Promise((resolve) => setTimeout(resolve, 200, "waiting")),
-			]);
-			expect(result).toBe("waiting");
-			expect(t.requests).toEqual([]);
-		} finally {
-			await rm(lock(process.pid), { recursive: true, force: true });
-			await pending;
-		}
-		expect(await pending).toEqual({ state: "ready", version: t.version });
+		const result = await behindOwner(
+			lock(process.pid),
+			() => create().sync(),
+			() => {
+				expect(t.requests).toEqual([]);
+			},
+		);
+		expect(result).toEqual({ state: "ready", version: t.version });
 	});
 
 	it("D0 reclaims a cache lock left by a dead process", async () => {
