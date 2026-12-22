@@ -336,6 +336,31 @@ describe("exporting a career (X1)", () => {
 		}
 	});
 
+	it("tells a career the disk cannot read from a damaged one (#1866)", async () => {
+		const careers = saved();
+		const before = readFileSync(file("c1"));
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(() => {
+				throw Object.assign(new Error("disk I/O error"), {
+					code: "ERR_SQLITE_ERROR",
+					errcode: 10,
+				});
+			});
+		try {
+			await expect(
+				careers.export("c1", join(outside(), "c1.rlcareer")),
+			).rejects.toMatchObject({
+				code: "career-unreadable",
+				params: { reason: "disk-error" },
+			});
+		} finally {
+			spy.mockRestore();
+		}
+		expect(readdirSync(outside())).toEqual([]);
+		expect(readFileSync(file("c1")).equals(before)).toBe(true);
+	});
+
 	it("leaves no journal next to a closed career (#1406)", async () => {
 		await exported(saved());
 		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);

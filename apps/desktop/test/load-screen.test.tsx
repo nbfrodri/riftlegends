@@ -154,6 +154,75 @@ test("L2: a damaged file says it cannot be opened nor exported and can still be 
 	expect(library.export).not.toHaveBeenCalled();
 });
 
+test("L7: a career the disk could not read says why and only offers to try again", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	using _ = careers.unreadable(id as string);
+	const { user, careers: library } = await openLoad();
+	const unread = await row("No se ha podido leer");
+	expect(within(unread).getByText("El disco falló al leerla.")).toBeTruthy();
+	expect(within(unread).queryByText("No se puede abrir")).toBeNull();
+	const buttons = () =>
+		within(unread)
+			.getAllByRole("button")
+			.map((button) => button.textContent);
+	expect(buttons()).toEqual(["Reintentar"]);
+
+	// The disk still fails: the row stays as it was.
+	const retry = within(unread).getByRole("button", { name: "Reintentar" });
+	await user.click(retry);
+	await waitFor(() => expect(library.list).toHaveBeenCalledTimes(2));
+	await waitFor(() => expect(retry.getAttribute("aria-disabled")).toBeNull());
+	expect(within(unread).getByText("El disco falló al leerla.")).toBeTruthy();
+	expect(buttons()).toEqual(["Reintentar"]);
+});
+
+test("L7: Reintentar brings back the row of a career the disk reads again", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	const disk = careers.unreadable(id as string);
+	try {
+		const { user } = await openLoad();
+		const retry = within(await row("No se ha podido leer")).getByRole(
+			"button",
+			{ name: "Reintentar" },
+		);
+		disk.mockRestore();
+		await user.click(retry);
+	} finally {
+		disk.mockRestore();
+	}
+	const forge = await row("Forge 2026");
+	expect(
+		within(forge)
+			.getAllByRole("button")
+			.map((button) => button.textContent),
+	).toEqual(["Abrir", "Copias", "Exportar", "Borrar"]);
+	expect(screen.queryByText("No se ha podido leer")).toBeNull();
+});
+
+test("L7: the row of a career the disk could not read speaks English too", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	using _ = careers.unreadable(id as string);
+	await openLoad({ locale: "en-US" });
+	const unread = await row("Could not be read");
+	expect(
+		within(unread).getByText("The disk failed while reading it."),
+	).toBeTruthy();
+	expect(within(unread).getByRole("button", { name: "Retry" })).toBeTruthy();
+});
+
+test("X1: exporting a career the disk stopped reading says why in its row", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	const { user, dialogs } = await openLoad();
+	dialogs.save = outside("forge.rlcareer");
+	const forge = await row("Forge 2026");
+	using _ = careers.unreadable(id as string);
+	await user.click(within(forge).getByRole("button", { name: "Exportar" }));
+	expect((await within(forge).findByRole("alert")).textContent).toBe(
+		"No se ha podido leer la carrera. El disco falló al leerla.",
+	);
+	expect(existsSync(dialogs.save)).toBe(false);
+});
+
 test("L3: Abrir loads the career and goes to its home", async () => {
 	const [id] = careers.create({ name: "Forge 2026" });
 	const { user, core, router } = await openLoad();

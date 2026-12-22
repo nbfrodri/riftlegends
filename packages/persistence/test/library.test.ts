@@ -14,7 +14,7 @@ import {
 import { join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SIM_VERSION } from "@rift-legends/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerLibrary,
 	careerLibrary,
@@ -216,7 +216,7 @@ describe("listing the careers (L1)", () => {
 	});
 
 	it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
-		"marks as damaged a file it cannot open, and lists the rest",
+		"says it could not read a file it may not open, and lists the rest",
 		() => {
 			const careers = library();
 			create(careers, "c1");
@@ -224,7 +224,46 @@ describe("listing the careers (L1)", () => {
 			chmodSync(file("locked"), 0o000);
 			expect(careers.list().map(({ id, status }) => ({ id, status }))).toEqual([
 				{ id: "c1", status: "ok" },
-				{ id: "locked", status: "damaged" },
+				{ id: "locked", status: "unreadable" },
+			]);
+		},
+	);
+
+	it.each([
+		["the disk fails", 266, "disk-error"],
+		["another program holds it", 5, "read-only"],
+	])(
+		"says why it could not read a career when %s, and reads it later (#1866)",
+		async (_case, errcode, reason) => {
+			const careers = library();
+			create(careers, "c1");
+			create(careers, "c2");
+			writeFileSync(file("text"), "not a database");
+			const before = snapshotOf(folder());
+			const prepare = DatabaseSync.prototype.prepare;
+			const spy = vi
+				.spyOn(DatabaseSync.prototype, "prepare")
+				.mockImplementation(function (this: DatabaseSync, sql: string) {
+					if (this.location() !== file("c1")) return prepare.call(this, sql);
+					throw Object.assign(new Error("not read"), {
+						code: "ERR_SQLITE_ERROR",
+						errcode,
+					});
+				});
+			try {
+				expect(careers.list()).toEqual([
+					expect.objectContaining({ id: "c2", status: "ok" }),
+					{ id: "c1", status: "unreadable", reason },
+					expect.objectContaining({ id: "text", status: "damaged" }),
+				]);
+			} finally {
+				spy.mockRestore();
+			}
+			expect(snapshotOf(folder())).toEqual(before);
+			expect(careers.list().map(({ id, status }) => [id, status])).toEqual([
+				["c2", "ok"],
+				["c1", "ok"],
+				["text", "damaged"],
 			]);
 		},
 	);
