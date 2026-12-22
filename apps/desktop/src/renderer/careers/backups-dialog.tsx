@@ -14,12 +14,7 @@ import { Button } from "@rift-legends/ui-kit/components/button";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
-import {
-	useCareerBackups,
-	useCareerHealth,
-	useRefreshCareers,
-	useRestoreBackup,
-} from "./careers";
+import { useCareerBackups, useCareerHealth, useRestoreBackup } from "./careers";
 import { Fact, formatGameDate, formatMoment } from "./fact";
 
 // «Copias» (plan 28, B4 and B5): the copies of a career it may restore, each
@@ -128,6 +123,7 @@ export function BackupsDialog({
 	trigger,
 	disabled,
 	onRestored,
+	onDamage,
 }: {
 	career: string;
 	/** The career's name, for the title. */
@@ -139,6 +135,8 @@ export function BackupsDialog({
 	disabled: boolean;
 	/** The copy is in place: the row opens the career. */
 	onRestored: () => void;
+	/** It closed having found damage the list does not know (#1948). */
+	onDamage: () => void;
 }) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
@@ -150,11 +148,11 @@ export function BackupsDialog({
 
 	// Not while it is open: the career's row changes, and its dialog with it.
 	// The answer may also come once closed.
-	const refresh = useRefreshCareers();
-	const foundDamage = !open && health.data === "damaged";
+	const foundDamage =
+		!open && status !== "damaged" && health.data === "damaged";
 	useEffect(() => {
-		if (foundDamage) void refresh();
-	}, [foundDamage, refresh]);
+		if (foundDamage) onDamage();
+	}, [foundDamage, onDamage]);
 
 	const body = (
 		<div className="mt-4 flex flex-col gap-2">
