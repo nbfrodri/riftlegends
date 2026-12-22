@@ -382,13 +382,20 @@ test.describe("with the real content", () => {
 			await appWindow.getByRole("option").nth(1).click();
 			await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
 			await expect(appWindow.getByRole("option")).toHaveCount(0);
-			// The label nearest the right edge has its tooltip past the card.
+			// The label nearest the right edge has its tooltip past the card. The
+			// radar refits its labels after the legend appears, so one can move away
+			// from under the pointer: aim again until the tooltip opens.
 			const axes = card.locator('[data-slot="radar-axis"]');
-			const rights = await axes.evaluateAll((labels) =>
-				labels.map((label) => label.getBoundingClientRect().right),
-			);
-			await axes.nth(rights.indexOf(Math.max(...rights))).hover();
-			await expect(card.locator('[data-slot="tooltip-content"]')).toBeVisible();
+			await expect(async () => {
+				await card.getByRole("heading", { level: 2 }).hover();
+				const rights = await axes.evaluateAll((labels) =>
+					labels.map((label) => label.getBoundingClientRect().right),
+				);
+				await axes.nth(rights.indexOf(Math.max(...rights))).hover();
+				await expect(card.locator('[data-slot="tooltip-content"]')).toBeVisible(
+					{ timeout: 1000 },
+				);
+			}).toPass();
 
 			expect(await recorded()).toEqual(["fits"]);
 		});
