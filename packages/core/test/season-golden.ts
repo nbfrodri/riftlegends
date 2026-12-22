@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { encodeFact } from "@rift-legends/contracts";
+import { yearAwards } from "../career/awards";
 import { PROJECTED_FACTS, projectFacts } from "../career/projections";
 import {
 	realSeason,
 	realSeasonContentVersion,
 	replaySeason,
 } from "../competition/season-replay.fixtures";
+import { buildStageGraph } from "../competition/stage-graph";
 import { loadRealContent } from "../content";
 import type { Fact } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
@@ -70,7 +72,7 @@ const seasonYearGoldenLog = (
 };
 
 // Use the very same official results as the year replay, in a career.
-export function yearRanking(log: ReturnType<typeof replaySeason>["log"]) {
+function yearRows(log: ReturnType<typeof replaySeason>["log"]) {
 	const { match } = loadRealContent();
 	const facts: Fact[] = [
 		{ type: "career.created", team: "Gen.G", position: 0 },
@@ -81,11 +83,23 @@ export function yearRanking(log: ReturnType<typeof replaySeason>["log"]) {
 		if (projected.has(row.type))
 			facts.push({ ...row, position: row.position + 1 });
 	}
-	const { rankingWeeks } = projectFacts(null, facts, match.teams).rows;
+	return projectFacts(null, facts, match.teams).rows;
+}
+
+export function yearRanking(log: ReturnType<typeof replaySeason>["log"]) {
+	const { rankingWeeks } = yearRows(log);
 	return rankingWeeks.filter((row) => row.week === rankingWeeks.at(-1)?.week);
 }
 
-/** The two goldens share one replay when regenerated, none for a header check. */
+function awardsLog(log: ReturnType<typeof replaySeason>["log"]) {
+	const { competitions, teams, year } = realSeason(SEASON_SEED);
+	const result = buildStageGraph(competitions, teams);
+	if (!result.ok) throw Error(result.error.code);
+	const awards = yearAwards(result.graph, yearRows(log), year);
+	return [...awards.competitions, ...awards.leagues];
+}
+
+/** The year goldens share one replay when regenerated, none for a header check. */
 export function yearGoldenCases(): GoldenCase[] {
 	let log: ReturnType<typeof replaySeason>["log"] | undefined;
 	const replay = () => (log ??= replaySeason(realSeason(SEASON_SEED)).log);
@@ -100,6 +114,7 @@ export function yearGoldenCases(): GoldenCase[] {
 			facts: () => seasonYearGoldenLog(replay()),
 		},
 		{ ...versions, module: "ranking", facts: () => yearRanking(replay()) },
+		{ ...versions, module: "awards", facts: () => awardsLog(replay()) },
 	];
 }
 

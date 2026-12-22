@@ -115,6 +115,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/trajectory.test.ts",
 		// Builds the real season twice: 1.2 s idle, past 5 s with the CPU busy (#1716).
 		"packages/core/career/history.test.ts",
+		"packages/core/career/awards-year.test.ts",
 		// Careers played to the end of their second season (#1429).
 		"packages/core/career/career-next-season.test.ts",
 		"packages/core/career/ai-boards.test.ts",
