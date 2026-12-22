@@ -10,7 +10,7 @@ import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
 import type { Career, CareerState } from "./career";
 import { boardObjectives } from "./objectives";
-import { seasonInput } from "./offer-flow";
+import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
 import { type Reputation, reputationOf } from "./reputation";
 import { boardTrust } from "./sacking";
@@ -58,12 +58,11 @@ function boardOf(career: Career) {
 }
 
 /** The reputation offers are drawn with, each part out of its share (R1). */
-function reputationView({ records, season, team }: Career) {
-	const { value, seasons, parts } = reputationOf(
-		records,
-		season.season ? seasonInput(season.season) : null,
-		team,
-	);
+function reputationView(career: Career) {
+	const { season } = career.season;
+	const { value, seasons, parts } = season
+		? standingOf(career, season)
+		: reputationOf(career.records, null, career.team);
 	const part = (key: keyof Reputation["parts"]) => ({
 		points: parts[key].points,
 		max: parts[key].weight * 100,
