@@ -6,6 +6,7 @@ import type { Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
 import { meleeSupport, withMarks } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
+import { withKills } from "../events";
 import { fightInitiator, plannedChance } from "../initiative";
 import { MID_GAME } from "../phase";
 import { aliveRoles, gameSecond } from "../player-state";
@@ -68,11 +69,13 @@ function casualties(
 	streaker?: Role,
 ) {
 	shuffle(rng, ROLES);
+	// Each kill of the side counts for who takes its next one (#1927).
+	let counted = state;
 	return victims.map((victim, index) => {
 		pick(rng, ROLES);
 		pick(rng, ROLES.slice(1));
 		const drawn = attribute(
-			state,
+			counted,
 			side,
 			engagement,
 			{ contest: FIGHT_ID, event: 0, kill: first + index },
@@ -86,7 +89,9 @@ function casualties(
 					assists: drawn.assists.filter((role) => role !== streaker),
 				}
 			: drawn;
-		return kill(state, side, killer, victim, assists);
+		const done = kill(state, side, killer, victim, assists);
+		counted = withKills(counted, [done.killer]);
+		return done;
 	});
 }
 
