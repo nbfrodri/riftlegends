@@ -2,7 +2,7 @@ import type { MatchContent, Side } from "@rift-legends/contracts";
 import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
-import type { ConversionWindow } from "../conversion-window";
+import { type ConversionWindow, leadAt } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { objectiveGold } from "../objective-gold";
 import { gameSecond } from "../player-state";
@@ -27,8 +27,8 @@ type Conversion = MatchContent["rules"]["conversion"];
 /** The contest id of the conversion: its stream is `(…, minute, 46, second)`. */
 export const CONVERSION_ID = CONTEST_IDS.conversion;
 
-/** The objectives a winner goes for, best first. */
-const OBJECTIVES: readonly Objective[] = ["baron", "elder", "dragon", "herald"];
+/** The objectives a winner goes for after the baron, best first. */
+const OBJECTIVES: readonly Objective[] = ["elder", "dragon", "herald"];
 
 /** How far along an outer tower is: the first of its lane. */
 const OUTER = 1;
@@ -129,29 +129,46 @@ function finish(
  * What the winner goes for at second `at` of the game: the end, if it has
  * the time for it before `until` (`finish`), the nexus and its
  * towers, then a baron, as often as the pros do (#1254), or an elder, then
- * the rest. With the base open the pros
- * end it: they take 0.10 barons a game with it open, and the sim took 0.26
- * going for the baron first (#1474).
+ * the rest. The pro share of the baron is of what they took, so with nothing
+ * else it can take it goes for it. With the base open the pros end it: they
+ * take 0.10 barons a game with it open, and the sim took 0.26 going for the
+ * baron first (#1474).
  */
 function goal(
 	state: MatchState,
 	side: Side,
 	how: Reach,
 	at: number,
-	{ until, lead }: ConversionWindow,
+	until: number,
 ): Goal | null {
 	const end = finish(state, side, how, at, until);
 	if (end) return end;
 	const found = structure(state[other(side)], at, how);
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
-	const objective = OBJECTIVES.find(
-		(kind) =>
-			objectiveUp(state, kind, at) &&
-			(kind !== "baron" || aimsBaron(state, side, lead, at)),
+	const pit = (kind: Objective): Goal | null =>
+		objectiveUp(state, kind, at)
+			? { kind: "objective", objective: kind }
+			: null;
+	const baron = pit("baron");
+	const lead = leadAt(
+		{ blue: state.blue.players, red: state.red.players },
+		side,
+		at,
 	);
-	if (objective) return { kind: "objective", objective };
-	return found ? { kind: "structure", ...found } : null;
+	if (baron && aimsBaron(state, side, lead, at)) return baron;
+	for (const kind of OBJECTIVES) {
+		const next = pit(kind);
+		if (next) return next;
+	}
+	const siege: Goal | null = found && { kind: "structure", ...found };
+	const { cost } = state.context.rules.conversion;
+	if (
+		baron &&
+		(!siege || at + costOf(cost, siege, state[other(side)], at) >= until)
+	)
+		return baron;
+	return siege;
 }
 
 /**
@@ -208,7 +225,7 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now, open);
+	const aim = goal(state, side, reach(state, side, now), now, open.until);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.

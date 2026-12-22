@@ -279,8 +279,8 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			},
 		};
 	};
-	const takes = (state: MatchState) =>
-		stepWindow(state, createRng(1)).events.map((e) => e.kind);
+	const takes = (state: MatchState, seed = 1) =>
+		stepWindow(state, createRng(seed)).events.map((e) => e.kind);
 
 	// #1254: after a won fight the pros take the baron only sometimes, and the
 	// sim almost always did.
@@ -317,8 +317,11 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			window: { ...state.window, at: at(22, 5), until: at(22, 5) + 400 },
 			red: { ...state.red, towers: { top: 1, mid: 1, bot: 1 } },
 		} as MatchState;
-		expect(takes({ ...defended, objectives: NEVER })).toEqual([]);
-		expect(takes(defended)).toEqual(["baron"]);
+		// Five against five, he does not always win it.
+		const over = (now: MatchState) =>
+			new Set(Array.from({ length: 40 }, (_, seed) => takes(now, seed)).flat());
+		expect(over({ ...defended, objectives: NEVER })).toEqual(new Set());
+		expect(over(defended)).toEqual(new Set(["baron"]));
 	});
 
 	// Finding of the E23 review (#911): an attempt due before a fact already told

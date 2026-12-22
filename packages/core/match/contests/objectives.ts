@@ -2,6 +2,7 @@ import type { Side } from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { MatchCause } from "../cause-keys";
+import { pressesNumbers } from "../conversion-window";
 import { planCause } from "../initiative";
 import { chanceWithin } from "../minute-chance";
 import { objectiveGold } from "../objective-gold";
@@ -112,11 +113,13 @@ export function dragonChance(state: MatchState, at: number) {
 
 /**
  * As `dragonChance`, that a spawned baron is contested at `at` (#1254). While
- * the winner of a fight presses its numbers it is that window that takes it:
- * the pro share of the baron after a fight counts every take in it.
+ * the winner of the last fight has more players up only its window takes it,
+ * open or not: the pro chance leaves those seconds out and the pro share of
+ * the baron after a fight counts every take in them.
  */
 export function baronChance(state: MatchState, at: number) {
-	if (state.window && at < state.window.until) return 0;
+	if (pressesNumbers({ blue: state.blue.players, red: state.red.players }, at))
+		return 0;
 	const [from, to] = pitWindow(state, "baron") ?? [0, 60];
 	return pitChance(state, at, chanceWithin(baronAlone(state, at), to - from));
 }

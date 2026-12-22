@@ -307,7 +307,8 @@ export const matchEventFact = {
 	plates: perSide(z.int().nonnegative()).optional(),
 	/**
 	 * Who killed the objective of a pit and the gold it paid him alone, by
-	 * side; the rest is the five players' (#893). A split of the grubs has one on each side; absent in
+	 * side; the rest is the five players' (#893). A split of the grubs has one
+	 * on each side. None for a side with its five players down, and absent in
 	 * older logs.
 	 */
 	finishers: z

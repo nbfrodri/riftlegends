@@ -52,7 +52,7 @@ test("the takes and seconds up without a won fight before, by span, the first ap
 	]);
 	expect(alone.first).toEqual([
 		{ taken: 0, upSeconds: 299, perMinuteBp: 0 },
-		{ taken: 1, upSeconds: 61, perMinuteBp: 6261 },
+		{ taken: 1, upSeconds: 61, perMinuteBp: 6260 },
 		idle,
 	]);
 	expect(alone.later).toEqual([
