@@ -1,4 +1,5 @@
 import {
+	cpSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
@@ -185,6 +186,17 @@ const safeList = (dir: string) => {
 	}
 };
 
+/**
+ * An image read as it is and as the next start leaves it. Reading a career
+ * checkpoints its log, so the start gets an untouched copy of the image.
+ */
+function checkImage({ dir, want }: Image<Want>) {
+	const untouched = `${dir}-start`;
+	cpSync(dir, untouched, { recursive: true });
+	checkCareers(dir, want);
+	checkRecovery(untouched, want);
+}
+
 /** Everything an app start sweeps away is gone after `removeLeftovers`. */
 function checkRecovery(dir: string, want: Want) {
 	const careers = join(dir, "careers");
@@ -321,10 +333,7 @@ describe("a career killed at any write (#975)", () => {
 					try {
 						const played = await play(root, ops);
 						into = played.into;
-						for (const { dir, want } of played.images) {
-							checkCareers(dir, want);
-							checkRecovery(dir, want);
-						}
+						for (const image of played.images) checkImage(image);
 						points += played.images.length;
 						expect(played.images.length).toBeGreaterThan(0);
 					} finally {
@@ -371,10 +380,7 @@ describe("a career killed at any write (#975)", () => {
 			]);
 			into = played.into;
 			expect(played.images.some(({ want }) => want.importDone)).toBe(true);
-			for (const { dir, want } of played.images) {
-				checkCareers(dir, want);
-				checkRecovery(dir, want);
-			}
+			for (const image of played.images) checkImage(image);
 			const closed = read(join(root, "out", "c1.rlcareer"))?.series;
 			expect(closed?.map(({ id }) => id)).toEqual([
 				"2026:d-1",
