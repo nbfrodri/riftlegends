@@ -45,6 +45,11 @@ it.each(cases)("reopens the AI board after %s", (scenario) => {
 	const { state } = game.session();
 	const back = readCareer(state.setup, checked, boardFacts);
 	const board = back.career?.aiBoards.get("forge");
+	// Only the current season's hirings are read back.
+	const types = boardFacts.map(({ type }) => type);
+	expect(types.slice(0, types.lastIndexOf("season.created"))).not.toContain(
+		"career.managerHired",
+	);
 	if (scenario === "vacancy") {
 		const left = facts.filter(({ type }) => type === "career.managerLeft");
 		expect(left).toMatchObject([{ team: "forge", reason: "sacked" }]);
