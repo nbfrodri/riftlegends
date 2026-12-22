@@ -167,6 +167,8 @@ export interface ParsedCareer {
 	readonly content: unknown;
 	readonly state: unknown;
 	readonly records: ReadonlyMap<string, unknown>;
+	/** The year of its first season, which only the facts tell. */
+	readonly firstSeason?: number | undefined;
 }
 
 /** A career's state and series records that `checkSavedCareer` accepted. */
@@ -210,13 +212,18 @@ const ARCHIVED = /^([1-9]\d{3}):(.*)$/s;
 
 /**
  * Whether the years of the archived rows are the seasons a career closed:
- * every year from its first season to the one before the season in play, as
- * each closed season played series.
+ * every year from its `first` season to the one before the season in play, as
+ * each closed season played series. Without the facts, `first` is the
+ * earliest archived year.
  */
-function closedSeasons(years: ReadonlySet<number>, year: number | undefined) {
-	if (years.size === 0) return true;
-	if (year === undefined) return false;
-	for (let closed = year - years.size; closed < year; closed++)
+function closedSeasons(
+	years: ReadonlySet<number>,
+	year: number | undefined,
+	first = Math.min(...years, year ?? 0),
+) {
+	if (year === undefined) return years.size === 0;
+	if (years.size !== year - first) return false;
+	for (let closed = first; closed < year; closed++)
 		if (!years.has(closed)) return false;
 	return true;
 }
@@ -234,6 +241,7 @@ export function checkSavedCareer({
 	content,
 	state,
 	records,
+	firstSeason,
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content)) return undefined;
@@ -248,7 +256,7 @@ export function checkSavedCareer({
 		if (archived) closed.add(Number(archived[1]));
 		else checked.set(id, record);
 	}
-	if (!closedSeasons(closed, year)) return undefined;
+	if (!closedSeasons(closed, year, firstSeason)) return undefined;
 	const named = state.season.season?.records ?? [];
 	if (!named.every((id) => checked.has(id))) return undefined;
 	return { content: withPersonalities(content), state, records: checked };

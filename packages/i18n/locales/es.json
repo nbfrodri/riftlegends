@@ -610,6 +610,7 @@
 	"exportFailed.reason.read-only": "No se puede escribir en esa carpeta.",
 	"exportFailed.reason.disk-error": "El disco falló al escribir.",
 	"exportFailed.reason.careers-folder": "No se puede exportar dentro de la carpeta de las carreras. Elige otra carpeta.",
+	"exportFailed.reason.too-large": "No se puede exportar la carrera porque supera el límite de importación de 1 GiB.",
 	"saveFailed.title": "No se pudo guardar",
 	"saveFailed.reason.disk-full": "El disco está lleno.",
 	"saveFailed.reason.read-only": "No se puede escribir en la carpeta de las carreras.",
