@@ -5,7 +5,12 @@ import { drakeOrder, stampDrake } from "./drakes";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { soulOf } from "./objective-state";
-import { applyEvents, createMatch, type MatchState } from "./state";
+import {
+	applyEvents,
+	createMatch,
+	type MatchSetup,
+	type MatchState,
+} from "./state";
 
 // The elemental order of plan 35 (#910): the first two dragons are of two
 // elements, the third sets the map's and from then on every dragon and the
@@ -38,9 +43,40 @@ function takeAll(start: MatchState, sides: readonly ("blue" | "red")[]) {
 	return { state, types };
 }
 
+/** Every type and soul worth the infernal's, and no haste: types without effect. */
+function alike(drakes: MatchSetup["match"]["rules"]["drakes"]) {
+	const every = <T>(value: T) =>
+		Object.fromEntries(DRAKES.map((drake) => [drake, value])) as Record<
+			Drake,
+			T
+		>;
+	return {
+		...drakes,
+		dragon: every(drakes.dragon.infernal),
+		soul: every(drakes.soul.infernal),
+		hextechHaste: 0,
+	};
+}
+
 /** Every event of a game whose map has `order`, on the same streams. */
-function playWith(order: MatchState["context"]["drakeOrder"], seed: number) {
-	const start = createMatch(matchSetup({ seed }));
+function playWith(
+	order: MatchState["context"]["drakeOrder"],
+	seed: number,
+	flat = false,
+) {
+	const setup = matchSetup({ seed });
+	const { rules } = setup.match;
+	const start = createMatch(
+		flat
+			? {
+					...setup,
+					match: {
+						...setup.match,
+						rules: { ...rules, drakes: alike(rules.drakes) },
+					},
+				}
+			: setup,
+	);
 	let state: MatchState = {
 		...start,
 		context: { ...start.context, drakeOrder: order },
@@ -160,16 +196,30 @@ describe("the elemental order of the map (#910)", () => {
 		).toThrow(/drake/);
 	});
 
-	it("O10 · the elements have no effect: another order gives the same game", () => {
+	it("O10 · the elements act only through their effects: alike, another order gives the same game", () => {
 		const untyped = (events: readonly MatchEvent[]) =>
 			events.map(({ drake: _, ...e }) => e);
 		for (const seed of [42, 1, 2, 3]) {
-			const fire = playWith(["infernal", "ocean", "mountain"], seed);
-			const wind = playWith(["cloud", "hextech", "chemtech"], seed);
+			const fire = playWith(["infernal", "ocean", "mountain"], seed, true);
+			const wind = playWith(["cloud", "hextech", "chemtech"], seed, true);
 			expect(untyped(wind.events)).toEqual(untyped(fire.events));
 			expect(wind.state.winner).toBe(fire.state.winner);
 			expect(wind.state.blue.gold).toBe(fire.state.blue.gold);
 			expect(wind.state.red.gold).toBe(fire.state.red.gold);
 		}
+	});
+});
+
+describe("the effects of the elements (#911)", () => {
+	it("change the game: another order with their effects plays another one", () => {
+		const changed = [42, 1, 2, 3].some((seed) => {
+			const fire = playWith(["infernal", "ocean", "mountain"], seed);
+			const wind = playWith(["cloud", "hextech", "chemtech"], seed);
+			return (
+				JSON.stringify(fire.events.map(({ drake: _, ...e }) => e)) !==
+				JSON.stringify(wind.events.map(({ drake: _, ...e }) => e))
+			);
+		});
+		expect(changed).toBe(true);
 	});
 });

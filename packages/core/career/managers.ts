@@ -118,13 +118,19 @@ export function initialManagers(
 	});
 }
 
+/** The place of a manager in the order the career generated them. */
+export const managerIndex = ({ id }: AiManager): number =>
+	Number(id.slice("manager-".length));
+
 /**
- * The index of the next manager of the catalog: one past the highest id, so a
- * manager that left the catalog never hands its id to another.
+ * The index of the next manager of the catalog, in the season of `year`: one
+ * past the highest, from `<year>01` on. The ones that retire left their club
+ * years before, so an id is never handed to another manager.
  */
-export const nextManagerIndex = (managers: readonly AiManager[]): number =>
-	managers.map(({ id }) => Number(id.slice("manager-".length))).reduce(max, 0) +
-	1;
+export const nextManagerIndex = (
+	managers: readonly AiManager[],
+	year: number,
+): number => managers.map(managerIndex).reduce(max, year * 100) + 1;
 
 /** The reputation of a manager: of its seasons, or of its club if none (G4). */
 export const managerReputation = ({ records, start }: AiManager): Reputation =>

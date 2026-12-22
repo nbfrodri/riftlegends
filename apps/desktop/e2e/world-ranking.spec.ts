@@ -91,6 +91,42 @@ test("two closed weeks show world movements that survive reopening", async ({
 		await resume();
 		await ranking.click();
 		await expect.poll(() => table.ariaSnapshot()).toEqual(before);
+		// U4: a row opens the club, whose ranking view fits the window.
+		await table.locator('tr[data-row-id="forge"]').click();
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Forge" }),
+		).toBeVisible();
+		await page.getByRole("radio", { name: "Ranking" }).check({ force: true });
+		const chart = page.getByRole("application", { name: "Place by week" });
+		const list = page.getByRole("list", { name: "Latest series" });
+		for (const [width, height] of sizes) {
+			await page.setViewportSize({ width, height });
+			await expect(chart).toBeInViewport({ ratio: 1 });
+			await expect(list.getByRole("listitem").last()).toBeInViewport({
+				ratio: 1,
+			});
+			await expect
+				.poll(() =>
+					page
+						.getByRole("main")
+						.evaluate((el) => el.scrollWidth <= el.clientWidth),
+				)
+				.toBe(true);
+		}
+		// The week under the pointer wins over the keys, and the virtual display
+		// leaves its pointer in the middle of the screen, over the chart.
+		await page.mouse.move(0, 0);
+		await chart.focus();
+		const readout = page.getByRole("status");
+		await expect(readout).toContainText(/^Place \d+/);
+		const firstWeek = await readout.innerText();
+		await page.keyboard.press("ArrowRight");
+		await expect(readout).toContainText(/^Place \d+/);
+		await expect
+			.poll(() => readout.innerText())
+			.not.toContain(firstWeek.split("\n").at(-1));
+		await page.keyboard.press("ArrowLeft");
+		await expect.poll(() => readout.innerText()).toBe(firstWeek);
 	} finally {
 		await app.close();
 	}

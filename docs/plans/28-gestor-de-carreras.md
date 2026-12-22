@@ -173,7 +173,7 @@ Un dato de `meta`. Sin efecto en la simulación. En la Fase 5 solo oculta y rech
 | Pantalla | Contenido |
 | --- | --- |
 | Nueva carrera | Paso 1: selector de equipo del plan 14 y «Siguiente». Paso 2 «Ajustes de la carrera» (§6): equipo, nombre, Ironman y Despido y cambios de club con su línea, «Volver» y «Empezar» |
-| Cargar | Lista de carreras (L2), «Importar» arriba; «Copias» abre un diálogo con las copias y «Restaurar» |
+| Cargar | Lista de carreras (L2 y L7), «Importar» arriba; «Copias» abre un diálogo con las copias y «Restaurar» |
 
 Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los avisos de error son texto en la fila o un diálogo, nunca insignias.
 

@@ -1,6 +1,7 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
+import { drakePoints } from "../drakes";
 import { earlyFade } from "../early-fade";
 import { spreeBounty } from "../events";
 import { formIn } from "../form";
@@ -30,7 +31,7 @@ import {
 import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
 import { joined, spellsIn } from "../spells";
 import { spikesIn } from "../spikes";
-import { type Lane, type MatchState, soulOf } from "../state";
+import type { Lane, MatchState } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
 import { goldLead } from "./gold";
@@ -38,8 +39,6 @@ import { type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
 
-/** Points of each buff in the contests it helps. Balance constants. */
-const DRAGON_POINTS = 20_000;
 /**
  * Points per rival nexus tower or inhibitor down: once a base is open the
  * side that opened it decides the game, so equal tower trades end with the
@@ -53,7 +52,7 @@ const STRUCTURE_POINTS = 9_000_000;
 const REBUILT_PERCENT = 80;
 /** Share of those points a fight counts for the side that opened the base (#530). */
 const FIGHT_STRUCTURE_PERCENT = 160;
-const SOUL_POINTS = 60_000;
+/** Points of each buff in the contests it helps. Balance constants. */
 const BUFF_POINTS: Record<
 	"herald" | "baron" | "elder",
 	Partial<Record<Contest, number>>
@@ -142,8 +141,9 @@ function strength(
 	// The side that has the rival's base open fights with the map behind it.
 	else if (contest === "fight")
 		add("structures", (points * FIGHT_STRUCTURE_PERCENT) / 100);
-	add("dragons", own.drakes.length * DRAGON_POINTS);
-	if (soulOf(own)) add("soul", SOUL_POINTS);
+	const drakes = drakePoints(state.context.rules.drakes, own.drakes, contest);
+	add("dragons", drakes.dragons);
+	if (drakes.soul > 0) add("soul", drakes.soul);
 	for (const buff of ["herald", "baron", "elder"] as const) {
 		if (own.buffs[buff] > state.minute)
 			add(buff, BUFF_POINTS[buff][contest] ?? 0);

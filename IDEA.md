@@ -51,7 +51,7 @@ Construir un proyecto a largo plazo: subir de nivel competitivo, ganar títulos,
 El jugador es el **manager** del equipo: decide y contrata, también al staff. Controla:
 
 - **Draft**: lo juega él, con sugerencias del assistant coach, o lo delega en el head coach, que draftea con la ayuda del assistant coach. Se elige antes de cada serie.
-- **Staff**: contrata head coach, assistant coach, analistas, coaches por posición y psicólogo; cada uno mejora un sistema (ver §7, *Staff*).
+- **Staff**: contrata head coach, assistant coach, analistas, coaches por posición, psicólogo y director deportivo; cada uno mejora un sistema, salvo el head coach, que mejora tres (ver §7, *Staff*).
 - **Finanzas**: presupuesto de la directiva, sueldos, fichajes y buyouts (ver §7, *Finanzas*).
 - **Estrategia de partida**: plan de juego, prioridades de objetivos, nivel de riesgo.
 - **Plantilla**: titulares, suplentes, academia, fichajes, renovaciones y salidas.
@@ -104,10 +104,12 @@ Inventario basado en DraftSim, que ya validó que estos sistemas funcionan y apo
 - **Analistas:** mejoran el scouting y la lectura del meta.
 - **Coaches por posición:** mejoran el entrenamiento de los jugadores de su línea.
 - **Psicólogo:** moral, temple y resistencia mental.
+- **Director deportivo:** negocia dentro de los límites por operación que le fija el manager y ayuda a estimar el valor de los jugadores ([plan 30](docs/plans/30-finanzas.md)).
 - Con datos reales, el staff de cada equipo sale de Leaguepedia; lo que no se mide (su nivel) se estima y se marca.
-- **Regla de diseño:** cada rol mejora **un solo sistema** y su efecto se ve en el desglose de ese sistema (p. ej. «+3 de preparación por el analista»). Un rol que no cambia nada visible no entra.
+- **Regla de diseño:** cada rol mejora **un solo sistema** y su efecto se ve en el desglose de ese sistema (p. ej. «+3 de preparación por el analista»). La excepción es el head coach, que mejora tres: draft, adaptación entre games y plan de partida. Un rol que no cambia nada visible no entra.
 
 ### Finanzas
+- **Primera versión, sencilla** ([plan 30](docs/plans/30-finanzas.md)): la directiva fija el presupuesto de fichajes y el tope de sueldos. Patrocinadores y demás ingresos se calculan solos. Las primas, las instalaciones y el impuesto de lujo se pueden añadir después; por ahora los topes de cada liga son duros.
 - **Ingresos:** reparto de la liga, patrocinadores (según reputación, región y resultados), premios de torneos, afición y merchandising, y ventas de jugadores (traspasos y buyouts cobrados).
 - **Gastos:** sueldos de jugadores y staff, primas, academia, instalaciones y bootcamps, viajes a internacionales, y traspasos y buyouts pagados.
 - **Contratos:** duración (hasta un split o año concreto), sueldo, primas por títulos y **buyout**. Con contrato en vigor se negocia el traspaso con el club; si se paga el buyout, el club no puede negarse. Al acabar el contrato, agente libre.

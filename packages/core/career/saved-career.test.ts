@@ -202,6 +202,30 @@ describe("a saved career (P5, P6)", () => {
 		expect(check("shoal")).toBeUndefined();
 	});
 
+	it("is not a career of this build with two managers of one id, idle or not", () => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const { state } = game.session();
+		const { career } = state;
+		const [first] = career?.managers ?? [];
+		if (!career || !first) throw new Error("no manager");
+		const check = (id: string, idle: boolean) => {
+			const managers = [
+				...career.managers.map((manager) =>
+					idle && manager === first ? { ...manager, team: null } : manager,
+				),
+				{ ...first, id, team: null },
+			];
+			const saved = saveCareer({ ...state, career: { ...career, managers } });
+			return checkSavedCareer(
+				parseCareer({ content: careerContent(state), ...saved }),
+			);
+		};
+		expect(check("manager-42", true)).toBeDefined();
+		expect(check(first.id, true)).toBeUndefined();
+		expect(check(first.id, false)).toBeUndefined();
+	});
+
 	it("saved before the AI managers, opens with the ones of its seed (#1758)", () => {
 		const game = careerCore();
 		game.send("career.create", forge);

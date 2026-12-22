@@ -97,6 +97,7 @@ describe("SCOPES", () => {
 			scouting: 18,
 			matchDrakes: 19,
 			market: 20,
+			valuation: 21,
 		});
 	});
 });

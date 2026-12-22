@@ -1,6 +1,6 @@
 # Plan 45 — Variedad de eventos de la partida
 
-- **Estado:** aprobado por el usuario (10-12-2026; [decisiones](#9-decisiones-del-usuario-10-12-2026)). Troceado en #1394–#1401. Issue [#1391](https://github.com/nbfrodri/riftlegends/issues/1391).
+- **Estado:** aprobado por el usuario (10-12-2026; [decisiones](#9-decisiones-del-usuario-10-12-2026)). Hechos #1394–#1401; sigue la recalibración, con su orden en el [plan general](00-plan-general.md#orden-de-trabajo). Issue [#1391](https://github.com/nbfrodri/riftlegends/issues/1391).
 - **Fase:** 3.5 (simulación). Amplía el [plan 08](08-simulacion-de-partida.md) y absorbe [#356](https://github.com/nbfrodri/riftlegends/issues/356) y [#1040](https://github.com/nbfrodri/riftlegends/issues/1040).
 - **Depende de:** la cadena `sim:` ya preparada (#1227, #363). El backdoor sigue en su [plan 36](36-backdoor.md) (#917–#919).
 

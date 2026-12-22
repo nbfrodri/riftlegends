@@ -818,7 +818,7 @@ Los efectos temporales indican lado y zona y caducan al terminar el minuto sigui
 | Lista | Desde el desbloqueo, o cuando el segundo de partida alcanza `readyAt`. |
 | En recarga | Al usarla, `readyAt = segundo de uso + recarga efectiva`. |
 
-**Recarga real (#340, #338).** La recarga base sale de `cooldownTime` de CommunityDragon por rango de la definitiva. El rango sube con el nivel del campeón (niveles **6, 11 y 16**, #338). La aceleración de habilidad (`haste`) viene de los objetos (#338) y se aplica en entero: `recarga efectiva = round(base × 100 / (100 + haste))`, mitad hacia par, en segundos. Una subida de rango o de objetos solo cambia los usos futuros.
+**Recarga real (#340, #338).** La recarga base sale de `cooldownTime` de CommunityDragon por rango de la definitiva. El rango sube con el nivel del campeón (niveles **6, 11 y 16**, #338). La aceleración de habilidad (`haste`) viene de los objetos (#338) y se aplica en entero: `recarga efectiva = round(base × 100 / (100 + haste))`, mitad hacia par, en segundos. Una subida de rango o de objetos solo cambia los usos futuros. Un dragón hextech sí acorta lo que falta de las recargas de su lado ([#911](35-objetivos-del-parche.md#tipos-de-dragón)).
 
 | Campeón | Recarga base por rango (s) | Con 40 de aceleración (rango 1) |
 | --- | --- | ---: |
@@ -1092,7 +1092,7 @@ La vieja ventaja de `fightPushAt` desaparece del perfil; su efecto lo dan las mu
 
 ##### Implementada (#530, 26-11-2026)
 
-- La ventana vive en `MatchState.window` (`conversion-window.ts`) y cada intento es un paso del bucle del minuto (`contests/conversion.ts`, ID 46, flujo `(…, minuto, 46, segundo)`) que entra en el orden (segundo, ID). Un intento nunca empieza antes de un hecho ya contado del minuto.
+- La ventana vive en `MatchState.window` (`conversion-window.ts`) y cada intento es un paso del bucle del minuto (`contests/conversion.ts`, ID 46, flujo `(…, minuto, 46, segundo)`) que entra en el orden (segundo, ID). Un intento nunca empieza antes de un hecho ya contado del minuto: si uno lo retrasa, se resuelve en su nuevo segundo, por orden (#911).
 - Tiempos y probabilidades en `rules.conversion` (coste por cosa, decisión de ir, nexo; el retraso sale de los pro desde #1396): tiempos por cosa (torre 11 s, inhibidor y nexo 9 s, dragón 11 s, heraldo 9 s, barón y elder 14 s), decisión de ir según la ventaja (1 vivo más 60 %, 2 vivos 90 %, 3 o más siempre) y el nexo solo con el rival en 2 vivos o menos y desde el minuto 21.
 - Un empuje normal ya no se lleva el nexo salvo con una probabilidad mínima que crece pasado el minuto 30 (válvula contra partidas eternas). Para que K19 se cumpla las tomas ocurren sobre todo en ventana: empuje 2.200, inhibidor al 58 %, barón y elder sin pelea con 25 % por minuto y la pelea cuenta el 160 % de los puntos de estructura del rival abierto.
 - Economía retocada para K4, K7 y K16: `passive` 1.230, torre 1.600, inhibidor 500, barón 1.100. `SIM_VERSION` 18.
@@ -2195,6 +2195,42 @@ Las carreras guardadas reciben `rules.plays` con el esquema v19. El orden de los
 | K11 dragones, mediana | 3 a 6 | 5 y 5 | 5 y 5 | 5 y 5 |
 
 Ninguna banda con test sale. En el informe, K9 tempo contra escalado, que no tiene test, baja en el bloque 0 de 0,00 a −0,17 pp (mínimo 0): una partida neta de 600. Entran cuatro medidas que estaban en su borde: K6 participación del top y K42 CS del jungla (bloque 4.000, real y campeones reales) y K6 bajas del jungla y del jungla asesino (bloque 8.000, control y campeones reales). `core-slow` pasa sin cambiar el tope de fallos esperados (22).
+
+### Efectos de los dragones y Venganza (#911, #912)
+
+E23, 22-12-2026, `SIM_VERSION` **71**. Reglas, tabla de puntos y medidas de la aceleración en el [plan 35](35-objetivos-del-parche.md#tipos-de-dragón).
+
+| Cambio | Antes | Ahora |
+| --- | --- | --- |
+| Puntos de un dragón | 20.000 en cada una de las cinco disputas | Los mismos 100.000, repartidos según su tipo (`rules.drakes`) |
+| Puntos del alma | 60.000 en cada disputa | Los mismos 300.000, según su tipo |
+| Dragón hextech | Como los demás | 5 de aceleración a las definitivas de su lado (el 91 % de su valor) y 8.870 puntos en asedio |
+| Definitiva en recarga al caer un hextech | Sin cambios | Se acorta lo que falta, en proporción a la aceleración con la que se usó. Un objeto comprado después no cuenta |
+| Venganza del dragón | No existía | −20.000 por cada dragón que ya tiene el lado, solo al disputar el dragón elemental, también cuando va a por él quien ganó una pelea |
+| Intento de conversión retrasado por un hecho ya contado | Se resolvía en su segundo antiguo, así que sus efectos contaban antes de tiempo | Espera a su nuevo segundo, por orden con las demás disputas |
+
+Las carreras guardadas reciben `rules.drakes` con el esquema v20. Sin tiradas nuevas.
+
+**Calibración** (pool real, 4.000 partidas por bloque; E22 y E23):
+
+| Medida | Límite | Bloque 0 | Bloque 4.000 | Bloque 8.000 |
+| --- | --- | --- | --- | --- |
+| K35 partidas con alma (%) | 47,8 ± 8 | 45,4 y 45,5 | 44,4 y 44,2 | 45,4 y 45,5 |
+| K35 partidas con anciano (%) | 9,1 ± 8 | 15,4 y 15,7 | 14,9 y 14,3 | 16,2 y 15,9 |
+| K36 tipo de alma más lejos de la media (pp, unas 300 almas por tipo) | 6 | 3,1 | 4,2 | 3,6 |
+
+**K36 en los tests:** 10.000 partidas de equipos iguales del pool de control, más de 600 almas por tipo. En 12.000 partidas de ese pool, la media de los seis tipos es el 65,8 % de victorias: infernal 66,8, montaña 65,7, océano 63,8, nube 63,6, hextech 67,4 y químtech 67,3.
+
+En el informe cambian de lado cuatro medidas que ya estaban en su borde:
+
+- **Salen:** K42 CS del jungla (bloque 4.000, control: 6,69 con el mínimo en 6,69) y K73 muertes en ganks de un laner móvil (bloque 8.000, real: 0,93 con el máximo en 0,93). En E22 ya fallaban en los otros dos bloques.
+- **Entran:** K19 barón con más vivos (bloque 4.000, control) y K73 muertes del support melee (bloque 0, real).
+
+**Fallos esperados:** el tope sigue en 22. Vuelve a pasar K73 de los supports y K31 pasa a fallo esperado hasta #1916. K19 del barón en control sigue hasta #1869: 51,76 % en las 4.000 partidas del test (mínimo 51,78) y 51,59 % en 12.000.
+
+**Rendimiento:** simular una partida del pool real cuesta entre un 0,6 y un 1,5 % más de CPU que en E22 (máximo 2 %).
+
+**K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Queda como fallo esperado hasta [#1916](https://github.com/nbfrodri/riftlegends/issues/1916) (usuario, 22-12); su máximo (5 pp) se sigue exigiendo.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

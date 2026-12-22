@@ -20,12 +20,16 @@ export const namedKind = (
 
 /**
  * The name of an event (#1274): a tower says its tier and lane («Outer Top
- * tower», «Nexus tower») and an inhibitor its lane; the rest, their kind.
+ * tower», «Nexus tower»), an inhibitor its lane and a dragon its type (#911);
+ * the rest, their kind.
  */
 export function EventTitle({
 	event,
 }: {
-	event: Pick<MatchEvent, "kind" | "zone" | "tier" | "side" | "initiator">;
+	event: Pick<
+		MatchEvent,
+		"kind" | "zone" | "tier" | "side" | "initiator" | "drake"
+	>;
 }) {
 	const { t } = useTranslation();
 	const lane = LANES[event.zone];
@@ -38,5 +42,7 @@ export function EventTitle({
 	}
 	if (event.kind === "inhibitor" && lane)
 		return t("draft.match.structure.inhibitor", { lane });
+	if (event.kind === "dragon" && event.drake)
+		return t(`draft.match.drake.title.${event.drake}`);
 	return t(`draft.match.kind.${namedKind(event)}`);
 }

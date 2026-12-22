@@ -1,6 +1,6 @@
 # Plan 52: clubes de la IA que gestionan como el usuario
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Principio pedido por el usuario el 16-12.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Hechos #1758, #1760 y #1604. Principio pedido por el usuario el 16-12.
 - **Fase:** 6 (manager de la IA, despidos, relevos, mercado, renovaciones, staff y presupuesto) y 7 (ojeadores, esconder pockets en los scrims y lo que recuerdan los jugadores). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - **Depende de:** carrera, despido y ofertas ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059), [#1101](https://github.com/nbfrodri/riftlegends/issues/1101), [#1604](https://github.com/nbfrodri/riftlegends/issues/1604)), decisiones de los jugadores y ventanas ([plan 17](17-decisiones-de-jugadores.md)), finanzas ([plan 30](30-finanzas.md)), staff ([plan 29](29-staff.md)), regens y staff nuevo ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685)), personalidad ([#1697](https://github.com/nbfrodri/riftlegends/pull/1697)), roles ([#1699](https://github.com/nbfrodri/riftlegends/pull/1699)), scouting ([plan 19](19-scouting.md)), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)) y moral ([plan 21](21-moral-y-quimica.md)).
 - **Ya decidido y no se reabre:** la IA de draft de cada equipo sale de su head coach, sin dificultad que elegir (21-11, plan 29); mercado vivo en el que la IA ficha, vende, paga buyouts y renueva (23-11, plan 17); la IA cumple los mismos límites de dinero (plan 30, L5); los scrims entre clubes de la IA solo aplican sus efectos (plan 20, P3); las decisiones de la IA traen desglose (pilar 2, [AGENTS.md](../../AGENTS.md#reglas-del-núcleo-packagescore)).
@@ -84,8 +84,8 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| J1 | **Factor «conoce al manager»:** con 2 o más temporadas juntos, la oferta del club de ese manager da más utilidad que la misma oferta de otro club; con menos, igual (fast-check) | Juntos en dos clubes distintos: cuentan las temporadas sumadas |
-| J2 | El factor sale en el desglose con su línea y lo pesa la personalidad como los demás; nunca cambia por sí solo la decisión de un Leal de quedarse en su club sin oferta | Leal con contrato y su antiguo manager sin ofrecerle nada |
+| J1 | **«Conoce al manager»**, por confianza (decisión del 22-12; antes, por temporadas juntos): es G7 de la [ampliación del plan 21](21-quimica-con-staff-y-manager.md) y lo cierra #1777 | Los de G7 |
+| J2 | Sale como una línea dentro de `loyalty` y lo pesa la personalidad con ese factor; nunca cambia por sí solo la decisión de un Leal de quedarse en su club sin oferta | Leal con contrato y su antiguo manager sin ofrecerle nada |
 | J3 | Nadie sigue al manager solo: sin oferta de su nuevo club, ningún jugador cambia de club ni pide salir por su marcha | Manager despedido a mitad de temporada |
 | J4 | Cuando el manager se va, sus jugadores reciben un motivo de moral de una vez, más fuerte con más temporadas juntos | Jugador fichado esa misma temporada: motivo mínimo |
 
@@ -137,9 +137,9 @@ Revisados los planes 14, 16 (curvas y la ampliación de regens, #1685), 17 (con 
 | 21 | Director deportivo e instrucciones | 30 | **No** (vacío en los clubes reales y nadie lo contrata) | — |
 | 22 | Contratar y despedir staff | 29 (ampliación sin escribir) | **No** (#1685 crea staff nuevo, pero nadie lo contrata) | — |
 | 23 | Despido del manager por la directiva | 14, #1604 | **Sí** ([§4.4](#44-despido-de-managers-de-la-ia-1604)) | — |
-| 24 | Aceptar el banquillo de otro club | 14 | **No** | Relevo pendiente (#1761) |
+| 24 | Aceptar el banquillo de otro club | 14 | **Sí** ([§4.5](#45-relevo-cuando-el-usuario-cambia-de-club)) | — |
 
-La IA toma 12 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 3 pendientes.
+La IA toma 13 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 2 pendientes.
 
 ## 4. Diseño
 
@@ -201,7 +201,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 
 ### 4.5 Relevo cuando el usuario cambia de club
 
-Hoy C3 del plan 14 (#1101) solo devuelve el club anterior a la IA. Con managers de la IA:
+Cada club sin manager contrata a otro. Así funciona:
 
 1. **El club que el usuario deja** (porque acepta otra oferta o lo despiden) abre su vacante. Si de ahí sale una oferta para el usuario (O12), espera a que caduque o se rechace; mientras tanto decide su head coach con el perfil Estable.
 2. **Contrata a un manager** de la bolsa de managers sin club: los despedidos (§4.4), los que el usuario desplazó (punto 4) y los que se quedaron sin club. Elige al de más reputación cuya reputación llega al nivel del club, con la misma regla `maxOfferLevel` que decide qué clubes ofrecen banquillo al usuario; empate por id. Si nadie llega, se genera uno ([§4.2](#42-manager-de-la-ia-y-su-perfil)) con la reputación de ese nivel. Hecho: `career.managerHired { team, manager }`.
@@ -210,11 +210,21 @@ Hoy C3 del plan 14 (#1101) solo devuelve el club anterior a la IA. Con managers 
 5. **El club cuyo manager de la IA es despedido** sigue los mismos pasos 1 a 3.
 6. **Lo ve el usuario:** aviso en Inicio si es su antiguo club o un club de su liga; la ficha del club muestra al manager nuevo; su trayectoria guarda el paso.
 7. **Los jugadores que dejó atrás** lo recuerdan ([P3](#8-decisiones-del-usuario-16-12-2026)), sin que nadie le siga solo:
-   - **Factor «conoce al manager»** en las decisiones del [plan 17](17-decisiones-de-jugadores.md): con 2 o más temporadas juntos en un club, la oferta del club de ese manager suma en su utilidad, con su línea en el desglose («A favor: ya jugó con él»). Vale para cualquier manager, del usuario o de la IA, y la personalidad lo pesa como los demás factores.
+   - **«Conoce al manager»** en las decisiones del [plan 17](17-decisiones-de-jugadores.md): si la confianza que recuerda en ese manager es «Buena» o mejor, su oferta suma una línea dentro de `loyalty` ([ampliación del plan 21](21-quimica-con-staff-y-manager.md), G7). Vale para cualquier manager, del usuario o de la IA. Decisión del 22-12: sustituye al factor propio por temporadas juntos; es un solo efecto, nunca los dos.
    - **Motivo de moral de una vez** cuando el manager se va ([plan 21](21-moral-y-quimica.md)), más fuerte cuantas más temporadas juntos; decae como los demás motivos.
    - El Leal sigue leal al club, como dice el plan 49: el factor no le hace pedir salir.
 
-La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas se retira, en el paso de retiradas de #1685 (H1).
+La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas se retira (H4).
+
+**Hecho en #1761** (`career/succession.ts`), sin migración. Falta el punto 7 (#1764, #1767) y lo que ve el usuario (punto 6, #1762).
+
+- **Qué club contrata:** el que no tiene manager, no es del usuario y no tiene una oferta abierta para él. Sale del estado en cada comando, así que una oferta caducada, rechazada o descartada, o el cierre de la temporada, libera la vacante en ese mismo bloque. Con varias vacantes elige antes el club más fuerte.
+- **Quién no vuelve:** un club no contrata al manager que acaba de despedir. No se guarda: al reabrir se lee del hecho `career.managerLeft`.
+- **Confianza:** el manager nuevo solo responde de los veredictos posteriores a su llegada. Los anteriores siguen en el club. Al reabrir se separan con el hecho `career.managerHired` o, en las carreras anteriores a #1761, con `career.offerAccepted`.
+- **Ofertas de pretemporada:** se sortean con los clubes ordenados por id, para que el orden de los equipos no cambie quién contrata.
+- **Retirada:** al abrir la pretemporada, después de contratar. Cuenta las pretemporadas desde la temporada en que perdió su último club, sin campo propio. Sale del catálogo.
+- **Ids:** los managers nuevos llevan el año (`manager-202701`), para que el id de un retirado no se repita.
+- **Carreras anteriores:** al abrirlas, el manager que seguía en el club del usuario pasa a la bolsa. Los clubes sin manager contratan con el siguiente comando de la temporada, o al responder a una oferta o abrir la pretemporada. Asignar staff no los cubre.
 
 ### 4.6 Coste y presupuesto de CPU
 
@@ -245,7 +255,7 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 | Hecho | Campos |
 | --- | --- |
 | `career.managerHired` | `team`, `manager` |
-| `career.managerLeft` | `team`, `manager`, `reason` (`sacked`, `replaced`, `retired`) |
+| `career.managerLeft` | `team` (no en `retired`: ya no tenía club), `manager`, `reason` (`sacked`, `replaced`, `retired`) |
 | `career.vacancyOpened` | `team` (ya existe) |
 
 - Estado: catálogo `managers` de la carrera (id, nick, nacionalidad, perfil, reputación base) y el club de cada uno, plegado de los hechos. Unos 60 managers más la bolsa: pocos KB.
@@ -257,7 +267,7 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 - **Generación:** flujo `managers` (ámbito 16) por semilla y año de la temporada, índice y club; perfil sin señal, nacionalidad de los jugadores de la liga del club y nick de `core/identity` (N1, N2), que reutilizarán los regens ([#1690](https://github.com/nbfrodri/riftlegends/issues/1690)). Hasta que #1690 fije el reparto local, la nacionalidad incluye a los importados de la liga.
 - **Migración:** el fichero solo sube de esquema; el núcleo genera los managers al abrir una carrera sin ellos, con la semilla de su temporada en curso, y los guarda con el siguiente comando. Los hechos no cambian.
 - **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Aún no lo usa ninguna decisión: llegan con #1763 y #1765.
-**Hecho en #1604.** El manager despedido queda en el catálogo con `team: null`. El esquema v16 ya admite managers sin club y ofertas de vacantes. No hace falta migración. El relevo y el desplazamiento del manager al aceptar una oferta de pretemporada quedan para #1761 (H1, H2).
+**Hecho en #1604.** El manager despedido queda en el catálogo con `team: null`. El esquema v16 ya admite managers sin club y ofertas de vacantes. No hace falta migración.
 
 ## 5. Troceado
 
@@ -269,11 +279,11 @@ Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó pa
 | 2 | [#1760](https://github.com/nbfrodri/riftlegends/issues/1760) `feat(career)`: board checks trust at each split verdict, for the user and the AI | D2–D5, K6 | 6 | No | 1 |
 | 3 | [#1604](https://github.com/nbfrodri/riftlegends/issues/1604) `feat(career)`: AI managers can be sacked mid-season and open vacancies | D3, D6 | 6 | No | 1, 2, #1101 |
 | 4 | [#1761](https://github.com/nbfrodri/riftlegends/issues/1761) `feat(career)`: a new AI manager takes over the club the user leaves | H1–H4, D1 | 6 | No | 1, 3, #1101 |
-| 5 | [#1762](https://github.com/nbfrodri/riftlegends/issues/1762) `feat(desktop)`: AI manager on the club page and takeover notices in Inicio | V1, V3, V4 | 6 | No | 1, 4 |
-| 6 | [#1763](https://github.com/nbfrodri/riftlegends/issues/1763) `feat(core)`: AI clubs renew, release and answer requests with their manager's profile | K1–K3, V2 | 6 | No | 1, #1616–#1620 |
-| 7 | [#1764](https://github.com/nbfrodri/riftlegends/issues/1764) `feat(core)`: knows-the-manager factor in player decisions | J1–J3 | 6 | No | 1, #1616 |
+| 5 | [#1762](https://github.com/nbfrodri/riftlegends/issues/1762) `feat(desktop)`: AI manager on the club page and takeover notices in Inicio | V1, V3, V4 | 6 | No | 1, 4, #1104 |
+| 6 | [#1763](https://github.com/nbfrodri/riftlegends/issues/1763) `feat(core)`: AI clubs renew, release and answer requests with their manager's profile | K1–K3, V2 (el dato; la vista, en #1888) | 6 | No | 1, #1616–#1619, #1882, #1883 |
+| 7 | [#1764](https://github.com/nbfrodri/riftlegends/issues/1764) `feat(core)`: knows-the-manager factor in player decisions | Ninguno propio: J1–J3 los cierra #1777 (22-12) | 6 | No | — |
 | 8 | [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) `feat(core)`: AI clubs ask the board for more and hire staff and a sporting director | K4, K5, B3 | 6 | **Sí** (cambia el head coach) | 1, #1612, #1621 |
-| 9 | [#1766](https://github.com/nbfrodri/riftlegends/issues/1766) `test(calibration)`: AI manager sackings, profiles and CPU over 10 seasons | B1, B2, R1, R2 | 6 | No | 2, 3, 4, 6, 8 |
+| 9 | [#1766](https://github.com/nbfrodri/riftlegends/issues/1766) `test(calibration)`: AI manager sackings, profiles and CPU over 10 seasons | B1, B2, R1, R2 | 6 | No | 2, 3, 4, 6, 8, #1742; se repite tras #1693 |
 | 10 | [#1767](https://github.com/nbfrodri/riftlegends/issues/1767) `morale`: one-off reason when the manager leaves | J4 | 7 | No | 1, 4, #1649 |
 | 11 | [#1768](https://github.com/nbfrodri/riftlegends/issues/1768) `scouting`: AI scouting assignments by manager profile | K7 | 7 | No | 1, #1640 |
 | 12 | [#1769](https://github.com/nbfrodri/riftlegends/issues/1769) `sim`: AI clubs hide pockets in scrims before an official series | K8 | 7 | **Sí** (cadena `sim:`) | #1646 |
@@ -290,13 +300,13 @@ Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó pa
 ## 7. Qué cambia en otros planes
 
 - [Plan 14](14-carrera.md): D7 cambia (la confianza se mira en cada veredicto de split, [P2](#8-decisiones-del-usuario-16-12-2026)), ya escrito en su §6; C3 pasa a «el club anterior contrata un manager de la IA» (§4.5); #1604 sigue §4.4.
-- [Plan 17](17-decisiones-de-jugadores.md): M1 lee el perfil; la IA renueva, rescinde y responde peticiones (K1–K3); factor nuevo «conoce al manager» (J1–J3).
+- [Plan 17](17-decisiones-de-jugadores.md): M1 lee el perfil; la IA renueva, rescinde y responde peticiones (K1–K3); «Conoce al manager» es una línea de `loyalty` (J1–J3).
 - [Plan 21](21-moral-y-quimica.md): motivo de moral de una vez cuando se va el manager (J4).
 - [Plan 19](19-scouting.md): I1 suma el ojeador de la IA en su región.
 - [Plan 20](20-entrenamiento-y-scrims.md): la IA esconde pockets (§4.3).
 - [Plan 29](29-staff.md): la ampliación de contratación usa la misma función para el usuario y la IA.
 - [Plan 30](30-finanzas.md): la IA pide más (A1) y contrata director.
-- Plan 49 (#1697): «Despido del manager», en los efectos por personalidad, sigue valiendo (el Leal es leal al club); el factor «conoce al manager» es aparte (P3).
+- Plan 49 (#1697): «Despido del manager», en los efectos por personalidad, sigue valiendo (el Leal es leal al club); «Conoce al manager» va dentro de `loyalty`, por confianza (P3).
 
 ## 8. Decisiones del usuario (16-12-2026)
 
@@ -304,4 +314,4 @@ Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó pa
 | --- | --- | --- |
 | P1 | ¿Quiénes son los managers de la IA? | **Generados:** nombre, nacionalidad y perfil por semilla; se ven en la ficha del club |
 | P2 | ¿Cuándo mira la directiva la confianza? | **En cada veredicto de split, para todos**, usuario e IA. Cambia D7 del 05-12 (antes, al final de la temporada). Se mantiene: nunca en el primer año del usuario ni por un fallo aislado. Permite vacantes y ofertas a mitad de temporada (#1604) |
-| P3 | ¿Qué recuerdan los jugadores del manager que se va? | **Factor «conoce al manager»** en sus decisiones (plan 17) y un **motivo de moral de una vez** cuando se va; nadie le sigue solo |
+| P3 | ¿Qué recuerdan los jugadores del manager que se va? | **Factor «conoce al manager»** en sus decisiones (plan 17) y un **motivo de moral de una vez** cuando se va; nadie le sigue solo. Desde el 22-12, «conoce al manager» no es un factor propio: va por confianza dentro de `loyalty` |

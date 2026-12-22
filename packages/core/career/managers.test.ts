@@ -96,7 +96,7 @@ describe("managers from the seed (G2)", () => {
 			seed: season.seed,
 			year: season.year,
 			team: "shoal",
-			index: nextManagerIndex(state.managers),
+			index: nextManagerIndex(state.managers, season.year),
 			teams: teamsOf(state),
 			content: state.content,
 			taken,
@@ -104,7 +104,7 @@ describe("managers from the seed (G2)", () => {
 		const fresh = generateManager(takeover);
 		expect(fresh).toEqual(generateManager(takeover));
 		expect(fresh).toMatchObject({
-			id: `manager-${state.managers.length + 1}`,
+			id: "manager-202601",
 			team: "shoal",
 			since: 2026,
 		});
@@ -114,13 +114,14 @@ describe("managers from the seed (G2)", () => {
 });
 
 describe("the id of a new manager", () => {
-	it("is one past the highest, even when an earlier one left the catalog", () => {
+	it("starts with the season's year and goes one past the highest", () => {
 		const { managers } = career(3);
-		const [, second, ...rest] = managers;
-		expect(nextManagerIndex(managers)).toBe(managers.length + 1);
-		expect(nextManagerIndex(rest)).toBe(managers.length + 1);
-		expect(nextManagerIndex(second ? [second] : [])).toBe(3);
-		expect(nextManagerIndex([])).toBe(1);
+		const [first] = managers;
+		if (!first) throw new Error("no manager");
+		expect(nextManagerIndex(managers, 2027)).toBe(202701);
+		const later = [{ ...first, id: "manager-202704" }, ...managers];
+		expect(nextManagerIndex(later, 2027)).toBe(202705);
+		expect(nextManagerIndex(later, 2030)).toBe(203001);
 	});
 });
 
