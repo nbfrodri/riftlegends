@@ -110,11 +110,12 @@ describe("#1567 · gank victims", () => {
 		event: 0,
 		kill,
 	});
+	// Half a point is over three standard errors of these draws.
 	const victims = (
 		lane: "top" | "mid" | "bot",
 		alive: readonly Role[] = ROLES,
 	) =>
-		Array.from({ length: DRAWS }, (_, kill) =>
+		Array.from({ length: 5 * DRAWS }, (_, kill) =>
 			gankVictim(state(), "blue", lane, slot(kill), alive),
 		);
 

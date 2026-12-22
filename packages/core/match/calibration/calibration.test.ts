@@ -18,6 +18,7 @@ import {
 } from "./champion-deaths";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
+import { killerFit } from "./killer-fit";
 import { matchupProbes } from "./knowledge";
 import { lanePressureProbes } from "./lane-pressure";
 import { leadSample } from "./leads";
@@ -578,6 +579,33 @@ describe.each(POOLS)(
 				"holds",
 			);
 		});
+
+		// #1927: the weights of `attribution/weights.ts` give back the pros' table.
+		// They are fitted on the real pool, on other seeds than these.
+		if (pool === "real")
+			describe("who takes the next kill, as the pros (4,000 games)", () => {
+				const fit = lazy(() => killerFit(big()));
+
+				test.each([1, 2, 3, 4, 5, 6, 7])(
+					"a player with %i kills (7, or more) against one with none",
+					(count) => {
+						const line = fit().kills[count];
+						expect(line?.sim).toBeGreaterThanOrEqual(line?.min ?? Infinity);
+						expect(line?.sim).toBeLessThanOrEqual(line?.max ?? 0);
+					},
+					600_000,
+				);
+
+				test.each([...ROLES.entries()])(
+					"the share of the kills of role %i (%s)",
+					(at) => {
+						const line = fit().shares[at];
+						expect(line?.sim).toBeGreaterThanOrEqual(line?.min ?? Infinity);
+						expect(line?.sim).toBeLessThanOrEqual(line?.max ?? 0);
+					},
+					600_000,
+				);
+			});
 
 		// K62–K71 (plan 45, E1 to E6, #1395 to #1400): ganks, lanes and grubs
 		// on a variable calendar, hunts and sieges from 14:00, dives, invades, roams, against the

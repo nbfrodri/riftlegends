@@ -12,6 +12,17 @@ export const PRO_KILLERS = {
 	share: (role: Role) => timelines.kills.weights.shares[role] / 100,
 };
 
+/**
+ * The pros' own noise: the standard error of each value over 1,000 resamples of
+ * their 1,721 games. A played value is as good as the pros' within 2.5 of them;
+ * it was fixed before the fit (#1927).
+ */
+const PRO_ERROR = {
+	kills: [0, 18.8, 25.9, 33.5, 39.5, 53, 72.3, 69],
+	share: { top: 0.21, jungle: 0.24, mid: 0.23, bot: 0.26, support: 0.11 },
+} as const;
+const ERRORS = 2.5;
+
 /** Who took each kill of a played game, in the order they fell, for `killerWeights`. */
 export function takersOf(
 	context: MatchState["context"],
@@ -41,12 +52,20 @@ export function takersOf(
  */
 export function killerFit(games: readonly { readonly takers: KillTakers }[]) {
 	const got = killerWeights(games.map((g) => g.takers));
-	const line = (name: string, sim: number, pro: number, used: number) => ({
+	const line = (
+		name: string,
+		sim: number,
+		pro: number,
+		used: number,
+		error: number,
+	) => ({
 		name,
 		sim,
 		pro,
 		used,
 		next: (used * pro) / sim,
+		min: pro - ERRORS * error,
+		max: pro + ERRORS * error,
 	});
 	return {
 		kills: KILLS_SO_FAR.map((used, i) =>
@@ -55,6 +74,7 @@ export function killerFit(games: readonly { readonly takers: KillTakers }[]) {
 				got.kills[i] ?? 0,
 				PRO_KILLERS.kills[i] ?? 0,
 				used,
+				PRO_ERROR.kills[i] ?? 0,
 			),
 		),
 		shares: ROLES.map((role) =>
@@ -63,6 +83,7 @@ export function killerFit(games: readonly { readonly takers: KillTakers }[]) {
 				got.shares[role] * 100,
 				PRO_KILLERS.share(role),
 				ROLE_FORM[role],
+				PRO_ERROR.share[role],
 			),
 		),
 	};
