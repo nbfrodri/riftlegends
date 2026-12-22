@@ -18,6 +18,7 @@ import {
 	struggledIn,
 	struggles,
 } from "../mental-players";
+import { phaseOf } from "../phase";
 import { gameSecond } from "../player-state";
 import {
 	downOf,
@@ -67,19 +68,6 @@ const RISK_SCALE = { safe: 18_000, balanced: 10_000, risky: 2000 } as const;
 const AGGRESSION_SCALE = 28;
 const SPREE_POINTS = 500;
 const XP_POINTS = 20;
-export const MID_GAME = 14;
-const LATE_GAME = 26;
-
-/**
- * The phase of the minute being played, on the clock of the game: simulation
- * minute 1 is played from 0:00, so the mid game starts at 14:00 in minute 15
- * and the late one at 26:00 in minute 27 (#1905).
- */
-export const phaseOf = ({ minute }: Pick<MatchState, "minute">) => {
-	const elapsed = minute - 1;
-	return elapsed < MID_GAME ? "early" : elapsed < LATE_GAME ? "mid" : "late";
-};
-
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function strength(
 	state: MatchState,

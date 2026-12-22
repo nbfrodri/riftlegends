@@ -12,7 +12,7 @@ import {
 	planPoints,
 } from "./composition/plans";
 import { roll } from "./contests/contest";
-import { phaseOf } from "./contests/edge";
+import { phaseOf } from "./phase";
 import type { MatchState } from "./state";
 
 // How the game plans of both teams enter a game (plan 08, #355): they move how
