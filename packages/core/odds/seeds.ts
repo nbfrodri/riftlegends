@@ -3,8 +3,10 @@ import { deriveSeed, idWords } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 
 /**
- * Series or games simulated by one estimate. The sampling error, 4.6 points at
- * worst, stays under half of the analyst's narrowest range (plan 37, W5).
+ * Series or games simulated by one estimate. One standard error, 4.6 points at
+ * worst (at 50 %), stays under half of the analyst's narrowest range (plan 37,
+ * W5). It is not a bound: 95 % of the even series fall within 9 points, and
+ * about 27 % miss by more than 5.
  */
 export const ODDS_SAMPLES = 120;
 

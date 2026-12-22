@@ -1,11 +1,13 @@
-import type { AiOfTeam } from "@rift-legends/contracts";
+import type { AiOfTeam, TeamStrategy } from "@rift-legends/contracts";
 import { aiStep } from "../draft/ai-step";
 import {
 	type SeriesConfig,
 	type SeriesState,
+	seriesCommands,
 	WINS_NEEDED,
 } from "../draft/series";
 import { priorityTeam } from "../draft/sides";
+import type { Outcome } from "../server/dispatcher";
 import { ODDS_SAMPLES, type OddsMoment, oddsSeeds } from "./seeds";
 
 /** The games one estimate can simulate at most: every series a whole Bo5 (W6). */
@@ -30,14 +32,12 @@ export interface Odds {
 
 type OnSeries = SeriesState & { readonly config: SeriesConfig };
 
-/** The series in play, with the coach on each side the user plays. */
-function coached(state: SeriesState): OnSeries {
+function inPlay(state: SeriesState): OnSeries {
 	const { config } = state;
 	if (!config || state.phase === "over") {
 		throw new RangeError("There is no series on to estimate");
 	}
-	const coachOf = (index: 0 | 1): AiOfTeam => config.ai?.[index] ?? "coach";
-	return { ...state, config: { ...config, ai: [coachOf(0), coachOf(1)] } };
+	return { ...state, config };
 }
 
 const reseed = (state: OnSeries, seed: number): OnSeries => ({
@@ -45,16 +45,31 @@ const reseed = (state: OnSeries, seed: number): OnSeries => ({
 	config: { ...state.config, seed },
 });
 
-/** The current game back at its first side choice, whose priority `seed` may draw. */
+/**
+ * The current game back at its first side choice, whose priority `seed` may
+ * draw, with the coach on each side the user plays.
+ */
 function undrafted(state: OnSeries, seed: number): OnSeries {
-	const reseeded = reseed(state, seed);
+	const coachOf = (index: 0 | 1): AiOfTeam =>
+		state.config.ai?.[index] ?? "coach";
+	const config = {
+		...state.config,
+		seed,
+		ai: [coachOf(0), coachOf(1)] as const,
+	};
 	return {
-		...reseeded,
+		...state,
+		config,
 		phase: "side",
-		chooser: priorityTeam(reseeded.config, state.outcomes),
+		chooser: priorityTeam(config, state.outcomes),
 		choices: [],
 		draft: null,
 	};
+}
+
+function accepted(step: Outcome<SeriesState>): SeriesState {
+	if (!step.ok) throw new Error(`Sample rejected: ${step.error.code}`);
+	return step.state;
 }
 
 /** Plays until the series or its current game ends, the AI on both sides. */
@@ -64,9 +79,7 @@ function playOut(start: SeriesState, until: "series" | "game"): SeriesState {
 		state.phase !== "over" &&
 		(until === "series" || state.game === start.game)
 	) {
-		const step = aiStep(state);
-		if (!step.ok) throw new Error(`Sample rejected: ${step.error.code}`);
-		state = step.state;
+		state = accepted(aiStep(state));
 	}
 	return state;
 }
@@ -76,18 +89,16 @@ const addWin = ([first, second]: Wins, firstWon: boolean): Wins =>
 
 /** Simulates the samples and gives the running odds after each one. */
 function* sample(
-	state: SeriesState,
-	series: string,
-	moment: OddsMoment,
+	start: OnSeries,
+	key: { readonly series: string; readonly moment: OddsMoment },
 	until: "series" | "game",
+	play: (seed: number) => SeriesState,
 ): Generator<Odds, void> {
-	const start = coached(state);
 	const { config, game, outcomes } = start;
 	const [first] = config.teams;
-	const from = moment === "beforeDraft" ? undrafted : reseed;
 	let odds: Odds = { samples: 0, games: 0, series: [0, 0], game: [0, 0] };
-	for (const seed of oddsSeeds({ series, game, moment })) {
-		const end = playOut(from(start, seed), until);
+	for (const seed of oddsSeeds({ ...key, game })) {
+		const end = play(seed);
 		odds = {
 			samples: odds.samples + 1,
 			games: odds.games + end.outcomes.length - outcomes.length,
@@ -101,6 +112,18 @@ function* sample(
 	}
 }
 
+/** New drafts of the current game by the AI, played until `until` ends. */
+function sampleDrafts(
+	state: SeriesState,
+	series: string,
+	until: "series" | "game",
+) {
+	const start = inPlay(state);
+	return sample(start, { series, moment: "beforeDraft" }, until, (seed) =>
+		playOut(undrafted(start, seed), until),
+	);
+}
+
 /**
  * The odds of winning a series (plan 37), from the start of its current game
  * on: the AI drafts for both teams. `state` is the series as its mode starts
@@ -109,22 +132,39 @@ function* sample(
  * or let other work in between two of them.
  */
 export const seriesOdds = (state: SeriesState, series: string) =>
-	sample(state, series, "beforeDraft", "series");
+	sampleDrafts(state, series, "series");
 
 /**
  * The odds of winning the current game: with new drafts of the AI, or with the
- * draft both teams have finished. For game 1, `beforeDraft` repeats the `game`
- * of `seriesOdds`, sample by sample.
+ * draft both teams have finished and the strategy the user sends, as
+ * `match.play` takes it. For game 1, `beforeDraft` repeats the `game` of
+ * `seriesOdds`, sample by sample.
  */
 export function gameOdds(
 	state: SeriesState,
 	series: string,
+	moment: "beforeDraft",
+): Generator<Odds, void>;
+export function gameOdds(
+	state: SeriesState,
+	series: string,
+	moment: "afterDraft",
+	strategy?: TeamStrategy,
+): Generator<Odds, void>;
+export function gameOdds(
+	state: SeriesState,
+	series: string,
 	moment: OddsMoment,
+	strategy?: TeamStrategy,
 ): Generator<Odds, void> {
-	if (moment === "afterDraft" && state.phase !== "result") {
+	if (moment === "beforeDraft") return sampleDrafts(state, series, "game");
+	if (state.phase !== "result") {
 		throw new RangeError("The game has no finished draft to estimate");
 	}
-	return sample(state, series, moment, "game");
+	const start = inPlay(state);
+	return sample(start, { series, moment }, "game", (seed) =>
+		accepted(seriesCommands["match.play"](reseed(start, seed), { strategy })),
+	);
 }
 
 /** Runs an estimate to its last sample. */

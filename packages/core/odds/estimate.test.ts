@@ -264,11 +264,13 @@ describe("a game", () => {
 
 	test("W1: the real seed changes neither moment", () => {
 		const state = drafted(loaded(), COACHES);
-		for (const moment of ["beforeDraft", "afterDraft"] as const) {
-			expect(after(4, gameOdds(reseeded(state, 99), ID, moment))).toEqual(
-				after(4, gameOdds(state, ID, moment)),
-			);
-		}
+		const other = reseeded(state, 99);
+		expect(after(4, gameOdds(other, ID, "beforeDraft"))).toEqual(
+			after(4, gameOdds(state, ID, "beforeDraft")),
+		);
+		expect(after(4, gameOdds(other, ID, "afterDraft"))).toEqual(
+			after(4, gameOdds(state, ID, "afterDraft")),
+		);
 	});
 
 	describe("from game 2 on", () => {
