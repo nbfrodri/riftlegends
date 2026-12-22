@@ -22,13 +22,18 @@ function contract(player: string, salary: number, untilSeason = SEASON) {
 	return players.parse(terms);
 }
 
-/** His contract names him; its terms do not matter. */
-const person = (name: string) => contract(name, 0);
-
 function coach(salary: number, untilSeason = SEASON, id = "coach") {
 	const terms = { staff: id, salary, untilSeason, estimated: [] };
 	return staff.parse(terms);
 }
+
+/** "mid" is a player and "@mid" someone of the staff with the same id. */
+const signed = (name: string, salary: number, untilSeason = SEASON) =>
+	name.startsWith("@")
+		? coach(salary, untilSeason, name.slice(1))
+		: contract(name, salary, untilSeason);
+/** His contract names him; its terms do not matter. */
+const person = (name: string) => signed(name, 0);
 
 function club(changes: Partial<ClubFinances> = {}): ClubFinances {
 	return {
@@ -50,13 +55,18 @@ const transfer = (
 	player = "new",
 	kind: "transfer" | "buyout" = "transfer",
 ): MarketOffer => ({ kind, contract: contract(player, salary), fee });
+const buyout = (fee: number, salary: number, name: string): MarketOffer => ({
+	kind: "buyout",
+	contract: signed(name, salary),
+	fee,
+});
 const sign = (salary: number, player = "new"): MarketOffer => ({
 	kind: "sign",
-	contract: contract(player, salary),
+	contract: signed(player, salary),
 });
 const renew = (salary: number, player = "mid"): MarketOffer => ({
 	kind: "renew",
-	contract: contract(player, salary, SEASON + 1),
+	contract: signed(player, salary, SEASON + 1),
 });
 
 function settled(result: ReturnType<typeof settleOffer>) {
@@ -404,10 +414,107 @@ it("signs back a player whose contract expired without counting him twice", () =
 	expect(after.contracts).toEqual([contract("mid", 120)]);
 });
 
+it("staff L1: signing, paying a buyout and renewing can use exactly what is left", () => {
+	const start = club({
+		rules: { minimumSalary: 20, salaryCap: 480, maxRosterSize: 4 },
+	});
+	const bought = settled(settleOffer(start, buyout(1000, 180, "@new")));
+	expect(limitsLeft(bought)).toEqual({
+		transfers: 0,
+		wages: 20,
+		leagueWages: 0,
+		rosterSpots: 3,
+	});
+	expect(bought.moves).toEqual([{ kind: "buyout", amount: 1000 }]);
+	expect(settleOffer(start, buyout(1001, 180, "@new"))).toEqual({
+		ok: false,
+		code: "over-budget",
+		by: 1,
+	});
+	for (const offer of [sign(181, "@new"), renew(281, "@coach")])
+		expect(settleOffer(start, offer)).toEqual({
+			ok: false,
+			code: "league-rule",
+			rule: "salaryCap",
+			by: 1,
+		});
+	expect(settleOffer(club(), sign(201, "@new"))).toEqual({
+		ok: false,
+		code: "over-wage-cap",
+		by: 1,
+	});
+	const renewed = settled(settleOffer(club(), renew(300, "@coach")));
+	expect(renewed.contracts).toEqual([
+		contract("mid", 200),
+		coach(300, SEASON + 1),
+	]);
+	expect(limitsLeft(renewed).wages).toBe(0);
+});
+
+it("staff L2: takes no roster spot and has no league minimum wage", () => {
+	const full = club({ rules: { minimumSalary: 20, maxRosterSize: 1 } });
+	const waiting = settled(reserveOffer(full, sign(5, "@new")));
+	expect(limitsLeft(waiting)).toMatchObject({ wages: 195, rosterSpots: 0 });
+	const after = settled(settleOffer(waiting, sign(5, "@new")));
+	expect(limitsLeft(after)).toMatchObject({ wages: 195, rosterSpots: 0 });
+});
+
+it("staff L3: over a lowered cap nobody leaves and only a sum that fits is signed", () => {
+	const over = club({ wageCap: 250 });
+	expect(over.contracts).toEqual(club().contracts);
+	expect(settleOffer(over, sign(1, "@new"))).toMatchObject({
+		code: "over-wage-cap",
+		by: 51,
+	});
+	expect(settleOffer(over, renew(51, "@coach"))).toMatchObject({
+		code: "over-wage-cap",
+		by: 1,
+	});
+	expect(settleOffer(over, renew(50, "@coach")).ok).toBe(true);
+	const after = settled(releaseContract(over, person("@coach")));
+	expect(limitsLeft(after)).toMatchObject({ transfers: 900, wages: 50 });
+	expect(after.moves).toEqual([{ kind: "release", amount: 100 }]);
+	expect(
+		releaseContract(club({ transferBudget: 99 }), person("@coach")),
+	).toEqual({ ok: false, code: "over-budget", by: 1 });
+});
+
+it("staff L4: offers to a player and a coach reserve together and end apart", () => {
+	const first = settled(reserveOffer(club(), transfer(600, 100)));
+	// Same id as the player: they are still two people.
+	const both = settled(reserveOffer(first, buyout(400, 100, "@new")));
+	expect(limitsLeft(both)).toEqual({
+		transfers: 0,
+		wages: 0,
+		rosterSpots: 2,
+	});
+	expect(cancelOffer(both, person("@new"))).toEqual(first);
+	expect(cancelOffer(both, person("new")).pending).toEqual([
+		buyout(400, 100, "@new"),
+	]);
+});
+
+it("staff: the club that loses someone gets the buyout", () => {
+	const after = sellContract(club(), person("@coach"), 300);
+	expect(after.contracts).toEqual([contract("mid", 200)]);
+	expect(limitsLeft(after)).toMatchObject({ transfers: 1300, wages: 300 });
+});
+
+it("staff: rejects impossible operations instead of answering them", () => {
+	const academy = [coach(40, SEASON, "young")];
+	for (const attempt of [
+		() => settleOffer(club(), sign(50, "@coach")),
+		() => settleOffer(club(), renew(50, "@mid")),
+		() => settleOffer(club({ academy }), sign(50, "@young")),
+		() => releaseContract(club(), person("@mid")),
+	])
+		expect(attempt).toThrow(RangeError);
+});
+
 // Sequences over a small market of three clubs. The first stands for the
 // user's: nothing tells it apart, which is L5.
 
-const names = ["a", "b", "c", "d", "e", "f", "g", "h"];
+const names = ["a", "b", "c", "d", "e", "f", "g", "h", "@a", "@b", "@c", "@d"];
 const start = fc
 	.tuple(
 		...[0, 1, 2].map((index) =>
@@ -439,7 +546,7 @@ const start = fc
 					...salaries.map((salary, i) =>
 						contract(names[index * 2 + i] ?? "", salary),
 					),
-					coach(10),
+					signed(names[index + 8] ?? "", 10),
 				],
 				academy: [contract(`young-${index}`, academyWage)],
 			}),
@@ -466,16 +573,20 @@ const steps = fc.array(
 );
 type Step = typeof steps extends fc.Arbitrary<(infer S)[]> ? S : never;
 
+const keyOf = (c: ClubFinances["contracts"][number]) =>
+	"player" in c ? c.player : `@${c.staff}`;
 const has = ({ contracts }: ClubFinances, player: string) =>
-	contracts.some((c) => "player" in c && c.player === player);
+	contracts.some((c) => keyOf(c) === player);
 
 /** What the step's club would have to offer, given who has the player. */
 function offerFor(clubs: readonly ClubFinances[], step: Step): MarketOffer {
-	const { player, salary, fee, buyout } = step;
+	const { player, salary, fee } = step;
 	const owner = clubs.findIndex((c) => has(c, player));
 	if (owner === step.club) return renew(salary, player);
 	if (owner === -1) return sign(salary, player);
-	return transfer(fee, salary, player, buyout ? "buyout" : "transfer");
+	return player.startsWith("@") || step.buyout
+		? buyout(fee, salary, player)
+		: transfer(fee, salary, player);
 }
 
 function at(clubs: readonly ClubFinances[], index: number) {
@@ -519,7 +630,7 @@ function frozen(finances: ClubFinances) {
 }
 
 /**
- * An independent balance of one club: running cash and one row per player,
+ * An independent balance of one club: running cash and one row per person,
  * where the code under test derives everything from facts and contracts.
  */
 interface Model {
@@ -535,7 +646,7 @@ interface Model {
 function modelOf(finances: ClubFinances) {
 	const { transferBudget, wageCap, rules, contracts, academy } = finances;
 	const wages = new Map<string, number>();
-	for (const c of contracts) if ("player" in c) wages.set(c.player, c.salary);
+	for (const c of contracts) wages.set(keyOf(c), c.salary);
 	const model: Model = {
 		cash: transferBudget,
 		cap: wageCap,
@@ -549,9 +660,9 @@ function modelOf(finances: ClubFinances) {
 
 function balance(model: Model, skip = "") {
 	const { cash, cap, leagueCap, academy, wages, offers } = model;
-	// Every club starts with four spots and a coach on 10.
+	// Every club has four spots, for players only.
 	const left = { transfers: cash, rosterSpots: 4 };
-	let squad = 10;
+	let squad = 0;
 	for (const name of names) {
 		if (name === skip) continue;
 		const wage = wages.get(name);
@@ -559,7 +670,7 @@ function balance(model: Model, skip = "") {
 		if (wage === undefined && offer === undefined) continue;
 		left.transfers -= offer?.fee ?? 0;
 		squad += max(wage ?? 0, offer?.salary ?? 0);
-		left.rosterSpots -= 1;
+		if (!name.startsWith("@")) left.rosterSpots -= 1;
 	}
 	return {
 		...left,
@@ -570,10 +681,11 @@ function balance(model: Model, skip = "") {
 
 function accepts(model: Model, name: string, fee: number, salary: number) {
 	const left = balance(model, name);
+	const eligible =
+		name.startsWith("@") || (salary >= 20 && left.rosterSpots >= 1);
 	return (
-		salary >= 20 &&
+		eligible &&
 		salary <= (left.leagueWages ?? salary) &&
-		left.rosterSpots >= 1 &&
 		fee <= left.transfers &&
 		salary <= left.wages
 	);
@@ -634,7 +746,7 @@ it("L1, L2, L4, L5: every sequence matches an independent balance in all clubs",
 	);
 });
 
-const newcomers = ["b", "c", "d", "e"];
+const newcomers = ["b", "c", "d", "@b"];
 const terms = fc.record({
 	fee: fc.nat(200),
 	salary: fc.integer({ min: 20, max: 200 }),
@@ -659,13 +771,13 @@ it("D3: offers that exactly fill the limits are all accepted and settle in any o
 					renew(renewed, "a"),
 					...newcomers.map((name, i) => {
 						const { fee, salary } = signings[i] ?? { fee: 0, salary: 20 };
-						return transfer(fee, salary, name);
+						return buyout(fee, salary, name);
 					}),
 				];
 				const total = (key: "fee" | "salary") =>
 					signings.reduce((sum, offer) => sum + offer[key], 0);
 				let current = club({
-					rules: { minimumSalary: 20, maxRosterSize: 5 },
+					rules: { minimumSalary: 20, maxRosterSize: 4 },
 					transferBudget: total("fee"),
 					wageCap: 10 + max(wage, renewed) + total("salary"),
 					contracts: [contract("a", wage), coach(10)],
