@@ -2227,6 +2227,8 @@ En el informe cambian de lado cuatro medidas que ya estaban en su borde:
 
 **Fallos esperados:** vuelven a pasar K19 del barón en control y K73 de los supports; el tope baja de 22 a 20.
 
+**Rendimiento:** simular una partida del pool real cuesta entre un 0,6 y un 1,5 % más de CPU que en E22 (máximo 2 %).
+
 **K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,70 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Pendiente de decidir.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
