@@ -303,7 +303,7 @@ export function useCareerBackups(id: string, enabled: boolean) {
 	});
 }
 
-/** Puts a copy in the career's place; the career becomes the safety copy (B4). */
+/** Puts a copy in the career's place; a sound one becomes the safety copy (B4). */
 export function useRestoreBackup() {
 	const careers = useCareersApi();
 	const client = useQueryClient();
@@ -312,11 +312,10 @@ export function useRestoreBackup() {
 			const result = await careers.restore(id, copy);
 			if (!result.ok) throw new CoreRequestError(result.error);
 		},
-		// The list and the copies, not the team names' session.
+		// Only the list: the dialog closes and reads the copies when it opens.
+		// Waiting for them could outlive a damaged career's row, which opens
+		// the career.
 		onSuccess: () =>
-			Promise.all([
-				client.invalidateQueries({ queryKey: careersKey, exact: true }),
-				client.invalidateQueries({ queryKey: [...careersKey, "backups"] }),
-			]),
+			client.invalidateQueries({ queryKey: careersKey, exact: true }),
 	});
 }
