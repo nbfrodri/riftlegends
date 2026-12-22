@@ -52,6 +52,8 @@ export const leagueRules = z
 		minRosterSize: z.int().min(ROLES.length),
 		maxRosterSize: z.int().positive(),
 		importSlots: z.int().nonnegative(),
+		/** Whoever starts the career in one of these leagues is a resident here. */
+		residentFrom: z.array(competitionId),
 		rosterLockDays: z.int().nonnegative().default(3),
 		estimated: z.array(
 			z.enum([
@@ -60,6 +62,7 @@ export const leagueRules = z
 				"minRosterSize",
 				"maxRosterSize",
 				"importSlots",
+				"residentFrom",
 			]),
 		),
 	})
@@ -73,6 +76,42 @@ export const leagueRules = z
 		({ salaryCap, minimumSalary, minRosterSize }) =>
 			salaryCap === undefined || minimumSalary * minRosterSize <= salaryCap,
 		{ path: ["salaryCap"] },
-	);
+	)
+	.refine((rules) => rules.residentFrom.includes(rules.league), {
+		path: ["residentFrom"],
+	});
 
 export type LeagueRules = z.output<typeof leagueRules>;
+
+/** Units of 1/10,000. */
+const share = z.int().min(0).max(10_000);
+
+/** What the clubs of a league earn and how they spend it (plan 30 §3). */
+export const leagueFinances = z
+	.strictObject({
+		league: competitionId,
+		distribution: money,
+		prizePerWin: money,
+		/** Best seed first. Sponsorship is the amount at full reputation. */
+		bySeed: z.array(z.strictObject({ sponsorship: money, fans: money })).min(1),
+		/** Yearly salary as a share of the market value. */
+		salaryShare: share,
+		/** Shares of the club's yearly income. */
+		transferShare: share,
+		wageShare: share,
+		estimated: z.array(
+			z.enum([
+				"distribution",
+				"prizePerWin",
+				"bySeed",
+				"salaryShare",
+				"transferShare",
+				"wageShare",
+			]),
+		),
+	})
+	.refine((row) => row.transferShare + row.wageShare <= 10_000, {
+		path: ["transferShare"],
+	});
+
+export type LeagueFinances = z.output<typeof leagueFinances>;

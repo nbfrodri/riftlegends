@@ -11,6 +11,7 @@ import { useAssetSrc } from "../assets";
 import { MapIcon } from "../assets/map-icon";
 import { SpellIcon } from "../assets/spell-icon";
 import { PitTimer } from "./pit-timer";
+import type { DrakesAhead } from "./pit-timers";
 import type { PlayMark } from "./play-marks";
 import { PITS } from "./rift-layout";
 import { type PlayFaces, RiftPlays } from "./rift-plays";
@@ -41,6 +42,7 @@ const chip = "whitespace-nowrap rounded-sm bg-canvas/85 px-1.5 py-0.5";
 function PitMark({
 	pit,
 	timers,
+	drakes,
 	second,
 	names,
 	ids,
@@ -48,6 +50,7 @@ function PitMark({
 }: {
 	pit: Pit;
 	timers: PitTimers | undefined;
+	drakes: DrakesAhead | undefined;
 	second: number;
 	names: TeamNames;
 	ids: TeamNames;
@@ -58,7 +61,13 @@ function PitMark({
 	const baron = pit === "baron";
 	const objective = timers ? timers[pit].objective : pit;
 	const timer = timers && (
-		<PitTimer pit={pit} timer={timers[pit]} second={second} icon={false} />
+		<PitTimer
+			pit={pit}
+			timer={timers[pit]}
+			second={second}
+			drakes={drakes}
+			icon={false}
+		/>
 	);
 	// Opposite the timer: left of Baron, above the dragon.
 	const steal = stolen && (
@@ -199,6 +208,7 @@ export function RiftMap({
 	ids,
 	views,
 	pits,
+	drakes,
 	second,
 	stolen,
 	rift,
@@ -210,6 +220,8 @@ export function RiftMap({
 	views: Views;
 	/** When each pit's next objective spawns; absent in older games. */
 	pits?: PitTimers | undefined;
+	/** The dragon types known by `second` (#913). */
+	drakes?: DrakesAhead | undefined;
 	second: number;
 	/** A steal still marked on its pit (#1015). */
 	stolen?: Stolen | undefined;
@@ -251,6 +263,7 @@ export function RiftMap({
 						key={pit}
 						pit={pit}
 						timers={pits}
+						drakes={drakes}
 						second={second}
 						names={names}
 						ids={ids}

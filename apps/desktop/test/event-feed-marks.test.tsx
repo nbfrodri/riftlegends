@@ -1,0 +1,103 @@
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, describe, expect, test } from "vitest";
+import { EventFeed } from "../src/renderer/match/event-feed";
+import { renderInLocale } from "./render-in-locale";
+
+afterEach(cleanup);
+
+// #1831: the marks of no points of #1573 say what weighed on who died, not on
+// who won, so they have a line of their own and stay out of the shares.
+const play = (kind: "gank" | "dive" | "fight", marks: readonly string[]) => ({
+	type: "match.event",
+	game: 1,
+	minute: 9,
+	second: 12,
+	kind,
+	side: "blue",
+	...(kind === "dive" && { initiator: "blue", tier: 1 }),
+	zone: "lane-bot",
+	kills: [{ killer: "faker", victim: "ruler", assists: [] }],
+	gold: { blue: 300, red: 0 },
+	chance: 6000,
+	causes: [
+		{ key: "numbers", points: 30_000 },
+		{ key: "gold", points: -10_000 },
+		...marks.map((key) => ({ key, points: 0 })),
+	],
+});
+const feed = (fact: object, locale: string) =>
+	renderInLocale(
+		<EventFeed
+			facts={[fact] as never}
+			second={20 * 60}
+			names={{ blue: "T1", red: "Gen.G" }}
+			ids={{ blue: "T1", red: "Gen.G" }}
+			players={new Map()}
+			ended
+		/>,
+		locale,
+	);
+/** The shares of the causes, as a screen reader hears them. */
+const shares = () =>
+	screen
+		.getAllByRole("img")
+		.flatMap((tag) => tag.getAttribute("aria-description") ?? []);
+
+describe("the marks of who died in the event feed (#1831)", () => {
+	test.each([
+		[
+			"es-ES",
+			"gank",
+			"mobility",
+			"Influyó en quién murió: la poca movilidad de la víctima.",
+		],
+		[
+			"es-ES",
+			"dive",
+			"mobility",
+			"Influyó en quién murió: la poca movilidad de la víctima.",
+		],
+		[
+			"es-ES",
+			"fight",
+			"melee",
+			"Influyó en quién murió: el support melee del rival.",
+		],
+		[
+			"en-US",
+			"gank",
+			"mobility",
+			"Weighed on who died: the victim's low mobility.",
+		],
+		[
+			"en-US",
+			"dive",
+			"mobility",
+			"Weighed on who died: the victim's low mobility.",
+		],
+		[
+			"en-US",
+			"fight",
+			"melee",
+			"Weighed on who died: the rival's melee support.",
+		],
+	] as const)(
+		"in %s a %s marked %s explains it and keeps its percentages",
+		async (locale, kind, mark, text) => {
+			await feed(play(kind, []), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			const unmarked = shares();
+			expect(unmarked.join()).toMatch(/75\s?%.*25\s?%/);
+			cleanup();
+
+			await feed(play(kind, [mark]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+			expect(shares()).toEqual(unmarked);
+		},
+	);
+
+	test("another cause of no points stays out", async () => {
+		await feed(play("gank", ["dragons"]), "es-ES");
+		expect(screen.queryByText(/Influyó/)).toBeNull();
+	});
+});

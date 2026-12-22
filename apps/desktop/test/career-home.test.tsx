@@ -304,51 +304,6 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 	).toBeTruthy();
 });
 
-test("a sacked manager has no club to continue with, and Continuar says why (#1429)", async () => {
-	careers.create({ name: "Forge 2026" });
-	const apis = careers.apis();
-	// The board sacked the user at the end of a season (plan 14 §6, D8).
-	const query = apis.core.query.getMockImplementation();
-	if (!query) throw new Error("no query");
-	apis.core.query.mockImplementation(async (request) => {
-		const result = (await query(request)) as { ok: boolean; view?: unknown };
-		if (request.kind !== "career.overview" || !result.ok || !result.view)
-			return result as never;
-		const sacked = { season: 2026, reason: "grave" };
-		return { ...result, view: { ...result.view, sacked } } as never;
-	});
-	const router = createAppRouter();
-	await renderWithCore(
-		<AssetsProvider api={fakeAssets().api}>
-			<RouterProvider router={router} />
-		</AssetsProvider>,
-		apis.core,
-		"es-ES",
-		"fictional",
-		apis.careers,
-	);
-	const user = userEvent.setup();
-	await user.click(
-		await within(
-			await screen.findByRole("region", { name: "Carrera" }),
-		).findByRole("button", { name: "Continuar" }),
-	);
-	const sidebar = within(
-		await screen.findByRole("complementary", { name: "Barra lateral" }),
-	);
-	const button = await sidebar.findByRole("button", {
-		name: "Continuar",
-		description: "La directiva te ha despedido.",
-	});
-	expect(button.getAttribute("aria-disabled")).toBe("true");
-	await user.click(button);
-	expect(
-		apis.core.send.mock.calls.filter(
-			([command]) => command.kind === "career.nextSeason",
-		),
-	).toEqual([]);
-});
-
 test("the English home and Continue", async () => {
 	careers.create({ name: "Forge 2026" });
 	const { sidebar } = await openCareer("en-US");

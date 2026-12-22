@@ -31,6 +31,10 @@ interface Script {
 	readonly verdicts?: readonly At[];
 	/** The day of the user's series: its last batch leaves it waiting. */
 	readonly mine?: number;
+	/** Without a club: an offer of this batch is answered before the next. */
+	readonly offer?: At;
+	/** Without a club at the start of this day's season: the career ends. */
+	readonly ends?: number;
 	/** The career was reopened with the user's series already waiting. */
 	readonly waiting?: boolean;
 }
@@ -50,7 +54,14 @@ const verdict = (position: number) => ({
  * A career's season of one competition, two batches a day: a play-in from day
  * 0 to 2 and a bracket from day 3 to 6.
  */
-function scriptedCore({ draws = {}, verdicts = [], mine, waiting }: Script) {
+function scriptedCore({
+	draws = {},
+	verdicts = [],
+	mine,
+	offer,
+	ends,
+	waiting,
+}: Script) {
 	let day = 0;
 	let batch = 0;
 	let position = 0;
@@ -113,8 +124,22 @@ function scriptedCore({ draws = {}, verdicts = [], mine, waiting }: Script) {
 						params: { expected: "season.playSeries" },
 					},
 				};
-			batch += 1;
+			if (offer && reached(offer))
+				return {
+					ok: false as const,
+					error: {
+						code: "wrong-action" as const,
+						params: { expected: "career.acceptOffer" },
+					},
+				};
 			position += 1;
+			if (ends === day)
+				return {
+					ok: true as const,
+					position,
+					facts: [{ type: "career.ended", position, reason: "unemployed" }],
+				};
+			batch += 1;
 			const facts: CoreFact[] = verdicts.some(
 				(at) => at.day === day && at.batch === batch,
 			)
@@ -183,6 +208,22 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		expect(played()).toEqual([0, 0, 1, 1, 2, 2]);
 		expect(hook.result.current.run).toBeNull();
 		expect(hook.result.current.busy).toBe(false);
+	});
+
+	test("without a club, an offer to answer stops it, also halfway through a day (W2)", async () => {
+		const { api, played } = scriptedCore({ offer: { day: 1, batch: 1 } });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["offers"]);
+		expect(played()).toEqual([0, 0, 1, 1]);
+		expect(hook.result.current.error).toBeNull();
+		expect(hook.result.current.busy).toBe(false);
+	});
+
+	test("the end of the career stops it for good (W3)", async () => {
+		const { api, played } = scriptedCore({ ends: 0 });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["ended"]);
+		expect(played()).toEqual([0]);
 	});
 
 	test("a draw stops it and opens its ceremony; closing it does not go on", async () => {

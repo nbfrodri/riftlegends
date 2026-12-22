@@ -4,6 +4,7 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SpellIcon } from "../assets/spell-icon";
+import { capitalize } from "../capitalize";
 import { causeText, type DrakesTaken, NO_DRAKES } from "./drake-causes";
 import { numbersSentence } from "./numbers-note";
 import { resourcesSentence } from "./resources-note";
@@ -101,8 +102,6 @@ function CauseDetails({
 		against: t("draft.match.causes.against"),
 		contest: t("draft.match.causes.contest"),
 	};
-	const sentence = (text: string) =>
-		text.charAt(0).toLocaleUpperCase(i18n.language) + text.slice(1);
 	return (
 		<span className="block space-y-1.5 text-left">
 			{sections.map(({ key, points, more }) => (
@@ -116,7 +115,7 @@ function CauseDetails({
 					<ul className="list-disc pl-4">
 						{points.map(({ text, weight }) => (
 							<li key={text} className="marker:text-muted">
-								{sentence(text)}
+								{capitalize(text, i18n.language)}
 								{weight !== null && (
 									<b className="ml-1.5 font-bold tabular-nums">{weight}</b>
 								)}
