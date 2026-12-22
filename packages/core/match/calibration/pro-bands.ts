@@ -1,4 +1,5 @@
 import type { Role } from "@rift-legends/contracts";
+import timelines from "../../content/real/timelines.json";
 
 // Pro values of plan 08 the calibration reads, shared by its tests and by the
 // report of `pnpm calibrate:match` (#1114).
@@ -131,3 +132,24 @@ export const VISION_30: Record<Role, readonly [number, number, number]> = {
 	bot: [40.4, 27.1, 54.5],
 	support: [126.6, 103, 150.5],
 };
+
+const { shutdowns } = timelines.kills;
+const SHUTDOWNS_A_GAME = shutdowns.per100 / 100;
+/** To two decimals, as the report shows the shutdowns. */
+const rounded = (value: number) => Math.round(value * 100) / 100;
+const SHUTDOWN_GAMES = shutdowns.withBp / 10_000;
+/**
+ * K25 (#540; user, 22-12): the pros' shutdowns by the simulation's rule, a
+ * victim with three kills or more since his last death. Riot's own bounty,
+ * the reference until then, pays for gold without a streak (4.6 a game, in
+ * 97 % of them). The limits keep that band's tolerance in proportion to the
+ * reference: 3.5 to 5.5 around 4.6, and 90 of 97 % of the games.
+ */
+export const SHUTDOWNS = {
+	perGame: {
+		pro: SHUTDOWNS_A_GAME,
+		min: rounded((SHUTDOWNS_A_GAME * 3.5) / 4.6),
+		max: rounded((SHUTDOWNS_A_GAME * 5.5) / 4.6),
+	},
+	games: { pro: SHUTDOWN_GAMES, min: (SHUTDOWN_GAMES * 90) / 97 },
+} as const;

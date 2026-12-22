@@ -34,6 +34,7 @@ import {
 	PIT_SIDE_PRO,
 	PRO_DPM,
 	PRO_GOLD,
+	SHUTDOWNS,
 	VISION_30,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
@@ -491,39 +492,34 @@ describe.each(POOLS)(
 				"holds",
 			);
 			band(
-				"K24 · at least 0.9 unassisted top or mid kills per game (pro 1.19)",
+				"K24 · at least 0.9 unassisted top or mid kills per game (pro 1.08)",
 				"unassisted top or mid kills per game",
 				{ min: 0.9 },
 				"holds",
 			);
 			band(
-				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.19)",
+				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.08)",
 				"unassisted top or mid kills per game",
 				{ max: 1.5 },
 				"holds",
 			);
 			band(
-				"K25 · at least 3.5 shutdowns per game (pro 4.6)",
+				"K25 · shutdowns per game at least 76 % of the pros'",
 				"shutdowns per game",
-				{ min: 3.5 },
-				"misses",
-			);
-			band(
-				"K25 · at most 5.5 shutdowns per game (pro 4.6)",
-				"shutdowns per game",
-				{ max: 5.5 },
+				{ min: SHUTDOWNS.perGame.min },
 				"holds",
 			);
-			// The pools of fictional champions stay at 88 % (#540). The real pool
-			// reached it at its edge (90.1 % of 4,000 games, #1197 and #410); since
-			// #1396 and #1467 it makes fewer kills and gives 84 %, 88 % with the
-			// inner towers of #1478: both expected to fail until #540, with the
-			// other plays of K23 to K27 (user, 18-12).
 			band(
-				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
+				"K25 · shutdowns per game at most 120 % of the pros'",
+				"shutdowns per game",
+				{ max: SHUTDOWNS.perGame.max },
+				"holds",
+			);
+			band(
+				"K25 · a shutdown in at least 93 % as many games as the pros'",
 				"games with a shutdown",
-				{ min: 0.9 },
-				pool === "real" ? "misses" : "misses",
+				{ min: SHUTDOWNS.games.min },
+				"holds",
 			);
 			band(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
