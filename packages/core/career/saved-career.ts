@@ -1,4 +1,5 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
+import { patchZero } from "../meta/power";
 import type { Emitted } from "../server/dispatcher";
 import { restoreAiBoards } from "./ai-boards";
 import {
@@ -123,6 +124,15 @@ export function readCareer(
 	);
 	return {
 		setup,
-		career: withRosterMoves({ ...career, content, season, ...restored }, moves),
+		career: withRosterMoves(
+			{
+				...career,
+				content,
+				season,
+				meta: patchZero(content.content.champions),
+				...restored,
+			},
+			moves,
+		),
 	};
 }

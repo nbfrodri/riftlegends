@@ -1,4 +1,9 @@
-import { type AiContent, ROLES, TIERS } from "@rift-legends/contracts";
+import {
+	type AiContent,
+	ROLES,
+	type Role,
+	TIERS,
+} from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { loadRealContent, packagedDraftContent } from "../content";
@@ -99,19 +104,22 @@ describe("the tiers of a later patch (M3)", () => {
 				fc.infiniteStream(fc.integer({ min: 0, max: 10000 })),
 				(values) => {
 					const { power } = patchZero(real);
+					const shuffled = (role: Role) =>
+						new Map(
+							[...power[role].keys()].map((id) => [
+								id,
+								values.next().value ?? 0,
+							]),
+						);
 					const patched = {
 						patch: 1,
-						power: Object.fromEntries(
-							ROLES.map((role) => [
-								role,
-								new Map(
-									[...power[role].keys()].map((id) => [
-										id,
-										values.next().value ?? 0,
-									]),
-								),
-							]),
-						) as typeof power,
+						power: {
+							top: shuffled("top"),
+							jungle: shuffled("jungle"),
+							mid: shuffled("mid"),
+							bot: shuffled("bot"),
+							support: shuffled("support"),
+						},
 					};
 					const tiers = metaTiers(patched, real);
 					for (const role of ROLES)

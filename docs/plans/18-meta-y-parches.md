@@ -1,6 +1,6 @@
 # Plan 18: meta, estilos regionales y la lectura de cada equipo
 
-- **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002: hechos los datos (#992, #996); siguen #993 a #995 y #997 a #1002.
+- **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002: hechos los datos (#992, #996) y el parche 0 (#993); siguen #994, #995 y #997 a #1002.
 - **Fase:** 7 (profundidad de gestión).
 - **Parte de:** la decisión «Meta propio de cada carrera» del [registro](../decisions/README.md#producto-y-alcance) (22-11) y la petición del usuario del 22-11 en la [Fase 7 del plan general](00-plan-general.md#fase-7--profundidad-de-gestión).
 - **Depende de:** IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y carrera ([plan 14](14-carrera.md)). Se conecta con el staff ([plan 29](29-staff.md)), los scrims ([plan 20](20-entrenamiento-y-scrims.md)) y el scouting ([plan 19](19-scouting.md)): este define la interfaz que usan.
@@ -59,7 +59,7 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 | --- | --- | --- |
 | M1 | **Fuerza inicial = contenido:** al crear la carrera, ordenar la fuerza por rol con los cupos de #401 da exactamente el tier del contenido | Empates de fuerza: por id, como en el pipeline |
 | M2 | **Sin parches, nada cambia:** una carrera en el parche 0 juega sus partidas con los mismos tiers que hoy; la partida da los mismos hechos | Golden de la temporada (#656) con la lectura apagada |
-| M3 | **Cupos estables** (propiedad): tras cualquier número de parches, cada rol mantiene el reparto S+ 3 %, S 8 %, A 17 %, B 27 %, C 30 %, D 15 % | Rol con menos de 20 campeones |
+| M3 | **Cupos estables** (propiedad): tras cualquier número de parches, cada rol mantiene el reparto S+ 3 %, S 8 %, A 17 %, B 27 %, C 30 %, D 15 % | Rol con menos de 20 campeones; contenido ficticio, que mantiene el suyo |
 | M4 | **Determinismo:** misma semilla y mismas partidas, mismo parche en Linux y Windows; semilla distinta, parche distinto | Dos carreras con el mismo equipo y semillas distintas acaban con metas distintas |
 | M5 | **Nerf a lo que domina:** un campeón con presencia o tasa de victoria por encima del umbral en el parche nunca sube en el siguiente | Muestra pequeña (< `SMALL_SAMPLE` partidas): no cuenta como dominante |
 | M6 | **Mejora a lo olvidado:** un campeón sin picks en todo el parche no baja | Campeón que solo juega una región |
@@ -121,13 +121,16 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 | Pieza | Forma | Dónde vive |
 | --- | --- | --- |
 | `power` | Entero en punto fijo (escala 10.000) por campeón y rol | Estado de la carrera; el inicial, en el contenido |
-| Tier | Se deriva: cupos de #401 sobre `power`, por rol | Función pura `tiersOf(power)` |
+| Tier | Se deriva: cupos de #401 sobre `power`, por rol | Funciones puras `tiersOf(power)`, para un rol, y `metaTiers(meta, campeones)`, para un parche |
 | `Patch` | Número, día y cambios `{ champion, role, step, reason }` | Hecho `meta.patched` y estado |
 | `RegionStyle` | Por región: sesgo por campeón y rol (disperso), por identidad y por curva de poder | Contenido (`region-styles.json`) y estado (tras la deriva) |
 | `TeamProgress` | Por equipo: parche y avance (0 a 10.000) | Estado de la carrera |
 | Lectura | No se guarda: se calcula de lo anterior y se cachea por (equipo, parche, avance) | `packages/core/meta/reading.ts` |
 
 - **Fuerza inicial:** el pipeline publica, con el tier, la puntuación de presencia que ya usa para ordenar (#401), normalizada. Así el orden dentro de cada tier se conserva (M1). En el contenido ficticio, el centro de su tier con desempate por id.
+- **Parche 0 (#993):** `Career.meta` es `{ patch, power }`, con la fuerza por rol y campeón. En el parche 0 sale de la copia del contenido con `patchZero`, así que **no se guarda** y no hace falta migración: cualquier carrera guardada se abre en el parche 0. El primer issue que aplique un parche en la carrera (#999) guarda `meta` y sube el esquema.
+- **Carreras anteriores a #992:** su copia no tiene `power`. Cada campeón toma el centro del cupo de su tier, como en el ficticio.
+- **Plazas por tier:** las del contenido de la carrera. En el real son los cupos de #401. El ficticio está escrito a mano y no los sigue (en jungla y ADC los cupos no darían ningún S+), así que mantiene su propio reparto. Sin esto, M1 y M2 no se cumplirían con él.
 - **Nombre del parche:** sigue al del contenido (16.23.1 es el 26.23): el primero de la carrera es el 26.24. Es solo un nombre.
 
 ### Parches
@@ -189,13 +192,13 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 
 - Ámbitos nuevos `metaPatch`, `metaStyle` y `metaReading`, los siguientes libres de `SCOPES` al implementarse.
 - Sin parches ni lectura, la partida no cambia (M2). La lectura de la IA sí cambia los drafts de la carrera desde el primer día (sesgo regional): sube `SIM_VERSION` y se regenera el golden de la temporada. Draft rápido y Torneo no cambian.
-- Las carreras guardadas migran al parche 0 con la fuerza del contenido y avance completo; `career.upgraded` lo registra (#730).
+- Las carreras guardadas se abren en el parche 0 con la fuerza de su contenido y avance completo, sin cambiar su fichero (#993). `career.upgraded` (#730) solo se emite si además cambia `SIM_VERSION`; #993 no la sube.
 
 ### Dónde vive cada cosa
 
 | Pieza | Ubicación |
 | --- | --- |
-| Fuerza, tiers y parches | `packages/core/meta/power.ts`, `tiers.ts`, `patch.ts`, `notes.ts` |
+| Fuerza, tiers y parches | `packages/core/meta/power.ts`, `tiers.ts` (también lo usa el pipeline), `patch.ts`, `notes.ts` |
 | Estilos y deriva | `packages/core/meta/region-style.ts`, `tools/data-pipeline/region-styles.ts` |
 | Lectura | `packages/core/meta/reading.ts` |
 | Contratos | `packages/contracts/meta/` (hechos y vistas) |
