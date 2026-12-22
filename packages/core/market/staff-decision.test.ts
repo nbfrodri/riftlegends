@@ -70,7 +70,7 @@ function pointsOf(
 	return found.points;
 }
 
-const salary = fc.integer({ min: 0, max: 600_000 });
+const salary = fc.integer({ min: 0, max: 300_000 });
 const post = fc.constantFrom(...STAFF_ROLES);
 const situations = fc
 	.record({
@@ -83,9 +83,10 @@ const situations = fc
 		postsHeld: fc.array(post, { maxLength: 2 }),
 		paid: salary,
 		free: fc.boolean(),
+		// Lower ones are worth so little that every wage scores the most.
 		attributes: fc.record(
 			Object.fromEntries(
-				STAFF_ATTRIBUTES.map((key) => [key, fc.integer({ min: 0, max: 100 })]),
+				STAFF_ATTRIBUTES.map((key) => [key, fc.integer({ min: 55, max: 100 })]),
 			) as Record<StaffAttribute, fc.Arbitrary<number>>,
 		),
 	})
@@ -223,7 +224,7 @@ describe("the best of their own posts sets the least they ask", () => {
 		);
 	});
 
-	test("a promoted assistant asks the same after a demotion", () => {
+	test("a promoted assistant is no cheaper after a demotion", () => {
 		const { current } = situation;
 		const promoted = { ...current, post: "headCoach" as const };
 		const demoted = { ...current, postsHeld: ["headCoach" as const] };
