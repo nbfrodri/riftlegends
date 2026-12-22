@@ -1,6 +1,7 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import { withMeleeChampions } from "./melee";
 import {
+	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
 	withInhibitorGold,
@@ -147,6 +148,9 @@ UPDATE meta SET
 	// v19 (plan 35, #1347): how often the plays of a map happen in the rules of
 	// the content copy, always.
 	{ content: withPlayChances },
+	// v20 (plan 35, #911 and #912): what each drake type and soul weigh, hextech's
+	// haste and the vengeance in the rules of the content copy, always.
+	{ content: withDrakeEffects },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

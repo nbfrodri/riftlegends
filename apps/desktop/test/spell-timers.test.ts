@@ -43,7 +43,11 @@ const snapshot: MapSnapshot = {
 		],
 	})),
 };
-const gank = (minute: number, second: number, spent: Event["spent"]): Fact => ({
+const gank = (
+	minute: number,
+	second: number,
+	spent: Event["spent"],
+): Event => ({
 	type: "match.event",
 	game: 1,
 	minute,
@@ -175,4 +179,86 @@ test("#1496: a cooldown with no recorded cast has no total, so no sweep", () => 
 		readyIn: 60,
 	});
 	expect(ultTimers(map, [], 140).get("b-mid")).toEqual({ readyIn: 60 });
+});
+
+// Plan 35 (#911): a hextech dragon shortens a cooldown already running, so
+// the snapshot's second is sooner than the one its cast recorded.
+test("#911: an ultimate a hextech dragon hastened is back at the snapshot's second, not at its cast's", () => {
+	const cast = [
+		gank(2, 0, {
+			blue: [{ role: "mid", resource: "ult", readyAt: 160 }],
+			red: [],
+		}),
+	];
+	const all = withUlt(Object.fromEntries(ids.map((id) => [id, 0])));
+	const hastened = withUlt({ "b-mid": 155 });
+	expect(ultTimers(hastened, cast, 130).get("b-mid")).toEqual({
+		readyIn: 25,
+		fraction: 25 / 95,
+	});
+	expect(ultTimers(all, cast, 130).get("b-top")).toEqual({});
+});
+
+// The next snapshot has the shorter cooldown, and it counts from the dragon's
+// second, not from the end of its minute.
+test("#911: during its minute, a hextech dragon shortens its side's ultimates from its second", () => {
+	const spent = (role: "mid" | "bot", readyAt: number) => ({
+		blue: [{ role, resource: "ult" as const, readyAt }],
+		red: [],
+	});
+	const dragon: Event = {
+		...gank(3, 30, spent("bot", 270)),
+		kind: "dragon",
+		drake: "hextech",
+	};
+	const map = withUlt({ "b-mid": 190, "b-bot": 0, "b-top": 0, "r-mid": 190 });
+	// Bot spent his in the dragon's own contest; top casts after it.
+	const next = withUlt({
+		"b-mid": 188,
+		"b-bot": 264,
+		"b-top": 290,
+		"r-mid": 190,
+	});
+	const history = [
+		dragon,
+		gank(3, 50, {
+			blue: [{ role: "top", resource: "ult", readyAt: 290 }],
+			red: [],
+		}),
+	];
+	const at = (second: number, id: string) =>
+		ultTimers(map, history, second, next).get(id)?.readyIn;
+	expect(at(149, "b-mid")).toBe(41);
+	expect(at(150, "b-mid")).toBe(38);
+	expect(at(188, "b-mid")).toBeUndefined();
+	expect(at(150, "b-bot")).toBe(114);
+	expect(at(150, "r-mid")).toBe(40);
+	expect(at(160, "b-top")).toBeUndefined();
+	expect(at(170, "b-top")).toBe(120);
+	// Another type, or the rival's, changes nothing.
+	const other = [{ ...dragon, drake: "ocean" as const }];
+	expect(ultTimers(map, other, 150, next).get("b-mid")?.readyIn).toBe(40);
+	const rival = [{ ...dragon, side: "red" as const, spent: undefined }];
+	expect(ultTimers(map, rival, 150, next).get("b-mid")?.readyIn).toBe(40);
+});
+
+test("#911: an ultimate cast again before the next snapshot keeps its own deadline until then", () => {
+	const dragon: Event = {
+		...gank(3, 10, undefined),
+		kind: "dragon",
+		drake: "hextech",
+	};
+	const again = gank(3, 50, {
+		blue: [{ role: "mid", resource: "ult", readyAt: 290 }],
+		red: [],
+	});
+	const timers = (second: number) =>
+		ultTimers(
+			withUlt({ "b-mid": 165 }),
+			[dragon, again],
+			second,
+			withUlt({ "b-mid": 290 }),
+		).get("b-mid")?.readyIn;
+	expect(timers(140)).toBe(25);
+	expect(timers(170)).toBe(120);
 });
