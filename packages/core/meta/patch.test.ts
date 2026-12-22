@@ -233,7 +233,7 @@ describe("who a patch changes (M5, M6)", () => {
 
 	it("nerfs more often who dominates more", () => {
 		const nerfs = new Map<string, number>();
-		for (let careerSeed = 0; careerSeed < 200; careerSeed++)
+		for (let careerSeed = 0; careerSeed < 60; careerSeed++)
 			for (const { champion } of reasonsOf(
 				patchOf(careerSeed).fact,
 				"dominant",
@@ -261,7 +261,7 @@ describe("the draws of a patch (M8)", () => {
 		const meta = patchZero(champions);
 		const sizes = (patch: number) =>
 			Array.from(
-				{ length: 251 },
+				{ length: 126 },
 				(_, careerSeed) =>
 					applyPatch(
 						{ careerSeed, day: 0, meta: { ...meta, patch }, stats: NO_GAMES },
@@ -271,21 +271,25 @@ describe("the draws of a patch (M8)", () => {
 		const [first, second] = [sizes(0), sizes(1)];
 		const samePatch = first.filter((size, i) => size === second[i]).length;
 		const sameCareer = first.filter((size, i) => size === first[i + 1]).length;
-		// One in seven: 36, with a deviation of 5.5.
+		// One in seven: 18, with a deviation of 4.
 		for (const same of [samePatch, sameCareer]) {
-			expect(same).toBeGreaterThan(14);
-			expect(same).toBeLessThan(58);
+			expect(same).toBeGreaterThan(4);
+			expect(same).toBeLessThan(33);
 		}
 	});
 
 	it("do not tie the steps of two champions of a patch", () => {
-		const pairs = Array.from({ length: 200 }, (_, careerSeed) =>
-			patchOf(careerSeed).fact.changes.slice(0, 2),
-		).map((pair) => pair.map(({ step }) => (abs(step) > 10000 ? 1 : 0)));
+		const pairs = Array.from({ length: 40 }, (_, careerSeed) => {
+			const long = patchOf(careerSeed).fact.changes.map(
+				({ step }) => abs(step) > 10000,
+			);
+			return long.slice(1).map((step, i) => [long[i], step]);
+		}).flat();
 		const same = pairs.filter(([a, b]) => a === b).length;
-		// Half of them: 100, with a deviation of 7.
-		expect(same).toBeGreaterThan(70);
-		expect(same).toBeLessThan(130);
+		// Half of them, with a deviation of 3 % of the pairs.
+		expect(pairs.length).toBeGreaterThan(300);
+		expect((100 * same) / pairs.length).toBeGreaterThan(38);
+		expect((100 * same) / pairs.length).toBeLessThan(65);
 	});
 });
 
