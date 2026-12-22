@@ -1,4 +1,4 @@
-import { type MatchEvent, ROLES } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { expect, test } from "vitest";
 import { int } from "../rng/helpers";
@@ -9,6 +9,7 @@ import { lazy } from "../test/lazy";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { edge } from "./contests/edge";
 import { kill } from "./contests/lane";
+import { respawnTime } from "./death-timer";
 import { paidByRole } from "./economy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
@@ -131,28 +132,68 @@ test("shutdown gold grows with a surviving spree and resets on death", () => {
 	);
 });
 
-test("an ace requires five distinct dead opponents in the same exchange and marks the last casualty by second", () => {
+/** Red's `victims` fall to blue's top, one each second from the first. */
+const falls = (victims: readonly Role[], assists: readonly Role[] = []) =>
+	victims.map((victim, i) => ({
+		...kill(base(), "blue", "top", victim, assists),
+		fightSecond: i,
+	}));
+
+test("an ace is the kill that leaves the five opponents down, whatever order they fell in", () => {
 	fc.assert(
 		fc.property(
 			fc.shuffledSubarray([...ROLES], { minLength: 1 }),
-			fc.boolean(),
-			(victims, returns) => {
-				const deaths = victims.map((victim, i) => ({
-					...kill(base(), "blue", "top", victim, []),
-					fightSecond: 2 * i,
-				}));
-				const opening = victims[0];
-				if (returns && opening && victims.length > 1)
-					deaths.splice(1, 0, {
-						...kill(base(), "red", opening, "mid", []),
-						fightSecond: 1,
-					});
+			(victims) => {
 				const [{ kills } = { kills: [] }] = playMinute(base(), [
-					contest(event(deaths.reverse())),
+					contest(event(falls(victims).reverse())),
 				]).events;
 				const aces = kills.filter((casualty) => "ace" in casualty);
-				expect(aces).toHaveLength(victims.length === 5 && !returns ? 1 : 0);
-				if (aces.length) expect(aces[0]?.fightSecond).toBe(8);
+				expect(aces).toHaveLength(victims.length === 5 ? 1 : 0);
+				if (aces.length) expect(aces[0]?.fightSecond).toBe(4);
+			},
+		),
+	);
+});
+
+test("an opponent who assists after dying is still down for the ace (#540)", () => {
+	const deaths: Kill[] = falls(ROLES);
+	// Red's top, the first to fall, assists the kill of blue's mid.
+	deaths.splice(2, 0, {
+		...kill(base(), "red", "bot", "mid", ["top"]),
+		fightSecond: 2,
+	});
+	const [fight] = playMinute(base(), [contest(event(deaths))]).events;
+	expect(fight?.kills.map((casualty) => "ace" in casualty)).toEqual([
+		false,
+		false,
+		false,
+		false,
+		false,
+		true,
+	]);
+	expect(fight?.causes).toContainEqual({ key: "ace", points: 0 });
+});
+
+test("a kill outside the fight completes the ace while the others are still down (#540)", () => {
+	const [early, late] = resolvesFirst([100, 101]);
+	const respawn = respawnTime(fictionalMatchContent.rules.deathTimer, 1, 0);
+	fc.assert(
+		fc.property(
+			fc.subarray([...ROLES], { minLength: 1, maxLength: 4 }),
+			fc.integer({ min: 1, max: 2 * respawn }),
+			(first, second) => {
+				const rest = ROLES.filter((role) => !first.includes(role));
+				const together = (victims: readonly Role[]) =>
+					victims.map((victim) => kill(base(), "blue", "top", victim, []));
+				const [, last] = playMinute(base(), [
+					contest(event(together(first)), early),
+					contest(
+						event(together(rest), { kind: "hunt", zone: "river", second }),
+						late,
+					),
+				]).events;
+				const aces = last?.kills.filter((casualty) => "ace" in casualty);
+				expect(aces).toHaveLength(second < respawn ? 1 : 0);
 			},
 		),
 	);
