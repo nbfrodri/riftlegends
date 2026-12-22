@@ -216,9 +216,9 @@ test("in green what adds to a limit, in red what cuts it, the rest plain", async
 			},
 		},
 	}));
-	const amounts = within(
-		group(budget, says.transfers),
-	).getAllByRole("definition");
+	const amounts = within(group(budget, says.transfers)).getAllByRole(
+		"definition",
+	);
 	expect(
 		amounts.map(({ classList }) =>
 			["text-good", "text-bad"].filter((tone) => classList.contains(tone)),

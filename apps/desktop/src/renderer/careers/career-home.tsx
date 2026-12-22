@@ -9,10 +9,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
-import { LeagueLogo } from "../assets/league-logo";
 import { useActiveSeason } from "../competition/active-season";
 import {
-	competitionLogoId,
 	competitionName,
 	dayDate,
 	stageRowOf,
@@ -35,6 +33,7 @@ import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
 import { NoClubHome } from "./no-club-home";
+import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 import { OffersNotice, useOffers, useOpenOffers } from "./offers";
 import { box, Panel } from "./panel";
@@ -387,9 +386,6 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 		objective.kind === "qualify"
 			? t("career.home.season")
 			: objectiveScope(t, objective);
-	/** The competitions an objective is about: its league or its events. */
-	const logos = (objective: BoardObjective) =>
-		objective.kind === "qualify" ? objective.to : [objective.competition];
 	const detail = (objective: Objective) => {
 		if (objective.status === "pending") return null;
 		if (objective.kind === "placement")
@@ -419,16 +415,7 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 							className="flex items-center justify-between gap-3 border-canvas border-b px-3 py-[clamp(7px,1.3vh,12px)] text-[14px] last:border-b-0"
 						>
 							<span className="flex min-w-0 items-center gap-2.5">
-								<span aria-hidden="true" className="flex shrink-0 gap-1">
-									{logos(objective).map((id) => (
-										<LeagueLogo
-											key={id}
-											id={competitionLogoId(id)}
-											name={competitionName(t, id)}
-											className="size-6"
-										/>
-									))}
-								</span>
+								<ObjectiveLogos objective={objective} />
 								<span className="min-w-0 leading-tight">
 									<span className="block font-semibold">{goal(objective)}</span>
 									<span className="block text-[12px] text-muted">
