@@ -1,4 +1,5 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
+import { patchZero } from "../meta/power";
 import type { Emitted } from "../server/dispatcher";
 import {
 	type Career,
@@ -153,6 +154,7 @@ export function readCareer(
 				content,
 				// One sacked before the wait existed still had its user's series.
 				season: career.sacked ? withoutUser(season) : season,
+				meta: patchZero(content.content.champions),
 				...restored,
 				...restoreWait(career.sacked, boardFacts),
 			},
