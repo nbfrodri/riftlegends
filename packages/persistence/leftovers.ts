@@ -88,9 +88,11 @@ const recoverRestore = (part: string) => {
 	if (!part.endsWith(".tmp")) return;
 	const id = CAREER_TEMPORARY.exec(basename(part))?.[1];
 	if (!id) return;
-	const backups = join(dirname(part), "backups");
+	const folder = dirname(part);
+	const backups = join(folder, "backups");
 	const dir = join(backups, id);
-	if (isOffline(backups) || isOffline(dir))
+	// With a mark still there, it may hold the copy the restore parked.
+	if (isOffline(backups) || isOffline(dir) || isMarked(folder, id))
 		throw new Error(`The copies of ${id} are not available`);
 	const previous = undoPath(dir, part);
 	if (lstatSync(previous, { throwIfNoEntry: false })?.isFile())
@@ -98,10 +100,13 @@ const recoverRestore = (part: string) => {
 };
 
 /**
- * Finishes the rollback of a restore of `id` that failed in this session, so
- * no later start puts its old safety copy over a newer one.
+ * Makes the copies of `id` whole before they are listed or one is restored:
+ * undoes the mark of a delete that failed, and finishes the rollback of a
+ * restore that failed in this session, so no later start puts its old safety
+ * copy over a newer one.
  */
-export function recoverRestores(folder: string, id: string) {
+export function recoverCopies(folder: string, id: string) {
+	if (isMarked(folder, id)) unmarkDeleted(folder, id);
 	for (const entry of readdirSync(folder, { withFileTypes: true })) {
 		const { name } = entry;
 		const part = join(folder, name);
@@ -172,6 +177,10 @@ const DELETING = ".deleting-";
 const markOf = (folder: string, id: string) =>
 	join(folder, "backups", `${DELETING}${id}`);
 
+/** Whether a delete of career `id` that did not end may still hold copies. */
+export const isMarked = (folder: string, id: string) =>
+	lstatSync(markOf(folder, id), { throwIfNoEntry: false }) !== undefined;
+
 /**
  * Marks the delete of career `id` (#1366): its copies move to
  * `backups/.deleting-<id>`, or that folder is made if it has none. The mark
@@ -182,27 +191,32 @@ export function markDeleted(folder: string, id: string) {
 	const copies = join(folder, "backups", id);
 	const mark = markOf(folder, id);
 	mkdirSync(dirname(mark), { recursive: true });
-	// A mark left by a delete that failed is replaced by the copies since.
-	if (lstatSync(copies, { throwIfNoEntry: false })) {
-		rmSync(mark, { recursive: true, force: true });
-		renameSync(copies, mark);
-	} else mkdirSync(mark, { recursive: true });
+	// The mark of a delete that failed may hold the only older copies: they go
+	// back first, and if they cannot, nothing is deleted.
+	if (isMarked(folder, id)) unmarkDeleted(folder, id);
+	if (lstatSync(copies, { throwIfNoEntry: false })) renameSync(copies, mark);
+	else mkdirSync(mark);
 }
 
 /**
  * Undoes the mark of a delete that left the file of career `id` (another
  * program holds it, or the process died): its copies go back to
- * `backups/<id>`. If the career has made copies since, it only gets those it
- * lacks, and a mark with any left stays.
+ * `backups/<id>`. If the career has made copies since, it gets those it
+ * lacks, and one it wrote again replaces the older one, as any write of that
+ * copy does. It never moves files through a link: then the mark stays.
  */
 export function unmarkDeleted(folder: string, id: string) {
 	const copies = join(folder, "backups", id);
 	const mark = markOf(folder, id);
 	if (!lstatSync(copies, { throwIfNoEntry: false }))
 		return renameSync(mark, copies);
-	const since = new Set(readdirSync(copies));
-	for (const name of readdirSync(mark))
-		if (!since.has(name)) renameSync(join(mark, name), join(copies, name));
+	if (![copies, mark].every((dir) => lstatSync(dir).isDirectory()))
+		throw new Error(`The copies of ${id} are in a link`);
+	for (const name of readdirSync(mark)) {
+		const since = lstatSync(join(copies, name), { throwIfNoEntry: false });
+		if (!since) renameSync(join(mark, name), join(copies, name));
+		else if (since.isFile()) rmSync(join(mark, name));
+	}
 	rmdirSync(mark);
 }
 
@@ -237,28 +251,28 @@ const settleDelete = (folder: string, id: string) =>
 /**
  * Sweeps the careers folder: unfinished imports, temporaries of the atomic
  * writer and of exports, and the deletes a killed process did not finish.
- * Every removal is best-effort.
+ * Those go first: a mark may hold the copy that a restore parked and only its
+ * temporary tells apart. Every removal is best-effort.
  */
 export function removeLeftovers(folder: string) {
 	if (!existsSync(folder)) return;
-	sweep(folder, ownedByCareers, recoverRestore);
 	const backups = join(folder, "backups");
-	if (!existsSync(backups)) return;
-	for (const entry of entriesOf(backups)) {
-		const marked = entry.name.startsWith(DELETING)
-			? entry.name.slice(DELETING.length)
-			: undefined;
-		if (marked !== undefined && isId(marked)) {
-			// The folder of the copies, or the link it was.
-			if (entry.isDirectory() || entry.isSymbolicLink())
-				bestEffort(entry.name, () => settleDelete(folder, marked));
-		} else if (entry.isDirectory() && isId(entry.name))
+	const copies = () => (existsSync(backups) ? entriesOf(backups) : []);
+	for (const entry of copies()) {
+		if (!entry.name.startsWith(DELETING)) continue;
+		const id = entry.name.slice(DELETING.length);
+		// The folder of the copies, or the link it was.
+		if (isId(id) && (entry.isDirectory() || entry.isSymbolicLink()))
+			bestEffort(entry.name, () => settleDelete(folder, id));
+	}
+	sweep(folder, ownedByCareers, recoverRestore);
+	for (const entry of copies())
+		if (entry.isDirectory() && isId(entry.name))
 			sweep(
 				join(backups, entry.name),
 				(name) =>
 					COPY_TEMPORARY.test(name) || isSpentUndo(folder, entry.name, name),
 			);
-	}
 }
 
 /** The files SQLite keeps next to a career while it writes. */

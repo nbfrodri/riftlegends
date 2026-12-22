@@ -1,5 +1,4 @@
-import type { ContentDatabase } from "@rift-legends/contracts";
-import { ROLES } from "@rift-legends/contracts";
+import { type ContentDatabase, ROLES } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
@@ -7,6 +6,7 @@ import { PlayerStatusIcon } from "../assets/status-icon";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { TeamCrest } from "../draft/team-crest";
 import type { DatabasePlayer } from "./database-filters";
+import { type Member, type Staff, staffSlots } from "./staff-table";
 
 type Team = ContentDatabase["teams"][number];
 
@@ -20,8 +20,14 @@ export function TeamList({
 	teams,
 	players,
 	onOpen,
+	members,
+	positions,
+	onStaff,
 }: {
 	teams: readonly Team[];
+	members: Member[];
+	positions: Staff["positions"] | undefined;
+	onStaff: (person: Member, trigger: HTMLElement) => void;
 	players: readonly DatabasePlayer[];
 	onOpen: (player: DatabasePlayer, trigger: HTMLElement) => void;
 }) {
@@ -35,6 +41,7 @@ export function TeamList({
 				const roster = players
 					.filter((player) => player.team === team.id)
 					.sort(rosterOrder);
+				const style = t(`draft.personality.${team.coach.personality}.name`);
 				const headingId = `database-team-${team.id.replace(/\W/g, "-")}`;
 				return (
 					<li
@@ -74,10 +81,13 @@ export function TeamList({
 							<span className="flex w-6 shrink-0 justify-center">
 								<PlayerStatusIcon status="coach" size={16} />
 							</span>
-							{t("database.team.coach", {
-								name: team.coach.name,
-								style: t(`draft.personality.${team.coach.personality}.name`),
-							})}
+							{members.some((member) => member.team === team.id) ? (
+								<span className="whitespace-nowrap">
+									{t("database.team.style", { style })}
+								</span>
+							) : (
+								t("database.team.coach", { name: team.coach.name, style })
+							)}
 						</p>
 						<ul className="m-0 flex list-none flex-col gap-0.5 p-0">
 							{roster.map((player) => (
@@ -111,9 +121,67 @@ export function TeamList({
 								</li>
 							))}
 						</ul>
+						<StaffPosts
+							summary
+							team={team.id}
+							members={members}
+							positions={positions}
+							onStaff={onStaff}
+						/>
 					</li>
 				);
 			})}
 		</ul>
+	);
+}
+export function StaffPosts({
+	summary = false,
+	team,
+	members,
+	positions,
+	onStaff,
+}: {
+	team: string;
+	summary?: boolean;
+	members: Member[];
+	positions: Staff["positions"] | undefined;
+	onStaff: (person: Member, trigger: HTMLElement) => void;
+}) {
+	const { t } = useTranslation();
+	const posts = positions?.[team];
+	const slots = staffSlots(posts, t).filter(([, , id]) => !summary || id);
+	if (!slots.length) return null;
+
+	return (
+		<dl
+			className={
+				summary ? "border-line border-t pt-2 text-[13px]" : "text-[13px]"
+			}
+		>
+			{slots.map(([role, label, id]) => {
+				const person = id && members.find((m) => m.id === id);
+				return (
+					<div key={label} className="flex justify-between gap-2 px-1 py-0.5">
+						<dt className="shrink-0 text-muted">{label}</dt>
+						<dd className="truncate">
+							{person ? (
+								<button
+									type="button"
+									className="press cursor-pointer font-semibold hover:text-action"
+									onClick={(event) => onStaff(person, event.currentTarget)}
+								>
+									{person.name}{" "}
+									<span className="text-action tabular-nums">
+										{person.levels[role]}
+									</span>
+								</button>
+							) : (
+								t("staff.empty")
+							)}
+						</dd>
+					</div>
+				);
+			})}
+		</dl>
 	);
 }

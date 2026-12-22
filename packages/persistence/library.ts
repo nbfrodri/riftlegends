@@ -28,6 +28,7 @@ import {
 import { isLocked, readFailure } from "./failure";
 import {
 	finishDelete,
+	isMarked,
 	JOURNALS,
 	markDeleted,
 	removeFiles,
@@ -238,6 +239,20 @@ export function careerLibrary(
 		closed,
 		damaged,
 	);
+	/**
+	 * How many copies the career `id` has, or `null` while the disk does not
+	 * tell: they cannot be read, or a delete that failed still holds some.
+	 */
+	const countCopies = (id: string) => {
+		try {
+			if (isMarked(folder, id)) return null;
+			return copiesIn(backupsOf(id), inspectContents).length;
+		} catch (error) {
+			if (readFailure(error)) return null;
+			throw error;
+		}
+	};
+
 	/** The entry of the career `id`, whose `meta` the disk may fail to read. */
 	const readEntry = (id: string): CareerEntry => {
 		const path = fileOf(id);
@@ -249,7 +264,7 @@ export function careerLibrary(
 			id,
 			status: "damaged",
 			size,
-			copies: copiesIn(backupsOf(id)).length,
+			copies: countCopies(id),
 		};
 	};
 

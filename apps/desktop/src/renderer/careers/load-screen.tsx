@@ -210,7 +210,7 @@ function CareerRow({
 			</dl>
 			<div className="flex items-center justify-end gap-2">
 				{damaged ? (
-					career.copies > 0 && (
+					career.copies !== 0 && (
 						<BackupsDialog
 							career={career.id}
 							name={name}

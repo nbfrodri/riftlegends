@@ -13,9 +13,6 @@ export interface RadarPlayer {
 	estimated?: readonly EstimatedTrait[] | undefined;
 }
 
-const estimatedIn = (who: RadarPlayer, keys: readonly PlayerAttribute[]) =>
-	keys.filter((key) => who.estimated?.includes(key));
-
 export function AttributeRadar({
 	players: all,
 	size,
@@ -25,22 +22,49 @@ export function AttributeRadar({
 	/** Width and height in px; without it, the chart fills its box. */
 	size?: number;
 }) {
+	const { t } = useTranslation();
+	return (
+		<AreaRadar
+			people={all}
+			areas={ATTRIBUTE_AREAS}
+			heading={(area) => t(`draft.board.area.${area}`)}
+			name={(key) => t(`draft.board.attr.${key}`)}
+			size={size}
+		/>
+	);
+}
+type Profile<K extends string> = {
+	handle: string;
+	attributes: Readonly<Record<K, number>>;
+	estimated?: readonly string[] | undefined;
+};
+export function AreaRadar<K extends string, A extends string>({
+	people: all,
+	areas,
+	heading,
+	name,
+	size,
+}: {
+	people: readonly Profile<K>[];
+	areas: readonly (readonly [A, readonly K[]])[];
+	heading: (area: A) => string;
+	name: (key: K) => string;
+	size?: number | undefined;
+}) {
+	const estimatedIn = (who: Profile<K>, keys: readonly K[]) =>
+		keys.filter((key) => who.estimated?.includes(key));
 	const { t, i18n } = useTranslation();
 	const players = all.slice(0, MAX_SERIES);
 	const list = new Intl.ListFormat(i18n.language, { type: "conjunction" });
-	const names = (keys: readonly PlayerAttribute[]) =>
-		list.format(keys.map((key) => t(`draft.board.attr.${key}`)));
-	const keysOf = new Map<string, readonly PlayerAttribute[]>(ATTRIBUTE_AREAS);
+	const names = (keys: readonly K[]) => list.format(keys.map(name));
+	const keysOf = new Map<string, readonly K[]>(areas);
 
 	/**
 	 * The axis tooltip: what it averages and which values are estimated, said
 	 * once for players who share the same estimates.
 	 */
-	const help = (keys: readonly PlayerAttribute[]) => {
-		const shared = new Map<
-			string,
-			{ keys: PlayerAttribute[]; who: string[] }
-		>();
+	const help = (keys: readonly K[]) => {
+		const shared = new Map<string, { keys: K[]; who: string[] }>();
 		for (const who of players) {
 			const guessed = estimatedIn(who, keys);
 			if (guessed.length === 0) continue;
@@ -61,9 +85,9 @@ export function AttributeRadar({
 		].join(" ");
 	};
 
-	const axes: RadarAxisData[] = ATTRIBUTE_AREAS.map(([area, keys]) => ({
+	const axes: RadarAxisData[] = areas.map(([area, keys]) => ({
 		key: area,
-		label: t(`draft.board.area.${area}`),
+		label: heading(area),
 		help: help(keys),
 		values: players.map((who) => areaAverage(who.attributes, keys)),
 	}));

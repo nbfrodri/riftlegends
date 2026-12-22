@@ -11,7 +11,7 @@ import {
 	unlessLocked,
 } from "./damage";
 import { isLocked, saveFailure } from "./failure";
-import { recoverRestores, removeFiles } from "./leftovers";
+import { recoverCopies, removeFiles } from "./leftovers";
 import type { CareerLibrary } from "./library";
 import { readCareer, readMeta } from "./meta";
 import { type CareerStore, openCareer, storeOf } from "./store";
@@ -161,7 +161,7 @@ export function careerRecovery(
 		backups: (id, accept = (store) => store.load()) => {
 			// Only an ironman career needs the costly read of `restorable`.
 			const path = existing(id);
-			recoverRestores(dirname(path), id);
+			recoverCopies(dirname(path), id);
 			const meta = inspectOrBusy(id, path, readMeta);
 			const copies = copiesOf(id);
 			const allowed = isIronman(meta, copies)
@@ -172,7 +172,7 @@ export function careerRecovery(
 
 		restore: async (id, copy, accept = (store) => store.load()) => {
 			const path = await closed(id);
-			recoverRestores(dirname(path), id);
+			recoverCopies(dirname(path), id);
 			const { keep, copies, allowed } = restorable(id, accept);
 			if (!allowed.some((backup) => backup.copy === copy))
 				throw new CareerFileError(
@@ -181,14 +181,17 @@ export function careerRecovery(
 						: "unknown-backup",
 					id,
 				);
-			restoreCopy({
-				path,
-				dir: backupsOf(id),
-				copy,
-				keep,
-				refuse: () => new CareerFileError("unknown-backup", id),
-				validate: (part) => probeCareer(part, id, { restoreTo: path, accept }),
-			});
+			unlessLocked(id, () =>
+				restoreCopy({
+					path,
+					dir: backupsOf(id),
+					copy,
+					keep,
+					refuse: () => new CareerFileError("unknown-backup", id),
+					validate: (part) =>
+						probeCareer(part, id, { restoreTo: path, accept }),
+				}),
+			);
 			damaged.clear(id);
 		},
 	};

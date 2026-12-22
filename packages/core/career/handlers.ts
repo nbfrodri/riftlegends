@@ -153,7 +153,15 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"series.summary": fromSeason(queries["series.summary"]),
 			"draft.champion": fromSeason(queries["draft.champion"]),
 			"series.options": fromSeason(queries["series.options"]),
-			"content.database": fromSeason(queries["content.database"]),
+			"content.database": (state, params) => {
+				const view = queries["content.database"](
+					state.career?.season ?? NO_SEASON,
+					params,
+				);
+				if ("staff" in view && view.staff && state.career)
+					Object.assign(view.staff.positions, state.career.staffPositions);
+				return view;
+			},
 			"career.overview": careerOverview,
 			"career.teams": careerTeams,
 		},
