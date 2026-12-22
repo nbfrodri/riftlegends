@@ -99,7 +99,7 @@ function playRows(games: readonly Game[]): BandRow[] {
 		),
 		between(
 			"K24 unassisted top or mid kills per game (pro 1.19)",
-			perGame((p) => p.soloKills),
+			perGame((p) => p.unassisted),
 			0.9,
 			1.5,
 			2,

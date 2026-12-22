@@ -22,13 +22,14 @@ import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
 import { pitCounts } from "./sides";
 import { soulResult } from "./souls";
+import { playsOf } from "./special-plays";
 import {
 	deathTimes,
 	fightOutcomes,
 	objectiveTimes,
 	structureTakes,
 } from "./takes";
-import { playsOf, varietyOf } from "./variety";
+import { varietyOf } from "./variety";
 
 const POOL = Array.from({ length: 10 }, (_, i) => `c${i}`);
 const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
@@ -279,7 +280,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			deaths: deathTimes(events),
 			levels: levelsAt(snapshots),
 			streaks,
-			plays: playsOf(events),
+			plays: playsOf(events, roleOfPlayer),
 			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
 			championDeaths: championDeathsOf(events, picksOf(state)),
 			teams,

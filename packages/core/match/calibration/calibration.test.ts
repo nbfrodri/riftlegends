@@ -412,7 +412,7 @@ describe.each(POOLS)(
 				"first blood median minute": () => at(firstBlood(), 0.5),
 				"first blood P90 minute": () => at(firstBlood(), 0.9),
 				"assisted first blood share": () => share((p) => p.firstBloodAssisted),
-				"unassisted top or mid kills per game": () => mean((p) => p.soloKills),
+				"unassisted top or mid kills per game": () => mean((p) => p.unassisted),
 				"shutdowns per game": () => mean((p) => p.shutdowns),
 				// In the real pool it sits at its edge (0.899 or 0.900 of 1,000 games,
 				// #363), so it is read on the 4,000 (user, 10-12).
@@ -435,7 +435,7 @@ describe.each(POOLS)(
 						"boolean",
 					);
 					for (const field of [
-						"soloKills",
+						"unassisted",
 						"shutdowns",
 						"aces",
 						"topSpree",
