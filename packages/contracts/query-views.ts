@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type {
 	CareerCopyStatus,
+	CareerFinances,
 	CareerHeadToHead,
 	CareerOffers,
 	CareerOverview,
@@ -88,6 +89,8 @@ export interface QueryViews {
 	/** `null` before `career.create`. */
 	"career.overview": CareerOverview | null;
 	"career.offers": CareerOffers;
+	/** `null` before `career.create` and for a user without a club. */
+	"career.finances": CareerFinances | null;
 	"career.teams": CareerTeams;
 	/** `null` before `career.create`. */
 	"career.headToHead": CareerHeadToHead | null;

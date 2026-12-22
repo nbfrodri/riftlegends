@@ -7,6 +7,7 @@ import { careerStatsQueries } from "../stats-views";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
+export * from "./finances";
 export * from "./managers";
 export * from "./ranking";
 export {
@@ -72,6 +73,11 @@ export const careerCommands = defineCommands({
 		person: staffId.nullable(),
 		swap: z.boolean().default(false),
 	}),
+	/**
+	 * Asks the board for more transfer budget (plan 30, A1): once per season,
+	 * before its first day is played.
+	 */
+	"finance.askMore": z.strictObject({}),
 	...seasonCommands,
 });
 
@@ -108,6 +114,8 @@ export const careerQueries = defineQueries({
 	"career.overview": z.strictObject({}),
 	/** The offers of other clubs still open (plan 14 §6, O9). */
 	"career.offers": z.strictObject({}),
+	/** The board's two limits of the season and the request for more (plan 30). */
+	"career.finances": z.strictObject({}),
 	/**
 	 * The teams of the top leagues of a content set, with what their board
 	 * would ask; it needs no career (E1).
