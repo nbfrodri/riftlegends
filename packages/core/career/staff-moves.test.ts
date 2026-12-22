@@ -191,6 +191,24 @@ describe("Q3 one post, in one's own club", () => {
 		});
 	});
 
+	it("gives no saved post back to who leaves and returns, in one block or two", () => {
+		const { game } = staffedCareer(STAFF);
+		game.send("staff.assign", {
+			team: "forge",
+			post: { role: "psychologist" },
+			person: "cy",
+		});
+		const initial = game.session();
+		const leaves = left("contract.expired", "cy", "forge");
+		const returns = signed("cy", null, "forge");
+		for (const blocks of [[[leaves, returns]], [[leaves], [returns]]]) {
+			game.restore(initial);
+			for (const block of blocks) game.move(...block);
+			expect(clubOf(game, "cy")).toBe("forge");
+			expect(holders(postsOf(game, "forge"))).toEqual(["ana", "di", "ed"]);
+		}
+	});
+
 	const person = fc.constantFrom(...STAFF.map(({ id }) => id));
 	const post = fc.oneof(
 		fc.record({
@@ -220,44 +238,61 @@ describe("Q3 one post, in one's own club", () => {
 		}),
 	);
 
-	it("holds over any sequence of moves and assignments, reopened too", () => {
+	type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
+
+	/** Takes `steps` from the start, with up to `size` moves a block. */
+	function play(game: Game, steps: readonly Step[], size: number) {
+		const clubs = new Map<string, string | null>(
+			STAFF.map(({ id, team }) => [id, team]),
+		);
+		const moves: Move[] = [];
+		let block: Fact[] = [];
+		const close = () => {
+			moves.push(...game.move(...block));
+			block = [];
+		};
+		for (const taken of steps) {
+			if (taken.kind === "assign") {
+				close();
+				const { kind: _, ...payload } = taken;
+				const answer = game.attempt("staff.assign", {
+					team: "forge",
+					...payload,
+				});
+				if (payload.person && clubs.get(payload.person) !== "forge")
+					expect(answer.ok).toBe(false);
+				if (answer.ok) moves.push(...game.move(...(answer.facts as Fact[])));
+				continue;
+			}
+			const from = clubs.get(taken.person) ?? null;
+			const to = "to" in taken ? taken.to : null;
+			// Nobody signs for their own club or leaves none.
+			if (from === to) continue;
+			clubs.set(taken.person, to);
+			block.push(
+				to === null
+					? { type: taken.kind, staff: taken.person, team: from }
+					: signed(taken.person, from, to),
+			);
+			if (block.length >= size) close();
+		}
+		close();
+		return { clubs, moves, staff: database(game).staff };
+	}
+
+	it("holds over any sequence of moves, in blocks of any size, reopened too", () => {
 		const { game } = staffedCareer(STAFF);
 		// An AI club can also have its posts saved.
 		savePosts(game, "shoal", { headCoach: "gus", analysts: ["flo"] });
 		const initial = game.session();
+		const steps = fc.array(step, { maxLength: 12 });
 		fc.assert(
-			fc.property(fc.array(step, { maxLength: 12 }), (steps) => {
+			fc.property(steps, fc.integer({ min: 2, max: 4 }), (taken, size) => {
 				game.restore(initial);
-				const clubs = new Map<string, string | null>(
-					STAFF.map(({ id, team }) => [id, team]),
-				);
-				const moves: Move[] = [];
-				for (const taken of steps) {
-					if (taken.kind === "assign") {
-						const { kind: _, ...payload } = taken;
-						const { ok } = game.attempt("staff.assign", {
-							team: "forge",
-							...payload,
-						});
-						if (payload.person && clubs.get(payload.person) !== "forge")
-							expect(ok).toBe(false);
-					} else {
-						const from = clubs.get(taken.person) ?? null;
-						const to = "to" in taken ? taken.to : null;
-						// Nobody signs for their own club or leaves none.
-						if (from === to) continue;
-						clubs.set(taken.person, to);
-						moves.push(
-							...game.move(
-								to === null
-									? { type: taken.kind, staff: taken.person, team: from }
-									: signed(taken.person, from, to),
-							),
-						);
-					}
-				}
-				// Any prefix is a sequence too, so only its end is looked at.
-				const { staff } = database(game);
+				const single = play(game, taken, 1);
+				game.restore(initial);
+				const { clubs, moves, staff } = play(game, taken, size);
+				expect(staff).toEqual(single.staff);
 				expect(staff.members.map(({ id, team }) => [id, team])).toEqual([
 					...clubs,
 				]);

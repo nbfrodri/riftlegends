@@ -348,6 +348,16 @@ it("gives the old club its AI's head coach back once the user leaves (P7)", () =
 	).toBe("cy");
 });
 
+it("an AI club's assignment leaves the coach of the user's club alone (#1938)", () => {
+	const change = assign("a", "ana", "cy");
+	const rival = assign("b", "flo", "gus");
+	expect(coachOfTitle("ana", season(), change, rival, accept("a", "b"))).toBe(
+		"ana",
+	);
+	const { moves } = fold(career, season(), rival, accept("a", "b"));
+	expect(moves).toHaveLength(1);
+});
+
 it("a head coach who leaves the club wins nothing with it (#1938)", () => {
 	const signed = {
 		type: "staff.signed",
