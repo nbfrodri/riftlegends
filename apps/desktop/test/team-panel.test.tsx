@@ -52,6 +52,25 @@ test("the team panel lists its active buffs and the soul", async () => {
 	expect(within(list).getByLabelText("Alma de dragón")).toBeTruthy();
 });
 
+test.each([
+	["es-ES", "Efectos activos", "Alma de montaña"],
+	["en-US", "Active effects", "Mountain soul"],
+])("in %s the soul says its type (#913)", async (locale, list, soul) => {
+	await renderInLocale(
+		<TeamPanel
+			side="blue"
+			id="forge"
+			name="Forge"
+			view={teamMap({ ...intact, soul: true, soulType: "mountain" }, 60)}
+		/>,
+		locale,
+	);
+	expect(
+		within(screen.getByRole("list", { name: list })).getByLabelText(soul)
+			.textContent,
+	).toBe(soul);
+});
+
 test("a team without buffs lists none", async () => {
 	await renderInLocale(
 		<TeamPanel side="red" id="shoal" name="Shoal" view={teamMap(intact, 60)} />,

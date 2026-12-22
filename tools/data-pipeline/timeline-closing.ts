@@ -31,7 +31,7 @@ const fightsIn = (game: GameDigest) =>
 	fightsOf(game.deaths).filter((deaths) => deaths.length >= 2);
 
 /** Whether `team` has an inhibitor of its rival down at `second`. */
-const baseOpen = (game: GameDigest, team: Team, second: number) =>
+export const baseOpen = (game: GameDigest, team: Team, second: number) =>
 	game.objectives.some(
 		([at, kind, by]) =>
 			kind === "inhibitor" &&

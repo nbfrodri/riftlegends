@@ -10,9 +10,11 @@ import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
 import type { Career, CareerState } from "./career";
 import { boardObjectives } from "./objectives";
+import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
+import { type Reputation, reputationOf } from "./reputation";
 import { boardTrust } from "./sacking";
-import { currentSeason } from "./sacking-state";
+import { currentSeason, isProtectedYear } from "./sacking-state";
 
 // The career's own queries (plan 14): its home, and the teams to pick from
 // before it exists.
@@ -51,6 +53,28 @@ function boardOf(career: Career) {
 			...step,
 			objectives: step.objectives.map(({ id, met }) => ({ id, met })),
 		})),
+		protected: isProtectedYear(career),
+	};
+}
+
+/** The reputation offers are drawn with, each part out of its share (R1). */
+function reputationView(career: Career) {
+	const { season } = career.season;
+	const { value, seasons, parts } = season
+		? standingOf(career, season)
+		: reputationOf(career.records, null, career.team);
+	const part = (key: keyof Reputation["parts"]) => ({
+		points: parts[key].points,
+		max: parts[key].weight * 100,
+	});
+	return {
+		value,
+		seasons,
+		parts: {
+			placements: part("placements"),
+			titles: part("titles"),
+			level: part("level"),
+		},
 	};
 }
 
@@ -77,7 +101,11 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 			};
 		}),
 		recent: "recent" in profile ? profile.recent : [],
+		...(season.season?.pending && { seriesPending: true as const }),
 		...(career.sacking && { board: boardOf(career) }),
+		...(!career.sacking &&
+			!career.sackingChosen && { canEnableSacking: true as const }),
+		reputation: reputationView(career),
 		...(career.sacked && { sacked: career.sacked }),
 		...(career.ended && { ended: career.ended }),
 	};

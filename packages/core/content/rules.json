@@ -165,11 +165,12 @@
 		"tower": 850,
 		"rebuiltNexusTower": 250,
 		"inhibitor": 1400,
-		"grub": 150,
-		"dragon": 400,
-		"herald": 500,
-		"baron": 1100,
-		"elder": 400
+		"firstTower": 300,
+		"grub": { "killer": 30, "each": 0 },
+		"dragon": { "killer": 75, "each": 0 },
+		"herald": { "killer": 100, "each": 0 },
+		"baron": { "killer": 100, "each": 150 },
+		"elder": { "killer": 100, "each": 150 }
 	},
 	"fullBuildGold": 17000,
 	"goldOverflow": 1000,
@@ -181,6 +182,15 @@
 	"earlyFadePoints": 150000,
 	"plays": {
 		"dragon": { "first": 2987, "later": 7133 },
+		"baron": {
+			"first": [552, 986, 1672],
+			"later": [0, 2145, 3382],
+			"afterFight": {
+				"first": [[3270, 4475, 2750], [5287, 6624, 3803], [5571, 5873, 2893]],
+				"later": [[0, 0, 0], [6786, 6061, 2152], [6228, 4269, 1166]],
+				"open": [5672, 3077, 769]
+			}
+		},
 		"grub": { "contest": 5000, "split": 2400 },
 		"gank": {
 			"chance": 1100,

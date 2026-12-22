@@ -1,4 +1,5 @@
 import {
+	type Drake,
 	GAP_RATING,
 	type MapSnapshot,
 	type MatchView,
@@ -6,6 +7,7 @@ import {
 	type Role,
 	type SeriesSummary,
 } from "@rift-legends/contracts";
+import { completesSoul, drakesBefore, NO_DRAKES } from "../match/drake-causes";
 
 type Fact = MatchView["facts"][number];
 type Ended = Extract<Fact, { type: "match.ended" }>;
@@ -33,7 +35,8 @@ export interface GameResult {
 	duration: number;
 	lines: PlayerLine[];
 	kills: { blue: number; red: number };
-	disputes: Event[];
+	/** The decisive events; `soul` on a dragon that completed one (#913). */
+	disputes: (Event & { soul?: true })[];
 	multikills?: Ended["multikills"];
 	/** Objectives taken from the pit by the opposing jungler (#1015). */
 	steals?: Event[];
@@ -47,6 +50,9 @@ export interface GameResult {
 interface Objectives {
 	towers: number;
 	dragons: number;
+	/** Their types, in the order taken; none in older games (#913). */
+	drakes?: readonly Drake[];
+	soul?: Drake;
 	barons: number;
 }
 
@@ -56,19 +62,20 @@ type MapSide = MapSnapshot["blue"];
 const towersLost = (side: MapSide) =>
 	side.towers.top + side.towers.mid + side.towers.bot + side.nexusTowers;
 
-const objectivesOf = (
-	last: MapSnapshot,
-): Record<"blue" | "red", Objectives> => ({
-	blue: {
-		towers: towersLost(last.red),
-		dragons: last.blue.dragons,
-		barons: last.blue.barons,
-	},
-	red: {
-		towers: towersLost(last.blue),
-		dragons: last.red.dragons,
-		barons: last.red.barons,
-	},
+const taken = (own: MapSide, rival: MapSide): Objectives => ({
+	towers: towersLost(rival),
+	dragons: own.dragons,
+	...(own.drakes && { drakes: own.drakes }),
+	...(own.soulType && { soul: own.soulType }),
+	barons: own.barons,
+});
+
+const objectivesOf = ({
+	blue,
+	red,
+}: MapSnapshot): Record<"blue" | "red", Objectives> => ({
+	blue: taken(blue, red),
+	red: taken(red, blue),
 });
 
 const MINUTE_15 = 15;
@@ -125,6 +132,7 @@ export function readGame(view: MatchView): GameResult | null {
 	const last = view.snapshots.at(-1);
 	const csOf = new Map(last?.players.map((p) => [p.player, p.cs]));
 	const events = view.facts.filter((f) => f.type === "match.event");
+	const drakes = drakesBefore(events);
 	const roled = ended.players.map((player, i) => ({
 		...player,
 		side: i < ROLES.length ? ("blue" as const) : ("red" as const),
@@ -158,7 +166,10 @@ export function readGame(view: MatchView): GameResult | null {
 		...(last && { objectives: objectivesOf(last) }),
 		disputes: ended.decisive.flatMap(({ event }) => {
 			const found = events[event];
-			return found ? [found] : [];
+			if (!found) return [];
+			return completesSoul(found, drakes[event] ?? NO_DRAKES)
+				? [{ ...found, soul: true as const }]
+				: [found];
 		}),
 	};
 }

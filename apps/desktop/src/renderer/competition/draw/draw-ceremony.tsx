@@ -3,6 +3,7 @@ import { Button } from "@rift-legends/ui-kit/components/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
+import { useModalDialog } from "../../modal-dialog";
 import type { TeamNames } from "../bracket/bracket-card";
 import { competitionLogoId, competitionName } from "../names";
 import {
@@ -68,17 +69,7 @@ export function DrawCeremony({
 	const done = placed >= total;
 	const ball = useDrawBall(dialog, placed);
 
-	useEffect(() => {
-		const current = dialog.current;
-		const previous = document.activeElement;
-		current?.showModal();
-		nextButton.current?.focus({ preventScroll: true });
-		return () => {
-			current?.close();
-			if (previous instanceof HTMLElement)
-				previous.focus({ preventScroll: true });
-		};
-	}, []);
+	useModalDialog(dialog, { first: nextButton });
 	useEffect(() => {
 		if (done) endButton.current?.focus({ preventScroll: true });
 	}, [done]);

@@ -6,25 +6,35 @@ type Player = AiContent["players"][number];
 type LaneMatchups = Map<Role, Map<string, number>>;
 export type Roster = ReadonlyMap<Role, Player>;
 
+/** Who plays for each team: the first starter of each role, or its first sub. */
+export function lineupsOf<
+	P extends { team: string; role: Role; sub?: boolean | undefined },
+>(players: readonly P[]) {
+	const lineups = new Map<string, Map<Role, P>>();
+	for (const player of players) {
+		const lineup = lineups.get(player.team) ?? new Map<Role, P>();
+		const fielded = lineup.get(player.role);
+		if (fielded && (player.sub || !fielded.sub)) continue;
+		lineup.set(player.role, player);
+		lineups.set(player.team, lineup);
+	}
+	return lineups;
+}
+
 function buildRosters(
 	content: AiContent,
 	champions: ReadonlyMap<string, Champion>,
 ) {
-	const rosters = new Map<string, Map<Role, Player>>();
-	for (const player of content.players) {
-		const roster = rosters.get(player.team) ?? new Map<Role, Player>();
-		// The first starter of each role plays; a sub only fills an empty role.
-		const fielded = roster.get(player.role);
-		if (fielded && (player.sub || !fielded.sub)) continue;
-		const playable = (id: string) =>
-			champions.get(id)?.positions.some((p) => p.role === player.role);
-		roster.set(player.role, {
-			...player,
-			mains: player.mains.filter(playable),
-			secondary: player.secondary.filter(playable),
-		});
-		rosters.set(player.team, roster);
-	}
+	const playable = (role: Role) => (id: string) =>
+		champions.get(id)?.positions.some((p) => p.role === role);
+	const rosters = lineupsOf(content.players);
+	for (const roster of rosters.values())
+		for (const [role, player] of roster)
+			roster.set(role, {
+				...player,
+				mains: player.mains.filter(playable(role)),
+				secondary: player.secondary.filter(playable(role)),
+			});
 	return rosters;
 }
 

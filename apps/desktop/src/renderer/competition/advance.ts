@@ -29,8 +29,10 @@ export type AdvanceMode = "day" | "stage" | "season" | "stop" | "step";
 /**
  * Where a run stopped, in the order the screen shows them: a draw's ceremony,
  * a board verdict, the user's series and the end of the season (plan 14, A1).
+ * Without a club, the offers to answer and the end of the career (W2 and W3).
  */
-export type AdvanceStop = "draw" | "meeting" | "series" | "end";
+export type AdvanceStop =
+	"draw" | "meeting" | "series" | "offers" | "ended" | "end";
 
 export interface StageTarget {
 	readonly competition: string;
@@ -147,6 +149,13 @@ const startedDraws = (overview: SeasonOverview) =>
 /** The facts of a board verdict, which the career adds to the day's block. */
 const isVerdict = ({ type }: { type: string }) =>
 	type === "career.objectiveResolved";
+
+/** The career is over: its season plays no more (plan 14 §6, W3). */
+const isCareerEnd = ({ type }: { type: string }) => type === "career.ended";
+
+/** The kind of command the core waits for instead of the one it refused. */
+const expectedCommand = ({ code, params }: CoreRequestError["error"]) =>
+	code === "wrong-action" && "expected" in params ? params.expected : undefined;
 
 /** Where the pending series is kept, when it must outlive the screen (U10). */
 export interface PendingStore {
@@ -269,6 +278,8 @@ export function useSeasonAdvance(
 				let reason: "draw" | "other" = opening ? "draw" : "other";
 				let meeting = false;
 				let series = false;
+				let offers = false;
+				let ended = false;
 				let maxSeries = INITIAL_BATCH;
 				while (current.day !== null && !opening) {
 					const started = now();
@@ -285,6 +296,7 @@ export function useSeasonAdvance(
 						if (mode === "stop" || mode === "step")
 							maxSeries = nextBatch(result.facts, now() - started);
 						meeting ||= result.facts.some(isVerdict);
+						ended = result.facts.some(isCareerEnd);
 						const fact = result.facts.find(
 							({ type }) => type === "competition.seriesPending",
 						);
@@ -294,11 +306,12 @@ export function useSeasonAdvance(
 								teams: fact.teams as [string, string],
 							};
 					} else {
-						const { expected } = result.error.params as { expected?: string };
-						if (
-							result.error.code === "wrong-action" &&
-							expected === "season.playSeries"
-						)
+						const expected = expectedCommand(result.error);
+						if (expected === "career.acceptOffer") {
+							offers = true;
+							break;
+						}
+						if (expected === "season.playSeries")
 							waiting = await waitingSeries(current.day);
 						if (!waiting) throw new CoreRequestError(result.error);
 					}
@@ -333,6 +346,7 @@ export function useSeasonAdvance(
 					const closed = current.day !== playing;
 					if (
 						stopped.current ||
+						ended ||
 						(closed &&
 							(mode === "day" ||
 								mode === "step" ||
@@ -368,6 +382,8 @@ export function useSeasonAdvance(
 				if (known.size) stops.push("draw");
 				if (meeting) stops.push("meeting");
 				if (series) stops.push("series");
+				if (offers) stops.push("offers");
+				if (ended) stops.push("ended");
 				if (current.day === null) stops.push("end");
 				return stops;
 			} catch (caught) {

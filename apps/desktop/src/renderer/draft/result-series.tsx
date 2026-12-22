@@ -1,4 +1,5 @@
 import type { SeriesSummary } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
@@ -208,15 +209,31 @@ export function Mvp(props: {
 	);
 }
 
+/** «Baron for Forge»; a dragon says its type, or the soul it completed (#913). */
+function eventText(
+	event: GameResult["disputes"][number],
+	team: string,
+	t: Translate,
+) {
+	if (event.kind === "dragon" && event.drake)
+		return t("draft.match.drake.for", {
+			name: t(
+				event.soul
+					? `draft.match.drake.soulTitle.${event.drake}`
+					: `draft.match.drake.title.${event.drake}`,
+			),
+			team,
+		});
+	return t(`draft.result.event.${namedKind(event)}`, { team });
+}
+
 /** The decisive dispute that weighed the most, as the core ranked them. */
 function KeyMoment({ game }: { game: GameResult }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
 	const event = game.disputes[0];
 	if (!event) return <span className="text-muted">–</span>;
-	const text = t(`draft.result.event.${namedKind(event)}`, {
-		team: teamName(options, game[event.side]),
-	});
+	const text = eventText(event, teamName(options, game[event.side]), t);
 	// Inline flow: the text follows the time and wraps under it, whole (#536).
 	return (
 		<span className="block text-[0.93em] leading-[1.15] [overflow-wrap:anywhere]">

@@ -1,4 +1,10 @@
-import type { MatchView, PitTimers } from "@rift-legends/contracts";
+import type {
+	Drake,
+	MatchEvent,
+	MatchView,
+	PitTimers,
+} from "@rift-legends/contracts";
+import { eventSecond } from "./fight-phases";
 
 type Pit = keyof PitTimers;
 
@@ -37,4 +43,32 @@ export function pitsAt(
 		dragon: fell.has("dragon") ? after.dragon : pits.dragon,
 		baron: fell.has("baron") ? after.baron : pits.baron,
 	};
+}
+
+/** What the dragon pit tells of the types to come; nothing in older logs. */
+export interface DrakesAhead {
+	/** The next dragon's. */
+	next?: Drake;
+	/** The one the map has taken, of every dragon left and of the soul. */
+	map?: Drake;
+}
+
+/**
+ * The dragon types known at `second` of the replay (plan 35, O16): the next
+ * dragon's, as the pit shows it before it spawns, and from the second one
+ * taken on, the map's. They are read from the dragons the game took, since
+ * the core keeps their order to itself: one nobody takes has no type.
+ */
+export function drakesAhead(
+	facts: MatchView["facts"],
+	second: number,
+): DrakesAhead {
+	const dragons = facts.filter(
+		(fact): fact is Extract<typeof fact, MatchEvent> =>
+			fact.type === "match.event" && fact.kind === "dragon",
+	);
+	const taken = dragons.filter((event) => eventSecond(event) <= second).length;
+	const map = taken >= 2 ? dragons[2]?.drake : undefined;
+	const next = dragons[taken]?.drake ?? map;
+	return { ...(next && { next }), ...(map && { map }) };
 }

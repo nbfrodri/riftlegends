@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
 import type { SeasonOverview } from "../competition/season";
 import { CoreRequestError, useCore } from "../core";
+import { useModalDialog } from "../modal-dialog";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 
 // The board meeting (plan 14, O6): «Continuar» stops at it when the season
@@ -20,14 +21,26 @@ type Objective = CareerOverview["objectives"][number];
 /** What a meeting says: the season's objectives, the new verdicts, or both. */
 export interface Meeting {
 	readonly year: number;
-	/** At the start of the season: every objective; otherwise `null`. */
+	/**
+	 * At the start of the season, or of a new board: every objective, none if
+	 * the season had decided them all; otherwise `null`.
+	 */
 	readonly start: readonly Objective[] | null;
 	readonly verdicts: readonly Objective[];
+	/**
+	 * Whether the user goes on after the verdicts, or why the board sacks them
+	 * (plan 14 §6, U1); `null` without verdicts or with the option off.
+	 */
+	readonly fate:
+		| "kept"
+		| NonNullable<CareerOverview["sacked"]>["reason"]
+		| null;
 }
 
 /** What this session has already shown of the season of `year`. */
 interface Seen {
 	readonly year: number;
+	readonly team: string;
 	readonly start: boolean;
 	readonly verdicts: ReadonlySet<string>;
 }
@@ -43,15 +56,62 @@ const resolved = (career: CareerOverview) =>
 /** At session open, the start and the verdicts before it are past meetings. */
 const seenAtOpen = (career: CareerOverview, season: SeasonOverview): Seen => ({
 	year: career.year,
+	team: career.team,
 	start: started(season),
 	verdicts: new Set(resolved(career).map(({ id }) => id)),
 });
 
-/** A season after the one seen has shown nothing yet (#1429). */
-const seenOf = (seen: Seen | undefined, career: CareerOverview) =>
-	seen?.year === career.year
+/**
+ * A season after the one seen has shown nothing yet (#1429), nor has the board
+ * of a new club, whose objectives can share their ids with the last one's.
+ */
+const seenOf = (seen: Seen, career: CareerOverview): Seen =>
+	seen.year === career.year && seen.team === career.team
 		? seen
-		: { year: career.year, start: false, verdicts: new Set<string>() };
+		: {
+				year: career.year,
+				team: career.team,
+				start: false,
+				verdicts: new Set<string>(),
+			};
+
+const fateOf = ({ board, sacked }: CareerOverview): Meeting["fate"] =>
+	sacked ? sacked.reason : board ? "kept" : null;
+
+/** The meeting the career owes, if any, and what is seen once it is held. */
+function dueMeeting(
+	stored: Seen | undefined,
+	career: CareerOverview,
+	season: SeasonOverview,
+): { seen: Seen; meeting: Meeting | null } {
+	const { year, team } = career;
+	const seen = stored ? seenOf(stored, career) : seenAtOpen(career, season);
+	// A new board speaks on arrival, also in the middle of a season (C7).
+	const arrived = stored !== undefined && stored.team !== team;
+	const start =
+		!seen.start &&
+		// A user without a club has no board to hear.
+		!career.sacked &&
+		(arrived || (!started(season) && career.objectives.length > 0));
+	const verdicts = resolved(career).filter(({ id }) => !seen.verdicts.has(id));
+	return {
+		seen: {
+			year,
+			team,
+			start: true,
+			verdicts: new Set([...seen.verdicts, ...verdicts.map(({ id }) => id)]),
+		},
+		meeting:
+			start || verdicts.length
+				? {
+						year,
+						start: start ? career.objectives : null,
+						verdicts,
+						fate: verdicts.length ? fateOf(career) : null,
+					}
+				: null,
+	};
+}
 
 export function useBoardMeeting(
 	session: number,
@@ -98,21 +158,14 @@ export function useBoardMeeting(
 				ask<SeasonOverview>("season.overview"),
 			]);
 			if (!now) return false;
-			const stored = client.getQueryData<Seen>(seenKey(session));
-			const seen = stored ? seenOf(stored, now) : seenAtOpen(now, overview);
-			const start = !seen.start && !started(overview);
-			const verdicts = resolved(now).filter(({ id }) => !seen.verdicts.has(id));
-			client.setQueryData<Seen>(seenKey(session), {
-				year: now.year,
-				start: true,
-				verdicts: new Set([...seen.verdicts, ...verdicts.map(({ id }) => id)]),
-			});
-			if (!start && !verdicts.length) return false;
-			setMeeting({
-				year: now.year,
-				start: start ? now.objectives : null,
-				verdicts,
-			});
+			const due = dueMeeting(
+				client.getQueryData<Seen>(seenKey(session)),
+				now,
+				overview,
+			);
+			client.setQueryData<Seen>(seenKey(session), due.seen);
+			if (!due.meeting) return false;
+			setMeeting(due.meeting);
 			return true;
 		} catch (caught) {
 			if (!(caught instanceof CoreRequestError)) throw caught;
@@ -138,17 +191,7 @@ export function BoardMeeting({
 	const title = useId();
 	const body = useId();
 
-	useEffect(() => {
-		const current = dialog.current;
-		const previous = document.activeElement;
-		current?.showModal();
-		button.current?.focus({ preventScroll: true });
-		return () => {
-			current?.close();
-			if (previous instanceof HTMLElement)
-				previous.focus({ preventScroll: true });
-		};
-	}, []);
+	useModalDialog(dialog, { first: button });
 
 	const goal = (objective: Objective) =>
 		objectiveGoal(t, i18n.language, objective);
@@ -212,28 +255,38 @@ export function BoardMeeting({
 							{verdict(objective)}
 						</p>
 					))}
+					{meeting.fate && <Fate fate={meeting.fate} />}
 					{meeting.start && (
 						<section className="grid gap-[clamp(10px,1.6vh,16px)]">
 							<h3 className="text-center font-bold font-display text-[clamp(20px,3.2vh,30px)] leading-tight tracking-[-0.03em]">
 								{t("career.meeting.start", { year: meeting.year })}
 							</h3>
-							<ul className="grid bg-surface">
-								{meeting.start.map((objective) => (
-									<li
-										key={objective.id}
-										className="border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
-									>
-										<span className="block font-semibold">
-											{capitalize(goal(objective))}
-										</span>
-										<span className="block text-[13px] text-muted">
-											{objective.kind === "placement"
-												? objectiveScope(t, objective)
-												: t("career.home.season")}
-										</span>
-									</li>
-								))}
-							</ul>
+							{meeting.start.length ? (
+								<ul className="grid bg-surface">
+									{meeting.start.map((objective) => (
+										<li
+											key={objective.id}
+											className="border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
+										>
+											<span className="block font-semibold">
+												{capitalize(goal(objective))}
+											</span>
+											<span className="block text-[13px] text-muted">
+												{objective.kind === "placement"
+													? objectiveScope(t, objective)
+													: t("career.home.season")}
+											</span>
+											{objective.inherited && (
+												<span className="block text-[13px] text-muted">
+													{t("career.objectives.inherited")}
+												</span>
+											)}
+										</li>
+									))}
+								</ul>
+							) : (
+								<p className="text-[15px]">{t("career.objectives.none")}</p>
+							)}
 						</section>
 					)}
 				</div>
@@ -244,5 +297,20 @@ export function BoardMeeting({
 				</Button>
 			</footer>
 		</dialog>
+	);
+}
+
+/** «Seguirás en el cargo.» or the sacking and its reason. */
+function Fate({ fate }: { fate: NonNullable<Meeting["fate"]> }) {
+	const { t } = useTranslation();
+	if (fate === "kept")
+		return <p className="text-[15px]">{t("career.meeting.kept")}</p>;
+	return (
+		<div className="grid gap-1.5 bg-surface px-4 py-[clamp(10px,1.8vh,16px)]">
+			<p className="font-bold font-display text-[clamp(18px,2.6vh,23px)] text-bad leading-snug tracking-[-0.02em]">
+				{t("career.meeting.sacked")}
+			</p>
+			<p className="text-[15px]">{t(`career.meeting.reason.${fate}`)}</p>
+		</div>
 	);
 }

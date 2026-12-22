@@ -18,7 +18,7 @@ Rutas: `core/` es `packages/core/`; `ui/` es `apps/desktop/src/renderer/`. Las p
 | V2 | Maestría por campeón; sin maestría, la mitad de la Versatilidad | `core/match/profile/factors.ts:176` | Pool con barra (`player-pools.tsx`); tooltip de Versatilidad; causa «Maestría» | Visible | — | — |
 | V3 | Conocimiento de matchups, según el tamaño del matchup | `core/match/profile/factors.ts:45,96` | Atributo con tooltip; counters en `champion-relations.tsx`; causa «Matchups» | Visible | — | — |
 | V4 | Sinergias y matchups entre campeones | `core/match/profile/factors.ts:80,104` | `champion-relations.tsx`; causas «Sinergia» y «Matchup» | Visible | — | — |
-| V5 | Datos del campeón: poder por fase, arquetipos, CC, movilidad, primera línea, melee | `core/match/profile/factors.ts:133`, `side-context.ts` | Ficha del campeón (`champion-card.tsx`); causas | Visible | — | — |
+| V5 | Datos del campeón: poder por fase, arquetipos, CC, movilidad, primera línea, melee | `core/match/profile/factors.ts:133`, `side-context.ts` | Ficha del campeón (`champion-card.tsx`); causas. El rasgo melee y las marcas de quién murió no se veían hasta #1831 | Visible | — | #1831 |
 | V6 | Comunicación con curva de eslabón débil | `core/match/weak-link.ts` | Atributo; nota «X coordinó mal la jugada» (`ui/match/struggle-note.tsx`) | Visible | — | — |
 | V7 | Shotcalling en objetivos y peleas | `core/match/mental.ts:146-150` | Atributo; causa «Shotcalling» | Visible | — | — |
 | V8 | Objetos, hechizos, niveles y oro | `core/match/items.ts`, `spells.ts`, `experience.ts` | Cara a cara y registro (`ui/match/face-to-face.tsx`, `cause-tags.tsx`) | Visible | — | — |

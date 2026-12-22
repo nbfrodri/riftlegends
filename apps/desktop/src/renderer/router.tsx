@@ -13,6 +13,7 @@ import { CareerLayout } from "./careers/career-layout";
 import { LoadScreen } from "./careers/load-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
 import { SquadScreen } from "./careers/squad-screen";
+import { TrajectoryScreen } from "./careers/trajectory";
 import { RankingScreen } from "./careers/world-ranking";
 import { ChampionsScreen } from "./champions-screen";
 import { CalendarScreen } from "./competition/calendar-screen";
@@ -162,6 +163,12 @@ const careerSquadRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "plantilla",
 	component: SquadScreen,
+});
+
+const careerTrajectoryRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "trayectoria",
+	component: TrajectoryScreen,
 });
 
 // The career's session answers them with its copy of the content (K2).
@@ -331,6 +338,7 @@ const routeTree = rootRoute.addChildren([
 		careerSeriesRoute,
 		careerTeamRoute,
 		careerSquadRoute,
+		careerTrajectoryRoute,
 		careerMarketRoute,
 		careerChampionsRoute,
 		careerDatabaseRoute,
