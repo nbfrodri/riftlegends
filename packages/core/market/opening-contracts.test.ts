@@ -1,9 +1,13 @@
-import { playerContract, staffContract } from "@rift-legends/contracts";
+import {
+	playerContract,
+	type StaffMember,
+	staffContract,
+} from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
-import teams from "../content/real/teams.json";
 import { openingContracts } from "./opening-contracts";
 import { realOpening } from "./opening-contracts.fixtures";
+import { staffMarketValue } from "./staff-value";
 import { withSigningBuyout } from "./transfer";
 
 // Plan 30, C3 and T5 (#1609): what each real person earns on the first day.
@@ -16,6 +20,12 @@ const faker = opening.players.find(({ id }) => id === "Faker");
 const coach = opening.staff.find(({ team }) => team === "T1");
 if (!faker || !coach) throw new Error("Missing T1");
 
+function teamLeague(team: string) {
+	const league = opening.teams.find(({ id }) => id === team)?.league;
+	if (!league) throw new Error(`No league for ${team}`);
+	return league;
+}
+
 /** Only one player and one coach, with the ends given. */
 const pair = (ends: Partial<typeof opening.ends>) =>
 	openingContracts({
@@ -26,8 +36,12 @@ const pair = (ends: Partial<typeof opening.ends>) =>
 	});
 
 it("C3: everyone in a team has one valid contract with the money marked as estimated", () => {
-	expect(contracts.players).toHaveLength(opening.players.length);
-	expect(contracts.staff).toHaveLength(opening.staff.length);
+	const people = [...opening.players, ...opening.staff].map(({ id }) => id);
+	const signed = [
+		...contracts.players.map(({ player }) => player),
+		...contracts.staff.map((contract) => contract.staff),
+	];
+	expect([...signed].sort()).toEqual([...new Set(people)].sort());
 	for (const contract of contracts.players)
 		expect(playerContract(season).parse(contract)).toEqual(contract);
 	for (const contract of contracts.staff)
@@ -38,6 +52,53 @@ it("C3: everyone in a team has one valid contract with the money marked as estim
 		);
 		expect(contract.buyout).toBeGreaterThan(0);
 	}
+});
+
+it("who plays and coaches signs as a player if fielded, and as staff if not", () => {
+	const both = { ...coach, id: faker.id };
+	const sign = (sub: boolean) =>
+		openingContracts({
+			...opening,
+			players: [
+				{ ...faker, sub },
+				{ ...faker, id: "Starter", sub: false },
+			].slice(0, sub ? 2 : 1),
+			staff: [both],
+		});
+	expect(sign(false).players.map(({ player }) => player)).toEqual([faker.id]);
+	expect(sign(false).staff).toEqual([]);
+	expect(sign(true).players.map(({ player }) => player)).toEqual(["Starter"]);
+	expect(sign(true).staff.map((contract) => contract.staff)).toEqual([
+		faker.id,
+	]);
+});
+
+it("T6: staff are valued by the position they hold on the first day", () => {
+	const assistant = opening.staff.find(
+		({ knownRole }) => knownRole.role === "assistantCoach",
+	);
+	if (!assistant) throw new Error("Missing assistant");
+	const alone = { ...assistant, id: "Promoted" };
+	const boss = {
+		...assistant,
+		id: "Boss",
+		knownRole: { role: "headCoach" as const },
+	};
+	const buyoutOf = (staff: StaffMember[]) =>
+		openingContracts({
+			...opening,
+			players: [],
+			staff,
+			ends: { players: [], staff: [] },
+		}).staff[0]?.buyout;
+	const value = staffMarketValue({
+		member: alone,
+		position: "headCoach",
+		league: teamLeague(assistant.team),
+		titles: { league: 0, international: 0 },
+	}).value;
+	expect(buyoutOf([alone])).toBe((value * 5) / 4);
+	expect(buyoutOf([alone, boss])).toBeLessThan(value);
 });
 
 it("C3: a known end is used as it is; without one, this season, marked", () => {
@@ -78,18 +139,20 @@ it("T5: more signed years raise the buyout, never the salary", () => {
 	expect(short.salary).toBeCloseTo((value * salaryShare) / 10_000, -1);
 });
 
-it("nobody earns less than the minimum of the league", () => {
-	const leagueOf = new Map(teams.map(({ id, league }) => [id, league]));
+it("no player earns less than the minimum of the league, which staff do not have", () => {
+	const teamOf = new Map(opening.players.map(({ id, team }) => [id, team]));
 	const floors = new Set<string>();
-	for (const [index, { team }] of opening.players.entries()) {
-		const league = leagueOf.get(team);
-		if (!league) continue;
-		const salary = contracts.players[index]?.salary;
+	for (const { player, salary } of contracts.players) {
+		const league = teamLeague(teamOf.get(player) ?? "");
 		const { minimumSalary } = leagueFinances(league);
 		expect(salary).toBeGreaterThanOrEqual(minimumSalary);
 		if (salary === minimumSalary) floors.add(league);
 	}
 	expect([...floors]).toContain("LCS");
+	const analyst = opening.staff.find(({ id }) => id === "Gaax");
+	const paid = contracts.staff.find(({ staff }) => staff === "Gaax");
+	expect(analyst?.team).toBe("Fnatic");
+	expect(paid?.salary).toBeLessThan(leagueFinances("LEC").minimumSalary);
 });
 
 it("the same content gives the same contracts", () => {

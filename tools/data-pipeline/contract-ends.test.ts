@@ -27,6 +27,8 @@ test.each([
 	["2028-02-01", null, 2028],
 	[null, "Day After Worlds 2027", 2027],
 	["", "2027 Season End", 2027],
+	[null, "2028-01-31", 2027],
+	[null, "January 2028", 2027],
 	[null, "Unknown", undefined],
 	[null, null, undefined],
 ])("an end on %s or %s is the season %s", (End, Text, season) => {
@@ -145,4 +147,52 @@ test("same bytes without network, and new retrieval dates alone keep them", asyn
 	await writeFile(path, older);
 	await writeContractEnds({ ...options, offline: true }, 2026);
 	expect(await readFile(path, "utf8")).toBe(older);
+});
+
+test("an empty answer or a sharp drop is refused and keeps the published file", async () => {
+	const ids = ["Ana", "Ben", "Cid", "Dan"];
+	const team = "Alpha";
+	const write = (name: string, rows: unknown) =>
+		writeFile(join(dir, name), JSON.stringify(rows));
+	await write(
+		"players.json",
+		ids.map((id) => ({ id, team })),
+	);
+	for (const name of [
+		"second-division-players.json",
+		"staff.json",
+		"second-division-staff.json",
+		"academies.json",
+	])
+		await write(name, []);
+	const path = join(dir, "contract-ends.json");
+	const refresh = (name: string, known: readonly string[], season = 2026) =>
+		writeContractEnds(
+			{
+				cacheDir: join(dir, name),
+				outputDir: dir,
+				sleep: async () => {},
+				fetch: async (input) => {
+					const table = new URL(String(input)).searchParams.get("tables");
+					const rows =
+						table === "Contracts"
+							? known.map((id) => row(id, team, "2026-11-15"))
+							: [];
+					return Response.json({
+						cargoquery: rows.map((title) => ({ title })),
+					});
+				},
+			},
+			season,
+		);
+	await expect(refresh("first", [])).rejects.toThrow("no contracts");
+	await refresh("full", ids);
+	const published = await readFile(path, "utf8");
+	await expect(refresh("empty", [])).rejects.toThrow("no contracts");
+	await expect(refresh("one", ["Ana"])).rejects.toThrow("1 of 4 players");
+	expect(await readFile(path, "utf8")).toBe(published);
+	// Half may go, and contracts that ended before the season do not count.
+	expect(await refresh("half", ["Ana", "Ben"])).toMatchObject({ players: 2 });
+	await writeFile(path, published);
+	expect(await refresh("next", ["Ana"], 2027)).toMatchObject({ players: 0 });
 });

@@ -32,8 +32,7 @@ it("C3: only the published figures go without the estimated mark", () => {
 		"residentFrom",
 	];
 	const published: Record<string, string[]> = {
-		LCK: ["minimumSalary"],
-		LEC: ["minimumSalary", "minRosterSize", "importSlots"],
+		LEC: ["minRosterSize", "importSlots"],
 		LCS: ["importSlots"],
 		CBLOL: ["importSlots"],
 		"rift-league": figures,

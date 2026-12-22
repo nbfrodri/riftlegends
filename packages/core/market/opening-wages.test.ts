@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { reputation, startClub } from "../career/reputation";
+import { lineupsOf } from "../content/content-index";
 import { leagueFinances } from "../content/league-finances";
 import fictionalPlayers from "../content/players.json";
 import academies from "../content/real/academies.json";
@@ -27,16 +28,28 @@ const rankIn = (ranked: readonly Team[], { league, seed }: Team) =>
 	ranked.filter((rival) => rival.league === league && rival.seed < seed)
 		.length + 1;
 
-/** Players and staff of a team, without its academy. */
+const salaryOf = new Map<string, number>([
+	...contracts.players.map(({ player, salary }) => [player, salary] as const),
+	...contracts.staff.map(({ staff, salary }) => [staff, salary] as const),
+]);
+
+/**
+ * Players and staff of a team, without its academy. Someone in both lists has
+ * a single contract, counted once and in the team that signed it.
+ */
+const signedBy = new Map<string, string>([
+	...world.staff.map(({ id, team }) => [id, team] as const),
+	...world.players
+		.filter(({ id }) => contracts.players.some(({ player }) => player === id))
+		.map(({ id, team }) => [id, team] as const),
+]);
+
 const wagesOf = (team: string) =>
-	total([
-		...world.players.flatMap((player, index) =>
-			player.team === team ? [contracts.players[index]?.salary ?? 0] : [],
+	total(
+		[...signedBy].flatMap(([id, signer]) =>
+			signer === team ? [salaryOf.get(id) ?? 0] : [],
 		),
-		...world.staff.flatMap((member, index) =>
-			member.team === team ? [contracts.staff[index]?.salary ?? 0] : [],
-		),
-	]);
+	);
 
 /** What the board pays: an academy's wages are its club's (plan 53 §4.4). */
 const billOf = (team: string) =>
@@ -69,7 +82,10 @@ function openingBudget(team: Team, ranked: readonly Team[]) {
 	});
 }
 
-it("no club starts with wages over its cap", () => {
+/** Wages take at most 85 % of a limit on the first day (plan 30 §3). */
+const fits = (wages: number, limit: number) => wages * 100 <= limit * 85;
+
+it("no club starts with wages over 85 % of what its board allows", () => {
 	const owned = new Set(academies.map(({ academy }) => academy));
 	const over = teams.flatMap((team) => {
 		// The career ranks the top leagues alone until the second divisions play.
@@ -79,10 +95,22 @@ it("no club starts with wages over its cap", () => {
 		const bill = owned.has(team.id) ? wagesOf(team.id) : billOf(team.id);
 		return worlds
 			.map((ranked) => openingBudget(team, ranked).wageCap.value)
-			.filter((cap) => bill > cap)
-			.map((cap) => `${team.league} ${team.id}: ${bill} over ${cap}`);
+			.filter((cap) => !fits(bill, cap))
+			.map((cap) => `${team.league} ${team.id}: ${bill} of ${cap}`);
 	});
 	expect(over).toEqual([]);
+});
+
+it("nor over 85 % of its league cap, where the academy does not count", () => {
+	const capped = teams.flatMap((team) => {
+		const { salaryCap } = leagueFinances(team.league);
+		return salaryCap === undefined ? [] : [{ team, salaryCap }];
+	});
+	expect(capped).toHaveLength(
+		leagueTeams("LCK").length + leagueTeams("LCK CL").length,
+	);
+	for (const { team, salaryCap } of capped)
+		expect(fits(wagesOf(team.id), salaryCap), team.id).toBe(true);
 });
 
 it("no club of the fictional league starts over its cap either", () => {
@@ -103,7 +131,7 @@ it("no club of the fictional league starts over its cap either", () => {
 				player.team === team.id ? [signed.players[index]?.salary ?? 0] : [],
 			),
 		);
-		return bill > openingBudget(team, fictional).wageCap.value;
+		return !fits(bill, openingBudget(team, fictional).wageCap.value);
 	});
 	expect(over).toEqual([]);
 });
@@ -114,11 +142,13 @@ it("every club can start with some money for transfers", () => {
 });
 
 it("the average LEC starter earns what was published for 2025, within a tenth", () => {
-	const starters = world.players.flatMap((player, index) =>
-		!player.sub && leagueTeams("LEC").some(({ id }) => id === player.team)
-			? [contracts.players[index]?.salary ?? 0]
-			: [],
+	const lineups = lineupsOf(world.players);
+	const starters = leagueTeams("LEC").flatMap(({ id }) =>
+		[...(lineups.get(id)?.values() ?? [])].map(
+			(player) => salaryOf.get(player.id) ?? 0,
+		),
 	);
+	expect(starters).toHaveLength(50);
 	const mean = total(starters) / starters.length;
 	// 240,000 euros (plan 30 §8.4), about 270,000 dollars.
 	expect(mean).toBeGreaterThan(243_000);

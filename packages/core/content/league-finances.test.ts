@@ -39,3 +39,19 @@ it("there are tariffs for every seed, and a better seed never earns less", () =>
 		}
 	}
 });
+
+it("second divisions earn by what their league pays, not by one club's squad", () => {
+	const commercial = (league: string) => {
+		const seeds = leagueFinances(league).bySeed.map(
+			({ sponsorship, fans }) => sponsorship + fans,
+		);
+		// They are not played, so no seed is worth more than another.
+		expect(new Set(seeds).size, league).toBe(1);
+		return seeds[0];
+	};
+	for (const league of ["LES", "PRM", "TCL", "NACL", "LRN"])
+		expect(commercial(league), league).toBe(commercial("LFL"));
+	for (const league of ["VCS", "LJL", "PCS", "LRS"])
+		expect(commercial(league), league).toBe(commercial("CD"));
+	expect(commercial("LFL")).toBeGreaterThan(commercial("CD") ?? 0);
+});
