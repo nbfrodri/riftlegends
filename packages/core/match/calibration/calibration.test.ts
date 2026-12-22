@@ -29,11 +29,10 @@ import {
 	DAMAGE_SHARE,
 	DEATH_SHARE,
 	GOLD_SHARE,
-	KILL_SHARE,
-	PARTICIPATION,
 	PIT_SIDE_PRO,
 	PRO_DPM,
 	PRO_GOLD,
+	proShares,
 	VISION_30,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
@@ -1352,36 +1351,28 @@ describe.each(POOLS)(
 				["P10", 1],
 				["P90", 2],
 			] as const;
+			// The control pool's top is judged against the pro carry tops (#1255,
+			// #1811): a carry top scores 23.8 % of the kills, not the 18.3 % of
+			// the whole role.
+			const pros = proShares(pool);
 			for (const role of ROLES) {
 				// Edges are 1/16 steps of a team's kills; 6.5 admits one step over 6 (#401).
 				// The jungle edge is 7.5 (6.5 before #528): with players down more kills fit in a game
 				// (#528), which lifts the floor of its P10 a step (pro P10 is 0).
 				const kinds = [
-					["kill share", false, KILL_SHARE, 3.5, role === "jungle" ? 7.5 : 6.5],
-					["participation", true, PARTICIPATION, 6, 9],
+					[
+						"kill share",
+						false,
+						pros.killShare,
+						3.5,
+						role === "jungle" ? 7.5 : 6.5,
+					],
+					["participation", true, pros.participation, 6, 9],
 				] as const;
 				for (const [kind, assists, pro, mean, edge] of kinds) {
 					for (const [stat, i] of STATS) {
 						const limit = i === 0 ? mean : edge;
 						const name = `${role} ${kind} ${stat}`;
-						// Every champion of the control pool is a carry, and a carry top
-						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
-						// (#326): its top kill share mean misses the role's band until
-						// #1255. The pools with real champions judge kills by kind below.
-						// Since #1396 and #1467 its kill share P10 holds, and since #1397
-						// its P90 too (user, 12-12); its participation P10 (10.2, 4,000
-						// games) misses: same cause, same issue (user, 11-12).
-						const carryTop =
-							pool === "control" &&
-							role === "top" &&
-							(assists ? stat === "P10" : stat === "mean");
-						// Since E17 (#1478) its kill share P10 gives 7.1 pp on 1,000
-						// games: expected to fail until #1811 (user, 20-12).
-						const topKillP10 =
-							pool === "control" &&
-							role === "top" &&
-							!assists &&
-							stat === "P10";
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1400,8 +1391,8 @@ describe.each(POOLS)(
 							!assists &&
 							stat === "P90";
 						// The top's kill share P90 in the control pool too since E18
-						// (#1471): 7.15 on 1,000 games, 4.3 on 4,000; measured on 4,000,
-						// approved by the user (20-12, #1825).
+						// (#1471): 7.15 on 1,000 games, 4.3 on 4,000, against the whole
+						// role; measured on 4,000, approved by the user (20-12, #1825).
 						const topP90 =
 							pool === "control" &&
 							role === "top" &&
@@ -1442,15 +1433,12 @@ describe.each(POOLS)(
 							// #1402 since #1399) holds again since E6. Its jungle's mean,
 							// off from E6, holds again with the gank trades of #1535
 							// (user, 14-12).
-							carryTop
+							pool === "control" &&
+								role === "jungle" &&
+								!assists &&
+								stat === "P90"
 								? "misses"
-								: topKillP10
-									? "misses"
-									: role === "jungle" && !assists && stat === "P90"
-										? pool === "control"
-											? "misses"
-											: "holds"
-										: "holds",
+								: "holds",
 						);
 					}
 				}
