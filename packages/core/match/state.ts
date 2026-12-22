@@ -17,6 +17,7 @@ import {
 import { conversionDelay } from "./conversion-delay";
 import type { ConversionWindow } from "./conversion-window";
 import { fightEnd, openWindow } from "./conversion-window";
+import { type EarlyConversion, NOT_CONVERTED } from "./early-fade";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
 import { farmExperience, markExperience } from "./experience";
@@ -130,6 +131,8 @@ export interface MatchState {
 	readonly laneSeen: LaneSeen;
 	/** Who sieged each lane last, for the pits next to it (plan 45, E3). */
 	readonly sieges: SiegePriority;
+	/** Who had converted its early game, settled once (plan 08, V2). */
+	readonly converted: EarlyConversion;
 }
 
 export const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
@@ -201,6 +204,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		priority: NO_PRIORITY,
 		laneSeen: NEVER_SEEN,
 		sieges: NO_SIEGES,
+		converted: NOT_CONVERTED,
 	};
 }
 
