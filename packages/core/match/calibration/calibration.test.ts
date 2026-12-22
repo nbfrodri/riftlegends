@@ -829,9 +829,9 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
-				// Since E21 (#354) the gank ratio gives 0.934 and the fight one
-				// 1.319: expected to fail until #1869 (user, 21-12).
-				const lowest: Partial<Record<Ratio, Status>> = { fight: "misses" };
+				// Since E21 (#354) the gank ratio gives 0.934: expected to fail
+				// until #1869 (user, 21-12). The fight one holds again since E23
+				// (#911).
 				const highest: Partial<Record<Ratio, Status>> = { gank: "misses" };
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
@@ -840,7 +840,7 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						lowest[ratio] ?? "holds",
+						"holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
@@ -947,12 +947,12 @@ describe.each(POOLS)(
 			}
 		});
 
-		// Since E19 (#1848) the baron is 10.42 pp under the pros in the control
-		// pool and 10.20 in the packaged one: expected to fail until #1869
-		// (user, 21-12). So is the real-champions one since E21 (#354), 10.13 pp
-		// under. The real pool holds.
+		// Since E19 (#1848) the baron is 10.20 pp under the pros in the packaged
+		// pool: expected to fail until #1869 (user, 21-12). So is the
+		// real-champions one since E21 (#354), 10.13 pp under. The real pool
+		// holds, and the control one again since E23 (#911).
 		const baronTakes: Record<(typeof POOLS)[number], Status> = {
-			control: "misses",
+			control: "holds",
 			packaged: "misses",
 			"real-champions": "misses",
 			real: "holds",
