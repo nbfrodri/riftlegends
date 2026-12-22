@@ -1,4 +1,4 @@
-import type { MapSnapshot, MatchView } from "@rift-legends/contracts";
+import type { Drake, MapSnapshot, MatchView } from "@rift-legends/contracts";
 import {
 	act,
 	cleanup,
@@ -15,7 +15,7 @@ import { renderInLocale } from "./render-in-locale";
 
 const present = vi.fn();
 /** The game `match.view` answers; the shared fixture unless a test sets one. */
-const served: { view?: MatchView; pending?: boolean } = {};
+const served: { view?: MatchView; pending?: boolean; minimap?: boolean } = {};
 const side = {
 	gold: 0,
 	kills: 0,
@@ -176,6 +176,12 @@ vi.mock("../src/renderer/core", async (original) => ({
 		data: served.pending ? undefined : (served.view ?? match),
 	}),
 }));
+// The minimap alone is downloaded, and only for the test that asks for it.
+vi.mock("../src/renderer/assets", async (original) => ({
+	...(await original<typeof import("../src/renderer/assets")>()),
+	useAssetSrc: (_source: string, path: string) =>
+		served.minimap && path.startsWith("map/") ? path : undefined,
+}));
 vi.mock("../src/renderer/draft/session", async (original) => ({
 	...(await original<typeof import("../src/renderer/draft/session")>()),
 	useDraftSession: () => session,
@@ -222,6 +228,7 @@ afterEach(() => {
 	delete document.documentElement.dataset.motion;
 	delete served.view;
 	delete served.pending;
+	delete served.minimap;
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 });
@@ -581,6 +588,40 @@ test("reveals facts at their second and updates the map and gold from the comple
 	expect(baron.textContent).toBe("Barón 02:00");
 	expect(baron.closest("[data-side]")?.getAttribute("data-side")).toBe("blue");
 });
+
+// #913: the third dragon's type is the map's (#1310); chemtech has no rift.
+test.each([
+	["mountain", "map/summoners-rift-mountain.png"],
+	["chemtech", "map/summoners-rift.png"],
+] as const)(
+	"once two dragons fall, the minimap turns to the %s rift",
+	async (type, turned) => {
+		const dragon = (minute: number, drake: Drake) => ({
+			...event,
+			causes: [],
+			kills: [],
+			minute,
+			drake,
+		});
+		served.minimap = true;
+		served.view = {
+			...match,
+			facts: [
+				match.facts[0] as (typeof match.facts)[number],
+				dragon(1, "ocean"),
+				dragon(1, "cloud"),
+				dragon(2, type),
+				...match.facts.slice(2),
+			],
+		};
+		await renderInLocale(<Match />);
+		const minimap = () =>
+			document.querySelector("[data-rift-map] img")?.getAttribute("src");
+		expect(minimap()).toBe("map/summoners-rift.png");
+		advance(6000);
+		expect(minimap()).toBe(turned);
+	},
+);
 
 test("each team's column shows its objectives, and its structures stand on the map in its colour", async () => {
 	await renderInLocale(<Match />);

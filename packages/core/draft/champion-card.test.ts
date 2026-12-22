@@ -77,6 +77,7 @@ it("combines the two profiles and reads one-sided fictional relations from eithe
 		cc: 8,
 		mobility: 5,
 		frontline: 9,
+		melee: true,
 		positions: [{ role: "top", tier: "S" }],
 		relations: expect.arrayContaining([
 			{ kind: "lane", role: "top", other: "rimefoil", value: -5, reasons: [] },
