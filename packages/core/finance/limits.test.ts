@@ -1,4 +1,4 @@
-import type { PlayerContract, StaffContract } from "@rift-legends/contracts";
+import { playerContract, staffContract } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { max, min } from "../math/int";
@@ -15,16 +15,13 @@ import {
 const SEASON = 2027;
 
 function contract(player: string, salary: number, untilSeason = SEASON) {
-	return { player, salary, untilSeason, estimated: [] } as PlayerContract;
+	const terms = { player, salary, untilSeason, estimated: [] };
+	return playerContract(untilSeason).parse(terms);
 }
 
 function coach(salary: number, untilSeason = SEASON) {
-	return {
-		staff: "coach",
-		salary,
-		untilSeason,
-		estimated: [],
-	} as StaffContract;
+	const terms = { staff: "coach", salary, untilSeason, estimated: [] };
+	return staffContract(untilSeason).parse(terms);
 }
 
 function club(changes: Partial<ClubFinances> = {}): ClubFinances {
@@ -40,11 +37,12 @@ function club(changes: Partial<ClubFinances> = {}): ClubFinances {
 	};
 }
 
-const transfer = (fee: number, salary = 50, player = "new"): MarketOffer => ({
-	kind: "transfer",
-	contract: contract(player, salary),
-	fee,
-});
+const transfer = (
+	fee: number,
+	salary = 50,
+	player = "new",
+	kind: "transfer" | "buyout" = "transfer",
+): MarketOffer => ({ kind, contract: contract(player, salary), fee });
 const sign = (salary: number, player = "new"): MarketOffer => ({
 	kind: "sign",
 	contract: contract(player, salary),
@@ -79,14 +77,14 @@ it.each(["transfer", "buyout"] as const)(
 	"L1: a %s can spend exactly what is left and not a dollar more",
 	(kind) => {
 		const start = club({ moves: [{ kind, amount: 400 }] });
-		const after = settled(settleOffer(start, { ...transfer(600), kind }));
+		const after = settled(settleOffer(start, transfer(600, 50, "new", kind)));
 		expect(limitsLeft(after)).toEqual({
 			transfers: 0,
 			wages: 150,
 			rosterSpots: 2,
 		});
 		expect(after.moves.at(-1)).toEqual({ kind, amount: 600 });
-		expect(settleOffer(start, { ...transfer(603), kind })).toEqual({
+		expect(settleOffer(start, transfer(603, 50, "new", kind))).toEqual({
 			ok: false,
 			code: "over-budget",
 			by: 3,
@@ -286,7 +284,11 @@ it("rejects impossible operations instead of answering them", () => {
 		() => releasePlayer(expired, "mid"),
 		() => settleOffer(club(), transfer(-1)),
 		() => settleOffer(club(), transfer(0.5)),
-		() => settleOffer(club(), sign(50.5)),
+		() =>
+			settleOffer(club(), {
+				kind: "sign",
+				contract: { ...contract("new", 50), salary: 50.5 },
+			}),
 		() => sellPlayer(club(), "mid", -1),
 	])
 		expect(attempt).toThrow();
@@ -367,10 +369,7 @@ function offerFor(clubs: readonly ClubFinances[], step: Step): MarketOffer {
 	const owner = clubs.findIndex((c) => has(c, player));
 	if (owner === step.club) return renew(salary, player);
 	if (owner === -1) return sign(salary, player);
-	return {
-		...transfer(fee, salary, player),
-		kind: buyout ? "buyout" : "transfer",
-	};
+	return transfer(fee, salary, player, buyout ? "buyout" : "transfer");
 }
 
 function at(clubs: readonly ClubFinances[], index: number) {
@@ -471,7 +470,7 @@ it("D3: every reserved offer can still be settled, in any order", () => {
 				);
 				if (result.ok) current = result.club;
 			}
-			const offers = reverse ? current.pending.toReversed() : current.pending;
+			const offers = reverse ? [...current.pending].reverse() : current.pending;
 			for (const offer of offers)
 				current = settled(settleOffer(current, offer));
 			expect(current.pending).toEqual([]);
@@ -500,11 +499,11 @@ it("a refusal gives the exact amount that breaks the limit", () => {
 						? null
 						: `${answer.code} ${"rule" in answer ? answer.rule : ""}`;
 				expect(result.by).toBeGreaterThan(0);
+				// Wages can be so far over the cap that no legal salary fits.
+				if (result.code === "over-wage-cap" && salary - result.by < 20) return;
 				expect(reason(settleOffer(own, amended(result.by - 1)))).toBe(
 					reason(result),
 				);
-				// Wages can be so far over the cap that no salary fits.
-				if (result.code === "over-wage-cap" && result.by > salary) return;
 				expect(reason(settleOffer(own, amended(result.by)))).not.toBe(
 					reason(result),
 				);
