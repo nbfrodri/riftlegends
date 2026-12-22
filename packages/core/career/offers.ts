@@ -150,7 +150,8 @@ export function preseasonOffers(context: OfferContext): Offer[] {
 			eligible(context, taken(context)),
 			maxOfferLevel(context.reputation, context.waitedDays),
 		),
-	];
+		// By id: the draw must not depend on the order of the season's teams.
+	].sort((a, b) => (a.id < b.id ? -1 : 1));
 	const count = min(int(rng, 0, MAX_PRESEASON), pool.length);
 	const offers: Offer[] = [];
 	for (let n = 0; n < count; n++) {

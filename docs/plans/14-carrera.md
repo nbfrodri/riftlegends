@@ -369,7 +369,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 | C1 | `career.acceptOffer { offerId }` cambia el equipo de la carrera y rechaza las demás ofertas (`career.offerExpired`) | Aceptar en pretemporada, a mitad de temporada o tras un despido: mismos hechos de cambio |
 | C7 | **A mitad de temporada** sigues la temporada del club nuevo desde ese punto (sus series ya jugadas son de la IA) y su directiva te fija objetivos al llegar (`career.objectivesSet`), contando solo lo que queda | Llegar con un split a medias: su objetivo se muestra y, si se cumple, suma confianza; si no, no la baja (decisión del usuario del 16-12). Igual el de temporada (clasificarse) si la liga del club ya empezó. Los splits que empiezan después cuentan como siempre |
 | C2 | **La carrera se conserva**: mismo fichero, id, fecha, palmarés y proyecciones; el historial lleva el club de cada temporada | Volver a un club en el que ya estuviste |
-| C3 | El club anterior pasa a la IA y el nuevo deja de serlo en el mismo bloque de hechos | Serie del club anterior a medias: la oferta espera a que acabe |
+| C3 | El club anterior contrata un manager de la IA y el del nuevo pasa a la bolsa, en el mismo bloque de hechos ([plan 52 §4.5](52-ia-de-los-clubes.md#45-relevo-cuando-el-usuario-cambia-de-club)) | Serie del club anterior a medias: la oferta espera a que acabe |
 | C4 | Comandos idempotentes por `expectedPosition`: aceptar dos veces no cambia dos veces | Oferta caducada: `offer-expired` |
 | C5 | `career.declineOffer` quita la oferta; despedido, la espera sigue | Rechazar todas con club propio: la carrera sigue |
 
