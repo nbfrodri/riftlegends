@@ -248,9 +248,12 @@ test("U1: a provisional Bo5 stays out of the live region and closing cancels wor
 	expect(range.closest('[aria-live="polite"]')).toBeNull();
 	const live = document.querySelector('[data-odds] [aria-live="polite"]');
 	expect(live?.textContent).toBe("");
+	const row = live?.closest("[data-odds]");
+	expect(row?.getAttribute("aria-busy")).toBe("true");
 	provisional = false;
 	await screen.findByText("45–70 %");
 	expect(live?.textContent).toContain("45");
+	expect(row?.getAttribute("aria-busy")).toBe("false");
 	expect(screen.queryByText("Calculando")).toBeNull();
 	unmount();
 	expect(api.query).toHaveBeenCalledWith(

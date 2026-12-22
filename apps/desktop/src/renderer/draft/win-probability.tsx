@@ -162,6 +162,7 @@ function Reading(props: Props) {
 	return (
 		<div
 			data-odds=""
+			aria-busy={!failed && !(view && isFinal(view))}
 			className={`flex min-w-0 items-center whitespace-nowrap text-[clamp(14px,1vw,18px)] text-text ${props.stacked ? "flex-col gap-1 text-center" : "h-9 gap-[clamp(10px,1vw,20px)]"}`}
 		>
 			<Tooltip focusable content={t("odds.hint")} side="top">
