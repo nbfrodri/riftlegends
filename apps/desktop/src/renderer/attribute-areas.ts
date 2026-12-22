@@ -26,9 +26,9 @@ type Attributes = Readonly<Record<PlayerAttribute, number>>;
  * The mean of whole numbers as a whole number, rounded half up in integer
  * arithmetic: floor((2 * sum + n) / (2 * n)).
  */
-export function areaAverage(
-	attributes: Attributes,
-	keys: readonly PlayerAttribute[],
+export function areaAverage<K extends string>(
+	attributes: Readonly<Record<K, number>>,
+	keys: readonly K[],
 ): number {
 	const sum = keys.reduce((total, key) => total + attributes[key], 0);
 	return Math.floor((2 * sum + keys.length) / (2 * keys.length));
