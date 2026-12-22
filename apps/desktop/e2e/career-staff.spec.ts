@@ -37,11 +37,9 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		).toBeVisible();
 
 		// The club's own page and its card in the Database say the same.
-		const promoted = page
-			.getByRole("main")
-			.getByRole("button", {
-				name: new RegExp(`^${assistant}\\b.*Head coach`),
-			});
+		const promoted = page.getByRole("main").getByRole("button", {
+			name: new RegExp(`^${assistant}\\b.*Head coach`),
+		});
 		await openTeamStaff(page, "Gen.G");
 		await expect(promoted).toBeVisible();
 		await page.getByRole("button", { name: "Database", exact: true }).click();
