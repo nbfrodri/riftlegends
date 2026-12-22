@@ -180,22 +180,18 @@ function AskMore({
 	return (
 		<div className="grid gap-[clamp(8px,1.4vh,12px)]">
 			<div className="flex items-center justify-between gap-4">
-				<div role="status" className="min-w-0">
-					{own && (
-						<p
-							ref={answer}
-							tabIndex={-1}
-							className="text-[14px] leading-snug outline-none"
-						>
-							{answerText(t, money, own)}
-						</p>
+				<div className="min-w-0 text-[14px] leading-snug">
+					<div role="status">
+						{own && (
+							<p ref={answer} tabIndex={-1} className="outline-none">
+								{answerText(t, money, own)}
+							</p>
+						)}
+					</div>
+					{!own && canAsk !== null && (
+						<p>{t("career.budget.offer", { amount: money(canAsk) })}</p>
 					)}
 				</div>
-				{!own && canAsk !== null && (
-					<p className="mr-auto min-w-0 text-[14px] leading-snug">
-						{t("career.budget.offer", { amount: money(canAsk) })}
-					</p>
-				)}
 				<Button
 					variant="secondary"
 					disabled={!!own || sending}
