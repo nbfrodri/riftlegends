@@ -115,6 +115,38 @@ it("accepts a full birth date or a year and rejects anything else", () => {
 		expect(schema.safeParse({ ...player, birthDate }).success).toBe(false);
 });
 
+it("plan 50 D4: accepts secondary positions once each, never the main one, and content without them", () => {
+	const [player, ...rest] = packagedDraftContent.players;
+	const parse = (roles: unknown) =>
+		aiContent.safeParse({
+			...packagedDraftContent,
+			players: [{ ...player, role: "top", roles }, ...rest],
+		});
+	const mid = { role: "mid", mastery: 64 };
+	expect(parse(undefined).success).toBe(true);
+	expect(parse([mid, { role: "bot", mastery: 41 }]).success).toBe(true);
+	for (const [roles, slot] of [
+		[[mid, mid], 1],
+		[[{ ...mid, role: "top" }], 0],
+	] as const)
+		expect(parse(roles).error?.issues).toContainEqual(
+			expect.objectContaining({ path: ["players", 0, "roles", slot] }),
+		);
+	for (const roles of [
+		[],
+		[{ role: "coach", mastery: 64 }],
+		[{ ...mid, mastery: 101 }],
+	])
+		expect(parse(roles).success).toBe(false);
+});
+
+it("plan 50: a few fictional players have secondary positions, one of them two", () => {
+	const counts = packagedDraftContent.players.flatMap(
+		({ roles }) => roles?.length ?? [],
+	);
+	expect(counts.sort()).toEqual([1, 1, 1, 2]);
+});
+
 it("parses as draft and match content", () => {
 	expect(aiContent.parse(packagedDraftContent)).toEqual(packagedDraftContent);
 	expect(matchContent.parse(packagedMatchContent)).toEqual(
