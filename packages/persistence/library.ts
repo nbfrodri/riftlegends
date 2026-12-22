@@ -10,6 +10,7 @@ import {
 	type CareerBackup,
 	type CareerCopyStatus,
 	type CareerEntry,
+	type CareerHealth,
 	type CareerLabel,
 	careerId,
 } from "@rift-legends/contracts";
@@ -110,6 +111,11 @@ export interface CareerLibrary {
 	 * valid one (B5). A career another program holds is `career-busy`.
 	 */
 	backups(id: string, accept?: (store: CareerStore) => void): CareerBackup[];
+	/**
+	 * How `restore` would find the career: it reads it whole, with the same
+	 * check, and refuses what `restore` refuses before it looks at the copies.
+	 */
+	check(id: string, accept?: (store: CareerStore) => void): CareerHealth;
 	/**
 	 * Puts a copy of `backups` in the place of a closed career, once the
 	 * copies it was writing are done and `accept` has read the staged copy.
@@ -232,7 +238,7 @@ export function careerLibrary(
 		backupsOf,
 		onCopyError,
 	);
-	const { backups, restore } = careerRecovery(
+	const { backups, check, restore } = careerRecovery(
 		fileOf,
 		existing,
 		backupsOf,
@@ -388,6 +394,7 @@ export function careerLibrary(
 		},
 
 		backups,
+		check,
 		restore,
 		export: async (id, to, { maxBytes } = {}) => {
 			const path = existing(id);

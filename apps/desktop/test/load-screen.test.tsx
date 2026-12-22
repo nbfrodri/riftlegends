@@ -972,7 +972,7 @@ test("#1948: until the career is read the confirmation promises nothing and cann
 	expect(within(confirm).getByRole("status").textContent).toBe("Cargando");
 	expect(confirm.textContent).not.toContain("La actual");
 	const action = within(confirm).getByRole("button", { name: "Restaurar" });
-	expect(action.getAttribute("aria-disabled")).toBe("true");
+	expect(action.matches(":disabled, [aria-disabled=true]")).toBe(true);
 	await user.click(action);
 	expect(apis.careers.restore).not.toHaveBeenCalled();
 	expect(confirm.isConnected).toBe(true);

@@ -462,6 +462,12 @@ describe("what a restore does with the current career (#1948)", () => {
 			refused("career-too-new"),
 		],
 		[
+			"newer rules whose state this build does not know",
+			"too-new",
+			`UPDATE meta SET sim_version = ${SIM_VERSION + 1}; UPDATE state SET state = '{}'`,
+			refused("career-too-new"),
+		],
+		[
 			"a newer schema",
 			"too-new",
 			`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`,
