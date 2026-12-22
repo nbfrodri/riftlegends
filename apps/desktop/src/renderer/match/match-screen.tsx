@@ -188,7 +188,12 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 							down={respawnCountdowns(match.facts, player.second)}
 							downFraction={respawnFractions(match.facts, player.second)}
 							spells={spellTimers(snapshot, match.facts, player.second)}
-							ults={ultTimers(snapshot, match.facts, player.second)}
+							ults={ultTimers(
+								snapshot,
+								match.facts,
+								player.second,
+								match.snapshots[index + 1],
+							)}
 						/>
 					</div>
 				</div>

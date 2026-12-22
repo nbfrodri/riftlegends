@@ -31,60 +31,88 @@ export function spellTimers(
 			line.player,
 			line.spells.map(({ id, readyAt }) => ({
 				id,
-				...readyAfterEvents(readyAt, i, id, facts, second),
+				...readyAfterEvents(snapshot.minute, readyAt, i, id, facts, second),
 			})),
 		);
 	});
 	return timers;
 }
 
-/** Each player's ultimate at `second`, the same way as the spells (#1183). */
+/**
+ * Each player's ultimate at `second`, the same way as the spells (#1183). A
+ * hextech dragon of the minute shortens the ones of its side from its second,
+ * to what the `next` snapshot says (#911).
+ */
 export function ultTimers(
 	snapshot: MapSnapshot,
 	facts: MatchView["facts"],
 	second: number,
+	next?: MapSnapshot,
 ): Map<string, UltTimer> {
 	const timers = new Map<string, UltTimer>();
 	snapshot.players.forEach((line, i) => {
 		if (line.ultReadyAt === undefined) return;
 		timers.set(
 			line.player,
-			readyAfterEvents(line.ultReadyAt, i, "ult", facts, second),
+			readyAfterEvents(
+				snapshot.minute,
+				line.ultReadyAt,
+				i,
+				"ult",
+				facts,
+				second,
+				next?.players[i]?.ultReadyAt,
+			),
 		);
 	});
 	return timers;
 }
 
-/** Match the snapshot's deadline to its cast, including later uses during playback. */
+/**
+ * Match the snapshot's deadline to its cast, including later uses during
+ * playback. A cast the snapshot already counts gives only its second: a
+ * hextech dragon after it brings the deadline forward (#911).
+ */
 function readyAfterEvents(
+	/** The snapshot's minute: it has every event up to it. */
+	minute: number,
 	readyAt: number,
 	index: number,
 	resource: string,
 	facts: MatchView["facts"],
 	second: number,
+	/** The deadline the next snapshot has: a hextech dragon may have cut it. */
+	nextReadyAt?: number,
 ): UltTimer {
 	const side = index < roles.length ? "blue" : "red";
 	const role = roles[index % roles.length];
-	let back = readyAt;
-	let castAt: number | undefined;
-	for (const fact of facts) {
-		if (fact.type !== "match.event" || !fact.spent) continue;
-		const at = (fact.minute - 1) * 60 + fact.second;
-		if (at > second) continue;
-		for (const spent of fact.spent[side]) {
-			if (
-				spent.role !== role ||
-				spent.resource !== resource ||
-				spent.readyAt < back
-			)
-				continue;
-			back = spent.readyAt;
-			castAt = at;
-		}
-	}
+	const told = facts.flatMap((fact) =>
+		fact.type === "match.event"
+			? [{ ...fact, at: (fact.minute - 1) * 60 + fact.second }]
+			: [],
+	);
+	const cast = told
+		.flatMap(({ spent, minute, at }) =>
+			(spent?.[side] ?? [])
+				.filter((s) => s.role === role && s.resource === resource)
+				.map((s) => ({ minute, at, readyAt: s.readyAt })),
+		)
+		.filter(({ at }) => at <= second)
+		.at(-1);
+	const full = cast && cast.minute > minute ? cast.readyAt : readyAt;
+	const hastened = told.some(
+		(e) =>
+			e.drake === "hextech" &&
+			e.side === side &&
+			e.minute > minute &&
+			e.at <= second &&
+			e.at >= (cast?.at ?? 0),
+	);
+	// A later cast in the minute has a later deadline: the next one is not his.
+	const back = hastened ? Math.min(full, nextReadyAt ?? full) : full;
 	if (back <= second) return {};
 	const readyIn = back - second;
-	return castAt === undefined
-		? { readyIn }
-		: { readyIn, fraction: readyIn / (back - castAt) };
+	return cast && cast.readyAt >= back
+		? { readyIn, fraction: readyIn / (back - cast.at) }
+		: { readyIn };
 }

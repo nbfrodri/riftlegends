@@ -252,3 +252,48 @@ export function withPlayChances(json: string): string {
 	rules.plays = PLAYS;
 	return JSON.stringify(copy);
 }
+
+// The v20 migration (plan 35, #911 and #912): what each drake type and soul
+// weigh in each contest, hextech's haste and the vengeance. Frozen like the
+// migration.
+
+/** Points for each contest, in the order of the plan's table. */
+const byContest = (
+	lane: number,
+	jungle: number,
+	fight: number,
+	objective: number,
+	siege: number,
+) => ({ lane, jungle, fight, objective, siege });
+
+/** The drake effects, calibrated with K35 and K36. */
+const DRAKE_EFFECTS = {
+	dragon: {
+		infernal: byContest(0, 0, 40_000, 30_000, 30_000),
+		mountain: byContest(0, 0, 50_000, 0, 50_000),
+		ocean: byContest(40_000, 30_000, 0, 0, 30_000),
+		cloud: byContest(0, 40_000, 20_000, 40_000, 0),
+		hextech: byContest(0, 0, 0, 0, 8870),
+		chemtech: byContest(0, 0, 60_000, 0, 40_000),
+	},
+	soul: {
+		infernal: byContest(0, 0, 120_000, 90_000, 90_000),
+		mountain: byContest(0, 0, 150_000, 0, 150_000),
+		ocean: byContest(0, 0, 100_000, 100_000, 100_000),
+		cloud: byContest(0, 0, 90_000, 120_000, 90_000),
+		hextech: byContest(0, 0, 150_000, 75_000, 75_000),
+		chemtech: byContest(0, 0, 200_000, 0, 100_000),
+	},
+	hextechHaste: 5,
+	hasteWorth: byContest(1420, 1584, 10_504, 4249, 469),
+	vengeance: 20_000,
+};
+
+/** The content copy with the drake effects of #911 and #912, whatever it had. */
+export function withDrakeEffects(json: string): string {
+	const copy = rulesSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	rules.drakes = DRAKE_EFFECTS;
+	return JSON.stringify(copy);
+}

@@ -475,6 +475,65 @@ const plays = z.strictObject({
 	}),
 });
 
+/** Points of a drake in each kind of contest, in fixed-point points. */
+const byContest = z.strictObject({
+	lane: edgePoints,
+	jungle: edgePoints,
+	fight: edgePoints,
+	objective: edgePoints,
+	siege: edgePoints,
+});
+type ByContest = z.infer<typeof byContest>;
+const byDrake = z.strictObject(
+	Object.fromEntries(DRAKES.map((drake) => [drake, byContest])) as Record<
+		Drake,
+		typeof byContest
+	>,
+);
+const totalOf = (points: ByContest) =>
+	points.lane + points.jungle + points.fight + points.objective + points.siege;
+
+/**
+ * What each drake type and its soul are worth, by contest (plan 35, #911, and
+ * #912). Every type is worth the same in all and only where it weighs
+ * changes; hextech's ultimate haste is part of that worth (`hasteWorth`, per
+ * point of haste), so its points are lower by it. So is every soul.
+ */
+const drakes = z
+	.strictObject({
+		/** Per dragon of the type a side has. */
+		dragon: byDrake,
+		/** For the soul of the type. */
+		soul: byDrake,
+		/** Ultimate haste per hextech dragon (5 to 20 in the patch). */
+		hextechHaste: z.int().min(0).max(20),
+		/** Points one point of ultimate haste is worth, by contest (measured). */
+		hasteWorth: byContest,
+		/** Points a side loses in a dragon's contest per dragon it has (#912). */
+		vengeance: edgePoints,
+	})
+	.superRefine((rules, ctx) => {
+		const worth = (drake: Drake) =>
+			totalOf(rules.dragon[drake]) +
+			(drake === "hextech"
+				? rules.hextechHaste * totalOf(rules.hasteWorth)
+				: 0);
+		for (const drake of DRAKES) {
+			if (worth(drake) !== worth(DRAKES[0]))
+				ctx.addIssue({
+					code: "custom",
+					path: ["dragon", drake],
+					message: "Every drake type is worth the same in all",
+				});
+			if (totalOf(rules.soul[drake]) !== totalOf(rules.soul[DRAKES[0]]))
+				ctx.addIssue({
+					code: "custom",
+					path: ["soul", drake],
+					message: "Every soul is worth the same in all",
+				});
+		}
+	});
+
 /** How much each role counts in a contest, per 10,000 (issue #529). */
 const presenceWeight = z.int().min(0).max(10_000);
 const presenceTable = z
@@ -699,6 +758,8 @@ export const matchContent = z
 			earlyFadePoints: edgePoints,
 			/** How often the plays of a map happen (#1347). */
 			plays,
+			/** What each drake type and soul weigh in each contest (#911, #912). */
+			drakes,
 			/** Edge of the blue side, in fixed-point points (30,000 = 3 points). */
 			blueSide: points,
 		}),

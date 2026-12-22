@@ -5,6 +5,7 @@ import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
 import {
+	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
 	withInhibitorGold,
@@ -393,7 +394,60 @@ describe("the content copy with the chances of the plays of #1347", () => {
 	});
 });
 
-describe.each([17, 18])("a saved career of schema v%i", (version) => {
+// The v20 migration (plan 35, #911 and #912): what each drake type and soul
+// weigh, hextech's haste and the vengeance, in the rules of the content copy.
+
+describe("the content copy with the drake effects of #911 and #912", () => {
+	const byContest = (
+		lane: number,
+		jungle: number,
+		fight: number,
+		objective: number,
+		siege: number,
+	) => ({ lane, jungle, fight, objective, siege });
+	const DRAKES = {
+		dragon: {
+			infernal: byContest(0, 0, 40_000, 30_000, 30_000),
+			mountain: byContest(0, 0, 50_000, 0, 50_000),
+			ocean: byContest(40_000, 30_000, 0, 0, 30_000),
+			cloud: byContest(0, 40_000, 20_000, 40_000, 0),
+			hextech: byContest(0, 0, 0, 0, 8870),
+			chemtech: byContest(0, 0, 60_000, 0, 40_000),
+		},
+		soul: {
+			infernal: byContest(0, 0, 120_000, 90_000, 90_000),
+			mountain: byContest(0, 0, 150_000, 0, 150_000),
+			ocean: byContest(0, 0, 100_000, 100_000, 100_000),
+			cloud: byContest(0, 0, 90_000, 120_000, 90_000),
+			hextech: byContest(0, 0, 150_000, 75_000, 75_000),
+			chemtech: byContest(0, 0, 200_000, 0, 100_000),
+		},
+		hextechHaste: 5,
+		hasteWorth: byContest(1420, 1584, 10_504, 4249, 469),
+		vengeance: 20_000,
+	};
+
+	it("takes the effects of this build and keeps the rest, its own values included", () => {
+		expect(packagedMatchContent.rules.drakes).toEqual(DRAKES);
+		const custom = { ...V4_RULES, goldMaxPoints: 123 };
+		expect(rulesOf(withDrakeEffects(copy(custom)))).toEqual({
+			...custom,
+			drakes: DRAKES,
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withDrakeEffects(copy(V4_RULES));
+		expect(withDrakeEffects(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withDrakeEffects(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19])("a saved career of schema v%i", (version) => {
 	it("opens with the rules of this build in a copy the match accepts", () => {
 		const path = join(dir(), "career.sqlite");
 		writeFrozen(path, `schema-v${version}.sql`);
@@ -415,6 +469,7 @@ describe.each([
 	["schema-v8.sql", "v8"],
 	["schema-v9.sql", "v9"],
 	["schema-v18.sql", "v18"],
+	["schema-v19.sql", "v19"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
@@ -453,6 +508,10 @@ describe.each([
 
 	it("opens with the chances of the plays of this build (#1347)", () => {
 		expect(open().rules.plays).toEqual(packagedMatchContent.rules.plays);
+	});
+
+	it("opens with the drake effects of this build (#911, #912)", () => {
+		expect(open().rules.drakes).toEqual(packagedMatchContent.rules.drakes);
 	});
 
 	it("keeps the facts it saved, the series it had started included (P3)", () => {
