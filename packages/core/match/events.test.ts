@@ -259,12 +259,13 @@ test("each player's kills of the game add up, his deaths included, and an execut
 });
 
 test("solo kills pay extra lane gold and give experience pressure only in the winning lane", () => {
+	const [first, second] = resolvesFirst([100, 101]);
 	const duel = event([blueKill()], { kind: "lane", zone: "lane-top" });
 	const solo = playMinute(base(), [
-		contest(duel),
+		contest(duel, first),
 		contest(
 			event([blueKill()], { kind: "gank", zone: "lane-top", second: 10 }),
-			101,
+			second,
 		),
 	]);
 	expect(solo.events[0]?.kills[0]).toHaveProperty("soloKill", true);

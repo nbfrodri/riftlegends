@@ -157,10 +157,10 @@ describe("drawGame1Priority", () => {
 		expect(drawGame1Priority(2, ids, fixtures())).toMatchInlineSnapshot(`
 			[
 			  "t1",
-			  "t9",
+			  "t2",
 			  "t3",
-			  "t7",
-			  "t5",
+			  "t4",
+			  "t6",
 			]
 		`);
 	});
