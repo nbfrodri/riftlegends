@@ -67,7 +67,7 @@ it("B2: with no history the board funds both shares without a cut", () => {
 	});
 	expect(result.wageCap).toEqual({
 		value: 900_000,
-		parts: { base: 900_000, leagueMinimum: 0, leagueCap: 0 },
+		parts: { base: 900_000, leagueMinimum: 0 },
 	});
 });
 
@@ -95,7 +95,7 @@ it("B4: missed objectives cut only transfers, proportionally up to half", () => 
 	}
 });
 
-it("B4: funds the minimum roster and respects a hard cap when present", () => {
+it("B4: funds the minimum roster even when the income is short", () => {
 	const expensive = {
 		...opening.league,
 		minimumSalary: 300_000,
@@ -103,17 +103,15 @@ it("B4: funds the minimum roster and respects a hard cap when present", () => {
 	};
 	expect(clubBudget({ ...opening, league: expensive }).wageCap).toEqual({
 		value: 1_800_000,
-		parts: { base: 900_000, leagueMinimum: 900_000, leagueCap: 0 },
+		parts: { base: 900_000, leagueMinimum: 900_000 },
 	});
-	const lck = { ...league("LCK"), distribution: 9_500_000 };
-	if (lck.salaryCap === undefined) throw new Error("Missing LCK cap");
+});
+
+it("B4: the board's limit does not stop at the league cap, which leaves out the academy", () => {
+	const lck = { ...league("LCK"), distribution: 19_500_000 };
 	expect(clubBudget({ ...opening, league: lck }).wageCap).toEqual({
-		value: lck.salaryCap,
-		parts: {
-			base: 6_000_000,
-			leagueMinimum: 0,
-			leagueCap: lck.salaryCap - 6_000_000,
-		},
+		value: 12_000_000,
+		parts: { base: 12_000_000, leagueMinimum: 0 },
 	});
 });
 

@@ -56,7 +56,10 @@ export interface PlayerOffer extends Club {
 	readonly salary: Money;
 	readonly years: number;
 	readonly rules: LeagueRules;
-	/** Both totals exclude this player, including on renewal. */
+	/**
+	 * Both totals exclude this player, including on renewal, and the club's
+	 * academy, which the league cap leaves out (plan 53 §4.4).
+	 */
 	readonly payroll: Money;
 	readonly rosterSize: number;
 }

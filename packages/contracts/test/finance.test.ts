@@ -3,6 +3,7 @@ import type { CompetitionId, PlayerId, StaffId } from "../ids";
 import {
 	decodeFact,
 	encodeFact,
+	leagueFinances,
 	leagueRules,
 	marketFacts,
 	playerContract,
@@ -91,6 +92,7 @@ const rules = {
 	minRosterSize: 5,
 	maxRosterSize: 8,
 	importSlots: 2,
+	residentFrom: ["custom"],
 	estimated: [],
 };
 
@@ -113,11 +115,49 @@ describe("C2: league rules", () => {
 			{ maxRosterSize: 4 },
 			{ importSlots: 9 },
 			{ importSlots: -1 },
+			// The players of a league are always its residents.
+			{ residentFrom: ["other"] },
+			{ residentFrom: undefined },
 			{ rosterLockDays: -1 },
 			{ rosterLockDays: 1.5 },
 			{ currency: "USD" },
 		]) {
 			expect(leagueRules.safeParse({ ...rules, ...change }).success).toBe(
+				false,
+			);
+		}
+	});
+});
+
+describe("the finances of a league", () => {
+	const finances = {
+		league: "custom",
+		distribution: 100,
+		prizePerWin: 0,
+		bySeed: [{ sponsorship: 50, fans: 10 }],
+		salaryShare: 3500,
+		transferShare: 2000,
+		wageShare: 6000,
+		estimated: ["distribution"],
+	};
+
+	it("accepts whole dollars and shares of 1/10,000", () => {
+		expect(leagueFinances.parse(finances)).toEqual(finances);
+	});
+
+	it("rejects fractions, missing seeds and shares over the income", () => {
+		for (const change of [
+			{ distribution: 0.5 },
+			{ prizePerWin: -1 },
+			{ bySeed: [] },
+			{ bySeed: [{ sponsorship: 50 }] },
+			{ salaryShare: 10_001 },
+			{ wageShare: 0.6 },
+			{ transferShare: 5000 },
+			{ estimated: ["league"] },
+			{ currency: "USD" },
+		]) {
+			expect(leagueFinances.safeParse({ ...finances, ...change }).success).toBe(
 				false,
 			);
 		}
