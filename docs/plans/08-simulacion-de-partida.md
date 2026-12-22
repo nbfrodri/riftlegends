@@ -2399,7 +2399,34 @@ Regla fijada antes de ajustar: comprobar con partidas que el ajuste no ha visto 
 
 La comparación sale en el informe de `pnpm calibrate:match` y la vigilan 12 tests.
 
-@@CAL@@
+**Calibración** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E25). En negrita, lo que está fuera:
+
+| Medida | Límite | Pool | Antes | Ahora |
+| --- | --- | --- | --- | --- |
+| K27 racha de 5 o más (%) | 71,6 a 86,0 | Control | **71,3**, 71,8 y **71,4** | **68,9**, **68,5** y **69,2** |
+| | | Empaquetado | 72,3, 73,1 y 72,0 | **70,6**, **71,2** y **70,5** |
+| | | Campeones reales | 73,5, 74,4 y 73,5 | 72,1, 72,5 y 73,1 |
+| | | Real | 77,8, 77,5 y 77,0 | 75,5, 74,9 y 75,6 |
+| K27 racha de 7 o más (%) | 30,0 a 45,5 | Control | **27,2**, **29,95** y **27,5** | **26,3**, **26,7** y **26,5** |
+| | | Empaquetado | 31,4, 32,2 y **29,98** | **28,4**, **28,4** y **28,4** |
+| | | Campeones reales | 32,7, 32,3 y 31,8 | 30,0, 31,1 y 31,4 |
+| | | Real | 37,1, 35,1 y 35,2 | 32,6, 31,9 y 34,4 |
+| K26 aces por partida | 0,68 a 1,17 | Control | **0,68**, **0,67** y **0,66** | **0,65**, **0,66** y **0,67** |
+| | | Empaquetado | **0,66**, **0,67** y **0,64** | **0,65**, **0,66** y **0,66** |
+| | | Campeones reales | 0,682, 0,685 y **0,674** | **0,671**, **0,666** y **0,673** |
+| | | Real | 0,79, 0,78 y 0,79 | 0,79, 0,78 y 0,80 |
+| K5 victorias del azul (%) | 50 a 54 | Control | 52,7, 52,5 y 51,9 | 52,6, **54,2** y 52,8 |
+| | | Empaquetado | 52,3, 51,6 y 51,2 | 52,8, **54,3** y 52,6 |
+| | | Campeones reales | 51,9, 52,3 y 52,0 | 52,9, **54,3** y 52,2 |
+| | | Real | 52,1, 51,7 y 51,4 | 52,6, 53,0 y 53,0 |
+| K8 distancia entre notas por rol | 5 | Empaquetado | 4,97, 4,34 y 4,58 | 3,47, 3,22 y 3,27 |
+| K19 primer inhibidor con barón y los mismos vivos (%) | pro 34,0 | Real | **46,1**, **44,6** y **45,8** | **43,7**, **44,8** y **44,0** |
+
+**Las rachas bajan, y es lo esperado.** Los sorteos enlazados repetían autor y las inflaban. Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926): la ventaja de oro pesa menos que en el pro.
+
+**Lo que mejora.** La cuota de bajas por rol del pool real queda casi igual que la pro: la distancia media baja de 1,9 a 0,0 pp en el jungla, de 2,3 a 1,0 en el ADC y de 1,1 a 0,1 en el top.
+
+@@STATUS@@
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
