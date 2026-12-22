@@ -47,11 +47,17 @@ const factCatalog = defineFacts({
 		season: z.int(),
 		reason: z.enum(["grave", "repeated"]),
 	},
+	/**
+	 * An AI manager lost its club: sacked, or replaced by the user (plan 52,
+	 * §4.5). One that retires had none, so it names no `team`.
+	 */
 	"career.managerLeft": {
-		team: teamId,
+		team: teamId.optional(),
 		manager: aiManager.shape.id,
-		reason: z.literal("sacked"),
+		reason: z.enum(["sacked", "replaced", "retired"]),
 	},
+	/** An AI manager, new or from the pool, takes a club without one. */
+	"career.managerHired": { team: teamId, manager: aiManager.shape.id },
 	/** A club let its manager go: it can offer the user the bench (plan 14 §6, O12). */
 	"career.vacancyOpened": { team: teamId },
 	/** A club offers the user its bench (plan 14 §6, O9). */
@@ -124,10 +130,17 @@ const factCatalog = defineFacts({
 });
 
 export const careerFacts = {
-	schema: factCatalog.schema.refine(
-		(fact) =>
-			fact.type !== "career.objectivesSet" ||
-			fact.leagueRank <= fact.leagueSize,
-		{ error: "the rank must be within the league" },
-	),
+	schema: factCatalog.schema
+		.refine(
+			(fact) =>
+				fact.type !== "career.objectivesSet" ||
+				fact.leagueRank <= fact.leagueSize,
+			{ error: "the rank must be within the league" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "career.managerLeft" ||
+				(fact.team === undefined) === (fact.reason === "retired"),
+			{ error: "only a manager that retires leaves no club" },
+		),
 };

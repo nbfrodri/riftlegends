@@ -11,6 +11,7 @@ import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { receivedFact } from "./offers";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
+import { handOver, retireIdle } from "./succession";
 
 // The preseason (plan 14, P3; #1429): after the final stop, the career opens
 // the next year with the formats and teams of the season it closes. The
@@ -49,7 +50,8 @@ function closedResult(career: Career, year: number): SeasonResult | null {
 /**
  * The `career.nextSeason` command: only at the final stop and with a club.
  * Its facts are the new season's, then `career.objectivesSet`, then the
- * closed season's offers that lapse and the preseason's (plan 14 §6, O7).
+ * closed season's offers that lapse and the preseason's (plan 14 §6, O7),
+ * then the managers that vacant clubs hire and those that retire (plan 52).
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
  */
@@ -82,22 +84,21 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career.records, closed, career.team);
 	const offers = preseasonDraw({ ...career, records }, opened);
+	const hired = handOver({
+		...career,
+		season: created.state,
+		objectives: board.objectives,
+		verdicts: [],
+		history: result ? [...career.history, result] : career.history,
+		offers,
+		records,
+		managers: closeManagerSeasons(career.managers, closed),
+		aiBoards: reviewAiBoards(opened, career, career.aiBoards),
+	});
+	const retired = retireIdle(hired.career);
 	return {
 		ok: true,
-		state: {
-			...state,
-			career: {
-				...career,
-				season: created.state,
-				objectives: board.objectives,
-				verdicts: [],
-				history: result ? [...career.history, result] : career.history,
-				offers,
-				records,
-				managers: closeManagerSeasons(career.managers, closed),
-				aiBoards: reviewAiBoards(opened, career, career.aiBoards),
-			},
-		},
+		state: { ...state, career: retired.career },
 		facts: [
 			...created.facts,
 			{ type: "career.objectivesSet", ...board },
@@ -106,6 +107,8 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 				offerId,
 			})),
 			...offers.map(receivedFact),
+			...hired.facts,
+			...retired.facts,
 		],
 	};
 }
