@@ -5,7 +5,7 @@ import {
 	type PlayerContract,
 	type StaffContract,
 } from "@rift-legends/contracts";
-import { assertSafeInteger, max, min } from "../math/int";
+import { assertSafeInteger, max } from "../math/int";
 
 /** Money already moved this season. Only a sale brings money in. */
 interface MoneyMove {
@@ -22,6 +22,8 @@ export type MarketOffer =
 	  }
 	| { readonly kind: "sign" | "renew"; readonly contract: PlayerContract };
 
+type Contract = PlayerContract | StaffContract;
+
 /** One club's finances in a season, the same for the user and the AI (L5). */
 export interface ClubFinances {
 	/** Contracts that ended before it no longer count. */
@@ -34,8 +36,14 @@ export interface ClubFinances {
 	readonly transferBudget: Money;
 	readonly wageCap: Money;
 	readonly moves: readonly MoneyMove[];
-	/** Players and staff: both count towards the wage cap. */
-	readonly contracts: readonly (PlayerContract | StaffContract)[];
+	/** Players and staff of the club, without its academy: both wages count. */
+	readonly contracts: readonly Contract[];
+	/**
+	 * Those of its academy, empty without one: whoever is in the team that
+	 * `academies.json` links to the club. Their wages count towards the board's
+	 * cap, not towards the league's (plan 53 §4.4).
+	 */
+	readonly academy: readonly Contract[];
 	/** Unanswered offers, at most one per player. They reserve money (D3). */
 	readonly pending: readonly MarketOffer[];
 }
@@ -68,14 +76,21 @@ function feeOf(offer: MarketOffer) {
 	return "fee" in offer ? money.parse(offer.fee) : 0;
 }
 
-function contractOf(club: ClubFinances, player: string) {
-	return club.contracts.find(
+function playerIn(
+	contracts: readonly Contract[],
+	season: number,
+	player: string,
+) {
+	return contracts.find(
 		(contract): contract is PlayerContract =>
 			"player" in contract &&
 			contract.player === player &&
-			contract.untilSeason >= club.season,
+			contract.untilSeason >= season,
 	);
 }
+
+const contractOf = (club: ClubFinances, player: string) =>
+	playerIn(club.contracts, club.season, player);
 
 function currentContract(club: ClubFinances, player: string) {
 	const contract = contractOf(club, player);
@@ -100,10 +115,15 @@ function withoutPlayer(club: ClubFinances, player: string): ClubFinances {
 	};
 }
 
-/** What the club can still commit. Wages go negative if the cap fell (P6). */
+/**
+ * What the club can still commit. Wages go negative if the cap fell (P6).
+ * `leagueWages` is undefined in a league without a cap.
+ */
 export function limitsLeft(club: ClubFinances) {
 	const { rules, pending } = club;
-	const inForce = club.contracts.filter((c) => c.untilSeason >= club.season);
+	const current = (contracts: readonly Contract[]) =>
+		contracts.filter((c) => c.untilSeason >= club.season);
+	const inForce = current(club.contracts);
 	const newcomers = pending.filter(
 		(offer) => !contractOf(club, offer.contract.player),
 	);
@@ -112,6 +132,7 @@ export function limitsLeft(club: ClubFinances) {
 		max(0, contract.salary - (contractOf(club, contract.player)?.salary ?? 0)),
 	);
 	const wages = sum([...inForce.map((c) => c.salary), ...reservedWages]);
+	const academyWages = sum(current(club.academy).map((c) => c.salary));
 	const players = inForce.filter((c) => "player" in c).length;
 	return {
 		transfers: sum([
@@ -121,7 +142,9 @@ export function limitsLeft(club: ClubFinances) {
 			),
 			...pending.map((offer) => -feeOf(offer)),
 		]),
-		wages: min(club.wageCap, rules.salaryCap ?? club.wageCap) - wages,
+		wages: sum([club.wageCap, -wages, -academyWages]),
+		leagueWages:
+			rules.salaryCap === undefined ? undefined : rules.salaryCap - wages,
 		rosterSpots: rules.maxRosterSize - players - newcomers.length,
 	};
 }
@@ -129,12 +152,12 @@ export function limitsLeft(club: ClubFinances) {
 function leagueRefusal(
 	rules: ClubFinances["rules"],
 	salary: Money,
-	rosterSpots: number,
+	left: ReturnType<typeof limitsLeft>,
 ): LimitRefusal | null {
 	const excesses = [
 		["minimumSalary", rules.minimumSalary - salary],
-		["salaryCap", salary - (rules.salaryCap ?? salary)],
-		["maxRosterSize", 1 - rosterSpots],
+		["salaryCap", sum([salary, -(left.leagueWages ?? salary)])],
+		["maxRosterSize", 1 - left.rosterSpots],
 	] as const;
 	const broken = excesses.find(([, by]) => by > 0);
 	if (!broken) return null;
@@ -146,7 +169,8 @@ function assertPossible(club: ClubFinances, { kind, contract }: MarketOffer) {
 	if (contract.untilSeason < club.season)
 		throw new RangeError("Cannot offer an expired contract");
 	const employed = contractOf(club, contract.player) !== undefined;
-	if (employed !== (kind === "renew"))
+	const inAcademy = playerIn(club.academy, club.season, contract.player);
+	if (inAcademy || employed !== (kind === "renew"))
 		throw new RangeError(`Cannot ${kind} ${contract.player}`);
 }
 
@@ -156,7 +180,7 @@ function refusal(club: ClubFinances, offer: MarketOffer): LimitRefusal | null {
 	const salary = money.parse(offer.contract.salary);
 	// As if he were not here: his new terms replace the old ones.
 	const left = limitsLeft(withoutPlayer(club, offer.contract.player));
-	const league = leagueRefusal(club.rules, salary, left.rosterSpots);
+	const league = leagueRefusal(club.rules, salary, left);
 	if (league) return league;
 	const overBudget = sum([feeOf(offer), -left.transfers]);
 	if (overBudget > 0) return { ok: false, code: "over-budget", by: overBudget };

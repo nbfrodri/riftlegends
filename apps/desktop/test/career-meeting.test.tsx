@@ -195,6 +195,7 @@ describe.each([
 		series: /^Tu serie contra /,
 		met: "Objetivo cumplido: acabar entre los cuatro primeros en Liga Rift. Acabasteis en el puesto 3.",
 		missed: "Objetivo no cumplido: clasificarse para Worlds.",
+		kept: "Seguirás en el cargo.",
 	},
 	{
 		locale: "en-US",
@@ -203,6 +204,7 @@ describe.each([
 		series: /^Your series against /,
 		met: "Objective met: finish in the top 4 in the Rift League. You finished in position 3.",
 		missed: "Objective missed: qualify for Worlds.",
+		kept: "You keep your job.",
 	},
 ])("O6: verdicts in $locale", ({ locale, title, close, series, ...says }) => {
 	test("two verdicts on one day make one meeting with both, announced, before the user's series", {
@@ -231,7 +233,7 @@ describe.each([
 				expect(
 					screen.getByRole("dialog", {
 						name: title,
-						description: `${says.met} ${says.missed}`,
+						description: `${says.met} ${says.missed} ${says.kept}`,
 					}),
 				).toBeTruthy(),
 			{ timeout: 30_000 },

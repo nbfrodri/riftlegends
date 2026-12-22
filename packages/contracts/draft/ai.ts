@@ -451,6 +451,8 @@ export type ChampionCardView = AiContent["champions"][number] & {
 	cc: number;
 	mobility: number;
 	frontline: number;
+	/** Melee or ranged (#1548): it weighs on who dies in a fight. */
+	melee: boolean;
 	relations: ChampionRelation[];
 	/** Team plans (content identities) this champion feeds, and with which archetypes. */
 	identities: { id: string; archetypes: (typeof ARCHETYPES)[number][] }[];
