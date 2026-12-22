@@ -142,6 +142,10 @@ const savedCareerState = z.strictObject({
 				.filter((team) => team !== null);
 			return new Set(teams).size === teams.length;
 		})
+		.refine(
+			(managers) =>
+				new Set(managers.map(({ id }) => id)).size === managers.length,
+		)
 		.optional(),
 	season: z.strictObject({
 		season: runningSeason.optional(),

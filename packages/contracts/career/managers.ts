@@ -34,7 +34,10 @@ export const seasonRecordSchema = z.strictObject({
 
 /** A manager of the AI (plan 52, P1): generated, never a real person. */
 export const aiManager = z.strictObject({
-	/** `manager-<n>`, in the order the career generated them. */
+	/**
+	 * `manager-<n>`, growing in the order the career generated them; past the
+	 * first ones, `n` starts with the season's year (`manager-202701`).
+	 */
 	id: z.string().regex(/^manager-[1-9]\d{0,5}$/),
 	/** Invented, 3 to 12 ASCII characters, never a real one (plan 16, N1). */
 	nick: z.string().regex(/^[A-Za-z0-9]{3,12}$/),

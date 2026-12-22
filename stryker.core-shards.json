@@ -14,6 +14,7 @@
 	"draft-n-z": ["packages/core/draft/[n-z]*.ts", "packages/core/meta/**/*.ts"],
 	"career": [
 		"packages/core/career/**/*.ts",
+		"packages/core/finance/**/*.ts",
 		"packages/core/market/**/*.ts",
 		"packages/core/players/**/*.ts",
 		"packages/core/scouting/**/*.ts"

@@ -111,6 +111,9 @@ describe("D7 sacked at a split verdict", () => {
 		).toMatchObject([
 			{ type: "career.objectiveResolved", met: false },
 			{ type: "career.sacked", season: 2026, reason: "repeated" },
+			// The club hires a manager of the AI at once (plan 52, H1).
+			{ type: "career.vacancyOpened", team: "forge" },
+			{ type: "career.managerHired", team: "forge" },
 		]);
 		expect(game.session().state.career?.verdicts).toHaveLength(1);
 	});
@@ -141,8 +144,12 @@ describe("D7 sacked at a split verdict", () => {
 		);
 		expect(withVerdict).toHaveLength(1);
 		const types = withVerdict[0]?.map(({ type }) => type) ?? [];
-		expect(types.at(-1)).toBe("career.sacked");
-		expect(types.indexOf("career.objectiveResolved")).toBe(types.length - 2);
+		expect(types.slice(types.indexOf("career.objectiveResolved"))).toEqual([
+			"career.objectiveResolved",
+			"career.sacked",
+			"career.vacancyOpened",
+			"career.managerHired",
+		]);
 		const sacked = blocks.flat().filter(({ type }) => type === "career.sacked");
 		expect(sacked).toHaveLength(1);
 		expect(sacked[0]).toMatchObject({ season: 2026, reason: "repeated" });
