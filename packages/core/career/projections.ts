@@ -13,6 +13,7 @@ import {
 	returnedCoach,
 } from "./history";
 import { type ManagerRow, managerRow } from "./manager-history";
+import { type SeasonCreated, startSeason } from "./projection-season";
 import {
 	type RankingContext,
 	RankingProjection,
@@ -91,16 +92,6 @@ export interface Projections {
 	readonly managers: readonly ManagerRow[];
 }
 
-interface SeasonCreated {
-	year: number;
-	competitions: {
-		id: string;
-		stages: {
-			id: string;
-			play?: { type: string; grandFinal?: number | null };
-		}[];
-	}[];
-}
 interface StageFinished {
 	competition: string;
 	stage: string;
@@ -111,27 +102,6 @@ interface StageFinished {
 		seriesLosses: number;
 	}[];
 }
-function startSeason(
-	team: string,
-	{ year, competitions }: SeasonCreated,
-): ProjectionContext {
-	const finals = Object.fromEntries(
-		competitions.map(({ id, stages }) => [id, stages.at(-1)?.id ?? ""]),
-	);
-	const candidates = Object.fromEntries(
-		competitions
-			.filter(({ stages }) => {
-				const play = stages.at(-1)?.play;
-				return (
-					play?.type === "singleElim" ||
-					(play?.type === "doubleElim" && play.grandFinal !== null)
-				);
-			})
-			.map(({ id }) => [id, null]),
-	);
-	return { team, year, day: 0, finals, candidates };
-}
-
 /**
  * Folds `facts` on from `context` (`null` before the first season). Returns
  * the context after them and the rows they add, one per key: the store adds

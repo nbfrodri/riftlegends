@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { LeagueLogo } from "../assets/league-logo";
-import { BackButton } from "../competition/back-button";
 import {
 	competitionLogoId,
 	competitionName,
@@ -21,18 +20,16 @@ import {
 } from "../competition/season";
 import { whereText } from "../competition/team/team-text";
 import { CoreErrorMessage, useCoreQuery } from "../core";
-import { CountryFlag } from "../draft/country-flag";
 import { TeamCrest } from "../draft/team-crest";
 import { useCareerSession } from "./career-session";
-import { ManagerProfile, useManager } from "./club-manager";
 import { Fact } from "./fact";
 import { box, Panel } from "./panel";
 import { ReputationPanel } from "./reputation-panel";
 
 // «Tu trayectoria» (plan 14 §6, S8 and Y4): the manager's clubs, season by
 // season, with their dates, results, objectives and trophies, and the
-// reputation they give. Only the list scrolls. The page of an AI manager
-// (plan 52, V1; #1762) is the same without objectives, which leave no trace.
+// reputation they give. Only the list scrolls. An AI manager's
+// (`manager-screen.tsx`) has no objectives, which leave no trace.
 
 type Stint = CareerTrajectory["stints"][number];
 
@@ -328,7 +325,7 @@ export function TrajectoryList({
 }
 
 /** The list with the reputation and the totals beside it. */
-function TrajectoryPage({
+export function TrajectoryPage({
 	list,
 	children,
 	stints,
@@ -352,9 +349,9 @@ function TrajectoryPage({
 	);
 }
 
-const page =
+export const page =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
-const heading =
+export const heading =
 	"font-bold font-display text-[clamp(29px,2.5vw,48px)] leading-none tracking-heading";
 
 export function TrajectoryScreen() {
@@ -365,69 +362,6 @@ export function TrajectoryScreen() {
 			<h1 className={cn(heading, "uppercase")}>{t("shell.nav.trajectory")}</h1>
 			{session !== undefined && <Trajectory session={session} />}
 		</section>
-	);
-}
-
-/** `/carrera/manager/$manager`: the trajectory of a manager of the AI. */
-export function ManagerScreen({ manager }: { manager: string }) {
-	const session = useCareerSession()?.session;
-	return (
-		<section className={page}>
-			{session !== undefined && (
-				<ManagerTrajectory session={session} id={manager} />
-			)}
-		</section>
-	);
-}
-
-function ManagerTrajectory({ session, id }: { session: number; id: string }) {
-	const { t } = useTranslation();
-	const overview = useSeasonOverview(session);
-	const teamName = useTeamNames(session);
-	const trajectory = useTrajectory(session, true, id);
-	const { data: manager, ...asked } = useManager(session, { manager: id });
-	const error = overview.error ?? trajectory.error ?? asked.error;
-	if (error) return <CoreErrorMessage error={error} />;
-	if (!overview.data || manager === undefined || trajectory.isPending)
-		return null;
-	const known = manager?.kind === "ai" && trajectory.data ? manager : null;
-	return (
-		<>
-			<header className="flex items-center gap-3">
-				{known && (
-					<>
-						<h1 className={cn(heading, "min-w-0")}>{known.nick}</h1>
-						<CountryFlag
-							country={known.nationality}
-							className="h-[18px] w-[27px]"
-						/>
-					</>
-				)}
-				<BackButton className="ms-auto" />
-			</header>
-			{known && trajectory.data ? (
-				<TrajectoryPage
-					stints={trajectory.data.stints}
-					list={
-						<TrajectoryList
-							trajectory={trajectory.data}
-							season={overview.data}
-							teamName={teamName}
-							hasClub={known.team !== null}
-						/>
-					}
-				>
-					<Panel title={t("career.manager.profile")}>
-						<div className={cn(box, "text-[14px] leading-tight")}>
-							<ManagerProfile profile={known.profile} />
-						</div>
-					</Panel>
-					<ReputationPanel reputation={known.reputation} own={false} />
-				</TrajectoryPage>
-			) : (
-				<p className="text-muted">{t("career.manager.retired")}</p>
-			)}
-		</>
 	);
 }
 
