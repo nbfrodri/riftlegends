@@ -95,9 +95,14 @@ export function useFacts(listener: (facts: readonly CoreFact[]) => void) {
 }
 
 export function createQueryClient() {
+	// The core is local: without this, TanStack Query pauses every query and
+	// command while the machine has no network (#1947).
+	const networkMode = "always";
 	return new QueryClient({
 		defaultOptions: {
+			mutations: { networkMode },
 			queries: {
+				networkMode,
 				staleTime: Number.POSITIVE_INFINITY,
 				refetchOnWindowFocus: false,
 			},
