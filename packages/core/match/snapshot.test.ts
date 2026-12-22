@@ -16,8 +16,8 @@ describe("map snapshots (Q4)", () => {
 		);
 		for (const snapshot of snapshots) mapSnapshot.parse(snapshot);
 		expect(snapshots[0]).toMatchObject({
-			blue: { gold: 0, kills: 0, dragons: 0, soul: false },
-			red: { gold: 0, kills: 0, dragons: 0, soul: false },
+			blue: { gold: 0, kills: 0, dragons: 0, drakes: [], soul: false },
+			red: { gold: 0, kills: 0, dragons: 0, drakes: [], soul: false },
 		});
 	});
 
@@ -44,6 +44,11 @@ describe("map snapshots (Q4)", () => {
 				const count = (kind: string) =>
 					events.filter((e) => e.kind === kind && e.side === side).length;
 				expect(s?.dragons).toBe(count("dragon"));
+				expect(s?.drakes).toEqual(
+					events
+						.filter((e) => e.kind === "dragon" && e.side === side)
+						.map((e) => e.drake),
+				);
 				expect(s?.grubs).toBe(
 					events
 						.filter((e) => e.kind === "grub")
@@ -329,6 +334,10 @@ describe("map snapshots (Q4)", () => {
 				for (const side of ["blue", "red"] as const) {
 					const s = snapshot[side];
 					expect(s.soul).toBe(s.dragons >= 4);
+					expect(s.drakes).toHaveLength(s.dragons);
+					// The soul is the map's element, known once a side earns it (#910).
+					expect(s.soulType).toBe(s.soul ? s.drakes?.[3] : undefined);
+					if (!s.soul) expect(s).not.toHaveProperty("soulType");
 					for (const end of Object.values(s.buffs)) {
 						if (end !== null) expect(end).toBeGreaterThan(snapshot.minute);
 					}

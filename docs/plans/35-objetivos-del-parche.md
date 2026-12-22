@@ -1,6 +1,6 @@
 # Plan 35: objetivos que siguen el parche actual
 
-- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934), el anciano tras el alma (#905) y el [dragón sin pelea](#dragón-sin-pelea-1197) (#1197; K35 alma es fallo esperado hasta #911); siguen #910, #911, #912 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026).
+- **Estado:** aprobado por el usuario (02-12-2026; [decisiones](#8-decisiones-del-usuario-02-12-2026)). Issue [#889](https://github.com/nbfrodri/riftlegends/issues/889). Amplía las reglas del mapa del [plan 08](08-simulacion-de-partida.md) (M3) con los hallazgos de #886 (PR #888). En curso: hechos los tiempos al segundo (#904, PR #934), el anciano tras el alma (#905) y el [dragón sin pelea](#dragón-sin-pelea-1197-1347) (#1197, corregido en #1347) y el [orden de los dragones con el tipo de alma](#tipos-de-dragón), aún sin efecto (#910); siguen #911, #912, #913 y #893, en la [cadena en serie](00-plan-general.md#orden-de-trabajo-aprobado-el-11-12-2026).
 - **Fase:** 3.5 (simulación).
 - **Depende de:** #888 (temporizadores de los fosos), #883 (torres del nexo) y el [plan 34](34-atributos-nuevos.md) (comparten `SIM_VERSION` y goldens).
 
@@ -74,7 +74,7 @@ Efectos de cada tipo (página [Dragon Slayer](https://wiki.leagueoflegends.com/e
 | O5 | **Anciano tras el alma:** no hay anciano sin alma; sale 6 min después del segundo del dragón del alma y reaparece 6 min después de tomarlo; sin hora fija | Alma a las 18:00 (anciano a las 24:00) y a las 40:00 (46:00); 3 dragones cada uno: dragones toda la partida |
 | O5b | **Inhibidores:** reaparecen 5 min después del segundo en que cayeron (`inhibitorRespawn`), no al minuto | Inhibidor caído en el segundo 59 |
 | O6 | **J4, sin desplazar tiradas:** el segundo de cada disputa sigue siendo la primera tirada de su flujo; solo se reescala dentro de la ventana válida del minuto, sin tiradas nuevas. Una disputa sin ventana (líneas, peleas, asedios) da el mismo segundo que hoy | Ventana de un solo segundo |
-| O18 | **Dragón sin pelea** (#1197): un dragón vivo se disputa en cada minuto con la probabilidad pro, el primero aparte del resto, en proporción a los segundos que está vivo en ese minuto; si no, sigue en su foso y nadie tira por él. Las dos probabilidades son las de `timelines.json` | Dragón que reaparece en los últimos 10 s de un minuto |
+| O18 | **Dragón sin pelea** (#1197): un dragón vivo se disputa en cada minuto con la probabilidad pro, el primero aparte del resto, la de los segundos que está vivo en ese minuto (#1347); si no, sigue en su foso y nadie tira por él. Las dos probabilidades de `rules.plays.dragon` son las de `timelines.json` | Dragón que reaparece en los últimos 10 s de un minuto |
 
 ### Tipos y efectos
 
@@ -126,22 +126,29 @@ K1 a K34 como están, **sin ensanchar ninguna banda**; las `test.fails` siguen i
 
 Al marcar el dragón que da el alma (`markObjective`), `readyAt` del anciano = segundo de esa toma + `elder.respawn` (360). Los dragones dejan de salir, como hoy. Si nadie llega a 4, no hay anciano.
 
-### Dragón sin pelea (#1197)
+### Dragón sin pelea (#1197, #1347)
 
-Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Cada minuto que está vivo, su disputa empieza con una probabilidad que sale de las timelines pro de 2026 (`timelines.json`, K35 `dragonWait`): la tasa de tomas por minuto vivo, `1 − exp(−tomados × 60 / segundos vivo)`.
+Como el barón y el anciano, un dragón no se disputa siempre en cuanto sale. Cada minuto que está vivo, su disputa empieza con una probabilidad que sale de las timelines pro de 2026 (`timelines.json`, K35 `dragonWait`): la tasa de tomas por minuto vivo, `1 − exp(−tomas × 60 / segundos)`, **sin contar los 60 s tras cada pelea ganada**.
 
-| Dragón | Pro: tomados, minutos vivo | Probabilidad por minuto | Espera pro (P10 / P50 / P90) |
-| --- | --- | --- | --- |
-| Primero | 1.720 en 5.019 | 29,01 % | 41 / 138 / 359 s |
-| Siguientes, hasta el alma | 6.068 en 4.857 | 71,33 % | 15 a 21 / 31 a 43 / 59 a 104 s |
+| Dragón | Pro: tomados, minutos vivo | De ellos, en esos 60 s: tomados (por el ganador), minutos | Probabilidad por minuto (antes de #1347) | Espera pro (P10 / P50 / P90) |
+| --- | --- | --- | --- | --- |
+| Primero | 1.720 en 5.019 | 443 (259) en 1.420 | 29,87 % (29,01 %) | 41 / 138 / 359 s |
+| Siguientes, hasta el alma | 6.068 en 4.857 | 2.488 (2.091) en 1.992 | 71,33 % (71,33 %) | 15 a 21 / 31 a 43 / 59 a 104 s |
 
-- En un minuto incompleto (el dragón reaparece a mitad), la probabilidad va en proporción a sus segundos vivo; con definitivas listas sube como la del barón (#339).
+- **Ventana tras una pelea ganada:** los 60 s tras su última muerte, como K20. Ahí no se distingue una toma sin pelea de una conversión, que la simulación ya suma aparte, así que salen las tomas y el tiempo. Quitar solo las tomas daría una probabilidad demasiado baja.
+  - **Tomas del perdedor:** también salen, porque su tiempo ya está fuera.
+  - **Ventanas que se solapan,** del mismo equipo o de los dos: cada segundo se quita una vez.
+  - **Bordes:** solo cuenta la parte con el dragón vivo, desde que sale hasta que cae o acaba la partida. Una pelea igualada no abre ventana.
+- **Minuto incompleto** (el dragón reaparece a mitad): con `s` segundos vivo, la probabilidad es `1 − (1 − p)^(s/60)`, no `p × s / 60`. Con un 71,33 %, medio minuto da un 46,46 % (antes, 35,67 %). Se calcula con enteros exactos (`minute-chance.ts`), y las larvas usan la misma cuenta en su último minuto (45 s: 40,54 %, antes 37,5 %).
+- Con definitivas listas sube como la del barón (#339).
 - Si la disputa no empieza, no hay tirada de lado ni robo, y el dragón sigue en su foso. Una pelea ganada cerca también lo da (ventana de conversión).
 - El temporizador del foso no cambia: ya dice que el dragón está vivo desde su segundo.
 
 ### Tipos de dragón
 
-- **Orden:** al crear la partida se sacan tres tipos de un flujo propio, `deriveSeed(seed, SCOPES.matchDrakes, game)` (ámbito nuevo, el siguiente libre: hoy 11): el primero entre 6, el segundo entre los 5 restantes y el del mapa entre los 4 restantes. El dragón *n* es `orden[min(n, 3) − 1]`, con *n* contado entre los dos equipos. Ninguna disputa tira más (O9).
+**Hecho en #910:** el orden, el tipo de cada dragón en su hecho (`drake`), los tipos y el alma de cada lado en el estado del mapa. Sin efecto hasta #911 ni pantalla hasta #913, y el orden que viene no sale del núcleo.
+
+- **Orden:** al crear la partida se sacan tres tipos de un flujo propio, `deriveSeed(seed, SCOPES.matchDrakes, game)` (ámbito 19): el primero entre 6, el segundo entre los 5 restantes y el del mapa entre los 4 restantes. El dragón *n* es `orden[min(n, 3) − 1]`, con *n* contado entre los dos equipos. Ninguna disputa tira más (O9).
 - **Estado:** `drakes: Drake[]` por lado en lugar del contador `dragons` (que pasa a ser `drakes.length`), y el tipo del alma = tipo del mapa.
 - **Efecto sin duplicar:** el valor plano de hoy (`DRAGON_POINTS` 20.000 en las cinco disputas, 100.000 por dragón; `SOUL_POINTS` 60.000, 300.000 en total) se **reparte** por tipo entre las disputas que encajan con su efecto real. Cada dragón vale lo mismo en total y solo cambia dónde pesa. Valores iniciales, en `rules.drakes` (contenido, no código), a calibrar con K36:
 

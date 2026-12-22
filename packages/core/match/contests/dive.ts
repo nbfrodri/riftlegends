@@ -32,12 +32,6 @@ const FIRST_MINUTE = 3;
 /** The outer and inner towers make a dive. */
 const INNER = 2;
 /**
- * Points of the tower for the defender. Set so that the attacker kills in
- * about as many dives as the pros (89.7 %, K68), measured on the real pool
- * over many seeds. A balance constant.
- */
-const TURRET_POINTS = 3_800_000;
-/**
  * What the diver brings: a whole lane of players more, worth what `numbers`
  * gives a player up, under its own cause (`numbers` is for players down, #529).
  */
@@ -86,12 +80,13 @@ function diveEdge(
 	lane: Lane,
 	at: number,
 ): Edge {
+	const { diveTurret } = state.context.rules.plays;
 	return edge(
 		state,
 		"lane",
 		{
 			[attacker]: [{ key: "diver", points: DIVER_POINTS }],
-			[other(attacker)]: [{ key: "turret", points: TURRET_POINTS }],
+			[other(attacker)]: [{ key: "turret", points: diveTurret }],
 		},
 		lane,
 		at,
