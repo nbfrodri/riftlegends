@@ -8,7 +8,7 @@ Planes: [06, reglas](../archive/plans/06-reglas-de-draft.md), [07, IA de draft](
 
 En la carrera, en Torneo y al configurar un draft rápido ves tus opciones de ganar la serie. El juego simula la serie muchas veces, sin conocer el resultado real, y tu analista te da un rango: «55–70 %». Cuanto mejor es, más estrecho es el rango. Sin analista solo verás «Favorito», «Igualado» o «No favorito».
 
-El color ayuda a leerlo: verde si eres favorito, blanco si está igualado y rojo si lo es el rival; más intenso, más claro.
+El color ayuda a leerlo: verde si eres favorito, blanco si está igualado y rojo si lo es el rival. Cuanto más intenso, mayor es la ventaja.
 
 Es una probabilidad: con un 55–70 % también se pierden series. En un Bo5 sale antes un rango provisional, con «Calculando», que se estrecha hasta el definitivo.
 
