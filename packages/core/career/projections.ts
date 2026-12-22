@@ -263,8 +263,7 @@ export function projectFacts(
 			default: {
 				const added = movements(fact, year, day);
 				moves.push(...added);
-				if (state.coach && added.length)
-					return { ...state, coach: remainingCoach(state.coach, team, added) };
+				return { ...state, coach: remainingCoach(state.coach, team, added) };
 			}
 		}
 		return state;

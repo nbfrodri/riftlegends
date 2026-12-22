@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { openSession } from "../server/dispatcher";
 import type { CareerSetup } from "./career";
-import { careerCore, type Fact, staffedCareer } from "./career.fixtures";
+import { careerCore, type Fact } from "./career.fixtures";
 import { careerDispatcher } from "./handlers";
 import {
 	careerContent,
@@ -16,6 +16,7 @@ import {
 	readCareer,
 	saveCareer,
 } from "./saved-career";
+import { staffedCareer } from "./staff.fixtures";
 
 // Plan 29, P1, P6, P7 and P8 (#1600): the manager puts the staff of the
 // user's team in its positions with `staff.assign`, which the career keeps

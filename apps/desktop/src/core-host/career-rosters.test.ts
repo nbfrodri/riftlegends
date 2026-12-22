@@ -11,7 +11,7 @@ import {
 	openCareer,
 } from "@rift-legends/persistence";
 import { expect, it } from "vitest";
-import { staffPerson } from "../../../../packages/core/career/career.fixtures";
+import { staffPerson } from "../../../../packages/core/career/staff.fixtures";
 import {
 	careerFolder,
 	careerId,

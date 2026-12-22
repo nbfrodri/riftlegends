@@ -4,9 +4,6 @@ import {
 	checkSavedCareer,
 	parseCommand,
 	ROLES,
-	STAFF_ATTRIBUTES,
-	type StaffMember,
-	staffMember,
 } from "@rift-legends/contracts";
 import type { SeasonContent, SeasonSession } from "../competition/handlers";
 import {
@@ -144,42 +141,6 @@ export function careerCore(
 	};
 }
 
-export const staffPerson = (
-	id: string,
-	team: string,
-	knownRole: StaffMember["knownRole"],
-) =>
-	staffMember.parse({
-		id,
-		team,
-		name: id,
-		knownRole,
-		attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 50])),
-		languages: ["en"],
-	});
-
-/** Forge has a full head of staff; Shoal has no head coach. */
-const STAFF = [
-	staffPerson("ana", "forge", { role: "headCoach" }),
-	staffPerson("bo", "forge", { role: "assistantCoach" }),
-	staffPerson("cy", "forge", { role: "analyst" }),
-	staffPerson("dee", "shoal", { role: "assistantCoach" }),
-	staffPerson("eli", "shoal", { role: "analyst" }),
-];
-
-/** Forge's career, in a league of four whose content has `staff`. */
-export function staffedCareer(staff: readonly StaffMember[] = STAFF) {
-	const game = careerCore({
-		fictional: () => ({
-			content: packagedDraftContent,
-			match: { ...shortLeague(4), staff: [...staff] },
-			version: CONTENT_VERSION,
-		}),
-	});
-	const start = { team: "forge", content: "fictional", seed: 5 };
-	return { game, created: game.send("career.create", start) };
-}
-
 /** What both a career and an exhibition season answer, to drive them alike. */
 export interface Game {
 	send(kind: string, payload: object): Fact[];
@@ -287,22 +248,16 @@ export const noPackagedContent: CareerSetup = {
 	},
 };
 
-/**
- * Reads back a saved career, which the host's check must accept (#966), with
- * the `facts` its AI boards are rebuilt from and the `moves` of its people.
- */
-export const reread = (
-	state: CareerState,
-	facts: readonly Fact[] = [],
-	moves: readonly Move[] = [],
-) => {
+/** Reads back a saved career, which the host's check must accept (#966), with
+ * the `facts` its AI boards are rebuilt from. */
+export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
 		parseCareer({ content, ...saveCareer(state) }),
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked, facts, moves);
+	return readCareer(noPackagedContent, checked, facts);
 };
 
 /** Every attribute of `player` at `value`. */

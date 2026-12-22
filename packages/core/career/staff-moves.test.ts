@@ -5,14 +5,11 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import {
-	type Fact,
-	reread,
-	staffedCareer,
-	staffPerson,
-} from "./career.fixtures";
+import { type Fact, reread } from "./career.fixtures";
 import type { Move } from "./history";
+import { withRosterMoves } from "./rosters";
 import { careerContent, saveCareer } from "./saved-career";
+import { staffedCareer, staffPerson } from "./staff.fixtures";
 
 // Plan 29, hiring, Q1 to Q3 (#1938): the staff follows its facts, as the
 // players do since #1880. The posts have their own facts and saved positions.
@@ -268,7 +265,10 @@ describe("Q3 one post, in one's own club", () => {
 				}
 				const { staff } = database(game);
 				const session = game.session();
-				game.restore({ ...session, state: reread(session.state, [], moves) });
+				const { career, setup } = reread(session.state);
+				if (!career) throw new Error("no career");
+				const reopened = { setup, career: withRosterMoves(career, moves) };
+				game.restore({ ...session, state: reopened });
 				expect(database(game).staff).toEqual(staff);
 			}),
 		);
