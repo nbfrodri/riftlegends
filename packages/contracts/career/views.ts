@@ -3,7 +3,10 @@ import { competitionViews } from "../competition/views";
 import { contentSet } from "../draft/index";
 import {
 	boardObjective,
+	careerEnd,
 	competitionId,
+	offerId,
+	offerKind,
 	placementObjective,
 	qualifyObjective,
 	teamId,
@@ -73,7 +76,7 @@ export const careerViews = {
 			.optional(),
 		/**
 		 * Set once the board sacked the user (plan 14 §6, D8): they have no club
-		 * to play with until an offer comes (#1101).
+		 * to play with until they take an offer (#1101).
 		 */
 		sacked: z
 			.strictObject({
@@ -81,7 +84,28 @@ export const careerViews = {
 				reason: z.enum(["grave", "repeated"]),
 			})
 			.optional(),
+		/** Set once the career is over and read-only (plan 14 §6, W3). */
+		ended: careerEnd.optional(),
 	}),
+	/** The offers still open, in the order they came (plan 14 §6, O9 and O14). */
+	offers: z.array(
+		z.strictObject({
+			offerId,
+			team: teamId,
+			/** The day it lapses, counted from the season start. */
+			expires: count,
+			kind: offerKind,
+			/** The club's league, and its place there by strength. */
+			competition: competitionId,
+			leagueRank: z.int().min(1),
+			leagueSize: z.int().min(1),
+			region: z.string(),
+			/** The club's working language: its region's. */
+			language: z.string(),
+			/** The user communicates worse there until they learn it. */
+			languagePenalty: z.boolean(),
+		}),
+	),
 	/** Won by the user's team first, then by the rival, in the season `year`. */
 	headToHead: z.strictObject({
 		year: z.int(),
@@ -102,7 +126,7 @@ export const careerViews = {
 			z.strictObject({
 				year: z.int(),
 				team: teamId,
-				/** Season day the manager arrived, and the day the next club took over. */
+				/** Season day the manager arrived, and the day they left or were sacked. */
 				from: count,
 				to: count.nullable(),
 				results: z.array(
@@ -149,6 +173,7 @@ export const careerViews = {
 	}),
 };
 export type CareerOverview = z.infer<typeof careerViews.overview>;
+export type CareerOffers = z.infer<typeof careerViews.offers>;
 export type CareerHeadToHead = z.infer<typeof careerViews.headToHead>;
 export type CareerPlayerRecords = z.infer<typeof careerViews.playerRecords>;
 export type CareerTrajectory = z.infer<typeof careerViews.trajectory>;
