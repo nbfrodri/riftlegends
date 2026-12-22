@@ -1,4 +1,4 @@
-import type { ElectronApplication, Locator } from "@playwright/test";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
 
 /**
@@ -63,5 +63,38 @@ export async function hoverTooltip(
 			if (attempt === 3) throw error;
 			await trigger.page().mouse.move(0, 0);
 		}
+	}
+}
+
+/**
+ * Runs `run` while no element receives the pointer. Under Xvfb the OS pointer
+ * stays mid-screen and Chromium re-applies it at any moment, even after
+ * Playwright's own move: a button under that spot was hovered in some captures
+ * only (#501), and a chart went back from the week of the keys to the week
+ * under it (#1928). Playwright's own clicks need the pointer back afterwards.
+ */
+export async function withoutPointer<T>(
+	page: Page,
+	run: () => Promise<T>,
+): Promise<T> {
+	// A constructed stylesheet: the app's CSP refuses inline <style>.
+	await page.evaluate(() => {
+		const sheet = new CSSStyleSheet();
+		sheet.replaceSync(
+			"*, *::before, *::after { pointer-events: none !important; }",
+		);
+		Object.assign(window, { __noPointer: sheet });
+		document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+	});
+	try {
+		return await run();
+	} finally {
+		await page.evaluate(() => {
+			const sheet = (window as unknown as { __noPointer: CSSStyleSheet })
+				.__noPointer;
+			document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+				(each) => each !== sheet,
+			);
+		});
 	}
 }
