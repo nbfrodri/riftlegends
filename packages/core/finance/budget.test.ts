@@ -71,6 +71,17 @@ it("B2: with no history the board funds both shares without a cut", () => {
 	});
 });
 
+it("B2: rounds each share of the income half to even", () => {
+	for (const [distribution, transfers] of [
+		[1_000_002, 375_000],
+		[1_000_006, 375_002],
+	] as const) {
+		const league = { ...opening.league, distribution };
+		const { transferBudget } = clubBudget({ ...opening, league });
+		expect(transferBudget.value).toBe(transfers);
+	}
+});
+
 it("B4: missed objectives cut only transfers, proportionally up to half", () => {
 	for (const [verdicts, cut] of [
 		[[met], 0],

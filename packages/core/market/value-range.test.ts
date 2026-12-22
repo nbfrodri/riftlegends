@@ -17,12 +17,7 @@ function estimate(value: number, quality: number, context = report) {
 	return valueRange({ ...context, quality }, { value, parts: { base: value } });
 }
 
-function width(value: number, quality: number, careerSeed = report.careerSeed) {
-	const { min, max } = estimate(value, quality, { ...report, careerSeed });
-	return max - min;
-}
-
-test("R1: nonnegative whole dollars enclose the value, including both limits", () => {
+test("R1: the range holds the value, in steps of $1,000 or $100,000", () => {
 	fc.assert(
 		fc.property(seed, dollars, rating, (careerSeed, amount, quality) => {
 			for (const value of [
@@ -30,40 +25,43 @@ test("R1: nonnegative whole dollars enclose the value, including both limits", (
 				amount,
 				MARKET_VALUE.limits.max,
 			]) {
-				const { min, max } = estimate(value, quality, {
-					...report,
-					careerSeed,
-				});
-				expect(Number.isSafeInteger(min) && Number.isSafeInteger(max)).toBe(
-					true,
-				);
-				expect(0 <= min && min < value && value < max).toBe(true);
+				const range = estimate(value, quality, { ...report, careerSeed });
+				expect(0 < range.min && range.min <= value).toBe(true);
+				expect(value <= range.max).toBe(true);
+				for (const bound of [range.min, range.max])
+					expect(bound % (bound < 1_000_000 ? 1000 : 100_000)).toBe(0);
 			}
 		}),
 	);
 });
 
-test("R2: each extra point reduces the width for the same person", () => {
+test("R2: a better appraiser's range lies inside the worse one's", () => {
 	fc.assert(
-		fc.property(
-			seed,
-			dollars,
-			fc.integer({ min: 0, max: 99 }),
-			(careerSeed, value, quality) => {
-				expect(width(value, quality + 1, careerSeed)).toBeLessThan(
-					width(value, quality, careerSeed),
-				);
-			},
-		),
+		fc.property(seed, dollars, rating, rating, (careerSeed, value, a, b) => {
+			const context = { ...report, careerSeed };
+			const worse = estimate(value, a < b ? a : b, context);
+			const better = estimate(value, a < b ? b : a, context);
+			expect(better.min).toBeGreaterThanOrEqual(worse.min);
+			expect(better.max).toBeLessThanOrEqual(worse.max);
+		}),
 	);
+	const { min, max } = estimate(5_000_000, 0);
+	const best = estimate(5_000_000, 100);
+	expect(best.max - best.min).toBeLessThan(max - min);
 });
 
-test("R2-R3: half-width is 35% at zero, 27.5% without staff and 10% at 100", () => {
-	expect(width(1_000_000, 0)).toBe(700_000);
-	expect(width(1_000_000, appraiserQuality(emptyPositions(), []))).toBe(
-		550_000,
-	);
-	expect(width(1_000_000, 100)).toBe(200_000);
+test("R2-R3: 35% either side at zero, 27.5% without staff and 10% at 100", () => {
+	const vacant = appraiserQuality(emptyPositions(), []);
+	for (const [quality, rate] of [
+		[0, 0.35],
+		[vacant, 0.275],
+		[100, 0.1],
+	] as const) {
+		// Rounding outwards by up to $1,000 a side is under 0.4 points here.
+		const { min, max } = estimate(600_000, quality);
+		expect(max).toBeLessThan(1_000_000);
+		expect((max - min) / (max + min)).toBeCloseTo(rate, 2);
+	}
 });
 
 function member(id: string, talentSpotting: number) {
@@ -93,20 +91,17 @@ test("R3: only the best talent spotting in an occupied analyst slot counts", () 
 	expect(appraiserQuality(positions, staff)).toBe(92);
 });
 
-test("R4: the same annual draw survives reloads and changes of value and quality", () => {
+test("R4: the annual draw survives reloads and changes of value", () => {
 	fc.assert(
-		fc.property(seed, dollars, rating, (careerSeed, value, quality) => {
+		fc.property(seed, dollars, dollars, rating, (careerSeed, a, b, quality) => {
 			const context = { ...report, careerSeed };
-			const first = estimate(value, quality, context);
-			const shift = (amount: number, skill: number) => {
-				const { min, max } = estimate(amount, skill, context);
-				return min + max - 2 * amount;
-			};
-			const initial = shift(1_000_000, 100);
-			expect(initial).not.toBe(0);
-			expect(shift(2_000_000, 100)).toBe(2 * initial);
-			expect(shift(1_000_000, 60)).toBe(2 * initial);
-			expect(estimate(value, quality, structuredClone(context))).toEqual(first);
+			const low = estimate(a < b ? a : b, quality, context);
+			const high = estimate(a < b ? b : a, quality, context);
+			expect(high.min).toBeGreaterThanOrEqual(low.min);
+			expect(high.max).toBeGreaterThanOrEqual(low.max);
+			expect(estimate(a, quality, structuredClone(context))).toEqual(
+				estimate(a, quality, context),
+			);
 		}),
 	);
 });
@@ -126,13 +121,18 @@ test("R4: the draw distinguishes career, team, person, year and ID boundaries", 
 	}
 });
 
-test("R5: only the bounds are visible and their midpoint never gives the value", () => {
-	fc.assert(
-		fc.property(seed, dollars, rating, (careerSeed, value, quality) => {
-			const range = estimate(value, quality, { ...report, careerSeed });
-			const { min, max } = range;
-			expect(range).toStrictEqual({ min, max });
-			expect(min + max).not.toBe(2 * value);
-		}),
-	);
+test("R5: neither the width nor the midpoint tells the value", () => {
+	// Values 20% apart give the very same range in different careers, so
+	// knowing the appraiser's quality and both bounds does not settle it.
+	const ranges = (value: number) =>
+		new Set(
+			Array.from({ length: 2000 }, (_, careerSeed) =>
+				JSON.stringify(estimate(value, 30, { ...report, careerSeed })),
+			),
+		);
+	for (const value of [100_000, 400_000, 5_000_000]) {
+		const other = ranges((value * 6) / 5);
+		expect([...ranges(value)].some((range) => other.has(range))).toBe(true);
+	}
+	expect(Object.keys(estimate(400_000, 30))).toEqual(["min", "max"]);
 });
