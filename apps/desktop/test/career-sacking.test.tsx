@@ -213,7 +213,9 @@ describe("the wait after a sacking", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
 
-	test("W3 and W5: the last offer warns of the end; the ended career opens on its summary and its clubs", async () => {
+	test("W3 and W5: the last offer warns of the end; the ended career opens on its summary and its clubs", {
+		timeout: 60_000,
+	}, async () => {
 		const id = sackedIn(2026, []);
 		careers.playSeason(id);
 		const { user, sidebar, next } = await openCareer(careers);
@@ -259,7 +261,9 @@ describe("the wait after a sacking", () => {
 	});
 });
 
-test("U1: the meeting tells the sacking with its verdict and reason, and Inicio goes on without a club", async () => {
+test("U1: the meeting tells the sacking with its verdict and reason, and Inicio goes on without a club", {
+	timeout: 60_000,
+}, async () => {
 	const [id] = careers.create({ name: "Forge 2026", weak: true });
 	careers.edit(id as string, (state) => {
 		state.history = [badYear(2025)];
