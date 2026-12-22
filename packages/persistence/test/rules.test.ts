@@ -10,6 +10,7 @@ import {
 	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
+	withObjectiveRules,
 	withPlayChances,
 	withRebuildingNexusTowers,
 	withStructurePace,
@@ -375,7 +376,7 @@ describe("the content copy with the chances of the plays of #1347", () => {
 	};
 
 	it("takes the plays of this build and keeps the rest, its own values included", () => {
-		expect(packagedMatchContent.rules.plays).toEqual(PLAYS);
+		expect(packagedMatchContent.rules.plays).toMatchObject(PLAYS);
 		const custom = { ...V4_RULES, goldMaxPoints: 123 };
 		expect(rulesOf(withPlayChances(copy(custom)))).toEqual({
 			...custom,
@@ -447,7 +448,56 @@ describe("the content copy with the drake effects of #911 and #912", () => {
 	});
 });
 
-describe.each([17, 18, 19])("a saved career of schema v%i", (version) => {
+// The v21 migration (plan 35, #893 and #1254): the objective gold of patch
+// 26.1 and how often the baron is taken, in the rules of the content copy.
+
+describe("the content copy with the objectives of #893 and #1254", () => {
+	const GOLD = {
+		firstTower: 300,
+		grub: { killer: 30, each: 0 },
+		dragon: { killer: 75, each: 0 },
+		herald: { killer: 100, each: 0 },
+		baron: { killer: 100, each: 150 },
+		elder: { killer: 100, each: 150 },
+	};
+	const BARON = {
+		first: [296, 670, 1376],
+		later: [0, 1973, 3304],
+		afterFight: [
+			[2267, 4813, 4891],
+			[4834, 6416, 4898],
+			[5145, 4679, 1794],
+		],
+	};
+	const before = {
+		...V4_RULES,
+		plays: { roam: 1 },
+		economy: { passive: 7, dragon: 400 },
+	};
+
+	it("takes the gold and the baron of this build and keeps the rest, its own values included", () => {
+		const { economy, plays } = packagedMatchContent.rules;
+		expect(economy).toMatchObject(GOLD);
+		expect(plays.baron).toEqual(BARON);
+		expect(rulesOf(withObjectiveRules(copy(before)))).toEqual({
+			...before,
+			economy: { passive: 7, ...GOLD },
+			plays: { roam: 1, baron: BARON },
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withObjectiveRules(copy(before));
+		expect(withObjectiveRules(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withObjectiveRules(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19, 20])("a saved career of schema v%i", (version) => {
 	it("opens with the rules of this build in a copy the match accepts", () => {
 		const path = join(dir(), "career.sqlite");
 		writeFrozen(path, `schema-v${version}.sql`);
@@ -470,6 +520,7 @@ describe.each([
 	["schema-v9.sql", "v9"],
 	["schema-v18.sql", "v18"],
 	["schema-v19.sql", "v19"],
+	["schema-v20.sql", "v20"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
