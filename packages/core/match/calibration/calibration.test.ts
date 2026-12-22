@@ -303,9 +303,16 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	it("K31 · his team wins 1–5 pp more (estimated)", () => {
+	// Expected failure until #1916 (user, 22-12): 0.70 pp on 12,000 pairs, and
+	// 0.81 before the effects of the dragons (#911). These 600 pairs passed by
+	// the luck of their seeds.
+	it.fails("K31 · his team wins at least 1 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
+	}, 60_000);
+
+	it("K31 · his team wins at most 5 pp more (estimated)", () => {
+		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
 	}, 60_000);
 
