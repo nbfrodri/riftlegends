@@ -2,6 +2,7 @@ import type { CareerRanking } from "@rift-legends/contracts";
 import { enterCareer } from "./career-entry-flow";
 import { careerSession } from "./career-session";
 import { expect, launchApp, test } from "./fixtures";
+import { withoutPointer } from "./hover";
 
 test("two closed weeks show world movements that survive reopening", async ({
 	playwright,
@@ -114,19 +115,21 @@ test("two closed weeks show world movements that survive reopening", async ({
 				.toBe(true);
 		}
 		// The week under the pointer wins over the keys, and the virtual display
-		// leaves its pointer in the middle of the screen, over the chart.
-		await page.mouse.move(0, 0);
-		await chart.focus();
-		const readout = page.getByRole("status");
-		await expect(readout).toContainText(/^Place \d+/);
-		const firstWeek = await readout.innerText();
-		await page.keyboard.press("ArrowRight");
-		await expect(readout).toContainText(/^Place \d+/);
-		await expect
-			.poll(() => readout.innerText())
-			.not.toContain(firstWeek.split("\n").at(-1));
-		await page.keyboard.press("ArrowLeft");
-		await expect.poll(() => readout.innerText()).toBe(firstWeek);
+		// keeps its pointer over the chart: only the keys may reach it.
+		await withoutPointer(page, async () => {
+			await page.mouse.move(0, 0);
+			await chart.focus();
+			const readout = page.getByRole("status");
+			await expect(readout).toContainText(/^Place \d+/);
+			const firstWeek = await readout.innerText();
+			await page.keyboard.press("ArrowRight");
+			await expect(readout).toContainText(/^Place \d+/);
+			await expect
+				.poll(() => readout.innerText())
+				.not.toContain(firstWeek.split("\n").at(-1));
+			await page.keyboard.press("ArrowLeft");
+			await expect.poll(() => readout.innerText()).toBe(firstWeek);
+		});
 	} finally {
 		await app.close();
 	}
