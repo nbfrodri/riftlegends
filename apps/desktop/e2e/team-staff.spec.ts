@@ -1,0 +1,84 @@
+import { expect, test } from "./fixtures";
+import { careerWithStaff, openTeamStaff } from "./team-staff-flow";
+
+// #1935: the Staff view of the team page. Its worst case is a team with its
+// eleven posts covered; the usual one has two people.
+
+test("a team's staff fits at 1280x720 and opens its cards", async ({
+	playwright,
+}, testInfo) => {
+	const { app, page } = await careerWithStaff(playwright, {
+		profileDir: testInfo.outputPath("profile"),
+		systemLocale: "en-US",
+		full: "Hanwha Life Esports",
+		none: "Dplus Kia",
+		keep: ["Gen.G"],
+	});
+	try {
+		const main = page.getByRole("main");
+		/** What scrolls, spills out of its card or reads cut in the page. */
+		const misfits = () =>
+			main.evaluate((root) =>
+				[root, ...root.querySelectorAll("*")]
+					.filter((el) => {
+						const { overflowX, overflowY } = getComputedStyle(el);
+						const box =
+							el.matches("button") || /auto|scroll/.test(overflowX + overflowY);
+						return (
+							((box || el.matches(".truncate")) &&
+								el.scrollWidth > el.clientWidth + 1) ||
+							(box && el.scrollHeight > el.clientHeight + 1)
+						);
+					})
+					.map((el) => el.textContent),
+			);
+		const coaches = main.getByRole("list", { name: "Position coaches" });
+
+		await openTeamStaff(page, "Gen.G");
+		await expect(main.getByRole("button", { name: /^Ryu / })).toBeVisible();
+		await expect(coaches.getByText("Not hired")).toHaveCount(5);
+		// Few people: their rows are tall enough for the five areas.
+		await expect(
+			main
+				.getByRole("button", { name: /^Lyn / })
+				.getByText("Mentality", { exact: true }),
+		).toBeVisible();
+		expect(await misfits()).toEqual([]);
+
+		await openTeamStaff(page, "Hanwha Life Esports");
+		await expect(coaches.getByRole("button")).toHaveCount(5);
+		await expect(main.getByText("Not hired")).toHaveCount(0);
+		expect(await misfits()).toEqual([]);
+
+		const support = coaches.getByRole("button").last();
+		await support.click();
+		const card = page.getByRole("dialog", { name: /^Staff card: / });
+		await expect(
+			card.getByText("Current post: Position coach (Support)"),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(card).toBeHidden();
+		await expect(support).toBeFocused();
+
+		await openTeamStaff(page, "Dplus Kia");
+		await expect(main.getByText("This team has no staff")).toBeVisible();
+
+		// On the Database cards, only the list of teams scrolls.
+		await page.getByRole("button", { name: "Database", exact: true }).click();
+		await page.getByRole("radio", { name: "Teams" }).check({ force: true });
+		await expect(
+			page
+				.getByRole("listitem", { name: "Gen.G", exact: true })
+				.getByRole("button", { name: /^Ryu .*Head coach/ }),
+		).toBeVisible();
+		expect(
+			await page.evaluate(
+				() =>
+					document.documentElement.scrollHeight -
+					document.documentElement.clientHeight,
+			),
+		).toBe(0);
+	} finally {
+		await app.close();
+	}
+});
