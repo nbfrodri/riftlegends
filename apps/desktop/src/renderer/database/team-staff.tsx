@@ -117,7 +117,7 @@ export function TeamStaff({ onStaff, ...staff }: StaffProps) {
 		(seat) => seat !== head && !coaches.includes(seat),
 	);
 	return (
-		<div className="grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
+		<div className="relative grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
 			{head ? (
 				<HeadCoach seat={head} onStaff={onStaff} />
 			) : (

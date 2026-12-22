@@ -15,16 +15,17 @@ type Person = {
 	knownRole: { role: string; position?: string };
 };
 
+// The longest names go first: to the places with the least room for them.
 const FULL = [
 	{ role: "headCoach" },
-	{ role: "assistantCoach" },
-	{ role: "analyst" },
-	{ role: "analyst" },
-	{ role: "analyst" },
 	...["top", "jungle", "mid", "bot", "support"].map((position) => ({
 		role: "positionalCoach",
 		position,
 	})),
+	{ role: "assistantCoach" },
+	{ role: "analyst" },
+	{ role: "analyst" },
+	{ role: "analyst" },
 	{ role: "psychologist" },
 ];
 
@@ -33,11 +34,13 @@ type Teams = {
 	full: string;
 	/** Gets nobody. */
 	none: string;
+	/** Gets twenty people more, most of them without a post. */
+	crowd?: string;
 	/** Their real staff stays. */
 	keep: readonly string[];
 };
 
-function editStaff(file: string, { full, none, keep }: Teams) {
+function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 	const db = new DatabaseSync(file);
 	try {
 		const content = JSON.parse(
@@ -47,9 +50,11 @@ function editStaff(file: string, { full, none, keep }: Teams) {
 		const others = staff.filter(
 			({ team }) => ![full, none, ...keep].includes(team),
 		);
-		const longest = others
-			.sort((a, b) => b.name.length - a.name.length)
-			.slice(0, FULL.length);
+		others.sort((a, b) => b.name.length - a.name.length);
+		const longest = others.slice(0, FULL.length);
+		if (crowd)
+			for (const person of others.slice(FULL.length, FULL.length + 20))
+				person.team = crowd;
 		content.match.staff = staff
 			.filter(({ team }) => team !== full && team !== none)
 			.filter((person) => !longest.includes(person))
@@ -143,6 +148,10 @@ export async function openTeamStaff(page: Page, team: string) {
 		.toBe(true);
 	await row.click();
 	await page.getByRole("radio", { name: "Staff" }).check({ force: true });
+	// It comes with its own query, and takes height from the staff.
+	await expect(
+		page.getByRole("region", { name: "Manager", exact: true }),
+	).toBeVisible();
 }
 
 /** What scrolls, spills out of its card or reads cut in `root`. */
@@ -160,4 +169,12 @@ export const misfits = (root: Locator) =>
 				);
 			})
 			.map((el) => el.textContent),
+	);
+
+/** How far the window itself scrolls: only what is inside may. */
+export const windowScroll = (page: Page) =>
+	page.evaluate(
+		() =>
+			document.documentElement.scrollHeight -
+			document.documentElement.clientHeight,
 	);

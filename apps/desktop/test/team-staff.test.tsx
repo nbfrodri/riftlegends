@@ -224,6 +224,20 @@ describe("rows of the Database card", () => {
 		expect(onStaff).toHaveBeenCalledWith(person(2), cardOf(2));
 	});
 
+	it("shows the whole name of a row on hover and on keyboard focus", async () => {
+		const { user } = await show({ ...nobody, headCoach: id(0) }, [person(0)], {
+			View: StaffRows,
+		});
+		const { name } = person(0);
+		await user.tab();
+		expect(document.activeElement).toBe(cardOf(0));
+		expect((await screen.findByRole("tooltip")).textContent).toBe(name);
+		await user.tab();
+		expect(screen.queryByRole("tooltip")).toBeNull();
+		await user.hover(screen.getByText(name));
+		expect((await screen.findByRole("tooltip")).textContent).toBe(name);
+	});
+
 	it("takes no room without staff", async () => {
 		await show(nobody, [], { View: StaffRows });
 		expect(screen.queryByRole("list")).toBeNull();

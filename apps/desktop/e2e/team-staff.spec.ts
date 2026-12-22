@@ -1,5 +1,10 @@
 import { expect, test } from "./fixtures";
-import { careerWithStaff, misfits, openTeamStaff } from "./team-staff-flow";
+import {
+	careerWithStaff,
+	misfits,
+	openTeamStaff,
+	windowScroll,
+} from "./team-staff-flow";
 
 // #1935: the Staff view of the team page. Its worst case is a team with its
 // eleven posts covered; the usual one has two people.
@@ -12,6 +17,7 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 		systemLocale: "en-US",
 		full: "Hanwha Life Esports",
 		none: "Dplus Kia",
+		crowd: "T1",
 		keep: ["Gen.G", "Oh My God"],
 	});
 	try {
@@ -62,6 +68,12 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 		await openTeamStaff(page, "Dplus Kia");
 		await expect(main.getByText("This team has no staff")).toBeVisible();
 
+		// More people than posts: the page scrolls, and the window does not.
+		await openTeamStaff(page, "T1");
+		await expect(coaches).toBeAttached();
+		await expect(coaches).not.toBeInViewport();
+		expect(await windowScroll(page)).toBe(0);
+
 		// On the Database cards, only the list of teams scrolls.
 		await page.getByRole("button", { name: "Database", exact: true }).click();
 		await page.getByRole("radio", { name: "Teams" }).check({ force: true });
@@ -70,13 +82,7 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 				.getByRole("listitem", { name: "Gen.G", exact: true })
 				.getByRole("button", { name: /^Ryu .*Head coach/ }),
 		).toBeVisible();
-		expect(
-			await page.evaluate(
-				() =>
-					document.documentElement.scrollHeight -
-					document.documentElement.clientHeight,
-			),
-		).toBe(0);
+		expect(await windowScroll(page)).toBe(0);
 	} finally {
 		await app.close();
 	}
