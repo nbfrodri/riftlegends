@@ -59,7 +59,7 @@ interface TrajectoryStint {
 	readonly objectives: { readonly met: number; readonly missed: number };
 	/** Competitions the club won in the stretch. */
 	readonly trophies: readonly string[];
-	readonly sacked: { readonly reason: string } | null;
+	readonly sacked: { readonly reason: string; readonly day: number } | null;
 }
 
 interface Trajectory {
@@ -110,7 +110,7 @@ export function trajectory({
 		} else if (row.kind === "objective") {
 			stint.objectives[row.met ? "met" : "missed"]++;
 		} else {
-			stint.sacked = { reason: row.reason };
+			stint.sacked = { reason: row.reason, day: row.day };
 			span.until = row.position;
 		}
 	}

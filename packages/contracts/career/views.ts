@@ -154,7 +154,8 @@ export const careerViews = {
 				),
 				objectives: z.strictObject({ met: count, missed: count }),
 				trophies: z.array(teamId),
-				sacked: z.strictObject({ reason: z.string() }).nullable(),
+				/** Why, and on which season day. */
+				sacked: z.strictObject({ reason: z.string(), day: count }).nullable(),
 			}),
 		),
 	}),
