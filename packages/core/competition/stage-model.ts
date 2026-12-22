@@ -2,6 +2,17 @@ import type { Competition, CoreError } from "@rift-legends/contracts";
 import type { Bracket } from "./bracket";
 
 export type Stage = Competition["stages"][number];
+
+/** The stages of each split, in order. A league without splits is one. */
+export function splitsOf(competition: Competition) {
+	const splits = new Map<NonNullable<Stage["name"]>["split"], Stage[]>();
+	for (const stage of competition.stages) {
+		const split = stage.name?.split;
+		splits.set(split, [...(splits.get(split) ?? []), stage]);
+	}
+	return [...splits];
+}
+
 type Source = Exclude<Stage["entrants"], unknown[]>;
 type Award = NonNullable<Competition["slots"]>[number];
 
