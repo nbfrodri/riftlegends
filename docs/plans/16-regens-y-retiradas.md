@@ -293,6 +293,7 @@ Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del
 ### Staff nuevo
 
 - **Objetivo** por región: staff de los clubes de la región al empezar la carrera × 1,25, contando los puestos vacíos de psicólogo y coach de posición (plan 29, decisión 6).
+- **Al crear la carrera:** una bolsa inicial de staff libre con esta misma regla, sin exjugadores ([ampliación del plan 29](29-staff-contratacion.md), B1, #1942).
 - **Cada cierre:** primero los exjugadores; si falta, staff generado (mínimo 2 por región), 23–35 años, con el rol del puesto más vacío de la región. Su nivel en ese puesto, alrededor de la mediana del staff real de su rol menos 10, con ±8 por semilla.
 
 ## 7. Hechos, estado y versión
