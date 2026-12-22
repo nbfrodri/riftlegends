@@ -24,9 +24,9 @@ describe("V7: limited", () => {
 });
 
 test("the base is linear between the rows of the table", () => {
-	expect(baseValue(0)).toBe(20_000);
-	expect(baseValue(50 * 10_000)).toBe(20_000);
-	expect(baseValue(55 * 10_000)).toBe(50_000);
-	expect(baseValue(72 * 10_000)).toBe(400_000);
-	expect(baseValue(100 * 10_000)).toBe(6_000_000);
+	expect(baseValue(0)).toBe(22_000);
+	expect(baseValue(50 * 10_000)).toBe(22_000);
+	expect(baseValue(55 * 10_000)).toBe(55_000);
+	expect(baseValue(72 * 10_000)).toBe(440_000);
+	expect(baseValue(100 * 10_000)).toBe(6_600_000);
 });

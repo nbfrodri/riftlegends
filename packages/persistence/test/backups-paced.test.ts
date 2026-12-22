@@ -485,6 +485,28 @@ describe("the monthly copy on the disk (#1200)", () => {
 		expect(storedFacts(copyOf("2026-02"))).toHaveLength(crossing.position);
 	});
 
+	it("B6: deleting a career leaves no copy that was still being written", async () => {
+		const errors: unknown[] = [];
+		const { careers, store, session } = bigCareer((error) =>
+			errors.push(error),
+		);
+		const { reached, release } = holdTheDisk(0);
+		save(store, session, "2026-02-01");
+		const copying = store.backedUp();
+		await untilHeld(reached, copying);
+		store.close();
+
+		const copied = copying.then(() => "copied");
+		const removed = careers.remove("c1").then(() => "removed");
+		release();
+		const first = await Promise.race([copied, removed]);
+		await Promise.all([copied, removed]);
+		expect(first).toBe("copied");
+		expect(errors).toEqual([]);
+		expect(existsSync(join(folder(), "backups", "c1"))).toBe(false);
+		expect(careers.list()).toEqual([]);
+	});
+
 	it("finishes the copy of a career closed while the disk holds it", async () => {
 		const errors: unknown[] = [];
 		const { store, session } = bigCareer((error) => errors.push(error));

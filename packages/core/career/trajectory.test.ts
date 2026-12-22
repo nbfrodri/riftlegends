@@ -19,6 +19,7 @@ const created = (team: string) => fact("career.created", { team });
 const season = (year: number) =>
 	fact("season.created", {
 		year,
+		humanTeam: "forge",
 		competitions: [
 			{ id: "lck", stages: [{ id: "split" }, { id: "playoffs" }] },
 		],
@@ -103,6 +104,21 @@ describe("career.trajectory (Y1)", () => {
 		expect(stints[0]?.objectives).toEqual({ met: 0, missed: 1 });
 	});
 
+	it("ends the stretch the day of the sacking, whatever comes next", () => {
+		const sacked = [
+			created("forge"),
+			season(2026),
+			played(10),
+			fact("career.sacked", { season: 2026, reason: "trust" }),
+		];
+		expect(of(...sacked).stints).toMatchObject([{ from: 0, to: 10 }]);
+		const later = [...sacked, played(40), accepted("forge", "ember")];
+		expect(of(...later).stints).toMatchObject([
+			{ team: "forge", from: 0, to: 10 },
+			{ team: "ember", from: 40, to: null },
+		]);
+	});
+
 	it("counts nothing the club does once it has sacked the manager", () => {
 		const { stints } = of(
 			created("forge"),
@@ -175,6 +191,7 @@ describe("changing club mid-season (Y2)", () => {
 			created("forge"),
 			fact("season.created", {
 				year: 2026,
+				humanTeam: "forge",
 				competitions: ["first", "away", "back"].map((id) => ({
 					id,
 					stages: [{ id: "final" }],

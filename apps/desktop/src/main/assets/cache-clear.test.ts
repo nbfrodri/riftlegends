@@ -1,6 +1,7 @@
-import { chmod, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { behindOwner } from "./cache-lock-test-kit";
 import { networkError, portrait, useCacheFixture } from "./cache-test-kit";
 
 // Plan 32, C2 and C3: what the cache takes on disk, and clearing it (#748:
@@ -139,18 +140,14 @@ describe("main asset cache size and clear", () => {
 			`sync-${process.pid}-00000000-0000-4000-8000-000000000000`,
 		);
 		await mkdir(owner);
-		const clearing = cache.clear();
-		try {
-			const early = await Promise.race([
-				clearing,
-				new Promise((resolve) => setTimeout(resolve, 200, "waiting")),
-			]);
-			expect(early).toBe("waiting");
-			expect(await files("cdragon", t.version)).toContain("champions");
-		} finally {
-			await rm(owner, { recursive: true, force: true });
-		}
-		expect(await clearing).toEqual(cleared());
+		const result = await behindOwner(
+			owner,
+			() => cache.clear(),
+			async () => {
+				expect(await files("cdragon", t.version)).toContain("champions");
+			},
+		);
+		expect(result).toEqual(cleared());
 		expect(await files("cdragon", t.version)).toEqual([
 			"catalog",
 			"manifest.json",

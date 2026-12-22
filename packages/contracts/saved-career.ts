@@ -167,6 +167,8 @@ export interface ParsedCareer {
 	readonly content: unknown;
 	readonly state: unknown;
 	readonly records: ReadonlyMap<string, unknown>;
+	/** The year of its first season, which only the facts tell. */
+	readonly firstSeason?: number | undefined;
 }
 
 /** A career's state and series records that `checkSavedCareer` accepted. */
@@ -210,20 +212,26 @@ const ARCHIVED = /^([1-9]\d{3}):(.*)$/s;
 
 /**
  * Whether the years of the archived rows are the seasons a career closed:
- * every year from its first season to the one before the season in play, as
- * each closed season played series.
+ * every year from its `first` season to the one before the season in play, as
+ * each closed season played series. Without the facts, `first` is the
+ * earliest archived year.
  */
-function closedSeasons(years: ReadonlySet<number>, year: number | undefined) {
-	if (years.size === 0) return true;
-	if (year === undefined) return false;
-	for (let closed = year - years.size; closed < year; closed++)
+function closedSeasons(
+	years: ReadonlySet<number>,
+	year: number | undefined,
+	first = Math.min(...years, year ?? 0),
+) {
+	if (year === undefined) return years.size === 0;
+	if (years.size !== year - first) return false;
+	for (let closed = first; closed < year; closed++)
 		if (!years.has(closed)) return false;
 	return true;
 }
 
 /**
- * The career if its state, content and records are what this build writes, and every
- * series the season names has its own record; otherwise nothing. The rows of
+ * The career if its state, content and records are what this build writes, every
+ * series the season names has its own record and every open offer is of one of
+ * its teams; otherwise nothing. The rows of
  * closed seasons, `<year>:<id>` of a year before the season in play, are
  * checked as well, but only the season in play's records are kept. It keeps
  * the values it was given, so their keys keep their order: a career read back
@@ -234,10 +242,13 @@ export function checkSavedCareer({
 	content,
 	state,
 	records,
+	firstSeason,
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content)) return undefined;
 	const year = state.season.season?.year;
+	const teams = state.season.season?.graph.teams;
+	if (!state.offers.every(({ team }) => teams?.has(team))) return undefined;
 	const checked = new Map<string, SavedSeriesRecord>();
 	const closed = new Set<number>();
 	for (const [row, record] of records) {
@@ -248,7 +259,7 @@ export function checkSavedCareer({
 		if (archived) closed.add(Number(archived[1]));
 		else checked.set(id, record);
 	}
-	if (!closedSeasons(closed, year)) return undefined;
+	if (!closedSeasons(closed, year, firstSeason)) return undefined;
 	const named = state.season.season?.records ?? [];
 	if (!named.every((id) => checked.has(id))) return undefined;
 	return { content: withPersonalities(content), state, records: checked };

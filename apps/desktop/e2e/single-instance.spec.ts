@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import electronPath from "electron";
-import { expect, test } from "./fixtures";
+import { baseEnv, expect, test } from "./fixtures";
 
 // Plan 28, L5: a second copy of the game with the same profile does not
 // start; the first one stays open (and comes to the front).
@@ -14,7 +14,7 @@ test("a second instance exits at once and the first one stays open", async ({
 		[".", `--user-data-dir=${testInfo.outputPath("profile")}`],
 		{
 			env: {
-				...process.env,
+				...baseEnv,
 				RIFT_E2E_CONTENT: "fictional",
 				RIFT_E2E_OFFLINE: "1",
 			},

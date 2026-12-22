@@ -1,6 +1,5 @@
 import type { RunningSeason, SeasonSession } from "../competition/handlers";
 import { stageKey } from "../competition/stage-model";
-import { max } from "../math/int";
 import type { Career } from "./career";
 import {
 	expiredFacts,
@@ -19,6 +18,7 @@ import {
 	type SeasonInput,
 	type SeasonRecord,
 } from "./reputation";
+import { dayOf, waitedDays } from "./waiting";
 
 // The offers of a career as its season goes (plan 14 §6, #1101): the
 // preseason draws them, the days played lapse them, and the closed seasons
@@ -41,12 +41,16 @@ export function seasonInput(season: RunningSeason): SeasonInput {
 	};
 }
 
-/** `records` with `closed`, the season of `team` that ends, the last few only. */
+/**
+ * The user's records with `season`, the last few only. It counts for the club
+ * the user ends it with, up to the day the user leaves it: once sacked, their
+ * records already have what that club had finished.
+ */
 export const withClosedSeason = (
-	records: readonly SeasonRecord[],
-	closed: RunningSeason,
-	team: string,
-): SeasonRecord[] => withSeasonOf(records, seasonInput(closed), team);
+	{ records, team, sacked }: Pick<Career, "records" | "team" | "sacked">,
+	season: RunningSeason,
+): readonly SeasonRecord[] =>
+	sacked ? records : withSeasonOf(records, seasonInput(season), team);
 
 /** `records` with the season `input` of `team`, if it closed it; the last few only. */
 export function withSeasonOf(
@@ -71,9 +75,15 @@ function lapseOffers(
 	};
 }
 
+/** What the offers read of a career. */
+type OfferCareer = Pick<
+	Career,
+	"sacking" | "records" | "team" | "sacked" | "waitingSince"
+>;
+
 /** The newly opened preseason has no results. Vacancies include completed leagues. */
 function offerContext(
-	career: Pick<Career, "sacking" | "records" | "team">,
+	career: OfferCareer,
 	season: RunningSeason,
 	day: number,
 	open: readonly OpenOffer[],
@@ -84,12 +94,15 @@ function offerContext(
 		season: season.year,
 		day,
 		enabled: career.sacking,
-		reputation: reputationOf(career.records, seasonInput(season), career.team)
-			.value,
-		waitedDays: 0,
+		reputation: reputationOf(
+			career.records,
+			career.sacked ? { teams } : seasonInput(season),
+			career.team,
+		).value,
+		waitedDays: waitedDays(career, season.year, day),
 		clubs: offerClubs(teams),
-		current: career.team,
-		previous: null,
+		current: career.sacked ? null : career.team,
+		previous: career.sacked ? career.team : null,
 		region: season.graph.teams.get(career.team)?.region ?? null,
 		// Promotions are not a career option yet (decision of 23-11).
 		promotion: false,
@@ -104,23 +117,21 @@ const openOffer = ({ offerId, team, expires, kind }: OpenOffer): OpenOffer => ({
 	kind,
 });
 
-export function preseasonDraw(
-	career: Pick<Career, "sacking" | "records" | "team">,
-	season: RunningSeason,
-) {
+export function preseasonDraw(career: OfferCareer, season: RunningSeason) {
 	return preseasonOffers(offerContext(career, season, 0, [])).map(openOffer);
 }
 
 /** Lapse old offers before checking which vacant clubs can offer today (O9, O12). */
 export function updateOffers(
 	career: Career,
-	{ season, dayLog }: SeasonSession,
+	session: SeasonSession,
 	vacancies: readonly string[],
 ) {
+	const { season } = session;
 	if (!season || (!career.offers.length && !vacancies.length))
 		return { offers: career.offers, facts: [] };
 	// A partial batch has already reached its day, before playedDays is committed.
-	const day = dayLog?.day ?? [...season.playedDays.values()].reduce(max, -1);
+	const day = dayOf(session);
 	const lapsed = lapseOffers(career.offers, day);
 	if (!vacancies.length) return lapsed;
 	const received = vacancyOffers({

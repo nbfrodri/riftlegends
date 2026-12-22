@@ -118,10 +118,14 @@ const slow: Record<string, string[]> = {
 		// Careers played to the end of their second season (#1429).
 		"packages/core/career/career-next-season.test.ts",
 		"packages/core/career/ai-boards.test.ts",
+		// Two seasons played to a sacking, and the wait after it (#1102).
+		"packages/core/career/career-waiting.test.ts",
 		// A change of club in the middle of a season played to its end (#1101).
 		"packages/core/career/career-club-change.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",
+		// Values the whole real content with 20 career seeds (plan 30, M2; #1678).
+		"packages/core/market/value-bands.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).
@@ -147,6 +151,8 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-reopen.test.ts",
 		// Two seasons of a career, played three times (#1429).
 		"apps/desktop/src/core-host/career-seasons.test.ts",
+		// A career sacked in its second season, played on in SQLite (#1105).
+		"apps/desktop/src/core-host/career-sacked.test.ts",
 		// Whole series read as the result screen reads them (plan 44).
 		"apps/desktop/test/result-consistency.test.ts",
 	],
