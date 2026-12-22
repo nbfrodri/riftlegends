@@ -1364,24 +1364,6 @@ describe.each(POOLS)(
 					for (const [stat, i] of STATS) {
 						const limit = i === 0 ? mean : edge;
 						const name = `${role} ${kind} ${stat}`;
-						// Every champion of the control pool is a carry, and a carry top
-						// scores 23.8 % of the pro kills, not the 18.3 % of the whole role
-						// (#326): its top kill share mean misses the role's band until
-						// #1255. The pools with real champions judge kills by kind below.
-						// Since #1396 and #1467 its kill share P10 holds, and since #1397
-						// its P90 too (user, 12-12); its participation P10 (10.2, 4,000
-						// games) misses: same cause, same issue (user, 11-12).
-						const carryTop =
-							pool === "control" &&
-							role === "top" &&
-							(assists ? stat === "P10" : stat === "mean");
-						// Since E17 (#1478) its kill share P10 gives 7.1 pp on 1,000
-						// games: expected to fail until #1811 (user, 20-12).
-						const topKillP10 =
-							pool === "control" &&
-							role === "top" &&
-							!assists &&
-							stat === "P10";
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
@@ -1442,15 +1424,12 @@ describe.each(POOLS)(
 							// #1402 since #1399) holds again since E6. Its jungle's mean,
 							// off from E6, holds again with the gank trades of #1535
 							// (user, 14-12).
-							carryTop
+							pool === "control" &&
+								role === "jungle" &&
+								!assists &&
+								stat === "P90"
 								? "misses"
-								: topKillP10
-									? "misses"
-									: role === "jungle" && !assists && stat === "P90"
-										? pool === "control"
-											? "misses"
-											: "holds"
-										: "holds",
+								: "holds",
 						);
 					}
 				}
