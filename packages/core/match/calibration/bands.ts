@@ -1,6 +1,7 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { at, f, gap, rate } from "./band-math";
+import { evenBuffedInhibitors } from "./buffed-inhibitors";
 import { levelRows } from "./levels";
 import {
 	COMEBACKS,
@@ -215,6 +216,16 @@ export function bandRows(games: readonly Game[], pool?: string): BandRow[] {
 				holds: gap(more, pro) <= 10,
 			},
 		);
+	}
+
+	if (realPool) {
+		const { count, share, pro, squaredErrors } = evenBuffedInhibitors(games);
+		rows.push({
+			band: `K19 first inhibitor with baron at equal numbers, % (pro ${f(pro * 100)})`,
+			measured: f(share * 100),
+			limit: `pro within 4 standard errors (${count} inhibitors)`,
+			holds: squaredErrors <= 16,
+		});
 	}
 
 	for (const m of k20Margins(games)) {
