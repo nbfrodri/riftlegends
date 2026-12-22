@@ -48,6 +48,37 @@ test("a shutdown is the kill of a player with three kills or more since his last
 	});
 });
 
+test("a streak grows with each kill and ends with his death, also an execution (K27)", () => {
+	const spree = (count: number, from: number) =>
+		Array.from({ length: count }, (_, i) => kill(from + i, 7, 3));
+	const { streaks } = specialKills([
+		game([...spree(4, 100), kill(200, 3, 8), ...spree(4, 300)]),
+		game([...spree(5, 100), kill(200, 3, 0), ...spree(2, 300)]),
+		game(spree(6, 100)),
+		game(spree(7, 100)),
+	]);
+	expect(streaks).toEqual({ games: 4, fiveBp: 7500, sevenBp: 2500 });
+});
+
+test("an ace is the rival's kill that leaves the five of a side dead at its second, by the simulation's death timer (K26)", () => {
+	const four = [1, 2, 3, 4].map((victim, i) => kill(1500 + i, victim, 6));
+	const { aces } = specialKills([
+		// The fifth in the fight, and again once they are all back.
+		game([
+			...four,
+			kill(1505, 5, 6),
+			...[1, 2, 3, 4, 5].map((victim, i) => kill(1900 + i, victim, 7)),
+		]),
+		// The first one is back before the last falls.
+		game([...four, kill(1600, 5, 6)]),
+		// Two in one second: only the one that makes five.
+		game([...four.slice(0, 3), kill(1505, 4, 6), kill(1505, 5, 7)]),
+		// The last one falls to no rival.
+		game([...four, kill(1505, 5, 0)]),
+	]);
+	expect(aces).toEqual({ games: 4, total: 3, withBp: 5000 });
+});
+
 test("an unassisted kill of a top or a mid counts whoever its victim is (K24)", () => {
 	const { unassisted } = specialKills([
 		game([

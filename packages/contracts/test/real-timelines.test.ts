@@ -240,6 +240,8 @@ const file = {
 			p90: 4,
 			withBp: 7838,
 		},
+		aces: { games: 100, total: 91, withBp: 6543 },
+		streaks: { games: 100, fiveBp: 8024, sevenBp: 3911 },
 		weights: {
 			kills: [1000, 1200, 1300, 1500, 1600, 1700, 1900, 2200],
 			roles: { top: 1010, jungle: 1000, mid: 990, bot: 970, support: 1100 },
