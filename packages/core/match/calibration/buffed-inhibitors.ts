@@ -1,4 +1,6 @@
 import plays from "../../content/real/pro-plays.json";
+import { f } from "./band-math";
+import type { BandRow } from "./bands";
 import type { structureTakes } from "./takes";
 
 type Take = ReturnType<typeof structureTakes>[number];
@@ -38,4 +40,17 @@ export function evenBuffedInhibitors(
 	const share = count ? leads.filter((lead) => lead === 0).length / count : 0;
 	const variance = pro * (1 - pro) * (1 / (count || 1) + 1 / proCount);
 	return { count, share, pro, squaredErrors: (share - pro) ** 2 / variance };
+}
+
+/** The report's row of `evenBuffedInhibitors`. */
+export function buffedInhibitorRow(
+	games: Parameters<typeof evenBuffedInhibitors>[0],
+): BandRow {
+	const { count, share, pro, squaredErrors } = evenBuffedInhibitors(games);
+	return {
+		band: `K19 first inhibitor with baron at equal numbers, % (pro ${f(pro * 100)})`,
+		measured: f(share * 100),
+		limit: `pro within 4 standard errors (${count} inhibitors)`,
+		holds: squaredErrors <= 16,
+	};
 }
