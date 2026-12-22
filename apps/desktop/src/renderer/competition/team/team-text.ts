@@ -16,10 +16,15 @@ type Translate = (
 	options: { a: number; b: number; team: string },
 ) => string;
 
-const resultValues = (
-	series: TeamSeries,
-	teamName: (id: string) => string,
-) => ({
+/** A finished series from one team's side. */
+interface Result {
+	readonly score: readonly [number, number];
+	readonly opponent: string;
+}
+
+const wonBy = ({ score: [a, b] }: Result) => a > b;
+
+const resultValues = (series: Result, teamName: (id: string) => string) => ({
 	a: series.score[0],
 	b: series.score[1],
 	team: teamName(series.opponent),
@@ -28,22 +33,22 @@ const resultValues = (
 /** «Won 2 – 1 against Shoal», as the tooltip shows it. */
 export const resultText = (
 	t: Translate,
-	series: TeamSeries,
+	series: Result,
 	teamName: (id: string) => string,
 ) =>
 	t(
-		`competition.team.result.${series.won ? "won" : "lost"}`,
+		`competition.team.result.${wonBy(series) ? "won" : "lost"}`,
 		resultValues(series, teamName),
 	);
 
 /** «Won 2 to 1 against Shoal», as a screen reader hears it (#1499). */
 export const spokenResult = (
 	t: Translate,
-	series: TeamSeries,
+	series: Result,
 	teamName: (id: string) => string,
 ) =>
 	t(
-		`competition.team.result.${series.won ? "wonSpoken" : "lostSpoken"}`,
+		`competition.team.result.${wonBy(series) ? "wonSpoken" : "lostSpoken"}`,
 		resultValues(series, teamName),
 	);
 

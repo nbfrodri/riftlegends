@@ -10,6 +10,7 @@ import {
 	useState,
 } from "react";
 import { useReducedMotion } from "../lib/use-reduced-motion";
+import { cn } from "../lib/utils";
 import { Kbd } from "./kbd";
 
 type Side = NonNullable<Primitive.Positioner.Props["side"]>;
@@ -38,6 +39,10 @@ const WARM_MS = 300;
 const arrow =
 	"absolute size-2 rotate-45 border-line bg-panel data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t data-[side=bottom]:border-l data-[side=left]:-right-[5px] data-[side=left]:border-t data-[side=left]:border-r data-[side=right]:-left-[5px] data-[side=right]:border-b data-[side=right]:border-l data-[side=top]:-bottom-[5px] data-[side=top]:border-r data-[side=top]:border-b";
 
+/** The look of the Caja tooltip, for a chart's readout that follows its cursor. */
+export const tooltipSurface =
+	"max-w-xs rounded-control border border-line bg-panel px-2.5 py-1.5 text-[13px] text-text leading-tight shadow-[0_6px_20px_-4px_var(--color-canvas)]";
+
 function TooltipPanel({ content, heading, shortcut, extra }: TooltipDetails) {
 	const reduced = useReducedMotion();
 	const popup = useRef<HTMLDivElement>(null);
@@ -56,7 +61,7 @@ function TooltipPanel({ content, heading, shortcut, extra }: TooltipDetails) {
 			ref={popup}
 			role="tooltip"
 			data-slot="tooltip-content"
-			className="relative flex max-w-xs items-center gap-2 rounded-control border border-line bg-panel px-2.5 py-1.5 text-[13px] text-text leading-tight shadow-[0_6px_20px_-4px_var(--color-canvas)]"
+			className={cn("relative flex items-center gap-2", tooltipSurface)}
 		>
 			<Primitive.Arrow className={arrow} />
 			<div className="min-w-0 wrap-break-word">
