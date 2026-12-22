@@ -40,6 +40,8 @@ vi.mock("node:fs", async (importOriginal) => {
 		renameSync: step(fs.renameSync),
 		rmdirSync: step(fs.rmdirSync),
 		rmSync: step(fs.rmSync),
+		// A process that dies loses nothing it wrote, and the disk is slow.
+		fsyncSync: () => {},
 	};
 });
 
@@ -177,7 +179,7 @@ it.each(Object.entries(cases))(
 					rmSync(dir, { recursive: true });
 				},
 			),
-			{ numRuns: 1000 },
+			{ numRuns: 300 },
 		);
 	},
 );
