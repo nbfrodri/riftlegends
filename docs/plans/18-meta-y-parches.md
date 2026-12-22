@@ -224,6 +224,7 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 - **Meta que se dispara:** nerfs y mejoras en bucle. Los cupos fijan la distribución (M3) y `maxStep` limita cada parche.
 - **Sesgo regional que domina al nivel:** una región que lee mal pierde los internacionales. `regionCap` y M16 lo acotan.
 - **Fuga de la fuerza real:** la causa `meta` de la partida es la suma de los cinco tiers reales. Con muchas partidas se puede intuir. Es aceptable: así aprenden también los equipos reales ([decisión 6](#9-decisiones-del-usuario-03-12-2026)).
+- **Dos escalas (por resolver en #997):** `power` es presencia, y un paso de tier no vale siempre lo mismo (en mid, S va de 2.285 a 3.408 y C de 33 a 50). El sesgo regional y el error se miden en pasos de tier (10.000 = 1 paso), así que no se pueden sumar tal cual a `power`: antes hay que pasar la fuerza a pasos de tier. Igual para el tamaño de los parches (#994).
 - **Coste:** una lectura por equipo y día. Se cachea por (equipo, parche, avance); M30 lo vigila.
 - **Interfaz con otros planes:** `analysis` la da el plan 29 (#1455) y `practice` el plan 20 (propuesto); si cambian, se actualiza aquí.
 
