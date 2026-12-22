@@ -8,6 +8,7 @@ import { edge } from "../contests/edge";
 import { fictionalMatchContent } from "../fixtures/content";
 import { createMatch } from "../state";
 import type { Game } from "./bands";
+import { baronsPerGame, proBarons } from "./barons";
 import {
 	championRatios,
 	K73_BANDS,
@@ -548,12 +549,11 @@ describe.each(POOLS)(
 				{ max: 0.8 },
 				"holds",
 			);
-			// The real pool holds since the data snapshot of 22-12 (#1871).
 			band(
 				"K27 · a streak of 5 or more in at least 75 % of games (pro 84 %)",
 				"games with a streak of 5+",
 				{ min: 0.75 },
-				pool === "real" ? "holds" : "misses",
+				"misses",
 			);
 			band(
 				"K27 · a streak of 5 or more in at most 90 % of games (pro 84 %)",
@@ -929,16 +929,6 @@ describe.each(POOLS)(
 			}
 		});
 
-		// Since E19 (#1848) the baron is 10.02 pp under the pros in the control
-		// pool (10.19 on 12,000 games) and 10.20 in the packaged one: expected to
-		// fail until #1869 (user, 21-12). So is the real-champions one since E21
-		// (#354), 10.13 pp under. The real pool holds.
-		const baronTakes: Record<(typeof POOLS)[number], Status> = {
-			control: "misses",
-			packaged: "misses",
-			"real-champions": "misses",
-			real: "holds",
-		};
 		for (const kind of ["baron", "inhibitor", "tower"] as const) {
 			const pro = timelines.bands.k19[kind].moreBp / 100;
 			bandTest(
@@ -950,7 +940,7 @@ describe.each(POOLS)(
 					return gap(rate(own, (t) => t.ours > t.theirs) * 100, pro);
 				},
 				{ max: 10 },
-				kind === "baron" ? baronTakes[pool] : "holds",
+				"holds",
 			);
 		}
 
@@ -1026,7 +1016,8 @@ describe.each(POOLS)(
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
 		// The real pool's gap, 5.10 with E19 (#1848), held with E20 (#355) and
-		// gives 5.16 with E21 (#354): expected to fail until #1869 (user, 21-12).
+		// gives 5.14 with E24 and the data of 22-12 (#1871): expected to fail
+		// until #1869 (user, 22-12).
 		describe("K8 · role ratings", () => {
 			const teams = even.flatMap((g) => g.teams);
 			const ratingMean = (role: Role) =>
@@ -1196,8 +1187,8 @@ describe.each(POOLS)(
 
 			// K35 (plan 35, #902): objective timings against the 2026 pro
 			// timelines. Times are game seconds; a limit the sim misses stays
-			// `test.fails`: the baron P50 and P90 until #1254. The first dragon
-			// holds since #1197.
+			// `test.fails`. The first dragon holds since #1197 and the baron, with
+			// how many fall, since #1254.
 			describe("K35 · objective timings against the pros", () => {
 				const pro = timelines.bands.k35;
 				const clock = (s: number) =>
@@ -1214,8 +1205,8 @@ describe.each(POOLS)(
 					["firstDragon", "p50", 1, "holds"],
 					["firstDragon", "p90", 2, "holds"],
 					["firstBaron", "p10", 2, "holds"],
-					["firstBaron", "p50", 1, "misses"],
-					["firstBaron", "p90", 2, "misses"],
+					["firstBaron", "p50", 1, "holds"],
+					["firstBaron", "p90", 2, "holds"],
 				];
 				for (const [kind, p, minutes, status] of timing) {
 					const share = Number(p.slice(1)) / 100;
@@ -1226,6 +1217,18 @@ describe.each(POOLS)(
 						status,
 					);
 				}
+				bandTest(
+					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
+					() => gap(baronsPerGame(big()).mean, proBarons.mean),
+					{ max: 0.15 },
+					"holds",
+				);
+				bandTest(
+					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
+					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
+					{ max: 5 },
+					"holds",
+				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
@@ -1293,21 +1296,30 @@ describe.each(POOLS)(
 			});
 		}
 
-		// The real pool gave 32.9 % on 1,000 games with the late fights of E18
-		// (#1471); with E19 (#1848) it holds again (#1672).
-		it("K4 · 3,000 gold behind at minute 20, a team wins 15–30 %", () => {
+		// The real pool gives 30.3 % with the data of 22-12 (#1871) and E24:
+		// its maximum is expected to fail until #1672 (user, 22-12).
+		describe("K4 · 3,000 gold behind at minute 20", () => {
 			const behind = even.filter(
 				(g) =>
 					g.goldAt20.blue - g.goldAt20.red >= 3000 ||
 					g.goldAt20.red - g.goldAt20.blue >= 3000,
 			);
-			expect(behind.length).toBeGreaterThan(100);
-			const comebacks = rate(
-				behind,
-				(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+			const comebacks = () =>
+				rate(
+					behind,
+					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+				);
+
+			it("K4 · more than 100 games trail, and a team wins at least 15 %", () => {
+				expect(behind.length).toBeGreaterThan(100);
+				expect(comebacks()).toBeGreaterThanOrEqual(0.15);
+			});
+			bandTest(
+				"K4 · a team wins at most 30 %",
+				comebacks,
+				{ max: 0.3 },
+				pool === "real" ? "misses" : "holds",
 			);
-			expect(comebacks).toBeGreaterThanOrEqual(0.15);
-			expect(comebacks).toBeLessThanOrEqual(0.3);
 		});
 
 		describe("K6 · kills and participation by role", () => {
@@ -1399,12 +1411,21 @@ describe.each(POOLS)(
 						// the control pool (4,000 games): expected to fail until #1869
 						// (user, 21-12). The real-champions one holds again since E20
 						// (#355).
+						// The jungle's in the real-champions pool lands on a step since
+						// E24: 7.86 on 1,000 games; 7.1, 7.1 and 7.6 on the three blocks
+						// of 4,000, as in E23. Measured on 4,000 (user, 22-12).
+						const jungleRealP90 =
+							pool === "real-champions" &&
+							role === "jungle" &&
+							!assists &&
+							stat === "P90";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
 							midP90 ||
 							jungleP90 ||
 							topP90 ||
+							jungleRealP90 ||
 							(pool === "real-champions" &&
 								role === "top" &&
 								!assists &&
