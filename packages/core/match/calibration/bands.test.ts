@@ -551,7 +551,7 @@ describe("K35: barons per game (#1254)", () => {
 		);
 	const rows = (...barons: number[]) =>
 		gameBandRows("real", games(...barons)).filter(({ band }) =>
-			band.startsWith("K35 barons"),
+			/^K35 .*barons/.test(band),
 		);
 
 	it("reads the mean and the games with two or more against the pro, on the real pool", () => {

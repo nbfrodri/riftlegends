@@ -3,8 +3,8 @@ import { soulTaken } from "../objective-state";
 import type { MatchState } from "../state";
 
 /**
- * Second of the first dragon and the first baron (null if none fell), and
- * whether a side got its soul and an elder fell (K35, plan 35).
+ * Second of the first dragon and the first baron (null if none fell), how
+ * many barons fell (#1254) and whether a side got its soul and an elder fell (K35, plan 35).
  */
 export function objectiveTimes(
 	state: MatchState,
@@ -17,6 +17,7 @@ export function objectiveTimes(
 	return {
 		firstDragon: first("dragon"),
 		firstBaron: first("baron"),
+		barons: events.filter((e) => e.kind === "baron").length,
 		soul: soulTaken(state),
 		elder: events.some((e) => e.kind === "elder"),
 	};

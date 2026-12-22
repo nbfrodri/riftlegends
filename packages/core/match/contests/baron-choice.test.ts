@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import timelines from "../../content/real/timelines.json";
+import { min } from "../../math";
+import { gap } from "../calibration/band-math";
 import { fictionalMatchContent } from "../fixtures/content";
 import { matchSetup } from "../fixtures/setup";
 import { chanceWithin } from "../minute-chance";
@@ -65,10 +67,8 @@ describe("whether the winner of a fight goes for the baron (#1254)", () => {
 			const went = seeds.filter((seed) =>
 				aimsBaron({ ...state, context: { ...state.context, seed } }, lead, at),
 			).length;
-			const share = rules.plays.baron.afterFight[1][
-				Math.min(lead, 3) - 1
-			] as number;
-			expect(Math.abs(went / seeds.length - share / 10_000)).toBeLessThan(0.03);
+			const share = rules.plays.baron.afterFight[1][min(lead, 3) - 1] as number;
+			expect(gap(went / seeds.length, share / 10_000)).toBeLessThan(0.03);
 		}
 	});
 

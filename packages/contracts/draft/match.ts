@@ -450,6 +450,7 @@ const edgePoints = z.int().min(0).max(100_000_000);
 /** What a trait or a tempo moves a chance by, per 10,000 of it. */
 const shift = z.int().min(-10_000).max(10_000);
 
+const baronSpans = z.tuple([share, share, share]);
 /**
  * How often the plays of a map happen and what decides them (#1347; plan 35
  * and plan 45). Chances are per 10,000.
@@ -461,6 +462,17 @@ const plays = z.strictObject({
 	 * 2026 pros leave each one up (`timelines.json`, K35 `dragonWait`).
 	 */
 	dragon: z.strictObject({ first: share, later: share }),
+	/**
+	 * The baron, from 20:00 to 25:00, to 30:00 and from there on (#1254; K35
+	 * `baron`): chance in a whole minute that the first and the rest are
+	 * contested without a won fight, and that the winner of a fight by 1, 2 and
+	 * 3 or more goes for the one that is up.
+	 */
+	baron: z.strictObject({
+		first: baronSpans,
+		later: baronSpans,
+		afterFight: z.tuple([baronSpans, baronSpans, baronSpans]),
+	}),
 	grub: z.strictObject({
 		/** Chance that they are contested in a whole minute they are up (K67). */
 		contest: share,

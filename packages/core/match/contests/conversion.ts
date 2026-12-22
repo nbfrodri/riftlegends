@@ -14,6 +14,7 @@ import {
 	other,
 } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
+import { aimsBaron } from "./baron-choice";
 import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
@@ -127,7 +128,8 @@ function finish(
 /**
  * What the winner goes for at second `at` of the game: the end, if it has
  * the time for it before `until` (`finish`), the nexus and its
- * towers, then a baron or elder, then the rest. With the base open the pros
+ * towers, then a baron, as often as the pros do (#1254), or an elder, then
+ * the rest. With the base open the pros
  * end it: they take 0.10 barons a game with it open, and the sim took 0.26
  * going for the baron first (#1474).
  */
@@ -136,14 +138,18 @@ function goal(
 	side: Side,
 	how: Reach,
 	at: number,
-	until: number,
+	{ until, lead }: ConversionWindow,
 ): Goal | null {
 	const end = finish(state, side, how, at, until);
 	if (end) return end;
 	const found = structure(state[other(side)], at, how);
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
-	const objective = OBJECTIVES.find((kind) => objectiveUp(state, kind, at));
+	const objective = OBJECTIVES.find(
+		(kind) =>
+			objectiveUp(state, kind, at) &&
+			(kind !== "baron" || aimsBaron(state, lead, at)),
+	);
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
 }
@@ -202,7 +208,7 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now, open.until);
+	const aim = goal(state, side, reach(state, side, now), now, open);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.

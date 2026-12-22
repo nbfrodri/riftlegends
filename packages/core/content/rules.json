@@ -182,6 +182,11 @@
 	"earlyFadePoints": 150000,
 	"plays": {
 		"dragon": { "first": 2987, "later": 7133 },
+		"baron": {
+			"first": [296, 670, 1376],
+			"later": [0, 1973, 3304],
+			"afterFight": [[2267, 4813, 4891], [4834, 6416, 4898], [5145, 4679, 1794]]
+		},
 		"grub": { "contest": 5000, "split": 2400 },
 		"gank": {
 			"chance": 1100,

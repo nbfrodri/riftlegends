@@ -58,6 +58,38 @@
 					"censored": { "taken": 2488, "seconds": 119493 },
 					"perMinuteBp": 7133
 				}
+			},
+			"baron": {
+				"perGame": [70, 1030, 516, 81, 23, 1],
+				"alone": {
+					"first": [
+						{ "taken": 130, "upSeconds": 259403, "perMinuteBp": 296 },
+						{ "taken": 108, "upSeconds": 93444, "perMinuteBp": 670 },
+						{ "taken": 49, "upSeconds": 19856, "perMinuteBp": 1376 }
+					],
+					"later": [
+						{ "taken": 0, "upSeconds": 0, "perMinuteBp": 0 },
+						{ "taken": 64, "upSeconds": 17473, "perMinuteBp": 1973 },
+						{ "taken": 289, "upSeconds": 43238, "perMinuteBp": 3304 }
+					]
+				},
+				"afterFight": [
+					[
+						{ "barons": 234, "takes": 1032, "bp": 2267 },
+						{ "barons": 232, "takes": 482, "bp": 4813 },
+						{ "barons": 291, "takes": 595, "bp": 4891 }
+					],
+					[
+						{ "barons": 233, "takes": 482, "bp": 4834 },
+						{ "barons": 179, "takes": 279, "bp": 6416 },
+						{ "barons": 241, "takes": 492, "bp": 4898 }
+					],
+					[
+						{ "barons": 178, "takes": 346, "bp": 5145 },
+						{ "barons": 131, "takes": 280, "bp": 4679 },
+						{ "barons": 103, "takes": 574, "bp": 1794 }
+					]
+				]
 			}
 		},
 		"k44": [
