@@ -12,6 +12,8 @@ import { expect, launchApp, test } from "./fixtures";
 // every offer down ends, and opens on its summary (W5). In Spanish, the
 // screens fit with an offer from every other club and five clubs behind.
 
+declare const riftCore: { send(body: string): Promise<unknown> };
+
 const SIZES = [
 	{ width: 1280, height: 720 },
 	{ width: 1366, height: 768 },
@@ -154,6 +156,19 @@ function crowd(file: string) {
 		db.close();
 	}
 }
+
+/** Main answers the next command as the core does when the disk is full. */
+const failNextSave = (app: ElectronApplication) =>
+	app.evaluate(() => {
+		const send = riftCore.send.bind(riftCore);
+		riftCore.send = async () => {
+			riftCore.send = send;
+			return {
+				ok: false,
+				error: { code: "save-failed", params: { reason: "disk-full" } },
+			};
+		};
+	});
 
 /** «Continue», until one of `until` shows; the meetings in between are closed. */
 async function playTo(page: Page, until: ReturnType<Page["locator"]>) {
@@ -363,25 +378,20 @@ test("in Spanish, every club's offer and five clubs fit, and a failed save is to
 		// Only the list scrolls: the way out and the reputation stay in sight.
 		await expectToFit(page, offers.getByRole("button", { name: "Cerrar" }));
 
-		// The disk refuses the answer: the alert is reached over the dialog.
+		// The save of the answer fails: the alert is reached over the dialog.
 		await offers
 			.getByRole("button", { name: "Rechazar la oferta de Shoal" })
 			.click();
-		const lock = new DatabaseSync(file);
-		try {
-			lock.exec("BEGIN IMMEDIATE");
-			await page.getByRole("button", { name: "Rechazar oferta" }).click();
-			const alert = page.getByRole("alertdialog", {
-				name: "No se pudo guardar",
-			});
-			await expect(
-				alert.getByRole("button", { name: "Entendido" }),
-			).toBeFocused();
-			await page.keyboard.press("Enter");
-			await expect(alert).toHaveCount(0);
-		} finally {
-			lock.close();
-		}
+		await failNextSave(app);
+		await page.getByRole("button", { name: "Rechazar oferta" }).click();
+		const alert = page.getByRole("alertdialog", {
+			name: "No se pudo guardar",
+		});
+		await expect(
+			alert.getByRole("button", { name: "Entendido" }),
+		).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(alert).toHaveCount(0);
 		await page.getByRole("button", { name: "Rechazar oferta" }).click();
 		await expect(offers.getByRole("row")).toHaveCount(OTHERS.length);
 		await offers.getByRole("button", { name: "Cerrar" }).click();
