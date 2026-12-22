@@ -549,11 +549,12 @@ describe.each(POOLS)(
 				{ max: 0.8 },
 				"holds",
 			);
+			// The real pool holds since the data snapshot of 22-12 (#1871).
 			band(
 				"K27 · a streak of 5 or more in at least 75 % of games (pro 84 %)",
 				"games with a streak of 5+",
 				{ min: 0.75 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K27 · a streak of 5 or more in at most 90 % of games (pro 84 %)",
