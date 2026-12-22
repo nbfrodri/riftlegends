@@ -87,3 +87,17 @@ test("U2: game one reuses the game's wins and the same analyst, and only resampl
 	expect([...(changed.steps ?? [])]).toHaveLength(120);
 	expect(games).toHaveBeenCalledTimes(2);
 });
+
+test("U2: cancelling one sample short leaves just one pre-draft game to simulate", () => {
+	vi.spyOn(estimates, "seriesOdds").mockImplementation(samples);
+	const games = vi.spyOn(estimates, "gameOdds");
+	const read = core.createOddsReader();
+	const preview = read(draft, { ...setup, teams: [...setup.teams] });
+	for (let n = 0; n < 119; n++) preview.steps?.next();
+	preview.steps?.return();
+	const played = drafted(state, [null, "coach"], { format: "bo5" });
+	const plan = read(played, { screen: "plan", strategy });
+	plan.steps?.next();
+	plan.steps?.next();
+	expect(games.mock.calls.at(-1)?.[2]).toBe("afterDraft");
+});

@@ -227,3 +227,45 @@ describe("series setup (U1)", () => {
 		expect(screen.getByText("Sembrado 1")).toBeTruthy();
 	});
 });
+
+test("U1: a provisional Bo5 stays out of the live region and closing cancels work", async () => {
+	const { api, unmount } = await renderWithDraftCore(<DraftScreen />, "es-ES");
+	const bo5 = await screen.findByRole("radio", { name: "Bo5" });
+	const original = api.query.getMockImplementation();
+	if (!original) throw new Error("Missing test core");
+	let provisional = true;
+	api.query.mockImplementation(async (query) => {
+		if (query.kind !== "odds.view") return original(query);
+		return {
+			ok: true as const,
+			view: {
+				name: "Ana",
+				chance: {
+					kind: "range",
+					analyst: "ana",
+					provisional,
+					low: provisional ? 30 : 45,
+					high: 70,
+				},
+			},
+		};
+	});
+	await userEvent.setup().click(bo5);
+	const range = await screen.findByText("30–70 %");
+	expect(screen.getByText("Calculando")).toBeTruthy();
+	expect(screen.getByText("Ana")).toBeTruthy();
+	expect(range.closest('[aria-live="polite"]')).toBeNull();
+	const live = document.querySelector('[data-odds] [aria-live="polite"]');
+	expect(live?.textContent).toBe("");
+	provisional = false;
+	await screen.findByText("45–70 %");
+	expect(live?.textContent).toContain("45");
+	expect(screen.queryByText("Calculando")).toBeNull();
+	unmount();
+	expect(api.query).toHaveBeenCalledWith(
+		expect.objectContaining({
+			kind: "odds.view",
+			params: { screen: "cancel" },
+		}),
+	);
+});
