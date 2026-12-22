@@ -1,7 +1,6 @@
 import { type PlayerAttribute, ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { careerCore } from "../career/career.fixtures";
-import { startClub } from "../career/reputation";
 import { indexContent } from "../content/content-index";
 import { ceilDiv, idiv } from "../math/int";
 import { developmentAge, roleMedianAges } from "../players/age";
@@ -34,9 +33,11 @@ function openCareer() {
 function squads() {
 	const { content, season } = openCareer();
 	const { players } = content.content;
-	const teams = [...season.graph.teams.values()];
 	const leagueOf = new Map<string, string>(
-		teams.map(({ id, competition }) => [id, competition]),
+		[...season.graph.teams.values()].map(({ id, competition }) => [
+			id,
+			competition,
+		]),
 	);
 	const attributes = new Map<string, Readonly<Record<PlayerAttribute, number>>>(
 		content.match.players.map((player) => [player.id, player.attributes]),
@@ -62,7 +63,7 @@ function squads() {
 				attributes: own,
 				remainders: {},
 				level: player.level,
-				leagueLevel: startClub(teams, player.team)?.level ?? 0,
+				league,
 				form: null,
 				titles: { league: 0, international: 0 },
 			},
