@@ -42,10 +42,7 @@ export const parseCareersRequest = (
 	return { ok: false, error: { code: "invalid-command", params: { path } } };
 };
 
-/**
- * `upgrade`: an older schema that opening migrates (plan 13, #730).
- * `unreadable`: the disk or a lock did not let it be read (#1866).
- */
+/** `upgrade`: an older schema that opening migrates (plan 13, #730). */
 export type CareerStatus =
 	"ok" | "upgrade" | "too-new" | "damaged" | "unreadable";
 
