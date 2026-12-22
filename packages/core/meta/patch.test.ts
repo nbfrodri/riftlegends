@@ -139,6 +139,31 @@ describe("a patch (M4, M7)", () => {
 		);
 	});
 
+	it("takes another champion when one has nobody left to pass", () => {
+		// All in one role, and without games they all go up: often the best of
+		// them only have each other to pass.
+		const [template] = packagedDraftContent.champions;
+		const crowd = Array.from({ length: 20 }, (_, i) => ({
+			...(template as NonNullable<typeof template>),
+			id: `c${i}`,
+			positions: [
+				{ role: "mid" as const, tier: "B" as const, power: 9000 - 100 * i },
+			],
+		}));
+		const meta = patchZero(crowd);
+		for (let careerSeed = 0; careerSeed < 50; careerSeed++) {
+			const next = applyPatch(
+				{ careerSeed, day: 40, meta, stats: NO_GAMES },
+				crowd,
+			);
+			const { changes } = next.fact;
+			expect(changes.length).toBeGreaterThanOrEqual(8);
+			expect([...(next.meta.lastChange?.mid.keys() ?? [])].sort()).toEqual(
+				changes.map(({ champion }) => champion).sort(),
+			);
+		}
+	});
+
 	it("still fills its size in a patch without games, only with adjustments", () => {
 		const { changes } = patchOf(7, zero, NO_GAMES).fact;
 		expect(changes.length).toBeGreaterThanOrEqual(8);
