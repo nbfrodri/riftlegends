@@ -154,51 +154,71 @@ test("L2: a damaged file says it cannot be opened nor exported and can still be 
 	expect(library.export).not.toHaveBeenCalled();
 });
 
+const buttonsOf = (item: HTMLElement) =>
+	within(item)
+		.getAllByRole("button")
+		.map((button) => button.textContent);
+
 test("L7: a career the disk could not read says why and only offers to try again", async () => {
 	const [id] = careers.create({ name: "Forge 2026" });
 	using _ = careers.unreadable(id as string);
 	const { user, careers: library } = await openLoad();
-	const unread = await row("No se ha podido leer");
-	expect(within(unread).getByText("El disco falló al leerla.")).toBeTruthy();
-	expect(within(unread).queryByText("No se puede abrir")).toBeNull();
-	const buttons = () =>
-		within(unread)
-			.getAllByRole("button")
-			.map((button) => button.textContent);
-	expect(buttons()).toEqual(["Reintentar"]);
+	const unread = () => row("No se ha podido leer");
+	const retry = async () =>
+		within(await unread()).getByRole("button", { name: "Reintentar" });
+	expect(buttonsOf(await unread())).toEqual(["Reintentar"]);
+	expect(
+		within(await unread()).getByText("El disco falló al leerla."),
+	).toBeTruthy();
+	expect(screen.queryByText("No se puede abrir")).toBeNull();
 
-	// The disk still fails: the row stays as it was.
-	const retry = within(unread).getByRole("button", { name: "Reintentar" });
-	await user.click(retry);
-	await waitFor(() => expect(library.list).toHaveBeenCalledTimes(2));
-	await waitFor(() =>
-		expect(retry.getAttribute("aria-disabled")).not.toBe("true"),
+	// The disk still fails: it cannot be pressed meanwhile, and stays after.
+	const answer = library.list.getMockImplementation();
+	let release = () => {};
+	library.list.mockImplementationOnce(
+		() =>
+			new Promise((resolve) => {
+				release = () => resolve(answer?.() as never);
+			}),
 	);
-	expect(within(unread).getByText("El disco falló al leerla.")).toBeTruthy();
-	expect(buttons()).toEqual(["Reintentar"]);
+	await user.click(await retry());
+	await waitFor(async () =>
+		expect((await retry()).getAttribute("aria-disabled")).toBe("true"),
+	);
+	expect(document.activeElement).toBe(await retry());
+	release();
+	await waitFor(async () =>
+		expect((await retry()).getAttribute("aria-disabled")).not.toBe("true"),
+	);
+	expect(library.list).toHaveBeenCalledTimes(2);
+	expect(document.activeElement).toBe(await retry());
+	expect(buttonsOf(await unread())).toEqual(["Reintentar"]);
+	expect(
+		within(await unread()).getByText("El disco falló al leerla."),
+	).toBeTruthy();
 });
 
-test("L7: Reintentar brings back the row of a career the disk reads again", async () => {
-	const [id] = careers.create({ name: "Forge 2026" });
+test("L7: Reintentar brings back the row of a career the disk reads again, with the focus", async () => {
+	const [id] = careers.create({ name: "Forge 2026" }, { name: "Otra" });
 	const disk = careers.unreadable(id as string);
 	try {
 		const { user } = await openLoad();
-		const retry = within(await row("No se ha podido leer")).getByRole(
-			"button",
-			{ name: "Reintentar" },
-		);
+		const unread = await row("No se ha podido leer");
+		expect(document.activeElement).toBe(document.body);
 		disk.mockRestore();
-		await user.click(retry);
+		await user.click(
+			within(unread).getByRole("button", { name: "Reintentar" }),
+		);
 	} finally {
 		disk.mockRestore();
 	}
 	const forge = await row("Forge 2026");
-	expect(
-		within(forge)
-			.getAllByRole("button")
-			.map((button) => button.textContent),
-	).toEqual(["Abrir", "Copias", "Exportar", "Borrar"]);
+	expect(buttonsOf(forge)).toEqual(["Abrir", "Copias", "Exportar", "Borrar"]);
 	expect(screen.queryByText("No se ha podido leer")).toBeNull();
+	await waitFor(() => expect(document.activeElement).toBe(forge));
+	expect(screen.getByRole("status").textContent).toBe(
+		"Forge 2026 ya se puede leer.",
+	);
 });
 
 test("L7: the row of a career the disk could not read speaks English too", async () => {
@@ -212,17 +232,36 @@ test("L7: the row of a career the disk could not read speaks English too", async
 	expect(within(unread).getByRole("button", { name: "Retry" })).toBeTruthy();
 });
 
-test("X1: exporting a career the disk stopped reading says why in its row", async () => {
+test("X1: exporting a career the disk stopped reading leaves only its reason and Reintentar", async () => {
 	const [id] = careers.create({ name: "Forge 2026" });
 	const { user, dialogs } = await openLoad();
 	dialogs.save = outside("forge.rlcareer");
 	const forge = await row("Forge 2026");
 	using _ = careers.unreadable(id as string);
 	await user.click(within(forge).getByRole("button", { name: "Exportar" }));
-	expect((await within(forge).findByRole("alert")).textContent).toBe(
-		"No se ha podido leer la carrera. El disco falló al leerla.",
+	const unread = await row("No se ha podido leer");
+	expect(buttonsOf(unread)).toEqual(["Reintentar"]);
+	expect(within(unread).getByText("El disco falló al leerla.")).toBeTruthy();
+	expect(screen.queryByRole("listitem", { name: "Forge 2026" })).toBeNull();
+	await waitFor(() => expect(document.activeElement).toBe(unread));
+	expect(screen.getByRole("status").textContent).toBe(
+		"No se ha podido leer. El disco falló al leerla.",
 	);
 	expect(existsSync(dialogs.save)).toBe(false);
+});
+
+test("X1: exporting a career that is damaged since the list was read says so in its row", async () => {
+	const [id] = careers.create({ name: "Forge 2026" });
+	const { user, dialogs } = await openLoad();
+	dialogs.save = outside("forge.rlcareer");
+	const forge = await row("Forge 2026");
+	careers.damaged(id as string);
+	await user.click(within(forge).getByRole("button", { name: "Exportar" }));
+	const damaged = await row("Carrera dañada");
+	expect((await within(damaged).findByRole("alert")).textContent).toBe(
+		"Esta carrera está dañada y no se puede abrir.",
+	);
+	expect(buttonsOf(damaged)).toEqual(["Exportar", "Borrar"]);
 });
 
 test("L3: Abrir loads the career and goes to its home", async () => {
