@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hecho #1614. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -232,15 +232,15 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | 1 | [#1614](https://github.com/nbfrodri/riftlegends/issues/1614) `feat(contracts)`: decision factors and player personalities | C1, C2 |
 | 2 | [#1615](https://github.com/nbfrodri/riftlegends/issues/1615) `data`: estimated personalities of real players | C3, C4 |
 | 3 | [#1616](https://github.com/nbfrodri/riftlegends/issues/1616) `feat(core)`: player decision with its breakdown | P1–P7 |
-| 4 | [#1617](https://github.com/nbfrodri/riftlegends/issues/1617) `feat(career)`: offers, negotiation and buyouts | N1–N6 (tras el plan 30, paso 4) |
+| 4 | [#1617](https://github.com/nbfrodri/riftlegends/issues/1617) `feat(career)`: offers, negotiation and buyouts | N1–N6 (tras 3, 9, #1609, #1611, #1612, #1613 y #1675) |
 | 5 | [#1618](https://github.com/nbfrodri/riftlegends/issues/1618) `feat(career)`: player requests, contract end and free agency | R1–R5 |
 | 6 | [#1619](https://github.com/nbfrodri/riftlegends/issues/1619) `feat(core)`: AI clubs trade in each window | M1–M3 |
-| 7 | [#1620](https://github.com/nbfrodri/riftlegends/issues/1620) `feat(desktop)`: answer breakdown, received offers and requests | U1–U4 |
-| 8 | [#1624](https://github.com/nbfrodri/riftlegends/issues/1624) `test(calibration)`: transfer bands over 10 seasons | M4 |
+| 7 | [#1620](https://github.com/nbfrodri/riftlegends/issues/1620) `feat(desktop)`: answer breakdown, received offers and requests | U1–U4 (tras 4, 5 y #1885) |
+| 8 | [#1624](https://github.com/nbfrodri/riftlegends/issues/1624) `test(calibration)`: transfer bands over 10 seasons | M4 (tras 6, 11 y #1623; se repite tras #1693) |
 | 9 | [#1740](https://github.com/nbfrodri/riftlegends/issues/1740) `feat(core)`: transfer windows from league formats | W1–W3 (tras #1608, #1609) |
-| 10 | [#1741](https://github.com/nbfrodri/riftlegends/issues/1741) `feat(career)`: offseason before January and market days in Continuar | W6, W7 (tras 9, #1693 y #1618) |
+| 10 | [#1741](https://github.com/nbfrodri/riftlegends/issues/1741) `feat(career)`: offseason before January and market days in Continuar | W6, W7 (tras 9, #1618 y #1432; #1693 se inserta después) |
 | 11 | [#1742](https://github.com/nbfrodri/riftlegends/issues/1742) `feat(core)`: AI market rounds and minimum roster at window close | W4, W5 (tras 6, 9 y 10) |
-| 12 | [#1743](https://github.com/nbfrodri/riftlegends/issues/1743) `feat(desktop)`: market and last-day stops in Continuar | Paradas P8 y P9 (tras 7, 10 y 11) |
+| 12 | [#1743](https://github.com/nbfrodri/riftlegends/issues/1743) `feat(desktop)`: market and last-day stops in Continuar | Paradas P8 y P9 (tras 7, 10, 11 y #1886) |
 
 **Hecho en #1614.** Factores y catálogo `PLAYER_PERSONALITIES` en contratos. Los jugadores ficticios reciben la suya por semilla (ámbito 17) y entra en `CONTENT_VERSION`; los reales, «balanced» hasta #1615. Esquema v17 (carrera congelada `schema-v16.sql`): una copia del contenido sin personalidades se lee como «balanced» y el fichero solo sube de esquema.
 
@@ -259,7 +259,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - [Plan 14](14-carrera.md): «Continuar» para en las ofertas por tus jugadores, en las peticiones con plazo y en la parada «Mercado» del [calendario de las ventanas](#calendario-de-las-ventanas); llega a los días de mercado sin series.
 - [Plan 30](30-finanzas.md): `rosterLockDays` se suma a las reglas de cada liga (C2).
 - Plan 21 (moral, Fase 7): leerá la presión y las peticiones rechazadas.
-- Ampliación [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (G5, G7, #1777): «trato recibido» de `loyalty` es la confianza del jugador en su manager, y una oferta de un manager en quien confía suma «Conoce al manager».
+- Ampliación [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (G5, G7, #1777): «trato recibido» de `loyalty` es la confianza del jugador en su manager, y una oferta de un manager en quien confía «Buena» o más suma la línea «Conoce al manager» dentro de `loyalty`. Es el único efecto: no hay factor por temporadas juntos (decisión del 22-12).
 
 ## 7. Decisiones del usuario (16-12-2026)
 

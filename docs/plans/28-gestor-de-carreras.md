@@ -45,6 +45,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | L4 | «Continuar» del menú abre la última carrera abierta que se pueda abrir | Ninguna se puede abrir: «Continuar» no aparece |
 | L5 | Una segunda instancia de la app no arranca: enfoca la ventana abierta (`requestSingleInstanceLock`) | Fichero bloqueado por otro proceso: `career-busy` y no se escribe nada |
 | L6 | `PRAGMA quick_check` al abrir; si falla, `career-damaged` y la fila lo dice | Fichero truncado; fichero de otra app con una tabla `meta` |
+| L7 | Si el disco falla al leer una carrera, la lista le da un estado propio, «No se ha podido leer», con el motivo del disco y «Reintentar»; nunca `damaged`. Sin «Borrar» ni «Restaurar» hasta que se pueda leer (#1866, pendiente; decisión del 22-12) | `SQLITE_IOERR` al leer `meta`: los ficheros no cambian y exportar responde con el motivo del disco. «Reintentar» con el disco ya bien: la fila recupera su estado |
 
 ### Nueva carrera
 
@@ -172,7 +173,7 @@ Un dato de `meta`. Sin efecto en la simulación. En la Fase 5 solo oculta y rech
 | Pantalla | Contenido |
 | --- | --- |
 | Nueva carrera | Paso 1: selector de equipo del plan 14 y «Siguiente». Paso 2 «Ajustes de la carrera» (§6): equipo, nombre, Ironman y Despido y cambios de club con su línea, «Volver» y «Empezar» |
-| Cargar | Lista de carreras (L2), «Importar» arriba; «Copias» abre un diálogo con las copias y «Restaurar» |
+| Cargar | Lista de carreras (L2 y L7), «Importar» arriba; «Copias» abre un diálogo con las copias y «Restaurar» |
 
 Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los avisos de error son texto en la fila o un diálogo, nunca insignias.
 

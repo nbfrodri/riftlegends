@@ -2,7 +2,7 @@ import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
-import { reviewAiBoards } from "./ai-boards";
+import { type AiBoard, reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import {
 	careerCore,
@@ -329,6 +329,88 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		expect(drawn.some((count) => count > 0)).toBe(true);
 	});
 
+	it("offers and hires the same whatever the order of the teams (plan 52, D1)", () => {
+		const { game } = finishedCareer("winning");
+		const session = game.session();
+		const club = career(game);
+		const { season } = club.season;
+		if (!season) throw new Error("no season");
+		const saved = [...season.graph.teams];
+		// Two vacant clubs, so the draw decides which can hire.
+		const managers = club.managers.map((manager, n) =>
+			n < 2 ? { ...manager, team: null } : manager,
+		);
+		// The best reputation, so every club can draw an offer.
+		const best = { level: 10000, placement: 1, teams: 10, titles: [10000] };
+		const records = [2024, 2025].map((season) => ({ season, ...best }));
+		const opened = (seed: number, teams: typeof saved) => {
+			const graph = { ...season.graph, teams: new Map(teams) };
+			const closed = { ...season, seed, graph };
+			game.restore({
+				...session,
+				state: {
+					...session.state,
+					career: {
+						...club,
+						managers,
+						records,
+						season: { ...club.season, season: closed },
+					},
+				},
+			});
+			return game
+				.send("career.nextSeason", {})
+				.filter(({ type }) => /^career\.(offer|manager)/.test(type))
+				.map(({ position: _, ...fact }) => fact);
+		};
+		const seeds = Array.from({ length: 10 }, (_, seed) => seed);
+		const inOrder = seeds.map((seed) => opened(seed, saved));
+		expect(inOrder.flat().length).toBeGreaterThan(0);
+		expect(seeds.map((seed) => opened(seed, [...saved].reverse()))).toEqual(
+			inOrder,
+		);
+	});
+
+	it("hires before it retires the managers of a third preseason (plan 52, H4)", () => {
+		const { game } = finishedCareer("winning");
+		const session = game.session();
+		const club = career(game);
+		const [first] = club.managers;
+		if (!first) throw new Error("no manager");
+		// Without a club since 2024: 2025, 2026 and now 2027. With no offers
+		// (D2), the vacant club hires at once.
+		const idle = (n: number, placement: number) => ({
+			...first,
+			id: `manager-${n}`,
+			nick: `idle${n}`,
+			team: null,
+			since: 2020,
+			records: [
+				{ season: 2023, level: 10000, placement, teams: 10, titles: [] },
+			],
+		});
+		const managers = [...club.managers.slice(1), idle(40, 1), idle(41, 2)];
+		game.restore({
+			...session,
+			state: {
+				...session.state,
+				career: { ...club, managers, sacking: false },
+			},
+		});
+		const facts = game.send("career.nextSeason", {});
+		expect(
+			facts
+				.filter(({ type }) => type.startsWith("career.manager"))
+				.map(({ type, manager, team }) => ({ type, manager, team })),
+		).toEqual([
+			{ type: "career.managerHired", manager: "manager-40", team: first.team },
+			{ type: "career.managerLeft", manager: "manager-41", team: undefined },
+		]);
+		const left = career(game).managers.map(({ id }) => id);
+		expect(left).toContain("manager-40");
+		expect(left).not.toContain("manager-41");
+	});
+
 	it("draws none with the sacking option off (D2)", () => {
 		const game = careerCore({ fictional: contents.fictional });
 		game.send("career.create", { ...start, sacking: false });
@@ -337,25 +419,6 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		expect(next.some(({ type }) => type.startsWith("career.offer"))).toBe(
 			false,
 		);
-	});
-
-	it("keeps every manager and makes no offers through five losing years with sacking off (D3)", () => {
-		const game = careerCore({ fictional: contents.losing });
-		game.send("career.create", { ...start, team: "shoal", sacking: false });
-		const teams = career(game).managers.map(({ team }) => team);
-		for (let year = 0; year < 5; year++) {
-			const facts = playToTheEnd(game, "shoal");
-			expect(
-				career(game).aiBoards.get("forge")?.current.objectives,
-			).toMatchObject([{ met: false }]);
-			facts.push(...game.send("career.nextSeason", {}));
-			expect(
-				facts.filter(({ type }) =>
-					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),
-				),
-			).toEqual([]);
-			expect(career(game).managers.map(({ team }) => team)).toEqual(teams);
-		}
 	});
 
 	it("lapses the closed season's offers that are still open", () => {
@@ -380,6 +443,54 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 			false,
 		);
 	});
+});
+
+describe("five losing years with sacking off (plan 52, D3)", () => {
+	interface Year {
+		readonly session: ReturnType<ReturnType<typeof careerCore>["session"]>;
+		readonly forge: AiBoard | undefined;
+		readonly facts: readonly Fact[];
+	}
+	const years: Year[] = [];
+
+	/** The career after `count` years: each is played once and goes on from the last. */
+	function afterYears(count: number) {
+		const game = careerCore({ fictional: contents.losing });
+		const last = years.at(-1);
+		if (last) game.restore(last.session);
+		else {
+			game.send("career.create", { ...start, team: "shoal", sacking: false });
+		}
+		while (years.length < count) {
+			const facts = playToTheEnd(game, "shoal");
+			const forge = career(game).aiBoards.get("forge");
+			facts.push(...game.send("career.nextSeason", {}));
+			years.push({ session: game.session(), forge, facts });
+		}
+		return years[count - 1] as Year;
+	}
+
+	it.each([1, 2, 3, 4, 5])(
+		"keeps every manager and makes no offers in year %i",
+		(count) => {
+			const { session, forge, facts } = afterYears(count);
+			expect(forge?.current).toMatchObject({
+				season: 2025 + count,
+				objectives: [{ met: false }],
+			});
+			expect(
+				facts.filter(({ type }) =>
+					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),
+				),
+			).toEqual([]);
+			// The clubs of the managers when the career was created.
+			expect(session.state.career?.managers.map(({ team }) => team)).toEqual([
+				"breakwater",
+				"forge",
+				"sunspoke",
+			]);
+		},
+	);
 });
 
 describe("the board at each split (plan 14 §6, plan 52)", () => {

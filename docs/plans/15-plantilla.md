@@ -1,6 +1,6 @@
 # Plan 15: Plantilla
 
-- **Estado:** aprobado por el usuario (21-12-2026). Sin decisiones propias: usa D1 y D4–D6 de la [ampliación del Mercado](17-mercado.md#7-decisiones-del-usuario-21-12-2026).
+- **Estado:** aprobado por el usuario (21-12-2026). Hecho #1889; sigue #1890. Sin decisiones propias: usa D1 y D4–D6 de la [ampliación del Mercado](17-mercado.md#7-decisiones-del-usuario-21-12-2026).
 - **Fase:** 6. Ocupa el número 15, que el índice reservaba a «Pantallas densas y navegación por teclado» sin fichero, y que el plan 21 y #1453 ya citan como el de Plantilla. Las demás pantallas densas de esa fila están hechas en sus planes.
 - **Depende de:** carrera ([plan 14](14-carrera.md)), roles y alineación ([plan 50](50-roles-del-jugador.md)), contratos ([plan 30](30-finanzas.md)) y Mercado ([ampliación del plan 17](17-mercado.md)).
 - **Bloquea:** [#1706](https://github.com/nbfrodri/riftlegends/issues/1706), [#1453](https://github.com/nbfrodri/riftlegends/issues/1453), [#1655](https://github.com/nbfrodri/riftlegends/issues/1655) y [#1780](https://github.com/nbfrodri/riftlegends/issues/1780).

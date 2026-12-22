@@ -48,6 +48,7 @@ test("region keeps world places and the managed team highlighted", async () => {
 			mine="Team 5"
 			teamName={teamName}
 			where={() => ""}
+			onOpen={() => {}}
 		/>,
 	);
 	expect(
@@ -111,6 +112,7 @@ test("the full table keeps a fixed order and announces point changes in English"
 			mine={null}
 			teamName={teamName}
 			where={() => ""}
+			onOpen={() => {}}
 		/>,
 		"en-US",
 	);

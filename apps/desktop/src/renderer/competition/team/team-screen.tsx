@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../shared/bridge";
 import { LeagueLogo } from "../../assets/league-logo";
+import { useCareerSession } from "../../careers/career-session";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { useStaffCard } from "../../database/staff-dialog";
 import { StaffPosts } from "../../database/team-list";
@@ -14,6 +15,7 @@ import { TeamCrest } from "../../draft/team-crest";
 import { useActiveSeason } from "../active-season";
 import { useContentDatabase, useSeasonOverview } from "../season";
 import { TeamChampions } from "./team-champions";
+import { TeamRanking } from "./team-ranking";
 import { TeamRoster } from "./team-roster";
 import { TeamSeriesList } from "./team-series";
 import { TeamSummary } from "./team-summary";
@@ -25,6 +27,8 @@ import { type TeamProfile, whereText } from "./team-text";
 
 const page =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] overflow-y-auto px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
+
+type View = "roster" | "staff" | "ranking";
 
 const seasonFact = (fact: CoreFact) => fact.type.startsWith("competition.");
 
@@ -46,7 +50,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { routes } = useActiveSeason();
-	const [view, setView] = useState<"roster" | "staff">("roster");
+	const [view, setView] = useState<View>("roster");
 	const overview = useSeasonOverview(sessionId);
 	const profile = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "team.profile", sessionId, params: { team } },
@@ -63,6 +67,15 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	if (!profile.data || year === undefined) return null;
 	const data = profile.data;
 	const played = data.series.length > 0;
+	const where = (series: { competition: string; stage: string }) =>
+		whereText(t, overview.data, series);
+	if (view === "ranking")
+		return (
+			<>
+				<Header profile={data} view={view} setView={setView} />
+				<TeamRanking sessionId={sessionId} team={team} where={where} />
+			</>
+		);
 	return (
 		<>
 			<Header profile={data} view={view} setView={setView} />
@@ -86,7 +99,7 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 					<TeamSeriesList
 						series={data.series}
 						year={year}
-						where={(series) => whereText(t, overview.data, series)}
+						where={where}
 						onOpen={(series) =>
 							void navigate({
 								to: routes.series,
@@ -125,10 +138,11 @@ function Header({
 	setView,
 }: {
 	profile: TeamProfile;
-	view: "roster" | "staff";
-	setView: (view: "roster" | "staff") => void;
+	view: View;
+	setView: (view: View) => void;
 }) {
 	const { t } = useTranslation();
+	const inCareer = useCareerSession() !== null;
 	const { team } = profile;
 	return (
 		<header className="flex items-start justify-between gap-3">
@@ -165,6 +179,10 @@ function Header({
 				options={[
 					{ value: "roster", label: t("competition.team.roster") },
 					{ value: "staff", label: t("database.tab.staff") },
+					// Only a career keeps a world ranking (plan 51).
+					...(inCareer
+						? [{ value: "ranking" as const, label: t("shell.nav.ranking") }]
+						: []),
 				]}
 			/>
 			<Back />
