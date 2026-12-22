@@ -51,6 +51,16 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		expect(baronChance(minute(at, 1), second)).toBe(later[span]);
 	});
 
+	it("while the winner of a fight presses its numbers, only that window takes it", () => {
+		const until = gameSecond(28, 40);
+		const state: MatchState = {
+			...minute(28),
+			window: { side: "blue", at: until - 20, until, lead: 1, started: false },
+		};
+		expect(baronChance(state, until - 1)).toBe(0);
+		expect(baronChance(state, until)).toBe(rules.plays.baron.first[1]);
+	});
+
 	it("a minute it is up only in part has its part of the chance", () => {
 		const state = minute(28);
 		const late: MatchState = {
