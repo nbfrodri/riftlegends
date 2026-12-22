@@ -126,7 +126,7 @@ it.each([
 );
 
 // A real season leaves about 140,000 facts: reading them all again for each
-// one takes minutes, so a career of several seasons would not open (#1948).
+// one takes minutes, so a career of several seasons would not open (#1961).
 it("reads where the current season starts once, not once per fact", () => {
 	const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
 	const played = boardCareer(departure);

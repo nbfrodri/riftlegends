@@ -13,6 +13,8 @@ import { z } from "zod";
 import { readMoves } from "./history";
 import {
 	readHeadToHead,
+	readManagerRows,
+	readManagers,
 	readPlayerStats,
 	readProjections,
 	readTrajectoryRows,
@@ -106,6 +108,13 @@ export interface CareerStore {
 	playerStats(players: readonly string[]): Projections["players"];
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	/** Who took and lost each AI club (#1762). */
+	managers(): Projections["managers"];
+	/** The rows the trajectory of an AI manager, now at `team`, is told from. */
+	managerRows(
+		manager: string,
+		team: string | null,
+	): Pick<Projections, "managers" | "placings" | "honours">;
 	rankingStandings(): ReturnType<typeof readRankingStandings>;
 	rankingWeeks(team: string): Projections["rankingWeeks"];
 	rankingSeries(
@@ -414,6 +423,8 @@ export const storeOf = (db: DatabaseSync): CareerStore => ({
 	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 	playerStats: (players) => readPlayerStats(db, players),
 	trajectoryRows: () => readTrajectoryRows(db),
+	managers: () => readManagers(db),
+	managerRows: (manager, team) => readManagerRows(db, manager, team),
 	rankingStandings: () => readRankingStandings(db),
 	rankingWeeks: (team) => readRankingWeeks(db, team),
 	rankingSeries: (team, window) => readRankingSeries(db, team, window),
