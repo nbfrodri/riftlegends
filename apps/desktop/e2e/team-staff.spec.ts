@@ -12,6 +12,7 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 		systemLocale: "en-US",
 		full: "Hanwha Life Esports",
 		none: "Dplus Kia",
+		crowd: "T1",
 		keep: ["Gen.G", "Oh My God"],
 	});
 	try {
@@ -31,6 +32,13 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 						);
 					})
 					.map((el) => el.textContent),
+			);
+		/** How far the window itself scrolls: only what is inside may. */
+		const windowScroll = () =>
+			page.evaluate(
+				() =>
+					document.documentElement.scrollHeight -
+					document.documentElement.clientHeight,
 			);
 		const coaches = main.getByRole("list", { name: "Position coaches" });
 
@@ -78,6 +86,12 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 		await openTeamStaff(page, "Dplus Kia");
 		await expect(main.getByText("This team has no staff")).toBeVisible();
 
+		// More people than posts: the page scrolls, and the window does not.
+		await openTeamStaff(page, "T1");
+		await expect(coaches).toBeAttached();
+		await expect(coaches).not.toBeInViewport();
+		expect(await windowScroll()).toBe(0);
+
 		// On the Database cards, only the list of teams scrolls.
 		await page.getByRole("button", { name: "Database", exact: true }).click();
 		await page.getByRole("radio", { name: "Teams" }).check({ force: true });
@@ -86,13 +100,7 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 				.getByRole("listitem", { name: "Gen.G", exact: true })
 				.getByRole("button", { name: /^Ryu .*Head coach/ }),
 		).toBeVisible();
-		expect(
-			await page.evaluate(
-				() =>
-					document.documentElement.scrollHeight -
-					document.documentElement.clientHeight,
-			),
-		).toBe(0);
+		expect(await windowScroll()).toBe(0);
 	} finally {
 		await app.close();
 	}
