@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { contentSet } from "../draft/index";
 import { defineFacts } from "../facts";
+import { money, signedContract } from "../finance";
 import { metaPatchedFact } from "../meta/patch";
 import { staffId, staffPositions, staffPost } from "../staff";
 import { aiManager } from "./managers";
@@ -18,10 +19,14 @@ import {
 
 // The facts of a career (plan 13, plan 14).
 
-/** A transfer with a null source or destination is a signing or release. */
+/**
+ * A transfer with a null source or destination is a signing or release. The
+ * end of a contract names a `player` or, for the staff, a `staff` (plan 29).
+ */
 export const PLAYER_MOVE_FACTS = [
 	"market.transferred",
 	"contract.expired",
+	"contract.released",
 	"players.retired",
 ] as const;
 
@@ -105,6 +110,19 @@ const factCatalog = defineFacts({
 	 * career's start (plan 29, P8): the user's team too.
 	 */
 	"staff.promoted": { team: teamId, person: staffId, from: staffPost },
+	/**
+	 * `person` joins `to` to hold `post`, from a club that got `fee` for them
+	 * or from none (plan 29, hiring). Who holds each post is only told by
+	 * `staff.assigned` and `staff.promoted`.
+	 */
+	"staff.signed": {
+		person: staffId,
+		from: teamId.nullable(),
+		to: teamId,
+		post: staffPost,
+		fee: money,
+		contract: signedContract,
+	},
 	/** The user turned the sacking option on (plan 14 §6, I6). */
 	"career.sackingEnabled": {},
 	/**
