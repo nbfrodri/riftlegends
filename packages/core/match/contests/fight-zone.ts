@@ -1,6 +1,6 @@
 import { pick, weighted } from "../../rng/helpers";
 import type { Rng } from "../../rng/streams";
-import { MID_GAME } from "./edge";
+import { MID_GAME } from "../phase";
 
 /** Where a fight can be played: the four jungle quadrants and the two pits. */
 const ZONES = [

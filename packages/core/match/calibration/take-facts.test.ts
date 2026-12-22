@@ -48,10 +48,12 @@ describe("objectiveTimes (K35)", () => {
 			event("dragon", 6, 30, "red"),
 			event("dragon", 9, 0, "blue"),
 			event("baron", 21, 15, "blue"),
+			event("baron", 29, 0, "red"),
 		]);
 		expect(times).toEqual({
 			firstDragon: 330,
 			firstBaron: 1215,
+			barons: 2,
 			soul: false,
 			elder: false,
 		});
@@ -61,6 +63,7 @@ describe("objectiveTimes (K35)", () => {
 		expect(objectiveTimes(base, [])).toEqual({
 			firstDragon: null,
 			firstBaron: null,
+			barons: 0,
 			soul: false,
 			elder: false,
 		});

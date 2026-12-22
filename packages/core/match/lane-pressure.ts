@@ -9,7 +9,7 @@ import type { Contest } from "./profile";
 import type { MatchState } from "./state";
 
 // Lane pressure of plan 34 (#907): it turns a won lane into gold and into
-// priority to move before minute 14. It draws nothing.
+// priority to move before 14:00. It draws nothing.
 
 /** Who won the last contest of each lane; nobody before its first. */
 export type LanePriority = Readonly<Record<Lane, Side | null>>;

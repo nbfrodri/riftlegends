@@ -56,7 +56,7 @@ describe("void grubs (#361)", () => {
 				expect(second).toBeLessThan(despawn);
 				expect(e.zone).toBe("baron-pit");
 				for (const side of ["blue", "red"] as const) {
-					expect(e.gold[side]).toBe(rules.economy.grub * count[side]);
+					expect(e.gold[side]).toBe(rules.economy.grub.killer * count[side]);
 				}
 				if (count[other(e.side)] > 0) splits++;
 			}

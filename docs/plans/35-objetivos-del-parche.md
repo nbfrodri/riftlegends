@@ -20,7 +20,7 @@ Los objetivos salen cuando dice el parche que usa el juego (contenido con Data D
 | Entra | Queda fuera |
 | --- | --- |
 | Tiempos, tipos, efectos, alma, anciano, Venganza del dragón, reaparición de inhibidores, contratos, i18n, temporizadores, bandas K35 y K36 | Atakhan: no existe en el parche del juego ([fuentes](#2-reglas-del-parche-con-fuentes)) |
-| Medir en las timelines pro los tiempos de los objetivos (K35) | Oro de los objetivos del parche 26.1: issue aparte, [#893](https://github.com/nbfrodri/riftlegends/issues/893) |
+| Medir en las timelines pro los tiempos de los objetivos (K35) | Oro de los objetivos del parche 26.1: aparte, hecho en [#893](https://github.com/nbfrodri/riftlegends/issues/893) ([plan 08](08-simulacion-de-partida.md#oro-de-los-objetivos-barón-y-reloj-de-las-fases-893-1254-1905)) |
 
 ## Cómo se le explica al jugador
 
@@ -75,6 +75,8 @@ Efectos de cada tipo (página [Dragon Slayer](https://wiki.leagueoflegends.com/e
 | O5b | **Inhibidores:** reaparecen 5 min después del segundo en que cayeron (`inhibitorRespawn`), no al minuto | Inhibidor caído en el segundo 59 |
 | O6 | **J4, sin desplazar tiradas:** el segundo de cada disputa sigue siendo la primera tirada de su flujo; solo se reescala dentro de la ventana válida del minuto, sin tiradas nuevas. Una disputa sin ventana (líneas, peleas, asedios) da el mismo segundo que hoy | Ventana de un solo segundo |
 | O18 | **Dragón sin pelea** (#1197): un dragón vivo se disputa en cada minuto con la probabilidad pro, el primero aparte del resto, la de los segundos que está vivo en ese minuto (#1347); si no, sigue en su foso y nadie tira por él. Las dos probabilidades de `rules.plays.dragon` son las de `timelines.json` | Dragón que reaparece en los últimos 10 s de un minuto |
+| O19 | **Barón con las cuotas pro** (#1254): sin pelea, tras ganar una y con la base rival abierta, `rules.plays.baron` es lo que mide `timelines.json`; mientras el ganador de la última pelea tiene más vivos (60 s como mucho) solo lo toma su ventana | Barón que reaparece a mitad de un minuto |
+| O20 | **Oro del parche 26.1** (#893): lo de quien lo mata va solo a él, lo global a los cinco, y la primera torre de la partida da 300 más a partes iguales | Jungla muerto al caer el objetivo; nadie libre |
 
 ### Tipos y efectos
 
@@ -105,7 +107,7 @@ K1 a K34 como están, **sin ensanchar ninguna banda**; las `test.fails` siguen i
 
 | Banda | Qué mide | Se espera |
 | --- | --- | --- |
-| K35 Tiempos frente al pro | Minuto del primer dragón y del primer barón (P10, P50 y P90), % de partidas con alma y con anciano, en el pool real | P50 a ≤ 1 min del pro; P10 y P90 a ≤ 2 min; porcentajes a ≤ 8 pp. Referencia medida de las timelines de 2026 (issue 5) |
+| K35 Tiempos frente al pro | Minuto del primer dragón y del primer barón (P10, P50 y P90), % de partidas con alma y con anciano, y desde #1254 barones por partida (± 0,15) y partidas con dos o más (± 5 pp), en el pool real | P50 a ≤ 1 min del pro; P10 y P90 a ≤ 2 min; porcentajes a ≤ 8 pp. Referencia medida de las timelines de 2026 (issue 5) |
 | K36 Equilibrio de tipos | 600 partidas por tipo de alma, equipos iguales: tasa de victoria del equipo con alma | Cada tipo a ≤ 6 pp de la media de los seis. Estimada |
 | K12 (regresión) | La aceleración hextech no saca de banda la ventaja de definitivas | Sin ensanchar |
 | Rendimiento | `match.play` antes y después, en la misma máquina | Como mucho +2 % |
@@ -217,7 +219,7 @@ La simulación ya tiene menos almas que el pro, y más Venganza la aleja. Con 20
 | 5b | `sim`: drakes are not always contested the moment they spawn (#1197) | `area:match` | O18, K35 primer dragón y anciano; `SIM_VERSION` | 2, 5 |
 | 6 | `feat(desktop)`: drake type in the pit timer, log and result | `area:ui` | O16, O17; capturas | 3 |
 
-El 5 puede ir en paralelo. Después del plan va el oro de los objetivos (#893). Cada issue actualiza el plan 08 y el registro de decisiones que deje inexactos.
+El 5 puede ir en paralelo. El oro de los objetivos (#893) y el momento del barón (#1254) se hicieron después, en E24. Cada issue actualiza el plan 08 y el registro de decisiones que deje inexactos.
 
 ## 7. Dónde vive cada cosa
 
