@@ -132,6 +132,7 @@ fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 | --- | --- |
 | `limitsLeft` | Lo que queda para fichajes y sueldos y las plazas de plantilla. El margen de sueldos es negativo si el tope bajó (P6) |
 | `reserveOffer` | Envía una oferta. Reserva su traspaso, su sueldo y su plaza hasta que se resuelve ([D3](17-mercado.md#7-decisiones-del-usuario-21-12-2026)); otra ronda sustituye a la anterior |
+| `cancelOffer` | Acaba una oferta sin acuerdo (rechazada, retirada o caducada) y libera solo su reserva |
 | `settleOffer` | Cierra un traspaso, buyout, fichaje o renovación en el club que se queda al jugador |
 | `sellPlayer` | El club que vende: cobra y libera sueldo y plaza al momento (L4) |
 | `releasePlayer` | Rescinde y cobra el sueldo de esta temporada (D5). La ventana y el mínimo de plantilla los comprueba #1883 |

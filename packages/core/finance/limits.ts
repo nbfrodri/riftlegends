@@ -58,9 +58,10 @@ type LimitResult =
 	{ readonly ok: true; readonly club: ClubFinances } | LimitRefusal;
 
 function sum(amounts: readonly number[]) {
-	const total = amounts.reduce((a, b) => a + b, 0);
-	assertSafeInteger(total);
-	return total;
+	return amounts.reduce((total, amount) => {
+		assertSafeInteger(total + amount);
+		return total + amount;
+	}, 0);
 }
 
 function feeOf(offer: MarketOffer) {
@@ -82,13 +83,20 @@ function currentContract(club: ClubFinances, player: string) {
 	return contract;
 }
 
-function withoutPlayer(club: ClubFinances, player: string): ClubFinances {
+/** Ends an offer without a deal: declined, withdrawn or lapsed. */
+export function cancelOffer(club: ClubFinances, player: string): ClubFinances {
 	return {
 		...club,
+		pending: club.pending.filter((offer) => offer.contract.player !== player),
+	};
+}
+
+function withoutPlayer(club: ClubFinances, player: string): ClubFinances {
+	return {
+		...cancelOffer(club, player),
 		contracts: club.contracts.filter(
 			(contract) => !("player" in contract && contract.player === player),
 		),
-		pending: club.pending.filter((offer) => offer.contract.player !== player),
 	};
 }
 
@@ -150,9 +158,9 @@ function refusal(club: ClubFinances, offer: MarketOffer): LimitRefusal | null {
 	const left = limitsLeft(withoutPlayer(club, offer.contract.player));
 	const league = leagueRefusal(club.rules, salary, left.rosterSpots);
 	if (league) return league;
-	const overBudget = feeOf(offer) - left.transfers;
+	const overBudget = sum([feeOf(offer), -left.transfers]);
 	if (overBudget > 0) return { ok: false, code: "over-budget", by: overBudget };
-	const overCap = salary - left.wages;
+	const overCap = sum([salary, -left.wages]);
 	if (overCap > 0) return { ok: false, code: "over-wage-cap", by: overCap };
 	return null;
 }
@@ -164,9 +172,8 @@ export function reserveOffer(
 ): LimitResult {
 	const refused = refusal(club, offer);
 	if (refused) return refused;
-	const { player } = offer.contract;
-	const others = club.pending.filter((o) => o.contract.player !== player);
-	return { ok: true, club: { ...club, pending: [...others, offer] } };
+	const others = cancelOffer(club, offer.contract.player);
+	return { ok: true, club: { ...others, pending: [...others.pending, offer] } };
 }
 
 /** Closes a deal for the club that gets or keeps the player. */
@@ -211,7 +218,7 @@ export function sellPlayer(
 /** Costs this season's wage from the transfer budget (plan 17, D5). */
 export function releasePlayer(club: ClubFinances, player: string): LimitResult {
 	const { salary } = currentContract(club, player);
-	const over = salary - limitsLeft(club).transfers;
+	const over = sum([salary, -limitsLeft(club).transfers]);
 	if (over > 0) return { ok: false, code: "over-budget", by: over };
 	const move = { kind: "release", amount: salary } as const;
 	return { ok: true, club: removePlayer(club, player, move) };
