@@ -44,7 +44,7 @@ const INHIBITOR_PERCENT = 250;
 const NEXUS_PERCENT = 2;
 const NEXUS_RAMP = 6;
 const NEXUS_RAMP_FROM = 30;
-const BUFF_TAKE = { herald: 2500, baron: 4000, elder: 5000 } as const;
+const BUFF_TAKE = { herald: 2500, baron: 9000, elder: 5000 } as const;
 const [FOLLOWED = 0, ALONE = 1] = towers.baseTurretChain.alone;
 /**
  * Chance, per 10,000, that a push that takes a base turret goes on to its
