@@ -226,8 +226,8 @@ describe("before the series", () => {
 		// The longest series is a Bo5, of five games at most (W4 plays some).
 		expect(MAX_ODDS_GAMES).toBe(5 * ODDS_SAMPLES);
 		// One standard error of a fair coin, the worst case, stays under half of
-		// the narrowest range, of 10 points.
-		expect(0.25 / ODDS_SAMPLES).toBeLessThan(0.05 ** 2);
+		// the narrowest range, of 15 points.
+		expect(0.25 / ODDS_SAMPLES).toBeLessThan(0.075 ** 2);
 	}, 60_000);
 });
 

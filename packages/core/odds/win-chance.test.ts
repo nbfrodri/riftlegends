@@ -5,6 +5,7 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { idiv } from "../math/int";
 import { bestAnalyst } from "../staff/analyst";
 import { aiPositions, emptyPositions } from "../staff/positions";
 import { ODDS_SAMPLES } from "./seeds";
@@ -116,7 +117,9 @@ describe("with an analyst", () => {
 			const { low } = rangeOf(final(60, { series: `lck/regular/w${i}` }), 50);
 			lows.set(low, (lows.get(low) ?? 0) + 1);
 		}
-		expect([...lows.keys()].sort((a, b) => a - b)).toEqual([30, 35, 40, 45, 50]);
+		expect([...lows.keys()].sort((a, b) => a - b)).toEqual([
+			30, 35, 40, 45, 50,
+		]);
 	});
 
 	test("R3: the shift of a series tells nothing of the next one's", () => {
@@ -182,7 +185,7 @@ describe("while the estimate runs (P4)", () => {
 			fc.property(series, rating, (series, quality) => {
 				let last = 100;
 				for (let samples = 1; samples <= ODDS_SAMPLES; samples++) {
-					const won = Math.floor(samples / 2);
+					const won = idiv(samples, 2);
 					const width = widthOf(final(won, { series, samples }), quality);
 					expect(width).toBeLessThanOrEqual(last);
 					last = width;
