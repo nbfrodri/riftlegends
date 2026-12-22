@@ -20,7 +20,8 @@ import { Fact, formatGameDate, formatMoment } from "./fact";
 // «Copias» (plan 28, B4 and B5): the copies of a career it may restore, each
 // with its game date and when it was saved. «Restaurar» asks first and says
 // whether it can be undone, once the host has read the career (#1948); the
-// career then goes back to the copy. Until the host answers, nothing else in the dialog acts and it stays open (#1830).
+// career then goes back to the copy. While it is restored nothing else in the
+// dialog acts and it stays open (#1830).
 
 /** What each safety copy is; every other copy is a monthly one. */
 const kinds: Record<
