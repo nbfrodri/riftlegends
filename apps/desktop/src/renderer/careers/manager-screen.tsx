@@ -5,7 +5,7 @@ import { useSeasonOverview, useTeamNames } from "../competition/season";
 import { CoreErrorMessage } from "../core";
 import { CountryFlag } from "../draft/country-flag";
 import { useCareerSession } from "./career-session";
-import { ManagerProfile, useManager } from "./club-manager";
+import { useManager } from "./club-manager";
 import { box, Panel } from "./panel";
 import { ReputationPanel } from "./reputation-panel";
 import {
@@ -69,9 +69,9 @@ function ManagerTrajectory({ session, id }: { session: number; id: string }) {
 					}
 				>
 					<Panel title={t("career.manager.profile")}>
-						<div className={cn(box, "text-[14px] leading-tight")}>
-							<ManagerProfile profile={known.profile} />
-						</div>
+						<p className={cn(box, "font-semibold")}>
+							{t(`career.manager.profile.${known.profile}`)}
+						</p>
 					</Panel>
 					<ReputationPanel reputation={known.reputation} own={false} />
 				</TrajectoryPage>

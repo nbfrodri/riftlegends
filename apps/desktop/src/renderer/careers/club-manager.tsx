@@ -1,8 +1,4 @@
-import {
-	type CareerManager,
-	CONTRACT_VERSION,
-	type QueryViews,
-} from "@rift-legends/contracts";
+import { type CareerManager, CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -13,8 +9,8 @@ import { Fact } from "./fact";
 import { useOffers } from "./offers";
 
 // Who manages a club (plan 52, V1; #1762), on its page in a career: the user
-// or a manager of the AI, whose profile says how they run it, with the way to
-// their trajectory.
+// or a manager of the AI with the name of their profile, and the way to their
+// trajectory.
 
 type Asked = { team: string } | { manager: string };
 
@@ -88,12 +84,13 @@ function Known({ manager }: { manager: CareerManager }) {
 					</>
 				)}
 			</Name>
-			{manager.kind === "ai" && (
-				<div className="min-w-0 flex-1 text-[14px] leading-tight">
-					<ManagerProfile profile={manager.profile} />
-				</div>
-			)}
 			<dl className="flex shrink-0 gap-x-[clamp(20px,2.6vw,44px)] text-[14px]">
+				{manager.kind === "ai" && (
+					<Fact
+						name={t("career.manager.profile")}
+						value={t(`career.manager.profile.${manager.profile}`)}
+					/>
+				)}
 				<Fact
 					name={t("career.manager.reputation")}
 					value={new Intl.NumberFormat(i18n.language, {
@@ -113,37 +110,19 @@ function Known({ manager }: { manager: CareerManager }) {
 	);
 }
 
-/** The word of a profile over the sentence that says what it does. */
-export function ManagerProfile({
-	profile,
-}: {
-	profile: Extract<
-		NonNullable<QueryViews["career.manager"]>,
-		{ kind: "ai" }
-	>["profile"];
-}) {
-	const { t } = useTranslation();
-	return (
-		<>
-			<p className="font-semibold">{t(`career.manager.profile.${profile}`)}</p>
-			<p className="mt-0.5 text-muted">
-				{t(`career.manager.profile.${profile}.about`)}
-			</p>
-		</>
-	);
-}
-
 function Vacant({ sessionId, team }: { sessionId: number; team: string }) {
 	const { t } = useTranslation();
-	const offered = useOffers(sessionId).data?.some(
-		(offer) => offer.team === team,
-	);
+	const offers = useOffers(sessionId).data;
+	const offered = offers?.some((offer) => offer.team === team);
 	return (
 		<>
 			<Name>{t("career.manager.none")}</Name>
-			<p className="text-[14px] text-muted">
-				{t(offered ? "career.manager.awaitsYou" : "career.manager.searching")}
-			</p>
+			{/* Until the offers arrive, it may be waiting for the user. */}
+			{offers && (
+				<p className="text-[14px] text-muted">
+					{t(offered ? "career.manager.awaitsYou" : "career.manager.searching")}
+				</p>
+			)}
 		</>
 	);
 }

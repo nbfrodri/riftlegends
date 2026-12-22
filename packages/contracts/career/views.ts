@@ -188,8 +188,6 @@ export const careerViews = {
 			team: teamId,
 			/** A club the user has managed. */
 			former: z.boolean(),
-			/** The season day of its last change. */
-			day: count,
 			sacked: managerName.nullable(),
 			/** `null` while the club has no manager. */
 			hired: managerName.nullable(),
