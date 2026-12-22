@@ -1,7 +1,8 @@
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { checkSavedCareer } from "@rift-legends/contracts";
 import { parseCareer, readCareer } from "@rift-legends/core";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
 	boardCareer,
 	departure,
@@ -123,3 +124,23 @@ it.each([
 		expect(reopened?.aiBoards).toEqual(state.career?.aiBoards);
 	},
 );
+
+// A real season leaves about 140,000 facts: reading them all again for each
+// one takes minutes, so a career of several seasons would not open (#1961).
+it("reads where the current season starts once, not once per fact", () => {
+	const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+	const played = boardCareer(departure);
+	reopen(played, played.facts);
+	const sql = prepare.mock.calls
+		.map(([text]) => text)
+		.find((text) => text.includes("boundary"));
+	prepare.mockRestore();
+	if (!sql) throw new Error("The career rebuilt no board");
+	const store = new DatabaseSync(join(dir(), "board.sqlite"));
+	const plan = store
+		.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+		.all()
+		.map(({ detail }) => detail);
+	store.close();
+	expect(plan).toContain("MATERIALIZE boundary");
+});
