@@ -19,8 +19,59 @@ export interface ConversionWindow {
 	readonly started: boolean;
 }
 
+/** Deaths separated by at most this many seconds form one fight, as in the pro data (K20). */
+export const FIGHT_GAP = 15;
+/** Seconds after a fight's last death in which its winner converts it, as in the pro data (K20). */
+export const CONVERSION_TIME = 60;
+
 const upAt = (players: SidePlayers, second: number) =>
 	ROLES.filter((role) => players[role].respawnAt <= second).length;
+
+/** Players `side` has up over its rival at `second`. */
+export const leadAt = (
+	players: Record<Side, SidePlayers>,
+	side: Side,
+	second: number,
+) =>
+	upAt(players[side], second) -
+	upAt(players[side === "blue" ? "red" : "blue"], second);
+
+/** The fights of the players' last deaths, in order: when each ends and red's deaths over blue's. */
+function lastFights(players: Record<Side, SidePlayers>) {
+	const deaths = (["blue", "red"] as const)
+		.flatMap((side) =>
+			ROLES.map((role) => ({ side, at: players[side][role].diedAt })),
+		)
+		.filter(({ at }) => at > 0)
+		.sort((a, b) => a.at - b.at);
+	const fights: { last: number; balance: number }[] = [];
+	for (const { side, at } of deaths) {
+		const own = side === "red" ? 1 : -1;
+		const current = fights.at(-1);
+		if (current && at - current.last <= FIGHT_GAP) {
+			current.last = at;
+			current.balance += own;
+		} else fights.push({ last: at, balance: own });
+	}
+	return fights;
+}
+
+/**
+ * Whether the winner of the last fight has more players up at `second`, for
+ * the minute after it at most (#1254). A fight is any run of deaths, won by the
+ * side that lost fewer, as in the pro data: `timeline-barons.ts` leaves the
+ * same seconds out. Each player's last death is enough to tell it.
+ */
+export function pressesNumbers(
+	players: Record<Side, SidePlayers>,
+	second: number,
+): boolean {
+	const fight = lastFights(players)
+		.filter(({ last, balance }) => last < second && balance !== 0)
+		.at(-1);
+	if (!fight || second > fight.last + CONVERSION_TIME) return false;
+	return leadAt(players, fight.balance > 0 ? "blue" : "red", second) > 0;
+}
 
 /** Second of the game of a fight's last kill, or of the fight with none. */
 export const fightEnd = (event: MatchEvent) =>
@@ -41,7 +92,7 @@ export function openWindow(
 	const at = fightEnd(event) + delay;
 	const winner = players[event.side];
 	const loser = players[event.side === "blue" ? "red" : "blue"];
-	const lead = upAt(winner, at) - upAt(loser, at);
+	const lead = leadAt(players, event.side, at);
 	if (lead <= 0) return null;
 	const returns = ROLES.flatMap((role) => [
 		winner[role].respawnAt,

@@ -1,8 +1,9 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import { edge, MID_GAME } from "../contests/edge";
+import { edge } from "../contests/edge";
 import { fightChance } from "../contests/fights";
 import { pitChance } from "../contests/objectives";
 import { MATCH_CONTESTS, playMinute } from "../loop";
+import { phaseOf } from "../phase";
 import { gameSecond, isAlive } from "../player-state";
 import { createMatch, type MatchState } from "../state";
 import { ultStatus, windowBoost } from "../ultimates";
@@ -43,7 +44,7 @@ export function ultimateProbes(games: number) {
 		while (state.winner === null && state.minute < 60) {
 			state = playMinute(state, MATCH_CONTESTS).state;
 			const probe = { ...state, minute: state.minute + 1 };
-			if (state.winner !== null || probe.minute < MID_GAME) continue;
+			if (state.winner !== null || phaseOf(probe) === "early") continue;
 			const at = gameSecond(probe.minute, 0);
 			const level = windowBoost(probe, at);
 			for (const side of ["blue", "red"] as const) {

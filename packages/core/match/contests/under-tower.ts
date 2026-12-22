@@ -6,10 +6,10 @@ import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { towerWeight } from "../attribution/champion-weights";
 import { LANES, type Lane, towersDownAt } from "../map-state";
+import { MID_GAME } from "../phase";
 import { gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 import { type Contest, type ContestEvent, roll } from "./contest";
-import { MID_GAME } from "./edge";
 
 // Kills under a tower of plan 45, E4 (#1398). The simulation's kills have no
 // place, so a gank, lane, hunt or fight is marked as played under the

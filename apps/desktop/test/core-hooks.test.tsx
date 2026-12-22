@@ -473,6 +473,31 @@ function Ticker() {
 	);
 }
 
+test("without a network, queries and commands still reach the core (#1947)", async () => {
+	const { api } = fakeCore();
+	const { rerender } = await renderWithCore(
+		null,
+		api,
+		"en-US",
+		createQueryClient(),
+	);
+	try {
+		// What the browser fires when the network drops with the app open.
+		window.dispatchEvent(new Event("offline"));
+		rerender(
+			<>
+				<Counter />
+				<Ticker />
+			</>,
+		);
+		await screen.findByText("0");
+		await userEvent.click(screen.getByRole("button", { name: "tick" }));
+		await waitFor(() => expect(api.send).toHaveBeenCalledTimes(1));
+	} finally {
+		window.dispatchEvent(new Event("online"));
+	}
+});
+
 test("a command resolves with the core's response", async () => {
 	const core = fakeCore();
 	await renderWithCore(<Ticker />, core.api);
