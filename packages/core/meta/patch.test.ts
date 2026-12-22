@@ -2,15 +2,16 @@ import { careerFacts, encodeFact, ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRealContent, packagedDraftContent } from "../content";
-import { abs, idiv } from "../math/int";
+import { abs, clamp, idiv } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import { applyPatch, type Patch } from "./patch";
 import { playedPatch } from "./patch.fixtures";
 import { patchCandidates } from "./patch-candidates";
 import { countGames, NO_GAMES } from "./patch-stats";
-import { type MetaState, metaTiers, patchZero } from "./power";
+import { type MetaState, metaTiers, patchZero, tierCountsIn } from "./power";
 import { metaReading } from "./reading";
 import { NEUTRAL_STYLE } from "./region-style";
+import { tierSteps } from "./tier-steps";
 
 // Plan 18, M4 to M8: the patches of a career.
 
@@ -110,6 +111,31 @@ describe("a patch (M4, M7)", () => {
 				}
 			}),
 			{ numRuns: 20 },
+		);
+	});
+
+	it.each([
+		["real", real],
+		["fictional", packagedDraftContent.champions],
+	])("moves each champion of its fact by its step (%s)", (_, champions) => {
+		const seen = champions === real ? stats : NO_GAMES;
+		const meta = patchZero(champions);
+		fc.assert(
+			fc.property(seed, (careerSeed) => {
+				const next = applyPatch(
+					{ careerSeed, day: 40, meta, stats: seen },
+					champions,
+				);
+				expect(next.fact.changes.length).toBeGreaterThanOrEqual(8);
+				for (const { champion, role, step } of next.fact.changes) {
+					const counts = tierCountsIn(champions, role);
+					const [from, to] = [meta, next.meta].map(
+						({ power }) => tierSteps(power[role], counts).get(champion) ?? 0,
+					) as [number, number];
+					expect(clamp(to - from, -15000, 15000)).toBe(step);
+				}
+			}),
+			{ numRuns: 40 },
 		);
 	});
 

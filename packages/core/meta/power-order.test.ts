@@ -105,7 +105,31 @@ describe("the order of power of a role", () => {
 		expect(new Set(power.values()).size).toBe(ten.size);
 	});
 
-	it("keeps the order and the ties of who it does not change", () => {
+	it("moves two neighbours sent the same way, both of them", () => {
+		const nerfed = move(named([9000, 8000, 7000, 6000, 5000]), {
+			c0: -5000,
+			c1: -5000,
+		});
+		expect(best(nerfed.power).indexOf("c0")).toBeGreaterThan(0);
+		expect(best(nerfed.power).indexOf("c1")).toBeGreaterThan(1);
+		const buffed = move(named([8683, 7405, 4121, 1302, 341]), {
+			c3: 5000,
+			c4: 5000,
+		});
+		expect(best(buffed.power).indexOf("c3")).toBeLessThan(3);
+		expect(best(buffed.power).indexOf("c4")).toBeLessThan(4);
+	});
+
+	it("does not say it moved who only its fellows could pass", () => {
+		// The first four go up: only the last one is there to be passed.
+		const power = named([8683, 7405, 4121, 1302, 341]);
+		const after = move(power, { c0: 8304, c1: 7476, c2: 13160, c3: 6450 });
+		expect(after.steps.has("c0")).toBe(false);
+		for (const id of after.steps.keys())
+			expect(best(after.power).indexOf(id)).toBeLessThan(Number(id.slice(1)));
+	});
+
+	it("moves each champion its way, and keeps the order and ties of the rest", () => {
 		fc.assert(
 			fc.property(
 				powers,
@@ -132,7 +156,18 @@ describe("the order of power of a role", () => {
 						);
 						expect(at(above)).toBeGreaterThanOrEqual(at(id));
 					}
-					// Who moves ties with nobody; who had no room stays as it was.
+					// Who moves goes its way, by the steps it says, and ties with
+					// nobody. The rest, sent or not, stay as they were.
+					const counts = tierCounts(power.size);
+					const [from, to] = [
+						tierSteps(power, counts),
+						tierSteps(after, counts),
+					];
+					for (const [id, taken] of steps) {
+						expect(taken).toBe((to.get(id) ?? 0) - (from.get(id) ?? 0));
+						expect(taken > 0).toBe((wanted[id] ?? 0) > 0);
+						expect(taken).not.toBe(0);
+					}
 					for (const id of steps.keys())
 						expect([...after.values()].filter((p) => p === at(id))).toEqual([
 							at(id),
