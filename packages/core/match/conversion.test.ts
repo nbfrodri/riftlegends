@@ -21,7 +21,7 @@ import { respawnTime } from "./death-timer";
 import { fictionalMatchContent } from "./fixtures/content";
 import { proLevel } from "./fixtures/pro-level";
 import { matchSetup } from "./fixtures/setup";
-import { MATCH_CONTESTS, playMinute } from "./loop";
+import { type Contest, MATCH_CONTESTS, playMinute } from "./loop";
 import { fellInhibitor } from "./map-state";
 import { gameSecond, startPlayers } from "./player-state";
 import { applyEvents, createMatch, type MatchState, other } from "./state";
@@ -262,6 +262,54 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 			side: "blue",
 			zone: "baron-pit",
 		});
+	});
+
+	// Finding of the E23 review (#911): an attempt due before a fact already told
+	// is played after it, and its effects counted from its old second.
+	it("waits its turn when a fact already told delays it", () => {
+		const state: MatchState = {
+			...base(),
+			minute: 15,
+			objectives: { ...NEVER, dragon: 0 },
+			window: {
+				side: "blue",
+				at: at(16, 12),
+				until: at(16, 12) + 300,
+				lead: 5,
+				started: true,
+			},
+		};
+		const push: Contest = {
+			id: 97,
+			due: () => true,
+			window: () => [10, 11],
+			resolve: () => [
+				{
+					kind: "tower",
+					side: "blue",
+					zone: "lane-top",
+					tier: 1,
+					second: 16,
+					kills: [],
+					gold: { blue: 0, red: 0 },
+					chance: 10_000,
+					causes: [],
+				},
+			],
+		};
+		const seen: number[] = [];
+		const watch: Contest = {
+			id: 98,
+			due: () => true,
+			window: () => [14, 15],
+			resolve: (now) => {
+				seen.push(now.blue.drakes.length);
+				return [];
+			},
+		};
+		const { events } = playMinute(dead(state), [push, watch]);
+		expect(events.find((e) => e.kind === "dragon")?.second).toBe(16);
+		expect(seen).toEqual([0]);
 	});
 
 	it("ends with no events when the game is over", () => {

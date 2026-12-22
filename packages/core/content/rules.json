@@ -193,5 +193,104 @@
 		"diveTurret": 3800000,
 		"siege": { "pitPriority": 1500000, "lanePressure": 1500 }
 	},
+	"drakes": {
+		"dragon": {
+			"infernal": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 40000,
+				"objective": 30000,
+				"siege": 30000
+			},
+			"mountain": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 50000,
+				"objective": 0,
+				"siege": 50000
+			},
+			"ocean": {
+				"lane": 40000,
+				"jungle": 30000,
+				"fight": 0,
+				"objective": 0,
+				"siege": 30000
+			},
+			"cloud": {
+				"lane": 0,
+				"jungle": 40000,
+				"fight": 20000,
+				"objective": 40000,
+				"siege": 0
+			},
+			"hextech": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 0,
+				"objective": 0,
+				"siege": 8870
+			},
+			"chemtech": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 60000,
+				"objective": 0,
+				"siege": 40000
+			}
+		},
+		"soul": {
+			"infernal": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 120000,
+				"objective": 90000,
+				"siege": 90000
+			},
+			"mountain": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 150000,
+				"objective": 0,
+				"siege": 150000
+			},
+			"ocean": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 100000,
+				"objective": 100000,
+				"siege": 100000
+			},
+			"cloud": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 90000,
+				"objective": 120000,
+				"siege": 90000
+			},
+			"hextech": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 150000,
+				"objective": 75000,
+				"siege": 75000
+			},
+			"chemtech": {
+				"lane": 0,
+				"jungle": 0,
+				"fight": 200000,
+				"objective": 0,
+				"siege": 100000
+			}
+		},
+		"hextechHaste": 5,
+		"hasteWorth": {
+			"lane": 1420,
+			"jungle": 1584,
+			"fight": 10504,
+			"objective": 4249,
+			"siege": 469
+		},
+		"vengeance": 20000
+	},
 	"blueSide": 80000
 }

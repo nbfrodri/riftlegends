@@ -121,23 +121,26 @@ export function playMinute(
 				second: window ? windowSecond(draw, window) : draw,
 			};
 		});
-	/** The next attempt of the window, if it falls in this minute. */
+	const events: MatchEvent[] = [];
+	/**
+	 * The next attempt of the window, if it falls in this minute: never before
+	 * a fact already told, so its effects come after what happens until then.
+	 */
 	const schedule = () => {
 		// One attempt waits at a time: a new window replaces the old one.
 		const stale = queue.findIndex((step) => !step.contest);
 		if (stale >= 0) queue.splice(stale, 1);
 		const at = current.window ? current.window.at - start : 60;
-		if (at < 60) queue.push({ id: CONVERSION_ID, second: at > 0 ? at : 0 });
+		const told = events.reduce((latest, e) => max(latest, e.second), 0);
+		if (at < 60) queue.push({ id: CONVERSION_ID, second: max(at, told) });
 	};
 	schedule();
-	const events: MatchEvent[] = [];
 	// Nothing happens from the second the nexus falls.
 	let end = 60;
 	while (queue.length > 0) {
 		queue.sort(byOrder);
 		const step = queue.shift() as Step;
 		if (step.second >= end) continue;
-		const before = current.window;
 		let resolved: ContestEvent[];
 		let window = current.window;
 		if (step.contest) {
@@ -155,11 +158,7 @@ export function playMinute(
 					step.second,
 				),
 			);
-			({ events: resolved, window } = stepWindow(
-				current,
-				rng,
-				events.reduce((latest, e) => max(latest, e.second), 0),
-			));
+			({ events: resolved, window } = stepWindow(current, rng, step.second));
 		}
 		const clipped: MatchEvent[] = resolved
 			.map((event) => ({ game, minute, ...event }))
@@ -178,10 +177,8 @@ export function playMinute(
 		if (current.winner !== null) {
 			end = recorded.events.find((e) => e.kind === "nexus")?.second ?? end;
 		}
-		if (!step.contest) {
-			current = { ...current, window };
-			schedule();
-		} else if (current.window !== before) schedule();
+		if (!step.contest) current = { ...current, window };
+		schedule();
 	}
 	// Each player farms his experience for the seconds he was up (#338).
 	const xp = earnFarm(state, current, events, minute, end);

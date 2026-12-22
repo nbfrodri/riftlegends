@@ -104,7 +104,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 1 | #1251 + #355 | Distinguir las composiciones por visión y daño en área y elegir jugadas según su identidad (K10). Es E20. Hecho. |
 | 2 | #354 | Aplicar las curvas de poder y el desgaste temprano (K15). Es E21. Hecho. |
 | 3 | #1347 + #910 | Resolver la disputa del dragón por segundos, pasar las constantes a `rules` y fijar el orden de los dragones y el tipo de alma. Es E22. |
-| 4 | #911 + #912 | Aplicar los efectos de cada dragón, el alma y la venganza del dragón. |
+| 4 | #911 + #912 | Aplicar los efectos de cada dragón, el alma y la venganza del dragón. Es E23. |
 | 5 | #893 + #1254 | Ajustar el oro de objetivos al parche 26.1 y calibrar cuándo cae el primer barón y cuántos caen por partida (K35). |
 | 5, añadido el 22-12 | #1905 | Empezar cada fase de la partida en su minuto y no uno antes. Va en el mismo paso que #893 y #1254. |
 | 6 | #540 + #1672 | Calibrar primera sangre, shutdowns, aces, rachas y remontadas (K23–K27 y K4). |
