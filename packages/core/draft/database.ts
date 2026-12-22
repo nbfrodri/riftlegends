@@ -14,10 +14,17 @@ import { attributeMeans, roleAverages } from "./role-averages";
 import type { SeriesState } from "./series";
 
 type Player = AiContent["players"][number];
-export type RosterPlayer = Omit<Player, "team"> & { team: string | null };
+type RosterPlayer = Omit<Player, "team"> & { team: string | null };
+type RosterStaff = Omit<StaffMember, "team"> & { team: string | null };
+
+/** Everyone after the moves of a career, for the groups that had one. */
+export interface RosterView {
+	readonly players?: readonly RosterPlayer[];
+	readonly staff?: readonly RosterStaff[];
+}
 
 function staffView(
-	staff: StaffMember[],
+	staff: readonly RosterStaff[],
 	teams: ContentDatabase["teams"],
 ): NonNullable<ContentDatabase["staff"]> {
 	return {
@@ -58,7 +65,7 @@ function staffView(
 export const viewDatabase = (
 	state: SeriesState,
 	params: { content?: ContentSet | undefined } = {},
-	roster?: readonly RosterPlayer[],
+	roster?: RosterView,
 ): ContentDatabase | QueryRejection => {
 	const set = namedContent(state, params);
 	if (set instanceof QueryRejection) return set;
@@ -76,7 +83,7 @@ export const viewDatabase = (
 			coach,
 		}),
 	);
-	const players = (roster ?? set.content?.players ?? []).flatMap(
+	const players = (roster?.players ?? set.content?.players ?? []).flatMap(
 		({
 			id,
 			team,
@@ -109,10 +116,11 @@ export const viewDatabase = (
 				: [];
 		},
 	);
+	const staff = roster?.staff ?? set.match?.staff;
 	return {
 		teams,
 		players,
-		...(set.match?.staff && { staff: staffView(set.match.staff, teams) }),
+		...(staff && { staff: staffView(staff, teams) }),
 		averages: roleAverages(players, teams),
 	};
 };
