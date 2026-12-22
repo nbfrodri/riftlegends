@@ -35,8 +35,9 @@ const withoutPlans = (state: MatchState): MatchState => ({
 });
 
 describe("J4 · neutral plans change nothing", () => {
-	it("two teams without an identity bring no plan to any play", () => {
-		for (let seed = 0; seed < 20; seed++) {
+	it.each(Array.from({ length: 20 }, (_, seed) => seed))(
+		"two teams without an identity bring no plan to any play (seed %i)",
+		(seed) => {
 			const setup = setupOf(seed, "none", "none");
 			const { events, state } = playMatch(setup, MATCH_CONTESTS);
 			let reference = withoutPlans(createMatch(setup));
@@ -50,8 +51,8 @@ describe("J4 · neutral plans change nothing", () => {
 			expect(
 				events.flatMap((e) => e.causes).filter((c) => c.key === "gamePlan"),
 			).toEqual([]);
-		}
-	});
+		},
+	);
 
 	it("keeps the original fractional fight chance with neutral weights", () => {
 		const state = createMatch(setupOf(1, "none", "none"));

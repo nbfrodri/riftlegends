@@ -24,6 +24,13 @@ import { createMatch, type MatchState } from "./state";
 // the game only through the old valve.
 
 const base = lazy(() => createMatch(matchSetup()));
+const matches = new Map<number, MatchState>();
+/** The match of `seed` before it starts, created once for the whole file: it takes longer than the minute most tests play from it (#1950). */
+const matchOf = (seed: number) => {
+	const match = matches.get(seed) ?? createMatch(matchSetup({ seed }));
+	matches.set(seed, match);
+	return match;
+};
 const [push] = STRUCTURE_CONTESTS;
 if (!push) throw new Error("The structure contests have no push");
 
@@ -39,7 +46,7 @@ describe("E4 · pushes start at 15:00", () => {
 	it("takes no structure before then, whatever the seed (property)", () => {
 		fc.assert(
 			fc.property(fc.integer({ min: 1, max: 5000 }), (seed) => {
-				const state = createMatch(matchSetup({ seed }));
+				const state = matchOf(seed);
 				const { events } = playMinute(
 					{ ...state, minute: 14 },
 					STRUCTURE_CONTESTS,
@@ -53,7 +60,7 @@ describe("E4 · pushes start at 15:00", () => {
 	it("takes structures from the minute 16", () => {
 		let taken = 0;
 		for (let seed = 1; seed <= 80; seed++) {
-			const state = createMatch(matchSetup({ seed }));
+			const state = matchOf(seed);
 			const { events } = playMinute(
 				{ ...state, minute: 15 },
 				STRUCTURE_CONTESTS,
@@ -186,7 +193,7 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		minute: number,
 		blueDown = 0,
 	): MatchState => {
-		const state = createMatch(matchSetup({ seed }));
+		const state = matchOf(seed);
 		const sieged = defended(
 			{
 				...state,
@@ -441,7 +448,7 @@ describe("E9 · super minions open the base to a push with an inhibitor down (#1
 		minute: number,
 		alive = ROLES.length,
 	): MatchState => {
-		const state = createMatch(matchSetup({ seed }));
+		const state = matchOf(seed);
 		return defended(
 			{
 				...state,

@@ -13,6 +13,7 @@ import { lazy } from "../test/lazy";
 import { scenario } from "./calibration/scenarios";
 import { INVADE_CONTEST, invadeOdds } from "./contests/invade";
 import { laneContests } from "./contests/lane";
+import { gameSample } from "./fixtures/sample";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
@@ -24,18 +25,15 @@ import { createMatch, type MatchState, other } from "./state";
 // and 2; and, approved by the user on 13-12, early fights placed with the
 // pros' jungle share and lane duels that no longer kill before 2:00.
 
-const games = lazy(() =>
-	Array.from({ length: 120 }, (_, seed) =>
-		playMatch(matchSetup({ seed }), MATCH_CONTESTS),
-	),
+const sample = gameSample(120, (seed) =>
+	playMatch(matchSetup({ seed }), MATCH_CONTESTS),
 );
+const games = sample.all;
 /** The same games without the ganks' trades (#1535). */
-const untraded = lazy(() =>
-	Array.from({ length: 120 }, (_, seed) =>
-		playMatch(
-			matchSetup({ seed }),
-			matchContests({ ...VARIABLE, gankTrades: false }),
-		),
+const untraded = gameSample(120, (seed) =>
+	playMatch(
+		matchSetup({ seed }),
+		matchContests({ ...VARIABLE, gankTrades: false }),
 	),
 );
 const events = (kind: MatchEvent["kind"]) =>
@@ -43,8 +41,18 @@ const events = (kind: MatchEvent["kind"]) =>
 const at = (e: MatchEvent) => gameSecond(e.minute, e.second);
 const inJungle = (e: MatchEvent) => e.zone.startsWith("jungle-");
 
-it("plays the sample games", () => {
+it.each([
+	...sample.blocks.map((block, i) => ["", i, block] as const),
+	...untraded.blocks.map(
+		(block, i) => [" without the ganks' trades", i, block] as const,
+	),
+])("plays the sample games%s, block %i", (_, __, block) => {
+	expect(block()).toHaveLength(20);
+});
+
+it("the samples have 120 games each", () => {
 	expect(games()).toHaveLength(120);
+	expect(untraded.all()).toHaveLength(120);
 });
 
 describe("level 1 is the invades' (D2, user 13-12)", () => {
@@ -65,7 +73,8 @@ describe("early fights take the pros' jungle share (D1, user 13-12)", () => {
 	it("before 14:00, about 30 % of the fights are in a jungle quadrant and the rest at the pits", () => {
 		// Without the ganks' trades, placed where the pros' gank moments fall
 		// (#1535): the fights of the fight contest.
-		const early = untraded()
+		const early = untraded
+			.all()
 			.flatMap((game) => game.events)
 			.filter((e) => e.kind === "fight" && at(e) < 14 * 60);
 		expect(early.length).toBeGreaterThan(80);

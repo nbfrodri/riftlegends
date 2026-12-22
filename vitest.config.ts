@@ -85,8 +85,12 @@ const slow: Record<string, string[]> = {
 		// Creates careers with the whole real content and reads one back (#993).
 		"packages/core/career/meta-state.test.ts",
 		"packages/core/test/calibration-report-coverage.test.ts",
+		// Parses the whole real content for the versions of its goldens (#1950).
+		"packages/core/test/golden-coherence.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
+		// Three samples of 12,000 fights against the pro tables (#1950).
+		"packages/core/match/trades.test.ts",
 		"packages/core/draft/properties.test.ts",
 		// Whole series and seasons checked against their own facts (plan 44).
 		"packages/core/draft/consistency.test.ts",
