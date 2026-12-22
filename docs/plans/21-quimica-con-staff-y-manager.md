@@ -79,8 +79,8 @@ Tus jugadores confían más o menos en su head coach, en su coach de posición y
 | G4 | **Charla** (plan 21, K3): con más confianza, el efecto bueno es mayor (×0,5 a ×1,25); el malo no cambia. Una charla que le baja la moral baja algo su confianza | Charla neutra: nada |
 | G5 | `loyalty` del plan 17 lee la confianza en el manager como «trato recibido»; a igual resto, más confianza nunca baja la probabilidad de renovar (fast-check) | Jugador recién fichado |
 | G6 | Tu idioma y nacionalidad (plan 14, P1) cuentan como los de un compañero (F5, F8) | Manager sin idioma elegido: el de la región |
-| G7 | **Conoce al manager:** si un manager en quien confía «Buena» o más (recordado, F9) le ofrece desde otro club, el desglose de `loyalty` suma la línea «Conoce al manager»; a igual resto, nunca baja la probabilidad de aceptar (fast-check) | Leal con su club actual: su apego sigue pesando |
-| G8 | Cuando el manager se va (cambio de club o despido), quien confiaba en él «Buena» o más recibe un motivo de moral de una vez, «Se fue su manager» | Manager de la IA relevado (plan 52) |
+| G7 | **Conoce al manager:** si un manager en quien confía «Buena» o más (recordado, F9) le ofrece desde otro club, el desglose de `loyalty` suma la línea «Conoce al manager»; a igual resto, nunca baja la probabilidad de aceptar (fast-check). Sustituye al factor por temporadas juntos del plan 52 (decisión del 22-12) | Leal con su club actual: su apego sigue pesando |
+| G8 | Pasa a J4 del [plan 52](52-ia-de-los-clubes.md), con #1767 como único dueño (decisión del 22-12): cuando el manager se va (cambio de club o despido), un motivo de moral de una vez, «Se fue su manager» | Manager de la IA relevado (plan 52) |
 
 ### Staff y manager (con la ampliación de contratación del plan 29)
 
@@ -195,7 +195,7 @@ Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre 
 | 2 | [#1772](https://github.com/nbfrodri/riftlegends/issues/1772) `morale`: player trust in the head coach, departures and conflicts | J1, J2, J4–J7 | 1, #1600 | No |
 | 3 | [#1774](https://github.com/nbfrodri/riftlegends/issues/1774) `sim`: trust in the head coach in game plan execution | J3, B2 | 2, #1660 | `sim:` |
 | 4 | [#1775](https://github.com/nbfrodri/riftlegends/issues/1775) `training`: trust in the positional coach scales weekly gains | E1, E2 | 1, #1642 | La lógica no; aplicarla en la carrera, sí, como #1642 |
-| 5 | [#1777](https://github.com/nbfrodri/riftlegends/issues/1777) `morale`: player trust in the manager, promises, team talk and loyalty | G1–G8 | 1, #1653, #1616, #1618; clubes de la IA, tras el plan 52 | No |
+| 5 | [#1777](https://github.com/nbfrodri/riftlegends/issues/1777) `morale`: player trust in the manager, promises, team talk and loyalty | G1–G7; absorbe #1764 | 1, #1653, #1616, #1618 | No |
 | 6 | [#1778](https://github.com/nbfrodri/riftlegends/issues/1778) `morale`: staff trust in the manager for renewals and offers | S1, S2 | 1, ampliación de contratación del plan 29 | No |
 | 7 | [#1779](https://github.com/nbfrodri/riftlegends/issues/1779) `morale`: trust for AI clubs, saved careers, cost and season bands | A1–A3, H1, H2, B1 | 2, 4, 5; A2 y A3, tras el plan 52 | No |
 | 8 | [#1780](https://github.com/nbfrodri/riftlegends/issues/1780) `ui`: trust in Squad, the player card, the Staff screen and Home alerts | U1–U4 | 2, 5, #1441, #1655 | No |

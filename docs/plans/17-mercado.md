@@ -260,7 +260,7 @@ Todos con `type:task` y milestone «Fase 6 — Jugadores, mercado y temporadas»
 | 4 | [#1883](https://github.com/nbfrodri/riftlegends/issues/1883) `feat(career)`: release a contract inside a window | `area:market` | K4 y rescisión en K5 | #1611, #1617, #1740 | No |
 | 5 | [#1884](https://github.com/nbfrodri/riftlegends/issues/1884) `feat(desktop)`: market header, contract and value columns, status filters | `area:ui` | E1, E2, J1–J4 | 2, #1677 | No |
 | 6 | [#1885](https://github.com/nbfrodri/riftlegends/issues/1885) `feat(desktop)`: Contract view in the player card | `area:ui` | F1–F3 | 2 | No |
-| 7 | [#1886](https://github.com/nbfrodri/riftlegends/issues/1886) `feat(desktop)`: offer, renew and buyout form with its limits | `area:ui` | O1–O6, A1, A2, A4 | 6, #1616, #1617 | No |
+| 7 | [#1886](https://github.com/nbfrodri/riftlegends/issues/1886) `feat(desktop)`: offer, renew and buyout form with its limits | `area:ui` | O1–O6, A1, A2, A4; U3 del [plan 30](30-finanzas.md) | 6, #1616, #1617, #1620 | No |
 | 8 | [#1887](https://github.com/nbfrodri/riftlegends/issues/1887) `feat(desktop)`: negotiations view in the market | `area:ui` | G1, G2 | 5, 7, #1620 | No |
 | 9 | [#1888](https://github.com/nbfrodri/riftlegends/issues/1888) `feat(desktop)`: moves view in the market | `area:ui` | V1 | 5, #1716, #1763 | No |
 
