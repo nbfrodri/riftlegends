@@ -12,6 +12,7 @@ export * from "./facts";
 export * from "./finance";
 export * from "./market-value";
 export * from "./modules";
+export * from "./odds";
 export * from "./player-development";
 export * from "./player-level";
 export * from "./player-personalities";
