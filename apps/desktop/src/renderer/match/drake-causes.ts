@@ -17,8 +17,17 @@ export function drakesBefore(events: readonly MatchEvent[]): DrakesTaken[] {
 	});
 }
 
+/** Dragons of one side that give it the soul, the type of the last one. */
+const SOUL = 4;
+
+/** Whether `event` is the dragon that completes its side's soul (#913). */
+export const completesSoul = (
+	{ kind, side, drake }: Pick<MatchEvent, "kind" | "side" | "drake">,
+	before: DrakesTaken,
+) => kind === "dragon" && !!drake && before[side].length === SOUL - 1;
+
 /** «infernal y nube ×2»: the types in the order they fell. */
-const typesText = (
+export const typesText = (
 	drakes: readonly Drake[],
 	t: Translate,
 	list: Intl.ListFormat,
