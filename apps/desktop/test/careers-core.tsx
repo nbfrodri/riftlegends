@@ -88,6 +88,19 @@ export function careersCore() {
 			while (step(game));
 			core.close();
 		},
+		/** Plays the closed career until the user's series waits, not started. */
+		playToSeries(id: string) {
+			const core = host();
+			const game = client(core);
+			game.send("career.load", { id });
+			for (let waits = false; !waits; ) {
+				const { day } = game.query("season.overview", {}) as { day: number };
+				waits = game
+					.send("season.playDay", { day })
+					.some(({ type }) => type === "competition.seriesPending");
+			}
+			core.close();
+		},
 		/** Changes what the closed career's file says of its state. */
 		edit(id: string, change: (state: SavedState) => void) {
 			const db = new DatabaseSync(file(id));

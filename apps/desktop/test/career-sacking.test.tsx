@@ -24,6 +24,20 @@ const offer = (team: string, day = 30) => ({
 	kind: "preseason" as const,
 });
 
+type Core = Awaited<ReturnType<typeof openCareer>>["core"];
+
+/** Keeps the core's answers to `kind` waiting until the returned call. */
+function hold(core: Core, kind: string) {
+	const query = core.query.getMockImplementation();
+	if (!query) throw new Error("no query");
+	const gate = Promise.withResolvers<void>();
+	core.query.mockImplementation(async (request) => {
+		if (request.kind === kind) await gate.promise;
+		return query(request);
+	});
+	return gate.resolve;
+}
+
 /** A saved career of Forge with `change` made to its state. */
 function saved(change: (state: SavedState) => void) {
 	const [id] = careers.create({ name: "Forge 2026", league: 4 });
@@ -66,6 +80,37 @@ describe("T4: the board's trust on Inicio", () => {
 		expect(trust.getByText("Pierde 63 puntos")).toBeTruthy();
 		expect(trust.queryByText(/primer año/)).toBeNull();
 	});
+
+	test("an objective under way on arrival, missed, says why it does not count", async () => {
+		saved((state) => {
+			state.history = [{ season: 2025, objectives: [] }];
+		});
+		await openCareer(careers);
+		const trust = within(await region("Confianza de la directiva"));
+		expect(
+			trust.getByText(
+				"Temporada 2025: lo que fallaste ya había empezado a tu llegada, así que no cuenta",
+			),
+		).toBeTruthy();
+		expect(trust.queryByText(/0 de 0/)).toBeNull();
+	});
+
+	test.each([
+		["es-ES", "Confianza de la directiva", "1 de 1 objetivo cumplido"],
+		["en-US", "Board trust", "1 of 1 objective met"],
+	])(
+		"counts a single objective in the singular (%s)",
+		async (locale, name, text) => {
+			saved((state) => {
+				state.history = [
+					{ season: 2025, objectives: [{ id: "a", met: true }] },
+				];
+			});
+			await openCareer(careers, locale);
+			const trust = within(await region(name));
+			expect(trust.getByText(new RegExp(`${text}$`))).toBeTruthy();
+		},
+	);
 
 	test("full in the first year, which it says is protected", async () => {
 		saved(() => {});
@@ -155,7 +200,26 @@ describe("U2: offers with a club", () => {
 		expect(screen.queryByText(/^Tienes .* ofertas/)).toBeNull();
 	});
 
-	test("C6: Continuar does not stop at them; declining one keeps the club", async () => {
+	test("C6: Continuar does not stop at them", async () => {
+		saved((state) => {
+			state.offers = [offer("shoal", 300)];
+		});
+		const { user, core, next } = await openCareer(careers);
+		await screen.findByText("Tienes 1 oferta de otro club");
+		await next();
+		const meeting = await dialog("Reunión con la directiva");
+		await user.click(button("Cerrar", within(meeting)));
+		await next();
+		// The run plays on to the first verdict, with the offer still open.
+		await dialog("Reunión con la directiva");
+		expect(
+			core.send.mock.calls.some(([{ kind }]) => kind === "season.playDay"),
+		).toBe(true);
+		expect(screen.queryByRole("dialog", { name: /^Ofertas/ })).toBeNull();
+		expect(screen.getByText("Tienes 1 oferta de otro club")).toBeTruthy();
+	});
+
+	test("declining the last one keeps the club and moves the focus to Continuar", async () => {
 		saved((state) => {
 			state.offers = [offer("shoal")];
 		});
@@ -167,11 +231,97 @@ describe("U2: offers with a club", () => {
 		expect(screen.getByText(/^Sigues en /)).toBeTruthy();
 		await user.click(button("Rechazar oferta"));
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() =>
+			expect(document.activeElement).toBe(button("Continuar", sidebar)),
+		);
+	});
+
+	test("while Continuar asks the board, they cannot be opened nor a second run start", async () => {
+		saved((state) => {
+			state.offers = [offer("shoal")];
+		});
+		const { user, sidebar, core, next } = await openCareer(careers);
+		const open = await screen.findByRole("button", { name: "Ver ofertas" });
+		const release = hold(core, "career.overview");
+		const asked = () =>
+			core.query.mock.calls.filter(([{ kind }]) => kind === "career.overview")
+				.length;
+		const before = asked();
+		await next();
+		await user.click(open);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		await next();
+		await user.click(button("Un día", sidebar));
+		expect(asked() - before).toBe(1);
+		release();
+		await dialog("Reunión con la directiva");
+	});
+
+	test("a reopened career with a series waiting does not let them be accepted", async () => {
+		const id = saved(() => {});
+		careers.playToSeries(id);
+		careers.edit(id, (state) => {
+			state.offers = [offer("shoal", 300)];
+		});
+		const { user } = await openCareer(careers);
+		await user.click(
+			await screen.findByRole("button", { name: "Ver ofertas" }),
+		);
+		const offers = within(await dialog(/^Ofertas/));
 		expect(
-			sidebar
-				.getByRole("button", { name: "Continuar" })
-				.getAttribute("aria-describedby"),
-		).toBeNull();
+			button(/^Aceptar la oferta de/, offers).hasAttribute("disabled"),
+		).toBe(true);
+		expect(offers.getByText(/^Para cambiar de club, juega antes/)).toBeTruthy();
+	});
+
+	test("a refused answer is not told on the next confirmation", async () => {
+		saved((state) => {
+			state.offers = [offer("shoal")];
+		});
+		const { user, core } = await openCareer(careers);
+		await user.click(
+			await screen.findByRole("button", { name: "Ver ofertas" }),
+		);
+		core.send.mockResolvedValueOnce({
+			ok: false,
+			error: { code: "wrong-action", params: {} },
+		} as never);
+		await user.click(button(/^Aceptar la oferta de/));
+		await user.click(button("Aceptar oferta"));
+		expect((await screen.findByRole("alert")).textContent).toMatch(
+			/^Para cambiar de club/,
+		);
+		await user.click(button("Volver"));
+		await user.click(button(/^Rechazar la oferta de/));
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	test("a board with every objective decided still introduces itself, and the club leaves none undecided", {
+		timeout: 60_000,
+	}, async () => {
+		const id = saved(() => {});
+		careers.playSeason(id);
+		careers.edit(id, (state) => {
+			state.offers = [offer("shoal", 400)];
+		});
+		const { user, sidebar } = await openCareer(careers);
+		await user.click(
+			await screen.findByRole("button", { name: "Ver ofertas" }),
+		);
+		await user.click(button(/^Aceptar la oferta de/));
+		await user.click(button("Aceptar oferta"));
+		const none =
+			"Los objetivos de esta temporada ya estaban decididos a tu llegada. Tendrás otros la próxima.";
+		const meeting = within(await dialog("Reunión con la directiva"));
+		expect(meeting.getByText(none)).toBeTruthy();
+		await user.click(button("Cerrar", meeting));
+		expect(within(await region("Objetivos")).getByText(none)).toBeTruthy();
+		expect(screen.queryByText(/0 de 0/)).toBeNull();
+
+		await user.click(button("Tu trayectoria", sidebar));
+		const [, shoal] = within(await region("Clubes")).getAllByRole("row");
+		const cells = within(shoal as HTMLElement).getAllByRole("cell");
+		expect(cells[2]?.textContent).toBe("Ninguno");
 	});
 });
 
@@ -211,6 +361,23 @@ describe("the wait after a sacking", () => {
 			await waiting.findByText(/avanza hasta la próxima oferta/),
 		).toBeTruthy();
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	test("a declined offer is gone at once, and the other is told as the last", async () => {
+		sackedIn(2025, [offer("shoal"), offer("breakwater")]);
+		const { user, core, next } = await openCareer(careers);
+		await next();
+		const offers = within(await dialog(/^Ofertas/));
+		const release = hold(core, "career.offers");
+		const [first] = offers.getAllByRole("button", { name: /^Rechazar la/ });
+		await user.click(first as HTMLElement);
+		expect(screen.getByText("Te queda 1 oferta por responder.")).toBeTruthy();
+		await user.click(button("Rechazar oferta"));
+		await user.click(
+			await screen.findByRole("button", { name: /^Rechazar la oferta de/ }),
+		);
+		expect(screen.getByText(/^Es tu última oferta/)).toBeTruthy();
+		release();
 	});
 
 	test("W3 and W5: the last offer warns of the end; the ended career opens on its summary and its clubs", {
