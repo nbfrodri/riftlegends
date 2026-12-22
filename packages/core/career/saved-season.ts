@@ -5,7 +5,13 @@ import type {
 } from "../competition/handlers";
 import type { SeriesRecord } from "../competition/season-records";
 import type { SeriesState } from "../draft/series";
-import { readState, writeState } from "./state-json";
+import {
+	readState,
+	StateJson,
+	writeFields,
+	writeRows,
+	writeState,
+} from "./state-json";
 
 // How a career saves its season (plan 13, P5): one JSON state plus one row per
 // series record, which a save writes only when the series is played (#727).
@@ -66,23 +72,49 @@ function closedSeason(state: CareerSeason, previous?: CareerSeason) {
 		: {};
 }
 
-/**
- * What `saveSeason` writes before it becomes JSON, for a module that saves the
- * season inside its own state: the state without content or records, the
- * records that are new or changed since `previous`, and the season it closed.
- */
-export function keepSeason(state: CareerSeason, previous?: CareerSeason) {
-	const { season, human, dayLog } = state;
-	const kept: Record<string, unknown> = {};
-	if ("season" in state)
-		kept.season = season && {
+// updateStages replaces each changed stage and shares completed ones with
+// outcomes. The calendar and the user's series are also replaced on change.
+// Never cache the mutable day log. Weak keys let old snapshots be collected.
+const encoded = new WeakMap<object, StateJson>();
+function unchanged(value: object, prepare: () => unknown = () => value) {
+	const found = encoded.get(value);
+	if (found !== undefined) return found;
+	const json = new StateJson(writeState(prepare()));
+	encoded.set(value, json);
+	return json;
+}
+
+function runningState(season: RunningSeason) {
+	return new StateJson(
+		writeFields({
 			...season,
 			content: null,
 			// The records are rows of their own; the state keeps their order.
 			records: [...season.records.keys()],
-		};
+			graph: unchanged(season.graph),
+			formats: unchanged(season.formats),
+			calendar: unchanged(season.calendar),
+			stages: writeRows(season.stages, unchanged),
+			outcomes: writeRows(season.outcomes, unchanged),
+		}),
+	);
+}
+
+/** Saves `state`; with the state of the last save, only its new records. */
+export function saveSeason(
+	state: CareerSeason,
+	previous?: CareerSeason,
+): SavedSeason {
+	const { season, human, dayLog } = state;
+	const kept: Record<string, unknown> = {};
+	if ("season" in state) kept.season = season && runningState(season);
 	if ("human" in state)
-		kept.human = human && { ...human, state: withoutContent(human.state) };
+		kept.human =
+			human &&
+			unchanged(human, () => ({
+				...human,
+				state: withoutContent(human.state),
+			}));
 	if ("dayLog" in state)
 		kept.dayLog = dayLog && {
 			...dayLog,
@@ -97,16 +129,11 @@ export function keepSeason(state: CareerSeason, previous?: CareerSeason) {
 				([id, record]) => ({ id, record: writeState(record) }),
 			)
 		: [];
-	return { kept, series, ...closedSeason(state, previous) };
-}
-
-/** Saves `state`; with the state of the last save, only its new records. */
-export function saveSeason(
-	state: CareerSeason,
-	previous?: CareerSeason,
-): SavedSeason {
-	const { kept, ...rows } = keepSeason(state, previous);
-	return { state: writeState(kept), ...rows };
+	return {
+		state: writeFields(kept),
+		series,
+		...closedSeason(state, previous),
+	};
 }
 
 type Saved<T> = T extends RunningSeason
@@ -127,7 +154,7 @@ export const readRecords = (series: Iterable<SeriesRow>) =>
 	);
 
 /**
- * Reads back what `keepSeason` kept, with its series records and the content.
+ * Reads back what `saveSeason` kept, with its series records and the content.
  * A career's file is checked before it gets here (#966).
  */
 export function readKeptSeason(

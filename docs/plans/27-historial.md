@@ -121,7 +121,7 @@ Son caché, como las de #731: sin migración del esquema. Cambiarlas es subir `P
 | --- | --- | --- |
 | `projections_placings` | (año, competición, fase, equipo) → puesto | `competition.stageFinished` |
 | `projections_rosters` | (año, competición, equipo, jugador, rol) → partidas, victorias, «Jugador del partido» | `match.ended`, contado en la competición de su `competition.seriesRecorded` (como J2 del plan 42) |
-| `projections_moves` | (posición) → año, día, persona, tipo (jugador o staff), de, a, puesto | `market.transferred`, `contract.expired`, `staff.assigned`, `staff.promoted`, `players.retired` |
+| `projections_moves` | (posición) → año, día, persona, tipo (jugador o staff), de, a, puesto | `market.transferred`, `contract.expired`, `staff.assigned`, `staff.promoted`, `players.retired`; `career.offerAccepted` devuelve el head coach de la IA al club que dejas |
 | `projections_honours` (amplía) | + posición del hecho que cierra la final, MVP de la final con sus cifras | `competition.stageFinished` de la última fase; el MVP, de las líneas de la última serie de esa fase, guardadas en el contexto del pliegue hasta que termina |
 
 - **Puesto final** (P2): se calcula al leer, desde `projections_placings` y el grafo de fases de la temporada.
