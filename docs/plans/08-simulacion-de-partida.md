@@ -2280,7 +2280,7 @@ En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 11
 
 **Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
 
-**Fallos esperados:** el tope baja de 22 a 16. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
+**Fallos esperados:** el tope baja de 22 a 16 y, con los datos reales del 22-12 (#1871), queda en 18: en el pool real se salen por poco el máximo de K4 (30,3 %, #1672), la distancia entre notas de K8 (5,14, #1869) y K27 de rachas de 5 o más (74,5 %, #540, que ya contaba por otros pools). Lo decidió el usuario el 22-12. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

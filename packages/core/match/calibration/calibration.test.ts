@@ -549,12 +549,11 @@ describe.each(POOLS)(
 				{ max: 0.8 },
 				"holds",
 			);
-			// The real pool holds since the data snapshot of 22-12 (#1871).
 			band(
 				"K27 · a streak of 5 or more in at least 75 % of games (pro 84 %)",
 				"games with a streak of 5+",
 				{ min: 0.75 },
-				pool === "real" ? "holds" : "misses",
+				"misses",
 			);
 			band(
 				"K27 · a streak of 5 or more in at most 90 % of games (pro 84 %)",
@@ -1017,7 +1016,8 @@ describe.each(POOLS)(
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
 		// The real pool's gap, 5.10 with E19 (#1848), held with E20 (#355) and
-		// gives 5.16 with E21 (#354): expected to fail until #1869 (user, 21-12).
+		// gives 5.14 with E24 and the data of 22-12 (#1871): expected to fail
+		// until #1869 (user, 22-12).
 		describe("K8 · role ratings", () => {
 			const teams = even.flatMap((g) => g.teams);
 			const ratingMean = (role: Role) =>
@@ -1035,7 +1035,7 @@ describe.each(POOLS)(
 					return gap(ordered.at(-1) ?? 0, ordered[0] ?? 0);
 				},
 				{ max: 5 },
-				"holds",
+				pool === "real" ? "misses" : "holds",
 			);
 		});
 
@@ -1296,21 +1296,30 @@ describe.each(POOLS)(
 			});
 		}
 
-		// The real pool gave 32.9 % on 1,000 games with the late fights of E18
-		// (#1471); with E19 (#1848) it holds again (#1672).
-		it("K4 · 3,000 gold behind at minute 20, a team wins 15–30 %", () => {
+		// The real pool gives 30.3 % with the data of 22-12 (#1871) and E24:
+		// its maximum is expected to fail until #1672 (user, 22-12).
+		describe("K4 · 3,000 gold behind at minute 20", () => {
 			const behind = even.filter(
 				(g) =>
 					g.goldAt20.blue - g.goldAt20.red >= 3000 ||
 					g.goldAt20.red - g.goldAt20.blue >= 3000,
 			);
-			expect(behind.length).toBeGreaterThan(100);
-			const comebacks = rate(
-				behind,
-				(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+			const comebacks = () =>
+				rate(
+					behind,
+					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
+				);
+
+			it("K4 · more than 100 games trail, and a team wins at least 15 %", () => {
+				expect(behind.length).toBeGreaterThan(100);
+				expect(comebacks()).toBeGreaterThanOrEqual(0.15);
+			});
+			bandTest(
+				"K4 · a team wins at most 30 %",
+				comebacks,
+				{ max: 0.3 },
+				pool === "real" ? "misses" : "holds",
 			);
-			expect(comebacks).toBeGreaterThanOrEqual(0.15);
-			expect(comebacks).toBeLessThanOrEqual(0.3);
 		});
 
 		describe("K6 · kills and participation by role", () => {
