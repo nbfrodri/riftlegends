@@ -39,6 +39,7 @@ const sections = {
 		"Ranking",
 		"Campeones",
 		"Base de datos",
+		"Tu trayectoria",
 		"Entrenamiento",
 		"Noticias",
 		"Historial",
@@ -54,6 +55,7 @@ const sections = {
 		"Ranking",
 		"Champions",
 		"Database",
+		"Your track record",
 		"Training",
 		"News",
 		"History",
@@ -124,7 +126,7 @@ test.each([
 		const disabled = buttons
 			.filter((b) => b.getAttribute("aria-disabled") === "true")
 			.map((b) => b.getAttribute("aria-label"));
-		expect(disabled).toEqual([names[8], names[9], names[10]]);
+		expect(disabled).toEqual([names[9], names[10], names[11]]);
 		for (const name of disabled)
 			expect(
 				sidebar.getByRole("button", {

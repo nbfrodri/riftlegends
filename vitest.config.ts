@@ -24,7 +24,7 @@ const realCoreScreens = globSync("apps/desktop/test/**/*.test.tsx", {
 })
 	.map((path) => path.replaceAll("\\", "/"))
 	.filter((path) =>
-		/from "\.\/(draft|season)-core"|from "\.\.\/src\/core-host\/host"/.test(
+		/from "\.\/(draft-core|season-core|open-career)"|from "\.\.\/src\/core-host\/host"/.test(
 			readFileSync(join(root, path), "utf8"),
 		),
 	);
