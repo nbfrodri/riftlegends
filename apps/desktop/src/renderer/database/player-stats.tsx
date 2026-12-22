@@ -3,6 +3,7 @@ import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-cont
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EstimatedMark } from "../estimated-mark";
 import { levelFill, levelOf } from "../level-scale";
 import {
 	ESTIMATED_IN_CAREER,
@@ -197,13 +198,7 @@ function StatRow({
 					>
 						<span className="relative focus-visible:outline-offset-1">
 							{text.format(stat, figure.value)}
-							<span
-								aria-hidden="true"
-								data-slot="estimated-mark"
-								className="absolute top-0 left-full pl-px font-normal text-[0.75em] text-muted leading-none"
-							>
-								*
-							</span>
+							<EstimatedMark />
 						</span>
 					</Tooltip>
 				) : (
