@@ -108,7 +108,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 5 | #893 + #1254 | Ajustar el oro de objetivos al parche 26.1 y calibrar cuándo cae el primer barón y cuántos caen por partida (K35). |
 | 5, añadido el 22-12 | #1905 | Empezar cada fase de la partida en su minuto y no uno antes. Va en el mismo paso que #893 y #1254. |
 | 6 | #540 + #1672 | Calibrar primera sangre, shutdowns, aces, rachas y remontadas (K23–K27 y K4). |
-| 7 | #1869 + #1811 + #1255 + #1577 + #1896 + #1898 | Revisar las bandas que mueven E19 y E21, el reparto de bajas del grupo de control y las muertes en ganks (K6, K8, K10, K19, K42 y K73). El grupo de control se juzga por tipo de campeón (#1255 y #1811, decisión del 22-12): solo tests, sin `SIM_VERSION`. |
+| 7 | #1869 + #1811 + #1255 + #1577 + #1896 + #1898 + #1916 | Revisar las bandas que mueven E19 y E21, el reparto de bajas del grupo de control y las muertes en ganks (K6, K8, K10, K19, K42 y K73). El grupo de control se juzga por tipo de campeón (#1255 y #1811, decisión del 22-12): solo tests, sin `SIM_VERSION`. Además, el efecto de la presión de línea en las victorias (K31, #1916). |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |
