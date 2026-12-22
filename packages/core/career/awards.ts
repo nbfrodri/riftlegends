@@ -122,31 +122,29 @@ interface RoleTotal {
 
 /** Ratings are per champion, but only roster rows know the club at the
  * time. Accumulate the two independently to avoid multiplying either. */
-function roleTotals(results: readonly Results[]) {
+function roleTotals({ rosters, players, places }: Results) {
 	const byPlayer = new Map<string, Map<string, RoleTotal>>();
-	for (const { rosters, players, places } of results) {
-		for (const row of rosters) {
-			const role = ROLES.find((r) => r === row.role);
-			if (!role) continue;
-			const roles = byPlayer.get(row.player) ?? new Map<string, RoleTotal>();
-			const total = roles.get(role) ?? {
-				player: row.player,
-				role,
-				games: 0,
-				ratings: 0,
-				bonus: 0,
-				best: 0,
-			};
-			total.games += row.games;
-			total.best += row.best;
-			total.bonus += placeBonus(places, row.team) * row.games;
-			roles.set(role, total);
-			byPlayer.set(row.player, roles);
-		}
-		for (const row of players) {
-			const total = byPlayer.get(row.player)?.get(row.role);
-			if (total) total.ratings += row.rating;
-		}
+	for (const row of rosters) {
+		const role = ROLES.find((r) => r === row.role);
+		if (!role) continue;
+		const roles = byPlayer.get(row.player) ?? new Map<string, RoleTotal>();
+		const total = roles.get(role) ?? {
+			player: row.player,
+			role,
+			games: 0,
+			ratings: 0,
+			bonus: 0,
+			best: 0,
+		};
+		total.games += row.games;
+		total.best += row.best;
+		total.bonus += placeBonus(places, row.team) * row.games;
+		roles.set(role, total);
+		byPlayer.set(row.player, roles);
+	}
+	for (const row of players) {
+		const total = byPlayer.get(row.player)?.get(row.role);
+		if (total) total.ratings += row.rating;
 	}
 	return byPlayer;
 }
@@ -163,7 +161,7 @@ function allProLine(p: RoleTotal) {
 	return { player, role, games, best, rating, bonus: score - rating, score };
 }
 
-function allProTeams(results: readonly Results[]) {
+function allProTeams(results: Results) {
 	const totals = roleTotals(results);
 	const starters: RoleTotal[] = [];
 	const most = new Map<Role, number>();
@@ -198,16 +196,10 @@ function allProTeams(results: readonly Results[]) {
 }
 
 /** Only the last competition.stageFinished produces an honour, including
- * the projected final series MVP (null without a final). Each league in
- * today's stage graph has its own id, with splits represented by stages.
- * Multiple competitions can also share one league in the same year.
- * Ratings, bonuses and scores use tenths for display only. */
-export function yearAwards(
-	graph: StageGraph,
-	rows: AwardRows,
-	year: number,
-	leagueByCompetition?: ReadonlyMap<string, string>,
-) {
+ * the projected final series MVP (null without a final). A league is one
+ * competition a year, with its splits as stages. Ratings, bonuses and scores
+ * use tenths for display only. */
+export function yearAwards(graph: StageGraph, rows: AwardRows, year: number) {
 	const forYear = <T extends { year: number; competition: string }>(
 		all: readonly T[],
 	) =>
@@ -243,17 +235,9 @@ export function yearAwards(
 			);
 			return { competition, mvp: competitionMvp(result, games), finalMvp };
 		});
-	const groups = groupBy(
-		[...graph.leagues].sort(),
-		(id) => leagueByCompetition?.get(id) ?? id,
-	);
-	const leagues = [...groups]
-		.sort(([a], [b]) => byId(a, b))
-		.flatMap(([league, ids]) => {
-			const results = ids.flatMap((id) => finished.get(id) ?? []);
-			return results.length === ids.length
-				? [{ league, teams: allProTeams(results) }]
-				: [];
-		});
+	const leagues = [...graph.leagues].sort().flatMap((league) => {
+		const result = finished.get(league);
+		return result ? [{ league, teams: allProTeams(result) }] : [];
+	});
 	return { year, competitions, leagues };
 }

@@ -12,14 +12,10 @@ const graph: StageGraph = {
 	nodes: new Map(),
 	dependencies: new Map(),
 	teams: new Map(),
-	leagues: new Set(["spring", "summer", "east"]),
+	leagues: new Set(["spring", "summer"]),
 	awards: new Map(),
 	incoming: new Map(),
 };
-const leagues = new Map([
-	["spring", "west"],
-	["summer", "west"],
-]);
 const finish = (competition: string) => ({
 	year,
 	competition,
@@ -79,7 +75,7 @@ function rows(
 	};
 }
 const awards = (input: Parameters<typeof yearAwards>[1]) =>
-	yearAwards(graph, input, year, leagues);
+	yearAwards(graph, input, year);
 const mvp = (lines: ReturnType<typeof line>[], games = 4) =>
 	awards(rows(lines, ["a", "b", "z"], games)).competitions[0]?.mvp;
 
@@ -120,7 +116,9 @@ it("A2: require half even for an odd team sample, then compare best, exact mean,
 	expect(mvp([line("a", 20, 1600, 1), line("z", 11, 881, 1)], 20)?.player).toBe(
 		"z",
 	);
-	expect(mvp([line("a", 2, 160, 1), line("z", 4, 320, 1)])?.player).toBe("z");
+	const won = (player: string, wins: number) =>
+		line(player, 4, 320, 1, player, "top", "spring", wins);
+	expect(mvp([won("a", 2), won("z", 3)])?.player).toBe("z");
 });
 it("A3: one more best game cannot cost the incumbent the award", () => {
 	fc.assert(
@@ -219,13 +217,14 @@ it("A4, A6: match the series result and game tie rules, with no league awards fo
 	expect(result.competitions[0]?.finalMvp).toEqual(summarizeGames(games).mvp);
 	expect(cup("roundRobin").competitions[0]?.finalMvp).toBeNull();
 });
-it("A5: wait for all league competitions, isolate years and leagues, use only the busiest role", () => {
+it("A5: wait for the league to finish, isolate years and leagues, use only the busiest role", () => {
 	const data = rows(
 		[
+			// A transfer: the bonus weighs the place of each of the two clubs.
 			line("a", 4, 280, 1),
+			line("a", 2, 180, 1, "b"),
 			line("a", 3, 300, 3, "a", "mid"),
-			line("a", 2, 180, 1, "a", "top", "summer"),
-			line("a", 2, 100, 0, "z", "mid", "east"),
+			line("a", 2, 100, 0, "z", "mid", "summer"),
 			line("b", 3, 220, 1),
 			line("c", 6, 430, 2),
 			line("d", 2, 200, 2),
@@ -234,28 +233,20 @@ it("A5: wait for all league competitions, isolate years and leagues, use only th
 		["a", "b", "c", "d", "e"],
 		6,
 	);
-	data.placings.push(
-		{ year, competition: "summer", stage: "end", team: "x", rank: 1 },
-		{ year, competition: "summer", stage: "end", team: "a", rank: 2 },
-	);
-	data.honours = [
-		finish("spring"),
-		finish("east"),
-		{ ...finish("summer"), year: year - 1 },
-	];
-	expect(awards(data).leagues.map((l) => l.league)).toEqual(["east"]);
-	data.honours.push(finish("summer"));
-	const [east, west] = awards(data).leagues;
-	expect(east?.teams[0]).toMatchObject([
+	data.honours = [finish("summer"), { ...finish("spring"), year: year - 1 }];
+	expect(awards(data).leagues.map((l) => l.league)).toEqual(["summer"]);
+	data.honours.push(finish("spring"));
+	const [spring, summer] = awards(data).leagues;
+	expect(summer?.teams[0]).toMatchObject([
 		{ player: "a", role: "mid", games: 2, rating: 500 },
 	]);
-	expect(west?.teams.map((t) => t.map((p) => p.player))).toEqual([
+	expect(spring?.teams.map((t) => t.map((p) => p.player))).toEqual([
 		["a"],
 		["b"],
 		["c"],
 	]);
-	const top = west?.teams[0]?.[0];
-	if (!top) throw Error("missing western top");
+	const top = spring?.teams[0]?.[0];
+	if (!top) throw Error("missing top of the first team");
 	expect(top.rating + top.bonus).toBe(top.score);
 	expect(top).toMatchObject({
 		role: "top",
@@ -265,6 +256,20 @@ it("A5: wait for all league competitions, isolate years and leagues, use only th
 		bonus: 43,
 		score: 810,
 	});
+});
+it("A2, A5: the rows of another year never count", () => {
+	const data = rows([line("a", 4, 320, 1), line("b", 4, 321, 1)], ["a", "b"]);
+	const expected = awards(data);
+	expect(expected.competitions[0]?.mvp?.player).toBe("b");
+	const old = rows([line("a", 4, 400, 4)], ["b", "a"]);
+	const add = <T extends { year: number }>(rows: T[], more: T[]) =>
+		rows.push(...more.map((row) => ({ ...row, year: year - 1 })));
+	add(data.honours, old.honours);
+	add(data.rosters, old.rosters);
+	add(data.players, old.players);
+	add(data.teams, old.teams);
+	add(data.placings, old.placings);
+	expect(awards(data)).toEqual(expected);
 });
 it("A5: break exact score ties by best games then appearances, in each role", () => {
 	const data = rows(

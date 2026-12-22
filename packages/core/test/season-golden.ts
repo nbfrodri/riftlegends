@@ -103,9 +103,11 @@ function awardsLog(log: ReturnType<typeof replaySeason>["log"]) {
 export function yearGoldenCases(): GoldenCase[] {
 	let log: ReturnType<typeof replaySeason>["log"] | undefined;
 	const replay = () => (log ??= replaySeason(realSeason(SEASON_SEED)).log);
+	// Hashing the season's content takes half a second: once for the three.
+	let version: number | undefined;
 	const versions = {
 		seed: SEASON_SEED,
-		content: () => realSeasonContentVersion(SEASON_SEED),
+		content: () => (version ??= realSeasonContentVersion(SEASON_SEED)),
 	};
 	return [
 		{
@@ -129,3 +131,10 @@ export const assertSeasonYearGolden = (
 		undefined,
 		{ sim: SIM_VERSION, content: realSeasonContentVersion(SEASON_SEED) },
 	);
+
+/** The awards of that same year (plan 27, A8), from the log already played. */
+export const assertAwardsGolden = (log: Parameters<typeof awardsLog>[0]) =>
+	assertGolden("awards", SEASON_SEED, awardsLog(log), undefined, {
+		sim: SIM_VERSION,
+		content: realSeasonContentVersion(SEASON_SEED),
+	});
