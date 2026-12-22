@@ -2,6 +2,7 @@ import {
 	MARKET_VALUE,
 	PLAYER_ATTRIBUTES,
 	type PlayerAttribute,
+	playerContract,
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
@@ -9,6 +10,7 @@ import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math/int";
 import { agePeak } from "../players/age";
+import { transferTerms, withSigningBuyout } from "./transfer";
 import { type PlayerValueInput, playerMarketValue } from "./value";
 
 const flat = (value: number) =>
@@ -32,6 +34,36 @@ function still(overrides: Partial<PlayerValueInput> = {}): PlayerValueInput {
 		...overrides,
 	};
 }
+
+test("T4, H5: a breakout season changes the clause only on renewal", () => {
+	const terms = playerContract(2027).parse({
+		player: "p1",
+		untilSeason: 2028,
+		salary: 500_000,
+		estimated: [],
+	});
+	const initial = playerMarketValue(still(), 1);
+	const signed = withSigningBuyout(terms, 2027, initial.value);
+	const reopened = playerContract(2028).parse(
+		JSON.parse(JSON.stringify(signed)),
+	);
+	expect(reopened).toEqual({ ...terms, buyout: 2_250_000 });
+	const today = playerMarketValue(
+		still({ level: 95, titles: { league: 0, international: 1 } }),
+		1,
+	);
+	expect(transferTerms(reopened, 2028, today.value)).toEqual({
+		price: 2_250_000,
+		buyout: 2_250_000,
+	});
+	const renewal = withSigningBuyout(
+		{ ...reopened, untilSeason: 2030 },
+		2028,
+		today.value,
+	);
+	expect(renewal.buyout).toBe(8_050_000);
+	expect(reopened.buyout).toBe(2_250_000);
+});
 
 const sum = (parts: Readonly<Record<string, number>>) =>
 	Object.values(parts).reduce((total, part) => total + part, 0);
