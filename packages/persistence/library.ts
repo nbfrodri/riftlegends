@@ -24,9 +24,10 @@ import {
 	readableOrLocked,
 	unlessLocked,
 } from "./damage";
-import { isLocked } from "./failure";
+import { isLocked, saveFailure } from "./failure";
 import {
 	finishDelete,
+	isMarked,
 	JOURNALS,
 	markDeleted,
 	removeFiles,
@@ -234,6 +235,22 @@ export function careerLibrary(
 		closed,
 		damaged,
 	);
+	/**
+	 * How many copies the career `id` has, or `null` while the disk does not
+	 * tell: they cannot be read, or a delete that failed still holds some.
+	 */
+	const countCopies = (id: string) => {
+		try {
+			if (isMarked(folder, id)) return null;
+			return copiesIn(backupsOf(id), (path, read) =>
+				inspectOrBusy(id, path, read),
+			).length;
+		} catch (error) {
+			if (error instanceof CareerFileError || saveFailure(error)) return null;
+			throw error;
+		}
+	};
+
 	const entryOf = (id: string): CareerEntry => {
 		const path = fileOf(id);
 		const file = statSync(path);
@@ -244,7 +261,7 @@ export function careerLibrary(
 			id,
 			status: "damaged",
 			size,
-			copies: copiesIn(backupsOf(id)).length,
+			copies: countCopies(id),
 		};
 	};
 

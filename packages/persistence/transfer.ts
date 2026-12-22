@@ -19,7 +19,7 @@ import { createGzip, gunzipSync } from "node:zlib";
 import { contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
-import { rethrowReadFailure } from "./failure";
+import { rethrowReadFailure, saveFailure } from "./failure";
 import { exportScratch } from "./leftovers";
 import { inspect, isNewer } from "./meta";
 import { dropProjections, isProjection } from "./projections";
@@ -120,7 +120,8 @@ export function copyImport(from: string, to: string, max: number): boolean {
 		const stat = statSync(from);
 		if (!isAbsolute(from) || !stat.isFile() || stat.size > max) return false;
 		source = openSync(from, "r");
-	} catch {
+	} catch (error) {
+		if (saveFailure(error) === "disk-error") throw error;
 		return false;
 	}
 	try {
