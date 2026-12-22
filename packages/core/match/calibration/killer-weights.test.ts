@@ -68,6 +68,12 @@ test.each([
 		);
 });
 
+test("without a kill, no role has a share and every count weighs the same", () => {
+	const shares = { top: 0, jungle: 0, mid: 0, bot: 0, support: 0 };
+	expect(killerWeights([])).toEqual({ kills: none, shares });
+	expect(killerWeights([[0]])).toEqual({ kills: none, shares });
+});
+
 test("a role that takes every kill is his role's share, not the kills he has, and an execution counts for none", () => {
 	const mids = Array<number>(9).fill(3);
 	const shares = { top: 0, jungle: 0, mid: 1, bot: 0, support: 0 };

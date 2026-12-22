@@ -71,7 +71,8 @@ function takenOverExpected(
 export function killerWeights(games: readonly KillTakers[]) {
 	const kills = games.flatMap(takenIn);
 	const shares = roles.map(
-		(_, role) => kills.filter(({ by }) => by === role).length / kills.length,
+		(_, role) =>
+			kills.filter(({ by }) => by === role).length / (kills.length || 1),
 	);
 	let byRole: readonly number[] = shares;
 	let byKills: readonly number[] = Array<number>(mostKills + 1).fill(1);
