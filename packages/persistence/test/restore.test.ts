@@ -587,6 +587,35 @@ describe("restoring a copy (B4)", () => {
 	});
 });
 
+describe("how a restore finds the career (#1948)", () => {
+	it.each([
+		["a sound career", () => {}, "ok"],
+		[
+			"a career of an earlier schema",
+			(path: string) => asFrozen(path, { ironman: false }),
+			"ok",
+		],
+		["a fact gap", withGap, "damaged"],
+		[
+			"a file that is not a career",
+			(path: string) => writeFileSync(path, "not a career any more"),
+			"damaged",
+		],
+	])("reads %s as the restore does", async (_case, change, health) => {
+		const { careers, id } = await withCopies();
+		change(file(id));
+		const before = bytes();
+		expect(careers.check(id)).toBe(health);
+		expect(bytes()).toEqual(before);
+		await careers.restore(id, "month-2026-02");
+		expect(existsSync(copyFile(id, "safety"))).toBe(health === "ok");
+	});
+
+	it("knows no career without a file", async () => {
+		expect(await codeOf(() => library().check("c1"))).toBe("unknown-career");
+	});
+});
+
 describe("ironman (B5)", () => {
 	it("remembers a fact gap found on open but rechecks a repaired file", async () => {
 		const { careers, id } = await withCopies({ ironman: true });

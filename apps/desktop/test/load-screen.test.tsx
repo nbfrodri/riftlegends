@@ -825,6 +825,14 @@ const damage = {
 	es: "La carrera vuelve al 1 feb 2026. La actual está dañada y no se guarda, así que no se puede deshacer.",
 	en: "The career goes back to Feb 1, 2026. The current one is damaged and is not kept, so this cannot be undone.",
 };
+const newer = {
+	es: "La carrera vuelve al 1 feb 2026. La actual se guarda como copia de seguridad, pero solo podrás volver a ella cuando actualices el juego.",
+	en: "The career goes back to Feb 1, 2026. The current one is kept as a safety backup, but you can only go back to it after updating the game.",
+};
+/** The meta still reads well; only reading the state finds it. */
+const breakState = (state: object) => {
+	Object.assign(state, { history: "gone" });
+};
 const CONFIRMATIONS = [
 	{
 		career: "a sound career",
@@ -843,10 +851,30 @@ const CONFIRMATIONS = [
 		change: careers.tooNew,
 		name: { es: "Forge 2026", en: "Forge 2026" },
 		button: { es: "Copias", en: "Backups" },
-		es: "La carrera vuelve al 1 feb 2026. La actual se guarda como copia de seguridad, pero solo podrás volver a ella cuando actualices el juego.",
-		en: "The career goes back to Feb 1, 2026. The current one is kept as a safety backup, but you can only go back to it after updating the game.",
+		...newer,
 		keeps: true,
 		undo: { ok: false, error: { code: "career-too-new", params: {} } },
+	},
+	{
+		career: "a career of newer rules under the same schema (#1948)",
+		ironman: false,
+		change: careers.newerRules,
+		name: { es: "Forge 2026", en: "Forge 2026" },
+		button: { es: "Copias", en: "Backups" },
+		...newer,
+		keeps: true,
+		undo: { ok: false, error: { code: "career-too-new", params: {} } },
+	},
+	{
+		career: "a career whose damaged state the list does not know (#1948)",
+		ironman: false,
+		change: (id: string) => careers.edit(id, breakState),
+		name: { es: "Forge 2026", en: "Forge 2026" },
+		button: { es: "Copias", en: "Backups" },
+		es: damage.es,
+		en: damage.en,
+		keeps: false,
+		undo: { ok: false, error: { code: "unknown-backup", params: {} } },
 	},
 	{
 		career: "a damaged career",
@@ -919,6 +947,62 @@ test("I1: a damaged ironman career whose copies are damaged too says none can be
 		),
 	).toBeTruthy();
 	expect(within(dialog).queryByText("Aún no hay copias.")).toBeNull();
+});
+
+test("#1948: until the career is read the confirmation promises nothing and cannot restore", async () => {
+	withCopy();
+	const apis = careers.apis();
+	const check = apis.careers.check.getMockImplementation();
+	let release = () => {};
+	const promise = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	apis.careers.check.mockImplementation(async (career) => {
+		await promise;
+		return check?.(career) as never;
+	});
+	const { user } = await openLoad({ apis });
+	const dialog = await openBackups(user, "Forge 2026");
+	await user.click(
+		await within(dialog).findByRole("button", { name: "Restaurar" }),
+	);
+	const confirm = await screen.findByRole("alertdialog", {
+		name: /^¿Restaurar/,
+	});
+	expect(within(confirm).getByRole("status").textContent).toBe("Cargando");
+	expect(confirm.textContent).not.toContain("La actual");
+	const action = within(confirm).getByRole("button", { name: "Restaurar" });
+	expect(action.getAttribute("aria-disabled")).toBe("true");
+	await user.click(action);
+	expect(apis.careers.restore).not.toHaveBeenCalled();
+	expect(confirm.isConnected).toBe(true);
+
+	release();
+	await within(confirm).findByText(/así que se puede deshacer\.$/);
+	await user.click(action);
+	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+	expect(apis.careers.restore).toHaveBeenCalledOnce();
+});
+
+test("#1948: a career that cannot be read now says why instead of promising, and is not restored", async () => {
+	withCopy();
+	const apis = careers.apis();
+	apis.careers.check.mockResolvedValue({
+		ok: false,
+		error: { code: "career-busy", params: {} },
+	} as never);
+	const { user } = await openLoad({ apis });
+	const dialog = await openBackups(user, "Forge 2026");
+	await user.click(
+		await within(dialog).findByRole("button", { name: "Restaurar" }),
+	);
+	const confirm = await screen.findByRole("alertdialog", {
+		name: /^¿Restaurar/,
+	});
+	expect(await within(confirm).findByRole("alert")).toBeTruthy();
+	expect(confirm.textContent).not.toContain("La actual");
+	await user.click(within(confirm).getByRole("button", { name: "Restaurar" }));
+	expect(apis.careers.restore).not.toHaveBeenCalled();
 });
 
 /** «Cargar» with a restore the host only answers after `release`. */
