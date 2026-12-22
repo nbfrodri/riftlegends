@@ -12,6 +12,7 @@ import {
 import { afterEach } from "vitest";
 import {
 	draftTurn,
+	type forgeAt,
 	shortLeague,
 } from "../../../../packages/core/career/career.fixtures";
 import { tempRoot } from "../../../../packages/persistence/test/toy";
@@ -71,18 +72,21 @@ export function careerFolder() {
 	/**
 	 * A host on the folder; `packaged: false` gives it no content to load,
 	 * `previousSeason` adds the last real season to the fictional set, `real`
-	 * lets it load the real set and `league` keeps that many fictional teams.
+	 * lets it load the real set, `league` keeps that many fictional teams and
+	 * `fictional` replaces their set.
 	 */
 	const host = ({
 		packaged = true,
 		previousSeason,
 		real = false,
 		league,
+		fictional: replaced,
 	}: {
 		packaged?: boolean;
 		previousSeason?: PreviousSeason;
 		real?: boolean;
 		league?: number;
+		fictional?: ReturnType<typeof forgeAt>;
 	} = {}) => {
 		const created = createCoreHost({
 			careers: folder(),
@@ -90,7 +94,9 @@ export function careerFolder() {
 			content: packaged
 				? {
 						fictional: () => ({
-							...(league ? fictionalLeagueOf(league) : fictional)(),
+							...(
+								replaced ?? (league ? fictionalLeagueOf(league) : fictional)
+							)(),
 							...(previousSeason && { previousSeason }),
 						}),
 						real: real ? loadRealCareerContent : missing,
@@ -432,7 +438,7 @@ export const forge = {
  * What the career's file holds at the end, read through its own connection,
  * with the career's id taken out so two careers compare.
  */
-function saved(folder: string, id: string) {
+export function saved(folder: string, id: string) {
 	const db = new DatabaseSync(join(folder, `${id}.sqlite`), { readOnly: true });
 	try {
 		const rows = (sql: string) =>
