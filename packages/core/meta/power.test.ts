@@ -98,6 +98,21 @@ describe("patch zero (M1)", () => {
 describe("the tiers of a later patch (M3)", () => {
 	const real = loadRealContent().draft.champions;
 
+	it("moves the tiers with the power", () => {
+		const { power } = patchZero(real);
+		const ids = [...power.mid].sort(([, a], [, b]) => b - a).map(([id]) => id);
+		const [best, worst] = [ids[0], ids.at(-1)] as [string, string];
+		const swapped = new Map(power.mid)
+			.set(best, power.mid.get(worst) ?? 0)
+			.set(worst, power.mid.get(best) ?? 0);
+		const tiers = metaTiers(
+			{ patch: 1, power: { ...power, mid: swapped } },
+			real,
+		);
+		expect(tiers.mid.get(worst)).toBe("S+");
+		expect(tiers.mid.get(best)).toBe("D");
+	});
+
 	it("keeps the quotas of each role of the real content", () => {
 		fc.assert(
 			fc.property(
