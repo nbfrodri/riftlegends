@@ -18,13 +18,14 @@ import { finish } from "./atomic";
 import { copiesIn, passes, safetyCopy } from "./backups";
 import { careerCopies } from "./copies";
 import {
+	assertExportable,
 	CareerFileError,
 	damageMarks,
+	inspectContents,
 	inspectOrBusy,
-	readableOrLocked,
 	unlessLocked,
 } from "./damage";
-import { isLocked } from "./failure";
+import { isLocked, readFailure } from "./failure";
 import {
 	finishDelete,
 	JOURNALS,
@@ -33,7 +34,7 @@ import {
 	removeLeftovers,
 	unmarkDeleted,
 } from "./leftovers";
-import { inspect, isNewer, readMeta, setMeta } from "./meta";
+import { isNewer, readMeta, setMeta } from "./meta";
 import { careerRecovery, probeCareer } from "./restore";
 import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
 import {
@@ -78,7 +79,10 @@ export interface CareerFile extends CareerStore {
 }
 
 export interface CareerLibrary {
-	/** Every career of the folder, the last opened first, damaged ones last. */
+	/**
+	 * Every career of the folder, the last opened first; those damaged or not
+	 * read last. One the disk fails to read is `unreadable`, never damaged.
+	 */
 	list(): CareerEntry[];
 	/**
 	 * Creates `<id>.sqlite` with its label and first command in one
@@ -184,7 +188,7 @@ const sizeOf = (path: string) => (existsSync(path) ? statSync(path).size : 0);
 /** Last opened first; then by id, so the order never depends on the disk. */
 const byLastOpened = (a: CareerEntry, b: CareerEntry) => {
 	const opened = (entry: CareerEntry) =>
-		entry.status === "damaged" ? "" : entry.lastOpened;
+		"lastOpened" in entry ? entry.lastOpened : "";
 	return (
 		opened(b).localeCompare(opened(a)) ||
 		(a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
@@ -234,11 +238,12 @@ export function careerLibrary(
 		closed,
 		damaged,
 	);
-	const entryOf = (id: string): CareerEntry => {
+	/** The entry of the career `id`, whose `meta` the disk may fail to read. */
+	const readEntry = (id: string): CareerEntry => {
 		const path = fileOf(id);
 		const file = statSync(path);
 		const size = file.size + sizeOf(`${path}-wal`);
-		const meta = inspect(path, readMeta);
+		const meta = inspectContents(path, readMeta);
 		if (meta && !damaged.holds(id, file)) return { id, size, ...meta };
 		return {
 			id,
@@ -246,6 +251,16 @@ export function careerLibrary(
 			size,
 			copies: copiesIn(backupsOf(id)).length,
 		};
+	};
+
+	const entryOf = (id: string): CareerEntry => {
+		try {
+			return readEntry(id);
+		} catch (error) {
+			const reason = readFailure(error);
+			if (reason) return { id, status: "unreadable", reason };
+			throw error;
+		}
 	};
 
 	const list = () => {
@@ -359,8 +374,7 @@ export function careerLibrary(
 		restore,
 		export: async (id, to, { maxBytes } = {}) => {
 			const path = existing(id);
-			if (!readableOrLocked(path))
-				throw new CareerFileError("career-damaged", id);
+			assertExportable(id, path);
 			// A copy there could take a career's place.
 			if (isInside(folder, to))
 				throw new CareerFileError("export-failed", id, {
@@ -393,9 +407,7 @@ export function careerLibrary(
 					throw new CareerFileError("career-invalid", id);
 				const name = probeCareer(part, id, { accept });
 				const taken = new Set(
-					list().flatMap((entry) =>
-						entry.status === "damaged" ? [] : [entry.name],
-					),
+					list().flatMap((entry) => ("name" in entry ? [entry.name] : [])),
 				);
 				setMeta(
 					part,

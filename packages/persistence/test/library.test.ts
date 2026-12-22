@@ -144,7 +144,7 @@ describe("listing the careers (L1)", () => {
 		create(careers, "c1");
 		const size = statSync(file("c1")).size;
 		writeFileSync(`${file("c1")}-wal`, "x".repeat(100));
-		expect(careers.list()[0]?.size).toBe(size + 100);
+		expect(careers.list()).toMatchObject([{ size: size + 100 }]);
 	});
 
 	it("marks as damaged a file that is not a career, after the careers", () => {

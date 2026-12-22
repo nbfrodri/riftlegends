@@ -669,7 +669,7 @@ describe("importing a career (X2, X3)", () => {
 		expect(
 			careers
 				.list()
-				.map((entry) => (entry.status === "damaged" ? "" : entry.name))
+				.map((entry) => ("name" in entry ? entry.name : ""))
 				.sort(),
 		).toEqual(["Forge", "Forge (2)", "Forge (3)"]);
 	});

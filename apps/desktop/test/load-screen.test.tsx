@@ -171,7 +171,9 @@ test("L7: a career the disk could not read says why and only offers to try again
 	const retry = within(unread).getByRole("button", { name: "Reintentar" });
 	await user.click(retry);
 	await waitFor(() => expect(library.list).toHaveBeenCalledTimes(2));
-	await waitFor(() => expect(retry.getAttribute("aria-disabled")).toBeNull());
+	await waitFor(() =>
+		expect(retry.getAttribute("aria-disabled")).not.toBe("true"),
+	);
 	expect(within(unread).getByText("El disco falló al leerla.")).toBeTruthy();
 	expect(buttons()).toEqual(["Reintentar"]);
 });

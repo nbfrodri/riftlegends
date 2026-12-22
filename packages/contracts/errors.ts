@@ -39,6 +39,8 @@ export const ERROR_CODES = [
 	// Career library (plan 28)
 	"career-busy",
 	"career-damaged",
+	// The disk or a lock did not let it be read: no verdict on it (#1866)
+	"career-unreadable",
 	// Career manager (plan 28)
 	"save-failed",
 	"career-invalid",
@@ -55,8 +57,8 @@ export const ERROR_CODES = [
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
 /**
- * Why a career could not be written: the `reason` of `save-failed` (plan 28,
- * G2) and of `export-failed` (#810).
+ * What the disk refused: the `reason` of `save-failed` (plan 28, G2), of
+ * `export-failed` (#810) and of `career-unreadable` (#1866).
  */
 export type SaveFailure = "disk-full" | "read-only" | "disk-error";
 

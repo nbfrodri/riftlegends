@@ -72,13 +72,13 @@ export function useCareerList() {
 	});
 }
 
-/** Whether «Abrir» can open it: newer or damaged careers cannot (L2). */
+/** Whether «Abrir» can open it: newer, damaged or unread careers cannot (L2). */
 export const canOpen = (career: CareerEntry) =>
 	career.status === "ok" || career.status === "upgrade";
 
 /** What the loading screen shows of a career of the list (#1490). */
 const shownOf = (career: CareerEntry, teamName?: string): CareerShown =>
-	career.status === "damaged"
+	!("gameDate" in career)
 		? {}
 		: {
 				name: career.name,
