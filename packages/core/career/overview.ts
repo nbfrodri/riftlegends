@@ -1,4 +1,5 @@
 import type {
+	CareerOffers,
 	CareerOverview,
 	CareerTeams,
 	ContentSet,
@@ -9,6 +10,7 @@ import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
 import type { Career, CareerState } from "./career";
 import { boardObjectives } from "./objectives";
+import { workingLanguage } from "./offers";
 import { boardTrust } from "./sacking";
 import { currentSeason } from "./sacking-state";
 
@@ -63,7 +65,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		content: set,
 		year,
 		day,
-		next: nextSeries(season.season, team),
+		next: career.sacked ? null : nextSeries(season.season, team),
 		objectives: objectives.map((objective) => {
 			const verdict = verdicts.find(({ objective: id }) => id === objective.id);
 			if (!verdict) return { ...objective, status: "pending" as const };
@@ -77,7 +79,33 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		recent: "recent" in profile ? profile.recent : [],
 		...(career.sacking && { board: boardOf(career) }),
 		...(career.sacked && { sacked: career.sacked }),
+		...(career.ended && { ended: career.ended }),
 	};
+}
+
+/** The `career.offers` query: the open offers and what their clubs are (O9). */
+export function careerOffers({ career }: CareerState): CareerOffers {
+	const season = career?.season.season;
+	if (!career || !season) return [];
+	const { teams } = season.graph;
+	const content = { competitions: season.formats, teams: [...teams.values()] };
+	const home = teams.get(career.team)?.region ?? null;
+	return career.offers.flatMap((offer) => {
+		const club = teams.get(offer.team);
+		if (!club) return [];
+		const { competition, region } = club;
+		const { leagueRank, leagueSize } = boardObjectives(content, offer.team);
+		return [
+			{
+				...offer,
+				competition,
+				leagueRank,
+				leagueSize,
+				region,
+				...workingLanguage(region, home),
+			},
+		];
+	});
 }
 
 /**

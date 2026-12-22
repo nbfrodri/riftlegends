@@ -26,6 +26,9 @@ export const offerId = z.string().min(1).max(128);
 /** Drawn in the preseason, or by a club that just sacked its manager. */
 export const offerKind = z.enum(["preseason", "vacancy"]);
 
+/** Why a career is over: no club when a season starts (plan 14 §6, W3). */
+export const careerEnd = z.enum(["unemployed"]);
+
 /**
  * What the board asks of a split of the team's league (plan 14, O1): reach the
  * final, finish in the top 4, reach the playoffs or not finish last.
