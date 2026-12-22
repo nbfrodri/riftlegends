@@ -11,6 +11,10 @@ const role = {
 	gd15: { games: 40, p10: -1_800, p50: 0, p90: 1_800 },
 };
 const roles = { top: role, jungle: role, mid: role, bot: role, support: role };
+const baronSpans = (taken: number) =>
+	[0, taken, 0].map((n) => ({ taken: n, upSeconds: 60 * n, perMinuteBp: 0 }));
+const choice = { barons: 1, takes: 2, bp: 5_000 };
+const choices = [choice, choice, choice];
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -37,6 +41,14 @@ const file = {
 			firstBaron: { games: 2, p10: 1250, p50: 1300, p90: 1700 },
 			soul: { games: 1, bp: 3333 },
 			elder: { games: 0, bp: 0 },
+			baron: {
+				perGame: [0, 1, 2, 0, 0, 0],
+				alone: {
+					first: baronSpans(3),
+					later: baronSpans(1),
+				},
+				afterFight: [choices, choices, choices],
+			},
 			dragonWait: {
 				first: {
 					taken: 3,

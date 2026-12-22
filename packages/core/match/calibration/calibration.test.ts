@@ -8,6 +8,7 @@ import { edge } from "../contests/edge";
 import { fictionalMatchContent } from "../fixtures/content";
 import { createMatch } from "../state";
 import type { Game } from "./bands";
+import { baronsPerGame, proBarons } from "./barons";
 import {
 	championRatios,
 	K73_BANDS,
@@ -1195,8 +1196,8 @@ describe.each(POOLS)(
 
 			// K35 (plan 35, #902): objective timings against the 2026 pro
 			// timelines. Times are game seconds; a limit the sim misses stays
-			// `test.fails`: the baron P50 and P90 until #1254. The first dragon
-			// holds since #1197.
+			// `test.fails`. The first dragon holds since #1197 and the baron, with
+			// how many fall, since #1254.
 			describe("K35 · objective timings against the pros", () => {
 				const pro = timelines.bands.k35;
 				const clock = (s: number) =>
@@ -1213,8 +1214,8 @@ describe.each(POOLS)(
 					["firstDragon", "p50", 1, "holds"],
 					["firstDragon", "p90", 2, "holds"],
 					["firstBaron", "p10", 2, "holds"],
-					["firstBaron", "p50", 1, "misses"],
-					["firstBaron", "p90", 2, "misses"],
+					["firstBaron", "p50", 1, "holds"],
+					["firstBaron", "p90", 2, "holds"],
 				];
 				for (const [kind, p, minutes, status] of timing) {
 					const share = Number(p.slice(1)) / 100;
@@ -1225,6 +1226,18 @@ describe.each(POOLS)(
 						status,
 					);
 				}
+				bandTest(
+					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
+					() => gap(baronsPerGame(big()).mean, proBarons.mean),
+					{ max: 0.15 },
+					"holds",
+				);
+				bandTest(
+					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
+					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
+					{ max: 5 },
+					"holds",
+				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,

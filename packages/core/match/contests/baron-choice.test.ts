@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import timelines from "../../content/real/timelines.json";
+import { fictionalMatchContent } from "../fixtures/content";
+import { matchSetup } from "../fixtures/setup";
+import { chanceWithin } from "../minute-chance";
+import { gameSecond } from "../player-state";
+import { createMatch, type MatchState } from "../state";
+import { aimsBaron } from "./baron-choice";
+import { baronChance } from "./objectives";
+
+const { rules } = fictionalMatchContent;
+const { baron: pro } = timelines.bands.k35;
+const minute = (at: number, taken = 0): MatchState => {
+	const state = createMatch(matchSetup());
+	return {
+		...state,
+		minute: at,
+		blue: { ...state.blue, barons: taken },
+		objectives: { ...state.objectives, baron: 0 },
+	};
+};
+
+describe("how often a baron is taken without a won fight (#1254)", () => {
+	it("O19 · the rules are the pro ones, by span of the game", () => {
+		const { baron } = rules.plays;
+		for (const kind of ["first", "later"] as const)
+			expect(baron[kind]).toEqual(pro.alone[kind].map((s) => s.perMinuteBp));
+		expect(baron.afterFight).toEqual(
+			pro.afterFight.map((span) => span.map(({ bp }) => bp)),
+		);
+	});
+
+	it.each([
+		[21, 0],
+		[25, 0],
+		[26, 1],
+		[30, 1],
+		[31, 2],
+		[45, 2],
+	])("in minute %i the first and the rest read span %i", (at, span) => {
+		const second = gameSecond(at, 0);
+		const { first, later } = rules.plays.baron;
+		expect(baronChance(minute(at), second)).toBe(first[span]);
+		expect(baronChance(minute(at, 1), second)).toBe(later[span]);
+	});
+
+	it("a minute it is up only in part has its part of the chance", () => {
+		const state = minute(28);
+		const late: MatchState = {
+			...state,
+			objectives: { ...state.objectives, baron: gameSecond(28, 40) },
+		};
+		expect(baronChance(late, gameSecond(28, 45))).toBe(
+			chanceWithin(rules.plays.baron.first[1], 20),
+		);
+	});
+});
+
+describe("whether the winner of a fight goes for the baron (#1254)", () => {
+	it("draws the pro share of its span and margin, on its own stream", () => {
+		const state = minute(28);
+		const at = gameSecond(28, 10);
+		const seeds = Array.from({ length: 4000 }, (_, seed) => seed);
+		for (const lead of [1, 2, 3, 5]) {
+			const went = seeds.filter((seed) =>
+				aimsBaron({ ...state, context: { ...state.context, seed } }, lead, at),
+			).length;
+			const share = rules.plays.baron.afterFight[1][
+				Math.min(lead, 3) - 1
+			] as number;
+			expect(Math.abs(went / seeds.length - share / 10_000)).toBeLessThan(0.03);
+		}
+	});
+
+	it("the same attempt always answers the same", () => {
+		const state = minute(28);
+		expect(aimsBaron(state, 1, 1650)).toBe(aimsBaron(state, 1, 1650));
+	});
+});

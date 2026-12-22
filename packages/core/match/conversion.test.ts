@@ -242,27 +242,39 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		});
 	});
 
-	it("goes for a baron that is up before the towers", () => {
-		const open: ConversionWindow = {
-			side: "blue",
-			at: at(30, 5),
-			until: at(30, 5) + 400,
-			lead: 5,
-			started: false,
-		};
-		const state: MatchState = {
-			...base(),
-			minute: 30,
-			objectives: { ...NEVER, baron: at(21, 0) },
-			window: open,
-		};
-		const { events } = stepWindow(dead(state), createRng(1));
-		expect(events[0]).toMatchObject({
-			kind: "baron",
-			side: "blue",
-			zone: "baron-pit",
-		});
-	});
+	// #1254: after a won fight the pros take the baron only sometimes, and the
+	// sim almost always did.
+	it.each([
+		[10_000, "baron"],
+		[0, "tower"],
+	])(
+		"with a share of %i for the baron that is up, takes the %s",
+		(share, kind) => {
+			const open: ConversionWindow = {
+				side: "blue",
+				at: at(30, 5),
+				until: at(30, 5) + 400,
+				lead: 5,
+				started: false,
+			};
+			const { context } = base();
+			const { plays } = context.rules;
+			const every = [share, share, share] as [number, number, number];
+			const baron = { ...plays.baron, afterFight: [every, every, every] };
+			const state = {
+				...base(),
+				context: {
+					...context,
+					rules: { ...context.rules, plays: { ...plays, baron } },
+				},
+				minute: 30,
+				objectives: { ...NEVER, baron: at(21, 0) },
+				window: open,
+			} as MatchState;
+			const { events } = stepWindow(dead(state), createRng(1));
+			expect(events[0]).toMatchObject({ kind, side: "blue" });
+		},
+	);
 
 	// Finding of the E23 review (#911): an attempt due before a fact already told
 	// is played after it, and its effects counted from its old second.
