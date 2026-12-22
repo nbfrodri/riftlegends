@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
 import { StatIcon } from "../assets/stat-icon";
+import { capitalize } from "../capitalize";
 import { typesText } from "../match/drake-causes";
 import { DrakeIcon } from "../match/drake-icon";
 import { ResultCrest } from "./result-crest";
@@ -31,12 +32,15 @@ function DrakeTypes({ drakes }: { drakes: readonly Drake[] }) {
 	return (
 		<Tooltip
 			heading={t("draft.result.summary.dragons")}
-			content={
-				types.charAt(0).toLocaleUpperCase(i18n.language) + types.slice(1)
-			}
-			focusable
+			content={capitalize(types, i18n.language)}
 		>
-			<span className="inline-flex items-center gap-1 text-[0.95em] text-text">
+			<span
+				// Not `focusable`: its description would repeat the hidden types.
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: the tooltip opens on keyboard focus.
+				tabIndex={0}
+				// The icons never make the row taller than the others.
+				className="-my-1 inline-flex items-center gap-1 text-[0.95em] text-text"
+			>
 				{drakes.map((drake, i) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: one icon per dragon, in the order taken.
 					<DrakeIcon key={i} drake={drake} />
@@ -108,7 +112,7 @@ export function TeamSummary({
 		const colour = side === "blue" ? "text-side-blue" : "text-side-red";
 		return (
 			<td className="px-2 py-0.5 text-center align-middle text-[1.1em] leading-none">
-				<span className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2">
+				<span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1.5">
 					<span className="flex justify-end">
 						{drakes.length > 0 && <DrakeTypes drakes={drakes} />}
 					</span>

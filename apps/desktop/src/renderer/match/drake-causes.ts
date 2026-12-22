@@ -17,7 +17,10 @@ export function drakesBefore(events: readonly MatchEvent[]): DrakesTaken[] {
 	});
 }
 
-/** Dragons of one side that give it the soul, the type of the last one. */
+/**
+ * Dragons of one side that give it the soul, the type of the last one. The
+ * core has the same rule, but the renderer runs none of its code.
+ */
 const SOUL = 4;
 
 /** Whether `event` is the dragon that completes its side's soul (#913). */

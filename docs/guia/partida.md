@@ -141,7 +141,7 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). El fo
 | Hextech | Ultis antes: 5 de aceleración por dragón, también para las que ya están en recarga, y algo en asedios; su alma, en peleas, objetivos y asedios |
 | Químtech | Peleas y asedios |
 
-El tercer dragón fija el mapa elemental: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente, aunque poco: con tres, medio punto menos de probabilidad en una disputa igualada. No cuenta en el anciano.
+El mapa elemental se fija al caer el segundo dragón, con el tipo del tercero: desde entonces todos son de ese tipo. **Venganza del dragón:** cuantos más dragones tiene un equipo, más le cuesta el siguiente, aunque poco: con tres, medio punto menos de probabilidad en una disputa igualada. No cuenta en el anciano.
 
 **Todos los tipos valen lo mismo en total;** cambia dónde pesan. **Ejemplo:** con dos dragones de montaña tienes ventaja en peleas y asedios, pero nada en la línea ni en el foso. En el desglose sale como «Los dragones capturados (montaña ×2)», y el alma, con su tipo: «El alma de montaña».
 
