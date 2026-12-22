@@ -24,6 +24,7 @@
 		"packages/core/club-ai/**/*.ts",
 		"packages/core/identity/**/*.ts"
 	],
+	"odds": ["packages/core/odds/**/*.ts"],
 	"match-a-economy": [
 		"packages/core/match/[a-d]*.ts",
 		"packages/core/match/e[a-u]*.ts"

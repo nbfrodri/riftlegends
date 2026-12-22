@@ -128,6 +128,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/managers-real.test.ts",
 		// Values the whole real content with 20 career seeds (plan 30, M2; #1678).
 		"packages/core/market/value-bands.test.ts",
+		// About 1,200 whole games of sampled series (plan 37, #1656).
+		"packages/core/odds/estimate.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).
