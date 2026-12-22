@@ -510,6 +510,22 @@ describe("what a restore does with the current career (#1948)", () => {
 		);
 	});
 
+	it("says the disk failed to read the career, not to save it", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		const broken = careersOperation(
+			careerLibrary(folder()),
+			() => {},
+			() => {
+				throw Object.assign(new Error("i/o"), { code: "EIO" });
+			},
+		);
+		expect(await broken({ action: "check", id })).toEqual({
+			ok: false,
+			error: { code: "career-unreadable", params: { reason: "disk-error" } },
+		});
+	});
+
 	it("does not call damaged a career another program holds", async () => {
 		const { core, id } = newCareer();
 		core.close();

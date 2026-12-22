@@ -1005,6 +1005,26 @@ test("#1948: a career that cannot be read now says why instead of promising, and
 	expect(apis.careers.restore).not.toHaveBeenCalled();
 });
 
+test("#1948: closing Copias tells the list of the damage it found, not before", async () => {
+	const id = withCopy();
+	careers.edit(id, breakState);
+	const { user, careers: library } = await openLoad();
+	const dialog = await openBackups(user, "Forge 2026");
+	await user.click(
+		await within(dialog).findByRole("button", { name: "Restaurar" }),
+	);
+	const confirm = await screen.findByRole("alertdialog", {
+		name: /^¿Restaurar/,
+	});
+	await within(confirm).findByText(damage.es);
+	expect(library.list).toHaveBeenCalledOnce();
+	await user.click(within(confirm).getByRole("button", { name: "Cancelar" }));
+	await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+	expect(
+		await screen.findByRole("button", { name: "Restaurar copia" }),
+	).toBeTruthy();
+});
+
 /** «Cargar» with a restore the host only answers after `release`. */
 async function restoring() {
 	const id = withCopy();
