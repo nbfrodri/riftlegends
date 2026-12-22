@@ -312,9 +312,9 @@ valor del staff = base(nivel en su puesto) × factor del puesto × liga × (1 + 
 #### Rango que ve el usuario
 
 - **Tasador:** cuenta el mejor entre el analista (Detectar talento, como el scouting del plan 19) y el director deportivo (su nivel) ([P9](#88-decisiones-del-usuario-16-12-2026)). Con los dos vacíos, calidad 30.
-- **Ancho:** `±(10 % + 25 % × (100 − calidad) / 100)` del valor; con el plan 19, más un término por el conocimiento del jugador. Con calidad 100, ±10 %; sin nadie, ±27,5 %.
+- **Ancho:** `±(10 % + 25 % × (100 − calidad) / 100)` del centro del rango, no del valor: si saliera del valor, bastaría conocer la calidad del tasador para calcularlo (R5); con el plan 19, más un término por el conocimiento del jugador. Con calidad 100, ±10 %; sin nadie, ±27,5 %.
 - **Posición:** desplazado con el ámbito nuevo `valuation` (equipo del usuario, persona, temporada) del registro del [plan 05](05-rng-determinismo.md), y recortado sin dejar fuera el valor real (R1, R4). Es el único azar, y no cambia el valor.
-- **Redondeo en pantalla:** a miles por debajo de 1 M$ y a cien mil por encima. El núcleo devuelve enteros.
+- **Redondeo:** a miles por debajo de 1 M$ y a cien mil por encima, siempre hacia fuera, para que el valor siga dentro. Lo hace el núcleo: la pantalla no recibe límites más precisos.
 - **IA:** en la Fase 6 usa el valor real; el error por su analista llega con el plan 19 (I1).
 
 #### Hechos y versión

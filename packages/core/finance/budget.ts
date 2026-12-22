@@ -1,6 +1,5 @@
 import type { LeagueRules, Money, TeamStatSums } from "@rift-legends/contracts";
 import type { BoardObjectives, ObjectiveVerdict } from "../career/objectives";
-import { times } from "../market/factors";
 import { SCALE } from "../math/fixed";
 import {
 	assertSafeInteger,
@@ -43,7 +42,7 @@ function nonnegative(value: number) {
 
 function share(amount: Money, rate: number) {
 	if (nonnegative(rate) > SCALE) throw new RangeError(`Invalid share: ${rate}`);
-	return times(amount, rate);
+	return roundHalfEven(amount * rate, SCALE);
 }
 
 function clubIncome({ league, leagueRank, reputation, results }: BudgetInput) {

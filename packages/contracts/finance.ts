@@ -50,6 +50,11 @@ export const leagueRules = z
 	})
 	.refine((rules) => rules.importSlots <= rules.maxRosterSize, {
 		path: ["importSlots"],
-	});
+	})
+	.refine(
+		({ salaryCap, minimumSalary, minRosterSize }) =>
+			salaryCap === undefined || minimumSalary * minRosterSize <= salaryCap,
+		{ path: ["salaryCap"] },
+	);
 
 export type LeagueRules = z.output<typeof leagueRules>;
