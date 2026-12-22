@@ -41,7 +41,9 @@ import { CareerSeries, usePlayingSeries } from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
 import { useCareerSeason, useLeaveCareer } from "./careers";
+import { OffersDialog, OpenOffersProvider, useOffers } from "./offers";
 import { PreSeries } from "./pre-series";
+import { useSeasonCommand } from "./season-command";
 
 // The `/carrera` layout (plan 14, #813): the career's sidebar and, below it,
 // its screens, which read the season of the session «Abrir», «Continuar» or
@@ -114,8 +116,7 @@ function Career({
 	const [sending, setSending] = useState(false);
 	const [refused, setRefused] = useState<CoreRequestError | null>(null);
 	// The next season's preseason, which «Continuar» opens at the final stop.
-	const [opening, setOpening] = useState(false);
-	const [notOpened, setNotOpened] = useState<CoreRequestError | null>(null);
+	const nextSeason = useSeasonCommand(season);
 	const overview = useSeasonOverview(session);
 	const career = useCoreQuery(
 		{
@@ -137,6 +138,8 @@ function Career({
 		{ affectedBy: rosterFact },
 	);
 	const board = useBoardMeeting(session, career.data, overview.data);
+	const offers = useOffers(session);
+	const [offersOpen, setOffersOpen] = useState(false);
 	// The user's series was just played, with the draft or by the coach: back
 	// on Inicio, a verdict it gave opens its meeting at once (O6, user's
 	// decision of 02-12).
@@ -153,20 +156,23 @@ function Career({
 	const leave = useLeaveCareer(session);
 	const date = overview.data && careerDate(overview.data);
 	const teamId = career.data?.team;
+	const sacked = career.data?.sacked !== undefined;
+	const mine = sacked ? undefined : teamId;
 	const scope = useMemo(
-		() => ({ season, routes: careerRoutes, mine: teamId }),
-		[season, teamId],
+		() => ({ season, routes: careerRoutes, mine }),
+		[season, mine],
 	);
 	const teamName = (id: string) =>
 		database.data?.teams.find((entry) => entry.id === id)?.name ?? id;
-	const team = teamId && { id: teamId, name: teamName(teamId) };
+	const team = sacked ? null : teamId && { id: teamId, name: teamName(teamId) };
 	const error =
 		overview.error ??
 		career.error ??
 		advance.error ??
 		board.error ??
 		playing.error ??
-		notOpened;
+		offers.error ??
+		nextSeason.error;
 	// With «Simular», a series left waiting goes to the coach (A3).
 	const simulate =
 		useSyncExternalStore(mySeries.subscribe, () => mySeries.get()) ===
@@ -180,16 +186,28 @@ function Career({
 	useCareerEntered(
 		!!error || (!!date && !!career.data && !playing.isPending && !!inPlay),
 	);
-	// Sacked, the user has no club: the core refuses every season command and
-	// the next season alike until an offer comes (plan 14 §6, D8; #1101).
 	const blocked = inPlay
 		? t("career.continue.playing")
-		: career.data?.sacked
-			? t("career.continue.sacked")
+		: career.data?.ended
+			? t("career.continue.ended")
 			: null;
+	// A sacked user answers every offer before the wait goes on (W2).
+	const mustAnswer = sacked && !!offers.data?.length;
 	const waiting = rival
 		? t("career.continue.pending", { team: teamName(rival) })
-		: null;
+		: mustAnswer
+			? t("career.offers.mustAnswer")
+			: null;
+	const busy =
+		advance.busy ||
+		nextSeason.sending ||
+		advance.draw !== null ||
+		board.meeting !== null;
+	const canAnswer = !busy && !advance.run && !career.data?.ended;
+	const openOffers = useMemo(
+		() => (canAnswer ? () => setOffersOpen(true) : null),
+		[canAnswer],
+	);
 
 	/**
 	 * Plays to the next stop, or only today's series with `step`; any but a draw shows the career's home (A1). The
@@ -207,6 +225,10 @@ function Career({
 			await navigate({ to: "/carrera" });
 			return;
 		}
+		if (mustAnswer) {
+			setOffersOpen(true);
+			return;
+		}
 		if (overview.data?.day === null) {
 			await openNextSeason();
 			return;
@@ -216,31 +238,28 @@ function Career({
 		if (meeting || stops.some((stop) => stop !== "draw"))
 			await navigate({ to: "/carrera" });
 		if (stops.includes("series")) setPreSeries(true);
+		if (stops.includes("offers")) setOffersOpen(true);
 	}
 
 	/** The next year's season and its board meeting, on Inicio (P3). */
 	async function openNextSeason() {
-		if (opening) return;
-		setOpening(true);
-		setNotOpened(null);
-		try {
-			const result = await core.send({
-				v: CONTRACT_VERSION,
-				kind: "career.nextSeason",
-				sessionId: session,
-				expectedPosition: season.position.current,
-				payload: {},
-			});
-			if (!result.ok) {
-				setNotOpened(new CoreRequestError(result.error));
-				return;
-			}
-			season.position.current = result.position;
-			await board.open();
-			await navigate({ to: "/carrera" });
-		} finally {
-			setOpening(false);
-		}
+		if (nextSeason.sending) return;
+		const facts = await nextSeason.send({
+			kind: "career.nextSeason",
+			payload: {},
+		});
+		if (!facts) return;
+		await board.open();
+		await navigate({ to: "/carrera" });
+		if (sacked && facts.some(({ type }) => type === "career.offerReceived"))
+			setOffersOpen(true);
+	}
+
+	/** The new club's board says what it asks for, on Inicio (C7). */
+	async function onAccepted() {
+		setOffersOpen(false);
+		await board.open();
+		await navigate({ to: "/carrera" });
 	}
 
 	/** Sends the pre-series' choice once; a refusal stays in the dialog. */
@@ -300,18 +319,14 @@ function Career({
 	return (
 		<div className="flex h-full min-h-0">
 			<CareerSidebar
-				team={team || undefined}
+				team={team === "" ? undefined : team}
 				date={date}
 				advance={
 					overview.data && {
 						running: advance.run !== null,
 						blocked,
 						waiting,
-						busy:
-							advance.busy ||
-							opening ||
-							advance.draw !== null ||
-							board.meeting !== null,
+						busy,
 						onContinue: () => void onContinue(),
 						onDay: () => void onContinue("step"),
 						onStop: advance.stop,
@@ -356,6 +371,19 @@ function Career({
 										}}
 									/>
 								)}
+							{offersOpen &&
+								!advance.draw &&
+								!board.meeting &&
+								!!offers.data?.length && (
+									<OffersDialog
+										season={season}
+										career={career.data}
+										offers={offers.data}
+										seriesPending={advance.pending !== null}
+										onAccepted={() => void onAccepted()}
+										onClose={() => setOffersOpen(false)}
+									/>
+								)}
 							{/* The ceremony reads the career's content (K2). */}
 							{advance.draw && (
 								<StageDrawCeremony
@@ -377,7 +405,11 @@ function Career({
 									onLost={() => void leave()}
 								/>
 							) : (
-								!playing.isPending && <Outlet />
+								!playing.isPending && (
+									<OpenOffersProvider value={openOffers}>
+										<Outlet />
+									</OpenOffersProvider>
+								)
 							)}
 						</SeasonScopeProvider>
 					</CareerSessionProvider>

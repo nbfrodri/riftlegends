@@ -17,6 +17,7 @@ import {
 	PanelLeftOpen,
 	PanelsTopLeft,
 	Play,
+	Route,
 	SlidersHorizontal,
 	Square,
 	Swords,
@@ -39,6 +40,7 @@ type SectionPath =
 	| "/carrera/mercado"
 	| "/carrera/competicion"
 	| "/carrera/ranking"
+	| "/carrera/trayectoria"
 	| "/carrera/campeones"
 	| "/carrera/base-de-datos";
 
@@ -50,6 +52,7 @@ interface Section {
 		| "shell.nav.market"
 		| "shell.nav.competition"
 		| "shell.nav.ranking"
+		| "shell.nav.trajectory"
 		| "shell.nav.champions"
 		| "shell.nav.database"
 		| "shell.nav.training"
@@ -77,6 +80,7 @@ const sections: readonly Section[] = [
 	},
 	{ label: "shell.nav.champions", icon: Swords, to: "/carrera/campeones" },
 	{ label: "shell.nav.database", icon: Database, to: "/carrera/base-de-datos" },
+	{ label: "shell.nav.trajectory", icon: Route, to: "/carrera/trayectoria" },
 	{ label: "shell.nav.training", icon: Dumbbell },
 	{ label: "shell.nav.news", icon: Newspaper },
 	{ label: "shell.nav.history", icon: History },
@@ -132,7 +136,7 @@ export interface CareerContinue {
 }
 
 const row =
-	"flex h-[clamp(38px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
+	"flex h-[clamp(34px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
 function itemAvailability(
 	onClick: (() => void) | undefined,
@@ -160,8 +164,8 @@ export function CareerSidebar({
 	locked = null,
 	onMainMenu,
 }: {
-	/** The user's team; absent while it loads. */
-	team: { id: string; name: string } | undefined;
+	/** The user's team: `null` without a club, absent while it loads. */
+	team: { id: string; name: string } | null | undefined;
 	/** The career's date, `YYYY-MM-DD`. */
 	date: string | undefined;
 	/** Absent until the career's season is known. */
@@ -283,7 +287,7 @@ export function CareerSidebar({
 							<span aria-hidden="true">{crest}</span>
 							<div className="min-w-0 flex-1">
 								<strong className="line-clamp-2 break-words font-bold font-display text-[15px] leading-tight tracking-[-0.02em]">
-									{team?.name}
+									{team === null ? t("career.noClub") : team?.name}
 								</strong>
 								{date && (
 									<time
