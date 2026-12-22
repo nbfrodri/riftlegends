@@ -110,7 +110,7 @@ describe("with an analyst", () => {
 	});
 
 	test("R3: the estimate can be anywhere in the range", () => {
-		// 50 % with a 25-point range: from 50-75 to 25-50, all as likely.
+		// 50 % with a 25-point range: from 30-55 to 50-75, all as likely.
 		const lows = new Map<number, number>();
 		const total = 2000;
 		for (let i = 0; i < total; i++) {
@@ -120,6 +120,10 @@ describe("with an analyst", () => {
 		expect([...lows.keys()].sort((a, b) => a - b)).toEqual([
 			30, 35, 40, 45, 50,
 		]);
+		// Five standard errors of a draw among five, around 400 each.
+		const expected = total / 5;
+		for (const count of lows.values())
+			expect((count - expected) ** 2).toBeLessThan(5 ** 2 * expected * (4 / 5));
 	});
 
 	test("R3: the shift of a series tells nothing of the next one's", () => {
