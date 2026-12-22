@@ -98,6 +98,7 @@ describe("SCOPES", () => {
 			matchDrakes: 19,
 			market: 20,
 			valuation: 21,
+			metaReading: 23,
 		});
 	});
 });
