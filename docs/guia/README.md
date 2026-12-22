@@ -6,6 +6,7 @@ Cómo funciona Rift Legends por dentro, para entenderlo y decidir mejor. Cada fi
 | --- | --- | --- |
 | [Draft](draft.md) | Orden de vetos y picks, lado y orden, fearless, cómo piensa la IA y cómo leerla | [06](../archive/plans/06-reglas-de-draft.md), [07](../archive/plans/07-ia-de-draft.md), [09](../archive/plans/09-draft-rapido-en-la-app.md) |
 | [Composiciones](composiciones.md) | Las ocho identidades, sus cruces, el reparto de daño y la curva de poder | [08](../plans/08-simulacion-de-partida.md#diseño--composición-contra-el-rival-320) |
+| [Staff](staff.md) | Rol conocido, puestos, nivel y comparación de atributos | [29](../plans/29-staff.md) |
 | [Meta y parches](meta.md) | Tiers, la fuerza real, el estilo de cada región y la lectura del staff | [18](../plans/18-meta-y-parches.md) |
 | [Cómo se decide una partida](partida.md) | Disputas, atributos, vivos, objetivos, peleas, mental y el desglose | [08](../plans/08-simulacion-de-partida.md), [34](../plans/34-atributos-nuevos.md), [35](../plans/35-objetivos-del-parche.md), [36](../plans/36-backdoor.md) |
 | [Competición](competicion.md) | Ligas, splits, formatos, desempates, plazas y sorteos | [12](../plans/12-formatos-de-competicion.md), [33](../plans/33-sorteo-en-vivo.md) |
