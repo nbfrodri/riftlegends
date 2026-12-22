@@ -1,6 +1,6 @@
 # Plan 50: jugadores con varios roles y cambios de rol
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1700 y #1701. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1700, #1701 y #1702. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
 - **Fase:** 6. Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:` ([§7](#7-qué-cambia-la-partida-y-qué-espera)).
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md): `history.ts`), campeones fuera de posición ([plan 08, #1289](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289)), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), curvas de edad ([plan 16](16-curvas-de-edad.md)), staff ([plan 29](29-staff.md): coach de posición), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md)), scouting ([plan 19](19-scouting.md)) y regens y retiradas (ampliación del plan 16, en redacción en paralelo; [§6](#6-relación-con-regens-y-retiradas)).
 - **Ya decidido y no se reabre:** un campeón fuera de sus posiciones cuesta unos 20 puntos de victorias y la Versatilidad lo reduce hasta la mitad (16-12, [simulacion.md](../decisions/simulacion.md)); la mejora se entrena con coste de oportunidad, coach de posición, ética y edad (16-12, [plan 20](20-entrenamiento-y-scrims.md#7-decisiones-del-usuario-16-12-2026)); support +1 año en la curva de edad (11-12, [plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026)); un puesto de coach por posición (11-12, [plan 29](29-staff.md#7-decisiones-del-usuario-11-12-2026)); los atributos de los rivales se ven como rangos ([plan 19](19-scouting.md)).
@@ -170,6 +170,15 @@ Ghost y Kakkun son reconversiones recientes: el principal es la posición de la 
 | `player.mainRoleChanged` | `player`, `from`, `to` (pretemporada) |
 
 La subida por partidas sale de las series ya guardadas (cada línea lleva su posición), sin hecho nuevo.
+
+### Hecho en #1702
+
+`packages/core/players/roles.ts` tiene R1–R6 como funciones puras. Nadie las lee todavía.
+
+- `MÁX` es un parámetro de `offRoleCost`: su valor sale de S1 (#1704).
+- El coste lleva dos causas, el dominio que falta y lo que devuelve la Versatilidad. Al juntarlo con el del campeón, el factor lleva una por cada coste.
+- R1 da los dominios **al crear la carrera**, con el principal a 100. R6 recibe los de la carrera, donde el principal puede haber bajado (C8); si siempre valiera 100, nunca cambiaría.
+- Si dos posiciones nuevas empatan por encima de la actual, gana la primera en el orden Top, Jungla, Mid, ADC y Support.
 
 ## 5. Qué cambia en otros planes
 
