@@ -1,10 +1,4 @@
-import {
-	copyFileSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { careerLibrary, persistCommand } from "../index";
@@ -19,19 +13,33 @@ import {
 } from "./toy";
 
 // #1835: a delete that cannot remove the career's file, as when another
-// program holds it on Windows. Linux deletes an open file, so the removal is
-// refused here.
+// program holds it on Windows, or whose mark the disk cannot read or move.
+// Linux deletes an open file, so each call is refused here.
 
-const held = vi.hoisted(() => ({ path: undefined as string | undefined }));
+/** The path each call of `node:fs` refuses, if any. */
+const refused = vi.hoisted(
+	(): { rm?: string; rename?: string; readdir?: string } => ({}),
+);
 vi.mock("node:fs", async (importOriginal) => {
 	const fs = await importOriginal<typeof import("node:fs")>();
+	const refuse = (code: string, path: unknown, held: string | undefined) => {
+		if (held !== undefined && path === held)
+			throw Object.assign(new Error(code), { code });
+	};
 	return {
 		...fs,
 		rmSync: (...args: Parameters<typeof fs.rmSync>) => {
-			if (args[0] === held.path)
-				throw Object.assign(new Error("busy"), { code: "EBUSY" });
+			refuse("EBUSY", args[0], refused.rm);
 			fs.rmSync(...args);
 		},
+		renameSync: (...args: Parameters<typeof fs.renameSync>) => {
+			refuse("EPERM", args[0], refused.rename);
+			fs.renameSync(...args);
+		},
+		readdirSync: ((...args: Parameters<typeof fs.readdirSync>) => {
+			refuse("EACCES", args[0], refused.readdir);
+			return fs.readdirSync(...args);
+		}) as typeof fs.readdirSync,
 	};
 });
 
@@ -39,83 +47,150 @@ const root = tempDir();
 const folder = () => join(root(), "careers");
 const file = (id: string) => join(folder(), `${id}.sqlite`);
 const backups = () => join(folder(), "backups");
+const mark = () => join(backups(), ".deleting-c1");
+/** Nothing is refused any more: the disk or the other program is back. */
+const allowAll = () => {
+	for (const call of ["rm", "rename", "readdir"] as const) delete refused[call];
+};
 
 beforeEach(() => {
 	vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
-	held.path = undefined;
+	allowAll();
 	vi.restoreAllMocks();
 });
 
 /**
  * Career `id` as a killed process leaves it: its last save only in the log.
- * Returns its facts.
+ * Returns its facts and its session.
  */
 const killed = (id: string) => {
 	const source = join(root(), "running");
 	const careers = careerLibrary(source);
-	const { session, career } = firstCareer();
-	const store = careers.create(id, { ...career, label });
-	persistCommand(store, toy.handle, session, add(session, 1), snapshot);
+	const first = firstCareer();
+	const store = careers.create(id, { ...first.career, label });
+	const { session } = persistCommand(
+		store,
+		toy.handle,
+		first.session,
+		add(first.session, 1),
+		snapshot,
+	);
 	mkdirSync(folder(), { recursive: true });
 	for (const suffix of ["", "-wal"])
 		copyFileSync(join(source, `${id}.sqlite${suffix}`), `${file(id)}${suffix}`);
 	const facts = storedFacts(join(source, `${id}.sqlite`));
 	store.close();
-	return facts;
+	return { facts, session };
 };
 
-describe("a delete whose career file another program holds (#1835)", () => {
+/** Writes a copy of `c1` in `dir`, its folder of copies or its mark. */
+const copyIn = (dir: string, name: string) => {
+	mkdirSync(dir, { recursive: true });
+	copyFileSync(file("c1"), join(dir, `${name}.sqlite`));
+};
+
+/** Opens `c1` where `session` left it, plays a day and returns its facts. */
+const playOn = (session: ReturnType<typeof killed>["session"]) => {
+	const store = careerLibrary(folder()).open("c1");
+	persistCommand(store, toy.handle, session, add(session, 2), snapshot);
+	store.close();
+	return storedFacts(file("c1"));
+};
+
+const start = () => careerLibrary(folder()).removeLeftovers();
+const listed = () =>
+	careerLibrary(folder())
+		.list()
+		.map(({ id }) => id);
+
+describe("a delete whose career file stays (#1835)", () => {
 	it("D6 keeps the log with the last saves when the player's delete fails", async () => {
-		const facts = killed("c1");
-		const careers = careerLibrary(folder());
-		held.path = file("c1");
-		await expect(careers.remove("c1")).rejects.toMatchObject({ code: "EBUSY" });
-		held.path = undefined;
+		const { facts } = killed("c1");
+		refused.rm = file("c1");
+		await expect(careerLibrary(folder()).remove("c1")).rejects.toMatchObject({
+			code: "EBUSY",
+		});
+		allowAll();
 		expect(storedFacts(file("c1"))).toEqual(facts);
 	});
 
-	it("D5 a delete a start cannot finish hides the career until a later start does", async () => {
+	it("D5 a start gives a marked career its copies back instead of deleting it", () => {
+		const { facts, session } = killed("c1");
+		copyIn(mark(), "safety");
+
+		start();
+
+		expect(listed()).toEqual(["c1"]);
+		expect(readdirSync(backups())).toEqual(["c1"]);
+		expect(readdirSync(join(backups(), "c1"))).toEqual(["safety.sqlite"]);
+		expect(storedFacts(file("c1"))).toEqual(facts);
+		const played = playOn(session);
+		start();
+		expect(storedFacts(file("c1"))).toEqual(played);
+	});
+
+	it("never deletes what was played while no start could read the mark", () => {
+		const { session } = killed("c1");
+		copyIn(mark(), "safety");
+		refused.readdir = backups();
+		start();
+		const played = playOn(session);
+
+		allowAll();
+		start();
+
+		expect(listed()).toEqual(["c1"]);
+		expect(storedFacts(file("c1"))).toEqual(played);
+		expect(careerLibrary(folder()).backups("c1")).toHaveLength(1);
+	});
+
+	it("keeps the career when the delete fails and so does its rollback", async () => {
+		const { facts } = killed("c1");
+		copyIn(join(backups(), "c1"), "safety");
+		refused.rm = file("c1");
+		refused.rename = mark();
+		await expect(careerLibrary(folder()).remove("c1")).rejects.toMatchObject({
+			code: "EBUSY",
+		});
+		expect(readdirSync(backups())).toEqual([".deleting-c1"]);
+
+		allowAll();
+		start();
+
+		expect(listed()).toEqual(["c1"]);
+		expect(storedFacts(file("c1"))).toEqual(facts);
+		expect(careerLibrary(folder()).backups("c1")).toHaveLength(1);
+	});
+
+	it("gives back the copies a career has not made again since", () => {
 		killed("c1");
-		mkdirSync(join(backups(), ".deleting-c1"), { recursive: true });
-		held.path = file("c1");
-		const careers = careerLibrary(folder());
-		careers.removeLeftovers();
+		copyIn(mark(), "month-2026-01");
+		copyIn(mark(), "safety");
+		copyIn(join(backups(), "c1"), "safety");
+		const since = statSync(join(backups(), "c1", "safety.sqlite")).ino;
 
-		const before = readFileSync(file("c1"));
-		const unknown = expect.objectContaining({ code: "unknown-career" });
-		expect(careers.list()).toEqual([]);
-		expect(() => careers.open("c1")).toThrowError(unknown);
-		expect(() => careers.backups("c1")).toThrowError(unknown);
-		await expect(careers.restore("c1", "safety")).rejects.toThrowError(unknown);
-		await expect(careers.remove("c1")).rejects.toThrowError(unknown);
-		await expect(
-			careers.export("c1", join(root(), "out.rlcareer")),
-		).rejects.toThrowError(unknown);
-		expect(existsSync(join(root(), "out.rlcareer"))).toBe(false);
-		expect(readFileSync(file("c1")).equals(before)).toBe(true);
+		start();
 
-		held.path = undefined;
-		careerLibrary(folder()).removeLeftovers();
-		expect(readdirSync(folder())).toEqual(["backups"]);
-		expect(readdirSync(backups())).toEqual([]);
+		expect(readdirSync(join(backups(), "c1")).sort()).toEqual([
+			"month-2026-01.sqlite",
+			"safety.sqlite",
+		]);
+		expect(statSync(join(backups(), "c1", "safety.sqlite")).ino).toBe(since);
+		expect(listed()).toEqual(["c1"]);
 	});
 
 	it.each(["-wal", "mark"])(
 		"D6 a delete that already removed the career is done, and the next start sweeps its %s",
 		async (left) => {
 			killed("c1");
-			const careers = careerLibrary(folder());
-			held.path =
-				left === "mark"
-					? join(backups(), ".deleting-c1")
-					: `${file("c1")}${left}`;
-			await careers.remove("c1");
-			expect(careers.list()).toEqual([]);
+			refused.rm = left === "mark" ? mark() : `${file("c1")}${left}`;
+			await careerLibrary(folder()).remove("c1");
+			expect(listed()).toEqual([]);
 
-			held.path = undefined;
-			careerLibrary(folder()).removeLeftovers();
+			allowAll();
+			start();
 			expect(readdirSync(folder())).toEqual(["backups"]);
 			expect(readdirSync(backups())).toEqual([]);
 		},

@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
+import { SIM_VERSION } from "@rift-legends/core";
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -25,13 +26,22 @@ import {
 import { copyImport } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
 
-const disk = vi.hoisted(() => ({ writeLimit: Infinity }));
+const disk = vi.hoisted(() => ({
+	writeLimit: Infinity,
+	/** Reads of a file by chunks that work before the disk fails. */
+	reads: Infinity,
+}));
 vi.mock("node:fs", async (importOriginal) => {
 	const fs = await importOriginal<typeof import("node:fs")>();
 	return {
 		...fs,
 		writeSync: (fd: number, bytes: Buffer, offset: number, length: number) =>
 			fs.writeSync(fd, bytes, offset, Math.min(length, disk.writeLimit)),
+		readSync: (...args: Parameters<typeof fs.readSync>) => {
+			if (disk.reads-- <= 0)
+				throw Object.assign(new Error("disk"), { code: "EIO" });
+			return fs.readSync(...args);
+		},
 	};
 });
 
@@ -167,6 +177,7 @@ const lockCareer = () => {
 	const holder = new DatabaseSync(file("c1"));
 	holder.exec("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE");
 	return () => {
+		if (!holder.isOpen) return;
 		holder.exec("COMMIT");
 		holder.close();
 	};
@@ -280,7 +291,9 @@ describe("exporting a career (X1)", () => {
 	});
 
 	it("waits for a lock another connection holds on the career (#1406)", async () => {
-		const careers = saved();
+		saved();
+		// The test releases the lock: its wait never runs out by the clock.
+		const careers = careerLibrary(folder(), clock(), undefined, 2 ** 31 - 1);
 		const release = lockCareer();
 		const to = join(outside(), "locked.rlcareer");
 		const flag = new Int32Array(new SharedArrayBuffer(4));
@@ -300,6 +313,7 @@ describe("exporting a career (X1)", () => {
 			release();
 			await exporting;
 		} finally {
+			release();
 			reading.flag = undefined;
 		}
 		expect(contents(unpacked(to))).toEqual(contents(file("c1")));
@@ -556,12 +570,33 @@ describe("importing a career (X2, X3)", () => {
 		expect(existsSync(`${file("n1")}.part`)).toBe(false);
 	});
 
-	it("omits an emoji split by a numbered name suffix", async () => {
-		const prefix = "x".repeat(55);
-		const careers = saved({ name: `${prefix}🚀abc` });
-		careers.import("n1", await exported(careers));
-		expect(metaOf(file("n1")).name).toBe(`${prefix} (2)`);
+	it("reports a disk error halfway through reading the user's file", async () => {
+		const careers = saved();
+		const from = await legacy(careers);
+		disk.reads = 1;
+		try {
+			expect(() => careers.import("n1", from)).toThrowError(
+				expect.objectContaining({ code: "EIO" }),
+			);
+		} finally {
+			disk.reads = Infinity;
+		}
+		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
 	});
+
+	it.each([
+		["🚀abc", 55],
+		["🇪🇸ab", 54],
+		["👩‍🚀ab", 53],
+	])(
+		"omits an emoji split by a numbered name suffix (%s)",
+		async (end, length) => {
+			const prefix = "x".repeat(length);
+			const careers = saved({ name: `${prefix}${end}` });
+			careers.import("n1", await exported(careers));
+			expect(metaOf(file("n1")).name).toBe(`${prefix} (2)`);
+		},
+	);
 
 	it("copies the file under the new id, checked, and lists it", async () => {
 		const careers = saved({ name: "Mi carrera", ironman: true });
@@ -799,6 +834,13 @@ describe("refusing a file that is not a career of this build (X2, X5)", () => {
 	it("refuses a career of a newer schema with career-too-new", async () => {
 		const from = await forged((db) =>
 			db.exec(`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`),
+		);
+		expect(await refusal(from)).toBe("career-too-new");
+	});
+
+	it("refuses a career of newer rules with career-too-new, as opening it does (#1835)", async () => {
+		const from = await forged((db) =>
+			db.exec(`UPDATE meta SET sim_version = ${SIM_VERSION + 1}`),
 		);
 		expect(await refusal(from)).toBe("career-too-new");
 	});

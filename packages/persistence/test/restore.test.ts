@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Session } from "@rift-legends/core";
+import { type Session, SIM_VERSION } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerFile,
@@ -550,6 +550,18 @@ describe("restoring a copy (B4)", () => {
 		expect(bytes()).toEqual(before);
 	});
 
+	it("refuses a copy of newer rules, which could not be opened (#1835)", async () => {
+		const { careers } = await withCopies();
+		const copy = new DatabaseSync(copyFile("c1", "month-2026-03"));
+		copy.prepare("UPDATE meta SET sim_version = ?").run(SIM_VERSION + 1);
+		copy.close();
+		const before = bytes();
+		expect(await codeOf(() => careers.restore("c1", "month-2026-03"))).toBe(
+			"career-too-new",
+		);
+		expect(bytes()).toEqual(before);
+	});
+
 	it("refuses a copy that fails its check and keeps the career", async () => {
 		const { careers } = await withCopies();
 		truncateSync(copyFile("c1", "month-2026-02"), 8192);
@@ -715,6 +727,29 @@ describe("a career another program holds is busy, not damaged (#1549)", () => {
 		}
 		expect(readFileSync(file(id)).equals(before)).toBe(true);
 		expect(careers.list()[0]?.status).toBe("ok");
+	});
+
+	it("keeps an earlier schema's career when its temporary copy is locked", async () => {
+		const { careers, id } = await withCopies();
+		asFrozen(file(id), { ironman: false });
+		const before = bytes();
+		const prepare = DatabaseSync.prototype.prepare;
+		// Only the first check of a temporary, that of the career to keep.
+		let locks = 1;
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(function (this: DatabaseSync, sql: string) {
+				if (this.location()?.endsWith(".tmp") && locks-- > 0) throw lockError();
+				return prepare.call(this, sql);
+			});
+		try {
+			expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+				"career-busy",
+			);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(bytes()).toEqual(before);
 	});
 
 	it("refuses as busy a career locked while it is read", async () => {
