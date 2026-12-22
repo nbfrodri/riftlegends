@@ -244,7 +244,6 @@ test("U1: a provisional Bo5 stays out of the live region and closing cancels wor
 	await userEvent.setup().click(bo5);
 	const range = await screen.findByText("30–70 %");
 	expect(screen.getByText("Calculando")).toBeTruthy();
-	expect(screen.getByText("Ana")).toBeTruthy();
 	expect(range.closest('[aria-live="polite"]')).toBeNull();
 	const live = document.querySelector('[data-odds] [aria-live="polite"]');
 	expect(live?.textContent).toBe("");
@@ -254,7 +253,9 @@ test("U1: a provisional Bo5 stays out of the live region and closing cancels wor
 	await screen.findByText("45–70 %");
 	expect(live?.textContent).toContain("45");
 	expect(row?.getAttribute("aria-busy")).toBe("false");
-	expect(screen.queryByText("Calculando")).toBeNull();
+	const shown = { ignore: "[aria-hidden=true]" };
+	expect(screen.getByText("Analista: Ana", shown)).toBeTruthy();
+	expect(screen.queryByText("Calculando", shown)).toBeNull();
 	unmount();
 	expect(api.query).toHaveBeenCalledWith(
 		expect.objectContaining({

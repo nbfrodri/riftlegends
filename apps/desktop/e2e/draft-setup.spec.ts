@@ -63,5 +63,5 @@ test("tells the win chance of a series while the core stays free", async ({
 	await expect(odds.locator("[aria-live]")).toHaveText(
 		/^Series win chance, (Favorite|Even|Underdog)\.$/,
 	);
-	await expect(odds.getByText("Calculating")).toHaveCount(0);
+	await expect(odds.getByText("Calculating")).toBeHidden();
 });

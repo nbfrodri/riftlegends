@@ -1809,6 +1809,7 @@
 	"odds.down": "The draft favors your opponent",
 	"odds.same": "The draft changes little",
 	"odds.running": "Calculating",
+	"odds.analyst": "Analyst: {{name}}",
 	"odds.failed": "Estimate unavailable",
 	"odds.range": "{{low}}–{{high}}%",
 	"odds.favorite": "Favorite",

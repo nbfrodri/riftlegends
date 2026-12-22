@@ -85,11 +85,13 @@ test("the soft good and bad come from their tokens and are AA text", () => {
 	const text = tokens["color-text"] ?? "";
 	for (const tone of ["good", "bad"]) {
 		const [, share] =
-			tokens[`color-${tone}-soft`]?.match(
-				new RegExp(
-					`^color-mix\\(in srgb, var\\(--color-${tone}\\) (\\d+)%, var\\(--color-text\\)\\)$`,
-				),
-			) ?? [];
+			tokens[`color-${tone}-soft`]
+				?.replace(/\s+/g, "")
+				.match(
+					new RegExp(
+						`^color-mix\\(insrgb,var\\(--color-${tone}\\)(\\d+)%,var\\(--color-text\\)\\)$`,
+					),
+				) ?? [];
 		const soft = mix(tokens[`color-${tone}`] ?? "", text, Number(share) / 100);
 		expect(soft).toMatch(/^#[0-9a-f]{6}$/);
 		for (const background of BACKGROUNDS)
