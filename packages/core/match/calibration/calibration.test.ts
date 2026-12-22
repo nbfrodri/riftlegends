@@ -1375,7 +1375,9 @@ describe.each(POOLS)(
 						// The mid's kill share P90 in the control pool and the top's P10
 						// in the real-champions one land on a step since #1227 (6.99 and
 						// 6.67 on 1,000 games): measured on 4,000, approved by the user
-						// (10-12). The mid's holds there since #1395 to #1467.
+						// (10-12). Since E24 (#1254) the mid's gives 6.56 pp there, with
+						// the same mean over the three blocks (6.6): expected to fail
+						// until the pool is judged by kind (#1255; user, 22-12).
 						const midP90 =
 							pool === "control" &&
 							role === "mid" &&
@@ -1401,12 +1403,21 @@ describe.each(POOLS)(
 						// the control pool (4,000 games): expected to fail until #1869
 						// (user, 21-12). The real-champions one holds again since E20
 						// (#355).
+						// The jungle's in the real-champions pool lands on a step since
+						// E24: 7.86 on 1,000 games; 7.1, 7.1 and 7.6 on the three blocks
+						// of 4,000, as in E23. Measured on 4,000 (user, 22-12).
+						const jungleRealP90 =
+							pool === "real-champions" &&
+							role === "jungle" &&
+							!assists &&
+							stat === "P90";
 						const large =
 							(stat === "P10" &&
 								(role === "top" ? assists : role === "jungle" && !assists)) ||
 							midP90 ||
 							jungleP90 ||
 							topP90 ||
+							jungleRealP90 ||
 							(pool === "real-champions" &&
 								role === "top" &&
 								!assists &&
@@ -1419,19 +1430,19 @@ describe.each(POOLS)(
 									pro[role][i],
 								),
 							{ max: limit },
-							// The control mid's kill share P90 (an expected failure of
-							// #1402 since #1399) holds again since E6. Its jungle's mean,
-							// off from E6, holds again with the gank trades of #1535
-							// (user, 14-12).
+							// The control jungle's mean, off from E6, holds again with
+							// the gank trades of #1535 (user, 14-12).
 							carryTop
 								? "misses"
 								: topKillP10
 									? "misses"
-									: role === "jungle" && !assists && stat === "P90"
-										? pool === "control"
-											? "misses"
-											: "holds"
-										: "holds",
+									: midP90
+										? "misses"
+										: role === "jungle" && !assists && stat === "P90"
+											? pool === "control"
+												? "misses"
+												: "holds"
+											: "holds",
 						);
 					}
 				}
