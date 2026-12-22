@@ -63,7 +63,7 @@ export function drakePoints(
 }
 
 /** Ultimate haste of a side's hextech dragons: the rest of their worth (#911). */
-export const drakeHaste = (rules: DrakeRules, drakes: readonly Drake[]) =>
+const drakeHaste = (rules: DrakeRules, drakes: readonly Drake[]) =>
 	drakes.filter((drake) => drake === "hextech").length * rules.hextechHaste;
 
 /** Haste of an ultimate cast now: the player's items (#338) and his side's hextech dragons. */
