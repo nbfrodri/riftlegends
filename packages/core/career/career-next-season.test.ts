@@ -340,6 +340,9 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 		const managers = club.managers.map((manager, n) =>
 			n < 2 ? { ...manager, team: null } : manager,
 		);
+		// The best reputation, so every club can draw an offer.
+		const best = { level: 10000, placement: 1, teams: 10, titles: [10000] };
+		const records = [2024, 2025].map((season) => ({ season, ...best }));
 		const opened = (seed: number, teams: typeof saved) => {
 			const graph = { ...season.graph, teams: new Map(teams) };
 			const closed = { ...season, seed, graph };
@@ -350,6 +353,7 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 					career: {
 						...club,
 						managers,
+						records,
 						season: { ...club.season, season: closed },
 					},
 				},
