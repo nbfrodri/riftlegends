@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { careerId } from "./career/index";
-import type { CoreError } from "./errors";
+import type { CoreError, SaveFailure } from "./errors";
 
 // The career library (plan 28): the host's `library` operation, which works
 // on career files, not on a session. The renderer names a career only by the
@@ -43,7 +43,8 @@ export const parseCareersRequest = (
 };
 
 /** `upgrade`: an older schema that opening migrates (plan 13, #730). */
-export type CareerStatus = "ok" | "upgrade" | "too-new" | "damaged";
+export type CareerStatus =
+	"ok" | "upgrade" | "too-new" | "damaged" | "unreadable";
 
 /** What the career manager shows of a career; it lives in `meta` only (N2). */
 export interface CareerLabel {
@@ -58,9 +59,15 @@ export interface CareerLabel {
 
 /**
  * A career of the list (L1). A damaged file only has its id, its size and how
- * many copies it has to restore (L2).
+ * many copies it has to restore (L2). One that could not be read only has the
+ * reason: it may be perfectly sound (L7).
  */
 export type CareerEntry =
+	| {
+			readonly id: string;
+			readonly status: "unreadable";
+			readonly reason: SaveFailure;
+	  }
 	| {
 			readonly id: string;
 			readonly status: "damaged";
@@ -70,7 +77,7 @@ export type CareerEntry =
 	  }
 	| (CareerLabel & {
 			readonly id: string;
-			readonly status: Exclude<CareerStatus, "damaged">;
+			readonly status: Exclude<CareerStatus, "damaged" | "unreadable">;
 			readonly gameDate: string;
 			/** Bytes of the file and its write-ahead log. */
 			readonly size: number;

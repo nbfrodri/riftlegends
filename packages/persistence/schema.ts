@@ -6,6 +6,7 @@ import {
 	withElderAfterSoul,
 	withInhibitorGold,
 	withLevelsAndItems,
+	withObjectiveRules,
 	withPlayChances,
 	withRebuildingNexusTowers,
 	withStructurePace,
@@ -151,6 +152,9 @@ UPDATE meta SET
 	// v20 (plan 35, #911 and #912): what each drake type and soul weigh, hextech's
 	// haste and the vengeance in the rules of the content copy, always.
 	{ content: withDrakeEffects },
+	// v21 (plan 35, #893 and #1254): the objective gold of patch 26.1 and how
+	// often the baron is taken in the rules of the content copy, always.
+	{ content: withObjectiveRules },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

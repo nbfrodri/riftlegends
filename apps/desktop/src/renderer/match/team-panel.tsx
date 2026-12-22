@@ -53,6 +53,10 @@ export function TeamPanel({
 			? [{ kind: "soul" as const, remaining: null }]
 			: []),
 	];
+	const { soulType } = view.objectives;
+	const soulName = soulType
+		? t(`draft.match.drake.soulTitle.${soulType}`)
+		: t("draft.match.soul");
 	const align = side === "red" ? "text-right" : "";
 	return (
 		<section
@@ -88,9 +92,7 @@ export function TeamPanel({
 					>
 						{effects.map(({ kind, remaining }) => {
 							const label =
-								kind === "soul"
-									? t("draft.match.soul")
-									: t(`draft.match.kind.${kind}`);
+								kind === "soul" ? soulName : t(`draft.match.kind.${kind}`);
 							return (
 								<li
 									key={kind}

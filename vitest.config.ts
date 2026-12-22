@@ -82,6 +82,8 @@ const slow: Record<string, string[]> = {
 		// The whole real content loaded, saved and read back; a real sample formatted
 		// as the report: ~0.6 s idle, past 5 s under load (#1781).
 		"packages/core/career/saved-career-real.test.ts",
+		// Creates careers with the whole real content and reads one back (#993).
+		"packages/core/career/meta-state.test.ts",
 		"packages/core/test/calibration-report-coverage.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
@@ -124,6 +126,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/career-club-change.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",
+		// Values the whole real content with 20 career seeds (plan 30, M2; #1678).
+		"packages/core/market/value-bands.test.ts",
 	],
 	persistence: [
 		// Exports and imports a played career: 5.9 s on Windows (#810).

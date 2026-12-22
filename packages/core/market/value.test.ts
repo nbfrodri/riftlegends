@@ -10,8 +10,13 @@ import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math/int";
 import { agePeak } from "../players/age";
+import { leagueFactor } from "./factors";
 import { transferTerms, withSigningBuyout } from "./transfer";
-import { type PlayerValueInput, playerMarketValue } from "./value";
+import {
+	type PlayerValueInput,
+	playerMarketValue,
+	playerValueAtPeak,
+} from "./value";
 
 const flat = (value: number) =>
 	Object.fromEntries(PLAYER_ATTRIBUTES.map((key) => [key, value])) as Record<
@@ -28,7 +33,7 @@ function still(overrides: Partial<PlayerValueInput> = {}): PlayerValueInput {
 		attributes: flat(0),
 		remainders: {},
 		level: 85,
-		leagueLevel: 10_000,
+		league: "LCK",
 		form: null,
 		titles: { league: 0, international: 0 },
 		...overrides,
@@ -47,22 +52,22 @@ test("T4, H5: a breakout season changes the clause only on renewal", () => {
 	const reopened = playerContract(2028).parse(
 		JSON.parse(JSON.stringify(signed)),
 	);
-	expect(reopened).toEqual({ ...terms, buyout: 2_250_000 });
+	expect(reopened).toEqual({ ...terms, buyout: 2_475_000 });
 	const today = playerMarketValue(
 		still({ level: 95, titles: { league: 0, international: 1 } }),
 		1,
 	);
 	expect(transferTerms(reopened, 2028, today.value)).toEqual({
-		price: 2_250_000,
-		buyout: 2_250_000,
+		price: 2_475_000,
+		buyout: 2_475_000,
 	});
 	const renewal = withSigningBuyout(
 		{ ...reopened, untilSeason: 2030 },
 		2028,
 		today.value,
 	);
-	expect(renewal.buyout).toBe(8_050_000);
-	expect(reopened.buyout).toBe(2_250_000);
+	expect(renewal.buyout).toBe(8_855_000);
+	expect(reopened.buyout).toBe(2_475_000);
 });
 
 const sum = (parts: Readonly<Record<string, number>>) =>
@@ -79,6 +84,12 @@ const remaindersArb = fc.record(
 	) as Record<PlayerAttribute, fc.Arbitrary<number>>,
 	{ requiredKeys: [] },
 );
+/** Every league with a factor, from the one that pays least. */
+const LEAGUES = Object.keys(MARKET_VALUE.league).sort(
+	(a, b) => leagueFactor(a) - leagueFactor(b),
+);
+const rankArb = fc.nat(LEAGUES.length - 1);
+
 const inputArb: fc.Arbitrary<PlayerValueInput> = fc.record({
 	id: fc.constantFrom("p1", "p2", "faker", "x"),
 	role: fc.constantFrom<Role>(...ROLES),
@@ -86,7 +97,7 @@ const inputArb: fc.Arbitrary<PlayerValueInput> = fc.record({
 	attributes: attributesArb,
 	remainders: remaindersArb,
 	level: fc.integer({ min: 0, max: 100 }),
-	leagueLevel: fc.integer({ min: 0, max: 10_000 }),
+	league: fc.constantFrom(...LEAGUES),
 	form: fc.option(
 		fc.record({
 			rating: fc.integer({ min: 0, max: 10_000 }),
@@ -102,26 +113,26 @@ const seedArb = fc.integer({ min: 0, max: 0xffff_ffff });
 
 describe("V1: pure and deterministic, in whole dollars", () => {
 	test("fixed cases give the same dollars on every platform", () => {
-		expect(playerMarketValue(still(), 1).value).toBe(1_500_000);
-		expect(playerMarketValue(still({ level: 72 }), 1).value).toBe(400_000);
+		expect(playerMarketValue(still(), 1).value).toBe(1_650_000);
+		expect(playerMarketValue(still({ level: 72 }), 1).value).toBe(440_000);
 		expect(
 			playerMarketValue(
 				still({
-					leagueLevel: 5000,
+					league: "LCP",
 					form: { rating: 6500, median: 6000 },
 					titles: { league: 1, international: 0 },
 				}),
 				1,
 			),
 		).toEqual({
-			value: 1_121_250,
+			value: 1_138_500,
 			parts: {
-				base: 1_500_000,
+				base: 1_650_000,
 				age: 0,
-				league: -525_000,
+				league: -660_000,
 				role: 0,
-				form: 48_750,
-				titles: 97_500,
+				form: 49_500,
+				titles: 99_000,
 				limit: 0,
 			},
 		});
@@ -151,26 +162,27 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 	});
 
 	test("V2: level 0 and 100 stay within the limits", () => {
-		expect(playerMarketValue(still({ level: 0 }), 1).value).toBe(
-			MARKET_VALUE.limits.min,
-		);
-		expect(playerMarketValue(still({ level: 100 }), 1).value).toBe(6_000_000);
+		expect(playerMarketValue(still({ level: 0 }), 1).value).toBe(22_000);
+		expect(playerMarketValue(still({ level: 100 }), 1).value).toBe(6_600_000);
 	});
 
-	test("V3: a better league, form or more titles never lower the value", () => {
+	test("V3: a league that pays more, better form or more titles never lower the value", () => {
 		fc.assert(
 			fc.property(
 				inputArb,
 				seedArb,
-				fc.integer({ min: 0, max: 10_000 }),
+				rankArb,
+				rankArb,
 				fc.integer({ min: 0, max: 3000 }),
-				(input, seed, league, step) => {
+				(input, seed, one, other, step) => {
 					const value = (changes: Partial<PlayerValueInput>) =>
 						playerMarketValue({ ...input, ...changes }, seed).value;
 					const now = value({});
-					expect(
-						value({ leagueLevel: max(input.leagueLevel, league) }),
-					).toBeGreaterThanOrEqual(now);
+					const inLeague = (rank: number) =>
+						value({ league: LEAGUES[rank] ?? input.league });
+					expect(inLeague(max(one, other))).toBeGreaterThanOrEqual(
+						inLeague(min(one, other)),
+					);
 					if (input.form) {
 						const rating = input.form.rating + step;
 						expect(
@@ -191,9 +203,9 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 		);
 	});
 
-	test("V3: league level 0 and no series in the season", () => {
-		const result = playerMarketValue(still({ leagueLevel: 0 }), 1);
-		expect(result.value).toBe(450_000);
+	test("V3: the league that pays least and no series in the season", () => {
+		const result = playerMarketValue(still({ league: "CD" }), 1);
+		expect(result.value).toBe(247_500);
 		expect(result.parts.form).toBe(0);
 	});
 
@@ -205,8 +217,8 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 			}),
 			1,
 		);
-		expect(capped.parts.form).toBe(225_000);
-		expect(capped.parts.titles).toBe(375_000);
+		expect(capped.parts.form).toBe(247_500);
+		expect(capped.parts.titles).toBe(412_500);
 	});
 });
 
@@ -258,6 +270,77 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 		);
 	});
 
+	test("V4: a point of work ethic that shows a rise a year earlier keeps the value", () => {
+		// #1925: laning reaches 88 in the first year instead of 87 and 99
+		// hundredths, and the brake near 100 must not jump with it.
+		const value = (workEthic: number) =>
+			playerMarketValue(
+				{
+					id: "p2",
+					role: "support",
+					age: 17,
+					level: 78,
+					league: "VCS",
+					form: { rating: 8029, median: 9987 },
+					titles: { league: 2, international: 3 },
+					remainders: {
+						lanes: -6,
+						farming: 6,
+						waves: 69,
+						lanePressure: 99,
+						roaming: 69,
+						vision: 4,
+						anticipation: 59,
+						objectiveControl: 95,
+						teamfight: -25,
+						mechanics: 71,
+						positioning: -75,
+						aggression: -65,
+						skirmishing: -81,
+						resilience: 38,
+						experience: -75,
+						consistency: -91,
+						focus: 1,
+						shotcalling: -45,
+						communication: 17,
+						versatility: -75,
+						teamwork: -5,
+					},
+					attributes: {
+						...{
+							lanes: 87,
+							farming: 79,
+							waves: 45,
+							lanePressure: 44,
+							matchupKnowledge: 9,
+							macro: 42,
+							roaming: 20,
+							vision: 34,
+							anticipation: 96,
+							objectiveControl: 13,
+							teamfight: 37,
+							mechanics: 35,
+							positioning: 70,
+							aggression: 56,
+							skirmishing: 19,
+							composure: 27,
+							resilience: 99,
+							experience: 42,
+							consistency: 56,
+							focus: 70,
+							shotcalling: 66,
+							communication: 78,
+							versatility: 77,
+							teamwork: 88,
+						},
+						workEthic,
+					},
+				},
+				2643830170,
+			).value;
+		expect(value(97)).toBeGreaterThanOrEqual(value(96));
+	});
+
 	test("V5: two careers give the same value when the player's peak is the same", () => {
 		fc.assert(
 			fc.property(inputArb, seedArb, seedArb, (input, a, b) => {
@@ -292,16 +375,16 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 	});
 
 	test("V6: everything at the minimum", () => {
-		expect(playerMarketValue(still({ level: 0, leagueLevel: 0 }), 1)).toEqual({
+		expect(playerMarketValue(still({ level: 0, league: "CD" }), 1)).toEqual({
 			value: 20_000,
 			parts: {
-				base: 20_000,
+				base: 22_000,
 				age: 0,
-				league: -14_000,
+				league: -18_700,
 				role: 0,
 				form: 0,
 				titles: 0,
-				limit: 14_000,
+				limit: 16_700,
 			},
 		});
 	});
@@ -322,11 +405,11 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 			}),
 			1,
 		);
-		expect(top.value).toBe(8_400_000);
+		expect(top.value).toBe(9_240_000);
 	});
 
-	test("V7: rejects a league level out of 0..10,000 and negative titles", () => {
-		expect(() => playerMarketValue(still({ leagueLevel: 10_001 }), 1)).toThrow(
+	test("V7: rejects a league without a factor and negative titles", () => {
+		expect(() => playerMarketValue(still({ league: "LDL" }), 1)).toThrow(
 			RangeError,
 		);
 		expect(() =>
@@ -344,4 +427,14 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 			}),
 		);
 	});
+});
+
+test("the value at the player's own peak is the career's; a neutral one hides it", () => {
+	const young = still({ age: 19, attributes: flat(70), level: 70 });
+	const values = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+		const value = playerMarketValue(young, seed);
+		expect(playerValueAtPeak(young, agePeak(seed, young.id))).toEqual(value);
+		return value.value;
+	});
+	expect(new Set(values).size).toBeGreaterThan(1);
 });

@@ -9,8 +9,9 @@ import {
 	detectIdentities,
 	type IdentityChampion,
 	type IdentityPick,
+	type Tier,
 } from "../../packages/core/pipeline.ts";
-import { rankTiers, roles, type Tier } from "./champion-presence.ts";
+import { rankTiers, roles } from "./champion-presence.ts";
 import { leagues as mainLeagues } from "./scope.ts";
 import { seasonOf } from "./season.ts";
 

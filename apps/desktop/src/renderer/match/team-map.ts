@@ -1,4 +1,4 @@
-import type { MapSnapshot, Side } from "@rift-legends/contracts";
+import type { Drake, MapSnapshot, Side } from "@rift-legends/contracts";
 
 // One team's base and objectives, read from a map snapshot. Pure, so the match
 // panels and the minimap (plan 23) share the same reading of the map.
@@ -29,6 +29,8 @@ export interface TeamMap {
 	objectives: {
 		dragons: number;
 		soul: boolean;
+		/** Its type; absent in older games (#913). */
+		soulType?: Drake;
 		grubs: number;
 		heralds: number;
 		barons: number;
@@ -93,6 +95,7 @@ export function teamMap(
 		objectives: {
 			dragons: map.dragons,
 			soul: map.soul,
+			...(map.soulType && { soulType: map.soulType }),
 			grubs: map.grubs,
 			heralds: map.heralds,
 			barons: map.barons,

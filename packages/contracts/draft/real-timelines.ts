@@ -44,6 +44,17 @@ const dragonWait = z.strictObject({
 	censored: z.strictObject({ taken: count, seconds: count }),
 	perMinuteBp: bp,
 });
+/** A span of the game: 20:00 to 25:00, to 30:00 and from there on. */
+const byBaronSpan = <T extends z.ZodType>(value: T) =>
+	z.tuple([value, value, value]);
+/** Barons that fell and seconds they were up, out of the 60 s after a won fight. */
+const baronWait = byBaronSpan(
+	z.strictObject({ taken: count, upSeconds: count, perMinuteBp: bp }),
+);
+/** The barons among what the winners of a fight took with it up. */
+const baronShare = z.strictObject({ barons: count, takes: count, bp });
+const baronShares = z.tuple([baronShare, baronShare, baronShare]);
+
 /** A spread over the games that last from `from` minutes up to the next bucket. */
 const durationSpread = z.strictObject({ from: count, ...spread.shape });
 
@@ -203,6 +214,22 @@ export const realTimelinesSchema = z
 				soul: share,
 				elder: share,
 				dragonWait: z.strictObject({ first: dragonWait, later: dragonWait }),
+				/**
+				 * The barons (#1254): games with 0 to 4 and with 5 or more; how
+				 * often one falls without a won fight, the first and the rest; and
+				 * its share of what the winner of a fight takes in the next 60 s
+				 * while he has 1, 2 and 3 or more players up over the rival: by span
+				 * with the base shut, the first and the rest, and with it open.
+				 */
+				baron: z.strictObject({
+					perGame: z.tuple([count, count, count, count, count, count]),
+					alone: z.strictObject({ first: baronWait, later: baronWait }),
+					afterFight: z.strictObject({
+						first: byBaronSpan(baronShares),
+						later: byBaronSpan(baronShares),
+						open: baronShares,
+					}),
+				}),
 			}),
 			/**
 			 * K38 (plan 36): players alive when the nexus falls. `fewer` is the
