@@ -305,6 +305,8 @@ describe("K16: gold at the end", () => {
 describe("K19: structures by players up", () => {
 	const take = (kind: string, ours: number, theirs: number) => ({
 		kind,
+		side: "blue" as const,
+		second: 1500,
 		ours,
 		theirs,
 	});
