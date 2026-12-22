@@ -2,14 +2,10 @@ import { parseBirthDate } from "./birthdate.ts";
 import type { CargoRow } from "./client.ts";
 import type { LegendSurvey } from "./legend-queries.ts";
 import { otherLeagues } from "./legend-stats.ts";
-import {
-	finalPoints,
-	isInternational,
-	leagueId,
-	legendDecision,
-} from "./legends.ts";
+import { finalPoints, leagueId, legendDecision } from "./legends.ts";
 import { groupBy, idResolver } from "./normalization.ts";
 import { compare } from "./queries.ts";
+import { isInternational } from "./scope.ts";
 import { minPlayerGames } from "./season.ts";
 
 function playedEvents(games: CargoRow[]) {
