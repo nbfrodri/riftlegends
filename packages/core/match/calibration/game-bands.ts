@@ -12,6 +12,7 @@ import {
 	rate,
 } from "./band-math";
 import { type BandRow, type Game, k20Margins } from "./bands";
+import { baronsPerGame, proBarons } from "./barons";
 import { paceAggregate } from "./pace";
 import { PIT_SIDE_PRO } from "./pro-bands";
 import { PITS, sideEdge } from "./sides";
@@ -179,6 +180,7 @@ function timingRows(games: readonly Game[]): BandRow[] {
 	const k35 = timelines.bands.k35;
 	const pro = timelines.pace;
 	const pace = paceAggregate(games.map((g) => g.pace));
+	const barons = baronsPerGame(games);
 	const timings = [
 		["firstDragon", "first dragon", [2, 1, 2]],
 		["firstBaron", "first baron", [2, 1, 2]],
@@ -206,6 +208,21 @@ function timingRows(games: readonly Game[]): BandRow[] {
 				};
 			});
 		}),
+		near(
+			`K35 barons per game (pro ${proBarons.mean.toFixed(2)})`,
+			barons.mean,
+			proBarons.mean,
+			"pro within 0.15",
+			0.15,
+			2,
+		),
+		near(
+			`K35 games with 2 or more barons, % (pro ${f(proBarons.many * 100)})`,
+			barons.many * 100,
+			proBarons.many * 100,
+			"pro within 5 pp",
+			5,
+		),
 		{
 			band: `K39 first tower P50, minutes (pro ${f(minutes(pro.firstTower.p50))})`,
 			measured: f(minutes(pace.firstTower.p50)),

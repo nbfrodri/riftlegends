@@ -14,11 +14,12 @@ import {
 import { BOT_LANE_DEATHS, laneVictim } from "../attribution/victim";
 import { plannedChance, startChance } from "../initiative";
 import { LANERS, LANES, type Lane, towersDownAt } from "../map-state";
+import { MID_GAME } from "../phase";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
 import { type MatchState, other } from "../state";
 import { type Contest, roll } from "./contest";
-import { type Edge, edge, MID_GAME, outcome } from "./edge";
+import { type Edge, edge, outcome } from "./edge";
 import { kill } from "./lane";
 
 // Dives of plan 45, E4 (#1398): from 2:00 a side goes under a standing outer

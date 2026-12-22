@@ -231,11 +231,12 @@ describe("N9 · the winner of a lane's last contest has its priority", () => {
 		);
 	});
 
-	it("gives nothing from minute 14 on", () => {
+	it("gives nothing from 14:00 on", () => {
 		const at = (minute: number) =>
 			won(base(everyone(70), minute), "blue", "mid");
-		expect(pointsIn(at(13), "jungle")).toBeGreaterThan(0);
-		for (const minute of [14, 15, 20]) {
+		// Minute 14 is played from 13:00 to 14:00 (#1905).
+		expect(pointsIn(at(14), "jungle")).toBeGreaterThan(0);
+		for (const minute of [15, 16, 20]) {
 			for (const contest of ["jungle", "objective"] as const) {
 				expect(pointsIn(at(minute), contest)).toBe(0);
 			}

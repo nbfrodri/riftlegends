@@ -15,6 +15,7 @@ import { EventTitle, namedKind } from "./event-title";
 import { FightKills } from "./fight-kills";
 import { takenAfter, eventSecond as when } from "./fight-phases";
 import { FightStarter } from "./fight-starter";
+import { GoldNote } from "./gold-note";
 import { wording } from "./kill-line";
 import { NumbersNote } from "./numbers-note";
 import { PlayIcon } from "./play-icon";
@@ -102,6 +103,7 @@ const EventRow = memo(function EventRow({
 				/>
 				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
 				<PlatesNote event={event} />
+				<GoldNote event={event} players={players} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote {...teams} event={event} players={players} />
 				<DeathMarks causes={event.causes} />

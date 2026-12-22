@@ -297,3 +297,47 @@ export function withDrakeEffects(json: string): string {
 	rules.drakes = DRAKE_EFFECTS;
 	return JSON.stringify(copy);
 }
+
+// The v21 migration (plan 35, #893 and #1254): what the objectives and the
+// first tower pay since patch 26.1 and how often the baron is taken. Frozen
+// like the migration.
+
+/** The killer's gold and the global one of each player. */
+const OBJECTIVE_GOLD = {
+	firstTower: 300,
+	grub: { killer: 30, each: 0 },
+	dragon: { killer: 75, each: 0 },
+	herald: { killer: 100, each: 0 },
+	baron: { killer: 100, each: 150 },
+	elder: { killer: 100, each: 150 },
+};
+
+/** The pro chances of the baron from 20:00, 25:00 and 30:00. */
+const BARON_PLAYS = {
+	first: [552, 986, 1672],
+	later: [0, 2145, 3382],
+	afterFight: {
+		first: [
+			[3270, 4475, 2750],
+			[5287, 6624, 3803],
+			[5571, 5873, 2893],
+		],
+		later: [
+			[0, 0, 0],
+			[6786, 6061, 2152],
+			[6228, 4269, 1166],
+		],
+		open: [5672, 3077, 769],
+	},
+};
+
+/** The content copy with the objectives of #893 and #1254, whatever it had. */
+export function withObjectiveRules(json: string): string {
+	const copy = rulesSchema.parse(JSON.parse(json));
+	const rules = copy.match?.rules;
+	if (!rules) return json;
+	const own = z.looseObject({}).optional();
+	rules.economy = { ...own.parse(rules.economy), ...OBJECTIVE_GOLD };
+	rules.plays = { ...own.parse(rules.plays), baron: BARON_PLAYS };
+	return JSON.stringify(copy);
+}
