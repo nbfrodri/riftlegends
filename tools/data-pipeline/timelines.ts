@@ -22,6 +22,7 @@ import {
 import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
+import { baronTimings } from "./timeline-barons.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
@@ -724,6 +725,7 @@ function objectiveTimings(games: readonly GameDigest[]): Bands["k35"] {
 		soul: { games: souls, bp: bp(souls, games.length) },
 		elder: { games: elders, bp: bp(elders, games.length) },
 		dragonWait: dragonWaits(games),
+		baron: baronTimings(games),
 	};
 }
 

@@ -1,4 +1,6 @@
+import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { withIdentities } from "../fixtures/identities";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch, type MatchState } from "../state";
 import { edge } from "./edge";
@@ -133,5 +135,31 @@ describe("C7 · the composition's own causes in each contest (#350)", () => {
 		expect(
 			edge(physical, "fight").causes.find((c) => c.key === "damage"),
 		).toBeUndefined();
+	});
+});
+
+describe("the phases follow the clock of the game (#1905)", () => {
+	const peaking = (power: "early" | "mid" | "late") =>
+		Object.fromEntries(ROLES.map((role) => [role, { power }]));
+	const ours = (own: "early" | "mid", rival: "mid" | "late", from: number) => {
+		const state = createMatch(
+			withIdentities(matchSetup(), peaking(own), peaking(rival)),
+		);
+		// Simulation minute 1 is played from 0:00 to 1:00.
+		return edge({ ...state, minute: from + 1 }, "fight").causes.find(
+			(c) => c.key === "power",
+		)?.points;
+	};
+
+	it("keeps an early composition's edge over a mid one until 14:00", () => {
+		expect(ours("early", "mid", 13)).toBe(ours("early", "mid", 0));
+		expect(ours("early", "mid", 13)).toBeGreaterThan(0);
+		expect(ours("early", "mid", 14)).toBeLessThan(0);
+	});
+
+	it("keeps a mid composition's edge over a late one until 26:00", () => {
+		expect(ours("mid", "late", 25)).toBe(ours("mid", "late", 14));
+		expect(ours("mid", "late", 25)).toBeGreaterThan(0);
+		expect(ours("mid", "late", 26)).toBeLessThan(0);
 	});
 });
