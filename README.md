@@ -84,9 +84,9 @@ flowchart LR
 | 0 a 3: cimientos, spikes, draft rápido y datos reales | Hechas: monorepo y CI, stack validado, serie Bo5 fearless contra la IA, y equipos, jugadores y campeones reales de 2026 |
 | **3.5: simulación por composiciones** | **En curso:** estadísticas por rol, identidades de composición que deciden las jugadas, oro por jugador, nivel, objetos y ultis |
 | 4: competición | Hecha: formatos como datos, temporada de las seis ligas, internacionales y Torneo |
-| 5: carrera v1 | Casi cerrada: menú principal, «Continuar», directiva, guardado con copias, exportar e importar; falta el cierre de fase |
-| 6: jugadores, mercado y temporadas | **En curso**, en paralelo a la 3.5 en lo que no toca la partida: segunda temporada, staff, curvas de edad y estadísticas de la última temporada |
-| 7 y 8 | Finanzas, meta por parches, scouting, moral y narrativa (algunos planes ya aprobados) |
+| 5: carrera v1 | Hecha: menú principal, «Continuar», directiva, guardado con copias, exportar e importar |
+| 6: jugadores, mercado y temporadas | **En curso**, en paralelo a la 3.5 en lo que no toca la partida: segunda temporada, Plantilla, staff, ranking mundial, curvas de edad y estadísticas; siguen el mercado y las finanzas |
+| 7 y 8 | Meta por parches, scouting, entrenamiento, moral, táctica y narrativa (algunos planes ya aprobados) |
 | 9 a 11 | Minimapa, ligas menores, Sandbox y releases |
 
 El detalle está en el [plan general](docs/plans/00-plan-general.md), y el trabajo en curso en el [tablero](https://github.com/users/nbfrodri/projects/1).
