@@ -72,13 +72,13 @@ export function useCareerList() {
 	});
 }
 
-/** Whether «Abrir» can open it: newer or damaged careers cannot (L2). */
+/** Whether «Abrir» can open it: newer, damaged or unread careers cannot (L2). */
 export const canOpen = (career: CareerEntry) =>
 	career.status === "ok" || career.status === "upgrade";
 
 /** What the loading screen shows of a career of the list (#1490). */
 const shownOf = (career: CareerEntry, teamName?: string): CareerShown =>
-	career.status === "damaged"
+	!("gameDate" in career)
 		? {}
 		: {
 				name: career.name,
@@ -244,17 +244,26 @@ export function useRemoveCareer() {
 	});
 }
 
+/** Refusals that say a career is not as the list shows it (L7). */
+const STALE_LIST = new Set(["career-unreadable", "career-damaged"]);
+
 /**
  * Main's save dialog, then a `.rlcareer` copy of the career (X1). Cancelling
- * the dialog is not an error.
+ * the dialog is not an error. A career it finds unreadable or damaged changes
+ * its row, so the list is read again.
  */
 export function useExportCareer() {
 	const careers = useCareersApi();
+	const client = useQueryClient();
 	return useMutation<void, CoreRequestError, string>({
 		mutationFn: async (id) => {
 			const result = await careers.export(id);
 			if (!result.ok) throw new CoreRequestError(result.error);
 		},
+		onError: ({ error }) =>
+			STALE_LIST.has(error.code)
+				? client.invalidateQueries({ queryKey: careersKey, exact: true })
+				: undefined,
 	});
 }
 

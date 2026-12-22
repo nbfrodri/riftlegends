@@ -45,6 +45,7 @@ describe("CONTEST_IDS", () => {
 			nextInhibitor: 57,
 			innerTower: 58,
 			baseTurret: 59,
+			baronChoice: 60,
 		});
 	});
 
@@ -65,6 +66,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.nextInhibitor,
 			CONTEST_IDS.innerTower,
 			CONTEST_IDS.baseTurret,
+			CONTEST_IDS.baronChoice,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(

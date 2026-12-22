@@ -8,12 +8,14 @@ import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { TeamCrest } from "../draft/team-crest";
 import { CauseTags } from "./cause-tags";
 import { eventLines, panelTitle } from "./classes";
+import { DeathMarks } from "./death-marks";
 import { type DrakesTaken, drakesBefore, NO_DRAKES } from "./drake-causes";
 import type { EventPlayer } from "./event-player";
 import { EventTitle, namedKind } from "./event-title";
 import { FightKills } from "./fight-kills";
 import { takenAfter, eventSecond as when } from "./fight-phases";
 import { FightStarter } from "./fight-starter";
+import { GoldNote } from "./gold-note";
 import { wording } from "./kill-line";
 import { NumbersNote } from "./numbers-note";
 import { PlayIcon } from "./play-icon";
@@ -22,6 +24,7 @@ import { clockTime } from "./playback";
 import { groupQuietLanes, PlatesNote, QuietLanesRow } from "./quiet-lanes";
 import { ResourcesNote } from "./resources-note";
 import type { TeamNames } from "./scoreboard";
+import { SoulNote } from "./soul-note";
 import { StealNote } from "./steal-note";
 import { StruggleNote } from "./struggle-note";
 
@@ -86,6 +89,7 @@ const EventRow = memo(function EventRow({
 					{isPlayName(play) && <PlayIcon kind={play} />}
 					<EventTitle event={event} />
 				</h3>
+				<SoulNote event={event} drakes={drakes} team={team} />
 				{event.steal && (
 					<StealNote steal={event.steal} players={players} variant={variant} />
 				)}
@@ -99,8 +103,10 @@ const EventRow = memo(function EventRow({
 				/>
 				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
 				<PlatesNote event={event} />
+				<GoldNote event={event} players={players} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote {...teams} event={event} players={players} />
+				<DeathMarks causes={event.causes} />
 				{event.causes.some(({ key }) => key === "ace") && (
 					<p className="text-muted">{t("draft.match.cause.ace")}</p>
 				)}

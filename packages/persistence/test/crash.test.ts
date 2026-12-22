@@ -142,8 +142,8 @@ function checkCareers(dir: string, want: Want) {
 	const library = careerLibrary(careers);
 	const listed = library.list();
 	for (const entry of listed) {
-		if (entry.status === "damaged") {
-			expect.fail(`${entry.id} is listed but damaged`);
+		if (entry.status === "damaged" || entry.status === "unreadable") {
+			expect.fail(`${entry.id} is listed but ${entry.status}`);
 		}
 		expect(entry.team).toBe(label.team);
 		expect(entry.contentLabel).toBe(label.contentLabel);

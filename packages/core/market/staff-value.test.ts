@@ -8,8 +8,9 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { max } from "../math/int";
+import { max, min } from "../math/int";
 import { positionLevel } from "../staff/level";
+import { leagueFactor } from "./factors";
 import { type StaffValueInput, staffMarketValue } from "./staff-value";
 import { transferTerms, withSigningBuyout } from "./transfer";
 
@@ -23,7 +24,7 @@ function coach(overrides: Partial<StaffValueInput> = {}): StaffValueInput {
 	return {
 		member: { attributes: flat(90), knownRole: { role: "headCoach" } },
 		position: "headCoach",
-		leagueLevel: 10_000,
+		league: "LCK",
 		titles: { league: 0, international: 0 },
 		...overrides,
 	};
@@ -41,11 +42,11 @@ test("P10: staff have only the buyout fixed at signing", () => {
 		2027,
 		staffMarketValue(coach()).value,
 	);
-	expect(signed).toEqual({ ...contract, buyout: 1_875_000 });
+	expect(signed).toEqual({ ...contract, buyout: 2_062_500 });
 	const today = staffMarketValue(coach({ position: "analyst" }));
 	expect(transferTerms(signed, 2028, today.value)).toEqual({
 		price: null,
-		buyout: 1_875_000,
+		buyout: 2_062_500,
 	});
 	expect(transferTerms(signed, 2029, today.value)).toEqual({
 		price: null,
@@ -58,6 +59,12 @@ const attributesArb = fc.record(
 		STAFF_ATTRIBUTES.map((key) => [key, fc.integer({ min: 0, max: 100 })]),
 	) as Record<StaffAttribute, fc.Arbitrary<number>>,
 );
+/** Every league with a factor, from the one that pays least. */
+const LEAGUES = Object.keys(MARKET_VALUE.league).sort(
+	(a, b) => leagueFactor(a) - leagueFactor(b),
+);
+const rankArb = fc.nat(LEAGUES.length - 1);
+
 const positionArb = fc.constantFrom<StaffRole>(...STAFF_ROLES);
 const inputArb: fc.Arbitrary<StaffValueInput> = fc.record({
 	member: fc.record({
@@ -65,7 +72,7 @@ const inputArb: fc.Arbitrary<StaffValueInput> = fc.record({
 		knownRole: fc.constant({ role: "analyst" as const }),
 	}),
 	position: fc.option(positionArb),
-	leagueLevel: fc.integer({ min: 0, max: 10_000 }),
+	league: fc.constantFrom(...LEAGUES),
 	titles: fc.record({
 		league: fc.integer({ min: 0, max: 4 }),
 		international: fc.integer({ min: 0, max: 4 }),
@@ -75,10 +82,10 @@ const inputArb: fc.Arbitrary<StaffValueInput> = fc.record({
 describe("T6: the staff value", () => {
 	test("a head coach of level 90 in the best league", () => {
 		expect(staffMarketValue(coach())).toEqual({
-			value: 1_250_000,
+			value: 1_375_000,
 			parts: {
-				base: 2_500_000,
-				position: -1_250_000,
+				base: 2_750_000,
+				position: -1_375_000,
 				league: 0,
 				titles: 0,
 				limit: 0,
@@ -88,9 +95,9 @@ describe("T6: the staff value", () => {
 
 	test("league and titles scale it like a player's", () => {
 		const result = staffMarketValue(
-			coach({ leagueLevel: 5000, titles: { league: 1, international: 1 } }),
+			coach({ league: "LCP", titles: { league: 1, international: 1 } }),
 		);
-		expect(result.value).toBe(1_015_625);
+		expect(result.value).toBe(1_031_250);
 	});
 
 	test("the level is that of the position held, not of the known role", () => {
@@ -138,27 +145,25 @@ describe("T6: the staff value", () => {
 		);
 	});
 
-	test("a better league or more titles never lower it", () => {
+	test("a league that pays more or more titles never lower it", () => {
 		fc.assert(
-			fc.property(
-				inputArb,
-				fc.integer({ min: 0, max: 10_000 }),
-				(input, league) => {
-					const now = staffMarketValue(input).value;
-					expect(
-						staffMarketValue({
-							...input,
-							leagueLevel: max(league, input.leagueLevel),
-						}).value,
-					).toBeGreaterThanOrEqual(now);
-					expect(
-						staffMarketValue({
-							...input,
-							titles: { ...input.titles, league: input.titles.league + 1 },
-						}).value,
-					).toBeGreaterThanOrEqual(now);
-				},
-			),
+			fc.property(inputArb, rankArb, rankArb, (input, one, other) => {
+				const now = staffMarketValue(input).value;
+				const inLeague = (rank: number) =>
+					staffMarketValue({
+						...input,
+						league: LEAGUES[rank] ?? input.league,
+					}).value;
+				expect(inLeague(max(one, other))).toBeGreaterThanOrEqual(
+					inLeague(min(one, other)),
+				);
+				expect(
+					staffMarketValue({
+						...input,
+						titles: { ...input.titles, league: input.titles.league + 1 },
+					}).value,
+				).toBeGreaterThanOrEqual(now);
+			}),
 		);
 	});
 });

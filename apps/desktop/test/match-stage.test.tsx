@@ -83,7 +83,8 @@ test("plays once, reads game one while the core prepares game two, and continues
 	// (#876), to the second: the dragon at 5:00 and the grubs at 8:00 (#904).
 	const pits = within(screen.getByRole("region", { name: "Map" }));
 	expect(pits.getByRole("region", { name: "Dragon pit" }).textContent).toMatch(
-		/Dragonin 0[45]:\d\d/,
+		// The seeded game takes its first dragon, so the pit names its type (#913).
+		/^(Infernal|Mountain|Ocean|Cloud|Hextech|Chemtech) dragonin 0[45]:\d\d/,
 	);
 	expect(pits.getByRole("region", { name: "Baron pit" }).textContent).toMatch(
 		/Void grubsin 0[78]:\d\d/,

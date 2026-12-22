@@ -2,6 +2,7 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../../test/lazy";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
+import { gameBandRows } from "./game-bands";
 import { sample } from "./scenarios";
 
 // bandRows on games built by hand: each band reads only its fields, so the
@@ -49,6 +50,7 @@ const game = (over: Partial<Game> = {}): Game => ({
 	objectives: {
 		firstDragon: null,
 		firstBaron: null,
+		barons: 0,
 		soul: false,
 		elder: false,
 	},
@@ -511,7 +513,13 @@ describe("K35: soul and elder", () => {
 	it("reads the games with a soul and with an elder, against the pro", () => {
 		const objectives = (soul: boolean, elder: boolean) =>
 			game({
-				objectives: { firstDragon: null, firstBaron: null, soul, elder },
+				objectives: {
+					firstDragon: null,
+					firstBaron: null,
+					barons: 0,
+					soul,
+					elder,
+				},
 			});
 		const games = [objectives(true, false), objectives(false, false)];
 		const [soul, elder] = rowsOf(games, "K35") as [BandRow, BandRow];
@@ -533,6 +541,44 @@ describe("K35: soul and elder", () => {
 		expect(rowsOf(elders, "K35")[1]?.holds).toBe(true);
 		elders[17] = objectives(false, true);
 		expect(rowsOf(elders, "K35")[1]?.holds).toBe(false);
+	});
+});
+
+describe("K35: barons per game (#1254)", () => {
+	const games = (...barons: number[]) =>
+		barons.map((count) =>
+			game({ objectives: { ...game().objectives, barons: count } }),
+		);
+	const rows = (...barons: number[]) =>
+		gameBandRows("real", games(...barons)).filter(({ band }) =>
+			/^K35 .*barons/.test(band),
+		);
+
+	it("reads the mean and the games with two or more against the pro, on the real pool", () => {
+		// 100 games with 139 barons, 36 of them with two or more.
+		const held = [
+			...Array(3).fill(3),
+			...Array(33).fill(2),
+			...Array(64).fill(1),
+		];
+		expect(rows(...held)).toEqual([
+			{
+				band: "K35 barons per game (pro 1.40)",
+				measured: "1.39",
+				limit: "pro within 0.15",
+				holds: true,
+			},
+			{
+				band: "K35 games with 2 or more barons, % (pro 36.1)",
+				measured: "36.0",
+				limit: "pro within 5 pp",
+				holds: true,
+			},
+		]);
+		expect(rows(2, 2, 2).map(({ holds }) => holds)).toEqual([false, false]);
+		expect(gameBandRows("control", games(1))).not.toContainEqual(
+			expect.objectContaining({ band: "K35 barons per game (pro 1.40)" }),
+		);
 	});
 });
 

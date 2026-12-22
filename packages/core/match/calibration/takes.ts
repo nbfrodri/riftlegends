@@ -1,10 +1,12 @@
 import { type MatchEvent, ROLES } from "@rift-legends/contracts";
+import { CONVERSION_TIME, FIGHT_GAP } from "../conversion-window";
 import { soulTaken } from "../objective-state";
 import type { MatchState } from "../state";
 
 /**
- * Second of the first dragon and the first baron (null if none fell), and
- * whether a side got its soul and an elder fell (K35, plan 35).
+ * Second of the first dragon and the first baron (null if none fell), how
+ * many barons fell (#1254) and whether a side got its soul and an elder fell
+ * (K35, plan 35).
  */
 export function objectiveTimes(
 	state: MatchState,
@@ -17,6 +19,7 @@ export function objectiveTimes(
 	return {
 		firstDragon: first("dragon"),
 		firstBaron: first("baron"),
+		barons: events.filter((e) => e.kind === "baron").length,
 		soul: soulTaken(state),
 		elder: events.some((e) => e.kind === "elder"),
 	};
@@ -58,18 +61,16 @@ export function structureTakes(
 	return found;
 }
 
-/** Pro grouping of deaths into a fight (tools/data-pipeline/timelines.ts). */
-const FIGHT_GAP = 15;
-const CONVERSION_WINDOW = 60;
 const LATE_FROM = 25 * 60;
 
 /**
  * What K20 and K21 read, with the pro pipeline's own definitions: deaths at
  * most 15 s apart are one fight, won by the side that lost fewer. A fight is
  * converted when the winner takes a baron, dragon (the elder too: Riot's
- * `DRAGON` kill includes it), herald, tower or inhibitor in the next 60 s; a late fight (from minute 25, 4+ dead on the loser) closes
- * when the winner ends the game in that time. `deadAtEnd` counts the losing
- * players still down when the nexus falls.
+ * `DRAGON` kill includes it), herald, tower or inhibitor in the next 60 s; a
+ * late fight (from minute 25, 4+ dead on the loser) closes when the winner
+ * ends the game in that time. `deadAtEnd` counts the losing players still down
+ * when the nexus falls.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function fightOutcomes(
@@ -136,13 +137,11 @@ export function fightOutcomes(
 				(t) =>
 					t.side === winner &&
 					t.second > fight.last &&
-					t.second <= fight.last + CONVERSION_WINDOW,
+					t.second <= fight.last + CONVERSION_TIME,
 			),
 			late,
 			closed:
-				late &&
-				state.winner === winner &&
-				last - fight.last <= CONVERSION_WINDOW,
+				late && state.winner === winner && last - fight.last <= CONVERSION_TIME,
 		});
 	}
 	const loser = state.winner === "blue" ? "red" : "blue";

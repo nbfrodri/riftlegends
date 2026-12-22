@@ -147,7 +147,7 @@ describe("exporting and importing through the host (X1 to X4)", () => {
 				"careers" in listed &&
 				listed.careers.map((career) => [
 					career.id,
-					career.status !== "damaged" && career.name,
+					"name" in career && career.name,
 				]),
 		).toEqual(
 			expect.arrayContaining([
