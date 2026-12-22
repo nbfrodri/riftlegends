@@ -1,4 +1,8 @@
-import type { ClubBudget, FinanceFact } from "@rift-legends/contracts";
+import {
+	type ClubBudget,
+	type FinanceFact,
+	financeFacts,
+} from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import {
 	boardLimits,
@@ -40,15 +44,16 @@ const moved = (
 	team: string,
 	kind: "transfer" | "buyout" | "sale" | "release",
 	amount: number,
-): FinanceFact => ({
-	type: "finance.moved",
-	position: 1,
-	team,
-	kind,
-	amount,
-	player: "someone",
-	...(kind !== "release" && { counterpart: "other" }),
-});
+): FinanceFact =>
+	financeFacts.schema.parse({
+		type: "finance.moved",
+		position: 1,
+		team,
+		kind,
+		amount,
+		player: "someone",
+		...(kind !== "release" && { counterpart: "other" }),
+	});
 const granted: FinanceFact = {
 	type: "finance.requestResolved",
 	position: 2,

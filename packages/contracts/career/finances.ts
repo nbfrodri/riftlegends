@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineFacts, type FactOf } from "../facts";
 import { money } from "../finance";
-import { staffId } from "../staff";
+import { playerId, staffId } from "../ids";
 import { teamId } from "./schemas";
 
 // The money of a career (plan 30, #1612): what the board of every club sets
@@ -65,7 +65,7 @@ const financeCatalog = {
 		team: teamId,
 		kind: z.enum(["transfer", "buyout", "sale", "release"]),
 		amount: money,
-		player: teamId.exactOptional(),
+		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		/** The other club. A release has none. */
 		counterpart: teamId.exactOptional(),
