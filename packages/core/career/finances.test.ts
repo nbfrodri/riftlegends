@@ -81,7 +81,7 @@ function created(patch: Partial<Career> = {}) {
 	return { game, facts };
 }
 
-describe("the budgets of the preseason (B2, H1)", () => {
+describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 	it("sets the limits of every club in one fact when the career starts", () => {
 		const { game, facts } = created();
 		const fact = facts.find(({ type }) => type === "finance.budgetSet");
@@ -303,7 +303,7 @@ const failed = (season: number) => ({
 	],
 });
 
-describe("a career read back (H3)", () => {
+describe("a career read back (H3)", { timeout: 60_000 }, () => {
 	const finances = (game: Game) => careerOf(game).finances;
 	const reopen = (game: Game, facts: readonly Fact[]) => {
 		const session = game.session();

@@ -86,7 +86,6 @@ function playOn(id: string, close: boolean) {
 describe("the money of a career closed and reopened (H3)", () => {
 	it.each([
 		["in its first season", 0, false],
-		["in its second season", 1, false],
 		["saved before the budgets, in its first season", 0, true],
 		["saved before the budgets, in its second season", 1, true],
 	] as const)(

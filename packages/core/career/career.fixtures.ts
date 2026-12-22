@@ -249,8 +249,7 @@ export const noPackagedContent: CareerSetup = {
 };
 
 /**
- * Reads back a saved career, which the host's check must accept (#966), with
- * the `facts` its AI boards and its money are rebuilt from.
+ * Reads back a saved career and `facts`, which the host must accept (#966).
  */
 export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	const content = careerContent(state);

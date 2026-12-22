@@ -122,6 +122,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/ai-boards.test.ts",
 		// Two seasons played to a sacking, and the wait after it (#1102).
 		"packages/core/career/career-waiting.test.ts",
+		// Seasons played to their end for their budgets, and the real content (#1612).
+		"packages/core/career/finances.test.ts",
 		// A change of club in the middle of a season played to its end (#1101).
 		"packages/core/career/career-club-change.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
@@ -157,6 +159,8 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-seasons.test.ts",
 		// A career sacked in its second season, played on in SQLite (#1105).
 		"apps/desktop/src/core-host/career-sacked.test.ts",
+		// Careers played to their next budget in SQLite, closed and not (#1612).
+		"apps/desktop/src/core-host/career-finances.test.ts",
 		// Whole series read as the result screen reads them (plan 44).
 		"apps/desktop/test/result-consistency.test.ts",
 	],

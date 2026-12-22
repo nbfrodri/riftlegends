@@ -53,9 +53,9 @@ function closedResult(career: Career, year: number): SeasonResult | null {
  * answers every offer first (W2); without a club, the new season has no user
  * and no objectives, only the preseason's offers (W4).
  * Its facts are the new season's, every club's budget (plan 30), then
- * `career.objectivesSet`, then the
- * closed season's offers that lapse and the preseason's (plan 14 §6, O7),
- * then the managers that vacant clubs hire and those that retire (plan 52).
+ * `career.objectivesSet`, then the closed season's offers that lapse and the
+ * preseason's (plan 14 §6, O7), then the managers that vacant clubs hire and
+ * those that retire (plan 52).
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
  */
