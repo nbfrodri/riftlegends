@@ -1,7 +1,13 @@
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { careerLibrary, openCareer } from "@rift-legends/persistence";
 import { describe, expect, it } from "vitest";
-import { careerFolder, type Point, playCareer } from "./career.fixtures";
+import {
+	careerFolder,
+	client,
+	type Point,
+	playCareer,
+} from "./career.fixtures";
 
 // #1429 (plan 14, P3; plan 13, «Ids de serie sin año»): a career plays its
 // first season, passes the final stop and plays the second, in a real SQLite
@@ -97,6 +103,13 @@ describe("a career that plays two seasons (#1429)", () => {
 		await library.export(both.id, file);
 		library.import("rebuilt", file);
 		expect(read("rebuilt")).toEqual(after);
+		// #1835: without the closed season's rows it is not the career it was.
+		const db = new DatabaseSync(join(hosts.folder(), "rebuilt.sqlite"));
+		db.exec("DELETE FROM series WHERE id GLOB '2026:*'");
+		db.close();
+		expect(
+			client(hosts.host()).attempt("career.load", { id: "rebuilt" }),
+		).toMatchObject({ ok: false, error: { code: "career-damaged" } });
 	});
 
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {

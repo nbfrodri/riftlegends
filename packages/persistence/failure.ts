@@ -41,11 +41,11 @@ const sqliteCode = (error: unknown) => {
 /** Whether `error` is SQLite's: another connection holds the file (#1406). */
 export const isLocked = (error: unknown) => sqliteCode(error) === SQLITE_BUSY;
 
-/** A disk failure while inspecting a career says nothing about its contents. */
+/** A lock or a disk failure says nothing about the contents of a career. */
 export const rethrowReadFailure = (error: unknown) => {
 	const code = sqliteCode(error);
 	if (code === SQLITE_CORRUPT || code === SQLITE_NOTADB) return;
-	if (saveFailure(error)) throw error;
+	if (isLocked(error) || saveFailure(error)) throw error;
 };
 
 /**
