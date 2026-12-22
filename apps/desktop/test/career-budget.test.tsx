@@ -31,6 +31,8 @@ const texts = {
 		none: /^La directiva no te da los 250\.000\s\$ que pedías: te falta reputación\.$/,
 		elsewhere: /^Ya pediste más esta temporada, cuando dirigías a /,
 		cut: "Recorte por objetivos no cumplidos",
+		half: "Mitad de lo que sobró el año pasado",
+		capped: "Lo que sobró el año pasado, hasta el máximo",
 		close: "Cerrar",
 		reputation: "Tu reputación",
 		trust: "Confianza de la directiva",
@@ -50,6 +52,8 @@ const texts = {
 		none: /^The board does not give you the \$250,000 you asked for: you lack reputation\.$/,
 		elsewhere: /^You already asked for more this season, when you managed /,
 		cut: "Cut for missed objectives",
+		half: "Half of what was left last year",
+		capped: "Left over from last year, up to the cap",
 		close: "Close",
 		reputation: "Your reputation",
 		trust: "Board trust",
@@ -184,6 +188,29 @@ describe.each(locales)("the budget in the meeting in %s (U2)", (locale) => {
 		).not.toMatch(/[-−+]/);
 	});
 
+	test.each([
+		{ carryover: 250_000, line: "half", other: "capped" },
+		{ carryover: 500_000, line: "capped", other: "half" },
+	] as const)(
+		"names a carry-over of $carryover on a 500,000 year as $line",
+		async ({ carryover, line, other }) => {
+			const { says, budget } = await meet(locale, (view) => ({
+				...view,
+				transferBudget: {
+					value: 500_000 + carryover,
+					parts: {
+						base: 1_000_000,
+						objectives: -500_000,
+						carryover,
+						granted: 0,
+					},
+				},
+			}));
+			expect(budget.getByText(says[line])).toBeTruthy();
+			expect(budget.queryByText(says[other])).toBeNull();
+		},
+	);
+
 	test("of a club the user came to says that they already asked at another", async () => {
 		const { says, budget } = await meet(locale, (view) => ({
 			...view,
@@ -254,4 +281,75 @@ test("the meeting waits for the answer before it can be closed", async () => {
 	await budget.findByText(says.answer);
 	await user.click(within(dialog).getByRole("button", { name: says.close }));
 	expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a request that fails keeps the focus on its button", async () => {
+	const { budget, says, user, core } = await meet("es-ES");
+	let answer = () => {};
+	core.send.mockImplementationOnce(async () => {
+		await new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		return { ok: false, error: { code: "internal-error" } } as never;
+	});
+	const button = budget.getByRole("button", { name: says.ask });
+	await user.click(button);
+	// A natively disabled button loses the focus in the browser.
+	await waitFor(() =>
+		expect(button.getAttribute("aria-disabled")).toBe("true"),
+	);
+	expect(button.hasAttribute("disabled")).toBe(false);
+	answer();
+	await waitFor(() =>
+		expect(button.getAttribute("aria-disabled")).not.toBe("true"),
+	);
+	expect(document.activeElement).toBe(button);
+});
+
+describe("«Reunión con la directiva» on Inicio while «Pedir más» is open", {
+	timeout: 60_000,
+}, () => {
+	const { meeting, ask, close } = texts["es-ES"];
+	const objectives = async () =>
+		within(await screen.findByRole("region", { name: "Objetivos" }));
+	const offered = async () =>
+		(await objectives()).queryByRole("button", { name: meeting });
+
+	test("opens the meeting again, takes the focus back and goes once asked", async () => {
+		const { user, dialog, sidebar } = await meet("es-ES");
+		await user.click(within(dialog).getByRole("button", { name: close }));
+		const button = await (await objectives()).findByRole("button", {
+			name: meeting,
+		});
+
+		await user.click(button);
+		const again = await screen.findByRole("dialog", { name: meeting });
+		await user.click(within(again).getByRole("button", { name: close }));
+		expect(document.activeElement).toBe(button);
+
+		await user.click(button);
+		const last = within(await screen.findByRole("dialog", { name: meeting }));
+		await user.click(await last.findByRole("button", { name: ask }));
+		await last.findByText(texts["es-ES"].answer);
+		await user.click(last.getByRole("button", { name: close }));
+		await waitFor(async () => expect(await offered()).toBeNull());
+		expect(document.activeElement).toBe(
+			sidebar.getByRole("button", { name: "Continuar" }),
+		);
+	});
+
+	test("goes once the season starts", async () => {
+		const { user, dialog, sidebar } = await meet("es-ES");
+		await user.click(within(dialog).getByRole("button", { name: close }));
+		await (await objectives()).findByRole("button", { name: meeting });
+
+		await user.click(sidebar.getByRole("button", { name: "Continuar" }));
+		const series = await screen.findByRole(
+			"dialog",
+			{ name: /^Tu serie contra / },
+			{ timeout: 30_000 },
+		);
+		await user.click(within(series).getByRole("button", { name: close }));
+		await waitFor(async () => expect(await offered()).toBeNull());
+	});
 });
