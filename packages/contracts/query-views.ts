@@ -33,6 +33,7 @@ import type {
 } from "./draft/index";
 import type { PayloadOf } from "./envelope";
 import type { CoreError } from "./errors";
+import type { OddsView } from "./odds";
 import type { SeasonStats, StatLeaders } from "./stats-views";
 
 type SeasonCreate = PayloadOf<
@@ -47,6 +48,7 @@ type SeasonCreate = PayloadOf<
  */
 export interface QueryViews {
 	"debug.count": { count: number };
+	"odds.view": OddsView | null;
 
 	"draft.view": DraftView | null;
 	"draft.champion": ChampionCardView | null;

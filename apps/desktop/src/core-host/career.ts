@@ -47,6 +47,7 @@ import {
 import { failureOf } from "./careers";
 import type { HostResult } from "./host";
 import { type HostModule, sessionModule } from "./module";
+import { type SessionOdds, sessionOdds } from "./odds";
 
 // The career sessions of the host (plan 13, #729): each career lives in
 // `<folder>/<id>.sqlite`, every accepted command is on disk before the answer,
@@ -80,6 +81,7 @@ export const careerSnapshot: Snapshot<CareerState> = (state, previous) => ({
 });
 
 interface CareerSession {
+	odds: SessionOdds;
 	session: Session<CareerState>;
 	/** The career's file, from `career.create` or `career.load` on. */
 	store?: CareerFile;
@@ -191,6 +193,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 	const release = (id: string) => {
 		for (const [sessionId, open] of sessions)
 			if (open.file === id) {
+				open.odds.cancel();
 				open.store?.close();
 				sessions.delete(sessionId);
 			}
@@ -289,9 +292,13 @@ export function careerModule(options: CareerOptions): HostModule & {
 					commands: careerSessionCommands,
 					queries: careerSessionQueries,
 				},
-				open: (sessionId): CareerSession => ({
-					session: openSession(sessionId, careerStateWith(setup())),
-				}),
+				open: (sessionId): CareerSession => {
+					const open: CareerSession = {
+						session: openSession(sessionId, careerStateWith(setup())),
+						odds: sessionOdds(() => open.session.state),
+					};
+					return open;
+				},
 				end: (open) => open.store?.close(),
 				query: (open, query) => {
 					switch (query.kind) {
@@ -344,7 +351,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 			sessions,
 		),
 		close: () => {
-			for (const { store } of sessions.values()) store?.close();
+			for (const { store, odds } of sessions.values()) {
+				odds.cancel();
+				store?.close();
+			}
 			sessions.clear();
 		},
 		release,
