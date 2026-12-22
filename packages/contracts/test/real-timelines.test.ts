@@ -229,6 +229,17 @@ const file = {
 		roams: perGame,
 		loneGanks: { kills: 4, lone: 2, bp: 5000 },
 	},
+	kills: {
+		unassisted: { games: 100, per100: 108, p10: 0, p50: 1, p90: 3 },
+		shutdowns: {
+			games: 100,
+			per100: 175,
+			p10: 0,
+			p50: 1,
+			p90: 4,
+			withBp: 7838,
+		},
+	},
 	levelCurve: {
 		top: [10, 20],
 		jungle: [10, 20],

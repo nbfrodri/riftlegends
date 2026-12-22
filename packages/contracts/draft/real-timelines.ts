@@ -409,6 +409,15 @@ export const realTimelinesSchema = z
 			/** K70: kills before 14:00 with the mid in a side lane or the support out of the bot lane. */
 			roams: perGame,
 		}),
+		/**
+		 * K24 and K25 (#540), by the simulation's rules: the kills of a top or a
+		 * mid with no assistant, and the kills of a player with three or more
+		 * since his last death, with the share of games that have one.
+		 */
+		kills: z.strictObject({
+			unassisted: perGame,
+			shutdowns: z.strictObject({ ...perGame.shape, withBp: bp }),
+		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(
 			Object.fromEntries(ROLES.map((role) => [role, minuteLevels])) as Record<

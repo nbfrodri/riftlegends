@@ -1,7 +1,7 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
-import { min } from "../math";
 import type { MatchCause } from "./cause-keys";
 import { killSecond } from "./player-state";
+import { spreeBounty } from "./spree";
 import type { Lane, MatchState } from "./state";
 
 type Kill = MatchEvent["kills"][number];
@@ -11,9 +11,6 @@ export const SOLO_GOLD = 50;
 const SOLO_EXPERIENCE = 60;
 const SOLO_LANES = new Set(["lane-top", "lane-mid"]);
 const SPREE_TIERS = [3, 4, 5, 6, 7, 8] as const;
-const BOUNTIES = [0, 0, 0, 150, 300, 400, 500, 600, 700] as const;
-
-export const spreeBounty = (kills: number) => BOUNTIES[min(kills, 8)] ?? 0;
 
 export interface MatchPlays {
 	readonly streaks: ReadonlyMap<string, number>;
