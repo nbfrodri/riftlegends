@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { monthlyCopies } from "./backups";
 import { CareerFileError } from "./damage";
 import type { CareerFile } from "./library";
@@ -7,6 +6,7 @@ import type { CareerStore } from "./store";
 
 export function careerCopies(
 	fileOf: (id: string) => string,
+	existing: (id: string) => string,
 	backupsOf: (id: string) => string,
 	onCopyError: (error: unknown) => void,
 ) {
@@ -48,10 +48,8 @@ export function careerCopies(
 	};
 
 	const unopened = (id: string) => {
-		const path = fileOf(id);
 		if (opened.has(id)) throw new CareerFileError("career-busy", id);
-		if (!existsSync(path)) throw new CareerFileError("unknown-career", id);
-		return path;
+		return existing(id);
 	};
 
 	/** A closed career with no copy still being written, or `career-busy`. */
