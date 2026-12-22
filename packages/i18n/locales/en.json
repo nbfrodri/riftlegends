@@ -132,6 +132,7 @@
 	"careers.unreadable.reason.read-only": "Another program is using it, or there is no permission to read it.",
 	"careers.unreadable.reason.disk-error": "The disk failed while reading it.",
 	"careers.retry": "Retry",
+	"careers.readAgain": "{{name}} can be read again.",
 	"careers.ironman": "Ironman",
 	"careers.gameDate": "Game date",
 	"careers.lastOpened": "Last opened",

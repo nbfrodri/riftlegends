@@ -132,6 +132,7 @@
 	"careers.unreadable.reason.read-only": "Otro programa la está usando o no hay permiso para leerla.",
 	"careers.unreadable.reason.disk-error": "El disco falló al leerla.",
 	"careers.retry": "Reintentar",
+	"careers.readAgain": "{{name}} ya se puede leer.",
 	"careers.ironman": "Ironman",
 	"careers.gameDate": "Fecha del juego",
 	"careers.lastOpened": "Abierta por última vez",

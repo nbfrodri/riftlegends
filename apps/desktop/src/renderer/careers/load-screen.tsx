@@ -13,6 +13,7 @@ import {
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
 import { TeamCrest } from "../draft/team-crest";
@@ -80,28 +81,52 @@ const rowName =
 
 type Unread = Extract<CareerEntry, { status: "unreadable" }>;
 
+/** The career whose button was pressed last, and how to announce its row. */
+interface Acted {
+	readonly id: RefObject<string | undefined>;
+	readonly announce: (text: string) => void;
+}
+
+/**
+ * The row of a career the player acted on, when reading the list again gives
+ * it other buttons: the pressed one is gone, so the row takes the focus unless
+ * it is elsewhere, and a screen reader hears `text`, what the row is now.
+ */
+function useChangedRow(id: string, acted: Acted, text: string) {
+	const item = useRef<HTMLLIElement>(null);
+	useEffect(() => {
+		if (acted.id.current !== id) return;
+		acted.id.current = undefined;
+		acted.announce(text);
+		if (document.activeElement === document.body) item.current?.focus();
+	}, [id, acted, text]);
+	return item;
+}
+
 /**
  * A career the disk could not read (L7): it may be sound, so the row says why
  * and never offers to delete it or to put a copy in its place.
  */
 function UnreadRow({
 	career,
+	acted,
 	retrying,
 	retry,
 }: {
 	career: Unread;
+	acted: Acted;
 	retrying: boolean;
 	retry: () => void;
 }) {
 	const { t } = useTranslation();
 	const name = t("careers.unreadable");
+	const reason = t(`careers.unreadable.reason.${career.reason}`);
+	const item = useChangedRow(career.id, acted, `${name}. ${reason}`);
 	return (
-		<li aria-label={name} className={row}>
+		<li ref={item} tabIndex={-1} aria-label={name} className={row}>
 			<span aria-hidden="true" className="size-14" />
 			<p className={rowName}>{name}</p>
-			<p className="col-span-3 text-center text-muted">
-				{t(`careers.unreadable.reason.${career.reason}`)}
-			</p>
+			<p className="col-span-3 text-center text-muted">{reason}</p>
 			<Button
 				className="justify-self-end"
 				disabled={retrying}
@@ -117,12 +142,14 @@ function UnreadRow({
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function CareerRow({
 	career,
+	acted,
 	teamName,
 	open,
 	remove,
 	exportCareer,
 }: {
 	career: Exclude<CareerEntry, Unread>;
+	acted: Acted;
 	teamName: (id: string) => string;
 	open: ReturnType<typeof useOpenCareer>;
 	remove: ReturnType<typeof useRemoveCareer>;
@@ -133,6 +160,11 @@ function CareerRow({
 	const damaged = career.status === "damaged";
 	const team = damaged ? "" : teamName(career.team);
 	const name = damaged ? t("careers.damaged") : career.name || team;
+	const item = useChangedRow(
+		career.id,
+		acted,
+		damaged ? name : t("careers.readAgain", { name }),
+	);
 	const mine = (mutation: {
 		variables?: string | { id: string } | undefined;
 	}) =>
@@ -158,7 +190,7 @@ function CareerRow({
 	}).format(career.size / 1_000_000);
 
 	return (
-		<li aria-label={name} className={row}>
+		<li ref={item} tabIndex={-1} aria-label={name} className={row}>
 			{damaged ? (
 				<span aria-hidden="true" className="size-14" />
 			) : (
@@ -248,7 +280,10 @@ function CareerRow({
 				<Button
 					variant="secondary"
 					disabled={damaged || busy}
-					onClick={() => exportCareer.mutate(career.id)}
+					onClick={() => {
+						acted.id.current = career.id;
+						exportCareer.mutate(career.id);
+					}}
 				>
 					{t("careers.export")}
 				</Button>
@@ -285,6 +320,9 @@ export function LoadScreen() {
 	const remove = useRemoveCareer();
 	const exportCareer = useExportCareer();
 	const importCareer = useImportCareer();
+	const [announcement, announce] = useState("");
+	const actedId = useRef<string>(undefined);
+	const acted = useMemo(() => ({ id: actedId, announce }), []);
 	const careers = list.data ?? [];
 	const teamName = useTeamNames(
 		careers.flatMap((career) =>
@@ -335,12 +373,17 @@ export function LoadScreen() {
 								key={career.id}
 								career={career}
 								retrying={list.isFetching}
-								retry={() => list.refetch()}
+								acted={acted}
+								retry={() => {
+									actedId.current = career.id;
+									list.refetch();
+								}}
 							/>
 						) : (
 							<CareerRow
 								key={career.id}
 								career={career}
+								acted={acted}
 								teamName={teamName}
 								open={open}
 								remove={remove}
@@ -350,6 +393,9 @@ export function LoadScreen() {
 					)}
 				</ul>
 			)}
+			<p role="status" aria-live="polite" className="sr-only">
+				{announcement}
+			</p>
 		</section>
 	);
 }

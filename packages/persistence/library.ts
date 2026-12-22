@@ -242,14 +242,16 @@ export function careerLibrary(
 	/**
 	 * How many copies the career `id` has, or `null` while the disk does not
 	 * tell: they cannot be read, or a delete that failed still holds some.
+	 * Whatever fails here, the list still shows every career.
 	 */
 	const countCopies = (id: string) => {
 		try {
 			if (isMarked(folder, id)) return null;
 			return copiesIn(backupsOf(id), inspectContents).length;
 		} catch (error) {
-			if (readFailure(error)) return null;
-			throw error;
+			if (!readFailure(error))
+				console.error(`Could not count the copies of ${id}`, error);
+			return null;
 		}
 	};
 

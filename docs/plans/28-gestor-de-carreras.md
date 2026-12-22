@@ -45,7 +45,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | L4 | «Continuar» del menú abre la última carrera abierta que se pueda abrir | Ninguna se puede abrir: «Continuar» no aparece |
 | L5 | Una segunda instancia de la app no arranca: enfoca la ventana abierta (`requestSingleInstanceLock`) | Fichero bloqueado por otro proceso: `career-busy` y no se escribe nada |
 | L6 | `PRAGMA quick_check` al abrir; si falla, `career-damaged` y la fila lo dice | Fichero truncado; fichero de otra app con una tabla `meta` |
-| L7 | Una carrera que el disco no deja leer es `unreadable`, nunca `damaged` (decisión del usuario del 22-12, #1866). Su fila dice «No se ha podido leer», el motivo y «Reintentar», que vuelve a leer la lista. Sin «Borrar» ni «Restaurar copia», porque puede estar sana | Bloqueada por otro programa o sin permiso: el mismo estado con ese motivo. Si sigue sin leerse, la fila no cambia. Exportarla responde `career-unreadable` con el motivo |
+| L7 | Una carrera que el disco no deja leer es `unreadable`, nunca `damaged` (decisión del usuario del 22-12, #1866). Su fila dice «No se ha podido leer», el motivo y «Reintentar», que vuelve a leer la lista. Sin «Borrar» ni «Restaurar copia», porque puede estar sana | Bloqueada por otro programa o sin permiso: el mismo estado con ese motivo. Si sigue sin leerse, la fila no cambia y «Reintentar» conserva el foco; si se lee, el foco pasa a la fila y el lector de pantalla lo dice. Exportarla responde `career-unreadable` con el motivo y vuelve a leer la lista, igual que si está dañada |
 
 ### Nueva carrera
 
