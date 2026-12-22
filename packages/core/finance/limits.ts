@@ -17,7 +17,7 @@ type Contract = PlayerContract | StaffContract;
 
 /**
  * `contract` is what the club offers. A free agent and a renewal cost no fee.
- * Staff under contract only leave for their buyout (plan 30, P10).
+ * Another club only gets staff under contract by paying the buyout (P10).
  */
 export type MarketOffer =
 	| {
@@ -33,7 +33,9 @@ export type MarketOffer =
 	| { readonly kind: "sign" | "renew"; readonly contract: Contract };
 
 /** Whose contract it is. A contract or an offer's contract names him too. */
-type Person = Pick<PlayerContract, "player"> | Pick<StaffContract, "staff">;
+type Person =
+	| (Pick<PlayerContract, "player"> & { readonly staff?: never })
+	| (Pick<StaffContract, "staff"> & { readonly player?: never });
 
 /** One club's finances in a season, the same for the user and the AI (L5). */
 export interface ClubFinances {
@@ -87,11 +89,14 @@ function feeOf(offer: MarketOffer) {
 	return "fee" in offer ? money.parse(offer.fee) : 0;
 }
 
-/** A player and someone of the staff can share an id. */
+const idOf = (person: Person): string => person.player ?? person.staff;
+
+/** One id is one person, who plays or is staff but never both. */
 const belongsTo = (person: Person) => (contract: Contract) =>
-	"player" in person
-		? "player" in contract && contract.player === person.player
-		: "staff" in contract && contract.staff === person.staff;
+	idOf(contract) === idOf(person);
+
+const sameRole = (one: Person, other: Person) =>
+	(one.player === undefined) === (other.player === undefined);
 
 const inForce = (contracts: readonly Contract[], season: number) =>
 	contracts.filter((contract) => contract.untilSeason >= season);
@@ -99,12 +104,10 @@ const inForce = (contracts: readonly Contract[], season: number) =>
 const contractOf = (club: ClubFinances, person: Person) =>
 	inForce(club.contracts, club.season).find(belongsTo(person));
 
-const nameOf = (person: Person) =>
-	"player" in person ? person.player : person.staff;
-
 function currentContract(club: ClubFinances, person: Person) {
 	const contract = contractOf(club, person);
-	if (!contract) throw new RangeError(`${nameOf(person)} has no contract here`);
+	if (!contract || !sameRole(contract, person))
+		throw new RangeError(`${idOf(person)} has no such contract here`);
 	return contract;
 }
 
@@ -177,15 +180,17 @@ function leagueRefusal(
 	return { ok: false, code: "league-rule", rule, by };
 }
 
+/** Changing role under contract, from staff to player or back, is #1804's job. */
 function assertPossible(club: ClubFinances, { kind, contract }: MarketOffer) {
 	if (contract.untilSeason < club.season)
 		throw new RangeError("Cannot offer an expired contract");
-	const employed = contractOf(club, contract) !== undefined;
+	const current = contractOf(club, contract);
+	const renewable = current !== undefined && sameRole(current, contract);
 	const inAcademy = inForce(club.academy, club.season).some(
 		belongsTo(contract),
 	);
-	if (inAcademy || employed !== (kind === "renew"))
-		throw new RangeError(`Cannot ${kind} ${nameOf(contract)}`);
+	if (inAcademy || (kind === "renew" ? !renewable : current))
+		throw new RangeError(`Cannot ${kind} ${idOf(contract)}`);
 }
 
 /** Null when the offer fits, whatever his earlier offer reserved. */

@@ -212,7 +212,8 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 | `over-budget` | Presupuesto de fichajes |
 | `over-wage-cap` | Tope de la directiva: suma de sueldos con la academia |
 
-- **Staff:** no ocupa plaza ni tiene sueldo mínimo de liga; con contrato, solo sale por su buyout (P10). Un jugador y alguien del staff con el mismo id son personas distintas.
+- **Staff:** no ocupa plaza ni tiene sueldo mínimo de liga; con contrato, otro club solo se lo lleva pagando su buyout (P10).
+- **Jugador y staff con el mismo id:** son la misma persona, con un solo contrato. Mientras esté en vigor, no se le puede ofrecer el otro papel; cambiarlo es #1804.
 - **Academia:** sus contratos van en una lista aparte, según el equipo de cada persona y el vínculo de `academies.json`. No ocupan plaza de la plantilla. Estas operaciones son del primer equipo; subir y bajar es #1802.
 - **Renovar:** el sueldo nuevo sustituye al actual desde que se firma. Mientras no hay respuesta, se reserva el mayor de los dos.
 - **Por encima del tope (P6):** una renovación a la baja solo se acepta si con ella la suma ya cabe.
