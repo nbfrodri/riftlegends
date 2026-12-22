@@ -13,6 +13,7 @@ import {
 	seasonStateWith,
 } from "../competition/handlers";
 import { initialSeries } from "../draft/series";
+import { type MetaState, patchZero } from "../meta/power";
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
@@ -102,6 +103,11 @@ export interface Career {
 	 * (plan 52, §4.5).
 	 */
 	readonly managers: readonly AiManager[];
+	/**
+	 * The true power of the champions (plan 18). In patch 0 it comes from the
+	 * content copy, so it is not saved; the first patch (#999) will save it.
+	 */
+	readonly meta: MetaState;
 	/** Derived from competition results, never written to the save. */
 	readonly aiBoards: ReadonlyMap<string, AiBoard>;
 }
@@ -191,6 +197,7 @@ export function createCareer(
 				records: [],
 				staffPositions: {},
 				managers,
+				meta: patchZero(content.content.champions),
 				aiBoards: reviewAiBoards(opened, {
 					team,
 					sacked: null,

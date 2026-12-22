@@ -1,4 +1,11 @@
 import type { ROLES } from "@rift-legends/contracts";
+import {
+	shareOf,
+	TIER_QUOTAS,
+	type Tier,
+	tierCounts,
+	tiersInOrder,
+} from "../../packages/core/pipeline.ts";
 import type { championProfile } from "./curated-champions.ts";
 
 type Role = (typeof ROLES)[number];
@@ -10,19 +17,12 @@ export const roles = [
 	"support",
 ] as const satisfies typeof ROLES;
 type Profile = ReturnType<typeof championProfile>;
-/** Share of each role's champions per tier (cumulative cuts are rounded half up). */
-const quotas = [
-	["S+", 3],
-	["S", 8],
-	["A", 17],
-	["B", 27],
-	["C", 30],
-	["D", 15],
-] as const;
-export type Tier = (typeof quotas)[number][0];
 /** Weighted picks in a role under which a champion cannot rank above B. */
 export const SMALL_SAMPLE = 8;
-const topSmallTier = quotas.findIndex(([tier]) => tier === "B");
+const topSmallTier = TIER_QUOTAS.findIndex(([tier]) => tier === "B");
+const tiersAboveB: readonly Tier[] = TIER_QUOTAS.slice(0, topSmallTier).map(
+	([tier]) => tier,
+);
 
 interface Ranked {
 	id: string;
@@ -41,10 +41,11 @@ function roleOrder(rows: readonly Ranked[]) {
 	const sorted = [...rows].sort(
 		(a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
 	);
-	const aboveB = quotas
-		.slice(0, topSmallTier)
-		.reduce((sum, [, share]) => sum + share, 0);
-	const slots = Math.floor((sorted.length * aboveB + 50) / 100);
+	const aboveB = TIER_QUOTAS.slice(0, topSmallTier).reduce(
+		(sum, [, share]) => sum + share,
+		0,
+	);
+	const slots = shareOf(sorted.length, aboveB);
 	const top: Ranked[] = [];
 	const rest: Ranked[] = [];
 	for (const row of sorted) {
@@ -92,25 +93,19 @@ function orderedPower(order: readonly Ranked[]) {
  * slots above B, a small sample is still capped at B.
  */
 export function rankPower(rows: readonly Ranked[]) {
-	const ranked = new Map<string, { tier: Tier; power: number }>();
 	const order = roleOrder(rows);
 	const power = orderedPower(order);
-	let cumulative = 0;
-	let next = 0;
-	for (const [index, [tier, share]] of quotas.entries()) {
-		cumulative += share;
-		const end = Math.floor((order.length * cumulative + 50) / 100);
-		for (; next < end; next++) {
-			const row = order[next];
-			if (!row) continue;
-			const capped = row.samples < SMALL_SAMPLE && index < topSmallTier;
-			ranked.set(row.id, {
-				tier: capped ? "B" : tier,
-				power: power[next] as number,
-			});
-		}
-	}
-	return ranked;
+	const tiers = tiersInOrder(
+		order.map(({ id }) => id),
+		tierCounts(order.length),
+	);
+	return new Map(
+		order.map(({ id, samples }, i) => {
+			const tier = tiers.get(id) as Tier;
+			const capped = samples < SMALL_SAMPLE && tiersAboveB.includes(tier);
+			return [id, { tier: capped ? "B" : tier, power: power[i] as number }];
+		}),
+	);
 }
 
 /** Tiers of one role: same score for all, assigned by quota, ties broken by id. */
