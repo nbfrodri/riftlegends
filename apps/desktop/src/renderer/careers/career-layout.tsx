@@ -370,7 +370,12 @@ function Career({
 						<SeasonScopeProvider scope={scope}>
 							{/* One dialog at a time: draw, meeting, pre-series (A1). */}
 							{board.meeting && !advance.draw && (
-								<BoardMeeting meeting={board.meeting} onClose={board.close} />
+								<BoardMeeting
+									meeting={board.meeting}
+									season={season}
+									teamName={teamName}
+									onClose={board.close}
+								/>
 							)}
 							{preSeries &&
 								advance.pending &&

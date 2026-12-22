@@ -1,0 +1,259 @@
+import {
+	type BudgetRequest,
+	type CareerFinances,
+	CONTRACT_VERSION,
+} from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
+import { Button } from "@rift-legends/ui-kit/components/button";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useEffect, useId, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { CoreErrorMessage, useCoreQuery } from "../core";
+import { Meter } from "./meter";
+import type { useSeasonCommand } from "./season-command";
+
+// The board's two limits of the season in its meeting, what each is made of,
+// and «Pedir más» with its answer (plan 30, U2).
+
+type Command = ReturnType<typeof useSeasonCommand>;
+
+export const financesQuery = (sessionId: number) =>
+	({
+		v: CONTRACT_VERSION,
+		kind: "career.finances",
+		sessionId,
+		params: {},
+	}) as const;
+
+/** «3.700.000 $» or «$3,700,000»: whole dollars, always grouped. */
+function useMoney() {
+	const { i18n } = useTranslation();
+	const format = new Intl.NumberFormat(i18n.language, {
+		style: "currency",
+		currency: "USD",
+		currencyDisplay: "narrowSymbol",
+		maximumFractionDigits: 0,
+		useGrouping: true,
+	});
+	return (amount: number) => format.format(amount);
+}
+
+export function SeasonBudget({
+	session,
+	command,
+	teamName,
+}: {
+	session: number;
+	/** The meeting's, which cannot close while it is sending. */
+	command: Command;
+	teamName: (id: string) => string;
+}) {
+	const { t } = useTranslation();
+	const title = useId();
+	const finances = useCoreQuery(financesQuery(session), {
+		affectedBy: () => false,
+	});
+	const { data } = finances;
+	if (finances.error) return <CoreErrorMessage error={finances.error} />;
+	if (!data) return null;
+	return (
+		<section
+			aria-labelledby={title}
+			className="grid content-start gap-[clamp(10px,1.6vh,16px)]"
+		>
+			<h3
+				id={title}
+				className="font-bold font-display text-[clamp(18px,2.6vh,23px)] leading-tight tracking-[-0.03em]"
+			>
+				{t("career.budget.title")}
+			</h3>
+			<div className="grid grid-cols-2 gap-2">
+				<Amount
+					label={t("career.budget.transfers")}
+					{...data.transferBudget}
+					main
+				/>
+				<Amount label={t("career.budget.wages")} {...data.wageCap} main />
+			</div>
+			<Amount label={t("career.budget.income")} {...data.income} />
+			<AskMore finances={data} command={command} teamName={teamName} />
+		</section>
+	);
+}
+
+type Part = keyof (CareerFinances["transferBudget"]["parts"] &
+	CareerFinances["wageCap"]["parts"] &
+	CareerFinances["income"]["parts"]);
+
+/** A figure of the board with a line for each part that counted. */
+function Amount({
+	label,
+	value,
+	parts,
+	main = false,
+}: {
+	label: string;
+	value: number;
+	parts: Partial<Record<Part, number>>;
+	main?: boolean;
+}) {
+	const { t } = useTranslation();
+	const money = useMoney();
+	const id = useId();
+	const lines = (Object.entries(parts) as [Part, number][]).filter(
+		([, amount]) => amount !== 0,
+	);
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not figures.
+		<div
+			role="group"
+			aria-labelledby={id}
+			className="grid content-start gap-2 bg-surface px-4 py-[clamp(8px,1.4vh,12px)]"
+		>
+			<p
+				className={cn(
+					"flex",
+					main ? "flex-col gap-1" : "items-baseline justify-between gap-3",
+				)}
+			>
+				<span id={id} className="font-semibold text-[13px] text-muted">
+					{label}
+				</span>
+				<b
+					className={cn(
+						"font-bold font-display leading-none tracking-[-0.03em] tabular-nums",
+						main ? "text-[clamp(20px,3.2vh,28px)]" : "text-[17px]",
+					)}
+				>
+					{money(value)}
+				</b>
+			</p>
+			<dl
+				className={cn(
+					"grid gap-x-6 gap-y-1 text-[13px] leading-snug",
+					!main && "grid-cols-2",
+				)}
+			>
+				{lines.map(([part, amount]) => (
+					<div key={part} className="flex justify-between gap-3">
+						<dt className="text-muted">{t(`career.budget.part.${part}`)}</dt>
+						{/* A cut is told by its name, not by a sign. */}
+						<dd
+							className={cn("shrink-0 tabular-nums", amount < 0 && "text-bad")}
+						>
+							{money(Math.abs(amount))}
+						</dd>
+					</div>
+				))}
+			</dl>
+		</div>
+	);
+}
+
+/** «Pedir más» and, once asked, the board's answer in its place. */
+function AskMore({
+	finances: { team, request, canAsk },
+	command: { send, sending, error },
+	teamName,
+}: {
+	finances: CareerFinances;
+	command: Command;
+	teamName: (id: string) => string;
+}) {
+	const { t } = useTranslation();
+	const money = useMoney();
+	const answer = useRef<HTMLParagraphElement>(null);
+	// The button that had the focus goes off with the answer, which takes it.
+	const asked = useRef(false);
+	const own = request?.team === team ? request : null;
+	useEffect(() => {
+		if (own && asked.current) answer.current?.focus();
+	}, [own]);
+
+	if (request && !own)
+		return (
+			<p className="text-[14px]">
+				{t("career.budget.askedAt", { team: teamName(request.team) })}
+			</p>
+		);
+	if (!own && canAsk === null) return null;
+	return (
+		<div className="grid gap-[clamp(8px,1.4vh,12px)]">
+			<div className="flex items-center justify-between gap-4">
+				<div role="status" className="min-w-0">
+					{own && (
+						<p
+							ref={answer}
+							tabIndex={-1}
+							className="text-[14px] leading-snug outline-none"
+						>
+							{answerText(t, money, own)}
+						</p>
+					)}
+				</div>
+				{!own && canAsk !== null && (
+					<p className="mr-auto min-w-0 text-[14px] leading-snug">
+						{t("career.budget.offer", { amount: money(canAsk) })}
+					</p>
+				)}
+				<Button
+					variant="secondary"
+					disabled={!!own || sending}
+					onClick={() => {
+						asked.current = true;
+						void send({ kind: "finance.askMore", payload: {} });
+					}}
+				>
+					{own
+						? own.granted
+							? t("career.budget.granted", { amount: money(own.granted) })
+							: t("career.budget.denied")
+						: t("career.budget.ask")}
+				</Button>
+			</div>
+			{own && <Reasons request={own} />}
+			{error && <CoreErrorMessage error={error} />}
+		</div>
+	);
+}
+
+function answerText(
+	t: Translate,
+	money: (amount: number) => string,
+	{ asked, granted, reason }: BudgetRequest,
+) {
+	const amounts = { asked: money(asked), granted: money(granted) };
+	if (reason === "trusted") return t("career.budget.answer.all", amounts);
+	return t(
+		`career.budget.answer.${granted ? "half" : "none"}.${reason}`,
+		amounts,
+	);
+}
+
+/** What the board looked at: the two halves of its answer. */
+function Reasons({ request }: { request: BudgetRequest }) {
+	const { t, i18n } = useTranslation();
+	const number = new Intl.NumberFormat(i18n.language, { useGrouping: true });
+	return (
+		<dl className="grid grid-cols-2 gap-x-6 text-[13px]">
+			{(["reputation", "trust"] as const).map((factor) => {
+				const label = t(`career.${factor}.title`);
+				const text = t("career.reputation.outOf", {
+					value: number.format(request[factor]),
+					max: number.format(10_000),
+				});
+				return (
+					<div key={factor} className="grid gap-1.5">
+						<div className="flex justify-between gap-3">
+							<dt className="text-muted">{label}</dt>
+							<dd className="shrink-0 tabular-nums">{text}</dd>
+						</div>
+						<dd className="flex">
+							<Meter label={label} value={request[factor]} text={text} />
+						</dd>
+					</div>
+				);
+			})}
+		</dl>
+	);
+}
