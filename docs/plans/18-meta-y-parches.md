@@ -191,10 +191,10 @@ Lo construye #1000 en **Meta** (y el tier, también en el pool y la ficha de cam
 | Línea | Qué muestra | De dónde sale |
 | --- | --- | --- |
 | Gusto de tu región | Dirección y tamaño en palabras («La LEC lo valora algo más») | `bias` |
-| Error de tu staff | Un **rango** en tiers («hasta medio tier arriba o abajo») y quién lee el meta | `amplitude` y `metaAnalysis.reader` |
+| Error de tu staff | Tamaño en palabras («hasta medio tier arriba o abajo») y quién lee el meta | `amplitude` y `metaAnalysis.reader` |
 | Seguimiento del parche | En palabras: solo las notas, a medias o completo | `progress` |
 
-**La fuerza real no sale, ni como rango:** «lectura − sesgo ± amplitud» la contiene siempre, y con un staff de análisis 100 es un solo tier más de la mitad de las veces. Nadie la ve hasta que cierra el parche ([decisión 6](#9-decisiones-del-usuario-03-12-2026)). Por lo mismo, el gusto y el error van en palabras, sin la cifra.
+**La fuerza real no sale, ni como rango:** «lectura − sesgo ± amplitud» la contiene siempre, y con un staff de análisis 100 es un solo tier más de la mitad de las veces. Nadie la ve hasta que cierra el parche ([decisión 6](#9-decisiones-del-usuario-03-12-2026)). Por lo mismo, el gusto y el error van en palabras, sin la cifra exacta.
 
 ### Cómo la usa cada sistema
 
