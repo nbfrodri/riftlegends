@@ -1,5 +1,5 @@
 import { type CargoRow, type Client, wikiUrl } from "./client.ts";
-import { person } from "./normalization.ts";
+import { hashLink } from "./normalization.ts";
 import { dataDragonUrl, type LeagueScope } from "./scope.ts";
 
 export function compare(a: string, b: string): number {
@@ -201,10 +201,7 @@ export async function acquireScoreboard(
 		includeDraftData
 			? {}
 			: {
-					cacheRow: (row) => ({
-						...row,
-						Link: row.Link ? person(row.Link).id : null,
-					}),
+					cacheRow: hashLink,
 				},
 	);
 	return { games, lines };

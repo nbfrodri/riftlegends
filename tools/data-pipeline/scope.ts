@@ -75,3 +75,41 @@ export const snapshotFile = (league: string) =>
 
 export const dataDragonVersion = "16.23.1";
 export const dataDragonUrl = `https://ddragon.leagueoflegends.com/cdn/${dataDragonVersion}/data/en_US/champion.json`;
+
+/** Main leagues, as they were called each year (LTA, PCS, VCS and LJL included). */
+export const domesticLeagues = [
+	"LoL Champions Korea",
+	"Tencent LoL Pro League",
+	"LoL EMEA Championship",
+	"League of Legends Championship Series",
+	"Circuit Brazilian League of Legends",
+	"League of Legends Championship Pacific",
+	"Pacific Championship Series",
+	"Vietnam Championship Series",
+	"LoL Japan League",
+	"League of Legends Championship of The Americas",
+	"League of Legends Championship of The Americas North",
+	"League of Legends Championship of The Americas South",
+] as const;
+export const internationalLeagues = [
+	"World Championship",
+	"Mid-Season Invitational",
+	"First Stand",
+] as const;
+export const notFinal = /Regional Finals|Play-?In|Qualif/i;
+/** A title counts: not a qualifier, a play-in nor `Road to MSI`. */
+export const isTitlePage = (page: string) =>
+	!notFinal.test(page) && !/Road to/i.test(page);
+
+/** Games in main leagues that make a season one as a starter (plan 16, §5). */
+export const starterGames = 20;
+
+// Leaguepedia files regional and play-in pages under the same league.
+const worldsMain =
+	/^(?:Season [1-3]|\d{4}(?: Season)?) World Championship(?:\/Main Event)?$/i;
+
+export function isInternational(league: string, page: string) {
+	return league === "World Championship"
+		? worldsMain.test(page)
+		: internationalLeagues.some((name) => name === league);
+}
