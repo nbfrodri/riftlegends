@@ -57,12 +57,18 @@ function boardOf(career: Career) {
 	};
 }
 
-/** The reputation offers are drawn with, each part out of its share (R1). */
-function reputationView(career: Career) {
+/** The reputation the user's offers are drawn with (R1). */
+export function userReputation(career: Career) {
 	const { season } = career.season;
-	const { value, seasons, parts } = season
-		? standingOf(career, season)
-		: reputationOf(career.records, null, career.team);
+	return reputationView(
+		season
+			? standingOf(career, season)
+			: reputationOf(career.records, null, career.team),
+	);
+}
+
+/** A manager's reputation, each part out of its share. */
+export function reputationView({ value, seasons, parts }: Reputation) {
 	const part = (key: keyof Reputation["parts"]) => ({
 		points: parts[key].points,
 		max: parts[key].weight * 100,
@@ -105,7 +111,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		...(career.sacking && { board: boardOf(career) }),
 		...(!career.sacking &&
 			!career.sackingChosen && { canEnableSacking: true as const }),
-		reputation: reputationView(career),
+		reputation: userReputation(career),
 		...(career.sacked && { sacked: career.sacked }),
 		...(career.ended && { ended: career.ended }),
 	};

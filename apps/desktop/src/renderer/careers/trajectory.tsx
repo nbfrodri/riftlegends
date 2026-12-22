@@ -1,9 +1,9 @@
 import {
-	type CareerOverview,
 	type CareerTrajectory,
 	CONTRACT_VERSION,
 } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { LeagueLogo } from "../assets/league-logo";
@@ -28,18 +28,33 @@ import { ReputationPanel } from "./reputation-panel";
 
 // «Tu trayectoria» (plan 14 §6, S8 and Y4): the manager's clubs, season by
 // season, with their dates, results, objectives and trophies, and the
-// reputation they give. Only the list scrolls.
+// reputation they give. Only the list scrolls. An AI manager's
+// (`manager-screen.tsx`) has no objectives, which leave no trace.
 
 type Stint = CareerTrajectory["stints"][number];
 
 const never = (_: CoreFact) => false;
 
-export function useTrajectory(sessionId: number, enabled = true) {
+/** The user's trajectory, or the one of the AI manager `manager`. */
+export function useTrajectory(
+	sessionId: number,
+	enabled = true,
+	manager?: string,
+) {
 	return useCoreQuery(
-		{ v: CONTRACT_VERSION, kind: "career.trajectory", sessionId, params: {} },
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.trajectory",
+			sessionId,
+			params: manager === undefined ? {} : { manager },
+		},
 		{ affectedBy: never, enabled },
 	);
 }
+
+/** The verdicts of a stretch, none for an AI manager. */
+const verdicts = ({ objectives }: Stint) =>
+	objectives ? objectives.met + objectives.missed : 0;
 
 /**
  * The stretches worth a row, the latest first. A club left on the day its
@@ -49,8 +64,8 @@ const shownStints = (stints: readonly Stint[]) =>
 	[...stints]
 		.reverse()
 		.filter(
-			({ from, to, results, objectives }) =>
-				from !== to || results.length + objectives.met + objectives.missed > 0,
+			(stint) =>
+				stint.from !== stint.to || stint.results.length + verdicts(stint) > 0,
 		);
 
 /** The last stage the club finished of each competition and split. */
@@ -75,7 +90,7 @@ export function CareerTotals({
 	const { t } = useTranslation();
 	const count = (of: (stint: Stint) => number) =>
 		stints.reduce((sum, stint) => sum + of(stint), 0);
-	const met = count(({ objectives }) => objectives.met);
+	const met = count(({ objectives }) => objectives?.met ?? 0);
 	const totals = {
 		seasons: new Set(stints.map(({ year }) => year)).size,
 		clubs: new Set(stints.map(({ team }) => team)).size,
@@ -91,13 +106,15 @@ export function CareerTotals({
 					value={String(totals[key])}
 				/>
 			))}
-			<Fact
-				name={t("career.trajectory.objectives")}
-				value={t("career.trajectory.objectivesMet", {
-					met,
-					total: met + count(({ objectives }) => objectives.missed),
-				})}
-			/>
+			{stints.some(({ objectives }) => objectives) && (
+				<Fact
+					name={t("career.trajectory.objectives")}
+					value={t("career.trajectory.objectivesMet", {
+						met,
+						total: count(verdicts),
+					})}
+				/>
+			)}
 		</dl>
 	);
 }
@@ -125,7 +142,12 @@ function StintRow({
 	const date = (day: number) => dayDate(year, day, i18n.language);
 	const club = teamName(team);
 	const left = to !== null || (next !== undefined && next.team !== team);
-	const total = objectives.met + objectives.missed;
+	const total = verdicts(stint);
+	/** The user is told of themselves; an AI manager, in the third person. */
+	const moved = (key: "arrived" | "left", day: number) =>
+		t(objectives ? `career.trajectory.${key}` : `career.manager.${key}`, {
+			date: date(day),
+		});
 	const places = finalPlaces(season, stint);
 	return (
 		<tr className="border-canvas border-b align-top last:border-b-0">
@@ -139,7 +161,7 @@ function StintRow({
 						<span className="block font-semibold">{club}</span>
 						{from > 0 && (
 							<span className="block text-[12px] text-muted">
-								{t("career.trajectory.arrived", { date: date(from) })}
+								{moved("arrived", from)}
 							</span>
 						)}
 						{sacked ? (
@@ -151,7 +173,7 @@ function StintRow({
 								<span className="block text-[12px] text-muted">
 									{to === null
 										? t("career.trajectory.leftAtEnd")
-										: t("career.trajectory.left", { date: date(to) })}
+										: moved("left", to)}
 								</span>
 							)
 						)}
@@ -181,19 +203,21 @@ function StintRow({
 					<span className="text-muted">{t("career.trajectory.noResults")}</span>
 				)}
 			</td>
-			<td className="px-3 py-2.5 tabular-nums">
-				{total ? (
-					t("career.trajectory.objectivesMet", { met: objectives.met, total })
-				) : (
-					<span className="text-muted">
-						{t(
-							deciding
-								? "career.trajectory.undecided"
-								: "career.trajectory.noObjectives",
-						)}
-					</span>
-				)}
-			</td>
+			{objectives && (
+				<td className="px-3 py-2.5 tabular-nums">
+					{total ? (
+						t("career.trajectory.objectivesMet", { met: objectives.met, total })
+					) : (
+						<span className="text-muted">
+							{t(
+								deciding
+									? "career.trajectory.undecided"
+									: "career.trajectory.noObjectives",
+							)}
+						</span>
+					)}
+				</td>
+			)}
 			<td className="px-3 py-2.5">
 				{trophies.length ? (
 					<ul className="grid gap-1 leading-tight">
@@ -227,6 +251,12 @@ const COLUMNS = [
 	"objectives",
 	"trophies",
 ] as const;
+const WIDTHS: Partial<Record<(typeof COLUMNS)[number], string>> = {
+	season: "w-24",
+	club: "w-[26%]",
+	objectives: "w-28",
+	trophies: "w-[18%]",
+};
 
 /** The clubs of the career, the latest first; the list is what scrolls. */
 export function TrajectoryList({
@@ -245,20 +275,26 @@ export function TrajectoryList({
 }) {
 	const { t } = useTranslation();
 	const stints = shownStints(trajectory.stints);
+	const judged = trajectory.stints.some(({ objectives }) => objectives);
+	const columns = COLUMNS.filter((column) => judged || column !== "objectives");
+	if (!stints.length)
+		return (
+			<Panel title={t("career.trajectory.clubs")} className="flex-1">
+				<p className="text-muted">{t("career.manager.noClubs")}</p>
+			</Panel>
+		);
 	return (
 		<Panel title={t("career.trajectory.clubs")} className="flex-1">
 			<div className="scroll-edge min-h-0 bg-panel">
 				<table className="w-full table-fixed border-collapse text-[14px] leading-tight">
 					<colgroup>
-						<col className="w-24" />
-						<col className="w-[26%]" />
-						<col />
-						<col className="w-28" />
-						<col className="w-[18%]" />
+						{columns.map((column) => (
+							<col key={column} className={WIDTHS[column]} />
+						))}
 					</colgroup>
 					<thead className="sticky top-0 z-10 bg-panel text-left text-[12px] text-muted">
 						<tr>
-							{COLUMNS.map((column) => (
+							{columns.map((column) => (
 								<th
 									key={column}
 									scope="col"
@@ -288,36 +324,42 @@ export function TrajectoryList({
 	);
 }
 
-/** The reputation and the totals, beside the list. */
-function ManagerSummary({
-	career,
-	trajectory,
+/** The list with the reputation and the totals beside it. */
+export function TrajectoryPage({
+	list,
+	children,
+	stints,
 }: {
-	career: CareerOverview;
-	trajectory: CareerTrajectory;
+	list: ReactNode;
+	/** The reputation, and what else goes over the totals. */
+	children: ReactNode;
+	stints: readonly Stint[];
 }) {
 	const { t } = useTranslation();
 	return (
-		<div className="flex min-w-0 flex-col gap-[clamp(12px,2vh,24px)]">
-			<ReputationPanel reputation={career.reputation} />
-			<Panel title={t("career.trajectory.totals")}>
-				<CareerTotals
-					stints={trajectory.stints}
-					className={cn(box, "grid-cols-2")}
-				/>
-			</Panel>
+		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(280px,24vw,400px)] gap-x-[clamp(12px,1.4vw,24px)]">
+			{list}
+			<div className="flex min-w-0 flex-col gap-[clamp(12px,2vh,24px)]">
+				{children}
+				<Panel title={t("career.trajectory.totals")}>
+					<CareerTotals stints={stints} className={cn(box, "grid-cols-2")} />
+				</Panel>
+			</div>
 		</div>
 	);
 }
+
+export const page =
+	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
+export const heading =
+	"font-bold font-display text-[clamp(29px,2.5vw,48px)] leading-none tracking-heading";
 
 export function TrajectoryScreen() {
 	const { t } = useTranslation();
 	const session = useCareerSession()?.session;
 	return (
-		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
-			<h1 className="font-bold font-display text-[clamp(29px,2.5vw,48px)] uppercase leading-none tracking-heading">
-				{t("shell.nav.trajectory")}
-			</h1>
+		<section className={page}>
+			<h1 className={cn(heading, "uppercase")}>{t("shell.nav.trajectory")}</h1>
 			{session !== undefined && <Trajectory session={session} />}
 		</section>
 	);
@@ -340,18 +382,22 @@ function Trajectory({ session }: { session: number }) {
 	if (error) return <CoreErrorMessage error={error} />;
 	if (!overview.data || !trajectory.data || !career.data) return null;
 	return (
-		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(280px,24vw,400px)] gap-x-[clamp(12px,1.4vw,24px)]">
-			<TrajectoryList
-				trajectory={trajectory.data}
-				season={overview.data}
-				teamName={teamName}
-				hasClub={!career.data.sacked}
-				deciding={
-					!career.data.sacked &&
-					career.data.objectives.some(({ status }) => status === "pending")
-				}
-			/>
-			<ManagerSummary career={career.data} trajectory={trajectory.data} />
-		</div>
+		<TrajectoryPage
+			stints={trajectory.data.stints}
+			list={
+				<TrajectoryList
+					trajectory={trajectory.data}
+					season={overview.data}
+					teamName={teamName}
+					hasClub={!career.data.sacked}
+					deciding={
+						!career.data.sacked &&
+						career.data.objectives.some(({ status }) => status === "pending")
+					}
+				/>
+			}
+		>
+			<ReputationPanel reputation={career.data.reputation} />
+		</TrajectoryPage>
 	);
 }

@@ -4,6 +4,7 @@ import {
 	careerFacts,
 	careerQueries,
 	careerSessionCommands,
+	careerSessionQueries,
 	competitionCommands,
 	competitionQueries,
 	decodeFact,
@@ -395,5 +396,30 @@ describe("the career's own queries (plan 14, E1 and I1)", () => {
 		expect(parsed.ok && parsed.query.params).toEqual({ content: "real" });
 		expect(query("career.teams", { content: "fictional" }).ok).toBe(true);
 		expect(query("career.teams", { content: "beta" }).ok).toBe(false);
+	});
+
+	it("asks who manages by one club or one manager, never both (plan 52, V1)", () => {
+		expect(query("career.manager", { team: "T1" }).ok).toBe(true);
+		expect(query("career.manager", { manager: "manager-3" }).ok).toBe(true);
+		expect(query("career.manager", {}).ok).toBe(false);
+		expect(
+			query("career.manager", { team: "T1", manager: "manager-3" }).ok,
+		).toBe(false);
+	});
+});
+
+describe("the queries of the managers the host answers (plan 52, V1 and V3)", () => {
+	const query = (kind: string, params: object) =>
+		parseQuery(careerSessionQueries, { v: 1, sessionId: 1, kind, params });
+
+	it("reads the user's trajectory, or the one of a manager by its id", () => {
+		expect(query("career.trajectory", {}).ok).toBe(true);
+		expect(query("career.trajectory", { manager: "manager-3" }).ok).toBe(true);
+		expect(query("career.trajectory", { manager: "../x" }).ok).toBe(false);
+	});
+
+	it("reads the managers' news without parameters", () => {
+		expect(query("career.managerNews", {}).ok).toBe(true);
+		expect(query("career.managerNews", { team: "T1" }).ok).toBe(false);
 	});
 });
