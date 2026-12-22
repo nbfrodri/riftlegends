@@ -1,5 +1,5 @@
 import { packagedMatchContent } from "@rift-legends/core";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
@@ -268,4 +268,42 @@ test("U1: a provisional Bo5 stays out of the live region and closing cancels wor
 			params: { screen: "cancel" },
 		}),
 	);
+});
+
+test("U1: starting the series keeps the range already read", async () => {
+	const { api } = await renderWithDraftCore(<DraftScreen />, "es-ES");
+	const bo5 = await screen.findByRole("radio", { name: "Bo5" });
+	const original = api.query.getMockImplementation();
+	if (!original) throw new Error("Missing test core");
+	let started = false;
+	let refused = 0;
+	api.query.mockImplementation(async (query) => {
+		if (query.kind !== "odds.view") return original(query);
+		if (started) {
+			refused++;
+			return {
+				ok: false as const,
+				error: { code: "wrong-action" as const, params: {} },
+			};
+		}
+		return {
+			ok: true as const,
+			view: {
+				name: "Ana",
+				chance: {
+					kind: "range",
+					analyst: "ana",
+					provisional: true,
+					low: 30,
+					high: 70,
+				},
+			},
+		};
+	});
+	await userEvent.setup().click(bo5);
+	await screen.findByText("30–70 %");
+	started = true;
+	await waitFor(() => expect(refused).toBe(1));
+	expect(screen.getByText("30–70 %")).toBeTruthy();
+	expect(screen.queryByText("Estimación no disponible")).toBeNull();
 });

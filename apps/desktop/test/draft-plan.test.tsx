@@ -375,3 +375,34 @@ test("U2: the game plan compares both moments and describes an unchanged range",
 	expect(await screen.findByText("The draft changes little")).toBeTruthy();
 	expect(screen.getAllByText("45–65%")).toHaveLength(2);
 });
+
+test("U2: the chance before the draft shows while the other one is on its way", async () => {
+	const { api } = await render();
+	await screen.findByText("The draft changes little");
+	const original = api.query.getMockImplementation();
+	if (!original) throw new Error("Missing test core");
+	const range = (low: number) => ({
+		kind: "range",
+		analyst: "ana",
+		low,
+		high: low + 15,
+		provisional: false,
+	});
+	let after: ReturnType<typeof range> | null = null;
+	api.query.mockImplementation(async (query) =>
+		query.kind === "odds.view"
+			? { ok: true as const, view: { before: range(50), after } }
+			: original(query),
+	);
+	const [other] = screen.getAllByRole("radio", { checked: false });
+	if (!other) throw new Error("Missing option");
+	await userEvent.setup().click(other);
+	await screen.findByText("50–65%");
+	expect(screen.getByText("Calculating")).toBeTruthy();
+	const live = document.querySelector('[data-odds] [aria-live="polite"]');
+	expect(live?.textContent).toBe("");
+	after = range(60);
+	await screen.findByText("60–75%");
+	expect(screen.getByText("The draft favors you")).toBeTruthy();
+	expect(live?.textContent).toContain("60–75%");
+});

@@ -2,6 +2,7 @@ import {
 	CONTRACT_VERSION,
 	type DraftView,
 	draftCommands,
+	type OddsView,
 	parseCommand,
 	type Side,
 } from "@rift-legends/contracts";
@@ -144,10 +145,9 @@ export function draftCore(
 				};
 				return {
 					ok: true as const,
-					view:
-						(query.params as { screen: string }).screen === "plan"
-							? { before: chance, after: chance }
-							: { chance, name: "Ana" },
+					view: ((query.params as { screen: string }).screen === "plan"
+						? { before: chance, after: chance }
+						: { chance, name: "Ana" }) as OddsView,
 				};
 			}
 			return draftDispatcher.query(session, query as never);
