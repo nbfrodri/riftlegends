@@ -1,11 +1,7 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import {
-	rankPower,
-	rankTiers,
-	SMALL_SAMPLE,
-	type Tier,
-} from "./champion-presence.ts";
+import type { Tier } from "../../packages/core/pipeline.ts";
+import { rankPower, rankTiers, SMALL_SAMPLE } from "./champion-presence.ts";
 
 const order: Tier[] = ["S+", "S", "A", "B", "C", "D"];
 const quota = { "S+": 3, S: 8, A: 17, B: 27, C: 30, D: 15 } as const;
