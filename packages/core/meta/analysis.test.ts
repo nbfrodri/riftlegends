@@ -8,6 +8,7 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { min } from "../math/int";
 import { metaAnalysis } from "./analysis";
 
 // Plan 29, §4: the analysis of a team is the mean of Meta reading and
@@ -81,7 +82,7 @@ describe("metaAnalysis", () => {
 				const quality = (raised: number) =>
 					metaAnalysis(held, [reader("hc", other), reader("ana", raised, data)])
 						.quality;
-				expect(quality(Math.min(100, meta + rise))).toBeGreaterThanOrEqual(
+				expect(quality(min(100, meta + rise))).toBeGreaterThanOrEqual(
 					quality(meta),
 				);
 			}),

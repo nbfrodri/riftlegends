@@ -1,6 +1,6 @@
 # Plan 18: meta, estilos regionales y la lectura de cada equipo
 
-- **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002: hechos los datos (#992, #996) y el parche 0 (#993); siguen #994, #995 y #997 a #1002.
+- **Estado:** aprobado por el usuario (03-12-2026; [decisiones](#9-decisiones-del-usuario-03-12-2026)). Issues #992 a #1002: hechos los datos (#992, #996), el parche 0 (#993) y la lectura de cada equipo (#997, aún sin conectar); siguen #994, #995 y #998 a #1002.
 - **Fase:** 7 (profundidad de gestión).
 - **Parte de:** la decisión «Meta propio de cada carrera» del [registro](../decisions/README.md#producto-y-alcance) (22-11) y la petición del usuario del 22-11 en la [Fase 7 del plan general](00-plan-general.md#fase-7--profundidad-de-gestión).
 - **Depende de:** IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y carrera ([plan 14](14-carrera.md)). Se conecta con el staff ([plan 29](29-staff.md)), los scrims ([plan 20](20-entrenamiento-y-scrims.md)) y el scouting ([plan 19](19-scouting.md)): este define la interfaz que usan.
@@ -84,12 +84,12 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| M18 | **Lectura = real + sesgo + error:** la fuerza leída es la real (mezcla de la anterior y la nueva según el avance), más el sesgo de su región, más su error; el desglose dice cuánto pone cada parte (solo en tests y depuración) | Avance 0: la del parche anterior |
+| M18 | **Lectura = real + sesgo + error:** la fuerza leída es la real (mezcla de la anterior y la nueva según el avance), más el sesgo de su región, más su error, todo en [pasos de tier](#pasos-de-tier); el desglose dice cuánto pone cada parte (las cifras exactas, solo en tests y depuración) | Avance 0: la del parche anterior. Primer parche de la carrera: avance completo |
 | M19 | **Mejor staff, menos error** (propiedad): con más calidad de análisis, el error medio nunca sube | Análisis 0 y 100 |
 | M20 | **Avance con la práctica** (propiedad): cada partida oficial y cada scrim en el parche suben el avance, más con mejor análisis; nunca pasa de 1 | Equipo sin partidas en todo el parche |
 | M21 | **Error estable dentro del parche:** el error de un equipo con un campeón sale de `metaReading` con (equipo, parche, campeón, rol); misma lectura cada vez que se pide | Recargar la carrera a mitad del parche |
-| M22 | **Valores provisionales:** sin plan 29, la calidad de análisis es la nota del coach; sin plan 20, la práctica son solo las partidas oficiales | Equipo sin coach: análisis medio |
-| M23 | **Lectura del usuario = la de su staff:** las vistas de la carrera nunca devuelven la fuerza real ni la lectura de otro equipo | Comprobación sobre todos los DTO de vista de `meta` y del draft |
+| M22 | **Entradas:** la calidad de análisis sale del staff real (plan 29): la media de Lectura del meta y Análisis de su mejor analista o head coach. Sin plan 20, la práctica son solo las partidas oficiales | Sin head coach ni analistas: análisis 50 |
+| M23 | **Lectura del usuario = la de su staff:** las vistas de la carrera nunca devuelven la fuerza real ni la lectura de otro equipo | #997 da a las vistas solo tiers (`readTiers`). La comprobación sobre los DTO llega con ellos: draft (#998) y Meta (#1000) |
 
 ### IA de draft y carrera
 
@@ -150,22 +150,50 @@ Como la presencia sale de lo que **creen** los equipos y la tasa de victoria de 
 ### Lectura de cada equipo
 
 ```
-real visto  = power_anterior + (power_nuevo − power_anterior) × avance
-lectura     = real visto + sesgo de su región + error
+real visto  = pasos_anterior + (pasos_nuevo − pasos_anterior) × avance
+lectura     = real visto + sesgo de su región + error        (todo en pasos de tier)
 error       = tirada en [−A, A] de metaReading(equipo, parche, campeón, rol), con A = amplitud(análisis)
-avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim(análisis))
+avance      = min(1, notas + práctica × ritmo(análisis))
 ```
+
+#### Pasos de tier
+
+`power` es presencia: en mid, S va de 2.285 a 3.408 y C de 33 a 50, así que el mismo sesgo en presencia movería mucho más a un C que a un S. Por eso la fuerza **primero se pasa a pasos de tier** (`tierSteps`) y ahí se suman sesgo y error, en punto fijo (10.000 = 1 tier).
+
+```
+paso = (tiers desde D, con D = 1 … S+ = 6) × 10.000 − puesto dentro del tier × 10.000 / campeones del tier
+```
+
+- **Ejemplo:** en un tier A de tres campeones, 40.000, 36.667 y 33.333. El mejor S+ está en 60.000 y todo D, entre 0 y 10.000.
+- **Es la misma medida del pipeline** al calcular los sesgos regionales: puesto dentro del tier, no distancia de presencia. Solo cuenta el orden, así que sin sesgo ni error la lectura da exactamente los tiers reales.
+- **Cada parche se convierte por separado** y se mezclan los pasos, no la presencia.
+- **Tope:** el sesgo se recorta a ±1 paso al leerlo. El límite es sobre la lectura: el tier final sale de los cupos y depende también de cómo se lean los demás.
+
 
 - **Notas:** todos parten del mismo avance inicial, porque las notas dicen la dirección de cada cambio.
 - **Entradas externas** (interfaz para otros planes):
 
 | Entrada | Rango | Hoy (provisional) | Con su plan |
 | --- | --- | --- | --- |
-| `analysis` | 0–100 | Nota del coach (la que ya usa la dificultad de la IA) | Analistas y head coach (plan 29) |
-| `practice` | Partidas en el parche | Partidas oficiales | Más scrims ponderados (plan 20) |
+| `analysis` | 0–100 | Mejor analista o head coach (`metaAnalysis`, plan 29 §4), con quién lo pone | Igual |
+| `practice` | Partidas en el parche, en punto fijo (10.000 = 1 oficial) | Partidas oficiales | Más scrims ponderados (plan 20) |
 
 - **Tier leído:** cupos sobre la lectura, igual que el real. La IA sigue viendo tiers, así que la calibración de #468 vale.
-- **Desglose:** `ai.decided` dice que el tier es «según su staff». Las partes (real, sesgo y error) solo salen en tests y en la herramienta de depuración, nunca en una vista (M23).
+- **Desglose:** `ai.decided` dice que el tier es «según su staff». Las cifras exactas de las partes (real, sesgo y error) solo salen en tests y en la herramienta de depuración, nunca en una vista (M23).
+- **No se guarda:** se calcula con la semilla de la carrera, así que recargar da la misma. Cambiar de analista a mitad de parche encoge o agranda los mismos errores, no los sortea de nuevo.
+
+#### Dónde se ve la lectura
+
+Lo construye #1000 en **Meta** (y el tier, también en el pool y la ficha de campeón del draft). El valor es el **tier leído**; su desglose, al abrir un campeón:
+
+| Línea | Qué muestra | De dónde sale |
+| --- | --- | --- |
+| Fuerza real | Un **rango** de tiers («entre B y A»), nunca el tier exacto | Lectura − sesgo ± amplitud |
+| Gusto de tu región | Dirección y tamaño en palabras («La LEC lo valora algo más») | `bias` |
+| Error de tu staff | Un **rango** en tiers («hasta medio tier arriba o abajo») y quién lee el meta | `amplitude` y `metaAnalysis.reader` |
+| Seguimiento del parche | En palabras: solo las notas, a medias o completo | `progress` |
+
+El rango no revela la fuerza real: sale de la lectura y de la amplitud, nunca de `seen` ni de `error`. Hasta que el avance es completo, es el rango de lo que el equipo **ha visto** del parche, y la línea de seguimiento lo avisa.
 
 ### Cómo la usa cada sistema
 
@@ -190,7 +218,7 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 
 ### `SIM_VERSION`, goldens y RNG
 
-- Ámbitos nuevos `metaPatch`, `metaStyle` y `metaReading`, los siguientes libres de `SCOPES` al implementarse.
+- Ámbitos nuevos: `metaReading` es el 23 (#997; el 22 es del SoloQ). `metaPatch` y `metaStyle`, los siguientes libres de `SCOPES` al implementarse.
 - Sin parches ni lectura, la partida no cambia (M2). La lectura de la IA sí cambia los drafts de la carrera desde el primer día (sesgo regional): sube `SIM_VERSION` y se regenera el golden de la temporada. Draft rápido y Torneo no cambian.
 - Las carreras guardadas se abren en el parche 0 con la fuerza de su contenido y avance completo, sin cambiar su fichero (#993). `career.upgraded` (#730) solo se emite si además cambia `SIM_VERSION`; #993 no la sube.
 
@@ -200,7 +228,7 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 | --- | --- |
 | Fuerza, tiers y parches | `packages/core/meta/power.ts`, `tiers.ts` (también lo usa el pipeline), `patch.ts`, `notes.ts` |
 | Estilos y deriva | `packages/core/meta/region-style.ts`, `tools/data-pipeline/region-styles.ts` |
-| Lectura | `packages/core/meta/reading.ts` |
+| Lectura | `packages/core/meta/reading.ts`, `tier-steps.ts` (pasos de tier) y `analysis.ts` (calidad de análisis) |
 | Contratos | `packages/contracts/meta/` (hechos y vistas) |
 | IA | `packages/core/ai/lanes.ts`, `components/meta.ts`, `components/identity.ts`, `choose.ts` |
 | Carrera y persistencia | `packages/core/career/`, `packages/persistence` (migración) |
@@ -224,8 +252,8 @@ avance      = min(1, notas + partidas × ritmo(análisis) + scrims × ritmoScrim
 - **Meta que se dispara:** nerfs y mejoras en bucle. Los cupos fijan la distribución (M3) y `maxStep` limita cada parche.
 - **Sesgo regional que domina al nivel:** una región que lee mal pierde los internacionales. `regionCap` y M16 lo acotan.
 - **Fuga de la fuerza real:** la causa `meta` de la partida es la suma de los cinco tiers reales. Con muchas partidas se puede intuir. Es aceptable: así aprenden también los equipos reales ([decisión 6](#9-decisiones-del-usuario-03-12-2026)).
-- **Dos escalas (por resolver en #997):** `power` es presencia, y un paso de tier no vale siempre lo mismo (en mid, S va de 2.285 a 3.408 y C de 33 a 50). El sesgo regional y el error se miden en pasos de tier (10.000 = 1 paso), así que no se pueden sumar tal cual a `power`: antes hay que pasar la fuerza a pasos de tier. Igual para el tamaño de los parches (#994).
-- **Coste:** una lectura por equipo y día. Se cachea por (equipo, parche, avance); M30 lo vigila.
+- **Dos escalas:** `power` es presencia, y sesgo y error van en pasos de tier. La lectura lo resuelve pasando antes la fuerza a [pasos de tier](#pasos-de-tier) (#997). Queda para el tamaño de los parches (#994).
+- **Coste:** una lectura por equipo y día. #998 la cachea por (equipo, parche, avance); M30 lo vigila.
 - **Interfaz con otros planes:** `analysis` la da el plan 29 (#1455) y `practice` el plan 20 (propuesto); si cambian, se actualiza aquí.
 
 ## 7. Troceado en issues
@@ -246,7 +274,9 @@ Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997, que van en 
 | 10 | [#1001](https://github.com/nbfrodri/riftlegends/issues/1001) `feat(desktop)`: league style tab in Competition | `area:ui` | M34, M35 | #996 | No |
 | 11 | [#1002](https://github.com/nbfrodri/riftlegends/issues/1002) `feat(core)`: regional styles drift between seasons | `area:meta` | M17 | #997 y la segunda temporada (Fase 6) | **Sí** |
 
-#992 y #996 pueden ir en paralelo. Los planes 20 y 29 sustituyen después las entradas provisionales (M22). Cada issue actualiza este plan y el registro de decisiones que deje inexactos.
+#992 y #996 pueden ir en paralelo. El plan 20 suma después los scrims a la práctica (M22).
+
+**Lo que #997 deja a otros:** cargar los estilos regionales en la carrera, contar las partidas oficiales de cada equipo en el parche, cachear la lectura y dársela a la IA (#998); guardar el parche anterior (#999); la pantalla (#1000). De [#1455](https://github.com/nbfrodri/riftlegends/issues/1455) queda que la vista nombre a quien lee el meta (S6), porque `analysis` ya sale del staff. Cada issue actualiza este plan y el registro de decisiones que deje inexactos.
 
 ## 8. Valores iniciales (a calibrar)
 
@@ -258,7 +288,9 @@ Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997, que van en 
 | Cambios por parche | 8 a 14 campeones; paso de 0,5 a 1,5 tiers | Monte Carlo de 10 temporadas: ningún campeón en S+ más de 4 parches seguidos |
 | `driftStep` | 0,25 pasos por temporada; 20 % hacia la región campeona | M17 |
 
-Los valores viven en `rules.meta` del contenido, no en el código.
+Con análisis 50, cada partida oficial da 0,1 de avance; con 0, 0,05; con 100, 0,15.
+
+Los de la lectura son constantes de `reading.ts` (#997): `rules.meta` no existe aún en el contenido, y añadirlo cambia su versión. Si M16 o M25 los mueven, #998 decide si pasan al contenido.
 
 ## 9. Decisiones del usuario (03-12-2026)
 

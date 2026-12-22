@@ -1,6 +1,7 @@
 import { TIERS } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { ceilDiv } from "../math/int";
 import { tierSteps } from "./tier-steps";
 import { tierCounts, tiersOf } from "./tiers";
 
@@ -61,7 +62,7 @@ describe("tierSteps", () => {
 				const tiers = tiersOf(power, counts);
 				expect(tiersOf(steps, counts)).toEqual(tiers);
 				for (const [id, step] of steps)
-					expect(TIERS[6 - Math.ceil(step / 10000)]).toBe(tiers.get(id));
+					expect(TIERS[6 - ceilDiv(step, 10000)]).toBe(tiers.get(id));
 			}),
 		);
 	});

@@ -58,7 +58,9 @@ Las ligas se parecen en el ritmo (de 0,79 a 0,91 bajas por minuto y de 32 a 34 m
 | Confianza | La pantalla **Meta** la dice en palabras: baja, media o alta |
 | Revelación | Al cerrar un parche, las notas del siguiente dicen los 5 campeones que tu staff más sobrevaloró o infravaloró |
 
-Hasta que lleguen los analistas (plan 29), la calidad de análisis es el nivel del coach.
+La calidad de análisis es la media de Lectura del meta y Análisis de tu mejor analista o de tu head coach, el que sea mejor. Sin ninguno de los dos, 50.
+
+**Ejemplo:** con análisis 50, el error llega a ±0,6 tiers. Tras un parche empiezas con un 30 % leído por las notas y llegas al 80 % con cinco partidas oficiales; con análisis 100 ya lo has leído entero.
 
 ### Qué ves en pantalla (en camino)
 

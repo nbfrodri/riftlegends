@@ -5,7 +5,7 @@ import { TIER_QUOTAS, type Tier, type TierCounts, tiersOf } from "./tiers";
 // its power gives back exactly the content's tiers (M1).
 
 type Champions = AiContent["champions"];
-type ByRole<T> = Readonly<Record<Role, ReadonlyMap<string, T>>>;
+export type ByRole<T> = Readonly<Record<Role, ReadonlyMap<string, T>>>;
 
 /** The meta of a career. No view shows its power (plan 18, decision 6). */
 export interface MetaState {
@@ -15,7 +15,7 @@ export interface MetaState {
 	readonly power: ByRole<number>;
 }
 
-const byRole = <T>(
+export const byRole = <T>(
 	of: (role: Role) => ReadonlyMap<string, T>,
 ): Record<Role, ReadonlyMap<string, T>> => ({
 	top: of("top"),
@@ -44,6 +44,10 @@ const countsIn = (positions: Positions): TierCounts =>
 		tier,
 		positions.filter((position) => position.tier === tier).length,
 	]);
+
+/** `countsIn` a role of the content. */
+export const tierCountsIn = (champions: Champions, role: Role): TierCounts =>
+	countsIn(positionsIn(champions, role));
 
 /** Power of a tier without a published one: the centre of its quota. */
 const TIER_CENTRES = tierCentres();
@@ -86,6 +90,13 @@ export const patchZero = (champions: Champions): MetaState => ({
 	power: byRole((role) => initialPower(positionsIn(champions, role))),
 });
 
+/** The tiers of each role by a score, true or read, in the content's slots. */
+export const tiersByRole = (
+	score: ByRole<number>,
+	champions: Champions,
+): ByRole<Tier> =>
+	byRole((role) => tiersOf(score[role], tierCountsIn(champions, role)));
+
 /**
  * The true tiers of a patch, by role. A patch moves champions between tiers;
  * how many each tier has is the content's (M3).
@@ -93,7 +104,4 @@ export const patchZero = (champions: Champions): MetaState => ({
 export const metaTiers = (
 	{ power }: MetaState,
 	champions: Champions,
-): ByRole<Tier> =>
-	byRole((role) =>
-		tiersOf(power[role], countsIn(positionsIn(champions, role))),
-	);
+): ByRole<Tier> => tiersByRole(power, champions);

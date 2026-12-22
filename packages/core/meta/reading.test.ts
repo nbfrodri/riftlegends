@@ -4,6 +4,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { loadRealContent } from "../content";
 import regionStyles from "../content/real/region-styles.json";
+import { abs, max, min, roundHalfEven } from "../math/int";
 import { type MetaState, metaTiers, patchZero } from "./power";
 import {
 	type MetaReader,
@@ -23,22 +24,13 @@ const styles = regionStylesSchema.parse(regionStyles);
 const zero = patchZero(champions);
 
 /** The next patch: the mid laners' power turned upside down. */
-function midUpsideDown(): MetaState {
-	const ids = [...zero.power.mid.keys()];
-	const values = [...zero.power.mid.values()];
-	const order = ids.map((_, i) => i).sort((a, b) => valueAt(a) - valueAt(b));
-	function valueAt(i: number) {
-		return values[i] ?? 0;
-	}
-	const mid = new Map(
-		order.map((from, i) => [
-			ids[from] ?? "",
-			valueAt(order[order.length - 1 - i] ?? 0),
-		]),
-	);
-	return { patch: 1, power: { ...zero.power, mid } };
-}
-const one = midUpsideDown();
+const one: MetaState = {
+	patch: 1,
+	power: {
+		...zero.power,
+		mid: new Map([...zero.power.mid].map(([id, power]) => [id, STEP - power])),
+	},
+};
 
 const team: MetaReader = {
 	careerSeed: 7,
@@ -122,9 +114,7 @@ describe("a reading is the power seen, the region's bias and an error (M18)", ()
 		// The notes alone: 30 % of the way.
 		for (const [id, seen] of reading(0)) {
 			const [from, to] = [before.get(id) ?? 0, after.get(id) ?? 0];
-			expect(Math.abs(seen - (from + (to - from) * 0.3))).toBeLessThanOrEqual(
-				0.5,
-			);
+			expect(seen).toBe(from + roundHalfEven((to - from) * 3000, STEP));
 		}
 	});
 
@@ -143,12 +133,15 @@ describe("the staff's error (M19, M21)", () => {
 			[100, 2500],
 		] as const) {
 			const reading = read({ analysis });
-			const errors = entries(reading).map(({ error }) => error);
+			const errors = entries(reading)
+				.map(({ error }) => error)
+				.sort((a, b) => a - b);
+			const [lowest = 0, highest = 0] = [errors[0], errors.at(-1)];
 			expect(reading.amplitude).toBe(amplitude);
-			expect(Math.max(...errors)).toBeLessThanOrEqual(amplitude);
-			expect(Math.min(...errors)).toBeGreaterThanOrEqual(-amplitude);
-			expect(Math.max(...errors)).toBeGreaterThan(amplitude * 0.9);
-			expect(Math.min(...errors)).toBeLessThan(-amplitude * 0.9);
+			expect(highest).toBeLessThanOrEqual(amplitude);
+			expect(lowest).toBeGreaterThanOrEqual(-amplitude);
+			expect(highest).toBeGreaterThan(amplitude * 0.9);
+			expect(lowest).toBeLessThan(-amplitude * 0.9);
 		}
 	});
 
@@ -157,9 +150,9 @@ describe("the staff's error (M19, M21)", () => {
 			fc.property(seed, rating, rating, (careerSeed, a, b) => {
 				const errors = (analysis: number) =>
 					entries(read({ careerSeed, analysis })).map(({ error }) => error);
-				const worse = errors(Math.min(a, b));
-				for (const [i, error] of errors(Math.max(a, b)).entries()) {
-					expect(Math.abs(error)).toBeLessThanOrEqual(Math.abs(worse[i] ?? 0));
+				const worse = errors(min(a, b));
+				for (const [i, error] of errors(max(a, b)).entries()) {
+					expect(abs(error)).toBeLessThanOrEqual(abs(worse[i] ?? 0));
 				}
 			}),
 			{ numRuns: 25 },
@@ -171,6 +164,13 @@ describe("the staff's error (M19, M21)", () => {
 			entries(read({ practice }, one, zero)).map(({ error }) => error);
 		expect(errors(3 * STEP)).toEqual(errors(0));
 		expect(read()).toEqual(read());
+	});
+
+	it("draws the same error on every machine and version", () => {
+		const { mid, support } = read({ analysis: 0 }).champions;
+		expect([mid.get("Azir")?.error, support.get("Bard")?.error]).toEqual([
+			-2777, 1391,
+		]);
 	});
 
 	it("changes with the career, the team, the patch, the champion and the role", () => {
@@ -202,7 +202,7 @@ describe("progress through a patch (M20)", () => {
 		const practice = fc.integer({ min: 0, max: 40 * STEP });
 		fc.assert(
 			fc.property(rating, rating, practice, practice, (a, b, done, more) => {
-				const [low, high] = [Math.min(a, b), Math.max(a, b)];
+				const [low, high] = [min(a, b), max(a, b)];
 				const progress = readingProgress(low, done);
 				expect(readingProgress(low, done + more)).toBeGreaterThanOrEqual(
 					progress,
