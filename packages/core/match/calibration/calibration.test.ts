@@ -929,16 +929,6 @@ describe.each(POOLS)(
 			}
 		});
 
-		// Since E19 (#1848) the baron is 10.02 pp under the pros in the control
-		// pool (10.19 on 12,000 games) and 10.20 in the packaged one: expected to
-		// fail until #1869 (user, 21-12). So is the real-champions one since E21
-		// (#354), 10.13 pp under. The real pool holds.
-		const baronTakes: Record<(typeof POOLS)[number], Status> = {
-			control: "misses",
-			packaged: "misses",
-			"real-champions": "misses",
-			real: "holds",
-		};
 		for (const kind of ["baron", "inhibitor", "tower"] as const) {
 			const pro = timelines.bands.k19[kind].moreBp / 100;
 			bandTest(
@@ -950,7 +940,7 @@ describe.each(POOLS)(
 					return gap(rate(own, (t) => t.ours > t.theirs) * 100, pro);
 				},
 				{ max: 10 },
-				kind === "baron" ? baronTakes[pool] : "holds",
+				"holds",
 			);
 		}
 
@@ -1044,7 +1034,7 @@ describe.each(POOLS)(
 					return gap(ordered.at(-1) ?? 0, ordered[0] ?? 0);
 				},
 				{ max: 5 },
-				pool === "real" ? "misses" : "holds",
+				"holds",
 			);
 		});
 
