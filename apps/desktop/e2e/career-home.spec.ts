@@ -103,18 +103,18 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 
 	// What the answer left is on Home, which opens Finances (plan 30, U1).
 	const finances = home.getByRole("region", { name: "Finances" });
-	await expect(finances).toContainText("Left for transfers");
+	await expect(finances).toContainText("For transfers");
 	const left = await finances
 		.getByRole("button")
 		.locator("b")
 		.first()
 		.innerText();
 	await finances.getByRole("button").click();
-	const contracts = home.getByRole("table", { name: "Contracts" });
+	const contracts = home.getByRole("region", { name: "Contracts" });
 	await expect(contracts).toBeVisible();
 	await expect(
 		home.getByRole("region", { name: "Transfer budget" }),
-	).toContainText(`${left} left`);
+	).toContainText(`You can spend ${left} on transfers`);
 	await expectToFit(appWindow, contracts);
 	await sidebar.getByRole("button", { name: "Home" }).click();
 	await next(sidebar);

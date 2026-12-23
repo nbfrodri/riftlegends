@@ -11,8 +11,9 @@ import { openCareer } from "./open-career";
 import { withFinances } from "./with-finances";
 
 // Plan 30, U1 (#1622), with the real core and a fictional career: Finances
-// tells what is left of the board's two limits, the year's income and spending
-// by kind and who earns what until when, and Inicio, what is left.
+// answers how much can be spent and paid, shows the season's money as a flow
+// and who earns what until when, and Inicio, the two answers. A figure is short
+// on screen; its name has it whole, with its breakdown, as its tooltip does.
 
 vi.setConfig({ testTimeout: 30_000 });
 afterEach(cleanup);
@@ -38,33 +39,38 @@ const texts = {
 		finances: "Finanzas",
 		budget: "Presupuesto de fichajes",
 		wages: "Sueldos",
-		year: (year: number) => `Ingresos y gastos de ${year}`,
-		income: "Ingresos",
-		spending: "Gastos",
 		contracts: "Contratos",
-		left: (amount: string) => `Quedan ${amount}`,
-		room: (amount: string) => `Margen de ${amount}`,
-		homeLeft: "Queda para fichajes",
-		homeRoom: "Margen de sueldos",
+		spend: (amount: string) => `Puedes gastar ${amount} en fichajes`,
+		pay: (amount: string) => `Puedes pagar ${amount} más en sueldos`,
+		steps: ["Entra este año", "Se reparte", "A dónde va"],
+		fans: "Afición",
+		players: "Jugadores",
+		staff: "Staff",
+		homeLeft: "Para fichar",
+		homeRoom: "Para sueldos",
 		estimated: "(estimado)",
 		money: (amount: number) =>
 			`${String(amount).replace(/\B(?=(\d{3})+$)/g, ".")} $`,
+		short: (amount: number) =>
+			`${(amount / 1e6).toFixed(2).replace(".", ",")} M$`,
 	},
 	"en-US": {
 		finances: "Finances",
 		budget: "Transfer budget",
 		wages: "Wages",
-		year: (year: number) => `Income and spending in ${year}`,
-		income: "Income",
-		spending: "Spending",
 		contracts: "Contracts",
-		left: (amount: string) => `${amount} left`,
-		room: (amount: string) => `Room for ${amount}`,
-		homeLeft: "Left for transfers",
-		homeRoom: "Room for wages",
+		spend: (amount: string) => `You can spend ${amount} on transfers`,
+		pay: (amount: string) => `You can pay ${amount} more in wages`,
+		steps: ["Coming in this year", "Shared out", "Where it goes"],
+		fans: "Fans",
+		players: "Players",
+		staff: "Staff",
+		homeLeft: "For transfers",
+		homeRoom: "For wages",
 		estimated: "(estimated)",
 		money: (amount: number) =>
 			`$${String(amount).replace(/\B(?=(\d{3})+$)/g, ",")}`,
+		short: (amount: number) => `$${(amount / 1e6).toFixed(2)}M`,
 	},
 } as const;
 type Locale = keyof typeof texts;
@@ -97,62 +103,74 @@ async function openFinances(...from: Parameters<typeof open>) {
 	await career.user.click(
 		career.sidebar.getByRole("button", { name: says.finances }),
 	);
-	await screen.findByRole("table", { name: says.contracts });
+	await screen.findByRole("region", { name: says.contracts });
 	return career;
 }
 
 const region = (name: string) => screen.getByRole("region", { name });
-/** The lines of a breakdown, as «name: amount». */
-const lines = (scope: HTMLElement) =>
+/** The names of the figures in `scope`: what a screen reader says of each. */
+const figures = (scope: HTMLElement) =>
 	within(scope)
-		.queryAllByRole("term")
-		.map((term) => `${plain(term)}: ${plain(term.nextElementSibling)}`);
+		.queryAllByRole("img")
+		.map((figure) => clean(figure.getAttribute("aria-label")));
+const clean = (text: string | null) =>
+	(text ?? "").replace(/\u00a0|\u202f/g, " ");
+const figure = (scope: HTMLElement, label: string) =>
+	figures(scope).find((name) => name.startsWith(label));
+/** The list under one of the titles of the flow. */
+const step = (title: string) => screen.getByRole("list", { name: title });
 
 describe.each(Object.keys(texts) as Locale[])("Finances in %s", (locale) => {
 	const says = texts[locale];
 
-	test("tells what is left of each limit", async () => {
+	test("answers how much can be spent on signings and paid in wages", async () => {
 		const { view } = await openFinances(locale);
 		expect(plain(region(says.budget))).toContain(
-			says.left(says.money(view.left.transfers)),
+			says.spend(says.short(view.left.transfers)),
 		);
 		expect(plain(region(says.wages))).toContain(
-			says.room(says.money(view.left.wages)),
+			says.pay(says.short(view.left.wages)),
 		);
-		expect(
-			within(region(says.wages)).getByRole("meter").getAttribute("aria-label"),
-		).toBe(says.wages);
 	});
 
-	test("tells the income and the spending of the year by kind", async () => {
+	test("shows where the money comes from, how it is shared and where it goes", async () => {
 		const { view } = await openFinances(locale);
-		const year = within(region(says.year(view.season)));
-		const income = year.getByRole("group", { name: says.income });
-		expect(plain(income)).toContain(says.money(view.income.value));
-		for (const part of Object.values(view.income.parts).filter(Boolean))
-			expect(plain(income)).toContain(says.money(part));
-		const spending = year.getByRole("group", { name: says.spending });
-		expect(view.wages.parts.staff).toBeGreaterThan(0);
-		for (const amount of [view.wages.value, ...Object.values(view.wages.parts)])
-			expect(plain(spending)).toContain(says.money(amount));
-		// Nothing was bought, so nothing says so.
-		expect(lines(spending)).toHaveLength(2);
+		const [comes, shared, goes] = says.steps.map(step);
+		if (!comes || !shared || !goes) throw new Error("a step is missing");
+		expect(figure(comes, says.fans)).toBe(
+			`${says.fans}: ${says.money(view.income.parts.fans)}`,
+		);
+		expect(figures(shared)).toHaveLength(3);
+		expect(figure(shared, says.wages)).toContain(
+			`${says.wages}: ${says.money(view.wageCap.value)}`,
+		);
+		expect(figure(goes, says.players)).toBe(
+			`${says.players}: ${says.money(view.wages.parts.players)}`,
+		);
+		expect(figure(goes, says.staff)).toBe(
+			`${says.staff}: ${says.money(view.wages.parts.staff)}`,
+		);
+		// Nothing was bought or offered, so nothing says so.
+		expect(figures(goes)).toHaveLength(4);
 	});
 
-	test("lists players and staff with their wage and when it ends, marked as estimated", async () => {
+	test("groups the contracts by the year they end, with post, wage and what is estimated", async () => {
 		const { view } = await openFinances(locale);
-		const table = within(screen.getByRole("table", { name: says.contracts }));
-		const rows = table.getAllByRole("row").slice(1);
-		expect(rows).toHaveLength(view.contracts.length);
-		// The highest wages first.
-		const highest = Math.max(...view.contracts.map(({ salary }) => salary));
-		expect(plain(rows[0])).toContain(says.money(highest));
+		const contracts = region(says.contracts);
+		expect(within(contracts).getAllByRole("listitem")).toHaveLength(
+			view.contracts.length,
+		);
+		const years = [
+			...new Set(view.contracts.map(({ untilSeason }) => untilSeason)),
+		].sort();
+		expect(within(contracts).getAllByRole("list")).toHaveLength(years.length);
 		const staff = view.contracts.find((contract) => "staff" in contract);
-		const row = plain(rows.find((each) => plain(each).includes("Ana")));
-		expect(row).toContain("Head coach");
-		expect(row).toContain(says.money(staff?.salary ?? 0));
-		expect(row).toContain(String(staff?.untilSeason));
-		expect(row.split(says.estimated)).toHaveLength(3);
+		const ana = figure(contracts, "Ana");
+		expect(ana).toContain("Head coach");
+		expect(ana).toContain(says.money(staff?.salary ?? 0));
+		expect(ana).toContain(String(staff?.untilSeason));
+		expect(ana?.split(says.estimated)).toHaveLength(3);
+		expect(plain(contracts)).toContain(says.short(staff?.salary ?? 0));
 	});
 });
 
@@ -161,56 +179,116 @@ test("nothing in Finances can be changed", async () => {
 	const main = within(
 		screen.getByRole("heading", { level: 1 }).closest("section") as HTMLElement,
 	);
-	for (const role of ["textbox", "combobox", "spinbutton", "slider"])
+	for (const role of ["textbox", "combobox", "spinbutton", "slider", "button"])
 		expect(main.queryByRole(role)).toBeNull();
-	// The headers of the table sort it.
-	for (const button of main.queryAllByRole("button"))
-		expect(button.closest("th")).toBeTruthy();
 });
 
-test("breaks down the budget: what the board gave, what came in, went out and is held", async () => {
+test("the contracts that end this year go first and say so", async () => {
 	await openFinances("es-ES", (view) => ({
 		...view,
-		transferBudget: {
-			value: 900,
-			parts: { base: 1000, objectives: -500, carryover: 150, granted: 250 },
-		},
-		moved: { sale: 400, transfer: 300, buyout: 200, release: 50 },
-		reserved: { transfers: 100, wages: 0 },
-		left: { ...view.left, transfers: 650 },
+		contracts: view.contracts.map((contract, i) => ({
+			...contract,
+			untilSeason: view.season + (i === 1 ? 0 : 2),
+		})),
 	}));
-	const budget = region(es.budget);
-	expect(plain(budget)).toContain("Quedan 650 $");
-	expect(lines(budget)).toEqual([
-		"Presupuesto de la directiva: 900 $",
-		"Parte de los ingresos: 1.000 $",
-		"Recorte por objetivos no cumplidos: 500 $",
-		"Mitad de lo que sobró el año pasado: 150 $",
-		"Concedido al pedir más: 250 $",
-		"Ventas: 400 $",
-		"Gastado: 550 $",
-		"Reservado en ofertas sin respuesta: 100 $",
-	]);
-	const year = within(region(es.year(2026)));
-	expect(lines(year.getByRole("group", { name: es.income }))).toContain(
-		"Ventas: 400 $",
-	);
+	const soon = within(region(es.contracts)).getByRole("list", {
+		name: "Acaban contrato este año",
+	});
+	expect(within(soon).getAllByRole("listitem")).toHaveLength(1);
 	expect(
-		lines(year.getByRole("group", { name: es.spending })).slice(2),
-	).toEqual(["Traspasos: 300 $", "Cláusulas: 200 $", "Rescisiones: 50 $"]);
+		within(region(es.contracts))
+			.getAllByRole("heading", { level: 3 })
+			.map(plain),
+	).toEqual(["Acaban contrato este año", "Acaban en 2028"]);
+});
+
+const busy = (view: CareerFinances): CareerFinances => ({
+	...view,
+	income: {
+		value: 5000,
+		parts: { distribution: 400, sponsorship: 1000, prizes: 600, fans: 3000 },
+	},
+	transferBudget: {
+		value: 900,
+		parts: { base: 1000, objectives: -500, carryover: 150, granted: 250 },
+	},
+	wageCap: { value: 3000, parts: { base: 3000, leagueMinimum: 0 } },
+	wages: { value: 2000, parts: { players: 1500, staff: 500 } },
+	moved: { sale: 400, transfer: 300, buyout: 200, release: 50 },
+	reserved: { transfers: 100, wages: 70 },
+	left: { transfers: 650, wages: 930 },
+	leagueCap: { value: 2500, estimated: true, left: 430 },
+});
+
+test("every figure tells its breakdown: the board's, what is held and the league's cap", async () => {
+	await openFinances("es-ES", busy);
+	const board =
+		"Presupuesto de la directiva: 900 $. Parte de los ingresos: 1.000 $. Recorte por objetivos no cumplidos: 500 $. Mitad de lo que sobró el año pasado: 150 $. Concedido al pedir más: 250 $. Ventas: 400 $. Gastado: 550 $. Reservado en ofertas sin respuesta: 100 $";
+	expect(figure(region(es.budget), "Libre para fichar")).toBe(
+		`Libre para fichar: 650 $. ${board}`,
+	);
+	expect(figure(region(es.wages), "Libre para sueldos")).toBe(
+		"Libre para sueldos: 430 $. Tope de la directiva: 3.000 $. Tope de la liga: 2.500 $ (estimado). Sueldos firmados: 2.000 $. Reservado en ofertas sin respuesta: 70 $. Cuenta el tope de la liga, el más bajo de los dos.",
+	);
+	const [comes, shared, goes] = es.steps.map(step);
+	if (!comes || !shared || !goes) throw new Error("a step is missing");
+	expect(figures(comes).slice(2)).toEqual([
+		"Liga y premios: 1.000 $. Reparto de la liga: 400 $. Premios: 600 $",
+		"Extra de la directiva: 400 $. Mitad de lo que sobró el año pasado: 150 $. Concedido al pedir más: 250 $. Es solo para fichajes y se suma a los ingresos del club.",
+		"Ventas: 400 $. Es solo para fichajes y se suma a los ingresos del club.",
+	]);
+	expect(figure(shared, "Se lo queda el club")).toBe(
+		"Se lo queda el club: 2.000 $. Gastos del club: 1.000 $. Recorte por objetivos no cumplidos: 500 $. Lo permite la directiva, pero no el tope de la liga: 500 $",
+	);
+	expect(figures(goes).slice(0, 3)).toEqual([
+		"Gastado: 550 $. Traspasos: 300 $. Cláusulas: 200 $. Rescisiones: 50 $",
+		"Esperando respuesta: 100 $. Queda libre si la oferta no sale adelante.",
+		"Libre para fichar: 650 $",
+	]);
+});
+
+test("each part of a bar has a name, even one too short for its label", async () => {
+	await openFinances("es-ES", busy);
+	const bar = (name: string) => figures(within(region(name)).getByRole("list"));
+	expect(bar(es.budget).map((name) => name.split(". ")[0])).toEqual([
+		"Traspasos: 300 $",
+		"Cláusulas: 200 $",
+		"Rescisiones: 50 $",
+		"Esperando respuesta: 100 $",
+		"Libre para fichar: 650 $",
+	]);
+	expect(bar(es.wages).map((name) => name.split(". ")[0])).toEqual([
+		"Jugadores: 1.500 $",
+		"Staff: 500 $",
+		"Esperando respuesta: 70 $",
+		"Libre para sueldos: 430 $",
+	]);
+});
+
+test("a figure opens the tooltip with its breakdown from the keyboard", async () => {
+	const { user } = await openFinances("es-ES", busy);
+	const [comes] = es.steps.map(step);
+	const league = within(comes as HTMLElement).getByRole("img", {
+		name: /^Liga y premios/,
+	});
+	for (let i = 0; i < 40 && document.activeElement !== league; i++)
+		await user.tab();
+	expect(document.activeElement).toBe(league);
+	const tooltip = await screen.findByRole("tooltip");
+	expect(plain(tooltip)).toContain("1.000 $");
+	expect(
+		within(tooltip)
+			.getAllByRole("term")
+			.map((term) => `${plain(term)}: ${plain(term.nextElementSibling)}`),
+	).toEqual(["Reparto de la liga: 400 $", "Premios: 600 $"]);
 });
 
 test.each([
-	{ cap: 700, left: 100, room: "Margen de 100 $", note: /tope de la liga/ },
-	{
-		cap: 950,
-		left: 350,
-		room: "Margen de 300 $",
-		note: /tope de la directiva/,
-	},
+	{ cap: 700, left: 100, free: 100, by: /Cuenta el tope de la liga/ },
+	{ cap: 950, left: 350, free: 300, by: /Cuenta el tope de la directiva/ },
 ])(
 	"with a cap of the league of $cap, the lower of the two counts",
-	async ({ cap, left, room, note }) => {
+	async ({ cap, left, free, by }) => {
 		await openFinances("es-ES", (view) => ({
 			...view,
 			wageCap: { value: 900, parts: { base: 900, leagueMinimum: 0 } },
@@ -219,28 +297,60 @@ test.each([
 			leagueCap: { value: cap, estimated: true, left },
 		}));
 		const wages = region(es.wages);
-		expect(plain(wages)).toContain(room);
-		expect(
-			within(wages).getByText(/el más bajo de los dos/).textContent,
-		).toMatch(note);
-		expect(lines(wages)).toEqual([
-			"Tope de la directiva: 900 $",
-			`Tope de la liga: ${cap} $* (estimado)`,
-			"Sueldos firmados: 600 $",
-		]);
+		expect(plain(wages)).toContain(es.pay(`${free} $`));
+		expect(plain(wages)).toContain(`Tope ${Math.min(cap, 900)} $`);
+		expect(figure(wages, "Libre para sueldos")).toMatch(by);
 	},
 );
 
+test("in a league without a cap only the board's counts, and nothing says otherwise", async () => {
+	await openFinances("es-ES", (view) => ({ ...view, leagueCap: null }));
+	const all = [
+		...figures(region(es.wages)),
+		...es.steps.flatMap((title) => figures(step(title))),
+	].join(" ");
+	expect(all).toContain("Tope de la directiva");
+	expect(all).not.toMatch(/tope de la liga/i);
+});
+
 test("over the cap says by how much, in red, and what it stops (P6)", async () => {
 	await openFinances("es-ES", (view) => ({
-		...view,
-		left: { ...view.left, wages: -250 },
+		...busy(view),
+		leagueCap: { value: 1750, estimated: true, left: -250 },
+		reserved: { transfers: 0, wages: 0 },
+		left: { transfers: 750, wages: 1000 },
 	}));
 	const wages = region(es.wages);
-	const over = within(wages).getByText(/250\s\$ por encima del tope/);
-	expect(over.classList.contains("text-bad")).toBe(true);
-	expect(within(wages).getByText(/no puedes fichar ni renovar/)).toBeTruthy();
+	expect(plain(wages)).toContain("Te pasas 250 $ del tope de sueldos");
+	expect(
+		within(wages)
+			.getByText(/^250\s\$$/)
+			.classList.contains("text-bad"),
+	).toBe(true);
+	expect(plain(wages)).toContain("No puedes fichar hasta bajar del tope");
+	expect(figure(wages, "Por encima del tope")).toContain(
+		"Los contratos firmados se respetan. Solo puedes renovar a alguien si con su nuevo sueldo vuelves a estar bajo el tope.",
+	);
+	// With money for signings, it does not say that it can be spent.
+	expect(plain(region(es.budget))).toContain("Tienes 750 $ para fichajes");
 	expect(plain(wages)).not.toMatch(/[-−]\d/);
+});
+
+test("with nothing left the answer is not green, and there is no free part", async () => {
+	await openFinances("es-ES", (view) => ({
+		...busy(view),
+		moved: { sale: 0, transfer: 900, buyout: 0, release: 0 },
+		reserved: { transfers: 0, wages: 0 },
+		left: { transfers: 0, wages: 1000 },
+	}));
+	const budget = region(es.budget);
+	expect(plain(budget)).toContain(es.spend("0 $"));
+	expect(
+		within(budget)
+			.getByText(/^0\s\$$/)
+			.classList.contains("text-good"),
+	).toBe(false);
+	expect(figures(within(budget).getByRole("list"))).toHaveLength(1);
 });
 
 test("in euros the parts of a breakdown add up to what is left", async () => {
@@ -256,12 +366,14 @@ test("in euros the parts of a breakdown add up to what is left", async () => {
 		left: { ...view.left, transfers: 1_020_002 },
 	}));
 	const budget = region(es.budget);
-	const [board = 0, sales = 0, spent = 0, held = 0] = lines(budget).map(
-		(line) => Number(line.replace(/\D/g, "")),
-	);
-	expect(plain(budget)).toContain(
-		`Quedan ${es.money(board + sales - spent - held).replace("$", "€")}`,
-	);
+	const [left = 0, board = 0, sales = 0, spent = 0, held = 0] = (
+		figure(budget, "Libre para fichar") ?? ""
+	)
+		.split(". ")
+		.map((line) => Number(line.replace(/\D/g, "")));
+	expect(left).toBe(Math.round(1_020_002 / 1.13));
+	expect(board + sales - spent - held).toBe(left);
+	expect(plain(budget)).toContain(es.spend("0,90 M€"));
 });
 
 test("without a club there are no finances", async () => {
@@ -285,10 +397,10 @@ describe("on Inicio", () => {
 			);
 			const button = panel.getByRole("button");
 			expect(plain(button)).toContain(
-				`${says.homeLeft} ${says.money(view.left.transfers)}`,
+				`${says.homeLeft} ${says.short(view.left.transfers)}`,
 			);
 			expect(plain(button)).toContain(
-				`${says.homeRoom} ${says.money(view.left.wages)}`,
+				`${says.homeRoom} ${says.short(view.left.wages)}`,
 			);
 			await user.click(button);
 			expect(
@@ -304,7 +416,7 @@ describe("on Inicio", () => {
 			leagueCap: { value: 700, estimated: true, left: -20 },
 		}));
 		const panel = await screen.findByRole("region", { name: es.finances });
-		expect(plain(panel)).toContain("Por encima del tope de sueldos 20 $");
+		expect(plain(panel)).toContain("Te pasas en sueldos 20 $");
 	});
 
 	test("follows the board's answer to «Pedir más»", async () => {

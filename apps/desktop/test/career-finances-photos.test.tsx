@@ -38,12 +38,12 @@ test("the contracts carry the official photos", async () => {
 		assets,
 	);
 	await user.click(sidebar.getByRole("button", { name: "Finanzas" }));
-	const table = await screen.findByRole("table", { name: "Contratos" });
+	const contracts = await screen.findByRole("region", { name: "Contratos" });
 	await waitFor(() =>
-		expect(table.querySelector(`img[src="${photo}"]`)).toBeTruthy(),
+		expect(contracts.querySelector(`img[src="${photo}"]`)).toBeTruthy(),
 	);
 	// The name is next to it: read once.
 	expect(
-		within(table).queryByRole("img", { name: /^Foto|^Retrato/ }),
+		within(contracts).queryByRole("img", { name: /^Foto|^Retrato/ }),
 	).toBeNull();
 });

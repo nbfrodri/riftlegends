@@ -42,7 +42,7 @@ test("the budget: the meeting, Inicio and Finances", async ({
 		await page.mouse.move(0, 0);
 		await captureScreen(page, "career-home-finances.png");
 		await sidebar.getByRole("button", { name: "Finanzas" }).click();
-		await expect(page.getByRole("table", { name: "Contratos" })).toBeVisible();
+		await expect(page.getByRole("region", { name: "Contratos" })).toBeVisible();
 		await page.mouse.move(0, 0);
 		await captureScreen(page, "career-finances.png");
 	} finally {
