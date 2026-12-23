@@ -19,6 +19,7 @@ import { DIVE_BOOST, diveGoesOn } from "./contests/dive";
 import { LANE_CONTESTS } from "./contests/lane";
 import { markUnderTower } from "./contests/under-tower";
 import { matchSetup } from "./fixtures/setup";
+import { plannedChance } from "./initiative";
 import { matchContests, playMatch } from "./loop";
 import { gankLane, VARIABLE } from "./schedule";
 import { createMatch, type MatchState } from "./state";
@@ -342,6 +343,33 @@ describe("#1548 · who dies", () => {
 		expect(others).toEqual(same);
 		expect(immobile).toBeGreaterThan(400);
 		near((mobile * 10_000) / immobile, pro.mobility.gank, 300);
+	});
+
+	it("the calendar raises the ganks for those that will not go on (#1577)", () => {
+		// Junglers and tempo that add nothing: the rules' chance and the plans.
+		const state = base();
+		const { rules } = state.context;
+		const plays = {
+			...rules.plays,
+			gank: {
+				...rules.plays.gank,
+				skirmishing: 0,
+				lanePressure: 0,
+				tempo: { slow: 0, balanced: 0, fast: 0 },
+			},
+		};
+		const context = { ...state.context, rules: { ...rules, plays } };
+		const SEEDS = 5_000;
+		let drawn = 0;
+		let plain = 0;
+		for (let minute = 3; minute <= 14; minute++) {
+			const now = { ...state, minute, context };
+			plain += plannedChance(now, "gank", plays.gank.chance) / 12;
+			for (let seed = 0; seed < SEEDS; seed++)
+				if (gankLane({ ...now, context: { ...context, seed } })) drawn++;
+		}
+		// Not raised, it would be about 80 below; three standard errors are 38.
+		near((drawn * 10_000) / (SEEDS * 12), (plain * GANK_BOOST) / 10_000, 38);
 	});
 
 	it("the ganks reach every lane alike, whatever its laners' mobility (#1577)", () => {
