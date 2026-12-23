@@ -20,8 +20,8 @@ import { reject } from "../server/reject";
 import type { SeasonSession } from "./handlers";
 import { closeDay, openDayLog, recordSeries, slotSeries } from "./season-play";
 import {
-	playSeasonSeries,
 	seriesResult,
+	simulateSeasonSeries,
 	startSeasonSeries,
 } from "./season-series";
 import { slotById } from "./season-views";
@@ -84,7 +84,7 @@ export function simulateSeries(
 	const pending = pendingSeries(state, id);
 	if (!pending.ok) return pending;
 	const { season, slot, series } = pending;
-	const played = playSeasonSeries(
+	const played = simulateSeasonSeries(
 		season.content,
 		series.fixture,
 		series.seed,

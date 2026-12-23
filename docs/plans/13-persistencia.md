@@ -157,7 +157,7 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 
 **Hecho en #726** (`SIM_VERSION` 28):
 
-- `playSeasonSeries` deja fuera los `match.event`; el estado final de la serie sigue entero.
+- `playSeasonSeries` deja fuera los `match.event`; el estado final de la serie sigue entero. Desde #1751 solo se usa para ver una serie: al jugar la jornada, `simulateSeasonSeries` da los mismos hechos y resultado sin capturar las instantáneas del mapa, y su tipo no las tiene. La probabilidad de victoria (plan 37) tampoco las captura.
 - Cada registro guarda `versions` (`sim` y `content`). `season.seriesSummary` lee las líneas de `match.ended` del registro, sin simular.
 - **Instantáneas del mapa: se guardan.** No se pueden derivar de los `match.event`: los tiempos de hechizos, definitivas y reapariciones solo existen en el estado de la simulación. La serie del usuario guarda en su registro `timeline` (hechos de partido y mapa por minuto) en vez de `human`.
 

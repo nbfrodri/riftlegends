@@ -1,19 +1,11 @@
-import type { MatchContent } from "@rift-legends/contracts";
-import { MATCH_CONTESTS, playMatch } from "../loop";
-import { mentalEdge, type SeriesContext } from "../mental";
+import { MATCH_CONTESTS, playEvents } from "../loop";
 import type { MatchSetup } from "../state";
+import { probed } from "./probed";
 import { scenario } from "./scenarios";
-
-const opening: SeriesContext = {
-	game: 1,
-	decisive: false,
-	stage: "regular",
-	results: [],
-};
 
 /** Team `a`'s mid lane contests in one game: how many it played and won. */
 function midLane(setup: MatchSetup) {
-	const { state, events } = playMatch(setup, MATCH_CONTESTS);
+	const { state, events } = playEvents(setup, MATCH_CONTESTS);
 	const side = state.context.blue.team === "a" ? "blue" : "red";
 	const mid = events.filter((e) => e.kind === "lane" && e.zone === "lane-mid");
 	return {
@@ -50,31 +42,10 @@ export function matchupProbes(pairs: number, net: number, low = 40, high = 80) {
 							},
 						],
 					};
-		const knowing = (value: number): MatchContent => ({
-			...base.match,
-			players: base.match.players.map((p) =>
-				p.id === "a-mid"
-					? { ...p, attributes: { ...p.attributes, matchupKnowledge: value } }
-					: p,
-			),
-		});
-		const swap = seed % 2 === 1;
-		const blue = swap ? base.red : base.blue;
-		const red = swap ? base.blue : base.red;
-		const [lowGame, highGame] = [low, high].map((value) => {
-			const match = knowing(value);
-			return midLane({
-				...base,
-				draft,
-				match,
-				blue,
-				red,
-				mental: {
-					blue: mentalEdge(draft, match, blue, "blue", opening),
-					red: mentalEdge(draft, match, red, "red", opening),
-				},
-			});
-		}) as [ReturnType<typeof midLane>, ReturnType<typeof midLane>];
+		const game = (value: number) =>
+			midLane(probed({ ...base, draft }, "mid", "matchupKnowledge", value));
+		const lowGame = game(low);
+		const highGame = game(high);
 		totals.low.played += lowGame.played;
 		totals.low.won += lowGame.won;
 		totals.high.played += highGame.played;

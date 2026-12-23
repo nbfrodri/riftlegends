@@ -1,15 +1,16 @@
 import { type AiContent, ROLES } from "@rift-legends/contracts";
 import { indexContent } from "../content/content-index";
 import { draftStateWith } from "../draft";
-import { aiStep } from "../draft/ai-step";
+import { aiStep, resultStep } from "../draft/ai-step";
 import { fail } from "../draft/outcome";
 import {
 	type LoadedContent,
+	type MaplessSeries,
 	type SeriesState,
 	seriesCommands,
 } from "../draft/series";
 import type { SeriesStage } from "../match/mental";
-import type { Emitted } from "../server/dispatcher";
+import type { Emitted, Outcome } from "../server/dispatcher";
 
 /** Apply the same chemistry rule to current and recorded lineups. Always
  * start with the copied pairs so a return or replay can recover a pair. */
@@ -85,7 +86,7 @@ export function startSeasonSeries(
 /** Winner, score and the result the standings take, from a finished series. */
 export function seriesResult(
 	fixture: SeasonFixture,
-	state: SeriesState,
+	state: Pick<SeriesState, "wins">,
 	facts: readonly Emitted[],
 ) {
 	const [a, b] = fixture.teams;
@@ -121,29 +122,22 @@ export function seriesResult(
 const isTimeline = (fact: Emitted) => fact.type === "match.event";
 
 /**
- * Plays a whole series AI against AI. Its facts are the compact ones (draft,
- * `match.started` and `match.ended`, without the timeline); its final state
- * keeps every game whole, timeline and map included.
+ * Plays a started series to its end, one `step` at a time. Its facts are the
+ * compact ones: draft, `match.started` and `match.ended`, without the timeline.
  */
-export function playSeasonSeries(
-	content: LoadedContent,
+function playToEnd<S extends MaplessSeries>(
 	fixture: SeasonFixture,
-	seed: number,
-	fearless: Fearless,
-	stage: SeriesStage,
+	started: Outcome<S>,
+	step: (state: S) => Outcome<S>,
 ) {
-	const started = startSeasonSeries(content, fixture, seed, {
-		fearless,
-		stage,
-	});
 	if (!started.ok) return started;
 	let state = started.state;
 	const facts: Emitted[] = [...started.facts];
 	while (state.phase !== "over") {
-		const step = aiStep(state);
-		if (!step.ok) return step;
-		facts.push(...step.facts.filter((fact) => !isTimeline(fact)));
-		state = step.state;
+		const next = step(state);
+		if (!next.ok) return next;
+		facts.push(...next.facts.filter((fact) => !isTimeline(fact)));
+		state = next.state;
 	}
 	return {
 		ok: true as const,
@@ -151,4 +145,43 @@ export function playSeasonSeries(
 		state,
 		...seriesResult(fixture, state, facts),
 	};
+}
+
+/**
+ * Plays a whole series AI against AI to show it: its final state keeps every
+ * game whole, timeline and map included.
+ */
+export const playSeasonSeries = (
+	content: LoadedContent,
+	fixture: SeasonFixture,
+	seed: number,
+	fearless: Fearless,
+	stage: SeriesStage,
+) =>
+	playToEnd(
+		fixture,
+		startSeasonSeries(content, fixture, seed, { fearless, stage }),
+		aiStep,
+	);
+
+/**
+ * The same series for its record, which keeps no timeline: only its facts and
+ * its result, without capturing its maps (#1751). `playSeasonSeries` plays it
+ * again when someone opens it.
+ */
+export function simulateSeasonSeries(
+	...[content, fixture, seed, fearless, stage]: Parameters<
+		typeof playSeasonSeries
+	>
+) {
+	const started: Outcome<MaplessSeries> = startSeasonSeries(
+		content,
+		fixture,
+		seed,
+		{ fearless, stage },
+	);
+	const played = playToEnd(fixture, started, resultStep);
+	if (!played.ok) return played;
+	const { state: _, ...result } = played;
+	return result;
 }
