@@ -77,8 +77,9 @@ describe("#1227 · fight victims by role, from the pros' deaths from 14:00", () 
 	);
 
 	it("one victim of a full team follows the pro deaths: the jungler most, the ADC least", () => {
+		// Half a point is over three standard errors of these draws.
 		const victims = Array.from(
-			{ length: DRAWS },
+			{ length: 5 * DRAWS },
 			(_, kill) =>
 				fightVictims(state(), "blue", slot(kill), ROLES, 1)[0] as Role,
 		);

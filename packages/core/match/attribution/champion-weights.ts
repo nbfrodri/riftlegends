@@ -62,7 +62,15 @@ const TOWER_WEIGHTS = Object.values(MOBILITY.tower).flatMap((w) => w ?? []);
 export const TOWER_MOST = TOWER_WEIGHTS.reduce((a, w) => (w > a ? w : a), ONE);
 export const TOWER_LEAST = TOWER_WEIGHTS.reduce((a, w) => (w < a ? w : a), ONE);
 
-const MELEE_SUPPORT = meleeDrawWeights(melee.picks, melee.fight);
+/**
+ * How many times as often as a ranged support a melee one dies in the draw of
+ * a fight, per 10,000. The pros' ratio (`melee.fight`, 1.381) is of the whole
+ * moment, and 11 % of a support's deaths in one come from ganks, roams, lanes
+ * and dives, where a melee one dies 0.98 times as often (plan 08, #1869):
+ * (1.381 − 0.11 × 0.98) / 0.89. Set from what a game plays, not from K73.
+ */
+const FIGHT_DRAW_RATIO = 14_300;
+const MELEE_SUPPORT = meleeDrawWeights(melee.picks, FIGHT_DRAW_RATIO);
 
 /**
  * Weight, per 10,000, of a laner in `role` whose champion has `mobility` to
@@ -98,8 +106,8 @@ export function gankGoesOn(
 
 /**
  * Weight, per 10,000, of a player in `role` to be drawn among who dies in a
- * fight: higher for a melee support, so that he dies the pros' ratio more
- * often per pick (`fight-draw.ts`). The other roles, where the pros show no
+ * fight or a hunt: higher for a melee support, so that he dies the pros' ratio
+ * more often per pick (`fight-draw.ts`). The other roles, where the pros show no
  * difference, keep 10,000.
  */
 export function meleeWeight(role: Role, isMelee: boolean): number {
@@ -107,7 +115,7 @@ export function meleeWeight(role: Role, isMelee: boolean): number {
 	return MELEE_SUPPORT[isMelee ? 1 : 0];
 }
 
-/** `weights` of `roles` of `side` in a fight's draw of who dies, each by its range. */
+/** `weights` of `roles` of `side` in the draw of who dies, each by its range. */
 export function meleeWeighted(
 	state: MatchState,
 	side: Side,
@@ -156,8 +164,8 @@ export function lowMobility(
 }
 
 /**
- * The mark of a fight where the melee support of `side`, which lost it,
- * died: a cause of no points in the breakdown, as the ace.
+ * The mark of a fight or hunt where the melee support of `side`, which lost
+ * it, died: a cause of no points in the breakdown, as the ace.
  */
 export function meleeSupport(
 	state: MatchState,

@@ -98,11 +98,14 @@ export function gankVictim(
 }
 
 /**
- * Who of the side that lost a hunt dies in it, among the `alive`, by their
- * pro deaths in hunts (`HUNT_DEATHS`). None when nobody is up.
+ * Who of `side`, which lost a hunt, dies in it, among the `alive`, by their
+ * pro deaths in hunts (`HUNT_DEATHS`) and whether the support is melee: the
+ * pros' die alone 1.61 times as often as the ranged (standard error 0.09,
+ * #1869). None when nobody is up.
  */
 export function huntVictim(
 	state: MatchState,
+	side: Side,
 	slot: KillSlot,
 	alive: readonly Role[],
 ): Role | undefined {
@@ -111,7 +114,12 @@ export function huntVictim(
 	return roles[
 		weighted(
 			victimRng(state, slot),
-			roles.map((role) => HUNT_DEATHS[role]),
+			meleeWeighted(
+				state,
+				side,
+				roles,
+				roles.map((role) => HUNT_DEATHS[role]),
+			),
 		)
 	];
 }

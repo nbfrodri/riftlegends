@@ -299,17 +299,22 @@ describe("#1548 · who dies", () => {
 		expect(count(melee, "jungle")).toBeLessThan(count(ranged, "jungle"));
 	});
 
-	it("a melee support falls in more hunts than a ranged one, near the pros' ratio of their lone deaths, 1.61 (#1869)", () => {
-		const draw = (melee: boolean) => {
+	it("a support is hunted by his pro deaths alone and whether he is melee, with the weight of a fight's draw (#1869)", () => {
+		// The pros' deaths alone from 14:00 (E0, K64) of the other four and his.
+		const [others, own] = [1997 + 1491 + 1550 + 872, 1310];
+		for (const melee of [true, false]) {
 			const state = withChampions(base(), "red", { melee: { support: melee } });
-			return Array.from({ length: DRAWS }, (_, kill) =>
+			const victims = Array.from({ length: DRAWS }, (_, kill) =>
 				huntVictim(state, "red", slot(CONTEST_IDS.hunt)(kill), ROLES),
 			);
-		};
-		const ratio =
-			(count(draw(true), "support") * 100) / count(draw(false), "support");
-		// Three standard errors of the pros' ratio (0.09).
-		near(ratio, 161, 27);
+			const support = (own * meleeWeight("support", melee)) / 10_000;
+			// A point is over three standard errors of these draws.
+			near(
+				(count(victims, "support") * 100) / DRAWS,
+				(100 * support) / (support + others),
+				1,
+			);
+		}
 	});
 
 	it("a laner's mobility moves his own gank deaths at the pros' ratio, and nobody else's (#1577)", () => {
