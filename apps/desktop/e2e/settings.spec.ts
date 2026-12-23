@@ -1,3 +1,5 @@
+import type { ElectronApplication, Page } from "@playwright/test";
+import { enterCareer } from "./career-entry-flow";
 import { expect, launchApp, test } from "./fixtures";
 
 test("T9: opens a new window while the previous process is still quitting", async ({
@@ -84,6 +86,94 @@ test("T9: the language choice survives a relaunch and beats the system locale", 
 				.getByRole("navigation", { name: "Menú principal" })
 				.getByRole("button", { name: "Draft rápido" }),
 		).toBeVisible();
+	} finally {
+		await second.close();
+	}
+});
+
+test("G7: money in euros survives a relaunch and a reset gives dollars again", async ({
+	playwright,
+	systemLocale,
+}, testInfo) => {
+	const options = {
+		profileDir: testInfo.outputPath("profile"),
+		systemLocale,
+		env: { RIFT_E2E_CORE: "1" },
+	};
+	const careerTile = (page: Page) =>
+		page
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("region", { name: "Career" });
+	const resume = async (app: ElectronApplication, page: Page) => {
+		await enterCareer(app, () =>
+			careerTile(page).getByRole("button", { name: "Continue" }).click(),
+		);
+	};
+	/** Opens the board meeting from Home, reads the wage cap and closes it. */
+	const wageCap = async (page: Page) => {
+		await page
+			.getByRole("main")
+			.getByRole("button", { name: "Board meeting" })
+			.click();
+		const meeting = page.getByRole("dialog", { name: "Board meeting" });
+		const shown = await meeting
+			.getByRole("group", { name: "Wage cap" })
+			.locator("b")
+			.innerText();
+		await meeting.getByRole("button", { name: "Close" }).click();
+		return shown;
+	};
+	const amount = (shown: string) => Number(shown.replace(/\D/g, ""));
+	const settings = (page: Page) =>
+		page
+			.getByRole("complementary", { name: "Sidebar" })
+			.getByRole("button", { name: "Settings" })
+			.click();
+
+	let dollars: string;
+	let euros: string;
+	const first = await launchApp({ playwright }, options);
+	try {
+		const page = await first.firstWindow();
+		await careerTile(page).getByRole("button", { name: "New" }).click();
+		await page.getByRole("button", { name: "Next" }).click();
+		await page.getByRole("textbox", { name: "Name" }).fill("Euros");
+		await enterCareer(first, () =>
+			page.getByRole("button", { name: "Start" }).click(),
+		);
+		dollars = await wageCap(page);
+		expect(dollars).toMatch(/^\$[\d,]+$/);
+
+		await settings(page);
+		await page
+			.getByRole("radiogroup", { name: "Currency" })
+			.getByText("Euros (€)", { exact: true })
+			.click();
+		await page.getByRole("button", { name: "Back" }).click();
+		euros = await wageCap(page);
+		expect(euros).toMatch(/^€[\d,]+$/);
+		expect(amount(euros)).toBe(Math.round(amount(dollars) / 1.13));
+	} finally {
+		await first.close();
+	}
+
+	const second = await launchApp({ playwright }, options);
+	try {
+		const page = await second.firstWindow();
+		await resume(second, page);
+		expect(await wageCap(page)).toBe(euros);
+
+		await settings(page);
+		await page.getByRole("tab", { name: "Data" }).click();
+		await page.getByRole("button", { name: "Reset settings" }).click();
+		await page
+			.getByRole("alertdialog")
+			.getByRole("button", { name: "Reset", exact: true })
+			.click();
+		// Main reloads the page, which starts again at the menu.
+		await expect(careerTile(page)).toBeVisible();
+		await resume(second, page);
+		expect(await wageCap(page)).toBe(dollars);
 	} finally {
 		await second.close();
 	}
