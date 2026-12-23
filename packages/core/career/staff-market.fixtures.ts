@@ -6,6 +6,7 @@ import {
 	type StaffPost,
 	staffContract,
 } from "@rift-legends/contracts";
+import type { SeasonContent } from "../competition/handlers";
 import { careerCore, type Fact, noPackagedContent } from "./career.fixtures";
 import { moneyOf } from "./finances.fixtures";
 import {
@@ -18,6 +19,7 @@ import {
 	onDay,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
+import { inMarket } from "./market-commands";
 import { championRoster, projectFacts } from "./projections";
 import {
 	careerContent,
@@ -26,6 +28,7 @@ import {
 	saveCareer,
 } from "./saved-career";
 import { staffPerson } from "./staff.fixtures";
+import { type offerStaffFrom, sackFrom } from "./staff-market";
 
 // Careers whose clubs have staff to hire (plan 29, hiring; #1941): the league
 // of four of the market's tests. `kit` and `lou` have no club, and
@@ -68,6 +71,11 @@ export interface StaffGame extends MarketGame {
 	readonly told: Fact[];
 }
 
+export const staffMarketContent = (): SeasonContent => {
+	const content = marketContent()();
+	return { ...content, match: { ...content.match, staff: [...STAFF] } };
+};
+
 export function staffMarket({
 	team = "forge",
 	seed = 7,
@@ -75,12 +83,7 @@ export function staffMarket({
 	team?: string;
 	seed?: number;
 } = {}): StaffGame {
-	const core = careerCore({
-		fictional: () => {
-			const content = marketContent()();
-			return { ...content, match: { ...content.match, staff: [...STAFF] } };
-		},
-	});
+	const core = careerCore({ fictional: staffMarketContent });
 	const told: Fact[] = [];
 	const game: StaffGame = {
 		...core,
@@ -105,8 +108,33 @@ export function staffMarket({
 	};
 	game.send("career.create", { team, content: "fictional", seed });
 	for (const staff of ["kit", "lou"])
-		game.move({ type: "contract.released", staff, team: "sunspoke" });
+		asClub(game, sackFrom, { team: "sunspoke", staff });
 	return game;
+}
+
+/** Another club of the core offers or sacks, as its AI will (#1765). */
+export function asClub(
+	game: StaffGame,
+	run: typeof offerStaffFrom | typeof sackFrom,
+	payload: object,
+): Fact[] {
+	const session = game.session();
+	const done = inMarket(run as typeof sackFrom)(
+		session.state,
+		payload as Parameters<typeof sackFrom>[1],
+	);
+	if (!done.ok) throw new Error(JSON.stringify(done.error));
+	const facts = done.facts.map((fact, i) => ({
+		...fact,
+		position: session.position + i,
+	}));
+	game.told.push(...facts);
+	game.restore({
+		...session,
+		position: session.position + facts.length,
+		state: done.state,
+	});
+	return facts;
 }
 
 export const staffIn = (game: MarketGame, id: string) => {

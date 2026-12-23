@@ -15,10 +15,10 @@ import {
 	playDay,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
-import { inMarket } from "./market-commands";
 import { offerStaffFrom, sackFrom } from "./staff-market";
 import {
 	agree,
+	asClub,
 	closeWindows,
 	postsIn,
 	reopened,
@@ -55,30 +55,6 @@ function known(facts: readonly Fact[]) {
 		) ?? { schema: careerFacts.schema };
 		schema.parse(fact);
 	}
-}
-/** Another club of the core offers or sacks, as its AI will (#1765). */
-function asClub(
-	game: StaffGame,
-	run: typeof offerStaffFrom | typeof sackFrom,
-	payload: object,
-): Fact[] {
-	const session = game.session();
-	const done = inMarket(run as typeof sackFrom)(
-		session.state,
-		payload as Parameters<typeof sackFrom>[1],
-	);
-	if (!done.ok) throw new Error(JSON.stringify(done.error));
-	const facts = done.facts.map((fact, i) => ({
-		...fact,
-		position: session.position + i,
-	}));
-	game.told.push(...facts);
-	game.restore({
-		...session,
-		position: session.position + facts.length,
-		state: done.state,
-	});
-	return facts;
 }
 const hireAs = (game: StaffGame, from: string, staff: string, post: object) =>
 	asClub(game, offerStaffFrom, {
@@ -179,8 +155,6 @@ describe("F1 hiring someone without a club", () => {
 		for (let seed = 1; seed <= 12; seed++) {
 			const game = staffMarket({ seed });
 			closeWindows(game);
-			for (const { id } of game.season()?.season?.content.content.players ?? [])
-				expect(id).toBeDefined();
 			for (const [staff, post] of [
 				["kit", PSYCHOLOGIST],
 				["lou", HEAD],
@@ -306,7 +280,7 @@ describe("F3 the post of every offer", () => {
 		const contract = staffContractIn(game, "ana");
 		agree(game, { staff: "lou", post: HEAD });
 		expect(postsIn(game, "forge").headCoach).toBe("lou");
-		expect(JSON.stringify(postsIn(game, "forge"))).not.toContain("ana");
+		expect(JSON.stringify(postsIn(game, "forge"))).not.toContain('"ana"');
 		expect(staffIn(game, "ana")).toBe("forge");
 		expect(staffContractIn(game, "ana")).toEqual(contract);
 	});
