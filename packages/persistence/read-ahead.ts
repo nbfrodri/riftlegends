@@ -9,7 +9,8 @@ const CHUNK = 256 * 1024;
  * What fails here says nothing: SQLite reads the file next and tells why.
  *
  * Closing a file drops the locks this process holds on it, those of SQLite
- * too: call it only on a career no connection of this process has open.
+ * too: call it only on a career no connection of this process has open, those of
+ * the snapshot workers included (`isBeingRead`).
  */
 export function readAhead(path: string) {
 	let total = 0;

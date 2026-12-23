@@ -98,6 +98,7 @@ export interface CareerStore {
 	/**
 	 * Keeps the closed seasons of the last `load` as checked, once the host has
 	 * accepted all their rows: the next load tells them if they are the same.
+	 * It is best effort: what fails here only makes the next load check again.
 	 */
 	rememberChecked(): void;
 	/** Movements across all seasons, in fact order. */
@@ -335,7 +336,7 @@ function* seriesRows(db: DatabaseSync, closed: ReadonlySet<number>) {
 
 const load = (
 	db: DatabaseSync,
-): LoadedCareer & { readonly unchecked: ReadonlyMap<number, string> } => {
+): LoadedCareer & { readonly closed: ReadonlyMap<number, string> } => {
 	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
 	const content = z
 		.string()
@@ -382,9 +383,7 @@ const load = (
 		state: state.state,
 		series,
 		checkedSeasons,
-		unchecked: new Map(
-			[...closed].filter(([year]) => !checkedSeasons.has(year)),
-		),
+		closed,
 		firstSeason: firstSeason(db),
 		last: {
 			expectedPosition: state.last_expected,
@@ -440,17 +439,23 @@ const readSaved = <T>(read: () => T): T => {
 };
 
 export const storeOf = (db: DatabaseSync): CareerStore => {
-	let unchecked: ReadonlyMap<number, string> = new Map();
+	/** The closed seasons of the last load, if any is still to remember. */
+	let toRemember: ReadonlyMap<number, string> = new Map();
 	return {
 		load: () => {
-			const { unchecked: read, ...loaded } = readSaved(() => load(db));
-			unchecked = read;
+			const { closed, ...loaded } = readSaved(() => load(db));
+			const known = closed.size === loaded.checkedSeasons.size;
+			toRemember = known ? new Map() : closed;
 			return loaded;
 		},
 		rememberChecked: () => {
-			if (!unchecked.size) return;
-			transaction(db, () => writeChecked(db, unchecked));
-			unchecked = new Map();
+			if (!toRemember.size) return;
+			try {
+				transaction(db, () => writeChecked(db, toRemember));
+			} catch (error) {
+				console.error("Could not remember the checked seasons", error);
+			}
+			toRemember = new Map();
 		},
 		moves: () => readSaved(() => readMoves(db)),
 		save: (record) => {

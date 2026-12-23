@@ -223,7 +223,8 @@ export const closedSeasonOf = (row: string) => {
 
 /**
  * Version of what `checkSavedCareer` asks of a closed season's row. Raising it
- * makes every career check its closed seasons again: do it whenever
+ * makes every career check its closed seasons again, as a new schema or
+ * `SIM_VERSION` already does: do it whenever
  * `savedSeriesRecord` or the reading of these rows changes (#1966).
  */
 export const CLOSED_SEASON_CHECK = 1;
