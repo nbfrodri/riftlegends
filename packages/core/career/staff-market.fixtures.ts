@@ -1,5 +1,8 @@
 import {
+	careerFacts,
 	checkSavedCareer,
+	financeFacts,
+	marketFacts,
 	STAFF_ATTRIBUTES,
 	type StaffContract,
 	type StaffMember,
@@ -50,7 +53,7 @@ const person = (
 const HEAD = { role: "headCoach" } as const;
 const ASSISTANT = { role: "assistantCoach" } as const;
 const ANALYST = { role: "analyst" } as const;
-const STAFF = [
+export const STAFF = [
 	person("ana", "forge", HEAD, 72),
 	person("bo", "forge", ASSISTANT, 68),
 	person("cy", "forge", ANALYST, 66),
@@ -66,6 +69,18 @@ const STAFF = [
 
 export const PEOPLE = STAFF.map(({ id }) => id as string);
 export const CLUBS = ["forge", "shoal", "breakwater", "sunspoke"];
+
+/** The market's facts are ones the catalogues accept. */
+export function known(facts: readonly Fact[]) {
+	for (const fact of facts) {
+		const [schema] = [
+			[/^market\.|^contract\./, marketFacts.schema] as const,
+			[/^finance\./, financeFacts.schema] as const,
+			[/^staff\.|^career\./, careerFacts.schema] as const,
+		].flatMap(([type, own]) => (type.test(fact.type) ? [own] : []));
+		schema?.parse(fact);
+	}
+}
 
 /** The career and every fact it has told, as its file would keep them. */
 export interface StaffGame extends MarketGame {

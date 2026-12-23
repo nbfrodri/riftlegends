@@ -135,6 +135,7 @@ const slow: Record<string, string[]> = {
 		// markets with their days (#1617).
 		"packages/core/career/market-calendar.test.ts",
 		"packages/core/career/market-invariants.test.ts",
+		"packages/core/career/market-saves.test.ts",
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/staff-invariants.test.ts",
