@@ -78,7 +78,7 @@ describe("the limits", () => {
 
 	it("count what an offer without an answer holds", () => {
 		const before = clubOverview(game).limits;
-		const salary = 1_000_000;
+		const salary = 500_000;
 		game.send("market.offer", {
 			player: "shoal-sub",
 			fee: 0,

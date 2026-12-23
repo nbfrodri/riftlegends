@@ -1,4 +1,12 @@
-import { type CareerFinances, contentDatabase } from "@rift-legends/contracts";
+import {
+	type CareerFinances,
+	contentDatabase,
+	marketNegotiations,
+	marketOverview,
+	marketPlayers,
+	marketQuote,
+	marketStaff,
+} from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import {
 	answersIn,
@@ -31,6 +39,22 @@ const wagesOf = (game: Client) =>
 	(game.query("career.finances", {}) as unknown as CareerFinances).wages.parts
 		.players;
 
+/** What the market's screens read (#1881), as the host answers it. */
+const views = (game: Client) => ({
+	overview: marketOverview.parse(game.query("market.overview", {})),
+	players: marketPlayers.parse(game.query("market.players", {})),
+	staff: marketStaff.parse(game.query("market.staff", {})),
+	quote: marketQuote.parse(
+		game.query("market.quote", {
+			player: SUB,
+			fee: 300_000,
+			salary: 30_000,
+			years: 1,
+		}),
+	),
+	negotiations: marketNegotiations.parse(game.query("market.negotiations", {})),
+});
+
 function reopen(id: string) {
 	const core = host({ packaged: false });
 	const game = client(core);
@@ -46,12 +70,17 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 	const terms = { player: SUB, fee: 0, salary: 20_000, years: 2 };
 	const fee = answersIn(game.send("market.offer", terms)).at(-1)?.ask ?? 0;
 	expect(fee).toBeGreaterThan(0);
+	const before = views(game);
+	expect(before.negotiations).toMatchObject([
+		{ player: SUB, status: "your-turn", asks: { by: "club", amount: fee } },
+	]);
 	core.close();
 	expect(stateIn(id).negotiations).toMatchObject([
 		{ player: SUB, round: 1, status: "open", asks: { by: "club" } },
 	]);
 
 	const second = reopen(id);
+	expect(views(second.game)).toEqual(before);
 	const asked = answersIn(second.game.send("market.offer", { ...terms, fee }));
 	const salary = asked.at(-1)?.ask ?? 0;
 	const facts = second.game.send("market.offer", { ...terms, fee, salary });

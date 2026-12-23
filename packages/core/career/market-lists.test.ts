@@ -142,7 +142,7 @@ describe("market.staff (Q4)", () => {
 			const { value: exact } = staffMarketValue({
 				member,
 				position: null,
-				league: "league",
+				league: leagueOf(marketOf(staffed), "forge"),
 				titles: { league: 0, international: 0 },
 			});
 			expect(value.min).toBeLessThan(exact);

@@ -15,7 +15,11 @@ import {
 } from "./market.fixtures";
 import { offerFrom, playerIn, situationOf } from "./market-people";
 import { playMarket } from "./market-rounds";
-import { clubOverview, playersOf } from "./market-views.fixtures";
+import {
+	clubOverview,
+	negotiationsOf,
+	playersOf,
+} from "./market-views.fixtures";
 
 // The market between leagues (plan 17, W2 and W3; #1617), with the packaged
 // real content: the windows of its leagues close on different days, and some
@@ -135,22 +139,39 @@ describe("the market's views of the whole content (#1881)", () => {
 
 	it("Q3: counts the imports among the starters, not in the bench", () => {
 		const starters = () => clubOverview(game).imports.starters;
-		const before = starters();
-		const { id, role, team } = starterOf("LPL");
+		const { role } = starterOf("LPL");
+		const arrives = (sub: boolean) => {
+			const { id, team } =
+				players().find(
+					(player) =>
+						clubsOf("LPL").includes(player.team) &&
+						player.role === (sub ? player.role : role) &&
+						(player.sub ?? false) === sub,
+				) ?? {};
+			if (!id) throw new Error("nobody to sign");
+			const move = { type: "market.transferred", player: id, from: team };
+			game.move({ ...move, to: G2, fee: 0 });
+		};
+		expect(starters()).toBe(0);
+		arrives(true);
+		expect(starters()).toBe(0);
 		const holder = players().find(
 			(own) => own.team === G2 && own.role === role && !own.sub,
 		);
-		game.move({
-			type: "market.transferred",
-			player: id,
-			from: team,
-			to: G2,
-			fee: 0,
-		});
-		expect(starters()).toBe(before);
 		game.move({ type: "contract.released", player: holder?.id, team: G2 });
-		expect(starters()).toBe(before + 1);
+		arrives(false);
+		expect(starters()).toBe(1);
 		expect(clubOverview(game).imports.max).toBe(2);
+	});
+
+	it("shows an offer only while its window is the last to open", () => {
+		const offer = { ...terms(starterOf("LEC").id), salary: 70_000 };
+		game.send("market.offer", offer);
+		expect(negotiationsOf(game)).toHaveLength(1);
+		onDay(game, 62);
+		expect(negotiationsOf(game)).toHaveLength(1);
+		onDay(game, 63);
+		expect(negotiationsOf(game)).toEqual([]);
 	});
 
 	it("Q4: values everyone, free agents by the league they came from", () => {

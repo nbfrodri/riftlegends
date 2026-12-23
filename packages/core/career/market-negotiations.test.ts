@@ -9,7 +9,6 @@ import {
 	marketCareer,
 	marketOf,
 	offerBy,
-	onDay,
 	playDay,
 	sign,
 } from "./market.fixtures";
@@ -101,12 +100,15 @@ describe("an offer of the user's", () => {
 		]);
 	});
 
-	it("is gone with its window", () => {
+	it("cannot go on once the window closes, unless it is a renewal", () => {
 		game.send("market.offer", low);
+		const renewal = { player: "forge-mid", fee: 0, salary: 20_000, years: 3 };
+		game.send("market.offer", renewal);
 		closeWindows(game);
-		expect(negotiationsOf(game)).toHaveLength(1);
-		onDay(game, windowsOf(game)[1]?.openDay ?? 0);
-		expect(negotiationsOf(game)).toEqual([]);
+		expect(negotiationsOf(game)).toMatchObject([
+			{ player: SUB, status: "closed" },
+			{ player: "forge-mid", status: "your-turn" },
+		]);
 	});
 });
 
@@ -175,6 +177,7 @@ it("shows the staff with the post offered, and not whose slot it is", () => {
 	agree(staffed, { staff: "lou", post: { role: "headCoach" } });
 	expect(negotiationsOf(staffed)[1]).toMatchObject({
 		staff: "lou",
-		status: "waiting",
+		status: "agreed",
+		day: null,
 	});
 });

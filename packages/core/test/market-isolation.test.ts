@@ -21,12 +21,18 @@ test("the pattern sees static and dynamic imports of market", () => {
 	);
 });
 
-/** The career signs its contracts (#1613) and trades (#1617) with its rules. */
+/** The career signs its contracts (#1613), trades (#1617) and shows it (#1881). */
 const SIGNERS = [
 	"career/contracts.ts",
 	"career/market-answers.ts",
+	"career/market-appraisal.ts",
 	"career/market-calendar.ts",
+	"career/market-lists.test.ts",
+	"career/market-lists.ts",
+	"career/market-negotiations.ts",
+	"career/market-overview.ts",
 	"career/market-people.ts",
+	"career/market-quote.ts",
 	"career/market-rounds.ts",
 	"career/saved-career-real.test.ts",
 	"career/staff-market.ts",
