@@ -8,7 +8,7 @@ afterEach(cleanup);
 // #1831: the marks of no points of #1573 say what weighed on who died, not on
 // who won, so they have a line of their own and stay out of the shares.
 const play = (
-	kind: "gank" | "dive" | "fight" | "kill" | "baron" | "tower",
+	kind: "gank" | "dive" | "fight" | "kill" | "baron" | "tower" | "nexus",
 	marks: readonly string[],
 ) => ({
 	type: "match.event",
@@ -188,6 +188,58 @@ describe("the siege of a base with its defenders up (#1951)", () => {
 			cleanup();
 
 			await feed(play("tower", [mark]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+		},
+	);
+});
+
+// #1951: how a siege of the nexus went with its defenders up.
+describe("the siege of the nexus (#1951)", () => {
+	test.each([
+		[
+			"es-ES",
+			"tower",
+			"nexusSiege",
+			"Asediaron el nexo con los defensores vivos.",
+		],
+		[
+			"en-US",
+			"tower",
+			"nexusSiege",
+			"They sieged the nexus with its defenders alive.",
+		],
+		[
+			"es-ES",
+			"fight",
+			"baseFight",
+			"Los defensores salieron a parar el asedio de su nexo.",
+		],
+		[
+			"en-US",
+			"fight",
+			"baseFight",
+			"The defenders came out to stop the siege of their nexus.",
+		],
+		[
+			"es-ES",
+			"nexus",
+			"siegeThrough",
+			"Nadie pudo parar el asedio y siguieron hasta el nexo.",
+		],
+		[
+			"en-US",
+			"nexus",
+			"siegeThrough",
+			"Nobody could stop the siege and they went on to the nexus.",
+		],
+	] as const)(
+		"in %s a %s marked %s says so",
+		async (locale, kind, mark, text) => {
+			await feed(play(kind, []), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			cleanup();
+
+			await feed(play(kind, [mark]), locale);
 			expect(screen.getByText(text)).toBeTruthy();
 		},
 	);
