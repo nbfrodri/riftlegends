@@ -5,6 +5,7 @@ import {
 	encodeFact,
 	leagueFinances,
 	leagueRules,
+	MAX_CONTRACT_MONEY,
 	marketFacts,
 	playerContract,
 	staffContract,
@@ -25,17 +26,13 @@ describe("C1: annual contracts in whole dollars", () => {
 		expect(staffContract(2027).safeParse(player).success).toBe(false);
 	});
 
-	it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])(
-		"rejects %s dollars",
-		(amount) => {
-			for (const field of ["salary", "buyout"]) {
-				expect(
-					playerContract(2027).safeParse({ ...player, [field]: amount })
-						.success,
-				).toBe(false);
-			}
-		},
-	);
+	it.each([-1, 0.5, MAX_CONTRACT_MONEY + 1])("rejects %s dollars", (amount) => {
+		for (const field of ["salary", "buyout"]) {
+			expect(
+				playerContract(2027).safeParse({ ...player, [field]: amount }).success,
+			).toBe(false);
+		}
+	});
 
 	it("rejects expired, incomplete and ambiguous contracts", () => {
 		for (const change of [
