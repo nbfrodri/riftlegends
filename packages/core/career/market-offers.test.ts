@@ -358,6 +358,26 @@ describe("what never reaches anyone", () => {
 		).toMatchObject({ ok: true });
 	});
 
+	it("anything while a day is half played, also once the user's series ended", () => {
+		const game = marketCareer();
+		const { day } = game.query("season.overview", {});
+		const today = () => game.query("season.overview", {}).day === day;
+		const wrong = { ok: false, error: { code: "wrong-action" } };
+		// A renewal needs no window.
+		const renewal = { ...low, player: "forge-mid" };
+		let halves = 0;
+		while (today()) {
+			const pending = game.season()?.season?.pending;
+			if (pending) game.send("season.simulateSeries", { series: pending });
+			else game.send("season.playDay", { day: day as number, maxSeries: 1 });
+			if (!today()) break;
+			halves++;
+			expect(game.attempt("market.offer", renewal)).toMatchObject(wrong);
+		}
+		expect(halves).toBeGreaterThan(0);
+		expect(game.attempt("market.offer", renewal)).toMatchObject({ ok: true });
+	});
+
 	it("unknown players, and those another club keeps with no contract", () => {
 		const game = marketCareer();
 		sign(game, SUB, { untilSeason: 2025 });
