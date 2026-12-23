@@ -2469,9 +2469,13 @@ Paso E27 de la cadena, `SIM_VERSION` 75, esquema v25 de las carreras guardadas. 
 | Objetivo | 61,9 M ± 1,6 | 6,2 | 49,5 M |
 | Asedio y estructuras | 49,3 M ± 0,8 | 4,9 | 39,4 M |
 
+En un dive, quién ataca se sortea con el peso de la pelea; su duelo, con el de la línea.
+
 **La persecución.** Desde el 14:00, un equipo con dos o más vivos de ventaja va a por los que quedan. Suma a la probabilidad de cazada de ese minuto (20 % con planes neutros) 17 puntos con dos vivos más, 47 con tres o más y 31 si al rival le queda uno o ninguno. Es otro umbral para la misma tirada, así que no mueve ningún otro sorteo (`chaseOf`, en `contests/hunt.ts`).
 
-**Dónde se ve.** La cazada de quien iba con más vivos lleva la causa `chase`, sin puntos, y su línea en el registro: «Fueron a por los que quedaban: iban con más vivos». El tooltip de una pelea, un asedio, una estructura o un objetivo con el oro entre sus causas dice que el oro pesa mucho más ahí.
+**Límite conocido de la persecución.** La probabilidad cuenta como caído a quien sigue metido en la disputa anterior, aunque esté en pie. Pasa en un 9 % de los minutos con persecución (106 de 1.118 en 500 partidas del pool real), y ahí sube sin que haya dos vivos más. Contarlos cambia los resultados, así que va en #1983, que rehace la cazada y recalibra. La línea del registro sí mira quién está en pie.
+
+**Dónde se ve.** Si el equipo que caza tiene en pie al menos dos jugadores más que el rival, la cazada lleva la causa `chase`, sin puntos, y su línea en el registro: «Fueron a por los que quedaban: iban con más vivos». El tooltip de una pelea, un asedio, una estructura o un objetivo con el oro entre sus causas dice que el oro pesa mucho más ahí.
 
 **Antes y después** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E26). En negrita, lo que está fuera:
 
@@ -2536,12 +2540,18 @@ Entre 4 y 7, el hueco con el pro baja de 7 pp a unos 2. El peso de quien remata 
 
 **La persecución suma cazadas y peleas del pro.** Los pros con dos vivos más logran 0,28 cazadas y 0,24 peleas de dos o más bajas por minuto (0,44 y 0,33 con tres o más). La simulación lo da casi todo como cazadas (0,43 y 0,76), así que el total cuadra y el reparto no.
 
-**`POWER` y `blueSide`, reajustados.** Los dos equilibran la partida (K15 y K5) y se ajustaron con el oro antiguo. Con el nuevo, la ventaja de una composición temprana ya no se perdía y K15 daba 67,0, 66,5 y 79,8 %. El lado azul también llegaba más lejos (K5, hasta 55,1 %). Las reglas del ajuste se fijaron antes de medir. Se ajustó en semillas desde la 12.000 y se juzgó una vez en los bloques 0, 4.000 y 8.000:
+**`POWER` y `blueSide`, reajustados.** Los dos equilibran la partida (K15 y K5) y se ajustaron con el oro antiguo. Con el nuevo, la ventaja de una composición temprana ya no se perdía y K15 daba 67,0, 66,5 y 79,8 %. El lado azul también llegaba más lejos (K5, hasta 55,1 %). El orden fue este:
 
-- **`POWER`:** `early` 20 y 20, `mid` 25, `late` 50. Múltiplos de 5, con los tres cruces a menos de 2 puntos del 50 %. Entre los que cumplen, el que da menos puntos tempranos.
+1. Se midió una primera opción en los bloques 0, 4.000 y 8.000: `early` 35 y 20, `mid` 30, `late` 55 y `blueSide` 40.000.
+2. Se hizo una primera pasada en semillas desde la 12.000, y con ella a la vista se escribió la regla de abajo.
+3. Se eligió en las semillas del ajuste (12.000, 16.000 y 20.000) y se midió en los bloques. Los bloques ya se habían visto con la primera opción, así que no son una muestra sin estrenar.
+
+- **`POWER`:** `early` 20 y 20, `mid` 25, `late` 50. La regla: múltiplos de 5, los tres cruces a menos de 2 puntos del 50 %, 2,5 min o más entre las victorias tempranas y las tardías y un desgaste de 5,5 pp o más. Entre los que cumplen, el que da menos puntos tempranos.
+  - Se probó `early` de 20 a 40, así que 20 y 20 es el borde de lo probado. Por debajo también hay valores que cumplen: 15 y 20, 20 y 40 dan 50,3, 49,0 y 51,3 %, 2,63 min y 7,2 pp en las semillas desde la 12.000.
+  - Lo elegido cumple en la media de las tres tandas del ajuste, no en cada una: se quedan cortos los minutos en la 16.000 (2,06), y el desgaste (4,9) y el cruce entre media y tardía (46,7) en la 20.000.
 - **`blueSide`:** de 80.000 a 30.000. La regla: el mayor múltiplo de 10.000 que deja el pool más alto en 53,2 % o menos, un error típico por debajo del máximo de K5. Con 40.000 el control sale en 53,21 en las 12.000 partidas del ajuste, así que tocaban 30.000. Por error se tomó 40.000, y se corrigió después de ver los bloques: con 40.000, K5 se pasaba en el bloque 0 (54,1 y 54,2 %). No se movió nada más y los bloques se repitieron una vez.
 
-| K15 (1.000 partidas por lado) | Límite | Bloques 0, 4.000 y 8.000 | Ajuste: 12.000, 16.000 y 20.000 |
+| K15 (1.000 partidas por lado) | Límite del test | Bloques 0, 4.000 y 8.000 | Ajuste: 12.000, 16.000 y 20.000 |
 | --- | --- | --- | --- |
 | Temprana contra media (%) | 45 a 55 | 49,5, 49,8 y 50,4 | 49,1, 50,3 y 49,2 |
 | Media contra tardía (%) | 45 a 55 | 48,8, 48,5 y 48,0 | 48,3, 50,2 y 46,7 |
@@ -2568,7 +2578,7 @@ No contradicen el ajuste: contradicen lo de antes. A un campeón tardío le sigu
 
 **La cazada mata a uno solo.** Hay las mismas cazadas por partida que en el pro (0,27 con dos vivos más y 0,13 con tres o más) y llegan igual de tarde tras la última baja (27 s frente a 25). No son bajas de la pelea mal apuntadas. La diferencia es el tamaño: los pros matan a dos o más en el 46 y el 43 % de ellas, y la simulación en el 17 y el 7 %. Un prototipo con segunda baja, medido antes de reajustar `POWER`, sube las partidas con ace del pool real de 58 a 64 % (pro 65) y las de los otros tres a unos 58 %, dentro de K26. A cambio, K73 del support melee baja de 1,29 a 1,27 y las muertes sueltas desde el 14:00 de K63 se quedan en el borde. No entra en este paso.
 
-**Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,2 pp en los 4.000 pares del test y +4,5 en 12.000; antes, 0,5 y 0,8). El tope baja de 11 a 8. Ningún límite ni muestra cambia. Quedan fuera cuatro medidas del pool real, y pasan a fallo esperado (decisión del usuario del 23-12):
+**Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,2 pp en los 4.000 pares del test y +4,5 en 12.000; antes, 0,5 y 0,8). El tope baja de 11 a 8. Ningún límite cambia. Quedan fuera cuatro medidas del pool real, y pasan a fallo esperado (decisión del usuario del 23-12):
 
 | Test | Bloques 0, 4.000 y 8.000 | Límite | Hasta |
 | --- | --- | --- | --- |
@@ -2577,7 +2587,7 @@ No contradicen el ajuste: contradicen lo de antes. A un campeón tardío le sigu
 | K73 muertes en pelea del support melee | **1,31**, 1,32 y 1,36 | 1,32 | #1869 |
 | K73 muertes en ganks de los laners móviles | **0,94**, 0,90 y **0,96** | 0,93 | #1869 |
 
-**Falla y espera decisión: K47**, mediana del daño por minuto del top con campeones reales: 5,02 % por debajo del pro en las 1.000 partidas del test (máximo 5). En los tres bloques de 4.000 cumple (4,4, 3,2 y 4,1 %).
+**K47 se lee en más partidas.** La mediana del daño por minuto del top con campeones reales sale un 5,02 % por debajo del pro en 1.000 partidas (máximo 5). El test pasa a leerla en las 4.000 que ese pool ya juega, con el mismo límite (decisión del usuario del 23-12): 4,4, 3,2 y 4,1 % en los tres bloques.
 
 K26, partidas con ace, sigue de fallo esperado en los tres pools sin jugadores reales, ahora hasta #1983 (la segunda baja de la cazada). Fuera de la muestra de los tests, K43 de las larvas queda por debajo de su mínimo en el pool real, y en el bloque 8.000 también se salen otras dos filas de K73 de los laners móviles (dives, 0,95; bajo su torre sin gank, 0,94).
 

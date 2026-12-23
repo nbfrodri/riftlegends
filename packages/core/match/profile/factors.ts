@@ -21,9 +21,10 @@ export type Factors = Readonly<Record<string, Fixed>>;
 /**
  * Points a champion adds in each phase by when it peaks. Calibrated with K15
  * (plan 08, #354 and #1926): five of a peak against five of another win 45 to
- * 55 %, and the early wins are shorter. Among the sets that do, the one with
- * the lowest early points: in the pros an early champion brings some gold and
- * no wins. A late point weighs more, since it decides the game.
+ * 55 %, and the early wins are shorter. The lowest early points of the grid
+ * tried (20 to 40), since in the pros an early champion brings some gold and
+ * no wins; lower ones, not in the grid, also comply. A late point weighs more,
+ * since it decides the game.
  */
 const POWER = {
 	early: { early: 20, mid: 20, late: 0 },
