@@ -2568,7 +2568,7 @@ No contradicen el ajuste: contradicen lo de antes. A un campeón tardío le sigu
 
 **La cazada mata a uno solo.** Hay las mismas cazadas por partida que en el pro (0,27 con dos vivos más y 0,13 con tres o más) y llegan igual de tarde tras la última baja (27 s frente a 25). No son bajas de la pelea mal apuntadas. La diferencia es el tamaño: los pros matan a dos o más en el 46 y el 43 % de ellas, y la simulación en el 17 y el 7 %. Un prototipo con segunda baja, medido antes de reajustar `POWER`, sube las partidas con ace del pool real de 58 a 64 % (pro 65) y las de los otros tres a unos 58 %, dentro de K26. A cambio, K73 del support melee baja de 1,29 a 1,27 y las muertes sueltas desde el 14:00 de K63 se quedan en el borde. No entra en este paso.
 
-**Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,5 pp en 12.000 pares; antes 0,7, medido en E23). El tope baja de 11 a 8. Ningún límite ni muestra cambia. Quedan fuera cuatro medidas del pool real, y pasan a fallo esperado (decisión del usuario del 23-12):
+**Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,2 pp en los 4.000 pares del test y +4,5 en 12.000; antes, 0,5 y 0,8). El tope baja de 11 a 8. Ningún límite ni muestra cambia. Quedan fuera cuatro medidas del pool real, y pasan a fallo esperado (decisión del usuario del 23-12):
 
 | Test | Bloques 0, 4.000 y 8.000 | Límite | Hasta |
 | --- | --- | --- | --- |
@@ -2576,6 +2576,8 @@ No contradicen el ajuste: contradicen lo de antes. A un campeón tardío le sigu
 | K35 partidas con 2 o más barones (%) | **30,8**, **30,8** y **30,6** | 31,1 | #1982 |
 | K73 muertes en pelea del support melee | **1,31**, 1,32 y 1,36 | 1,32 | #1869 |
 | K73 muertes en ganks de los laners móviles | **0,94**, 0,90 y **0,96** | 0,93 | #1869 |
+
+**Falla y espera decisión: K47**, mediana del daño por minuto del top con campeones reales: 5,02 % por debajo del pro en las 1.000 partidas del test (máximo 5). En los tres bloques de 4.000 cumple (4,4, 3,2 y 4,1 %).
 
 K26, partidas con ace, sigue de fallo esperado en los tres pools sin jugadores reales, ahora hasta #1983 (la segunda baja de la cazada). Fuera de la muestra de los tests, K43 de las larvas queda por debajo de su mínimo en el pool real, y en el bloque 8.000 también se salen otras dos filas de K73 de los laners móviles (dives, 0,95; bajo su torre sin gank, 0,94).
 

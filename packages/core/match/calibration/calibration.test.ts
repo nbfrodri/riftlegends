@@ -292,8 +292,8 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// 4.5 pp on 12,000 pairs since the gold weighs by contest (#1926); 0.77
-	// before it (#1916).
+	// 4.15 pp on these 4,000 pairs and 4.5 on 12,000 since the gold weighs by
+	// contest (#1926); 0.48 and 0.77 before it (#1916).
 	it("K31 · his team wins at least 1 pp more (estimated, 4,000 pairs)", () => {
 		const { gain } = wins();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
