@@ -163,7 +163,7 @@ export function RoleGroup({
 					onClick={() =>
 						unusable || onChange({ secondaryRoles: !secondaryRoles })
 					}
-					className={`${toggleClass} self-start aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:border-line`}
+					className={`${toggleClass} cursor-pointer self-start aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:border-line`}
 				>
 					{t("market.filters.secondaryRoles")}
 				</button>
