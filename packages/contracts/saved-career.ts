@@ -235,6 +235,33 @@ function closedSeasons(
 }
 
 /**
+ * Whether the state and the content copy agree on the people of the clubs: in
+ * a season, every club's player has the attributes his contract is valued
+ * from, and the saved contracts, if any, are of people of the copy.
+ */
+function agreeOnPeople(
+	{ season: { season }, contracts }: SavedCareerState,
+	{ content, match }: ContentCopy,
+): boolean {
+	const attributes = new Set(match.players.map(({ id }) => id));
+	const clubs = season?.graph.teams;
+	const valued = content.players.every(
+		({ id, team }) => !clubs?.has(team) || attributes.has(id),
+	);
+	if (!valued || !contracts) return valued;
+	const players = new Set(content.players.map(({ id }) => id));
+	const staff = new Set(match.staff?.map(({ id }) => id));
+	return (
+		(contracts.length > 0 || !season) &&
+		contracts.every((contract) =>
+			"player" in contract
+				? players.has(contract.player)
+				: staff.has(contract.staff),
+		)
+	);
+}
+
+/**
  * The career if its state, content and records are what this build writes, every
  * series the season names has its own record and every open offer is of one of
  * its teams; otherwise nothing. The rows of
@@ -251,7 +278,7 @@ export function checkSavedCareer({
 	firstSeason,
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isSavedCareerState(state)) return undefined;
-	if (!isContent(content)) return undefined;
+	if (!isContent(content) || !agreeOnPeople(state, content)) return undefined;
 	const year = state.season.season?.year;
 	const teams = state.season.season?.graph.teams;
 	if (!state.offers.every(({ team }) => teams?.has(team))) return undefined;

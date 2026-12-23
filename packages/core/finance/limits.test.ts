@@ -404,7 +404,9 @@ it("rejects amounts beyond exact integers", () => {
 		],
 	});
 	expect(() => limitsLeft(swing)).toThrow(RangeError);
-	const indebted = club({ contracts: [contract("mid", amount)], wageCap: 0 });
+	// No contract can be this big: the sums do not rely on it.
+	const huge = { ...contract("mid", 0), salary: amount };
+	const indebted = club({ contracts: [huge], wageCap: 0 });
 	expect(() => settleOffer(indebted, sign(20))).toThrow(RangeError);
 });
 
