@@ -475,7 +475,7 @@ it("gives the same facts and state after closing and opening the career", () => 
 	};
 	const live = play();
 	const setup = { ...noPackagedContent, userAnswersPlayers: true };
-	game.restore({ ...session, state: reread(session.state, [], setup) });
+	game.restore({ ...session, state: { ...reread(session.state), setup } });
 	expect(play()).toEqual(live);
 });
 

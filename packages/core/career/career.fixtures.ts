@@ -252,18 +252,14 @@ export const noPackagedContent: CareerSetup = {
 
 /** Reads back a saved career, which the host's check must accept (#966), with
  * the `facts` its AI boards are rebuilt from. */
-export const reread = (
-	state: CareerState,
-	facts: readonly Fact[] = [],
-	setup = noPackagedContent,
-) => {
+export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
 		parseCareer({ content, ...saveCareer(state) }),
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(setup, checked, facts, [], moneyOf(facts));
+	return readCareer(noPackagedContent, checked, facts, [], moneyOf(facts));
 };
 
 /** Every attribute of `player` at `value`. */
@@ -290,15 +286,10 @@ export const forgeAt =
 			content: packagedDraftContent,
 			match: {
 				...match,
-				players: match.players.map((player) =>
-					forgeOf(player.id)
-						? forge === undefined
-							? player
-							: flat(player, forge)
-						: rivals === undefined
-							? player
-							: flat(player, rivals),
-				),
+				players: match.players.map((player) => {
+					const level = forgeOf(player.id) ? forge : rivals;
+					return level === undefined ? player : flat(player, level);
+				}),
 			},
 			version: CONTENT_VERSION,
 		};
