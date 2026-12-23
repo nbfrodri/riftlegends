@@ -4,7 +4,7 @@ import { unspentOf } from "../finance/season-finances";
 import { min } from "../math/int";
 import type { Fact } from "./career.fixtures";
 import { answersIn, careerOf, change, limitsOf } from "./market.fixtures";
-import { offerStaffFrom, sackFrom } from "./staff-market";
+import { offerStaffFrom } from "./staff-market";
 import {
 	asClub,
 	CLUBS,
@@ -18,6 +18,7 @@ import {
 	staffMarket,
 	titleCoach,
 } from "./staff-market.fixtures";
+import { sackFrom } from "./staff-release";
 
 // Whatever anyone sends to the staff's market (plan 29, hiring, Q3, L1 and E6;
 // #1941), everybody has one club, one contract and one post at most, no money

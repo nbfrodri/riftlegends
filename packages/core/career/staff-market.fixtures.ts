@@ -28,7 +28,8 @@ import {
 	saveCareer,
 } from "./saved-career";
 import { staffPerson } from "./staff.fixtures";
-import { type offerStaffFrom, sackFrom } from "./staff-market";
+import type { offerStaffFrom } from "./staff-market";
+import { sackFrom } from "./staff-release";
 
 // Careers whose clubs have staff to hire (plan 29, hiring; #1941): the league
 // of four of the market's tests. `kit` and `lou` have no club, and

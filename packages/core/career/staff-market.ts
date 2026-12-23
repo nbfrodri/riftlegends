@@ -3,7 +3,6 @@ import type {
 	StaffId,
 	StaffPost,
 } from "@rift-legends/contracts";
-import { releaseContract } from "../finance/limits";
 import { bestOffer } from "../market/decision";
 import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
@@ -15,29 +14,21 @@ import {
 	keepNegotiation,
 	limitRefusal,
 	type Rejected,
-	refusedBy,
 } from "./market-answers";
-import { awaitsAnswer, clubFinances } from "./market-budget";
+import { awaitsAnswer } from "./market-budget";
 import { canTrade, isWindowOpen } from "./market-calendar";
 import { answerAll } from "./market-choice";
 import {
-	expireOffers,
 	type MarketStep,
 	paidFacts,
 	personOf,
 	type StaffNegotiation,
 	settleDeal,
 	signedTerms,
-	withMarketFacts,
 } from "./market-deals";
 import { leagueOf, type MarketState, prospects } from "./market-people";
-import {
-	isUsers,
-	type MarketOutcome,
-	madeFact,
-	nextRound,
-} from "./negotiation";
-import { coverHeadCoach, keepPosts, placeHired, teamPositions } from "./staff";
+import { type MarketOutcome, madeFact, nextRound } from "./negotiation";
+import { keepPosts, placeHired, teamPositions } from "./staff";
 import {
 	ownPost,
 	playsUnderContract,
@@ -48,10 +39,11 @@ import {
 	staffIn,
 	weigh,
 } from "./staff-people";
+import { afterLeaving, beforeLeaving, leftSquad } from "./staff-release";
 
-// How a club hires, renews and sacks its staff (plan 29, hiring, F1 to F7, E1
-// and E2; #1941), with the offers, limits and contracts of the players. The
-// rules are the same for the user's club and the AI's.
+// How a club hires and renews its staff (plan 29, hiring, F1 to F7; #1941),
+// with the offers, limits and contracts of the players. The rules are the same
+// for the user's club and the AI's.
 
 /** What a club offers a member of the staff; the fee is never a choice. */
 export interface StaffProposal {
@@ -61,27 +53,6 @@ export interface StaffProposal {
 	readonly post?: StaffPost;
 	readonly salary: number;
 	readonly years: number;
-}
-
-/** One person has one job: hired or sacked as staff, they leave the squad. */
-const leftSquad = (id: StaffId, team: string | null) =>
-	team === null ? [] : [{ type: "contract.released", player: id, team }];
-
-/** The user's club keeps its posts as they are when someone leaves it (E2). */
-const beforeLeaving = (state: MarketState, team: string | null): MarketState =>
-	team !== null && isUsers(state.career, team)
-		? { ...state, career: keepPosts(state.career, team) }
-		: state;
-
-/** An AI club that lost its head coach has another at once (P8). */
-function afterLeaving(
-	{ career: before }: MarketState,
-	{ career, facts }: MarketStep,
-	team: string | null,
-): MarketStep {
-	if (team === null || isUsers(career, team)) return { career, facts };
-	const covered = coverHeadCoach(career, team, teamPositions(before, team));
-	return { career: covered.career, facts: [...facts, ...covered.facts] };
 }
 
 function closeStaffDeal(
@@ -274,50 +245,4 @@ export function chooseStaffClub(state: MarketState, id: StaffId): MarketStep {
 		decisions: weighed,
 		ask: (now, offer) => askStaff({ ...state, career: now }, member, offer),
 	});
-}
-
-/** Sacks someone for this season's wage, or for free without a contract (E1). */
-export function sackFrom(
-	start: MarketState,
-	{ team, staff }: { readonly team: string; readonly staff: StaffId },
-): MarketOutcome {
-	if (staffIn(start, staff)?.team !== team) return reject("wrong-action");
-	if (playsUnderContract(start, staff))
-		return reject("invalid-command", { path: "staff" });
-	const contract = staffContractOf(start, staff);
-	const owed =
-		contract && contract.untilSeason >= start.season.year ? contract : null;
-	const refusal =
-		owed &&
-		refusedBy(clubFinances(start, team), (club) => releaseContract(club, owed));
-	if (refusal) return refusal;
-	const state = beforeLeaving(start, team);
-	const facts: Emitted[] = [
-		{ type: "contract.released", staff, team },
-		...(owed
-			? [
-					{
-						type: "finance.moved",
-						team,
-						kind: "release",
-						amount: owed.salary,
-						staff,
-					},
-				]
-			: []),
-		...(squadOf(state, staff) === team ? leftSquad(staff, team) : []),
-	];
-	// What other clubs offered was for someone under contract.
-	const others = expireOffers(
-		withMarketFacts(state, facts),
-		(offer) => personOf(offer) === staff && offer.from !== team,
-	);
-	return {
-		ok: true,
-		...afterLeaving(
-			state,
-			{ career: others.career, facts: [...facts, ...others.facts] },
-			team,
-		),
-	};
 }

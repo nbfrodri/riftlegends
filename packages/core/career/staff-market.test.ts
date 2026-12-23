@@ -17,7 +17,7 @@ import {
 	spend,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
-import { offerStaffFrom, sackFrom } from "./staff-market";
+import { offerStaffFrom } from "./staff-market";
 import {
 	agree,
 	asClub,
@@ -34,6 +34,7 @@ import {
 	titleCoach,
 } from "./staff-market.fixtures";
 import { staffIn as staffPersonIn, weigh } from "./staff-people";
+import { sackFrom } from "./staff-release";
 
 // Plan 29, hiring, F1 to F7, E1, E2, E5 and M2 (#1941): the user hires, pays
 // buyouts, renews and sacks staff with the market of the players.

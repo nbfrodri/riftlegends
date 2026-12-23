@@ -231,7 +231,7 @@ Los contratos no necesitan otra migración: #1613 ya guarda los del staff en la 
 
 ### Hecho en #1941
 
-Los comandos y hechos del usuario. Las mismas funciones (`offerStaffFrom` y `sackFrom`, en `staff-market.ts`) sirven para cualquier club; que la IA las use es #1765.
+Los comandos y hechos del usuario. Las mismas funciones (`offerStaffFrom`, en `staff-market.ts`, y `sackFrom`, en `staff-release.ts`) sirven para cualquier club; que la IA las use es #1765.
 
 - **`staff.offer { staff, post, salary, years }`:** ficha, paga el buyout o renueva, según dónde esté la persona. No lleva importe: siempre se paga la cláusula justa. Para fichar hay que decir el puesto; al renovar no se dice, porque es el que ocupa. Sin cláusula en vigor, `wrong-action`.
 - **`staff.release { staff }`:** despide. Con el contrato ya acabado no cuesta nada.

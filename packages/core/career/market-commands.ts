@@ -9,7 +9,8 @@ import type { MarketState } from "./market-people";
 import { answerReceived } from "./market-received";
 import { playMarket } from "./market-rounds";
 import { type MarketOutcome, sendOffer } from "./negotiation";
-import { offerStaffFrom, sackFrom } from "./staff-market";
+import { offerStaffFrom } from "./staff-market";
+import { sackFrom } from "./staff-release";
 import { dayOf } from "./waiting";
 
 // The market's commands of the user (plan 17; #1617).
