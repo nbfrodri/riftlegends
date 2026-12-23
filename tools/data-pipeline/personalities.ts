@@ -14,8 +14,8 @@ import { compare } from "./queries.ts";
 
 /** Known years in a row at one club that make a player loyal; years without data are skipped. */
 const LOYAL_YEARS = 5;
-/** Changes of club that make a mercenary. */
-const MERCENARY_MOVES = 4;
+/** Changes of club that make a mercenary, minor leagues included (decision of 2026-12-23). */
+const MERCENARY_MOVES = 6;
 /** Years competing, all of them at home, that make a homebody. */
 const HOMEBODY_YEARS = 5;
 
