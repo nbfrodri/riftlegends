@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { openSession, type Session } from "@rift-legends/core";
@@ -166,5 +167,72 @@ describe("series rows of a closed season", () => {
 		persistCommand(store, toy.handle, session, add(session, 2), withSeries);
 		store.close();
 		expect(storedSeries().map(({ id }) => id)).toEqual(["day-1", "day-2"]);
+	});
+
+	describe("the closed seasons a check accepted (#1966)", () => {
+		const edit = (sql: string) => {
+			const db = new DatabaseSync(file());
+			db.exec(sql);
+			db.close();
+		};
+		/** The checked seasons a new load tells, accepting the career or not. */
+		const checkedSeasons = ({ accept = false } = {}) => {
+			const store = openCareer(file());
+			try {
+				const { checkedSeasons } = store.load();
+				if (accept) store.rememberChecked();
+				return [...checkedSeasons];
+			} finally {
+				store.close();
+			}
+		};
+
+		it("are told by the next load, once the check is remembered", () => {
+			closeSeason().close();
+			expect(checkedSeasons()).toEqual([]);
+			expect(checkedSeasons({ accept: true })).toEqual([]);
+			expect(checkedSeasons()).toEqual([2026]);
+		});
+
+		it.each([
+			[
+				"a changed record",
+				"UPDATE series SET record = '{\"day\":9}' WHERE id = '2026:day-1'",
+			],
+			["a lost row", "DELETE FROM series WHERE id = '2026:day-2'"],
+			["an added row", "INSERT INTO series VALUES ('2026:day-3', '{}')"],
+			[
+				"a renamed row",
+				"UPDATE series SET id = '2026:day-7' WHERE id = '2026:day-2'",
+			],
+			[
+				"another version of the check",
+				"UPDATE projections_checked SET version = version - 1",
+			],
+			[
+				"a digest that is not one",
+				"UPDATE projections_checked SET digest = 'x'",
+			],
+		])("are checked again after %s", (_case, sql) => {
+			closeSeason().close();
+			checkedSeasons({ accept: true });
+			edit(sql);
+			expect(checkedSeasons({ accept: true })).toEqual([]);
+			expect(checkedSeasons()).toEqual([2026]);
+		});
+
+		it("never include the season in play", () => {
+			start().store.close();
+			checkedSeasons({ accept: true });
+			expect(checkedSeasons()).toEqual([]);
+		});
+
+		it("are remembered once: another open writes nothing", () => {
+			closeSeason().close();
+			checkedSeasons({ accept: true });
+			const before = readFileSync(file());
+			checkedSeasons({ accept: true });
+			expect(readFileSync(file()).equals(before)).toBe(true);
+		});
 	});
 });

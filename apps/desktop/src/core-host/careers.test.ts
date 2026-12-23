@@ -254,6 +254,73 @@ describe("career.load through the library (L6)", () => {
 		expect(other.position()).toBe(0);
 	});
 
+	// #1966: a career opened again reads the closed seasons it already checked
+	// only to know that they are the same.
+	describe("the closed seasons of a career opened before", () => {
+		/** A career with a closed season, 2025, and how to change its file. */
+		const twoSeasons = () => {
+			const { core, game, id } = newCareer();
+			playFirstDay(game);
+			core.close();
+			const edit = (sql: string) => {
+				const db = new DatabaseSync(fileOf(id));
+				db.exec(sql);
+				db.close();
+			};
+			edit(`UPDATE facts SET fact = json_set(fact, '$.year', 2025)
+				WHERE type = 'season.created';
+				INSERT INTO series SELECT '2025:' || id, record FROM series`);
+			const db = new DatabaseSync(fileOf(id));
+			const closed = new Set<unknown>(
+				db
+					.prepare("SELECT record FROM series WHERE id GLOB '2025:*'")
+					.all()
+					.map(({ record }) => record),
+			);
+			db.close();
+			/** Loads it, and how many of its records it read, each of both seasons. */
+			const load = () => {
+				const parse = vi.spyOn(JSON, "parse");
+				const reopened = host({ packaged: false });
+				try {
+					const result = client(reopened).attempt("career.load", { id });
+					const read = parse.mock.calls.filter(([text]) => closed.has(text));
+					return { result, read: read.length };
+				} finally {
+					parse.mockRestore();
+					reopened.close();
+				}
+			};
+			return { edit, load };
+		};
+
+		it("are read once, not every time it opens", () => {
+			const { load } = twoSeasons();
+			const first = load();
+			const second = load();
+			expect(first.result).toMatchObject({ ok: true });
+			expect(second.result).toEqual(first.result);
+			expect(second.read).toBeGreaterThan(0);
+			expect(first.read).toBe(2 * second.read);
+		});
+
+		it.each([
+			[
+				"a record that is not one",
+				"UPDATE series SET record = '{}' WHERE id GLOB '2025:*'",
+			],
+			["no record left", "DELETE FROM series WHERE id GLOB '2025:*'"],
+		])("are damage as soon as they hold %s", (_case, sql) => {
+			const { edit, load } = twoSeasons();
+			expect(load().result).toMatchObject({ ok: true });
+			edit(sql);
+			expect(load().result).toMatchObject({
+				ok: false,
+				error: { code: "career-damaged" },
+			});
+		});
+	});
+
 	it("never runs the SQL a career file brings (X5)", () => {
 		const { core, id } = newCareer();
 		core.close();

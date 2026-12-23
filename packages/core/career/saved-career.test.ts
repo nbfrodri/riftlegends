@@ -453,4 +453,24 @@ describe("the closed seasons of a saved career (#1429, #1835)", () => {
 		expect(opens(undefined, 2)).toBe(false);
 		expect(opens(undefined, 0)).toBe(false);
 	});
+
+	it("takes the seasons already checked without reading their rows again", () => {
+		const reopened = (first: number, ...ago: number[]) =>
+			checkSavedCareer(
+				parseCareer({
+					content: careerContent(state),
+					state: saveCareer(state).state,
+					series: [
+						...saveCareer(state).series,
+						...ago.map((n) => ({ id: `${year - n}:${id}`, record: "{" })),
+					],
+					firstSeason: year - first,
+					checkedSeasons: new Set(ago.map((n) => year - n)),
+				}),
+			);
+		expect(reopened(2, 2, 1)?.records).toEqual(parsed.records);
+		// They still count as seasons: one of them lost is a damaged career.
+		expect(reopened(2, 1)).toBeUndefined();
+		expect(reopened(1, 1, 0)).toBeUndefined();
+	});
 });
