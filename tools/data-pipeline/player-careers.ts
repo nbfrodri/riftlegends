@@ -8,14 +8,8 @@ import {
 import type { CargoRow, Client } from "./client.ts";
 import { firstOfficialYear } from "./legend-queries.ts";
 import { historical } from "./legends.ts";
-import {
-	field,
-	groupBy,
-	hashLink,
-	idResolver,
-	person,
-} from "./normalization.ts";
-import { compare, provenanceOf } from "./queries.ts";
+import { field, groupBy, hashPlayer, idResolver } from "./normalization.ts";
+import { compare, provenanceOf, serializePlayers } from "./queries.ts";
 import { secondDivisions } from "./scope.ts";
 
 /**
@@ -61,17 +55,17 @@ export async function acquirePlayerClubs(
 		{
 			group_by: group,
 			join_on: "SP.OverviewPage=T.OverviewPage,SP.Link=PR.AllName",
-			cacheRow: (row) => ({
-				...hashLink(row),
-				Page: row.Page ? person(row.Page).id : null,
-			}),
+			cacheRow: hashPlayer,
 		},
 	);
 	return rows.map((row) => ({ ...row, Year: String(year) }));
 }
 
 /** The player of `ids` behind each row, by its link or by the page it leads to. */
-function playerResolver(rows: readonly CargoRow[], ids: Iterable<string>) {
+export function playerResolver(
+	rows: readonly CargoRow[],
+	ids: Iterable<string>,
+) {
 	const resolve = idResolver(ids);
 	// Null: two players of the content share the page, so it tells neither.
 	const ofPage = new Map<string, string | null>();
@@ -145,11 +139,6 @@ export async function playerCareers(
 	};
 }
 
-export function serializePlayerCareers(file: RealPlayerCareers) {
-	const rows = file.players.map((row) => `\t\t${JSON.stringify(row)}`);
-	return `{\n\t"provenance": ${JSON.stringify(file.provenance)},\n\t"season": ${file.season},\n\t"players": [\n${rows.join(",\n")}\n\t]\n}\n`;
-}
-
 /** Writes player-careers.json for the players of `outputDir`. */
 export async function writePlayerCareers(
 	client: Client,
@@ -163,7 +152,7 @@ export async function writePlayerCareers(
 	const file = await playerCareers(client, season, ids);
 	await writeFile(
 		join(outputDir, "player-careers.json"),
-		serializePlayerCareers(file),
+		serializePlayers(file),
 	);
 	return file.players.length;
 }

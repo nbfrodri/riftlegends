@@ -30,6 +30,16 @@ export function provenanceOf(answered: Client["queries"]) {
 	};
 }
 
+/** A generated file with a line for each player. */
+export function serializePlayers(file: {
+	provenance: unknown;
+	season: number;
+	players: readonly unknown[];
+}) {
+	const rows = file.players.map((row) => `\t\t${JSON.stringify(row)}`);
+	return `{\n\t"provenance": ${JSON.stringify(file.provenance)},\n\t"season": ${file.season},\n\t"players": [\n${rows.join(",\n")}\n\t]\n}\n`;
+}
+
 export function batches<T>(items: readonly T[], size: number): T[][] {
 	return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
 		items.slice(index * size, (index + 1) * size),
