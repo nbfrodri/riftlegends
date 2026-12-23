@@ -2533,7 +2533,7 @@ Entre 4 y 7, el hueco con el pro baja de 7 pp a unos 2. El peso de quien remata 
 **`POWER` y `blueSide`, reajustados.** Los dos equilibran la partida (K15 y K5) y se ajustaron con el oro antiguo. Con el nuevo, la ventaja de una composición temprana ya no se perdía y K15 daba 67,0, 66,5 y 79,8 %. El lado azul también llegaba más lejos (K5, hasta 55,1 %). Las reglas del ajuste se fijaron antes de medir. Se ajustó en semillas desde la 12.000 y se juzgó una vez en los bloques 0, 4.000 y 8.000:
 
 - **`POWER`:** `early` 20 y 20, `mid` 25, `late` 50. Múltiplos de 5, con los tres cruces a menos de 2 puntos del 50 %. Entre los que cumplen, el que da menos puntos tempranos.
-- **`blueSide`:** de 80.000 a 40.000. Es el mayor múltiplo de 10.000 que deja el pool más alto en 53,2 %, un error típico por debajo del máximo de K5. En las 12.000 partidas del ajuste, el control sale en 53,21.
+- **`blueSide`:** de 80.000 a 40.000. La regla pedía el mayor múltiplo de 10.000 que dejara el pool más alto en 53,2 % o menos, un error típico por debajo del máximo de K5. Con 40.000 el control sale en 53,21 en las 12.000 partidas del ajuste, así que, al pie de la letra, tocaban 30.000. **Pendiente de decisión:** con 40.000, K5 se pasa en el bloque 0 (54,1 y 54,2 %); con 30.000 cumple en los cuatro pools y los tres bloques (de 52,0 a 53,9 %), pero lo demás no se ha medido.
 
 | K15 (1.000 partidas por lado) | Límite | Bloques 0, 4.000 y 8.000 | Ajuste: 12.000, 16.000 y 20.000 |
 | --- | --- | --- | --- |
