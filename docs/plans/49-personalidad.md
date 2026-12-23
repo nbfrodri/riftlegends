@@ -112,7 +112,7 @@ Solo la personalidad del **jugador** (plan 17). Las de draft (coaches y equipos,
 | Plan | Mecanismo | Tamaño | Estado |
 | --- | --- | --- | --- |
 | [17](17-decisiones-de-jugadores.md) | Pesa seis factores al decidir ofertas, renovaciones y agencia libre; el Leal no presiona tras una oferta rechazada (N4) | Grande: decide quién ficha | Aprobado, sin código (#1614–#1616) |
-| [17](17-decisiones-de-jugadores.md), C3 | Estimada desde Leaguepedia: años en el club, cambios, regiones, clubes mejores | — | Aprobado (#1615) |
+| [17](17-decisiones-de-jugadores.md), C3 | Estimada desde Leaguepedia: años en el club, cambios, regiones, clubes mejores | — | Hecho (#1615) |
 | [19](19-scouting.md), S7 | Estimación («Probablemente X») sin conocimiento alto | — | Aprobado |
 | [21](21-moral-y-quimica.md), O4 | Multiplica los motivos de moral (ambicioso: derrotas; mercenario: contrato), sin cifras | Sin fijar | Aprobado (#1649) |
 | [21](21-moral-y-quimica.md), K1 | Suplente con moral baja y personalidad ambiciosa pide minutos; si no, conflicto | Pequeño | Aprobado (#1653) |
