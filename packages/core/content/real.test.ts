@@ -80,6 +80,14 @@ it("plan 17 C2: gives every real player a known personality", () => {
 	).toBe(true);
 });
 
+it("plan 17 C3: marks every real personality as an estimate", () => {
+	const { players } = real.draft;
+	const names = new Set(players.map((player) => player.personality));
+	expect(names.size).toBe(Object.keys(PLAYER_PERSONALITIES).length);
+	for (const { id, estimated } of players)
+		expect(estimated, id).toContain("personality");
+});
+
 it("plan 50 D4: brings the secondary positions of the real players", () => {
 	const { players } = real.draft;
 	expect(players.some(({ roles }) => roles)).toBe(true);
