@@ -108,6 +108,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-map-replay.test.ts",
 		"packages/core/competition/season-standings.test.ts",
 		"packages/core/competition/season-exhibition.test.ts",
+		// A real year without its games, played on from each open draw (#1927).
+		"packages/core/competition/season-kept-draw.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
 		"packages/core/competition/draw-view.test.ts",
 		"packages/core/career/saved-season.test.ts",
@@ -177,6 +179,8 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-reopen.test.ts",
 		// Two seasons of a career, played three times (#1429).
 		"apps/desktop/src/core-host/career-seasons.test.ts",
+		// Real careers opened with a draw made by another build (#1927).
+		"apps/desktop/src/core-host/career-kept-draw.test.ts",
 		// A career sacked in its second season, played on in SQLite (#1105).
 		"apps/desktop/src/core-host/career-sacked.test.ts",
 		// Careers played to their next budget in SQLite, closed and not (#1612).

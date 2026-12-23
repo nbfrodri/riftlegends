@@ -931,7 +931,7 @@ El registro usa variantes de texto en español e inglés. Los hechos anteriores 
 | K26 · exterminios por partida / partidas con alguno | 0,94 / 68 % | 0,08 / 8 % | falla |
 | K27 · racha máxima ≥ 5 / ≥ 7 | 84 % / 43 % | 37 % / 9 % | falla |
 
-Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
+Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Desde #1927, K26 y K27 también salen de las 1.721 timelines ([referencia nueva](#aces-y-rachas-contra-las-1721-timelines-1927)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
 
 ### Troceado propuesto · Fase 3 — Pipeline de contenido real
 
@@ -2232,6 +2232,12 @@ En el informe cambian de lado cuatro medidas que ya estaban en su borde:
 
 **K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Queda como fallo esperado hasta [#1916](https://github.com/nbfrodri/riftlegends/issues/1916) (usuario, 22-12); su máximo (5 pp) se sigue exigiendo.
 
+*Desde E26 (#1927), las victorias se leen en 4.000 pares*, el mínimo y el máximo. Con 600, el test pasaba por suerte y no distinguía 0,7 de 1. El oro y la primera disputa siguen en los 600 primeros. Los límites no cambian.
+
+| Pares (E26) | 600 | 4.000 | 12.000 |
+| --- | ---: | ---: | ---: |
+| Victorias de más (pp, mínimo 1) | +1,83 | +0,48 | +0,77 |
+
 ### Oro de los objetivos, barón y reloj de las fases (#893, #1254, #1905)
 
 E24, 22-12-2026, `SIM_VERSION` **72**.
@@ -2294,14 +2300,7 @@ Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.72
 | K24 y K25 medían cosas distintas en el pro y en la simulación | Misma regla en los dos lados (decisión del usuario del 22-12). K24 cuenta toda baja sin asistencias de un top o un mid (pro 1,08). K25, matar a quien lleva 3 bajas o más sin morir (pro 1,75 por partida, 78,4 % de las partidas). Los límites de K25 guardan la proporción que tenían |
 | La puntuación de visión de un pro medio salía entre un 1,5 y un 3 % por encima de la pro | La media pro corresponde ahora al atributo medio de los jugadores reales (71) y no a 66 |
 
-**Quién remata la siguiente: el peso y lo que sale.** Cuántas veces más remata quien ya lleva bajas que quien no lleva ninguna, en el pool real:
-
-| Bajas que lleva | 1 | 3 | 7 o más |
-| --- | ---: | ---: | ---: |
-| Pro, y peso que usa la simulación | 1,2 | 1,5 | 2,4 |
-| Lo que sale en la partida | 1,25 | 1,6–1,7 | 2,7 |
-
-Sale de más porque el peso se aplica encima de los factores del jugador y de su campeón, que ya dan parte del efecto. Además, las bajas de una misma pelea no cuentan para quién remata la siguiente hasta que la pelea acaba; en el pro sí cuentan. Las dos cosas se mezclan con los sorteos enlazados de [#1927](https://github.com/nbfrodri/riftlegends/issues/1927), así que el peso se reajusta ahí.
+**Quién remata la siguiente.** En E25 el peso era el del pro tal cual y en la partida salía de más. Reajustado en [#1927](#sorteos-independientes-y-quién-remata-la-siguiente-1927).
 
 **La visión y K8.** Con menos duelos ganados a solas, los supports participan en más bajas de su equipo, como en el pro, y su nota del pool real pasaba de su límite (64,3; máximo 64). La nota ya estaba alta porque su visión sobraba. Corregida la visión, K8 cumple en los cuatro pools. Refijar la referencia de participación (6.270 → 7.234) arreglaba el pool real, pero sacaba la distancia entre roles en el empaquetado (5,9) y en campeones reales (5,5; máximo 5), así que se descartó.
 
@@ -2351,6 +2350,109 @@ En el pro, cuanto mayor es la ventaja, menos se remonta:
 **Muestras.** K8, K27 y K72 se leen en las 4.000 partidas que cada pool ya jugaba, sin cambiar sus límites. Con las 1.000 de antes fallan K8 del pool empaquetado (5,16; máximo 5) y K72 del real (64,9; máximo 64,5); con las 4.000 cumplen (4,97 y 63,5). Aprobado por el usuario (22-12).
 
 **F13.** El riesgo encoge la ventaja de la partida, la lleve quien la lleve. Por eso se nota en el favorito: con estilo arriesgado pierde más ventajas (28,8 frente a 16,0 %), que son las remontadas del otro equipo. Las remontadas del propio favorito apenas cambian (40,0 frente a 37,5 %; error típico 2,0) y harían falta unas 90.000 semillas para verlo. El test compara las ventajas perdidas con sus 1.800 semillas de siempre; con 1.230 ya acierta el 99,9 % de las veces. Las cifras son de semillas que el test no juega.
+
+### Aces y rachas contra las 1.721 timelines (#1927)
+
+K26 y K27 seguían midiéndose contra la muestra de 317 partidas de #508. Por decisión del usuario (22-12) usan las mismas 1.721 timelines que K24 y K25, con la regla de la simulación (`kills.aces` y `kills.streaks` de `timelines.json`). Los límites guardan la proporción que tenían, así que **los mínimos bajan**.
+
+| Medida | Pro antes | Límites antes | Pro ahora | Límites ahora |
+| --- | ---: | --- | ---: | --- |
+| K26 aces por partida | 0,94 | 0,70 a 1,20 | 0,91 | 0,68 a 1,17 |
+| K26 partidas con ace (%) | 68 | 55 a 80 | 65,4 | 52,9 a 77,0 |
+| K27 racha de 5 o más (%) | 84 | 75 a 90 | 80,2 | 71,6 a 86,0 |
+| K27 racha de 7 o más (%) | 43 | 33 a 50 | 39,1 | 30,0 a 45,5 |
+
+**Qué cambia por sí solo.** Con el código de E25, sin tocar la simulación, pasan de fallar a cumplir las rachas de los pools empaquetado y de campeones reales y los aces por partida del segundo. En negrita, lo que falla con los límites nuevos. Aquí K26 se lee todavía en 1.000 partidas; K27, en 4.000:
+
+| Medida (muestra del test) | Control | Empaquetado | Campeones reales | Real |
+| --- | ---: | ---: | ---: | ---: |
+| K26 aces por partida (1.000) | **0,67** | **0,64** | 0,68 | 0,80 |
+| K26 partidas con ace (1.000, %) | **50,6** | **48,8** | **51,5** | 58,1 |
+| K27 racha de 5 o más (4.000, %) | **71,3** | 72,3 | 73,5 | 77,8 |
+| K27 racha de 7 o más (4.000, %) | **27,2** | 31,4 | 32,7 | 37,1 |
+
+### Sorteos independientes y quién remata la siguiente (#1927)
+
+Paso E26 de la cadena, `SIM_VERSION` 74, sin migración.
+
+**El fallo.** Las semillas que solo se diferencian en su última palabra (la primera baja de una pelea, la segunda…) daban primeras tiradas enlazadas. En una pelea, la primera y la quinta víctima casi nunca compartían rol: el 1,4 % de las veces, cuando debe ser el 21 %. `createRng` mezcla ahora la semilla y los flujos salen independientes ([plan 05](05-rng-determinismo.md)). Las semillas derivadas no cambian.
+
+**Las bajas de una pelea ya cuentan para la siguiente.** Antes solo contaban al acabar la pelea. Ahora cuentan al momento, también la del gank antes de su intercambio y la primera de un roam, como en el pro.
+
+**El peso, ajustado a lo que sale en la partida.** El peso se aplica encima del jugador y su campeón, que ya dan parte del efecto. Por eso se ajusta hasta que las partidas simuladas dan las proporciones de las 1.721 timelines, medidas en los dos lados con la misma función (`killer-weights.ts`):
+
+| Veces que remata quien ya lleva bajas, frente a quien no | 1 | 2 | 3 | 4 | 5 | 6 | 7 o más |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pro | 1,23 | 1,39 | 1,54 | 1,65 | 1,78 | 2,06 | 2,39 |
+| Simulación | 1,25 | 1,40 | 1,56 | 1,67 | 1,76 | 2,06 | 2,38 |
+| Peso que usa | 1,20 | 1,30 | 1,42 | 1,48 | 1,56 | 1,76 | 2,01 |
+
+| Cuota de bajas por rol (%) | Top | Jungla | Mid | ADC | Support |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pro | 18,08 | 22,04 | 24,59 | 30,24 | 5,05 |
+| Simulación | 18,05 | 21,98 | 24,61 | 30,35 | 5,02 |
+
+Regla fijada antes de ajustar: comprobar con partidas que el ajuste no ha visto y, si falla, repetir con más partidas y otro rango nuevo. Nunca se ajusta a una banda.
+
+| Paso | Partidas del pool real |
+| --- | --- |
+| Ajuste 1 | 100.000 a 103.999 |
+| Ajuste 2 | 104.000 a 107.999 |
+| Ajuste 3 | 100.000 a 115.999 |
+| Comprobación | 120.000 a 123.999: pasa a la primera, a menos de 1,3 errores típicos en los 12 valores |
+
+La comparación sale en el informe de `pnpm calibrate:match` y la vigilan 12 tests.
+
+**Calibración** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E25). En negrita, lo que está fuera:
+
+| Medida | Límite | Pool | Antes | Ahora |
+| --- | --- | --- | --- | --- |
+| K27 racha de 5 o más (%) | 71,6 a 86,0 | Control | **71,3**, 71,8 y **71,4** | **68,9**, **68,5** y **69,2** |
+| | | Empaquetado | 72,3, 73,1 y 72,0 | **70,6**, **71,2** y **70,5** |
+| | | Campeones reales | 73,5, 74,4 y 73,5 | 72,1, 72,5 y 73,1 |
+| | | Real | 77,8, 77,5 y 77,0 | 75,5, 74,9 y 75,6 |
+| K27 racha de 7 o más (%) | 30,0 a 45,5 | Control | **27,2**, **29,95** y **27,5** | **26,3**, **26,7** y **26,5** |
+| | | Empaquetado | 31,4, 32,2 y **29,98** | **28,4**, **28,4** y **28,4** |
+| | | Campeones reales | 32,7, 32,3 y 31,8 | 30,0, 31,1 y 31,4 |
+| | | Real | 37,1, 35,1 y 35,2 | 32,6, 31,9 y 34,4 |
+| K26 aces por partida | 0,68 a 1,17 | Control | **0,68**, **0,67** y **0,66** | **0,65**, **0,66** y **0,67** |
+| | | Empaquetado | **0,66**, **0,67** y **0,64** | **0,65**, **0,66** y **0,66** |
+| | | Campeones reales | 0,682, 0,685 y **0,674** | **0,671**, **0,666** y **0,673** |
+| | | Real | 0,79, 0,78 y 0,79 | 0,79, 0,78 y 0,80 |
+| K5 victorias del azul (%) | 50 a 54 | Control | 52,7, 52,5 y 51,9 | 52,6, **54,2** y 52,8 |
+| | | Empaquetado | 52,3, 51,6 y 51,2 | 52,8, **54,3** y 52,6 |
+| | | Campeones reales | 51,9, 52,3 y 52,0 | 52,9, **54,3** y 52,2 |
+| | | Real | 52,1, 51,7 y 51,4 | 52,6, 53,0 y 53,0 |
+| K8 distancia entre notas por rol | 5 | Empaquetado | 4,97, 4,34 y 4,58 | 3,47, 3,22 y 3,27 |
+| K19 primer inhibidor con barón y los mismos vivos (%) | pro 34,0 | Real | **46,1**, **44,6** y **45,8** | **43,7**, **44,8** y **44,0** |
+
+**Por qué bajan las rachas.** Por el peso nuevo, no por la mezcla. El de antes contaba dos veces a los buenos rematadores: ya rematan más por sus atributos y su campeón, y el peso volvía a sumarlo. El de 7 bajas o más pasa de 2,39 a 2,01. Rachas de 5 y de 7 o más (%), media de 12.000 partidas:
+
+| Pool | E25 | Solo la mezcla | Con el peso nuevo |
+| --- | --- | --- | --- |
+| Empaquetado | 72,5 y 31,2 | 72,1 y 30,7 | 70,8 y 28,4 |
+| Real | 77,4 y 35,8 | 76,2 y 35,1 | 75,3 y 33,0 |
+
+Quién remata ya es como en el pro. Lo que falta es que quien va en racha sobreviva: muere antes que en el pro. Va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).
+
+**Lo que mejora.** La cuota de bajas por rol del pool real queda casi igual que la pro: la distancia media baja de 1,9 a 0,0 pp en el jungla, de 2,3 a 1,0 en el ADC y de 1,1 a 0,1 en el top.
+
+**Fallos esperados.** Decisión del usuario (23-12): los mínimos de K26 y K27 que se quedan fuera son fallos esperados hasta #1926, y K26 se lee en las 4.000 partidas que cada pool ya juega. Con 1.000, algún pool cumplía sin llegar al mínimo en 12.000. Ningún límite cambia.
+
+| Mínimo | Límite | Pool | En el test (4.000) | En 12.000 |
+| --- | ---: | --- | ---: | ---: |
+| K27 racha de 5 o más (%) | 71,6 | Control | 68,9 | 68,9 |
+| | | Empaquetado | 70,6 | 70,8 |
+| K27 racha de 7 o más (%) | 30,0 | Control | 26,3 | 26,5 |
+| | | Empaquetado | 28,4 | 28,4 |
+| K26 aces por partida | 0,680 | Control | 0,65 | 0,660 |
+| | | Empaquetado | 0,65 | 0,657 |
+| | | Campeones reales | 0,67 | 0,670 |
+| K26 partidas con ace (%) | 52,9 | Control | 49,6 | 50,2 |
+| | | Empaquetado | 50,2 | 50,3 |
+| | | Campeones reales | 50,8 | 50,9 |
+
+El tope baja de 12 a 11, porque cada límite cuenta una vez aunque falle en varios pools: K73 (muertes en ganks de los laners móviles, pool real) vuelve a cumplir, con 0,92 y un máximo de 0,93.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

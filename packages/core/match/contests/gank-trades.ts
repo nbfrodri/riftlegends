@@ -5,6 +5,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute } from "../attribution/attribute";
+import { withKills } from "../events";
 import { aliveRoles, gameSecond, timeDeaths } from "../player-state";
 import { applyEvents, type MatchState, other } from "../state";
 import type { Contest, ContestEvent } from "./contest";
@@ -112,7 +113,11 @@ function tradeAfter(
 		gank.zone,
 		gank.zone === "lane-mid" ? pick(rng, HALVES) : "top",
 	);
-	const after = played(state, events);
+	// The kills of the moment count for who takes its next one (#1927).
+	let after = withKills(
+		played(state, events),
+		events.flatMap((e) => e.kills.map((k) => k.killer)),
+	);
 	const first = roleIn(state, gank.kills[0]?.victim ?? "") ?? "top";
 	const last = events.reduce(
 		(latest, e) =>
@@ -161,6 +166,7 @@ function tradeAfter(
 			killers,
 		);
 		const done = kill(state, other(side), killer, victim, assists);
+		after = withKills(after, [done.killer]);
 		fell.add(done.victim);
 		kills.push({ kill: { ...done, fightSecond: second }, zone, side });
 	}

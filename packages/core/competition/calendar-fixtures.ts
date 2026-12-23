@@ -8,7 +8,7 @@ import {
 import type { StageOutcomes } from "./qualification";
 import { roundRobin } from "./round-robin";
 import { resolveStage } from "./season";
-import { seedGroups } from "./stage-draw";
+import { type StageDraw, seedGroups } from "./stage-draw";
 import {
 	type Stage,
 	type StageGraph,
@@ -110,8 +110,9 @@ export function stageFixtures(
 	outcomes: StageOutcomes,
 	seed: number,
 	year: number,
+	kept?: StageDraw,
 ) {
-	const resolution = resolveStage(graph, node.ref, outcomes, seed, year);
+	const resolution = resolveStage(graph, node.ref, outcomes, seed, year, kept);
 	if (resolution.status === "error") return { error: resolution.error };
 	const ready = resolution.status === "ready" ? resolution : undefined;
 	const ids = ready?.entrants.map(({ team }) => team);

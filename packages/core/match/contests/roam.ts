@@ -11,6 +11,7 @@ import { roamVictim } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
 import { CHAMPION_KINDS, type ChampionKind } from "../champion-kind";
 import { ROAM_AWAY } from "../dead-passive";
+import { withKills } from "../events";
 import { LANES, type Lane } from "../map-state";
 import {
 	aliveRoles,
@@ -158,7 +159,7 @@ function lastKill(state: MatchState, event: ContestEvent, side: Side) {
 	);
 }
 
-/** The state once `event`'s kills are down, to find who is left. */
+/** The state once `event`'s kills are down and counted: who is left, and who takes the next one (#1927). */
 function afterKills(state: MatchState, event: ContestEvent): MatchState {
 	const timed = timeDeaths(state, {
 		game: state.context.game,
@@ -166,11 +167,14 @@ function afterKills(state: MatchState, event: ContestEvent): MatchState {
 		...event,
 	});
 	const players = markDeaths(state, timed);
-	return {
-		...state,
-		blue: { ...state.blue, players: players.blue },
-		red: { ...state.red, players: players.red },
-	};
+	return withKills(
+		{
+			...state,
+			blue: { ...state.blue, players: players.blue },
+			red: { ...state.red, players: players.red },
+		},
+		event.kills.map((k) => k.killer),
+	);
 }
 
 /** The roam after `event`, a play of contest `source`, if one comes. */

@@ -48,7 +48,7 @@ describe("oddsSeeds", () => {
 		expect(new Set(all).size).toBe(4 * ODDS_SAMPLES);
 	});
 
-	// #1927: seeds that only change in their last word give linked first draws.
+	// Every sample has to be a series of its own, not the last one again (#1927).
 	// Both bounds are five standard errors of independent draws, squared.
 	describe.each(Object.entries(FIRST_DRAWS))(
 		"the first draw of %s",

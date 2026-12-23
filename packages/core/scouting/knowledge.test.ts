@@ -159,10 +159,12 @@ describe("S7: personal peak and personality", () => {
 	});
 
 	it("keeps the peak fixed while annual estimates vary and narrow", () => {
-		const actual = 25 + agePeak(report.careerSeed, report.player);
-		const years = Array.from({ length: 20 }, (_, i) => report.year + i);
-		const estimates = years.map((year) => peakRange({ ...report, year }, 25));
-		expect(peakRange({ ...report, knowledge: 0 }, 25)).toEqual({
+		// A peak in the middle, so the estimates have room to vary.
+		const own = { ...report, careerSeed: 43 };
+		const actual = 25 + agePeak(own.careerSeed, own.player);
+		const years = Array.from({ length: 20 }, (_, i) => own.year + i);
+		const estimates = years.map((year) => peakRange({ ...own, year }, 25));
+		expect(peakRange({ ...own, knowledge: 0 }, 25)).toEqual({
 			min: 23,
 			max: 27,
 		});

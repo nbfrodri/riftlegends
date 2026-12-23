@@ -9,6 +9,7 @@ import {
 	stageWindows,
 } from "./calendar-windows";
 import type { StageOutcomes } from "./qualification";
+import type { StageDraw } from "./stage-draw";
 import { type StageGraph, type StageRef, stageError } from "./stage-model";
 
 export interface CalendarStage {
@@ -22,6 +23,8 @@ interface CalendarOptions {
 	readonly year: number;
 	readonly seed: number;
 	readonly outcomes?: StageOutcomes;
+	/** The stages already open: each keeps the draw it announced (#1927). */
+	readonly stages?: ReadonlyMap<string, { readonly draw?: StageDraw }>;
 	readonly extraFixtures?: ReadonlyMap<string, readonly FixtureSlot[]>;
 	readonly skipFixture?: (ref: StageRef, id: string) => boolean;
 	readonly playedDays?: ReadonlyMap<string, number>;
@@ -88,6 +91,7 @@ export function buildCalendar(
 		year,
 		seed,
 		outcomes = new Map(),
+		stages: open,
 		extraFixtures,
 		skipFixture,
 		playedDays,
@@ -110,7 +114,14 @@ export function buildCalendar(
 	const jobs: Job[] = [];
 	const stageJobs = new Map<string, number[]>();
 	for (const [key, stage] of planned.windows) {
-		const result = stageFixtures(graph, stage.node, outcomes, seed, year);
+		const result = stageFixtures(
+			graph,
+			stage.node,
+			outcomes,
+			seed,
+			year,
+			open?.get(key)?.draw,
+		);
 		if (result.error) return { ok: false, error: result.error };
 		const fixtureKey = (id: string) =>
 			JSON.stringify([stage.node.ref.competition, stage.node.ref.stage, id]);

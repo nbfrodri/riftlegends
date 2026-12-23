@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import towers from "../../content/real/pro-towers.json";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
+import { KILLS_SO_FAR, ROLE_FORM } from "../attribution/weights";
 import type { Game } from "./bands";
 import type { PaceGame } from "./pace";
 import { formatPaceReport, reportBandRows } from "./report";
@@ -46,6 +47,24 @@ const spread = (s: { p10: number; p50: number; p90: number }) =>
 
 describe("formatPaceReport", () => {
 	const text = () => formatPaceReport("control", games(30));
+
+	it("shows who takes the next kill, with the weights of the next round of the fit", () => {
+		// Blue's mid takes every kill, so only his share is not zero.
+		const mids = games(30, { takers: Array<number>(9).fill(3) });
+		const rows = section(
+			formatPaceReport("real", mids),
+			"Who takes the next kill (sim / pro, and the weights of the fit)",
+		);
+		const { kills, shares } = timelines.kills.weights;
+		const mid = shares.mid / 100;
+		expect(rows).toHaveLength(2 + 8 + 5);
+		expect(rows[9]).toBe(
+			`| 7 or more kills | 1000 | ${kills[7]} | ${KILLS_SO_FAR[7]} | ${((KILLS_SO_FAR[7] * (kills[7] ?? 0)) / 1000).toFixed(0)} |`,
+		);
+		expect(rows[12]).toBe(
+			`| mid share, % | 100.00 | ${mid.toFixed(2)} | ${ROLE_FORM.mid} | ${((ROLE_FORM.mid * mid) / 100).toFixed(0)} |`,
+		);
+	});
 
 	it("opens with the pool and its games, then the bands as a table", () => {
 		const parts = text().split("\n\n");

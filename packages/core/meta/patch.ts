@@ -52,18 +52,6 @@ export interface Patch {
 type Chosen = Candidate & { readonly reason: PatchReason };
 
 /**
- * The stream of a patch. It hashes its seed twice: patches that differ only in
- * their number, the last word, would tie their first draws (#1927).
- */
-const patchRng = (careerSeed: number, patch: number) =>
-	createRng(
-		deriveSeed(
-			deriveSeed(careerSeed, SCOPES.metaPatch, patch),
-			SCOPES.metaPatch,
-		),
-	);
-
-/**
  * Who the patch changes: the nerfs and the buffs share seven in ten, and the
  * adjustments take the rest. What a short pool leaves goes to the next ones.
  * Nobody in `stuck` can be chosen.
@@ -112,7 +100,7 @@ export function applyPatch(
 	champions: AiContent["champions"],
 ): Patch {
 	const patch = meta.patch + 1;
-	const rng = patchRng(careerSeed, patch);
+	const rng = createRng(deriveSeed(careerSeed, SCOPES.metaPatch, patch));
 	const start = patchZero(champions).power;
 	const candidates = patchCandidates(meta, stats, champions);
 	const draw = (stuck: ReadonlySet<string>) => {
