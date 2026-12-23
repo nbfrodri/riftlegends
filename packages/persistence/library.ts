@@ -353,7 +353,10 @@ export function careerLibrary(
 				try {
 					store = openCareer(path);
 					accept?.(store);
-					if (accept) damaged.clear(id);
+					if (accept) {
+						damaged.clear(id);
+						store.rememberChecked();
+					}
 					setMeta(path, "last_opened = ?", now().toISOString());
 				} catch (error) {
 					store?.close();

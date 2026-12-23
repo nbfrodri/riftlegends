@@ -169,6 +169,11 @@ export interface ParsedCareer {
 	readonly records: ReadonlyMap<string, unknown>;
 	/** The year of its first season, which only the facts tell. */
 	readonly firstSeason?: number | undefined;
+	/**
+	 * The closed seasons whose rows this check already accepted as they are:
+	 * `records` leaves them out (#1966).
+	 */
+	readonly checkedSeasons?: ReadonlySet<number> | undefined;
 }
 
 /** A career's state and series records that `checkSavedCareer` accepted. */
@@ -210,6 +215,19 @@ const isRecord = (value: unknown): value is SavedSeriesRecord =>
  */
 const ARCHIVED = /^([1-9]\d{3}):(.*)$/s;
 
+/** The closed season whose series `row` is, or nothing for any other row. */
+export const closedSeasonOf = (row: string) => {
+	const year = ARCHIVED.exec(row)?.[1];
+	return year === undefined ? undefined : Number(year);
+};
+
+/**
+ * Version of what `checkSavedCareer` asks of a closed season's row. Raising it
+ * makes every career check its closed seasons again: do it whenever
+ * `savedSeriesRecord` or the reading of these rows changes (#1966).
+ */
+export const CLOSED_SEASON_CHECK = 1;
+
 /**
  * Whether the years of the archived rows are the seasons a career closed:
  * every year from its `first` season to the one before the season in play, as
@@ -243,6 +261,7 @@ export function checkSavedCareer({
 	state,
 	records,
 	firstSeason,
+	checkedSeasons,
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content)) return undefined;
@@ -250,7 +269,7 @@ export function checkSavedCareer({
 	const teams = state.season.season?.graph.teams;
 	if (!state.offers.every(({ team }) => teams?.has(team))) return undefined;
 	const checked = new Map<string, SavedSeriesRecord>();
-	const closed = new Set<number>();
+	const closed = new Set(checkedSeasons);
 	for (const [row, record] of records) {
 		const archived = /^\d/.test(row) ? ARCHIVED.exec(row) : null;
 		if (/^\d/.test(row) && !archived) return undefined;

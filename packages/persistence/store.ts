@@ -10,6 +10,7 @@ import type {
 	TeamSums,
 } from "@rift-legends/core";
 import { z } from "zod";
+import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
 import { readMoves } from "./history";
 import {
 	readHeadToHead,
@@ -85,6 +86,8 @@ interface LoadedCareer {
 	 * the host checks them all.
 	 */
 	readonly series: readonly SeriesRow[];
+	/** The closed seasons whose rows are the ones checked before (#1966). */
+	readonly checkedSeasons: ReadonlySet<number>;
 	/** The year of the first season, so the host can tell a closed one is lost. */
 	readonly firstSeason: number | undefined;
 	readonly last: LastCommand;
@@ -92,6 +95,11 @@ interface LoadedCareer {
 
 export interface CareerStore {
 	load(): LoadedCareer;
+	/**
+	 * Keeps the closed seasons of the last `load` as checked, once the host has
+	 * accepted all their rows: the next load tells them if they are the same.
+	 */
+	rememberChecked(): void;
 	/** Movements across all seasons, in fact order. */
 	moves(): Projections["moves"];
 	/** Writes one command in one transaction; it is on disk when this returns. */
@@ -311,7 +319,9 @@ const firstSeason = (db: DatabaseSync) => {
 	return row && z.int().parse(factOf(row.fact).year);
 };
 
-const load = (db: DatabaseSync): LoadedCareer => {
+const load = (
+	db: DatabaseSync,
+): LoadedCareer & { readonly unchecked: ReadonlyMap<number, string> } => {
 	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
 	const content = z
 		.string()
@@ -345,6 +355,8 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		.prepare("SELECT id, record FROM series ORDER BY rowid")
 		.all()
 		.map((row) => seriesRow.parse(row));
+	const closed = closedSeasonDigests(series);
+	const checkedSeasons = readChecked(db, closed);
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -358,6 +370,10 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		boardFacts: series.some(({ id }) => /^\d/.test(id)) ? boardFacts(db) : [],
 		state: state.state,
 		series,
+		checkedSeasons,
+		unchecked: new Map(
+			[...closed].filter(([year]) => !checkedSeasons.has(year)),
+		),
 		firstSeason: firstSeason(db),
 		last: {
 			expectedPosition: state.last_expected,
@@ -412,26 +428,38 @@ const readSaved = <T>(read: () => T): T => {
 	}
 };
 
-export const storeOf = (db: DatabaseSync): CareerStore => ({
-	load: () => readSaved(() => load(db)),
-	moves: () => readSaved(() => readMoves(db)),
-	save: (record) => {
-		const apply = writes(record);
-		transaction(db, () => apply(db));
-	},
-	projections: () => readProjections(db),
-	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
-	playerStats: (players) => readPlayerStats(db, players),
-	trajectoryRows: () => readTrajectoryRows(db),
-	managers: () => readManagers(db),
-	managerRows: (manager, team) => readManagerRows(db, manager, team),
-	rankingStandings: () => readRankingStandings(db),
-	rankingWeeks: (team) => readRankingWeeks(db, team),
-	rankingSeries: (team, window) => readRankingSeries(db, team, window),
-	statSums: (year, filter) => readStatSums(db, year, filter),
-	teamSums: (year, competition) => readTeamSums(db, year, competition),
-	close: () => close(db),
-});
+export const storeOf = (db: DatabaseSync): CareerStore => {
+	let unchecked: ReadonlyMap<number, string> = new Map();
+	return {
+		load: () => {
+			const { unchecked: read, ...loaded } = readSaved(() => load(db));
+			unchecked = read;
+			return loaded;
+		},
+		rememberChecked: () => {
+			if (!unchecked.size) return;
+			transaction(db, () => writeChecked(db, unchecked));
+			unchecked = new Map();
+		},
+		moves: () => readSaved(() => readMoves(db)),
+		save: (record) => {
+			const apply = writes(record);
+			transaction(db, () => apply(db));
+		},
+		projections: () => readProjections(db),
+		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
+		playerStats: (players) => readPlayerStats(db, players),
+		trajectoryRows: () => readTrajectoryRows(db),
+		managers: () => readManagers(db),
+		managerRows: (manager, team) => readManagerRows(db, manager, team),
+		rankingStandings: () => readRankingStandings(db),
+		rankingWeeks: (team) => readRankingWeeks(db, team),
+		rankingSeries: (team, window) => readRankingSeries(db, team, window),
+		statSums: (year, filter) => readStatSums(db, year, filter),
+		teamSums: (year, competition) => readTeamSums(db, year, competition),
+		close: () => close(db),
+	};
+};
 
 /**
  * Creates the file of a new career with its first command (`career.create`)
