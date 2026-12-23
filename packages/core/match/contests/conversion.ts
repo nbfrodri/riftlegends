@@ -18,9 +18,10 @@ import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
 import { aimsBaron } from "./baron-choice";
 import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
+import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
-import { type Reach, reach, siegeMarks } from "./reach";
+import { hasNumbers, NEXUS_LINE, type Reach, reach, siegeMarks } from "./reach";
 import { type Loss, structureEvent, type Target, target } from "./structures";
 
 type Conversion = MatchContent["rules"]["conversion"];
@@ -181,6 +182,17 @@ function costOf(
 }
 
 /**
+ * The reach of a window of `side` at second `now`: its own, but it goes for
+ * the nexus only if the rival is still nearly beaten when it would fall
+ * (#1951).
+ */
+function windowReach(state: MatchState, side: Side, now: number): Reach {
+	const how = reach(state, side, now);
+	const closing = how.closing && hasNumbers(state, side, now + NEXUS_LINE);
+	return { ...how, closing };
+}
+
+/**
  * One attempt of a window at its second (plan 08, #530): the winner decides
  * whether to go at all on the first one, then takes the next thing the state
  * offers if it wins the contest with the players that are up. What the
@@ -206,6 +218,7 @@ export function stepWindow(
 	}
 	if (now >= start + 60) return { events: [], window: open };
 	const side = open.side;
+	if (open.through) return stepThrough(state, open, now);
 	// With an inhibitor down the winner always goes on: the base is open (#1133).
 	const opened = inhibitorDown(state[other(side)], now);
 	if (
@@ -215,7 +228,7 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now, open.until);
+	const aim = goal(state, side, windowReach(state, side, now), now, open.until);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.

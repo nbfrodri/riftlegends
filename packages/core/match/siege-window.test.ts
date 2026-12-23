@@ -7,7 +7,7 @@ import { int } from "../rng/helpers";
 import { createRng, rngState } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
-import { reach } from "./contests/reach";
+import { NEXUS_LINE, reach } from "./contests/reach";
 import { firstInhibitorChance, NEXT_TAKEN } from "./contests/siege-chances";
 import { structureEvent } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
@@ -622,7 +622,8 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 				red: { ...state.red, towers, nexusTowers: [0, 0] },
 			},
 			alive,
-			now + length,
+			// Past the window: it needs the numbers until the nexus falls (#1951).
+			now + length + NEXUS_LINE,
 		);
 	};
 	/**
@@ -684,7 +685,7 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 					red: { ...state.red, nexusTowers },
 				},
 				0,
-				start + length,
+				start + length + NEXUS_LINE,
 			),
 		);
 	};

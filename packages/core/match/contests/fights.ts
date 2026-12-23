@@ -6,13 +6,14 @@ import type { Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
 import { meleeSupport, withMarks } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
+import type { MatchCause } from "../cause-keys";
 import { withKills } from "../events";
 import { fightInitiator, plannedChance } from "../initiative";
 import { MID_GAME } from "../phase";
 import { aliveRoles, gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 import { windowBoost } from "../ultimates";
-import { type Contest, roll } from "./contest";
+import { type Contest, type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { fightPace } from "./fight-pace";
 import { FIRST_FIGHT_MINUTE, fightShape } from "./fight-rate";
@@ -59,7 +60,8 @@ function casualties(
 	victims: readonly Role[],
 	rng: Rng,
 	engagement: Engagement,
-	first: number,
+	/** The contest of the fight and the place of the first of these kills in it. */
+	{ contest, first }: { readonly contest: number; readonly first: number },
 	pool: {
 		/** Who is up at this place in the fight. */
 		killers: (index: number) => readonly Role[];
@@ -78,7 +80,7 @@ function casualties(
 			counted,
 			side,
 			engagement,
-			{ contest: FIGHT_ID, event: 0, kill: first + index },
+			{ contest, event: 0, kill: first + index },
 			pool.killers(index),
 			pool.helpers(index),
 		);
@@ -143,130 +145,152 @@ export const FIGHT_CONTEST: Contest = {
 	id: FIGHT_ID,
 	due: (state) => state.minute >= FIRST_FIGHT_MINUTE,
 	resolve(state, rng, second) {
-		const { rules } = state.context;
 		const now = gameSecond(state.minute, second);
 		const play = fightPlay(state, now);
-		if (!roll(rng, plannedChance(state, play, fightChance(state, now))))
-			return [];
-
-		// A fight in the jungle before 20:00 is small (#908), so the edge needs
-		// the zone, the draw after the winner's: read ahead on a copy, every
-		// draw stays where it was (C1).
-		const ahead = rng.clone();
-		roll(ahead, 0);
-		const result = edge(
-			state,
-			"fight",
-			{},
-			undefined,
-			now,
-			fightZone(ahead, now),
-		);
-		const winner = roll(rng, result.blue) ? "blue" : "red";
-		const loser = other(winner);
-		const zone = fightZone(rng, now);
-		const at = now;
-		const up = {
-			winner: aliveRoles(state, winner, at),
-			loser: aliveRoles(state, loser, at),
-		};
-		dropExchange(rng);
-		// A fight needs someone up on each side; nobody dies twice.
-		if (up.winner.length === 0 || up.loser.length === 0) return [];
-		// The score is the pros', on its own stream: their early skirmishes
-		// before 14:00 (K20), their fights of its phase after (#1471).
-		const score =
-			now < MID_GAME * 60
-				? earlyScore(state, second)
-				: phaseScore(state, winner, second, now);
-		const won = min(score.won, up.loser.length);
-		// The winner never loses more than it takes, nor its last player up.
-		const lost = min(min(score.lost, won), up.winner.length - 1);
-		// A team fight is at an objective pit or leaves four or more dead.
-		const engagement: Engagement =
-			PITS.has(zone) || won + lost >= 4
-				? { kind: "teamfight" }
-				: { kind: "skirmish" };
-		const slot = (kill: number) => ({ contest: FIGHT_ID, event: 0, kill });
-		// The winner's deaths are the loser's kills 0 to `lost`, the loser's
-		// deaths the winner's kills after them.
-		const victims = {
-			winner: fightVictims(state, winner, slot(0), up.winner, lost),
-			loser: fightVictims(state, loser, slot(lost), up.loser, won),
-		};
-		const standing = up.winner.filter((role) => !victims.winner.includes(role));
-		const streaker = rampage(state, winner, won, standing);
-		const pace = fightPace(state, won, lost, second, {
-			streak: streaker !== undefined,
-			ace: won === up.loser.length,
-		});
-		const places = placesOf(pace.winnerDies);
-		const time = (place: number) => pace.times[place] as number;
-		/** Who of `side` is up, or fell at most `window` seconds before, at `place`. */
-		const upAt = (side: "winner" | "loser", place: number, window: number) =>
-			up[side].filter((role) => {
-				const died = places[side][victims[side].indexOf(role)];
-				return (
-					died === undefined ||
-					died > place ||
-					(window >= 0 && time(place) - time(died) <= window)
-				);
-			});
-		/** Who scores and who assists the kill at `place`, of `side`. */
-		const pools = (side: "winner" | "loser", deaths: readonly number[]) => ({
-			killers: (index: number) => upAt(side, deaths[index] as number, -1),
-			helpers: (index: number) =>
-				upAt(side, deaths[index] as number, ASSIST_WINDOW),
-		});
-		const lostKills = casualties(
-			state,
-			loser,
-			victims.winner,
-			rng,
-			engagement,
-			0,
-			pools("loser", places.winner),
-		);
-		const wonKills = casualties(
-			state,
-			winner,
-			victims.loser,
-			rng,
-			engagement,
-			lost,
-			pools("winner", places.loser),
-			streaker,
-		);
-		// In the order they fell, each at its second.
-		const kills = pace.winnerDies.map((winnerDied, place) => {
-			const list = winnerDied ? lostKills : wonKills;
-			const deaths = winnerDied ? places.winner : places.loser;
-			const fell = list[deaths.indexOf(place)] as ReturnType<typeof kill>;
-			return { ...fell, fightSecond: time(place) };
-		});
-		const { kill: killGold, assist } = rules.economy;
-		const wonGold = won * (killGold + assist);
-		const lostGold = lost * (killGold + assist);
-		return [
-			{
-				kind: "fight",
-				side: winner,
-				initiator: fightInitiator(state, result.blue),
-				zone,
-				second,
-				kills,
-				gold:
-					winner === "blue"
-						? { blue: wonGold, red: lostGold }
-						: { blue: lostGold, red: wonGold },
-				...withMarks(
-					outcome(result, winner),
-					meleeSupport(state, loser, victims.loser),
-				),
-			},
-		];
+		return roll(rng, plannedChance(state, play, fightChance(state, now)))
+			? fightAt(state, rng, second)
+			: [];
 	},
 };
+
+/** What sets a fight at the base of a siege of the nexus apart (#1951). */
+interface FightPlace {
+	/** Its contest, which keys who kills whom. */
+	readonly id: (typeof CONTEST_IDS)["fight" | "baseFight"];
+	/** Where it is fought; without it, drawn. */
+	readonly zone?: ContestEvent["zone"];
+	/** Marks of no points that say why it was fought. */
+	readonly marks: readonly MatchCause[];
+}
+
+/** The fight at `second` of the minute, or none with a side without players up. */
+export function fightAt(
+	state: MatchState,
+	rng: Rng,
+	second: number,
+	{ id, zone: place, marks }: FightPlace = { id: FIGHT_ID, marks: [] },
+): ContestEvent[] {
+	const { rules } = state.context;
+	const now = gameSecond(state.minute, second);
+
+	// A fight in the jungle before 20:00 is small (#908), so the edge needs
+	// the zone, the draw after the winner's: read ahead on a copy, every
+	// draw stays where it was (C1).
+	const ahead = rng.clone();
+	roll(ahead, 0);
+	const result = edge(
+		state,
+		"fight",
+		{},
+		undefined,
+		now,
+		place ?? fightZone(ahead, now),
+	);
+	const winner = roll(rng, result.blue) ? "blue" : "red";
+	const loser = other(winner);
+	const drawn = fightZone(rng, now);
+	const zone = place ?? drawn;
+	const at = now;
+	const up = {
+		winner: aliveRoles(state, winner, at),
+		loser: aliveRoles(state, loser, at),
+	};
+	dropExchange(rng);
+	// A fight needs someone up on each side; nobody dies twice.
+	if (up.winner.length === 0 || up.loser.length === 0) return [];
+	// The score is the pros', on its own stream: their early skirmishes
+	// before 14:00 (K20), their fights of its phase after (#1471).
+	const score =
+		now < MID_GAME * 60
+			? earlyScore(state, second)
+			: phaseScore(state, winner, second, now);
+	const won = min(score.won, up.loser.length);
+	// The winner never loses more than it takes, nor its last player up.
+	const lost = min(min(score.lost, won), up.winner.length - 1);
+	// A team fight is at an objective pit or leaves four or more dead.
+	const engagement: Engagement =
+		PITS.has(zone) || won + lost >= 4
+			? { kind: "teamfight" }
+			: { kind: "skirmish" };
+	const slot = (kill: number) => ({ contest: id, event: 0, kill });
+	// The winner's deaths are the loser's kills 0 to `lost`, the loser's
+	// deaths the winner's kills after them.
+	const victims = {
+		winner: fightVictims(state, winner, slot(0), up.winner, lost),
+		loser: fightVictims(state, loser, slot(lost), up.loser, won),
+	};
+	const standing = up.winner.filter((role) => !victims.winner.includes(role));
+	const streaker = rampage(state, winner, won, standing, id);
+	const pace = fightPace(state, won, lost, second, {
+		streak: streaker !== undefined,
+		ace: won === up.loser.length,
+	});
+	const places = placesOf(pace.winnerDies);
+	const time = (place: number) => pace.times[place] as number;
+	/** Who of `side` is up, or fell at most `window` seconds before, at `place`. */
+	const upAt = (side: "winner" | "loser", place: number, window: number) =>
+		up[side].filter((role) => {
+			const died = places[side][victims[side].indexOf(role)];
+			return (
+				died === undefined ||
+				died > place ||
+				(window >= 0 && time(place) - time(died) <= window)
+			);
+		});
+	/** Who scores and who assists the kill at `place`, of `side`. */
+	const pools = (side: "winner" | "loser", deaths: readonly number[]) => ({
+		killers: (index: number) => upAt(side, deaths[index] as number, -1),
+		helpers: (index: number) =>
+			upAt(side, deaths[index] as number, ASSIST_WINDOW),
+	});
+	const lostKills = casualties(
+		state,
+		loser,
+		victims.winner,
+		rng,
+		engagement,
+		{ contest: id, first: 0 },
+		pools("loser", places.winner),
+	);
+	const wonKills = casualties(
+		state,
+		winner,
+		victims.loser,
+		rng,
+		engagement,
+		{ contest: id, first: lost },
+		pools("winner", places.loser),
+		streaker,
+	);
+	// In the order they fell, each at its second.
+	const kills = pace.winnerDies.map((winnerDied, place) => {
+		const list = winnerDied ? lostKills : wonKills;
+		const deaths = winnerDied ? places.winner : places.loser;
+		const fell = list[deaths.indexOf(place)] as ReturnType<typeof kill>;
+		return { ...fell, fightSecond: time(place) };
+	});
+	const { kill: killGold, assist } = rules.economy;
+	const wonGold = won * (killGold + assist);
+	const lostGold = lost * (killGold + assist);
+	return [
+		{
+			kind: "fight",
+			side: winner,
+			initiator: fightInitiator(state, result.blue),
+			zone,
+			second,
+			kills,
+			gold:
+				winner === "blue"
+					? { blue: wonGold, red: lostGold }
+					: { blue: lostGold, red: wonGold },
+			...withMarks(outcome(result, winner), [
+				...meleeSupport(state, loser, victims.loser),
+				...marks,
+			]),
+		},
+	];
+}
 
 /** Places in the fight of the winner's deaths and of the loser's, in order. */
 function placesOf(winnerDies: readonly boolean[]) {

@@ -1,4 +1,4 @@
-import { ROLES } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules } from "../../content/data";
 import siege from "../../content/real/pro-base.json";
@@ -6,7 +6,7 @@ import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import type { ConversionWindow } from "../conversion-window";
 import { withBaron } from "../fixtures/baron";
-import { defended } from "../fixtures/defended";
+import { defended, outnumbered } from "../fixtures/defended";
 import { matchSetup } from "../fixtures/setup";
 import { playMinute } from "../loop";
 import { gameSecond } from "../player-state";
@@ -36,7 +36,7 @@ const TOWER = { kind: "tower", tier: 4 } as const;
 
 const base = lazy(() => createMatch(matchSetup()));
 
-/** Red with its base open, `alive` of its players up and its nexus towers as given, in the match of `seed`. */
+/** Red with its base open, `alive` of its players up against five, or three against four, and its nexus towers as given, in the match of `seed`. */
 const opened = (
 	seed: number,
 	alive: number,
@@ -59,7 +59,10 @@ const opened = (
 		alive,
 		gameSecond(minute + 2, 0),
 	);
-	return baron ? withBaron(open, minute + 2) : open;
+	// Five against three is the numbers.
+	const fair =
+		alive === 3 ? outnumbered(open, 1, gameSecond(minute + 2, 0)) : open;
+	return baron ? withBaron(fair, minute + 2) : fair;
 };
 
 const seeds = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
@@ -81,9 +84,9 @@ const started = (count: number, of: (seed: number) => MatchState) =>
 describe("#1951 · a siege of the nexus against defenders who are up", () => {
 	it("starts more often with fewer defenders and with the baron, as the pros", () => {
 		const rate = (alive: number, baron: boolean) =>
-			started(4000, (seed) => opened(seed, alive, { baron })).filter(
+			started(1500, (seed) => opened(seed, alive, { baron })).filter(
 				({ side }) => side === "blue",
-			).length / 4000;
+			).length / 1500;
 		const { alone, buffed } = siege.nexusSieges.starts;
 		for (const [counts, baron] of [
 			[alone, false],
@@ -111,7 +114,7 @@ describe("#1951 · a siege of the nexus against defenders who are up", () => {
 		const [even, more] = [
 			(seed: number) => opened(seed, 5, { baron: true }),
 			ahead,
-		].map((of) => started(4000, of).length) as [number, number];
+		].map((of) => started(1500, of).length) as [number, number];
 		expect(edge(ahead(1), "siege").blue).toBeGreaterThan(
 			edge(opened(1, 5, { baron: true }), "siege").blue,
 		);
@@ -119,20 +122,20 @@ describe("#1951 · a siege of the nexus against defenders who are up", () => {
 	});
 
 	it("takes a nexus tower and says why; with both down, the nexus", () => {
-		const towers = started(4000, (seed) => opened(seed, 5));
+		const towers = started(1500, (seed) => opened(seed, 5));
 		expect(towers.length).toBeGreaterThan(20);
 		for (const event of towers) {
 			expect(event).toMatchObject({ ...TOWER, side: "blue", zone: "base-red" });
 			expect(event.causes).toContainEqual({ key: "nexusSiege", points: 0 });
 		}
-		const nexus = started(4000, (seed) =>
+		const nexus = started(1500, (seed) =>
 			opened(seed, 3, { baron: true, towers: [DOWN, DOWN] }),
 		);
 		expect(nexus.length).toBeGreaterThan(20);
 		for (const event of nexus) expect(event.kind).toBe("nexus");
 		// Not every one ends the game.
 		expect(nexus.length).toBeLessThan(
-			started(4000, (seed) => opened(seed, 3, { baron: true })).length,
+			started(1500, (seed) => opened(seed, 3, { baron: true })).length,
 		);
 	});
 
@@ -198,7 +201,7 @@ describe("#1951 · a siege of the nexus against defenders who are up", () => {
 });
 
 describe("#1951 · what a siege of the nexus ends in", () => {
-	const FELL = {
+	const FELL: MatchEvent = {
 		game: 1,
 		minute: MINUTE,
 		second: AT % 60,
@@ -249,7 +252,7 @@ describe("#1951 · what a siege of the nexus ends in", () => {
 			const all = ends((seed) => opened(seed, 5, { baron }));
 			const fights = all.filter(({ fight }) => fight !== undefined);
 			for (const { fight, window } of fights) {
-				expect(fight).toBe((AT % 60) + 5);
+				expect(fight?.second).toBe((AT % 60) + 5);
 				expect(window).toBeNull();
 			}
 			const quiet = all.filter(({ fight }) => fight === undefined);

@@ -51,7 +51,7 @@ export const SHORT: Reach = {
 };
 
 /** A reach with nothing left to stop it. */
-const OPEN: Reach = {
+export const OPEN: Reach = {
 	closing: true,
 	pressing: true,
 	base: true,
@@ -70,6 +70,9 @@ const LEAD = 2;
  * them.
  */
 const BARON_RESET = 30;
+
+/** Seconds from the first nexus tower to the nexus, the pros' median (#1951). */
+export const NEXUS_LINE = 14;
 
 /**
  * The reach of `side` at second `at`, from the 21st minute on. Against
@@ -223,8 +226,10 @@ export function siegeMarks(
 /**
  * The reach of a push of `side` in `lane` at second `at` against `loser`, as
  * the minute's pushes have left it: with the rival's inhibitor of that lane
- * down, its super minions are at the walls of the base and nobody who
- * defends it stops them (E9, #1133). Elsewhere it is the side's own reach,
+ * down, its super minions are at the walls of the base (E9, #1133), and it
+ * closes with the numbers (`hasNumbers`); against defenders who are up only a
+ * siege of the nexus does (`nexusSiege`, #1951). Elsewhere it is the side's
+ * own reach,
  * and the team presses one inhibitor a minute: with one of the rival's
  * already down this minute, it is there and presses no other (#1474).
  */
@@ -237,7 +242,8 @@ export function pushReach(
 ): Reach {
 	const own = reach(state, side, at);
 	const late = state.minute >= state.context.rules.conversion.nexusFrom;
-	if (late && inhibitorDownIn(loser, lane, at)) return OPEN;
+	if (late && inhibitorDownIn(loser, lane, at))
+		return { ...OPEN, closing: hasNumbers(state, side, at) };
 	const start = gameSecond(state.minute, 0);
 	const pressed = LANES.some((each) => {
 		const fell = loser.inhibitorFalls[each].second;

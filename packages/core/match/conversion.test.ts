@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import { createRng } from "../rng/streams";
 import { stepWindow } from "./contests/conversion";
+import { NEXUS_LINE } from "./contests/reach";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import type { ConversionWindow } from "./conversion-window";
 
@@ -547,16 +548,21 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		expect(short.kinds).toEqual(["inhibitor"]);
 	});
 
-	it("needs time: a short window takes less than the whole chain", () => {
+	it("needs time: it leaves the nexus if the rival is back before it would fall (#1951)", () => {
 		const open = openBase(base(), 29);
-		const short: ConversionWindow = {
-			side: "blue",
-			at: at(30, 0),
-			until: at(30, 0) + 2 * seconds(4, at(30, 0)) + 1,
-			lead: 5,
-			started: false,
-		};
-		expect(chain({ ...open, window: short }).kinds).toEqual(["tower", "tower"]);
+		const kinds = (length: number) =>
+			chain({
+				...open,
+				window: {
+					side: "blue",
+					at: at(30, 0),
+					until: at(30, 0) + length,
+					lead: 5,
+					started: false,
+				},
+			}).kinds;
+		expect(kinds(NEXUS_LINE)).not.toContain("tower");
+		expect(kinds(NEXUS_LINE + 1)).toEqual(["tower", "tower", "nexus"]);
 	});
 
 	it("an ace at minute 15 leaves a shorter window than one at minute 40", () => {

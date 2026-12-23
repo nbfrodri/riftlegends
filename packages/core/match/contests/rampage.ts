@@ -55,6 +55,8 @@ export function rampage(
 	side: Side,
 	won: number,
 	alive: readonly Role[],
+	/** The contest of the fight. */
+	contest: number = CONTEST_IDS.fight,
 ): Role | undefined {
 	if (won !== 4 && won !== 5) return undefined;
 	const { seed, game } = state.context;
@@ -64,7 +66,7 @@ export function rampage(
 			SCOPES.matchAttribution,
 			game,
 			state.minute,
-			CONTEST_IDS.fight,
+			contest,
 			0,
 			RAMPAGE_SLOT,
 		),

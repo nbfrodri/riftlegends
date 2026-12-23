@@ -17,6 +17,7 @@ import { withGankTrades } from "./contests/gank-trades";
 import { huntContest } from "./contests/hunt";
 import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
+import { baseFight, followSiege, nexusSiege } from "./contests/nexus-siege";
 import { objectiveContests } from "./contests/objectives";
 import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
@@ -60,6 +61,7 @@ export function matchContests(calendar: Calendar): readonly Contest[] {
 		...objectiveContests(calendar),
 		kills(FIGHT_CONTEST),
 		...STRUCTURE_CONTESTS,
+		nexusSiege,
 		...(calendar.hunts ? [kills(huntContest(calendar))] : []),
 		...(calendar.sieges ? SIEGE_CONTESTS : []),
 		...(calendar.dives ? [roams(DIVE_CONTEST)] : []),
@@ -107,13 +109,13 @@ export function playMinute(
 		red: earnPassive(state, "red", minute),
 	};
 	let current: MatchState = { ...state, minute, ...earned };
+	const stream = (...ids: readonly number[]) =>
+		createRng(deriveSeed(seed, SCOPES.match, game, minute, ...ids));
 	const streams = new Map<Contest, Rng>();
 	const queue: Step[] = contests
 		.filter((contest) => contest.due(current))
 		.map((contest) => {
-			const rng = createRng(
-				deriveSeed(seed, SCOPES.match, game, minute, contest.id),
-			);
+			const rng = stream(contest.id);
 			streams.set(contest, rng);
 			const draw = int(rng, 0, 59);
 			const window = contest.window?.(current);
@@ -150,16 +152,7 @@ export function playMinute(
 			if (!step.contest.due(current)) continue;
 			resolved = step.contest.resolve(current, rng, step.second);
 		} else {
-			const rng = createRng(
-				deriveSeed(
-					seed,
-					SCOPES.match,
-					game,
-					minute,
-					CONVERSION_ID,
-					step.second,
-				),
-			);
+			const rng = stream(CONVERSION_ID, step.second);
 			({ events: resolved, window } = stepWindow(current, rng, step.second));
 		}
 		const clipped: MatchEvent[] = resolved
@@ -180,6 +173,14 @@ export function playMinute(
 			end = recorded.events.find((e) => e.kind === "nexus")?.second ?? end;
 		}
 		if (!step.contest) current = { ...current, window };
+		// What a siege of the nexus ends in (#1951).
+		const siege = followSiege(current, recorded.events);
+		current = { ...current, window: siege.window };
+		if (siege.fight) {
+			const { contest, second } = siege.fight;
+			streams.set(contest, stream(contest.id, second));
+			queue.push({ contest, id: contest.id, second });
+		}
 		schedule();
 	}
 	// Each player farms his experience for the seconds he was up (#338).

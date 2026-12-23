@@ -439,16 +439,16 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 });
 
 // Plan 38, E9 (#1133): an inhibitor down puts super minions at the walls of the
-// base, and they end the game on their own: the nexus towers and the nexus are
-// open to a push however many defenders are up.
+// base: the nexus towers and the nexus are open to a push with the numbers.
 describe("E9 · super minions open the base to a push with an inhibitor down (#1133)", () => {
+	const { closeWithUp } = content.conversion;
 	const fell = at(60, 0);
 	/** Red with all its towers down, its nexus towers standing and `down` inhibitors down. */
 	const sieged = (
 		seed: number,
 		down: number,
 		minute: number,
-		alive = ROLES.length,
+		alive: number = ROLES.length,
 	): MatchState => {
 		const state = matchOf(seed);
 		return defended(
@@ -471,7 +471,11 @@ describe("E9 · super minions open the base to a push with an inhibitor down (#1
 		);
 	};
 	/** Nexus towers and nexus blue takes from red in the push of `minute`, over many seeds. */
-	const baseTakes = (down: number, minute = 40, alive = ROLES.length) => {
+	const baseTakes = (
+		down: number,
+		minute = 40,
+		alive: number = ROLES.length,
+	) => {
 		let taken = 0;
 		for (let seed = 1; seed <= 200; seed++) {
 			const { events } = playMinute(
@@ -487,10 +491,13 @@ describe("E9 · super minions open the base to a push with an inhibitor down (#1
 		return taken;
 	};
 
-	it("takes nexus towers and the nexus against five defenders with one or more inhibitors down", () => {
-		expect(baseTakes(1)).toBeGreaterThan(0);
-		expect(baseTakes(2)).toBeGreaterThan(0);
-		expect(baseTakes(3)).toBeGreaterThan(0);
+	it("takes nexus towers and the nexus from a rival nearly beaten with one or more inhibitors down", () => {
+		for (const down of [1, 2, 3])
+			expect(baseTakes(down, 40, closeWithUp)).toBeGreaterThan(0);
+	});
+
+	it("does not with the defenders up: that takes a siege of the nexus (#1951)", () => {
+		for (const down of [1, 2, 3]) expect(baseTakes(down)).toBe(0);
 	});
 
 	it("does not with the inhibitors up: five defenders hold the base", () => {
@@ -499,7 +506,7 @@ describe("E9 · super minions open the base to a push with an inhibitor down (#1
 
 	it("not before the nexus can fall", () => {
 		const { nexusFrom } = content.conversion;
-		expect(baseTakes(1, nexusFrom - 2)).toBe(0);
-		expect(baseTakes(1, nexusFrom - 1)).toBeGreaterThan(0);
+		expect(baseTakes(1, nexusFrom - 2, closeWithUp)).toBe(0);
+		expect(baseTakes(1, nexusFrom - 1, closeWithUp)).toBeGreaterThan(0);
 	});
 });

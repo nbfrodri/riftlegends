@@ -17,6 +17,8 @@ export interface ConversionWindow {
 	readonly lead: number;
 	/** Whether the first attempt, where the winner decides to go, was made. */
 	readonly started: boolean;
+	/** A siege of the nexus the rival no longer stops: it only takes what is left up to it (#1951). */
+	readonly through?: boolean;
 }
 
 /** Deaths separated by at most this many seconds form one fight, as in the pro data (K20). */
