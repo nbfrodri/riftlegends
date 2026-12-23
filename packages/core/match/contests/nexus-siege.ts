@@ -29,7 +29,7 @@ import {
 	wonEndChance,
 } from "./nexus-chances";
 import { baronPressure, hasNumbers, NEXUS_LINE, OPEN } from "./reach";
-import { structureEvent, target } from "./structures";
+import { type Loss, structureEvent, target } from "./structures";
 
 // A siege of the nexus (#1951): the rival has an inhibitor down and one of its
 // nexus towers falls. With the numbers it nearly always ends the game; against
@@ -48,14 +48,14 @@ const SIEGE: MatchCause = { key: "nexusSiege", points: 0 };
 const FIGHT: MatchCause = { key: "baseFight", points: 0 };
 const THROUGH: MatchCause = { key: "siegeThrough", points: 0 };
 
-/** The nexus tower or the nexus `side` takes at second `at` of the game, marked with why; none with no inhibitor of the rival down. */
+/** The nexus tower or the nexus `side` takes at second `at` of the game, marked with why, and what it leaves of the rival; none with no inhibitor of the rival down. */
 function takeNexus(
 	state: MatchState,
 	side: Side,
 	result: Edge,
 	at: number,
 	why: MatchCause,
-): ContestEvent | null {
+): { readonly event: ContestEvent; readonly loss: Loss } | null {
 	const rival = state[other(side)];
 	const lane = LANES.find((each) => inhibitorDownIn(rival, each, at));
 	const next = lane && target(rival, lane, at, OPEN);
@@ -66,7 +66,7 @@ function takeNexus(
 		second: at - gameSecond(state.minute, 0),
 		kills: [],
 		...withMarks(outcome(result, side), [why]),
-	}).event;
+	});
 }
 
 /** Chance, per 10,000, that `side` starts a siege of the nexus at second `at`, if it wins its pushes as often as not. */
@@ -80,32 +80,51 @@ function startChance(state: MatchState, side: Side, at: number) {
 }
 
 /**
- * Once a minute, a side with an inhibitor of the rival down may siege the
- * nexus against defenders who are up: more often for the side that wins its
- * pushes. It takes a nexus tower, and `followSiege` says what comes next; with
- * both down already, it takes the nexus if the siege ends the game.
+ * The siege of the nexus a side with an inhibitor of the rival down starts at
+ * second `at` of the game against defenders who are up: more often the side
+ * that wins its pushes. It takes a nexus tower, and `followSiege` says what
+ * comes next; with both down already, it takes the nexus if the siege ends the
+ * game.
  */
-export const nexusSiege: Contest = {
-	id: CONTEST_IDS.nexusSiege,
-	due: (state) => state.minute >= state.context.rules.conversion.nexusFrom,
+function startSiege(state: MatchState, at: number) {
+	const { seed, game } = state.context;
+	const rng = createRng(
+		deriveSeed(seed, SCOPES.match, game, state.minute, CONTEST_IDS.nexusSiege),
+	);
+	for (const side of ["blue", "red"] as const) {
+		const chance = startChance(state, side, at);
+		if (chance === 0) continue;
+		const plans = planCauses(state, "sidePush");
+		const result = edge(state, "siege", plans, undefined, at);
+		const wins = outcome(result, side).chance;
+		if (!roll(rng, idiv(2 * chance * wins, SCALE))) continue;
+		const ends =
+			nexusTowersDown(state[other(side)], at) < 2 ||
+			roll(rng, quietEndChance(baronPressure(state, side, at)));
+		const taken = ends && takeNexus(state, side, result, at, SIEGE);
+		if (taken) return taken;
+	}
+	return null;
+}
+
+/**
+ * `push`, with the siege of the nexus as the first thing a side presses in the
+ * minute, once the nexus can fall: its lanes are pushed on after it. A base
+ * that the minute's pushes open is not sieged until the next ones.
+ */
+export const withNexusSiege = (push: Contest): Contest => ({
+	...push,
 	resolve(state, rng, second) {
-		const at = gameSecond(state.minute, second);
-		for (const side of ["blue", "red"] as const) {
-			const chance = startChance(state, side, at);
-			if (chance === 0) continue;
-			const plans = planCauses(state, "sidePush");
-			const result = edge(state, "siege", plans, undefined, at);
-			const wins = outcome(result, side).chance;
-			if (!roll(rng, idiv(2 * chance * wins, SCALE))) continue;
-			const ends =
-				nexusTowersDown(state[other(side)], at) < 2 ||
-				roll(rng, quietEndChance(baronPressure(state, side, at)));
-			const event = ends && takeNexus(state, side, result, at, SIEGE);
-			if (event) return [event];
-		}
-		return [];
+		const late = state.minute >= state.context.rules.conversion.nexusFrom;
+		const siege = late && startSiege(state, gameSecond(state.minute, second));
+		if (!siege) return push.resolve(state, rng, second);
+		const { event, loss } = siege;
+		if (event.kind === "nexus") return [event];
+		const rival = other(event.side);
+		const left = { ...state, [rival]: { ...state[rival], ...loss } };
+		return [event, ...push.resolve(left, rng, min(59, second + 1))];
 	},
-};
+});
 
 /** What a siege leaves: the window that goes on, and the fight at the base with its second of the minute. */
 interface Follow {
@@ -153,9 +172,10 @@ function wonAtBase(state: MatchState, event: MatchEvent): Side | null {
 
 /**
  * What follows the `events` just applied to `state`, by its window: after a
- * nexus tower falls, the fight at the base, if its defenders stop it there, or the window of a siege that goes through; one that fails
- * ends the besieger's own window. After that fight, if the besieger won it
- * with fewer deaths, the end of the game as often as the pros.
+ * nexus tower falls, the fight at the base, if its defenders stop it there, or
+ * the window of a siege that goes through; one that fails ends the besieger's
+ * own window. After that fight, if the besieger won it with fewer deaths, the
+ * end of the game as often as the pros.
  */
 export function followSiege(
 	state: MatchState,
@@ -207,8 +227,9 @@ export function stepThrough(
 ): { events: ContestEvent[]; window: ConversionWindow | null } {
 	const { side } = window;
 	const result = edge(state, "siege", {}, undefined, now);
-	const event = takeNexus(state, side, result, now, THROUGH);
-	if (!event) return { events: [], window: null };
+	const taken = takeNexus(state, side, result, now, THROUGH);
+	if (!taken) return { events: [], window: null };
+	const { event } = taken;
 	return {
 		events: [event],
 		window: event.kind === "nexus" ? null : { ...window, at: now + NEXUS_GAP },

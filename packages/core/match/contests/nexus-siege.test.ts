@@ -8,12 +8,13 @@ import type { ConversionWindow } from "../conversion-window";
 import { withBaron } from "../fixtures/baron";
 import { defended, outnumbered } from "../fixtures/defended";
 import { matchSetup } from "../fixtures/setup";
-import { MATCH_CONTESTS, playMinute } from "../loop";
+import { playMinute } from "../loop";
 import { gameSecond } from "../player-state";
 import { applyEvents, createMatch, type MatchState } from "../state";
+import type { Contest } from "./contest";
 import { stepWindow } from "./conversion";
 import { edge } from "./edge";
-import { baseFight, followSiege, nexusSiege } from "./nexus-siege";
+import { baseFight, followSiege, withNexusSiege } from "./nexus-siege";
 import { STRUCTURE_CONTESTS } from "./structures";
 
 // #1951: with an inhibitor down the pros siege the nexus against defenders who
@@ -24,6 +25,7 @@ import { STRUCTURE_CONTESTS } from "./structures";
 const MINUTE = 32;
 const AT = gameSecond(MINUTE, 20);
 const DOWN = gameSecond(MINUTE + 3, 0);
+const [push] = STRUCTURE_CONTESTS as [Contest];
 /** No objective is up. */
 const NEVER = {
 	grub: 99_999,
@@ -75,10 +77,14 @@ function expectShare(count: number, total: number, pro: number) {
 	);
 }
 
-/** The sieges `state` of each seed starts. */
+/** The sieges `state` of each seed starts, before its pushes. */
 const started = (count: number, of: (seed: number) => MatchState) =>
 	seeds(count).flatMap((seed) =>
-		nexusSiege.resolve(of(seed), createRng(seed), AT % 60),
+		withNexusSiege({ ...push, resolve: () => [] }).resolve(
+			of(seed),
+			createRng(seed),
+			AT % 60,
+		),
 	);
 
 describe("#1951 · a siege of the nexus against defenders who are up", () => {
@@ -155,8 +161,29 @@ describe("#1951 · a siege of the nexus against defenders who are up", () => {
 			[],
 		);
 		const { nexusFrom } = rules.conversion;
-		expect(nexusSiege.due(opened(1, 3, { minute: nexusFrom - 1 }))).toBe(false);
-		expect(nexusSiege.due(opened(1, 3, { minute: nexusFrom }))).toBe(true);
+		const from = (minute: number) =>
+			started(300, (seed) => opened(seed, 3, { baron: true, minute })).length;
+		expect(from(nexusFrom - 1)).toBe(0);
+		expect(from(nexusFrom)).toBeGreaterThan(0);
+	});
+
+	it("takes its tower before the lanes are pushed on, from the next second", () => {
+		const minutes = seeds(1500).map((seed) =>
+			withNexusSiege(push).resolve(
+				opened(seed, 3, { baron: true }),
+				createRng(seed),
+				AT % 60,
+			),
+		);
+		const sieged = minutes.filter(([first]) =>
+			first?.causes.some(({ key }) => key === "nexusSiege"),
+		);
+		expect(sieged.some((events) => events.length > 1)).toBe(true);
+		for (const [first, ...rest] of sieged) {
+			expect(first?.second).toBe(AT % 60);
+			for (const event of rest)
+				expect(event.second).toBeGreaterThan(first?.second as number);
+		}
 	});
 
 	it("comes with the minute's pushes: not in the minute that opens the base", () => {
@@ -169,7 +196,7 @@ describe("#1951 · a siege of the nexus against defenders who are up", () => {
 			};
 		};
 		const minutes = seeds(1500).map(
-			(seed) => playMinute(shut(seed), MATCH_CONTESTS).events,
+			(seed) => playMinute(shut(seed), [withNexusSiege(push)]).events,
 		);
 		const opens = minutes.filter((events) =>
 			events.some(({ kind, side }) => kind === "inhibitor" && side === "blue"),

@@ -71,6 +71,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.baseTurret,
 			CONTEST_IDS.baronChoice,
 			CONTEST_IDS.chase,
+			CONTEST_IDS.nexusSiege,
 			CONTEST_IDS.baseFight,
 		];
 		expect(new Set(used).size).toBe(used.length);

@@ -17,7 +17,7 @@ import { withGankTrades } from "./contests/gank-trades";
 import { huntContest } from "./contests/hunt";
 import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
-import { followSiege, nexusSiege } from "./contests/nexus-siege";
+import { followSiege, withNexusSiege } from "./contests/nexus-siege";
 import { objectiveContests } from "./contests/objectives";
 import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
@@ -60,8 +60,7 @@ export function matchContests(calendar: Calendar): readonly Contest[] {
 		...laneContests(calendar).map((contest) => trades(roams(kills(contest)))),
 		...objectiveContests(calendar),
 		kills(FIGHT_CONTEST),
-		...STRUCTURE_CONTESTS,
-		nexusSiege,
+		...STRUCTURE_CONTESTS.map(withNexusSiege),
 		...(calendar.hunts ? [kills(huntContest(calendar))] : []),
 		...(calendar.sieges ? SIEGE_CONTESTS : []),
 		...(calendar.dives ? [roams(DIVE_CONTEST)] : []),
