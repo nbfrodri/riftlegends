@@ -18,7 +18,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerFile,
 	CareerFileError,
+	type CareerStore,
 	careerLibrary,
+	openCareer,
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
@@ -512,6 +514,39 @@ describe("restoring a copy (B4)", () => {
 		expect(existsSync(copyFile("c1", "safety"))).toBe(false);
 		careers.open("c1").close();
 	});
+
+	it.each([
+		["the caller checked them", (store: CareerStore) => store.load(), [2026]],
+		["none if it only read them", undefined, []],
+	])(
+		"vouches for the closed seasons of the copy: %s (#1978)",
+		async (_case, accept, checked) => {
+			const { careers, store, session } = created();
+			let next = session;
+			for (const [day, closedSeason] of [undefined, 2026].entries())
+				({ session: next } = persistCommand(
+					store,
+					toy.handle,
+					next,
+					add(next, 1),
+					(state) => ({
+						state: JSON.stringify(state),
+						gameDate: `2026-02-0${day + 1}`,
+						closedSeason,
+						series: [{ id: "day-1", record: "garbage" }],
+					}),
+				));
+			store.close();
+			rmSync(backups("c1"), { recursive: true, force: true });
+			mkdirSync(backups("c1"), { recursive: true });
+			copyFileSync(file("c1"), copyFile("c1", "month-2026-02"));
+			await careers.restore("c1", "month-2026-02", accept);
+			const restored = openCareer(file("c1"));
+			const { checkedSeasons } = restored.load();
+			restored.close();
+			expect([...checkedSeasons]).toEqual(checked);
+		},
+	);
 
 	it("drops the journals the replaced career left", async () => {
 		const { careers } = await withCopies();
