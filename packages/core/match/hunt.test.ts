@@ -207,4 +207,28 @@ describe("the chase of the players left (#1926)", () => {
 				expect(e.causes.at(-1)).toEqual({ key: "chase", points: 0 });
 		}
 	});
+
+	// A player still in the exchange before is on his feet, so the line would be
+	// false. The chance still counts him out, a known limit left for #1983.
+	it("does not say so when the rival's missing players are only busy", () => {
+		const { red, ...rest } = late();
+		const busy = (count: number): MatchState => ({
+			...rest,
+			red: {
+				...red,
+				players: Object.fromEntries(
+					ROLES.map((role, i) => [
+						role,
+						{
+							...red.players[role],
+							busyUntil: i < count ? LONG : 0,
+						},
+					]),
+				) as typeof red.players,
+			},
+		});
+		const events = huntsOf(busy(3));
+		expect(events.length).toBeGreaterThan(huntsOf(late()).length);
+		expect(chased(events)).toEqual([]);
+	});
 });
