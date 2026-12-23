@@ -66,21 +66,13 @@ const POOLS = ["control", "packaged", "real-champions", "real"] as const;
 
 /** One limit of a band. */
 type Limit = { readonly min: number } | { readonly max: number };
-/** Whether the sim meets a limit; one it still misses is a `test.fails`. */
-type Status = "holds" | "misses";
 
 /**
  * One limit of a band as its own test, with the measured value in the message.
- * A limit the sim misses is a `test.fails`, so it warns once it starts to hold;
- * a value that is not a number is caught by each band's finite test.
+ * A value that is not a number is caught by each band's finite test.
  */
-function bandTest(
-	name: string,
-	value: () => number,
-	limit: Limit,
-	status: Status,
-) {
-	(status === "misses" ? test.fails : test)(name, () => {
+function bandTest(name: string, value: () => number, limit: Limit) {
+	test(name, () => {
 		const measured = value();
 		const message = `${name}: measured ${measured}`;
 		if ("min" in limit)
@@ -124,12 +116,9 @@ describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lon
 		expect(lone().trailed).toBeGreaterThan(1500);
 		expect(won()).toBeGreaterThanOrEqual(COMEBACKS.min);
 	}, 600_000);
-	bandTest(
-		"K4 · the trailing team wins at most 15 %",
-		won,
-		{ max: COMEBACKS.max },
-		"holds",
-	);
+	bandTest("K4 · the trailing team wins at most 15 %", won, {
+		max: COMEBACKS.max,
+	});
 });
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
@@ -393,7 +382,6 @@ describe.each(POOLS)(
 					0.95,
 				),
 			{ max: 45 },
-			"holds",
 		);
 
 		it("K3 · a game has 15–30 kills at the median", () => {
@@ -482,12 +470,8 @@ describe.each(POOLS)(
 				}
 			});
 
-			const band = (
-				name: string,
-				metric: Metric,
-				limit: Limit,
-				status: Status,
-			) => bandTest(name, metrics[metric], limit, status);
+			const band = (name: string, metric: Metric, limit: Limit) =>
+				bandTest(name, metrics[metric], limit);
 
 			// Since #1395 to #1467 (fewer lane kills, pro trades and early fight
 			// scores) K23's median and P90 floors and K24's ceiling hold in every
@@ -496,109 +480,91 @@ describe.each(POOLS)(
 				"K23 · first blood: median minute at least 3.5 (pro 4.5)",
 				"first blood median minute",
 				{ min: 3.5 },
-				"holds",
 			);
 			band(
 				"K23 · first blood: median minute at most 5.5 (pro 4.5)",
 				"first blood median minute",
 				{ max: 5.5 },
-				"holds",
 			);
 			band(
 				"K23 · first blood: P90 minute at least 6.5 (pro 8.8)",
 				"first blood P90 minute",
 				{ min: 6.5 },
-				"holds",
 			);
 			band(
 				"K23 · first blood has an assistant in at least 80 % of games (pro 89 %)",
 				"assisted first blood share",
 				{ min: 0.8 },
-				"holds",
 			);
 			band(
 				"K23 · first blood has an assistant in at most 95 % of games (pro 89 %)",
 				"assisted first blood share",
 				{ max: 0.95 },
-				"holds",
 			);
 			band(
 				"K24 · at least 0.9 unassisted top or mid kills per game (pro 1.08)",
 				"unassisted top or mid kills per game",
 				{ min: 0.9 },
-				"holds",
 			);
 			band(
 				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.08)",
 				"unassisted top or mid kills per game",
 				{ max: 1.5 },
-				"holds",
 			);
 			band(
 				"K25 · shutdowns per game at least 76 % of the pros'",
 				"shutdowns per game",
 				{ min: SHUTDOWNS.perGame.min },
-				"holds",
 			);
 			band(
 				"K25 · shutdowns per game at most 120 % of the pros'",
 				"shutdowns per game",
 				{ max: SHUTDOWNS.perGame.max },
-				"holds",
 			);
 			band(
 				"K25 · a shutdown in at least 93 % as many games as the pros'",
 				"games with a shutdown",
 				{ min: SHUTDOWNS.games.min },
-				"holds",
 			);
 			band(
 				`K26 · at least ${ACES.perGame.min.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 				"aces per game",
 				{ min: ACES.perGame.min },
-				"holds",
 			);
 			band(
 				`K26 · at most ${ACES.perGame.max.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 				"aces per game",
 				{ max: ACES.perGame.max },
-				"holds",
 			);
 			band(
 				`K26 · an ace in at least ${percent(ACES.games.min)} of games (pro ${percent(ACES.games.pro)})`,
 				"games with an ace",
 				{ min: ACES.games.min },
-				"holds",
 			);
 			band(
 				`K26 · an ace in at most ${percent(ACES.games.max)} of games (pro ${percent(ACES.games.pro)})`,
 				"games with an ace",
 				{ max: ACES.games.max },
-				"holds",
 			);
 			band(
 				`K27 · a streak of 5 or more in at least ${percent(STREAKS.five.min)} of games (pro ${percent(STREAKS.five.pro)})`,
 				"games with a streak of 5+",
 				{ min: STREAKS.five.min },
-				"holds",
 			);
 			band(
 				`K27 · a streak of 5 or more in at most ${percent(STREAKS.five.max)} of games (pro ${percent(STREAKS.five.pro)})`,
 				"games with a streak of 5+",
 				{ max: STREAKS.five.max },
-				"holds",
 			);
 			band(
 				`K27 · a streak of 7 or more in at least ${percent(STREAKS.seven.min)} of games (pro ${percent(STREAKS.seven.pro)})`,
 				"games with a streak of 7+",
 				{ min: STREAKS.seven.min },
-				"holds",
 			);
 			band(
 				`K27 · a streak of 7 or more in at most ${percent(STREAKS.seven.max)} of games (pro ${percent(STREAKS.seven.pro)})`,
 				"games with a streak of 7+",
 				{ max: STREAKS.seven.max },
-				"holds",
 			);
 		});
 
@@ -653,21 +619,10 @@ describe.each(POOLS)(
 				value: () => number,
 				centre: number,
 				tolerance: number,
-				status: readonly [Status, Status] = ["holds", "holds"],
 			) => {
 				const shown = `${name} within ${tolerance} of the pro ${centre}`;
-				bandTest(
-					`${shown} (at least)`,
-					value,
-					{ min: centre - tolerance },
-					status[0],
-				);
-				bandTest(
-					`${shown} (at most)`,
-					value,
-					{ max: centre + tolerance },
-					status[1],
-				);
+				bandTest(`${shown} (at least)`, value, { min: centre - tolerance });
+				bandTest(`${shown} (at most)`, value, { max: centre + tolerance });
 			};
 			const early = pro.moments.before14;
 			around(
@@ -875,18 +830,8 @@ describe.each(POOLS)(
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
-					bandTest(
-						`${name} (at least ${min})`,
-						() => ratios()[ratio],
-						{ min },
-						"holds",
-					);
-					bandTest(
-						`${name} (at most ${max})`,
-						() => ratios()[ratio],
-						{ max },
-						"holds",
-					);
+					bandTest(`${name} (at least ${min})`, () => ratios()[ratio], { min });
+					bandTest(`${name} (at most ${max})`, () => ratios()[ratio], { max });
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
 				// another lane with the killer's mid (top or bot) or support (top
@@ -931,7 +876,6 @@ describe.each(POOLS)(
 						0.5,
 					),
 				{ min: 13 },
-				"holds",
 			);
 			around(
 				"K67 · grubs: games with all of them for one team, %",
@@ -997,14 +941,12 @@ describe.each(POOLS)(
 					return gap(rate(own, (t) => t.ours > t.theirs) * 100, pro);
 				},
 				{ max: 10 },
-				"holds",
 			);
 		}
 
-		// The limit is the one it had on 600 games in `fight-rate.test.ts`, where
-		// it passed by chance: 45 % against the pros' 34 %, and 43.5 % before
-		// E25. The 4,000 games put it more than three standard errors past the
-		// limit; expected to fail until #1951 (user, 22-12).
+		// On 4,000 games: 600 passed by chance with 45 % against the pros' 34 %
+		// (user, 22-12). After the baron the side goes back to its base and sieges
+		// by the lanes open (#1951).
 		if (pool === "real") {
 			it("K19 · the 4,000 games hold more than 1,000 first inhibitors with the baron's buff", () => {
 				expect(evenBuffedInhibitors(big()).count).toBeGreaterThan(1000);
@@ -1014,7 +956,6 @@ describe.each(POOLS)(
 				"K19 · a first inhibitor with the baron's buff falls five against five as often as with the pros, within 4 standard errors (squared, 4,000 games)",
 				() => evenBuffedInhibitors(big()).squaredErrors,
 				{ max: 16 },
-				"misses",
 			);
 		}
 
@@ -1038,13 +979,11 @@ describe.each(POOLS)(
 					`K20 · margin ${band.margin}: at least 10 pp under the pro rate`,
 					() => converted(i),
 					{ min: pro - 10 },
-					"holds",
 				);
 				bandTest(
 					`K20 · margin ${band.margin}: at most 10 pp over the pro rate`,
 					() => converted(i),
 					{ max: pro + 10 },
-					"holds",
 				);
 			});
 		});
@@ -1072,7 +1011,6 @@ describe.each(POOLS)(
 					timelines.bands.k21.lateFights.bp / 100,
 				),
 			{ max: 12 },
-			"holds",
 		);
 
 		bandTest(
@@ -1083,7 +1021,6 @@ describe.each(POOLS)(
 					timelines.bands.k21.nexus.bp / 100,
 				),
 			{ max: 10 },
-			"holds",
 		);
 
 		// The control pool's gap (5.47 since #1396 and #1467, an expected
@@ -1114,7 +1051,6 @@ describe.each(POOLS)(
 					return gap(ordered.at(-1) ?? 0, ordered[0] ?? 0);
 				},
 				{ max: 5 },
-				"holds",
 			);
 		});
 
@@ -1157,7 +1093,6 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					"holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1233,7 +1168,6 @@ describe.each(POOLS)(
 				"K40 · the winner's first inhibitor to the end takes 2 min at most at the median (estimated, 4,000 games)",
 				() => bigPace().winnerInhibitorToEnd.p50,
 				{ max: 120 },
-				"holds",
 			);
 
 			it("K11 · every game counts its towers", () => {
@@ -1242,18 +1176,12 @@ describe.each(POOLS)(
 				}
 			});
 
-			bandTest(
-				"K11 · a game has at least 8 towers at the median",
-				towers,
-				{ min: 8 },
-				"holds",
-			);
-			bandTest(
-				"K11 · a game has at most 15 towers at the median",
-				towers,
-				{ max: 15 },
-				"holds",
-			);
+			bandTest("K11 · a game has at least 8 towers at the median", towers, {
+				min: 8,
+			});
+			bandTest("K11 · a game has at most 15 towers at the median", towers, {
+				max: 15,
+			});
 
 			it("K11 · a game has 3–6 dragons at the median", () => {
 				const dragons = at(
@@ -1265,9 +1193,7 @@ describe.each(POOLS)(
 			});
 
 			// K35 (plan 35, #902): objective timings against the 2026 pro
-			// timelines. Times are game seconds; a limit the sim misses stays
-			// `test.fails`. The first dragon holds since #1197 and the baron, with
-			// how many fall, since #1254.
+			// timelines. Times are game seconds.
 			describe("K35 · objective timings against the pros", () => {
 				const pro = timelines.bands.k35;
 				const clock = (s: number) =>
@@ -1278,39 +1204,33 @@ describe.each(POOLS)(
 					"firstDragon" | "firstBaron",
 					"p10" | "p50" | "p90",
 					number,
-					Status,
 				][] = [
-					["firstDragon", "p10", 2, "holds"],
-					["firstDragon", "p50", 1, "holds"],
-					["firstDragon", "p90", 2, "holds"],
-					["firstBaron", "p10", 2, "holds"],
-					["firstBaron", "p50", 1, "holds"],
-					["firstBaron", "p90", 2, "holds"],
+					["firstDragon", "p10", 2],
+					["firstDragon", "p50", 1],
+					["firstDragon", "p90", 2],
+					["firstBaron", "p10", 2],
+					["firstBaron", "p50", 1],
+					["firstBaron", "p90", 2],
 				];
-				for (const [kind, p, minutes, status] of timing) {
+				for (const [kind, p, minutes] of timing) {
 					const share = Number(p.slice(1)) / 100;
 					bandTest(
 						`K35 · ${kind === "firstDragon" ? "first dragon" : "first baron"} ${p.toUpperCase()} within ${minutes} min of the pros (pro ${clock(pro[kind][p])})`,
 						() => gap(at(firsts(kind), share), pro[kind][p]) / 60,
 						{ max: minutes },
-						status,
 					);
 				}
-				// A won fight turns into a baron less often than in the pros: the
-				// barons per game miss until #1982 (user, 23-12). The games with two
-				// or more hold on these 4,000 since #1869 (31.4 %, at least 31.1), but
-				// not on 16,000 (30.8): #1982 has them too.
+				// A side that picks off a rival goes for the baron too, as often as the
+				// pros (#1982).
 				bandTest(
 					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
 					{ max: 0.15 },
-					"misses",
 				);
 				bandTest(
 					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
 					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
 					{ max: 5 },
-					"holds",
 				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
@@ -1321,7 +1241,6 @@ describe.each(POOLS)(
 								pro[kind].bp / 100,
 							),
 						{ max: 8 },
-						"holds",
 					);
 				}
 			});
@@ -1394,12 +1313,9 @@ describe.each(POOLS)(
 				expect(behind.length).toBeGreaterThan(100);
 				expect(comebacks()).toBeGreaterThanOrEqual(COMEBACKS.min);
 			});
-			bandTest(
-				"K4 · a team wins at most 15 %",
-				comebacks,
-				{ max: COMEBACKS.max },
-				"holds",
-			);
+			bandTest("K4 · a team wins at most 15 %", comebacks, {
+				max: COMEBACKS.max,
+			});
 		});
 
 		// What a lead of minute 20 becomes (#1926), on the pool whose teams differ
@@ -1416,25 +1332,21 @@ describe.each(POOLS)(
 					"K74 · the team ahead wins at least 78.0 % (pro 83.5 %)",
 					() => lead().win,
 					{ min: win.min },
-					"holds",
 				);
 				bandTest(
 					"K74 · the team ahead wins at most 88.9 % (pro 83.5 %)",
 					() => lead().win,
 					{ max: win.max },
-					"holds",
 				);
 				bandTest(
 					"K74 · the lead grows by at least 1,224 gold by minute 25 (pro 1,642)",
 					() => lead().added,
 					{ min: added.min },
-					"holds",
 				);
 				bandTest(
 					"K74 · the lead grows by at most 2,060 gold by minute 25 (pro 1,642)",
 					() => lead().added,
 					{ max: added.max },
-					"holds",
 				);
 			});
 		}
@@ -1547,7 +1459,6 @@ describe.each(POOLS)(
 							// #1402 since #1399) holds again since E6. Its jungle's mean,
 							// off from E6, holds again with the gank trades of #1535
 							// (user, 14-12).
-							"holds",
 						);
 					}
 				}
@@ -1583,7 +1494,6 @@ describe.each(POOLS)(
 							DEATH_SHARE[role],
 						),
 					{ max: 3.5 },
-					"holds",
 				);
 			}
 
@@ -1693,14 +1603,12 @@ describe.each(POOLS)(
 										pro.kill / 100,
 									),
 								{ max: 3.5 },
-								"holds",
 							);
 						if (own.length < 100) continue;
 						bandTest(
 							`${role} ${kind} damage share is within 2 pp of the pros (${pro.damage / 100} %)`,
 							() => gap(mean(own.map((l) => l.damageShare)), pro.damage / 100),
 							{ max: 2 },
-							"holds",
 						);
 					}
 
@@ -1719,7 +1627,6 @@ describe.each(POOLS)(
 						);
 					},
 					{ max: 1.5 },
-					"holds",
 				);
 
 			it("on average the support scores less and deals less damage than the ADC", () => {
@@ -1779,7 +1686,6 @@ describe.each(POOLS)(
 							// The support's median in the real pool, off from E17 (#1478;
 							// 6.0 % on 1,000 games), holds again with the late fights of
 							// E18 (#1471; user, 20-12).
-							"holds",
 						);
 					});
 			},
@@ -1841,20 +1747,17 @@ describe.each(POOLS)(
 						0.9,
 					),
 				{ max: 20_000 },
-				"holds",
 			);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
 				() => at(longLeads(), 0.1),
 				{ min: 2000 },
-				"holds",
 			);
 
 			bandTest(
 				"at most 5 % of the winners end behind in gold",
 				() => rate(leads(), (lead) => lead < 0),
 				{ max: 0.05 },
-				"holds",
 			);
 		});
 
