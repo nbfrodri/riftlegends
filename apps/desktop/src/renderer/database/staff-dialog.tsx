@@ -112,7 +112,7 @@ export function StaffDialog({
 	const current = staffSlots(
 		member.team === null ? undefined : staff.positions[member.team],
 		t,
-	).find(([, , id]) => id === member.id)?.[1];
+	).find(({ id }) => id === member.id)?.label;
 	const mean = staff.averages[member.knownRole.role];
 	const label = t("roleAverage.group");
 	const average =
