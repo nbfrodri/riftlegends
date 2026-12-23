@@ -1,8 +1,10 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { TEMPLATES } from "../fixtures/identities";
 import { COUNTS, playMix } from "./play-mix";
+import { FULL_TEAMS } from "./pro-bands";
 
 // K10 (plan 08, #355): the composition decides the mix of plays. 600 games
 // per identity, 300 on each side, against the same balanced rival.
@@ -46,6 +48,26 @@ it("counts full teams in the pits from 14:00 but in the jungle only from 20:00",
 	).toBe(true);
 });
 
+it("the limits of the fights of five are the lowest and highest league's mean, three standard errors further", () => {
+	const games: Record<string, number> = timelines.games;
+	const leagues = Object.entries(timelines.bands.k10.leagues)
+		.map(([league, { fights, squares }]) => {
+			const played = games[league] ?? 0;
+			const mean = fights / played;
+			return { mean, variance: (squares / played - mean ** 2) / played };
+		})
+		.sort((a, b) => a.mean - b.mean);
+	const [low, high] = [leagues.at(0), leagues.at(-1)];
+	expect(leagues).toHaveLength(5);
+	/** How many standard errors `limit` is from the league's mean. */
+	const errors = (limit: number, league = low) =>
+		(limit - (league?.mean ?? 0)) ** 2 / (league?.variance ?? 0);
+	expect(FULL_TEAMS.min).toBeLessThan(low?.mean ?? 0);
+	expect(FULL_TEAMS.max).toBeGreaterThan(high?.mean ?? 0);
+	expect(errors(FULL_TEAMS.min)).toBeCloseTo(9, 0);
+	expect(errors(FULL_TEAMS.max, high)).toBeCloseTo(9, 0);
+});
+
 describe("K10 · play mix by composition", () => {
 	it("poke starts 2 to 5 sieges, at least one more than engage", () => {
 		const { sieges } = mixes.siege();
@@ -59,10 +81,10 @@ describe("K10 · play mix by composition", () => {
 		).toBeGreaterThanOrEqual(1);
 	}, 600_000);
 
-	// It starts 2 without the small jungle fights: expected to miss until
-	// #1898 (user, 21-12).
-	it.fails("engage starts 3 to 7 fights of five", () => {
-		between(mixes.collapse().fiveOnFive, 3, 7);
+	// The pros' fights have no known starter, so the total of both teams is
+	// what compares (#1898; user, 23-12).
+	it("a game with an engage draft has the pros' fights of five, counting both teams", () => {
+		between(mixes.collapse().fullTeams, FULL_TEAMS.min, FULL_TEAMS.max);
 	}, 600_000);
 
 	it("split takes 1 to 3 more side turrets than front-to-back", () => {

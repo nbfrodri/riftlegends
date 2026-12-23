@@ -5,13 +5,17 @@ import { killSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 
 // The deaths of a game as the pro digest counts them (`timeline-chases.ts`):
-// the chases that kill two or more (K26, #1983).
+// the chases that kill two or more (K26, #1983) and the fights with both
+// teams full (`timeline-full-teams.ts`; K10, #1898).
 
 const LATE = 14 * 60;
+/** A fight in the jungle before 20:00 is small (`smallFight`). */
+const JUNGLE_SMALL_UNTIL = 20 * 60;
 interface Death {
 	readonly at: number;
 	readonly back: number;
 	readonly side: Side;
+	readonly zone: string;
 }
 
 /** Runs of deaths 15 s apart at most, in order. */
@@ -22,6 +26,7 @@ function fightsOf(state: MatchState, events: readonly MatchEvent[]) {
 				at: killSecond(e, k),
 				back: k.respawnAt ?? 0,
 				side: state.context.slots.get(k.victim)?.side as Side,
+				zone: e.zone,
 			})),
 		)
 		.sort((a, b) => a.at - b.at);
@@ -31,7 +36,12 @@ function fightsOf(state: MatchState, events: readonly MatchEvent[]) {
 		if (last && death.at - last.at <= FIGHT_GAP) fights.at(-1)?.push(death);
 		else fights.push([death]);
 	}
-	return { deaths, fights };
+	/** How many of `side` are up at `second`. */
+	const up = (side: Side, second: number) =>
+		ROLES.length -
+		deaths.filter((d) => d.side === side && d.at <= second && second < d.back)
+			.length;
+	return { fights, up };
 }
 
 /** The side that lost fewer, if one did. */
@@ -44,11 +54,7 @@ function winnerOf(fight: readonly Death[]): Side | null {
 
 /** The fights from 14:00 their winner starts two or more up with two or more rivals left. */
 export function chasesOf(state: MatchState, events: readonly MatchEvent[]) {
-	const { deaths, fights } = fightsOf(state, events);
-	const up = (side: Side, second: number) =>
-		ROLES.length -
-		deaths.filter((d) => d.side === side && d.at <= second && second < d.back)
-			.length;
+	const { fights, up } = fightsOf(state, events);
 	return fights.flatMap((fight) => {
 		const start = (fight[0] as Death).at;
 		const winner = winnerOf(fight);
@@ -61,6 +67,23 @@ export function chasesOf(state: MatchState, events: readonly MatchEvent[]) {
 			{ lead: lead === 2 ? ("two" as const) : ("three" as const), kills },
 		];
 	});
+}
+
+/**
+ * The fights of two or more deaths from 14:00, of either team, that start
+ * with the ten players up, but for those in the jungle before 20:00.
+ */
+export function fullTeamsOf(state: MatchState, events: readonly MatchEvent[]) {
+	const { fights, up } = fightsOf(state, events);
+	return fights.filter((fight) => {
+		const { at, zone } = fight[0] as Death;
+		return (
+			fight.length >= 2 &&
+			at >= LATE &&
+			up("blue", at - 1) + up("red", at - 1) === 2 * ROLES.length &&
+			!(zone.startsWith("jungle-") && at < JUNGLE_SMALL_UNTIL)
+		);
+	}).length;
 }
 
 /** A share of the sample beside the pros', and the variance of their difference. */
