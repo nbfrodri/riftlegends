@@ -365,7 +365,7 @@ Entregables: [#626](https://github.com/nbfrodri/riftlegends/issues/626) (núcleo
 | SO15 | El hub resume el sorteo y los motivos de las reglas relajadas. En la primera ronda, cada fila muestra el nivel y el logo de liga, y el lector anuncia los nombres, niveles y ligas de ambos equipos | ES y EN. El cuadro MSI cabe a 1280×720 y 1366×768 |
 | SO16 | Play-in de Worlds: un solo nivel de 4 y sin `meet`, emparejamiento libre | |
 | SO17 | First Stand: los grupos salen del sorteo por bombos que ya existe (`pots`, `avoidSameLeague`); misma semilla, mismos grupos y sin dos equipos de la misma región en un grupo | R1 acepta los grupos reales de 2026 |
-| SO18 | Una fase abierta conserva el sorteo que anunció: ni al avanzar ni al reservar el calendario se vuelve a sortear (#1927) | Carrera guardada con otra versión del sorteo: First Stand, MSI, play-in y cuartos de Worlds, desempates y Swiss a medias |
+| SO18 | Una fase abierta conserva el sorteo que anunció: ni al avanzar ni al reservar el calendario se vuelve a sortear. Tampoco un puesto o un grupo ganador ya decidido por sorteo mientras otros juegan su desempate (#1927) | Carrera guardada con otra versión del sorteo: First Stand, MSI, play-in y cuartos de Worlds, desempates y Swiss a medias |
 
 ### Diseño
 
