@@ -248,41 +248,64 @@ test.describe("with the fictional set (test seam)", () => {
 		).toBeLessThanOrEqual(0);
 	});
 
-	for (const [width, height] of [
-		[1280, 720],
-		[1366, 768],
-		[1920, 1080],
-	] as const) {
-		test(`#1039, #1044: the card keeps each attribute on one line and the radar clear of the stats at ${width}x${height}`, async ({
-			appWindow,
-		}) => {
-			await appWindow.setViewportSize({ width, height });
-			await appWindow
-				.getByRole("navigation", { name: "Main menu" })
-				.getByRole("button", { name: "Database" })
-				.click();
-			await appWindow.getByRole("row", { name: /Kilnara/ }).click();
-			const card = appWindow.getByRole("dialog", {
-				name: "Player card: Kilnara",
-			});
-			await card.getByRole("combobox", { name: "Compare with" }).click();
-			await appWindow
-				.getByRole("combobox", { name: "Search player" })
-				.fill("Brinejack");
-			await appWindow.getByRole("option", { name: /^Brinejack/ }).click();
-			await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
-			// The list is gone from the page once it has closed, so nothing
-			// paints over the legend or the radar.
-			await expect(appWindow.getByRole("option")).toHaveCount(0);
-			const fit = await measureCard(card);
-			expect(fit.brokenNames).toEqual([]);
-			expect(new Set(fit.rowHeights).size).toBe(1);
-			expect(fit.compareRowMates).toEqual([]);
-			expect(fit.labelsOutside).toEqual([]);
-			expect(fit.radarGap).toBeGreaterThanOrEqual(12);
-			expect(fit.overflow).toBeLessThanOrEqual(0);
+	for (const { locale, menu, database, label, compare, search, legend } of [
+		{
+			locale: "en-US",
+			menu: "Main menu",
+			database: "Database",
+			label: "Player card",
+			compare: "Compare with",
+			search: "Search player",
+			legend: "Legend",
+		},
+		{
+			locale: "es-ES",
+			menu: "Menú principal",
+			database: "Base de datos",
+			label: "Ficha de jugador",
+			compare: "Comparar con",
+			search: "Buscar jugador",
+			legend: "Leyenda",
+		},
+	])
+		test.describe(`player card in ${locale}`, () => {
+			test.use({ systemLocale: locale });
+			for (const [width, height] of [
+				[1280, 720],
+				[1366, 768],
+				[1920, 1080],
+			] as const) {
+				test(`#1039, #1044: the card keeps each attribute on one line and the radar clear of the stats at ${width}x${height}`, async ({
+					appWindow,
+				}) => {
+					await appWindow.setViewportSize({ width, height });
+					await appWindow
+						.getByRole("navigation", { name: menu })
+						.getByRole("button", { name: database })
+						.click();
+					await appWindow.getByRole("row", { name: /Kilnara/ }).click();
+					const card = appWindow.getByRole("dialog", {
+						name: `${label}: Kilnara`,
+					});
+					await card.getByRole("combobox", { name: compare }).click();
+					await appWindow
+						.getByRole("combobox", { name: search })
+						.fill("Brinejack");
+					await appWindow.getByRole("option", { name: /^Brinejack/ }).click();
+					await expect(card.getByRole("list", { name: legend })).toBeVisible();
+					// The list is gone from the page once it has closed, so nothing
+					// paints over the legend or the radar.
+					await expect(appWindow.getByRole("option")).toHaveCount(0);
+					const fit = await measureCard(card);
+					expect(fit.brokenNames).toEqual([]);
+					expect(new Set(fit.rowHeights).size).toBe(1);
+					expect(fit.compareRowMates).toEqual([]);
+					expect(fit.labelsOutside).toEqual([]);
+					expect(fit.radarGap).toBeGreaterThanOrEqual(12);
+					expect(fit.overflow).toBeLessThanOrEqual(0);
+				});
+			}
 		});
-	}
 
 	test("the card's flag sits on the baseline of the big name", async ({
 		appWindow,
