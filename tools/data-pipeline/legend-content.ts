@@ -13,6 +13,10 @@ import {
 } from "./legend-survey.ts";
 import { legendPool, parseLegends, primeOf } from "./legends.ts";
 import { championResolver, groupBy } from "./normalization.ts";
+import {
+	buildPlayerCareers,
+	serializePlayerCareers,
+} from "./player-careers.ts";
 import { compare, readChampions } from "./queries.ts";
 import { dataDragonUrl, dataDragonVersion } from "./scope.ts";
 import { minPlayerGames } from "./season.ts";
@@ -30,6 +34,12 @@ async function readIds(dir: string) {
 			occupied.set(row.id, file.endsWith("staff") ? "staff" : "roster");
 	}
 	return occupied;
+}
+async function readPlayerIds(dir: string) {
+	const players: { id: string }[] = JSON.parse(
+		await readFile(join(dir, "players.json"), "utf8"),
+	);
+	return players.map(({ id }) => id);
 }
 function bestSeason(player: Selected, base: CargoRow[], stats: CargoRow[]) {
 	const prime = primeOf(
@@ -75,7 +85,7 @@ async function profiles(
 		),
 	);
 	const other = canonical(await acquireOtherPicks(client, needed));
-	return { primes, stats: [...stats, ...other] };
+	return { primes, stats, picks: [...stats, ...other] };
 }
 export async function writeLegends(
 	client: Client,
@@ -85,11 +95,11 @@ export async function writeLegends(
 ) {
 	const survey = await acquireSurvey(client, season);
 	const selected = selection(survey, await readIds(outputDir), season);
-	const { primes, stats } = await profiles(
-		client,
-		selected,
-		sameLinks(survey.people),
-	);
+	const {
+		primes,
+		stats,
+		picks: pickRows,
+	} = await profiles(client, selected, sameLinks(survey.people));
 	const champions: { id: string; name: string }[] = JSON.parse(
 		await readFile(join(outputDir, "champions/champions.json"), "utf8"),
 	);
@@ -102,7 +112,7 @@ export async function writeLegends(
 		const { id, handle, birthDate, residency, points, status, lastYear } =
 			player;
 		const picks = new Map<number, string[]>();
-		const rows = stats.filter((r) => r.Link === id);
+		const rows = pickRows.filter((r) => r.Link === id);
 		for (const [year, lines] of groupBy(rows, (r) => r.Year ?? "")) {
 			picks.set(
 				Number(year),
@@ -137,16 +147,15 @@ export async function writeLegends(
 	const queries = [...client.queries]
 		.sort(([a], [b]) => compare(a, b))
 		.map(([url, retrievedAt]) => ({ url, retrievedAt }));
-	const provenance = {
+	const origin = {
 		source: "Leaguepedia",
 		domain: "lol.fandom.com",
-		retrievedAt: [...client.queries.values()].sort(compare).at(-1),
+		retrievedAt: [...client.queries.values()].sort(compare).at(-1) ?? "",
 		licence: "CC BY-SA 3.0",
 		attribution:
 			"Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
-		dataDragonVersion,
-		queries,
 	};
+	const provenance = { ...origin, dataDragonVersion, queries };
 	const body = `${JSON.stringify(
 		{ provenance, season, checklist: selected.checklist, players },
 		null,
@@ -154,5 +163,17 @@ export async function writeLegends(
 	)}\n`;
 	parseLegends(body);
 	await writeFile(join(outputDir, "legends.json"), body);
+	// The same answers tell where the players of the content have been (plan 17).
+	await writeFile(
+		join(outputDir, "player-careers.json"),
+		serializePlayerCareers({
+			provenance: origin,
+			players: buildPlayerCareers(
+				survey.people,
+				stats,
+				await readPlayerIds(outputDir),
+			),
+		}),
+	);
 	return players.length;
 }

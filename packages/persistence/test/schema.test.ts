@@ -61,10 +61,11 @@ describe("schema v1", () => {
 		// the chances of the plays in them (#1347); v20, the drake effects in
 		// them (#911, #912); v21, the objective gold of patch 26.1 (#893) and
 		// how often the baron is taken (#1254); v22, how often a won lane kills
-		// (#540); v25, what the gold lead weighs in each kind of contest in them
-		// (#1926; its place once #1613, v23, and #1617, v24, are merged).
+		// (#540); v23, the contracts in the state (#1613); v24, the offers of the
+		// market in the state (#1617); v25, what the gold lead weighs in each kind
+		// of contest in them (#1926).
 		// Older builds reject the new fields.
-		expect(SCHEMA_VERSION).toBe(23);
+		expect(SCHEMA_VERSION).toBe(25);
 		expect(loaded.meta).toEqual({
 			schemaVersion: SCHEMA_VERSION,
 			...meta,

@@ -10,6 +10,7 @@ import type {
 	TeamSums,
 } from "@rift-legends/core";
 import { z } from "zod";
+import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
 import { readMoves } from "./history";
 import {
 	readHeadToHead,
@@ -83,10 +84,12 @@ interface LoadedCareer {
 	readonly position: number;
 	readonly state: string;
 	/**
-	 * Every series row, those of closed seasons too (`<year>:<id>`, #1429), so
-	 * the host checks them all.
+	 * The series rows the host has to check: those of closed seasons too
+	 * (`<year>:<id>`, #1429), except the ones of `checkedSeasons`.
 	 */
 	readonly series: readonly SeriesRow[];
+	/** The closed seasons whose rows are the same it checked before (#1966). */
+	readonly checkedSeasons: ReadonlySet<number>;
 	/** The year of the first season, so the host can tell a closed one is lost. */
 	readonly firstSeason: number | undefined;
 	readonly last: LastCommand;
@@ -94,6 +97,12 @@ interface LoadedCareer {
 
 export interface CareerStore {
 	load(): LoadedCareer;
+	/**
+	 * Keeps the closed seasons of the last `load` as checked, once the host has
+	 * accepted all their rows: the next load tells them if they are the same.
+	 * It is best effort: what fails here only makes the next load check again.
+	 */
+	rememberChecked(): void;
 	/** Movements across all seasons, in fact order. */
 	moves(): Projections["moves"];
 	/** Writes one command in one transaction; it is on disk when this returns. */
@@ -284,11 +293,15 @@ const writes = (record: CommandRecord) => {
  * What the AI boards and the wait of a sacked user are rebuilt from: the last
  * closed season, from its start, and the current.
  * The results count up to the last season start, move, takeover or activation.
+ * Each boundary is read from the end, so no earlier season is (#1966).
  */
 function boardFacts(db: DatabaseSync) {
 	return db
-		.prepare(`WITH boundary AS MATERIALIZED (SELECT max(position) AS cutoff, max(position) FILTER (WHERE type = 'season.created') AS season
-			FROM facts WHERE type IN ('season.created','career.offerAccepted','career.managerHired','career.sackingEnabled'))
+		.prepare(`WITH boundary AS MATERIALIZED (SELECT
+			(SELECT position FROM facts WHERE type IN ('season.created','career.offerAccepted','career.managerHired','career.sackingEnabled')
+				ORDER BY position DESC LIMIT 1) AS cutoff,
+			(SELECT position FROM facts WHERE type = 'season.created'
+				ORDER BY position DESC LIMIT 1) AS season)
 		SELECT fact FROM facts, boundary
 		WHERE position >= (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
 		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled','career.waitingStarted','career.ended')
@@ -327,7 +340,19 @@ const firstSeason = (db: DatabaseSync) => {
 	return row && z.int().parse(factOf(row.fact).year);
 };
 
-const load = (db: DatabaseSync): LoadedCareer => {
+/** The series rows in the order they were saved, without those of `closed`. */
+function* seriesRows(db: DatabaseSync, closed: ReadonlySet<number>) {
+	const rows = db.prepare(
+		`SELECT id, record FROM series
+		WHERE substr(id, 1, 5) NOT IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
+	);
+	const years = JSON.stringify(Array.from(closed, (year) => `${year}:`));
+	for (const row of rows.iterate(years)) yield seriesRow.parse(row);
+}
+
+const load = (
+	db: DatabaseSync,
+): LoadedCareer & { readonly closed: ReadonlyMap<number, string> } => {
 	const meta = metaRow.parse(db.prepare("SELECT * FROM meta").get());
 	const content = z
 		.string()
@@ -357,10 +382,9 @@ const load = (db: DatabaseSync): LoadedCareer => {
 				throw new CareerUnreadable("Fact position differs from its key");
 			return fact;
 		});
-	const series = db
-		.prepare("SELECT id, record FROM series ORDER BY rowid")
-		.all()
-		.map((row) => seriesRow.parse(row));
+	const closed = closedSeasonDigests(db);
+	const checkedSeasons = readChecked(db, closed);
+	const series = [...seriesRows(db, checkedSeasons)];
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -371,10 +395,12 @@ const load = (db: DatabaseSync): LoadedCareer => {
 		},
 		content,
 		position: state.position,
-		boardFacts: series.some(({ id }) => /^\d/.test(id)) ? boardFacts(db) : [],
+		boardFacts: closed.size ? boardFacts(db) : [],
 		financeFacts: financeFacts(db),
 		state: state.state,
 		series,
+		checkedSeasons,
+		closed,
 		firstSeason: firstSeason(db),
 		last: {
 			expectedPosition: state.last_expected,
@@ -429,26 +455,44 @@ const readSaved = <T>(read: () => T): T => {
 	}
 };
 
-export const storeOf = (db: DatabaseSync): CareerStore => ({
-	load: () => readSaved(() => load(db)),
-	moves: () => readSaved(() => readMoves(db)),
-	save: (record) => {
-		const apply = writes(record);
-		transaction(db, () => apply(db));
-	},
-	projections: () => readProjections(db),
-	headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
-	playerStats: (players) => readPlayerStats(db, players),
-	trajectoryRows: () => readTrajectoryRows(db),
-	managers: () => readManagers(db),
-	managerRows: (manager, team) => readManagerRows(db, manager, team),
-	rankingStandings: () => readRankingStandings(db),
-	rankingWeeks: (team) => readRankingWeeks(db, team),
-	rankingSeries: (team, window) => readRankingSeries(db, team, window),
-	statSums: (year, filter) => readStatSums(db, year, filter),
-	teamSums: (year, competition) => readTeamSums(db, year, competition),
-	close: () => close(db),
-});
+export const storeOf = (db: DatabaseSync): CareerStore => {
+	/** The closed seasons of the last load, if any is still to remember. */
+	let toRemember: ReadonlyMap<number, string> = new Map();
+	return {
+		load: () => {
+			const { closed, ...loaded } = readSaved(() => load(db));
+			const known = closed.size === loaded.checkedSeasons.size;
+			toRemember = known ? new Map() : closed;
+			return loaded;
+		},
+		rememberChecked: () => {
+			if (!toRemember.size) return;
+			try {
+				transaction(db, () => writeChecked(db, toRemember));
+			} catch (error) {
+				console.error("Could not remember the checked seasons", error);
+			}
+			toRemember = new Map();
+		},
+		moves: () => readSaved(() => readMoves(db)),
+		save: (record) => {
+			const apply = writes(record);
+			transaction(db, () => apply(db));
+		},
+		projections: () => readProjections(db),
+		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
+		playerStats: (players) => readPlayerStats(db, players),
+		trajectoryRows: () => readTrajectoryRows(db),
+		managers: () => readManagers(db),
+		managerRows: (manager, team) => readManagerRows(db, manager, team),
+		rankingStandings: () => readRankingStandings(db),
+		rankingWeeks: (team) => readRankingWeeks(db, team),
+		rankingSeries: (team, window) => readRankingSeries(db, team, window),
+		statSums: (year, filter) => readStatSums(db, year, filter),
+		teamSums: (year, competition) => readTeamSums(db, year, competition),
+		close: () => close(db),
+	};
+};
 
 /**
  * Creates the file of a new career with its first command (`career.create`)

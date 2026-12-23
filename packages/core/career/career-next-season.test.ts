@@ -1,4 +1,8 @@
-import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
+import {
+	type CareerFinances,
+	careerFacts,
+	checkSavedCareer,
+} from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
@@ -9,6 +13,7 @@ import {
 	type Fact,
 	forgeAt,
 	playToTheEnd,
+	reread,
 } from "./career.fixtures";
 import { seasonInput, updateOffers } from "./offer-flow";
 import { offerClubs, preseasonOffers, receivedFact } from "./offers";
@@ -85,6 +90,29 @@ describe("career.nextSeason after the final stop", () => {
 		expect(
 			game.query("team.profile", { team: "forge" }).players,
 		).toContainEqual(expect.objectContaining({ id: "shoal-top" }));
+	});
+
+	it("keeps the contracts: the finished ones stop costing wages (#1613)", () => {
+		const { game } = finishedCareer();
+		const session = game.session();
+		const [first, ...rest] = career(game).contracts;
+		if (!first) throw new Error("no contracts");
+		const longer = { ...first, untilSeason: 2028 };
+		const contracts = [longer, ...rest];
+		game.restore({
+			...session,
+			state: { ...session.state, career: { ...career(game), contracts } },
+		});
+		const wages = () =>
+			(game.query("career.finances", {}) as unknown as CareerFinances).wages;
+		expect(wages().value).toBeGreaterThan(first.salary);
+		game.send("career.nextSeason", {});
+		expect(career(game).contracts).toEqual(contracts);
+		const mine = "player" in first && first.player.startsWith("forge-");
+		expect(mine).toBe(true);
+		expect(wages().value).toBe(first.salary);
+		const { state } = game.session();
+		expect(reread(state).career?.contracts).toEqual(contracts);
 	});
 
 	it("creates the next year's season with the same formats and teams, and a seed of its own", () => {

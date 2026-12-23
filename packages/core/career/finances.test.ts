@@ -105,6 +105,7 @@ describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 				parts: { ...own.transferBudget.parts, granted: 0 },
 			},
 			wageCap: own.wageCap,
+			wages: expect.any(Object),
 			request: null,
 			canAsk: expect.any(Number),
 		});

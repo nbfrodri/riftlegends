@@ -160,9 +160,18 @@ UPDATE meta SET
 	// v22 (plan 08, #540): how often a won lane kills in the rules of the content
 	// copy, always.
 	{ content: withLaneKills },
+	// v23 (plan 30, #1613): the contracts of players and staff in the career's
+	// state. A career saved before has none: the core signs the ones a new
+	// career would have when it reads it, so the file does not change. Older
+	// builds would refuse the field as damage: they refuse the career as too new.
+	{},
+	// v24 (plan 17, #1617): the offers of the market and what it keeps of the
+	// players in the career's state. A career saved before has none, so the file
+	// does not change. Older builds would refuse the field as damage: they
+	// refuse the career as too new.
+	{},
 	// v25 (plan 08, #1926): what the gold lead weighs in each kind of contest and
-	// what the blue side brings in the rules of the content copy, always. It takes
-	// that place once #1613 (v23) and #1617 (v24) are merged.
+	// what the blue side brings in the rules of the content copy, always.
 	{ content: withGoldWeights },
 ];
 

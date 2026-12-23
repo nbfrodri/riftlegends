@@ -577,7 +577,7 @@ describe("the content copy with the gold weights of #1926", () => {
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22])(
+describe.each([17, 18, 19, 20, 21, 22, 23, 24])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -606,6 +606,8 @@ describe.each([
 	["schema-v20.sql", "v20"],
 	["schema-v21.sql", "v21"],
 	["schema-v22.sql", "v22"],
+	["schema-v23.sql", "v23"],
+	["schema-v24.sql", "v24"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
