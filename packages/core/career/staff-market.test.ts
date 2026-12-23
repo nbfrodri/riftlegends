@@ -437,6 +437,19 @@ describe("F4 and F5 contracts", () => {
 		).toEqual(refused("invalid-command", { path: "years" }));
 	});
 
+	it("never only for the season their contract already ends in", () => {
+		const game = staffMarket();
+		const renewal = { staff: "bo", salary: 400_000, years: 1 };
+		signStaff(game, "bo", { untilSeason: 2026 });
+		expect(game.attempt("staff.offer", renewal)).toEqual(
+			refused("invalid-command", { path: "years" }),
+		);
+		// One that ended before goes on this season: the staff's do not end yet.
+		signStaff(game, "bo", { untilSeason: 2025 });
+		game.send("staff.offer", renewal);
+		expect(staffContractIn(game, "bo")?.untilSeason).toBe(2026);
+	});
+
 	it("makes one deal per window, so no wage goes down step by step", () => {
 		const game = staffMarket();
 		agree(game, { staff: "bo" });
@@ -460,12 +473,12 @@ describe("F4 and F5 contracts", () => {
 					post: ASSISTANT,
 					person: "bo",
 				});
-			const offer = { staff: "bo", salary: 1, years: 1 };
+			const offer = { staff: "bo", salary: 1, years: 2 };
 			return answersIn(game.send("staff.offer", offer)).at(-1)?.ask ?? 0;
 		};
 		const never = staffMarket();
 		const usual = answersIn(
-			never.send("staff.offer", { staff: "bo", salary: 1, years: 1 }),
+			never.send("staff.offer", { staff: "bo", salary: 1, years: 2 }),
 		).at(-1)?.ask;
 		expect(usual).toBeGreaterThan(0);
 		expect(ask(true)).toBeGreaterThan(usual ?? 0);

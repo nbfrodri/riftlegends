@@ -31,6 +31,8 @@ interface Script {
 	readonly verdicts?: readonly At[];
 	/** Batches in which a player of the user's asks for something. */
 	readonly requests?: readonly At[];
+	/** A player asks once the core plays the user's series, which ends its day. */
+	readonly asksAfterMine?: boolean;
 	/** The day of the user's series: its last batch leaves it waiting. */
 	readonly mine?: number;
 	/** Without a club: an offer of this batch is answered before the next. */
@@ -60,6 +62,7 @@ function scriptedCore({
 	draws = {},
 	verdicts = [],
 	requests = [],
+	asksAfterMine,
 	mine,
 	offer,
 	ends,
@@ -116,7 +119,12 @@ function scriptedCore({
 				held = false;
 				nextDay();
 				position += 1;
-				return { ok: true as const, position, facts: [] };
+				const asked = { type: "player.requested", position, player: "top" };
+				return {
+					ok: true as const,
+					position,
+					facts: asksAfterMine ? [asked] : [],
+				};
 			}
 			if (command.kind !== "season.playDay") throw new Error(command.kind);
 			if (held)
@@ -228,6 +236,14 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		const { api } = scriptedCore({ requests: [{ day: 1, batch: 2 }], mine: 1 });
 		const hook = advance(api);
 		expect(await next(hook)).toEqual(["requests", "series"]);
+	});
+
+	test("a request that follows the user's simulated series stops it", async () => {
+		mySeries.set("simulate");
+		const { api, played } = scriptedCore({ asksAfterMine: true, mine: 1 });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["requests"]);
+		expect(played()).toEqual([0, 0, 1, 1]);
 	});
 
 	test("without a club, an offer to answer stops it, also halfway through a day (W2)", async () => {

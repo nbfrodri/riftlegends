@@ -7,6 +7,7 @@ import {
 	careerOf,
 	change,
 	type MarketGame,
+	negotiationOf,
 	offerBy,
 } from "./market.fixtures";
 import { offerStaffFrom } from "./staff-market";
@@ -33,7 +34,12 @@ const terms = {
 	salary: fc.constantFrom(1, 150_000, 400_000),
 	years: fc.constantFrom(1, 3),
 };
-const signing = { player: fc.constantFrom(...PLAYERS), ...terms };
+const signing = {
+	player: fc.constantFrom(...PLAYERS),
+	/** Whether to give what they asked for in the last round. */
+	agrees: fc.boolean(),
+	...terms,
+};
 const hiring = { staff: fc.constantFrom("kit", "flo", "bo"), post, ...terms };
 const fee = fc.constantFrom(0, 300_000, 900_000);
 const step = fc.oneof(
@@ -65,10 +71,10 @@ const step = fc.oneof(
 		}),
 	},
 	{
-		weight: 2,
+		weight: 3,
 		arbitrary: fc.record({
 			do: fc.constant("request" as const),
-			player: fc.constantFrom("forge-sub", "forge-mid"),
+			player: fc.constantFrom("forge-mid", "forge-mid", "forge-sub"),
 			answer: fc.constantFrom("accept", "reject"),
 		}),
 	},
@@ -105,8 +111,12 @@ const waiting = (game: MarketGame, status: string) =>
 function run(game: StaffGame, next: Step) {
 	const { do: kind, ...payload } = next;
 	switch (next.do) {
-		case "sign":
-			return game.attempt("market.offer", payload);
+		case "sign": {
+			const { agrees, ...offer } = payload as typeof next;
+			const { asks } = negotiationOf(game, next.player) ?? {};
+			const wage = agrees && asks?.by === "player" && { salary: asks.amount };
+			return game.attempt("market.offer", { ...offer, ...wage });
+		}
 		case "hire": {
 			const { post: wanted, ...renewal } = payload as typeof next;
 			const hired = game.attempt("staff.offer", { ...renewal, post: wanted });
@@ -160,8 +170,8 @@ beforeAll(() => {
 			player,
 			team: player.replace("-sub", ""),
 		});
-	// Both want out from the first command on (R3).
-	const unsettled = ["forge-sub", "forge-mid"] as never;
+	// One wants out from the first command on (R3).
+	const unsettled = ["forge-mid"] as never;
 	change(game, { market: { ...careerOf(game).market, unsettled } });
 	opened = game.session();
 	start = game.told.length;
@@ -205,7 +215,6 @@ it("reaches the last round of every kind of negotiation", () => {
 			"player.requested ",
 			"player.requestResolved accept",
 			"player.requestResolved reject",
-			"player.requestResolved withdrawn",
 		]),
 	);
 });

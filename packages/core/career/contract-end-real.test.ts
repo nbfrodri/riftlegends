@@ -79,9 +79,14 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 });
 
 describe("the requests of each league's own windows", () => {
-	/** What is asked when the day goes from `from` to `to`. */
+	/** What is asked when the day goes from `from`, its windows seen, to `to`. */
 	const between = (from: number, to: number) => {
 		onDay(game, from);
+		const askedWindow = seasonWindows(marketOf(game).season).filter(
+			({ league, openDay }) => league === "LEC" && openDay <= from,
+		).length;
+		const { market } = careerOf(game);
+		change(game, { market: { ...market, askedWindow: askedWindow - 1 } });
 		const before = careerOf(game);
 		onDay(game, to);
 		return followRequests(before, careerOf(game));
