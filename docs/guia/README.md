@@ -13,6 +13,7 @@ Cómo funciona Rift Legends por dentro, para entenderlo y decidir mejor. Cada fi
 | [Ranking mundial](ranking.md) | Puntos, cambios semanales, forma, mejor puesto y la gráfica de cada equipo | [51](../plans/51-ranking-mundial.md) |
 | [Carrera y directiva](carrera.md) | Elegir equipo, objetivos, «Continuar» y la previa de cada serie | [14](../plans/14-carrera.md) |
 | [Plantilla](plantilla.md) | Consultar titulares, suplentes y estadísticas de la temporada | [15](../plans/15-plantilla.md) |
+| [Posiciones](posiciones.md) | Posición principal y secundarias, el dominio y los filtros que las incluyen | [50](../plans/50-roles-del-jugador.md) |
 | [Copias y guardado](copias.md) | Guardado automático, copias, ironman, exportar e importar | [13](../plans/13-persistencia.md), [28](../plans/28-gestor-de-carreras.md) |
 | [Idioma y química](idioma-y-quimica.md) | Química por parejas, comunicación, nacionalidad e idioma de trabajo | [08](../plans/08-simulacion-de-partida.md#atributos-de-jugador), [IDEA §7](../../IDEA.md#nacionalidad-e-idioma) |
 | [Estadísticas](estadisticas.md) | Las cifras de pro play, el percentil, la temporada anterior, el radar y los líderes | [42](../plans/42-estadisticas-pro.md) |

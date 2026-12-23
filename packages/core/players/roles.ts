@@ -1,4 +1,9 @@
-import { LEVEL_STRETCH, ROLES, type Role } from "@rift-legends/contracts";
+import {
+	LEVEL_STRETCH,
+	type PositionMastery,
+	ROLES,
+	type Role,
+} from "@rift-legends/contracts";
 import { type Fixed, mul, SCALE, sub } from "../math/fixed";
 import { clamp, max, roundHalfEven } from "../math/int";
 import { type Attributes, weightedAttributes } from "./level";
@@ -8,8 +13,15 @@ export type RoleMasteries = Readonly<Record<Role, number>>;
 const FULL_MASTERY = 100;
 /** Mastery of a position close to the main one, never played (plan 50, §4). */
 const CLOSE_MASTERY = 25;
+/** From here a secondary position counts as known (plan 50, U1). */
+const KNOWN_MASTERY = 40;
 /** At this Versatility the cost would vanish; at 100, the highest, it halves. */
 const VERSATILITY_SPAN = 200;
+
+interface PlayedRoles {
+	readonly role: Role;
+	readonly roles?: readonly PositionMastery[] | undefined;
+}
 
 /** The pairs that players change between the most (plan 50, §3). */
 const CLOSE_ROLE: Partial<Record<Role, Role>> = {
@@ -26,12 +38,7 @@ const CLOSE_ROLE: Partial<Record<Role, Role>> = {
 export function roleMastery({
 	role: main,
 	roles = [],
-}: {
-	readonly role: Role;
-	readonly roles?:
-		| readonly { readonly role: Role; readonly mastery: number }[]
-		| undefined;
-}): RoleMasteries {
+}: PlayedRoles): RoleMasteries {
 	const masteryOf = (role: Role) => {
 		if (role === main) return FULL_MASTERY;
 		const known = roles.find((entry) => entry.role === role)?.mastery ?? 0;
@@ -44,6 +51,20 @@ export function roleMastery({
 		bot: masteryOf("bot"),
 		support: masteryOf("support"),
 	};
+}
+
+/** The positions the player card shows (U1): the main one, then the best known. */
+export function knownPositions(player: PlayedRoles): PositionMastery[] {
+	const mastery = roleMastery(player);
+	const positionOf = (role: Role) => ({ role, mastery: mastery[role] });
+	return [
+		positionOf(player.role),
+		...ROLES.filter(
+			(role) => role !== player.role && mastery[role] >= KNOWN_MASTERY,
+		)
+			.map(positionOf)
+			.sort((a, b) => b.mastery - a.mastery),
+	];
 }
 
 /**

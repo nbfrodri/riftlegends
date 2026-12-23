@@ -82,6 +82,26 @@ describe("SecondaryRoleNote", () => {
 		expect(screen.getByText("64")).toBeTruthy();
 	});
 
+	test("with several chosen positions, names the best known one", async () => {
+		await renderInLocale(
+			<WantedRoles value={["jungle", "bot"]}>
+				<SecondaryRoleNote
+					player={{
+						role: "mid",
+						positions: [
+							mid,
+							{ role: "bot", mastery: 82 },
+							{ ...jungle, mastery: 70 },
+						],
+					}}
+				/>
+			</WantedRoles>,
+			"es-ES",
+		);
+		expect(screen.getByText("también ADC, dominio 82")).toBeTruthy();
+		expect(screen.queryByText("también Jungla, dominio 70")).toBeNull();
+	});
+
 	test("says nothing of a position below 60 or of a player in their main one", async () => {
 		await note(["jungle"]);
 		expect(screen.queryByText(/dominio/)).toBeNull();

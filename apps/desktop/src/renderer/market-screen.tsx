@@ -10,10 +10,12 @@ import {
 	usePlayerColumns,
 } from "./database/player-columns";
 import { type OpenPlayer, PlayerDialog } from "./database/player-dialog";
+import { WantedRoles } from "./database/player-positions";
 import { usePlayerTableFilter } from "./database/player-table-filter";
 import { useStatsSource } from "./database/stats-queries";
 import { BrowseSessionProvider } from "./draft/session";
 import type { Bounds } from "./filter-panel";
+import { wantedRoles } from "./filters";
 import { ActiveFilterChips, MarketFilterPanel } from "./market-filter-panel";
 import {
 	EMPTY_FILTERS,
@@ -104,25 +106,27 @@ function Market() {
 									onChange={setFilters}
 									teamName={teamName}
 								/>
-								<DataTable
-									className="min-h-0 flex-1"
-									label={t("market.table.label")}
-									data={shown}
-									columns={columns}
-									getRowId={(player) => player.id}
-									{...tableFilter}
-									locale={language}
-									onRowActivate={(player) =>
-										setOpen({
-											player,
-											trigger:
-												document.activeElement instanceof HTMLElement
-													? document.activeElement
-													: null,
-										})
-									}
-									rowActionLabel={() => t("database.openCard")}
-								/>
+								<WantedRoles value={wantedRoles(filters)}>
+									<DataTable
+										className="min-h-0 flex-1"
+										label={t("market.table.label")}
+										data={shown}
+										columns={columns}
+										getRowId={(player) => player.id}
+										{...tableFilter}
+										locale={language}
+										onRowActivate={(player) =>
+											setOpen({
+												player,
+												trigger:
+													document.activeElement instanceof HTMLElement
+														? document.activeElement
+														: null,
+											})
+										}
+										rowActionLabel={() => t("database.openCard")}
+									/>
+								</WantedRoles>
 							</section>
 						</div>
 					)}

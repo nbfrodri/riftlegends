@@ -1,11 +1,12 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { X } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { RoleToggle } from "./champion-filters";
-import type { Range } from "./filters";
+import { type Range, type RoleFilter, SECONDARY_MASTERY } from "./filters";
 
 // The side panel of the Market (#385) and the Database (#443), shared since
 // #662: presets on top, one section per filter and "clear" at the bottom. The
@@ -43,7 +44,7 @@ export function Section(props: { label: string; children: ReactNode }) {
 export const segmentFill =
 	"w-full [&>label]:flex-1 [&_span]:whitespace-nowrap [&_span]:px-1.5";
 
-const presetClass =
+const toggleClass =
 	"press cursor-pointer rounded-control border border-line bg-surface px-2 py-[3px] text-[13px] text-text hover:border-muted focus-visible:outline-2 focus-visible:outline-action aria-pressed:border-action aria-pressed:bg-action/15 aria-pressed:font-semibold";
 
 /** The panel around the sections, with "Clear filters" at the bottom. */
@@ -100,7 +101,7 @@ export function PresetGroup<Preset extends string>(props: {
 						type="button"
 						aria-pressed={props.isOn(preset)}
 						onClick={() => props.onToggle(preset)}
-						className={presetClass}
+						className={toggleClass}
 					>
 						{props.label(preset)}
 					</button>
@@ -110,18 +111,23 @@ export function PresetGroup<Preset extends string>(props: {
 	);
 }
 
-/** One toggle per role; none chosen means every role. */
-export function RoleGroup(props: {
-	roles: readonly Role[];
-	onChange: (roles: readonly Role[]) => void;
-}) {
+/**
+ * One toggle per role; none chosen means every role. Under them, the option
+ * that adds who masters a chosen role as a secondary position (plan 50, U3).
+ */
+export function RoleGroup({
+	roles,
+	secondaryRoles,
+	onChange,
+}: RoleFilter & { onChange: (change: Partial<RoleFilter>) => void }) {
 	const { t } = useTranslation();
 	const toggle = (role: Role) =>
-		props.onChange(
-			props.roles.includes(role)
-				? props.roles.filter((value) => value !== role)
-				: [...props.roles, role],
-		);
+		onChange({
+			roles: roles.includes(role)
+				? roles.filter((value) => value !== role)
+				: [...roles, role],
+		});
+	const unusable = roles.length === 0;
 	return (
 		<Section label={t("market.column.role")}>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset adds its own border and padding rules. */}
@@ -135,14 +141,48 @@ export function RoleGroup(props: {
 						key={role}
 						role={role}
 						label={t(`market.role.${role}`)}
-						pressed={props.roles.includes(role)}
+						pressed={roles.includes(role)}
 						onClick={() => toggle(role)}
 					/>
 				))}
 			</div>
+			<Tooltip
+				content={
+					unusable
+						? t("market.filters.secondaryRoles.choose")
+						: t("market.filters.secondaryRoles.hint", {
+								mastery: SECONDARY_MASTERY,
+							})
+				}
+			>
+				{/* Not `disabled`: it must be reachable to say what it needs. */}
+				<button
+					type="button"
+					aria-pressed={secondaryRoles}
+					aria-disabled={unusable || undefined}
+					onClick={() =>
+						unusable || onChange({ secondaryRoles: !secondaryRoles })
+					}
+					className={`${toggleClass} self-start aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:border-line`}
+				>
+					{t("market.filters.secondaryRoles")}
+				</button>
+			</Tooltip>
 		</Section>
 	);
 }
+
+/** Label and value of the chips of the role filter. */
+export const roleChips = ({ roles }: RoleFilter, t: Translate) => ({
+	roles: [
+		t("market.column.role"),
+		roles.map((role) => t(`market.role.${role}`)).join(", "),
+	],
+	secondaryRoles: [
+		t("market.chip.secondaryRoles"),
+		t("market.chip.mastery", { mastery: SECONDARY_MASTERY }),
+	],
+});
 
 /** Chips of the filters in use; each one removes itself. */
 export function FilterChipList<Key extends string>(props: {

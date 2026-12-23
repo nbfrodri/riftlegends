@@ -61,6 +61,38 @@ test.describe("with the fictional set (test seam)", () => {
 			const panel = appWindow.getByRole("complementary", { name: "Filters" });
 			await panel.getByRole("button", { name: "Mid" }).click();
 			await expect(appWindow.getByRole("status")).toHaveText("8 of 40 players");
+			// Plan 50: Nocto plays Top and also knows Mid (73) and Jungle (53).
+			const secondary = panel.getByRole("button", {
+				name: "Include secondary positions",
+			});
+			await secondary.click();
+			await expect(appWindow.getByRole("status")).toHaveText("9 of 40 players");
+			const nocto = appWindow.getByRole("row", { name: /Nocto/ });
+			await expect(nocto).toContainText("also Mid, mastery 73");
+			// The role column holds the note: no text is cut.
+			expect(
+				await nocto
+					.getByRole("cell")
+					.nth(3)
+					.evaluate((el) => el.scrollWidth - el.clientWidth),
+			).toBeLessThanOrEqual(0);
+			await nocto.click();
+			const noctoCard = appWindow.getByRole("dialog", {
+				name: "Player card: Nocto",
+			});
+			const positions = noctoCard
+				.getByRole("region", { name: "Positions" })
+				.getByRole("listitem");
+			await expect(positions).toHaveCount(3);
+			const tops = await positions.evaluateAll((items) =>
+				items.map((item) => Math.round(item.getBoundingClientRect().top)),
+			);
+			expect(new Set(tops).size).toBe(1);
+			expect(
+				await noctoCard.evaluate((el) => el.scrollHeight - el.clientHeight),
+			).toBe(0);
+			await appWindow.keyboard.press("Escape");
+			await secondary.click();
 			const row = appWindow.getByRole("row", { name: /Kilnara/ });
 			await row.click();
 			const card = appWindow.getByRole("dialog", {
