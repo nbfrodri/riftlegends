@@ -6,6 +6,7 @@ import {
 	STAFF_ROLES,
 	type StaffMember,
 } from "@rift-legends/contracts";
+import { knownPositions } from "../players/roles";
 import { QueryRejection } from "../server/dispatcher";
 import { POSITION_WEIGHTS, positionLevel } from "../staff/level";
 import { aiPositions } from "../staff/positions";
@@ -88,6 +89,7 @@ export const viewDatabase = (
 			id,
 			team,
 			role,
+			roles,
 			handle,
 			nationality,
 			birthDate,
@@ -107,6 +109,7 @@ export const viewDatabase = (
 							...(nationality && { nationality }),
 							...(birthDate && { birthDate }),
 							level,
+							positions: knownPositions({ role, roles }),
 							sub: sub ?? false,
 							attributes: match.attributes,
 							...(estimated && { estimated }),

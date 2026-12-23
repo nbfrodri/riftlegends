@@ -28,6 +28,12 @@ export const levelCeiling = 94;
 /** Share of the distance to `levelCeiling` that a full career closes. */
 export const careerLevelShare = 0.5;
 
+/** What a past season counts for: 0 outside the seasons of the history. */
+export function seasonWeight(year: number, current: number) {
+	const age = current - year;
+	return age < 1 || age > historySpan ? 0 : careerDecay ** (age - 1);
+}
+
 /**
  * Career strength between 0 (no top-level history) and 1 (never reached).
  * Each past season scores its games (up to a full season), international
@@ -37,10 +43,8 @@ export const careerLevelShare = 0.5;
 export function careerStrength(seasons: readonly Season[], current: number) {
 	let score = 0;
 	for (const entry of seasons) {
-		const age = current - entry.year;
-		if (age < 1 || age > historySpan) continue;
 		score +=
-			careerDecay ** (age - 1) *
+			seasonWeight(entry.year, current) *
 			(Math.min(entry.games / fullSeasonGames, 1) +
 				points.event * entry.internationalEvents +
 				points.title * entry.titles +
