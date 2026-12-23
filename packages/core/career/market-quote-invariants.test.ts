@@ -211,8 +211,8 @@ it.each([1881, 1882, 1883, 1884])(
 						fee: offer?.fee,
 					});
 					const clause = Number(facts[0]?.buyout);
-					expect(offer?.buyout.min).toBeLessThanOrEqual(clause);
-					expect(offer?.buyout.max).toBeGreaterThanOrEqual(clause);
+					expect(offer?.buyout.min).toBeLessThan(clause);
+					expect(offer?.buyout.max).toBeGreaterThan(clause);
 					const last = answersIn(facts).at(-1)?.answer;
 					if (last !== "accept" && last !== "interested") continue;
 					seen.add(String(last));

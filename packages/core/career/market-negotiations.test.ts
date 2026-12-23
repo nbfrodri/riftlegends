@@ -14,7 +14,12 @@ import {
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
 import { negotiationsOf } from "./market-views.fixtures";
-import { agree, closeWindows, staffMarket } from "./staff-market.fixtures";
+import {
+	agree,
+	closeWindows,
+	signStaff,
+	staffMarket,
+} from "./staff-market.fixtures";
 
 // Plan 17, market screen (#1881): the offers of the user's club, by who has to
 // answer. #1887 shows them.
@@ -183,4 +188,89 @@ it("shows the staff with the post offered, and not whose slot it is", () => {
 		status: "agreed",
 		day: null,
 	});
+});
+
+describe("an offer on the very terms they already have", () => {
+	const kept = { salary: 20_000, untilSeason: 2027 };
+	const same = { salary: 20_000, years: 2 };
+	/** Sends `offer` until its last round, and returns the last answer. */
+	const refusedAtLast = (on: MarketGame, kind: string, offer: object) => {
+		on.send(kind, offer);
+		on.send(kind, offer);
+		return answersIn(on.send(kind, offer)).at(-1);
+	};
+	const only = (on: MarketGame) => negotiationsOf(on)[0]?.status;
+
+	it("is closed when the player refuses the transfer", () => {
+		sign(game, SUB, kept);
+		const offer = { player: SUB, fee: 0, ...same };
+		const [{ ask: fee = 0 } = {}] = answersIn(game.send("market.offer", offer));
+		game.send("market.offer", { ...offer, fee });
+		expect(
+			answersIn(game.send("market.offer", { ...offer, fee })).at(-1),
+		).toEqual({ by: "player", answer: "reject" });
+		expect(only(game)).toBe("closed");
+	});
+
+	it("is closed when the player refuses to renew", () => {
+		sign(game, "forge-mid", kept);
+		const offer = { player: "forge-mid", fee: 0, ...same };
+		expect(refusedAtLast(game, "market.offer", offer)).toEqual({
+			by: "player",
+			answer: "reject",
+		});
+		expect(only(game)).toBe("closed");
+	});
+
+	it("is closed when the user refuses to sell", () => {
+		sign(game, "forge-sub", kept);
+		offerBy(game, {
+			from: "shoal",
+			player: "forge-sub",
+			fee: 1_000,
+			...same,
+		} as Parameters<typeof offerBy>[1]);
+		const { offerId } = negotiationsOf(game)[0] ?? {};
+		game.send("market.answer", { offerId, answer: "reject" });
+		expect(only(game)).toBe("closed");
+	});
+
+	it.each([
+		["flo", { post: { role: "headCoach" } }],
+		["ana", {}],
+	])("is closed when %s, of the staff, refuses it", (staff, post) => {
+		const staffed = staffMarket();
+		signStaff(staffed, staff, { ...kept, buyout: 1_000 });
+		const offer = { staff, ...post, ...same };
+		expect(refusedAtLast(staffed, "staff.offer", offer)).toEqual({
+			by: "staff",
+			answer: "reject",
+		});
+		expect(only(staffed)).toBe("closed");
+	});
+});
+
+it("is still agreed once whoever signed is released in the same window", () => {
+	const staffed = staffMarket();
+	closeWindows(staffed);
+	agree(staffed, { staff: "lou", post: { role: "headCoach" } });
+	staffed.send("staff.release", { staff: "lou" });
+	expect(negotiationsOf(staffed)).toMatchObject([
+		{ staff: "lou", status: "agreed" },
+	]);
+	insist(game, low);
+	game.move({ type: "contract.released", player: SUB, team: "forge" });
+	expect(negotiationsOf(game)).toMatchObject([
+		{ player: SUB, status: "agreed" },
+	]);
+});
+
+it("lets the user go on with free staff once the window closes (F1)", () => {
+	const staffed = staffMarket();
+	closeWindows(staffed);
+	const post = { role: "headCoach" };
+	staffed.send("staff.offer", { staff: "lou", post, salary: 1, years: 2 });
+	expect(negotiationsOf(staffed)).toMatchObject([
+		{ asks: { by: "staff" }, status: "your-turn" },
+	]);
 });

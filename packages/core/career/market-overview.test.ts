@@ -68,6 +68,7 @@ describe("the limits", () => {
 				min: rules.minRosterSize,
 				max: rules.maxRosterSize,
 			},
+			minimumSalary: rules.minimumSalary,
 		});
 	});
 

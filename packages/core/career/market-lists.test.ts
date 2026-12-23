@@ -205,3 +205,14 @@ describe("the valuations (Q5)", () => {
 		expect(vi.mocked(roleMedianAges)).toHaveBeenCalledTimes(1);
 	});
 });
+
+it("a club without its analyst sees wider ranges (R1)", () => {
+	const staffed = staffMarket();
+	const width = () => {
+		const { min = 0, max = 0 } = playerRow(staffed, SUB)?.value ?? {};
+		return max - min;
+	};
+	const before = width();
+	staffed.send("staff.release", { staff: "cy" });
+	expect(width()).toBeGreaterThan(before);
+});
