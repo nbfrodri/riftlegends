@@ -99,6 +99,8 @@ const factCatalog = defineFacts({
 	 * P7): who went to `post`, or nobody, and the positions around it.
 	 */
 	"staff.assigned": {
+		/** Absent in careers saved before it: the day of the last series. */
+		day: z.int().exactOptional(),
 		team: teamId,
 		post: staffPost,
 		person: staffId.nullable(),
@@ -110,7 +112,13 @@ const factCatalog = defineFacts({
 	 * P8): at the career's start, the user's team too, and later any AI club
 	 * whose head coach leaves.
 	 */
-	"staff.promoted": { team: teamId, person: staffId, from: staffPost },
+	"staff.promoted": {
+		/** Absent at the career's start, which is the first day. */
+		day: z.int().exactOptional(),
+		team: teamId,
+		person: staffId,
+		from: staffPost,
+	},
 	/**
 	 * `person` joins `to` to hold `post`, from a club that got `fee` for them
 	 * or from none (plan 29, hiring). Who holds each post is only told by

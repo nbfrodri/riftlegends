@@ -154,7 +154,7 @@ function userBoard(career: Career, season: SeasonSession) {
 	const sacked = sackedBy({ ...career, ...judged });
 	if (!sacked) return { changes: judged, facts: resolved };
 	const day = dayOf(season);
-	const left = leaveStaff({ ...career, season });
+	const left = leaveStaff({ ...career, season }, day);
 	const { staffPositions, tenures } = left.career;
 	return {
 		changes: {

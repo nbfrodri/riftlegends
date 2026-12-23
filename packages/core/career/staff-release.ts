@@ -42,12 +42,15 @@ export const beforeLeaving = (
 
 /** An AI club that lost its head coach has another at once (P8). */
 export function afterLeaving(
-	{ career: before }: MarketState,
+	{ career: old, day }: MarketState,
 	{ career, facts }: MarketStep,
 	team: string | null,
 ): MarketStep {
 	if (team === null || isUsers(career, team)) return { career, facts };
-	const covered = coverHeadCoach(career, team, teamPositions(before, team));
+	const covered = coverHeadCoach(career, team, {
+		day,
+		before: teamPositions(old, team),
+	});
 	return { career: covered.career, facts: [...facts, ...covered.facts] };
 }
 

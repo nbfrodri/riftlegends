@@ -96,7 +96,11 @@ function closeStaffDeal(
 		to,
 	);
 	if (!post) return settled;
-	const placed = placeHired(settled.career, from, { person: staff, post });
+	const placed = placeHired(settled.career, from, {
+		day: start.day,
+		person: staff,
+		post,
+	});
 	return { career: placed.career, facts: [...settled.facts, ...placed.facts] };
 }
 

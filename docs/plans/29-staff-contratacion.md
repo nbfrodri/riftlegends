@@ -244,7 +244,7 @@ Los comandos y hechos del usuario. Las mismas funciones (`offerStaffFrom`, en `s
 - **Plaza de analista:** las plazas se mueven mientras una oferta espera. Al firmar ocupa la de la persona a la que iba a sustituir (`replaces`, en la oferta guardada) o, si ya no es analista, la primera libre. Si no queda ninguna, entra sin puesto: nadie más pierde el suyo.
 - **Head coach de los títulos:** un club de la IA que pierde al suyo dice en un hecho quién lo sustituye, y al cambiar de club, o si te despiden, los puestos vuelven a la IA y se dice quién queda y qué puestos tenía cada uno. El palmarés y la Base de datos coinciden.
 - **Puestos ocupados y años en el club:** no se guardan. Salen de los hechos del staff al abrir la carrera, así que no hace falta otro esquema.
-- **Día:** `staff.signed`, `contract.renewed` y `contract.released` llevan su `day`, como `market.transferred`, porque el mercado también se mueve entre dos días con series.
+- **Día:** `staff.signed`, `staff.assigned`, `staff.promoted`, `contract.renewed` y `contract.released` llevan su `day`, como `market.transferred`, porque el mercado también se mueve entre dos días con series.
 - **Quien juega y es staff a la vez:** con contrato de jugador en vigor no se le ofrece, renueva ni despide como staff (`invalid-command`, `staff`). Si se va como staff, sale también de la plantilla.
 
 Falta: la bolsa inicial (#1942), las pantallas (#1943 y #1944) y el fin de contrato (#1945).

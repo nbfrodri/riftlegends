@@ -545,8 +545,8 @@ it("a sacked user leaves the staff's posts to the club's AI (#1941)", () => {
 		],
 	);
 	known(block);
-	const { day } =
-		block.find(({ type }) => type === "career.waitingStarted") ?? {};
+	const day = block.find(({ type }) => type === "career.waitingStarted")?.day;
+	expect(day).toBeGreaterThan(0);
 	expect(block.find(({ type }) => type === "staff.assigned")).toMatchObject({
 		day,
 	});
