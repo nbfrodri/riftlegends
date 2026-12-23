@@ -420,3 +420,26 @@ Presupuestos que comprueba `season-size.bench`:
 - **Guardar no depende del tamaño** (p95 de 21 a 24 ms, dentro del límite de 50 ms): cada comando escribe solo sus hechos y el estado. **Abrir crece con las filas**, de 16 a 68 ms en 5 temporadas, porque la medida lee las series y cuenta los hechos.
 - **Sin presupuesto en el bench:** el plan no fija un límite para el crecimiento, así que el bench solo comprueba que el fichero crece. Pendiente del usuario: decidir si se compactan las temporadas cerradas en resúmenes (con las proyecciones de #855) y si se comprimen las copias. Una opción para decidir: límite de unos 64 MB por temporada cerrada que queda en el fichero (hoy 52 MB).
 - **Memoria de la copia mensual (#1417, medido el 16-12 con el pico del kernel):** unas 1,05 veces el fichero, no 2: 73 MB con 65 MB y 268 MB con 262 MB (5 temporadas). Los 142 MB de #1470 incluían la basura de los comandos durante la copia. Exportar suma hasta unos 64 MB más por el gzip. Con 10 temporadas serían unos 550 MB; se acepta y lo vigila `backups.bench` (V3 del plan 28).
+
+### Abrir una carrera larga (#1966)
+
+Medido el 23-12 con una carrera real de T1 (semilla 9) jugada diez temporadas de verdad, cada una hasta su última parada, en el portátil con otras tareas en marcha (carga 4 a 13). En milisegundos. «En frío» es la primera apertura tras encender: el fichero no está en la memoria del sistema.
+
+Qué costaba, antes del cambio (una pasada):
+
+| Parte | 1 temporada (86 MB) | 2 (162 MB) | 5 (382 MB) | 10 (758 MB) |
+| --- | --- | --- | --- | --- |
+| Leer el fichero del disco, de principio a fin | 115 | 198 | 402 | 776 |
+| `quick_check` en frío | 469 | 944 | 2.330 | 4.574 |
+| `quick_check` en memoria | 70 | 82 | 277 | 588 |
+| Contar los hechos | 16 | 22 | 76 | 144 |
+| Leer las filas de las series | 30 | 25 | 67 | 180 |
+| JSON de las series cerradas | 0 | 187 | 835 | 3.257 |
+| JSON del contenido, del estado y de las series en juego | 258 | 264 | 287 | 501 |
+| Zod de todo | 97 | 157 | 136 | 328 |
+| Reconstruir el estado y leer los movimientos | 7 | 12 | 8 | 13 |
+| Solo al restaurar o importar: posición de cada hecho | 160 | 563 | 970 | 2.289 |
+| Solo al importar o tras cambiar de versión: rehacer las proyecciones | 307 | 1.672 | 3.800 | 3.719 |
+
+Lo que crecía era leer el disco página a página y el JSON de las series cerradas. Zod no: lo domina el contenido. Abrir la lista de «Copias» de una carrera normal cuesta 3 a 8 ms, porque solo lee la `meta`; en ironman la lee entera.
+
