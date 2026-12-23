@@ -45,4 +45,4 @@ jobs:
           pnpm exec vitest run --maxWorkers=1 --silent=false
           --project desktop --project persistence --project core
           season-size.bench library.bench backups.bench season-year.bench
-          filters.bench odds.bench
+          filters.bench odds.bench long-career.bench

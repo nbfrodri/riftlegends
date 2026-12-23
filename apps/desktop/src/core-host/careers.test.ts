@@ -23,6 +23,7 @@ import {
 	playFirstDay,
 } from "./career.fixtures";
 import { careersOperation } from "./careers";
+import { addClosedSeasons } from "./closed-seasons.fixtures";
 import { MAX_MESSAGE_BYTES } from "./host";
 
 // Plan 28, #805 and #809: the host's `library` operation, which lists,
@@ -267,9 +268,7 @@ describe("career.load through the library (L6)", () => {
 				db.exec(sql);
 				db.close();
 			};
-			edit(`UPDATE facts SET fact = json_set(fact, '$.year', 2025)
-				WHERE type = 'season.created';
-				INSERT INTO series SELECT '2025:' || id, record FROM series`);
+			addClosedSeasons(fileOf(id), 1);
 			const db = new DatabaseSync(fileOf(id));
 			const closed = new Set<unknown>(
 				db
