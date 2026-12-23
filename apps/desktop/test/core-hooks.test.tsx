@@ -319,6 +319,7 @@ const snapshots = [
 	["career.managerNews", {}, "competition.seriesRecorded"],
 	["career.offers", {}, "career.offerDeclined"],
 	["career.finances", {}, "contract.renewed"],
+	["career.finances", {}, "market.offerMade"],
 	["career.finances", {}, "market.transferred"],
 	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
 	["season.overview", {}, "season.created"],
