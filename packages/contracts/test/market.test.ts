@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-	careerCommands,
 	decodeFact,
 	encodeFact,
 	MAX_CONTRACT_MONEY,
+	marketCommands,
 	marketFacts,
 	marketNegotiation,
 } from "../index";
@@ -107,7 +107,7 @@ it("contract.renewed names one person and the terms signed", () => {
 });
 
 describe("market.offer", () => {
-	const schema = careerCommands.kinds["market.offer"];
+	const schema = marketCommands["market.offer"];
 	const offer = { player: "rookie", ...terms };
 
 	it.each([

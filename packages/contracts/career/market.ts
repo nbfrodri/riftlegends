@@ -1,0 +1,204 @@
+import { z } from "zod";
+import { defineFacts } from "../facts";
+import { contractMoney, money, signedContract } from "../finance";
+import { playerId, staffId } from "../ids";
+import { DECISION_FACTORS } from "../player-personalities";
+import { staffPost } from "../staff";
+import { teamId } from "./schemas";
+
+// The market of a career (plan 17, N1 to N6; #1617): what its commands take,
+// its facts tell and its state keeps of an offer. Offers name a player or,
+// for the staff, a person and the post offered (plan 29, hiring).
+
+/** The most rounds a club and a person negotiate in one window (P3). */
+export const MAX_ROUNDS = 3;
+
+/** `market-<year>-<window>-<club>-<person>`: up to two ids and a little more. */
+export const marketOfferId = z.string().min(1).max(192);
+
+/** The terms on the table: a fee for the club, and salary and years to sign. */
+export const marketTerms = z.strictObject({
+	fee: contractMoney,
+	salary: contractMoney,
+	/** Seasons of contract, the one in play included. */
+	years: z.int().min(1).max(3),
+});
+export type MarketTerms = z.infer<typeof marketTerms>;
+
+const offerKind = z.enum(["transfer", "buyout", "sign", "renew"]);
+export type MarketOfferKind = z.infer<typeof offerKind>;
+
+interface Named {
+	readonly player?: string | undefined;
+	readonly staff?: string | undefined;
+	readonly post?: unknown;
+}
+const namesOne = ({ player, staff }: Named) =>
+	(player === undefined) !== (staff === undefined);
+
+const component = z.strictObject({
+	factor: z.enum(DECISION_FACTORS),
+	weight: z.int(),
+	points: z.int(),
+});
+
+const marketCatalog = defineFacts({
+	/** `from` offers for someone of `to`, itself in a renewal or no club. */
+	"market.offerMade": {
+		offerId: marketOfferId,
+		from: teamId,
+		to: teamId.nullable(),
+		player: playerId.exactOptional(),
+		staff: staffId.exactOptional(),
+		post: staffPost.exactOptional(),
+		kind: offerKind,
+		round: z.int().min(1).max(MAX_ROUNDS),
+		...marketTerms.shape,
+		/** The clause the contract would have. */
+		buyout: contractMoney,
+	},
+	/**
+	 * An answer with what weighed in it; a club's has no factors. A free agent
+	 * is `interested` until they choose. `withdrawn` is the offering club's,
+	 * and `expired`, of who had to answer. The hidden threshold is never told.
+	 */
+	"market.offerAnswered": {
+		offerId: marketOfferId,
+		by: z.enum(["club", "player", "staff"]),
+		answer: z.enum([
+			"accept",
+			"reject",
+			"counter",
+			"interested",
+			"expired",
+			"withdrawn",
+		]),
+		/** The fee or the salary a counter asks for. */
+		ask: contractMoney.exactOptional(),
+		components: z.array(component).exactOptional(),
+	},
+	/** From no club, a signing; to none, a release. The fee is what was paid. */
+	"market.transferred": {
+		player: playerId,
+		from: teamId.nullable(),
+		to: teamId.nullable(),
+		fee: money,
+	},
+	"contract.renewed": {
+		player: playerId.exactOptional(),
+		staff: staffId.exactOptional(),
+		team: teamId,
+		contract: signedContract,
+	},
+});
+
+export const marketFacts = {
+	schema: marketCatalog.schema
+		.refine(
+			(fact) =>
+				(fact.type !== "market.offerMade" &&
+					fact.type !== "contract.renewed") ||
+				namesOne(fact),
+			{ error: "an offer or a renewal is of one person" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "market.offerMade" ||
+				(fact.staff === undefined) === (fact.post === undefined),
+			{ error: "only the staff are offered a post" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "market.offerAnswered" ||
+				(fact.ask !== undefined) === (fact.answer === "counter"),
+			{ error: "only a counter asks for a figure" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "market.transferred" ||
+				(fact.from !== null && fact.to !== null) ||
+				(fact.from !== fact.to && fact.fee === 0),
+			{ error: "someone without a club before or after moves for free" },
+		),
+};
+
+/**
+ * `open`: answered, the offering club may make another round. `interested`: a
+ * free agent will choose. `received`: the user must answer for their club.
+ * `over`: nothing more until the next window.
+ */
+const status = z.enum(["open", "interested", "received", "over"]);
+
+const negotiation = z.strictObject({
+	offerId: marketOfferId,
+	/** The club that offers, whoever manages it. */
+	from: teamId,
+	/** The club of the person: `from` in a renewal, `null` for a free agent. */
+	to: teamId.nullable(),
+	kind: offerKind,
+	round: z.int().min(1).max(MAX_ROUNDS),
+	...marketTerms.shape,
+	season: z.int(),
+	/** The last window of the offering club's league to open (P4). */
+	window: z.int().min(0),
+	status,
+});
+
+type Deal = Pick<
+	z.infer<typeof negotiation>,
+	"from" | "to" | "kind" | "fee" | "status"
+>;
+/** The clubs of each kind of offer, and who can be left to answer it. */
+function isDeal({ from, to, kind, fee, status }: Deal) {
+	const free = fee === 0;
+	if (kind === "sign") return to === null && free && status !== "received";
+	const settled = status !== "interested";
+	if (kind === "renew")
+		return to === from && free && settled && status !== "received";
+	return to !== null && to !== from && settled;
+}
+
+/** An offer of the current window as the career's state keeps it. */
+export const marketNegotiation = z.union([
+	negotiation.extend({ player: playerId }).refine(isDeal),
+	negotiation.extend({ staff: staffId, post: staffPost }).refine(isDeal),
+]);
+export type MarketNegotiation = z.infer<typeof marketNegotiation>;
+
+/** What the state keeps of the market; a career saved before it has none. */
+export const savedMarket = z.strictObject({
+	/** One per club and person. */
+	negotiations: z
+		.array(marketNegotiation)
+		.refine(
+			(open) =>
+				new Set(open.map(({ offerId }) => offerId)).size === open.length,
+		),
+	/** Players whose club refused an offer they wanted (N4). */
+	unsettled: z.array(playerId),
+	/** The season each player signed by a club in the career joined it. */
+	joined: z.record(playerId, z.int()),
+});
+export type SavedMarket = z.infer<typeof savedMarket>;
+
+/** The market's commands. Those of the staff are #1941's. */
+export const marketCommands = {
+	/**
+	 * Offers for a player: another club's, a free agent or, without a fee, one
+	 * of the user's to renew. Sent again, it is the next round. A fee that
+	 * reaches the clause pays it, and nothing more.
+	 */
+	"market.offer": marketTerms.extend({ player: playerId }),
+	/** Takes back an offer nobody has answered, which frees its money (D3). */
+	"market.withdraw": z.strictObject({ offerId: marketOfferId }),
+	/** Answers an offer for a player of the user's (N3). */
+	"market.answer": z.discriminatedUnion("answer", [
+		z.strictObject({ offerId: marketOfferId, answer: z.literal("reject") }),
+		z.strictObject({ offerId: marketOfferId, answer: z.literal("sell") }),
+		z.strictObject({
+			offerId: marketOfferId,
+			answer: z.literal("negotiate"),
+			fee: contractMoney,
+		}),
+	]),
+};

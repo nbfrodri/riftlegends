@@ -10,6 +10,7 @@ import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 export * from "./facts";
 export * from "./finances";
 export * from "./managers";
+export * from "./market";
 export * from "./ranking";
 export {
 	type BoardObjective,
