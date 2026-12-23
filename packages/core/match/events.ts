@@ -23,6 +23,20 @@ export const startPlays = (): MatchPlays => ({
 	laneExperience: { top: 0, mid: 0, bot: 0 },
 });
 
+/**
+ * `state` with one more kill for each of `killers`: the next killer of the same
+ * contest is drawn by them too (#1927). `recordPlays` counts them for good, from
+ * the state before the contest.
+ */
+export function withKills(
+	state: MatchState,
+	killers: readonly string[],
+): MatchState {
+	const kills = new Map(state.plays.kills);
+	for (const killer of killers) kills.set(killer, (kills.get(killer) ?? 0) + 1);
+	return { ...state, plays: { ...state.plays, kills } };
+}
+
 /** Adds kill-derived facts and their gold in contest order. */
 export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	if (resolved.every(({ kills }) => kills.length === 0))

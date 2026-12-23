@@ -24,6 +24,8 @@
 | G6 | `weighted(rng, pesos)` respeta los pesos enteros | Peso 0 nunca sale; todos 0 → error; propiedad: frecuencias dentro de la tolerancia con 10⁵ tiradas |
 | G7 | Cada ámbito del registro tiene un número único y estable | Añadir un ámbito con un número repetido hace fallar el test; los números existentes no cambian |
 
+| G8 | `createRng` mezcla la semilla: dos flujos que solo difieren en uno en una de sus palabras dan primeras tiradas independientes (#1927) | La raíz y cada id, con 1 a 6 ids; en décimas, en una moneda y en un rango de 8, que miran los bits bajos |
+
 ### Aritmética entera (`packages/core/math`)
 
 | # | Comportamiento | Caso límite |
@@ -53,6 +55,7 @@
 
 - **Algoritmo fijado:** `xoroshiro128plus` de `pure-rand` 8.4.2. Cambiar de algoritmo o de versión es un cambio de `sim_version`.
 - **Derivación:** `deriveSeed(root, scope, ...ids)` = FNV-1a de 32 bits sobre `[root, scope, ...ids]` como enteros sin signo de 32 bits en little-endian. Es la codificación de S3, con sus vectores como tests.
+- **Mezcla (#1927):** una semilla derivada no es un número al azar. FNV-1a apenas mezcla su última palabra, así que valores vecinos (dos bajas seguidas, dos cruces del día) daban primeras tiradas enlazadas. `createRng` termina la semilla con la mezcla final de MurmurHash3 antes de crear el flujo. `deriveSeed` no cambia: quien la usa como dato (semilla de cada temporada y serie, reparto del banco de drafts) ve los mismos valores.
 - **Ámbitos:** un registro único (`packages/core/rng/scopes.ts`) con un número por ámbito (`draft = 1`, `match = 2`, …). Los números no se reutilizan ni se renumeran (G7).
 - **Disputas de la partida:** el mismo fichero tiene `CONTEST_IDS`, el id de cada disputa (último número de su flujo en `SCOPES.match`). Mismas reglas que los ámbitos; un test comprueba que cada disputa usa un id propio del registro.
 - **Estado:** cuatro enteros de 32 bits con signo por flujo, en el orden de `getState()`. Viaja en el estado de la sesión y, desde el plan 13, se guarda en SQLite.

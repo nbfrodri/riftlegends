@@ -284,7 +284,7 @@ describe("a second division offer (O15)", () => {
 describe("the offer itself (O9)", () => {
 	it("carries its id, team, expiry and kind", () => {
 		const offer = preseasonOffers(
-			context({ seed: 1, current: null }),
+			context({ seed: 3, current: null }),
 		)[0] as ReturnType<typeof preseasonOffers>[number];
 		expect(offer).toBeDefined();
 		expect(offer.offerId).toEqual(expect.any(String));

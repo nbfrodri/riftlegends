@@ -14,7 +14,7 @@ import {
 import { type BandRow, type Game, k20Margins } from "./bands";
 import { baronsPerGame, proBarons } from "./barons";
 import { paceAggregate } from "./pace";
-import { PIT_SIDE_PRO, SHUTDOWNS } from "./pro-bands";
+import { ACES, PIT_SIDE_PRO, SHUTDOWNS, STREAKS } from "./pro-bands";
 import { PITS, sideEdge } from "./sides";
 
 // The game bands of `calibration.test.ts` that only the tests judged before
@@ -76,6 +76,19 @@ function outcomeRows(games: readonly Game[]): BandRow[] {
 	];
 }
 
+/** A share of the games against its band, with the pros' and the limits in %. */
+const shareRow = (
+	name: string,
+	value: number,
+	{ pro, min, max }: { pro: number; min: number; max: number },
+) =>
+	percentRow(
+		`${name}, % (pro ${f(pro * 100)})`,
+		value,
+		{ min, max },
+		`${f(min * 100)} to ${f(max * 100)}`,
+	);
+
 /** K23–K27: the special plays against the pro timelines (#508). */
 function playRows(games: readonly Game[]): BandRow[] {
 	const plays = games.map((g) => g.plays);
@@ -118,29 +131,26 @@ function playRows(games: readonly Game[]): BandRow[] {
 			`at least ${f(SHUTDOWNS.games.min * 100)}`,
 		),
 		between(
-			"K26 aces per game (pro 0.94)",
+			`K26 aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 			perGame((p) => p.aces),
-			0.7,
-			1.2,
+			ACES.perGame.min,
+			ACES.perGame.max,
 			2,
 		),
-		percentRow(
-			"K26 games with an ace, % (pro 68)",
+		shareRow(
+			"K26 games with an ace",
 			share((p) => p.aces > 0),
-			{ min: 0.55, max: 0.8 },
-			"55 to 80",
+			ACES.games,
 		),
-		percentRow(
-			"K27 games with a streak of 5 or more, % (pro 84)",
+		shareRow(
+			"K27 games with a streak of 5 or more",
 			share((p) => p.topSpree >= 5),
-			{ min: 0.75, max: 0.9 },
-			"75 to 90",
+			STREAKS.five,
 		),
-		percentRow(
-			"K27 games with a streak of 7 or more, % (pro 43)",
+		shareRow(
+			"K27 games with a streak of 7 or more",
 			share((p) => p.topSpree >= 7),
-			{ min: 0.33, max: 0.5 },
-			"33 to 50",
+			STREAKS.seven,
 		),
 	];
 }

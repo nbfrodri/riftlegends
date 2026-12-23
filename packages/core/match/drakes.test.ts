@@ -164,9 +164,9 @@ describe("the elemental order of the map (#910)", () => {
 
 	it("O9 · a seed and a game always give the same order, on every system", () => {
 		expect([1, 2, 3].map((game) => drakeOrder(42, game))).toEqual([
-			["ocean", "chemtech", "infernal"],
-			["chemtech", "infernal", "mountain"],
-			["infernal", "hextech", "ocean"],
+			["infernal", "ocean", "mountain"],
+			["hextech", "mountain", "infernal"],
+			["hextech", "ocean", "infernal"],
 		]);
 		expect(createMatch(matchSetup({ seed: 42 })).context.drakeOrder).toEqual(
 			drakeOrder(42, 1),

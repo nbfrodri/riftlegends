@@ -99,8 +99,8 @@ describe("a reading is the power seen, the region's bias and an error (M18)", ()
 		expect(reading.champions.mid.get("b")).toEqual({
 			seen: 37500,
 			bias: 3000,
-			error: 2633,
-			steps: 43133,
+			error: -1878,
+			steps: 38622,
 		});
 	});
 
@@ -247,7 +247,7 @@ describe("the staff's error (M19, M21)", () => {
 	it("draws the same error on every machine and version", () => {
 		const { mid, support } = read({ analysis: 0 }).champions;
 		expect([mid.get("Azir")?.error, support.get("Bard")?.error]).toEqual([
-			-5735, -6341,
+			8393, -5495,
 		]);
 	});
 
