@@ -20,17 +20,12 @@ interface Death {
 
 /** Runs of deaths 15 s apart at most, in order. */
 function fightsOf(state: MatchState, events: readonly MatchEvent[]) {
-	const sides = new Map(
-		(["blue", "red"] as const).flatMap((side) =>
-			ROLES.map((role) => [state.context[side].players[role], side] as const),
-		),
-	);
 	const deaths: Death[] = events
 		.flatMap((e) =>
 			e.kills.map((k) => ({
 				at: killSecond(e, k),
 				back: k.respawnAt ?? 0,
-				side: sides.get(k.victim) as Side,
+				side: state.context.slots.get(k.victim)?.side as Side,
 			})),
 		)
 		.sort((a, b) => a.at - b.at);
