@@ -499,6 +499,57 @@ it("#858: Escape in the comparison list closes the list, not the card", async ()
 	).toBeTruthy();
 });
 
+it("plan 50, U1: the player card lists the positions with their mastery", async () => {
+	const { players: all, averages, teams: clubs } = realDatabase();
+	const caps = databasePlayers({
+		players: all,
+		averages,
+		teams: clubs,
+	}).find((p) => p.handle === "Caps");
+	if (!caps) throw new Error("no Caps");
+	await renderWithCore(
+		<PlayerDialog
+			open={{ player: caps, trigger: null }}
+			players={[caps]}
+			averages={averages}
+			championNames={new Map()}
+			onClose={() => {}}
+		/>,
+		databaseCore,
+	);
+	const positions = within(
+		screen.getByRole("dialog", { name: "Player card: Caps" }),
+	).getByRole("region", { name: "Positions" });
+	expect(
+		within(positions)
+			.getAllByRole("listitem")
+			.map((item) => item.getAttribute("aria-label")),
+	).toEqual(["Mid, mastery 100, main position", "ADC, mastery 64"]);
+});
+
+it("plan 50, U3: the role filter can include secondary positions and says why each player is there", async () => {
+	const user = await open();
+	const mids = players.filter((p) => p.role === "mid").length;
+	const panel = within(screen.getByRole("complementary", { name: "Filters" }));
+	await user.click(panel.getByRole("button", { name: "Mid" }));
+	expect(status()).toBe(`${mids} of ${players.length} players`);
+	await user.click(
+		panel.getByRole("button", { name: "Include secondary positions" }),
+	);
+	expect(status()).toBe(`${mids + 3} of ${players.length} players`);
+	await user.type(screen.getByRole("searchbox"), "Fudge");
+	const note = within(rowOf("Fudge")).getByText("also Mid, mastery 69");
+	expect(note).toBeTruthy();
+	const chips = within(screen.getByRole("list", { name: "Active filters" }));
+	expect(
+		chips.getAllByRole("listitem").map((chip) => chip.textContent),
+	).toEqual(["Role: Mid", "Secondary positions: mastery 60 or more"]);
+	await user.click(
+		chips.getByRole("button", { name: /^Remove filter Secondary/ }),
+	);
+	expect(screen.queryByText("Fudge")).toBeNull();
+});
+
 it("centres the Rating label over its number in the player card", async () => {
 	const user = await open();
 	const row = rowOf("Faker");

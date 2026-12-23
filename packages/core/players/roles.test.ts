@@ -10,6 +10,7 @@ import { type Fixed, SCALE } from "../math/fixed";
 import { max as maxOf, min as minOf } from "../math/int";
 import {
 	combineOffRoleCosts,
+	knownPositions,
 	levelInRole,
 	offRoleCost,
 	preseasonMainRole,
@@ -250,5 +251,40 @@ describe("main position in the preseason (R6)", () => {
 				expect(preseasonMainRole(role, roleMastery({ role }))).toBe(role);
 			}),
 		);
+	});
+});
+
+describe("positions the player card shows (U1)", () => {
+	test("a player without secondary positions only has the main one", () => {
+		// The close position starts at 25, below what the card shows.
+		expect(knownPositions({ role: "mid" })).toEqual([
+			{ role: "mid", mastery: 100 },
+		]);
+	});
+
+	test("the main one goes first and then those from 40, the best known first", () => {
+		expect(
+			knownPositions({
+				role: "top",
+				roles: [
+					{ role: "jungle", mastery: 40 },
+					{ role: "mid", mastery: 75 },
+					{ role: "support", mastery: 39 },
+				],
+			}),
+		).toEqual([
+			{ role: "top", mastery: 100 },
+			{ role: "mid", mastery: 75 },
+			{ role: "jungle", mastery: 40 },
+		]);
+	});
+
+	test("a secondary position at 100 stays behind the main one", () => {
+		expect(
+			knownPositions({
+				role: "support",
+				roles: [{ role: "bot", mastery: 100 }],
+			}).map(({ role }) => role),
+		).toEqual(["support", "bot"]);
 	});
 });
