@@ -49,6 +49,24 @@ function victimRng(state: MatchState, slot: KillSlot): Rng {
 	);
 }
 
+/** One of the `alive` among `roles`, by their `deaths`; no draw with fewer than two. */
+function drawOne(
+	state: MatchState,
+	slot: KillSlot,
+	roles: readonly Role[],
+	alive: readonly Role[],
+	deaths: Readonly<Partial<Record<Role, number>>>,
+	weigh = (_: readonly Role[], weights: readonly number[]) => weights,
+): Role | undefined {
+	const up = roles.filter((role) => alive.includes(role));
+	if (up.length < 2) return up[0];
+	const weights = up.map((role) => deaths[role] ?? 0);
+	return up[weighted(victimRng(state, slot), weigh(up, weights))];
+}
+
+/** The laners of the bot lane, either of whom may die in it. */
+const BOT_LANERS = ["bot", "support"] as const;
+
 /**
  * Who of the side that lost a lane exchange dies in it, among the `alive`:
  * the laner in top and mid, the ADC or the support in the bot lane, by their
@@ -61,16 +79,7 @@ export function laneVictim(
 	alive: readonly Role[],
 ): Role | undefined {
 	if (lane !== "bot") return alive.includes(lane) ? lane : undefined;
-	const roles = (["bot", "support"] as const).filter((role) =>
-		alive.includes(role),
-	);
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => BOT_LANE_DEATHS[role]),
-		)
-	];
+	return drawOne(state, slot, BOT_LANERS, alive, BOT_LANE_DEATHS);
 }
 
 /**
@@ -85,16 +94,7 @@ export function gankVictim(
 	alive: readonly Role[],
 ): Role | undefined {
 	if (lane !== "bot") return alive.includes(lane) ? lane : undefined;
-	const roles = (["bot", "support"] as const).filter((role) =>
-		alive.includes(role),
-	);
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => ganks.gankTrades.firstBot[role]),
-		)
-	];
+	return drawOne(state, slot, BOT_LANERS, alive, ganks.gankTrades.firstBot);
 }
 
 /**
@@ -109,19 +109,9 @@ export function huntVictim(
 	slot: KillSlot,
 	alive: readonly Role[],
 ): Role | undefined {
-	const roles = ROLES.filter((role) => alive.includes(role));
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			meleeWeighted(
-				state,
-				side,
-				roles,
-				roles.map((role) => HUNT_DEATHS[role]),
-			),
-		)
-	];
+	return drawOne(state, slot, ROLES, alive, HUNT_DEATHS, (roles, weights) =>
+		meleeWeighted(state, side, roles, weights),
+	);
 }
 
 /**
@@ -171,14 +161,7 @@ export function invadeVictim(
 ): Role | undefined {
 	const { victims, level1 } = plays.invades;
 	const deaths = levelOne ? level1.victims : victims;
-	const roles = ROLES.filter((role) => alive.includes(role));
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => deaths[role]),
-		)
-	];
+	return drawOne(state, slot, ROLES, alive, deaths);
 }
 
 /**
@@ -193,12 +176,5 @@ export function roamVictim(
 	alive: readonly Role[],
 ): Role | undefined {
 	const deaths = plays.roams.victims[`lane-${lane}`];
-	const roles = ROLES.filter((role) => alive.includes(role));
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => deaths[role]),
-		)
-	];
+	return drawOne(state, slot, ROLES, alive, deaths);
 }
