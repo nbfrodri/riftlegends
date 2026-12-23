@@ -8,7 +8,7 @@ afterEach(cleanup);
 // #1831: the marks of no points of #1573 say what weighed on who died, not on
 // who won, so they have a line of their own and stay out of the shares.
 const play = (
-	kind: "gank" | "dive" | "fight" | "kill",
+	kind: "gank" | "dive" | "fight" | "kill" | "baron",
 	marks: readonly string[],
 ) => ({
 	type: "match.event",
@@ -144,4 +144,22 @@ describe("the chase that went on (#1983)", () => {
 			expect(shares()).toEqual(once);
 		},
 	);
+});
+
+// #1982: why a team was at the baron with no team fight before it.
+describe("the baron after picking off a rival (#1982)", () => {
+	test.each([
+		["es-ES", "Fueron al barón tras cazar a un rival: iban con más vivos."],
+		[
+			"en-US",
+			"They went for the baron after picking off a rival: they had more players alive.",
+		],
+	] as const)("in %s it says so", async (locale, text) => {
+		await feed(play("baron", []), locale);
+		expect(screen.queryByText(text)).toBeNull();
+		cleanup();
+
+		await feed(play("baron", ["afterPick"]), locale);
+		expect(screen.getByText(text)).toBeTruthy();
+	});
 });

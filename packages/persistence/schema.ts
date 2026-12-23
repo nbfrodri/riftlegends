@@ -1,6 +1,7 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import { withMeleeChampions } from "./melee";
 import {
+	withBaronAfterPick,
 	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
@@ -173,6 +174,9 @@ UPDATE meta SET
 	// v25 (plan 08, #1926): what the gold lead weighs in each kind of contest and
 	// what the blue side brings in the rules of the content copy, always.
 	{ content: withGoldWeights },
+	// v26 (plan 35, #1982): how often the baron is taken after picking off a rival
+	// in the rules of the content copy, always.
+	{ content: withBaronAfterPick },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
