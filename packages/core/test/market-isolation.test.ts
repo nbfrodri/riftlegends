@@ -21,13 +21,19 @@ test("the pattern sees static and dynamic imports of market", () => {
 	);
 });
 
-/** The career signs its contracts with the market's rules (#1613). */
-const SIGNERS = ["career/contracts.ts", "career/saved-career-real.test.ts"];
+/** The career signs its contracts (#1613) and trades (#1617) with its rules. */
+const SIGNERS = [
+	"career/contracts.ts",
+	"career/market-answers.ts",
+	"career/market-calendar.ts",
+	"career/market-people.ts",
+	"career/saved-career-real.test.ts",
+];
 
 // V10 (plan 30 §8): the value is read on request and nothing the match or the
 // season folds reads it, so adding it changes no fact, no golden and no
 // `SIM_VERSION`. The contracts it gives a career are state, not facts.
-test("V10: outside market, only the career's contracts import it", () => {
+test("V10: outside market, only the career's contracts and offers import it", () => {
 	const importers = readdirSync(core, { recursive: true, encoding: "utf8" })
 		.map((file) => file.replaceAll("\\", "/"))
 		.filter(

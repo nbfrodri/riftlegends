@@ -6,6 +6,7 @@ import {
 	seasonRecordSchema,
 	teamId,
 } from "./career/index";
+import { savedMarket } from "./career/market";
 import { competitionId, offerId, offerKind } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
@@ -153,6 +154,11 @@ const savedCareerState = z.strictObject({
 	 * before them has none: the core signs them when it reads it.
 	 */
 	contracts: savedContracts.optional(),
+	/**
+	 * The offers of the market and what it keeps of the players (plan 17,
+	 * #1617). A career saved before them has none.
+	 */
+	market: savedMarket.optional(),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),
@@ -280,6 +286,30 @@ function agreeOnPeople(
 	);
 }
 
+/** Whether the market only names clubs of the season and people of the copy. */
+function agreeOnMarket(
+	{ season: { season }, market }: SavedCareerState,
+	{ content, match }: ContentCopy,
+): boolean {
+	if (!market) return true;
+	const clubs = season?.graph.teams;
+	const players = new Set(content.players.map(({ id }) => id));
+	const staff = new Set(match.staff?.map(({ id }) => id));
+	return (
+		market.negotiations.every(
+			(offer) =>
+				clubs?.has(offer.from) &&
+				(offer.to === null || clubs.has(offer.to)) &&
+				("player" in offer
+					? players.has(offer.player)
+					: staff.has(offer.staff)),
+		) &&
+		[...market.unsettled, ...Object.keys(market.joined)].every((id) =>
+			players.has(id),
+		)
+	);
+}
+
 /**
  * The career if its state, content and records are what this build writes, every
  * series the season names has its own record and every open offer is of one of
@@ -299,6 +329,7 @@ export function checkSavedCareer({
 }: ParsedCareer): CheckedCareer | undefined {
 	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content) || !agreeOnPeople(state, content)) return undefined;
+	if (!agreeOnMarket(state, content)) return undefined;
 	const year = state.season.season?.year;
 	const teams = state.season.season?.graph.teams;
 	if (!state.offers.every(({ team }) => teams?.has(team))) return undefined;
