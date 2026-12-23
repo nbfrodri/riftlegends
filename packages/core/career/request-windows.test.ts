@@ -96,19 +96,28 @@ describe("a window that opens on a day without series", () => {
 
 	it("is not asked again after opening the career", () => {
 		const game = betweenSplits();
-		const play = () =>
+		const play = (day: number) =>
 			playToTheEnd(
 				game,
 				"forge",
 				() => 100,
-				() => dayIn(game) !== 42,
+				() => dayIn(game) !== day,
 			);
-		expect(requested(play())).not.toEqual([]);
+		expect(requested(play(42))).not.toEqual([]);
 		const session = game.session();
 		const { setup } = session.state;
 		game.restore({ ...session, state: { ...reread(session.state), setup } });
 		change(game, { market: { ...careerOf(game).market, requests: [] } });
-		expect(requested(play())).toEqual([]);
+		expect(play(43)).not.toEqual([]);
+		expect(careerOf(game).market.requests).toEqual([]);
+	});
+
+	it("starts again from the first one in the next season", () => {
+		const game = betweenSplits();
+		playToTheEnd(game, "forge", () => 100);
+		expect(careerOf(game).market.askedWindow).toBe(1);
+		game.send("career.nextSeason", {});
+		expect(careerOf(game).market.askedWindow).toBe(0);
 	});
 
 	it("has passed for the players of a club the user joins later", () => {

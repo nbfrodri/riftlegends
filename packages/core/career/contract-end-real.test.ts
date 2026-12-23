@@ -67,6 +67,23 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 		}
 	});
 
+	it("values each player at the age he has that year", () => {
+		const endIn = (year: number) => {
+			const state = in2027();
+			const season = { ...state.season, year };
+			return endContracts({ ...state, season }, true).career.contracts;
+		};
+		endIn(2027);
+		const after = endIn(2032);
+		// The same players in a list never seen before.
+		const { content } = careerOf(game);
+		const players = [...content.content.players];
+		change(game, {
+			content: { ...content, content: { ...content.content, players } },
+		});
+		expect(endIn(2032)).toEqual(after);
+	});
+
 	it("leaves alone whoever only has a contract as staff", () => {
 		const staff = careerOf(game).contracts.filter((c) => !isPlayer(c));
 		expect(staff).toContainEqual(expect.objectContaining({ staff: "Luuukz" }));
