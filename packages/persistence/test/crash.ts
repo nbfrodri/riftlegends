@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { vi } from "vitest";
 
@@ -38,6 +39,32 @@ export function disarm<W>(): Image<W>[] {
 	const images = state.images;
 	state.images = [];
 	return images as Image<W>[];
+}
+
+/** Every file and folder of an image with its bytes, and what it may hold. */
+function fingerprint({ dir, want }: Image<unknown>) {
+	const hash = createHash("sha256").update(JSON.stringify(want) ?? "");
+	const names = fs.readdirSync(dir, { recursive: true }).map(String).sort();
+	for (const name of names) {
+		const path = join(dir, name);
+		const bytes = fs.statSync(path).isFile() ? fs.readFileSync(path) : "";
+		hash.update(`\0${name}\0${bytes.length}\0`).update(bytes);
+	}
+	return hash.digest("hex");
+}
+
+/**
+ * One image of each disk and expectation. Most writes only reach the disk at
+ * their commit, so many crash points leave the same bytes, and the same bytes
+ * give the same result: checking one of them checks them all (#1950).
+ */
+export function distinct<W>(images: readonly Image<W>[]): Image<W>[] {
+	const seen = new Map<string, Image<W>>();
+	for (const image of images) {
+		const key = fingerprint(image);
+		if (!seen.has(key)) seen.set(key, image);
+	}
+	return [...seen.values()];
 }
 
 /**

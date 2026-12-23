@@ -13,7 +13,8 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { openSession, type Session } from "@rift-legends/core";
 import fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { lazy } from "../../core/test/lazy";
 import {
 	type CareerFile,
 	type CareerLibrary,
@@ -21,7 +22,7 @@ import {
 	recordOf,
 	type Snapshot,
 } from "../index";
-import { arm, disarm, type Image } from "./crash";
+import { arm, disarm, distinct, type Image } from "./crash";
 import { add, content, label, meta, type Toy, toy } from "./toy";
 
 // #975: a career survives a process killed at any point of creating it,
@@ -333,7 +334,7 @@ describe("a career killed at any write (#975)", () => {
 					try {
 						const played = await play(root, ops);
 						into = played.into;
-						for (const image of played.images) checkImage(image);
+						for (const image of distinct(played.images)) checkImage(image);
 						points += played.images.length;
 						expect(played.images.length).toBeGreaterThan(0);
 					} finally {
@@ -356,7 +357,7 @@ describe("a career killed at any write (#975)", () => {
 		try {
 			const played = await play(root, []);
 			into = played.into;
-			for (const { dir, want } of played.images)
+			for (const { dir, want } of distinct(played.images))
 				if (!want.created) checkRecovery(dir, want);
 		} finally {
 			await rm(root, { recursive: true, force: true, maxRetries: 10 });
@@ -366,21 +367,40 @@ describe("a career killed at any write (#975)", () => {
 	});
 
 	// #1429: the save that starts day 4 closes the first season, and its rows
-	// move under 2026 in the same transaction as its facts and its state.
-	it("keeps the rows of a closed season whole wherever the process dies while closing it", async () => {
-		const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
-		let into: string | undefined;
-		try {
+	// move under 2026 in the same transaction as its facts and its state. One
+	// career for both tests, which share out its crash points (#1950).
+	describe("the rows of a closed season are whole wherever the process dies", () => {
+		const dirs: string[] = [];
+		const closing = lazy(async () => {
+			const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
+			dirs.push(root);
 			const saves = [1, 2, 3, 4].map((n) => ({ kind: "save" as const, n }));
-			const played = await play(root, [
+			const { images, into } = await play(root, [
 				...saves,
 				{ kind: "export" },
 				{ kind: "import" },
 				{ kind: "save", n: 1 },
 			]);
-			into = played.into;
-			expect(played.images.some(({ want }) => want.importDone)).toBe(true);
-			for (const image of played.images) checkImage(image);
+			dirs.push(into);
+			return { root, images };
+		});
+		afterAll(async () => {
+			for (const dir of dirs)
+				await rm(dir, { recursive: true, force: true, maxRetries: 10 });
+		});
+
+		it("while the season is played and closed", async () => {
+			const images = (await closing()).images.filter((i) => !i.want.exported);
+			// The save from day 3 to day 4, two facts a day, closes the season.
+			expect(images.map(({ want }) => want.career)).toContainEqual([6, 8]);
+			for (const image of distinct(images)) checkImage(image);
+		});
+
+		it("while it is exported, imported and played on", async () => {
+			const { root, images } = await closing();
+			const later = images.filter(({ want }) => want.exported);
+			expect(later.some(({ want }) => want.importDone)).toBe(true);
+			for (const image of distinct(later)) checkImage(image);
 			const closed = read(join(root, "out", "c1.rlcareer"))?.series;
 			expect(closed?.map(({ id }) => id)).toEqual([
 				"2026:d-1",
@@ -389,10 +409,6 @@ describe("a career killed at any write (#975)", () => {
 				"d-4",
 				"d-5",
 			]);
-		} finally {
-			await rm(root, { recursive: true, force: true, maxRetries: 10 });
-			if (into)
-				await rm(into, { recursive: true, force: true, maxRetries: 10 });
-		}
+		});
 	});
 });
