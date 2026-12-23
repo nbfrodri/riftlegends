@@ -218,13 +218,15 @@ describe("F2 paying a buyout", () => {
 	});
 
 	it("only in the window of both clubs, and not with one locked by an international", () => {
-		const game = staffMarket();
-		const [offseason] = seasonWindows(marketOf(game).season);
+		const open = staffMarket();
+		const [offseason] = seasonWindows(marketOf(open).season);
 		const offer = { staff: "flo", post: HEAD, ...terms };
-		onDay(game, offseason?.closeDay ?? 0);
-		expect(game.attempt("staff.offer", offer)).toMatchObject({ ok: true });
-		closeWindows(game);
-		expect(game.attempt("staff.offer", offer)).toEqual(
+		onDay(open, offseason?.closeDay ?? 0);
+		expect(open.attempt("staff.offer", offer)).toMatchObject({ ok: true });
+		// Another career: in the first one the offer may have been accepted.
+		const closed = staffMarket();
+		closeWindows(closed);
+		expect(closed.attempt("staff.offer", offer)).toEqual(
 			refused("window-closed"),
 		);
 	});
@@ -579,6 +581,12 @@ describe("the day of each move", () => {
 		const [renewed, released] = days(game).slice(-2);
 		expect(renewed).toMatchObject({ person: "bo", day: 33 });
 		expect(released).toMatchObject({ person: "ana", day: 33 });
+		// Room under the wage cap for whatever he asks.
+		change(game, {
+			contracts: careerOf(game).contracts.map((contract) =>
+				"player" in contract ? { ...contract, salary: 60_000 } : contract,
+			),
+		});
 		const low = { player: "forge-mid", fee: 0, salary: 20_000, years: 3 };
 		const { ask = 0 } = answersIn(game.send("market.offer", low)).at(-1) ?? {};
 		const own = game.send("market.offer", { ...low, salary: ask });
