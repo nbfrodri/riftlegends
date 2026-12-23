@@ -42,7 +42,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | C1 | El esquema de contrato exige sueldo anual entero ≥ 0, temporada de fin y buyout entero ≥ 0 o ausente; `estimated` marca lo estimado | Fin anterior a la temporada actual; sueldo decimal |
 | C2 | Cada liga lleva sus reglas como datos: sueldo mínimo, tope salarial de la liga (si existe), tamaño de plantilla y plazas de importados | Liga sin tope; liga ficticia |
 | C3 | Los contratos reales se estiman y van marcados: sueldo = valor de mercado (§8) × parte salarial de su liga ([P11](#88-decisiones-del-usuario-16-12-2026)); dos ejecuciones sin red dan los mismos bytes | Jugador sin edad; agente libre sin contrato |
-| C4 | **Añadir contratos y dinero no cambia ninguna partida:** mismos hechos. Los contratos no entran en `content_version` hasta que la carrera los guarde (#1612) | Golden de la semilla 42 y de la temporada real |
+| C4 | **Añadir contratos y dinero no cambia ninguna partida:** mismos hechos. Los contratos se guardan en el estado de la carrera (#1613), no en su copia del contenido, así que no entran en `content_version` | Golden de la semilla 42 y de la temporada real |
 
 ### Ingresos y presupuesto (`packages/core/finance`, puro y sin RNG)
 
@@ -254,7 +254,17 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 | `finance.requestResolved` | `team`, `asked`, `granted`, `reason`, `reputation`, `trust` |
 
 - Presupuesto gastado y margen salen de plegar los hechos y los contratos; no se guardan aparte (H1, H2).
-- Contratos en el estado de la carrera, migrados al abrir (H4). Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)).
+- Contratos en el estado de la carrera, firmados al abrir si faltan (H4). Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)). Hecho en #1613:
+  - **Una lista** (`contracts`) con jugadores y staff de todos los clubes, del usuario y de la IA, tal como se firmaron. El club de cada uno sale de los hechos, no del contrato.
+  - **Contratos que no caben, `career-damaged`:** una lista vacía con temporada en juego, alguien que la carrera no tiene, dos de la misma persona o un importe mayor que `MAX_CONTRACT_MONEY` (1.000 M$). Ese tope sirve también para las ofertas de #1617: el valor nunca pasa de 10 M$ y así la suma de sueldos siempre es exacta.
+  - **Lo que falta para el mercado (#1617, #1618 y #1941):** los términos del contrato bastan, pero:
+    - las ofertas, quién está en venta y las peticiones necesitan sus campos en el estado, con una versión nueva del esquema;
+    - la fecha de firma y los años en el club salen de los hechos, y `contract.renewed` aún no existe;
+    - quien llega a una carrera ya empezada necesita su propia firma: la del primer día no se repite;
+    - `contract.released` tiene que quitar también la entrada de la lista.
+  - **Carrera anterior:** la migración no cambia el fichero. El núcleo firma al abrirla los mismos contratos que tendría una carrera nueva y los guarda con el siguiente comando, como los managers de #1758. Si va por una temporada posterior, se firman en esa: nadie empieza con el contrato acabado.
+  - **Contrato acabado:** sigue en la lista y no cuenta en los sueldos. Lo cierran las renovaciones y agentes libres (#1617, #1618).
+  - **Gasto en sueldos:** `career.finances` lo da en `wages`, con jugadores y staff aparte. La pantalla llega con #1622.
 - **`SIM_VERSION` y goldens:** sin cambios. El dinero no toca la partida (C4).
 
 ## 4. Troceado

@@ -7,10 +7,20 @@ import { ROLES } from "./roles";
 export const money = z.int().nonnegative();
 export type Money = z.output<typeof money>;
 
+/**
+ * The most a salary or a buyout can be, for signings and offers alike. A value
+ * is at most 10 million (`MARKET_VALUE.limits`), so a buyout of five more
+ * years stays under 30 million. A thousand million leaves a wide margin for
+ * what a user offers, and the wages of nine million people still add up
+ * exactly.
+ */
+export const MAX_CONTRACT_MONEY = 1_000_000_000;
+const contractMoney = money.max(MAX_CONTRACT_MONEY);
+
 const agreedTerms = {
-	salary: money,
+	salary: contractMoney,
 	untilSeason: z.int().positive(),
-	buyout: money.exactOptional(),
+	buyout: contractMoney.exactOptional(),
 };
 /** What a fact tells of a contract signed in the career: nothing estimated. */
 export const signedContract = z.strictObject(agreedTerms);
@@ -30,6 +40,19 @@ export function playerContract(currentSeason: number) {
 export function staffContract(currentSeason: number) {
 	return z.strictObject({ staff: staffId, ...contractTerms(currentSeason) });
 }
+
+/**
+ * The contracts of a saved career (#1613), one per person. A finished one
+ * stays as it was signed until something ends it.
+ */
+export const savedContracts = z
+	.array(z.union([playerContract(1), staffContract(1)]))
+	.refine((contracts) => {
+		const people = contracts.map((contract) =>
+			"player" in contract ? contract.player : contract.staff,
+		);
+		return new Set<string>(people).size === people.length;
+	});
 
 export type PlayerContract = z.output<ReturnType<typeof playerContract>>;
 export type StaffContract = z.output<ReturnType<typeof staffContract>>;
