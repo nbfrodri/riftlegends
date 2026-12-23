@@ -102,6 +102,7 @@ const marketCatalog = defineFacts({
 	},
 	/** Nobody renewed them: they leave `team` for no club (R5). */
 	"contract.expired": {
+		day: z.int().exactOptional(),
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		team: teamId,
@@ -270,6 +271,8 @@ export const savedMarket = z.strictObject({
 			return new Set(open.map(({ player }) => player)).size === open.length;
 		})
 		.exactOptional(),
+	/** The last window of the user's league in which they asked, or passed. */
+	askedWindow: z.int().min(0).exactOptional(),
 	/** Players their club has up for sale. */
 	listed: z.array(playerId).exactOptional(),
 	/** Requests met less those refused, by player, in the club he is in. */

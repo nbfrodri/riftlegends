@@ -191,6 +191,10 @@ function sackedBy(career: Career): Career["sacked"] {
 const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
 	unlessEnded(withClub(inSeason(handler)));
 
+/** A command that can end the user's series, and its day with it. */
+const endsSeries = <P>(handler: CommandHandler<SeasonSession, P>) =>
+	unlessEnded(withClub(withRequests(inSeason(handler))));
+
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
 
@@ -223,15 +227,15 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"season.playDay": unlessEnded(
 				orWait(withRequests(afterMarket(inSeason(commands["season.playDay"])))),
 			),
-			"season.playSeries": inClub(commands["season.playSeries"]),
-			"season.simulateSeries": inClub(commands["season.simulateSeries"]),
+			"season.playSeries": endsSeries(commands["season.playSeries"]),
+			"season.simulateSeries": endsSeries(commands["season.simulateSeries"]),
 			"side.choose": inClub(commands["side.choose"]),
 			"draft.ban": inClub(commands["draft.ban"]),
 			"draft.pick": inClub(commands["draft.pick"]),
 			"draft.timeout": inClub(commands["draft.timeout"]),
 			"draft.ai": inClub(commands["draft.ai"]),
 			"draft.roles": inClub(commands["draft.roles"]),
-			"match.play": inClub(commands["match.play"]),
+			"match.play": endsSeries(commands["match.play"]),
 		},
 		queries: {
 			"competition.standings": fromSeason(queries["competition.standings"]),

@@ -23,6 +23,7 @@ export const NO_MARKET: Career["market"] = {
 	unsettled: [],
 	joined: {},
 	requests: [],
+	askedWindow: 0,
 	listed: [],
 	treatment: {},
 };
@@ -33,6 +34,7 @@ export const readMarket = (
 ): Career["market"] => ({
 	...saved,
 	requests: saved.requests ?? [],
+	askedWindow: saved.askedWindow ?? 0,
 	listed: saved.listed ?? [],
 	treatment: saved.treatment ?? {},
 });

@@ -1,6 +1,5 @@
 import type { PlayerContract, PlayerRequest } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
-import { max } from "../math/int";
 import type { CommandHandler, Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
@@ -18,7 +17,7 @@ import {
 	benchedIn,
 	isMine,
 	isStarter,
-	windowsOf,
+	windowOf,
 	withMarket,
 } from "./request-wishes";
 import { dayOf } from "./waiting";
@@ -162,7 +161,7 @@ export function closeRequests(
 	const state = { career, season, day: SEASON_OVER };
 	const settled = settleAll(state, new Set());
 	return {
-		career: withMarket(settled.career, { requests: [] }),
+		career: withMarket(settled.career, { requests: [], askedWindow: 0 }),
 		facts: settled.facts,
 	};
 }
@@ -179,28 +178,28 @@ export function askInPreseason(
 	return ask({ ...state, career: forgetOthers(state, new Set()) }, { benched });
 }
 
-/** The last day played whole. */
-const lastClosed = (session: Career["season"]) =>
-	dayOf(session) - (session.dayLog ? 1 : 0);
-
 /** The requests after a command took the career from `before` to `career`. */
 export function followRequests(before: Career, career: Career): MarketStep {
 	const { season, dayLog } = career.season;
-	// Half a day changes nothing yet, however many commands play it.
-	if (!season || dayLog) return { career, facts: [] };
+	const moved = before.team !== career.team || before.sacked !== career.sacked;
+	// Half a day changes nothing yet, unless the user leaves or joins a club.
+	if (!season || (dayLog && !moved)) return { career, facts: [] };
 	const day = dayOf(career.season);
 	const state = { career, season, day };
 	const settled = settleAll(state, renewedSince(before, career));
-	const now = { ...state, career: settled.career };
-	const from = lastClosed(before.season);
-	const opened =
-		from < day
-			? windowsOf(now).opens.filter((open) => from < open && open <= day)
-			: [];
-	const benched = opened.length
-		? benchedIn(season, career.team, opened.reduce(max))
-		: null;
-	const asked = ask(now, benched && { benched });
+	// The last window asked is in the state: a command can skip the day one
+	// opens, or play it in parts. Those of a club joined later have passed.
+	const { window, openDay } = windowOf(state);
+	const { askedWindow } = settled.career.market;
+	const opening =
+		!moved && window > askedWindow
+			? { benched: benchedIn(season, career.team, openDay) }
+			: null;
+	const next =
+		window === askedWindow
+			? settled.career
+			: withMarket(settled.career, { askedWindow: window });
+	const asked = ask({ ...state, career: next }, opening);
 	return { career: asked.career, facts: [...settled.facts, ...asked.facts] };
 }
 

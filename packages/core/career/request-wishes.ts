@@ -51,13 +51,14 @@ export const isStarter = (
 	team !== null &&
 	indexContent(season.content.content).rosters.get(team)?.get(role)?.id === id;
 
-/** The last window of the user's league to open, and the days they open. */
-export function windowsOf({ career, season, day }: MarketState) {
+/** The last window of the user's league to open, and the day it did. */
+export function windowOf({ career, season, day }: MarketState) {
 	const league = season.graph.teams.get(career.team)?.competition;
 	const own = seasonWindows(season).filter(
 		(window) => window.league === league,
 	);
-	return { window: lastWindow(own, day), opens: own.map((w) => w.openDay) };
+	const window = lastWindow(own, day);
+	return { window, openDay: own[window]?.openDay ?? day };
 }
 
 /**
@@ -189,7 +190,7 @@ export function ask(state: MarketState, opening: Opening): MarketStep {
 			.filter(({ status }) => status === "open")
 			.map(({ player }) => player),
 	);
-	const { window } = windowsOf(state);
+	const { window } = windowOf(state);
 	const until = day + REQUEST_DAYS;
 	const asking = everyone(season)
 		.map(({ id }) => playerIn(state, id as PlayerId))

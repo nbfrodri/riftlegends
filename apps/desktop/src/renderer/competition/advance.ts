@@ -335,6 +335,7 @@ export function useSeasonAdvance(
 						// A series left waiting before «Simular» was chosen is no longer.
 						setPending(null);
 						meeting ||= simulated.facts.some(isVerdict);
+						requests ||= simulated.facts.some(isRequest);
 					}
 					const playing = current.day;
 					current = await overview();

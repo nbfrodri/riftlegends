@@ -113,6 +113,21 @@ export function nextRound(state: MarketState, from: string, person: string) {
 	return { ok: true as const, offerId, window, round };
 }
 
+/**
+ * Whether a renewal for `years` is too short, of a player or of the staff: it
+ * lasts at least what the contract has left, and one that ends this season has
+ * to go on after it (R1).
+ */
+export const isShortRenewal = (
+	{ year }: MarketState["season"],
+	years: number,
+	contract: Career["contracts"][number] | undefined,
+) => {
+	const until = year + years - 1;
+	const left = contract?.untilSeason ?? 0;
+	return until < left || (until === year && left === year);
+};
+
 /** What the rules of the market say of an offer before its money. */
 function forbidden(
 	state: MarketState,
@@ -146,8 +161,7 @@ function forbidden(
 		);
 		// Nor can his club dodge a clause already paid (N2).
 		if (paid) return reject("wrong-action");
-		// A renewal lasts at least what the contract has left.
-		if (contract && season.year + years - 1 < contract.untilSeason)
+		if (isShortRenewal(season, years, contract))
 			return reject("invalid-command", { path: "years" });
 	}
 	const action = kind;

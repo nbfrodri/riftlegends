@@ -27,7 +27,12 @@ import {
 	signedTerms,
 } from "./market-deals";
 import { leagueOf, type MarketState, prospects } from "./market-people";
-import { type MarketOutcome, madeFact, nextRound } from "./negotiation";
+import {
+	isShortRenewal,
+	type MarketOutcome,
+	madeFact,
+	nextRound,
+} from "./negotiation";
 import { keepPosts, placeHired, teamPositions } from "./staff";
 import {
 	ownPost,
@@ -159,12 +164,7 @@ function forbidden(
 	current: StaffContract | undefined,
 ): Rejected | null {
 	const { season, day } = state;
-	// As with the players, a renewal lasts at least what is left (F5).
-	if (
-		kind === "renew" &&
-		current &&
-		season.year + years - 1 < current.untilSeason
-	)
+	if (kind === "renew" && isShortRenewal(season, years, current))
 		return reject("invalid-command", { path: "years" });
 	return kind === "buyout" && !canTrade(season, kind, [from, to ?? from], day)
 		? reject("window-closed")

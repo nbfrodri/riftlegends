@@ -11,6 +11,7 @@ import {
 	type MarketPlayer,
 	type MarketState,
 	playerIn,
+	valueIn,
 } from "./market-people";
 import { isUsers } from "./negotiation";
 
@@ -63,9 +64,10 @@ function extension(
 	player: MarketPlayer & { readonly team: string },
 	{ salary }: PlayerContract,
 ) {
-	const fair = fairSalary(state, player, leagueOf(state, player.team));
-	const terms = { salary: max(salary, fair), years: 1 };
-	return contractFor(state, player, player.team, terms);
+	const league = leagueOf(state, player.team);
+	const value = valueIn(state, player, league);
+	const terms = { salary: max(salary, fairSalary(value, league)), years: 1 };
+	return contractFor(state, player, player.team, terms, value);
 }
 
 /**
@@ -76,7 +78,7 @@ export function endContracts(
 	state: MarketState,
 	userLoses: boolean,
 ): MarketStep {
-	const { career, season } = state;
+	const { career, season, day } = state;
 	const ended = new Map(
 		career.contracts.flatMap((contract) =>
 			"player" in contract && contract.untilSeason < season.year
@@ -93,11 +95,12 @@ export function endContracts(
 		const { id, team } = player;
 		const old = ended.get(id);
 		if (!old || leaving.has(id))
-			return { type: "contract.expired", player: id, team };
+			return { type: "contract.expired", day, player: id, team };
 		const contract = extension(state, player, old);
 		kept.set(id, contract);
 		return {
 			type: "contract.renewed",
+			day,
 			player: id,
 			team,
 			contract: signedTerms(contract),
