@@ -125,3 +125,23 @@ describe("the chase of the players left (#1926)", () => {
 		},
 	);
 });
+
+// #1983: a chase that got one can go on and get the next, told on its own line.
+describe("the chase that went on (#1983)", () => {
+	test.each([
+		["es-ES", "La persecución siguió y cayó más de uno."],
+		["en-US", "The chase went on and more than one fell."],
+	] as const)(
+		"in %s it is told on its own line and keeps the percentages",
+		async (locale, text) => {
+			await feed(play("kill", ["chase"]), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			const once = shares();
+			cleanup();
+
+			await feed(play("kill", ["chase", "chaseAgain"]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+			expect(shares()).toEqual(once);
+		},
+	);
+});
