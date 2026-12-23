@@ -8,7 +8,7 @@ import type { ConversionWindow } from "../conversion-window";
 import { withBaron } from "../fixtures/baron";
 import { defended, outnumbered } from "../fixtures/defended";
 import { matchSetup } from "../fixtures/setup";
-import { playMinute } from "../loop";
+import { MATCH_CONTESTS, playMinute } from "../loop";
 import { gameSecond } from "../player-state";
 import { applyEvents, createMatch, type MatchState } from "../state";
 import { stepWindow } from "./conversion";
@@ -157,6 +157,29 @@ describe("#1951 · a siege of the nexus against defenders who are up", () => {
 		const { nexusFrom } = rules.conversion;
 		expect(nexusSiege.due(opened(1, 3, { minute: nexusFrom - 1 }))).toBe(false);
 		expect(nexusSiege.due(opened(1, 3, { minute: nexusFrom }))).toBe(true);
+	});
+
+	it("comes with the minute's pushes: not in the minute that opens the base", () => {
+		// Red's inhibitors stand with no tower left before them.
+		const shut = (seed: number): MatchState => {
+			const state = opened(seed, 5, { baron: true, minute: MINUTE - 1 });
+			return {
+				...state,
+				red: { ...state.red, inhibitors: { top: 0, mid: 0, bot: 0 } },
+			};
+		};
+		const minutes = seeds(1500).map(
+			(seed) => playMinute(shut(seed), MATCH_CONTESTS).events,
+		);
+		const opens = minutes.filter((events) =>
+			events.some(({ kind, side }) => kind === "inhibitor" && side === "blue"),
+		);
+		expect(opens.length).toBeGreaterThan(200);
+		expect(
+			opens
+				.flat()
+				.filter(({ causes }) => causes.some(({ key }) => key === "nexusSiege")),
+		).toEqual([]);
 	});
 
 	it("neither a push nor a window takes a nexus tower from them on its own", () => {
