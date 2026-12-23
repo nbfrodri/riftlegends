@@ -12,9 +12,10 @@ import { DatabaseSync } from "node:sqlite";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { client } from "../src/core-host/career.fixtures";
 import { AssetsProvider } from "../src/renderer/assets";
+import { CAREER_ENTRY_DELAY_MS } from "../src/renderer/careers/career-entry";
 import { createAppRouter } from "../src/renderer/router";
 import type { CareersApi } from "../src/shared/bridge";
 import { careersCore } from "./careers-core";
@@ -25,6 +26,7 @@ import { renderWithCore } from "./season-core";
 // and X2), with real career files.
 
 afterEach(cleanup);
+afterEach(() => vi.restoreAllMocks());
 
 /** A folder outside the careers one, as the user's Documents. */
 let documents: string | undefined;
@@ -1029,8 +1031,21 @@ test("#1948: closing Copias tells the list of the damage it found, not before", 
 	expect(screen.getByRole("status").textContent).toBe("Carrera dañada");
 });
 
-/** «Cargar» with a restore the host only answers after `release`. */
-async function restoring() {
+/**
+ * «Cargar» with a restore the host only answers after `release`: behind the
+ * loading screen, or in its first 150 ms, which `uncovered` never lets pass.
+ */
+async function restoring({ uncovered = false } = {}) {
+	if (uncovered) {
+		const later = globalThis.setTimeout;
+		vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+			run: () => void,
+			ms?: number,
+		) =>
+			ms === CAREER_ENTRY_DELAY_MS
+				? undefined
+				: later(run, ms)) as typeof setTimeout);
+	}
 	const id = withCopy();
 	careers.backup(id, "month-2026-03", "2026-03-01", "2026-11-21T10:00:00Z");
 	const apis = careers.apis();
@@ -1052,16 +1067,34 @@ async function restoring() {
 			await screen.findByRole("alertdialog", { name: /^¿Restaurar/ }),
 		).getByRole("button", { name: "Restaurar" }),
 	);
-	await waitFor(() =>
-		expect(within(dialog).getByRole("status").textContent).toBe(
-			"Restaurando la copia",
-		),
-	);
+	if (uncovered)
+		await waitFor(() =>
+			expect(within(dialog).getByRole("status").textContent).toBe(
+				"Restaurando la copia",
+			),
+		);
+	else await screen.findByRole("status", { name: "Cargando la carrera" });
 	return { id, user, dialog, library: apis.careers, release };
 }
 
-test("I2: while a copy is restored nothing else in the dialog acts and Escape keeps it open", async () => {
-	const { id, user, dialog, library, release } = await restoring();
+test("#1978: the loading screen says it restores the copy, then that it opens the career", async () => {
+	const { user, release } = await restoring();
+	const shown = screen.getByRole("status", { name: "Cargando la carrera" });
+	await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+	expect(within(shown).getByText("Restaurando la copia")).toBeTruthy();
+	expect(within(shown).getByText("Forge 2026")).toBeTruthy();
+	expect(within(shown).getByText("1 feb 2026")).toBeTruthy();
+	await user.keyboard("{Escape}");
+	expect(within(shown).getByText("Restaurando la copia")).toBeTruthy();
+	release();
+	await within(shown).findByText("Abriendo la carrera");
+	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+});
+
+test("I2: until the loading screen covers it nothing else in the dialog acts and Escape keeps it open", async () => {
+	const { id, user, dialog, library, release } = await restoring({
+		uncovered: true,
+	});
 	const buttons = within(dialog).getAllByRole("button");
 	// The pressed button keeps the focus, which a `disabled` one loses.
 	await waitFor(() => expect(document.activeElement).toBe(buttons[1]));
@@ -1087,9 +1120,16 @@ test("I2: while a copy is restored nothing else in the dialog acts and Escape ke
 });
 
 test("I2: a restore that fails says why, and the dialog acts and closes again", async () => {
-	const { id, user, dialog, library, release } = await restoring();
+	const { id, user, library, release } = await restoring();
 	rmSync(join(careers.folder(), "backups", id), { recursive: true });
 	release();
+	const dialog = await screen.findByRole("alertdialog");
+	expect(
+		screen.queryByRole("status", { name: "Cargando la carrera" }),
+	).toBeNull();
+	await waitFor(() =>
+		expect(dialog.contains(document.activeElement)).toBe(true),
+	);
 	expect((await within(dialog).findByRole("alert")).textContent).toBe(
 		"Esa copia ya no existe o no se puede leer.",
 	);
