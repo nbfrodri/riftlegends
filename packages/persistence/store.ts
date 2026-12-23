@@ -82,11 +82,11 @@ interface LoadedCareer {
 	readonly position: number;
 	readonly state: string;
 	/**
-	 * Every series row, those of closed seasons too (`<year>:<id>`, #1429), so
-	 * the host checks them all.
+	 * The series rows the host has to check: those of closed seasons too
+	 * (`<year>:<id>`, #1429), except the ones of `checkedSeasons`.
 	 */
 	readonly series: readonly SeriesRow[];
-	/** The closed seasons whose rows are the ones checked before (#1966). */
+	/** The closed seasons whose rows are the same it checked before (#1966). */
 	readonly checkedSeasons: ReadonlySet<number>;
 	/** The year of the first season, so the host can tell a closed one is lost. */
 	readonly firstSeason: number | undefined;
@@ -319,6 +319,16 @@ const firstSeason = (db: DatabaseSync) => {
 	return row && z.int().parse(factOf(row.fact).year);
 };
 
+/** The series rows in the order they were saved, without those of `closed`. */
+function* seriesRows(db: DatabaseSync, closed: Iterable<number> = []) {
+	const rows = db.prepare(
+		`SELECT id, record FROM series
+		WHERE substr(id, 1, 5) NOT IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
+	);
+	const years = JSON.stringify(Array.from(closed, (year) => `${year}:`));
+	for (const row of rows.iterate(years)) yield seriesRow.parse(row);
+}
+
 const load = (
 	db: DatabaseSync,
 ): LoadedCareer & { readonly unchecked: ReadonlyMap<number, string> } => {
@@ -351,12 +361,9 @@ const load = (
 				throw new CareerUnreadable("Fact position differs from its key");
 			return fact;
 		});
-	const series = db
-		.prepare("SELECT id, record FROM series ORDER BY rowid")
-		.all()
-		.map((row) => seriesRow.parse(row));
-	const closed = closedSeasonDigests(series);
+	const closed = closedSeasonDigests(seriesRows(db));
 	const checkedSeasons = readChecked(db, closed);
+	const series = [...seriesRows(db, checkedSeasons)];
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -367,7 +374,7 @@ const load = (
 		},
 		content,
 		position: state.position,
-		boardFacts: series.some(({ id }) => /^\d/.test(id)) ? boardFacts(db) : [],
+		boardFacts: closed.size ? boardFacts(db) : [],
 		state: state.state,
 		series,
 		checkedSeasons,

@@ -13,7 +13,7 @@ import { z } from "zod";
 const checkedRow = z.object({ year: z.int(), digest: z.string() });
 
 /** The digest of each closed season's rows: ids and records, in their order. */
-export function closedSeasonDigests(rows: readonly SeriesRow[]) {
+export function closedSeasonDigests(rows: Iterable<SeriesRow>) {
 	const hashes = new Map<number, Hash>();
 	for (const { id, record } of rows) {
 		const year = closedSeasonOf(id);

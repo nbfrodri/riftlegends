@@ -1,4 +1,4 @@
-import { type CheckedCareer, closedSeasonOf } from "@rift-legends/contracts";
+import type { CheckedCareer } from "@rift-legends/contracts";
 import { patchZero } from "../meta/power";
 import type { Emitted } from "../server/dispatcher";
 import {
@@ -34,7 +34,7 @@ export interface SavedCareer {
 	readonly series: Iterable<SeriesRow>;
 	/** The year of the first season its facts tell, when its file is read. */
 	readonly firstSeason?: number | undefined;
-	/** The closed seasons whose rows were checked before: they are not read. */
+	/** The closed seasons checked before, whose rows `series` leaves out. */
 	readonly checkedSeasons?: ReadonlySet<number> | undefined;
 }
 
@@ -101,16 +101,11 @@ export const parseCareer = ({
 	state,
 	series,
 	firstSeason,
-	checkedSeasons = new Set(),
+	checkedSeasons,
 }: SavedCareer) => ({
 	content: readState(content),
 	state: readState(state),
-	records: readRecords(
-		Array.from(series).filter(({ id }) => {
-			const year = closedSeasonOf(id);
-			return year === undefined || !checkedSeasons.has(year);
-		}),
-	),
+	records: readRecords(series),
 	firstSeason,
 	checkedSeasons,
 });

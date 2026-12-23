@@ -221,6 +221,15 @@ describe("series rows of a closed season", () => {
 			expect(checkedSeasons()).toEqual([2026]);
 		});
 
+		it("leave only the season in play to check", () => {
+			closeSeason().close();
+			checkedSeasons({ accept: true });
+			const store = openCareer(file());
+			const { series } = store.load();
+			store.close();
+			expect(series).toEqual([{ id: "day-1", record: '{"season":2027}' }]);
+		});
+
 		it("never include the season in play", () => {
 			start().store.close();
 			checkedSeasons({ accept: true });
