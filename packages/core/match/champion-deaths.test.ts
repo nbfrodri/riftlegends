@@ -201,8 +201,9 @@ describe("#1548 · the weights by mobility and range", () => {
 		// The fights draw who dies without repeating, so the weight of one draw
 		// is above the ratio per pick; this checks the ratio per pick over the
 		// pros' moments of two deaths or more (`trades`, `earlyTrades`). Of a
-		// support's deaths in them, 11 % come from ganks, roams and lanes, which
-		// take a melee one 0.98 times as often: the draw makes up for them (#1869).
+		// support's deaths in them, 11 % are not of a fight (6 % hunts and chases,
+		// 5 % ganks, roams, lanes, invades and dives) and take a melee one 0.98
+		// times as often: the draw makes up for them (#1869).
 		const ranged = meleeWeight("support", false);
 		const melee = meleeWeight("support", true);
 		expect(melee * 10_000).toBeGreaterThan(ranged * pro.melee.fight);

@@ -2,6 +2,7 @@ import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { FIGHT_GAP } from "../conversion-window";
 import { killSecond } from "../player-state";
+import { JUNGLE_SMALL_UNTIL } from "../presence";
 import { type MatchState, other } from "../state";
 
 // The deaths of a game as the pro digest counts them (`timeline-chases.ts`):
@@ -9,8 +10,6 @@ import { type MatchState, other } from "../state";
 // teams full (`timeline-full-teams.ts`; K10, #1898).
 
 const LATE = 14 * 60;
-/** A fight in the jungle before 20:00 is small (`smallFight`). */
-const JUNGLE_SMALL_UNTIL = 20 * 60;
 interface Death {
 	readonly at: number;
 	readonly back: number;

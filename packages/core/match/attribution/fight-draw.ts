@@ -6,7 +6,7 @@ import { idiv } from "../../math/int";
 // (#1548, user 14-12). A fight draws its dead one after another without
 // repeating, so with two or more dead a support's weight moves his deaths
 // per pick less than itself: with all five dead, not at all. The weights
-// that give the pros' ratio per pick are found here, once, from the pros'
+// that give the ratio per pick asked for are found here, once, from the pros'
 // moments of two deaths or more (`trades`, `earlyTrades`) and their fight
 // deaths by role (`FIGHT_DEATHS`), in whole numbers: no seed takes part.
 

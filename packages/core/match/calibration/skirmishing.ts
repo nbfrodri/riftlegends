@@ -2,6 +2,7 @@ import type { MatchContent } from "@rift-legends/contracts";
 import { MATCH_CONTESTS, playMatch } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
 import { gameSecond } from "../player-state";
+import { JUNGLE_SMALL_UNTIL } from "../presence";
 import type { MatchSetup } from "../state";
 import { partsOf } from "./parts";
 import { scenario } from "./scenarios";
@@ -15,8 +16,6 @@ const opening: SeriesContext = {
 
 /** Up to this many players up on the shorter side, a fight is small (plan 34). */
 const SMALL = 3;
-/** A fight in a jungle quadrant before 20:00 is small too (decision 2, #908). */
-const JUNGLE_UNTIL = 20 * 60;
 
 /** Team `a`'s ganks in one game, and how many of its fights were small. */
 function ganks(setup: MatchSetup) {
@@ -30,7 +29,7 @@ function ganks(setup: MatchSetup) {
 		const red = up(e.down?.red);
 		const jungle =
 			e.zone.startsWith("jungle-") &&
-			gameSecond(e.minute, e.second) < JUNGLE_UNTIL;
+			gameSecond(e.minute, e.second) < JUNGLE_SMALL_UNTIL;
 		return (blue < red ? blue : red) <= SMALL || jungle;
 	});
 	return {

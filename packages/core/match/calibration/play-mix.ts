@@ -50,9 +50,10 @@ export function median(values: readonly number[]) {
 }
 
 /**
- * Medians, but `fullTeams`, of a team of `identity` against a team without one, over `perSide`
- * games on each side: same seeds, attributes and rival for every identity, so
- * two of them differ only by their composition (K10).
+ * The median of each count of a team of `identity`, and the mean of the
+ * fights of both with the teams full (`fullTeams`), against a team without an
+ * identity over `perSide` games on each side: same seeds, attributes and rival
+ * for every identity, so two of them differ only by their composition (K10).
  */
 export function playMix(
 	identity: keyof typeof TEMPLATES,
