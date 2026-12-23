@@ -84,6 +84,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/saved-career-real.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
 		"packages/core/career/meta-state.test.ts",
+		"packages/core/meta/patch-seasons.test.ts",
 		"packages/core/test/calibration-report-coverage.test.ts",
 		// Parses the whole real content for the versions of its goldens (#1950).
 		"packages/core/test/golden-coherence.test.ts",
