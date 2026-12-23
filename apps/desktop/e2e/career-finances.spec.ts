@@ -22,21 +22,23 @@ const touching = (list: Locator) =>
 			.map(({ name }) => name);
 	});
 
-/** How far each title is from the left of its column, in px. */
-const offsets = (main: Locator, titles: readonly string[]) =>
-	Promise.all(
-		titles.map(async (title) => {
-			const head = await main
-				.getByRole("heading", { name: title })
-				.boundingBox();
-			const first = await main
-				.getByRole("list", { name: title })
-				.getByRole("img")
-				.first()
-				.boundingBox();
-			return Math.abs((head?.x ?? Number.NaN) - (first?.x ?? Number.NaN));
-		}),
-	);
+/**
+ * How far the title of a list is from the left of its column, in px. Both are
+ * read at once: the sidebar may still be folding.
+ */
+const offset = (list: Locator) =>
+	list.evaluate((el) => {
+		const title = document.getElementById(
+			el.getAttribute("aria-labelledby") ?? "",
+		);
+		const first = el.querySelector('[role="img"]');
+		return title && first
+			? Math.abs(
+					title.getBoundingClientRect().left -
+						first.getBoundingClientRect().left,
+				)
+			: Number.NaN;
+	});
 
 for (const { systemLocale, finances, contracts, collapse, panels, steps } of [
 	{
@@ -77,19 +79,24 @@ for (const { systemLocale, finances, contracts, collapse, panels, steps } of [
 				strip.getByRole("img", { name: /^Baguette Coach/ }),
 			).toBeAttached();
 			const fits = async (size: string) => {
-				for (const title of steps)
-					expect(
-						await touching(main.getByRole("list", { name: title })),
-						`${title} at ${size}`,
-					).toEqual([]);
-				for (const offset of await offsets(main, steps))
-					expect(offset, size).toBeLessThanOrEqual(1);
+				// The flow is laid out again after each change of size.
+				for (const title of steps) {
+					const list = main.getByRole("list", { name: title });
+					await expect
+						.poll(() => touching(list), `${title} at ${size}`)
+						.toEqual([]);
+					await expect
+						.poll(() => offset(list), `${title} at ${size}`)
+						.toBeLessThanOrEqual(1);
+				}
 				for (const name of panels)
-					expect(
-						await misfits(main.getByRole("region", { name, exact: true })),
-						`${name} at ${size}`,
-					).toEqual([]);
-				expect(await windowScroll(page), size).toBe(0);
+					await expect
+						.poll(
+							() => misfits(main.getByRole("region", { name, exact: true })),
+							`${name} at ${size}`,
+						)
+						.toEqual([]);
+				await expect.poll(() => windowScroll(page), size).toBe(0);
 			};
 			for (const [width, height] of [
 				[1280, 720],
