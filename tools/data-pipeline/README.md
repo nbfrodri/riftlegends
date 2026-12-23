@@ -98,7 +98,7 @@ Cada jugador lleva `honours` ([honours.ts](honours.ts), [plan 16](../../docs/pla
 
 - **Club:** la página del equipo en Leaguepedia, igual que el id de los equipos. Un cambio de nombre en la misma página se sigue (DWG KIA es Dplus Kia); un club con página nueva conserva la antigua (SK Telecom T1 no es T1). Estas consultas van en la caché general, porque los nombres cambian.
 - **MVP en la página de unos playoffs:** es el de la final, salvo que esa página también tenga MVP de la final o equipo ideal; entonces es el de liga.
-- **No cuentan:** la LCK Cup 2025 (Leaguepedia no la marca como playoffs) ni los «Qualifying Series» de la LCP 2025. La ventana es la de la trayectoria; los años desde 2011 llegan con [#1714](https://github.com/nbfrodri/riftlegends/issues/1714).
+- **No cuentan:** la LCK Cup 2025 (Leaguepedia no la marca como playoffs) ni los «Qualifying Series» de la LCP 2025. La ventana es la de la trayectoria. La lista completa desde 2011, solo de quien jugó y con esos torneos, es [`player-honours.json`](#palmarés-real-desde-2011-plan-27).
 
 La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto `<caché>/history`). El workflow restaura la última y guarda una nueva cuando incorpora consultas. La caché sustituye los desambiguadores personales por huellas y el historial publicado contiene solo los IDs de los jugadores del snapshot.
 
@@ -116,6 +116,24 @@ El mismo comando escribe `player-careers.json`: por jugador de `players.json` y 
 - **Consulta:** una por año desde 2011, con la temporada en juego: cada enlace y equipo con partidas oficiales en cualquier liga, sin showmatches y sin nombrar a ningún jugador. Son unas 80 páginas: la primera descarga tarda más de 15 minutos por la espera de Cargo. Se guardan en `<RIFT_LEGENDS_HISTORY_CACHE>/careers` y constan en su propio `provenance.queries`.
 - **Enlaces antiguos:** cada fila trae la página a la que redirige su enlace, así que las partidas de Knight como `Knight9` son suyas. Solo vale para los clubes y las regiones; el historial y los niveles esperan a [#1911](https://github.com/nbfrodri/riftlegends/issues/1911).
 - **Año sin club:** lleva `unknown`: `no-team` (Leaguepedia no da equipo) o `event-side` (solo jugó en un equipo montado para un evento, como el Scouting Grounds). El esquema exige un club o un motivo.
+
+## Palmarés real desde 2011 (plan 27)
+
+`pnpm data:honours` escribe a mano `player-honours.json`: por jugador de `players.json`, sus títulos (`titles`), finales perdidas (`lostFinals`) y premios (`awards`) desde 2011, con la temporada del contenido. Cada uno lleva año, evento y competición; los títulos y finales, también el equipo. Los nombres de competición y equipo son los de entonces («EU LCS 2018 Spring», «SK Telecom T1»); [club-names.ts](club-names.ts) da el club actual. Quien no tiene nada no sale. La app aún no lo lee: llega con [#1721](https://github.com/nbfrodri/riftlegends/issues/1721).
+
+| Regla | Detalle |
+| --- | --- |
+| Quién cuenta (D1, R4) | Quien jugó al menos una partida de la competición con ese equipo, según `ScoreboardPlayers`. Vale cualquier fase: temporada regular, grupos o play-in. Un suplente sin partidas no suma nada. Quien jugó con los dos finalistas se queda con el título |
+| Competición | [competitions.ts](competitions.ts) junta las páginas de sus fases por el split de Leaguepedia. Dos splits de un año son dos competiciones. Los clasificatorios y finales regionales no son ninguna |
+| Compartida o con otro nombre | Una tabla corta en el mismo fichero: la LTA de 2025 que compartieron North y South, la LCK de un solo split desde 2025 y los Lock In de la LCS |
+| Título | El ganador de la final de la última fase. Los «Qualifying Series» de la LCP 2025 son sus playoffs y las copas (LCK Cup) tienen final: cuentan |
+| Sin final | El primero de una tabla no suma título: todos los que constan son fases de algo que se decidió después (LJL 2014). Tampoco una competición cancelada (MSI 2020). El comando las lista |
+| Ligas | Las principales de `history.json`, también con sus nombres anteriores (EU LCS, NA LCS, Champions, LMS). Fuera, como allí, las de otras regiones (LLA, TCL, OPL, LCL, GPL) y las segundas |
+| Premios | Los cinco de `honours`. Lo que no consta no sale; no se estima: Leaguepedia no tiene el MVP de Worlds de 2012, 2013, 2015, 2016 ni de 2018 a 2020 |
+
+- **Consultas:** cuatro por año (fases, dos primeros puestos, quién jugó y premios), sin nombrar a ningún jugador. La caché de los clubes no sirve: no dice el torneo. La primera descarga tarda una media hora por la espera de Cargo. Se guardan en `<RIFT_LEGENDS_HISTORY_CACHE>/honours` y constan en su `provenance.queries`; para actualizar la temporada en juego, usa una caché vacía.
+- **Enlaces antiguos:** como en los clubes, lo que consta bajo un enlace que redirige a la página del jugador es suyo.
+- **`history.json` no cambia:** sus `honours` siguen siendo los de los niveles, con los suplentes incluidos.
 
 ## Nacionalidad
 

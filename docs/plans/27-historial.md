@@ -146,6 +146,7 @@ Funciones puras en `packages/core/career/awards.ts`, que leen las filas de §3.2
 ### 3.4 Palmarés real anterior a la carrera
 
 - **Fuente:** la ampliación de `history.json` de #1686 (títulos por torneo y club, finales y premios si constan). Este plan añade, en su propio issue sobre #1686: la **lista** de títulos (año, competición y club), no solo cuentas; **todos los años desde 2011 más la temporada del contenido** para títulos, finales y premios (la ventana de 7 años sigue solo para partidas y nivel); y quién jugó cada torneo, desde `ScoreboardPlayers`, para dar el título solo a quien jugó ([D1 y D4](#7-decisiones-del-usuario-16-12-2026)).
+- **Hecho en #1714:** `player-honours.json`, aparte de `history.json`, que no cambia. Reglas en el [pipeline](../../tools/data-pipeline/README.md#palmarés-real-desde-2011-plan-27).
 - **Contenido:** `PackagedContent.honours` por jugador, en la copia de cada carrera al crearla (congelada, como `previousSeason`). Solo cambia `content_version`: los goldens reales regeneran su cabecera sin subir `SIM_VERSION` (#656).
 - **Atribución:** Leaguepedia, CC BY-SA, como el resto de los datos reales (ya en Créditos).
 
