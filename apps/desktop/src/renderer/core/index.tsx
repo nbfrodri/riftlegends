@@ -162,7 +162,12 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"career.overview": (fact) => newSeason(fact) || careerFact(fact),
 	"career.offers": (fact) => newSeason(fact) || careerFact(fact),
 	"career.finances": (fact) =>
-		newSeason(fact) || careerFact(fact) || fact.type.startsWith("finance."),
+		newSeason(fact) ||
+		careerFact(fact) ||
+		fact.type.startsWith("finance.") ||
+		fact.type === "contract.renewed" ||
+		// A free agent signs without moving money.
+		rosterFact(fact),
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
 	"career.managerNews": (fact) => newSeason(fact) || careerFact(fact),
 	"competition.standings": careerFact,

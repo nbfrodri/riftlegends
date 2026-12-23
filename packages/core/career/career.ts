@@ -4,6 +4,7 @@ import {
 	type ContentSet,
 	competitionCommands,
 	type PlayerContract,
+	type SavedMarket,
 	type StaffContract,
 	type StaffPositions,
 } from "@rift-legends/contracts";
@@ -24,6 +25,7 @@ import { type AiBoard, reviewAiBoards } from "./ai-boards";
 import { signContracts } from "./contracts";
 import { setBudgets } from "./finances";
 import { initialManagers } from "./managers";
+import { NO_MARKET } from "./market-deals";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
@@ -113,6 +115,8 @@ export interface Career {
 	 * signed. Whoever has none is in no club.
 	 */
 	readonly contracts: readonly (PlayerContract | StaffContract)[];
+	/** The offers under way and what refusing one left behind (plan 17). */
+	readonly market: SavedMarket;
 	/**
 	 * The true power of the champions (plan 18). In patch 0 it comes from the
 	 * content copy, so it is not saved; the first patch (#999) will save it.
@@ -220,6 +224,7 @@ export function createCareer(
 				staffPositions: {},
 				managers,
 				contracts: opened ? signContracts(opened, set) : [],
+				market: NO_MARKET,
 				meta: patchZero(content.content.champions),
 				aiBoards: reviewAiBoards(opened, {
 					team,

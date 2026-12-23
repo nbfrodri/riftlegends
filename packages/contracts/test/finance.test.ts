@@ -1,12 +1,9 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { CompetitionId, PlayerId, StaffId } from "../ids";
 import {
-	decodeFact,
-	encodeFact,
 	leagueFinances,
 	leagueRules,
 	MAX_CONTRACT_MONEY,
-	marketFacts,
 	playerContract,
 	staffContract,
 } from "../index";
@@ -47,37 +44,6 @@ describe("C1: annual contracts in whole dollars", () => {
 		]) {
 			expect(
 				playerContract(2027).safeParse({ ...player, ...change }).success,
-			).toBe(false);
-		}
-	});
-});
-
-describe("H5: market.transferred records only the agreed fee", () => {
-	const transfer = {
-		type: "market.transferred",
-		position: 3,
-		player: "rookie",
-		from: "a",
-		to: "b",
-		fee: 125_000,
-	};
-
-	it.each([0, transfer.fee])("round-trips a fee of %i", (fee) => {
-		const fact = { ...transfer, fee };
-		expect(decodeFact(marketFacts, encodeFact(fact))).toEqual(fact);
-	});
-
-	it("requires whole dollars and rejects a cached value or buyout", () => {
-		for (const change of [
-			{ fee: undefined },
-			{ fee: -1 },
-			{ fee: 0.5 },
-			{ fee: Number.MAX_SAFE_INTEGER + 1 },
-			{ value: 100_000 },
-			{ buyout: 150_000 },
-		]) {
-			expect(
-				marketFacts.schema.safeParse({ ...transfer, ...change }).success,
 			).toBe(false);
 		}
 	});

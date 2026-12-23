@@ -69,7 +69,10 @@ export interface Terms {
 
 export interface PlayerOffer extends Club, Terms {
 	readonly id: string;
-	readonly rules: LeagueRules;
+	readonly rules: Pick<
+		LeagueRules,
+		"minimumSalary" | "salaryCap" | "maxRosterSize"
+	>;
 	/**
 	 * Both totals exclude this player, including on renewal, and the club's
 	 * academy, which the league cap leaves out (plan 53 §4.4).
