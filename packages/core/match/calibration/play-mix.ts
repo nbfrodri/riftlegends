@@ -5,7 +5,7 @@ import {
 	TEMPLATES,
 	withIdentities,
 } from "../fixtures/identities";
-import { MATCH_CONTESTS, playMatch } from "../loop";
+import { MATCH_CONTESTS, playEvents } from "../loop";
 import { gameSecond } from "../player-state";
 import { smallFight } from "../presence";
 import { scenario } from "./scenarios";
@@ -66,7 +66,7 @@ export function playMix(
 				side === "blue"
 					? withIdentities(base, mine, TEMPLATES.none)
 					: withIdentities(base, TEMPLATES.none, mine);
-			return { side, events: playMatch(setup, MATCH_CONTESTS).events };
+			return { side, events: playEvents(setup, MATCH_CONTESTS).events };
 		}),
 	);
 	const of = (count: Count) =>
