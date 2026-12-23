@@ -3,7 +3,7 @@ import {
 	type PlayerContract,
 } from "@rift-legends/contracts";
 import fc from "fast-check";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
 import { min } from "../math/int";
 import { reread } from "./career.fixtures";
@@ -91,57 +91,71 @@ function run(game: MarketGame, next: Step) {
 	return game.attempt("season.playDay", { day: day as number });
 }
 
-it("keeps the clubs' money, their limits and one contract per player", () => {
-	const game = marketCareer({ free: true });
-	const opened = game.session();
-	const left = () => {
-		const { finances } = careerOf(game);
-		if (!finances) throw new Error("no finances");
-		return CLUBS.map((team) => unspentOf(finances, team));
-	};
-	const total = (amounts: readonly number[]) =>
-		amounts.reduce((sum, amount) => sum + amount, 0);
-	const start = total(left());
-	const roomLeft = () => CLUBS.map((team) => limitsOf(game, team));
-	const opening = roomLeft();
-	const kinds = new Set<string>();
-	fc.assert(
-		fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), (steps) => {
-			game.restore(opened);
-			for (const next of steps) {
-				const before = game.session();
-				const result = run(game, next);
-				if (!result.ok) {
-					expect(game.session()).toEqual(before);
-					continue;
-				}
-				if ("facts" in result)
-					for (const { answer } of answersIn(result.facts as never))
-						kinds.add(String(answer));
-				expect(total(left())).toBe(start);
-				for (const amount of left()) expect(amount).toBeGreaterThanOrEqual(0);
-				for (const [i, room] of roomLeft().entries()) {
-					// A club may open above its cap, but never goes further.
-					expect(room.wages).toBeGreaterThanOrEqual(
-						min(0, opening[i]?.wages ?? 0),
+let game: MarketGame;
+let opened: ReturnType<MarketGame["session"]>;
+const kinds = new Set<string>();
+beforeAll(() => {
+	game = marketCareer({ free: true });
+	opened = game.session();
+});
+
+// Playing days and reading the career back is what takes time, so the hundred
+// random markets go in four tests.
+it.each([1617, 1618, 1619, 1620])(
+	"keeps the clubs' money, their limits and one contract per player (%i)",
+	(seed) => {
+		game.restore(opened);
+		const left = () => {
+			const { finances } = careerOf(game);
+			if (!finances) throw new Error("no finances");
+			return CLUBS.map((team) => unspentOf(finances, team));
+		};
+		const total = (amounts: readonly number[]) =>
+			amounts.reduce((sum, amount) => sum + amount, 0);
+		const start = total(left());
+		const roomLeft = () => CLUBS.map((team) => limitsOf(game, team));
+		const opening = roomLeft();
+		fc.assert(
+			fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), (steps) => {
+				game.restore(opened);
+				for (const next of steps) {
+					const before = game.session();
+					const result = run(game, next);
+					if (!result.ok) {
+						expect(game.session()).toEqual(before);
+						continue;
+					}
+					if ("facts" in result)
+						for (const { answer } of answersIn(result.facts as never))
+							kinds.add(String(answer));
+					expect(total(left())).toBe(start);
+					for (const amount of left()) expect(amount).toBeGreaterThanOrEqual(0);
+					for (const [i, room] of roomLeft().entries()) {
+						// A club may open above its cap, but never goes further.
+						expect(room.wages).toBeGreaterThanOrEqual(
+							min(0, opening[i]?.wages ?? 0),
+						);
+						expect(room.transfers).toBeGreaterThanOrEqual(0);
+						expect(room.rosterSpots).toBeGreaterThanOrEqual(0);
+					}
+					const signed = careerOf(game).contracts.flatMap((contract) =>
+						"player" in contract ? [contract.player] : [],
 					);
-					expect(room.transfers).toBeGreaterThanOrEqual(0);
-					expect(room.rosterSpots).toBeGreaterThanOrEqual(0);
+					expect(new Set(signed).size).toBe(signed.length);
+					for (const player of PLAYERS)
+						expect([player, signed.includes(player)]).toEqual([
+							player,
+							teamOf(game, player) !== null,
+						]);
 				}
-				const signed = careerOf(game).contracts.flatMap((contract) =>
-					"player" in contract ? [contract.player] : [],
-				);
-				expect(new Set(signed).size).toBe(signed.length);
-				for (const player of PLAYERS)
-					expect([player, signed.includes(player)]).toEqual([
-						player,
-						teamOf(game, player) !== null,
-					]);
-			}
-			expect(() => reread(game.session().state)).not.toThrow();
-		}),
-		{ numRuns: 100, seed: 1617 },
-	);
+				expect(() => reread(game.session().state)).not.toThrow();
+			}),
+			{ numRuns: 25, seed },
+		);
+	},
+);
+
+it("reaches every kind of answer", () => {
 	expect([...kinds].sort()).toEqual([
 		"accept",
 		"counter",
