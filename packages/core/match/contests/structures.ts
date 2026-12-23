@@ -4,6 +4,7 @@ import { SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
+import { withMarks } from "../attribution/champion-weights";
 import { planCauses } from "../initiative";
 import {
 	fellInhibitor,
@@ -29,7 +30,13 @@ import {
 import { TAKE, towerChance } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
-import { pushReach, type Reach, SHORT } from "./reach";
+import {
+	baronPressure,
+	pushReach,
+	type Reach,
+	SHORT,
+	siegeMarks,
+} from "./reach";
 import { BASE_TIER } from "./siege-chances";
 
 /** First minute of pushes: the 16th, from 15:00, once the plates are gone (plan 38). */
@@ -179,13 +186,20 @@ export function structureEvent(
 	};
 }
 
-/** Chance, per 10,000, that a push won by `winner` takes a structure. */
-export function takeChance(state: MatchState, winner: Side) {
+/**
+ * Chance, per 10,000, that a push won by `winner` takes a structure at second
+ * `at` of the game. The baron's buff counts once its side is back from its
+ * base (`baronPressure`, #1951).
+ */
+export function takeChance(state: MatchState, winner: Side, at: number) {
 	const { buffs, grubs } = state[winner];
 	let chance = TAKE + grubs * GRUB_TAKE;
 	if (grubs >= GRUBS) chance += VOIDMITES_TAKE;
 	for (const buff of ["herald", "baron", "elder"] as const) {
-		if (buffs[buff] > state.minute) chance += BUFF_TAKE[buff];
+		const helps =
+			buffs[buff] > state.minute &&
+			(buff !== "baron" || baronPressure(state, winner, at));
+		if (helps) chance += BUFF_TAKE[buff];
 	}
 	return chance;
 }
@@ -203,7 +217,7 @@ export function pushChance(
 	at: number,
 	loser: Loss = state[other(winner)],
 ) {
-	const chance = takeChance(state, winner);
+	const chance = takeChance(state, winner, at);
 	if (next.kind === "inhibitor") return (chance * INHIBITOR_PERCENT) / 100;
 	if (next.kind === "tower") {
 		const rebuilt =
@@ -258,7 +272,15 @@ const push: Contest = {
 					lost[loser],
 					state.minute,
 					economy,
-					{ side: winner, second, kills: [], ...outcome(result, winner) },
+					{
+						side: winner,
+						second,
+						kills: [],
+						...withMarks(
+							outcome(result, winner),
+							siegeMarks(state, winner, next, fall),
+						),
+					},
 				);
 				lost[loser] = taken.loss;
 				// One push uses the ultimates once, on the first structure it takes.

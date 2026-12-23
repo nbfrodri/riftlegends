@@ -359,12 +359,22 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 	const presses = (state: MatchState) =>
 		reach(state, "blue", state.window?.at ?? at(30, 5)).pressing;
 
-	/** `state` with blue's baron buff up for three more minutes. */
-	const buffed = (state: MatchState) => withBaron(state, state.minute + 3);
+	/** `state` with blue's baron buff up for two more minutes, past its reset. */
+	const buffed = (state: MatchState) => withBaron(state, state.minute + 2);
+	/** Whether blue presses in some of the matches: with the buff it does not in all (#1951). */
+	const everPresses = (
+		state: MatchState,
+		side: "blue" | "red",
+		second: number,
+	) =>
+		Array.from({ length: 40 }, (_, seed) =>
+			reach(seeded(state, seed), side, second),
+		).some(({ pressing }) => pressing);
 
 	it("can press the base in the last minute of Baron without gaining reach to close (#1478)", () => {
 		const state = open(ROLES.length);
-		const until = (baron: number) => presses(withBaron(state, baron));
+		const until = (baron: number) =>
+			everPresses(withBaron(state, baron), "blue", at(30, 5));
 		expect(until(state.minute + 1)).toBe(true);
 		expect(until(state.minute)).toBe(false);
 	});
@@ -381,12 +391,12 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 				buffs: { ...state.blue.buffs, baron: state.minute },
 			},
 		};
-		expect(reach(siege, "blue", taken + 179).pressing).toBe(true);
-		expect(reach(siege, "blue", taken + 180).pressing).toBe(false);
-		expect(reach(siege, "red", taken + 179).pressing).toBe(false);
+		expect(everPresses(siege, "blue", taken + 179)).toBe(true);
+		expect(everPresses(siege, "blue", taken + 180)).toBe(false);
+		expect(everPresses(siege, "red", taken + 179)).toBe(false);
 	});
 
-	it("presses from the second Baron falls, not from the start of its minute (#1478)", () => {
+	it("presses from 30 s after the second Baron falls, not from its minute (#1478, #1951)", () => {
 		const state = open(ROLES.length);
 		const taken = at(state.minute, 35);
 		const respawn = state.context.rules.objectives.baron.respawn;
@@ -398,9 +408,9 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 				buffs: { ...state.blue.buffs, baron: state.minute + 3 },
 			},
 		};
-		expect(reach(siege, "blue", taken - 1).pressing).toBe(false);
-		expect(reach(siege, "blue", taken).pressing).toBe(true);
-		expect(reach(siege, "blue", taken + 24).pressing).toBe(true);
+		expect(everPresses(siege, "blue", taken)).toBe(false);
+		expect(everPresses(siege, "blue", taken + 29)).toBe(false);
+		expect(everPresses(siege, "blue", taken + 30)).toBe(true);
 	});
 
 	it("five against three in Baron's last minute presses the base but does not close (#1478)", () => {

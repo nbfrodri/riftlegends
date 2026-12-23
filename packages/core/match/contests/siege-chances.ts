@@ -14,6 +14,23 @@ const SCALE = 10_000;
 /** The tier of the base turret, the one before the inhibitor. */
 export const BASE_TIER = 3;
 
+/** Something the pros did and the seconds, or the times, they could. */
+type Counts = readonly number[];
+
+/**
+ * Chance, per 10,000, of a draw that gives what the pros did: their share of
+ * `counts`, over what the simulation gets of each draw (`got`, per 10,000).
+ * A draw is not a take: its push may be lost, and other plays of the minute
+ * take some without it. `got` is measured over 4,000 games of the real pool
+ * out of the calibration blocks, never set to a band.
+ */
+export const drawFor = ([taken = 0, of = 1]: Counts, got = SCALE) =>
+	min(SCALE, idiv(taken * SCALE * SCALE, of * got));
+
+/** As `drawFor`, once a minute for something counted by second. */
+export const minuteDrawFor = ([taken = 0, seconds = 1]: Counts, got = SCALE) =>
+	drawFor([taken * 60, seconds], got);
+
 /**
  * Chance, per 10,000, that a side goes for its first inhibitor with `open`
  * of the rival's lanes opened, their inner tower down (#1848): the share of
@@ -31,6 +48,26 @@ export function firstInhibitorChance(open: number): number {
 	return idiv(
 		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
 		(fights[index] as number) * (inhibitors[last] as number),
+	);
+}
+
+/** First inhibitors with the baron's buff for each minute a side goes for one, per 10,000: by one, two and three lanes open against defenders who are up, and with the numbers (`drawFor`). */
+const BARON_GOT = { even: [2433, 4915, 6324], numbers: 12_545 } as const;
+
+/**
+ * Chance, per 10,000, that a side with the baron's buff goes for its first
+ * inhibitor with `open` of the rival's lanes opened (#1951): the pros' first
+ * inhibitors per minute with it, from 30 s after the baron, apart with the
+ * `numbers` (`hasNumbers`). Against defenders who are up they take 0.07,
+ * 0.23 and 0.50 a minute with one, two and three lanes open.
+ */
+export function baronSiegeChance(open: number, numbers: boolean): number {
+	if (open <= 0) return 0;
+	const index = min(open, LANES.length) - 1;
+	const counts = siege.baronSieges[numbers ? "numbers" : "even"][index] ?? [];
+	return minuteDrawFor(
+		counts,
+		numbers ? BARON_GOT.numbers : BARON_GOT.even[index],
 	);
 }
 

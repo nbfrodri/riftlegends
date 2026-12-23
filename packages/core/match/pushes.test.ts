@@ -96,16 +96,18 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 
 	it("an inner tower's health is the reference: the inhibitor tower falls above the take chance of the side, the lane towers below", () => {
 		const state = { ...base(), minute: 20 };
-		const take = takeChance(state, "blue");
+		const take = takeChance(state, "blue", at(20, 0));
 		expect(chance(state, 1)).toBeLessThan(take);
 		expect(chance(state, 3)).toBeGreaterThan(take);
 	});
 
 	it("with the baron's buff, a push won takes the structure ahead of it nearly always (#1254)", () => {
 		const state = { ...base(), minute: 26 };
+		// Back at its base for 30 s after it (#1951).
+		const now = at(26, 30);
 		const pushing = withBaron(state, 29);
-		expect(takeChance(pushing, "blue")).toBeGreaterThan(9500);
-		expect(takeChance(pushing, "red")).toBe(takeChance(state, "red"));
+		expect(takeChance(pushing, "blue", now)).toBeGreaterThan(9500);
+		expect(takeChance(pushing, "red", now)).toBe(takeChance(state, "red", now));
 	});
 
 	it("the outer tower is easier to take as its plating decays, until 15:00", () => {
@@ -177,7 +179,7 @@ describe("C2 · a push takes the nexus only through the valve", () => {
 
 	it("is a small share of the take chance at minute 30 and grows after it", () => {
 		const state = { ...withBase([0, 0]), minute: 30 };
-		expect(chance(30)).toBe(takeChance(state, "blue") / 50);
+		expect(chance(30)).toBe(takeChance(state, "blue", at(30, 0)) / 50);
 		expect(chance(31)).toBeGreaterThan(chance(30));
 		// The ramp is the same every minute.
 		expect(chance(32) - chance(31)).toBe(chance(31) - chance(30));

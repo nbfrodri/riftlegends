@@ -2,6 +2,7 @@ import type { MatchContent, Side } from "@rift-legends/contracts";
 import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
+import { withMarks } from "../attribution/champion-weights";
 import { type ConversionWindow, leadAt } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { objectiveGold } from "../objective-gold";
@@ -19,7 +20,7 @@ import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
-import { type Reach, reach } from "./reach";
+import { type Reach, reach, siegeMarks } from "./reach";
 import { type Loss, structureEvent, type Target, target } from "./structures";
 
 type Conversion = MatchContent["rules"]["conversion"];
@@ -185,7 +186,8 @@ function costOf(
  * offers if it wins the contest with the players that are up. What the
  * attempt costs in seconds is when the next one starts, and it never starts
  * before an event of the minute that is already told (`earliest`); the window ends when
- * the rival is level, the winner fails or nothing is left to take.
+ * the rival is level, the winner fails, takes a baron (#1951) or has nothing
+ * left to take.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stepWindow(
@@ -234,11 +236,13 @@ export function stepWindow(
 	if ((roll(rng, result.blue) ? "blue" : "red") !== side) {
 		return { events: [], window: null };
 	}
+	const marks =
+		aim.kind === "structure" ? siegeMarks(state, side, aim.next, now) : [];
 	const base = {
 		side,
 		second: now - start,
 		kills: [],
-		...outcome(result, side),
+		...withMarks(outcome(result, side), marks),
 	};
 	const { economy } = state.context.rules;
 	const event: ContestEvent =
@@ -270,7 +274,8 @@ export function stepWindow(
 	return {
 		events: [event],
 		window:
-			event.kind === "nexus" || next >= open.until
+			// After a baron the team goes back to its base (#1951).
+			event.kind === "nexus" || event.kind === "baron" || next >= open.until
 				? null
 				: { ...open, at: next, started: true },
 	};
