@@ -29,7 +29,8 @@ import {
 import { TAKE, towerChance } from "../turrets";
 import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
-import { BASE_TIER, pushReach, type Reach, SHORT } from "./reach";
+import { pushReach, type Reach, SHORT } from "./reach";
+import { BASE_TIER } from "./siege-chances";
 
 /** First minute of pushes: the 16th, from 15:00, once the plates are gone (plan 38). */
 const PUSH_FROM = 16;

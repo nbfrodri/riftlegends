@@ -6,7 +6,7 @@ import towers from "../content/real/pro-towers.json";
 import { int } from "../rng/helpers";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
-import { firstInhibitorChance } from "./contests/reach";
+import { firstInhibitorChance } from "./contests/siege-chances";
 import {
 	pushChance,
 	STRUCTURE_CONTESTS,

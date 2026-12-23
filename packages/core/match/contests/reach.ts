@@ -1,9 +1,4 @@
 import type { Side } from "@rift-legends/contracts";
-import siege from "../../content/real/pro-base.json";
-import plays from "../../content/real/pro-plays.json";
-import towers from "../../content/real/pro-towers.json";
-import { max, min } from "../../math";
-import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
@@ -18,8 +13,13 @@ import {
 	type MatchState,
 	other,
 } from "../state";
-import { TAKE, towerChance } from "../turrets";
 import { roll } from "./contest";
+import {
+	BASE_CHANCE,
+	firstInhibitorChance,
+	innerTowerChance,
+	NEXT_CHANCE,
+} from "./siege-chances";
 
 /**
  * How far a push or a window of `side` can go at a second of the game,
@@ -38,9 +38,6 @@ export interface Reach {
 
 /** Towers down in a lane once its inner one has fallen: the lane is open. */
 const INNER_DOWN = 2;
-
-/** The tier of the base turret, the one before the inhibitor. */
-export const BASE_TIER = 3;
 
 /** A reach that stops at the base turrets. */
 export const SHORT: Reach = {
@@ -141,54 +138,6 @@ function reachPast(
 	};
 }
 
-const SCALE = 10_000;
-
-/**
- * Chance, per 10,000, that a side goes for its first inhibitor with `open`
- * of the rival's lanes opened, their inner tower down (#1848): the share of
- * the pros' big fights (three or more rivals dead) from 20:00 that ended in
- * their first inhibitor within 60 s with that many lanes open, over the share
- * with three (`pro-towers.json`, `bigFights`). With one lane open they went
- * in after 30 % of them, with three after 79 %. With none open no base
- * turret is in reach.
- */
-export function firstInhibitorChance(open: number): number {
-	if (open <= 0) return 0;
-	const { fights, inhibitors } = towers.bigFights;
-	const last = LANES.length - 1;
-	const index = min(open, LANES.length) - 1;
-	return idiv(
-		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
-		(fights[index] as number) * (inhibitors[last] as number),
-	);
-}
-
-/** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
-const INNER_FROM = 15 * 60;
-const INNER_SPAN = 5 * 60;
-
-/**
- * Chance, per 10,000, that a side goes for a lane's inner tower in minute
- * `minute` of the game (#1478): the pros' inner towers taken per second they
- * stood exposed over their outer towers' in the same span. A push takes both
- * alike (`pushChance`), so the inner ones fall on the pros' timing: about a
- * fifth of the outer ones' pace from 15:00 to 19:59 and nearly the same from
- * 25:00. Before 15:00 the first span holds.
- */
-export function innerTowerChance(minute: number): number {
-	const { outer, inner } = towers.laneTowers;
-	const span = min(
-		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
-		outer.length - 1,
-	);
-	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
-	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
-	return min(
-		SCALE,
-		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
-	);
-}
-
 /** Whether `side` goes for something this minute with `chance`: one draw per side and minute, of its own `id`. */
 function goes(
 	state: MatchState,
@@ -204,46 +153,6 @@ function goes(
 	);
 	return roll(rng, chance);
 }
-
-/**
- * Share, per 10,000, of the minutes a side goes for its next inhibitor
- * without the reach of a push in which it takes one (#1848): 950 in some
- * 4,228 over 8,000 games of the real pool (seeds 0 to 7,999), 22.5 %. The
- * rest are lost to the push's own rolls or find no inhibitor in reach.
- * Measured, not set to a band: `calibration/base-turrets.test.ts` checks the
- * rate it gives.
- */
-export const NEXT_TAKEN = 2247;
-
-/**
- * Chance, per 10,000, that a side without the reach of a push goes for its
- * next inhibitor this minute: the pros' ones per minute of open base, 0.11
- * (#1474), over the share of the tries that take one (#1848).
- */
-const NEXT_CHANCE = idiv(
-	plays.openBase.inhibitors * 60 * SCALE * SCALE,
-	plays.openBase.seconds * NEXT_TAKEN,
-);
-
-/** The pros' base turrets taken without the reach of a push, with any lanes open. */
-const WITHOUT_REACH = siege.baseWithoutReach.turrets.reduce(
-	(sum, [turrets = 0, seconds = 0]) => ({
-		turrets: sum.turrets + turrets,
-		seconds: sum.seconds + seconds,
-	}),
-	{ turrets: 0, seconds: 0 },
-);
-
-/**
- * Chance, per 10,000, that a side without the reach of a push goes for the
- * base turrets this minute (#1848): the pros' ones taken so per minute a lane
- * stood exposed, 1.8 %, over the chance that an even push takes one: the side
- * wins half of the pushes, and those take it by its health.
- */
-const BASE_CHANCE = idiv(
-	WITHOUT_REACH.turrets * 60 * 2 * SCALE * SCALE,
-	WITHOUT_REACH.seconds * towerChance(TAKE, BASE_TIER, 0),
-);
 
 /**
  * Whether `side` goes for its first inhibitor this minute, with the rival's
