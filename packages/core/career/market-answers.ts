@@ -70,7 +70,7 @@ export const answered = (
 });
 
 /** The offer waits for its club again, or ends with the last round (P3). */
-export function answeredBack(
+function answeredBack(
 	career: Career,
 	{ asks: _, ...offer }: PlayerNegotiation,
 	asks?: PlayerNegotiation["asks"],

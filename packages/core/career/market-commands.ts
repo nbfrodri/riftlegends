@@ -17,7 +17,7 @@ type Command<K extends "market.offer"> = Extract<
  * Runs a command of the market on the last day played. No roster changes while
  * a day, or a series of the user's, is half played.
  */
-export const inMarket =
+const inMarket =
 	<P>(run: (state: MarketState, payload: P) => MarketOutcome) =>
 	(state: CareerState, payload: P): Outcome<CareerState> => {
 		const session = state.career?.season;
