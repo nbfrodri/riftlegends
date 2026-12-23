@@ -1,11 +1,11 @@
-# sim_version=73 content_version=106307328
-{"position":0,"type":"roll","value":46}
-{"position":1,"type":"roll","value":46}
-{"position":2,"type":"roll","value":31}
-{"position":3,"type":"roll","value":9}
-{"position":4,"type":"roll","value":7}
-{"position":5,"type":"roll","value":12}
-{"position":6,"type":"roll","value":50}
-{"position":7,"type":"roll","value":52}
-{"position":8,"type":"roll","value":42}
-{"position":9,"type":"roll","value":77}
+# sim_version=74 content_version=4194339282
+{"position":0,"type":"roll","value":70}
+{"position":1,"type":"roll","value":76}
+{"position":2,"type":"roll","value":69}
+{"position":3,"type":"roll","value":35}
+{"position":4,"type":"roll","value":65}
+{"position":5,"type":"roll","value":57}
+{"position":6,"type":"roll","value":55}
+{"position":7,"type":"roll","value":8}
+{"position":8,"type":"roll","value":34}
+{"position":9,"type":"roll","value":79}

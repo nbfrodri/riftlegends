@@ -141,8 +141,10 @@ describe("draft sessions (plan 09, Q1)", () => {
 	it("starts a series with the packaged content and bans a champion", () => {
 		const host = createCoreHost();
 		const sessionId = quick(host);
+		// With seed 3 the coin gives the choice of side to the user's team.
+		const seeded = { ...start, seed: 3 };
 		expect(
-			host.receive(draftMessage("series.start", sessionId, 0, start)).result,
+			host.receive(draftMessage("series.start", sessionId, 0, seeded)).result,
 		).toMatchObject({ ok: true, position: 1 });
 		const chosen = host.receive(
 			draftMessage("side.choose", sessionId, 1, {

@@ -158,7 +158,7 @@ Presencia = picks + vetos por partida; diferencia con la media de las seis ligas
 | Quién cambió | `lastChange` (en `MetaState`) lleva el parche del último cambio; la lectura solo sortea de nuevo esos errores (M21) |
 | Notas | `patchNotes` da por rol la dirección, el motivo y las partidas, sin el tamaño. Los textos i18n llegan con la pantalla (#1000) |
 
-- **Flujo:** la semilla pasa dos veces por `deriveSeed`. Con una sola, dos parches seguidos nunca tenían el mismo número de cambios ([#1927](https://github.com/nbfrodri/riftlegends/issues/1927)).
+- **Flujo:** uno por parche, con la semilla de la carrera y el número del parche (`deriveSeed`).
 - **Vetos:** los registros de las series no los guardan. #999 debe sumar los hechos de cada comando con `countGames` y guardar esa cuenta, con el parche anterior, en su migración. Los vetos de un draft a medias (`drafting`) son una sola lista: hay que conservarla si el parche llega a mitad del draft, y separarla si otra partida puede acabar mientras tanto.
 - **Paso oculto:** los hechos de un comando llegan enteros a la pantalla. #999 debe quitar `step` de `meta.patched` antes, porque nadie ve la fuerza (decisión 6).
 

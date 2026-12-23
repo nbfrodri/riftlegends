@@ -39,6 +39,8 @@ export interface TiebreakContext {
 	readonly priorSplitRanks?: readonly ReadonlyMap<string, number>[];
 	/** Number of teams that pass each cut: a cut of 2 splits places 2 and 3. */
 	readonly cuts: readonly number[];
+	/** Rows of this table already shown: a tie one says was drawn is not drawn again (#1927). */
+	readonly kept?: readonly { readonly explanation: Explanation }[] | undefined;
 	readonly rootSeed: number;
 	readonly scope: {
 		readonly competition: number;
@@ -157,6 +159,18 @@ export function orderTies(
 		return parts;
 	};
 
+	const keptOrder = (group: readonly string[]) => {
+		const kept = ctx.kept?.find(
+			({ explanation: { criterion, tied } }) =>
+				criterion === "draw" &&
+				tied.length === group.length &&
+				group.every((id) => tied.includes(id)),
+		);
+		if (!kept) return undefined;
+		const { values } = kept.explanation;
+		return [...group].sort((a, b) => (values[a] ?? 0) - (values[b] ?? 0));
+	};
+
 	const draw = (group: readonly string[], start: number): string[] => {
 		const rng = createRng(
 			deriveSeed(
@@ -169,7 +183,7 @@ export function orderTies(
 				start,
 			),
 		);
-		const order = shuffle(rng, group);
+		const order = keptOrder(group) ?? shuffle(rng, group);
 		const values = new Map(order.map((id, index) => [id, index + 1]));
 		for (const id of order) settle([id], "draw", values, group);
 		return order;

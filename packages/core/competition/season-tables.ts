@@ -1,5 +1,5 @@
 import type { BracketState } from "./bracket-state";
-import { computeGroupStandings } from "./group-standings";
+import { computeGroupStandings, type GroupTables } from "./group-standings";
 import {
 	bracketOrder,
 	type PlaceKey,
@@ -24,6 +24,15 @@ export interface Played {
 	readonly fixture: SeasonFixture;
 	readonly winner: string;
 	readonly result: SeriesResult & { readonly groupPoints: number };
+}
+
+/**
+ * The tables a stage with only tiebreakers left has already shown: the ties
+ * they settle by draw are not drawn again (#1927).
+ */
+interface ShownTables {
+	readonly standings: Standings;
+	readonly groups?: GroupTables;
 }
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -68,6 +77,7 @@ export function stageTables(
 	final: boolean,
 	bracket?: BracketState,
 	placeKey?: PlaceKey,
+	shown?: ShownTables,
 ) {
 	const input = {
 		teams: entrants.map(({ id }) => id),
@@ -81,7 +91,10 @@ export function stageTables(
 		season,
 		cuts: final && !bracket ? cutsFor(graph, node) : [],
 	};
-	let standings = computeStageStandings(node, outcomes, input);
+	let standings = computeStageStandings(node, outcomes, {
+		...input,
+		kept: shown?.standings.rows,
+	});
 	if (!played.length) {
 		// Before the first series nothing separates the teams: seed order, undrawn.
 		const rows = new Map(standings.rows.map((row) => [row.team, row]));
@@ -131,6 +144,7 @@ export function stageTables(
 			? computeGroupStandings({
 					...input,
 					groups: [left, right],
+					kept: shown?.groups,
 					cuts: {
 						winner: final ? cutsFor(graph, node, "winner") : [],
 						loser: final ? cutsFor(graph, node, "loser") : [],

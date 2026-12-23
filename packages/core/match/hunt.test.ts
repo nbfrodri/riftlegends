@@ -121,7 +121,8 @@ describe("V17 · who is hunted", () => {
 	});
 	const hunted = (state: MatchState, side: Side) => {
 		let count = 0;
-		for (let seed = 0; seed < 3000; seed++) {
+		// Vision moves few hunts, about 1 in 300: fewer seeds can end in a tie.
+		for (let seed = 0; seed < 20_000; seed++) {
 			for (const e of HUNT_CONTEST.resolve(state, createRng(seed), 30))
 				if (e.side === other(side)) count++;
 		}

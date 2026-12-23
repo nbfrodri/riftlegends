@@ -58,7 +58,8 @@ test("R2-R3: 35% either side at zero, 27.5% without staff and 10% at 100", () =>
 		[100, 0.1],
 	] as const) {
 		// Rounding outwards by up to $1,000 a side is under 0.4 points here.
-		const { min, max } = estimate(600_000, quality);
+		const context = { ...report, careerSeed: 1 };
+		const { min, max } = estimate(600_000, quality, context);
 		expect(max).toBeLessThan(1_000_000);
 		expect((max - min) / (max + min)).toBeCloseTo(rate, 2);
 	}

@@ -3,6 +3,7 @@ import { MATCH_CONTESTS, playMatch } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
 import { gameSecond } from "../player-state";
 import type { MatchSetup } from "../state";
+import { partsOf } from "./parts";
 import { scenario } from "./scenarios";
 
 const opening: SeriesContext = {
@@ -40,38 +41,27 @@ function ganks(setup: MatchSetup) {
 	};
 }
 
-/**
- * Paired games of two equal control teams (K33, plan 34 #908): with the same
- * seed, team `a` plays once with its jungler's skirmishing at `low` and once
- * at `high`; team `b`'s jungler keeps the pool's 60. Team `a` plays blue on
- * even seeds and red on odd ones.
- */
-export function skirmishingProbes(pairs: number, low = 40, high = 80) {
-	const totals = {
-		low: { played: 0, won: 0 },
-		high: { played: 0, won: 0 },
-	};
-	let fights = 0;
-	let small = 0;
-	for (let seed = 0; seed < pairs; seed++) {
+/** Team `a`'s two games of one seed, by its jungler's skirmishing. */
+type Pair = Readonly<Record<"low" | "high", ReturnType<typeof ganks>>>;
+
+/** The pairs of seeds `from` (included) to `to` (excluded). */
+function pairsOf(from: number, to: number, low: number, high: number) {
+	return Array.from({ length: to - from }, (_, i): Pair => {
+		const seed = from + i;
 		const base = scenario(0, seed, "control");
-		const skirmishing = (value: number): MatchContent => ({
-			...base.match,
-			players: base.match.players.map((p) =>
-				p.id === "a-jungle"
-					? { ...p, attributes: { ...p.attributes, skirmishing: value } }
-					: p,
-			),
-		});
 		const swap = seed % 2 === 1;
 		const blue = swap ? base.red : base.blue;
 		const red = swap ? base.blue : base.red;
-		for (const [key, value] of [
-			["low", low],
-			["high", high],
-		] as const) {
-			const match = skirmishing(value);
-			const game = ganks({
+		const game = (value: number) => {
+			const match: MatchContent = {
+				...base.match,
+				players: base.match.players.map((p) =>
+					p.id === "a-jungle"
+						? { ...p, attributes: { ...p.attributes, skirmishing: value } }
+						: p,
+				),
+			};
+			return ganks({
 				...base,
 				match,
 				blue,
@@ -81,18 +71,45 @@ export function skirmishingProbes(pairs: number, low = 40, high = 80) {
 					red: mentalEdge(base.draft, match, red, "red", opening),
 				},
 			});
-			totals[key].played += game.played;
-			totals[key].won += game.won;
-			fights += game.fights;
-			small += game.small;
-		}
-	}
-	const rate = ({ played, won }: { played: number; won: number }) =>
-		played === 0 ? 0 : (won / played) * 100;
+		};
+		return { low: game(low), high: game(high) };
+	});
+}
+
+/** What K33 measures over `pairs`. */
+export function skirmishingOf(pairs: readonly Pair[]) {
+	const total = (
+		games: readonly ReturnType<typeof ganks>[],
+		key: keyof ReturnType<typeof ganks>,
+	) => games.reduce((sum, game) => sum + game[key], 0);
+	const percent = (part: number, whole: number) =>
+		whole === 0 ? 0 : (part / whole) * 100;
+	const won = (value: keyof Pair) => {
+		const games = pairs.map((pair) => pair[value]);
+		return percent(total(games, "won"), total(games, "played"));
+	};
+	const all = pairs.flatMap(({ low, high }) => [low, high]);
 	return {
 		/** Percentage points more ganks team `a` wins with `high`. */
-		gain: rate(totals.high) - rate(totals.low),
+		gain: won("high") - won("low"),
 		/** Percent of the fights of both games that are small: 3 or fewer up on a side, or in the jungle before 20:00. */
-		small: fights === 0 ? 0 : (small / fights) * 100,
+		small: percent(total(all, "small"), total(all, "fights")),
 	};
 }
+
+/**
+ * Paired games of two equal control teams (K33, plan 34 #908): with the same
+ * seed, team `a` plays once with its jungler's skirmishing at `low` and once
+ * at `high`; team `b`'s jungler keeps the pool's 60. Team `a` plays blue on
+ * even seeds and red on odd ones.
+ */
+export const skirmishingProbes = (pairs: number, low = 40, high = 80) =>
+	skirmishingOf(pairsOf(0, pairs, low, high));
+
+/** The same pairs, in parts of `size` played on first use. */
+export const skirmishingParts = (
+	pairs: number,
+	size: number,
+	low = 40,
+	high = 80,
+) => partsOf(pairs, size, (from, to) => pairsOf(from, to, low, high));

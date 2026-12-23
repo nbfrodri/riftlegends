@@ -138,7 +138,8 @@ export const openListed = (career: CareerEntry, teamName?: string) => ({
 /**
  * Sends the command that loads or creates a career in a session of its own,
  * behind the loading screen, and goes to its home. The screen shows what is
- * known at once and, if `shown` reads it, the rest when it arrives. A refusal
+ * known at once and, if `shown` reads it, the rest when it arrives; until then
+ * a restore leaves what it was showing. A refusal
  * takes the screen away and throws.
  */
 function useEnterCareer() {
@@ -151,7 +152,7 @@ function useEnterCareer() {
 		start: (sessionId: number) => CommandRequest<"career">,
 		shown: CareerShown | (() => Promise<CareerShown>),
 	) => {
-		entry.show(typeof shown === "function" ? {} : shown);
+		entry.show(typeof shown === "function" ? undefined : shown);
 		try {
 			if (typeof shown === "function") entry.show(await shown());
 			const sessionId = await openSession();
@@ -334,19 +335,30 @@ export function useRefreshCareers() {
 	);
 }
 
-/** Puts a copy in the career's place; a sound one becomes the safety copy (B4). */
-export function useRestoreBackup() {
+/**
+ * Puts a copy in the career's place; a sound one becomes the safety copy (B4).
+ * It can take seconds in a long career, so the loading screen says so (#1978)
+ * and stays for `onRestored`, which opens the career and so reads the list
+ * again. A refusal takes the screen away.
+ */
+export function useRestoreBackup(onRestored: () => void) {
 	const careers = useCareersApi();
-	const client = useQueryClient();
-	return useMutation<void, CoreRequestError, { id: string; copy: string }>({
-		mutationFn: async ({ id, copy }) => {
-			const result = await careers.restore(id, copy);
-			if (!result.ok) throw new CoreRequestError(result.error);
+	const entry = useCareerEntry();
+	return useMutation<
+		void,
+		CoreRequestError,
+		{ id: string; copy: string; shown: CareerShown }
+	>({
+		mutationFn: async ({ id, copy, shown }) => {
+			entry.show({ ...shown, restoring: true });
+			try {
+				const result = await careers.restore(id, copy);
+				if (!result.ok) throw new CoreRequestError(result.error);
+			} catch (error) {
+				entry.hide();
+				throw error;
+			}
+			onRestored();
 		},
-		// Only the list: the dialog closes and reads the copies when it opens.
-		// Waiting for them could outlive a damaged career's row, which opens
-		// the career.
-		onSuccess: () =>
-			client.invalidateQueries({ queryKey: careersKey, exact: true }),
 	});
 }

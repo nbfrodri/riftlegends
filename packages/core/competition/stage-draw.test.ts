@@ -345,8 +345,8 @@ describe("stage draw", () => {
 		}));
 
 		expect(replay).toEqual([
-			{ potOrder: "bcdaegfh", group: "ch" },
-			{ potOrder: "dacbfegh", group: "ae" },
+			{ potOrder: "cdabehfg", group: "bg" },
+			{ potOrder: "bdcafgeh", group: "de" },
 		]);
 	});
 });
