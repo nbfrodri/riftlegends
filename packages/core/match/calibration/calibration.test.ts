@@ -278,7 +278,7 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// 4.4 pp on 12,000 pairs since the gold weighs by contest (#1926); 0.7
+	// 4.5 pp on 12,000 pairs since the gold weighs by contest (#1926); 0.7
 	// before it (#1916).
 	it("K31 · his team wins at least 1 pp more (estimated)", () => {
 		const { gain } = probes();
@@ -398,8 +398,8 @@ describe.each(POOLS)(
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines of LCK, LEC,
 		// LCS, LCP and CBLOL. K23 still reads a sample of 317 games; K24 to K27, the
 		// 1,721 of `timelines.json`. Bands are the pro value ± sampling noise.
-		// What it still misses, `test.fails`: the pools without real players have
-		// fewer games with an ace.
+		// What it still misses, `test.fails` until #1983: the pools without real
+		// players have fewer games with an ace, since a hunt kills only one.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -847,8 +847,8 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
-				// The gank ratio, over its limit since E21 (#354), holds again with
-				// independent draws: 0.92 (#1927).
+				// Two of them miss by a hundredth, `test.fails` until #1869 (user,
+				// 23-12): the mobile laners' ganks and the melee supports' fights.
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
@@ -856,13 +856,13 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						"holds",
+						ratio === "fight" ? "misses" : "holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
 						() => ratios()[ratio],
 						{ max },
-						"holds",
+						ratio === "gank" ? "misses" : "holds",
 					);
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
@@ -1273,17 +1273,19 @@ describe.each(POOLS)(
 						status,
 					);
 				}
+				// Both miss, `test.fails` until #1982 (user, 23-12): a won fight turns
+				// into a baron less often than in the pros.
 				bandTest(
 					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
 					{ max: 0.15 },
-					"holds",
+					"misses",
 				);
 				bandTest(
 					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
 					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
 					{ max: 5 },
-					"holds",
+					"misses",
 				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
