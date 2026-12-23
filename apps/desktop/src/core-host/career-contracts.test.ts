@@ -94,6 +94,14 @@ it("keeps the buyout of the signing, the fee of the transfer and what is paid in
 		store,
 		[
 			{ type: "market.transferred", player: "shoal-top", ...transfer },
+			// Shoal still has five starters.
+			{
+				type: "market.transferred",
+				player: "forge-top",
+				from: "forge",
+				to: "shoal",
+				fee: 0,
+			},
 			{
 				type: "finance.moved",
 				...moved,
@@ -135,7 +143,8 @@ it("keeps the buyout of the signing, the fee of the transfer and what is paid in
 	const facts = factsIn(id);
 
 	const { core, game } = reopen(id);
-	const players = wages.parts.players - wageOf("forge-mid") + 5_000;
+	const gone = wageOf("forge-top") + wageOf("forge-mid");
+	const players = wages.parts.players - gone + 5_000;
 	const staff = wages.parts.staff - wageOf("bo") + 700;
 	const now = { value: players + staff, parts: { players, staff } };
 	expect(wagesIn(game)).toEqual(now);

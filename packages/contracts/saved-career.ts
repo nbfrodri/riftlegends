@@ -10,6 +10,7 @@ import { competitionId, offerId, offerKind } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
+import { savedContracts } from "./finance";
 import { DEFAULT_PLAYER_PERSONALITY } from "./player-personalities";
 import { previousSeason } from "./previous-season";
 import { staffPositions } from "./staff";
@@ -147,6 +148,11 @@ const savedCareerState = z.strictObject({
 				new Set(managers.map(({ id }) => id)).size === managers.length,
 		)
 		.optional(),
+	/**
+	 * The contracts of players and staff (plan 30, #1613). A career saved
+	 * before them has none: the core signs them when it reads it.
+	 */
+	contracts: savedContracts.optional(),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),

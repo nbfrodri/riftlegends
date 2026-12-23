@@ -31,6 +31,19 @@ export function staffContract(currentSeason: number) {
 	return z.strictObject({ staff: staffId, ...contractTerms(currentSeason) });
 }
 
+/**
+ * The contracts of a saved career (#1613), one per person. A finished one
+ * stays as it was signed until something ends it.
+ */
+export const savedContracts = z
+	.array(z.union([playerContract(1), staffContract(1)]))
+	.refine((contracts) => {
+		const people = contracts.map((contract) =>
+			"player" in contract ? contract.player : contract.staff,
+		);
+		return new Set<string>(people).size === people.length;
+	});
+
 export type PlayerContract = z.output<ReturnType<typeof playerContract>>;
 export type StaffContract = z.output<ReturnType<typeof staffContract>>;
 
