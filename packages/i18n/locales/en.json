@@ -332,6 +332,8 @@
 	"staff.estimatedWhy": "Not in the source, it is an estimate",
 	"staff.posts": "Rating by post",
 	"staff.empty": "Not hired",
+	"staff.none": "This team has no staff",
+	"staff.positionCoaches": "Position coaches",
 	"staff.weight": "Weight {{weight}}: {{list}}",
 	"database.staff.label": "All staff",
 	"database.staff.placeholder": "Name or team",
