@@ -17,8 +17,8 @@ import { realSeason } from "./season-replay.fixtures";
 import { projectSchedule } from "./season-views";
 
 // A real year without playing its games: each series gets a made-up result
-// that depends only on its teams and its id, never on the season's seed, so a
-// season whose seed changes halfway still has the same results.
+// that depends only on its teams, its id and `results`, never on the season's
+// seed, so a season whose seed changes halfway still has the same results.
 
 function quickSeason(seed: number): RunningSeason {
 	const core = client();
@@ -31,13 +31,15 @@ function quickSeason(seed: number): RunningSeason {
 const nextDay = (season: RunningSeason) =>
 	projectSchedule(season).find(({ status }) => status !== "played")?.day;
 
-function quickSeries(season: RunningSeason, slot: Slot) {
+function quickSeries(season: RunningSeason, slot: Slot, results: number) {
 	const series = slotSeries(season, slot);
 	if (!series) throw new Error(`No series for ${slot.id}`);
 	const [a, b] = series.fixture.teams;
 	const [first, second] = [a, b].sort() as [string, string];
 	const winner =
-		(deriveSeed(0, 0, ...idWords(first + second + slot.id)) >>> 9) % 2 ? a : b;
+		(deriveSeed(results, 0, ...idWords(first + second + slot.id)) >>> 9) % 2
+			? a
+			: b;
 	const wins = (series.fixture.bestOf + 1) / 2;
 	const [winsA, winsB] = winner === a ? [wins, 0] : [0, wins];
 	return {
@@ -61,13 +63,14 @@ function quickSeries(season: RunningSeason, slot: Slot) {
 /** Plays the season's next day; undefined when the year is over. */
 export function quickDay(
 	season: RunningSeason,
+	results = 0,
 ): { season: RunningSeason; facts: readonly Emitted[] } | undefined {
 	const day = nextDay(season);
 	if (day === undefined) return undefined;
 	const log = openDayLog(season);
 	for (const slot of projectSchedule(season)) {
 		if (slot.day !== day || slot.status === "played") continue;
-		const { series, played } = quickSeries(season, slot);
+		const { series, played } = quickSeries(season, slot, results);
 		recordSeries(log, slot, series, played);
 	}
 	const closed = closeDay(season, log, day);
@@ -76,11 +79,11 @@ export function quickDay(
 }
 
 /** The season after each day of its year, from its creation. */
-export function quickYear(seed: number): RunningSeason[] {
+export function quickYear(seed: number, results = 0): RunningSeason[] {
 	const days = [quickSeason(seed)];
-	for (let next = quickDay(days[0] as RunningSeason); next; ) {
+	for (let next = quickDay(days[0] as RunningSeason, results); next; ) {
 		days.push(next.season);
-		next = quickDay(next.season);
+		next = quickDay(next.season, results);
 	}
 	return days;
 }

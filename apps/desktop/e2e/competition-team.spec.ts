@@ -1,3 +1,4 @@
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 
 // #640: a click on a roster row of the team page opens the player card, and
@@ -93,3 +94,48 @@ for (const [width, height] of [
 		).toBe(true);
 	});
 }
+
+// #1935: beside the series and the career's sidebar, the roster had room for
+// one letter of each name.
+test.describe("in a career with real players", () => {
+	test.use({
+		seedAssetCache: true,
+		appEnv: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
+	});
+
+	test("every name of the roster reads whole at 1280x720", async ({
+		appWindow: page,
+		electronApp,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await page.getByRole("button", { name: "Continue", exact: true }).click();
+		await page
+			.getByRole("region", { name: "Career" })
+			.getByRole("button", { name: "New" })
+			.click();
+		await page.getByRole("button", { name: "Next" }).click();
+		await enterCareer(electronApp, () =>
+			page.getByRole("button", { name: "Start" }).click(),
+		);
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Home" }),
+		).toBeFocused();
+		await expect(page.getByRole("button", { name: "Collapse" })).toBeVisible();
+		await page.getByRole("button", { name: "Ranking", exact: true }).click();
+		await page
+			.getByRole("table", { name: "World ranking" })
+			.locator('tr[data-row-id="Hanwha Life Esports"]')
+			.click();
+		const names = page
+			.getByRole("table", { name: "Roster" })
+			.locator("[data-cell-text]");
+		await expect(names.first()).toBeVisible();
+		expect(
+			await names.evaluateAll((all) =>
+				all
+					.filter((name) => name.scrollWidth > name.clientWidth)
+					.map((name) => name.textContent),
+			),
+		).toEqual([]);
+	});
+});

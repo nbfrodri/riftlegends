@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { decodeFact, encodeFact, financeFacts } from "../index";
+
+const accepts = (fact: object) =>
+	financeFacts.schema.safeParse({ position: 3, ...fact }).success;
+
+const club = {
+	team: "forge",
+	income: {
+		value: 100,
+		parts: { distribution: 40, sponsorship: 30, prizes: 20, fans: 10 },
+	},
+	transferBudget: {
+		value: 25,
+		parts: { base: 20, objectives: -5, carryover: 10 },
+	},
+	wageCap: { value: 60, parts: { base: 60, leagueMinimum: 0 } },
+};
+const request = {
+	type: "finance.requestResolved",
+	team: "forge",
+	asked: 5,
+	granted: 2,
+	reason: "reputation",
+	reputation: 4000,
+	trust: 10_000,
+};
+const sale = {
+	type: "finance.moved",
+	team: "forge",
+	kind: "sale",
+	amount: 500,
+	player: "forge-top",
+	counterpart: "shoal",
+};
+
+describe("the finance facts (plan 30, H1)", () => {
+	it.each([
+		{ type: "finance.budgetSet", season: 2026, clubs: [club] },
+		request,
+		sale,
+	])("round-trips $type", (fact) => {
+		const placed = { position: 3, ...fact };
+		expect(decodeFact(financeFacts, encodeFact(placed))).toEqual(placed);
+	});
+
+	it("holds whole dollars only", () => {
+		expect(accepts({ ...sale, amount: 0.5 })).toBe(false);
+		expect(accepts({ ...sale, amount: -1 })).toBe(false);
+		expect(accepts({ ...request, granted: 1.5 })).toBe(false);
+	});
+
+	it("never grants more than what was asked", () => {
+		expect(accepts({ ...request, granted: 5 })).toBe(true);
+		expect(accepts({ ...request, granted: 6 })).toBe(false);
+	});
+
+	it("moves money for one person, a player or staff", () => {
+		const { player: _, ...nobody } = sale;
+		expect(accepts(nobody)).toBe(false);
+		expect(accepts({ ...nobody, staff: "coach" })).toBe(true);
+		expect(accepts({ ...sale, staff: "coach" })).toBe(false);
+	});
+
+	it("names the other club in everything but a release", () => {
+		const { counterpart: _, ...alone } = sale;
+		expect(accepts(alone)).toBe(false);
+		expect(accepts({ ...alone, kind: "release" })).toBe(true);
+		expect(accepts({ ...sale, kind: "release" })).toBe(false);
+	});
+});

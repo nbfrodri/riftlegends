@@ -1,3 +1,5 @@
+import { SCALE } from "../math/fixed";
+import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed, idWords } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -12,6 +14,9 @@ export const ODDS_SAMPLES = 120;
 
 /** When a game is estimated; the numbers are seed words, so they never change. */
 const MOMENTS = { beforeDraft: 0, afterDraft: 1 } as const;
+
+/** The word of the range's shift, where the samples have their moment. */
+const SHIFT = 2;
 
 export type OddsMoment = keyof typeof MOMENTS;
 
@@ -32,4 +37,15 @@ export function oddsSeeds({ series, game, moment }: OddsKey): number[] {
 		deriveSeed(0, SCOPES.odds, MOMENTS[moment], game, ...idWords(series)),
 	);
 	return Array.from({ length: ODDS_SAMPLES }, () => rng.next() >>> 0);
+}
+
+/**
+ * Where the estimate of a game falls in the analyst's range, as a fraction of
+ * its width from 0 to `SCALE - 1` (plan 37, R3).
+ */
+export function rangeShift(series: string, game: number): number {
+	const rng = createRng(
+		deriveSeed(0, SCOPES.odds, SHIFT, game, ...idWords(series)),
+	);
+	return int(rng, 0, SCALE - 1);
 }

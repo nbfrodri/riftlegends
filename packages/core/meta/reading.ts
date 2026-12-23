@@ -49,12 +49,6 @@ export interface MetaReader {
 export interface PatchPair {
 	readonly current: MetaState;
 	readonly previous?: MetaState | undefined;
-	/**
-	 * The last patch that moved the true power of each champion in each role;
-	 * one it leaves out has not changed since the career started. A tier that
-	 * moves by quota alone is not a change.
-	 */
-	readonly lastChange?: ByRole<number> | undefined;
 }
 
 /** How a team reads a champion in a role, in tier steps (10,000 = one tier). */
@@ -87,8 +81,7 @@ export function readingProgress(analysis: number, practice: number): number {
 
 /**
  * The team's error with a champion in a role, drawn when a patch changes it
- * and kept until the next one that does (M21). The small words go first: one
- * near the end of the seed would tie the draws of a champion's roles.
+ * and kept until the next one that does (M21).
  */
 function errorOf(
 	{ careerSeed, team }: MetaReader,
@@ -115,7 +108,7 @@ function errorOf(
 /** The reading of the meta of one team (M18). */
 export function metaReading(
 	reader: MetaReader,
-	{ current, previous, lastChange }: PatchPair,
+	{ current, previous }: PatchPair,
 	champions: Champions,
 ): MetaReading {
 	const amplitude = WORST_ERROR - ERROR_PER_POINT * reader.analysis;
@@ -126,7 +119,7 @@ export function metaReading(
 		const counts = tierCountsIn(champions, role);
 		const after = tierSteps(current.power[role], counts);
 		const before = previous && tierSteps(previous.power[role], counts);
-		const changes = lastChange?.[role];
+		const changes = current.lastChange?.[role];
 		const biases = new Map(
 			reader.style.champions
 				.filter((entry) => entry.role === role)

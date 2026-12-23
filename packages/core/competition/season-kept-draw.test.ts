@@ -3,6 +3,8 @@ import { lazy } from "../test/lazy";
 import { buildCalendar } from "./calendar";
 import type { RunningSeason } from "./handlers";
 import { otherSeed, quickDay, quickYear } from "./quick-season.fixtures";
+import { closeDay, openDayLog } from "./season-play";
+import type { SeasonFixture } from "./season-series";
 import { localFixtureId } from "./season-stages";
 import { projectSchedule } from "./season-views";
 import { stageKey } from "./stage-model";
@@ -48,6 +50,23 @@ const firstRound = (season: RunningSeason, stage: string) =>
 		.filter((slot) => stageKey(slot) === stage)
 		.filter(({ id }) => /^(U1|swiss-1)-/.test(JSON.parse(id)[2]))
 		.map(({ id, teams }) => [id, teams]);
+
+/** The calendar reserves the first round of `stage` for the teams it drew. */
+function expectReserved(
+	calendar: RunningSeason["calendar"],
+	{ stages }: RunningSeason,
+	stage: string,
+) {
+	const reserved = calendar.find(({ ref }) => stageKey(ref) === stage);
+	const opening = stages
+		.get(stage)
+		?.bracket?.matches.filter(({ id }) => id.startsWith("U1-"));
+	expect(opening?.length).toBeGreaterThan(0);
+	for (const { id, teamA, teamB } of opening ?? [])
+		expect(
+			reserved?.series.find((slot) => localFixtureId(slot.id) === id)?.teams,
+		).toEqual([teamA, teamB]);
+}
 
 const drawnStages = [
 	["first-stand", "groupA"],
@@ -97,21 +116,35 @@ describe("a stage whose draw is already announced", { timeout: 60_000 }, () => {
 				stages,
 			});
 			if (!calendar.ok) throw new Error(JSON.stringify(calendar.error));
-			const reserved = calendar.stages.find(
-				({ ref }) => stageKey(ref) === stageId,
-			);
-			const opening = stages
-				.get(stageId)
-				?.bracket?.matches.filter(({ id }) => id.startsWith("U1-"));
-			expect(opening?.length).toBeGreaterThan(0);
-			for (const { id, teamA, teamB } of opening ?? [])
-				expect(
-					reserved?.series.find((slot) => localFixtureId(slot.id) === id)
-						?.teams,
-				).toEqual([teamA, teamB]);
+			expectReserved(calendar.stages, season, stageId);
 		},
 	);
 });
+
+it("a day that finds tiebreakers keeps the draw of another open stage", () => {
+	// No real stage finds them while a drawn one is open, so the LCK Cup goes
+	// back to the day before its own, with MSI already drawn.
+	const cup = key("LCK", "cup-groups");
+	const msi = key("msi", "bracket");
+	const days = year().map(({ stages }) => stages.get(cup));
+	const found = days.findIndex((progress) => progress?.ties.length);
+	const [last, first] = [days[found - 1], days[found]];
+	if (!last || !first) throw new Error("The LCK Cup has no tiebreakers");
+	const drawn = otherSeed(open(msi, 0), msi);
+	const season = {
+		...drawn,
+		stages: new Map(drawn.stages).set(cup, last),
+		outcomes: new Map([...drawn.outcomes].filter(([stage]) => stage !== cup)),
+	};
+	const log = openDayLog(season);
+	log.today.set(cup, first.played.slice(last.played.length));
+	const today = [...season.playedDays.values()].sort((a, b) => a - b).at(-1);
+	const closed = closeDay(season, log, today ?? 0);
+	if (!closed.ok) throw new Error(JSON.stringify(closed.error));
+	expect(closed.season.stages.get(cup)?.ties).toEqual(first.ties);
+	expect(closed.season.calendar).not.toBe(season.calendar);
+	expectReserved(closed.season.calendar, drawn, msi);
+}, 60_000);
 
 it("an open Worlds Swiss keeps its first round and its teams with another seed", () => {
 	const stageId = key("worlds", "swiss");
@@ -140,3 +173,43 @@ it("a season with tiebreakers waiting goes on with another seed", () => {
 	for (const [stage, tie] of ties)
 		expect(end.stages.get(stage)?.ties).toContainEqual(tie);
 }, 60_000);
+
+const waits = ({ tiebreaker }: SeasonFixture) => tiebreaker === true;
+
+/** What a stage settled by draw: places in its tables and its winning group. */
+const settled = (season: RunningSeason, stage: string) => {
+	const { standings, groups } = season.stages.get(stage) ?? {};
+	const places = Object.entries({ all: standings, ...groups }).flatMap(
+		([name, table]) =>
+			(table?.rows ?? [])
+				.filter(({ explanation }) => explanation.criterion === "draw")
+				.map(({ team, rank }) => `${name} ${rank} ${team}`),
+	);
+	const { winner, loser } = groups ?? {};
+	return winner && winner.points === loser?.points
+		? [...places, `won by ${winner.rows.map(({ team }) => team).sort()}`]
+		: places;
+};
+
+it.each([1, 2, 3])(
+	"a tie settled by draw keeps its order while others play tiebreakers (results %i)",
+	(results) => {
+		const cases = new Map<string, RunningSeason>();
+		for (const season of quickYear(SEED, results))
+			for (const [stage, { done, fixtures }] of season.stages)
+				if (!done && fixtures.some(waits) && !cases.has(stage))
+					if (settled(season, stage).length) cases.set(stage, season);
+		expect(cases.size).toBeGreaterThan(0);
+		for (const [stage, before] of cases)
+			for (const seed of [1, 2, 3, 4, 5, 6]) {
+				let season: RunningSeason | undefined = { ...before, seed };
+				while (season && !season.stages.get(stage)?.done)
+					season = quickDay(season, results)?.season;
+				if (!season) throw new Error(`${stage} never ends`);
+				expect(settled(season, stage), `${stage}, ${seed}`).toEqual(
+					expect.arrayContaining(settled(before, stage)),
+				);
+			}
+	},
+	60_000,
+);

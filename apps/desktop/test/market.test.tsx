@@ -135,6 +135,26 @@ describe("Market with the real players", () => {
 		);
 	});
 
+	test("plan 50, U3: includes secondary positions, with the reason in the row", async () => {
+		const user = await open("es-ES");
+		const filters = panel("Filtros");
+		await user.click(filters.getByRole("button", { name: "Support" }));
+		await user.click(
+			filters.getByRole("button", { name: "Incluir posiciones secundarias" }),
+		);
+		const supports = players.filter((p) => p.role === "support").length;
+		// Ayu and Zven play ADC, with 60 or more as support.
+		expect(status("Jugadores")).toBe(`${supports + 2} de ${total} jugadores`);
+		await user.type(screen.getByRole("searchbox"), "Zven");
+		const row = within(rowOf("Zven"));
+		expect(row.getByText("también Support, dominio 82")).toBeTruthy();
+		// The cell still filters by the main position, and keeps its focus.
+		const cell = row.getByRole("button", { name: "ADC" });
+		await user.click(cell);
+		expect(document.activeElement).toBe(cell);
+		expect(row.queryByText("también Support, dominio 82")).toBeNull();
+	});
+
 	test("#1018: filters by league, and the team list keeps only its teams", async () => {
 		const user = await open();
 		await user.click(panel().getByRole("combobox", { name: "League" }));

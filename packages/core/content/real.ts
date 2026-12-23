@@ -105,9 +105,11 @@ function load(): PackagedContent {
 	return {
 		draft,
 		match,
-		// Starting ratings only affect career rankings, not exhibition games.
+		// Starting ratings only affect career rankings, and secondary positions
+		// career lineups (plan 50), not exhibition games.
 		exhibitionVersion: contentVersionOf({
 			...source,
+			players: players.map(({ roles: _roles, ...player }) => player),
 			teams: teams.map(({ rating: _rating, ...team }) => team),
 		}),
 		// Staff (#1442) and player personality effects stay out of exhibition

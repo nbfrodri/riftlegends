@@ -4,28 +4,48 @@ import {
 	type Standings,
 	type StandingsInput,
 } from "./standings";
-import { orderTies, winnerOf } from "./tiebreak";
+import { orderTies, type TiebreakContext, winnerOf } from "./tiebreak";
 
 interface CrossGroupInput
-	extends Omit<StandingsInput, "teams" | "results" | "cuts"> {
+	extends Omit<StandingsInput, "teams" | "results" | "cuts" | "kept"> {
 	readonly groups: readonly [readonly string[], readonly string[]];
 	readonly results: readonly (SeriesResult & {
 		readonly groupPoints: number;
 	})[];
 	readonly cuts: Readonly<Record<"winner" | "loser", readonly number[]>>;
+	/** The tables already shown: their draws, also of the winning group, stay. */
+	readonly kept?: GroupTables | undefined;
 }
 
 interface GroupTable extends Standings {
 	readonly points: number;
 }
 
+export type GroupTables = Readonly<Record<"winner" | "loser", GroupTable>>;
+
+/** Draws the winning group of equal points, unless `kept` already shows it. */
+function drawLeft(
+	context: Pick<TiebreakContext, "rootSeed" | "scope">,
+	left: ReadonlySet<string>,
+	kept: GroupTables | undefined,
+): boolean {
+	if (kept) return kept.winner.rows.some(({ team }) => left.has(team));
+	const { order } = orderTies(["left", "right"], {
+		...context,
+		cuts: [],
+		criteria: ["draw"],
+		results: [],
+		tiebreakerResults: [],
+	});
+	return order[0] === "left";
+}
+
 /** Group points select the winning group. Team records use unweighted series wins. */
-export function computeGroupStandings(
-	input: CrossGroupInput,
-): Record<"winner" | "loser", GroupTable> {
+export function computeGroupStandings(input: CrossGroupInput): GroupTables {
 	const {
 		groups: [left, right],
 		cuts,
+		kept,
 		results,
 		tiebreakerResults = [],
 		...context
@@ -48,13 +68,7 @@ export function computeGroupStandings(
 	// The available Cup rules only specify the group points.
 	const leftWins =
 		leftPoints === rightPoints
-			? orderTies(["left", "right"], {
-					...context,
-					cuts: [],
-					criteria: ["draw"],
-					results: [],
-					tiebreakerResults: [],
-				}).order[0] === "left"
+			? drawLeft(context, leftTeams, kept)
 			: leftPoints > rightPoints;
 	const table = (
 		teams: readonly string[],
@@ -69,6 +83,7 @@ export function computeGroupStandings(
 			teams,
 			opponents,
 			cuts: cuts[group],
+			kept: kept?.[group].rows,
 			tiebreakerResults: tiebreakerResults.filter(
 				({ a, b }) => teams.includes(a) && teams.includes(b),
 			),

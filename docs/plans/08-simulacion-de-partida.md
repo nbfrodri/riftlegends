@@ -2356,7 +2356,7 @@ K26 y K27 seguían midiéndose contra la muestra de 317 partidas de #508. Por de
 | K27 racha de 5 o más (%) | 84 | 75 a 90 | 80,2 | 71,6 a 86,0 |
 | K27 racha de 7 o más (%) | 43 | 33 a 50 | 39,1 | 30,0 a 45,5 |
 
-**Qué cambia por sí solo.** Con el código de E25, sin tocar la simulación, pasan de fallar a cumplir las rachas de los pools empaquetado y de campeones reales y los aces por partida del segundo. En negrita, lo que falla con los límites nuevos. K26 se juzga con 1.000 partidas y K27 con 4.000, como antes:
+**Qué cambia por sí solo.** Con el código de E25, sin tocar la simulación, pasan de fallar a cumplir las rachas de los pools empaquetado y de campeones reales y los aces por partida del segundo. En negrita, lo que falla con los límites nuevos. Aquí K26 se lee todavía en 1.000 partidas; K27, en 4.000:
 
 | Medida (muestra del test) | Control | Empaquetado | Campeones reales | Real |
 | --- | ---: | ---: | ---: | ---: |
@@ -2365,13 +2365,11 @@ K26 y K27 seguían midiéndose contra la muestra de 317 partidas de #508. Por de
 | K27 racha de 5 o más (4.000, %) | **71,3** | 72,3 | 73,5 | 77,8 |
 | K27 racha de 7 o más (4.000, %) | **27,2** | 31,4 | 32,7 | 37,1 |
 
-El tope de fallos esperados sigue en 12: cada límite que aún falla en algún pool cuenta como un sitio.
-
 ### Sorteos independientes y quién remata la siguiente (#1927)
 
 Paso E26 de la cadena, `SIM_VERSION` 74, sin migración.
 
-**El fallo.** Las semillas que solo se diferencian en su última palabra (la primera baja de una pelea, la segunda…) daban primeras tiradas enlazadas. En una pelea, las bajas seguidas repetían autor más de lo debido, y la primera y la quinta víctima casi nunca compartían rol: el 1,4 % de las veces, cuando debe ser el 21 %. `createRng` mezcla ahora la semilla y los flujos salen independientes ([plan 05](05-rng-determinismo.md)). Las semillas derivadas no cambian.
+**El fallo.** Las semillas que solo se diferencian en su última palabra (la primera baja de una pelea, la segunda…) daban primeras tiradas enlazadas. En una pelea, la primera y la quinta víctima casi nunca compartían rol: el 1,4 % de las veces, cuando debe ser el 21 %. `createRng` mezcla ahora la semilla y los flujos salen independientes ([plan 05](05-rng-determinismo.md)). Las semillas derivadas no cambian.
 
 **Las bajas de una pelea ya cuentan para la siguiente.** Antes solo contaban al acabar la pelea. Ahora cuentan al momento, también la del gank antes de su intercambio y la primera de un roam, como en el pro.
 
@@ -2422,19 +2420,33 @@ La comparación sale en el informe de `pnpm calibrate:match` y la vigilan 12 tes
 | K8 distancia entre notas por rol | 5 | Empaquetado | 4,97, 4,34 y 4,58 | 3,47, 3,22 y 3,27 |
 | K19 primer inhibidor con barón y los mismos vivos (%) | pro 34,0 | Real | **46,1**, **44,6** y **45,8** | **43,7**, **44,8** y **44,0** |
 
-**Las rachas bajan, y es lo esperado.** Los sorteos enlazados repetían autor y las inflaban. Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926): la ventaja de oro pesa menos que en el pro.
+**Por qué bajan las rachas.** Por el peso nuevo, no por la mezcla. El de antes contaba dos veces a los buenos rematadores: ya rematan más por sus atributos y su campeón, y el peso volvía a sumarlo. El de 7 bajas o más pasa de 2,39 a 2,01. Rachas de 5 y de 7 o más (%), media de 12.000 partidas:
+
+| Pool | E25 | Solo la mezcla | Con el peso nuevo |
+| --- | --- | --- | --- |
+| Empaquetado | 72,5 y 31,2 | 72,1 y 30,7 | 70,8 y 28,4 |
+| Real | 77,4 y 35,8 | 76,2 y 35,1 | 75,3 y 33,0 |
+
+Quién remata ya es como en el pro. Lo que falta es que quien va en racha sobreviva: muere antes que en el pro. Va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).
 
 **Lo que mejora.** La cuota de bajas por rol del pool real queda casi igual que la pro: la distancia media baja de 1,9 a 0,0 pp en el jungla, de 2,3 a 1,0 en el ADC y de 1,1 a 0,1 en el top.
 
-**Tests que cambian de lado.** Ningún límite, muestra ni fallo esperado nuevo. K73 (muertes en ganks de los laners móviles, pool real) vuelve a cumplir: 0,92, máximo 0,93, y el tope de fallos esperados baja de 12 a 11. Cinco tests esperan una decisión:
+**Fallos esperados.** Decisión del usuario (23-12): los mínimos de K26 y K27 que se quedan fuera son fallos esperados hasta #1926, y K26 se lee en las 4.000 partidas que cada pool ya juega. Con 1.000, algún pool cumplía sin llegar al mínimo en 12.000. Ningún límite cambia.
 
-| Test | En su muestra | En 12.000 partidas | Qué pasa |
-| --- | --- | --- | --- |
-| K27 racha de 5 o más, empaquetado | 70,6 % (4.000) | 70,8 % | Falla: mínimo 71,6 |
-| K27 racha de 7 o más, empaquetado | 28,4 % (4.000) | 28,4 % | Falla: mínimo 30,0 |
-| K26 aces por partida, control | 0,688 (1.000) | 0,660 | Cumple solo por su muestra: mínimo 0,680 |
-| K26 aces por partida, empaquetado | 0,687 (1.000) | 0,657 | Cumple solo por su muestra |
-| K26 partidas con ace, empaquetado | 53,1 % (1.000) | 50,3 % | Cumple solo por su muestra: mínimo 52,9 |
+| Mínimo | Límite | Pool | En el test (4.000) | En 12.000 |
+| --- | ---: | --- | ---: | ---: |
+| K27 racha de 5 o más (%) | 71,6 | Control | 68,9 | 68,9 |
+| | | Empaquetado | 70,6 | 70,8 |
+| K27 racha de 7 o más (%) | 30,0 | Control | 26,3 | 26,5 |
+| | | Empaquetado | 28,4 | 28,4 |
+| K26 aces por partida | 0,680 | Control | 0,65 | 0,660 |
+| | | Empaquetado | 0,65 | 0,657 |
+| | | Campeones reales | 0,67 | 0,670 |
+| K26 partidas con ace (%) | 52,9 | Control | 49,6 | 50,2 |
+| | | Empaquetado | 50,2 | 50,3 |
+| | | Campeones reales | 50,8 | 50,9 |
+
+El tope baja de 12 a 11, porque cada límite cuenta una vez aunque falle en varios pools: K73 (muertes en ganks de los laners móviles, pool real) vuelve a cumplir, con 0,92 y un máximo de 0,93.
 
 ### El oro pesa según la disputa, y quien queda con más vivos caza (#1926)
 

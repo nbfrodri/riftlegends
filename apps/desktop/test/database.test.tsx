@@ -21,7 +21,7 @@ import { PlayerDialog } from "../src/renderer/database/player-dialog";
 import { StaffDialog } from "../src/renderer/database/staff-dialog";
 import { StaffTable, staffRows } from "../src/renderer/database/staff-table";
 import { StatLeaders } from "../src/renderer/database/stat-leaders";
-import { StaffPosts, TeamList } from "../src/renderer/database/team-list";
+import { TeamList } from "../src/renderer/database/team-list";
 import { BrowseSessionProvider } from "../src/renderer/draft/session";
 import { createAppRouter } from "../src/renderer/router";
 import type { CoreApi } from "../src/shared/bridge";
@@ -499,6 +499,57 @@ it("#858: Escape in the comparison list closes the list, not the card", async ()
 	).toBeTruthy();
 });
 
+it("plan 50, U1: the player card lists the positions with their mastery", async () => {
+	const { players: all, averages, teams: clubs } = realDatabase();
+	const caps = databasePlayers({
+		players: all,
+		averages,
+		teams: clubs,
+	}).find((p) => p.handle === "Caps");
+	if (!caps) throw new Error("no Caps");
+	await renderWithCore(
+		<PlayerDialog
+			open={{ player: caps, trigger: null }}
+			players={[caps]}
+			averages={averages}
+			championNames={new Map()}
+			onClose={() => {}}
+		/>,
+		databaseCore,
+	);
+	const positions = within(
+		screen.getByRole("dialog", { name: "Player card: Caps" }),
+	).getByRole("region", { name: "Positions" });
+	expect(
+		within(positions)
+			.getAllByRole("listitem")
+			.map((item) => item.getAttribute("aria-label")),
+	).toEqual(["Mid, mastery 100, main position", "ADC, mastery 64"]);
+});
+
+it("plan 50, U3: the role filter can include secondary positions and says why each player is there", async () => {
+	const user = await open();
+	const mids = players.filter((p) => p.role === "mid").length;
+	const panel = within(screen.getByRole("complementary", { name: "Filters" }));
+	await user.click(panel.getByRole("button", { name: "Mid" }));
+	expect(status()).toBe(`${mids} of ${players.length} players`);
+	await user.click(
+		panel.getByRole("button", { name: "Include secondary positions" }),
+	);
+	expect(status()).toBe(`${mids + 3} of ${players.length} players`);
+	await user.type(screen.getByRole("searchbox"), "Fudge");
+	const note = within(rowOf("Fudge")).getByText("also Mid, mastery 69");
+	expect(note).toBeTruthy();
+	const chips = within(screen.getByRole("list", { name: "Active filters" }));
+	expect(
+		chips.getAllByRole("listitem").map((chip) => chip.textContent),
+	).toEqual(["Role: Mid", "Secondary positions: mastery 60 or more"]);
+	await user.click(
+		chips.getByRole("button", { name: /^Remove filter Secondary/ }),
+	);
+	expect(screen.queryByText("Fudge")).toBeNull();
+});
+
 it("centres the Rating label over its number in the player card", async () => {
 	const user = await open();
 	const row = rowOf("Faker");
@@ -518,7 +569,8 @@ it("keeps the coach line without staff and omits the empty list", async () => {
 	await userEvent.setup().click(tab("Teams"));
 	const forge = screen.getByRole("listitem", { name: "Forge" });
 	expect(within(forge).getByText(/^Coach: .+, .+ style$/)).toBeTruthy();
-	expect(forge.querySelector("dl")).toBeNull();
+	// Only the roster's.
+	expect(within(forge).getAllByRole("list")).toHaveLength(1);
 });
 
 it("shows every team with league, seed, coach and roster", async () => {
@@ -532,16 +584,17 @@ it("shows every team with league, seed, coach and roster", async () => {
 	const gen = within(list.getByRole("listitem", { name: "Gen.G" }));
 	expect(gen.getByText("Draft style: Balanced")).toBeTruthy();
 	expect(gen.queryByText(/^Coach:/)).toBeNull();
-	expect(gen.getAllByRole("term")).toHaveLength(3);
-	expect(gen.getByText("Head coach").nextElementSibling?.textContent).toContain(
-		"Ryu",
-	);
+	// The staff in rows under the players', in the order of the posts.
+	const [, staff] = gen.getAllByRole("list");
 	expect(
-		gen.getByText("Assistant coach").nextElementSibling?.textContent,
-	).toContain("Lyn");
-	expect(
-		gen.getByText("Head coach").closest("dl")?.classList.contains("border-t"),
-	).toBe(true);
+		within(staff as HTMLElement)
+			.getAllByRole("button")
+			.map((row) => row.textContent),
+	).toEqual([
+		expect.stringMatching(/^Ryu .*Head coach/),
+		expect.stringMatching(/^Lyn .*Assistant coach/),
+		expect.stringMatching(/^Nova .*Analyst/),
+	]);
 	expect(list.queryByText("Not hired")).toBeNull();
 	const seed = teams.find((t) => t.id === "T1")?.seed;
 	expect(t1.getByText(`LCK, seed ${seed}`)).toBeTruthy();
@@ -679,33 +732,6 @@ it("free staff has no club, league or post in any view (#1938)", async () => {
 		/>,
 	);
 	expect(screen.queryByText(new RegExp(coach.name))).toBeNull();
-});
-
-it("shows who holds a post with the level of that post and opens the card (#1440)", async () => {
-	const db = realDatabase();
-	const members = staffRows(db);
-	const team = "Gen.G";
-	const teamId = db.teams.find((t) => t.name === team)?.id ?? "";
-	const analyst = members.find((m) => m.name === "Ryu");
-	if (!db.staff || !analyst) throw new Error("Missing staff");
-	const onStaff = vi.fn();
-	await renderWithCore(
-		<StaffPosts
-			team={teamId}
-			members={members}
-			positions={{
-				[teamId]: { analysts: [analyst.id], positionalCoaches: {} },
-			}}
-			onStaff={onStaff}
-		/>,
-		databaseCore,
-	);
-	const post = (label: string) =>
-		screen.getByText(label, { selector: "dt" }).nextElementSibling;
-	expect(post("Head coach")?.textContent).toBe("Not hired");
-	expect(post("Analyst 1")?.textContent).toBe(`Ryu ${analyst.levels.analyst}`);
-	await userEvent.setup().click(screen.getByRole("button", { name: /Ryu/ }));
-	expect(onStaff.mock.calls[0]?.[0]).toBe(analyst);
 });
 
 it("marks an estimated role and languages in the table and the card (#1440)", async () => {

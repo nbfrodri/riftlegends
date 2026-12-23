@@ -419,8 +419,11 @@ describe.each(POOLS)(
 				// #363), so it is read on the 4,000 (user, 10-12).
 				"games with a shutdown": () =>
 					rate(pool === "real" ? big() : even, (g) => g.plays.shutdowns > 0),
-				"aces per game": () => mean((p) => p.aces),
-				"games with an ace": () => share((p) => p.aces > 0),
+				// Aces are read on the 4,000 too (user, 23-12): 1,000 games do not
+				// tell a pool that misses the minimum from one that meets it.
+				"aces per game": () =>
+					big().reduce((sum, g) => sum + g.plays.aces, 0) / big().length,
+				"games with an ace": () => rate(big(), (g) => g.plays.aces > 0),
 				// On 1,000 games the real-champions pool lands on either side of
 				// 33 % (31.8 to 32.7 on the blocks of 4,000), so the streaks are
 				// read on the 4,000 (22-12).

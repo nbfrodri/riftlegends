@@ -12,6 +12,7 @@ import {
 	fromSlider,
 	PresetGroup,
 	RoleGroup,
+	roleChips,
 	Section,
 	toSlider,
 } from "./filter-panel";
@@ -76,7 +77,8 @@ export function MarketFilterPanel(props: {
 			/>
 			<RoleGroup
 				roles={filters.roles}
-				onChange={(roles) => set("roles", roles)}
+				secondaryRoles={filters.secondaryRoles}
+				onChange={(change) => onChange({ ...filters, ...change })}
 			/>
 			{props.age &&
 				slider("age", props.age, [
@@ -135,10 +137,7 @@ export function ActiveFilterChips(props: {
 				: t("market.chip.upTo", { max });
 	const chip = (key: FilterKey) => {
 		const [label, value] = {
-			roles: [
-				t("market.column.role"),
-				filters.roles.map((role) => t(`market.role.${role}`)).join(", "),
-			],
+			...roleChips(filters, t),
 			age: [t("market.filters.age"), range(filters.age)],
 			rating: [t("market.filters.rating"), range(filters.rating)],
 			league: [t("database.column.league"), filters.league],

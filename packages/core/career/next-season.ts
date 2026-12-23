@@ -5,6 +5,7 @@ import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
 import { reviewAiBoards } from "./ai-boards";
 import type { Career, CareerState } from "./career";
+import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { boardObjectives } from "./objectives";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
@@ -51,9 +52,10 @@ function closedResult(career: Career, year: number): SeasonResult | null {
  * The `career.nextSeason` command: only at the final stop. A sacked user
  * answers every offer first (W2); without a club, the new season has no user
  * and no objectives, only the preseason's offers (W4).
- * Its facts are the new season's, then `career.objectivesSet`, then the
- * closed season's offers that lapse and the preseason's (plan 14 §6, O7),
- * then the managers that vacant clubs hire and those that retire (plan 52).
+ * Its facts are the new season's, every club's budget (plan 30), then
+ * `career.objectivesSet`, then the closed season's offers that lapse and the
+ * preseason's (plan 14 §6, O7), then the managers that vacant clubs hire and
+ * those that retire (plan 52).
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
  */
@@ -86,6 +88,11 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career, closed);
 	const offers = preseasonDraw({ ...career, records }, opened);
+	const money = setBudgets(opened, {
+		closed,
+		content: undefined,
+		finances: career.finances,
+	});
 	const hired = handOver({
 		...career,
 		season: created.state,
@@ -96,6 +103,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		records,
 		managers: closeManagerSeasons(career.managers, closed),
 		aiBoards: reviewAiBoards(opened, career, career.aiBoards),
+		finances: money.finances,
 	});
 	const retired = retireIdle(hired.career);
 	return {
@@ -103,6 +111,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		state: { ...state, career: retired.career },
 		facts: [
 			...created.facts,
+			...money.facts,
 			...(board ? [{ type: "career.objectivesSet", ...board }] : []),
 			...career.offers.map(({ offerId }) => ({
 				type: "career.offerExpired",

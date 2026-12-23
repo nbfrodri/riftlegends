@@ -1,6 +1,7 @@
 import type { RunningSeason, SeasonSession } from "../competition/handlers";
 import { stageKey } from "../competition/stage-model";
 import type { Career } from "./career";
+import type { BoardSeason } from "./objectives";
 import {
 	expiredFacts,
 	type NewFact,
@@ -25,7 +26,7 @@ import { dayOf, waitedDays } from "./waiting";
 // the reputation reads are kept in the state, as the facts would give them.
 
 /** What the reputation reads of a season in play: the stages it finished. */
-export function seasonInput(season: RunningSeason): SeasonInput {
+export function seasonInput(season: BoardSeason): SeasonInput {
 	return {
 		year: season.year,
 		competitions: season.formats,

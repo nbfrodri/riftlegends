@@ -99,30 +99,32 @@ export function TeamRoster({
 							handle={row.handle}
 							size="h-[clamp(30px,5vh,44px)] w-[clamp(24px,4vh,35px)]"
 						/>
+						{!squad && <Position row={row} />}
 						<CountryFlag country={row.nationality} />
 						<CellText>
 							<span className="font-semibold">{row.handle}</span>
 						</CellText>
-						{row.sub && (
+						{squad && row.sub && (
 							<PlayerStatusIcon status="substitute" role={row.role} size={20} />
 						)}
 					</span>
 				),
 			},
-			{
-				id: "role",
-				header: t("market.column.role"),
-				value: (row) => row.role,
-				cell: (row) => (
-					<span className="inline-flex items-center gap-1.5 align-middle">
-						<GameRoleIcon role={row.role} size={16} />
-						{t(`market.role.${row.role}`)}
-					</span>
-				),
-				width: "7.5rem",
-			},
+			// Beside the series there is no room for it: the icon goes with the name.
 			...(squad
 				? [
+						{
+							id: "role",
+							header: t("market.column.role"),
+							value: (row: Row) => row.role,
+							cell: (row: Row) => (
+								<span className="inline-flex items-center gap-1.5 align-middle">
+									<GameRoleIcon role={row.role} size={16} />
+									{t(`market.role.${row.role}`)}
+								</span>
+							),
+							width: "7.5rem",
+						},
 						{
 							id: "age",
 							header: t("database.column.age"),
@@ -229,6 +231,25 @@ export function TeamRoster({
 					onClose={() => setOpen(null)}
 				/>
 			)}
+		</>
+	);
+}
+
+/** The player's position as an icon; a substitute's also says so. */
+function Position({ row }: { row: Row }) {
+	const { t } = useTranslation();
+	return (
+		<>
+			{row.sub ? (
+				<PlayerStatusIcon status="substitute" role={row.role} size={20} />
+			) : (
+				<Tooltip content={t(`market.role.${row.role}`)}>
+					<span className="inline-flex shrink-0">
+						<GameRoleIcon role={row.role} size={16} />
+					</span>
+				</Tooltip>
+			)}
+			<span className="sr-only">{t(`market.role.${row.role}`)}</span>
 		</>
 	);
 }

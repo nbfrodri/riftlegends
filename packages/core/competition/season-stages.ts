@@ -208,6 +208,7 @@ export function advanceStage(
 		bracket,
 		// A drawn bracket places same-round ties by pot and standing (#1299).
 		resolved.draw && drawnPlaceKey(resolved.draw.tiers, resolved.entrants),
+		previous?.ties.length ? previous : undefined,
 	);
 	const ties = [...(previous?.ties ?? [])];
 	if (tables.pending.length) {
