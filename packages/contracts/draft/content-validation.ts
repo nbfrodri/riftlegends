@@ -36,3 +36,24 @@ export function checkChampionReference(
 		});
 	}
 }
+
+/** Secondary positions (plan 50): each one once, and never the main one. */
+export function checkSecondaryRoles(
+	ctx: RefinementCtx,
+	player: {
+		readonly role: string;
+		readonly roles?: readonly { readonly role: string }[] | undefined;
+	},
+	index: number,
+) {
+	const seen = new Set([player.role]);
+	for (const [slot, { role }] of (player.roles ?? []).entries()) {
+		if (seen.has(role))
+			ctx.addIssue({
+				code: "custom",
+				message: `Position already listed: ${role}`,
+				path: ["players", index, "roles", slot],
+			});
+		seen.add(role);
+	}
+}

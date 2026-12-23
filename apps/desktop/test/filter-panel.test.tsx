@@ -91,10 +91,22 @@ describe("PresetGroup", () => {
 });
 
 describe("RoleGroup", () => {
-	const renderRoles = (roles: readonly Role[], onChange = vi.fn()) =>
-		renderInLocale(<RoleGroup roles={roles} onChange={onChange} />).then(
-			() => onChange,
+	const renderRoles = async (
+		roles: readonly Role[],
+		secondaryRoles = false,
+		locale = "en-US",
+	) => {
+		const onChange = vi.fn();
+		await renderInLocale(
+			<RoleGroup
+				roles={roles}
+				secondaryRoles={secondaryRoles}
+				onChange={onChange}
+			/>,
+			locale,
 		);
+		return onChange;
+	};
 
 	test("has one toggle per role, pressed for the chosen ones", async () => {
 		await renderRoles(["mid"]);
@@ -118,12 +130,45 @@ describe("RoleGroup", () => {
 	test("a click adds a role after the chosen ones", async () => {
 		const onChange = await renderRoles(["mid"]);
 		await userEvent.click(screen.getByRole("button", { name: "Top" }));
-		expect(onChange).toHaveBeenCalledWith(["mid", "top"]);
+		expect(onChange).toHaveBeenCalledWith({ roles: ["mid", "top"] });
 	});
 
 	test("a click on a chosen role removes it", async () => {
 		const onChange = await renderRoles(["mid", "top"]);
 		await userEvent.click(screen.getByRole("button", { name: "Mid" }));
-		expect(onChange).toHaveBeenCalledWith(["top"]);
+		expect(onChange).toHaveBeenCalledWith({ roles: ["top"] });
+	});
+
+	test("the secondary positions are a toggle beside the roles (plan 50, U3)", async () => {
+		const onChange = await renderRoles(["bot"]);
+		const option = screen.getByRole("button", {
+			name: "Include secondary positions",
+		});
+		expect(option.getAttribute("aria-pressed")).toBe("false");
+		await userEvent.click(option);
+		expect(onChange).toHaveBeenCalledWith({ secondaryRoles: true });
+	});
+
+	test("a second click takes the secondary positions out, in Spanish too", async () => {
+		const onChange = await renderRoles(["bot"], true, "es-ES");
+		const option = screen.getByRole("button", {
+			name: "Incluir posiciones secundarias",
+		});
+		expect(option.getAttribute("aria-pressed")).toBe("true");
+		await userEvent.click(option);
+		expect(onChange).toHaveBeenCalledWith({ secondaryRoles: false });
+	});
+
+	test("without a role chosen the option does nothing and says what it needs", async () => {
+		const onChange = await renderRoles([]);
+		const option = screen.getByRole("button", {
+			name: "Include secondary positions",
+		});
+		expect(option.getAttribute("aria-disabled")).toBe("true");
+		expect(option.getAttribute("data-tooltip")).toBe(
+			"Choose a position first.",
+		);
+		await userEvent.click(option);
+		expect(onChange).not.toHaveBeenCalled();
 	});
 });
