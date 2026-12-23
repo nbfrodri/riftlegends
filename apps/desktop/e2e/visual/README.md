@@ -8,6 +8,8 @@ Las pantallas de Competición y Torneo (plan 31, E2) se capturan con la semilla 
 
 Los managers de la IA (plan 52, V4) se capturan en una carrera ficticia con semilla fija, tras cambiar de club (`career-managers.spec.ts`, #1762): el aviso de Inicio, la ficha del club que se deja y la trayectoria de su nuevo manager.
 
+La vista Staff de un equipo (plan 29, #1935) se captura a 1280×720 en una carrera con el contenido real (`team-staff.spec.ts`): un equipo real y otro con los once puestos cubiertos, rellenado con gente de otros clubes.
+
 ## Por qué solo en el CI
 
 La tipografía se rasteriza distinto en cada distribución, así que las capturas de referencia solo valen en la imagen del CI (`ubuntu-latest` bajo Xvfb). **No se generan ni se commitean desde una máquina local.** Las referencias viven en `__screenshots__/<spec>/` (`screens.spec.ts/` y `startup.spec.ts/`) (sin sufijo de plataforma, porque el test solo existe en Linux).

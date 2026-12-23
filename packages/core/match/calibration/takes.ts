@@ -1,4 +1,4 @@
-import { type MatchEvent, ROLES } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { CONVERSION_TIME, FIGHT_GAP } from "../conversion-window";
 import { soulTaken } from "../objective-state";
 import type { MatchState } from "../state";
@@ -26,7 +26,7 @@ export function objectiveTimes(
 }
 
 /**
- * Players up on each side when a baron, an inhibitor or a tower falls, from
+ * Who takes each baron, inhibitor and tower, when, and the players up, from
  * the respawn seconds of the facts alone (K19, plan 08 #529).
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -40,7 +40,13 @@ export function structureTakes(
 		),
 	);
 	const back = new Map<string, number>();
-	const found: { kind: string; ours: number; theirs: number }[] = [];
+	const found: {
+		kind: string;
+		side: Side;
+		second: number;
+		ours: number;
+		theirs: number;
+	}[] = [];
 	for (const e of events) {
 		const now = (e.minute - 1) * 60 + e.second;
 		if (e.kind === "baron" || e.kind === "inhibitor" || e.kind === "tower") {
@@ -50,6 +56,8 @@ export function structureTakes(
 			}
 			found.push({
 				kind: e.kind,
+				side: e.side,
+				second: now,
 				ours: up[e.side],
 				theirs: up[e.side === "blue" ? "red" : "blue"],
 			});

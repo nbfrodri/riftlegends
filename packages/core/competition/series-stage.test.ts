@@ -12,6 +12,7 @@ import msi from "../content/real/formats/msi.json";
 import worlds from "../content/real/formats/worlds.json";
 import { seriesCommands } from "../draft/series";
 import { openSession } from "../server/dispatcher";
+import { lazy } from "../test/lazy";
 import { CONTENT_VERSION } from "../version";
 import { bracketFor } from "./bracket";
 import {
@@ -80,6 +81,7 @@ describe("seriesStage", () => {
 });
 
 describe("the stage of a season series", () => {
+	type Session = ReturnType<typeof openSession<SeasonSession>>;
 	const teams = ["forge", "shoal", "breakwater", "sunspoke"].map(
 		(id, rank) => ({
 			id,
@@ -124,46 +126,61 @@ describe("the stage of a season series", () => {
 		],
 	};
 
-	const openSeason = () => {
-		let session = openSession<SeasonSession>(
-			1,
-			seasonStateWith(function* () {
-				yield {
-					content: packagedDraftContent,
-					match: packagedMatchContent,
-					version: CONTENT_VERSION,
-				};
-			}),
-		);
-		const send = (kind: string, payload: object) => {
-			const parsed = parseCommand(competitionCommands, {
-				v: 1,
-				sessionId: 1,
-				kind,
-				expectedPosition: session.position,
-				payload,
-			});
-			if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
-			const handled = seasonDispatcher.handle(session, parsed.command);
-			if (!handled.response.ok)
-				throw new Error(JSON.stringify(handled.response.error));
-			session = handled.session;
-		};
-		send("season.create", season);
-		return { send, get: () => session };
+	const send = (session: Session, kind: string, payload: object): Session => {
+		const parsed = parseCommand(competitionCommands, {
+			v: 1,
+			sessionId: 1,
+			kind,
+			expectedPosition: session.position,
+			payload,
+		});
+		if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+		const handled = seasonDispatcher.handle(session, parsed.command);
+		if (!handled.response.ok)
+			throw new Error(JSON.stringify(handled.response.error));
+		return handled.session;
 	};
+	const pending = ({ state }: Session) =>
+		state.season &&
+		projectSchedule(state.season).find(({ status }) => status !== "played");
+	/** The season after its split, before any playoff series; shared, as it takes most of the time of the tests (#1950). */
+	const splitPlayed = lazy(() => {
+		let session = send(
+			openSession<SeasonSession>(
+				1,
+				seasonStateWith(function* () {
+					yield {
+						content: packagedDraftContent,
+						match: packagedMatchContent,
+						version: CONTENT_VERSION,
+					};
+				}),
+			),
+			"season.create",
+			season,
+		);
+		for (
+			let next = pending(session);
+			next?.stage === "split";
+			next = pending(session)
+		)
+			session = send(session, "season.playDay", { day: next.day });
+		return session;
+	});
+
+	it("records no playoff series while the split is played", () => {
+		const records = [...(splitPlayed().state.season?.records.values() ?? [])];
+		expect(records.map((r) => [r.stage, r.seriesStage])).toEqual(
+			Array.from({ length: 6 }, () => ["split", "regular"]),
+		);
+	});
 
 	it("records each series with the stage its mental layer played", () => {
-		const { send, get } = openSeason();
-		let session = get();
+		let session = splitPlayed();
 		for (let guard = 0; guard < 60; guard++) {
-			const running = session.state.season;
-			const next = running
-				? projectSchedule(running).find(({ status }) => status !== "played")
-				: undefined;
+			const next = pending(session);
 			if (!next) break;
-			send("season.playDay", { day: next.day });
-			session = get();
+			session = send(session, "season.playDay", { day: next.day });
 		}
 		const records = [...(session.state.season?.records.values() ?? [])];
 		const stages = records.map((r) => [r.stage, r.seriesStage]);
@@ -188,17 +205,8 @@ describe("the stage of a season series", () => {
 	});
 
 	it("#1297: a bracket series saved without its priority origin still plays from the seed", () => {
-		const { send, get } = openSeason();
-		const pending = () => {
-			const running = get().state.season;
-			return running
-				? projectSchedule(running).find(({ status }) => status !== "played")
-				: undefined;
-		};
-		for (let next = pending(); next?.stage === "split"; next = pending())
-			send("season.playDay", { day: next.day });
-		const running = get().state.season;
-		const slot = pending();
+		const running = splitPlayed().state.season;
+		const slot = pending(splitPlayed());
 		if (!running || !slot) throw new Error("no playoffs");
 		expect(slot.stage).toBe("playoffs");
 		// A save from before #1297 stored its bracket fixtures without `priorityBy`.

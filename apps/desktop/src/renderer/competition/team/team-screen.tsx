@@ -9,7 +9,7 @@ import { useCareerSession } from "../../careers/career-session";
 import { ClubManager } from "../../careers/club-manager";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { useStaffCard } from "../../database/staff-dialog";
-import { StaffPosts } from "../../database/team-list";
+import { TeamStaff } from "../../database/team-staff";
 import { SeriesContentProvider } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
 import { useActiveSeason } from "../active-season";
@@ -78,6 +78,14 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 				<TeamRanking sessionId={sessionId} team={team} where={where} />
 			</>
 		);
+	if (view === "staff")
+		return (
+			<>
+				<Header profile={data} view={view} setView={setView} />
+				{inCareer && <ClubManager sessionId={sessionId} team={team} />}
+				<Staff sessionId={sessionId} team={team} />
+			</>
+		);
 	return (
 		<>
 			<Header profile={data} view={view} setView={setView} />
@@ -89,12 +97,8 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 			)}
 			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
 				<div className="flex min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)]">
-					{view === "roster" ? (
-						<TeamRoster profile={data} sessionId={sessionId} />
-					) : (
-						<TeamStaff sessionId={sessionId} team={team} />
-					)}
-					{view === "roster" && data.stats.champions.length > 0 && (
+					<TeamRoster profile={data} sessionId={sessionId} />
+					{data.stats.champions.length > 0 && (
 						<TeamChampions champions={data.stats.champions} />
 					)}
 				</div>
@@ -116,21 +120,21 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	);
 }
 
-function TeamStaff({ team, sessionId }: { team: string; sessionId: number }) {
+function Staff({ team, sessionId }: { team: string; sessionId: number }) {
 	const { data, error } = useContentDatabase(sessionId);
 	const { members, openStaff, staffCard } = useStaffCard(data);
 	if (error) return <CoreErrorMessage error={error} />;
 	return (
 		data && (
-			<div className="overflow-y-auto bg-panel p-3">
-				<StaffPosts
+			<>
+				<TeamStaff
 					team={team}
 					members={members}
 					positions={data.staff?.positions}
 					onStaff={openStaff}
 				/>
 				{staffCard}
-			</div>
+			</>
 		)
 	);
 }

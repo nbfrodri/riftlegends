@@ -9,7 +9,6 @@ import { type MetaState, metaTiers, patchZero } from "./power";
 import {
 	type MetaReader,
 	metaReading,
-	type PatchPair,
 	readingProgress,
 	readTiers,
 } from "./reading";
@@ -209,12 +208,12 @@ describe("the staff's error (M19, M21)", () => {
 			...neverChanged,
 			mid: new Map([["Azir", azir]]),
 		});
-		const errors = (patch: number, lastChange: PatchPair["lastChange"]) =>
+		const errors = (patch: number, lastChange: MetaState["lastChange"]) =>
 			new Map(
 				entries(
 					metaReading(
 						team,
-						{ current: { ...zero, patch }, previous: zero, lastChange },
+						{ current: { ...zero, patch, lastChange }, previous: zero },
 						champions,
 					),
 				).map(({ role, champion, error }) => [`${role} ${champion}`, error]),

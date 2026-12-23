@@ -29,8 +29,9 @@ En cada posición, los campeones se ordenan por su presencia en las partidas pro
 ### Parches
 
 - Llegan **entre splits y antes de cada internacional** (unos 5 al año). El día del parche es una parada de «Continuar».
-- Cada parche cambia de 8 a 14 campeones: un 70 % por dominar (nerf) o estar olvidados (mejora) y un 30 % por ajustes al azar. Los cupos de tier no cambian.
-- Las notas dicen la dirección de cada cambio (mejora o nerf), la posición y el motivo; nunca la cifra.
+- Cada parche cambia de 8 a 14 campeones: un 70 % por dominar (nerf) o estar olvidados (mejora) y un 30 % por ajustes al azar. Cada cambio es de medio tier a tier y medio, en una posición. Los cupos de tier no cambian.
+- **Dominar** es aparecer (elegido o vetado) en el 40 % de las partidas o ganar bastante más de la mitad con muestra suficiente. Estar **olvidado**, aparecer en menos del 1 %. Cuentan las partidas de todas las ligas.
+- Las notas dicen la dirección de cada cambio (mejora o nerf), la posición y el motivo; nunca cuánto cambia la fuerza.
 - Cada carrera tiene su semilla: dos carreras acaban con metas distintas.
 
 ### Estilo de cada región

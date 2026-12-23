@@ -1,8 +1,11 @@
 import {
 	type ContentDatabase,
 	ROLES,
+	type Role,
 	STAFF_ROLES,
+	type StaffId,
 	type StaffMember,
+	type StaffRole,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import {
@@ -125,29 +128,40 @@ export function StaffTable({
 		</div>
 	);
 }
+/** Every post of a team in order, with the id of who holds it, if anyone. */
 export function staffSlots(
 	posts: Staff["positions"][string] | undefined,
 	t: Translate,
-) {
+): {
+	role: StaffRole;
+	/** Only a position coach's. */
+	position?: Role;
+	label: string;
+	id: StaffId | undefined;
+}[] {
+	const role = (key: StaffRole) => t(`staff.role.${key}`);
 	return [
-		["headCoach", t("staff.role.headCoach"), posts?.headCoach],
-		["assistantCoach", t("staff.role.assistantCoach"), posts?.assistantCoach],
-		...[0, 1, 2].map(
-			(index) =>
-				[
-					"analyst",
-					`${t("staff.role.analyst")} ${index + 1}`,
-					posts?.analysts[index],
-				] as const,
-		),
-		...ROLES.map(
-			(role) =>
-				[
-					"positionalCoach",
-					`${t("staff.role.positionalCoach")} (${t(`market.role.${role}`)})`,
-					posts?.positionalCoaches[role],
-				] as const,
-		),
-		["psychologist", t("staff.role.psychologist"), posts?.psychologist],
-	] as const;
+		{ role: "headCoach", label: role("headCoach"), id: posts?.headCoach },
+		{
+			role: "assistantCoach",
+			label: role("assistantCoach"),
+			id: posts?.assistantCoach,
+		},
+		...[0, 1, 2].map((index) => ({
+			role: "analyst" as const,
+			label: `${role("analyst")} ${index + 1}`,
+			id: posts?.analysts[index],
+		})),
+		...ROLES.map((position) => ({
+			role: "positionalCoach" as const,
+			position,
+			label: `${role("positionalCoach")} (${t(`market.role.${position}`)})`,
+			id: posts?.positionalCoaches[position],
+		})),
+		{
+			role: "psychologist",
+			label: role("psychologist"),
+			id: posts?.psychologist,
+		},
+	];
 }

@@ -32,7 +32,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 | Ficha del staff | Rol conocido y puesto actual, las cinco áreas con barras y media, radar, nivel en cada puesto, «Comparar con» otro miembro del staff o la media de su rol, y el aviso «Atributos estimados» |
 | Tooltip de cada atributo | Qué significa y qué puesto lo usa («Lo usa el head coach en el draft») |
 | Tooltip del nivel en un puesto | Los atributos que cuentan en ese puesto y su peso |
-| Perfil de equipo | Su staff por puesto, con nivel; un puesto vacío dice «Sin contratar» |
+| Perfil de equipo | Su staff como personas: el head coach en grande y el resto a su lado, con su nivel en el puesto y las cinco áreas; un puesto vacío dice «Sin contratar» ([qué se ve](#qué-se-ve-en-el-equipo)) |
 | Desglose de la IA de draft y de la partida | La causa con el miembro del staff y su puesto |
 | Guía | Una página nueva, `docs/guia/staff.md`, al implementar |
 
@@ -118,7 +118,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 | U2 | La ficha del staff reutiliza la de jugador: áreas con barras y media, radar de cinco ejes, nivel en cada puesto y «Comparar con» | Sin foto |
 | U3 | Con todos los atributos estimados, un solo aviso «Atributos estimados» en la cabecera y ningún «*» por atributo | Atributo medido entre estimados: vuelve el «*» de #858 |
 | U4 | Tooltip del nivel: atributos que cuentan en el puesto y su peso; tooltip de cada atributo: qué significa y quién lo usa | ES y EN; lector de pantalla |
-| U5 | Perfil de equipo: staff por puesto, con «Sin contratar» en los vacíos | Equipo sin staff |
+| U5 | Perfil de equipo: cada persona con su puesto, su nivel en él y sus áreas, y «Sin contratar» en los vacíos; un clic abre su ficha | Equipo sin staff; alguien sin puesto; tres analistas; los cinco coaches de posición |
 | U6 | **Carrera > Staff:** un selector por puesto con tu staff ordenado por nivel en ese puesto; elegir manda `staff.assign` y la fila cambia al responder; «Vacío» deja el puesto libre | Elegir a quien ocupa otro puesto: ese puesto pasa a «Vacío» en la misma vista |
 | U7 | Cabe sin saltos de línea a 1280×720, 1366×768 y 1920×1080 (como #1039) | Nombre largo |
 | U8 | Capturas visuales de la ficha, la tabla y la pantalla Staff; E2E de ascender al assistant a head coach y verlo en la siguiente serie | |
@@ -230,6 +230,23 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 - **IA de draft:** la media de Draft sustituye a `coachRating` (0–50) y decide la dificultad con dos umbrales; la Creatividad multiplica la probabilidad del comodín, con un mínimo para que en Difícil un coach creativo también arriesgue (S2). Pesos de personalidad, temperatura y lookahead no cambian. Es un paso `sim:`: sube `sim_version` y recalibra la temporada IA contra IA.
 - **Personalidad de draft:** sigue saliendo del estilo de draft del equipo (plan 11). Los atributos dicen cuánto sabe; la personalidad, cómo draftea.
 - **Desglose:** cada causa lleva el id del miembro del staff, y la vista pone su nombre y su puesto.
+
+### Qué se ve en el equipo
+
+**Hecho en [#1935](https://github.com/nbfrodri/riftlegends/issues/1935).** La vista Staff del equipo ocupa toda la página: el head coach en grande, el resto en filas y los coaches de posición en una tira de cinco. Con pocas personas, las filas crecen y muestran la media de cada área. En la Base de datos, la tarjeta del equipo lista al staff en filas como las de los jugadores. Quien no tiene puesto sale como «Sin puesto», con su rol conocido.
+
+**Lo que mejora cada puesto solo se muestra cuando su sistema ya lee al staff** (decisión del usuario, 22-12). Hoy no lo lee ninguno, así que no hay ningún texto. Cada uno llega a esta vista con su issue:
+
+| Texto | Puesto | Llega con |
+| --- | --- | --- |
+| Draft | Head coach | [#1442](https://github.com/nbfrodri/riftlegends/issues/1442) |
+| Ajustes entre games | Head coach | [#1443](https://github.com/nbfrodri/riftlegends/issues/1443) |
+| Plan de partida | Head coach | [#1659](https://github.com/nbfrodri/riftlegends/issues/1659) |
+| Sugerencias en el draft | Assistant coach | [#1626](https://github.com/nbfrodri/riftlegends/issues/1626) |
+| Lectura del meta | Analista (o head coach) | [#1455](https://github.com/nbfrodri/riftlegends/issues/1455) |
+| Valor de mercado | Analista | [#1677](https://github.com/nbfrodri/riftlegends/issues/1677) |
+| Entrenamiento | Coach de posición | [#1642](https://github.com/nbfrodri/riftlegends/issues/1642) |
+| Moral | Psicólogo | [#1649](https://github.com/nbfrodri/riftlegends/issues/1649) |
 
 ## 5. Edad
 
