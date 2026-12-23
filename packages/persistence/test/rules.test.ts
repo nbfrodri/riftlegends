@@ -5,6 +5,7 @@ import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
 import {
+	withBaronAfterPick,
 	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
@@ -491,7 +492,7 @@ describe("the content copy with the objectives of #893 and #1254", () => {
 	it("takes the gold and the baron of this build and keeps the rest, its own values included", () => {
 		const { economy, plays } = packagedMatchContent.rules;
 		expect(economy).toMatchObject(GOLD);
-		expect(plays.baron).toEqual(BARON);
+		expect(plays.baron).toMatchObject(BARON);
 		expect(rulesOf(withObjectiveRules(copy(before)))).toEqual({
 			...before,
 			economy: { passive: 7, ...GOLD },
@@ -577,7 +578,31 @@ describe("the content copy with the gold weights of #1926", () => {
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22])(
+describe("the baron after a pick of schema v26 (#1982)", () => {
+	const afterPick = { first: [1527, 3641, 5232], later: [0, 4978, 5207] };
+
+	it("takes the chances of this build and keeps the other plays", () => {
+		expect(packagedMatchContent.rules.plays.baron.afterPick).toEqual(afterPick);
+		const baron = { first: [1, 2, 3], afterPick: { first: [9, 9, 9] } };
+		const custom = { ...V4_RULES, plays: { soloKill: 7, baron } };
+		expect(rulesOf(withBaronAfterPick(copy(custom)))).toEqual({
+			...custom,
+			plays: { soloKill: 7, baron: { ...baron, afterPick } },
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withBaronAfterPick(copy(V4_RULES));
+		expect(withBaronAfterPick(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withBaronAfterPick(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19, 20, 21, 22, 23])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -606,6 +631,7 @@ describe.each([
 	["schema-v20.sql", "v20"],
 	["schema-v21.sql", "v21"],
 	["schema-v22.sql", "v22"],
+	["schema-v23.sql", "v23"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

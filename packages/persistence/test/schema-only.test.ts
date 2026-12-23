@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { openCareer, SCHEMA_VERSION } from "../index";
 import {
+	withBaronAfterPick,
 	withDrakeEffects,
 	withEarlyFade,
 	withGoldWeights,
@@ -47,11 +48,13 @@ it.each([15, 16])(
 		expect(SCHEMA_VERSION).toBeGreaterThan(version);
 		expect(read(path)).toEqual({
 			...before,
-			content: withGoldWeights(
-				withLaneKills(
-					withObjectiveRules(
-						withDrakeEffects(
-							withPlayChances(withEarlyFade(String(before.content))),
+			content: withBaronAfterPick(
+				withGoldWeights(
+					withLaneKills(
+						withObjectiveRules(
+							withDrakeEffects(
+								withPlayChances(withEarlyFade(String(before.content))),
+							),
 						),
 					),
 				),
