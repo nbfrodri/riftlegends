@@ -5,6 +5,7 @@ import {
 	staffMember,
 	staffPositions,
 } from "../staff";
+import { positionMastery } from "./ai";
 import { ROLES, seriesOptions } from "./index";
 import { matchContent } from "./match";
 
@@ -61,6 +62,8 @@ export const contentDatabase = z.strictObject({
 		option.shape.players.element.extend({
 			team: option.shape.id.nullable(),
 			level: z.int().min(0).max(100),
+			/** The main position first and then the ones they know (plan 50, U1). */
+			positions: z.array(positionMastery).min(1),
 			/** A bench player rather than the starter of the role. */
 			sub: z.boolean(),
 		}),

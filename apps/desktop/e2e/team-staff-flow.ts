@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Page, PlaywrightWorkerArgs } from "@playwright/test";
+import type { Locator, Page, PlaywrightWorkerArgs } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { careerSession } from "./career-session";
 import { expect, launchApp } from "./fixtures";
@@ -66,6 +66,8 @@ function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 				})),
 			);
 		db.prepare("UPDATE content SET json = ?").run(JSON.stringify(content));
+		// Without contracts, opening the career signs everyone where they are now.
+		db.exec("UPDATE state SET state = json_remove(state, '$.contracts')");
 	} finally {
 		db.close();
 	}
@@ -153,3 +155,28 @@ export async function openTeamStaff(page: Page, team: string) {
 		page.getByRole("region", { name: "Manager", exact: true }),
 	).toBeVisible();
 }
+
+/** What scrolls, spills out of its card or reads cut in `root`. */
+export const misfits = (root: Locator) =>
+	root.evaluate((element) =>
+		[element, ...element.querySelectorAll("*")]
+			.filter((el) => {
+				const { overflowX, overflowY } = getComputedStyle(el);
+				const box =
+					el.matches("button") || /auto|scroll/.test(overflowX + overflowY);
+				return (
+					((box || el.matches(".truncate")) &&
+						el.scrollWidth > el.clientWidth + 1) ||
+					(box && el.scrollHeight > el.clientHeight + 1)
+				);
+			})
+			.map((el) => el.textContent),
+	);
+
+/** How far the window itself scrolls: only what is inside may. */
+export const windowScroll = (page: Page) =>
+	page.evaluate(
+		() =>
+			document.documentElement.scrollHeight -
+			document.documentElement.clientHeight,
+	);

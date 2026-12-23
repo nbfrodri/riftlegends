@@ -45,8 +45,9 @@ import {
 	playerRecords,
 } from "./career-views";
 import { failureOf } from "./careers";
-import type { HostResult } from "./host";
+import type { HostResult, Report } from "./host";
 import { type HostModule, sessionModule } from "./module";
+import { type SessionOdds, sessionOdds } from "./odds";
 
 // The career sessions of the host (plan 13, #729): each career lives in
 // `<folder>/<id>.sqlite`, every accepted command is on disk before the answer,
@@ -59,6 +60,8 @@ export interface CareerOptions {
 	readonly gameVersion: string;
 	/** The packaged content sets, which only `career.create` copies. */
 	readonly content: CareerSetup["content"];
+	/** Where a bug outside a request is logged (#1160). */
+	readonly report: Report;
 }
 
 /** The day the career has reached, as a date: the last day it played. */
@@ -80,6 +83,7 @@ export const careerSnapshot: Snapshot<CareerState> = (state, previous) => ({
 });
 
 interface CareerSession {
+	odds: SessionOdds;
 	session: Session<CareerState>;
 	/** The career's file, from `career.create` or `career.load` on. */
 	store?: CareerFile;
@@ -197,6 +201,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 	const release = (id: string) => {
 		for (const [sessionId, open] of sessions)
 			if (open.file === id) {
+				open.odds.cancel();
 				open.store?.close();
 				sessions.delete(sessionId);
 			}
@@ -295,9 +300,13 @@ export function careerModule(options: CareerOptions): HostModule & {
 					commands: careerSessionCommands,
 					queries: careerSessionQueries,
 				},
-				open: (sessionId): CareerSession => ({
-					session: openSession(sessionId, careerStateWith(setup())),
-				}),
+				open: (sessionId): CareerSession => {
+					const open: CareerSession = {
+						session: openSession(sessionId, careerStateWith(setup())),
+						odds: sessionOdds(() => open.session.state, options.report),
+					};
+					return open;
+				},
 				end: (open) => open.store?.close(),
 				query: (open, query) => {
 					switch (query.kind) {
@@ -350,7 +359,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 			sessions,
 		),
 		close: () => {
-			for (const { store } of sessions.values()) store?.close();
+			for (const { store, odds } of sessions.values()) {
+				odds.cancel();
+				store?.close();
+			}
 			sessions.clear();
 		},
 		release,

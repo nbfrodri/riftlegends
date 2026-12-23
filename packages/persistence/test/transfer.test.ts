@@ -13,7 +13,10 @@ import {
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts";
+import {
+	careerSessionCommands,
+	PLAYER_ATTRIBUTES,
+} from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
@@ -23,7 +26,7 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
-import { copyImport } from "../transfer";
+import { checkImport, copyImport } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
 
 const disk = vi.hoisted(() => ({
@@ -1012,13 +1015,36 @@ describe("refusing a file that is not a career of this build (X2, X5)", () => {
 
 	it.each([
 		["a name over 60 characters", `name = '${"x".repeat(61)}'`],
-		["a name with a control character", "name = 'a' || char(10) || 'b'"],
 		["a game date that is not one", "game_date = 'mañana'"],
 		["a content label of another kind", "content_label = 'mods'"],
 	])("refuses meta with %s", async (_case, set) => {
 		expect(
 			await refusal(await forged((db) => db.exec(`UPDATE meta SET ${set}`))),
 		).toBe("career-invalid");
+	});
+
+	// What a restore refuses, it does not keep either (#1948): a name the game
+	// took must never make its own career unreadable.
+	it("takes every name career.create takes", async () => {
+		const { name } = careerSessionCommands.kinds["career.create"].shape;
+		const path = await forged(() => {});
+		const db = new DatabaseSync(path);
+		const rename = db.prepare("UPDATE meta SET name = ?");
+		const text = fc
+			.oneof(fc.string(), fc.string({ unit: "binary" }))
+			.filter((value) => name.safeParse(value).success)
+			.map((value) => name.parse(value));
+		try {
+			fc.assert(
+				fc.property(text, (value) => {
+					rename.run(value);
+					expect(checkImport(path)).toMatchObject({ status: "ok" });
+				}),
+				{ examples: [["Mi\tcarrera"], ["a\nb"], ["x".repeat(60)]] },
+			);
+		} finally {
+			db.close();
+		}
 	});
 
 	it("refuses a meta with two rows", async () => {

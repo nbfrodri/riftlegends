@@ -5,6 +5,7 @@ import {
 } from "@rift-legends/ui-kit/components/data-table";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { wantedRoles } from "../filters";
 import {
 	DatabaseFilterChips,
 	DatabaseFilterPanel,
@@ -16,6 +17,7 @@ import {
 	filterDatabasePlayers,
 } from "./database-filters";
 import { usePlayerColumns } from "./player-columns";
+import { WantedRoles } from "./player-positions";
 import { usePlayerTableFilter } from "./player-table-filter";
 
 type Team = ContentDatabase["teams"][number];
@@ -76,12 +78,14 @@ export function PlayerTable({
 					onChange={setFilters}
 					labelOf={{ team: teamName, nationality: country }}
 				/>
-				<PersonTable
-					rows={shown}
-					columns={columns}
-					onOpen={onOpen}
-					total={players.length}
-				/>
+				<WantedRoles value={wantedRoles(filters)}>
+					<PersonTable
+						rows={shown}
+						columns={columns}
+						onOpen={onOpen}
+						total={players.length}
+					/>
+				</WantedRoles>
 			</section>
 		</div>
 	);

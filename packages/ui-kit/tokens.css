@@ -10,6 +10,13 @@
 	--color-side-red: #ff9eab;
 	--color-good: #8fe3a8;
 	--color-bad: #ff8f8f;
+	/* Softer steps of a scale that ends in good and bad (#1658). */
+	--color-good-soft: color-mix(
+		in srgb,
+		var(--color-good) 55%,
+		var(--color-text)
+	);
+	--color-bad-soft: color-mix(in srgb, var(--color-bad) 55%, var(--color-text));
 	--color-warn: #ffd27a;
 	--color-line: #3c455b;
 	/* The third and fourth series of a radar (plan 42); action and warn are the first two. */

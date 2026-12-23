@@ -1,4 +1,8 @@
-import type { CareerBackup, CareerStatus } from "@rift-legends/contracts";
+import type {
+	CareerBackup,
+	CareerHealth,
+	CareerStatus,
+} from "@rift-legends/contracts";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -7,16 +11,17 @@ import {
 	AlertDialogTrigger,
 } from "@rift-legends/ui-kit/components/alert-dialog";
 import { Button } from "@rift-legends/ui-kit/components/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
-import { useCareerBackups, useRestoreBackup } from "./careers";
+import { useCareerBackups, useCareerHealth, useRestoreBackup } from "./careers";
 import { Fact, formatGameDate, formatMoment } from "./fact";
 
 // «Copias» (plan 28, B4 and B5): the copies of a career it may restore, each
 // with its game date and when it was saved. «Restaurar» asks first and says
-// whether it can be undone; the career then goes back to the copy. Until the
-// host answers, nothing else in the dialog acts and it stays open (#1830).
+// whether it can be undone, once the host has read the career (#1948); the
+// career then goes back to the copy. While it is restored nothing else in the
+// dialog acts and it stays open (#1830).
 
 /** What each safety copy is; every other copy is a monthly one. */
 const kinds: Record<
@@ -27,29 +32,29 @@ const kinds: Record<
 	"safety-migrate": "careers.backups.migrate",
 };
 
-type Restorable = Exclude<CareerStatus, "unreadable">;
-
 /** What becomes of the current career: only a sound one is kept (#1549). */
 const outcomes = {
 	ok: "careers.backups.confirm.description",
-	upgrade: "careers.backups.confirm.description",
 	"too-new": "careers.backups.confirm.description.too-new",
 	damaged: "careers.backups.confirm.description.damaged",
-} as const satisfies Record<Restorable, string>;
+} as const satisfies Record<CareerHealth, string>;
 
 function BackupRow({
 	backup,
-	status,
+	health,
 	disabled,
 	restore,
 }: {
 	backup: CareerBackup;
-	status: Restorable;
+	/** How the restore would find the current career. */
+	health: ReturnType<typeof useCareerHealth>;
 	disabled: boolean;
 	restore: () => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const date = formatGameDate(i18n.language, backup.gameDate);
+	// An earlier opening's answer promises nothing while it is read again.
+	const current = health.isFetching ? undefined : health.data;
 	return (
 		<li
 			aria-label={date}
@@ -82,12 +87,26 @@ function BackupRow({
 				</AlertDialogTrigger>
 				<AlertDialogContent
 					title={t("careers.backups.confirm.title", { date })}
-					description={t(outcomes[status], { date })}
+					description={
+						<span role="status">
+							{current
+								? t(outcomes[current], { date })
+								: health.isFetching && t("draft.loading")}
+						</span>
+					}
+					body={
+						health.error &&
+						!health.isFetching && (
+							<div className="mt-2 text-bad">
+								<CoreErrorMessage error={health.error} />
+							</div>
+						)
+					}
 				>
 					<AlertDialogCancel>
 						{t("careers.confirmDelete.cancel")}
 					</AlertDialogCancel>
-					<AlertDialogAction onClick={restore}>
+					<AlertDialogAction disabled={!current} onClick={restore}>
 						{t("careers.backups.restore")}
 					</AlertDialogAction>
 				</AlertDialogContent>
@@ -104,24 +123,36 @@ export function BackupsDialog({
 	trigger,
 	disabled,
 	onRestored,
+	onDamage,
 }: {
 	career: string;
 	/** The career's name, for the title. */
 	name: string;
-	/** As the list shows it: it says what restoring does to it. */
-	status: Restorable;
+	/** As the list shows it. */
+	status: Exclude<CareerStatus, "unreadable">;
 	/** «Copias», or «Restaurar copia» for a damaged career. */
 	trigger: string;
 	disabled: boolean;
 	/** The copy is in place: the row opens the career. */
 	onRestored: () => void;
+	/** It closed having found damage the list does not know (#1948). */
+	onDamage: () => void;
 }) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const backups = useCareerBackups(career, open);
+	const health = useCareerHealth(career, open);
 	const restore = useRestoreBackup();
 	const restoring = restore.isPending;
 	const copies = backups.data;
+
+	// Not while it is open: the career's row changes, and its dialog with it.
+	// The answer may also come once closed.
+	const foundDamage =
+		!open && status !== "damaged" && health.data === "damaged";
+	useEffect(() => {
+		if (foundDamage) onDamage();
+	}, [foundDamage, onDamage]);
 
 	const body = (
 		<div className="mt-4 flex flex-col gap-2">
@@ -145,7 +176,7 @@ export function BackupsDialog({
 						<BackupRow
 							key={backup.copy}
 							backup={backup}
-							status={status}
+							health={health}
 							disabled={restoring}
 							restore={() => {
 								// The confirmation can be clicked again while it fades.

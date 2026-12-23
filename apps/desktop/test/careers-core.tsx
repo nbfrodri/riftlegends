@@ -1,7 +1,8 @@
 import { copyFileSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { CoreError } from "@rift-legends/contracts";
+import type { CoreError, StaffMember } from "@rift-legends/contracts";
+import { SIM_VERSION } from "@rift-legends/core";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
 import { vi } from "vitest";
 import { forgeAt } from "../../../packages/core/career/career.fixtures";
@@ -66,13 +67,21 @@ export function careersCore() {
 				league?: number;
 				/** Forge loses its series: its players are at 0. */
 				weak?: boolean;
+				/** The career copies a fictional league of four with this staff. */
+				staff?: StaffMember[];
 			}[]
 		) {
 			return labels.map(
-				({ name, ironman = false, team = "forge", league, weak }) => {
+				({ name, ironman = false, team = "forge", league, weak, staff }) => {
 					const core = host({
 						...(league && { league }),
 						...(weak && { fictional: forgeAt(0) }),
+						...(staff && {
+							fictional: () => {
+								const content = forgeAt()();
+								return { ...content, match: { ...content.match, staff } };
+							},
+						}),
 					});
 					const id = careerId(
 						client(core).send("career.create", {
@@ -152,6 +161,9 @@ export function careersCore() {
 		/** Makes the career one of a newer version of the game. */
 		tooNew: (id: string) =>
 			setMeta(id, `UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`),
+		/** Rules of a newer version under this build's schema (#1948). */
+		newerRules: (id: string) =>
+			setMeta(id, `UPDATE meta SET sim_version = ${SIM_VERSION + 1}`),
 		/** A file of the folder that is not a career. */
 		damaged: (id: string) => writeFileSync(file(id), "not a career"),
 		/** The disk fails to read the career, until the spy is restored. */
@@ -213,6 +225,9 @@ export function careersCore() {
 				),
 				backups: vi.fn((career: string) =>
 					library({ action: "backups", id: career }),
+				),
+				check: vi.fn((career: string) =>
+					library({ action: "check", id: career }),
 				),
 				restore: vi.fn((career: string, copy: string) =>
 					library({ action: "restore", id: career, copy }),

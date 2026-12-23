@@ -2,6 +2,7 @@ import {
 	type Catalog,
 	type CommandCatalog,
 	type CommandOf,
+	oddsQueries,
 	parseCommand,
 	parseQuery,
 	type QueryCatalog,
@@ -9,6 +10,7 @@ import {
 } from "@rift-legends/contracts";
 import { type Dispatcher, openSession, type Session } from "@rift-legends/core";
 import type { HostResult } from "./host";
+import type { SessionOdds } from "./odds";
 
 /** A module as the host sees it: its catalogs, run on its own sessions. */
 export interface HostModule {
@@ -18,6 +20,9 @@ export interface HostModule {
 	query(raw: unknown): HostResult;
 	send(raw: unknown): HostResult;
 }
+
+const isOdds = (raw: unknown) =>
+	raw && typeof raw === "object" && "kind" in raw && raw.kind === "odds.view";
 
 export const unknownSession = (sessionId: number): HostResult => ({
 	ok: false,
@@ -46,7 +51,11 @@ export interface SessionHandlers<E, CC extends Catalog, QC extends Catalog> {
  * Routes each message to its session in `sessions`, which the module may
  * also read and end on its own, as a career does when it closes (#948).
  */
-export const sessionModule = <E, CC extends Catalog, QC extends Catalog>(
+export const sessionModule = <
+	E extends { odds?: SessionOdds | undefined },
+	CC extends Catalog,
+	QC extends Catalog,
+>(
 	handlers: SessionHandlers<E, CC, QC>,
 	sessions = new Map<number, E>(),
 ): HostModule => ({
@@ -55,10 +64,18 @@ export const sessionModule = <E, CC extends Catalog, QC extends Catalog>(
 	},
 	end: (sessionId) => {
 		const open = sessions.get(sessionId);
+		open?.odds?.cancel();
 		if (open) handlers.end?.(open);
 		sessions.delete(sessionId);
 	},
 	query: (raw) => {
+		if (isOdds(raw)) {
+			const parsed = parseQuery(oddsQueries, raw);
+			if (!parsed.ok) return parsed;
+			const open = sessions.get(parsed.query.sessionId);
+			if (!open) return unknownSession(parsed.query.sessionId);
+			if (open.odds) return open.odds.query(parsed.query.params);
+		}
 		const parsed = parseQuery(handlers.catalogs.queries, raw);
 		if (!parsed.ok) return parsed;
 		const open = sessions.get(parsed.query.sessionId);
@@ -70,7 +87,9 @@ export const sessionModule = <E, CC extends Catalog, QC extends Catalog>(
 		if (!parsed.ok) return parsed;
 		const open = sessions.get(parsed.command.sessionId);
 		if (!open) return unknownSession(parsed.command.sessionId);
-		return handlers.send(open, parsed.command);
+		const result = handlers.send(open, parsed.command);
+		if (result.ok) open.odds?.cancel();
+		return result;
 	},
 });
 
@@ -78,14 +97,23 @@ export const sessionModule = <E, CC extends Catalog, QC extends Catalog>(
 export const hostModule = <S, CC extends Catalog, QC extends Catalog>(
 	dispatcher: Dispatcher<S, CC, QC>,
 	initialState: () => S,
+	odds?: (state: () => S) => SessionOdds,
 ): HostModule =>
-	sessionModule<{ session: Session<S> }, CC, QC>({
-		catalogs: dispatcher.catalogs,
-		open: (sessionId) => ({ session: openSession(sessionId, initialState()) }),
-		query: (open, query) => dispatcher.query(open.session, query),
-		send: (open, command) => {
-			const { session, response } = dispatcher.handle(open.session, command);
-			open.session = session;
-			return response;
+	sessionModule<{ session: Session<S>; odds: SessionOdds | undefined }, CC, QC>(
+		{
+			catalogs: dispatcher.catalogs,
+			open: (sessionId) => {
+				const open: { session: Session<S>; odds: SessionOdds | undefined } = {
+					session: openSession(sessionId, initialState()),
+					odds: odds?.(() => open.session.state),
+				};
+				return open;
+			},
+			query: (open, query) => dispatcher.query(open.session, query),
+			send: (open, command) => {
+				const { session, response } = dispatcher.handle(open.session, command);
+				open.session = session;
+				return response;
+			},
 		},
-	});
+	);

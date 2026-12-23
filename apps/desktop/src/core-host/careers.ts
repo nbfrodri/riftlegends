@@ -63,6 +63,13 @@ export const careersOperation =
 							readable(request.id, store),
 						),
 					};
+				case "check":
+					return {
+						ok: true,
+						health: library.check(request.id, (store) =>
+							readable(request.id, store),
+						),
+					};
 				case "remove":
 					await library.remove(request.id);
 					return { ok: true };

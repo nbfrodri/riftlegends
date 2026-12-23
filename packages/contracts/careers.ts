@@ -22,6 +22,8 @@ export const careersRequest = z.discriminatedUnion("action", [
 	z.strictObject({ action: z.literal("remove"), id: careerId }),
 	/** The copies of a career that it may restore (B4, B5). */
 	z.strictObject({ action: z.literal("backups"), id: careerId }),
+	/** What a restore would do with the current career: it reads it whole. */
+	z.strictObject({ action: z.literal("check"), id: careerId }),
 	/** Puts a copy in the career's place; the career becomes the safety copy. */
 	z.strictObject({
 		action: z.literal("restore"),
@@ -45,6 +47,13 @@ export const parseCareersRequest = (
 /** `upgrade`: an older schema that opening migrates (plan 13, #730). */
 export type CareerStatus =
 	"ok" | "upgrade" | "too-new" | "damaged" | "unreadable";
+
+/**
+ * How a restore finds the current career (#1948): `ok` is kept and the player
+ * can go back to it, `too-new` is kept but needs a newer app, and `damaged` is
+ * not kept.
+ */
+export type CareerHealth = Extract<CareerStatus, "ok" | "too-new" | "damaged">;
 
 /** What the career manager shows of a career; it lives in `meta` only (N2). */
 export interface CareerLabel {
@@ -96,5 +105,6 @@ export interface CareerBackup {
 export type CareersResult =
 	| { ok: true; careers: CareerEntry[] }
 	| { ok: true; backups: CareerBackup[] }
+	| { ok: true; health: CareerHealth }
 	| { ok: true }
 	| { ok: false; error: CoreError };

@@ -587,6 +587,166 @@ describe("restoring a copy (B4)", () => {
 	});
 });
 
+describe("how a restore finds the career (#1948)", () => {
+	it.each([
+		["a sound career", () => {}, "ok"],
+		[
+			"a career of an earlier schema",
+			(path: string) => asFrozen(path, { ironman: false }),
+			"ok",
+		],
+		[
+			"a career with a tab in its name",
+			(path: string) => {
+				const db = new DatabaseSync(path);
+				db.exec("UPDATE meta SET name = 'Mi' || char(9) || 'carrera'");
+				db.close();
+			},
+			"ok",
+		],
+		["a fact gap", withGap, "damaged"],
+		[
+			"a file that is not a career",
+			(path: string) => writeFileSync(path, "not a career any more"),
+			"damaged",
+		],
+	])("reads %s as the restore does", async (_case, change, health) => {
+		const { careers, id } = await withCopies();
+		change(file(id));
+		const before = bytes();
+		expect(careers.check(id)).toBe(health);
+		expect(bytes()).toEqual(before);
+		await careers.restore(id, "month-2026-02");
+		expect(existsSync(copyFile(id, "safety"))).toBe(health === "ok");
+	});
+
+	// Restoring the safety copy compares the whole file, which opening does
+	// not: a copy it would refuse is no way back.
+	const REFUSED_COPIES = [
+		[
+			"a malformed fact of long ago",
+			"UPDATE facts SET fact = '{' WHERE position = 0",
+		],
+		[
+			"a fact of long ago under another position",
+			"UPDATE facts SET fact = json_set(fact, '$.position', 7) WHERE position = 0",
+		],
+		["an index this build does not make", "CREATE INDEX extra ON facts (type)"],
+		[
+			"a version longer than a restore takes",
+			`UPDATE meta SET game_version = '${"1".repeat(65)}'`,
+		],
+	] as const;
+	const run = (path: string, sql: string) => {
+		const db = new DatabaseSync(path);
+		db.exec(sql);
+		db.close();
+	};
+	/** A career with a sound safety copy at the game date 1 March. */
+	const withSafety = async () => {
+		const found = await withCopies();
+		copyFileSync(
+			copyFile(found.id, "month-2026-03"),
+			copyFile(found.id, "safety"),
+		);
+		return found;
+	};
+
+	it.each(REFUSED_COPIES)(
+		"does not keep, nor list as damaged, a career that opens with %s",
+		async (_case, sql) => {
+			const { careers, id } = await withSafety();
+			run(file(id), sql);
+			expect(careers.check(id)).toBe("damaged");
+			expect(careers.list()[0]?.status).toBe("ok");
+			careers.open(id, (store) => store.load()).close();
+
+			await careers.restore(id, "month-2026-02");
+			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-01");
+			await careers.restore(id, "safety");
+			expect(gameDateOf(file(id))).toBe("2026-03-01");
+		},
+	);
+
+	it("does not keep a career of an earlier schema that only opens", async () => {
+		const { careers, id } = await withSafety();
+		asFrozen(file(id), { ironman: false });
+		run(file(id), "CREATE INDEX extra ON facts (type)");
+		expect(careers.check(id)).toBe("damaged");
+		expect(careers.list()[0]?.status).toBe("upgrade");
+		await careers.restore(id, "month-2026-02");
+		expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-01");
+	});
+
+	it.each(REFUSED_COPIES)(
+		"restores nothing over an ironman career that opens with %s (#1549)",
+		async (_case, sql) => {
+			const { careers, id } = await withCopies({ ironman: true });
+			run(file(id), sql);
+			const before = bytes();
+			expect(await codeOf(() => careers.check(id))).toBe("ironman");
+			expect(await codeOf(() => careers.restore(id, "month-2026-03"))).toBe(
+				"ironman",
+			);
+			expect(bytes()).toEqual(before);
+		},
+	);
+
+	it.each([
+		...REFUSED_COPIES,
+		["a fact gap", "DELETE FROM facts WHERE position = 0"] as const,
+	])(
+		"does not keep a career of newer rules with %s over a sound safety copy",
+		async (_case, sql) => {
+			const { careers, id } = await withSafety();
+			run(file(id), `UPDATE meta SET sim_version = ${SIM_VERSION + 1}; ${sql}`);
+			expect(careers.check(id)).toBe("damaged");
+			expect(careers.list()[0]?.status).toBe("ok");
+			await careers.restore(id, "month-2026-02");
+			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-01");
+		},
+	);
+
+	it("scans the career's file once", async () => {
+		const { careers, id } = await withCopies();
+		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+		try {
+			careers.check(id);
+			const scans = prepare.mock.calls.filter(([sql]) =>
+				sql.includes("quick_check"),
+			);
+			expect(scans).toHaveLength(1);
+		} finally {
+			prepare.mockRestore();
+		}
+	});
+
+	it.each([
+		["the current schema", () => {}],
+		["an earlier schema", (path: string) => asFrozen(path, { ironman: false })],
+	])(
+		"says the disk failed the read of a career of %s, not a save",
+		async (_case, change) => {
+			const { careers, id } = await withCopies();
+			change(file(id));
+			const fail = () => {
+				throw Object.assign(new Error("i/o"), { code: "EIO" });
+			};
+			expect(() => careers.check(id, fail)).toThrow(
+				expect.objectContaining({
+					code: "career-unreadable",
+					params: { reason: "disk-error" },
+				}),
+			);
+			expect(careers.list()[0]?.status).not.toBe("damaged");
+		},
+	);
+
+	it("knows no career without a file", async () => {
+		expect(await codeOf(() => library().check("c1"))).toBe("unknown-career");
+	});
+});
+
 describe("ironman (B5)", () => {
 	it("remembers a fact gap found on open but rechecks a repaired file", async () => {
 		const { careers, id } = await withCopies({ ironman: true });

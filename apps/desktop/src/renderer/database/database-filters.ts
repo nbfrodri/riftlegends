@@ -1,5 +1,11 @@
-import type { ContentDatabase, Role } from "@rift-legends/contracts";
-import { activeKeys, inRange, type Range } from "../filters";
+import type { ContentDatabase } from "@rift-legends/contracts";
+import {
+	activeKeys,
+	inRange,
+	playsRole,
+	type Range,
+	type RoleFilter,
+} from "../filters";
 
 // Filters of the database players (#443), in the style of the market (#385):
 // they all combine, and presets only set them.
@@ -26,9 +32,7 @@ export function databasePlayers(
 	});
 }
 
-export type DatabaseFilters = {
-	/** Empty means every role. */
-	roles: readonly Role[];
+export type DatabaseFilters = RoleFilter & {
 	rating: Range;
 	league: string | null;
 	team: string | null;
@@ -40,6 +44,7 @@ export type DatabaseFilterKey = keyof DatabaseFilters;
 
 export const EMPTY_DATABASE_FILTERS: DatabaseFilters = {
 	roles: [],
+	secondaryRoles: false,
 	rating: {},
 	league: null,
 	team: null,
@@ -60,7 +65,7 @@ export function filterDatabasePlayers(
 	const { league, team, nationality, status } = filters;
 	return players.filter(
 		(player) =>
-			(roles.size === 0 || roles.has(player.role)) &&
+			playsRole(player, roles, filters.secondaryRoles) &&
 			inRange(player.level, filters.rating) &&
 			(league === null || player.league === league) &&
 			(team === null || player.team === team) &&

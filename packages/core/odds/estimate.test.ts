@@ -20,6 +20,7 @@ import {
 	gameOdds,
 	MAX_ODDS_GAMES,
 	type Odds,
+	resumeGameOdds,
 	seriesOdds,
 } from "./estimate";
 import { ODDS_SAMPLES, oddsSeeds } from "./seeds";
@@ -225,8 +226,8 @@ describe("before the series", () => {
 		});
 		// The longest series is a Bo5, of five games at most (W4 plays some).
 		expect(MAX_ODDS_GAMES).toBe(5 * ODDS_SAMPLES);
-		// One standard error of a fair coin, the worst case, stays under half of
-		// the narrowest range, of 10 points.
+		// One standard error of a fair coin, the worst case, stays under the
+		// 5-point step of a range.
 		expect(0.25 / ODDS_SAMPLES).toBeLessThan(0.05 ** 2);
 	}, 60_000);
 });
@@ -240,6 +241,16 @@ describe("a game", () => {
 			series: [0, 0],
 			game,
 		});
+	});
+
+	test("U1: a stopped estimate goes on with the seeds it had left", () => {
+		const state = started(3);
+		const [, second, , fourth] = firstOdds(4, seriesOdds(state, ID));
+		if (!second) throw new Error("no odds");
+		expect(firstOdds(2, seriesOdds(state, ID, second))[1]).toEqual(fourth);
+		expect(firstOdds(2, resumeGameOdds(state, ID, second))[1]).toEqual(
+			firstOdds(4, gameOdds(state, ID, "beforeDraft"))[3],
+		);
 	});
 
 	test("W4: after its draft, plays the drafted game and nothing else", () => {
