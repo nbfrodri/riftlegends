@@ -9,6 +9,7 @@ import {
 	withEarlyFade,
 	withElderAfterSoul,
 	withInhibitorGold,
+	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
 	withPlayChances,
@@ -376,7 +377,9 @@ describe("the content copy with the chances of the plays of #1347", () => {
 	};
 
 	it("takes the plays of this build and keeps the rest, its own values included", () => {
-		expect(packagedMatchContent.rules.plays).toMatchObject(PLAYS);
+		// Frozen: a later build changed how often a won lane kills (v22).
+		const { soloKill: _, ...kept } = PLAYS;
+		expect(packagedMatchContent.rules.plays).toMatchObject(kept);
 		const custom = { ...V4_RULES, goldMaxPoints: 123 };
 		expect(rulesOf(withPlayChances(copy(custom)))).toEqual({
 			...custom,
@@ -505,21 +508,48 @@ describe("the content copy with the objectives of #893 and #1254", () => {
 	});
 });
 
-describe.each([17, 18, 19, 20])("a saved career of schema v%i", (version) => {
-	it("opens with the rules of this build in a copy the match accepts", () => {
-		const path = join(dir(), "career.sqlite");
-		writeFrozen(path, `schema-v${version}.sql`);
+// The v22 migration (plan 08, #540): a won lane kills as often as the pros', in
+// the rules of the content copy.
 
-		openCareer(path).close();
+describe("the content copy with the lane kills of #540", () => {
+	it("takes the chance of this build and keeps the rest, its own values included", () => {
+		expect(packagedMatchContent.rules.plays.soloKill).toBe(1570);
+		const before = { ...V4_RULES, plays: { roam: 1, soloKill: 1300 } };
+		expect(rulesOf(withLaneKills(copy(before)))).toEqual({
+			...before,
+			plays: { roam: 1, soloKill: 1570 },
+		});
+	});
 
-		const saved = new DatabaseSync(path);
-		const { json } = saved.prepare("SELECT json FROM content").get() as {
-			json: string;
-		};
-		saved.close();
-		expect(matchContent.safeParse(JSON.parse(json).match).success).toBe(true);
+	it("does the same twice (P2)", () => {
+		const once = withLaneKills(copy({ ...V4_RULES, plays: { roam: 1 } }));
+		expect(withLaneKills(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withLaneKills(json)).toBe(json);
 	});
 });
+
+describe.each([17, 18, 19, 20, 21])(
+	"a saved career of schema v%i",
+	(version) => {
+		it("opens with the rules of this build in a copy the match accepts", () => {
+			const path = join(dir(), "career.sqlite");
+			writeFrozen(path, `schema-v${version}.sql`);
+
+			openCareer(path).close();
+
+			const saved = new DatabaseSync(path);
+			const { json } = saved.prepare("SELECT json FROM content").get() as {
+				json: string;
+			};
+			saved.close();
+			expect(matchContent.safeParse(JSON.parse(json).match).success).toBe(true);
+		});
+	},
+);
 
 describe.each([
 	["schema-v4.sql", "v4"],
@@ -529,6 +559,7 @@ describe.each([
 	["schema-v18.sql", "v18"],
 	["schema-v19.sql", "v19"],
 	["schema-v20.sql", "v20"],
+	["schema-v21.sql", "v21"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

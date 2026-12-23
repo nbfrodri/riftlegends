@@ -1,5 +1,5 @@
 import type { RealTimelines } from "@rift-legends/contracts/real-timelines";
-import { spread } from "./timeline-stats.ts";
+import { bp, spread } from "./timeline-stats.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
 /** Aggregates of gold and structures; nothing of a single game is kept. */
@@ -33,6 +33,22 @@ function goldSpreads(
 		winner: quantiles(pick("winner")),
 		loser: quantiles(pick("loser")),
 	};
+}
+
+/** Gold behind and minute of K4's comebacks. */
+const comebackGold = 3000;
+const comebackMinute = 20;
+
+/** K4: games with the teams 3,000 or more of total gold apart at 20:00, and how many the one behind wins. */
+function comebacksOf(games: readonly GameDigest[]): Pace["comebacks"] {
+	const behind = games.flatMap(({ winner, gold5 }) => {
+		const [blue, red] = gold5[comebackMinute / spanMinutes - 1] ?? [0, 0];
+		return Math.abs(blue - red) >= comebackGold
+			? [{ winner, trailing: blue < red ? 100 : 200 }]
+			: [];
+	});
+	const won = behind.filter((g) => g.winner === g.trailing).length;
+	return { games: behind.length, won, wonBp: bp(won, behind.length) };
 }
 
 /**
@@ -109,5 +125,6 @@ export function paceAggregate(games: readonly GameDigest[]): Pace {
 		firstTower: spread(firstTower),
 		firstInhibitor: spread(firstInhibitor),
 		winnerInhibitorToEnd: spread(winnerToEnd),
+		comebacks: comebacksOf(games),
 	};
 }

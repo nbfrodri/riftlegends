@@ -160,7 +160,11 @@ describe("sample", () => {
 				ROLES.reduce((sum, role) => sum + team.line[role].deaths, 0);
 			expect(deaths(blue)).toBe(red.kills);
 			expect(deaths(red)).toBe(blue.kills);
-			expect(game.goldAt20.blue + game.goldAt20.red).toBeGreaterThan(0);
+			// Total gold, as the pros' frame at 20:00: income and all, not only
+			// what the events pay (K4).
+			const { minute, ...total } = game.pace.gold[3] ?? { minute: 0 };
+			expect(minute).toBe(20);
+			expect(game.goldAt20).toEqual(total);
 			expect(game.finalGold.blue + game.finalGold.red).toBeGreaterThanOrEqual(
 				game.goldAt20.blue + game.goldAt20.red,
 			);

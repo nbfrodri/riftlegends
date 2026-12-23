@@ -1,4 +1,4 @@
-import { type MatchEvent, ROLES } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { expect, test } from "vitest";
 import { int } from "../rng/helpers";
@@ -9,6 +9,7 @@ import { lazy } from "../test/lazy";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { edge } from "./contests/edge";
 import { kill } from "./contests/lane";
+import { respawnTime } from "./death-timer";
 import { paidByRole } from "./economy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
@@ -131,30 +132,129 @@ test("shutdown gold grows with a surviving spree and resets on death", () => {
 	);
 });
 
-test("an ace requires five distinct dead opponents in the same exchange and marks the last casualty by second", () => {
+/** Red's `victims` fall to blue's top, one each second from the first. */
+const falls = (victims: readonly Role[], assists: readonly Role[] = []) =>
+	victims.map((victim, i) => ({
+		...kill(base(), "blue", "top", victim, assists),
+		fightSecond: i,
+	}));
+
+test("an ace is the kill that leaves the five opponents down, whatever order they fell in", () => {
 	fc.assert(
 		fc.property(
 			fc.shuffledSubarray([...ROLES], { minLength: 1 }),
-			fc.boolean(),
-			(victims, returns) => {
-				const deaths = victims.map((victim, i) => ({
-					...kill(base(), "blue", "top", victim, []),
-					fightSecond: 2 * i,
-				}));
-				const opening = victims[0];
-				if (returns && opening && victims.length > 1)
-					deaths.splice(1, 0, {
-						...kill(base(), "red", opening, "mid", []),
-						fightSecond: 1,
-					});
+			(victims) => {
 				const [{ kills } = { kills: [] }] = playMinute(base(), [
-					contest(event(deaths.reverse())),
+					contest(event(falls(victims).reverse())),
 				]).events;
 				const aces = kills.filter((casualty) => "ace" in casualty);
-				expect(aces).toHaveLength(victims.length === 5 && !returns ? 1 : 0);
-				if (aces.length) expect(aces[0]?.fightSecond).toBe(8);
+				expect(aces).toHaveLength(victims.length === 5 ? 1 : 0);
+				if (aces.length) expect(aces[0]?.fightSecond).toBe(4);
 			},
 		),
+	);
+});
+
+test("an opponent who assists after dying is still down for the ace (#540)", () => {
+	const deaths: Kill[] = falls(ROLES);
+	// Red's top, the first to fall, assists the kill of blue's mid.
+	deaths.splice(2, 0, {
+		...kill(base(), "red", "bot", "mid", ["top"]),
+		fightSecond: 2,
+	});
+	const [fight] = playMinute(base(), [contest(event(deaths))]).events;
+	expect(fight?.kills.map((casualty) => "ace" in casualty)).toEqual([
+		false,
+		false,
+		false,
+		false,
+		false,
+		true,
+	]);
+	expect(fight?.causes).toContainEqual({ key: "ace", points: 0 });
+});
+
+test("a kill outside the fight completes the ace while the others are still down (#540)", () => {
+	const [early, late] = resolvesFirst([100, 101]);
+	const respawn = respawnTime(fictionalMatchContent.rules.deathTimer, 1, 0);
+	fc.assert(
+		fc.property(
+			fc.subarray([...ROLES], { minLength: 1, maxLength: 4 }),
+			fc.integer({ min: 1, max: 2 * respawn }),
+			(first, second) => {
+				const rest = ROLES.filter((role) => !first.includes(role));
+				const together = (victims: readonly Role[]) =>
+					victims.map((victim) => kill(base(), "blue", "top", victim, []));
+				const [, last] = playMinute(base(), [
+					contest(event(together(first)), early),
+					contest(
+						event(together(rest), { kind: "kill", zone: "lane-mid", second }),
+						late,
+					),
+				]).events;
+				const aces = last?.kills.filter((casualty) => "ace" in casualty);
+				expect(aces).toHaveLength(second < respawn ? 1 : 0);
+			},
+		),
+	);
+});
+
+/** The minute's aces: when each fell, and the events that tell one. */
+const acesOf = (events: readonly MatchEvent[]) => ({
+	seconds: events.flatMap((e) =>
+		e.kills
+			.filter((casualty) => "ace" in casualty)
+			.map((casualty) => e.second + (casualty.fightSecond ?? 0)),
+	),
+	told: events
+		.filter((e) => e.causes.some(({ key }) => key === "ace"))
+		.map((e) => e.second),
+});
+/** Red's `victims` fall one by one at `seconds`, in a fight that starts with the first. */
+const fightOf = (victims: readonly Role[], seconds: readonly number[]) => {
+	const start = seconds[0] ?? 0;
+	return event(
+		falls(victims).map((casualty, i) => ({
+			...casualty,
+			fightSecond: (seconds[i] ?? 0) - start,
+		})),
+		{ second: start },
+	);
+};
+
+test("the deaths of a gank and its trades make one ace between them (#540)", () => {
+	const gank = fightOf(["top", "jungle", "mid"], [10, 11, 12]);
+	const trade = fightOf(["bot", "support"], [14, 15]);
+	const { events } = playMinute(base(), [
+		{ id: 100, due: () => true, resolve: () => [gank, trade] },
+	]);
+	expect(acesOf(events)).toEqual({ seconds: [15], told: [14] });
+});
+
+test("a death told later but earlier in the game completes the ace of a fight (#540)", () => {
+	const [early, late] = resolvesFirst([100, 101]);
+	const fight = fightOf(["top", "jungle", "mid", "bot"], [10, 11, 12, 19]);
+	const { events } = playMinute(base(), [
+		contest(fight, early),
+		contest(fightOf(["support"], [16]), late),
+	]);
+	expect(acesOf(events)).toEqual({ seconds: [19], told: [10] });
+});
+
+test("each player's kills of the game add up, his deaths included, and an execution gives none (#540)", () => {
+	const executed = { ...blueKill(), killer: "a-turret" };
+	const { state } = playMinute(base(), [
+		contest(event([blueKill()]), 100),
+		contest(event([redKill()], { side: "red" }), 101),
+		contest(event([executed]), 102),
+	]);
+	const next = playMinute(state, [contest(event([blueKill()]))]).state;
+	const { blue, red } = base().context;
+	expect(next.plays.kills).toEqual(
+		new Map([
+			[blue.players.top, 2],
+			[red.players.top, 1],
+		]),
 	);
 });
 
@@ -209,8 +309,8 @@ test("a steal can only award a pit objective and its actual buff to the opposing
 			}
 		}),
 		// Stolen barons are rare: a baron after a won fight has no steal, and
-		// since #1254 most come from one. Seeds 334 and 577 have theirs.
-		{ numRuns: 100, seed: 508, examples: [[334], [577]] },
+		// since #1254 most come from one. Seeds 117 and 334 have theirs.
+		{ numRuns: 100, seed: 508, examples: [[117], [334]] },
 	);
 	expect(stolen).toBeGreaterThan(0);
 	expect(barons).toBeGreaterThan(0);
