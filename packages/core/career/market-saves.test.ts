@@ -79,6 +79,15 @@ const step = fc.oneof(
 		}),
 	},
 	fc.record({
+		do: fc.constant("list" as const),
+		player: fc.constantFrom("forge-mid", "forge-sub", "shoal-sub"),
+		listed: fc.boolean(),
+	}),
+	fc.record({
+		do: fc.constant("release" as const),
+		player: fc.constantFrom("forge-mid", "forge-sub", "forge-top"),
+	}),
+	fc.record({
 		do: fc.constant("sack" as const),
 		staff: fc.constantFrom("kit", "bo", "cy"),
 	}),
@@ -142,6 +151,10 @@ function run(game: StaffGame, next: Step) {
 		}
 		case "request":
 			return game.attempt("market.answerRequest", payload);
+		case "list":
+			return game.attempt("market.setListed", payload);
+		case "release":
+			return game.attempt("contract.release", payload);
 		case "sack":
 			return game.attempt("staff.release", payload);
 		case "withdraw":
@@ -192,8 +205,11 @@ it.each(SEEDS)("opens again after every command (%i)", (seed) => {
 				known(facts);
 				for (const { by, answer } of answersIn(facts))
 					seen.add(`${by} ${answer}`);
-				for (const { type, answer } of facts)
-					if (/^player\./.test(type)) seen.add(`${type} ${answer ?? ""}`);
+				for (const { type, answer, player } of facts)
+					if (type === "market.listed") seen.add(type);
+					else if (type === "contract.released" && player)
+						seen.add("player released");
+					else if (/^player\./.test(type)) seen.add(`${type} ${answer ?? ""}`);
 				for (const { round, status } of careerOf(game).market.negotiations)
 					seen.add(`${round} ${status}`);
 				const { career } = reopened(game);
@@ -215,6 +231,8 @@ it("reaches the last round of every kind of negotiation", () => {
 			"player interested",
 			"player accept",
 			"club withdrawn",
+			"market.listed",
+			"player released",
 			"player.requested ",
 			"player.requestResolved accept",
 			"player.requestResolved reject",
