@@ -5,6 +5,7 @@ import {
 	withEarlyFade,
 	withElderAfterSoul,
 	withInhibitorGold,
+	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
 	withPlayChances,
@@ -155,6 +156,9 @@ UPDATE meta SET
 	// v21 (plan 35, #893 and #1254): the objective gold of patch 26.1 and how
 	// often the baron is taken in the rules of the content copy, always.
 	{ content: withObjectiveRules },
+	// v22 (plan 08, #540): how often a won lane kills in the rules of the content
+	// copy, always.
+	{ content: withLaneKills },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

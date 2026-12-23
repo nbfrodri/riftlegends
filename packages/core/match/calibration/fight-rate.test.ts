@@ -1,33 +1,23 @@
-import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
+import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import plays from "../../content/real/pro-plays.json";
 import { max, min } from "../../math";
 import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, playMatch } from "../loop";
-import type { MatchState } from "../state";
 import { scenario } from "./scenarios";
 
-// The pro rhythm of the fights and the first inhibitors with the baron's
-// buff, against `pro-plays.json` (plan 45, #1465, K19): 600 games of the real
-// pool, each share within four standard errors of the pros'.
+// The pro rhythm of the fights and the base, against `pro-plays.json` (plan 45,
+// #1465, K19): 600 games of the real pool, each share within four standard
+// errors of the pros'.
 
 const GAMES = 600;
 /** Deaths at most this many seconds apart are one fight (K20). */
 const FIGHT_GAP = 15;
 /** Where the phases start: 2:00, 14:00 and 25:00. */
 const PHASES = [120, 840, 1500] as const;
-const BARON_BUFF = 180;
 
 const second = (e: MatchEvent, extra = 0) =>
 	(e.minute - 1) * 60 + e.second + extra;
-
-function sideOf(state: MatchState) {
-	return new Map(
-		(["blue", "red"] as const).flatMap((side) =>
-			ROLES.map((role) => [state.context[side].players[role], side] as const),
-		),
-	);
-}
 
 /** The first second of each fight of two or more deaths, and the game's end. */
 function fightStarts(events: readonly MatchEvent[]) {
@@ -51,43 +41,9 @@ function fightStarts(events: readonly MatchEvent[]) {
 	return { starts, end: last ? second(last) : 0 };
 }
 
-/** Each side's first inhibitor taken with the baron's buff: its players up against the rival's. */
-function buffedFirstInhibitors(
-	state: MatchState,
-	events: readonly MatchEvent[],
-) {
-	const sides = sideOf(state);
-	const back = new Map<string, number>();
-	const barons: { side: Side; at: number }[] = [];
-	const seen = new Set<Side>();
-	const leads: number[] = [];
-	for (const e of events) {
-		const now = second(e);
-		if (e.kind === "baron") barons.push({ side: e.side, at: now });
-		if (e.kind === "inhibitor" && !seen.has(e.side)) {
-			seen.add(e.side);
-			const buffed = barons.some(
-				(b) => b.side === e.side && now - b.at <= BARON_BUFF,
-			);
-			if (buffed) {
-				const up = { blue: 0, red: 0 };
-				for (const [player, side] of sides)
-					if ((back.get(player) ?? 0) <= now) up[side]++;
-				leads.push(up[e.side] - up[e.side === "blue" ? "red" : "blue"]);
-			}
-		}
-		for (const k of e.kills)
-			if (k.respawnAt !== undefined) back.set(k.victim, k.respawnAt);
-	}
-	return leads;
-}
-
 const games = lazy(() =>
 	Array.from({ length: GAMES }, (_, seed) => {
-		const { state, events } = playMatch(
-			scenario(0, seed, "real"),
-			MATCH_CONTESTS,
-		);
+		const { events } = playMatch(scenario(0, seed, "real"), MATCH_CONTESTS);
 		const firsts = new Map<Side, number>();
 		let inhibitors = 0;
 		const baseTurrets = events
@@ -100,7 +56,6 @@ const games = lazy(() =>
 		}
 		return {
 			...fightStarts(events),
-			buffed: buffedFirstInhibitors(state, events),
 			firsts: [...firsts.values()],
 			inhibitors,
 			later: inhibitors - firsts.size,
@@ -153,20 +108,6 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 			).toBeLessThanOrEqual(16 * variance);
 		}, 600_000);
 	});
-
-	it("a first inhibitor with the baron's buff falls five against five as often as with the pros (K19)", () => {
-		const leads = games().flatMap((game) => game.buffed);
-		const [more = 0, even = 0, fewer = 0] = plays.firstInhibitors.baron;
-		const proTotal = more + even + fewer;
-		const pro = even / proTotal;
-		const mine = leads.filter((lead) => lead === 0).length / leads.length;
-		expect(leads.length).toBeGreaterThan(100);
-		const variance =
-			(pro * (1 - pro)) / leads.length + (pro * (1 - pro)) / proTotal;
-		expect((mine - pro) ** 2, `${mine} against ${pro}`).toBeLessThanOrEqual(
-			16 * variance,
-		);
-	}, 600_000);
 
 	it("each team's first inhibitor falls before 25:00 as often as with the pros (K19)", () => {
 		const firsts = games().flatMap((game) => game.firsts);

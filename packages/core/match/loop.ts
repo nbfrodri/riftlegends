@@ -4,6 +4,7 @@ import { int } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
+import { markAces } from "./aces";
 import {
 	type Contest,
 	type ContestEvent,
@@ -199,7 +200,8 @@ export function playMinute(
 	};
 	current = markConversion(current);
 	// Stable: events of the same second keep the order they resolved in.
-	return { state: current, events: events.sort((a, b) => a.second - b.second) };
+	events.sort((a, b) => a.second - b.second);
+	return { state: current, events: markAces(state, events) };
 }
 
 /** `current` without the passive income each side earned from `before`. */

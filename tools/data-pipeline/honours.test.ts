@@ -1,4 +1,4 @@
-import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -223,7 +223,14 @@ afterEach(async () => rm(dir, { recursive: true, force: true }));
 test("F3: two runs without network give the same bytes, with the club's page", async () => {
 	for (const { id } of leagues) {
 		const file = `${id.toLowerCase()}.json`;
-		await copyFile(join(real, file), join(dir, file));
+		const snapshot = JSON.parse(await readFile(join(real, file), "utf8"));
+		// The history reads the season and the ids of a snapshot, not its games,
+		// which are nearly all of its bytes: one, the least the schema admits.
+		const { previousGames: _, games, ...rest } = snapshot;
+		await writeFile(
+			join(dir, file),
+			JSON.stringify({ ...rest, games: games.slice(0, 1) }),
+		);
 	}
 	const rows: Record<string, CargoRow[]> = {
 		"ScoreboardPlayers=SP,Tournaments=T": [{ Link: "Faker", Games: "88" }],

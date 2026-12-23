@@ -23,6 +23,11 @@ import { createMatch, type MatchState } from "./state";
 const SCALE = 10_000;
 const AT = gameSecond(17, 30);
 const base = createMatch(matchSetup({ seed: 7 }));
+/** The game of `state` with another seed, which is all a side's choice to go for a tower reads of it. */
+const seeded = (state: MatchState, seed: number): MatchState => ({
+	...state,
+	context: { ...state.context, seed },
+});
 const [push] = STRUCTURE_CONTESTS as [(typeof STRUCTURE_CONTESTS)[number]];
 /** Second of the game each objective is up: never, so a window goes for structures. */
 const NEVER = {
@@ -110,7 +115,7 @@ describe("#1478 · inner towers on the pros' timing", () => {
 		let goes = 0;
 		const runs = 2000;
 		for (let seed = 1; seed <= runs; seed++) {
-			const state = { ...createMatch(matchSetup({ seed })), minute: 17 };
+			const state = { ...seeded(base, seed), minute: 17 };
 			const first = reach(state, "blue", gameSecond(17, 5));
 			expect(reach(state, "blue", gameSecond(17, 50)).inner).toBe(first.inner);
 			if (first.inner) goes++;

@@ -190,6 +190,11 @@ export const realProPlaysSchema = z.strictObject({
 		}),
 	}),
 	/**
+	 * The kills of a laner by the rival laners of his lane alone, from 2:00 to
+	 * 14:00, in top, mid and bot (#540).
+	 */
+	laneKills: z.tuple([count, count, count]),
+	/**
 	 * The invades of plan 45, E5: lone kills (the only death of their moment)
 	 * in the victim's own jungle from 2:00 to 14:00, by the minute of the game
 	 * they fall in (2:00 to 2:59 first), with their victims and killers by

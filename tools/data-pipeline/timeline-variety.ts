@@ -30,7 +30,7 @@ const sideOf = (team: Team) => (team === 100 ? "blue" : "red");
 const early = ([second]: Kill) => second < laningEnd;
 
 /** How many per game, from one count per game. */
-function perGame(counts: number[]): Variety["ganks"] {
+export function perGame(counts: number[]): Variety["ganks"] {
 	const sorted = [...counts].sort((a, b) => a - b);
 	const total = counts.reduce((sum, value) => sum + value, 0);
 	return {
