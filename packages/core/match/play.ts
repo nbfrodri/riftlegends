@@ -8,10 +8,10 @@ import type { Emitted } from "../server/dispatcher";
 import { levelIn } from "./experience";
 import { decisive } from "./explain";
 import { itemsIn } from "./items";
-import { MATCH_CONTESTS, matchDuration, playMatch } from "./loop";
+import { MATCH_CONTESTS, matchDuration, playEvents, playMatch } from "./loop";
 import { multikillsOf } from "./multikills";
 import { type Contest, summarize } from "./profile";
-import { createMatch, type MatchSetup, type MatchState } from "./state";
+import type { MatchSetup, MatchState } from "./state";
 import { playerStats } from "./stats";
 
 const SIDES: readonly Side[] = ["blue", "red"];
@@ -50,15 +50,31 @@ const CONTEST_OF: Record<MatchEvent["kind"], Contest> = {
 /**
  * Plays a whole game and returns its facts, without positions: the
  * `match.started` summary, one `match.event` per event and `match.ended`.
- * `decisive` points at events by their index within the game. A test can
+ * `decisive` points at events by their index within the game, and `snapshots`
+ * is its map minute by minute. A test can
  * play with other contests, to end the game when it needs to.
  */
 export function playGame(
 	setup: MatchSetup,
 	contests: Parameters<typeof playMatch>[1] = MATCH_CONTESTS,
 ) {
-	const { context } = createMatch(setup);
-	const { state, events, snapshots } = playMatch(setup, contests);
+	const { snapshots, ...played } = playMatch(setup, contests);
+	return { ...gameOf(setup, played), snapshots };
+}
+
+/**
+ * The same game without its map, for whoever only reads its facts: the AI's
+ * series, played again to be seen, and the win probability (#1751).
+ */
+export const playGameFacts = (setup: MatchSetup) =>
+	gameOf(setup, playEvents(setup, MATCH_CONTESTS));
+
+/** What a played game gives: its winner, its facts and its final state. */
+function gameOf(
+	setup: MatchSetup,
+	{ state, events }: ReturnType<typeof playEvents>,
+) {
+	const { context } = state;
 	const side = state.winner as Side;
 	const winner = context[side].team;
 	const duration = matchDuration(events.at(-1));
@@ -108,5 +124,5 @@ export function playGame(
 	];
 	/** Where the winner gained the most: what the loser's coach adapts to. */
 	const edge = top ? CONTEST_OF[top.kind] : null;
-	return { winner, edge, events, facts, snapshots, state };
+	return { winner, edge, events, facts, state };
 }
