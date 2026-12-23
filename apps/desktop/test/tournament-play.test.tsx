@@ -2,18 +2,20 @@ import { CONTRACT_VERSION, type SeriesSummary } from "@rift-legends/contracts";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
 import {
 	defaultDraftTimer,
 	draftTimer,
 } from "../src/renderer/settings/draft-timer";
 import { defaultMySeries, mySeries } from "../src/renderer/settings/my-series";
+import { quickOdds } from "./quick-odds";
 import { hostCore, renderWithCore } from "./season-core";
 
 // U10 (plan 31): a tournament is played from its hub; the user's series goes
 // through the draft flow, and the end shows the champion.
 
+beforeEach(quickOdds);
 afterEach(() => {
 	draftTimer.set(defaultDraftTimer);
 	mySeries.set(defaultMySeries);
@@ -98,6 +100,12 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		const mine = await within(advance()).findByRole("button", {
 			name: "Play my series",
 		});
+		expect(screen.getByText("Series win chance")).toBeTruthy();
+		expect(
+			await screen.findByText(/^(Favorite|Even|Underdog)$/, {
+				selector: "strong",
+			}),
+		).toBeTruthy();
 		expect(within(advance()).getByRole("img", { name: best })).toBeTruthy();
 		await waitFor(() => expect(mine.hasAttribute("disabled")).toBe(false));
 		await user.click(mine);
@@ -122,6 +130,12 @@ describe("U10: play a tournament", { timeout: 30_000 }, () => {
 		const mine = await within(advance()).findByRole("button", {
 			name: "Play my series",
 		});
+		expect(screen.getByText("Series win chance")).toBeTruthy();
+		expect(
+			await screen.findByText(/^(Favorite|Even|Underdog)$/, {
+				selector: "strong",
+			}),
+		).toBeTruthy();
 		const timer = within(advance()).getByRole("radiogroup", {
 			name: "Time per turn",
 		});
