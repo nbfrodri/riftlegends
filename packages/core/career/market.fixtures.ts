@@ -10,6 +10,8 @@ import { packagedDraftContent } from "../content";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
+import { inMarket } from "./market-commands";
+import { type ClubOffer, sendOffer } from "./negotiation";
 
 // Careers with someone to buy: every club of a league of four also has a
 // substitute top, so whoever sells one still fields five players (#1617).
@@ -134,4 +136,31 @@ export function answersIn(facts: readonly Fact[]) {
 			answer,
 			...(typeof ask === "number" && { ask }),
 		}));
+}
+
+/** Sends `offer` as an AI club would (#1619), and returns its facts. */
+export function offerBy(game: MarketGame, offer: ClubOffer): Fact[] {
+	const session = game.session();
+	const done = inMarket(sendOffer)(session.state, offer);
+	if (!done.ok) throw new Error(JSON.stringify(done.error));
+	const facts = done.facts.map((fact, i) => ({
+		...fact,
+		position: session.position + i,
+	}));
+	game.restore({
+		...session,
+		position: session.position + facts.length,
+		state: done.state,
+	});
+	return facts;
+}
+
+/** Plays the next day, with the user's series if there is one. */
+export function playDay(game: MarketGame): Fact[] {
+	const { day } = game.query("season.overview", {});
+	const facts = game.send("season.playDay", { day: day as number });
+	const pending = game.season()?.season?.pending;
+	if (pending)
+		facts.push(...game.send("season.simulateSeries", { series: pending }));
+	return facts;
 }
