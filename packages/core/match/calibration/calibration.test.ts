@@ -116,9 +116,7 @@ it("A4 · uses real teams, players and champions", () => {
 // K4 on the fictional content, in a lone game: total gold, as the pros' frame
 // at 20:00 (user, 22-12). 24 % of the games trail by 3,000 (seeds outside the
 // test), so 7,000 leave some 1,680, three standard errors over the 1,500 the
-// rate needs (user, 12-12). The simulation gives almost three times the
-// pros' comebacks in every content: the ceiling is expected to fail until
-// #1926 (user, 22-12).
+// rate needs (user, 12-12).
 describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lone game, 7,000 games)", () => {
 	const lone = lazy(() => comebacks(fictionalMatchContent, 7000));
 	const won = () => (lone().comebacks * 100) / lone().trailed;
@@ -130,7 +128,7 @@ describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lon
 		"K4 · the trailing team wins at most 15 %",
 		won,
 		{ max: COMEBACKS.max },
-		"misses",
+		"holds",
 	);
 });
 
@@ -280,10 +278,9 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// Expected failure until #1916 (user, 22-12): 0.71 pp on 12,000 pairs, and
-	// 0.81 before the effects of the dragons (#911). These 600 pairs passed by
-	// the luck of their seeds.
-	it.fails("K31 · his team wins at least 1 pp more (estimated)", () => {
+	// 4.4 pp on 12,000 pairs since the gold weighs by contest (#1926); 0.7
+	// before it (#1916).
+	it("K31 · his team wins at least 1 pp more (estimated)", () => {
 		const { gain } = probes();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 	}, 60_000);
@@ -401,10 +398,8 @@ describe.each(POOLS)(
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines of LCK, LEC,
 		// LCS, LCP and CBLOL. K23 still reads a sample of 317 games; K24 to K27, the
 		// 1,721 of `timelines.json`. Bands are the pro value ± sampling noise.
-		// What it still misses comes from a gold lead that snowballs less than in the
-		// pros, and stays `test.fails` until #1926: the losers' fed players are shut
-		// down too often in the real pool, the other pools have fewer games with an ace,
-		// and the control one, fewer long streaks.
+		// What it still misses, `test.fails`: the pools without real players have
+		// fewer games with an ace.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -523,7 +518,7 @@ describe.each(POOLS)(
 				"K25 · shutdowns per game at most 120 % of the pros'",
 				"shutdowns per game",
 				{ max: SHUTDOWNS.perGame.max },
-				pool === "real" ? "misses" : "holds",
+				"holds",
 			);
 			band(
 				"K25 · a shutdown in at least 93 % as many games as the pros'",
@@ -535,7 +530,7 @@ describe.each(POOLS)(
 				`K26 · at least ${ACES.perGame.min.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 				"aces per game",
 				{ min: ACES.perGame.min },
-				pool === "control" || pool === "packaged" ? "misses" : "holds",
+				"holds",
 			);
 			band(
 				`K26 · at most ${ACES.perGame.max.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
@@ -559,7 +554,7 @@ describe.each(POOLS)(
 				`K27 · a streak of 5 or more in at least ${percent(STREAKS.five.min)} of games (pro ${percent(STREAKS.five.pro)})`,
 				"games with a streak of 5+",
 				{ min: STREAKS.five.min },
-				pool === "control" ? "misses" : "holds",
+				"holds",
 			);
 			band(
 				`K27 · a streak of 5 or more in at most ${percent(STREAKS.five.max)} of games (pro ${percent(STREAKS.five.pro)})`,
@@ -571,7 +566,7 @@ describe.each(POOLS)(
 				`K27 · a streak of 7 or more in at least ${percent(STREAKS.seven.min)} of games (pro ${percent(STREAKS.seven.pro)})`,
 				"games with a streak of 7+",
 				{ min: STREAKS.seven.min },
-				pool === "control" ? "misses" : "holds",
+				"holds",
 			);
 			band(
 				`K27 · a streak of 7 or more in at most ${percent(STREAKS.seven.max)} of games (pro ${percent(STREAKS.seven.pro)})`,
@@ -1354,9 +1349,7 @@ describe.each(POOLS)(
 			});
 		}
 
-		// Total gold, as the pros' frame at 20:00 (80 of 791 games, 10.1 %): a
-		// lead is worth less than theirs, so every pool misses the ceiling until
-		// #1926 (user, 22-12).
+		// Total gold, as the pros' frame at 20:00 (80 of 791 games, 10.1 %).
 		describe("K4 · 3,000 gold behind at minute 20", () => {
 			const behind = even.filter(
 				(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
@@ -1375,7 +1368,7 @@ describe.each(POOLS)(
 				"K4 · a team wins at most 15 %",
 				comebacks,
 				{ max: COMEBACKS.max },
-				"misses",
+				"holds",
 			);
 		});
 
