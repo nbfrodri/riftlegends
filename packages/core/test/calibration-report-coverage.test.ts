@@ -60,6 +60,7 @@ const champions = { ...common, K47: 5 };
 const real = {
 	...champions,
 	K11: 2,
+	K19: 7,
 	K35: 10,
 	K39: 1,
 	K40: 1,
