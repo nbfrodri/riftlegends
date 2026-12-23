@@ -58,6 +58,7 @@ it("scales either team's edge symmetrically and explains the adjustment", () => 
 		...initial,
 		minute: 20,
 		blue: { ...initial.blue, paid: [600, 600, 600, 600, 600] },
+		red: { ...initial.red, paid: [500, 500, 500, 500, 500] },
 	};
 	const context = (risk: Risk) => ({
 		...state.context,

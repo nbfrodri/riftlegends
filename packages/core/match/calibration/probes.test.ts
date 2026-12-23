@@ -89,7 +89,9 @@ describe("skirmishingProbes (K33)", () => {
 	});
 
 	it("wins more ganks with a jungler who skirmishes better", () => {
-		expect(skirmishingProbes(PAIRS, 0, 100).gain).toBeGreaterThan(0);
+		// Three pairs play too few ganks for the seeds not to decide it: over 30,
+		// the junglers of 0 and 100 are some 15 pp apart.
+		expect(skirmishingProbes(30, 0, 100).gain).toBeGreaterThan(0);
 	});
 
 	it("counts the small fights of both games, whatever the order of the values", () => {
