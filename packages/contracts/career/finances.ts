@@ -109,6 +109,11 @@ export const careerFinances = z.strictObject({
 		}),
 	}),
 	wageCap: clubBudget.shape.wageCap,
+	/** What its contracts in force cost this season: finished ones do not count. */
+	wages: z.strictObject({
+		value: money,
+		parts: z.strictObject({ players: money, staff: money }),
+	}),
 	/** This season's request, which may have been made at an earlier club. */
 	request: budgetRequest.nullable(),
 	/** What asking for more would ask for; `null` when it cannot be done now. */

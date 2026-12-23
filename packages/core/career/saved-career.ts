@@ -7,9 +7,11 @@ import {
 	type CareerState,
 	seasonOf,
 } from "./career";
+import { signContracts } from "./contracts";
 import { restoreFinances } from "./finances";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
+import { NO_MARKET } from "./market-deals";
 import { restoreAiBoards } from "./restored-boards";
 import { withRosterMoves } from "./rosters";
 import {
@@ -71,6 +73,8 @@ export function saveCareer(
 		records,
 		staffPositions,
 		managers,
+		contracts,
+		market,
 		season,
 	} = careerOf(state);
 	const { state: kept, ...rows } = saveSeason(season, previous?.career?.season);
@@ -90,6 +94,8 @@ export function saveCareer(
 			records,
 			staffPositions,
 			managers,
+			contracts,
+			market,
 			season: new StateJson(kept),
 		}),
 		...rows,
@@ -140,7 +146,13 @@ export function readCareer(
 	financeFacts: readonly Emitted[] = [],
 ): CareerState {
 	const { content } = saved;
-	const { season: kept, managers: savedManagers, ...career } = saved.state;
+	const {
+		season: kept,
+		managers: savedManagers,
+		contracts,
+		market = NO_MARKET,
+		...career
+	} = saved.state;
 	const season = {
 		...seasonOf(career.set, content),
 		...readKeptSeason(kept, saved.records, content),
@@ -154,25 +166,33 @@ export function readCareer(
 		{ ...career, managers: withoutReplaced(managers, career) },
 		boardFacts,
 	);
+	const read = withRosterMoves(
+		{
+			...career,
+			content,
+			// One sacked before the wait existed still had its user's series.
+			season: career.sacked ? withoutUser(season) : season,
+			contracts: contracts ?? [],
+			market,
+			meta: patchZero(content.content.champions),
+			...restored,
+			...restoreWait(career.sacked, boardFacts),
+			finances: restoreFinances(
+				season.season,
+				content.previousSeason,
+				financeFacts,
+				boardFacts,
+			),
+		},
+		moves,
+	);
+	const running = read.season.season;
+	// Saved before the contracts: everyone signs in the club they are in now.
+	const unsigned = contracts === undefined && running;
 	return {
 		setup,
-		career: withRosterMoves(
-			{
-				...career,
-				content,
-				// One sacked before the wait existed still had its user's series.
-				season: career.sacked ? withoutUser(season) : season,
-				meta: patchZero(content.content.champions),
-				...restored,
-				...restoreWait(career.sacked, boardFacts),
-				finances: restoreFinances(
-					season.season,
-					content.previousSeason,
-					financeFacts,
-					boardFacts,
-				),
-			},
-			moves,
-		),
+		career: unsigned
+			? { ...read, contracts: signContracts(running, career.set) }
+			: read,
 	};
 }

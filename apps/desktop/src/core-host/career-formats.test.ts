@@ -53,12 +53,19 @@ const rows = (id: string, sql: string) => {
 	}
 };
 
+const savedState = (id: string) =>
+	JSON.parse(rows(id, "SELECT state FROM state")[0].state);
+
 /** The AI managers of the career's saved state. */
 const savedManagers = (id: string): { team: string | null }[] =>
-	JSON.parse(rows(id, "SELECT state FROM state")[0].state).managers;
+	savedState(id).managers;
+
+/** The contracts of the career's saved state. */
+const savedContracts = (id: string): { player?: string; buyout?: number }[] =>
+	savedState(id).contracts;
 
 /** The players of the career's content copy. */
-const savedPlayers = (id: string): unknown =>
+const savedPlayers = (id: string): { id: string }[] =>
 	JSON.parse(rows(id, "SELECT json FROM content")[0].json).content.players;
 
 describe("the careers of every earlier format (#968)", () => {
@@ -96,6 +103,8 @@ describe("the careers of every earlier format (#968)", () => {
 		// No earlier build wrote budgets: they are worked out on open (#1612).
 		const finances = first.query("career.finances", {});
 		expect(finances).toMatchObject({ wageCap: { value: expect.any(Number) } });
+		const { wages } = finances as { wages: { value: number } };
+		expect(wages.value).toBeGreaterThan(0);
 
 		// What an earlier build wrote is not rewritten, only added to.
 		expect(
@@ -113,6 +122,13 @@ describe("the careers of every earlier format (#968)", () => {
 		expect(managers.length).toBeGreaterThan(0);
 		expect(managers.map(({ team }) => team)).not.toContain(forge.team);
 
+		// A contract for each of its players, with its buyout (#1613).
+		const contracts = savedContracts(id);
+		expect(contracts.map(({ player }) => player)).toEqual(
+			players.map((player) => player.id),
+		);
+		for (const { buyout } of contracts) expect(buyout).toBeGreaterThan(0);
+
 		// Reopened by another core, it is where the first one left it.
 		const again = client(host({ packaged: false }));
 		const reloaded = again.attempt("career.load", { id });
@@ -122,6 +138,7 @@ describe("the careers of every earlier format (#968)", () => {
 		play.step(again);
 		expect(again.position()).toBeGreaterThan(position);
 		expect(savedManagers(id)).toEqual(managers);
+		expect(savedContracts(id)).toEqual(contracts);
 		// v16 gains personalities in memory only, even after both saves (#1614).
 		if (name === "schema-v16.sql") expect(savedPlayers(id)).toEqual(players);
 	});

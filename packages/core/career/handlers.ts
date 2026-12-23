@@ -16,6 +16,7 @@ import {
 import { acceptOffer, declineOffer } from "./club-change";
 import { clubManager } from "./club-manager";
 import { askMore, financesView } from "./finances";
+import { answerOffer, offerPlayer, withdrawOffer } from "./market-commands";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
 import { updateOffers, withClosedSeason } from "./offer-flow";
@@ -198,6 +199,9 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.declineOffer": unlessEnded(declineOffer),
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
+			"market.offer": unlessEnded(withClub(offerPlayer)),
+			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
+			"market.answer": unlessEnded(withClub(answerOffer)),
 			"season.playDay": unlessEnded(
 				orWait(inSeason(commands["season.playDay"])),
 			),
