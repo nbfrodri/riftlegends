@@ -355,17 +355,20 @@ describe("a game", () => {
 
 		test("W4: plays the game with it, as `match.play` does", () => {
 			const state = drafted(loaded(), [null, "coach"]);
-			const game: [number, number] = [0, 0];
+			const wins: [number, number] = [0, 0];
 			const seeds = oddsSeeds({ series: ID, game: 1, moment: "afterDraft" });
-			for (const seed of seeds.slice(0, samples)) {
-				const played = run(reseeded(state, seed), "match.play", { strategy });
-				game[ok(played).state.wins[0] === 1 ? 0 : 1]++;
-			}
-			const odds = after(samples, gameOdds(state, ID, "afterDraft", strategy));
-			expect(odds.game).toEqual(game);
-			expect(odds.game).not.toEqual(
-				after(samples, gameOdds(state, ID, "afterDraft")).game,
-			);
+			const played = seeds.slice(0, samples).map((seed) => {
+				const game = run(reseeded(state, seed), "match.play", { strategy });
+				wins[ok(game).state.wins[0] === 1 ? 0 : 1]++;
+				return [...wins];
+			});
+			// Game by game: two strategies can add up to the same count.
+			const running = (picked?: TeamStrategy) =>
+				firstOdds(samples, gameOdds(state, ID, "afterDraft", picked)).map(
+					({ game }) => game,
+				);
+			expect(running(strategy)).toEqual(played);
+			expect(running()).not.toEqual(played);
 		}, 60_000);
 
 		test("rejects it in a series without a user", () => {

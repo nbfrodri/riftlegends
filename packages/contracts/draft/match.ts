@@ -513,7 +513,7 @@ const plays = z.strictObject({
 	}),
 });
 
-/** Points of a drake in each kind of contest, in fixed-point points. */
+/** Points of a cause in each kind of contest, in fixed-point points. */
 const byContest = z.strictObject({
 	lane: edgePoints,
 	jungle: edgePoints,
@@ -784,10 +784,10 @@ export const matchContent = z
 			fullBuildGold: z.int().min(1),
 			/** Share of the gold above the full build that still counts, per 10,000. */
 			goldOverflow: share,
-			/** Points of a full relative gold lead, in fixed-point points (G2). */
-			goldLeadPoints: points,
-			/** Cap of the gold cause, in fixed-point points. */
-			goldMaxPoints: z.int().min(0),
+			/** Points of a full relative gold lead (G2), by contest (#1926). */
+			goldLeadPoints: byContest,
+			/** Cap of the gold cause. */
+			goldMaxPoints: byContest,
 			/** Relative gold lead that converts an early game, per 10,000 (V2). */
 			earlyConvertLead: share,
 			/** Minute the conversion is settled and the fade starts. */
