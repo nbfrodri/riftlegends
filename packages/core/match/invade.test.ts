@@ -85,12 +85,15 @@ describe("early fights take the pros' jungle share (D1, user 13-12)", () => {
 			expect(["dragon-pit", "baron-pit"]).toContain(e.zone);
 	});
 
-	it("from 14:00, the four quadrants and the two pits stay equally likely", () => {
+	it("from 14:00, about 22 % of the fights are in a jungle quadrant and the rest at the pits (#1898)", () => {
 		const late = events("fight").filter((e) => at(e) >= 14 * 60);
-		expect(late.length).toBeGreaterThan(300);
+		// The pros' 22.3 % within three standard errors of some 600 fights.
+		expect(late.length).toBeGreaterThan(500);
 		const share = (late.filter(inJungle).length * 100) / late.length;
-		expect(share).toBeGreaterThan(58);
-		expect(share).toBeLessThan(75);
+		expect(share).toBeGreaterThan(17);
+		expect(share).toBeLessThan(28);
+		for (const e of late.filter((e) => !inJungle(e)))
+			expect(["dragon-pit", "baron-pit"]).toContain(e.zone);
 	});
 });
 

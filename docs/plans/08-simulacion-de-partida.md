@@ -783,11 +783,11 @@ Los arquetipos y requisitos de [detección](#detectar-identidades) activan el pl
 | K10, mediana por partida | Antes | Con planes | Banda |
 | --- | --- | --- | --- |
 | Asedios que inicia poke / engage | 5 / 5 | 5 / 4 | 2–5 y al menos 1 más |
-| Peleas 5v5 que inicia engage / poke | 2 / 2 | **2 / 1** | 3–7 y al menos 1 más |
+| Peleas 5v5 que inicia engage / poke | 2 / 2 | 2 / 1 | Al menos 1 más |
 | Torres laterales de split / front-to-back | 4 / 4 | 4 / 3 | 1–3 más |
 | Objetivos antes del 14:00 de tempo / escalado | 1 / 1 | 1 / 0 | 1–2 más |
 
-La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke, pero queda por debajo del mínimo de 3. Pasa igual en los bloques de semillas 10.000 y 20.000. La banda es una estimación: queda como fallo esperado hasta [#1898](https://github.com/nbfrodri/riftlegends/issues/1898) (decisión del usuario del 21-12). Las otras tres bandas pasan.
+La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke. La banda pedía también que iniciara entre 3 y 7, una estimación sin dato pro detrás. Desde [#1898](#muertes-y-farmeo-como-en-el-pro-1869-1577-1898-1916) se compara con el pro el total de los dos equipos (decisión del usuario del 23-12). Las otras tres bandas pasan.
 
 **Cómo se impone una jugada.** En cada minuto, recortar candidatos por fase, zona, torres en pie y disponibilidad o reaparición del objetivo. Con un plan activo, el gank se puede proponer en los minutos 4–14, una pelea frontal desde el 14 y una pelea de foso cuando el objetivo esté disponible. Cada propuesta identifica lado iniciador, disputa, zona y, si aplica, objetivo o víctima. La estrategia del coach (`tempo`, prioridad de objetivo y riesgo) ajusta los pesos del plan dentro de sus límites. Si compiten un asedio de poke y una entrada de engage por el mismo foso, la tabla de cruces y la situación deciden cuál tiene más peso para imponerse.
 
@@ -868,7 +868,7 @@ Ampliar `packages/core/match/calibration` sobre las **1.000 semillas** actuales 
 | K7 · Daño y oro | El oro de cada rol sale de su propio libro (suma de fuentes). Medias por rol dentro de 2 pp (daño) y 1,5 pp (oro). Extremos P10/P90 dentro de 4 y 2 pp. Comparar apoyo mago y de utilidad con semillas emparejadas e igual actuación de base. |
 | K8 · Nota (en verde en los cuatro pools desde #348) | En cada pool equilibrado, media por rol de 56 a 64 y distancia entre medias de hasta 5 puntos de nota. Mantener R3 como prueba controlada de mérito individual. |
 | K9 · Cruces de identidades | Desde el [plan 41](41-escala-de-composiciones.md#43-bandas-de-k9): 2.000 pares por fila (1.000 por lado favorecido); en cada par, la fila activa frente a la misma semilla y alineaciones con esa fila a cero en `edge`. Suelo de 0,5 pp en las filas que miden 1,5 pp o más y de 0 en el resto; techo del pro donde lo hay (front-to-back contra engage 1,7; contra dive con dos protectores 6,4) y 10 pp en las demás. Pick contra ciego y tempo contra escalado quedan fuera. K59 compara con los drafts pro |
-| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Engage inicia **3–7** peleas 5v5 (desde el 14:00 con los diez vivos, en jungla solo desde el 20:00) y al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
+| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Una partida con un draft de engage tiene de media entre **3,09 y 4,14** peleas 5v5 (dos o más muertes, desde el 14:00 con los diez vivos, en jungla solo desde el 20:00) contando a los dos equipos (pro 3,65, #1898), y engage inicia al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
 | K11 · Totales de partida | Mantener K1–K9 en sus muestras, incluida la mediana de bajas de K3 (**15–30**). En las muestras de 1.000 partidas por pool, añadir medianas de **8–15** torres (incluidas las del nexo) y **3–6** dragones (elder aparte). Las bandas nuevas son estimaciones para calibrar. |
 | K12 · Ventaja en disputa (#339) | 600 pares de disputas equilibradas por grupo, con 300 por lado, misma semilla y una definitiva relevante lista frente a la misma en recarga. La tasa de victorias sube **0–4 pp** en el plan equilibrado y **0–6 pp** en engage / wombo. En situaciones sin saturación, la ventaja calculada es positiva y mayor para su iniciación. Bandas estimadas. |
 | K13 · Ventana tras el uso (#339) | 600 pares de situaciones elegibles, con 300 por lado y mismo oro, fase y objetivo disponible. Con una definitiva rival recién gastada, el equipo evaluado inicia peleas o intentos de captura **3–15 pp** más a menudo que si esa definitiva sigue lista. Al recuperarse, el ajuste de ventana es cero. Banda estimada. Mantener K1–K11. |
@@ -1820,24 +1820,24 @@ Petición del usuario: «Todas las estadísticas» de cada mapa muestra el CS to
 
 ### Cómo se le explica al jugador
 
-El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación no cuenta unidades: lleva el oro que farmea cada uno y lo pasa a CS. Un minuto de farmeo de su rol vale el CS por minuto medio de los pros en ese rol. Quien muere pierde el farmeo de esos segundos y quien gana las disputas de su línea farmea más. En el cara a cara se ve el CS durante la partida; en «Todas las estadísticas», el CS final y el CS por minuto.
+El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación no cuenta unidades: lleva el oro que farmea cada uno y lo pasa a CS. Un minuto de farmeo de su rol vale el CS por minuto que hacen los pros en ese rol mientras están vivos (#1869). Quien muere pierde el farmeo de esos segundos y quien gana las disputas de su línea farmea más. En el cara a cara se ve el CS durante la partida; en «Todas las estadísticas», el CS final y el CS por minuto.
 
 ### Lista de tests
 
 | # | Comportamiento | Casos límite |
 | --- | --- | --- |
-| C1 | CS = oro de farmeo × CS pro por minuto del rol / farmeo del rol en un minuto, redondeado a par. | Cero sin farmeo o con un rol que no farmea; medio exacto (0,5 y 1,5). |
+| C1 | CS = oro de farmeo × CS pro por minuto vivo del rol / farmeo del rol en un minuto, redondeado a par. | Cero sin farmeo o con un rol que no farmea; medio exacto (0,5 y 1,5). |
 | C2 | Propiedad: más oro de farmeo nunca da menos CS. | Cualquier rol y farmeo por minuto. |
-| C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
+| C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol mientras está vivo, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
 | C4 | El resultado lee el CS de cada jugador del último snapshot (el segundo del nexo) y la tabla muestra CS y CS/min con una cifra decimal, en ES y EN. Sin CS, una raya. Cabe en 1280×720. | Partida de 26 min; jugador sin snapshot. |
-| C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
+| C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. Una partida de antes de `SIM_VERSION` 77 conserva el CS con el que se jugó (#1869). | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
 | K42 | CS por minuto de cada rol. La media está anclada a la pro por construcción (≤ 5 %: solo vigila que muertes y líneas no la desplacen). Lo que de verdad mide: P10–P90 dentro del rango pro; quien gana más disputas de su línea farmea más por minuto que su rival (top, mid, ADC y support), y quien muere menos que la mediana de su rol farmea más que quien muere más. | Cuatro pools, 1.000 partidas; más de 100 pares o jugadores por grupo. |
 
 ### Diseño
 
 **Oro de farmeo.** Por jugador: su parte del ingreso pasivo (`FARM_SHARE`) por los minutos jugados, menos lo que no farmea muerto (#528), más el farmeo de las disputas de su línea que gana (su oro de línea hasta 150: lo que pagó la disputa menos el de sus bajas, así que una línea que pagó menos farmea menos, con baja o sin ella; lo que la presión de línea paga por encima de 150 son placas, #907; en bot, 80 % ADC y 20 % apoyo). El oro de una baja (la baja, el extra en solitario o la bolsa de asistencia que nadie se lleva) no es farmeo. La economía paga entero el último minuto; el CS solo cuenta los segundos jugados. Lo lleva el mismo libro que el oro de cada jugador (`trackPlayerStats`).
 
-**De oro a CS (`creep-score.ts`).** `CS = oro de farmeo × CSM pro del rol / farmeo del rol en un minuto`, en enteros y redondeo a par. El CSM pro (centésimas) sale de Leaguepedia, 4.756 líneas por rol de seis ligas (`CS × 60 / lengthSeconds`):
+**De oro a CS (`creep-score.ts`).** `CS = oro de farmeo × CSM pro del rol / farmeo del rol en un minuto`, en enteros y redondeo a par. Desde #1869, ese CSM se divide por la parte de la partida que el pro está vivo ([por qué](#muertes-y-farmeo-como-en-el-pro-1869-1577-1898-1916)). El CSM pro (centésimas) sale de Leaguepedia, 4.756 líneas por rol de seis ligas (`CS × 60 / lengthSeconds`):
 
 | Rol | Top | Jungla | Mid | ADC | Apoyo |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -1854,7 +1854,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 
 ### Resultado (`SIM_VERSION` 38, 1.000 partidas por pool, tras la revisión del PR)
 
-K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,31, jungla 6,75, mid 8,77, ADC 9,61 y apoyo 1,07, a ≤ 4 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
+K42 en verde en los cuatro pools. **La media no prueba nada** (hasta #1869): un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,31, jungla 6,75, mid 8,77, ADC 9,61 y apoyo 1,07, a ≤ 4 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
 
 | Rol | Gana su línea / la pierde | Muere menos / más que la mediana |
 | --- | --- | --- |
@@ -2230,9 +2230,9 @@ En el informe cambian de lado cuatro medidas que ya estaban en su borde:
 
 **Rendimiento:** simular una partida del pool real cuesta entre un 0,6 y un 1,5 % más de CPU que en E22 (máximo 2 %).
 
-**K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Queda como fallo esperado hasta [#1916](https://github.com/nbfrodri/riftlegends/issues/1916) (usuario, 22-12); su máximo (5 pp) se sigue exigiendo.
+**K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Quedó como fallo esperado (usuario, 22-12) hasta E27: desde que el oro pesa según la disputa (#1926), cumple.
 
-*Desde E26 (#1927), las victorias se leen en 4.000 pares*, el mínimo y el máximo. Con 600, el test pasaba por suerte y no distinguía 0,7 de 1. El oro y la primera disputa siguen en los 600 primeros. Los límites no cambian.
+*Desde E26 (#1927), las victorias se leen en 4.000 pares*, el mínimo y el máximo. Con 600, el test pasaba por suerte y no distinguía 0,7 de 1. El oro sigue en los 600 primeros, y la primera disputa se lee en los 4.000 desde [#1916](#muertes-y-farmeo-como-en-el-pro-1869-1577-1898-1916). Los límites no cambian.
 
 | Pares (E26) | 600 | 4.000 | 12.000 |
 | --- | ---: | ---: | ---: |
@@ -2641,6 +2641,71 @@ La tercera baja no se ajusta y sirve de comprobación: 19,7 % frente a 18,8 en e
 **K73 del support melee baja 1 o 2 centésimas** y ya era un fallo esperado (#1869). Las persecuciones que matan a dos cuentan ahora como pelea. En ellas quedan dos o tres rivales, así que lo más probable es que el peso del melee reparta menos; no se ha medido aparte. La víctima se elige con la regla de las peleas y no se cambia por esta banda.
 
 **Tests que cambian de lado.** K26, partidas con ace, deja de ser fallo esperado en los tres pools sin jugadores reales, y el tope baja de 8 a 7. Ningún límite cambia. En las 730 filas de cada bloque solo cambian de lado las de K26, la de K63 y el bloque 4.000 de K73 del support melee. `calibration/chases.test.ts` compara con el pro, a cuatro errores típicos, cuántas persecuciones matan a dos o más en 4.000 partidas.
+
+### Muertes y farmeo como en el pro (#1869, #1577, #1898, #1916)
+
+Paso E29 de la cadena, `SIM_VERSION` 77, sin migración. Seis arreglos, cada uno en su causa. Todos los números salen de las 1.721 timelines, no de una banda.
+
+**Ganks (#1577).** La movilidad pesaba al elegir la línea, con la media de los dos laners, y en top y mid solo hay una víctima posible, así que casi no decidía quién moría. Ahora la línea sale al azar, se elige la víctima y el gank sigue o no según su peso de movilidad (`gankGoesOn`). La probabilidad de gank sube lo justo para que haya los mismos.
+
+**Support melee.** La razón pro, 1,38, es de la pelea entera. Un 11 % de las muertes de un support en peleas viene de ganks, roams, líneas y dives, donde el melee no muere más (0,98). El sorteo de la pelea apunta por eso a (1,381 − 0,11 × 0,98) / 0,89 = 1,43. El mismo peso cuenta ahora en las cazadas: en el pro, un support melee muere solo 1,61 veces lo que uno ranged (± 0,09). La cazada lleva la causa «el support melee del rival», como la pelea.
+
+**Fosos.** La ventaja del lado del mapa se ajustó con el pool de control, y en el pool real el oro y los drafts la diluyen. `PIT_SIDE` se vuelve a medir en el pool real: larvas 250, dragón 120 y heraldo 240 puntos (antes 180, 80 y 210).
+
+**CS.** El CS/min del pro ya incluye el tiempo que está muerto, y la simulación se lo quitaba otra vez. Un minuto de farmeo vale ahora el CS/min del pro entre la parte de la partida que está vivo:
+
+| Rol | Top | Jungla | Mid | ADC | Support |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Muerto, % de la partida (pro) | 5,89 | 5,69 | 5,31 | 4,57 | 4,18 |
+| CS por minuto vivo | 9,06 | 7,46 | 9,50 | 10,43 | 1,14 |
+
+Una serie guardada conserva el CS con el que se jugó: `recountCs` recibe la versión de la simulación de la serie y usa los valores de antes si es menor que 77. Sin migración.
+
+**Dónde se pelea desde el 14:00 (#1898).** Las seis zonas eran igual de probables, así que dos de cada tres peleas caían en la jungla. En el pro empieza allí el 22,3 % (1.881 de 8.429 peleas de dos o más muertes; `timelines.json`, `k10.zones`). El resto va a los fosos, con la regla de las peleas tempranas: el mapa no tiene río, y las de las líneas y las bases del pro van también ahí. El registro y el minimapa leen la zona de cada pelea, así que cambian con ella.
+
+- La pelea en la jungla antes del 20:00 es pequeña (Escaramuzas en vez de Peleas en equipo). Con menos peleas allí, las pequeñas bajan del 22,7 al 12,4 % (K33, mínimo 10).
+
+**K10 se compara con el pro.** El dato pro no dice quién empieza una pelea, así que se cuenta el total de los dos equipos (decisión del usuario del 23-12). La regla es la misma en los dos lados: momentos de dos o más muertes desde el 14:00 que empiezan con los diez vivos, sin los de la jungla antes del 20:00.
+
+- **Límites: 3,09 a 4,14.** Son la media de la liga con menos peleas (LCS, 3,38) y la de la liga con más (LCP, 3,88), cada una tres errores típicos más allá (0,10 y 0,09). Es lo que se separa una liga pro de otra. La media de todas es 3,65.
+- La regla usa solo las timelines, pero se escribió después de haber visto el total de la simulación en el diagnóstico (3,35 y 3,96 con otra cuenta).
+- Con el total de antes la banda ya se cumplía. El cambio de zonas pasa la media de 0,3 por debajo del pro a 0,2 por encima.
+
+| Peleas 5v5 por partida, los dos equipos (pro 3,65) | Antes | Ahora |
+| --- | ---: | ---: |
+| Con un draft de engage (600 partidas) | 3,34 | 3,89 |
+| Pool real (4.000 partidas) | 3,34 | 3,87 |
+
+**Tests que se cumplían por su muestra (#1916).**
+
+- **K31, primera disputa de mid igual.** Fallaba en 2 de 3.943 pares: un roam en curso ya había sacado al mid de su línea. La regla deja fuera esos pares, como los de un roam anterior, y se lee en 4.000 pares en vez de 600.
+- **K33, ganks de más.** Con 600 pares va de 2,2 a 5,2 pp según el grupo, con el mínimo en 2. Se lee en 2.400.
+- **Peleas pequeñas en `probes.test.ts`.** Con 3 pares, algunos grupos no tienen ninguna. Usa 10.
+
+**Antes y después** (pool real, 4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E28). En negrita, lo que está fuera:
+
+| Medida | Límite | Antes | Ahora |
+| --- | --- | --- | --- |
+| K73 muertes en ganks, laner móvil frente a inmóvil | 0,79 a 0,93 (pro 0,86) | **0,94**, 0,90 y **0,96** | 0,86, 0,91 y 0,86 |
+| K73 muertes en dives, lo mismo | 0,80 a 0,91 (pro 0,87) | 0,87, 0,89 y **0,94** | 0,85, 0,90 y 0,88 |
+| K73 otras muertes bajo su torre, lo mismo | 0,78 a 0,92 (pro 0,85) | 0,83, 0,88 y **0,93** | 0,86, 0,89 y 0,89 |
+| K73 muertes en pelea, support melee frente a ranged | 1,32 a 1,45 (pro 1,38) | **1,29**, **1,31** y 1,35 | 1,35, 1,36 y 1,37 |
+| K42 CS por minuto del jungla | 6,69 a 7,39 (pro 7,04) | **6,68**, **6,68** y **6,68** | 7,08, 7,08 y 7,08 |
+| K43 ventaja del azul en las larvas (pp) | 9,2 a 17,2 (pro 13,2) | 9,8, **9,0** y **8,8** | 12,6, 12,5 y 12,6 |
+| K43 en los dragones (pp) | −9,2 a −1,2 (pro −5,2) | −3,6, −3,0 y −3,7 | −5,5, −5,3 y −5,8 |
+| K43 en el heraldo (pp) | 8,5 a 16,5 (pro 12,5) | 10,9, 11,0 y 11,6 | 11,8, 12,3 y 13,2 |
+| K5 victorias del azul (%) | 50 a 54 | 52,0, 52,3 y 52,8 | 53,0, 52,6 y 53,3 |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (pro 36,1) | **30,8**, **30,5** y **30,7** | 31,4, **30,4** y 31,3 |
+| K35 barones por partida | 1,25 a 1,55 (pro 1,40) | **1,23**, **1,23** y **1,23** | **1,23**, **1,23** y **1,23** |
+| K19 primer inhibidor con barón y los mismos vivos (%) | 4 errores típicos (pro 34,0) | **45,2**, **45,6** y **45,9** | **44,9**, **44,2** y **46,8** |
+| K74 gana quien va 3.000 a 5.000 por delante en el 20 (%) | 78,0 a 88,9 (pro 83,5) | 86,8, 88,8 y 87,3 | 86,6, **89,3** y 88,6 |
+
+El resto de mínimos y máximos no cambia de lado en ningún pool. De 21 filas fuera entre 2.190 se pasa a 9.
+
+- **K74 sale en el bloque 4.000 por muestra.** En 16.000 partidas con otras semillas (12.000 a 27.999) da 88,0 ± 0,5 % (87,6 antes), dentro de la banda.
+- **K35, partidas con dos o más barones, no está arreglada.** Cumple en la muestra del test, así que deja de ser fallo esperado, pero en 16.000 partidas da 30,8 % (30,1 antes). Sigue en #1982.
+
+**Fallos esperados:** el tope baja de 7 a 2. Quedan los barones por partida (#1982) y el primer inhibidor con barón (#1951). Ningún límite cambia, salvo que K10 mide otra cosa.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

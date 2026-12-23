@@ -1296,8 +1296,10 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// Both miss, `test.fails` until #1982 (user, 23-12): a won fight turns
-				// into a baron less often than in the pros.
+				// A won fight turns into a baron less often than in the pros: the
+				// barons per game miss until #1982 (user, 23-12). The games with two
+				// or more hold on these 4,000 since #1869 (31.4 %, at least 31.1), but
+				// not on 16,000 (30.8): #1982 has them too.
 				bandTest(
 					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
@@ -1308,7 +1310,7 @@ describe.each(POOLS)(
 					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
 					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
 					{ max: 5 },
-					"misses",
+					"holds",
 				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
