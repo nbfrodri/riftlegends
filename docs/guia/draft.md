@@ -4,6 +4,14 @@ Planes: [06, reglas](../archive/plans/06-reglas-de-draft.md), [07, IA de draft](
 
 **En resumen:** cada equipo veta 5 campeones y elige 5, por turnos y en el orden profesional. Quién elige primero, el lado del mapa y el fearless cambian lo que conviene. La IA rival decide con puntos que puedes leer en «Lectura de la IA».
 
+## Probabilidad de victoria
+
+En la carrera, en Torneo y al configurar un draft rápido ves tus opciones de ganar la serie. El juego simula la serie muchas veces, sin conocer el resultado real, y tu analista te da un rango: «55–70 %». Cuanto mejor es, más estrecho es el rango. Sin analista solo verás «Favorito», «Igualado» o «No favorito».
+
+El color ayuda a leerlo: verde si eres favorito, blanco si está igualado y rojo si lo es el rival. Cuanto más intenso, mayor es la ventaja.
+
+Es una probabilidad: con un 55–70 % también se pierden series. En un Bo5 sale antes un rango provisional, con «Calculando», que se estrecha hasta el definitivo.
+
 ## Antes del draft: lado y orden
 
 Quien tiene prioridad elige **una** cosa: el lado del mapa (azul o rojo) o el orden de draft (primer o último pick). El rival elige la otra.
@@ -122,5 +130,7 @@ Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugie
 | Ritmo | Lento (farmear y esperar), Equilibrado, Rápido (forzar peleas pronto) |
 | Objetivos | Dragones, Equilibrado, Barón |
 | Riesgo | Seguro (menos vuelcos para los dos), Equilibrado, Arriesgado (más premio y más formas de perder) |
+
+Abajo ves tu probabilidad de ganar **este mapa** antes y después del draft, por ejemplo de 50–65 % a 60–75 %: «El draft te favorece». Si se mueve menos de 10 puntos, «El draft no cambia mucho». Al cambiar los roles o el plan se recalcula la segunda.
 
 Siguiente: [composiciones](composiciones.md) y [cómo se decide una partida](partida.md).

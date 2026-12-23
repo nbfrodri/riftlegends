@@ -23,6 +23,7 @@ import { SeriesScreen } from "../competition/series-screen";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
 import { DraftFlow } from "../draft/draft-screen";
 import { resetSeriesViews, SeasonSeriesProvider } from "../draft/session";
+import { WinProbability } from "../draft/win-probability";
 import { preloadSounds } from "../sound";
 import { ChampionScreen } from "./champion-screen";
 import { useMyTeamState } from "./my-team";
@@ -236,6 +237,12 @@ function TournamentHub({
 				/>
 			) : (
 				<p className="text-[14px] text-muted">{t("tournament.watching")}</p>
+			)}
+			{advance.pending && (
+				<WinProbability
+					sessionId={sessionId}
+					params={{ screen: "preview", series: advance.pending.series }}
+				/>
 			)}
 			{advance.run && (
 				<RunProgress run={advance.run} year={view.year} scope="tournament" />

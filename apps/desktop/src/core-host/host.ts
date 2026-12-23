@@ -24,6 +24,7 @@ import { careerLibrary } from "@rift-legends/persistence";
 import { type CareerOptions, careerModule } from "./career";
 import { careerFiles, careersOperation } from "./careers";
 import { type HostModule, hostModule, unknownSession } from "./module";
+import { sessionOdds } from "./odds";
 
 /** Larger messages are rejected before parsing (plan 04, P2). */
 export const MAX_MESSAGE_BYTES = 1024 * 1024;
@@ -111,6 +112,11 @@ const createHost = (
 ) => {
 	let nextSessionId: number | undefined;
 	const moduleOf = new Map<number, HostModule>();
+	const closeAll = () => {
+		for (const [id, module] of moduleOf) module.end(id);
+		moduleOf.clear();
+		close();
+	};
 	const isModule = (name: unknown): name is CoreModule =>
 		typeof name === "string" && Object.hasOwn(modules, name);
 
@@ -139,7 +145,7 @@ const createHost = (
 		}
 		// Messages run in order, so the commands sent before it are saved.
 		if (message.op === "close") {
-			close();
+			closeAll();
 			return { ok: true };
 		}
 		if (message.op !== "send" && message.op !== "query") return invalid("op");
@@ -237,7 +243,7 @@ const createHost = (
 			return reply;
 		},
 		/** Closes the files the sessions hold. */
-		close,
+		close: closeAll,
 	};
 };
 
@@ -286,20 +292,25 @@ export const createCoreHost = ({
 	const library = careers === undefined ? undefined : careerLibrary(careers);
 	// An import that a closed or killed core did not finish (#810).
 	library?.removeLeftovers();
-	const career = careerModule({ library, gameVersion, content });
+	const career = careerModule({ library, gameVersion, content, report });
+	const odds = (state: Parameters<typeof sessionOdds>[0]) =>
+		sessionOdds(state, report);
 	const files = careerFiles(library, career.readable);
 	const host = createHost(
 		{
-			quick: hostModule(draftDispatcher, draftState),
-			season: hostModule(seasonDispatcher, () =>
-				seasonStateWith(function* () {
-					yield {
-						content: packagedDraftContent,
-						match: packagedMatchContent,
-						version: CONTENT_VERSION,
-					};
-					yield loadRealExhibitionContent();
-				}, draftState()),
+			quick: hostModule(draftDispatcher, draftState, odds),
+			season: hostModule(
+				seasonDispatcher,
+				() =>
+					seasonStateWith(function* () {
+						yield {
+							content: packagedDraftContent,
+							match: packagedMatchContent,
+							version: CONTENT_VERSION,
+						};
+						yield loadRealExhibitionContent();
+					}, draftState()),
+				odds,
 			),
 			career,
 			debug: hostModule(debugDispatcher, () => initialDebugState),
