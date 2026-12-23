@@ -61,9 +61,9 @@ describe("schema v1", () => {
 		// the chances of the plays in them (#1347); v20, the drake effects in
 		// them (#911, #912); v21, the objective gold of patch 26.1 (#893) and
 		// how often the baron is taken (#1254); v22, how often a won lane kills
-		// (#540); v23, reserved (#1926); v24, the contracts in the state (#1613).
+		// (#540); v23, the contracts in the state (#1613).
 		// Older builds reject the new fields.
-		expect(SCHEMA_VERSION).toBe(24);
+		expect(SCHEMA_VERSION).toBe(23);
 		expect(loaded.meta).toEqual({
 			schemaVersion: SCHEMA_VERSION,
 			...meta,

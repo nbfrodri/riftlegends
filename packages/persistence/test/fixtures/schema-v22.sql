@@ -1,6 +1,7 @@
 -- A fictional career as schema v22 wrote it (#540): the career of
--- `schema-v21.sql` opened before the v23 migration. Frozen: it must open with
--- every later build, migrated to the build's schema.
+-- `schema-v21.sql` opened before the v23 migration. Its state has no contracts
+-- (plan 30, #1613). Frozen: it must open with every later build, migrated to
+-- the build's schema.
 PRAGMA foreign_keys=OFF;
 BEGIN TRANSACTION;
 CREATE TABLE meta (
