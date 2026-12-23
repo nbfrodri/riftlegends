@@ -44,6 +44,15 @@ test("#1980: different clubs stay apart, also with a similar name", () => {
 	expect(new Set(names.map(presentClub)).size).toBe(names.length);
 });
 
+test.each([
+	["Movistar Riders", "MAD Lions"],
+	["Six Karma", "Movistar R7"],
+	["Falkol", "Prodigy Esports"],
+	["Team Secret (Vietnamese Team)", "Team Whales"],
+])("#1980: %s and %s merged later, so they were two clubs", (one, other) => {
+	expect(presentClub(one)).not.toBe(presentClub(other));
+});
+
 test("#1980: the present name of a club is its own present name", async () => {
 	const { players } = parsePlayerCareers(
 		await readFile(

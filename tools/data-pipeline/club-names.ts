@@ -4,7 +4,8 @@
 
 /**
  * Former names, by the present one: Leaguepedia's `TeamRenames` and
- * `Teams.RenamedTo`, and the pages that redirect to the club's.
+ * `Teams.RenamedTo`, and the pages that redirect to the club's. When two clubs
+ * merged, only the one that kept its place: before that they were two clubs.
  */
 const formerNames: Readonly<Record<string, readonly string[]>> = {
 	"AOE Esports": ["AOE Gold"],
@@ -46,14 +47,8 @@ const formerNames: Readonly<Record<string, readonly string[]>> = {
 	],
 	"LDLC OL": ["Team-LDLC"],
 	"LNG Esports": ["Snake Esports"],
-	"LYON (2024 American Team)": ["Rainbow7", "Movistar R7", "Six Karma"],
-	Liberty: [
-		"Falkol",
-		"ProGaming Esports",
-		"Prodigy Esports",
-		"Vorax",
-		"Vorax Liberty",
-	],
+	"LYON (2024 American Team)": ["Rainbow7", "Movistar R7"],
+	Liberty: ["ProGaming Esports", "Prodigy Esports", "Vorax", "Vorax Liberty"],
 	LØS: ["Flamengo Esports", "Flamengo Los Grandes"],
 	"MVK Esports": [
 		"Dashing Buffalo",
@@ -61,7 +56,7 @@ const formerNames: Readonly<Record<string, readonly string[]>> = {
 		"Saigon Buffalo",
 		"Vikings Esports (2023 Vietnamese Team)",
 	],
-	"Movistar KOI": ["Splyce", "MAD Lions", "MAD Lions KOI", "Movistar Riders"],
+	"Movistar KOI": ["Splyce", "MAD Lions", "MAD Lions KOI"],
 	NRG: ["NRG Esports", "Counter Logic Gaming"],
 	"Natus Vincere": ["Rogue (European Team)", "KOI (Spanish Team)"],
 	"Ninjas in Pyjamas.CN": ["Victory Five"],
@@ -78,7 +73,7 @@ const formerNames: Readonly<Record<string, readonly string[]>> = {
 	"Spear Gaming": ["BeomSAMA Fan Club"],
 	T1: ["SK Telecom T1", "SK Telecom T1 2", "SK Telecom T1 K"],
 	"Team Imagine": ["Magnetic"],
-	"Team Secret Whales": ["Team Secret (Vietnamese Team)", "Team Whales"],
+	"Team Secret Whales": ["Team Whales"],
 	"ThunderTalk Gaming": ["SinoDragon Gaming", "Dominus Esports"],
 	"Top Esports": ["Topsports Gaming"],
 	"Ultra Prime": ["eStar (Chinese Team)"],

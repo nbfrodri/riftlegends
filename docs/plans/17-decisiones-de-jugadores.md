@@ -254,9 +254,9 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | Casero | 5 años compitiendo o más, todos en la región de su nacionalidad |
 | Sin señal | Equilibrado o Competidor, según su id |
 
-- **Reparto (385 jugadores, #1980):** Mercenario 154, Equilibrado 57, Leal 55, Competidor 53, Casero 38 y Ambicioso 28.
+- **Reparto (385 jugadores, #1980):** Mercenario 156, Equilibrado 57, Leal 53, Competidor 52, Casero 37 y Ambicioso 30.
 - **Clubes conocidos (#1980):** el 99,7 % de los años anteriores (2.128 de 2.135), de todas las ligas oficiales desde 2011; con #1615 era el 61 % y salían 29 mercenarios y 27 leales. Los otros 7 constan como desconocidos con su motivo: seis solo jugaron en equipos montados para un evento y uno figura sin equipo.
-- **Qué es un cambio de club:** la academia de un club es el mismo club, igual que un cambio de nombre. Cuentan también los clubes de ligas menores: solo con las ligas principales saldrían 78 mercenarios.
+- **Qué es un cambio de club:** la academia de un club es el mismo club, igual que un cambio de nombre. Cuentan también los clubes de ligas menores: solo con las ligas principales saldrían 79 mercenarios. Dos clubes que se fusionaron cuentan como dos hasta la fusión.
 - «Clubes cada vez mejores» se mide por las finales que jugó en ellos.
 - Las carreras ya creadas no cambian. Las segundas divisiones aún no llevan personalidad.
 - Umbrales y fuentes: [README del pipeline](../../tools/data-pipeline/README.md#jugadores-y-equipos).
