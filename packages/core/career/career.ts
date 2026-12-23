@@ -31,6 +31,7 @@ import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
 import { staffPromotions } from "./staff";
+import { type Tenures, tenuresOf } from "./staff-tenure";
 import { NOT_WAITING } from "./waiting";
 
 // The career module (plan 13, P1): one state and one position that compose the
@@ -115,6 +116,11 @@ export interface Career {
 	 * signed. Whoever has none is in no club.
 	 */
 	readonly contracts: readonly (PlayerContract | StaffContract)[];
+	/**
+	 * How long the staff has been where it is, and in which posts: the fold of
+	 * its facts, never written to the save (#1941).
+	 */
+	readonly tenures: Tenures;
 	/** The offers under way and what refusing one left behind (plan 17). */
 	readonly market: SavedMarket;
 	/**
@@ -195,6 +201,7 @@ export function createCareer(
 				finances: null,
 			})
 		: { finances: null, facts: [] };
+	const promotions = staffPromotions(content);
 	const versions = {
 		game: state.setup.gameVersion,
 		content: content.version,
@@ -224,6 +231,9 @@ export function createCareer(
 				staffPositions: {},
 				managers,
 				contracts: opened ? signContracts(opened, set) : [],
+				tenures: tenuresOf(
+					promotions.map((fact) => ({ year: payload.year, fact })),
+				),
 				market: NO_MARKET,
 				meta: patchZero(content.content.champions),
 				aiBoards: reviewAiBoards(opened, {
@@ -251,7 +261,7 @@ export function createCareer(
 			...created.facts,
 			...money.facts,
 			{ type: "career.objectivesSet", ...board },
-			...staffPromotions(content),
+			...promotions,
 		],
 	};
 }

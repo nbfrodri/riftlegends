@@ -34,7 +34,7 @@ const BASE_THRESHOLD = 0;
 /** What it adds once his club refused an offer he wanted (N4). */
 const UNSETTLED = 10;
 /** The career has no titles nor form of its players in its state. */
-const NO_TITLES = { league: 0, international: 0 };
+export const NO_TITLES = { league: 0, international: 0 };
 /** The own peak is hidden: a club that names its price must not reveal it. */
 const NEUTRAL_PEAK = 0;
 
@@ -96,16 +96,17 @@ export function valueIn(
 
 /** The region where he started the career, which is his home. */
 function homeOf({ career, season }: MarketState, id: string) {
-	const start = career.content.content.players.find(
-		(player) => player.id === id,
+	const { content, match } = career.content;
+	const start = [...content.players, ...(match.staff ?? [])].find(
+		(person) => person.id === id,
 	);
 	return start && season.graph.teams.get(start.team);
 }
 
 /** What `team` is like, whoever joins it. */
-function prospects(
+export function prospects(
 	state: MarketState,
-	player: MarketPlayer,
+	person: { readonly id: string; readonly team: string | null },
 	team: string,
 ): Prospects {
 	const { season } = state;
@@ -118,8 +119,8 @@ function prospects(
 		...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
 	];
 	const region = teams.get(team)?.region;
-	const home = homeOf(state, player.id)?.region;
-	const now = player.team === null ? undefined : teams.get(player.team)?.region;
+	const home = homeOf(state, person.id)?.region;
+	const now = person.team === null ? undefined : teams.get(person.team)?.region;
 	return {
 		team,
 		teamLevel: roundHalfEven(
@@ -208,6 +209,18 @@ export function situationOf(
 	};
 }
 
+/** The contracts in force of `team`, but for the one of `person`. */
+export const contractsWithout = (
+	{ career, season }: MarketState,
+	team: string,
+	person: string,
+) =>
+	clubContracts(career, team).filter(
+		(contract) =>
+			contract.untilSeason >= season.year &&
+			("player" in contract ? contract.player : contract.staff) !== person,
+	);
+
 /** What `buyer` offers him. Its payroll and roster leave him out. */
 export function offerFrom(
 	state: MarketState,
@@ -215,12 +228,8 @@ export function offerFrom(
 	buyer: string,
 	{ id, salary, years }: Pick<MarketTerms, "salary" | "years"> & { id: string },
 ): PlayerOffer {
-	const { season, career } = state;
-	const others = clubContracts(career, buyer).filter(
-		(contract) =>
-			contract.untilSeason >= season.year &&
-			!("player" in contract && contract.player === player.id),
-	);
+	const { season } = state;
+	const others = contractsWithout(state, buyer, player.id);
 	return {
 		...clubFor(state, player, buyer),
 		id,

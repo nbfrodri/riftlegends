@@ -1,0 +1,187 @@
+import type {
+	StaffContract,
+	StaffId,
+	StaffMember,
+	StaffPost,
+} from "@rift-legends/contracts";
+import { ageOn } from "@rift-legends/contracts/age";
+import { FICTIONAL_YEAR } from "../competition/exhibition";
+import { leagueFinances } from "../content/league-finances";
+import { wagesOf } from "../finance/limits";
+import {
+	decideStaffOffer,
+	type StaffSituation,
+} from "../market/staff-decision";
+import { staffMarketValue } from "../market/staff-value";
+import { withSigningBuyout } from "../market/transfer";
+import { max } from "../math/int";
+import { postOf } from "../staff/positions";
+import type { Career } from "./career";
+import type { StaffNegotiation } from "./market-deals";
+import {
+	contractsWithout,
+	leagueOf,
+	type MarketState,
+	NO_TITLES,
+	prospects,
+} from "./market-people";
+import { teamPositions } from "./staff";
+
+// What the staff's answers read of a career (plan 29, hiring; #1941), as
+// `market-people.ts` does for the players.
+
+/** A member of the staff in the season; whoever has no club can be hired. */
+export type StaffPerson = Omit<StaffMember, "team"> & {
+	readonly team: string | null;
+};
+
+export const staffIn = (
+	{ season: { content } }: MarketState,
+	id: StaffId,
+): StaffPerson | undefined =>
+	(content.roster?.staff ?? content.match.staff)?.find(
+		(member) => member.id === id,
+	);
+
+export const staffContractOf = ({ career }: MarketState, id: StaffId) =>
+	career.contracts.find(
+		(contract): contract is StaffContract =>
+			"staff" in contract && contract.staff === id,
+	);
+
+/** Whoever has a contract in force as a player only plays (#1804). */
+export const playsUnderContract = (
+	{ career, season }: MarketState,
+	id: StaffId,
+) =>
+	career.contracts.some(
+		(contract) =>
+			"player" in contract &&
+			String(contract.player) === id &&
+			contract.untilSeason >= season.year,
+	);
+
+/** Those of the squad of `team` who are also its staff leave both at once. */
+export const isInSquad = (
+	{ season: { content } }: MarketState,
+	id: StaffId,
+	team: string,
+) =>
+	(content.roster?.players ?? content.content.players).some(
+		(player) => String(player.id) === id && player.team === team,
+	);
+
+/** The post of a renewal: the one held or, without one, the one known for. */
+export function ownPost(career: Career, member: StaffPerson): StaffPost {
+	const held =
+		member.team === null
+			? undefined
+			: postOf(teamPositions(career, member.team), member.id);
+	if (held) return held;
+	const { knownRole } = member;
+	if (knownRole.role === "positionalCoach") return knownRole;
+	const { role } = knownRole;
+	return role === "analyst" ? { role, slot: 0 } : { role };
+}
+
+/** Whoever has no known birth date weighs long contracts as an adult does. */
+const UNKNOWN_AGE = 30;
+
+function situationOf(
+	state: MarketState,
+	member: StaffPerson,
+	{ from, window }: Pick<StaffNegotiation, "from" | "window">,
+): StaffSituation {
+	const { career, season } = state;
+	const { id, team, birthDate } = member;
+	const contract = staffContractOf(state, id);
+	const tenure = career.tenures.get(id);
+	const since = tenure?.since ?? career.content.season ?? FICTIONAL_YEAR;
+	return {
+		seed: season.seed,
+		season: season.year,
+		window,
+		member,
+		league: leagueOf(state, team ?? from),
+		titles: NO_TITLES,
+		age: (birthDate && ageOn(birthDate, `${season.year}-01-15`)) || UNKNOWN_AGE,
+		baseThreshold: 0,
+		current:
+			team === null || !contract
+				? null
+				: {
+						...prospects(state, member, team),
+						salary: contract.salary,
+						untilSeason: max(contract.untilSeason, season.year),
+						yearsAtClub: max(0, season.year - since),
+						post: postOf(teamPositions(career, team), id)?.role ?? null,
+						postsHeld: tenure?.posts ?? [],
+					},
+	};
+}
+
+/**
+ * Provisional: how far below their usual wage, in points of 5%, the best of
+ * clubs can hire them. Without it, a good enough one would pay nothing.
+ */
+const WAGE_CONCESSION = 5;
+
+/** What the person thinks of a legal offer, whatever its round. */
+export function weigh(
+	state: MarketState,
+	member: StaffPerson,
+	offer: StaffNegotiation,
+) {
+	const { from, post, salary, years } = offer;
+	const situation = situationOf(state, member, offer);
+	const terms = {
+		...prospects(state, member, from),
+		salary,
+		years,
+		post: post.role,
+		rules: leagueFinances(leagueOf(state, from)),
+		payroll: wagesOf(
+			contractsWithout(state, from, member.id),
+			state.season.year,
+		),
+	};
+	const first = decideStaffOffer(situation, terms);
+	if (first.answer === "league-rule") return first;
+	const rest = first.components
+		.filter(({ factor }) => factor !== "money")
+		.reduce((sum, { points }) => sum + points, 0);
+	return decideStaffOffer(
+		{ ...situation, baseThreshold: max(0, rest - WAGE_CONCESSION) },
+		terms,
+	);
+}
+
+/** The contract they would sign, with the clause of today's value (F4). */
+export function staffContractFor(
+	state: MarketState,
+	member: StaffPerson,
+	{
+		from,
+		post,
+		salary,
+		years,
+	}: Pick<StaffNegotiation, "from" | "post" | "salary" | "years">,
+) {
+	const { year } = state.season;
+	const { value } = staffMarketValue({
+		member,
+		position: post.role,
+		league: leagueOf(state, from),
+		titles: NO_TITLES,
+	});
+	return withSigningBuyout<StaffContract>(
+		{
+			staff: member.id,
+			salary,
+			untilSeason: year + years - 1,
+			estimated: [],
+		},
+		year,
+		value,
+	);
+}

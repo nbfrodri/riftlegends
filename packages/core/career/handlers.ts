@@ -20,6 +20,8 @@ import {
 	afterMarket,
 	answerOffer,
 	offerPlayer,
+	offerStaff,
+	releaseStaff,
 	withdrawOffer,
 } from "./market-commands";
 import { nextSeason } from "./next-season";
@@ -207,6 +209,8 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"market.offer": unlessEnded(withClub(offerPlayer)),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
 			"market.answer": unlessEnded(withClub(answerOffer)),
+			"staff.offer": unlessEnded(withClub(offerStaff)),
+			"staff.release": unlessEnded(withClub(releaseStaff)),
 			"season.playDay": unlessEnded(
 				orWait(afterMarket(inSeason(commands["season.playDay"]))),
 			),

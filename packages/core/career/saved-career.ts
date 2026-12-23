@@ -21,6 +21,7 @@ import {
 	type SeriesRow,
 	saveSeason,
 } from "./saved-season";
+import { type StaffFact, tenuresOf } from "./staff-tenure";
 import { readState, StateJson, writeFields, writeState } from "./state-json";
 import { restoreWait, withoutUser } from "./waiting";
 
@@ -132,7 +133,8 @@ const withoutReplaced = (
  * Reads a saved career with its own content, on the setup of this core. Its
  * state and records are the ones `checkSavedCareer` accepted (#966). The save
  * does not keep what its facts tell: the last two seasons' for the boards and
- * the wait (`boardFacts`), and this season's for the money (`financeFacts`).
+ * the wait (`boardFacts`), this season's for the money (`financeFacts`)
+ * and every one of the staff (`staffFacts`).
  */
 export function readCareer(
 	setup: CareerSetup,
@@ -140,6 +142,7 @@ export function readCareer(
 	boardFacts: readonly Emitted[] = [],
 	moves: readonly Move[] = [],
 	financeFacts: readonly Emitted[] = [],
+	staffFacts: readonly StaffFact[] = [],
 ): CareerState {
 	const { content } = saved;
 	const {
@@ -169,6 +172,7 @@ export function readCareer(
 			// One sacked before the wait existed still had its user's series.
 			season: career.sacked ? withoutUser(season) : season,
 			contracts: contracts ?? [],
+			tenures: tenuresOf(staffFacts),
 			market,
 			meta: patchZero(content.content.champions),
 			...restored,

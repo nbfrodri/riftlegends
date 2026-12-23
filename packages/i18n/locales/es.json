@@ -769,7 +769,7 @@
 	"errors.career-ended": "Esta carrera ha terminado y solo se puede consultar.",
 	"errors.no-change": "No hay nada que cambiar.",
 	"errors.window-closed": "El mercado está cerrado o hay una plantilla bloqueada por un torneo internacional.",
-	"errors.over-budget": "La oferta supera tu presupuesto de fichajes.",
+	"errors.over-budget": "Tu presupuesto de fichajes no llega.",
 	"errors.over-wage-cap": "La oferta supera tu tope de sueldos.",
 	"errors.league-rule": "La oferta incumple una regla de la liga.",
 	"errors.negotiation-over": "La negociación ha terminado hasta la próxima ventana.",
