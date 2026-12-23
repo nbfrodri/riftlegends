@@ -14,6 +14,7 @@ import { Button } from "@rift-legends/ui-kit/components/button";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
+import { type CareerShown, useCareerEntry } from "./career-entry";
 import { useCareerBackups, useCareerHealth, useRestoreBackup } from "./careers";
 import { Fact, formatGameDate, formatMoment } from "./fact";
 
@@ -21,7 +22,8 @@ import { Fact, formatGameDate, formatMoment } from "./fact";
 // with its game date and when it was saved. «Restaurar» asks first and says
 // whether it can be undone, once the host has read the career (#1948); the
 // career then goes back to the copy. While it is restored nothing else in the
-// dialog acts and it stays open (#1830).
+// dialog acts (#1830), and the loading screen takes its place (#1978): a
+// refusal brings it back to say why.
 
 /** What each safety copy is; every other copy is a monthly one. */
 const kinds: Record<
@@ -120,6 +122,7 @@ export function BackupsDialog({
 	career,
 	name,
 	status,
+	shown,
 	trigger,
 	disabled,
 	onRestored,
@@ -130,6 +133,8 @@ export function BackupsDialog({
 	name: string;
 	/** As the list shows it. */
 	status: Exclude<CareerStatus, "unreadable">;
+	/** What the loading screen shows of it, but its date: the copy's. */
+	shown: CareerShown;
 	/** «Copias», or «Restaurar copia» for a damaged career. */
 	trigger: string;
 	disabled: boolean;
@@ -142,7 +147,11 @@ export function BackupsDialog({
 	const [open, setOpen] = useState(false);
 	const backups = useCareerBackups(career, open);
 	const health = useCareerHealth(career, open);
-	const restore = useRestoreBackup();
+	const restore = useRestoreBackup(() => {
+		setOpen(false);
+		onRestored();
+	});
+	const { visible: covered } = useCareerEntry();
 	const restoring = restore.isPending;
 	const copies = backups.data;
 
@@ -181,15 +190,11 @@ export function BackupsDialog({
 							restore={() => {
 								// The confirmation can be clicked again while it fades.
 								if (restoring) return;
-								restore.mutate(
-									{ id: career, copy: backup.copy },
-									{
-										onSuccess: () => {
-											setOpen(false);
-											onRestored();
-										},
-									},
-								);
+								restore.mutate({
+									id: career,
+									copy: backup.copy,
+									shown: { ...shown, gameDate: backup.gameDate },
+								});
 							}}
 						/>
 					))}
@@ -205,7 +210,7 @@ export function BackupsDialog({
 
 	return (
 		<AlertDialog
-			open={open}
+			open={open && !(restoring && covered)}
 			onOpenChange={(next) => {
 				if (restoring) return;
 				setOpen(next);

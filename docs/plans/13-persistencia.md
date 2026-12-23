@@ -454,6 +454,41 @@ Antes y después, medianas (cinco pasadas al abrir, tres al restaurar):
 
 - **Repetido tras la revisión**, con más carga (7 a 10, frente a 3,5 a 10,5): en frío, 583, 793, 1.403 y 2.287 ms; otra vez, 450, 651, 1.065 y 1.508; restaurar, 2.155, 3.449, 6.461 y 11.754.
 - **Qué queda por temporada cerrada:** unos 100 ms, casi todo `quick_check` (unos 55), contar los hechos y leer las series para comparar su huella. Bajar de ahí exige dejar de leer todo el fichero al abrir, y eso cambia L6 del [plan 28](28-gestor-de-carreras.md).
-- **Restaurar sigue creciendo con la carrera**, casi 1 s por temporada con la máquina libre: copia el fichero dos veces y coteja cada hecho (#1551). Con la máquina muy cargada, diez temporadas tardaron hasta 29 s, dentro del límite de 60 s.
+- **Restaurar sigue creciendo con la carrera**, casi 1 s por temporada con la máquina libre: copia el fichero dos veces y coteja cada hecho (#1551). Lo que era repetido lo quita [#1978](#restaurar-una-carrera-larga-1978). Con la máquina muy cargada, diez temporadas tardaron hasta 29 s, dentro del límite de 60 s.
 - **Presupuesto (`long-career.bench`, cada semana):** abrir otra vez una carrera de diez temporadas cuesta menos de 5 s. Lo que añade cada temporada cerrada solo se anota (antes del cambio, cerca del 90 % de la temporada en juego; ahora, del 18 al 37 %), porque es una proporción entre dos tiempos cortos y cambia con la carga de la máquina. Que no se vuelva a leer ningún registro de una temporada cerrada lo cuenta un test en cada PR (`careers.test.ts`).
 - **Límite aceptado:** una huella falsificada a mano en el fichero de la propia carrera oculta un registro roto. Quien puede escribirla ya puede cambiar cualquier resultado válido, y un fichero ajeno no la trae: importar quita la caché y valida todo.
+
+### Restaurar una carrera larga (#1978)
+
+Medido el 23-12 con las mismas carreras de #1966, en el portátil con otras tareas en marcha (carga 2,5 a 20). Restaurar lee y valida dos ficheros enteros: la carrera, para saber si se guarda, y la copia, antes de ponerla en su sitio.
+
+Qué cuesta con diez temporadas (758 MB), ya con el cambio y poca carga (4,7), en milisegundos: 7.710 en total.
+
+| Parte | ms |
+| --- | --- |
+| Cotejar la posición de cada hecho (1,4 millones), en los dos ficheros | 2.968 |
+| Copia de seguridad (`VACUUM INTO`) | 1.320 |
+| `quick_check` de los dos ficheros | 831 |
+| Leerlos antes de principio a fin | 592 |
+| Buscar los hechos de las directivas y contar los hechos | 445 |
+| Sincronizar con el disco | 182 |
+| El resto: contenido, estado y huellas de las series | unos 1.370 |
+
+Antes, el `quick_check` de los dos costaba unos 8.000 ms con más carga: en Btrfs la copia comparte los bloques del original y no está en la memoria, así que se leía página a página.
+
+Antes y después, medianas de seis pasadas alternas, en milisegundos:
+
+| | 1 temporada | 5 | 10 |
+| --- | --- | --- | --- |
+| Restaurar, ficheros en memoria | 3.833 → 2.775 | 6.909 → 4.737 | 13.090 → 13.073 |
+| Restaurar en frío | 5.353 → 2.284 | 9.241 → 5.422 | 17.567 → 12.187 |
+| Restaurar una copia sin huellas y abrirla | 3.845 → 2.798 | 10.264 → 7.025 | 19.096 → 14.360 |
+| Restaurar una ironman dañada | 4.295 → 1.233 | 13.014 → 4.515 | 28.498 → 12.636 |
+| «Copias» en ironman | 879 → 794 | 1.685 → 1.853 | 3.462 → 3.304 |
+
+- **Diez temporadas en memoria no mejoran de forma clara:** la mediana es igual. Las pasadas van de 10,1 a 16,2 s antes y de 7,4 a 22,7 s después, según la carga. La CPU tampoco baja: lo que se quita es espera del disco.
+- **Sigue creciendo cerca de 1 s por temporada.** Es validación, no repetición: cada fichero se comprueba una vez y no se ha quitado ninguna comprobación.
+- **«Copias» en ironman** lee la carrera entera para saber si está dañada. Los 3,9 s de #1966 eran sobre todo carga: con la máquina más libre son 2,8 s. No hay nada repetido que quitar.
+- **Probado y descartado:** cotejar la posición con un solo operador JSON ahorra cerca del 5 %, dentro del ruido.
+- **Presupuesto (`long-career.bench`):** restaurar una copia recién hecha de una carrera de diez temporadas cuesta menos de 20 s, un tercio de los 60 s que main espera antes de dar el núcleo por colgado. Fijado antes de medir el código final. Dio 9,0 s con una copia recién hecha, que ya trae sus huellas; una copia sin proyecciones ni huellas tardó 12,0 s. Las dos cumplen.
+- **Tests en cada PR:** la copia se valida una vez y abrirla después no lee ningún registro de las temporadas cerradas (`careers.test.ts`); una ironman dañada hace dos `quick_check`, no tres (`restore.test.ts`).

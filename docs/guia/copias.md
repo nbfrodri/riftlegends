@@ -27,7 +27,7 @@ Planes: [13, persistencia](../plans/13-persistencia.md) y [28, gestor de carrera
 
 Si la copia del mes no se puede hacer (disco lleno, carpeta sin permiso o fallo del disco), **Inicio lo avisa** con el motivo. La carrera se sigue guardando y el mes siguiente lo vuelve a intentar; el aviso se quita cuando una copia sale bien.
 
-**Restaurar** reemplaza la carrera y la abre. Si la carrera actual está sana, se guarda una copia para deshacer la restauración. Si está dañada, no se guarda y no se puede deshacer; conservas la copia de seguridad anterior. Cuenta como dañada también si aún se abre pero su copia no se podría restaurar. Si es de una versión más nueva del juego, se guarda, pero solo podrás volver a ella cuando actualices. La confirmación te dice cuál es tu caso: el juego lee la carrera entera al abrir «Copias» y, mientras tanto, pone «Cargando» y no deja restaurar.
+**Restaurar** reemplaza la carrera y la abre. En una carrera de muchas temporadas tarda unos segundos: la pantalla de carga dice «Restaurando la copia» y después «Abriendo la carrera». Si no se puede restaurar, vuelves a «Copias» con el motivo. Si la carrera actual está sana, se guarda una copia para deshacer la restauración. Si está dañada, no se guarda y no se puede deshacer; conservas la copia de seguridad anterior. Cuenta como dañada también si aún se abre pero su copia no se podría restaurar. Si es de una versión más nueva del juego, se guarda, pero solo podrás volver a ella cuando actualices. La confirmación te dice cuál es tu caso: el juego lee la carrera entera al abrir «Copias» y, mientras tanto, pone «Cargando» y no deja restaurar.
 
 ## Ironman
 
@@ -49,7 +49,7 @@ Se elige al crear la carrera, en «Ajustes de la carrera». Solo puedes restaura
 | Borrar | Pide confirmación: borra la carrera y sus copias y no se puede deshacer |
 | Carrera dañada | «No se puede abrir» en su fila |
 | Carrera que el disco no deja leer | «No se ha podido leer», el motivo (falló el disco, otro programa la usa o falta permiso) y «Reintentar». Puede estar perfectamente, así que no se puede borrar ni restaurar hasta que se lea |
-| Pantalla de carga | Al entrar en una carrera (abrir, continuar, crear, importar o restaurar), su escudo, nombre, temporada y fecha del juego, con «Abriendo la carrera» o, si hay que pasarla a esta versión del juego, «Actualizando la carrera». Solo sale si la carga tarda más de un instante (150 ms) y se quita cuando Inicio está listo; si la carrera no se puede abrir, vuelves a la pantalla de antes con el motivo |
+| Pantalla de carga | Al entrar en una carrera (abrir, continuar, crear, importar o restaurar), su escudo, nombre, temporada y fecha del juego, con «Abriendo la carrera» o, si hay que pasarla a esta versión del juego, «Actualizando la carrera». Al restaurar dice antes «Restaurando la copia». Solo sale si la carga tarda más de un instante (150 ms) y se quita cuando Inicio está listo; si la carrera no se puede abrir, vuelves a la pantalla de antes con el motivo |
 | Inicio | «No se pudo hacer la copia de este mes», con el motivo, si falló la última copia mensual |
 
 Siguiente: [carrera y directiva](carrera.md).

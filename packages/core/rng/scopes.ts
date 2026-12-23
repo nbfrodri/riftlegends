@@ -51,6 +51,8 @@ export const SCOPES = {
 	metaPatch: 24,
 	/** The samples of a win probability, never a real game (plan 37). */
 	odds: 25,
+	/** Who retires at the close of a season, by season, draw and player (plan 16). */
+	retirement: 26,
 } as const;
 
 /**

@@ -1,6 +1,5 @@
 import {
 	AGE_GROUPS,
-	AGE_ROLE_SHIFT,
 	ageChanges,
 	PLAYER_ATTRIBUTES,
 	type PlayerAttribute,
@@ -8,6 +7,7 @@ import {
 } from "@rift-legends/contracts";
 import { SCALE } from "../math/fixed";
 import { clamp, idiv, min, roundHalfEven } from "../math/int";
+import { effectiveAge } from "./age";
 import { levelAfter } from "./level";
 
 type Attributes = Readonly<Record<PlayerAttribute, number>>;
@@ -117,7 +117,7 @@ export function developPlayer(input: DevelopmentInput): Development {
 	) {
 		throw new RangeError(`Trained share must be 0..5000, got ${input.trained}`);
 	}
-	const curve = ageChanges(input.age - input.peak - AGE_ROLE_SHIFT[input.role]);
+	const curve = ageChanges(effectiveAge(input));
 	const factors = workEthicFactors(input.attributes.workEthic);
 	const attributes = { ...input.attributes };
 	const remainders: Partial<Record<PlayerAttribute, number>> = {};
