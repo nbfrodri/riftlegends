@@ -38,7 +38,7 @@ const seasons = new Map<string, ReturnType<MarketGame["session"]>>();
  * and only the tops paid what they are worth: no test runs out of wage room. Each personality's season is played once.
  */
 function atTheEnd(personality: PlayerPersonality = "balanced") {
-	const game = marketCareer({ personality });
+	const game = marketCareer({ personality, answers: true });
 	const done = seasons.get(personality);
 	if (done) game.restore(done);
 	else {
@@ -134,7 +134,7 @@ describe("asking to renew (R1)", () => {
 
 	it("not with another season left, nor in the career's first preseason", () => {
 		expect(asked(opening(atTheEnd()))).not.toContainEqual([TOP, "renew"]);
-		expect(marketNow(marketCareer()).requests).toEqual([]);
+		expect(marketNow(marketCareer({ answers: true })).requests).toEqual([]);
 	});
 
 	it("is met by renewing him, never by saying so", () => {
@@ -299,7 +299,7 @@ describe("asking to leave (R3)", () => {
 
 	it("at once, when he is denied a move he wanted (N4)", () => {
 		const low = { from: "shoal", player: TOP, fee: 1_000, years: 2 };
-		const game = marketCareer();
+		const game = marketCareer({ answers: true });
 		for (const role of ["mid", "bot", "support"])
 			sign(game, `shoal-${role}`, { salary: 20_000 });
 		const probe = game.session();

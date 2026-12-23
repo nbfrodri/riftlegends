@@ -58,9 +58,13 @@ export const GAME_VERSION = "0.1.0-test";
 export const CAREER_ID = "career-1";
 export const SCHEMA_VERSION = 1;
 
-/** A career session; `sets` replaces packaged content sets. */
+/**
+ * A career session with the options of the app but for `options`; `sets`
+ * replaces packaged content sets.
+ */
 export function careerCore(
 	sets: Partial<Record<ContentSet, () => SeasonContent>> = {},
+	options: Pick<CareerSetup, "userAnswersPlayers"> = {},
 ) {
 	/** How many times each content set was loaded. */
 	const loads: Record<ContentSet, number> = { fictional: 0, real: 0 };
@@ -70,6 +74,7 @@ export function careerCore(
 			id: CAREER_ID,
 			gameVersion: GAME_VERSION,
 			schemaVersion: SCHEMA_VERSION,
+			...options,
 			content: {
 				fictional: () => {
 					loads.fictional++;
@@ -257,7 +262,9 @@ export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked, facts, [], moneyOf(facts));
+	const { userAnswersPlayers = false } = state.setup;
+	const setup = { ...noPackagedContent, userAnswersPlayers };
+	return readCareer(setup, checked, facts, [], moneyOf(facts));
 };
 
 /** Every attribute of `player` at `value`. */

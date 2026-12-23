@@ -21,7 +21,7 @@ let over: ReturnType<MarketGame["session"]> | undefined;
  * is played once: a session is a value.
  */
 function atTheEnd() {
-	const game = marketCareer();
+	const game = marketCareer({ answers: true });
 	if (over) game.restore(over);
 	else {
 		playToTheEnd(game, "forge");
