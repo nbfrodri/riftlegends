@@ -71,12 +71,16 @@ const tone = (part: Part, amount: number) => {
 export function useBudgetLines() {
 	const { t } = useTranslation();
 	const { moneyParts } = useMoney();
-	return (parts: Partial<Record<Part, number>>): MoneyLine[] => {
+	/** With `only`, the lines of those parts, which add up on their own. */
+	return (
+		parts: Partial<Record<Part, number>>,
+		only?: readonly Part[],
+	): MoneyLine[] => {
 		// The carry-over stops at the year's budget: from there on it is not half.
 		const capped =
 			parts.carryover === (parts.base ?? 0) + (parts.objectives ?? 0);
 		const counted = (Object.entries(parts) as [Part, number][]).filter(
-			([, amount]) => amount !== 0,
+			([part, amount]) => amount !== 0 && (only?.includes(part) ?? true),
 		);
 		// The board's answer says the granted part too, in its sentence and button.
 		const amounts = moneyParts(counted, "granted");

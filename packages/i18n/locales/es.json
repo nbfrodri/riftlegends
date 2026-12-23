@@ -2417,6 +2417,8 @@
 	"career.finances.total": "Entra en total",
 	"career.finances.league": "Liga y premios",
 	"career.finances.extra": "Extra de la directiva",
+	"career.finances.cover": "Lo pone el club",
+	"career.finances.coverNote": "Los sueldos pasan de lo que deja el dinero del año. El club paga la diferencia.",
 	"career.finances.signingsOnly": "Es solo para fichajes y se suma a los ingresos del club.",
 	"career.finances.pot.transfers": "Fichajes",
 	"career.finances.pot.club": "Se lo queda el club",

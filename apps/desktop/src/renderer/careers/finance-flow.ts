@@ -1,5 +1,4 @@
 import type { CareerFinances } from "@rift-legends/contracts";
-import { wageRoom } from "./finances";
 
 // The figures of Finances as amounts, without texts (plan 30, U1): the money
 // of the season from where it comes to what it is for, and the bars of the two
@@ -13,19 +12,30 @@ export const spentOf = ({ moved }: Pick<CareerFinances, "moved">) =>
 	moved.transfer + moved.buyout + moved.release;
 
 export function seasonFlow(finances: CareerFinances) {
-	const { income, transferBudget, wageCap, wages, moved, reserved, left } =
-		finances;
+	const {
+		income,
+		transferBudget,
+		wageCap,
+		wages,
+		moved,
+		reserved,
+		left,
+		wageLimit,
+	} = finances;
 	const { granted, carryover, objectives } = transferBudget.parts;
 	const { fans, sponsorship, distribution, prizes } = income.parts;
-	const room = wageRoom(finances);
-	const total = income.value + carryover + granted + moved.sale;
+	const earned = income.value + carryover + granted + moved.sale;
 	const transfers = transferBudget.value + moved.sale;
 	// Over the cap, the signed wages are still paid.
-	const wagePot = wages.value + reserved.wages + Math.max(0, room.left);
-	const club = Math.max(0, total - transfers - wagePot);
-	const cut = Math.min(club, Math.abs(objectives));
+	const wagePot = wages.value + reserved.wages + Math.max(0, wageLimit.left);
+	const rest = earned - transfers - wagePot;
+	const cut = Math.abs(objectives);
+	// Wages over the cap can take more than the year leaves: the club covers it.
+	const cover = Math.max(0, cut - rest);
+	const total = earned + cover;
+	const club = rest + cover;
 	const forbidden =
-		room.by === "league"
+		wageLimit.by === "league"
 			? Math.min(club - cut, Math.max(0, wageCap.value - wagePot))
 			: 0;
 	return {
@@ -37,6 +47,7 @@ export function seasonFlow(finances: CareerFinances) {
 				{ key: "league", value: distribution + prizes },
 				{ key: "extra", value: carryover + granted },
 				{ key: "sales", value: moved.sale },
+				{ key: "cover", value: cover },
 			] as const
 		).filter(counted),
 		pots: [
@@ -54,7 +65,7 @@ export function seasonFlow(finances: CareerFinances) {
 				{ pot: "wages", key: "players", value: wages.parts.players },
 				{ pot: "wages", key: "staff", value: wages.parts.staff },
 				{ pot: "wages", key: "waiting", value: reserved.wages },
-				{ pot: "wages", key: "free", value: room.left },
+				{ pot: "wages", key: "free", value: wageLimit.left },
 			] as const
 		).filter(counted),
 	};
@@ -74,7 +85,7 @@ export function limitParts({
 	limit: "transfers" | "wages";
 }) {
 	const { moved, wages, reserved, left } = finances;
-	const room = limit === "wages" ? wageRoom(finances).left : left.transfers;
+	const room = limit === "wages" ? finances.wageLimit.left : left.transfers;
 	const used =
 		limit === "wages"
 			? ([

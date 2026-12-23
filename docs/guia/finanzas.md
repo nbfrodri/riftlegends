@@ -51,6 +51,7 @@ Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. S
 - **El porqué de cada cifra** sale al pasar el ratón o al llegar a ella con el tabulador: la cantidad exacta y su desglose.
 - **Se lo queda el club:** solo un 80 % de los ingresos va a fichajes y sueldos. El resto son los gastos del club, más el recorte por objetivos no cumplidos y lo que la directiva permite en sueldos pero el tope de tu liga no.
 - **Extra de la directiva:** lo que sobró el año pasado y lo concedido al pedir más. Es solo para fichajes y se suma a los ingresos del club, igual que las ventas.
+- **Lo pone el club:** aparece si los sueldos pasan de lo que deja el dinero del año. El club paga la diferencia.
 - **Por encima del tope:** los contratos firmados se respetan, pero no puedes fichar hasta bajar de él. Solo puedes renovar a alguien si con su nuevo sueldo vuelves a estar bajo el tope.
 - **El asterisco** marca lo estimado: los contratos reales no son públicos, y el tope de la LCK tampoco.
 

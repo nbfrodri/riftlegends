@@ -2417,6 +2417,8 @@
 	"career.finances.total": "Total coming in",
 	"career.finances.league": "League and prizes",
 	"career.finances.extra": "Board's extra",
+	"career.finances.cover": "Covered by the club",
+	"career.finances.coverNote": "Wages take more than the year's money leaves. The club pays the difference.",
 	"career.finances.signingsOnly": "It is only for transfers and comes on top of the club's income.",
 	"career.finances.pot.transfers": "Transfers",
 	"career.finances.pot.club": "Kept by the club",

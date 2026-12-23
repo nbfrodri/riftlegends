@@ -128,6 +128,12 @@ export const careerFinances = z.strictObject({
 	leagueCap: z
 		.strictObject({ value: money, estimated: z.boolean(), left: z.int() })
 		.nullable(),
+	/** The cap that counts: of the board's and the league's, the one that leaves less. */
+	wageLimit: z.strictObject({
+		by: z.enum(["board", "league"]),
+		cap: money,
+		left: z.int(),
+	}),
 	/** This season's request, which may have been made at an earlier club. */
 	request: budgetRequest.nullable(),
 	/** What asking for more would ask for; `null` when it cannot be done now. */

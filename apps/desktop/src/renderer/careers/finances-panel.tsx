@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
 import { useMoney } from "../money";
 import { limitParts } from "./finance-flow";
-import { useFinances, wageRoom } from "./finances";
+import { useFinances } from "./finances";
 import { partStyle, TONES } from "./limit-bar";
 import { Panel } from "./panel";
 
@@ -16,7 +16,7 @@ export function FinancesPanel({ session }: { session: number }) {
 	const { data, error } = useFinances(session);
 	if (error) return <CoreErrorMessage error={error} />;
 	if (!data) return null;
-	const wages = wageRoom(data).left;
+	const wages = data.wageLimit.left;
 	const figures = [
 		{
 			limit: "transfers",

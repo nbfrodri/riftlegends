@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useMoney } from "../money";
 import type { FigureDetail } from "./figure";
 import { type limitParts, type SeasonFlow, spentOf } from "./finance-flow";
-import { wageRoom } from "./finances";
 import type { MoneyLine } from "./money-lines";
 import { useBudgetLines } from "./season-budget";
 
@@ -14,8 +13,17 @@ type SourceKey = SeasonFlow["sources"][number]["key"];
 type PotKey = SeasonFlow["pots"][number]["key"];
 type Use = SeasonFlow["uses"][number];
 type LimitPart = ReturnType<typeof limitParts>[number];
+/** The limits a breakdown starts from, which are also said on their own. */
+const LIMITS = ["board", "boardCap", "leagueCap"] as const;
 type LineKey =
-	"board" | "sales" | "spent" | "reserved" | "transfer" | "buyout" | "release";
+	| (typeof LIMITS)[number]
+	| "signed"
+	| "sales"
+	| "spent"
+	| "reserved"
+	| "transfer"
+	| "buyout"
+	| "release";
 
 /** Lines of nothing are left out. */
 const counted = <Part>([, value]: readonly [Part, number]) => value !== 0;
@@ -24,14 +32,24 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 	const { t } = useTranslation();
 	const { money, moneyParts } = useMoney();
 	const budgetLines = useBudgetLines();
-	const { transferBudget, wageCap, leagueCap, wages, moved, reserved, left } =
-		finances;
-	const room = wageRoom(finances);
+	const {
+		transferBudget,
+		wageCap,
+		leagueCap,
+		wages,
+		moved,
+		reserved,
+		left,
+		wageLimit: room,
+	} = finances;
 
-	/** Amounts that add up; `board` is also said on its own. */
+	/** Amounts that add up, with the limit as it reads elsewhere. */
 	const lines = (parts: readonly (readonly [LineKey, number])[]) => {
 		const shown = parts.filter(counted);
-		const amounts = moneyParts(shown, "board");
+		const amounts = moneyParts(
+			shown,
+			LIMITS.find((limit) => shown.some(([key]) => key === limit)),
+		);
 		return shown.map(
 			([key], i): MoneyLine => ({
 				key,
@@ -84,15 +102,16 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 		}),
 		extra: () => ({
 			label: t("career.finances.extra"),
-			// The whole budget tells a carry-over at its cap from half of it.
-			lines: budgetLines(transferBudget.parts).filter(
-				({ key }) => key === "carryover" || key === "granted",
-			),
+			lines: budgetLines(transferBudget.parts, ["carryover", "granted"]),
 			note: t("career.finances.signingsOnly"),
 		}),
 		sales: () => ({
 			label: t("career.finances.line.sales"),
 			note: t("career.finances.signingsOnly"),
+		}),
+		cover: () => ({
+			label: t("career.finances.cover"),
+			note: t("career.finances.coverNote"),
 		}),
 	};
 	const pots: Record<PotKey, () => Omit<FigureDetail, "value">> = {
@@ -177,35 +196,37 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 						value: money(Math.abs(room.left)),
 						lines: [
 							...caps(),
-							{
-								key: "signed",
-								label: t("career.finances.line.signed"),
-								amount: money(wages.value),
-							},
-							...lines([["reserved", reserved.wages]]),
+							...lines([
+								[`${room.by}Cap`, room.cap],
+								["signed", -wages.value],
+								["reserved", -reserved.wages],
+							]).filter(({ key }) => key !== `${room.by}Cap`),
 						],
 						note: room.left < 0 ? t("career.finances.overNote") : lower,
 					},
 		/** A part of a limit's bar. */
 		part,
-		total: (): FigureDetail => ({
-			label: t("career.finances.total"),
-			value: money(flow.total),
-			lines: [
-				{
-					key: "income",
-					label: t("career.budget.income"),
-					amount: money(finances.income.value),
-				},
-				...flow.sources
-					.filter(({ key }) => key === "extra" || key === "sales")
-					.map(({ key, value }) => ({
-						key,
-						label: sources[key]().label,
-						amount: money(value),
-					})),
-			],
-		}),
+		total: (): FigureDetail => {
+			const parts = [
+				{ key: "income", value: finances.income.value } as const,
+				...flow.sources.filter(
+					({ key }) => key === "extra" || key === "sales" || key === "cover",
+				),
+			];
+			const amounts = moneyParts(
+				parts.map(({ key, value }) => [key, value] as const),
+			);
+			return {
+				label: t("career.finances.total"),
+				value: money(flow.total),
+				lines: parts.map(({ key }, i) => ({
+					key,
+					label:
+						key === "income" ? t("career.budget.income") : sources[key]().label,
+					amount: amounts[i] ?? "",
+				})),
+			};
+		},
 		source: ({ key, value }: SeasonFlow["sources"][number]): FigureDetail => ({
 			...sources[key](),
 			value: money(value),

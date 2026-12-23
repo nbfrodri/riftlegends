@@ -7,7 +7,6 @@ import { useMoney } from "../money";
 import { Figure } from "./figure";
 import type { FinanceDetails } from "./finance-details";
 import { limitParts, spentOf } from "./finance-flow";
-import { wageRoom } from "./finances";
 import { Key, partStyle, TONES } from "./limit-bar";
 
 // The two answers of Finances: how much can still be spent on signings and
@@ -22,7 +21,7 @@ export function TransferAnswer({ finances, details }: AnswerProps) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
 	const spent = spentOf(finances);
-	const blocked = wageRoom(finances).left < 0;
+	const blocked = finances.wageLimit.left < 0;
 	return (
 		<Answer
 			{...{ finances, details }}
@@ -47,7 +46,7 @@ export function TransferAnswer({ finances, details }: AnswerProps) {
 export function WageAnswer({ finances, details }: AnswerProps) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
-	const { by, cap, left } = wageRoom(finances);
+	const { by, cap, left } = finances.wageLimit;
 	const over = left < 0;
 	const estimated = by === "league" && finances.leagueCap?.estimated;
 	return (

@@ -8,6 +8,7 @@ import { leagueFinances } from "../content/league-finances";
 import { clubBudget } from "../finance/budget";
 import {
 	type ClubFinances,
+	countingCap,
 	inForce,
 	limitsLeft,
 	wagesOf,
@@ -237,20 +238,25 @@ function movedByKind(moves: ClubFinances["moves"]): CareerFinances["moved"] {
 function roomOf(club: ClubFinances, league: ReturnType<typeof leagueFinances>) {
 	const { transfers, wages, leagueWages } = limitsLeft(club);
 	const free = limitsLeft({ ...club, pending: [] });
+	const leagueCap =
+		league.salaryCap === undefined || leagueWages === undefined
+			? null
+			: {
+					value: league.salaryCap,
+					estimated: league.estimated.includes("salaryCap"),
+					left: leagueWages,
+				};
 	return {
 		left: { transfers, wages },
 		reserved: {
 			transfers: free.transfers - transfers,
 			wages: free.wages - wages,
 		},
-		leagueCap:
-			league.salaryCap === undefined || leagueWages === undefined
-				? null
-				: {
-						value: league.salaryCap,
-						estimated: league.estimated.includes("salaryCap"),
-						left: leagueWages,
-					},
+		leagueCap,
+		wageLimit: countingCap(
+			{ cap: club.wageCap, left: wages },
+			leagueCap && { cap: leagueCap.value, left: leagueCap.left },
+		),
 	};
 }
 
