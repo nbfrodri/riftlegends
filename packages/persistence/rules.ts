@@ -364,9 +364,11 @@ export const withLaneKills = (json: string): string =>
 	}));
 
 // The v24 migration (plan 08, #1926): what the gold lead weighs in each kind
-// of contest, from the pros, and its caps. Frozen like the migration.
+// of contest, from the pros, its caps, and the blue side refitted to them.
+// Frozen like the migration.
 
 const GOLD_WEIGHTS = {
+	blueSide: 40_000,
 	goldLeadPoints: byContest(
 		10_000_000,
 		10_000_000,
@@ -383,6 +385,6 @@ const GOLD_WEIGHTS = {
 	),
 };
 
-/** The content copy with the gold weights of #1926, whatever it had. */
+/** The content copy with the gold weights and blue side of #1926, whatever it had. */
 export const withGoldWeights = (json: string): string =>
 	withRules(json, () => GOLD_WEIGHTS);
