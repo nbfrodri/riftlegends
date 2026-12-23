@@ -1,5 +1,6 @@
 import type {
 	CareerHeadToHead,
+	CareerManagerNews,
 	CareerPlayerRecords,
 	CareerTrajectory,
 	SeasonStats,
@@ -8,6 +9,8 @@ import type {
 import {
 	type CareerState,
 	type LeadersFilter,
+	managerNews,
+	managerTrajectory,
 	playerStatLines,
 	previousLeaders,
 	previousStats,
@@ -72,13 +75,38 @@ export function playerRecords(
 	return [...rows.values()];
 }
 
-/** `career.trajectory` (plan 14 §6, Y1): from the trajectory projection. */
-export function careerTrajectory({
+/**
+ * `career.trajectory`: the user's from its projection (plan 14 §6, Y1), or
+ * the one of the AI manager `id` from who held each club (plan 52, V1).
+ */
+export function careerTrajectory(
+	{ session, store }: OpenCareer,
+	id?: string,
+): CareerTrajectory | null {
+	const { career } = session.state;
+	if (!career || !store) return null;
+	if (id === undefined) return trajectory(store.trajectoryRows());
+	const manager = career.managers.find((known) => known.id === id);
+	return manager
+		? managerTrajectory(
+				manager,
+				career.managers,
+				store.managerRows(id, manager.team),
+			)
+		: null;
+}
+
+/** `career.managerNews` (plan 52, V3): from who took and lost each AI club. */
+export function careerManagerNews({
 	session,
 	store,
-}: OpenCareer): CareerTrajectory | null {
-	if (!session.state.career || !store) return null;
-	return trajectory(store.trajectoryRows());
+}: OpenCareer): CareerManagerNews {
+	const { career } = session.state;
+	if (!career || !store) return [];
+	const clubs = store
+		.trajectoryRows()
+		.trajectory.flatMap((row) => (row.kind === "arrived" ? [row.team] : []));
+	return managerNews(career, store.managers(), clubs);
 }
 
 type Career = NonNullable<CareerState["career"]>;
