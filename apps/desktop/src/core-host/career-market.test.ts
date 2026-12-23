@@ -77,9 +77,29 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 	while (season() === 1) opening = step(third.game) ?? [];
 	expect(opening[0]).toMatchObject({ type: "season.created" });
 	third.core.close();
-	expect(stateIn(id)).toEqual({ ...kept, negotiations: [] });
+	// What the players ask for in the preseason waits in the file (#1618).
+	const requests = opening
+		.filter(({ type }) => type === "player.requested")
+		.map(({ player, kind, until }) => ({
+			player,
+			kind,
+			window: 0,
+			until,
+			status: "open",
+		}));
+	expect(requests.length).toBeGreaterThan(0);
+	expect(stateIn(id)).toEqual({ ...kept, negotiations: [], requests });
 
 	const { game: last } = reopen(id);
+	const [request] = requests;
+	expect(
+		last.send("market.answerRequest", {
+			player: request?.player,
+			answer: "reject",
+		}),
+	).toMatchObject([
+		{ type: "player.requestResolved", kind: request?.kind, answer: "reject" },
+	]);
 	expect(teamIn(last)).toBe("forge");
 	expect(last.query("team.profile", { team: "forge" }).players).toContainEqual(
 		expect.objectContaining({ id: SUB }),
