@@ -63,10 +63,9 @@ describe("schema v1", () => {
 		// how often the baron is taken (#1254); v22, how often a won lane kills
 		// (#540); v23, the contracts in the state (#1613); v24, the offers of the
 		// market in the state (#1617); v25, what the gold lead weighs in each kind
-		// of contest in them (#1926); v26, how often the baron is taken after
-		// picking off a rival in them (#1982).
+		// of contest in them (#1926).
 		// Older builds reject the new fields.
-		expect(SCHEMA_VERSION).toBe(26);
+		expect(SCHEMA_VERSION).toBe(25);
 		expect(loaded.meta).toEqual({
 			schemaVersion: SCHEMA_VERSION,
 			...meta,

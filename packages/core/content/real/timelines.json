@@ -79,22 +79,6 @@
 						{ "taken": 315, "upSeconds": 45787, "perMinuteBp": 3382 }
 					]
 				},
-				"afterPick": {
-					"first": [
-						{ "taken": 148, "upSeconds": 53576, "perMinuteBp": 1527 },
-						{ "taken": 140, "upSeconds": 18557, "perMinuteBp": 3641 },
-						{ "taken": 42, "upSeconds": 3402, "perMinuteBp": 5232 }
-					],
-					"later": [
-						{ "taken": 0, "upSeconds": 0, "perMinuteBp": 0 },
-						{ "taken": 41, "upSeconds": 3572, "perMinuteBp": 4978 },
-						{ "taken": 122, "upSeconds": 9954, "perMinuteBp": 5207 }
-					]
-				},
-				"won": {
-					"lone": { "fights": 2414, "barons": 495, "bp": 2051 },
-					"more": { "fights": 2728, "barons": 1106, "bp": 4054 }
-				},
 				"afterFight": {
 					"first": [
 						[

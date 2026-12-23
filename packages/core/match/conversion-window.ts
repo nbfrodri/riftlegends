@@ -36,7 +36,7 @@ export const leadAt = (
 	upAt(players[side], second) -
 	upAt(players[side === "blue" ? "red" : "blue"], second);
 
-/** The fights of the players' last deaths, in order: when each starts and ends and red's deaths over blue's. */
+/** The fights of the players' last deaths, in order: when each ends and red's deaths over blue's. */
 function lastFights(players: Record<Side, SidePlayers>) {
 	const deaths = (["blue", "red"] as const)
 		.flatMap((side) =>
@@ -44,37 +44,33 @@ function lastFights(players: Record<Side, SidePlayers>) {
 		)
 		.filter(({ at }) => at > 0)
 		.sort((a, b) => a.at - b.at);
-	const fights: { first: number; last: number; balance: number }[] = [];
+	const fights: { last: number; balance: number }[] = [];
 	for (const { side, at } of deaths) {
 		const own = side === "red" ? 1 : -1;
 		const current = fights.at(-1);
 		if (current && at - current.last <= FIGHT_GAP) {
 			current.last = at;
 			current.balance += own;
-		} else fights.push({ first: at, last: at, balance: own });
+		} else fights.push({ last: at, balance: own });
 	}
 	return fights;
 }
 
 /**
- * The winner of the last fight and when it started, while he has more players
- * up at `second`, for the minute after it at most (#1254); or none. A fight is
- * any run of deaths, won by the side that lost fewer, as in the pro data:
- * `timeline-barons.ts` tells the same seconds apart. Each player's last death
- * is enough to tell it.
+ * Whether the winner of the last fight has more players up at `second`, for
+ * the minute after it at most (#1254). A fight is any run of deaths, won by the
+ * side that lost fewer, as in the pro data: `timeline-barons.ts` leaves the
+ * same seconds out. Each player's last death is enough to tell it.
  */
 export function pressesNumbers(
 	players: Record<Side, SidePlayers>,
 	second: number,
-): { side: Side; since: number } | null {
+): boolean {
 	const fight = lastFights(players)
 		.filter(({ last, balance }) => last < second && balance !== 0)
 		.at(-1);
-	if (!fight || second > fight.last + CONVERSION_TIME) return null;
-	const side: Side = fight.balance > 0 ? "blue" : "red";
-	return leadAt(players, side, second) > 0
-		? { side, since: fight.first }
-		: null;
+	if (!fight || second > fight.last + CONVERSION_TIME) return false;
+	return leadAt(players, fight.balance > 0 ? "blue" : "red", second) > 0;
 }
 
 /** Second of the game of a fight's last kill, or of the fight with none. */

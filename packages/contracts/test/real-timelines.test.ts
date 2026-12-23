@@ -53,14 +53,6 @@ const file = {
 					first: baronSpans(3),
 					later: baronSpans(1),
 				},
-				afterPick: {
-					first: baronSpans(2),
-					later: baronSpans(1),
-				},
-				won: {
-					lone: { fights: 4, barons: 1, bp: 2500 },
-					more: { fights: 2, barons: 1, bp: 5000 },
-				},
 				afterFight: {
 					first: [choices, choices, choices],
 					later: [choices, choices, choices],

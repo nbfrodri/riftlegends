@@ -1,8 +1,8 @@
 import type { Side } from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
-import { withMarks } from "../attribution/champion-weights";
 import type { MatchCause } from "../cause-keys";
+import { pressesNumbers } from "../conversion-window";
 import { planCause } from "../initiative";
 import { chanceWithin } from "../minute-chance";
 import { objectiveGold } from "../objective-gold";
@@ -11,7 +11,7 @@ import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
-import { baronAlone, pickedOff } from "./baron-choice";
+import { baronAlone } from "./baron-choice";
 import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
@@ -111,8 +111,15 @@ export function dragonChance(state: MatchState, at: number) {
 	return pitChance(state, at, chanceWithin(perMinute, to - from));
 }
 
-/** As `dragonChance`, that a spawned baron is contested at `at` (#1254, #1982). */
+/**
+ * As `dragonChance`, that a spawned baron is contested at `at` (#1254). While
+ * the winner of the last fight has more players up only its window takes it,
+ * open or not: the pro chance leaves those seconds out and the pro share of
+ * the baron after a fight counts every take in them.
+ */
 export function baronChance(state: MatchState, at: number) {
+	if (pressesNumbers({ blue: state.blue.players, red: state.red.players }, at))
+		return 0;
 	const [from, to] = pitWindow(state, "baron") ?? [0, 60];
 	return pitChance(state, at, chanceWithin(baronAlone(state, at), to - from));
 }
@@ -148,18 +155,6 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	];
 	return { blue: of("blue"), red: of("red") };
 }
-
-/** The mark of a baron taken after picking off a rival: it says why they went. */
-const PICKED: MatchCause = { key: "afterPick", points: 0 };
-
-/** The mark, if the side that picked off a rival took the baron it went for. */
-const pickMarks = (
-	state: MatchState,
-	kind: Objective,
-	{ side, steal }: { readonly side: Side; readonly steal?: unknown },
-	at: number,
-) =>
-	kind === "baron" && !steal && pickedOff(state, at) === side ? [PICKED] : [];
 
 /** The opening contest decides who controls the pit and starts the objective. */
 const objective = (kind: Objective, id: number): Contest => ({
@@ -200,7 +195,7 @@ const objective = (kind: Objective, id: number): Contest => ({
 				second,
 				kills: [],
 				...objectiveGold(state, kind, { blue: 0, red: 0, [award.side]: 1 }, at),
-				...withMarks(award, pickMarks(state, kind, award, at)),
+				...award,
 			},
 		];
 	},

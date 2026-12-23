@@ -28,33 +28,22 @@ const spanOf = (second: number) =>
 	second < 25 * 60 ? 0 : second < 30 * 60 ? 1 : 2;
 const three = <T>(make: () => T): Three<T> => [make(), make(), make()];
 
-/**
- * Who presses the numbers of the last won fight at a second, by how many
- * players, and whether that fight was a lone kill.
- */
-type Pressing = (
-	second: number,
-) => { winner: Team; lead: number; lone: boolean } | null;
-
-/** The fights with a winner, in order: when each ends and whether it was a lone kill. */
-const wonFights = (game: GameDigest) =>
-	fightsOf(game.deaths).flatMap((deaths) => {
-		const winner = fightWinner(deaths);
-		const last = deaths.at(-1)?.[0];
-		return winner && last !== undefined
-			? [{ last, winner, lone: deaths.length === 1 }]
-			: [];
-	});
+/** Who presses the numbers of the last won fight at a second, and by how many players. */
+type Pressing = (second: number) => { winner: Team; lead: number } | null;
 
 function pressing(game: GameDigest): Pressing {
 	const up = playersUp(game);
-	const won = wonFights(game);
+	const won = fightsOf(game.deaths).flatMap((deaths) => {
+		const winner = fightWinner(deaths);
+		const last = deaths.at(-1)?.[0];
+		return winner && last !== undefined ? [{ last, winner }] : [];
+	});
 	return (second) => {
 		const fight = won.filter(({ last }) => last < second).at(-1);
 		if (!fight || second > fight.last + conversionWindow) return null;
-		const { winner, lone } = fight;
+		const { winner } = fight;
 		const lead = up(winner, second) - up(winner === 100 ? 200 : 100, second);
-		return lead > 0 ? { winner, lead, lone } : null;
+		return lead > 0 ? { winner, lead } : null;
 	};
 }
 
@@ -75,26 +64,23 @@ export function baronTimings(games: readonly GameDigest[]): Barons {
 	const perGame = Array.from({ length: mostBarons + 1 }, () => 0);
 	const span = () => ({ taken: 0, upSeconds: 0 });
 	const alone = { first: three(span), later: three(span) };
-	const afterPick = { first: three(span), later: three(span) };
 	for (const game of games) {
 		const press = pressing(game);
 		const up = baronsUp(game);
 		const bucket = Math.min(up.filter(({ fell }) => fell).length, mostBarons);
 		perGame[bucket] = (perGame[bucket] ?? 0) + 1;
-		for (const baron of up) {
-			const order = baron.index === 0 ? "first" : "later";
-			expose(alone[order], baron, (second) => !press(second));
-			expose(afterPick[order], baron, (second) => press(second)?.lone === true);
-		}
+		for (const { from, to, fell, index } of up)
+			exposeAlone(
+				alone[index === 0 ? "first" : "later"],
+				press,
+				from,
+				to,
+				fell,
+			);
 	}
 	return {
 		perGame: perGame as Barons["perGame"],
 		alone: { first: withChance(alone.first), later: withChance(alone.later) },
-		afterPick: {
-			first: withChance(afterPick.first),
-			later: withChance(afterPick.later),
-		},
-		won: wonWithBaron(games),
 		afterFight: baronShares(games),
 	};
 }
@@ -133,49 +119,19 @@ function baronShares(games: readonly GameDigest[]): Barons["afterFight"] {
 }
 
 /**
- * The fights won with the baron up, a lone kill or more, and the barons their
- * winner takes within 60 s: each baron once, for the last of them.
+ * Adds a baron up from `from` to `to` to its spans. While the winner of a
+ * fight presses his numbers it is out, takes and seconds: there it cannot be
+ * told from a conversion, as with the dragon (#1347).
  */
-function wonWithBaron(games: readonly GameDigest[]): Barons["won"] {
-	const fights = games.flatMap((game) => {
-		const up = baronsUp(game);
-		const own = wonFights(game)
-			.filter(({ last }) =>
-				up.some(({ from, to }) => from <= last && last < to),
-			)
-			.map((fight) => ({ ...fight, barons: 0 }));
-		for (const [at, kind, team] of game.objectives) {
-			if (kind !== "baron") continue;
-			const fight = own
-				.filter(
-					({ last, winner }) =>
-						winner === team && last <= at && at <= last + conversionWindow,
-				)
-				.at(-1);
-			if (fight) fight.barons++;
-		}
-		return own;
-	});
-	const share = (lone: boolean) => {
-		const own = fights.filter((fight) => fight.lone === lone);
-		const barons = own.reduce((sum, fight) => sum + fight.barons, 0);
-		return { fights: own.length, barons, bp: bp(barons, own.length) };
-	};
-	return { lone: share(true), more: share(false) };
-}
-
-/**
- * Adds a baron up to its spans, takes and seconds, in the seconds `counts`
- * takes. While the winner of a fight presses his numbers it is not alone:
- * there it cannot be told from a conversion, as with the dragon (#1347).
- */
-function expose(
+function exposeAlone(
 	spans: Three<{ taken: number; upSeconds: number }>,
-	{ from, to, fell }: ReturnType<typeof baronsUp>[number],
-	counts: (second: number) => boolean,
+	press: Pressing,
+	from: number,
+	to: number,
+	fell: boolean,
 ) {
 	for (let second = from + 1; second <= to; second++) {
-		if (!counts(second)) continue;
+		if (press(second)) continue;
 		const span = spans[spanOf(second)];
 		if (!span) continue;
 		span.upSeconds++;

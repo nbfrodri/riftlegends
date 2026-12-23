@@ -29,7 +29,7 @@ import { StealNote } from "./steal-note";
 import { StruggleNote } from "./struggle-note";
 
 /** Causes of no points told in a line of their own: they moved no chance of the event. */
-const TOLD = ["ace", "chase", "chaseAgain", "afterPick"] as const;
+const TOLD = ["ace", "chase", "chaseAgain"] as const;
 
 const EventRow = memo(function EventRow({
 	event,

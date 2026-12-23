@@ -128,8 +128,6 @@ export interface MatchState {
 	readonly plays: MatchPlays;
 	/** What a won fight lets its winner take before the rival is level (#530). */
 	readonly window: ConversionWindow | null;
-	/** Second of the last death of the last team fight; its window takes what follows (#1982). */
-	readonly fought: number;
 	/** Who won the last contest of each lane (#907). */
 	readonly priority: LanePriority;
 	/** When each lane last had a play, for the roams (#1539). */
@@ -207,7 +205,6 @@ export function createMatch(setup: MatchSetup): MatchState {
 		winner: null,
 		plays: startPlays(),
 		window: null,
-		fought: 0,
 		priority: NO_PRIORITY,
 		laneSeen: NEVER_SEEN,
 		sieges: NO_SIEGES,
@@ -269,7 +266,6 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 						),
 					)
 				: state.window,
-		fought: e.kind === "fight" ? fightEnd(e) : state.fought,
 		winner: e.kind === "nexus" ? e.side : state.winner,
 		priority: markPriority(state.priority, e),
 		laneSeen: markLaneSeen(state.laneSeen, e),

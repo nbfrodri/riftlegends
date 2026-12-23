@@ -654,10 +654,6 @@ describe("MatchContent", () => {
 				baron: {
 					first: [300, 700, 1400],
 					later: [0, 2000, 3300],
-					afterPick: {
-						first: [1500, 3600, 5200],
-						later: [0, 4900, 5200],
-					},
 					afterFight: {
 						first: [
 							[2300, 4800, 4900],

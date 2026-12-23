@@ -1,7 +1,6 @@
 /** Cause keys emitted by the match simulation and displayed in the event feed. */
 export const MATCH_CAUSE_KEYS = [
 	"ace",
-	"afterPick",
 	"adaptation",
 	"aggression",
 	"anticipation",
