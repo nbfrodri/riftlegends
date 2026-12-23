@@ -232,8 +232,10 @@ function ClubHome({
 							onOpen={openTeam}
 						/>
 					)}
-					<BoardStanding home={home} />
-					<FinancesPanel session={session} />
+					<div className="flex gap-x-[clamp(12px,1.4vw,24px)] *:first:min-w-0 *:first:flex-1">
+						<BoardStanding home={home} />
+						<FinancesPanel session={session} />
+					</div>
 				</div>
 				<Objectives objectives={home.objectives}>
 					<OpenMeetingButton session={session} />

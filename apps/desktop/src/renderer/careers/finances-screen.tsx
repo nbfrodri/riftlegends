@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useActiveSeason } from "../competition/active-season";
 import { useContentDatabase } from "../competition/season";
 import { CoreErrorMessage } from "../core";
+import { SeriesContentProvider } from "../draft/session";
 import { EstimatedText } from "../estimated-mark";
 import { useMoney } from "../money";
 import { ContractsTable } from "./contracts-table";
@@ -27,7 +28,9 @@ export function FinancesScreen() {
 				{t("shell.nav.finances")}
 			</h1>
 			{mine && data ? (
-				<Finances sessionId={data.sessionId} />
+				<SeriesContentProvider sessionId={data.sessionId}>
+					<Finances sessionId={data.sessionId} />
+				</SeriesContentProvider>
 			) : (
 				<p>{t("career.squad.noTeam")}</p>
 			)}
@@ -45,7 +48,7 @@ function Finances({ sessionId }: { sessionId: number }) {
 		return <p role="status">{t("draft.loading")}</p>;
 	const { data } = finances;
 	return (
-		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,11fr)_minmax(0,13fr)] gap-x-[clamp(12px,1.4vw,24px)]">
+		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,5fr)] gap-x-[clamp(12px,1.4vw,24px)]">
 			<div className="flex min-h-0 min-w-0 flex-col gap-[clamp(10px,1.8vh,22px)]">
 				<TransferBudget finances={data} />
 				<Wages finances={data} />
@@ -59,6 +62,9 @@ function Finances({ sessionId }: { sessionId: number }) {
 		</div>
 	);
 }
+
+/** With every line of a busy year, both limits and the year still fit. */
+const TIGHT = "short:gap-y-0.5 short:leading-tight";
 
 /** Lines that say nothing are left out. */
 const counted = (line: MoneyLine & { value: number }) => line.value !== 0;
@@ -96,7 +102,7 @@ function Limit({
 					<Meter label={title} value={share} text={text} fill="bg-good" />
 				</div>
 				{children}
-				<MoneyLines lines={lines} />
+				<MoneyLines lines={lines} className={TIGHT} />
 			</div>
 		</Panel>
 	);
@@ -175,7 +181,7 @@ function Wages({ finances }: { finances: CareerFinances }) {
 							{
 								...league,
 								amount: leagueCap.estimated ? (
-									<EstimatedText>{league.amount}</EstimatedText>
+									<EstimatedText hanging>{league.amount}</EstimatedText>
 								) : (
 									league.amount
 								),
@@ -224,7 +230,10 @@ function Year({
 	return (
 		<Panel title={t("career.finances.year", { year: season })}>
 			<div
-				className={cn(box, "grid grid-cols-2 gap-x-[clamp(20px,2.2vw,36px)]")}
+				className={cn(
+					box,
+					"grid grid-cols-[5fr_6fr] gap-x-[clamp(20px,2.2vw,36px)]",
+				)}
 			>
 				<Total
 					label={t("career.finances.income")}
@@ -268,7 +277,7 @@ function Total({
 				</span>
 				<b className="font-semibold text-[15px] tabular-nums">{money(value)}</b>
 			</p>
-			<MoneyLines lines={lines} />
+			<MoneyLines lines={lines} className={TIGHT} />
 		</div>
 	);
 }

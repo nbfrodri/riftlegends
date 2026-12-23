@@ -25,15 +25,18 @@ export function FinancesPanel({ session }: { session: number }) {
 		},
 	];
 	return (
-		<Panel title={t("shell.nav.finances")}>
+		<Panel
+			title={t("shell.nav.finances")}
+			className="w-[clamp(156px,12.5vw,240px)] shrink-0"
+		>
 			<button
 				type="button"
 				onClick={() => void navigate({ to: "/carrera/finanzas" })}
-				className="press flex cursor-pointer flex-wrap justify-between gap-x-6 gap-y-1 bg-panel px-[clamp(12px,1.8vh,18px)] py-[clamp(9px,1.5vh,14px)] text-left text-[14px] outline-offset-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
+				className="press grid flex-1 cursor-pointer content-center gap-y-1.5 bg-panel px-[clamp(12px,1.8vh,18px)] py-[clamp(9px,1.5vh,14px)] text-left leading-tight outline-offset-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
 			>
 				{figures.map(({ label, amount }) => (
-					<span key={label} className="flex items-baseline gap-2">
-						<span>{label}</span>{" "}
+					<span key={label} className="grid">
+						<span className="text-[13px] text-muted">{label}</span>{" "}
 						<b
 							className={cn(
 								"font-semibold text-[15px] tabular-nums",
