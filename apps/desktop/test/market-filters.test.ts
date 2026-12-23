@@ -123,6 +123,7 @@ describe("filterPlayers", () => {
 			id: `p${index}`,
 		}));
 		const filters: MarketFilters = {
+			...EMPTY_FILTERS,
 			roles: ["mid", "jungle"],
 			secondaryRoles: true,
 			age: { min: 18, max: 30 },

@@ -24,14 +24,18 @@ import {
 	type FilterKey,
 	isPresetOn,
 	type MarketFilters,
-	PRESETS,
+	presetsFor,
 	togglePreset,
 } from "./market-filters";
+import { useMoney } from "./money";
 
 // Market filter panel (#385) on the shared panel (#662), over the players of
 // the content (#719).
 
 const ALL_TEAMS = "";
+
+/** An end of a range in its chip; `undefined` is open. */
+type Shown = number | string | undefined;
 
 export function MarketFilterPanel(props: {
 	filters: MarketFilters;
@@ -42,6 +46,8 @@ export function MarketFilterPanel(props: {
 	/** Without any known age there is no age filter nor «Young». */
 	age: Bounds | null;
 	rating: Bounds;
+	/** The season a career plays; without one there is no market. */
+	season?: number | undefined;
 }) {
 	const { t } = useTranslation();
 	const { filters, onChange } = props;
@@ -69,11 +75,13 @@ export function MarketFilterPanel(props: {
 			onClear={() => onChange(EMPTY_FILTERS)}
 		>
 			<PresetGroup
-				presets={props.age ? PRESETS : PRESETS.filter((p) => p !== "young")}
+				presets={presetsFor({ ages: props.age !== null, season: props.season })}
 				label={(preset) => t(`market.preset.${preset}`)}
 				hint={(preset) => t(`market.preset.${preset}.hint`)}
-				isOn={(preset) => isPresetOn(filters, preset)}
-				onToggle={(preset) => onChange(togglePreset(filters, preset))}
+				isOn={(preset) => isPresetOn(filters, preset, props.season)}
+				onToggle={(preset) =>
+					onChange(togglePreset(filters, preset, props.season))
+				}
 			/>
 			<RoleGroup
 				roles={filters.roles}
@@ -126,10 +134,15 @@ export function ActiveFilterChips(props: {
 	teamName: (id: string) => string;
 }) {
 	const { t } = useTranslation();
+	const { money } = useMoney();
 	const { filters } = props;
 	const active = activeFilterKeys(filters);
 	if (active.length === 0) return null;
-	const range = ({ min, max }: Range) =>
+	const moneyEnds = ({ min, max }: Range) => ({
+		min: min === undefined ? min : money(min),
+		max: max === undefined ? max : money(max),
+	});
+	const range = ({ min, max }: { min?: Shown; max?: Shown }) =>
 		min !== undefined && max !== undefined
 			? t("market.chip.between", { min, max })
 			: min !== undefined
@@ -138,6 +151,12 @@ export function ActiveFilterChips(props: {
 	const chip = (key: FilterKey) => {
 		const [label, value] = {
 			...roleChips(filters, t),
+			status: [
+				t("market.filters.status"),
+				filters.status && t(`market.status.${filters.status}`),
+			],
+			value: [t("market.column.value"), range(moneyEnds(filters.value))],
+			until: [t("market.filters.until"), filters.until],
 			age: [t("market.filters.age"), range(filters.age)],
 			rating: [t("market.filters.rating"), range(filters.rating)],
 			league: [t("database.column.league"), filters.league],

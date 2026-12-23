@@ -1,0 +1,52 @@
+import type { MoneyRange } from "@rift-legends/contracts";
+import { currencyFormat, DOLLARS_PER_UNIT } from "./money";
+import type { Currency } from "./settings/currency";
+
+// How a value known only as a range reads (plan 30, U6 to U8).
+
+const MILLION = 1_000_000;
+/** From here on, a range reads in millions. */
+const IN_MILLIONS = 100_000;
+
+/** Two decimals of a million below it and one above. */
+const millionStep = (amount: number) => (amount < MILLION ? 10_000 : 100_000);
+
+/**
+ * Both ends without their unit. They round outwards, as the core does: the
+ * value stays inside in every currency.
+ */
+export function rangeFigures(
+	range: MoneyRange,
+	language: string,
+	shown: Currency,
+) {
+	const [low, high] = [range.min, range.max].map(
+		(dollars) => dollars / DOLLARS_PER_UNIT[shown],
+	) as [number, number];
+	const millions = high >= IN_MILLIONS;
+	const unit = millions ? MILLION : 1;
+	const format = new Intl.NumberFormat(language, {
+		maximumFractionDigits: 2,
+		useGrouping: true,
+	});
+	const end = (amount: number, round: (steps: number) => number) => {
+		const step = millions ? millionStep(amount) : 1000;
+		return format.format((round(amount / step) * step) / unit);
+	};
+	return { millions, min: end(low, Math.floor), max: end(high, Math.ceil) };
+}
+
+/** «1,6–2,1 M$» or «$1.6–2.1M»: the unit once, where the language puts it. */
+export function shortRange(
+	range: MoneyRange,
+	language: string,
+	shown: Currency,
+): string {
+	const { millions, min, max } = rangeFigures(range, language, shown);
+	const parts = currencyFormat(language, shown).formatToParts(0);
+	const symbol = parts.find(({ type }) => type === "currency")?.value ?? "";
+	const mark = millions ? "M" : "";
+	return parts.at(-1)?.type === "currency"
+		? `${min}–${max}\u00a0${mark}${symbol}`
+		: `${symbol}${min}–${max}${mark}`;
+}

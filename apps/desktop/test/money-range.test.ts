@@ -1,9 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { rangeFigures, shortRange } from "../src/renderer/money-range";
+import type { Currency } from "../src/renderer/settings/currency";
 
 // A value the player only knows as a range (plan 30, U6 and U8).
 
-const es = (min: number, max: number) => shortRange({ min, max }, "es", "usd");
+/** The unit never goes to another line: its space does not break. */
+const plain = (text: string) => text.replaceAll("\u00a0", " ");
+const es = (min: number, max: number, currency: Currency = "usd") =>
+	plain(shortRange({ min, max }, "es", currency));
 const en = (min: number, max: number) => shortRange({ min, max }, "en", "usd");
 
 describe("shortRange", () => {
@@ -26,12 +30,8 @@ describe("shortRange", () => {
 
 	test("rounds outwards in euros, so the value stays inside", () => {
 		// 1.6 and 2.1 million dollars are 1.416 and 1.858 million euros.
-		expect(shortRange({ min: 1_600_000, max: 2_100_000 }, "es", "eur")).toBe(
-			"1,4–1,9 M€",
-		);
-		expect(shortRange({ min: 22_000, max: 28_000 }, "es", "eur")).toBe(
-			"19.000–25.000 €",
-		);
+		expect(es(1_600_000, 2_100_000, "eur")).toBe("1,4–1,9 M€");
+		expect(es(22_000, 28_000, "eur")).toBe("19.000–25.000 €");
 	});
 
 	test("does not widen a figure that is already round", () => {

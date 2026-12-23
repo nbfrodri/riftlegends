@@ -6,18 +6,25 @@ import {
 	type Range,
 	type RoleFilter,
 } from "./filters";
+import { type MarketRow, type MarketTerms, valueCentre } from "./market-rows";
 import { playerAge } from "./player-age";
 
 // Market filters (#385) over the players of the content (#719). They all
 // combine: a player must pass every filter in use. Presets only set these
-// filters, so the panel sections always show what a preset did. Form,
-// contract and salary come with the real market (plan 17): the content does
-// not bring them.
+// filters, so the panel sections always show what a preset did. Status, value
+// and contract are only for a career (plan 17, J2 and J4): the content does not
+// bring them.
 
 export type MarketFilters = RoleFilter & {
+	/** `club` is also who is up for sale. */
+	status: MarketTerms["status"] | null;
 	/** Age on the game date; an unknown age fails it once it is in use. */
 	age: Range;
 	rating: Range;
+	/** The centre of the value, in dollars. */
+	value: Range;
+	/** The season the contract ends. */
+	until: number | null;
 	league: string | null;
 	/** A team id. */
 	team: string | null;
@@ -26,26 +33,48 @@ export type MarketFilters = RoleFilter & {
 export type FilterKey = keyof MarketFilters;
 
 export const EMPTY_FILTERS: MarketFilters = {
+	status: null,
 	roles: [],
 	secondaryRoles: false,
 	age: {},
 	rating: {},
+	value: {},
+	until: null,
 	league: null,
 	team: null,
 };
 
+const isOpen = ({ min, max }: Range) => min === undefined && max === undefined;
+
 const ageInRange = (player: DatabasePlayer, range: Range, date?: string) => {
-	if (range.min === undefined && range.max === undefined) return true;
+	if (isOpen(range)) return true;
 	const age = playerAge(player.birthDate, date);
 	return age !== undefined && inRange(age, range);
 };
 
+/** Whether the market's terms pass; without terms, only with no such filter. */
+function termsPass(
+	{ market }: MarketRow,
+	{ status, value, until }: MarketFilters,
+) {
+	if (status === null && until === null && isOpen(value)) return true;
+	if (!market) return false;
+	const own = market.status;
+	return (
+		(status === null ||
+			own === status ||
+			(status === "club" && own === "listed")) &&
+		(until === null || market.contract?.untilSeason === until) &&
+		(isOpen(value) || inRange(valueCentre(market.value), value))
+	);
+}
+
 /** Ages count from `date`, the game date (plan 14, K3). */
 export function filterPlayers(
-	players: readonly DatabasePlayer[],
+	players: readonly MarketRow[],
 	filters: MarketFilters,
 	date?: string,
-): readonly DatabasePlayer[] {
+): readonly MarketRow[] {
 	if (activeFilterKeys(filters).length === 0) return players;
 	const roles = new Set(filters.roles);
 	const { league, team } = filters;
@@ -55,7 +84,8 @@ export function filterPlayers(
 			ageInRange(player, filters.age, date) &&
 			inRange(player.level, filters.rating) &&
 			(league === null || player.league === league) &&
-			(team === null || player.team === team),
+			(team === null || player.team === team) &&
+			termsPass(player, filters),
 	);
 }
 
@@ -78,19 +108,47 @@ function withEnd(range: Range, end: keyof Range, value?: number): Range {
 
 // Presets: one click sets a filter, a second click removes it.
 
-export const PRESETS = ["young", "top"] as const;
-export type Preset = (typeof PRESETS)[number];
+const CAREER_PRESETS = ["free", "expiring", "listed"] as const;
+const CONTENT_PRESETS = ["young", "top"] as const;
+export type Preset =
+	(typeof CAREER_PRESETS)[number] | (typeof CONTENT_PRESETS)[number];
+
+/** Those the players can answer: `season` is the one a career plays. */
+export const presetsFor = ({
+	ages,
+	season,
+}: {
+	/** Whether any age is known. */
+	ages: boolean;
+	season?: number | undefined;
+}): readonly Preset[] => [
+	...(season === undefined ? [] : CAREER_PRESETS),
+	...CONTENT_PRESETS.filter((preset) => ages || preset !== "young"),
+];
 
 const YOUNG_MAX_AGE = 21;
 const TOP_MIN_RATING = 80;
 
 type PresetRule = {
-	on: (filters: MarketFilters) => boolean;
-	set: (filters: MarketFilters) => MarketFilters;
+	on: (filters: MarketFilters, season?: number) => boolean;
+	set: (filters: MarketFilters, season?: number) => MarketFilters;
 	unset: (filters: MarketFilters) => MarketFilters;
 };
 
+const statusRule = (status: "free" | "listed"): PresetRule => ({
+	on: (f) => f.status === status,
+	set: (f) => ({ ...f, status }),
+	unset: (f) => ({ ...f, status: null }),
+});
+
 const RULES: Record<Preset, PresetRule> = {
+	free: statusRule("free"),
+	listed: statusRule("listed"),
+	expiring: {
+		on: (f, season) => f.until !== null && f.until === season,
+		set: (f, season) => ({ ...f, until: season ?? null }),
+		unset: (f) => ({ ...f, until: null }),
+	},
 	young: {
 		on: (f) => f.age.max === YOUNG_MAX_AGE,
 		set: (f) => ({ ...f, age: withEnd(f.age, "max", YOUNG_MAX_AGE) }),
@@ -103,10 +161,17 @@ const RULES: Record<Preset, PresetRule> = {
 	},
 };
 
-export const isPresetOn = (filters: MarketFilters, preset: Preset) =>
-	RULES[preset].on(filters);
+export const isPresetOn = (
+	filters: MarketFilters,
+	preset: Preset,
+	season?: number,
+) => RULES[preset].on(filters, season);
 
-export const togglePreset = (filters: MarketFilters, preset: Preset) =>
-	RULES[preset].on(filters)
+export const togglePreset = (
+	filters: MarketFilters,
+	preset: Preset,
+	season?: number,
+) =>
+	RULES[preset].on(filters, season)
 		? RULES[preset].unset(filters)
-		: RULES[preset].set(filters);
+		: RULES[preset].set(filters, season);
