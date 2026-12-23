@@ -36,6 +36,12 @@ const file = {
 			nexus: { games: 2, threeOrMore: 1, bp: 5000 },
 		},
 		k22: { deaths: 10, p10: 12, p50: 30, p90: 50 },
+		k26: {
+			chases: {
+				two: { fights: 4, more: 1, bp: 2500 },
+				three: { fights: 2, more: 2, bp: 10000 },
+			},
+		},
 		k35: {
 			firstDragon: { games: 3, p10: 330, p50: 420, p90: 600 },
 			firstBaron: { games: 2, p10: 1250, p50: 1300, p90: 1700 },
@@ -46,6 +52,14 @@ const file = {
 				alone: {
 					first: baronSpans(3),
 					later: baronSpans(1),
+				},
+				afterPick: {
+					first: baronSpans(2),
+					later: baronSpans(1),
+				},
+				won: {
+					lone: { fights: 4, barons: 1, bp: 2500 },
+					more: { fights: 2, barons: 1, bp: 5000 },
 				},
 				afterFight: {
 					first: [choices, choices, choices],

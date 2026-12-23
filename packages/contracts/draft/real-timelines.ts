@@ -51,6 +51,10 @@ const byBaronSpan = <T extends z.ZodType>(value: T) =>
 const baronWait = byBaronSpan(
 	z.strictObject({ taken: count, upSeconds: count, perMinuteBp: bp }),
 );
+/** Fights won, and barons their winner takes within 60 s, each baron once. */
+const wonFights = z.strictObject({ fights: count, barons: count, bp });
+/** Chases, and those that kill two or more. */
+const chase = z.strictObject({ fights: count, more: count, bp });
 /** The barons among what the winners of a fight took with it up. */
 const baronShare = z.strictObject({ barons: count, takes: count, bp });
 const baronShares = z.tuple([baronShare, baronShare, baronShare]);
@@ -204,6 +208,14 @@ export const realTimelinesSchema = z
 				p90: count,
 			}),
 			/**
+			 * K26 (#1983): the fights from 14:00 that start with their winner two
+			 * players up over the rival, and three or more, with two or more rivals
+			 * standing; `more`, those where it kills two or more.
+			 */
+			k26: z.strictObject({
+				chases: z.strictObject({ two: chase, three: chase }),
+			}),
+			/**
 			 * K35 (plan 35): first dragon and baron, games with a soul and an
 			 * elder, and how long the first dragon and the rest are up before
 			 * they fall (#1197).
@@ -220,10 +232,16 @@ export const realTimelinesSchema = z
 				 * its share of what the winner of a fight takes in the next 60 s
 				 * while he has 1, 2 and 3 or more players up over the rival: by span
 				 * with the base shut, the first and the rest, and with it open.
+				 * `afterPick` (#1982), as `alone`: the minute after a lone kill while
+				 * its side has more players up. `won`: the fights won with the baron
+				 * up, a lone kill or two deaths and more, and the barons their winner
+				 * takes within 60 s.
 				 */
 				baron: z.strictObject({
 					perGame: z.tuple([count, count, count, count, count, count]),
 					alone: z.strictObject({ first: baronWait, later: baronWait }),
+					afterPick: z.strictObject({ first: baronWait, later: baronWait }),
+					won: z.strictObject({ lone: wonFights, more: wonFights }),
 					afterFight: z.strictObject({
 						first: byBaronSpan(baronShares),
 						later: byBaronSpan(baronShares),
