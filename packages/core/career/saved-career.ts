@@ -7,6 +7,7 @@ import {
 	type CareerState,
 	seasonOf,
 } from "./career";
+import { restoreFinances } from "./finances";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
 import { restoreAiBoards } from "./restored-boards";
@@ -127,13 +128,16 @@ const withoutReplaced = (
 
 /**
  * Reads a saved career with its own content, on the setup of this core. Its
- * state and records are the ones `checkSavedCareer` accepted (#966).
+ * state and records are the ones `checkSavedCareer` accepted (#966). The save
+ * does not keep what its facts tell: the last two seasons' for the boards and
+ * the wait (`boardFacts`), and this season's for the money (`financeFacts`).
  */
 export function readCareer(
 	setup: CareerSetup,
 	saved: CheckedCareer,
 	boardFacts: readonly Emitted[] = [],
 	moves: readonly Move[] = [],
+	financeFacts: readonly Emitted[] = [],
 ): CareerState {
 	const { content } = saved;
 	const { season: kept, managers: savedManagers, ...career } = saved.state;
@@ -161,6 +165,12 @@ export function readCareer(
 				meta: patchZero(content.content.champions),
 				...restored,
 				...restoreWait(career.sacked, boardFacts),
+				finances: restoreFinances(
+					season.season,
+					content.previousSeason,
+					financeFacts,
+					boardFacts,
+				),
 			},
 			moves,
 		),

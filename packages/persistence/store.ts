@@ -73,6 +73,8 @@ export interface CommandRecord {
 interface LoadedCareer {
 	/** Last season's results, club changes and the boundary of a late activation. */
 	readonly boardFacts: readonly Fact[];
+	/** The `finance.*` facts of the season in play (plan 30, #1612). */
+	readonly financeFacts: readonly Fact[];
 	readonly meta: CareerMeta & {
 		readonly schemaVersion: number;
 		readonly gameDate: string;
@@ -312,6 +314,20 @@ function boardFacts(db: DatabaseSync) {
 }
 
 /**
+ * What the money of the season in play is folded from. Both ends of the read
+ * are found once: the start of the season, walking back from the last fact,
+ * and the facts from there on by their key.
+ */
+const financeFacts = (db: DatabaseSync) =>
+	db
+		.prepare(`SELECT fact FROM facts
+		WHERE position > (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1)
+		AND type IN ('finance.budgetSet','finance.moved','finance.requestResolved')
+		ORDER BY position`)
+		.all()
+		.map((row) => factOf(row.fact));
+
+/**
  * The year of the first season the career created. It is among its first
  * facts, so this reads no further into a long career.
  */
@@ -380,6 +396,7 @@ const load = (
 		content,
 		position: state.position,
 		boardFacts: closed.size ? boardFacts(db) : [],
+		financeFacts: financeFacts(db),
 		state: state.state,
 		series,
 		checkedSeasons,

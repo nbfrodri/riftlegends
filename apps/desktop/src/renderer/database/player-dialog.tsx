@@ -12,7 +12,6 @@ import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-cont
 
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
 import { PlayerStatusIcon } from "../assets/status-icon";
 import { AttributeRadar, type RadarPlayer } from "../attribute-radar";
@@ -26,6 +25,7 @@ import { CardStats } from "./card-stats";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
 import { compareItem, PersonDialog } from "./person-dialog";
+import { PlayerPositions } from "./player-positions";
 import type { StatSeason } from "./stat-text";
 import type { StatsSource } from "./stats-queries";
 
@@ -179,12 +179,7 @@ export function PlayerDialog({
 			closeLabel={t("database.card.close")}
 			searchLabel={t("playerRadar.search")}
 			onClose={onClose}
-			role={
-				<span className="inline-flex items-center gap-2">
-					<GameRoleIcon role={player.role} size={20} />
-					{t(`market.role.${player.role}`)}
-				</span>
-			}
+			positions={<PlayerPositions positions={player.positions} />}
 			details={
 				player.team && (
 					<span className="inline-flex items-center gap-2">

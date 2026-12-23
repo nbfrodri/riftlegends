@@ -66,6 +66,19 @@ describe("filterDatabasePlayers", () => {
 		expect(where({ status: "sub" })).toHaveLength(count((p) => p.sub));
 	});
 
+	test("adds who has mastery 60 or more in a chosen role, only with the option (plan 50, U3)", () => {
+		const extra = where({ roles: ["mid"], secondaryRoles: true }).filter(
+			(p) => p.role !== "mid",
+		);
+		expect(extra.map((p) => p.handle).sort()).toEqual([
+			"Fudge",
+			"Hiro02",
+			"Kakkun",
+		]);
+		// On its own it filters nothing.
+		expect(where({ secondaryRoles: true })).toEqual(all);
+	});
+
 	test("combines filters: a player passes every one in use", () => {
 		const result = where({ roles: ["mid"], league: "LCK", status: "starter" });
 		expect(result.length).toBeGreaterThan(0);
@@ -99,6 +112,7 @@ describe("filterDatabasePlayers", () => {
 		filterDatabasePlayers(watch.items, {
 			...EMPTY_DATABASE_FILTERS,
 			roles: ["mid", "top"],
+			secondaryRoles: true,
 			rating: { min: 60 },
 		});
 		expect(watch.visits()).toEqual(all.map((_, index) => index));

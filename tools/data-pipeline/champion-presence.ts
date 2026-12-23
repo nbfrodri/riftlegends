@@ -1,5 +1,6 @@
 import type { ROLES } from "@rift-legends/contracts";
 import {
+	SMALL_SAMPLE,
 	shareOf,
 	TIER_QUOTAS,
 	type Tier,
@@ -17,8 +18,6 @@ export const roles = [
 	"support",
 ] as const satisfies typeof ROLES;
 type Profile = ReturnType<typeof championProfile>;
-/** Weighted picks in a role under which a champion cannot rank above B. */
-export const SMALL_SAMPLE = 8;
 const topSmallTier = TIER_QUOTAS.findIndex(([tier]) => tier === "B");
 const tiersAboveB: readonly Tier[] = TIER_QUOTAS.slice(0, topSmallTier).map(
 	([tier]) => tier,
@@ -34,8 +33,9 @@ interface Ranked {
 const POWER_SCALE = 10000;
 
 /**
- * Order of one role: by score, ties by id. A small sample never takes a slot
- * above B: it yields it to the next sampled champion, so the quotas hold.
+ * Order of one role: by score, ties by id. A small sample (under
+ * `SMALL_SAMPLE` weighted picks) never takes a slot above B: it yields it to
+ * the next sampled champion, so the quotas hold.
  */
 function roleOrder(rows: readonly Ranked[]) {
 	const sorted = [...rows].sort(

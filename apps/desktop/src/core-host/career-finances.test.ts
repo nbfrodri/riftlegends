@@ -1,0 +1,145 @@
+import { copyFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { openCareer } from "@rift-legends/persistence";
+import { describe, expect, it, vi } from "vitest";
+import {
+	type Client,
+	careerFolder,
+	careerId,
+	client,
+	type Fact,
+	forge,
+	player,
+	saved,
+} from "./career.fixtures";
+
+// Plan 30, H3 (#1612): the money of a career in a real SQLite file. Its facts
+// are all that is kept of it, so closing right after the budgets or after
+// «Pedir más» gives what playing on without closing gives.
+
+const hosts = careerFolder();
+const fileOf = (id: string) => join(hosts.folder(), `${id}.sqlite`);
+
+/** Creates a career of four teams and plays `seasons` whole ones. */
+function careerAfter(seasons: number) {
+	const core = hosts.host({ league: 4 });
+	const game = client(core);
+	const id = careerId(game.send("career.create", forge));
+	for (let season = 0; season < seasons; season++) {
+		playSeason(game);
+		game.send("career.nextSeason", {});
+	}
+	core.close();
+	return id;
+}
+
+/** Plays to the final stop. */
+function playSeason(game: Client) {
+	const facts: Fact[] = [];
+	const { step } = player(forge.team, 1, 50);
+	for (let block = step(game); block; block = step(game)) facts.push(...block);
+	return facts;
+}
+
+/** As a save from before the budgets: the facts that told them say nothing. */
+function withoutBudgets(id: string) {
+	const db = new DatabaseSync(fileOf(id));
+	db.exec(`UPDATE facts SET type = 'old.fact',
+		fact = json_object('position', position, 'type', 'old.fact')
+		WHERE type = 'finance.budgetSet'`);
+	db.close();
+}
+
+const load = (id: string) => {
+	const core = hosts.host({ packaged: false });
+	const game = client(core);
+	const loaded = game.attempt("career.load", { id });
+	expect(loaded.ok).toBe(true);
+	return { core, game };
+};
+const money = (game: Client) => game.query("career.finances", {});
+
+/** Asks, plays the season and opens the next one, closing at each step or never. */
+function playOn(id: string, close: boolean) {
+	let { core, game } = load(id);
+	const reopen = () => {
+		const before = money(game);
+		if (close) {
+			core.close();
+			({ core, game } = load(id));
+		}
+		expect(money(game)).toEqual(before);
+	};
+	reopen();
+	const facts = game.send("finance.askMore", {});
+	reopen();
+	facts.push(...playSeason(game));
+	reopen();
+	facts.push(...game.send("career.nextSeason", {}));
+	reopen();
+	const view = money(game);
+	core.close();
+	return { facts, view };
+}
+
+describe("the money of a career closed and reopened (H3)", () => {
+	it.each([
+		["in its first season", 0, false],
+		["saved before the budgets, in its first season", 0, true],
+		["saved before the budgets, in its second season", 1, true],
+	] as const)(
+		"%s: asks, carries over and saves as if it had never closed",
+		(_, seasons, old) => {
+			const id = careerAfter(seasons);
+			if (old) withoutBudgets(id);
+			copyFileSync(fileOf(id), fileOf("never-closed"));
+			const reference = playOn("never-closed", false);
+			const reopened = playOn(id, true);
+			expect(reopened).toEqual(reference);
+			expect(reference.view).toMatchObject({
+				season: 2027 + seasons,
+				request: null,
+				transferBudget: { parts: { granted: 0 } },
+			});
+			const { carryover } = (
+				reference.view.transferBudget as { parts: { carryover: number } }
+			).parts;
+			expect(carryover).toBeGreaterThan(0);
+			const { state, facts } = saved(hosts.folder(), id);
+			// The copy's facts still name the career it was copied from.
+			const untouched = JSON.stringify(
+				saved(hosts.folder(), "never-closed").facts,
+			).replaceAll(id, "<id>");
+			expect(facts).toEqual(JSON.parse(untouched));
+			expect(JSON.stringify(state)).not.toContain('"finances"');
+		},
+	);
+
+	it("reads only the facts from the start of the season in play, which it finds once", () => {
+		const id = careerAfter(1);
+		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+		const store = openCareer(fileOf(id));
+		const { financeFacts } = store.load();
+		store.close();
+		const sql = prepare.mock.calls
+			.map(([text]) => text)
+			.find((text) => text.includes("finance.budgetSet"));
+		prepare.mockRestore();
+		expect(financeFacts).toMatchObject([
+			{ type: "finance.budgetSet", season: 2027 },
+		]);
+		const db = new DatabaseSync(fileOf(id));
+		const plan = db
+			.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+			.all()
+			.map(({ detail }) => detail);
+		db.close();
+		// A subquery that ran once per row would say CORRELATED (#1961).
+		expect(plan).toEqual([
+			"SEARCH facts USING INTEGER PRIMARY KEY (rowid>?)",
+			"SCALAR SUBQUERY 1",
+			"SCAN facts",
+		]);
+	});
+});

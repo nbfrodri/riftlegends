@@ -32,9 +32,10 @@ describe("the season inside the career (C3)", () => {
 			content: "fictional",
 			seed: 11,
 		});
-		// The board's facts are the career's own (plan 14, O5): nothing else changes.
+		// The board's facts are the career's own (plan 14, O5; plan 30, H2):
+		// nothing else changes.
 		const inCareer = [...rest, ...playToTheEnd(career, "forge")].filter(
-			({ type }) => !type.startsWith("career."),
+			({ type }) => !/^(career|finance)\./.test(type),
 		);
 
 		expect(created?.type).toBe("career.created");

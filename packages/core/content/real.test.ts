@@ -80,6 +80,12 @@ it("plan 17 C2: gives every real player a known personality", () => {
 	).toBe(true);
 });
 
+it("plan 50 D4: brings the secondary positions of the real players", () => {
+	const { players } = real.draft;
+	expect(players.some(({ roles }) => roles)).toBe(true);
+	expect(players.some(({ roles }) => !roles)).toBe(true);
+});
+
 it("plan 40 C3: gives every real player a nature", () => {
 	const { players } = loadRealContent().draft;
 	expect(

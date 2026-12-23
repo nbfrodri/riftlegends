@@ -44,6 +44,20 @@ function resultsAt(
 	return { ...season, year, stages, qualifications };
 }
 
+/** Where the facts of the season `year` start, or -1 without them. */
+const seasonStart = (facts: readonly Emitted[], year: number) =>
+	facts.findIndex(
+		(fact) => fact.type === "season.created" && fact.year === year,
+	);
+
+/** The season before `season` as the facts tell it, `null` if they do not. */
+export function closedSeason(season: BoardSeason, facts: readonly Emitted[]) {
+	const start = seasonStart(facts, season.year);
+	return start > 0
+		? resultsAt(season, season.year - 1, facts.slice(0, start))
+		: null;
+}
+
 /**
  * Recover the start year in saves that kept the previous manager tenure. A user
  * without a club when the season opened left theirs in an earlier one, and the
@@ -121,9 +135,7 @@ export function restoreAiBoards(
 	let { managers } = clubs;
 	if (!season || !facts.length)
 		return { managers, aiBoards: reviewAiBoards(season, clubs) };
-	const start = facts.findIndex(
-		(fact) => fact.type === "season.created" && fact.year === season.year,
-	);
+	const start = seasonStart(facts, season.year);
 	const previous = start < 0 ? facts : facts.slice(0, start);
 	const current = start < 0 ? [] : facts.slice(start);
 	managers = restoredTenures(managers, previous, season.year - 1);
