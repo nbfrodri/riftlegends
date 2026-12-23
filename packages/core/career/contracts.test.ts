@@ -111,6 +111,8 @@ describe("what a club pays in wages (H2)", () => {
 		const wages = (team: string) =>
 			wagesOf(clubContracts(careerOf(game), team), 2026);
 		const [forge, shoal] = [wages("forge"), wages("shoal")];
+		const moved = wageOf("forge-top");
+		const freed = wageOf("forge-mid") + wageOf("bo");
 		game.move(
 			{
 				type: "market.transferred",
@@ -122,10 +124,10 @@ describe("what a club pays in wages (H2)", () => {
 			{ type: "contract.released", player: "forge-mid", team: "forge" },
 			{ type: "contract.expired", staff: "bo", team: "forge" },
 		);
-		expect(wages("shoal")).toBe(shoal + wageOf("forge-top"));
-		expect(wages("forge")).toBe(
-			forge - wageOf("forge-top") - wageOf("forge-mid") - wageOf("bo"),
-		);
+		expect(wages("shoal")).toBe(shoal + moved);
+		expect(wages("forge")).toBe(forge - moved - freed);
+		// Whoever is free keeps no contract (#1617).
+		expect(wageOf("forge-mid") + wageOf("bo")).toBe(0);
 	});
 });
 

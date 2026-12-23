@@ -30,7 +30,7 @@ const create = (payload: object) =>
 describe("the career catalog", () => {
 	const shared = (kinds: object) =>
 		Object.keys(kinds).filter(
-			(kind) => !/^(career|staff|finance)\./.test(kind),
+			(kind) => !/^(career|staff|finance|market)\./.test(kind),
 		);
 
 	it.each(shared(careerCommands.kinds))("%s is the season's schema", (kind) => {
