@@ -149,12 +149,15 @@ test("the staff and the legends have what they won as players", async () => {
 	const { competitions, players } = parsePlayerHonours(
 		await real("player-honours"),
 	);
-	const worlds = (id: string) =>
+	const won = (id: string, event: string) =>
 		(players.find(({ player }) => player === id)?.titles ?? [])
 			.map((index) => competitions[index])
-			.filter((competition) => competition?.event === "worlds")
+			.filter((competition) => competition?.event === event)
 			.map((competition) => competition?.year);
-	expect(worlds("Mata")).toEqual([2014]);
-	expect(worlds("Bang")).toEqual([2015, 2016]);
-	expect(worlds("Uzi")).toEqual([]);
+	expect(won("Mata", "worlds")).toEqual([2014]);
+	expect(won("Bang", "worlds")).toEqual([2015, 2016]);
+	// The key of this player tells them from the others with the same name.
+	const uzi = "Uzi~e0f99ccd96cc52c5";
+	expect(won(uzi, "worlds")).toEqual([]);
+	expect(won(uzi, "msi")).toEqual([2018]);
 });

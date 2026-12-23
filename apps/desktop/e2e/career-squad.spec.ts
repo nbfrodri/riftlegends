@@ -57,7 +57,15 @@ test("A1/A2: twelve players fit with the sidebar expanded and the bench is keybo
 		await page.screenshot({ path: `${shots}/1920x1080.png` });
 	}
 	await rows.last().press("Enter");
-	await expect(page.getByRole("dialog")).toBeVisible();
+	const card = page.getByRole("dialog");
+	// What the player won, real and in the career, fits in the card (plan 27, R2).
+	await expect(card.getByRole("region", { name: "Palmarés" })).toContainText(
+		"Antes de la carrera",
+	);
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await expect
+		.poll(() => card.evaluate((node) => node.scrollHeight - node.clientHeight))
+		.toBe(0);
 	await page.keyboard.press("Escape");
 	await expect(rows.last()).toBeFocused();
 });

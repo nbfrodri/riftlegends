@@ -121,7 +121,7 @@ El mismo comando escribe `player-careers.json`: por jugador de `players.json` y 
 
 `pnpm data:honours` escribe a mano `player-honours.json`: títulos (`titles`), finales perdidas (`lostFinals`), premios (`awards`) y años de titular (`starterYears`) desde 2011, con la temporada del contenido. Es de quien está o puede estar en una carrera: `players.json`, `staff.json` (lo que ganaron como jugadores) y `legends.json`. Quien no tiene nada no sale.
 
-Cada competición va una sola vez en `competitions`, con su año, evento, campeón y subcampeón; los jugadores la citan por su puesto en la lista. Los nombres de competición y equipo son los de entonces («EU LCS 2018 Spring», «SK Telecom T1»), y `id` es el club actual ([club-names.ts](club-names.ts)), que coincide con el id de `teams.json` si sigue en una liga principal. La app copia esos datos en cada carrera nueva, sin la procedencia.
+Cada competición va una sola vez en `competitions`, con su año, evento, campeón y subcampeón; los jugadores la citan por su puesto en la lista. Los nombres de competición y equipo son los de entonces («EU LCS 2018 Spring», «SK Telecom T1»), y `id` es el club actual ([club-names.ts](club-names.ts)), que coincide con el id de `teams.json` si sigue en una liga principal. La app copia esos datos en cada carrera nueva, sin la procedencia (#1721).
 
 | Regla | Detalle |
 | --- | --- |
