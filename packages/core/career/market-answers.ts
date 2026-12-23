@@ -107,20 +107,22 @@ function limitOffer(
 	return { kind: kind === "renew" && !inForce ? "sign" : kind, contract };
 }
 
-/**
- * Why `offer` breaks a limit of the club that makes it, if it does (N5). What
- * its last round holds does not count.
- */
+/** The club that makes `offer`, without what its last round holds. */
+export function clubWithout(
+	state: MarketState,
+	{ offerId, from }: PlayerNegotiation,
+) {
+	const market = without(state.career, offerId);
+	return clubFinances({ ...state, career: { ...state.career, market } }, from);
+}
+
+/** Why `offer` breaks a limit of the club that makes it, if it does (N5). */
 export function limitRefusal(
 	state: MarketState,
 	offer: PlayerNegotiation,
 	contract: PlayerContract,
 ): Rejected | null {
-	const career = {
-		...state.career,
-		market: without(state.career, offer.offerId),
-	};
-	const club = clubFinances({ ...state, career }, offer.from);
+	const club = clubWithout(state, offer);
 	if (!club) return reject("wrong-action");
 	const result = reserveOffer(club, limitOffer(state, offer, contract));
 	if (result.ok) return null;

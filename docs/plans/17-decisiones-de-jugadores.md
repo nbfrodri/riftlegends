@@ -65,7 +65,7 @@ Sin números en punto fijo ni signos: los factores se dicen con palabras y barra
 | N1 | Una oferta del usuario recibe aceptar, rechazar o pedir más (la cifra que le haría aceptar), en hasta tres rondas ([P3](#7-decisiones-del-usuario-16-12-2026)) | Tercera ronda: solo aceptar o rechazar |
 | N2 | Por un jugador con contrato, primero acepta el club y después el jugador; con buyout pagado, el club no puede negarse, pero el jugador sí | Buyout de un jugador que no quiere irse |
 | N3 | Una oferta de otro club por un jugador tuyo admite «Rechazar», «Negociar» (contraoferta) o «Vender»; el jugador dice si quiere irse, con su desglose | Oferta por encima del buyout: se trata como buyout |
-| N4 | Rechazar una oferta que el jugador quería hace que pida salir y le cueste más renovar; sin efecto en la partida hasta el plan 21 ([P5](#7-decisiones-del-usuario-16-12-2026)) | Jugador leal: no presiona |
+| N4 | Rechazar una oferta que el jugador quería hace que pida salir y le cueste más renovar; sin efecto en la partida hasta el plan 21 ([P5](#7-decisiones-del-usuario-16-12-2026)). Dejarla caducar sin responder cuenta como rechazarla, igual que en R4 | Jugador leal: no presiona |
 | N5 | Toda oferta respeta el presupuesto y el tope de sueldos del [plan 30](30-finanzas.md) (L1–L3) | Club IA sin presupuesto |
 | N6 | Comandos idempotentes por `expectedPosition`; cada paso es un hecho con su desglose; cerrar y reabrir da lo mismo | Cerrar a mitad de una negociación |
 
@@ -248,10 +248,11 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 **Hecho en #1617.** Ofertar, renovar, retirar y responder (`market.offer`, `market.withdraw`, `market.answer`), en `packages/core/career/`. Aún no hay pantalla que los use.
 
 - **Oferta:** la misma función para cualquier club (`sendOffer` en `negotiation.ts`); la usará la IA (#1619). Comprueba la ventana de los dos clubes (W2, W3) y los límites del comprador (N5) antes de crear ningún hecho.
-- **Rondas:** tres por club, jugador y ventana, entre el club y el jugador. Retirar una oferta gasta su ronda.
-- **Agente libre:** elige el siguiente día de mercado, antes de jugar el día (`market-rounds.ts`). Compara con el sueldo justo de la liga donde empezó la carrera, igual para todas sus ofertas.
-- **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado.
-- **N4:** el jugador al que le niegas una salida que quería pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
+- **Rondas:** tres por club, jugador y ventana, entre el club y el jugador. Retirar una oferta gasta su ronda. Un acuerdo cierra la negociación: ese club no vuelve a negociar con él, ni para renovarle, hasta su próxima ventana.
+- **Renovar:** el contrato nuevo dura al menos lo que le queda al actual. A quien tiene contrato en vigor como staff no se le ofrece jugar ([plan 30](30-finanzas.md)).
+- **Agente libre:** elige el siguiente día de mercado, antes de jugar el día (`market-rounds.ts`). Ese día compara todas las ofertas que le interesan, también las de ligas cuyo mercado no se mueve ese día. Usa el sueldo justo de la liga donde empezó la carrera, igual para todas sus ofertas.
+- **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor; si no le llega el presupuesto, vuelve con todo lo que tiene. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado o, si llega antes, el día en que cierra la ventana de uno de los dos clubes.
+- **N4:** el jugador al que le niegas una salida que quería, o cuya oferta dejas caducar, pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
 - **Pendiente:** un club puede quedarse sin una posición durante la ventana; hasta #1742 y #1743, el día no se puede jugar así. El formulario (#1886) no debe salir antes que #1742. Un jugador ajeno con el contrato acabado no se puede fichar hasta #1618.
 

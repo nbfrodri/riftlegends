@@ -30,7 +30,7 @@ import {
 	playerIn,
 	situationOf,
 } from "./market-people";
-import { isPlayers, letHimDecide } from "./market-received";
+import { deny, isPlayers, letHimDecide } from "./market-received";
 import { isUsers } from "./negotiation";
 import { dayOf } from "./waiting";
 
@@ -137,11 +137,15 @@ function roundOn(
 		[...windowsOf(from), ...windowsOf(to)].some(
 			(window) => pendingOfferAtDayEnd(window, day) === "expired",
 		);
-	const due = ({ market }: Career, status: MarketNegotiation["status"]) =>
+	const waiting = ({ market }: Career, status: MarketNegotiation["status"]) =>
 		market.negotiations
 			.filter(isPlayers)
-			.filter((offer) => offer.status === status && moves(offer));
-	const free = new Set(due(start, "interested").map(({ player }) => player));
+			.filter((offer) => offer.status === status);
+	const free = new Set(
+		waiting(start, "interested")
+			.filter(moves)
+			.map(({ player }) => player),
+	);
 	const chosen = inTurn(start, [...free], (career, id) => {
 		const state = on(career, day);
 		const player = playerIn(state, id);
@@ -149,19 +153,37 @@ function roundOn(
 			? chooseClub(
 					state,
 					player,
-					due(career, "interested").filter((offer) => offer.player === id),
+					// Those of a league whose market does not move today as well.
+					waiting(career, "interested").filter((offer) => offer.player === id),
 				)
 			: { career, facts: [] };
 	});
+	const usersTurn = ({ kind, to }: PlayerNegotiation) =>
+		kind !== "buyout" && isUsers(start, to);
 	const received = inTurn(
 		chosen.career,
-		due(chosen.career, "received").filter(
-			(offer) => offer.kind === "buyout" || !isUsers(start, offer.to),
+		waiting(chosen.career, "received").filter(
+			// Before either window closes, or a paid clause could be let expire.
+			(offer) => !usersTurn(offer) && (moves(offer) || closes(offer)),
 		),
 		(career, offer) => resolveReceived(on(career, day), offer),
 	);
-	const over = expireOffers(
+	const ignored = inTurn(
 		received.career,
+		waiting(received.career, "received").filter(
+			(offer) => usersTurn(offer) && closes(offer),
+		),
+		(career, offer) => {
+			const state = on(career, day);
+			const player = playerIn(state, offer.player);
+			return {
+				career: player ? deny(state, player, offer) : career,
+				facts: [],
+			};
+		},
+	);
+	const over = expireOffers(
+		ignored.career,
 		(offer) => awaitsAnswer(offer) && closes(offer),
 	);
 	return {

@@ -324,5 +324,10 @@ describe("what a player weighs", () => {
 		expect(situation(lck, first("LCP")).fairSalary).toBe(
 			situation(lck, first("LCK")).fairSalary,
 		);
+		// Without a club, that of his home.
+		game.move({ type: "contract.released", player: lck, team: "x" });
+		expect(situation(lck, first("LCP")).fairSalary).toBe(
+			situation(lck, first("LCK")).fairSalary,
+		);
 	});
 });

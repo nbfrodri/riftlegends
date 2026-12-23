@@ -1,13 +1,12 @@
-import {
-	MAX_ROUNDS,
-	type MarketNegotiation,
-	type PlayerContract,
-} from "@rift-legends/contracts";
+import { MAX_ROUNDS, type MarketNegotiation } from "@rift-legends/contracts";
+import { limitsLeft } from "../finance/limits";
 import { max, min } from "../math/int";
 import { reject } from "../server/reject";
+import type { Career } from "./career";
 import {
 	answered,
 	askPlayer,
+	clubWithout,
 	decide,
 	keepNegotiation,
 	limitRefusal,
@@ -71,29 +70,34 @@ function sell(
 	return { career, facts: [...agreed, ...facts] };
 }
 
-/** Refusing an offer he wanted unsettles him, unless he is loyal (N4). */
-function refuse(
+/** Denying him an offer he wanted unsettles him, unless he is loyal (N4). */
+export function deny(
 	state: MarketState,
 	player: MarketPlayer,
 	offer: PlayerNegotiation,
-): MarketStep {
-	const { market } = state.career;
-	const wanted = decide(state, player, offer)?.answer === "accept";
-	const stays =
-		player.personality === "loyal" || market.unsettled.includes(player.id);
-	const career = {
-		...state.career,
-		market: {
-			...market,
-			unsettled:
-				wanted && !stays ? [...market.unsettled, player.id] : market.unsettled,
-		},
-	};
-	return {
-		career: keepNegotiation(career, { ...offer, status: "over" }),
-		facts: [answered(offer, "club", "reject")],
-	};
+): Career {
+	const { career } = state;
+	const { market } = career;
+	const calm =
+		player.personality === "loyal" ||
+		market.unsettled.includes(player.id) ||
+		decide(state, player, offer)?.answer !== "accept";
+	if (calm) return career;
+	const unsettled = [...market.unsettled, player.id];
+	return { ...career, market: { ...market, unsettled } };
 }
+
+const refuse = (
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+): MarketStep => ({
+	career: keepNegotiation(deny(state, player, offer), {
+		...offer,
+		status: "over",
+	}),
+	facts: [answered(offer, "club", "reject")],
+});
 
 /**
  * The club that offered pays `asked` if it is no more than his price and it
@@ -105,23 +109,14 @@ function negotiate(
 	offer: PlayerNegotiation,
 	asked: number,
 ): MarketStep {
-	const contract: PlayerContract = contractFor(
-		state,
-		player,
-		offer.from,
-		offer,
-	);
-	const pays = (fee: number) =>
-		!limitRefusal(state, { ...offer, fee }, contract);
-	const ceiling = max(offer.fee, termsOf(state, player).price ?? 0);
-	const agreed = asked <= ceiling && pays(asked);
-	const best = pays(ceiling) ? ceiling : offer.fee;
-	const next = {
-		...offer,
-		round: offer.round + 1,
-		fee: agreed ? asked : min(best, asked),
-	};
-	const answer = (agreed ? sell : askUser)(state, player, next);
+	const contract = contractFor(state, player, offer.from, offer);
+	const club = clubWithout(state, offer);
+	const affordable = club ? limitsLeft(club).transfers : 0;
+	const price = termsOf(state, player).price ?? 0;
+	// It already holds the wages and the place he would take.
+	const most = max(offer.fee, min(price, affordable));
+	const next = { ...offer, round: offer.round + 1, fee: min(most, asked) };
+	const answer = (asked <= most ? sell : askUser)(state, player, next);
 	return {
 		career: answer.career,
 		facts: [
