@@ -5,6 +5,7 @@ import { MIGRATIONS, openCareer, SCHEMA_VERSION } from "../index";
 import {
 	withDrakeEffects,
 	withEarlyFade,
+	withLaneKills,
 	withObjectiveRules,
 	withPlayChances,
 } from "../rules";
@@ -99,11 +100,14 @@ describe("a saved career of schema v14", () => {
 		expect(after.state).toEqual({ ...before.state, staffPositions: {} });
 		// Its content is the fictional set, which has no staff: only the early
 		// fade of v18 (#354), the plays of v19 (#1347), the drake effects of v20
-		// (#911) and the objectives of v21 (#893, #1254) are added to it.
+		// (#911), the objectives of v21 (#893, #1254) and the lane kills of v22
+		// (#540) are added to it.
 		expect(after.content).toBe(
-			withObjectiveRules(
-				withDrakeEffects(
-					withPlayChances(withEarlyFade(String(before.content))),
+			withLaneKills(
+				withObjectiveRules(
+					withDrakeEffects(
+						withPlayChances(withEarlyFade(String(before.content))),
+					),
 				),
 			),
 		);

@@ -29,6 +29,7 @@ import { dives } from "./timeline-dives.ts";
 import { fightScores } from "./timeline-fight-scores.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
+import { laneKills, specialKills } from "./timeline-kills.ts";
 import {
 	baseTurretChain,
 	baseWithoutReach,
@@ -428,6 +429,7 @@ export function proPlays(
 		sieges: sieges(games),
 		dives: dives(games),
 		invades: invades(games),
+		laneKills: laneKills(games),
 		roams: roams(games, roamerKinds),
 	};
 }
@@ -834,6 +836,7 @@ function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
 export function aggregate(games: readonly GameDigest[]): {
 	bands: Bands;
 	variety: RealTimelines["variety"];
+	kills: RealTimelines["kills"];
 	levelCurve: RealTimelines["levelCurve"];
 	pace: RealTimelines["pace"];
 	base: RealTimelines["base"];
@@ -922,6 +925,7 @@ export function aggregate(games: readonly GameDigest[]): {
 			...nexusFall(games),
 		},
 		variety: { ...varietyAggregate(games), loneGanks: loneGanks(games) },
+		kills: specialKills(games),
 		levelCurve: levelCurve(games),
 		pace: paceAggregate(games),
 		base: {

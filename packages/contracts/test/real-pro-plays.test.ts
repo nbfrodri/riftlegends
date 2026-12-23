@@ -106,6 +106,7 @@ const file = {
 			fight: [1507, 20941],
 		},
 	},
+	laneKills: [402, 224, 1081],
 	invades: {
 		minutes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
 		victims: { top: 1, jungle: 2, mid: 3, bot: 4, support: 5 },

@@ -151,6 +151,7 @@ const file = {
 		firstTower: { games: 3, p10: 770, p50: 946, p90: 1100 },
 		firstInhibitor: { games: 3, p10: 1480, p50: 1819, p90: 2200 },
 		winnerInhibitorToEnd: { games: 3, p10: 0, p50: 42, p90: 306 },
+		comebacks: { games: 3, won: 1, wonBp: 3333 },
 	},
 	base: {
 		laneTowers: {
@@ -228,6 +229,21 @@ const file = {
 		invades: { kills: perGame, level1: { deaths: 1, gamesWith: 1, bp: 3333 } },
 		roams: perGame,
 		loneGanks: { kills: 4, lone: 2, bp: 5000 },
+	},
+	kills: {
+		unassisted: { games: 100, per100: 108, p10: 0, p50: 1, p90: 3 },
+		shutdowns: {
+			games: 100,
+			per100: 175,
+			p10: 0,
+			p50: 1,
+			p90: 4,
+			withBp: 7838,
+		},
+		weights: {
+			kills: [1000, 1200, 1300, 1500, 1600, 1700, 1900, 2200],
+			roles: { top: 1010, jungle: 1000, mid: 990, bot: 970, support: 1100 },
+		},
 	},
 	levelCurve: {
 		top: [10, 20],
