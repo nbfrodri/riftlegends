@@ -12,6 +12,10 @@ export const noCareers = (): CareersApi => ({
 		ok: false as const,
 		error: { code: "unknown-career" as const, params: { id } },
 	})),
+	check: vi.fn(async (id: string) => ({
+		ok: false as const,
+		error: { code: "unknown-career" as const, params: { id } },
+	})),
 	restore: vi.fn(async (id: string) => ({
 		ok: false as const,
 		error: { code: "unknown-career" as const, params: { id } },

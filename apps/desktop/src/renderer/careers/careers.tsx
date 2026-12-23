@@ -1,6 +1,7 @@
 import {
 	type CareerBackup,
 	type CareerEntry,
+	type CareerHealth,
 	CONTRACT_VERSION,
 	type CommandRequest,
 	type ContentSet,
@@ -301,6 +302,36 @@ export function useCareerBackups(id: string, enabled: boolean) {
 			return result.backups;
 		},
 	});
+}
+
+/**
+ * What a restore would do with the career, while its dialog is open (#1948).
+ * Apart from the copies: it reads the whole career, which can take seconds.
+ */
+export function useCareerHealth(id: string, enabled: boolean) {
+	const careers = useCareersApi();
+	return useQuery<CareerHealth, CoreRequestError>({
+		queryKey: [...careersKey, "health", id],
+		enabled,
+		staleTime: 0,
+		gcTime: 0,
+		// The core answers the same to the same file (#1747): say why at once.
+		retry: false,
+		queryFn: async () => {
+			const result = await careers.check(id);
+			if (!result.ok) throw new CoreRequestError(result.error);
+			return result.health;
+		},
+	});
+}
+
+/** Reads the list again: a career of it is not as it was listed. */
+export function useRefreshCareers() {
+	const client = useQueryClient();
+	return useCallback(
+		() => client.invalidateQueries({ queryKey: careersKey, exact: true }),
+		[client],
+	);
 }
 
 /** Puts a copy in the career's place; a sound one becomes the safety copy (B4). */

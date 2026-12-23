@@ -20,6 +20,8 @@ export const createCareersApi = (
 			careerChannels.library,
 			JSON.stringify({ action: "backups", id }),
 		),
+	check: (id) =>
+		ipc.invoke(careerChannels.library, JSON.stringify({ action: "check", id })),
 	restore: (id, copy) =>
 		ipc.invoke(
 			careerChannels.library,
