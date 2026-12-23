@@ -36,6 +36,9 @@ const TOLD = [
 	"afterPick",
 	"baronSiege",
 	"openLanes",
+	"nexusSiege",
+	"baseFight",
+	"siegeThrough",
 ] as const;
 
 const EventRow = memo(function EventRow({
