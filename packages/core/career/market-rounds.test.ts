@@ -21,13 +21,13 @@ const low = { player: SUB, fee: 0, salary: 20_000, years: 2 };
 type Player = Parameters<typeof offerBy>[1]["player"];
 const player = SUB as Player;
 
-/** The salary for which the free agent is interested in Forge. */
-function interested(game: MarketGame) {
+/** The salary for which the free agent is interested in the user's club. */
+function interested(game: MarketGame, team = "forge") {
 	const first = answersIn(game.send("market.offer", low));
 	const salary = first.at(-1)?.ask ?? low.salary;
 	if (first.at(-1)?.answer === "counter")
 		game.send("market.offer", { ...low, salary });
-	expect(negotiationOf(game, SUB)?.status).toBe("interested");
+	expect(negotiationOf(game, SUB, team)?.status).toBe("interested");
 	return salary;
 }
 /** Plays days until a block has answers, and returns the block. */
@@ -66,12 +66,14 @@ describe("a free agent (P7, D2)", () => {
 	});
 
 	it("compares every offer without knowing whose it is, and explains the ones he turns down", () => {
-		const game = marketCareer({ free: true });
-		const salary = interested(game);
-		offerBy(game, { ...low, player, from: "sunspoke", salary: salary * 3 });
-		expect(negotiationOf(game, SUB, "sunspoke")?.status).toBe("interested");
+		const game = marketCareer({ free: true, team: "sunspoke" });
+		const salary = interested(game, "sunspoke");
+		offerBy(game, { ...low, player, from: "forge", salary: salary * 2 });
+		expect(negotiationOf(game, SUB)?.status).toBe("interested");
 		const facts = untilAnswered(game);
-		const mine = facts.find(({ offerId }) => String(offerId).includes("forge"));
+		const mine = facts.find(({ offerId }) =>
+			String(offerId).includes("sunspoke"),
+		);
 		expect(mine).toMatchObject({
 			by: "player",
 			answer: "reject",
@@ -81,7 +83,7 @@ describe("a free agent (P7, D2)", () => {
 			{ by: "player", answer: "reject" },
 			{ by: "player", answer: "accept" },
 		]);
-		expect(teamOf(game, SUB)).toBe("sunspoke");
+		expect(teamOf(game, SUB)).toBe("forge");
 	});
 
 	it("chooses the same once the career is closed and opened", () => {

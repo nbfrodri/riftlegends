@@ -1,14 +1,23 @@
 import type { careerCommands } from "@rift-legends/contracts";
-import type { Outcome } from "../server/dispatcher";
+import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { CareerState } from "./career";
+import { answered, answeredBack } from "./market-answers";
 import type { MarketState } from "./market-people";
+import { answerReceived, isPlayers } from "./market-received";
+import { playMarket } from "./market-rounds";
 import { type MarketOutcome, sendOffer } from "./negotiation";
 import { dayOf } from "./waiting";
 
 // The market's commands of the user (plan 17; #1617).
 
-type Command<K extends "market.offer"> = Extract<
+type Command<
+	K extends
+		| "market.offer"
+		| "market.withdraw"
+		| "market.answer"
+		| "season.playDay",
+> = Extract<
 	ReturnType<typeof careerCommands.schema.parse>,
 	{ kind: K }
 >["payload"];
@@ -17,7 +26,7 @@ type Command<K extends "market.offer"> = Extract<
  * Runs a command of the market on the last day played. No roster changes while
  * a day, or a series of the user's, is half played.
  */
-const inMarket =
+export const inMarket =
 	<P>(run: (state: MarketState, payload: P) => MarketOutcome) =>
 	(state: CareerState, payload: P): Outcome<CareerState> => {
 		const session = state.career?.season;
@@ -38,6 +47,38 @@ export const offerPlayer = inMarket((state, terms: Command<"market.offer">) =>
 	sendOffer(state, { ...terms, from: state.career.team }),
 );
 
-/** Nothing waits for an answer yet: free agents and offers for the club next. */
-export const withdrawOffer = inMarket(() => reject("wrong-action"));
-export const answerOffer = inMarket(() => reject("wrong-action"));
+/** Takes back an offer a free agent is thinking about; its round is spent. */
+export const withdrawOffer = inMarket(
+	({ career }, { offerId }: Command<"market.withdraw">) => {
+		const offer = career.market.negotiations.find(
+			(other) => other.offerId === offerId,
+		);
+		if (
+			!isPlayers(offer) ||
+			offer.status !== "interested" ||
+			offer.from !== career.team
+		)
+			return reject("wrong-action");
+		return {
+			ok: true,
+			career: answeredBack(career, offer),
+			facts: [answered(offer, "club", "withdrawn")],
+		};
+	},
+);
+
+export const answerOffer = inMarket<Command<"market.answer">>(answerReceived);
+
+/** `season.playDay` once the market's days before it have passed (W4). */
+export const afterMarket =
+	(
+		playDay: CommandHandler<CareerState, Command<"season.playDay">>,
+	): CommandHandler<CareerState, Command<"season.playDay">> =>
+	(state, payload) => {
+		if (!state.career) return playDay(state, payload);
+		const { career, facts } = playMarket(state.career, payload.day);
+		const played = playDay({ ...state, career }, payload);
+		return played.ok
+			? { ...played, facts: [...facts, ...played.facts] }
+			: played;
+	};

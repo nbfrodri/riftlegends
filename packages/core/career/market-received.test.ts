@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
 import {
 	answersIn,
+	marketCareer as anyCareer,
 	careerOf,
 	change,
 	contractIn,
 	type MarketGame,
-	marketCareer,
 	negotiationOf,
 	offerBy,
 	playDay,
@@ -16,10 +16,10 @@ import {
 
 // Plan 17, N3 and N4 (#1617): another club wants a player of the user's.
 
-const SUB = "forge-sub";
+const SUB = "shoal-sub";
 type Offer = Parameters<typeof offerBy>[1];
 const low: Offer = {
-	from: "shoal",
+	from: "forge",
 	player: SUB as Offer["player"],
 	fee: 0,
 	salary: 20_000,
@@ -31,7 +31,7 @@ const left = (game: MarketGame, team: string) => {
 	const { finances } = careerOf(game);
 	return finances ? unspentOf(finances, team) : 0;
 };
-const offered = (game: MarketGame) => negotiationOf(game, SUB, "shoal");
+const offered = (game: MarketGame) => negotiationOf(game, SUB, "forge");
 const answer = (game: MarketGame, answers: object) =>
 	game.send("market.answer", { offerId: offered(game)?.offerId, ...answers });
 const refuse = (game: MarketGame, answers: object) =>
@@ -39,6 +39,9 @@ const refuse = (game: MarketGame, answers: object) =>
 		offerId: offered(game)?.offerId,
 		...answers,
 	});
+
+const marketCareer = (options: Parameters<typeof anyCareer>[0] = {}) =>
+	anyCareer({ ...options, team: "shoal" });
 
 /** A game with an offer the player wants, for `fee`. */
 function wanted(options: Parameters<typeof marketCareer>[0] = {}, fee = 1_000) {
@@ -48,7 +51,7 @@ function wanted(options: Parameters<typeof marketCareer>[0] = {}, fee = 1_000) {
 	const facts = offerBy(game, { ...low, fee, salary: ask });
 	return { game, facts, salary: ask };
 }
-/** What Forge's club would ask for him. */
+/** What Shoal's club would ask for him. */
 const price = () => {
 	const game = marketCareer();
 	change(game, { team: "breakwater" });
@@ -59,24 +62,24 @@ describe("an offer for a player of the user's (N3)", () => {
 	it("waits for the user, says whether he wants to go, and holds its money", () => {
 		const { game, facts } = wanted();
 		expect(facts).toMatchObject([
-			{ type: "market.offerMade", from: "shoal", to: "forge", fee: 1_000 },
+			{ type: "market.offerMade", from: "forge", to: "shoal", fee: 1_000 },
 			{ by: "player", answer: "accept", components: expect.any(Array) },
 		]);
 		expect(offered(game)).toMatchObject({ status: "received", round: 1 });
-		expect(teamOf(game, SUB)).toBe("forge");
+		expect(teamOf(game, SUB)).toBe("shoal");
 	});
 
 	it("sells him if he agrees, and both clubs move the money", () => {
 		const { game, salary } = wanted();
-		const before = { forge: left(game, "forge"), shoal: left(game, "shoal") };
+		const before = { shoal: left(game, "shoal"), forge: left(game, "forge") };
 		expect(answersIn(answer(game, { answer: "sell" }))).toEqual([
 			{ by: "club", answer: "accept" },
 			{ by: "player", answer: "accept" },
 		]);
-		expect(teamOf(game, SUB)).toBe("shoal");
+		expect(teamOf(game, SUB)).toBe("forge");
 		expect(contractIn(game, SUB)?.salary).toBe(salary);
-		expect(left(game, "forge")).toBe(before.forge + 1_000);
-		expect(left(game, "shoal")).toBe(before.shoal - 1_000);
+		expect(left(game, "shoal")).toBe(before.shoal + 1_000);
+		expect(left(game, "forge")).toBe(before.forge - 1_000);
 	});
 
 	it("a sale he wants more for goes on with what he asks", () => {
@@ -95,20 +98,20 @@ describe("an offer for a player of the user's (N3)", () => {
 				salary: ask,
 			}),
 		);
-		expect(teamOf(game, SUB)).toBe("shoal");
+		expect(teamOf(game, SUB)).toBe("forge");
 	});
 
 	it("negotiating a fee it can pay closes it at that fee", () => {
 		const asked = price();
 		const { game } = wanted();
-		const before = left(game, "forge");
+		const before = left(game, "shoal");
 		const facts = answer(game, { answer: "negotiate", fee: asked });
 		expect(answersIn(facts)).toEqual([
 			{ by: "club", answer: "counter", ask: asked },
 			{ by: "club", answer: "accept" },
 			{ by: "player", answer: "accept" },
 		]);
-		expect(left(game, "forge")).toBe(before + asked);
+		expect(left(game, "shoal")).toBe(before + asked);
 	});
 
 	it("above his price, the club comes back with the most it pays", () => {
@@ -144,7 +147,7 @@ describe("an offer for a player of the user's (N3)", () => {
 		expect(refuse(game, { answer: "sell" })).toEqual(wrong);
 		expect(
 			game.attempt("market.answer", {
-				offerId: "market-2026-0-shoal-nobody",
+				offerId: "market-2026-0-forge-nobody",
 				answer: "sell",
 			}),
 		).toEqual(wrong);
@@ -219,11 +222,11 @@ describe("an offer that pays the clause (N2)", () => {
 
 	it("without an answer, the player decides on the next market day", () => {
 		const game = clausePaid();
-		for (let days = 0; teamOf(game, SUB) === "forge"; days++) {
+		for (let days = 0; teamOf(game, SUB) === "shoal"; days++) {
 			expect(days).toBeLessThan(20);
 			playDay(game);
 		}
-		expect(teamOf(game, SUB)).toBe("shoal");
+		expect(teamOf(game, SUB)).toBe("forge");
 	});
 });
 
@@ -236,17 +239,17 @@ describe("when the window closes or the club changes hands", () => {
 			facts.push(...playDay(game));
 		}
 		expect(answersIn(facts)).toEqual([{ by: "club", answer: "expired" }]);
-		expect(teamOf(game, SUB)).toBe("forge");
+		expect(teamOf(game, SUB)).toBe("shoal");
 	});
 
 	it("the AI answers those of the club the user left", () => {
 		const { game } = wanted({}, price());
 		change(game, { team: "breakwater" });
 		expect(refuse(game, { answer: "sell" })).toEqual(wrong);
-		for (let days = 0; teamOf(game, SUB) === "forge"; days++) {
+		for (let days = 0; teamOf(game, SUB) === "shoal"; days++) {
 			expect(days).toBeLessThan(20);
 			playDay(game);
 		}
-		expect(teamOf(game, SUB)).toBe("shoal");
+		expect(teamOf(game, SUB)).toBe("forge");
 	});
 });

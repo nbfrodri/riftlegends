@@ -27,6 +27,7 @@ const SIGNERS = [
 	"career/market-answers.ts",
 	"career/market-calendar.ts",
 	"career/market-people.ts",
+	"career/market-rounds.ts",
 	"career/saved-career-real.test.ts",
 ];
 

@@ -34,6 +34,20 @@ export interface MarketStep {
 	readonly facts: readonly Emitted[];
 }
 
+/** The steps of `run` over `items`, one after another, with all their facts. */
+export function inTurn<T>(
+	career: Career,
+	items: readonly T[],
+	run: (career: Career, item: T) => MarketStep,
+): MarketStep {
+	let step: MarketStep = { career, facts: [] };
+	for (const item of items) {
+		const next = run(step.career, item);
+		step = { career: next.career, facts: [...step.facts, ...next.facts] };
+	}
+	return step;
+}
+
 /** The money the fact moves, in the form the season's fold takes. */
 const asFinance = (fact: Emitted): FinanceFact[] =>
 	fact.type.startsWith("finance.")

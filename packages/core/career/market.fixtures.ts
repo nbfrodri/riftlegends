@@ -55,18 +55,20 @@ export const marketContent =
 		};
 	};
 
-/** Forge's career; `free` leaves Shoal's substitute without a club. */
+/** Forge's career, or `team`'s; `free` leaves Shoal's substitute without a club. */
 export function marketCareer({
 	personality,
 	free = false,
 	seed = 7,
+	team = "forge",
 }: {
 	personality?: PlayerPersonality;
 	free?: boolean;
 	seed?: number;
+	team?: string;
 } = {}) {
 	const game = careerCore({ fictional: marketContent(personality) });
-	game.send("career.create", { team: "forge", content: "fictional", seed });
+	game.send("career.create", { team, content: "fictional", seed });
 	if (free)
 		game.move({
 			type: "contract.released",
