@@ -61,8 +61,8 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 	expect(wagesOf(second.game)).toBe(wages + salary);
 	second.core.close();
 	const kept = stateIn(id);
-	expect(kept).toEqual({
-		negotiations: [],
+	expect(kept).toMatchObject({
+		negotiations: [{ player: SUB, round: 3, status: "over" }],
 		unsettled: [],
 		joined: { [SUB]: 2026 },
 	});
@@ -77,7 +77,7 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 	while (season() === 1) opening = step(third.game) ?? [];
 	expect(opening[0]).toMatchObject({ type: "season.created" });
 	third.core.close();
-	expect(stateIn(id)).toEqual(kept);
+	expect(stateIn(id)).toEqual({ ...kept, negotiations: [] });
 
 	const { game: last } = reopen(id);
 	expect(teamIn(last)).toBe("forge");

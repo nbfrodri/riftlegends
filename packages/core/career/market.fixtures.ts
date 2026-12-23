@@ -87,6 +87,16 @@ export function change(game: MarketGame, patch: Partial<Career>) {
 	game.restore({ ...session, state: { ...session.state, career } });
 }
 
+/** The career as if the season had been played up to `day`. */
+export function onDay(game: MarketGame, day: number) {
+	const { season } = careerOf(game);
+	if (!season.season) throw new Error("no season");
+	const playedDays = new Map([["a", day]]);
+	change(game, {
+		season: { ...season, season: { ...season.season, playedDays } },
+	});
+}
+
 export const contractIn = (game: MarketGame, id: string) =>
 	careerOf(game).contracts.find(
 		(contract): contract is PlayerContract =>
