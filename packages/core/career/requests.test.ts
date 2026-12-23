@@ -6,7 +6,13 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type Fact, playToTheEnd, reread, sackable } from "./career.fixtures";
+import {
+	type Fact,
+	noPackagedContent,
+	playToTheEnd,
+	reread,
+	sackable,
+} from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
@@ -468,7 +474,8 @@ it("gives the same facts and state after closing and opening the career", () => 
 		return { facts, market: marketNow(game) };
 	};
 	const live = play();
-	game.restore({ ...session, state: reread(session.state) });
+	const setup = { ...noPackagedContent, userAnswersPlayers: true };
+	game.restore({ ...session, state: reread(session.state, [], setup) });
 	expect(play()).toEqual(live);
 });
 

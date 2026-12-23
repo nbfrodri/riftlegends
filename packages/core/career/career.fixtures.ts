@@ -58,10 +58,7 @@ export const GAME_VERSION = "0.1.0-test";
 export const CAREER_ID = "career-1";
 export const SCHEMA_VERSION = 1;
 
-/**
- * A career session with the options of the app but for `options`; `sets`
- * replaces packaged content sets.
- */
+/** A career session; `sets` replaces packaged content sets. */
 export function careerCore(
 	sets: Partial<Record<ContentSet, () => SeasonContent>> = {},
 	options: Pick<CareerSetup, "userAnswersPlayers"> = {},
@@ -255,15 +252,17 @@ export const noPackagedContent: CareerSetup = {
 
 /** Reads back a saved career, which the host's check must accept (#966), with
  * the `facts` its AI boards are rebuilt from. */
-export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
+export const reread = (
+	state: CareerState,
+	facts: readonly Fact[] = [],
+	setup = noPackagedContent,
+) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
 		parseCareer({ content, ...saveCareer(state) }),
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	const { userAnswersPlayers = false } = state.setup;
-	const setup = { ...noPackagedContent, userAnswersPlayers };
 	return readCareer(setup, checked, facts, [], moneyOf(facts));
 };
 
