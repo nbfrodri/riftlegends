@@ -15,8 +15,10 @@ import {
 import { competitionId, teamId } from "./schemas";
 
 // What the market's queries answer (plan 17, market screen, Q3 to Q7; #1881).
-// No view has anybody's exact value, not even of the user's own people: only
-// the range their analyst gives (plan 30, R5), or what follows from it.
+// No view has a field with anybody's exact value, not even of the user's own
+// people: only the range their analyst gives (plan 30, R5). The clause of a
+// contract is exact by the user's decision, although whoever knows its formula
+// can work out the value of an estimated one.
 
 /** Both ends in whole dollars; the real figure is always inside. */
 const moneyRange = z
@@ -36,6 +38,8 @@ const clubLimits = z.strictObject({
 		min: z.int(),
 		max: z.int(),
 	}),
+	/** The least the league lets a player earn. */
+	minimumSalary: money,
 });
 export type ClubLimits = z.infer<typeof clubLimits>;
 

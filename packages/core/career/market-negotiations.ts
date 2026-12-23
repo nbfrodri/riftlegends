@@ -44,15 +44,6 @@ const isUsersToAnswer = (
 	{ status, kind, to }: MarketNegotiation,
 ) => status === "received" && kind !== "buyout" && to === career.team;
 
-/** Whether the person has the contract the offer had: it was signed. */
-const isSigned = ({ career }: MarketState, offer: MarketNegotiation) =>
-	career.contracts.some(
-		(contract) =>
-			personOf(contract) === personOf(offer) &&
-			contract.salary === offer.salary &&
-			contract.untilSeason === offer.season + offer.years - 1,
-	);
-
 /** The user was asked for more and can still send another round. */
 function canGoOn(
 	{ career, season, day }: MarketState,
@@ -68,8 +59,7 @@ function canGoOn(
 function statusOf(state: MarketState, offer: MarketNegotiation): Row["status"] {
 	if (isUsersToAnswer(state, offer)) return "your-turn";
 	if (awaitsAnswer(offer)) return "waiting";
-	if (offer.status === "over")
-		return isSigned(state, offer) ? "agreed" : "closed";
+	if (offer.signed) return "agreed";
 	return canGoOn(state, offer) ? "your-turn" : "closed";
 }
 

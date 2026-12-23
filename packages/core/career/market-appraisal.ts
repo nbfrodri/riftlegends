@@ -52,7 +52,7 @@ export function limitsView(
 	state: MarketState,
 	left: ReturnType<typeof limitsLeft>,
 ): MarketOverview["limits"] {
-	const { minRosterSize, maxRosterSize } = leagueFinances(
+	const { minRosterSize, maxRosterSize, minimumSalary } = leagueFinances(
 		leagueOf(state, state.career.team),
 	);
 	return {
@@ -64,5 +64,6 @@ export function limitsView(
 			min: minRosterSize,
 			max: maxRosterSize,
 		},
+		minimumSalary,
 	};
 }

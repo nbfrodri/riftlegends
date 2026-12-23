@@ -199,14 +199,17 @@ const negotiation = z.strictObject({
 	status,
 	/** The figure of the last counter, while the offer is `open`. */
 	asks: offerAsk.exactOptional(),
+	/** An `over` offer that was signed; without it, it was refused (#1881). */
+	signed: z.literal(true).exactOptional(),
 });
 
 type Deal = Pick<
 	z.infer<typeof negotiation>,
-	"from" | "to" | "kind" | "fee" | "status"
+	"from" | "to" | "kind" | "fee" | "status" | "signed"
 >;
 /** The clubs of each kind of offer, and who can be left to answer it. */
-function isDeal({ from, to, kind, fee, status }: Deal) {
+function isDeal({ from, to, kind, fee, status, signed }: Deal) {
+	if (signed && status !== "over") return false;
 	const free = fee === 0;
 	if (kind === "sign") return to === null && free && status !== "received";
 	const settled = status !== "interested";
