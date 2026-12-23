@@ -77,8 +77,12 @@ const marketCatalog = defineFacts({
 		ask: contractMoney.exactOptional(),
 		components: z.array(component).exactOptional(),
 	},
-	/** From no club, a signing; to none, a release. The fee is what was paid. */
+	/**
+	 * From no club, a signing; to none, a release. The fee is what was paid. The
+	 * market also moves between two days with series, so it says its own `day`.
+	 */
 	"market.transferred": {
+		day: z.int().exactOptional(),
 		player: playerId,
 		from: teamId.nullable(),
 		to: teamId.nullable(),

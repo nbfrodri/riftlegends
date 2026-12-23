@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { max } from "../math/int";
 import { careerCore } from "./career.fixtures";
 import {
+	answersIn,
 	careerOf,
 	change,
 	contractIn,
@@ -107,6 +108,28 @@ describe("whether both clubs can trade", () => {
 			expect(game.attempt("market.offer", terms(player.id))).toEqual(closed);
 		}
 	});
+});
+
+it("P3: a club renews someone again only in its next window", () => {
+	// Whoever earns the least: his club can pay what he asks for.
+	const [id = ""] = players()
+		.filter(({ team }) => team === G2)
+		.map((player) => player.id as string)
+		.sort(
+			(a, b) =>
+				(contractIn(game, a)?.salary ?? 0) - (contractIn(game, b)?.salary ?? 0),
+		);
+	const renew = (salary: number) =>
+		game.attempt("market.offer", { ...terms(id), salary });
+	const first = renew(300_000);
+	const ask = first.ok && answersIn(first.facts as never).at(-1)?.ask;
+	if (ask) expect(renew(ask)).toMatchObject({ ok: true });
+	expect(contractIn(game, id)?.salary).toBe(ask || 300_000);
+	expect(renew(300_000)).toMatchObject({
+		error: { code: "negotiation-over" },
+	});
+	onDay(game, 63);
+	expect(renew(300_000)).toMatchObject({ ok: true });
 });
 
 it("refuses to renew as a player who is under contract as staff", () => {

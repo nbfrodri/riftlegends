@@ -7,7 +7,7 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
-import { reread } from "./career.fixtures";
+import { careerCore, reread } from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
@@ -15,6 +15,7 @@ import {
 	contractIn,
 	type MarketGame,
 	marketCareer,
+	marketContent,
 	negotiationOf,
 	onDay,
 	sign,
@@ -161,14 +162,16 @@ describe("buying a player under contract (N1, N2)", () => {
 	});
 
 	it("dates the signing to the day of the market", () => {
-		const game = marketCareer();
+		const game = careerCore({ fictional: marketContent() });
+		const terms = { team: "forge", content: "fictional", seed: 7 };
+		const created = game.send("career.create", terms);
 		const fee = priceOf(game);
 		const salary = askOf(answersIn(game.send("market.offer", { ...low, fee })));
 		const facts = game.send("market.offer", { ...low, fee, salary });
 		expect(facts).toContainEqual(
 			expect.objectContaining({ type: "market.transferred", day: -1 }),
 		);
-		const { moves } = projectFacts(null, facts as never).rows;
+		const { moves } = projectFacts(null, [...created, ...facts] as never).rows;
 		expect(moves).toMatchObject([{ person: SUB, to: "forge", day: -1 }]);
 	});
 
@@ -239,9 +242,6 @@ describe("renewing (N1)", () => {
 			refused("negotiation-over"),
 		);
 		expect(() => reread(game.session().state)).not.toThrow();
-		// The next window opens another negotiation.
-		onDay(game, 40);
-		expect(game.attempt("market.offer", renewal)).toMatchObject({ ok: true });
 	});
 
 	it("does not shorten the contract he has, and takes no fee", () => {
