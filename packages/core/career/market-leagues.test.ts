@@ -76,6 +76,23 @@ const terms = (player: string) => ({
 });
 const closed = { ok: false, error: { code: "window-closed", params: {} } };
 
+/** `team` goes to First Stand, which starts on day 70 and locks from the 67th. */
+const qualify = (team: string) =>
+	change(game, {
+		season: {
+			...careerOf(game).season,
+			season: {
+				...season(),
+				qualifications: new Map([
+					[
+						JSON.stringify(["first-stand", "LEC", 1]),
+						{ type: "competition.qualified", team },
+					],
+				]),
+			},
+		},
+	});
+
 describe("whether both clubs can trade", () => {
 	it("W2: needs the window of each one", () => {
 		// The LPL's offseason ends on day 4 and the LEC's, on day 11.
@@ -92,22 +109,6 @@ describe("whether both clubs can trade", () => {
 
 	it("W3: neither with a club about to play an international", () => {
 		const player = starterOf("LEC");
-		const qualify = (team: string) =>
-			change(game, {
-				season: {
-					...careerOf(game).season,
-					season: {
-						...season(),
-						qualifications: new Map([
-							[
-								JSON.stringify(["first-stand", "LEC", 1]),
-								{ type: "competition.qualified", team },
-							],
-						]),
-					},
-				},
-			});
-		// First Stand starts on day 70 and locks the rosters three days before.
 		for (const team of [player.team, G2]) {
 			game.restore(opened);
 			qualify(team);
@@ -178,6 +179,20 @@ describe("two leagues that close on different days", () => {
 			{ type: "finance.moved" },
 			{ type: "finance.moved" },
 		]);
+	});
+
+	it("W3: a free agent does not sign for a club locked since its offer", () => {
+		const id = cheapest(starterOf("LEC").team);
+		game.move({ type: "contract.released", player: id, team: "x" });
+		onDay(game, 64);
+		offersFor(G2, id, wantedSalary(G2, id) ?? 0);
+		const waiting = game.session();
+		expect(marketUntil(71)).toContainEqual(
+			expect.objectContaining({ type: "market.transferred", to: G2 }),
+		);
+		game.restore(waiting);
+		qualify(G2);
+		expect(marketUntil(71)).toEqual([]);
 	});
 
 	it("P7: a free agent compares them all when the first is due", () => {
@@ -324,6 +339,17 @@ describe("what a player weighs", () => {
 		expect(situation(lck, first("LCP")).fairSalary).toBe(
 			situation(lck, first("LCK")).fairSalary,
 		);
+		// Once in another league, that one's.
+		const there = game.session();
+		game.move({
+			type: "market.transferred",
+			player: id,
+			from: "x",
+			to: first("LCK"),
+			fee: 0,
+		});
+		expect(situation(id, first("LCP")).fairSalary).toBeGreaterThan(fair);
+		game.restore(there);
 		// Without a club, that of his home.
 		game.move({ type: "contract.released", player: lck, team: "x" });
 		expect(situation(lck, first("LCP")).fairSalary).toBe(
