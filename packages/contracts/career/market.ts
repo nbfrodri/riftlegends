@@ -208,6 +208,15 @@ export const marketNegotiation = z.union([
 ]);
 export type MarketNegotiation = z.infer<typeof marketNegotiation>;
 
+/** A request the user has not answered yet, as the career's home shows it. */
+export const openRequest = z.strictObject({
+	player: playerId,
+	handle: z.string(),
+	kind: requestKind,
+	/** The last season day to answer it. */
+	until: z.int(),
+});
+
 /** A request of the season. Answered ones stay, so nobody asks twice. */
 const playerRequest = z.strictObject({
 	player: playerId,

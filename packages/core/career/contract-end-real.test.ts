@@ -13,7 +13,6 @@ import {
 	type MarketGame,
 	marketOf,
 	onDay,
-	sign,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
 import { followRequests } from "./requests";
