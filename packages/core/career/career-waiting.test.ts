@@ -538,6 +538,10 @@ it("a sacked user leaves the staff's posts to the club's AI (#1941)", () => {
 				post: { role: "headCoach" },
 				person: "cy",
 			}),
+			// The renewal forgets the posts held before it, not today's.
+			...[1, 400_000].flatMap((salary) =>
+				game.send("staff.offer", { staff: "cy", salary, years: 3 }),
+			),
 		],
 	);
 	known(block);

@@ -338,6 +338,20 @@ describe("F3 the post of every offer", () => {
 			}
 		});
 
+		it("leaves the person it would replace in the other post they took", () => {
+			const game = waiting(0);
+			game.send("staff.assign", {
+				team: "forge",
+				post: PSYCHOLOGIST,
+				person: "cy",
+			});
+			playDay(game);
+			expect(postsIn(game, "forge")).toMatchObject({
+				psychologist: "cy",
+				analysts: ["bo", "kit"],
+			});
+		});
+
 		it("has none, rather than somebody else's, once all three are taken", () => {
 			const game = waiting(2);
 			assign(game, "ana", 2);
@@ -724,6 +738,7 @@ describe("someone who plays and is staff", () => {
 		expect(facts).toContainEqual(
 			expect.objectContaining({
 				type: "contract.released",
+				day: marketOf(game).day,
 				player: SUB,
 				team: "shoal",
 			}),
