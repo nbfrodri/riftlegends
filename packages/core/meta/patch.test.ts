@@ -198,15 +198,15 @@ describe("a patch (M4, M7)", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "gravelspan top -15000 dominant",
-			  "quillforge top 2500 forgotten",
-			  "kettlesheaf jungle 12500 forgotten",
-			  "duskroot jungle -15000 adjustment",
-			  "whetstone bot -12500 dominant",
-			  "sporebastion support -15000 dominant",
-			  "mirethorn support 10000 forgotten",
-			  "urnward support 13750 adjustment",
-			  "pumicesong support -11250 adjustment",
+			  "knuckleridge top -15000 dominant",
+			  "brassburrow top -3334 adjustment",
+			  "rootthimble jungle -15000 dominant",
+			  "chalkmaw jungle 12500 forgotten",
+			  "kettlesheaf jungle 9167 forgotten",
+			  "seamseer mid -3750 adjustment",
+			  "suncord bot -10000 dominant",
+			  "rillbow bot 2500 forgotten",
+			  "riftchime support 14167 adjustment",
 			]
 		`);
 	});
@@ -254,8 +254,7 @@ describe("who a patch changes (M5, M6)", () => {
 
 describe("the draws of a patch (M8)", () => {
 	it("give each size as often after any size of the patch before", () => {
-		// The size is the first draw, the one a badly keyed seed ties (#1927):
-		// hashed once, two patches in a row never had the same size.
+		// The size is the first draw, the one that linked seeds tie (#1927).
 		// It needs no games nor the real content, which take longer.
 		const { champions } = packagedDraftContent;
 		const meta = patchZero(champions);

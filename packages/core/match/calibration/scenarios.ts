@@ -18,6 +18,7 @@ import { mentalEdge } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
 import { championDeathsOf, picksOf } from "./champion-deaths";
+import { takersOf } from "./killer-fit";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
 import { pitCounts } from "./sides";
@@ -278,6 +279,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			deaths: deathTimes(events),
 			levels: levelsAt(snapshots),
 			streaks,
+			takers: takersOf(state.context, events),
 			plays: playsOf(events, roleOfPlayer),
 			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
 			championDeaths: championDeathsOf(events, picksOf(state)),

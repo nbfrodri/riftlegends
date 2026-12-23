@@ -22,8 +22,7 @@ const balanced: Profile = {
 	wildcard: SCALE,
 };
 
-// Seeds go through deriveSeed, as in production: consecutive raw seeds give
-// correlated first draws.
+// Seeds go through deriveSeed, as in production.
 const createRng = (seed: number) => rawRng(deriveSeed(seed, SCOPES.ai, 0));
 
 const pts = (n: number) => n * 10_000;

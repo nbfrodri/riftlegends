@@ -2,6 +2,7 @@ import type { MatchContent } from "@rift-legends/contracts";
 import { MATCH_CONTESTS, playMatch } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
 import type { MatchSetup } from "../state";
+import { partsOf } from "./parts";
 import { scenario } from "./scenarios";
 
 const opening: SeriesContext = {
@@ -36,18 +37,19 @@ function play(setup: MatchSetup) {
 	};
 }
 
-/**
- * Paired games of two equal control teams (K31, plan 34 #907): with the same
- * seed, team `a` plays once with its mid's lane pressure at `low` and once at
- * `high`; team `b`'s mid keeps the pool's 60. Team `a` plays blue on even
- * seeds and red on odd ones.
- */
-export function lanePressureProbes(pairs: number, low = 40, high = 80) {
-	let wins = 0;
-	let gold = 0;
-	let sameFirst = 0;
-	let compared = 0;
-	for (let seed = 0; seed < pairs; seed++) {
+/** What the higher pressure changes in one pair of games. */
+interface Pair {
+	/** 1 when only its game is won, -1 when only the other is. */
+	readonly win: number;
+	readonly gold: number;
+	/** Whether the first mid lane contest is the same; none after a roam. */
+	readonly sameFirst: boolean | undefined;
+}
+
+/** The pairs of seeds `from` (included) to `to` (excluded). */
+function pairsOf(from: number, to: number, low: number, high: number) {
+	return Array.from({ length: to - from }, (_, i): Pair => {
+		const seed = from + i;
 		const base = scenario(0, seed, "control");
 		const pressing = (value: number): MatchContent => ({
 			...base.match,
@@ -73,20 +75,46 @@ export function lanePressureProbes(pairs: number, low = 40, high = 80) {
 				},
 			});
 		}) as [ReturnType<typeof play>, ReturnType<typeof play>];
-		wins += (highGame.won ? 1 : 0) - (lowGame.won ? 1 : 0);
-		gold += highGame.gold - lowGame.gold;
-		if (lowGame.roamedBefore || highGame.roamedBefore) continue;
-		compared++;
-		if (highGame.first === lowGame.first) sameFirst++;
-	}
+		return {
+			win: (highGame.won ? 1 : 0) - (lowGame.won ? 1 : 0),
+			gold: highGame.gold - lowGame.gold,
+			sameFirst:
+				lowGame.roamedBefore || highGame.roamedBefore
+					? undefined
+					: highGame.first === lowGame.first,
+		};
+	});
+}
+
+/** What K31 measures over `pairs`. */
+export function lanePressureOf(pairs: readonly Pair[]) {
+	const mean = (value: (pair: Pair) => number) =>
+		pairs.reduce((sum, pair) => sum + value(pair), 0) / pairs.length;
 	return {
 		/** Mean gold more team `a`'s mid has at minute 14 with `high`. */
-		gold: gold / pairs,
+		gold: mean(({ gold }) => gold),
 		/** Percentage points more games team `a` wins with `high`. */
-		gain: (wins / pairs) * 100,
+		gain: mean(({ win }) => win) * 100,
 		/** Pairs with no roam before the first mid lane contest in either game. */
-		compared,
+		compared: pairs.filter(({ sameFirst }) => sameFirst !== undefined).length,
 		/** Of those, pairs whose first mid lane contest had the same winner and chance. */
-		sameFirst,
+		sameFirst: pairs.filter(({ sameFirst }) => sameFirst).length,
 	};
 }
+
+/**
+ * Paired games of two equal control teams (K31, plan 34 #907): with the same
+ * seed, team `a` plays once with its mid's lane pressure at `low` and once at
+ * `high`; team `b`'s mid keeps the pool's 60. Team `a` plays blue on even
+ * seeds and red on odd ones.
+ */
+export const lanePressureProbes = (pairs: number, low = 40, high = 80) =>
+	lanePressureOf(pairsOf(0, pairs, low, high));
+
+/** The same pairs, in parts of `size` played on first use. */
+export const lanePressureParts = (
+	pairs: number,
+	size: number,
+	low = 40,
+	high = 80,
+) => partsOf(pairs, size, (from, to) => pairsOf(from, to, low, high));

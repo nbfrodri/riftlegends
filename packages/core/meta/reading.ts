@@ -81,8 +81,7 @@ export function readingProgress(analysis: number, practice: number): number {
 
 /**
  * The team's error with a champion in a role, drawn when a patch changes it
- * and kept until the next one that does (M21). The small words go first: one
- * near the end of the seed would tie the draws of a champion's roles.
+ * and kept until the next one that does (M21).
  */
 function errorOf(
 	{ careerSeed, team }: MetaReader,
