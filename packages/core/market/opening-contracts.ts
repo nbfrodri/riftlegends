@@ -39,7 +39,6 @@ export interface OpeningContent {
 	readonly teams: readonly {
 		readonly id: string;
 		readonly league: string;
-		readonly seed: number;
 	}[];
 	readonly ends: {
 		readonly players: readonly ContractEnd[];
