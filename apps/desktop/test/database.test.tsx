@@ -896,6 +896,8 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		await user.click(rowOf("Faker"));
 		const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
 		const card = within(dialog);
+		// What a player won is only told inside a career (plan 27, H7: #1722).
+		expect(card.queryByRole("region", { name: "Honours" })).toBeNull();
 		await user.click(
 			within(card.getByRole("radiogroup", { name: "Card view" })).getByText(
 				"Stats",

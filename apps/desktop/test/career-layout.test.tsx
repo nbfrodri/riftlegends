@@ -451,6 +451,20 @@ test("T1–T4: Roster follows the club and returns focus after opening a card", 
 	expect(screen.queryByRole("table")).toBeNull();
 });
 
+test("the card of a player says there is nothing before a career without real honours (plan 27, R3)", async () => {
+	careers.create({ name: "Forge" });
+	const { user, sidebar } = await openCareer();
+	await user.click(sidebar.getByRole("button", { name: "Plantilla" }));
+	const table = within(await screen.findByRole("table", { name: "Plantilla" }));
+	await user.click(await table.findByText("Emberjaw"));
+	const card = within(await screen.findByRole("dialog"));
+	const honours = within(await card.findByRole("region", { name: "Palmarés" }));
+	expect(
+		await honours.findByText("Sin datos anteriores a la carrera"),
+	).toBeTruthy();
+	expect(honours.getByText("0 títulos")).toBeTruthy();
+});
+
 test("T2/T5: Plantilla puts seven subs after the starters, even without a photo, age or games", async () => {
 	careers.create({ name: "Forge" });
 	const { user, sidebar, cache, session } = await openCareer();
