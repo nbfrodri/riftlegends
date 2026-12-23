@@ -130,7 +130,7 @@ test.each([
 		const disabled = buttons
 			.filter((b) => b.getAttribute("aria-disabled") === "true")
 			.map((b) => b.getAttribute("aria-label"));
-		expect(disabled).toEqual([names[10], names[11], names[12]]);
+		expect(disabled).toEqual([names[11], names[12], names[13]]);
 		for (const name of disabled)
 			expect(
 				sidebar.getByRole("button", {
