@@ -69,13 +69,15 @@ export function withMarketFacts(
 		moves.filter(({ to }) => to === null).map(({ person }) => person),
 	);
 	const moved = withRosterMoves(career, moves);
+	const money = facts.flatMap(asFinance);
+	if (!freed.size && !money.length) return moved;
 	return {
 		...moved,
 		contracts: moved.contracts.filter(
 			(contract) =>
 				!freed.has("player" in contract ? contract.player : contract.staff),
 		),
-		finances: foldFinances(career.finances, facts.flatMap(asFinance)),
+		finances: foldFinances(career.finances, money),
 	};
 }
 
