@@ -32,8 +32,12 @@ const stateWith = (
 ): MatchState => ({ ...createMatch(setupWith(change, seed)), minute });
 
 const SEEDS = Array.from({ length: 12 }, (_, seed) => seed);
-const played = (change: Partial<Plays>, contests = MATCH_CONTESTS) =>
-	SEEDS.flatMap((seed) => playMatch(setupWith(change, seed), contests).events);
+const played = (
+	change: Partial<Plays>,
+	contests = MATCH_CONTESTS,
+	seeds = SEEDS,
+) =>
+	seeds.flatMap((seed) => playMatch(setupWith(change, seed), contests).events);
 const soloKills = (events: readonly MatchEvent[]) =>
 	events.filter((e) => e.kind === "lane" && e.kills.length > 0);
 const splits = (events: readonly MatchEvent[]) =>
@@ -60,16 +64,22 @@ describe("the chances of the plays are rules of the content (#1347)", () => {
 		expect(dragonChance(later, gameSecond(12, 0))).toBe(2222);
 	});
 
-	it("the grubs read how often they are contested and split", () => {
+	it("the grubs read how often they are contested", () => {
 		const { grub } = rules.plays;
 		expect(grubChance(stateWith({ grub: { ...grub, contest: 777 } }, 9))).toBe(
 			777,
 		);
-		const always = played({ grub: { contest: 10_000, split: 10_000 } });
-		expect(splits(always)).toHaveLength(SEEDS.length);
-		const never = played({ grub: { contest: 10_000, split: 0 } });
-		expect(splits(never)).toHaveLength(0);
 	});
+
+	it.each(SEEDS)(
+		"grubs always contested are split once or never, as their chance says (seed %i)",
+		(seed) => {
+			const splitAt = (split: number) =>
+				splits(played({ grub: { contest: 10_000, split } }, undefined, [seed]));
+			expect(splitAt(10_000)).toHaveLength(1);
+			expect(splitAt(0)).toHaveLength(0);
+		},
+	);
 
 	it("the ganks read their chance and what the junglers and the tempo add", () => {
 		const { gank } = rules.plays;
@@ -88,8 +98,11 @@ describe("the chances of the plays are rules of the content (#1347)", () => {
 	});
 
 	it("the lanes read how often a won duel ends in a kill", () => {
-		expect(soloKills(played({ soloKill: 0 }))).toHaveLength(0);
 		expect(soloKills(played({ soloKill: 10_000 })).length).toBeGreaterThan(0);
+	});
+
+	it("no won duel ends in a kill when the lanes read a chance of zero", () => {
+		expect(soloKills(played({ soloKill: 0 }))).toHaveLength(0);
 	});
 
 	it("the calendar before E1 keeps its own, whatever the rules say", () => {
