@@ -246,7 +246,12 @@ export function edge(
 	if (contest !== "lane" && contest !== "jungle") {
 		causes.push(...state.context.composition[contest][phaseOf(state)]);
 	}
-	const gold = goldLead(state.blue.paid, state.red.paid, state.context.rules);
+	const gold = goldLead(
+		state.blue.paid,
+		state.red.paid,
+		state.context.rules,
+		contest,
+	);
 	const experience =
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;
 	if (experience !== 0)

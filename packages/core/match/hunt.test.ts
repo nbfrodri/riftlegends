@@ -2,7 +2,8 @@ import { ROLES, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
-import { HUNT_CONTEST, huntChance } from "./contests/hunt";
+import { chaseOf, HUNT_CONTEST, huntChance } from "./contests/hunt";
+import { defended, outnumbered } from "./fixtures/defended";
 import { sampleGames } from "./fixtures/sample-games";
 import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
@@ -149,5 +150,85 @@ describe("V17 · who is hunted", () => {
 		const bold = withSide(late(), "blue", { aggression: 90 });
 		expect(hunted(bold, "red")).toBeGreaterThan(base);
 		expect(huntChance(bold)).toBeGreaterThan(huntChance(late()));
+	});
+});
+
+describe("the chase of the players left (#1926)", () => {
+	const roles = (count: number) => ROLES.slice(0, count);
+	const chance = (blue: number, red: number) =>
+		chaseOf({ blue: roles(blue), red: roles(red) });
+
+	it.each([
+		[5, 5, undefined],
+		[5, 4, undefined],
+		[1, 1, undefined],
+		[5, 3, 1700],
+		[3, 1, 1700],
+		[5, 2, 4700],
+		[5, 1, 3100],
+		[4, 1, 3100],
+	])("%i against %i adds %s to the chance of a hunt", (more, fewer, adds) => {
+		expect(chance(more, fewer)).toEqual(adds && { side: "blue", chance: adds });
+		expect(chance(fewer, more)).toEqual(adds && { side: "red", chance: adds });
+	});
+
+	/** A second past every hunt of these tests. */
+	const LONG = 99_999;
+	const late = lazy(() => ({
+		...createMatch(matchSetup({ seed: 5 })),
+		minute: 25,
+	}));
+	const huntsOf = (state: MatchState) =>
+		Array.from({ length: 2000 }, (_, seed) =>
+			HUNT_CONTEST.resolve(state, createRng(seed), 30),
+		).flat();
+	const chased = (events: ReturnType<typeof huntsOf>) =>
+		events.filter((e) => e.causes.some((c) => c.key === "chase"));
+
+	it("a team with two or more up over its rival hunts more, and the rest of the time as before", () => {
+		const even = huntsOf(late()).length;
+		expect(huntsOf(defended(late(), 4, LONG)).length).toBe(even);
+		const two = huntsOf(defended(late(), 3, LONG)).length;
+		expect(two).toBeGreaterThan(even);
+		expect(huntsOf(defended(late(), 2, LONG)).length).toBeGreaterThan(two);
+	});
+
+	it("says so in the breakdown with a cause of no points, only for the team with more players up", () => {
+		expect(chased(huntsOf(late()))).toEqual([]);
+		for (const [side, state] of [
+			["blue", defended(late(), 3, LONG)],
+			["red", outnumbered(late(), 2, LONG)],
+		] as const) {
+			const events = huntsOf(state);
+			const own = events.filter((e) => e.side === side);
+			expect(own.length).toBeGreaterThan(100);
+			expect(chased(events)).toEqual(own);
+			for (const e of own)
+				expect(e.causes.at(-1)).toEqual({ key: "chase", points: 0 });
+		}
+	});
+
+	// A player still in the exchange before is on his feet, so the line would be
+	// false. The chance still counts him out, a known limit left for #1983.
+	it("does not say so when the rival's missing players are only busy", () => {
+		const { red, ...rest } = late();
+		const busy = (count: number): MatchState => ({
+			...rest,
+			red: {
+				...red,
+				players: Object.fromEntries(
+					ROLES.map((role, i) => [
+						role,
+						{
+							...red.players[role],
+							busyUntil: i < count ? LONG : 0,
+						},
+					]),
+				) as typeof red.players,
+			},
+		});
+		const events = huntsOf(busy(3));
+		expect(events.length).toBeGreaterThan(huntsOf(late()).length);
+		expect(chased(events)).toEqual([]);
 	});
 });

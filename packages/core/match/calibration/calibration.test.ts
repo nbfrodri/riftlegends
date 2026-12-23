@@ -38,12 +38,14 @@ import {
 	PRO_GOLD,
 	proShares,
 	SHUTDOWNS,
+	SNOWBALL,
 	STREAKS,
 	VISION_30,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
 import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
+import { snowball } from "./snowball";
 import { soulRates } from "./souls";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -114,9 +116,7 @@ it("A4 · uses real teams, players and champions", () => {
 // K4 on the fictional content, in a lone game: total gold, as the pros' frame
 // at 20:00 (user, 22-12). 24 % of the games trail by 3,000 (seeds outside the
 // test), so 7,000 leave some 1,680, three standard errors over the 1,500 the
-// rate needs (user, 12-12). The simulation gives almost three times the
-// pros' comebacks in every content: the ceiling is expected to fail until
-// #1926 (user, 22-12).
+// rate needs (user, 12-12).
 describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lone game, 7,000 games)", () => {
 	const lone = lazy(() => comebacks(fictionalMatchContent, 7000));
 	const won = () => (lone().comebacks * 100) / lone().trailed;
@@ -128,7 +128,7 @@ describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lon
 		"K4 · the trailing team wins at most 15 %",
 		won,
 		{ max: COMEBACKS.max },
-		"misses",
+		"holds",
 	);
 });
 
@@ -292,10 +292,9 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// Expected failure until #1916 (user, 22-12): 0.48 pp on these 4,000 pairs
-	// and 0.77 on 12,000, with a standard error of 0.11. The first 600 give
-	// 1.83: too few to tell 0.7 from 1 (#1927).
-	it.fails("K31 · his team wins at least 1 pp more (estimated, 4,000 pairs)", () => {
+	// 4.15 pp on these 4,000 pairs and 4.5 on 12,000 since the gold weighs by
+	// contest (#1926); 0.48 and 0.77 before it (#1916).
+	it("K31 · his team wins at least 1 pp more (estimated, 4,000 pairs)", () => {
 		const { gain } = wins();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 	}, 60_000);
@@ -413,10 +412,8 @@ describe.each(POOLS)(
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines of LCK, LEC,
 		// LCS, LCP and CBLOL. K23 still reads a sample of 317 games; K24 to K27, the
 		// 1,721 of `timelines.json`. Bands are the pro value ± sampling noise.
-		// What it still misses comes from a player on a streak who dies sooner than in
-		// the pros, and stays `test.fails` until #1926 (user, 23-12): the losers' fed
-		// players are shut down too often in the real pool, the other pools have
-		// fewer aces, and the control and packaged ones, fewer long streaks.
+		// What it still misses, `test.fails` until #1983: the pools without real
+		// players have fewer games with an ace, since a hunt kills only one.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -538,7 +535,7 @@ describe.each(POOLS)(
 				"K25 · shutdowns per game at most 120 % of the pros'",
 				"shutdowns per game",
 				{ max: SHUTDOWNS.perGame.max },
-				pool === "real" ? "misses" : "holds",
+				"holds",
 			);
 			band(
 				"K25 · a shutdown in at least 93 % as many games as the pros'",
@@ -550,7 +547,7 @@ describe.each(POOLS)(
 				`K26 · at least ${ACES.perGame.min.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 				"aces per game",
 				{ min: ACES.perGame.min },
-				pool === "real" ? "holds" : "misses",
+				"holds",
 			);
 			band(
 				`K26 · at most ${ACES.perGame.max.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
@@ -574,7 +571,7 @@ describe.each(POOLS)(
 				`K27 · a streak of 5 or more in at least ${percent(STREAKS.five.min)} of games (pro ${percent(STREAKS.five.pro)})`,
 				"games with a streak of 5+",
 				{ min: STREAKS.five.min },
-				pool === "control" || pool === "packaged" ? "misses" : "holds",
+				"holds",
 			);
 			band(
 				`K27 · a streak of 5 or more in at most ${percent(STREAKS.five.max)} of games (pro ${percent(STREAKS.five.pro)})`,
@@ -586,7 +583,7 @@ describe.each(POOLS)(
 				`K27 · a streak of 7 or more in at least ${percent(STREAKS.seven.min)} of games (pro ${percent(STREAKS.seven.pro)})`,
 				"games with a streak of 7+",
 				{ min: STREAKS.seven.min },
-				pool === "control" || pool === "packaged" ? "misses" : "holds",
+				"holds",
 			);
 			band(
 				`K27 · a streak of 7 or more in at most ${percent(STREAKS.seven.max)} of games (pro ${percent(STREAKS.seven.pro)})`,
@@ -864,8 +861,8 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
-				// The gank ratio, over its limit since E21 (#354), holds again with
-				// independent draws: 0.92 (#1927).
+				// Two of them miss by a hundredth, `test.fails` until #1869 (user,
+				// 23-12): the mobile laners' ganks and the melee supports' fights.
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
@@ -873,13 +870,13 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						"holds",
+						ratio === "fight" ? "misses" : "holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
 						() => ratios()[ratio],
 						{ max },
-						"holds",
+						ratio === "gank" ? "misses" : "holds",
 					);
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
@@ -1290,17 +1287,19 @@ describe.each(POOLS)(
 						status,
 					);
 				}
+				// Both miss, `test.fails` until #1982 (user, 23-12): a won fight turns
+				// into a baron less often than in the pros.
 				bandTest(
 					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
 					{ max: 0.15 },
-					"holds",
+					"misses",
 				);
 				bandTest(
 					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
 					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
 					{ max: 5 },
-					"holds",
+					"misses",
 				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
@@ -1369,9 +1368,7 @@ describe.each(POOLS)(
 			});
 		}
 
-		// Total gold, as the pros' frame at 20:00 (80 of 791 games, 10.1 %): a
-		// lead is worth less than theirs, so every pool misses the ceiling until
-		// #1926 (user, 22-12).
+		// Total gold, as the pros' frame at 20:00 (80 of 791 games, 10.1 %).
 		describe("K4 · 3,000 gold behind at minute 20", () => {
 			const behind = even.filter(
 				(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
@@ -1390,9 +1387,46 @@ describe.each(POOLS)(
 				"K4 · a team wins at most 15 %",
 				comebacks,
 				{ max: COMEBACKS.max },
-				"misses",
+				"holds",
 			);
 		});
+
+		// What a lead of minute 20 becomes (#1926), on the pool whose teams differ
+		// in level as the pros' do; bands fixed before the change was measured.
+		if (pool === "real") {
+			describe("K74 · from 3,000 to 5,000 gold ahead at minute 20 (4,000 games)", () => {
+				const lead = lazy(() => snowball(big()));
+				const { win, added } = SNOWBALL;
+
+				it("K74 · more than 500 games have such a lead", () => {
+					expect(lead().leads).toBeGreaterThan(500);
+				}, 600_000);
+				bandTest(
+					"K74 · the team ahead wins at least 78.0 % (pro 83.5 %)",
+					() => lead().win,
+					{ min: win.min },
+					"holds",
+				);
+				bandTest(
+					"K74 · the team ahead wins at most 88.9 % (pro 83.5 %)",
+					() => lead().win,
+					{ max: win.max },
+					"holds",
+				);
+				bandTest(
+					"K74 · the lead grows by at least 1,224 gold by minute 25 (pro 1,642)",
+					() => lead().added,
+					{ min: added.min },
+					"holds",
+				);
+				bandTest(
+					"K74 · the lead grows by at most 2,060 gold by minute 25 (pro 1,642)",
+					() => lead().added,
+					{ max: added.max },
+					"holds",
+				);
+			});
+		}
 
 		describe("K6 · kills and participation by role", () => {
 			const withKills = (games: typeof even) =>
@@ -1716,10 +1750,15 @@ describe.each(POOLS)(
 						// real-champions pool lands on its edge too (10.006 % on 1,000
 						// games; 8.5 to 9.3 % on 4,000): measured on 4,000 like the
 						// top's, approved by the user (14-12).
+						// With the gold weights of #1926 the top's median of the
+						// real-champions pool lands on its edge (5.02 % on 1,000
+						// games; 3.2 to 4.4 % on 4,000): measured on 4,000 too,
+						// approved by the user (23-12).
 						const large =
-							name === "P10" &&
-							((pool === "real" && role === "top") ||
-								(pool === "real-champions" && role === "jungle"));
+							(pool === "real" && role === "top" && name === "P10") ||
+							(pool === "real-champions" &&
+								((role === "jungle" && name === "P10") ||
+									(role === "top" && name === "median")));
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
 							() =>

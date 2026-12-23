@@ -8,6 +8,7 @@ import {
 	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
+	withGoldWeights,
 	withInhibitorGold,
 	withLaneKills,
 	withLevelsAndItems,
@@ -135,8 +136,9 @@ describe("the content copy with the rules of #1115", () => {
 
 	it("sets the weight of the gold lead and the commit of a win by one player", () => {
 		const rules = migrated();
-		expect(rules.goldLeadPoints).toBe(packaged.goldLeadPoints);
-		expect(rules.goldMaxPoints).toBe(packaged.goldMaxPoints);
+		// Frozen: a later build weighs the gold by the kind of contest (v25).
+		expect(rules.goldLeadPoints).toBe(10_000_000);
+		expect(rules.goldMaxPoints).toBe(8_000_000);
 		expect(rules.conversion.commit).toEqual(packaged.conversion.commit);
 	});
 
@@ -532,7 +534,50 @@ describe("the content copy with the lane kills of #540", () => {
 	});
 });
 
-describe.each([17, 18, 19, 20, 21])(
+// The v25 migration (plan 08, #1926): the gold lead weighs by the kind of
+// contest, in the rules of the content copy.
+
+describe("the content copy with the gold weights of #1926", () => {
+	const GOLD = {
+		// The lead carries the side further now, so the side itself brings less.
+		blueSide: 30_000,
+		goldLeadPoints: {
+			lane: 10_000_000,
+			jungle: 10_000_000,
+			fight: 57_000_000,
+			objective: 61_900_000,
+			siege: 49_300_000,
+		},
+		goldMaxPoints: {
+			lane: 8_000_000,
+			jungle: 8_000_000,
+			fight: 45_600_000,
+			objective: 49_520_000,
+			siege: 39_440_000,
+		},
+	};
+
+	it("takes the weights of this build and keeps the rest, its own values included", () => {
+		expect(packagedMatchContent.rules).toMatchObject(GOLD);
+		const custom = { ...V4_RULES, goldLeadPoints: 1, goldMaxPoints: 2 };
+		expect(rulesOf(withGoldWeights(copy(custom)))).toEqual({
+			...custom,
+			...GOLD,
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withGoldWeights(copy(V4_RULES));
+		expect(withGoldWeights(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withGoldWeights(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19, 20, 21, 22, 23, 24])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -560,6 +605,9 @@ describe.each([
 	["schema-v19.sql", "v19"],
 	["schema-v20.sql", "v20"],
 	["schema-v21.sql", "v21"],
+	["schema-v22.sql", "v22"],
+	["schema-v23.sql", "v23"],
+	["schema-v24.sql", "v24"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
@@ -602,6 +650,16 @@ describe.each([
 
 	it("opens with the drake effects of this build (#911, #912)", () => {
 		expect(open().rules.drakes).toEqual(packagedMatchContent.rules.drakes);
+	});
+
+	it("opens with the gold weights of this build (#1926)", () => {
+		const { goldLeadPoints, goldMaxPoints, blueSide } =
+			packagedMatchContent.rules;
+		expect(open().rules).toMatchObject({
+			goldLeadPoints,
+			goldMaxPoints,
+			blueSide,
+		});
 	});
 
 	it("keeps the facts it saved, the series it had started included (P3)", () => {

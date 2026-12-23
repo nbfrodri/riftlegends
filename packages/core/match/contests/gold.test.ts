@@ -1,14 +1,28 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs, type Fixed, mul } from "../../math";
-import { goldLead, usefulGold } from "./gold";
+import { goldLead as leadIn, usefulGold } from "./gold";
 
+/** The same value in every kind of contest. */
+const everywhere = (points: number) => ({
+	lane: points,
+	jungle: points,
+	fight: points,
+	objective: points,
+	siege: points,
+});
 const rules = {
 	fullBuildGold: 17_000,
 	goldOverflow: 1000,
-	goldLeadPoints: 3_400_000,
-	goldMaxPoints: 250_000,
+	goldLeadPoints: everywhere(3_400_000),
+	goldMaxPoints: everywhere(250_000),
 };
+/** The lead in a fight: with these rules, the same as in any other contest. */
+const goldLead = (
+	blue: readonly number[],
+	red: readonly number[],
+	own: typeof rules,
+) => leadIn(blue, red, own, "fight");
 const five = (gold: number) => [gold, gold, gold, gold, gold];
 const golds = fc.array(fc.integer({ min: 0, max: 40_000 }), {
 	minLength: 5,
@@ -27,7 +41,7 @@ describe("G2 · relative gold lead", () => {
 				const lead = goldLead(a, b, rules);
 				// Sum, not toBe(-lead): Object.is tells -0 from 0.
 				expect(goldLead(b, a, rules) + lead).toBe(0);
-				expect(abs(lead)).toBeLessThanOrEqual(rules.goldMaxPoints);
+				expect(abs(lead)).toBeLessThanOrEqual(rules.goldMaxPoints.fight);
 			}),
 			// Equal gold gives no lead either way; it failed on Windows CI
 			// because the random runs rarely draw it.
@@ -74,14 +88,17 @@ describe("G2 · relative gold lead", () => {
 
 	it("caps one player holding all the gold", () => {
 		expect(goldLead([40_000, 0, 0, 0, 0], five(0), rules)).toBe(
-			rules.goldMaxPoints,
+			rules.goldMaxPoints.fight,
 		);
 	});
 
 	it("rounds half to even", () => {
 		// A lead of 2 over a total of 8 is 2,500 fixed.
-		const lead = (goldLeadPoints: number) =>
-			goldLead([5, 0, 0, 0, 0], [3, 0, 0, 0, 0], { ...rules, goldLeadPoints });
+		const lead = (points: number) =>
+			goldLead([5, 0, 0, 0, 0], [3, 0, 0, 0, 0], {
+				...rules,
+				goldLeadPoints: everywhere(points),
+			});
 		expect(lead(2)).toBe(0); // 0.5
 		expect(lead(6)).toBe(2); // 1.5
 		expect(lead(10)).toBe(2); // 2.5
@@ -155,4 +172,47 @@ describe("G3 · saturation at the full build", () => {
 		const flat = goldLead(five(12_400), five(10_000), rules);
 		expect(unequal).toBeLessThan(flat);
 	});
+});
+
+describe("G2 · gold weighs by the kind of contest (#1926)", () => {
+	const own = {
+		...rules,
+		goldLeadPoints: {
+			lane: 1_000_000,
+			jungle: 2_000_000,
+			fight: 5_000_000,
+			objective: 6_000_000,
+			siege: 4_000_000,
+		},
+		goldMaxPoints: {
+			lane: 100_000,
+			jungle: 200_000,
+			fight: 500_000,
+			objective: 600_000,
+			siege: 400_000,
+		},
+	};
+
+	it.each(Object.entries(own.goldLeadPoints))(
+		"the same lead is worth its own points in a %s",
+		(contest, points) => {
+			// 3,000 / 102,000 = 294 fixed.
+			const lead = leadIn(
+				five(10_500),
+				five(9900),
+				own,
+				contest as keyof typeof own.goldLeadPoints,
+			);
+			expect(lead).toBe((294 * points) / 10_000);
+		},
+	);
+
+	it.each(Object.entries(own.goldMaxPoints))(
+		"a %s has its own cap",
+		(contest, cap) => {
+			const kind = contest as keyof typeof own.goldMaxPoints;
+			expect(leadIn(five(9000), five(0), own, kind)).toBe(cap);
+			expect(leadIn(five(0), five(9000), own, kind)).toBe(-cap);
+		},
+	);
 });
