@@ -173,7 +173,10 @@ export function situationOf(
 	const { career, season } = state;
 	const { market, content } = career;
 	const contract = contractOf(state, player.id);
-	const league = leagueOf(state, player.team ?? buyer);
+	// A free agent compares every offer with the same salary: his home's.
+	const league = player.team
+		? leagueOf(state, player.team)
+		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
 	const unsettled =
 		player.team === buyer && market.unsettled.includes(player.id);
 	const joined = market.joined[player.id] ?? content.season ?? FICTIONAL_YEAR;

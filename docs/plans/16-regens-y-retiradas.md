@@ -206,6 +206,15 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 
 - **Aviso** ([D10](#9-decisiones-del-usuario-16-12-2026)): en el último año de contrato de un jugador tuyo, con una probabilidad del 25 % o más al cierre, su ficha dice «Se plantea retirarse» con los motivos que más pesan (R8). Renovarlo lo quita, porque con contrato no se mira (R4).
 
+**Hecho en #1688** (`players/retirement.ts` y `retirement-honours.ts`, puros; los llama #1693):
+
+- Orden del desglose: edad, nivel, años sin equipo, personalidad, ética, palmarés, streaming, primer año sin equipo (R7) y tope. Cada línea lleva su multiplicador y los puntos que suma o quita. Los puntos suman la probabilidad, con el tope en su propia línea, y un factor ×1 no tiene línea (plan 49, X4).
+- R7 vale para quien está sin equipo con 0 o 1 pretemporadas, por edad real; quien acaba contrato sí puede retirarse antes de los 27.
+- «En lo más alto» mira los títulos de la temporada que se cierra.
+- Quien llama dice qué títulos son «con su club»: la función no compara nombres de clubes.
+- El aviso enseña los dos motivos que más suben la probabilidad (a calibrar en #1696).
+- Ámbito `retirement` = 26, con semilla, temporada, número de tirada (0 aquí; el paso al staff, S1, usa el siguiente) y jugador.
+
 ## 5. Agentes libres y regens
 
 ### Agente libre activo
@@ -221,7 +230,7 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 | Pieza | Puntos (valores de partida, a calibrar con B3, B8 y B10) |
 | --- | --- |
 | **Palmarés** | Worlds 10; MSI o First Stand 5; liga 3. Final perdida: la mitad |
-| Premios | MVP de liga 3; MVP de una final 2; equipo ideal de la liga 1 (cuando existan, plan 22; los reales, si constan en Leaguepedia) |
+| Premios | MVP de liga 3; MVP de una final 2; equipo ideal de la liga 1, sea el primero, el segundo o el tercero (cuando existan, plan 22; los reales, si constan en Leaguepedia) |
 | Años de titular | 1 por temporada con 20 o más partidas en una liga principal |
 | Nivel máximo | máx(0, nivel máximo de su carrera − 75) / 2 |
 | **Popularidad** | Palmarés + premios + años de titular + nivel máximo |
@@ -230,6 +239,8 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **Carrera (F4):** se suma desde las proyecciones; no se guarda aparte.
 - **En palabras:** Desconocido (< 4), Conocido (4–11), Popular (12–24), Estrella (25–49), Leyenda (≥ 50).
 - **Enganches:** el valor de mercado ([plan 30 §8](30-finanzas.md)) y la afición del club ([plan 30](30-finanzas.md), ingresos) podrán leer la popularidad; sus planes deciden cómo.
+
+**Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla. Los textos en ES y EN llegan con la pantalla (#1695).
 
 ### Hornada de regens
 

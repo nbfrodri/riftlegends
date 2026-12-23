@@ -168,6 +168,7 @@ function CareerRow({
 	const damaged = career.status === "damaged";
 	const team = damaged ? "" : teamName(career.team);
 	const name = damaged ? t("careers.damaged") : career.name || team;
+	const listed = openListed(career, team);
 	const item = useChangedRow(
 		career.id,
 		acted,
@@ -260,6 +261,7 @@ function CareerRow({
 							career={career.id}
 							name={name}
 							status={career.status}
+							shown={listed.shown}
 							trigger={t("careers.restoreBackup")}
 							disabled={busy}
 							onRestored={openRestored}
@@ -277,7 +279,7 @@ function CareerRow({
 							aria-description={
 								canOpen(career) ? undefined : t("errors.career-too-new")
 							}
-							onClick={() => open.mutate(openListed(career, team))}
+							onClick={() => open.mutate(listed)}
 						>
 							{t("careers.open")}
 						</Button>
@@ -288,6 +290,7 @@ function CareerRow({
 						career={career.id}
 						name={name}
 						status={career.status}
+						shown={listed.shown}
 						trigger={t("careers.backups")}
 						disabled={busy}
 						onRestored={openRestored}

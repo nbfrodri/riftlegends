@@ -1,7 +1,8 @@
 import { monthlyCopies } from "./backups";
 import { CareerFileError } from "./damage";
 import type { CareerFile } from "./library";
-import { pinCopy } from "./snapshot";
+import { readAhead } from "./read-ahead";
+import { isBeingRead, pinCopy } from "./snapshot";
 import type { CareerStore } from "./store";
 
 export function careerCopies(
@@ -63,8 +64,15 @@ export function careerCopies(
 		}
 	};
 
+	/** Reads a career ahead unless a connection of this process has it open. */
+	const ahead = (id: string) => {
+		const path = fileOf(id);
+		if (!opened.has(id) && !isBeingRead(path)) readAhead(path);
+	};
+
 	return {
 		tracked,
+		ahead,
 		unopened,
 		closed,
 		settled: async () => {
