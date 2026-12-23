@@ -38,6 +38,12 @@
 			"nexus": { "games": 1721, "threeOrMore": 1361, "bp": 7908 }
 		},
 		"k22": { "deaths": 48687, "p10": 16, "p50": 41, "p90": 57 },
+		"k26": {
+			"chases": {
+				"two": { "fights": 473, "more": 216, "bp": 4567 },
+				"three": { "fights": 218, "more": 95, "bp": 4358 }
+			}
+		},
 		"k35": {
 			"firstDragon": { "games": 1720, "p10": 341, "p50": 437, "p90": 659 },
 			"firstBaron": { "games": 1651, "p10": 1277, "p50": 1493, "p90": 1810 },
