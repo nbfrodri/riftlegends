@@ -164,6 +164,12 @@ UPDATE meta SET
 	// career would have when it reads it, so the file does not change. Older
 	// builds would refuse the field as damage: they refuse the career as too new.
 	{},
+	// v25 (plan 17, #1617): the offers of the market and what it keeps of the
+	// players in the career's state. A career saved before has none, so the file
+	// does not change. Older builds would refuse the field as damage: they
+	// refuse the career as too new. It is 24 here until #1926 (v24) is merged
+	// before it.
+	{},
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
