@@ -1,8 +1,14 @@
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { careerLibrary, recordOf } from "../index";
+import {
+	type CareerFile,
+	type CareerLibrary,
+	careerLibrary,
+	recordOf,
+} from "../index";
 import { readAhead } from "../read-ahead";
+import { isBeingRead } from "../snapshot";
 import { add, firstCareer, label, snapshot, tempDir, toy } from "./toy";
 
 // #1966: opening a career reads its file ahead of `quick_check`, which reads
@@ -54,21 +60,58 @@ describe("opening a career", () => {
 		open.close();
 	});
 
-	it("does not touch the file while a copy of it is still read", async () => {
-		const { careers, open } = libraryWith("c1");
-		const { session } = firstCareer();
-		const next = toy.handle(session, add(session, 2)).session;
-		open.save({
-			...recordOf(next, snapshot, session.state),
-			gameDate: "2026-02-01",
+	// Closing a file drops the locks SQLite has on it in this process: with a
+	// reader alive, another program could then delete the log in use.
+	describe("while another connection of this process reads it", () => {
+		/** Saves the first of February, which starts the copy of its month. */
+		const startCopy = (open: CareerFile) => {
+			const { session } = firstCareer();
+			const next = toy.handle(session, add(session, 2)).session;
+			open.save({
+				...recordOf(next, snapshot, session.state),
+				gameDate: "2026-02-01",
+			});
+		};
+		/** Once no worker reads it, opening it reads it ahead again. */
+		const readsAheadAfter = async (careers: CareerLibrary, path: string) => {
+			await vi.waitFor(() => expect(isBeingRead(path)).toBe(false));
+			careers.open("c1").close();
+			expect(readAhead).toHaveBeenCalledTimes(1);
+		};
+
+		it("does not touch it for a copy of the last session", async () => {
+			const { careers, open, path } = libraryWith("c1");
+			startCopy(open);
+			open.close();
+			vi.mocked(readAhead).mockClear();
+			careers.open("c1").close();
+			expect(readAhead).not.toHaveBeenCalled();
+			await careers.settled();
+			await readsAheadAfter(careers, path);
 		});
-		open.close();
-		vi.mocked(readAhead).mockClear();
-		const reopened = careers.open("c1");
-		expect(readAhead).not.toHaveBeenCalled();
-		reopened.close();
-		await careers.settled();
-		careers.open("c1").close();
-		expect(readAhead).toHaveBeenCalledTimes(1);
+
+		it("does not touch it for a copy of an earlier session", async () => {
+			const { careers, open, path } = libraryWith("c1");
+			startCopy(open);
+			open.close();
+			vi.mocked(readAhead).mockClear();
+			careers.open("c1").close();
+			careers.open("c1").close();
+			careers.open("c1").close();
+			expect(readAhead).not.toHaveBeenCalled();
+			await careers.settled();
+			await readsAheadAfter(careers, path);
+		});
+
+		it("does not touch it for an export", async () => {
+			const { careers, open, path } = libraryWith("c1");
+			open.close();
+			vi.mocked(readAhead).mockClear();
+			const exporting = careers.export("c1", join(root(), "c1.rlcareer"));
+			careers.open("c1").close();
+			expect(readAhead).not.toHaveBeenCalled();
+			await exporting;
+			await readsAheadAfter(careers, path);
+		});
 	});
 });
