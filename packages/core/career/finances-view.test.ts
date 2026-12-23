@@ -1,36 +1,43 @@
 import {
 	type CareerFinances,
 	careerFinances,
-	type MarketNegotiation,
-	playerId,
-	teamId,
+	savedMarket,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import { leagueFinances } from "../content/league-finances";
-import { careerCore } from "./career.fixtures";
-import { careerOf, change, marketCareer } from "./market.fixtures";
+import {
+	careerOf,
+	change,
+	type MarketGame,
+	marketCareer,
+} from "./market.fixtures";
 
 // Plan 30, U1 (#1622): what the Finances screen and Inicio read of the user's
 // club, with the same rule that limits its offers.
 
-type Game = Pick<ReturnType<typeof careerCore>, "query">;
-const view = (game: Game): CareerFinances =>
+const view = (game: MarketGame): CareerFinances =>
 	careerFinances.parse(game.query("career.finances", {}));
 
 /** An offer nobody has answered yet, which holds its money (D3). */
-const waiting = (terms: { fee: number; salary: number }): MarketNegotiation => ({
-	offerId: "market-2026-1-forge-shoal-sub",
-	from: teamId.parse("forge"),
-	to: teamId.parse("shoal"),
-	player: playerId.parse("shoal-sub"),
-	kind: "transfer",
-	round: 1,
-	years: 2,
-	season: 2026,
-	window: 1,
-	status: "received",
-	...terms,
-});
+const waiting = (terms: { fee: number; salary: number }) =>
+	savedMarket.parse({
+		negotiations: [
+			{
+				offerId: "market-2026-1-forge-shoal-sub",
+				from: "forge",
+				to: "shoal",
+				player: "shoal-sub",
+				kind: "transfer",
+				round: 1,
+				years: 2,
+				season: 2026,
+				window: 1,
+				status: "received",
+				...terms,
+			},
+		],
+		unsettled: [],
+		joined: {},
+	});
 
 describe("what is left of the two limits", () => {
 	it("is the whole budget and the cap without the wages when nothing moved", () => {
@@ -78,13 +85,7 @@ describe("what is left of the two limits", () => {
 	it("takes out what unanswered offers hold", () => {
 		const game = marketCareer();
 		const before = view(game);
-		const { market } = careerOf(game);
-		change(game, {
-			market: {
-				...market,
-				negotiations: [waiting({ fee: 1000, salary: 30_000 })],
-			},
-		});
+		change(game, { market: waiting({ fee: 1000, salary: 30_000 }) });
 		const after = view(game);
 		expect(after.reserved).toEqual({ transfers: 1000, wages: 30_000 });
 		expect(after.left).toEqual({
@@ -110,22 +111,8 @@ describe("what is left of the two limits", () => {
 	});
 });
 
-describe("the league's own cap (P2)", () => {
-	it("comes with what is left of it and whether it is estimated", () => {
-		const game = careerCore();
-		game.send("career.create", { team: "T1", seed: 7 });
-		const { leagueCap, wages } = view(game);
-		const { salaryCap = 0 } = leagueFinances("LCK");
-		expect(leagueCap).toEqual({
-			value: salaryCap,
-			estimated: true,
-			left: salaryCap - wages.value,
-		});
-	});
-
-	it("is null in a league without one", () => {
-		expect(view(marketCareer()).leagueCap).toBeNull();
-	});
+it("has no cap of the league in one without it (P2)", () => {
+	expect(view(marketCareer()).leagueCap).toBeNull();
 });
 
 describe("the contracts behind the wages", () => {

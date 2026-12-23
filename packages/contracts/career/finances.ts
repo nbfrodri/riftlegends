@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineFacts, type FactOf } from "../facts";
-import { money } from "../finance";
+import { money, savedContracts } from "../finance";
 import { playerId, staffId } from "../ids";
 import { teamId } from "./schemas";
 
@@ -51,6 +51,8 @@ const requestResolved = {
 export const budgetRequest = z.strictObject(requestResolved);
 export type BudgetRequest = z.infer<typeof budgetRequest>;
 
+const moveKind = z.enum(["transfer", "buyout", "sale", "release"]);
+
 const financeCatalog = {
 	/**
 	 * The preseason budgets of every club, the user's and the AI's, in one fact:
@@ -63,7 +65,7 @@ const financeCatalog = {
 	/** Money of a club that moved: only a sale brings it in. */
 	"finance.moved": {
 		team: teamId,
-		kind: z.enum(["transfer", "buyout", "sale", "release"]),
+		kind: moveKind,
 		amount: money,
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
@@ -114,6 +116,18 @@ export const careerFinances = z.strictObject({
 		value: money,
 		parts: z.strictObject({ players: money, staff: money }),
 	}),
+	/** The contracts those wages add up. */
+	contracts: savedContracts,
+	/** The season's money by kind: only a sale brings it in. */
+	moved: z.record(moveKind, money),
+	/** What the offers nobody has answered hold (plan 17, D3). */
+	reserved: z.strictObject({ transfers: money, wages: money }),
+	/** What it can still commit; wages below zero are over the cap (P6). */
+	left: z.strictObject({ transfers: z.int(), wages: z.int() }),
+	/** The league's own cap, without the academy; `null` in one without it. */
+	leagueCap: z
+		.strictObject({ value: money, estimated: z.boolean(), left: z.int() })
+		.nullable(),
 	/** This season's request, which may have been made at an earlier club. */
 	request: budgetRequest.nullable(),
 	/** What asking for more would ask for; `null` when it cannot be done now. */

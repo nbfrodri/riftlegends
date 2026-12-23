@@ -106,6 +106,11 @@ describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 			},
 			wageCap: own.wageCap,
 			wages: expect.any(Object),
+			contracts: expect.any(Array),
+			moved: expect.any(Object),
+			reserved: { transfers: 0, wages: 0 },
+			left: expect.any(Object),
+			leagueCap: null,
 			request: null,
 			canAsk: expect.any(Number),
 		});
@@ -126,6 +131,14 @@ describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 		if (!fact) throw new Error("no fact");
 		// One per season: far under the 64 MB a real year may take.
 		expect(encodeFact(fact).length).toBeLessThan(40_000);
+		// The LCK has a cap of its own, which nobody publishes (P2, #1622).
+		const { leagueCap, wages } = view(game);
+		const { salaryCap = 0 } = leagueFinances("LCK");
+		expect(leagueCap).toEqual({
+			value: salaryCap,
+			estimated: true,
+			left: salaryCap - wages.value,
+		});
 	});
 
 	it.each([
@@ -226,6 +239,10 @@ describe("asking the board for more (A1 to A3)", () => {
 			transferBudget: {
 				value: before.transferBudget.value + granted,
 				parts: { ...before.transferBudget.parts, granted },
+			},
+			left: {
+				...before.left,
+				transfers: before.left.transfers + granted,
 			},
 			request,
 			canAsk: null,

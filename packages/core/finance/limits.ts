@@ -109,8 +109,10 @@ const belongsTo = (person: Person) => (contract: Contract) =>
 const sameRole = (one: Person, other: Person) =>
 	(one.player === undefined) === (other.player === undefined);
 
-const inForce = (contracts: readonly Contract[], season: number) =>
-	contracts.filter((contract) => contract.untilSeason >= season);
+export const inForce = <C extends Contract>(
+	contracts: readonly C[],
+	season: number,
+) => contracts.filter((contract) => contract.untilSeason >= season);
 
 /** What `contracts` cost in `season`: finished ones no longer count (H2). */
 export const wagesOf = (contracts: readonly Contract[], season: number) =>
