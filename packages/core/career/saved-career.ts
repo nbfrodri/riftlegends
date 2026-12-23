@@ -11,7 +11,7 @@ import { signContracts } from "./contracts";
 import { restoreFinances } from "./finances";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
-import { NO_MARKET } from "./market-deals";
+import { readMarket } from "./market-deals";
 import { restoreAiBoards } from "./restored-boards";
 import { withRosterMoves } from "./rosters";
 import {
@@ -146,7 +146,7 @@ export function readCareer(
 		season: kept,
 		managers: savedManagers,
 		contracts,
-		market = NO_MARKET,
+		market,
 		...career
 	} = saved.state;
 	const season = {
@@ -169,7 +169,7 @@ export function readCareer(
 			// One sacked before the wait existed still had its user's series.
 			season: career.sacked ? withoutUser(season) : season,
 			contracts: contracts ?? [],
-			market,
+			market: readMarket(market),
 			meta: patchZero(content.content.champions),
 			...restored,
 			...restoreWait(career.sacked, boardFacts),

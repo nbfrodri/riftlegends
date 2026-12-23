@@ -285,9 +285,13 @@ function agreeOnMarket(
 					? players.has(offer.player)
 					: staff.has(offer.staff)),
 		) &&
-		[...market.unsettled, ...Object.keys(market.joined)].every((id) =>
-			players.has(id),
-		)
+		[
+			...market.unsettled,
+			...Object.keys(market.joined),
+			...(market.requests ?? []).map(({ player }) => player),
+			...(market.listed ?? []),
+			...Object.keys(market.treatment ?? {}),
+		].every((id) => players.has(id))
 	);
 }
 

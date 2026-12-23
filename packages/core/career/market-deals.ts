@@ -17,11 +17,24 @@ import { withRosterMoves } from "./rosters";
 // follow the facts, as they do when the career is read back (plan 30, H1);
 // contracts and offers are in the state.
 
-export const NO_MARKET: SavedMarket = {
+export const NO_MARKET: Career["market"] = {
 	negotiations: [],
 	unsettled: [],
 	joined: {},
+	requests: [],
+	listed: [],
+	treatment: {},
 };
+
+/** A saved market with every field: those of the requests came later (#1618). */
+export const readMarket = (
+	saved: SavedMarket = NO_MARKET,
+): Career["market"] => ({
+	...saved,
+	requests: saved.requests ?? [],
+	listed: saved.listed ?? [],
+	treatment: saved.treatment ?? {},
+});
 
 /** A negotiation of a player: the staff's are #1941's. */
 export type PlayerNegotiation = Extract<
@@ -83,7 +96,11 @@ export function withMarketFacts(
 const personOf = (contract: Career["contracts"][number]): string =>
 	"player" in contract ? contract.player : contract.staff;
 
-const signedTerms = ({ salary, untilSeason, buyout }: PlayerContract) => ({
+export const signedTerms = ({
+	salary,
+	untilSeason,
+	buyout,
+}: PlayerContract) => ({
 	salary,
 	untilSeason,
 	...(buyout !== undefined && { buyout }),
@@ -175,6 +192,7 @@ export function closeDeal(
 				contract,
 			],
 			market: {
+				...next.market,
 				negotiations: [
 					...negotiations.filter(({ offerId }) => offerId !== deal.offerId),
 					{ ...agreed, status: "over" },

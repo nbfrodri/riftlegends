@@ -5,20 +5,23 @@ import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
 import { reviewAiBoards } from "./ai-boards";
 import type { Career, CareerState } from "./career";
+import { endContracts } from "./contract-end";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
 import { boardObjectives } from "./objectives";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { offersToAnswer, receivedFact } from "./offers";
+import { askInPreseason, closeRequests } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { handOver, retireIdle } from "./succession";
+import { dayOf } from "./waiting";
 
 // The preseason (plan 14, P3; #1429): after the final stop, the career opens
 // the next year with the formats and teams of the season it closes. The
-// rosters stay as they are; the age curves (plan 16) and the offseason
-// (plan 17) hook in here.
+// players whose contract ends leave here (plan 17), and the user signs in the
+// preseason before the free agents choose; the age curves (plan 16) hook in here.
 
 const damaged = {
 	ok: false as const,
@@ -55,8 +58,10 @@ function closedResult(career: Career, year: number): SeasonResult | null {
  * and no objectives, only the preseason's offers (W4).
  * Its facts are the new season's, every club's budget (plan 30), then
  * `career.objectivesSet`, then the closed season's offers that lapse and the
- * preseason's (plan 14 §6, O7), then the market's that nobody answered, then the managers that vacant clubs hire and
- * those that retire (plan 52).
+ * preseason's (plan 14 §6, O7), then the market's and the players' requests
+ * that nobody answered, the contracts that end (plan 17, R5), the managers
+ * that vacant clubs hire and those that retire (plan 52), and what the players
+ * ask of the new season.
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
  */
@@ -96,9 +101,14 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	});
 	// No negotiation goes on in another season (plan 17, #1617).
 	const market = expireOffers(career, () => true);
+	const requests = closeRequests(market.career, closed);
+	const contracts = endContracts({
+		career: { ...requests.career, season: created.state },
+		season: opened,
+		day: dayOf(created.state),
+	});
 	const hired = handOver({
-		...market.career,
-		season: created.state,
+		...contracts.career,
 		objectives: board?.objectives ?? [],
 		verdicts: [],
 		history: result ? [...career.history, result] : career.history,
@@ -109,9 +119,10 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		finances: money.finances,
 	});
 	const retired = retireIdle(hired.career);
+	const asked = askInPreseason(retired.career, closed);
 	return {
 		ok: true,
-		state: { ...state, career: retired.career },
+		state: { ...state, career: asked.career },
 		facts: [
 			...created.facts,
 			...money.facts,
@@ -122,8 +133,11 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 			})),
 			...offers.map(receivedFact),
 			...market.facts,
+			...requests.facts,
+			...contracts.facts,
 			...hired.facts,
 			...retired.facts,
+			...asked.facts,
 		],
 	};
 }

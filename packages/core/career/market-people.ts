@@ -38,7 +38,7 @@ const NO_TITLES = { league: 0, international: 0 };
 /** The own peak is hidden: a club that names its price must not reveal it. */
 const NEUTRAL_PEAK = 0;
 
-const everyone = ({ content }: RunningSeason) =>
+export const everyone = ({ content }: RunningSeason) =>
 	content.roster?.players ?? content.content.players;
 
 export function playerIn(
@@ -163,6 +163,17 @@ function clubFor(state: MarketState, player: MarketPlayer, team: string) {
 	};
 }
 
+/** The yearly salary his market value earns in `league` (plan 30, C3). */
+export const fairSalary = (
+	state: MarketState,
+	player: MarketPlayer,
+	league: string,
+) =>
+	max(
+		leagueFinances(league).minimumSalary,
+		wageOf(valueIn(state, player, league), league),
+	);
+
 /** How `player` weighs the offers of `buyer` in one of its `window`s. */
 export function situationOf(
 	state: MarketState,
@@ -189,10 +200,7 @@ export function situationOf(
 		level: player.level,
 		personality: player.personality,
 		baseThreshold: BASE_THRESHOLD + (unsettled ? UNSETTLED : 0),
-		fairSalary: max(
-			leagueFinances(league).minimumSalary,
-			wageOf(valueIn(state, player, league), league),
-		),
+		fairSalary: fairSalary(state, player, league),
 		current:
 			player.team === null || !contract
 				? null
@@ -202,8 +210,7 @@ export function situationOf(
 						// Whoever plays on without one could leave this season.
 						untilSeason: max(contract.untilSeason, season.year),
 						yearsAtClub: max(0, season.year - joined),
-						// The requests are #1618's.
-						requestsMet: 0,
+						requestsMet: market.treatment[player.id] ?? 0,
 					},
 	};
 }

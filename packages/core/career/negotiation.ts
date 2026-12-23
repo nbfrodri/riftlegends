@@ -123,7 +123,8 @@ function forbidden(
 	if (kind === "sign" || kind === "renew") {
 		if (fee > 0) return reject("invalid-command", { path: "fee" });
 	} else if (termsOf(state, player).price === null)
-		// Without a contract in force, his club has nothing to sell (#1618).
+		// Without a contract in force, his club has nothing to sell: only in a
+		// career from before contracts ended, until its next preseason.
 		return reject("wrong-action");
 	if (kind === "renew") {
 		const paid = career.market.negotiations.some(

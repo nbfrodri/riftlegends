@@ -115,8 +115,8 @@ export interface Career {
 	 * signed. Whoever has none is in no club.
 	 */
 	readonly contracts: readonly (PlayerContract | StaffContract)[];
-	/** The offers under way and what refusing one left behind (plan 17). */
-	readonly market: SavedMarket;
+	/** The offers and requests under way and what refusing one left (plan 17). */
+	readonly market: Required<SavedMarket>;
 	/**
 	 * The true power of the champions (plan 18). In patch 0 it comes from the
 	 * content copy, so it is not saved; the first patch (#999) will save it.

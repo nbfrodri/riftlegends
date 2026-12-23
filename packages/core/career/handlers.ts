@@ -27,6 +27,7 @@ import { resolveObjectives } from "./objectives";
 import { updateOffers, withClosedSeason } from "./offer-flow";
 import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview, careerTeams } from "./overview";
+import { answerRequest, withRequests } from "./requests";
 import { sackingReason } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
 import { assignStaff } from "./staff";
@@ -200,15 +201,18 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.create": unlessEnded(createCareer),
 			"career.enableSacking": unlessEnded(enableSacking),
 			"career.nextSeason": unlessEnded(nextSeason),
-			"career.acceptOffer": unlessEnded(acceptOffer),
+			"career.acceptOffer": unlessEnded(withRequests(acceptOffer)),
 			"career.declineOffer": unlessEnded(declineOffer),
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
-			"market.offer": unlessEnded(withClub(offerPlayer)),
+			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
-			"market.answer": unlessEnded(withClub(answerOffer)),
+			"market.answer": unlessEnded(withClub(withRequests(answerOffer))),
+			"market.answerRequest": unlessEnded(
+				withClub(withRequests(answerRequest)),
+			),
 			"season.playDay": unlessEnded(
-				orWait(afterMarket(inSeason(commands["season.playDay"]))),
+				orWait(withRequests(afterMarket(inSeason(commands["season.playDay"])))),
 			),
 			"season.playSeries": inClub(commands["season.playSeries"]),
 			"season.simulateSeries": inClub(commands["season.simulateSeries"]),
