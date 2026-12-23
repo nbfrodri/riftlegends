@@ -57,7 +57,7 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
 | Fin de la carrera | El resumen y tus clubes; «Continuar» queda desactivado |
 
-En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga. Al abrirla acaban los contratos: de tu equipo queda libre quien tiene relevo en su posición, y los demás siguen un año más. Lo jugado en la temporada anterior se conserva.
+En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga. Las plantillas siguen igual hasta que lleguen el mercado y la offseason. Lo jugado en la temporada anterior se conserva.
 
 Tu serie para el día en su sitio: las series de ese día que van detrás de la tuya no se juegan hasta que juegues la tuya o la delegues; el siguiente «Continuar» las juega.
 
@@ -77,18 +77,6 @@ Antes de cada serie eliges:
 La previa dice también tu [probabilidad de ganar la serie](draft.md#probabilidad-de-victoria), según tu analista. No hace falta esperar a que termine de calcularse.
 
 En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defecto) o «Simular» (siempre delega). Una serie empezada no se abandona.
-
-## Lo que piden tus jugadores
-
-«Continuar» se para cuando un jugador tuyo pide algo, e Inicio dice quién, qué y hasta qué día. Suele pasar cuando abre el mercado de tu liga.
-
-| Pide | Cuándo |
-| --- | --- |
-| Renovar | Está en su última temporada de contrato |
-| Jugar más | No jugó en más de la mitad de las series del último split |
-| Irse | Tu club ya no le convence, o le negaste una salida que quería |
-
-Si se acaba el plazo sin respuesta, cuenta como un no: se siente menos unido al club y le costará más quedarse. Contestar desde Inicio llegará con el mercado.
 
 ## Qué ves en pantalla
 

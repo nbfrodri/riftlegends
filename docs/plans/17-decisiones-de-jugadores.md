@@ -258,8 +258,10 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
 - **Pendiente:** un club puede quedarse sin una posición durante la ventana; hasta #1742 y #1743, el día no se puede jugar así. El formulario (#1886) no debe salir antes que #1742.
 
-**Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`). «Continuar» para el día en que alguien pide algo e Inicio dice quién, qué y hasta cuándo.
+**Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`).
 
+- **Apagado en la app** hasta que haya pantallas para contestar y renovar (#1881, #1885, #1620 y #1886): nadie pide nada y los contratos del usuario que acaban se prorrogan un año, como los de la IA. Es la opción `userAnswersPlayers` de `CareerSetup`; la quita #1886. Lo que sigue vale con ella encendida.
+- **En pantalla:** «Continuar» para el día en que alguien pide algo e Inicio dice quién, qué y hasta cuándo.
 - **Cuándo piden:** al abrir cada ventana de la liga del usuario y, tras N4, en el acto. Tienen 28 días de plazo. En la primera pretemporada de la carrera no pide nadie.
 - **Qué piden:** salir va antes que lo demás. Entre renovar y jugar más, lo que más pese en su personalidad; a igualdad, renovar. Renovar se pide una vez por temporada. Jugar más, quien no jugó en más de la mitad de las series del último split.
 - **R3:** quiere irse quien, si estuviera libre, no aceptaría su club con su sueldo actual, contando su apego y el trato recibido. Con el contenido real y sueldos justos, al empezar no le pasa a nadie: hacen falta un sueldo atrasado, peticiones negadas o N4.
@@ -270,7 +272,6 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Carreras de #1613** con contratos acabados: la misma regla en su siguiente pretemporada.
 - **Estado:** `requests`, `listed` y `treatment` dentro de `market`, en el mismo esquema v24. Un fichero v24 sin ellos abre igual.
 - **Staff:** sus contratos no acaban hasta #1945.
-- **Pendiente:** contestar en pantalla (#1620). Hasta entonces, las peticiones caducan sin que el usuario pueda responder, así que #1620 debe salir en la misma versión.
 
 ## 5. Riesgos
 

@@ -20,7 +20,7 @@ import { dayOf } from "./waiting";
 
 // The preseason (plan 14, P3; #1429): after the final stop, the career opens
 // the next year with the formats and teams of the season it closes. The
-// players whose contract ends leave here (plan 17), and the user signs in the
+// contracts that end are settled here (plan 17), and the user signs in the
 // preseason before the free agents choose; the age curves (plan 16) hook in here.
 
 const damaged = {
