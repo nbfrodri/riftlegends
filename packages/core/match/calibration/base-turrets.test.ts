@@ -12,8 +12,10 @@ import { scenario } from "./scenarios";
 // How the base turrets fall next to the pros' (`pro-towers.json`, plan 45,
 // #1848): how often an inhibitor follows one, how often one falls to a team
 // without the reach of a push and how often the next inhibitor does. 600
-// games of the real pool, counted as `tools/data-pipeline` counts the pros'
-// (`timeline-lane-towers.ts` and `openBase` of `timelines.ts`).
+// games of the real pool, with the sieges of the nexus and with the baron
+// (`pro-base.json`, #1951), counted as `tools/data-pipeline` counts the pros'
+// (`timeline-lane-towers.ts`, `timeline-base-sieges.ts` and `openBase` of
+// `timelines.ts`).
 
 const GAMES = 600;
 const sides = ["blue", "red"] as const;
@@ -22,6 +24,10 @@ const FIGHT_GAP = 15;
 const AFTER_FIGHT = 60;
 const CHAINED = 15;
 const BARON_BUFF = 180;
+/** Seconds after a baron in which its side is back at its base (#1951). */
+const BARON_RESET = 30;
+/** Two nexus towers at most this many seconds apart are one siege (#1951). */
+const SIEGE = 60;
 const FROM = 20 * 60;
 const { closeWithUp } = rules.conversion;
 
@@ -109,19 +115,26 @@ function chainsOf(game: Game, side: Side) {
 	});
 }
 
-/** Whether `side` has the reach of a push at second `at`: few defenders up or the baron's buff. */
-function hasReach(game: Game, side: Side, at: number) {
-	const up = (team: Side) =>
-		5 -
-		game.deaths.filter((d) => d.side === team && d.at <= at && at < d.back)
-			.length;
-	const defenders = up(other(side));
+/** The players of `team` up at second `at`. */
+const playersUp = ({ deaths }: Game, team: Side, at: number) =>
+	5 - deaths.filter((d) => d.side === team && d.at <= at && at < d.back).length;
+
+/** Whether `side` has the numbers at second `at`: few defenders up. */
+function hasNumbers(game: Game, side: Side, at: number) {
+	const defenders = playersUp(game, other(side), at);
 	return (
 		defenders <= closeWithUp ||
-		(up(side) - defenders >= 2 && defenders <= closeWithUp + 1) ||
-		taken(game, side, "baron").some((b) => b <= at && at - b < BARON_BUFF)
+		(playersUp(game, side, at) - defenders >= 2 && defenders <= closeWithUp + 1)
 	);
 }
+
+/** Whether `side` took a baron `from` seconds before second `at` or more, with its buff still up. */
+const hasBaron = (game: Game, side: Side, at: number, from = 0) =>
+	taken(game, side, "baron").some((b) => b + from <= at && at - b < BARON_BUFF);
+
+/** Whether `side` has the reach of a push at second `at`: the numbers or the baron's buff. */
+const hasReach = (game: Game, side: Side, at: number) =>
+	hasNumbers(game, side, at) || hasBaron(game, side, at);
 
 /** The seconds `side` had a base turret exposed without reach up to its first inhibitor, one per lane, and those that fell. */
 function withoutReach(game: Game, side: Side) {
@@ -155,6 +168,56 @@ function openBase(game: Game, side: Side) {
 	for (let at = first; at < end; at++) if (openWithoutReach(at)) seconds++;
 	return { falls: inhibitors.filter(openWithoutReach).length, seconds };
 }
+
+/** Whether `side` has an inhibitor of its rival down at second `at`. */
+const baseOpen = (game: Game, side: Side, at: number) =>
+	taken(game, side, "inhibitor").some(
+		(fell) => fell <= at && at - fell < rules.inhibitorRespawn,
+	);
+
+/**
+ * The seconds `side` had the rival's base open against `defenders` up and
+ * without the numbers, back from its base with the baron or without it, and
+ * the sieges of the nexus it started in them (#1951): a nexus tower with none
+ * in the 60 s before.
+ */
+const nexusSieges =
+	(defenders: number, buffed: boolean) => (game: Game, side: Side) => {
+		const towers = taken(game, side, "tower", 4);
+		const starts = new Set(
+			towers.filter((at, i) => i === 0 || at - (towers[i - 1] ?? 0) > SIEGE),
+		);
+		const end = second(game.events.at(-1) as MatchEvent);
+		const [first = end] = taken(game, side, "inhibitor");
+		let falls = 0;
+		let seconds = 0;
+		for (let at = first + 1; at <= end; at++) {
+			if (!baseOpen(game, side, at - 1)) continue;
+			if (playersUp(game, other(side), at - 1) !== defenders) continue;
+			if (hasNumbers(game, side, at - 1)) continue;
+			if (hasBaron(game, side, at, BARON_RESET) !== buffed) continue;
+			seconds++;
+			if (starts.has(at)) falls++;
+		}
+		return { falls, seconds };
+	};
+
+/** The seconds `side` had the baron, back from its base, with `open` lanes open against a rival not beaten in numbers, up to its first inhibitor, and that one if it fell in them (#1951). */
+const baronSieges = (open: number) => (game: Game, side: Side) => {
+	const end = second(game.events.at(-1) as MatchEvent);
+	const [first = end + 1] = taken(game, side, "inhibitor");
+	const inner = taken(game, side, "tower", 2);
+	let falls = 0;
+	let seconds = 0;
+	for (let at = FROM; at <= first && at <= end; at++) {
+		if (!hasBaron(game, side, at, BARON_RESET)) continue;
+		if (inner.filter((fell) => fell < at).length !== open) continue;
+		if (hasNumbers(game, side, at - 1)) continue;
+		seconds++;
+		if (at === first) falls++;
+	}
+	return { falls, seconds };
+};
 
 type Rate = { readonly falls: number; readonly seconds: number };
 
@@ -211,4 +274,33 @@ describe("the base turrets next to the pros' (plan 45, #1848)", () => {
 		const { inhibitors, seconds } = plays.openBase;
 		expectSameRate(total(openBase), { falls: inhibitors, seconds });
 	}, 600_000);
+
+	it.each([1, 2, 3])(
+		"with the baron and defenders up, the first inhibitor falls as often with %i lanes open (#1951)",
+		(open) => {
+			const [falls = 0, seconds = 0] = sieges.baronSieges.even[open - 1] ?? [];
+			expectSameRate(total(baronSieges(open)), { falls, seconds });
+		},
+		600_000,
+	);
+
+	// The user's rule (23-12): against five defenders without the baron, very
+	// rarely, at the pros' rate of four in 100 minutes of open base.
+	it.each([
+		["without the baron", "alone", 3],
+		["without the baron", "alone", 4],
+		["without the baron", "alone", 5],
+		["with the baron", "buffed", 3],
+		["with the baron", "buffed", 4],
+		["with the baron", "buffed", 5],
+	] as const)(
+		"with the base open and %s (%s), a siege of the nexus starts as often against %i defenders (#1951)",
+		(_, buff, defenders) => {
+			const [falls = 0, seconds = 0] =
+				sieges.nexusSieges.starts[buff][defenders - 3] ?? [];
+			const mine = total(nexusSieges(defenders, buff === "buffed"));
+			expectSameRate(mine, { falls, seconds });
+		},
+		600_000,
+	);
 });
