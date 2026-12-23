@@ -30,6 +30,7 @@ import { MapIcon } from "../assets/map-icon";
 import { CoreErrorMessage, useCoreQuery } from "../core";
 import { CompositionPlans } from "./composition-plans";
 import { useDraftSession } from "./session";
+import { WinProbability } from "./win-probability";
 
 /** The three levers, with each option's icon, in the order shown. */
 const levers = [
@@ -210,7 +211,8 @@ function Reasons(props: {
 
 function PlanEditor({ plan }: { plan: MatchPlan }) {
 	const { t, i18n } = useTranslation();
-	const { present, setStrategy, planDraft, setPlanDraft } = useDraftSession();
+	const { sessionId, present, setStrategy, planDraft, setPlanDraft } =
+		useDraftSession();
 	// Back from the roles (#1283): what the user had chosen for this game.
 	const [changes, setChanges] = useState<Partial<TeamStrategy>>(
 		planDraft?.game === plan.game ? planDraft.strategy : {},
@@ -296,11 +298,17 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 				>
 					{t("draft.plan.back")}
 				</Button>
-				{plan.causes.length === 0 && (
-					<p className="text-[clamp(16px,1.15vw,24px)] leading-snug">
-						{t("draft.plan.noReasons")}
-					</p>
-				)}
+				<div className="min-w-0 text-center">
+					<WinProbability
+						sessionId={sessionId}
+						params={{ screen: "plan", strategy }}
+					/>
+					{plan.causes.length === 0 && (
+						<p className="text-[clamp(16px,1.15vw,24px)] leading-snug">
+							{t("draft.plan.noReasons")}
+						</p>
+					)}
+				</div>
 				<Button
 					disabled={playing}
 					onClick={() => {

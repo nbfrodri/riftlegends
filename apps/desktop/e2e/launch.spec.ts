@@ -48,7 +48,15 @@ test("exposes only ping, the system locale, the window controls, assets, display
 		await appWindow.evaluate(() =>
 			Object.keys(window.riftlegends.careers).sort(),
 		),
-	).toEqual(["backups", "export", "import", "list", "remove", "restore"]);
+	).toEqual([
+		"backups",
+		"check",
+		"export",
+		"import",
+		"list",
+		"remove",
+		"restore",
+	]);
 	expect(
 		await appWindow.evaluate(() => window.riftlegends.careers.list()),
 	).toEqual({ ok: true, careers: [] });

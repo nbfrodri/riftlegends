@@ -25,6 +25,14 @@ const failure = (code: CoreError["code"]): HostResult => ({
 });
 
 /**
+ * Whether a request's text asks the core to read a whole career file (#1948).
+ * A value of the text cannot match: JSON escapes its quotes. It only sets how
+ * long main waits.
+ */
+const readsCareer = (body: string) =>
+	/"kind":"career\.load"|"action":"(?:backups|check|restore)"/.test(body);
+
+/**
  * Main's side of the core: starts the process, pairs each request with its
  * reply, restarts the process when it dies or hangs, and hands the facts of
  * every accepted command to the subscribers. Requests never reject: failures
@@ -33,7 +41,7 @@ const failure = (code: CoreError["code"]): HostResult => ({
 export const createCoreBridge = (options: {
 	spawn: () => CoreProcess;
 	timeoutMs: number;
-	/** For exports and imports, which copy a whole career (#810). */
+	/** For what reads or writes a whole career file (#810, #1948). */
 	fileTimeoutMs?: number;
 }) => {
 	const { fileTimeoutMs = 60_000 } = options;
@@ -65,6 +73,9 @@ export const createCoreBridge = (options: {
 			core.kill();
 		}, entry.timeoutMs);
 	};
+
+	const timeoutOf = (body: string) =>
+		readsCareer(body) ? fileTimeoutMs : options.timeoutMs;
 
 	const start = () => {
 		const current = options.spawn();
@@ -108,12 +119,14 @@ export const createCoreBridge = (options: {
 
 	return {
 		open: (module: CoreModule) => request({ id: nextId++, op: "open", module }),
-		send: (body: string) => request({ id: nextId++, op: "send", body }),
+		send: (body: string) =>
+			request({ id: nextId++, op: "send", body }, timeoutOf(body)),
 		query: (body: string) => request({ id: nextId++, op: "query", body }),
 		/** Ends a session; the core checks the id (plan 14, M5). */
 		end: (sessionId: number) => request({ id: nextId++, op: "end", sessionId }),
 		/** A request of the career library (plan 28), as the renderer's text. */
-		library: (body: string) => request({ id: nextId++, op: "library", body }),
+		library: (body: string) =>
+			request({ id: nextId++, op: "library", body }, timeoutOf(body)),
 		/** Exports the career `career` to `path`, from main's save dialog. */
 		exportCareer: (career: string, path: string) =>
 			request({ id: nextId++, op: "export", career, path }, fileTimeoutMs),

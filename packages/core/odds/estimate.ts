@@ -30,6 +30,13 @@ export interface Odds {
 	readonly game: Wins;
 }
 
+const NO_SAMPLES: Odds = {
+	samples: 0,
+	games: 0,
+	series: [0, 0],
+	game: [0, 0],
+};
+
 type OnSeries = SeriesState & { readonly config: SeriesConfig };
 
 function inPlay(state: SeriesState): OnSeries {
@@ -87,17 +94,18 @@ function playOut(start: SeriesState, until: "series" | "game"): SeriesState {
 const addWin = ([first, second]: Wins, firstWon: boolean): Wins =>
 	firstWon ? [first + 1, second] : [first, second + 1];
 
-/** Simulates the samples and gives the running odds after each one. */
+/** Simulates the samples `from` lacks and gives the running odds after each. */
 function* sample(
 	start: OnSeries,
 	key: { readonly series: string; readonly moment: OddsMoment },
 	until: "series" | "game",
 	play: (seed: number) => SeriesState,
+	from: Odds = NO_SAMPLES,
 ): Generator<Odds, void> {
 	const { config, game, outcomes } = start;
 	const [first] = config.teams;
-	let odds: Odds = { samples: 0, games: 0, series: [0, 0], game: [0, 0] };
-	for (const seed of oddsSeeds({ ...key, game })) {
+	let odds = from;
+	for (const seed of oddsSeeds({ ...key, game }).slice(odds.samples)) {
 		const end = play(seed);
 		odds = {
 			samples: odds.samples + 1,
@@ -117,10 +125,15 @@ function sampleDrafts(
 	state: SeriesState,
 	series: string,
 	until: "series" | "game",
+	from?: Odds,
 ) {
 	const start = inPlay(state);
-	return sample(start, { series, moment: "beforeDraft" }, until, (seed) =>
-		playOut(undrafted(start, seed), until),
+	return sample(
+		start,
+		{ series, moment: "beforeDraft" },
+		until,
+		(seed) => playOut(undrafted(start, seed), until),
+		from,
 	);
 }
 
@@ -129,10 +142,10 @@ function sampleDrafts(
  * on: the AI drafts for both teams. `state` is the series as its mode starts
  * it; its seed, which decides the real result, is never read. `series` is a
  * stable id of it. Each step simulates one more series, so the caller can stop
- * or let other work in between two of them.
+ * or let other work in between two of them, and go on later `from` the last.
  */
-export const seriesOdds = (state: SeriesState, series: string) =>
-	sampleDrafts(state, series, "series");
+export const seriesOdds = (state: SeriesState, series: string, from?: Odds) =>
+	sampleDrafts(state, series, "series", from);
 
 /**
  * The odds of winning the current game: with new drafts of the AI, or with the
@@ -174,3 +187,18 @@ export function finalOdds(odds: Iterable<Odds>): Odds {
 	if (!last) throw new RangeError("An estimate without samples");
 	return last;
 }
+
+/**
+ * `gameOdds` before the draft from a stopped estimate of the game, or of the
+ * series when it is game 1: both draw the same seeds.
+ */
+export const resumeGameOdds = (
+	state: SeriesState,
+	series: string,
+	from: Odds,
+) =>
+	sampleDrafts(state, series, "game", {
+		...from,
+		games: from.samples,
+		series: [0, 0],
+	});

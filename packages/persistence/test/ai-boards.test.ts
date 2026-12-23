@@ -7,6 +7,7 @@ import {
 	boardCareer,
 	departure,
 	scenarios,
+	secondSeason,
 	vacancies,
 } from "../../core/career/ai-boards.fixtures";
 import { createCareer, openCareer } from "../index";
@@ -15,6 +16,15 @@ import { meta, tempDir } from "./toy";
 const dir = tempDir();
 
 type Played = ReturnType<typeof boardCareer>;
+type Scenario = Parameters<typeof boardCareer>[0];
+
+const careers = new Map<Scenario, Played>();
+/** The career of `scenario`, played once for the whole file: no test sends it more commands (#1967). */
+const played = (scenario: Scenario) => {
+	const career = careers.get(scenario) ?? boardCareer(scenario);
+	careers.set(scenario, career);
+	return career;
+};
 
 /** Saves the career with `facts` and reads it back from its file. */
 function reopen({ saved }: Played, facts: Played["facts"]) {
@@ -38,11 +48,25 @@ function reopen({ saved }: Played, facts: Played["facts"]) {
 	return { checked, boardFacts: loaded.boardFacts };
 }
 
+// Every scenario starts from one of these seasons, which have a test of their
+// own so that no scenario pays for them (#1967).
+it.each([true, false])(
+	"plays the first season the scenarios share, sacking %s",
+	(sacking) => {
+		const { facts } = secondSeason(sacking);
+		expect(
+			facts.flatMap(({ type, year }) =>
+				type === "season.created" ? [year] : [],
+			),
+		).toEqual([2026, 2027]);
+	},
+);
+
 const cases = [...scenarios, ...vacancies, departure] as const;
 it.each(cases)("reopens the AI board after %s", (scenario) => {
-	const played = boardCareer(scenario);
-	const { game, facts } = played;
-	const { checked, boardFacts } = reopen(played, facts);
+	const career = played(scenario);
+	const { game, facts } = career;
+	const { checked, boardFacts } = reopen(career, facts);
 	const { state } = game.session();
 	const back = readCareer(state.setup, checked, boardFacts);
 	const board = back.career?.aiBoards.get("forge");
@@ -91,11 +115,11 @@ it.each([
 ] as const)(
 	"reopens a save from before the takeovers after %s",
 	(scenario, left) => {
-		const played = boardCareer(scenario);
-		const { state } = played.game.session();
+		const career = played(scenario);
+		const { state } = career.game.session();
 		const { checked, boardFacts } = reopen(
-			played,
-			withoutTakeovers(played.facts),
+			career,
+			withoutTakeovers(career.facts),
 		);
 		// Every club still has its first manager, the user's too, with its
 		// original start year.
@@ -129,8 +153,8 @@ it.each([
 // one takes minutes, so a career of several seasons would not open (#1961).
 it("reads where the current season starts once, not once per fact", () => {
 	const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
-	const played = boardCareer(departure);
-	reopen(played, played.facts);
+	const career = played(departure);
+	reopen(career, career.facts);
 	const sql = prepare.mock.calls
 		.map(([text]) => text)
 		.find((text) => text.includes("boundary"));

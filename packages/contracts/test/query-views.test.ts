@@ -5,6 +5,7 @@ import type {
 	DraftView,
 	debugQueries,
 	draftQueries,
+	oddsQueries,
 	QueryViews,
 	SeriesSummary,
 } from "../index";
@@ -15,6 +16,7 @@ describe("QueryViews", () => {
 	it("has a view for each query of the catalogs, and no other", () => {
 		expectTypeOf<keyof QueryViews>().toEqualTypeOf<
 			| Kinds<typeof draftQueries>
+			| Kinds<typeof oddsQueries>
 			| Kinds<typeof competitionQueries>
 			| Kinds<typeof debugQueries>
 			| Kinds<typeof careerSessionQueries>

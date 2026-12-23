@@ -142,13 +142,22 @@ it("R1/R3 give the entire playable catalog curated traits and meaningful relatio
 			m.value,
 		]),
 	);
-	for (const { champion, against, role, value } of matchups)
-		expect(lane.get(JSON.stringify([against, champion, role]))).toBe(-value);
+	// One assertion for all the rows: one each was most of this test (#1967).
+	expect(
+		matchups.filter(
+			({ champion, against, role, value }) =>
+				lane.get(JSON.stringify([against, champion, role])) !== -value,
+		),
+	).toEqual([]);
 	const team = new Map(
 		counters.map((m) => [JSON.stringify([m.champion, m.against]), m.value]),
 	);
-	for (const { champion, against, value } of counters)
-		expect(team.get(JSON.stringify([against, champion]))).toBe(-value);
+	expect(
+		counters.filter(
+			({ champion, against, value }) =>
+				team.get(JSON.stringify([against, champion])) !== -value,
+		),
+	).toEqual([]);
 	expect(synergies.every(({ a, b, value }) => a < b && value > 0)).toBe(true);
 });
 

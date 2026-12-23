@@ -280,39 +280,71 @@ test("solo kills pay extra lane gold and give experience pressure only in the wi
 	).not.toContain("soloExperience");
 });
 
-test("a steal can only award a pit objective and its actual buff to the opposing jungler's team", () => {
-	let barons = 0;
-	let stolen = 0;
-	fc.assert(
-		fc.property(fc.integer({ min: 0, max: 5000 }), (seed) => {
-			const game = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
-			const first = game.events.flatMap(({ kills }) => kills)[0];
-			expect(first).toHaveProperty("firstBlood");
+/**
+ * The seeds a property of 100 runs draws, each once: fast-check repeats some.
+ * Stolen barons are rare: a baron after a won fight has no steal, and since
+ * #1254 most come from one. Seeds 117 and 334 have theirs.
+ */
+const stealSeeds = [
+	...new Set([
+		117,
+		334,
+		...fc.sample(fc.integer({ min: 0, max: 5000 }), {
+			numRuns: 98,
+			seed: 508,
+		}),
+	]),
+];
+/** Their games, in blocks played once, so no single test pays for all (#1967). */
+const stealGames = Array.from({ length: 6 }, (_, block) =>
+	lazy(() =>
+		stealSeeds
+			.filter((_, i) => i % 6 === block)
+			.map((seed) => ({
+				seed,
+				...playMatch(matchSetup({ seed }), MATCH_CONTESTS),
+			})),
+	),
+);
+const stealsOf = ({ events }: { readonly events: readonly MatchEvent[] }) =>
+	events.flatMap((e) =>
+		"steal" in e && e.steal ? [{ ...e, steal: e.steal }] : [],
+	);
+
+test.each(stealGames.map((games, block) => [block, games] as const))(
+	"a steal can only award a pit objective and its actual buff to the opposing jungler's team, block %i",
+	(_, games) => {
+		for (const game of games()) {
+			const label = `seed ${game.seed}`;
+			const kills = game.events.flatMap((e) => e.kills);
+			expect(kills[0], label).toHaveProperty("firstBlood");
 			expect(
-				game.events
-					.flatMap(({ kills }) => kills)
-					.filter((k) => "firstBlood" in k),
+				kills.filter((k) => "firstBlood" in k),
+				label,
 			).toHaveLength(1);
-			for (const e of game.events) {
-				if (!("steal" in e) || !e.steal) continue;
-				stolen++;
-				expect(["dragon", "baron", "herald"]).toContain(e.kind);
-				expect(e.steal).toMatchObject({
+			for (const e of stealsOf(game)) {
+				expect(["dragon", "baron", "herald"], label).toContain(e.kind);
+				expect(e.steal, label).toMatchObject({
 					controllingSide: e.side === "blue" ? "red" : "blue",
 					jungler: base().context[e.side].players.jungle,
 				});
 				if (e.kind !== "baron") continue;
-				barons++;
-				expect(e.gold[e.side]).toBe(rules.baron.killer + 5 * rules.baron.each);
-				expect(game.snapshots[e.minute]?.[e.side].buffs.baron).toBeGreaterThan(
-					0,
+				expect(e.gold[e.side], label).toBe(
+					rules.baron.killer + 5 * rules.baron.each,
 				);
+				expect(
+					game.snapshots[e.minute]?.[e.side].buffs.baron,
+					label,
+				).toBeGreaterThan(0);
 			}
-		}),
-		// Stolen barons are rare: a baron after a won fight has no steal, and
-		// since #1254 most come from one. Seeds 117 and 334 have theirs.
-		{ numRuns: 100, seed: 508, examples: [[117], [334]] },
+		}
+	},
+);
+
+test("the games with steals have stolen objectives, barons among them", () => {
+	const steals = stealGames.flatMap((games) => games().flatMap(stealsOf));
+	expect(steals.length).toBeGreaterThan(0);
+	expect(steals.filter(({ kind }) => kind === "baron").length).toBeGreaterThan(
+		0,
 	);
-	expect(stolen).toBeGreaterThan(0);
-	expect(barons).toBeGreaterThan(0);
 });
