@@ -1,4 +1,4 @@
-import type { RealPlacing } from "@rift-legends/contracts/real-player-honours";
+import type { HonourCompetition } from "@rift-legends/contracts/real-player-honours";
 import type { CargoRow } from "./client.ts";
 import { eventOfLeague } from "./honours.ts";
 import { groupBy } from "./normalization.ts";
@@ -7,7 +7,7 @@ import { compare } from "./queries.ts";
 // Plan 27, R4 (#1714): Leaguepedia has a page for each phase of a competition;
 // a title is of the whole competition, so its phases go together.
 
-type Event = RealPlacing["event"];
+type Event = HonourCompetition["event"];
 
 export interface Competition {
 	name: string;

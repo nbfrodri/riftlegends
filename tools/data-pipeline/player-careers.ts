@@ -9,7 +9,7 @@ import type { CargoRow, Client } from "./client.ts";
 import { firstOfficialYear } from "./legend-queries.ts";
 import { historical } from "./legends.ts";
 import { field, groupBy, hashPlayer, idResolver } from "./normalization.ts";
-import { compare, provenanceOf, serializePlayers } from "./queries.ts";
+import { compare, provenanceOf, serializeRows } from "./queries.ts";
 import { secondDivisions } from "./scope.ts";
 
 /**
@@ -150,10 +150,7 @@ export async function writePlayerCareers(
 	);
 	const ids = players.map(({ id }) => id);
 	const file = await playerCareers(client, season, ids);
-	await writeFile(
-		join(outputDir, "player-careers.json"),
-		serializePlayers(file),
-	);
+	await writeFile(join(outputDir, "player-careers.json"), serializeRows(file));
 	return file.players.length;
 }
 

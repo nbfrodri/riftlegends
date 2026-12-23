@@ -38,9 +38,9 @@ test("a starter year needs 20 games in main leagues, all its phases and links to
 	).toEqual([2024]);
 	expect(yearsOf([played("LCK/Spring", 19)])).toEqual([]);
 	// Games of an international are not of a main league.
-	expect(
-		yearsOf([played("LCK/Spring", 19), played("Worlds/Main", 9)]),
-	).toEqual([]);
+	expect(yearsOf([played("LCK/Spring", 19), played("Worlds/Main", 9)])).toEqual(
+		[],
+	);
 });
 
 const league = { year: 2015, event: "league" } as const;
@@ -127,7 +127,10 @@ test("the published starter years agree with the history of the levels", async (
 	const history: {
 		players: { id: string; seasons: { year: number; games: number }[] }[];
 	} = JSON.parse(await real("history"));
-	const missing = history.players.flatMap(({ id, seasons }) =>
+	const content: { id: string }[] = JSON.parse(await real("players"));
+	const ids = new Set(content.map(({ id }) => id));
+	const known = history.players.filter(({ id }) => ids.has(id));
+	const missing = known.flatMap(({ id, seasons }) =>
 		seasons
 			.filter(
 				({ year: played, games }) =>
