@@ -337,7 +337,7 @@ Hoy: `diferencia absoluta × 40`, ponderada 100 / 85 / 70 / 55 % en los minutos 
 | --- | ---: | --- |
 | `fullBuildGold` (F) | 17.000 | Oro aproximado de un build completo por jugador. Se afina con los precios de #338. |
 | `goldOverflow` (O) | 1.000 (10 %) | Parte que aporta el oro por encima de F. |
-| `goldLeadPoints` (P) | 3.400.000 | Puntos por ventaja relativa completa. Equivale a 340 por cada punto fijo de ventaja. |
+| `goldLeadPoints` (P) | 3.400.000 | Puntos por ventaja relativa completa. Equivale a 340 por cada punto fijo de ventaja. Desde #1926, [un valor por disputa](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926). |
 | `goldMaxPoints` (T) | 250.000 | Tope de la causa `gold` (25 puntos). |
 
 - **Se retira** `goldWeight`: la saturación sustituye al peso por minuto. Una ventaja temprana pesa mucho más (menos oro total) y la tardía pesa poco (jugadores completos). Ya deciden objetivos, definitivas y ejecución.
@@ -2435,6 +2435,99 @@ La comparación sale en el informe de `pnpm calibrate:match` y la vigilan 12 tes
 | K26 aces por partida, control | 0,688 (1.000) | 0,660 | Cumple solo por su muestra: mínimo 0,680 |
 | K26 aces por partida, empaquetado | 0,687 (1.000) | 0,657 | Cumple solo por su muestra |
 | K26 partidas con ace, empaquetado | 53,1 % (1.000) | 50,3 % | Cumple solo por su muestra: mínimo 52,9 |
+
+### El oro pesa según la disputa, y quien queda con más vivos caza (#1926)
+
+Paso E27 de la cadena, `SIM_VERSION` 75, esquema v24 de las carreras guardadas. Diseño A, aprobado por el usuario (22-12).
+
+**El fallo.** Una ventaja de oro valía lo mismo en una línea que en una pelea, un asedio o un objetivo. En las timelines pro vale mucho más en los tres últimos, así que una ventaja del minuto 20 se quedaba en poco: la simulación remontaba casi tres veces más que los pros (K4).
+
+**El oro, por tipo de disputa.** `goldLeadPoints` y `goldMaxPoints` pasan a tener un valor por disputa. Los puntos salen de la pendiente pro (cuánto sube la probabilidad por cada 1 % de ventaja, sin el nivel de los equipos) dividida entre la unidad del motor. No salen de ninguna banda. El tope sube en la misma proporción:
+
+| Disputa | Puntos | Frente a la línea | Tope |
+| --- | ---: | ---: | ---: |
+| Línea y jungla (ganks, cazadas, invasiones y roams) | 10,0 M (igual) | 1 | 8,0 M |
+| Pelea | 57,0 M ± 2,0 | 5,7 | 45,6 M |
+| Objetivo | 61,9 M ± 1,6 | 6,2 | 49,5 M |
+| Asedio y estructuras | 49,3 M ± 0,8 | 4,9 | 39,4 M |
+
+**La persecución.** Desde el 14:00, un equipo con dos o más vivos de ventaja va a por los que quedan. Suma a la probabilidad de cazada de ese minuto (20 % con planes neutros) 17 puntos con dos vivos más, 47 con tres o más y 31 si al rival le queda uno o ninguno. Es otro umbral para la misma tirada, así que no mueve ningún otro sorteo (`chaseOf`, en `contests/hunt.ts`).
+
+**Dónde se ve.** La cazada de quien iba con más vivos lleva la causa `chase`, sin puntos, y su línea en el registro: «Fueron a por los que quedaban: iban con más vivos». El tooltip de una pelea, un asedio, una estructura o un objetivo con el oro entre sus causas dice que el oro pesa mucho más ahí.
+
+**Antes y después** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E26). En negrita, lo que está fuera:
+
+| Medida | Límite | Pool | Antes | Ahora |
+| --- | --- | --- | --- | --- |
+| K74 gana quien va 3.000 a 5.000 por delante en el 20 (%) | 78,0 a 88,9 (pro 83,5) | Real | | 88,3, 88,7 y 87,3 |
+| K74 oro que suma del 20 al 25 | 1.224 a 2.060 (pro 1.642) | Real | | 1.865, 1.930 y 2.016 |
+| K4 remontadas (%) | 7 a 15 (pro 10,1) | Control | **28,6**, **30,6** y **29,6** | 10,9, 11,2 y 10,5 |
+| | | Empaquetado | **29,5**, **28,3** y **27,9** | 10,8, 10,8 y 10,3 |
+| | | Campeones reales | **28,6**, **28,8** y **30,3** | 10,7, 10,5 y 10,4 |
+| | | Real | **26,2**, **25,1** y **25,7** | 9,6, 9,4 y 10,3 |
+| K25 shutdowns por partida | 1,33 a 2,09 (pro 1,75) | Real | **2,20**, **2,24** y **2,26** | 1,93, 1,93 y 1,93 |
+| K27 racha de 5 o más (%) | 71,6 a 86,0 | Control | **68,9**, **68,5** y **69,2** | 73,4, 71,8 y 72,9 |
+| | | Empaquetado | **70,6**, **71,2** y **70,5** | 74,5, 74,0 y 74,5 |
+| K27 racha de 7 o más (%) | 30,0 a 45,5 | Control | **26,3**, **26,7** y **26,5** | 32,2, 32,1 y 32,4 |
+| | | Empaquetado | **28,4**, **28,3** y **28,4** | 34,3, 34,4 y 34,9 |
+| K26 aces por partida | 0,68 a 1,17 | Control | **0,65**, **0,66** y **0,67** | 0,69, 0,69 y 0,69 |
+| | | Empaquetado | **0,65**, **0,66** y **0,66** | 0,69, **0,68** y 0,70 |
+| | | Campeones reales | **0,67**, **0,67** y **0,67** | 0,71, 0,70 y 0,70 |
+| K26 partidas con ace (%) | 52,9 a 77,0 | Control | **49,6**, **49,8** y **51,1** | **51,4**, **50,8** y **52,3** |
+| | | Empaquetado | **50,2**, **50,0** y **50,7** | **51,4**, **51,0** y **52,1** |
+| | | Campeones reales | **50,8**, **50,1** y **51,8** | **52,0**, **51,4** y **52,7** |
+| K15 temprana contra media, media contra tardía y temprana contra tardía (%) | 45 a 55 | | 48,3, 53,5 y 54,1 | **67,0**, **66,5** y **79,8** |
+| K5 victorias del azul (%) | 50 a 54 | Control | 52,6, **54,2** y 52,8 | **55,1**, **54,2** y **54,4** |
+| | | Empaquetado | 52,8, **54,3** y 52,6 | 54,0, 53,9 y 53,0 |
+| | | Campeones reales | 52,9, **54,3** y 52,2 | 53,5, **55,0** y **54,6** |
+| | | Real | 52,6, 53,0 y 53,0 | 53,4, 53,3 y **54,5** |
+| K16 ventaja mediana del ganador | 7.500 a 13.000 (pro 10.557) | Empaquetado | 9.944, 9.990 y 10.129 | 12.671, 12.603 y **13.127** |
+| K35 barones por partida | 1,25 a 1,55 (pro 1,40) | Real | 1,34, 1,34 y 1,34 | **1,22**, **1,23** y **1,22** |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (pro 36,1) | Real | 37,9, 37,3 y 37,3 | **30,0**, **30,4** y **29,7** |
+| K73 muertes en pelea, support melee frente a ranged | 1,32 a 1,45 | Real | 1,33, **1,31** y 1,35 | **1,29**, **1,29** y 1,32 |
+| K43 ventaja del azul en las larvas (pp) | 9,2 a 17,2 | Empaquetado | 11,8, 11,8 y 11,0 | 10,7, 9,7 y **9,1** |
+| | | Real | 11,5, 11,2 y 11,1 | 9,5, **8,8** y 9,8 |
+
+K9 cumple en los tres bloques (el cruce más justo, front-to-back contra engage: 1,00, 0,67 y 0,67). También cumplen K14, F13 y las demás filas de K15 (duración y desgaste). K10 sigue en su fallo esperado (#1898).
+
+**Quien lleva racha sobrevive más, que era lo que faltaba en K25 y K27.** Probabilidad de lograr otra baja antes de morir según la racha que se lleva, con la misma cuenta en los dos lados. Fuera quedan las rachas que acaban con la partida. 4.000 partidas por pool; el error típico entre 4 y 7 es de 0,6 pp en el pro y de 0,4 a 0,5 en la simulación:
+
+| Racha que lleva (%) | | 1 | 2 | 3 | 4 a 7 | 8 o más |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Pro | | 52,8 | 61,7 | 69,2 | 76,9 | 85,6 |
+| Control | Antes | 53,9 | 59,6 | 63,9 | 69,1 | 77,7 |
+| | Ahora | 54,0 | 61,7 | 68,0 | 74,4 | 83,1 |
+| Empaquetado | Antes | 54,7 | 59,9 | 65,4 | 69,7 | 80,4 |
+| | Ahora | 54,9 | 62,2 | 68,7 | 74,8 | 84,8 |
+| Campeones reales | Antes | 54,4 | 60,1 | 65,1 | 70,3 | 78,6 |
+| | Ahora | 54,4 | 62,8 | 68,9 | 75,4 | 84,8 |
+| Real | Antes | 54,5 | 60,2 | 65,3 | 70,1 | 78,8 |
+| | Ahora | 54,4 | 62,3 | 68,6 | 75,3 | 83,9 |
+
+Entre 4 y 7, el hueco con el pro baja de 7 pp a unos 2. El peso de quien remata no se toca: lo que cambia es que muere menos.
+
+**La pendiente que sale en la partida.** Con los sorteos independientes de #1927, asedio y dragón quedan en torno a un 10 % por debajo del pro. Se anota y no se ajusta. Desde el 15:00:
+
+| Pendiente del oro | Pro | Real | Control |
+| --- | ---: | ---: | ---: |
+| Pelea | 0,221 | 0,214 | 0,230 |
+| Asedio | 0,203 | 0,182 | 0,170 |
+| Dragón | 0,208 | 0,185 | 0,191 |
+| Barón | 0,318 | 0,187 | 0,188 |
+
+**La persecución suma cazadas y peleas del pro.** Los pros con dos vivos más logran 0,28 cazadas y 0,24 peleas de dos o más bajas por minuto (0,44 y 0,33 con tres o más). La simulación lo da casi todo como cazadas (0,43 y 0,76), así que el total cuadra y el reparto no.
+
+**Lo que se sale y espera decisión: K15.** Con el oro pesando más en las disputas grandes, la ventaja que saca una composición temprana antes del 14:00 ya no se pierde. La causa es el oro y no la persecución: con una más floja sale igual (67,0, 66,3 y 79,7 %). Los puntos por fase de `POWER` (`profile/factors.ts`) se ajustaron con el peso antiguo. No se tocan aquí porque ajustarlos es calibrar a una banda.
+
+**Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,4 pp en 12.000 pares; antes 0,7, medido en E23). El tope baja de 11 a 4. Ningún límite, muestra ni fallo esperado nuevo. Fallan y esperan decisión:
+
+| Test | En su muestra | Límite |
+| --- | --- | --- |
+| K15, los tres cruces | 67,1, 66,5 y 79,8 % | 45 a 55 |
+| K5, control | 55,1 % | 54 |
+| K35 barones por partida y partidas con 2 o más, real | 1,22 y 30,0 % | 1,25 y 31,1 |
+| K73 support melee, real | 1,29 | 1,32 |
+| K47 daño por minuto del top, mediana, campeones reales | 5,2 % por debajo (1.000 partidas); 4,4, 3,4 y 4,1 % con 4.000 | 5 % |
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
