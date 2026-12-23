@@ -9,7 +9,8 @@ import { foldFinances } from "../finance/season-finances";
 import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
 import { movements } from "./history";
-import { awaitsAnswer, type MarketState } from "./market-people";
+import { awaitsAnswer } from "./market-budget";
+import type { MarketState } from "./market-people";
 import { withRosterMoves } from "./rosters";
 
 // What a deal of the market changes in a career (#1617). Rosters and money

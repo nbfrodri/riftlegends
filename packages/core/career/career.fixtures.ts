@@ -38,7 +38,7 @@ const packaged: Record<ContentSet, () => SeasonContent> = {
 	real: loadRealCareerContent,
 };
 
-/** The team of a fictional player, whose id starts with it. */
+/** A fictional player's id starts with their team's. */
 const teamOf = (player: string) => player.slice(0, player.indexOf("-"));
 
 /**
@@ -126,12 +126,10 @@ export function careerCore(
 			const moves = facts.flatMap((fact, i) =>
 				movements({ ...fact, position: session.position + i }, season.year, 0),
 			);
-			const next = withMarketFacts({ career, season, day: 0 }, facts);
-			session = {
-				...session,
-				position: session.position + facts.length,
-				state: { ...session.state, career: next },
-			};
+			const position = session.position + facts.length;
+			const moved = withMarketFacts({ career, season, day: 0 }, facts);
+			const state = { ...session.state, career: moved };
+			session = { ...session, position, state };
 			return moves;
 		},
 		/** Replaces the session, as a core that reads the career back would. */
