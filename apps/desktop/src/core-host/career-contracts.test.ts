@@ -61,6 +61,13 @@ function reopen(id: string) {
 	return { core, game };
 }
 
+/** Changes the career's file by hand, as damage would. */
+function editFile(id: string, sql: string) {
+	const db = new DatabaseSync(fileOf(id));
+	db.exec(sql);
+	db.close();
+}
+
 const wagesIn = (game: Client) =>
 	(game.query("career.finances", {}) as unknown as CareerFinances).wages;
 const stateIn = (id: string) =>
@@ -169,12 +176,19 @@ it("H4, H6: a career saved without contracts gets the ones a new one has, and ke
 			swap: true,
 		});
 	});
-	const db = new DatabaseSync(fileOf(id));
-	db.exec(`UPDATE state SET state = json_remove(state, '$.contracts');
-		UPDATE meta SET schema_version = ${SCHEMA_VERSION - 1}`);
-	db.close();
+	editFile(
+		id,
+		`UPDATE state SET state = json_remove(state, '$.contracts');
+		UPDATE meta SET schema_version = ${SCHEMA_VERSION - 1}`,
+	);
 	const facts = factsIn(id);
 	const positions = stateIn(id).staffPositions;
+
+	// Opened and closed without a command, nobody's contract is saved yet.
+	const first = reopen(id);
+	expect(wagesIn(first.game)).toEqual(wages);
+	first.core.close();
+	expect(stateIn(id)).not.toHaveProperty("contracts");
 
 	const { core, game } = reopen(id);
 	expect(wagesIn(game)).toEqual(wages);
@@ -185,4 +199,32 @@ it("H4, H6: a career saved without contracts gets the ones a new one has, and ke
 	expect(stateIn(id).staffPositions).toEqual(positions);
 	expect(factsIn(id).slice(0, facts.length)).toEqual(facts);
 	expect(wagesIn(reopen(id).game)).toEqual(wages);
+});
+
+it.each([
+	[
+		"a contract of someone it does not have",
+		"UPDATE state SET state = json_set(state, '$.contracts[0].player', 'someone')",
+	],
+	[
+		"a salary no sum can hold",
+		"UPDATE state SET state = json_set(state, '$.contracts[0].salary', 9007199254740991)",
+	],
+	[
+		"no contracts",
+		"UPDATE state SET state = json_set(state, '$.contracts', json('[]'))",
+	],
+	[
+		"a player of a club without attributes",
+		`UPDATE state SET state = json_remove(state, '$.contracts');
+		UPDATE content SET json = json_remove(json, '$.match.players[0]')`,
+	],
+])("refuses a career with %s as career-damaged", (_case, sql) => {
+	const { id } = closedCareer();
+	editFile(id, sql);
+	const game = client(hosts.host({ packaged: false }));
+	expect(game.attempt("career.load", { id })).toMatchObject({
+		ok: false,
+		error: { code: "career-damaged" },
+	});
 });

@@ -2,6 +2,7 @@ import {
 	type CareerFinances,
 	careerFinances,
 	checkSavedCareer,
+	MAX_CONTRACT_MONEY,
 	type PlayerContract,
 	type StaffContract,
 } from "@rift-legends/contracts";
@@ -191,20 +192,56 @@ describe("a career read back", () => {
 		for (const { untilSeason } of contracts) expect(untilSeason).toBe(2028);
 	});
 
-	it("is not a career of this build with two contracts of one person, or a broken one", () => {
+	it("is not a career of this build with contracts it could not have", () => {
 		const { game } = staffedCareer();
-		const [first] = careerOf(game).contracts;
-		const check = (contract: object) =>
+		const { contracts } = careerOf(game);
+		const player = contracts.find((c) => "player" in c);
+		const staff = contracts.find((c) => "staff" in c);
+		if (!player || !staff) throw new Error("no contracts");
+		const others = contracts.filter((c) => c !== player);
+		const check = (saved: readonly object[]) =>
 			readWith(game, (state) => {
-				state.contracts = [first, contract];
+				state.contracts = saved;
 			});
-		expect(check({ ...first, player: "someone" })).toBeDefined();
-		const { player: _, ...terms } = first as PlayerContract;
-		expect(check({ ...first })).toBeUndefined();
-		expect(
-			check({ ...terms, staff: (first as PlayerContract).player }),
-		).toBeUndefined();
-		expect(check({ ...first, player: "someone", salary: 0.5 })).toBeUndefined();
-		expect(check({ ...terms })).toBeUndefined();
+		const withPlayer = (change: object) =>
+			check([{ ...player, ...change }, ...others]);
+		const { player: id, ...terms } = player;
+		expect(withPlayer({})).toBeDefined();
+		// Whoever left keeps no contract: a list need not name everyone.
+		expect(check(others)).toBeDefined();
+		expect(withPlayer({ salary: MAX_CONTRACT_MONEY })).toBeDefined();
+		for (const damaged of [
+			[],
+			[...contracts, player],
+			[...contracts, { ...terms, staff: id }],
+			[terms, ...others],
+			// People the career does not have, or of the other kind.
+			[...others, { ...terms, player: "someone" }],
+			[...others, { ...terms, staff: "someone" }],
+			[...others, { ...terms, staff: id }],
+			[{ ...terms, player: staff.staff }],
+		])
+			expect(check(damaged)).toBeUndefined();
+		for (const amount of [0.5, MAX_CONTRACT_MONEY + 1, 2 ** 53 - 1]) {
+			expect(withPlayer({ salary: amount })).toBeUndefined();
+			expect(withPlayer({ buyout: amount })).toBeUndefined();
+		}
+	});
+
+	it("needs the attributes of every player of the season's clubs", () => {
+		const { game } = staffedCareer();
+		const { state } = game.session();
+		const { series, state: json } = saveCareer(state);
+		const check = (missing: string) => {
+			const content = JSON.parse(careerContent(state));
+			content.match.players = content.match.players.filter(
+				({ id }: { id: string }) => id !== missing,
+			);
+			return checkSavedCareer(
+				parseCareer({ content: JSON.stringify(content), state: json, series }),
+			);
+		};
+		expect(check("nobody")).toBeDefined();
+		expect(check("forge-top")).toBeUndefined();
 	});
 });
