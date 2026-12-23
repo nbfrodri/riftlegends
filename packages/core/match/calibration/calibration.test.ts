@@ -870,8 +870,8 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
-				// Two of them miss by a hundredth, `test.fails` until #1869 (user,
-				// 23-12): the mobile laners' ganks and the melee supports' fights.
+				// All hold since #1869: the ganks go on by their victim's mobility
+				// and the melee supports' weight counts their other deaths.
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
@@ -879,13 +879,13 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						ratio === "fight" ? "misses" : "holds",
+						"holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
 						() => ratios()[ratio],
 						{ max },
-						ratio === "gank" ? "misses" : "holds",
+						"holds",
 					);
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
@@ -1146,9 +1146,9 @@ describe.each(POOLS)(
 			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
 			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
 			// Off from E17 (#1478; 5.09 % below on 1,000 games), it holds again
-			// with the late fights of E18 (#1471; user, 20-12). Off again since E19
-			// (#1848; 5.22 % below on 1,000 games): expected to fail until #1869
-			// (user, 21-12).
+			// with the late fights of E18 (#1471; user, 20-12), off again since E19
+			// (#1848; 5.22 % below) and on since the CS counts the time down once
+			// (#1869).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1157,7 +1157,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					pool === "real" && role === "jungle" ? "misses" : "holds",
+					"holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
