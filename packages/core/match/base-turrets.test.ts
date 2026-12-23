@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { rules } from "../content/data";
 import sieges from "../content/real/pro-base.json";
-import towers from "../content/real/pro-towers.json";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { reach } from "./contests/reach";
+import { baseTurretChance } from "./contests/siege-chances";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { withBaron } from "./fixtures/baron";
 import { defended } from "./fixtures/defended";
@@ -43,24 +43,40 @@ const exposed = (
 const seeds = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 
 describe("#1848 · base turrets without the reach of a push", () => {
-	it("an even team takes as many per minute a lane stands exposed as the pros", () => {
+	/** Red with only `open` of its lanes open, in the match of `seed`. */
+	const withOpen = (seed: number, open: number): MatchState => {
+		const state = exposed(seed);
+		const towers = {
+			top: 2,
+			mid: open > 1 ? 2 : 1,
+			bot: open > 2 ? 2 : 1,
+		} as const;
+		return { ...state, red: { ...state.red, towers } };
+	};
+
+	it("an even team goes for them more often with more lanes open, as the pros take them (#1951)", () => {
 		const runs = 4000;
-		let turrets = 0;
-		for (const seed of seeds(runs)) {
-			const events = push.resolve(exposed(seed), createRng(seed), 5);
-			turrets += events.filter(
-				(e) => e.side === "blue" && e.kind === "tower" && e.tier === 3,
-			).length;
-		}
-		const [taken = 0, seconds = 0] = [0, 1].map((i) =>
-			sieges.baseWithoutReach.turrets.reduce((sum, n) => sum + (n[i] ?? 0), 0),
+		const pros = sieges.baseWithoutReach.turrets.map(
+			([taken = 0, seconds = 1]) => (taken * 60) / seconds,
 		);
-		const pro = (taken * 60) / seconds;
-		const exposedMinutes = runs * LANES.length;
-		expect(
-			(turrets / exposedMinutes - pro) ** 2,
-			`${turrets / exposedMinutes} against ${pro}`,
-		).toBeLessThanOrEqual((16 * pro) / exposedMinutes);
+		const shares = [1, 2, 3].map((open) => {
+			const goes = seeds(runs).filter(
+				(seed) => reach(withOpen(seed, open), "blue", AT).base,
+			).length;
+			const chance = baseTurretChance(open) / 10_000;
+			expect(
+				(goes / runs - chance) ** 2,
+				`${goes / runs} against ${chance}`,
+			).toBeLessThanOrEqual((16 * chance) / runs);
+			return goes / runs;
+		});
+		// Each lane exposed falls twice as often a minute with two open as with
+		// one, and three times with three. A try is not a take.
+		shares.forEach((share, i) => {
+			expect(share).toBeGreaterThan(pros[i] as number);
+			expect(share).toBeGreaterThan(shares[i - 1] ?? 0);
+		});
+		expect(baseTurretChance(0)).toBe(0);
 	});
 
 	it("goes for it in some minutes, the same each time it is asked in one", () => {
@@ -107,7 +123,7 @@ describe("#1848 · base turrets without the reach of a push", () => {
 		}
 	});
 
-	it("a push takes it only in a minute its side goes for it, and goes on to its inhibitor as often as the pros without a won fight", () => {
+	it("a push takes it only in a minute its side goes for it, and goes on to its inhibitor as often as the pros without reach (#1951)", () => {
 		const taken = (goes: boolean) =>
 			seeds(200)
 				.map((seed) => exposed(seed))
@@ -122,7 +138,10 @@ describe("#1848 · base turrets without the reach of a push", () => {
 		const going = taken(true);
 		const turrets = going.filter((e) => e.kind === "tower").length;
 		const inhibitors = going.filter((e) => e.kind === "inhibitor").length;
-		const [followed, all] = towers.baseTurretChain.alone as [number, number];
+		const [followed, all] = sieges.baseWithoutReach.followed as [
+			number,
+			number,
+		];
 		const pro = followed / all;
 		expect(turrets).toBeGreaterThan(100);
 		expect(
@@ -130,5 +149,8 @@ describe("#1848 · base turrets without the reach of a push", () => {
 			`${inhibitors / turrets} against ${pro}`,
 		).toBeLessThanOrEqual((16 * pro * (1 - pro)) / turrets);
 		expect(taken(false)).toEqual([]);
+		// It says why they fell: no baron and no numbers, only open lanes.
+		for (const { causes } of going)
+			expect(causes).toContainEqual({ key: "openLanes", points: 0 });
 	});
 });
