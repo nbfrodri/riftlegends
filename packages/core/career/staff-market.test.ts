@@ -515,7 +515,7 @@ describe("the day of each move", () => {
 		const [renewed, released] = days(game).slice(-2);
 		expect(renewed).toMatchObject({ person: "bo", day: 33 });
 		expect(released).toMatchObject({ person: "ana", day: 33 });
-		const low = { player: "forge-mid", fee: 0, salary: 1, years: 3 };
+		const low = { player: "forge-mid", fee: 0, salary: 20_000, years: 3 };
 		const { ask = 0 } = answersIn(game.send("market.offer", low)).at(-1) ?? {};
 		const own = game.send("market.offer", { ...low, salary: ask });
 		known(own);

@@ -31,7 +31,7 @@ import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview, careerTeams } from "./overview";
 import { sackingReason } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
-import { assignStaff } from "./staff";
+import { assignStaff, leaveStaff } from "./staff";
 import { handOver } from "./succession";
 import { dayOf, waitIsOver, withoutUser } from "./waiting";
 
@@ -154,9 +154,13 @@ function userBoard(career: Career, season: SeasonSession) {
 	const sacked = sackedBy({ ...career, ...judged });
 	if (!sacked) return { changes: judged, facts: resolved };
 	const day = dayOf(season);
+	const left = leaveStaff({ ...career, season });
+	const { staffPositions, tenures } = left.career;
 	return {
 		changes: {
 			...judged,
+			staffPositions,
+			tenures,
 			season: withoutUser(season),
 			// What the club wins from here on is not the user's.
 			records: withClosedSeason(career, season.season),
@@ -168,6 +172,7 @@ function userBoard(career: Career, season: SeasonSession) {
 			{ type: "career.sacked", ...sacked },
 			{ type: "career.vacancyOpened", team: career.team },
 			{ type: "career.waitingStarted", day, until: sacked.season + 1 },
+			...left.facts,
 		],
 	};
 }

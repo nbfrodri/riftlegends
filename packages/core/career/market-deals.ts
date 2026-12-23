@@ -111,6 +111,7 @@ function dealFacts(
 		return [
 			{
 				type: "contract.renewed",
+				day,
 				player,
 				team: from,
 				contract: signedTerms(contract),

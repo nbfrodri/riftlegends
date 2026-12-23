@@ -44,18 +44,25 @@ const step = fc.oneof(
 		weight: 4,
 		arbitrary: fc.record({ do: fc.constant("hire" as const), ...hiring }),
 	},
-	fc.record({
-		do: fc.constant("rival" as const),
-		fee,
-		player: fc.constantFrom("forge-sub", "forge-mid", "breakwater-sub"),
-		...terms,
-	}),
+	{
+		weight: 3,
+		arbitrary: fc.record({
+			do: fc.constant("rival" as const),
+			fee,
+			player: fc.constantFrom("forge-sub", "forge-mid"),
+			...terms,
+		}),
+	},
 	fc.record({ do: fc.constant("poach" as const), ...hiring }),
-	fc.record({
-		do: fc.constant("answer" as const),
-		answer: fc.constantFrom("sell", "reject", "negotiate"),
-		fee,
-	}),
+	{
+		weight: 3,
+		arbitrary: fc.record({
+			do: fc.constant("answer" as const),
+			answer: fc.constantFrom("sell", "reject", "negotiate", "negotiate"),
+			// Also more than anyone would pay, so they come back with less.
+			fee: fc.constantFrom(300_000, 900_000_000),
+		}),
+	},
 	fc.record({
 		do: fc.constant("sack" as const),
 		staff: fc.constantFrom("kit", "bo", "cy"),
@@ -164,7 +171,7 @@ it.each([1, 2, 3, 4])("opens again after every command (%i)", (seed) => {
 				expect(career?.market).toEqual(careerOf(game).market);
 			}
 		}),
-		{ numRuns: 25, seed },
+		{ numRuns: 50, seed },
 	);
 });
 
@@ -173,7 +180,7 @@ it("reaches the last round of every kind of negotiation", () => {
 		expect.arrayContaining([
 			"3 interested",
 			"3 over",
-			"2 received",
+			"3 received",
 			"staff interested",
 			"staff accept",
 			"player interested",

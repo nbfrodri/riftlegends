@@ -106,8 +106,9 @@ const factCatalog = defineFacts({
 		after: staffPositions,
 	},
 	/**
-	 * A team without a head coach moved `person` to it as its AI does, at the
-	 * career's start (plan 29, P8): the user's team too.
+	 * A team without a head coach moved `person` to it as its AI does (plan 29,
+	 * P8): at the career's start, the user's team too, and later any AI club
+	 * whose head coach leaves.
 	 */
 	"staff.promoted": { team: teamId, person: staffId, from: staffPost },
 	/**
@@ -116,6 +117,8 @@ const factCatalog = defineFacts({
 	 * `staff.assigned` and `staff.promoted`.
 	 */
 	"staff.signed": {
+		/** The market also moves between two days with series. */
+		day: z.int().exactOptional(),
 		person: staffId,
 		from: teamId.nullable(),
 		to: teamId,

@@ -91,7 +91,9 @@ function kindOf(
 
 /**
  * The offer's place among the ones of its window: its id and its round. A
- * person has one negotiation with a club, as a player or as staff.
+ * person has one negotiation with a club, as a player or as staff. There is no
+ * next round while the user has to answer it, nor after a deal or the last
+ * one (P3), which can leave a free person still to choose.
  */
 export function nextRound(state: MarketState, from: string, person: string) {
 	const { season, career, day } = state;
@@ -104,7 +106,11 @@ export function nextRound(state: MarketState, from: string, person: string) {
 	const previous = career.market.negotiations.find(
 		(offer) => offer.offerId === offerId,
 	);
-	return { offerId, window, previous, round: (previous?.round ?? 0) + 1 };
+	const round = (previous?.round ?? 0) + 1;
+	if (previous?.status === "received") return reject("wrong-action");
+	if (previous?.status === "over" || round > MAX_ROUNDS)
+		return reject("negotiation-over");
+	return { ok: true as const, offerId, window, round };
 }
 
 /** What the rules of the market say of an offer before its money. */
@@ -159,14 +165,9 @@ export function sendOffer(
 	const player = playerIn(state, proposal.player);
 	if (!player || (player.team && !state.season.graph.teams.has(player.team)))
 		return reject("wrong-action");
-	const { offerId, window, previous, round } = nextRound(
-		state,
-		proposal.from,
-		proposal.player,
-	);
-	if (previous?.status === "received") return reject("wrong-action");
-	if (previous?.status === "over" || round > MAX_ROUNDS)
-		return reject("negotiation-over");
+	const next = nextRound(state, proposal.from, proposal.player);
+	if (!next.ok) return next;
+	const { offerId, window, round } = next;
 	const { buyout } = termsOf(state, player);
 	const { from, fee, salary, years } = proposal;
 	const offer: PlayerNegotiation = {
