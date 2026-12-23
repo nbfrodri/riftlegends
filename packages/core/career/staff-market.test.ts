@@ -519,6 +519,43 @@ describe("the day of each move", () => {
 		const staff = signed.find(({ person }) => person === "kit");
 		expect(player?.day).not.toBe(0);
 		expect(staff?.day).toBe(player?.day);
+		const post = days(game).find((move) => move.post && move.person === "kit");
+		expect(post?.day).toBe(player?.day);
+		for (const { person, day } of days(game).filter(({ to }) => to === "forge"))
+			expect([person, day]).toEqual([person, player?.day]);
+	});
+
+	it("is the one of a change of posts too, whoever makes it", () => {
+		const moves = (act: (game: StaffGame) => void) => {
+			const game = staffMarket();
+			closeWindows(game);
+			onDay(game, 33);
+			const before = days(game).length;
+			act(game);
+			return days(game).slice(before);
+		};
+		const posts = { team: "forge", post: HEAD, person: "bo" };
+		const cases: readonly ((game: StaffGame) => void)[] = [
+			(game) => game.send("staff.assign", posts),
+			(game) => agree(game, { staff: "kit", post: PSYCHOLOGIST }),
+			// An AI club promotes somebody, or has a second head coach.
+			(game) => asClub(game, sackFrom, { team: "shoal", staff: "flo" }),
+			(game) => asClub(game, sackFrom, { team: "breakwater", staff: "ivy" }),
+		];
+		for (const act of cases) {
+			const own = moves(act);
+			expect(own.some(({ post }) => post !== null)).toBe(true);
+			expect(own.map(({ day }) => day)).toEqual(own.map(() => 33));
+		}
+	});
+
+	it("is the series' own while the user's waits", () => {
+		const game = staffMarket();
+		const { day } = game.query("season.overview", {});
+		game.send("season.playDay", { day: day as number });
+		expect(game.season()?.season?.pending).toBeDefined();
+		const post = { team: "forge", post: HEAD, person: "bo" };
+		expect(game.send("staff.assign", post)).toMatchObject([{ day }]);
 	});
 
 	it("is today's for a renewal and a sacking too", () => {
@@ -704,8 +741,12 @@ describe("E5 another club", () => {
 		game.send("staff.release", { staff: "ana" });
 		game.send("staff.assign", { team: "forge", post: HEAD, person: "cy" });
 		agree(game, { staff: "cy" });
+		onDay(game, 33);
 		const facts = leave(game);
 		known(facts);
+		expect(facts).toContainEqual(
+			expect.objectContaining({ type: "staff.assigned", day: 33 }),
+		);
 		expect(postsIn(game, "forge").headCoach).toBe("bo");
 		expect(careerOf(game).tenures.get("cy")?.posts).toContain("headCoach");
 		expect(reopened(game).career?.tenures).toEqual(careerOf(game).tenures);
