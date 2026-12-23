@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadRealContent } from "../content";
+import playerHonours from "../content/real/player-honours.json";
 import playerStats from "../content/real/player-stats.json";
 import teamStats from "../content/real/team-stats.json";
 import topTeams from "../content/real/teams.json";
@@ -22,6 +23,17 @@ describe("last season in the career copy (plan 42, C3 and H3)", () => {
 		game.send("career.create", { team: "T1", seed: 9 });
 		const copy = reread(game.session().state).career?.content.previousSeason;
 		expect(copy).toEqual(expected);
+	});
+});
+
+describe("real honours in the career copy (plan 27, R1)", () => {
+	it("keeps them all, without where they come from", () => {
+		const { competitions, players } = playerHonours;
+		expect(loadRealContent().honours).toEqual({ competitions, players });
+		const game = careerCore();
+		game.send("career.create", { team: "T1", seed: 9 });
+		const copy = reread(game.session().state).career?.content.honours;
+		expect(copy).toEqual({ competitions, players });
 	});
 });
 
