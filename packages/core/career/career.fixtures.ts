@@ -14,6 +14,7 @@ import {
 import { openSession, type Session } from "../server/dispatcher";
 import { CONTENT_VERSION } from "../version";
 import { type CareerSetup, type CareerState, careerStateWith } from "./career";
+import { moneyOf } from "./finances.fixtures";
 import { careerDispatcher } from "./handlers";
 import { type Move, movements } from "./history";
 import { withRosterMoves } from "./rosters";
@@ -257,7 +258,7 @@ export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked, facts);
+	return readCareer(noPackagedContent, checked, facts, [], moneyOf(facts));
 };
 
 /** Every attribute of `player` at `value`. */
