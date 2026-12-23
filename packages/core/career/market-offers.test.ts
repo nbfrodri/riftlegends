@@ -228,13 +228,18 @@ describe("renewing (N1)", () => {
 		expect(teamOf(game, "forge-mid")).toBe("forge");
 	});
 
-	it("is agreed once per window, also with whoever has just signed", () => {
+	it("is agreed once per window", () => {
 		const game = marketCareer();
 		const renewal = { ...low, player: "forge-mid", years: 3 };
 		accepted(game, renewal);
 		expect(game.attempt("market.offer", renewal)).toEqual(
 			refused("negotiation-over"),
 		);
+		expect(() => reread(game.session().state)).not.toThrow();
+	});
+
+	it("waits for the next window with whoever has just signed", () => {
+		const game = marketCareer();
 		const fee = priceOf(game);
 		accepted(game, { ...low, fee });
 		expect(teamOf(game, SUB)).toBe("forge");
