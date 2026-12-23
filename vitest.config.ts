@@ -141,6 +141,10 @@ const slow: Record<string, string[]> = {
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",
+		// Each plays a season until its end or until a club sacks its manager:
+		// 1 s idle, past 5 s with the CPU busy (#1618).
+		"packages/core/career/contract-end.test.ts",
+		"packages/core/career/manager-news.test.ts",
 		// Plays the real content to its first window between splits (#1618).
 		"packages/core/career/request-windows-real.test.ts",
 		// A season played to its end for each personality or club (#1618).
