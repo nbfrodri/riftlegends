@@ -10,21 +10,24 @@ import type {
 import type { debugCommands, debugQueries } from "./debug";
 import type { draftCommands, draftQueries } from "./draft/index";
 import type { Catalog, CONTRACT_VERSION } from "./envelope";
+import type { oddsQueries } from "./odds";
 import type { QueryViews } from "./query-views";
 
 /** The catalogs of each module a session can be opened for (plan 13, P2). */
 export interface ModuleCatalogs {
 	quick: {
 		commands: (typeof draftCommands)["kinds"];
-		queries: (typeof draftQueries)["kinds"];
+		queries: (typeof draftQueries)["kinds"] & (typeof oddsQueries)["kinds"];
 	};
 	season: {
 		commands: (typeof competitionCommands)["kinds"];
-		queries: (typeof competitionQueries)["kinds"];
+		queries: (typeof competitionQueries)["kinds"] &
+			(typeof oddsQueries)["kinds"];
 	};
 	career: {
 		commands: (typeof careerSessionCommands)["kinds"];
-		queries: (typeof careerSessionQueries)["kinds"];
+		queries: (typeof careerSessionQueries)["kinds"] &
+			(typeof oddsQueries)["kinds"];
 	};
 	debug: {
 		commands: (typeof debugCommands)["kinds"];

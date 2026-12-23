@@ -18,6 +18,7 @@ import {
 import { useRealBlock } from "./real-content";
 import { useDraftSession } from "./session";
 import { TeamCrest } from "./team-crest";
+import { WinProbability } from "./win-probability";
 
 /** Leagues in the order the team selector lists them (plan 11, A2). */
 /** The real leagues in their usual order (plan 11). */
@@ -290,6 +291,18 @@ export function SetupScreen() {
 				</aside>
 			</div>
 			<footer className="mt-auto flex items-center justify-end gap-4 border-line border-t pt-[14px] text-muted">
+				<div className="mr-auto min-w-0">
+					<WinProbability
+						sessionId={sessionId}
+						params={{
+							screen: "quick",
+							content,
+							teams: [mine.id, rival.id],
+							format,
+							fearless,
+						}}
+					/>
+				</div>
 				<Button
 					disabled={starting || (content === "real" && block !== null)}
 					onClick={() => void start()}

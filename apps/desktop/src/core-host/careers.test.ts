@@ -639,6 +639,7 @@ describe("reading a career for the library keeps the cause (#1549)", () => {
 	const { readable } = careerModule({
 		gameVersion: "0.1.0-test",
 		content: { fictional: missing, real: missing },
+		report: () => {},
 	});
 	/** What `readable` throws for career `id` when loading it throws `error`. */
 	const readError = (id: string, error: unknown) => {
