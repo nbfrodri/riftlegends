@@ -412,8 +412,6 @@ describe.each(POOLS)(
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines of LCK, LEC,
 		// LCS, LCP and CBLOL. K23 still reads a sample of 317 games; K24 to K27, the
 		// 1,721 of `timelines.json`. Bands are the pro value ± sampling noise.
-		// What it still misses, `test.fails` until #1983: the pools without real
-		// players have fewer games with an ace, since a hunt kills only one.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -559,7 +557,7 @@ describe.each(POOLS)(
 				`K26 · an ace in at least ${percent(ACES.games.min)} of games (pro ${percent(ACES.games.pro)})`,
 				"games with an ace",
 				{ min: ACES.games.min },
-				pool === "real" ? "holds" : "misses",
+				"holds",
 			);
 			band(
 				`K26 · an ace in at most ${percent(ACES.games.max)} of games (pro ${percent(ACES.games.pro)})`,
@@ -1287,19 +1285,17 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// Both miss, `test.fails` until #1982 (user, 23-12): a won fight turns
-				// into a baron less often than in the pros.
 				bandTest(
 					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
 					{ max: 0.15 },
-					"misses",
+					"holds",
 				);
 				bandTest(
 					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
 					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
 					{ max: 5 },
-					"misses",
+					"holds",
 				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
