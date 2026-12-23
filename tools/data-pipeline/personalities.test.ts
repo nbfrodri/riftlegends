@@ -98,6 +98,16 @@ test("C3: clubs that reach more finals each time make a player ambitious", () =>
 	);
 });
 
+test("C3: a career that climbs without leaving home is ambitious, not homebody", () => {
+	const career = clubs("A", "A", "B", "B", "B").map((row) => ({
+		...row,
+		regions: ["LCK"],
+	}));
+	const honours = { titles: [final(2025, "B")], lostFinals: [] };
+	expect(estimatePersonality(korean(career))).toBe("homebody");
+	expect(estimatePersonality(korean(career, honours))).toBe("ambitious");
+});
+
 test("C3: a player with one club and a short career has no signal", () => {
 	expect(noSignal).toContain(estimatePersonality(korean(clubs("A"))));
 	expect(noSignal).toContain(estimatePersonality(korean([])));
