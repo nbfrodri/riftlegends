@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { lazy } from "../test/lazy";
+import type { Career } from "./career";
 import { careerCore, type Fact, reread } from "./career.fixtures";
 
 // Plan 14, O3 and O4 with the real formats (slow group): a career whose coach
@@ -24,6 +26,37 @@ function* delegateTheYear(
 
 const recordedDay = (block: Fact[]) =>
 	block.find(({ type }) => type === "competition.seriesRecorded")?.day;
+
+/** The day each part of a year ends on; the first months play the most series. */
+const PARTS = [30, 60, 90, 150, 210, Number.POSITIVE_INFINITY];
+
+/**
+ * Plays the year of `create`'s career before the tests, one hook per part: a
+ * real year is about a minute of CPU, too much for one hook on a busy machine
+ * (#1967). `stop` ends it earlier. Returns the blocks, which the hooks fill.
+ */
+function playedYear(
+	create: () => { game: ReturnType<typeof careerCore>; created: Fact[] },
+	stop: (block: Fact[]) => boolean = () => false,
+) {
+	const blocks: Fact[][] = [];
+	let year: ReturnType<typeof delegateTheYear>;
+	beforeAll(() => {
+		const { game, created } = create();
+		blocks.push(created);
+		year = delegateTheYear(game);
+	}, 180_000);
+	for (const until of PARTS)
+		beforeAll(() => {
+			// Not a `for…of`, which would close the year at the end of the part.
+			for (let next = year.next(); !next.done; next = year.next()) {
+				blocks.push(next.value);
+				if (stop(next.value)) year.return();
+				if (Number(recordedDay(next.value) ?? 0) >= until) return;
+			}
+		}, 180_000);
+	return blocks;
+}
 
 /** Leave the offer unanswered until the first batch on or past its deadline. */
 function checkExpiry(
@@ -64,13 +97,16 @@ function checkExpiry(
 }
 
 describe("the board with the real formats", () => {
-	it("resolves each LCK split when its last stage ends, and Worlds by its places", () => {
+	const blocks = playedYear(() => {
 		const game = careerCore();
 		const created = game.send("career.create", {
 			team: "Hanwha Life Esports",
 			seed: 21,
 		});
-		const blocks: Fact[][] = [created, ...delegateTheYear(game)];
+		return { game, created };
+	});
+
+	it("resolves each LCK split when its last stage ends, and Worlds by its places", () => {
 		const [set] =
 			blocks[0]?.filter(({ type }) => type === "career.objectivesSet") ?? [];
 		const objectives = (set?.objectives ?? []) as { id: string }[];
@@ -111,104 +147,130 @@ describe("the board with the real formats", () => {
 			met: worlds >= 0,
 			qualified: worlds >= 0 ? "worlds" : null,
 		});
-	}, 180_000);
+	});
 });
 
 describe("AI vacancies in the second season with the real formats", () => {
 	const team = "Gen.G";
-	const firstSeason: Fact[] = [];
-	let finished: ReturnType<ReturnType<typeof careerCore>["session"]>;
+	const game = lazy(() => careerCore());
 
-	// Played apart from the season under test, so each has its own time.
-	beforeAll(() => {
-		const game = careerCore();
+	const firstSeason = playedYear(() => ({
+		game: game(),
 		// A seed whose first vacancy offer lapses with series left that day.
-		game.send("career.create", { team, seed: 8 });
-		for (const block of delegateTheYear(game)) firstSeason.push(...block);
-		finished = game.session();
-	}, 180_000);
+		created: game().send("career.create", { team, seed: 8 }),
+	}));
 
 	it("sacks no AI manager in the first season (D5)", () => {
-		const departures = firstSeason.filter(
-			({ type }) =>
-				type === "career.managerLeft" || type === "career.vacancyOpened",
-		);
+		const departures = firstSeason
+			.flat()
+			.filter(
+				({ type }) =>
+					type === "career.managerLeft" || type === "career.vacancyOpened",
+			);
 		expect(departures).toEqual([]);
 	});
 
-	it("offers an AI vacancy on the verdict day and lets the user take it mid-season (D6)", () => {
-		const game = careerCore();
-		game.restore(finished);
-		const facts = game.send("career.nextSeason", {});
-		const managers = game.session().state.career?.managers;
-		for (const block of delegateTheYear(game)) {
-			facts.push(...block);
-			const offer = block.find(
-				({ type, kind }) =>
-					type === "career.offerReceived" && kind === "vacancy",
-			);
-			if (!offer) continue;
-			const season = game.season()?.season;
+	describe("when the board of an AI club sacks its manager", () => {
+		const isOffer = ({ type, kind }: Fact) =>
+			type === "career.offerReceived" && kind === "vacancy";
+		let managers: Career["managers"] | undefined;
+		// Played to the block of the first vacancy, where the tests start.
+		const blocks = playedYear(
+			() => {
+				const created = game().send("career.nextSeason", {});
+				managers = game().session().state.career?.managers;
+				return { game: game(), created };
+			},
+			(block) => block.some(isOffer),
+		);
+		/** The offer, and the career as it was told and as its file gives it back. */
+		const vacancy = lazy(() => {
+			const block = blocks.at(-1) ?? [];
+			const offer = block.find(isOffer);
+			if (!offer) throw new Error("No mid-season vacancy offer");
+			const season = game().season()?.season;
 			if (!season) throw new Error("no season");
-			const manager = managers?.find((m) => m.team === offer.team);
+			const day = recordedDay(block);
+			const { offerId, expires, team: vacant } = offer;
+			if (
+				typeof day !== "number" ||
+				typeof expires !== "number" ||
+				typeof offerId !== "string" ||
+				typeof vacant !== "string"
+			)
+				throw new Error("Missing series day or vacancy deadline");
+			const session = game().session();
+			return {
+				block,
+				day,
+				season,
+				session,
+				offerId,
+				expires,
+				vacant,
+				manager: managers?.find((m) => m.team === vacant),
+				back: lazy(() => reread(session.state, blocks.flat())),
+			};
+		});
+
+		it("offers the vacancy on the verdict day (D6)", () => {
+			const { block, day, season, session, manager, ...offer } = vacancy();
+			game().restore(session);
 			expect(manager).toBeDefined();
 			expect(block).toEqual(
 				expect.arrayContaining([
 					expect.objectContaining({
 						type: "career.managerLeft",
 						manager: manager?.id,
-						team: offer.team,
+						team: offer.vacant,
 						reason: "sacked",
 					}),
 					expect.objectContaining({
 						type: "career.vacancyOpened",
-						team: offer.team,
+						team: offer.vacant,
 					}),
 				]),
 			);
-			const day = recordedDay(block);
-			if (
-				typeof day !== "number" ||
-				typeof offer.expires !== "number" ||
-				typeof offer.offerId !== "string" ||
-				typeof offer.team !== "string"
-			)
-				throw new Error("Missing series day or vacancy deadline");
-			const { offerId, expires, team: vacant } = offer;
-			expect(offer.offerId).toBe(`offer-${season.year}-${day}-${offer.team}`);
+			expect(offer.offerId).toBe(`offer-${season.year}-${day}-${offer.vacant}`);
 			expect(offer.expires - day).toBeGreaterThanOrEqual(5);
 			expect(offer.expires - day).toBeLessThanOrEqual(10);
-			expect(game.query("season.overview", {}).day).not.toBeNull();
-			const session = game.session();
+			expect(game().query("season.overview", {}).day).not.toBeNull();
+		});
+
+		it("lets the user take it mid-season, also after reopening the career (D6)", () => {
+			const offered = vacancy();
+			const { season, session, manager, offerId, vacant } = offered;
+			const back = offered.back();
 			const accept = () => {
 				if (season.pending)
-					game.send("season.simulateSeries", { series: season.pending });
-				return game.send("career.acceptOffer", { offerId: offer.offerId });
+					game().send("season.simulateSeries", { series: season.pending });
+				return game().send("career.acceptOffer", { offerId });
 			};
+			game().restore(session);
 			const accepted = accept();
 			expect(accepted[0]).toMatchObject({
 				type: "career.offerAccepted",
 				from: team,
-				to: offer.team,
+				to: vacant,
 			});
-			const back = reread(session.state, facts);
 			expect(
 				back.career?.managers.find((m) => m.id === manager?.id)?.team,
 			).toBeNull();
 			expect(back.career?.offers).toEqual(session.state.career?.offers);
-			game.restore({ ...session, state: back });
+			game().restore({ ...session, state: back });
 			expect(accept()).toEqual(accepted);
-			expect(game.season()?.season?.humanTeam).toBe(offer.team);
-			for (const next of delegateTheYear(game))
+			expect(game().season()?.season?.humanTeam).toBe(vacant);
+			for (const next of delegateTheYear(game()))
 				if (recordedDay(next) !== undefined) break;
-			expect(game.season()?.season?.records.size).toBeGreaterThan(
+			expect(game().season()?.season?.records.size).toBeGreaterThan(
 				season.records.size,
 			);
+		}, 180_000);
 
-			game.restore({ ...session, state: back });
-			checkExpiry(game, { offerId, team: vacant, expires });
-			return;
-		}
-		throw new Error("No mid-season vacancy offer");
-	}, 180_000);
+		it("lets it lapse on its deadline, when the club hires (D6)", () => {
+			const { session, back, offerId, vacant, expires } = vacancy();
+			game().restore({ ...session, state: back() });
+			checkExpiry(game(), { offerId, team: vacant, expires });
+		}, 180_000);
+	});
 });

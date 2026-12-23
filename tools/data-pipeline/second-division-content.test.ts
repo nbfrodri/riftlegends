@@ -319,6 +319,46 @@ test("the league points search evaluates each candidate only once, including the
 	expect(evaluated).toHaveLength(new Set(evaluated).size);
 });
 
+/** The same game, counting every time its length is read to rate a line. */
+function countingReads(source: ReturnType<typeof game>) {
+	let reads = 0;
+	const counted = {
+		...source,
+		get lengthSeconds() {
+			reads++;
+			return source.lengthSeconds;
+		},
+	};
+	return { counted, reads: () => reads };
+}
+
+test.each([
+	{ rule: "median", bridges: minBridgePlayers - 1 },
+	{ rule: "bridge", bridges: minBridgePlayers },
+])(
+	"#1979 the $rule rule rates the games of a division a fixed number of times, not once per candidate points",
+	({ rule, bridges }) => {
+		const lines = Array.from({ length: bridges }, (_, i) =>
+			line(`P${i}`, { role: "mid", kills: i }),
+		);
+		const played = Array.from({ length: 10 }, (_, i) => game(i, lines));
+		const { counted, reads } = countingReads(game(10, lines));
+		const topLeague = { ...snapshot(played, "LCK"), season: 2026 };
+		const division = {
+			...snapshot([...played, counted], "LCK CL"),
+			season: 2026,
+		};
+		const [row] = secondDivisionPoints(
+			[topLeague],
+			[division],
+			buildPlayerTeamContent([topLeague]),
+		);
+		expect(row).toMatchObject({ rule, bridgePlayers: bridges });
+		// Once to pick the starters and once to rate the players of the rule.
+		expect(reads()).toBe(2 * lines.length);
+	},
+);
+
 test("a median of nothing is an error, never 0", () => {
 	expect(() => median([])).toThrow(/empty/);
 });
