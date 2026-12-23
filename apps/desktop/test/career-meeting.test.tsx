@@ -113,6 +113,17 @@ const league = {
 } as const;
 const worlds = { id: "worlds", kind: "qualify", to: ["worlds"] } as const;
 
+/** The element's logos are decorative and each one's competition is in `text`. */
+function expectLogos(element: Element, text: string, count?: number) {
+	const logos = element.querySelectorAll(
+		'span[aria-hidden="true"] [role="img"]',
+	);
+	expect(logos.length).toBeGreaterThan(0);
+	if (count !== undefined) expect(logos).toHaveLength(count);
+	for (const logo of logos)
+		expect(text).toContain(logo.getAttribute("aria-label"));
+}
+
 /** A dialog by name; a run to the user's series takes a while. */
 const meeting = (name: string | RegExp, timeout = 5_000) =>
 	screen.findByRole("dialog", { name }, { timeout });
@@ -141,6 +152,9 @@ describe("O6: the meeting at the start of the season", {
 		expect(items[0]?.textContent).toContain("Liga Rift");
 		expect(played(opened)).toBe(0);
 		expect(opened.router.state.location.pathname).toBe("/carrera");
+		// Each objective shows its competition's logo, decorative since the
+		// text already names it.
+		for (const item of items) expectLogos(item, item.textContent ?? "");
 
 		await opened.user.click(
 			within(dialog).getByRole("button", { name: "Cerrar" }),
@@ -239,6 +253,9 @@ describe.each([
 			{ timeout: 30_000 },
 		);
 		// One meeting; the user's series waits behind it.
+		const given = screen.getByRole("dialog").querySelectorAll("p");
+		for (const verdict of [...given].slice(0, 2))
+			expectLogos(verdict, verdict.textContent ?? "", 1);
 		expect(screen.getAllByRole("dialog")).toHaveLength(1);
 		await opened.user.click(
 			within(screen.getByRole("dialog")).getByRole("button", {

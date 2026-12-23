@@ -1,14 +1,28 @@
-import { type CareerOverview, CONTRACT_VERSION } from "@rift-legends/contracts";
+import {
+	type CareerFinances,
+	type CareerOverview,
+	CONTRACT_VERSION,
+} from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+	type RefObject,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
-import type { SeasonOverview } from "../competition/season";
-import { CoreRequestError, useCore } from "../core";
+import type { SeasonHandle, SeasonOverview } from "../competition/season";
+import { CoreRequestError, queryKeyOf, useCore } from "../core";
 import { useModalDialog } from "../modal-dialog";
+import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
+import { financesQuery, SeasonBudget } from "./season-budget";
+import { useSeasonCommand } from "./season-command";
 
 // The board meeting (plan 14, O6): «Continuar» stops at it when the season
 // starts, with the objectives, and after the board resolves any, with one
@@ -136,7 +150,9 @@ export function useBoardMeeting(
 	}, [client, session, career, season]);
 
 	const ask = useCallback(
-		async <View,>(kind: "career.overview" | "season.overview") => {
+		async <View,>(
+			kind: "career.overview" | "season.overview" | "career.finances",
+		) => {
 			const result = await core.query({
 				v: CONTRACT_VERSION,
 				kind,
@@ -163,6 +179,12 @@ export function useBoardMeeting(
 				now,
 				overview,
 			);
+			// The budget is there when the dialog opens, which then keeps its size.
+			if (due.meeting?.start)
+				client.setQueryData(
+					queryKeyOf(financesQuery(session)),
+					await ask<CareerFinances | null>("career.finances"),
+				);
 			client.setQueryData<Seen>(seenKey(session), due.seen);
 			if (!due.meeting) return false;
 			setMeeting(due.meeting);
@@ -174,15 +196,29 @@ export function useBoardMeeting(
 		}
 	}, [ask, client, session]);
 
+	/** The season's start once more, asked for on Inicio. */
+	const reopen = useCallback(
+		({ year, objectives }: CareerOverview) =>
+			setMeeting({ year, start: objectives, verdicts: [], fate: null }),
+		[],
+	);
+
 	const close = useCallback(() => setMeeting(null), []);
-	return { meeting, error, open, close };
+	return { meeting, error, open, reopen, close };
 }
 
 export function BoardMeeting({
 	meeting,
+	season,
+	teamName,
+	fallback,
 	onClose,
 }: {
 	meeting: Meeting;
+	season: SeasonHandle;
+	teamName: (id: string) => string;
+	/** Takes the focus when what opened the dialog is gone. */
+	fallback: RefObject<HTMLElement | null>;
 	onClose: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -190,8 +226,17 @@ export function BoardMeeting({
 	const button = useRef<HTMLButtonElement>(null);
 	const title = useId();
 	const body = useId();
+	const start = useId();
+	// The budget is read on its own: its figures are too many to hear at once.
+	const described = [
+		meeting.verdicts.length > 0 && body,
+		meeting.start && start,
+	]
+		.filter(Boolean)
+		.join(" ");
+	const command = useSeasonCommand(season);
 
-	useModalDialog(dialog, { first: button });
+	useModalDialog(dialog, { first: button, fallback });
 
 	const goal = (objective: Objective) =>
 		objectiveGoal(t, i18n.language, objective);
@@ -220,12 +265,15 @@ export function BoardMeeting({
 		<dialog
 			ref={dialog}
 			aria-labelledby={title}
-			aria-describedby={body}
+			aria-describedby={described}
 			onCancel={(event) => {
 				event.preventDefault();
-				onClose();
+				if (!command.sending) onClose();
 			}}
-			className="m-auto w-[min(92vw,640px)] max-w-none border border-line bg-panel p-0 text-text backdrop:bg-black/65"
+			className={cn(
+				"m-auto max-w-none border border-line bg-panel p-0 text-text backdrop:bg-black/65",
+				meeting.start ? "w-[min(92vw,1080px)]" : "w-[min(92vw,640px)]",
+			)}
 		>
 			<div className="flex flex-col gap-[clamp(14px,2.4vh,24px)] px-[clamp(20px,2.4vw,36px)] pt-[clamp(18px,3vh,30px)] pb-[clamp(16px,2.6vh,26px)]">
 				<h2
@@ -234,69 +282,107 @@ export function BoardMeeting({
 				>
 					{t("career.meeting.title")}
 				</h2>
-				<div id={body} className="grid gap-[clamp(12px,2vh,20px)]">
-					{meeting.verdicts.map((objective) => (
-						<p
-							key={objective.id}
-							className="font-display text-[clamp(18px,2.6vh,23px)] leading-snug tracking-[-0.02em]"
-						>
-							<b
-								className={cn(
-									"font-bold",
-									objective.status === "met" ? "text-good" : "text-bad",
-								)}
+				{meeting.verdicts.length > 0 && (
+					<div id={body} className="grid gap-[clamp(12px,2vh,20px)]">
+						{meeting.verdicts.map((objective) => (
+							<p
+								key={objective.id}
+								className="flex items-start gap-3 font-display text-[clamp(18px,2.6vh,23px)] leading-snug tracking-[-0.02em]"
 							>
-								{t(
-									objective.status === "met"
-										? "career.meeting.met"
-										: "career.meeting.missed",
-								)}
-							</b>{" "}
-							{verdict(objective)}
-						</p>
-					))}
-					{meeting.fate && <Fate fate={meeting.fate} />}
-					{meeting.start && (
-						<section className="grid gap-[clamp(10px,1.6vh,16px)]">
-							<h3 className="text-center font-bold font-display text-[clamp(20px,3.2vh,30px)] leading-tight tracking-[-0.03em]">
-								{t("career.meeting.start", { year: meeting.year })}
-							</h3>
-							{meeting.start.length ? (
-								<ul className="grid bg-surface">
-									{meeting.start.map((objective) => (
-										<li
-											key={objective.id}
-											className="border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
-										>
-											<span className="block font-semibold">
-												{capitalize(goal(objective))}
-											</span>
-											<span className="block text-[13px] text-muted">
-												{objective.kind === "placement"
-													? objectiveScope(t, objective)
-													: t("career.home.season")}
-											</span>
-											{objective.inherited && (
-												<span className="block text-[13px] text-muted">
-													{t("career.objectives.inherited")}
-												</span>
-											)}
-										</li>
-									))}
-								</ul>
-							) : (
-								<p className="text-[15px]">{t("career.objectives.none")}</p>
-							)}
-						</section>
-					)}
-				</div>
+								<ObjectiveLogos objective={objective} />
+								<span>
+									<b
+										className={cn(
+											"font-bold",
+											objective.status === "met" ? "text-good" : "text-bad",
+										)}
+									>
+										{t(
+											objective.status === "met"
+												? "career.meeting.met"
+												: "career.meeting.missed",
+										)}
+									</b>{" "}
+									{verdict(objective)}
+								</span>
+							</p>
+						))}
+						{meeting.fate && <Fate fate={meeting.fate} />}
+					</div>
+				)}
+				{meeting.start && (
+					<div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-[clamp(20px,2.4vw,32px)]">
+						<StartObjectives
+							id={start}
+							year={meeting.year}
+							objectives={meeting.start}
+						/>
+						<SeasonBudget
+							session={season.sessionId}
+							command={command}
+							teamName={teamName}
+						/>
+					</div>
+				)}
 			</div>
 			<footer className="flex justify-end border-line border-t px-[clamp(20px,2.4vw,36px)] py-[clamp(12px,2vh,18px)]">
-				<Button ref={button} onClick={onClose}>
+				<Button ref={button} disabled={command.sending} onClick={onClose}>
 					{t("career.meeting.close")}
 				</Button>
 			</footer>
 		</dialog>
+	);
+}
+
+/** What the board asks for this season. */
+function StartObjectives({
+	id,
+	year,
+	objectives,
+}: {
+	id: string;
+	year: number;
+	objectives: readonly Objective[];
+}) {
+	const { t, i18n } = useTranslation();
+	return (
+		<section
+			id={id}
+			className="grid content-start gap-[clamp(10px,1.6vh,16px)]"
+		>
+			<h3 className="font-bold font-display text-[clamp(18px,2.6vh,23px)] leading-tight tracking-[-0.03em]">
+				{t("career.meeting.start", { year })}
+			</h3>
+			{objectives.length ? (
+				<ul className="grid bg-surface">
+					{objectives.map((objective) => (
+						<li
+							key={objective.id}
+							className="flex items-center gap-2.5 border-panel border-b px-4 py-[clamp(8px,1.4vh,12px)] text-[15px] leading-tight last:border-b-0"
+						>
+							<ObjectiveLogos objective={objective} />
+							<span className="min-w-0">
+								<span className="block font-semibold">
+									{capitalize(objectiveGoal(t, i18n.language, objective))}
+								</span>
+								<span className="block text-[13px] text-muted">
+									{objective.kind === "placement"
+										? objectiveScope(t, objective)
+										: t("career.home.season")}
+								</span>
+								{objective.inherited && (
+									<span className="block text-[13px] text-muted">
+										{t("career.objectives.inherited")}
+									</span>
+								)}
+							</span>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p className="text-[15px]">{t("career.objectives.none")}</p>
+			)}
+		</section>
 	);
 }
 
