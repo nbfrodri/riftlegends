@@ -490,5 +490,5 @@ Antes y después, medianas de seis pasadas alternas, en milisegundos:
 - **Sigue creciendo cerca de 1 s por temporada.** Es validación, no repetición: cada fichero se comprueba una vez y no se ha quitado ninguna comprobación.
 - **«Copias» en ironman** lee la carrera entera para saber si está dañada. Los 3,9 s de #1966 eran sobre todo carga: con la máquina más libre son 2,8 s. No hay nada repetido que quitar.
 - **Probado y descartado:** cotejar la posición con un solo operador JSON ahorra cerca del 5 %, dentro del ruido.
-- **Presupuesto (`long-career.bench`):** restaurar una copia recién hecha de una carrera de diez temporadas cuesta menos de 20 s, un tercio de los 60 s que main espera antes de dar el núcleo por colgado. Fijado antes de medir el código final; dio 9,0 s.
+- **Presupuesto (`long-career.bench`):** restaurar una copia recién hecha de una carrera de diez temporadas cuesta menos de 20 s, un tercio de los 60 s que main espera antes de dar el núcleo por colgado. Fijado antes de medir el código final. Dio 9,0 s con una copia recién hecha, que ya trae sus huellas; una copia sin proyecciones ni huellas tardó 12,0 s. Las dos cumplen.
 - **Tests en cada PR:** la copia se valida una vez y abrirla después no lee ningún registro de las temporadas cerradas (`careers.test.ts`); una ironman dañada hace dos `quick_check`, no tres (`restore.test.ts`).
