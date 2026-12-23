@@ -1,5 +1,8 @@
+import type { StaffContract } from "@rift-legends/contracts";
 import { beforeAll, beforeEach, expect, it } from "vitest";
+import { leagueFinances } from "../content/league-finances";
 import { careerCore } from "./career.fixtures";
+import { clubContracts } from "./contracts";
 import {
 	answersIn,
 	careerOf,
@@ -9,10 +12,12 @@ import {
 	onDay,
 	teamOf,
 } from "./market.fixtures";
+import { isMarketDay, seasonWindows } from "./market-calendar";
 import { inMarket } from "./market-commands";
 import { playMarket } from "./market-rounds";
 import { offerStaffFrom } from "./staff-market";
 import { signStaff, staffContractIn, staffIn } from "./staff-market.fixtures";
+import { staffIn as staffPersonIn, weigh } from "./staff-people";
 
 // The staff market between leagues (plan 29, hiring, F1 and F2; #1941), with
 // the packaged real content: its leagues close on different days, and some of
@@ -170,3 +175,81 @@ it.each(["Luuukz", "SofM"])(
 		expect(teamOf(game, id)).toBeNull();
 	},
 );
+
+/** What `from` offers `staff` for a wage and three years, weighed. */
+function weighed(from: string, staff: string, salary = 1) {
+	const state = marketOf(game);
+	const member = staffPersonIn(state, staff as StaffContract["staff"]);
+	if (!member) throw new Error(`no ${staff}`);
+	return weigh(state, member, {
+		...terms(staff),
+		salary,
+		from,
+		window: 0,
+	} as never);
+}
+const moneyIn = (answer: ReturnType<typeof weighed>) =>
+	"components" in answer
+		? answer.components.find(({ factor }) => factor === "money")?.points
+		: undefined;
+
+it("their usual wage is their club's league's, or the offering one's when free", () => {
+	const id = coachIn("LCP");
+	const [lcp, lck] = [clubOf("LCP"), clubOf("LCK")];
+	const salary = 60_000;
+	expect(moneyIn(weighed(lck, id, salary))).toBe(
+		moneyIn(weighed(lcp, id, salary)),
+	);
+	game.move({ type: "contract.released", staff: id, team: lcp });
+	expect(moneyIn(weighed(lck, id, salary))).toBeLessThan(
+		moneyIn(weighed(lcp, id, salary)) ?? 0,
+	);
+});
+
+it("nobody asks for more than the league's cap leaves the club", () => {
+	const id = coachIn("LEC");
+	const lck = clubOf("LCK");
+	expect(weighed(lck, id).answer).toBe("counter");
+	const { salaryCap = 0 } = leagueFinances("LCK");
+	const [star] = clubContracts(careerOf(game), lck);
+	const others = clubContracts(careerOf(game), lck)
+		.filter((contract) => contract !== star)
+		.reduce((sum, { salary }) => sum + salary, 0);
+	change(game, {
+		contracts: careerOf(game).contracts.map((contract) =>
+			contract === star
+				? { ...contract, salary: salaryCap - others - 10 }
+				: contract,
+		),
+	});
+	expect(weighed(lck, id).answer).toBe("reject");
+});
+
+it("F1: they choose on the market days of the clubs that want them, not of others", () => {
+	const free = coachIn("LCK");
+	game.move({ type: "contract.released", staff: free, team: "x" });
+	const windows = seasonWindows(marketOf(game).season);
+	const between = windows.flatMap((own) =>
+		windows
+			.filter(({ league }) => league !== own.league)
+			.flatMap(({ closeDay: day }) =>
+				own.openDay < day &&
+				day < own.closeDay &&
+				!windows.some(
+					(same) => same.league === own.league && isMarketDay(same, day),
+				)
+					? [{ own, day }]
+					: [],
+			),
+	);
+	const [found] = between.filter(({ day }) => day > 0);
+	if (!found) throw new Error("the leagues always move together");
+	const { own, day } = found;
+	const club = clubOf(own.league);
+	onDay(game, day);
+	expect(offerFor(club, free)).toBe("interested");
+	expect(playMarket(careerOf(game), day + 1).facts).toEqual([]);
+	expect(playMarket(careerOf(game), own.closeDay + 1).facts).toContainEqual(
+		expect.objectContaining({ type: "staff.signed", person: free, to: club }),
+	);
+});

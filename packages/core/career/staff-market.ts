@@ -1,8 +1,7 @@
-import {
-	MAX_ROUNDS,
-	type StaffContract,
-	type StaffId,
-	type StaffPost,
+import type {
+	StaffContract,
+	StaffId,
+	StaffPost,
 } from "@rift-legends/contracts";
 import { releaseContract } from "../finance/limits";
 import { bestOffer } from "../market/decision";
@@ -218,8 +217,8 @@ export function offerStaffFrom(
 	const post = postOfOffer(state, member, proposal);
 	if (!post) return reject("invalid-command", { path: "post" });
 	const { offerId, window, previous, round } = nextRound(state, from, staff);
-	if (previous?.status === "over" || round > MAX_ROUNDS)
-		return reject("negotiation-over");
+	// Its last round ends it, whatever the answer.
+	if (previous?.status === "over") return reject("negotiation-over");
 	const to = member.team;
 	const kind = to === null ? "sign" : to === from ? "renew" : "buyout";
 	const current = staffContractOf(state, staff);

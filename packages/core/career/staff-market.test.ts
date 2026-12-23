@@ -4,6 +4,7 @@ import {
 	marketFacts,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { max, min } from "../math/int";
 import type { Fact } from "./career.fixtures";
 import {
 	answersIn,
@@ -13,13 +14,16 @@ import {
 	marketOf,
 	onDay,
 	playDay,
+	spend,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
 import { offerStaffFrom, sackFrom } from "./staff-market";
 import {
 	agree,
 	asClub,
+	CLUBS,
 	closeWindows,
+	PEOPLE,
 	postsIn,
 	reopened,
 	type StaffGame,
@@ -29,6 +33,7 @@ import {
 	staffMarket,
 	titleCoach,
 } from "./staff-market.fixtures";
+import { staffIn as staffPersonIn, weigh } from "./staff-people";
 
 // Plan 29, hiring, F1 to F7, E1, E2, E5 and M2 (#1941): the user hires, pays
 // buyouts, renews and sacks staff with the market of the players.
@@ -669,4 +674,97 @@ it("M2: keeps the posts the user set, and opens again the same", () => {
 	expect(career?.tenures).toEqual(live.tenures);
 	expect(career?.contracts).toEqual(live.contracts);
 	expect(career?.finances).toEqual(live.finances);
+});
+
+describe("what they weigh", () => {
+	const parts = (game: StaffGame, offer: object) => {
+		const facts = game.send("staff.offer", { salary: 1, ...offer });
+		const { components } = facts[1] as unknown as {
+			components: { factor: string; points: number }[];
+		};
+		return Object.fromEntries(
+			components.map(({ factor, points }) => [factor, points]),
+		);
+	};
+
+	it("the bar follows how good the club is, and never goes below staying", () => {
+		const game = staffMarket();
+		const state = marketOf(game);
+		const rests: number[] = [];
+		for (const id of PEOPLE)
+			for (const from of CLUBS) {
+				const member = staffPersonIn(state, id as never);
+				if (!member || member.team === from) continue;
+				const offer = { from, staff: id, post: HEAD, ...terms, window: 0 };
+				const answer = weigh(state, member, offer as never);
+				if (answer.answer === "league-rule") throw new Error("league-rule");
+				const rest = answer.components
+					.filter(({ factor }) => factor !== "money")
+					.reduce((sum, { points }) => sum + points, 0);
+				rests.push(rest);
+				const bar = max(0, rest - 5);
+				expect(answer.threshold).toBeGreaterThanOrEqual(bar - 3);
+				expect(answer.threshold).toBeLessThanOrEqual(bar + 3);
+			}
+		expect(rests.reduce(min)).toBeLessThan(-3);
+		expect(rests.reduce(max)).toBeGreaterThan(8);
+	});
+
+	it("loyalty: the seasons since they joined, or since the career started", () => {
+		const game = staffMarket();
+		const opened = game.session();
+		const offer = { staff: "bo", years: 2 };
+		expect(parts(game, offer).loyalty).toBe(0);
+		game.restore(opened);
+		change(game, { tenures: new Map([["bo", { since: 2023, posts: [] }]]) });
+		expect(parts(game, offer).loyalty).toBe(3);
+	});
+
+	it("stability: of unknown age, they like long contracts as an adult does", () => {
+		const offer = { staff: "kit", post: PSYCHOLOGIST, years: 3 };
+		expect(parts(staffMarket(), offer).stability).toBe(8);
+	});
+});
+
+it("renews in the post held, not in the one they are known for", () => {
+	const game = staffMarket();
+	game.send("staff.assign", { team: "forge", post: HEAD, person: "bo" });
+	expect(agree(game, { staff: "bo" })[0]).toMatchObject({ post: HEAD });
+	// Demoted under the new contract, it still remembers the post.
+	game.send("staff.assign", { team: "forge", post: HEAD, person: "ana" });
+	expect(careerOf(game).tenures.get("bo")?.posts).toContain("headCoach");
+});
+
+it("hiring someone changes no other post of the club", () => {
+	// Ana comes before Flo in the content, so the AI's rule would prefer them.
+	const game = staffMarket({ team: "shoal" });
+	agree(game, { staff: "ana", post: ASSISTANT });
+	expect(postsIn(game, "shoal")).toMatchObject({
+		headCoach: "flo",
+		assistantCoach: "ana",
+	});
+});
+
+it("an AI club says nothing of its posts when its head coach stays", () => {
+	const game = staffMarket();
+	const facts = asClub(game, sackFrom, { team: "shoal", staff: "gus" });
+	expect(types(facts)).toEqual(["contract.released", "finance.moved"]);
+});
+
+it("does not sign on the market day for a club that can no longer pay", () => {
+	const game = staffMarket();
+	agree(game, { staff: "kit", post: PSYCHOLOGIST });
+	spend(game, "forge", limitsOf(game, "forge").wages + 1);
+	expect(types(playDay(game))).not.toContain("staff.signed");
+	expect(staffIn(game, "kit")).toBeNull();
+});
+
+it("a finished player's contract does not stop them from being staff", () => {
+	const game = staffMarket();
+	const { contracts } = careerOf(game);
+	const old = { player: "kit", salary: 1, untilSeason: 2025, estimated: [] };
+	change(game, { contracts: [...contracts, old as never] });
+	expect(
+		game.attempt("staff.offer", { staff: "kit", post: PSYCHOLOGIST, ...terms }),
+	).toMatchObject({ ok: true });
 });

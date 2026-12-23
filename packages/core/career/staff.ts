@@ -172,13 +172,10 @@ export function coverHeadCoach(
  */
 function departures(moves: readonly Move[]) {
 	const left = new Map<string, Set<string>>();
-	for (const { kind, person, from, to, post } of moves) {
+	for (const { kind, person, from, to } of moves) {
 		if (kind !== "staff" || from === null) continue;
-		// A renewal has no post: it gives none back.
-		if (from === to) {
-			if (post) left.delete(from);
-		} else if (person)
-			left.set(from, (left.get(from) ?? new Set()).add(person));
+		if (from === to) left.delete(from);
+		else if (person) left.set(from, (left.get(from) ?? new Set()).add(person));
 	}
 	return left;
 }
