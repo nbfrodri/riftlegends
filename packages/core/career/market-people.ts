@@ -1,4 +1,8 @@
-import type { MarketTerms, PlayerContract } from "@rift-legends/contracts";
+import type {
+	MarketTerms,
+	PlayerContract,
+	Role,
+} from "@rift-legends/contracts";
 import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { RunningSeason } from "../competition/handlers";
 import { indexContent } from "../content/content-index";
@@ -38,7 +42,7 @@ export const NO_TITLES = { league: 0, international: 0 };
 /** The own peak is hidden: a club that names its price must not reveal it. */
 const NEUTRAL_PEAK = 0;
 
-const everyone = ({ content }: RunningSeason) =>
+export const everyone = ({ content }: RunningSeason) =>
 	content.roster?.players ?? content.content.players;
 
 export function playerIn(
@@ -62,10 +66,26 @@ export const contractOf = ({ career }: MarketState, id: string) =>
 			"player" in contract && contract.player === id,
 	);
 
+type Medians = Readonly<Record<Role, number>>;
+/** The last medians of each career's copy of the players, and their day. */
+const lastMedians = new WeakMap<object, { today: string; medians: Medians }>();
+
+/**
+ * The median ages of the roles read every player, and each valuation needs
+ * them: they are worked out once per career and year.
+ */
+function mediansOn(today: string, { content }: Career) {
+	const { players } = content.content;
+	const last = lastMedians.get(players);
+	if (last?.today === today) return last.medians;
+	const medians = roleMedianAges(players, today);
+	lastMedians.set(players, { today, medians });
+	return medians;
+}
+
 function ageOf({ career, season }: MarketState, player: MarketPlayer) {
 	const today = `${season.year}-01-15`;
-	const medians = roleMedianAges(career.content.content.players, today);
-	return developmentAge(player, today, medians).age;
+	return developmentAge(player, today, mediansOn(today, career)).age;
 }
 
 /** His market value in `league`, in whole dollars. */
@@ -103,6 +123,42 @@ function homeOf({ career, season }: MarketState, id: string) {
 	return start && season.graph.teams.get(start.team);
 }
 
+/**
+ * The league whose money values him: his club's or, for a free agent, his
+ * home's, whoever offers. Without either, the one of `buyer`.
+ */
+export const leagueValuing = (
+	state: MarketState,
+	player: MarketPlayer,
+	buyer: string,
+) =>
+	player.team
+		? leagueOf(state, player.team)
+		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
+
+/** What someone who started at `home` is in `league` (D6). */
+function residencyIn(
+	state: MarketState,
+	id: string,
+	league: string,
+): PlayerOffer["residency"] {
+	const home = homeOf(state, id)?.competition;
+	if (home === league) return "local";
+	const { residentFrom } = leagueFinances(league);
+	return residentFrom.some((from) => from === home) ? "resident" : "import";
+}
+
+/** Who plays for `team`, one per role. */
+const startersOf = ({ season }: MarketState, team: string) => [
+	...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
+];
+
+/** How many of the five starters of `team` take an import slot (D6). */
+export const importsIn = (state: MarketState, team: string) =>
+	startersOf(state, team).filter(
+		({ id }) => residencyIn(state, id, leagueOf(state, team)) === "import",
+	).length;
+
 /** What `team` is like, whoever joins it. */
 export function prospects(
 	state: MarketState,
@@ -115,9 +171,7 @@ export function prospects(
 		{ competitions: season.formats, teams: [...teams.values()] },
 		team,
 	);
-	const lineup = [
-		...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
-	];
+	const lineup = startersOf(state, team);
 	const region = teams.get(team)?.region;
 	const home = homeOf(state, person.id)?.region;
 	const now = person.team === null ? undefined : teams.get(person.team)?.region;
@@ -141,26 +195,18 @@ export function prospects(
 /** What `player` would find in `team`, or finds there now. */
 function clubFor(state: MarketState, player: MarketPlayer, team: string) {
 	const league = leagueOf(state, team);
-	const home = homeOf(state, player.id)?.competition;
 	const rivals = everyone(state.season).filter(
 		(other) =>
 			other.team === team &&
 			other.role === player.role &&
 			other.id !== player.id,
 	);
-	const residency =
-		home === league
-			? ("local" as const)
-			: home &&
-					leagueFinances(league).residentFrom.some((from) => from === home)
-				? ("resident" as const)
-				: ("import" as const);
 	return {
 		...prospects(state, player, team),
 		rivalLevel: rivals.length
 			? rivals.map(({ level }) => level).reduce(max)
 			: null,
-		residency,
+		residency: residencyIn(state, player.id, league),
 	};
 }
 
@@ -175,9 +221,7 @@ export function situationOf(
 	const { market, content } = career;
 	const contract = contractOf(state, player.id);
 	// A free agent compares every offer with the same salary: his home's.
-	const league = player.team
-		? leagueOf(state, player.team)
-		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
+	const league = leagueValuing(state, player, buyer);
 	const unsettled =
 		player.team === buyer && market.unsettled.includes(player.id);
 	const joined = market.joined[player.id] ?? content.season ?? FICTIONAL_YEAR;

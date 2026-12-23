@@ -27,7 +27,12 @@ import {
 	signedTerms,
 } from "./market-deals";
 import { leagueOf, type MarketState, prospects } from "./market-people";
-import { type MarketOutcome, madeFact, nextRound } from "./negotiation";
+import {
+	type DraftOffer,
+	type MarketOutcome,
+	madeFact,
+	nextRound,
+} from "./negotiation";
 import { keepPosts, placeHired, teamPositions } from "./staff";
 import {
 	ownPost,
@@ -187,11 +192,15 @@ function postOfOffer(
 		: undefined;
 }
 
-/** Makes an offer of any club, or the next round of its last one. */
-export function offerStaffFrom(
+/** The offer `proposal` makes, or why there is none, as `draftOffer`. */
+export function draftStaffOffer(
 	state: MarketState,
 	proposal: StaffProposal,
-): MarketOutcome {
+):
+	| (DraftOffer<StaffNegotiation, StaffContract> & {
+			readonly member: StaffPerson;
+	  })
+	| Rejected {
 	const { season } = state;
 	const { from, staff, salary, years } = proposal;
 	const member = staffIn(state, staff);
@@ -232,6 +241,17 @@ export function offerStaffFrom(
 	const contract = staffContractFor(state, member, offer);
 	const refusal =
 		forbidden(state, offer, current) ?? limitRefusal(state, offer, contract);
+	return { ok: true, member, offer, contract, refusal };
+}
+
+/** Makes an offer of any club, or the next round of its last one. */
+export function offerStaffFrom(
+	state: MarketState,
+	proposal: StaffProposal,
+): MarketOutcome {
+	const draft = draftStaffOffer(state, proposal);
+	if (!draft.ok) return draft;
+	const { member, offer, contract, refusal } = draft;
 	if (refusal) return refusal;
 	const { career, facts } = answerTo(state, member, offer);
 	return { ok: true, career, facts: [madeFact(offer, contract), ...facts] };

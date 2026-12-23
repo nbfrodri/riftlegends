@@ -35,13 +35,13 @@ export type StaffPerson = Omit<StaffMember, "team"> & {
 	readonly team: string | null;
 };
 
-export const staffIn = (
-	{ season: { content } }: MarketState,
-	id: StaffId,
-): StaffPerson | undefined =>
-	(content.roster?.staff ?? content.match.staff)?.find(
-		(member) => member.id === id,
-	);
+export const everyStaff = ({
+	season: { content },
+}: MarketState): readonly StaffPerson[] =>
+	content.roster?.staff ?? content.match.staff ?? [];
+
+export const staffIn = (state: MarketState, id: StaffId) =>
+	everyStaff(state).find((member) => member.id === id);
 
 export const staffContractOf = ({ career }: MarketState, id: StaffId) =>
 	career.contracts.find(
@@ -70,12 +70,12 @@ export const squadOf = (
 		(player) => String(player.id) === id,
 	)?.team ?? null;
 
+const heldPost = (career: Career, { id, team }: StaffPerson) =>
+	team === null ? undefined : postOf(teamPositions(career, team), id);
+
 /** The post of a renewal: the one held or, without one, the one known for. */
 export function ownPost(career: Career, member: StaffPerson): StaffPost {
-	const held =
-		member.team === null
-			? undefined
-			: postOf(teamPositions(career, member.team), member.id);
+	const held = heldPost(career, member);
 	if (held) return held;
 	const { knownRole } = member;
 	if (knownRole.role === "positionalCoach") return knownRole;
@@ -155,24 +155,35 @@ export function weigh(
 	);
 }
 
+const valueAs = (
+	member: StaffPerson,
+	position: StaffPost["role"] | null,
+	league: string,
+) => staffMarketValue({ member, position, league, titles: NO_TITLES }).value;
+
+/** Their market value today: in their post or, without one, the known role. */
+export const staffValue = (state: MarketState, member: StaffPerson) =>
+	valueAs(
+		member,
+		heldPost(state.career, member)?.role ?? null,
+		leagueOf(state, member.team ?? state.career.team),
+	);
+
+/** What they would be worth in the post and the club of an offer. */
+export const staffValueAt = (
+	state: MarketState,
+	member: StaffPerson,
+	{ from, post }: Pick<StaffNegotiation, "from" | "post">,
+) => valueAs(member, post.role, leagueOf(state, from));
+
 /** The contract they would sign, with the clause of today's value (F4). */
 export function staffContractFor(
 	state: MarketState,
 	member: StaffPerson,
-	{
-		from,
-		post,
-		salary,
-		years,
-	}: Pick<StaffNegotiation, "from" | "post" | "salary" | "years">,
+	offer: Pick<StaffNegotiation, "from" | "post" | "salary" | "years">,
 ) {
 	const { year } = state.season;
-	const { value } = staffMarketValue({
-		member,
-		position: post.role,
-		league: leagueOf(state, from),
-		titles: NO_TITLES,
-	});
+	const { salary, years } = offer;
 	return withSigningBuyout<StaffContract>(
 		{
 			staff: member.id,
@@ -181,6 +192,6 @@ export function staffContractFor(
 			estimated: [],
 		},
 		year,
-		value,
+		staffValueAt(state, member, offer),
 	);
 }
