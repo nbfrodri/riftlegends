@@ -27,6 +27,7 @@ const player = (handle: string, patch: Partial<DatabasePlayer> = {}) =>
 		sub: false,
 		attributes: {},
 		pool: [],
+		positions: [{ role: patch.role ?? "mid", mastery: 100 }],
 		...patch,
 	}) as DatabasePlayer;
 
@@ -53,6 +54,23 @@ describe("filterPlayers", () => {
 			"Oner",
 			"Nobody",
 		]);
+	});
+
+	test("adds who has mastery 60 or more in a chosen role, only with the option (plan 50, U3)", () => {
+		const caps = player("Caps", {
+			positions: [
+				{ role: "mid", mastery: 100 },
+				{ role: "bot", mastery: 64 },
+			],
+		});
+		const adcs = (secondaryRoles: boolean) =>
+			filterPlayers([...players, caps], {
+				...EMPTY_FILTERS,
+				roles: ["bot"],
+				secondaryRoles,
+			});
+		expect(adcs(false)).toEqual([]);
+		expect(adcs(true)).toEqual([caps]);
 	});
 
 	test("keeps one team by its id", () => {
@@ -105,6 +123,7 @@ describe("filterPlayers", () => {
 		}));
 		const filters: MarketFilters = {
 			roles: ["mid", "jungle"],
+			secondaryRoles: true,
 			age: { min: 18, max: 30 },
 			league: "LCK",
 			rating: { min: 60 },
@@ -124,6 +143,7 @@ describe("active filters", () => {
 	test("cover only what the content brings: no form, contract or salary", () => {
 		expect(Object.keys(EMPTY_FILTERS)).toEqual([
 			"roles",
+			"secondaryRoles",
 			"age",
 			"rating",
 			"league",

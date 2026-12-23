@@ -57,6 +57,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			[
 				...filterPlayers(many, {
 					roles: ["mid", "jungle"],
+					secondaryRoles: true,
 					age: { min: 18, max: 30 },
 					league: "LCK",
 					rating: { min: 60 },

@@ -278,6 +278,7 @@ describe("content database (#443)", () => {
 		handle: "Faker",
 		nationality: "KR",
 		level: 82,
+		positions: [{ role: "mid", mastery: 100 }],
 		sub: false,
 		attributes,
 		pool: [{ champion: "azir", kind: "main", mastery: 80 }],

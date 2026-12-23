@@ -1,6 +1,11 @@
-import type { Role } from "@rift-legends/contracts";
 import type { DatabasePlayer } from "./database/database-filters";
-import { activeKeys, inRange, type Range } from "./filters";
+import {
+	activeKeys,
+	inRange,
+	playsRole,
+	type Range,
+	type RoleFilter,
+} from "./filters";
 import { playerAge } from "./player-age";
 
 // Market filters (#385) over the players of the content (#719). They all
@@ -9,9 +14,7 @@ import { playerAge } from "./player-age";
 // contract and salary come with the real market (plan 17): the content does
 // not bring them.
 
-export type MarketFilters = {
-	/** Empty means every role. */
-	roles: readonly Role[];
+export type MarketFilters = RoleFilter & {
 	/** Age on the game date; an unknown age fails it once it is in use. */
 	age: Range;
 	rating: Range;
@@ -24,6 +27,7 @@ export type FilterKey = keyof MarketFilters;
 
 export const EMPTY_FILTERS: MarketFilters = {
 	roles: [],
+	secondaryRoles: false,
 	age: {},
 	rating: {},
 	league: null,
@@ -47,7 +51,7 @@ export function filterPlayers(
 	const { league, team } = filters;
 	return players.filter(
 		(player) =>
-			(roles.size === 0 || roles.has(player.role)) &&
+			playsRole(player, roles, filters.secondaryRoles) &&
 			ageInRange(player, filters.age, date) &&
 			inRange(player.level, filters.rating) &&
 			(league === null || player.league === league) &&
