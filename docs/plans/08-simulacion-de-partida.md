@@ -2574,7 +2574,7 @@ No contradicen el ajuste: contradicen lo de antes. A un campeón tardío le sigu
 
 **Por qué bajan los barones (K35).** Medido antes de reajustar `POWER` (1,22 por partida; ahora, 1,23). Las partidas acaban antes: de 32,5 a 31,5 min de media, y del 68 al 60 % llegan vivas al 30:00. Eso explica el 70 % de la bajada. El resto es que se toman menos por minuto disponible (de 0,198 a 0,187). El tiempo con barón ya es el del pro (6,5 min por partida); lo que falta es ritmo: 0,187 por minuto frente a 0,213, y desde el 30:00, 0,33 frente a 0,42 a 0,51. Tras ganar una pelea, los pros toman el barón en menos de un minuto el 33 % de las veces y la simulación, el 23 %. Antes de este paso era el 24,5 %: lo tapaban las partidas largas.
 
-**La cazada mata a uno solo.** Hay las mismas cazadas por partida que en el pro (0,27 con dos vivos más y 0,13 con tres o más) y llegan igual de tarde tras la última baja (27 s frente a 25). No son bajas de la pelea mal apuntadas. La diferencia es el tamaño: los pros matan a dos o más en el 46 y el 43 % de ellas, y la simulación en el 17 y el 7 %. Un prototipo con segunda baja, medido antes de reajustar `POWER`, sube las partidas con ace del pool real de 58 a 64 % (pro 65) y las de los otros tres a unos 58 %, dentro de K26. A cambio, K73 del support melee baja de 1,29 a 1,27 y las muertes sueltas desde el 14:00 de K63 se quedan en el borde. No entra en este paso.
+**La cazada mata a uno solo.** Hay las mismas cazadas por partida que en el pro (0,27 con dos vivos más y 0,13 con tres o más) y llegan igual de tarde tras la última baja (27 s frente a 25). No son bajas de la pelea mal apuntadas. La diferencia es el tamaño: los pros matan a dos o más en el 46 y el 43 % de ellas, y la simulación en el 17 y el 7 %. Un prototipo con segunda baja, medido antes de reajustar `POWER`, sube las partidas con ace del pool real de 58 a 64 % (pro 65) y las de los otros tres a unos 58 %, dentro de K26. A cambio, K73 del support melee baja de 1,29 a 1,27 y las muertes sueltas desde el 14:00 de K63 se quedan en el borde. Va en el [paso siguiente](#la-persecución-mata-a-más-de-uno-1983).
 
 **Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,2 pp en los 4.000 pares del test y +4,5 en 12.000; antes, 0,5 y 0,8). El tope baja de 11 a 8. Ningún límite cambia. Quedan fuera cuatro medidas del pool real, y pasan a fallo esperado (decisión del usuario del 23-12):
 
@@ -2588,6 +2588,57 @@ No contradicen el ajuste: contradicen lo de antes. A un campeón tardío le sigu
 **K47 se lee en más partidas.** La mediana del daño por minuto del top con campeones reales sale un 5,02 % por debajo del pro en 1.000 partidas (máximo 5). El test pasa a leerla en las 4.000 que ese pool ya juega, con el mismo límite (decisión del usuario del 23-12): 4,4, 3,2 y 4,1 % en los tres bloques.
 
 K26, partidas con ace, sigue de fallo esperado en los tres pools sin jugadores reales, ahora hasta #1983 (la segunda baja de la cazada). Fuera de la muestra de los tests, K43 de las larvas queda por debajo de su mínimo en el pool real, y en el bloque 8.000 también se salen otras dos filas de K73 de los laners móviles (dives, 0,95; bajo su torre sin gank, 0,94).
+
+### La persecución mata a más de uno (#1983)
+
+Paso E28 de la cadena, `SIM_VERSION` 76, sin migración.
+
+**El fallo.** Un equipo con dos o más vivos de ventaja iba a por los que quedaban, pero solo mataba a uno. Los pros matan a dos o más en casi la mitad de esas peleas. Por eso faltaban partidas con ace (K26).
+
+**La regla.** Tras cada baja, la persecución sigue o para, con su propia tirada, mientras quede un rival vivo. Quién muere, quién remata y los segundos entre bajas son los de una pelea ganada sin perder a nadie, porque el dato pro cuenta como pelea dos muertes a 15 s o menos (`contests/chase.ts`). La ventaja cuenta a quien está en pie, también al que sigue metido en otra disputa. Antes lo daba por caído, y en un 9 % de los minutos con persecución no había dos vivos más.
+
+**De dónde sale la probabilidad.** Misma cuenta en los dos lados: peleas desde el 14:00 que su ganador empieza con dos o más vivos de ventaja y al menos dos rivales en pie, y cuántas matan a dos o más (`timelines.json`, `k26.chases`). Las demás disputas de la simulación ya dan una parte, así que la tirada pone solo lo que falta: (pro − lo que ya hay) / (1 − lo que ya hay), en un único paso y en semillas que los tests no usan (12.000 a 15.999). La regla se escribió antes de probar ningún valor.
+
+| Ventaja | Pro | Ya había | Tirada (con el error del pro) | Sale en el ajuste |
+| --- | ---: | ---: | ---: | ---: |
+| Dos vivos más | 45,7 ± 2,3 % (216 de 473) | 18,1 % | 34 % (± 3) | 45,7 ± 1,5 % |
+| Tres o más | 43,6 ± 3,4 % (95 de 218) | 5,9 % | 40 % (± 4) | 43,6 ± 2,1 % |
+
+La tercera baja no se ajusta y sirve de comprobación: 19,7 % frente a 18,8 en el pro con dos vivos más, y 3,5 % frente a 6,0 con tres o más.
+
+**Dónde se ve.** La cazada lleva la causa `chaseAgain`, sin puntos, y su línea en el registro: «La persecución siguió y cayó más de uno».
+
+**Antes y después** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E27). En negrita, lo que está fuera:
+
+| Medida | Límite | Pool | Antes | Ahora |
+| --- | --- | --- | --- | --- |
+| K26 partidas con ace (%) | 52,9 a 77,0 (pro 65,4) | Control | **51,4**, **51,0** y **52,4** | 57,3, 57,1 y 58,7 |
+| | | Empaquetado | **51,0**, **50,9** y **52,6** | 57,0, 56,6 y 58,9 |
+| | | Campeones reales | **52,1**, **51,8** y **52,9** | 57,8, 58,1 y 59,0 |
+| | | Real | 58,6, 58,1 y 57,6 | 64,3, 63,9 y 63,6 |
+| K26 aces por partida | 0,68 a 1,17 (pro 0,91) | Control | 0,69, 0,69 y 0,70 | 0,80, 0,80 y 0,82 |
+| | | Empaquetado | 0,68, **0,68** y 0,71 | 0,80, 0,79 y 0,82 |
+| | | Campeones reales | 0,71, 0,70 y 0,71 | 0,82, 0,82 y 0,83 |
+| | | Real | 0,86, 0,82 y 0,83 | 0,99, 0,95 y 0,96 |
+| K63 muertes sueltas desde el 14:00 | 3,40 a 5,00 (pro 4,20) | Control | 3,63, 3,57 y 3,60 | 3,52, 3,45 y 3,49 |
+| | | Empaquetado | 3,98, 3,89 y 3,93 | 3,87, 3,78 y 3,81 |
+| | | Campeones reales | 3,55, 3,46 y 3,52 | 3,44, **3,34** y 3,41 |
+| | | Real | 4,10, 4,04 y 4,08 | 3,99, 3,92 y 3,97 |
+| K73 muertes en pelea, support melee frente a ranged | 1,32 a 1,45 | Real | **1,31**, 1,32 y 1,36 | **1,29**, **1,31** y 1,35 |
+| K35 barones por partida | 1,25 a 1,55 (pro 1,40) | Real | **1,23**, **1,24** y **1,23** | **1,23**, **1,23** y **1,23** |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (pro 36,1) | Real | **30,8**, **30,8** y **30,6** | **30,8**, **30,5** y **30,7** |
+| K5 victorias del azul (%) | 50 a 54 | Control | 53,8, 52,3 y 52,8 | 53,9, 52,3 y 52,6 |
+| | | Empaquetado | 53,9, 52,0 y 52,6 | 53,9, 52,2 y 52,5 |
+| | | Campeones reales | 52,6, 52,9 y 53,3 | 52,6, 53,1 y 53,1 |
+| | | Real | 52,1, 52,3 y 53,0 | 52,0, 52,3 y 52,8 |
+
+**K63 queda en el borde.** Las muertes sueltas desde el 14:00 bajan 0,11 por partida, y todo viene de cazadas que ahora matan a dos: hay las mismas cazadas por partida (4,21 antes y 4,20 ahora con campeones reales, bloque 0), y en 0,2 cae más de uno. La probabilidad sale de las timelines, así que no se ajusta por K63. Con campeones reales, el bloque 4.000 queda por debajo del mínimo (3,34; mínimo 3,40). El test lee las 1.000 primeras partidas del bloque 0 y cumple por poco (3,41).
+
+**El barón tras una cazada (#1982) no entra aquí.** El usuario aprobó (23-12) que tras cazar a un rival suelto se pueda ir al barón, y solo al barón, siempre que K19 y K20 sigan en su banda. Los barones vuelven a su banda (K35: 1,35 por partida), pero la cuota de primeros inhibidores antes del 25:00 (K19) sube de 14,3 a 15,7 % (pro 11,1). En las 600 partidas del test pasa de 15,9 a 17,4 % y falla. Ya estaba alta antes, así que #1982 va con el paso 7, que trabaja en K19. Antes de elegirla se probaron tres formas, una vez cada una, en las semillas del ajuste: el ritmo pro tras la cazada (la aprobada), no frenar el ritmo normal (barones a 0,10 por minuto; pro 0,29) y que la cazada abra la ventana de objetivos (el primer barón sale de K35).
+
+**K73 del support melee baja 1 o 2 centésimas** y ya era un fallo esperado (#1869). Las persecuciones que matan a dos cuentan ahora como pelea. En ellas quedan dos o tres rivales, así que lo más probable es que el peso del melee reparta menos; no se ha medido aparte. La víctima se elige con la regla de las peleas y no se cambia por esta banda.
+
+**Tests que cambian de lado.** K26, partidas con ace, deja de ser fallo esperado en los tres pools sin jugadores reales, y el tope baja de 8 a 7. Ningún límite cambia. En las 730 filas de cada bloque solo cambian de lado las de K26, la de K63 y el bloque 4.000 de K73 del support melee. `calibration/chases.test.ts` compara con el pro, a cuatro errores típicos, cuántas persecuciones matan a dos o más en 4.000 partidas.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
