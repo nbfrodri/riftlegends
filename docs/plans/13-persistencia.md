@@ -443,3 +443,15 @@ Qué costaba, antes del cambio (una pasada):
 
 Lo que crecía era leer el disco página a página y el JSON de las series cerradas. Zod no: lo domina el contenido. Abrir la lista de «Copias» de una carrera normal cuesta 3 a 8 ms, porque solo lee la `meta`; en ironman la lee entera.
 
+Antes y después, medianas (cinco pasadas al abrir, tres al restaurar):
+
+| | 1 temporada | 2 | 5 | 10 |
+| --- | --- | --- | --- | --- |
+| Abrir en frío | 749 → 434 | 1.543 → 589 | 6.717 → 1.025 | 6.790 → 2.139 |
+| Abrir otra vez | 427 → 422 | 635 → 502 | 2.356 → 886 | 2.416 → 1.379 |
+| Abrir por primera vez tras el cambio | 1.193 → 666 | 1.493 → 866 | 5.155 → 1.983 | 6.457 → 3.615 |
+| Restaurar | 1.337 → 1.519 | 5.424 → 3.038 | 11.442 → 5.899 | 12.840 → 9.341 |
+
+- **Qué queda por temporada cerrada:** unos 100 ms, casi todo `quick_check` (unos 55), contar los hechos y leer las series para comparar su huella. Bajar de ahí exige dejar de leer todo el fichero al abrir, y eso cambia L6 del [plan 28](28-gestor-de-carreras.md).
+- **Restaurar sigue creciendo con la carrera**, casi 1 s por temporada con la máquina libre: copia el fichero dos veces y coteja cada hecho (#1551). Con la máquina muy cargada, diez temporadas tardaron hasta 29 s, dentro del límite de 60 s.
+- **Presupuesto (`long-career.bench`, cada semana):** abrir otra vez una carrera de diez temporadas cuesta menos de 5 s, y cada temporada cerrada añade menos de un tercio de lo que cuesta abrir una carrera que no tiene ninguna. Antes del cambio añadía cerca del 90 %; ahora, del 20 al 29 % en el portátil. El margen es corto: si falla, lo primero es ver qué volvió a leer toda la historia.
