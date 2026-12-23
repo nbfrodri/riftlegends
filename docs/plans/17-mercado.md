@@ -220,7 +220,7 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 
 El renderer no repite ninguna regla: los límites y sus motivos vienen del núcleo.
 
-**Datos guardados.** Las pantallas no guardan nada. En el estado entran la plantilla de cada club (paso 1) y quién está en venta (paso 3), además de los contratos y ofertas que ya prevén #1613 y #1617. Hechos nuevos: `market.listed { player, listed }` y `contract.released { player, team, cost }`; `finance.moved` gana el tipo `release`. Sin cambio de `SIM_VERSION`.
+**Datos guardados.** Las pantallas no guardan nada. En el estado entran la plantilla de cada club (paso 1) y quién está en venta (paso 3), además de los contratos y ofertas que ya prevén #1613 y #1617. Hechos nuevos: `market.listed { player, listed }` y `contract.released { player o staff, team }` (existe desde #1941; el coste va en `finance.moved`, tipo `release`). Sin cambio de `SIM_VERSION`.
 
 ### Paridad con la IA
 
