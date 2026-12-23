@@ -66,7 +66,7 @@ const firstSeasons = new Map<
 >();
 
 /** A career that has closed its first season, which is played only once. */
-function secondSeason(sacking: boolean) {
+export function secondSeason(sacking: boolean) {
 	const career = openCareer();
 	const { game, facts, archived } = career;
 	const played = firstSeasons.get(sacking);
