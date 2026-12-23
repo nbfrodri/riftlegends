@@ -13,7 +13,7 @@ import {
 	mobilityWeight,
 	towerWeight,
 } from "./attribution/champion-weights";
-import { fightVictims, gankVictim } from "./attribution/victim";
+import { fightVictims, gankVictim, huntVictim } from "./attribution/victim";
 import type { Contest } from "./contests/contest";
 import { DIVE_BOOST, diveGoesOn } from "./contests/dive";
 import { LANE_CONTESTS } from "./contests/lane";
@@ -196,15 +196,18 @@ describe("#1548 · the weights by mobility and range", () => {
 		}
 	});
 
-	it("a melee support dies the pros' ratio of a ranged one per pick in the pros' fights, keeping the support's total; other roles weigh 10,000", () => {
+	it("a melee support dies the pros' ratio of a ranged one per pick in a whole fight, keeping the support's total; other roles weigh 10,000", () => {
 		// The fights draw who dies without repeating, so the weight of one draw
 		// is above the ratio per pick; this checks the ratio per pick over the
-		// pros' moments of two deaths or more (`trades`, `earlyTrades`).
+		// pros' moments of two deaths or more (`trades`, `earlyTrades`). Of a
+		// support's deaths in them, 11 % come from ganks, roams and lanes, which
+		// take a melee one 0.98 times as often: the draw makes up for them (#1869).
 		const ranged = meleeWeight("support", false);
 		const melee = meleeWeight("support", true);
 		expect(melee * 10_000).toBeGreaterThan(ranged * pro.melee.fight);
 		const deaths = (weight: number) => supportDeaths(weight);
-		near((deaths(melee) * 10_000) / deaths(ranged), pro.melee.fight, 15);
+		const drawn = (deaths(melee) * 10_000) / deaths(ranged);
+		near(0.89 * drawn + 0.11 * 9_800, pro.melee.fight, 20);
 		const [rangedPicks = 0, meleePicks = 0] = pro.melee.picks;
 		const mean =
 			(rangedPicks * deaths(ranged) + meleePicks * deaths(melee)) /
@@ -294,6 +297,19 @@ describe("#1548 · who dies", () => {
 		const ranged = draw(false);
 		expect(count(melee, "support")).toBeGreaterThan(count(ranged, "support"));
 		expect(count(melee, "jungle")).toBeLessThan(count(ranged, "jungle"));
+	});
+
+	it("a melee support falls in more hunts than a ranged one, near the pros' ratio of their lone deaths, 1.61 (#1869)", () => {
+		const draw = (melee: boolean) => {
+			const state = withChampions(base(), "red", { melee: { support: melee } });
+			return Array.from({ length: DRAWS }, (_, kill) =>
+				huntVictim(state, "red", slot(CONTEST_IDS.hunt)(kill), ROLES),
+			);
+		};
+		const ratio =
+			(count(draw(true), "support") * 100) / count(draw(false), "support");
+		// Three standard errors of the pros' ratio (0.09).
+		near(ratio, 161, 27);
 	});
 
 	it("a laner's mobility moves his own gank deaths at the pros' ratio, and nobody else's (#1577)", () => {
@@ -448,7 +464,7 @@ describe("#1548 · the breakdown says it", () => {
 		expect(marked).toBeGreaterThan(20);
 	});
 
-	it("a fight where a melee support of the side that lost it died marks it", () => {
+	it("a fight or a hunt where a melee support of the side that lost it died marks it", () => {
 		let marked = 0;
 		for (const { state, events } of games()) {
 			const players = playersOf(state);
@@ -457,7 +473,7 @@ describe("#1548 · the breakdown says it", () => {
 					? "blue"
 					: "red";
 			for (const e of events) {
-				if (e.kind !== "fight") continue;
+				if (e.kind !== "fight" && e.kind !== "kill") continue;
 				const fell = e.kills.some((k) => {
 					const victim = players.get(k.victim);
 					return (
