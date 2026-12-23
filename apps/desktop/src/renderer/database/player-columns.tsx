@@ -15,6 +15,7 @@ import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge, playerAge } from "../player-age";
 import type { DatabasePlayer } from "./database-filters";
 import type { Person } from "./person-dialog";
+import { SecondaryRoleNote } from "./player-positions";
 
 // The player columns of the Database (#443) and the Market (#719).
 
@@ -89,18 +90,32 @@ export function usePlayerColumns(
 					<CellText>{t(`market.role.${player.role}`)}</CellText>
 				</span>
 			),
-			width: "6rem",
+			// Room for the secondary positions the role filter looks for.
+			width: "8.5rem",
 		}),
 		[t],
 	);
-	return usePersonColumns(t("market.column.player"), role, onFilter);
+	return usePersonColumns(
+		t("market.column.player"),
+		role,
+		onFilter,
+		secondaryRoleNote,
+	);
 }
 
-/** The columns of a table of people; `role` must keep its identity. */
+const secondaryRoleNote = (player: DatabasePlayer) => (
+	<SecondaryRoleNote player={player} />
+);
+
+/**
+ * The columns of a table of people; `role` and `roleNote`, what follows the
+ * role outside its filter button, must keep their identity.
+ */
 export function usePersonColumns<P extends Person>(
 	title: string,
 	role: DataTableColumn<P>,
 	onFilter?: (key: CellFilterKey, player: P) => void,
+	roleNote?: (player: P) => ReactNode,
 ) {
 	const { t, i18n } = useTranslation();
 	// The date the age cells show, so the sort matches them (#1298).
@@ -172,13 +187,17 @@ export function usePersonColumns<P extends Person>(
 			},
 			{
 				...role,
-				cell: (player) =>
-					filterable(
-						"role",
-						player,
-						String(role.value(player)),
-						role.cell?.(player),
-					),
+				cell: (player) => (
+					<>
+						{filterable(
+							"role",
+							player,
+							String(role.value(player)),
+							role.cell?.(player),
+						)}
+						{roleNote?.(player)}
+					</>
+				),
 			},
 			{
 				id: "team",
@@ -224,6 +243,6 @@ export function usePersonColumns<P extends Person>(
 				width: "4.75rem",
 			},
 		];
-	}, [t, country, onFilter, date, title, role]);
+	}, [t, country, onFilter, date, title, role, roleNote]);
 	return { columns, country };
 }

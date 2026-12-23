@@ -66,7 +66,7 @@ export const measureCard = (card: Locator): Promise<CardFit> =>
 		const compare = root.querySelector('[role="combobox"]');
 		if (!compare) throw new Error("no compare control");
 		const label = [...root.querySelectorAll("span")].find((el) =>
-			el.textContent?.startsWith("Compare with"),
+			/^(Compare with|Comparar con)/.test(el.textContent ?? ""),
 		);
 		const bandTop = Math.min(
 			rect(compare).top,
@@ -82,9 +82,11 @@ export const measureCard = (card: Locator): Promise<CardFit> =>
 				el,
 			]),
 			["radar", chart],
-			...[...root.querySelectorAll('[aria-label="Legend"]')].map(
-				(el): [string, Element] => ["legend", el],
-			),
+			...[
+				...root.querySelectorAll(
+					'[aria-label="Legend"], [aria-label="Leyenda"]',
+				),
+			].map((el): [string, Element] => ["legend", el]),
 		];
 		const compareRowMates = others
 			.filter(
