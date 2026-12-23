@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hecho #1614. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1614, #1617 y #1618. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -217,8 +217,10 @@ La offseason dura de 7 a 9 semanas, como la real (el 17-11 se retrasa si la fina
 | `market.offerAnswered` | `offerId`, `by` (`club`, `player` o `staff`), `answer` (`accept`, `reject`, `counter`, `interested`, `expired`, `withdrawn`), `ask?`, `components?` |
 | `market.transferred` | `player`, `from`, `to`, `fee`. Fichar a un libre va sin `from`; quedarse sin club, sin `to` |
 | `contract.renewed` | `player` (o `staff`), `team`, contrato |
-| `contract.expired` | `player`, `team` |
-| `player.requested`, `player.requestResolved` | `player`, `kind`, `until`, `answer` |
+| `contract.expired` | `player` (o `staff`), `team` |
+| `player.requested` | `player`, `kind` (`renew`, `minutes`, `leave`), `until`, `components` |
+| `player.requestResolved` | `player`, `kind`, `answer` (`accept`, `reject`, `expired`, `withdrawn`) |
+| `market.listed` | `player`, `listed` |
 
 - Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)). El dinero de cada traspaso lo apunta el [plan 30](30-finanzas.md) (`finance.moved`) en el mismo bloque de hechos.
 - **`SIM_VERSION` y goldens:** sin cambios. Cambiar de plantilla cambia las partidas siguientes, pero no las reglas.
@@ -254,7 +256,21 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor; si no le llega el presupuesto, vuelve con todo lo que tiene. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado o, si llega antes, el día en que cierra la ventana de uno de los dos clubes.
 - **N4:** el jugador al que le niegas una salida que quería, o cuya oferta dejas caducar, pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
-- **Pendiente:** un club puede quedarse sin una posición durante la ventana; hasta #1742 y #1743, el día no se puede jugar así. El formulario (#1886) no debe salir antes que #1742. Un jugador ajeno con el contrato acabado no se puede fichar hasta #1618.
+- **Pendiente:** un club puede quedarse sin una posición durante la ventana; hasta #1742 y #1743, el día no se puede jugar así. El formulario (#1886) no debe salir antes que #1742.
+
+**Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`). «Continuar» para el día en que alguien pide algo e Inicio dice quién, qué y hasta cuándo.
+
+- **Cuándo piden:** al abrir cada ventana de la liga del usuario y, tras N4, en el acto. Tienen 28 días de plazo. En la primera pretemporada de la carrera no pide nadie.
+- **Qué piden:** salir va antes que lo demás. Entre renovar y jugar más, lo que más pese en su personalidad; a igualdad, renovar. Renovar se pide una vez por temporada. Jugar más, quien no jugó en más de la mitad de las series del último split.
+- **R3:** quiere irse quien, si estuviera libre, no aceptaría su club con su sueldo actual, contando su apego y el trato recibido. Con el contenido real y sueldos justos, al empezar no le pasa a nadie: hacen falta un sueldo atrasado, peticiones negadas o N4.
+- **Atender (`market.answerRequest`):** solo la de salir se acepta con el comando, y pone al jugador en venta. La de renovar se cumple al renovar y la de jugar más, al ser titular, así que no se puede prometer y no cumplir. La alineación llega con #1705.
+- **Rechazar o no responder:** resta 1 a su apego (atender suma 1); si pedía salir, queda además a disgusto. Al terminar la temporada, lo que siga abierto cuenta como rechazado. Si cambia de club, o el usuario deja el suyo, la petición se retira sin castigo.
+- **Orden en `career.nextSeason`:** caducan ofertas y peticiones, acaban los contratos, el usuario oferta en la pretemporada y los libres eligen el primer día de mercado.
+- **Prórrogas, provisional:** los clubes de la IA aún no renuevan ni fichan, así que prorrogan un año todos los contratos que acaban (`contract.renewed`, con el mayor entre su sueldo y el justo). En el club del usuario queda libre quien tiene relevo con contrato en su posición; si la dejaría vacía, sigue un año más. Se quita con #1619, #1742 y #1743, y cuando se pueda renovar en pantalla (#1886).
+- **Carreras de #1613** con contratos acabados: la misma regla en su siguiente pretemporada.
+- **Estado:** `requests`, `listed` y `treatment` dentro de `market`, en el mismo esquema v24. Un fichero v24 sin ellos abre igual.
+- **Staff:** sus contratos no acaban hasta #1945.
+- **Pendiente:** contestar en pantalla (#1620). Hasta entonces, las peticiones caducan sin que el usuario pueda responder, así que #1620 debe salir en la misma versión.
 
 ## 5. Riesgos
 
