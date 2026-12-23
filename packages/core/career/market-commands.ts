@@ -1,4 +1,6 @@
 import type { careerCommands } from "@rift-legends/contracts";
+import type { SeasonSession } from "../competition/handlers";
+import { projectSchedule } from "../competition/season-views";
 import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { CareerState } from "./career";
@@ -22,6 +24,14 @@ type Command<
 	{ kind: K }
 >["payload"];
 
+/** The log of a day closes before the user's series: the rest is still to play. */
+const midDay = (session: SeasonSession) =>
+	session.season?.pending !== undefined ||
+	session.dayLog !== undefined ||
+	(session.season !== undefined &&
+		projectSchedule(session.season).find(({ status }) => status !== "played")
+			?.day === dayOf(session));
+
 /**
  * Runs a command of the market on the last day played. No roster changes while
  * a day, or a series of the user's, is half played.
@@ -31,7 +41,7 @@ export const inMarket =
 	(state: CareerState, payload: P): Outcome<CareerState> => {
 		const session = state.career?.season;
 		if (!state.career || !session?.season) return reject("wrong-action");
-		if (session.season.pending || session.dayLog) return reject("wrong-action");
+		if (midDay(session)) return reject("wrong-action");
 		const market = {
 			career: state.career,
 			season: session.season,
