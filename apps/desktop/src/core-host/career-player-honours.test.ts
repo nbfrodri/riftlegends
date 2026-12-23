@@ -46,7 +46,7 @@ const past = (game: ReturnType<typeof client>, id: string) =>
 
 describe("career.playerHonours", () => {
 	it("R1: gives the real ones of the career's copy, also after reopening", () => {
-		const game = client(host({ fictional: withHonours() }));
+		const game = client(host({ fictional: withHonours }));
 		const id = careerId(game.send("career.create", forge));
 		const real = {
 			titles: [
@@ -66,7 +66,7 @@ describe("career.playerHonours", () => {
 		expect(past(game, "nobody").real?.titles).toEqual([]);
 		// The copy answers: this host has no packaged content to load.
 		const again = client(host({ packaged: false }));
-		again.send("career.load", { careerId: id });
+		again.send("career.load", { id });
 		expect(past(again, "forge-mid").real).toEqual(real);
 	});
 

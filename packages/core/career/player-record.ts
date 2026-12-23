@@ -11,6 +11,7 @@ import type { StageGraph } from "../competition/stage-model";
 import { max } from "../math/int";
 import type { HonourEvent, PlayerRecord } from "../players/popularity";
 import { type AwardRows, yearAwards } from "./awards";
+import type { Career } from "./career";
 import { finalPlacings } from "./history";
 
 // What a player has won before the career and in it (plan 27, R1 to R3), and
@@ -29,7 +30,7 @@ const ALL_PRO = ["allPro1", "allPro2", "allPro3"] as const;
 /** The projection rows of every competition the player played (#731). */
 export type CareerRows = AwardRows;
 
-export interface RecordSource {
+interface RecordSource {
 	/** Of the career's content copy; absent in one saved before them (R3). */
 	readonly honours: RealHonours | undefined;
 	readonly graph: StageGraph;
@@ -154,7 +155,7 @@ function awardsOf(
 	return given;
 }
 
-/** Everything of a player's career, for his card, popularity and retirement. */
+/** What `careerRecord` gives, from its sources one by one. */
 export function playerRecord(
 	player: string,
 	{ honours, graph, rows, levels }: RecordSource,
@@ -180,4 +181,23 @@ export function playerRecord(
 			peakLevel: levels.reduce((best, level) => max(best, level), 0),
 		},
 	};
+}
+
+/**
+ * Everything of a player's career, for their card, popularity and retirement;
+ * `null` before the first season. No level is kept between the one the career
+ * started with and the present one, so the highest of the two is their peak.
+ */
+export function careerRecord(career: Career, player: string, rows: CareerRows) {
+	const { season } = career.season;
+	if (!season) return null;
+	const levels = [career.content, season.content].flatMap(({ content }) =>
+		content.players.filter(({ id }) => id === player).map(({ level }) => level),
+	);
+	return playerRecord(player, {
+		honours: career.content.honours,
+		graph: season.graph,
+		rows,
+		levels,
+	});
 }
