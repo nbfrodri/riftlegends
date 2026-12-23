@@ -10,6 +10,7 @@ import {
 	type MarketGame,
 	marketCareer,
 } from "./market.fixtures";
+import { readMarket } from "./market-deals";
 
 // Plan 30, U1 (#1622): what the Finances screen and Inicio read of the user's
 // club, with the same rule that limits its offers.
@@ -19,25 +20,27 @@ const view = (game: MarketGame): CareerFinances =>
 
 /** An offer nobody has answered yet, which holds its money (D3). */
 const waiting = (terms: { fee: number; salary: number }) =>
-	savedMarket.parse({
-		negotiations: [
-			{
-				offerId: "market-2026-1-forge-shoal-sub",
-				from: "forge",
-				to: "shoal",
-				player: "shoal-sub",
-				kind: "transfer",
-				round: 1,
-				years: 2,
-				season: 2026,
-				window: 1,
-				status: "received",
-				...terms,
-			},
-		],
-		unsettled: [],
-		joined: {},
-	});
+	readMarket(
+		savedMarket.parse({
+			negotiations: [
+				{
+					offerId: "market-2026-1-forge-shoal-sub",
+					from: "forge",
+					to: "shoal",
+					player: "shoal-sub",
+					kind: "transfer",
+					round: 1,
+					years: 2,
+					season: 2026,
+					window: 1,
+					status: "received",
+					...terms,
+				},
+			],
+			unsettled: [],
+			joined: {},
+		}),
+	);
 
 describe("what is left of the two limits", () => {
 	it("is the whole budget and the cap without the wages when nothing moved", () => {
