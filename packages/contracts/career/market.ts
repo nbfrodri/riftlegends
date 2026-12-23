@@ -312,6 +312,16 @@ export const marketCommands = {
 		player: playerId,
 		answer: z.enum(["accept", "reject"]),
 	}),
+	/** Puts one of the user's players up for sale, or takes him off it (D4). */
+	"market.setListed": z.strictObject({
+		player: playerId,
+		listed: z.boolean(),
+	}),
+	/**
+	 * Ends the contract of one of the user's players inside a window, for this
+	 * season's wage (D5). The staff's is `staff.release`.
+	 */
+	"contract.release": z.strictObject({ player: playerId }),
 	/**
 	 * Offers for a member of the staff: someone free, one of another club, whose
 	 * clause it pays, or one of the user's to renew. Hiring says the `post`;

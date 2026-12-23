@@ -42,17 +42,18 @@ const signing = {
 };
 const hiring = { staff: fc.constantFrom("kit", "flo", "bo"), post, ...terms };
 const fee = fc.constantFrom(0, 300_000, 900_000);
+// Listing and releasing are rare, or they would cut the negotiations short.
 const step = fc.oneof(
 	{
-		weight: 4,
+		weight: 12,
 		arbitrary: fc.record({ do: fc.constant("sign" as const), fee, ...signing }),
 	},
 	{
-		weight: 4,
+		weight: 12,
 		arbitrary: fc.record({ do: fc.constant("hire" as const), ...hiring }),
 	},
 	{
-		weight: 3,
+		weight: 9,
 		arbitrary: fc.record({
 			do: fc.constant("rival" as const),
 			fee,
@@ -60,9 +61,12 @@ const step = fc.oneof(
 			...terms,
 		}),
 	},
-	fc.record({ do: fc.constant("poach" as const), ...hiring }),
 	{
 		weight: 3,
+		arbitrary: fc.record({ do: fc.constant("poach" as const), ...hiring }),
+	},
+	{
+		weight: 9,
 		arbitrary: fc.record({
 			do: fc.constant("answer" as const),
 			answer: fc.constantFrom("sell", "reject", "negotiate", "negotiate"),
@@ -71,27 +75,41 @@ const step = fc.oneof(
 		}),
 	},
 	{
-		weight: 3,
+		weight: 9,
 		arbitrary: fc.record({
 			do: fc.constant("request" as const),
 			player: fc.constantFrom("forge-mid", "forge-mid", "forge-sub"),
 			answer: fc.constantFrom("accept", "reject"),
 		}),
 	},
-	fc.record({
-		do: fc.constant("list" as const),
-		player: fc.constantFrom("forge-mid", "forge-sub", "shoal-sub"),
-		listed: fc.boolean(),
-	}),
-	fc.record({
-		do: fc.constant("release" as const),
-		player: fc.constantFrom("forge-mid", "forge-sub", "forge-top"),
-	}),
-	fc.record({
-		do: fc.constant("sack" as const),
-		staff: fc.constantFrom("kit", "bo", "cy"),
-	}),
-	fc.record({ do: fc.constantFrom("withdraw" as const, "play" as const) }),
+	{
+		weight: 1,
+		arbitrary: fc.record({
+			do: fc.constant("list" as const),
+			player: fc.constantFrom("forge-mid", "forge-sub", "shoal-sub"),
+			listed: fc.boolean(),
+		}),
+	},
+	{
+		weight: 1,
+		arbitrary: fc.record({
+			do: fc.constant("release" as const),
+			player: fc.constantFrom("forge-mid", "forge-sub", "forge-top"),
+		}),
+	},
+	{
+		weight: 3,
+		arbitrary: fc.record({
+			do: fc.constant("sack" as const),
+			staff: fc.constantFrom("kit", "bo", "cy"),
+		}),
+	},
+	{
+		weight: 3,
+		arbitrary: fc.record({
+			do: fc.constantFrom("withdraw" as const, "play" as const),
+		}),
+	},
 );
 type Step = typeof step extends fc.Arbitrary<infer S> ? S : never;
 /** Several of a kind in a row, as someone who haggles sends them. */
