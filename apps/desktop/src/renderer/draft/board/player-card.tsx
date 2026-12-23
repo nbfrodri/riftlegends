@@ -325,8 +325,10 @@ export function AttributeGrid<K extends string, A extends string>({
 	const guessed = new Set(estimated);
 	return (
 		<>
+			{/* The player card's shares follow the longest name of each area in
+			    Spanish and English, so none reaches its value. */}
 			<div
-				className={`${style.grid} grid ${compactHeadings ? "grid-cols-5" : "grid-cols-[minmax(0,1.24fr)_minmax(0,1.04fr)_minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1.2fr)]"}`}
+				className={`${style.grid} grid ${compactHeadings ? "grid-cols-5" : "grid-cols-[minmax(0,0.84fr)_minmax(0,0.95fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.1fr)]"}`}
 			>
 				{areas.map(([area, keys]) => (
 					<section
