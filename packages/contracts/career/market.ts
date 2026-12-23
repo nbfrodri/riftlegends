@@ -25,7 +25,7 @@ export const marketTerms = z.strictObject({
 });
 export type MarketTerms = z.infer<typeof marketTerms>;
 
-const offerKind = z.enum(["transfer", "buyout", "sign", "renew"]);
+export const offerKind = z.enum(["transfer", "buyout", "sign", "renew"]);
 export type MarketOfferKind = z.infer<typeof offerKind>;
 
 interface Named {
@@ -143,6 +143,11 @@ export const marketFacts = {
  */
 const status = z.enum(["open", "interested", "received", "over"]);
 
+export const offerAsk = z.strictObject({
+	by: z.enum(["club", "player", "staff"]),
+	amount: contractMoney,
+});
+
 const negotiation = z.strictObject({
 	offerId: marketOfferId,
 	/** The club that offers, whoever manages it. */
@@ -157,12 +162,7 @@ const negotiation = z.strictObject({
 	window: z.int().min(0),
 	status,
 	/** The figure of the last counter, while the offer is `open`. */
-	asks: z
-		.strictObject({
-			by: z.enum(["club", "player", "staff"]),
-			amount: contractMoney,
-		})
-		.exactOptional(),
+	asks: offerAsk.exactOptional(),
 });
 
 type Deal = Pick<

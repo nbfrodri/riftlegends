@@ -1,0 +1,161 @@
+import { z } from "zod";
+import { coreErrorSchema } from "../errors";
+import { contractMoney, money } from "../finance";
+import { playerId, staffId } from "../ids";
+import { PLAYER_PERSONALITY_IDS } from "../player-personalities";
+import { staffPost } from "../staff";
+import {
+	MAX_ROUNDS,
+	marketCommands,
+	marketOfferId,
+	marketTerms,
+	offerAsk,
+	offerKind,
+} from "./market";
+import { competitionId, teamId } from "./schemas";
+
+// What the market's queries answer (plan 17, market screen, Q3 to Q7; #1881).
+// No view has anybody's exact value, not even of the user's own people: only
+// the range their analyst gives (plan 30, R5), or what follows from it.
+
+/** Both ends in whole dollars; the real figure is always inside. */
+const moneyRange = z
+	.strictObject({ min: money, max: money })
+	.refine(({ min, max }) => min <= max);
+export type MoneyRange = z.infer<typeof moneyRange>;
+
+/** What a club has left; its unanswered offers already hold theirs (D3). */
+const clubLimits = z.strictObject({
+	transfers: z.int(),
+	/** Up to the board's cap; negative above it (P6). */
+	wages: z.int(),
+	/** Up to the league's cap, `null` in a league without one. */
+	leagueWages: z.int().nullable(),
+	roster: z.strictObject({
+		players: z.int().nonnegative(),
+		min: z.int(),
+		max: z.int(),
+	}),
+});
+export type ClubLimits = z.infer<typeof clubLimits>;
+
+/** The user's club in the market. Days count from January 1 of the season. */
+export const marketOverview = z.strictObject({
+	/**
+	 * The window of the club's league: the last day it is open, or the next one
+	 * it opens, which can be after the season's last day.
+	 */
+	window: z.discriminatedUnion("status", [
+		z.strictObject({ status: z.literal("open"), closes: z.int() }),
+		z.strictObject({
+			status: z.literal("closed"),
+			opens: z.int().nullable(),
+		}),
+	]),
+	/** The international that locks the roster, if any (W3). */
+	lockedBy: competitionId.nullable(),
+	limits: clubLimits,
+	/** Imports among the five starters (D6). */
+	imports: z.strictObject({ starters: z.int(), max: z.int() }),
+	/** Posts of the staff with someone in them. */
+	posts: z.strictObject({ filled: z.int(), total: z.int() }),
+});
+export type MarketOverview = z.infer<typeof marketOverview>;
+
+const listed = {
+	/** Nobody is `listed` for sale until #1882. */
+	status: z.enum(["club", "free", "listed"]),
+	/** As it was signed; `null` for someone free. */
+	contract: z
+		.strictObject({
+			salary: contractMoney,
+			untilSeason: z.int(),
+			buyout: contractMoney.nullable(),
+			estimated: z.array(z.enum(["salary", "untilSeason", "buyout"])),
+		})
+		.nullable(),
+	value: moneyRange,
+};
+
+/** Every player of the season, in the order of `content.database`. */
+export const marketPlayers = z.array(
+	z.strictObject({
+		player: playerId,
+		...listed,
+		/** About what their club asks for them; `null` with nothing to sell. */
+		price: moneyRange.nullable(),
+		personality: z.enum(PLAYER_PERSONALITY_IDS),
+	}),
+);
+export type MarketPlayers = z.infer<typeof marketPlayers>;
+
+/** Every member of the staff; their club has no price, only the buyout. */
+export const marketStaff = z.array(
+	z.strictObject({ staff: staffId, ...listed }),
+);
+export type MarketStaff = z.infer<typeof marketStaff>;
+
+/** What the offer would be, sent now. It never says what they would answer. */
+export const marketQuote = z.strictObject({
+	/** Why the command would refuse it: the same error. */
+	refusal: coreErrorSchema.nullable(),
+	/** `null` when there is no offer to make, whatever its figures. */
+	offer: z
+		.strictObject({
+			kind: offerKind,
+			round: z.int().min(1).max(MAX_ROUNDS),
+			/** What it would pay: never more than the clause. */
+			fee: contractMoney,
+			/** About the clause of the new contract. */
+			buyout: moneyRange,
+			/** Who loses the post offered to someone of the staff. */
+			replaces: staffId.nullable(),
+			/** What the club would have left once signed; negative if it cannot. */
+			limits: clubLimits,
+		})
+		.nullable(),
+});
+export type MarketQuote = z.infer<typeof marketQuote>;
+
+const negotiationView = z.strictObject({
+	offerId: marketOfferId,
+	from: teamId,
+	/** Their club: `from` in a renewal, `null` for someone free. */
+	to: teamId.nullable(),
+	kind: offerKind,
+	round: z.int().min(1).max(MAX_ROUNDS),
+	...marketTerms.shape,
+	/** The figure asked for in the last answer. */
+	asks: offerAsk.nullable(),
+	/**
+	 * `your-turn`: the user answers an offer or goes on with theirs. `waiting`:
+	 * someone else answers. `agreed` and `closed`: over in this window, though a
+	 * `closed` one can have rounds left.
+	 */
+	status: z.enum(["your-turn", "waiting", "agreed", "closed"]),
+	/** The day it is answered or, for an offer the user got, expires. */
+	day: z.int().nullable(),
+});
+/** The offers of the user's club, made and received, in this window. */
+export const marketNegotiations = z.array(
+	z.union([
+		negotiationView.extend({ player: playerId }),
+		negotiationView.extend({ staff: staffId, post: staffPost }),
+	]),
+);
+export type MarketNegotiations = z.infer<typeof marketNegotiations>;
+
+export const marketQueries = {
+	/** The market's header: the window and what the user's club has left. */
+	"market.overview": z.strictObject({}),
+	/** State, contract and value of every player. */
+	"market.players": z.strictObject({}),
+	/** The same of the staff (plan 29, hiring). */
+	"market.staff": z.strictObject({}),
+	/** What `market.offer` or `staff.offer` would do with this payload. */
+	"market.quote": z.union([
+		marketCommands["market.offer"],
+		marketCommands["staff.offer"],
+	]),
+	"market.negotiations": z.strictObject({}),
+};

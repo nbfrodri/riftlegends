@@ -15,6 +15,7 @@ import {
 } from "./market.fixtures";
 import { offerFrom, playerIn, situationOf } from "./market-people";
 import { playMarket } from "./market-rounds";
+import { clubOverview, playersOf } from "./market-views.fixtures";
 
 // The market between leagues (plan 17, W2 and W3; #1617), with the packaged
 // real content: the windows of its leagues close on different days, and some
@@ -117,6 +118,49 @@ describe("whether both clubs can trade", () => {
 			onDay(game, 67);
 			expect(game.attempt("market.offer", terms(player.id))).toEqual(closed);
 		}
+	});
+});
+
+describe("the market's views of the whole content (#1881)", () => {
+	it("Q3: names the international that locks the user's roster", () => {
+		qualify(G2);
+		onDay(game, 66);
+		expect(clubOverview(game).lockedBy).toBeNull();
+		onDay(game, 67);
+		expect(clubOverview(game)).toMatchObject({
+			window: { status: "open" },
+			lockedBy: "first-stand",
+		});
+	});
+
+	it("Q3: counts the imports among the starters, not in the bench", () => {
+		const starters = () => clubOverview(game).imports.starters;
+		const before = starters();
+		const { id, role, team } = starterOf("LPL");
+		const holder = players().find(
+			(own) => own.team === G2 && own.role === role && !own.sub,
+		);
+		game.move({
+			type: "market.transferred",
+			player: id,
+			from: team,
+			to: G2,
+			fee: 0,
+		});
+		expect(starters()).toBe(before);
+		game.move({ type: "contract.released", player: holder?.id, team: G2 });
+		expect(starters()).toBe(before + 1);
+		expect(clubOverview(game).imports.max).toBe(2);
+	});
+
+	it("Q4: values everyone, free agents by the league they came from", () => {
+		expect(playersOf(game)).toHaveLength(players().length);
+		const { id } = starterOf("LCP");
+		const value = () =>
+			playersOf(game).find(({ player }) => player === id)?.value;
+		const signed = value();
+		game.move({ type: "contract.released", player: id, team: "x" });
+		expect(value()).toEqual(signed);
 	});
 });
 
