@@ -320,7 +320,7 @@ const firstSeason = (db: DatabaseSync) => {
 };
 
 /** The series rows in the order they were saved, without those of `closed`. */
-function* seriesRows(db: DatabaseSync, closed: Iterable<number> = []) {
+function* seriesRows(db: DatabaseSync, closed: ReadonlySet<number>) {
 	const rows = db.prepare(
 		`SELECT id, record FROM series
 		WHERE substr(id, 1, 5) NOT IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
@@ -361,7 +361,7 @@ const load = (
 				throw new CareerUnreadable("Fact position differs from its key");
 			return fact;
 		});
-	const closed = closedSeasonDigests(seriesRows(db));
+	const closed = closedSeasonDigests(db);
 	const checkedSeasons = readChecked(db, closed);
 	const series = [...seriesRows(db, checkedSeasons)];
 	return {

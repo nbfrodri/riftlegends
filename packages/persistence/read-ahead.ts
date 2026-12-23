@@ -1,6 +1,6 @@
 import { closeSync, openSync, readSync } from "node:fs";
 
-const CHUNK = 4 * 1024 * 1024;
+const CHUNK = 256 * 1024;
 
 /**
  * Reads the file from start to end so the system has it in memory, and returns

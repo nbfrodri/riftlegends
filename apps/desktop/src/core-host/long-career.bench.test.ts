@@ -52,8 +52,8 @@ test("a career given closed seasons opens and goes on with its own", () => {
 	expect(reopened.query("season.overview", {})).toEqual(before);
 });
 
-/** The median of opening again the career at `file`, as `career.load` does. */
-function measureOpen(file: string, dir: string) {
+/** Opens the career at `file`, as `career.load` does, and tells how long it took. */
+function opener(file: string, dir: string) {
 	const folder = mkdtempSync(join(dir, "careers-"));
 	copyFileSync(file, join(folder, "bench.sqlite"));
 	const library = careerLibrary(folder);
@@ -65,15 +65,10 @@ function measureOpen(file: string, dir: string) {
 		gameVersion: "bench",
 		content: { fictional: packaged, real: packaged },
 	});
-	const open = () => {
+	return () => {
 		const started = performance.now();
 		library.open("bench", (store) => readable("bench", store)).close();
 		return performance.now() - started;
-	};
-	const first = open();
-	return {
-		first,
-		again: percentile(Array.from({ length: ROUNDS }, open), 0.5),
 	};
 }
 
@@ -84,14 +79,29 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		dirs.push(dir);
 		measureCareer("T1", 9, dir);
 		const file = join(dir, "career.sqlite");
-		const short = measureOpen(file, dir);
+		const openShort = opener(file, dir);
 		addClosedSeasons(file, SEASONS - 1);
-		const long = measureOpen(file, dir);
-		const share = (long.again / short.again - 1) / (SEASONS - 1);
-		console.log(
-			`open: one season ${short.again.toFixed(0)} ms, ${SEASONS} seasons ${long.again.toFixed(0)} ms (the first time ${long.first.toFixed(0)} ms), budget ${OPEN_BUDGET_MS} ms; a closed season adds ${(100 * share).toFixed(0)} % of the one in play, budget ${(100 * CLOSED_SEASON_SHARE).toFixed(0)} %`,
+		const openLong = opener(file, dir);
+		openShort();
+		const first = openLong();
+		// In turns, so what else the machine does weighs on both.
+		const rounds = Array.from({ length: ROUNDS }, () => ({
+			short: openShort(),
+			long: openLong(),
+		}));
+		const short = percentile(
+			rounds.map((round) => round.short),
+			0.5,
 		);
-		expect(long.again).toBeLessThan(OPEN_BUDGET_MS);
+		const long = percentile(
+			rounds.map((round) => round.long),
+			0.5,
+		);
+		const share = (long / short - 1) / (SEASONS - 1);
+		console.log(
+			`open: one season ${short.toFixed(0)} ms, ${SEASONS} seasons ${long.toFixed(0)} ms (the first time ${first.toFixed(0)} ms), budget ${OPEN_BUDGET_MS} ms; a closed season adds ${(100 * share).toFixed(0)} % of the one in play, budget ${(100 * CLOSED_SEASON_SHARE).toFixed(0)} %`,
+		);
+		expect(long).toBeLessThan(OPEN_BUDGET_MS);
 		expect(share).toBeLessThan(CLOSED_SEASON_SHARE);
 	},
 	3_600_000,

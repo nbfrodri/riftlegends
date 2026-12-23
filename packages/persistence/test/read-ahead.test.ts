@@ -18,7 +18,7 @@ const root = tempDir();
 describe("reading a file ahead", () => {
 	it("reads all of it, however large", () => {
 		const path = join(root(), "file");
-		writeFileSync(path, Buffer.alloc(9 * 1024 * 1024 + 7));
+		writeFileSync(path, Buffer.alloc(3 * 1024 * 1024 + 7));
 		expect(readAhead(path)).toBe(statSync(path).size);
 	});
 

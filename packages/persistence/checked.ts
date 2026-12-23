@@ -1,7 +1,6 @@
 import { createHash, type Hash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { CLOSED_SEASON_CHECK, closedSeasonOf } from "@rift-legends/contracts";
-import type { SeriesRow } from "@rift-legends/core";
 import { z } from "zod";
 
 // The closed seasons whose series rows the host already checked (#1966). Their
@@ -11,11 +10,23 @@ import { z } from "zod";
 // a rebuild, an export or an import drops them with the other tables.
 
 const checkedRow = z.object({ year: z.int(), digest: z.string() });
+const rawSeries = z.object({
+	id: z.string(),
+	record: z.instanceof(Uint8Array),
+});
 
-/** The digest of each closed season's rows: ids and records, in their order. */
-export function closedSeasonDigests(rows: Iterable<SeriesRow>) {
+/**
+ * The digest of each closed season's rows: ids and records, in their order.
+ * The records are hashed as the file has them, without making text of them.
+ */
+export function closedSeasonDigests(db: DatabaseSync) {
 	const hashes = new Map<number, Hash>();
-	for (const { id, record } of rows) {
+	const rows = db.prepare(
+		`SELECT id, CAST(record AS BLOB) AS record FROM series
+		WHERE id GLOB '[0-9]*:*' ORDER BY rowid`,
+	);
+	for (const row of rows.iterate()) {
+		const { id, record } = rawSeries.parse(row);
 		const year = closedSeasonOf(id);
 		if (year === undefined) continue;
 		let hash = hashes.get(year);
@@ -24,7 +35,7 @@ export function closedSeasonDigests(rows: Iterable<SeriesRow>) {
 			hashes.set(year, hash);
 		}
 		// The lengths keep a row from passing for two.
-		hash.update(`${id.length}:${record.length}:${id}${record}`);
+		hash.update(`${id.length}:${record.byteLength}:${id}`).update(record);
 	}
 	return new Map([...hashes].map(([year, hash]) => [year, hash.digest("hex")]));
 }
