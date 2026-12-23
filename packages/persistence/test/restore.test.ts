@@ -18,7 +18,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerFile,
 	CareerFileError,
+	type CareerStore,
 	careerLibrary,
+	openCareer,
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
@@ -513,6 +515,39 @@ describe("restoring a copy (B4)", () => {
 		careers.open("c1").close();
 	});
 
+	it.each([
+		["the caller checked them", (store: CareerStore) => store.load(), [2026]],
+		["none if it only read them", undefined, []],
+	])(
+		"vouches for the closed seasons of the copy: %s (#1978)",
+		async (_case, accept, checked) => {
+			const { careers, store, session } = created();
+			let next = session;
+			for (const [day, closedSeason] of [undefined, 2026].entries())
+				({ session: next } = persistCommand(
+					store,
+					toy.handle,
+					next,
+					add(next, 1),
+					(state) => ({
+						state: JSON.stringify(state),
+						gameDate: `2026-02-0${day + 1}`,
+						closedSeason,
+						series: [{ id: "day-1", record: "garbage" }],
+					}),
+				));
+			store.close();
+			rmSync(backups("c1"), { recursive: true, force: true });
+			mkdirSync(backups("c1"), { recursive: true });
+			copyFileSync(file("c1"), copyFile("c1", "month-2026-02"));
+			await careers.restore("c1", "month-2026-02", accept);
+			const restored = openCareer(file("c1"));
+			const { checkedSeasons } = restored.load();
+			restored.close();
+			expect([...checkedSeasons]).toEqual(checked);
+		},
+	);
+
 	it("drops the journals the replaced career left", async () => {
 		const { careers } = await withCopies();
 		for (const journal of ["-wal", "-shm", "-journal"])
@@ -809,6 +844,39 @@ describe("ironman (B5)", () => {
 		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
 			"ironman",
 		);
+		await careers.restore("c1", "month-2026-03");
+		expect(gameDateOf(file("c1"))).toBe("2026-03-01");
+	});
+
+	it("checks the career and the copy once each to restore it (#1978)", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		withGap(file(id));
+		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+		try {
+			await careers.restore(id, "month-2026-03");
+			const scans = prepare.mock.calls.filter(([sql]) =>
+				sql.includes("quick_check"),
+			);
+			expect(scans).toHaveLength(2);
+		} finally {
+			prepare.mockRestore();
+		}
+	});
+
+	it("skips a damaged copy, and restores none of the older ones but the last valid", async () => {
+		const { careers, store, session } = created(library(), { ironman: true });
+		await playMonths(store, session, "02", "03", "04");
+		store.close();
+		withGap(file("c1"));
+		withGap(copyFile("c1", "month-2026-04"));
+		const before = bytes();
+		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
+			"ironman",
+		);
+		expect(await codeOf(() => careers.restore("c1", "month-2026-04"))).toBe(
+			"unknown-backup",
+		);
+		expect(bytes()).toEqual(before);
 		await careers.restore("c1", "month-2026-03");
 		expect(gameDateOf(file("c1"))).toBe("2026-03-01");
 	});

@@ -284,12 +284,14 @@ describe("career.load through the library (L6)", () => {
 					.map(({ record }) => record),
 			);
 			db.close();
-			/** Loads it, and how many records of its closed seasons it read. */
-			const load = () => {
+			/** What `run` gives, and how many records of its closed seasons it read. */
+			const counted = async <T>(
+				run: (game: ReturnType<typeof client>) => T | Promise<T>,
+			) => {
 				const parse = vi.spyOn(JSON, "parse");
 				const reopened = host({ packaged: false });
 				try {
-					const result = client(reopened).attempt("career.load", { id });
+					const result = await run(client(reopened));
 					const read = parse.mock.calls.filter(([text]) => closed.has(text));
 					return { result, read: read.length, closed: closed.size };
 				} finally {
@@ -297,18 +299,39 @@ describe("career.load through the library (L6)", () => {
 					reopened.close();
 				}
 			};
-			return { edit, load };
+			const load = () => counted((game) => game.attempt("career.load", { id }));
+			const restore = (copy: string) =>
+				counted((game) => game.library({ action: "restore", id, copy }));
+			return { id, edit, load, restore };
 		};
 
-		it("are read once, not every time it opens", () => {
+		it("are read once, not every time it opens", async () => {
 			const { load } = twoSeasons();
-			const first = load();
-			const second = load();
+			const first = await load();
+			const second = await load();
 			expect(first.result).toMatchObject({ ok: true });
 			expect(second.result).toEqual(first.result);
 			expect(first.closed).toBeGreaterThan(0);
 			expect(first.read).toBe(first.closed);
 			expect(second.read).toBe(0);
+		});
+
+		// #1978: the copy was checked before it took the career's place.
+		it("are read once to restore a copy, and not again when it opens", async () => {
+			const { id, load, restore } = twoSeasons();
+			mkdirSync(backupsOf(id), { recursive: true });
+			copyFileSync(fileOf(id), join(backupsOf(id), "month-2026-01.sqlite"));
+			await load();
+			const restored = await restore("month-2026-01");
+			expect(restored).toMatchObject({
+				result: { ok: true },
+				read: restored.closed,
+			});
+			expect(await load()).toMatchObject({ result: { ok: true }, read: 0 });
+			expect(await restore("safety")).toMatchObject({
+				result: { ok: true },
+				read: 0,
+			});
 		});
 
 		it.each([
@@ -317,13 +340,13 @@ describe("career.load through the library (L6)", () => {
 				"UPDATE series SET record = '{}' WHERE id GLOB '2025:*'",
 			],
 			["no record left", "DELETE FROM series WHERE id GLOB '2025:*'"],
-		])("are damage as soon as they hold %s", (_case, sql) => {
+		])("are damage as soon as they hold %s", async (_case, sql) => {
 			const { edit, load } = twoSeasons();
-			expect(load().result).toMatchObject({ ok: true });
+			expect((await load()).result).toMatchObject({ ok: true });
 			edit(sql);
 			// Twice: what a check refused is never remembered as checked.
 			for (const _ of [1, 2])
-				expect(load().result).toMatchObject({
+				expect((await load()).result).toMatchObject({
 					ok: false,
 					error: { code: "career-damaged" },
 				});
