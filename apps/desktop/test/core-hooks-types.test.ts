@@ -1,6 +1,7 @@
 import {
 	CONTRACT_VERSION,
 	type ModuleCatalogs,
+	type oddsQueries,
 	type QueryViews,
 } from "@rift-legends/contracts";
 import {
@@ -125,19 +126,19 @@ describe("useCoreCommand (T4)", () => {
 		expectTypeOf(play).toBeFunction();
 	});
 
-	test("each module's catalogs are the ones its dispatcher runs", () => {
+	test("each module's catalogs are the ones its dispatcher and host run", () => {
 		expectTypeOf(draftDispatcher.catalogs.commands.kinds).toEqualTypeOf<
 			ModuleCatalogs["quick"]["commands"]
 		>();
-		expectTypeOf(draftDispatcher.catalogs.queries.kinds).toEqualTypeOf<
-			ModuleCatalogs["quick"]["queries"]
-		>();
+		expectTypeOf<
+			typeof draftDispatcher.catalogs.queries.kinds & typeof oddsQueries.kinds
+		>().toEqualTypeOf<ModuleCatalogs["quick"]["queries"]>();
 		expectTypeOf(seasonDispatcher.catalogs.commands.kinds).toEqualTypeOf<
 			ModuleCatalogs["season"]["commands"]
 		>();
-		expectTypeOf(seasonDispatcher.catalogs.queries.kinds).toEqualTypeOf<
-			ModuleCatalogs["season"]["queries"]
-		>();
+		expectTypeOf<
+			typeof seasonDispatcher.catalogs.queries.kinds & typeof oddsQueries.kinds
+		>().toEqualTypeOf<ModuleCatalogs["season"]["queries"]>();
 		expectTypeOf(debugDispatcher.catalogs.commands.kinds).toEqualTypeOf<
 			ModuleCatalogs["debug"]["commands"]
 		>();

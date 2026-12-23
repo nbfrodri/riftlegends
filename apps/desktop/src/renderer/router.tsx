@@ -14,6 +14,7 @@ import { LoadScreen } from "./careers/load-screen";
 import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
 import { SquadScreen } from "./careers/squad-screen";
+import { StaffScreen } from "./careers/staff-screen";
 import { TrajectoryScreen } from "./careers/trajectory";
 import { RankingScreen } from "./careers/world-ranking";
 import { ChampionsScreen } from "./champions-screen";
@@ -164,6 +165,12 @@ const careerSquadRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "plantilla",
 	component: SquadScreen,
+});
+
+const careerStaffRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "staff",
+	component: StaffScreen,
 });
 
 const careerTrajectoryRoute = createRoute({
@@ -348,6 +355,7 @@ const routeTree = rootRoute.addChildren([
 		careerSeriesRoute,
 		careerTeamRoute,
 		careerSquadRoute,
+		careerStaffRoute,
 		careerTrajectoryRoute,
 		careerManagerRoute,
 		careerMarketRoute,

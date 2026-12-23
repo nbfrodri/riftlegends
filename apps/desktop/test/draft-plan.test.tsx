@@ -4,6 +4,7 @@ import {
 	type DraftView,
 	type MatchPlan,
 	ROLES,
+	type WinChance,
 } from "@rift-legends/contracts";
 import { packagedDraftContent } from "@rift-legends/core";
 import { cleanup, screen, within } from "@testing-library/react";
@@ -18,7 +19,7 @@ import {
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
-import { renderWithDraftCore } from "./draft-core";
+import { oddsAnswer, oddsRange, renderWithDraftCore } from "./draft-core";
 import { fakeAssets } from "./fake-assets";
 
 const en: Record<string, string> = enCatalog;
@@ -366,4 +367,37 @@ describe("game plan (U12)", () => {
 			strategy: { ...plan.strategy, tempo: other },
 		});
 	});
+});
+
+test("U2: the game plan compares both moments and describes an unchanged range", async () => {
+	await render();
+	await screen.findByRole("button", { name: "Play" });
+	expect(screen.getByText("Before draft")).toBeTruthy();
+	expect(screen.getByText("After draft")).toBeTruthy();
+	expect(await screen.findByText("The draft changes little")).toBeTruthy();
+	expect(screen.getAllByText("45–65%")).toHaveLength(2);
+});
+
+test("U2: the chance before the draft shows while the other one is on its way", async () => {
+	const { api } = await render();
+	await screen.findByText("The draft changes little");
+	const original = api.query.getMockImplementation();
+	if (!original) throw new Error("Missing test core");
+	let after: WinChance | null = null;
+	api.query.mockImplementation(async (query) =>
+		query.kind === "odds.view"
+			? oddsAnswer({ before: oddsRange(50, 65), after })
+			: original(query),
+	);
+	const [other] = screen.getAllByRole("radio", { checked: false });
+	if (!other) throw new Error("Missing option");
+	await userEvent.setup().click(other);
+	await screen.findByText("50–65%");
+	expect(screen.getByText("Calculating")).toBeTruthy();
+	const live = document.querySelector('[data-odds] [aria-live="polite"]');
+	expect(live?.textContent).toBe("");
+	after = oddsRange(60, 75);
+	await screen.findByText("60–75%");
+	expect(screen.getByText("The draft favors you")).toBeTruthy();
+	expect(live?.textContent).toContain("60–75%");
 });

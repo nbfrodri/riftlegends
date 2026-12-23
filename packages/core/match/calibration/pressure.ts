@@ -1,10 +1,10 @@
 import type { Role } from "@rift-legends/contracts";
-import { min } from "../../math/int";
 import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
+import { partsOf } from "./parts";
 import { scenario } from "./scenarios";
 
 /** The player of team `a` whose composure the probes change (K30). */
@@ -135,19 +135,14 @@ export function pressureSample(
 	composure: number,
 	context: Context,
 	partSize: number,
-	blocks: readonly number[] = [0],
+	blocks?: readonly number[],
 ) {
-	const parts: { from: number; to: number; pairs: () => Pair[] }[] = [];
-	for (const start of blocks) {
-		for (let from = start; from < start + count; from += partSize) {
-			const to = min(start + count, from + partSize);
-			parts.push({
-				from,
-				to,
-				pairs: lazy(() => pairs(from, to, composure, context)),
-			});
-		}
-	}
+	const parts = partsOf(
+		count,
+		partSize,
+		(from, to) => pairs(from, to, composure, context),
+		blocks,
+	);
 	return {
 		parts,
 		probes: lazy(() => probesOf(parts.flatMap((part) => part.pairs()))),

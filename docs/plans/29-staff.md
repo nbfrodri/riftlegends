@@ -206,6 +206,18 @@ Las tablas de pesos van como datos en `packages/core/staff`; los números finale
 - **Puestos:** quien deja un club pierde el suyo también en `staffPositions`, sea del usuario o de la IA, y los analistas corren su plaza. Volver al club no se lo devuelve. `staff.signed` no reparte puestos: eso solo lo hacen `staff.assigned` y `staff.promoted`, que van en su mismo bloque.
 - **Historial:** un head coach que se fue antes de la final no figura en el título.
 
+### Pantalla Staff de la carrera
+
+Hecho en [#1441](https://github.com/nbfrodri/riftlegends/issues/1441), con el aspecto de la vista Staff del equipo (#1935).
+
+- **Un selector por puesto:** tu staff de mayor a menor nivel en ese puesto, con su puesto actual y, si es otro, su rol conocido; al final, «Vacío».
+- **Se guarda al momento** con `staff.assign`, sin `swap`. Un aviso dice quién pasa a dónde, qué puesto queda vacío (el de analista, solo si no queda ninguno) y quién se queda sin puesto.
+- **Coaches de posición:** de dos en dos, no en la tira de cinco de la vista del equipo, para que a 1280×720 quepa el nombre junto al selector.
+- **Analistas:** solo se ve la siguiente plaza libre, porque no dejan huecos entre ellos. Quien ya es analista no sale en el selector de otro analista: las tres plazas son iguales.
+- **Bloqueado mientras la carrera avanza**, con el motivo. Sin club, lo dice.
+- **No dice qué mejora cada puesto** hasta que su sistema lea al staff ([qué se ve en el equipo](#qué-se-ve-en-el-equipo)).
+- El nivel en el puesto está en el selector; el tooltip del puesto dice qué atributos cuentan.
+
 ## 4. Qué sistema lee cada atributo
 
 Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quien ocupa el puesto. Con varios candidatos cuenta el mejor (S5). Con el puesto vacío, el valor base (S4). Esta tabla es la interfaz para los planes que aún no existen, como hizo el plan 18 con `analysis`. El head coach es el único puesto que mejora varios sistemas, cada uno con su línea en el desglose (decisión 1).
@@ -216,7 +228,7 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 | Comodín de la IA (pockets) | Head coach | Creatividad | Comodín actual | Este plan |
 | Adaptación entre games (`team.adaptation`, `match/mental.ts`) | Head coach | Ajustes entre games | 50 | Este plan |
 | Lectura del meta (`analysis` del plan 18) | Mejor analista o head coach | Lectura del meta, Análisis | 50 | #997 (`metaAnalysis`); su nombre en el desglose, [#1455](https://github.com/nbfrodri/riftlegends/issues/1455) |
-| Rango de la probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)) | Mejor analista | Análisis | Sin rango: una palabra | #1657 (`winChance`); en pantalla, [#1658](https://github.com/nbfrodri/riftlegends/issues/1658) |
+| Rango de la probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)) | Mejor analista | Análisis | Sin rango: una palabra | #1657 (`winChance`); en la previa y en Plan de partida, [#1658](https://github.com/nbfrodri/riftlegends/issues/1658) |
 | Sugerencias en el draft (#1089) | Assistant coach | Preparación, Lectura en vivo, Gestión de pools | — | Ampliación #1089 |
 | Plan de partida (#1048) | Head coach | Plan de partida, Pausas tácticas, Fases tardías, Macro | — | Plan de táctica |
 | Entrenamiento (plan 20) | Coach de posición | Entrenamiento, Especialidad de rol, Recuperación | — | Plan 20 |
@@ -312,7 +324,7 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 | 4 | [#1439](https://github.com/nbfrodri/riftlegends/issues/1439) `feat(core)`: assign staff positions, one per person, and AI promotion to head coach | `area:career` | P2–P5, P8 (lógica pura) |
 | 4b | [#1600](https://github.com/nbfrodri/riftlegends/issues/1600) `feat(core)`: staff.assign command and staff position facts | `area:career` | P1, P6, P7 |
 | 5 | [#1440](https://github.com/nbfrodri/riftlegends/issues/1440) `feat(desktop)`: staff table and card with radar | `area:ui` | U1–U5, U7, U8 (ficha y tabla) |
-| 6 | [#1441](https://github.com/nbfrodri/riftlegends/issues/1441) `feat(desktop)`: career Staff screen to assign positions | `area:ui` | U6, U7, U8 (pantalla y E2E) |
+| 6 | [#1441](https://github.com/nbfrodri/riftlegends/issues/1441) `feat(desktop)`: career Staff screen to assign positions (hecho, [cómo se ve](#pantalla-staff-de-la-carrera)) | `area:ui` | U6, U7, U8 (pantalla y E2E) |
 | 7 | [#1442](https://github.com/nbfrodri/riftlegends/issues/1442) `sim`: head coach draft quality and creativity drive the AI | `area:draft` | C5, S1–S3, S6–S7 |
 | 8 | [#1443](https://github.com/nbfrodri/riftlegends/issues/1443) `sim`: head coach adaptation between games | `area:match` | S1, S3–S6 (adaptación). La lectura del meta de los analistas sale a [#1455](https://github.com/nbfrodri/riftlegends/issues/1455), en la Fase 7 |
 | 9 | [#1444](https://github.com/nbfrodri/riftlegends/issues/1444) `feat(core)`: staff age curves and known role update at season close | `area:core` | E1–E6, P9 |

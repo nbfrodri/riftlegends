@@ -2232,6 +2232,12 @@ En el informe cambian de lado cuatro medidas que ya estaban en su borde:
 
 **K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Queda como fallo esperado hasta [#1916](https://github.com/nbfrodri/riftlegends/issues/1916) (usuario, 22-12); su máximo (5 pp) se sigue exigiendo.
 
+*Desde E26 (#1927), las victorias se leen en 4.000 pares*, el mínimo y el máximo. Con 600, el test pasaba por suerte y no distinguía 0,7 de 1. El oro y la primera disputa siguen en los 600 primeros. Los límites no cambian.
+
+| Pares (E26) | 600 | 4.000 | 12.000 |
+| --- | ---: | ---: | ---: |
+| Victorias de más (pp, mínimo 1) | +1,83 | +0,48 | +0,77 |
+
 ### Oro de los objetivos, barón y reloj de las fases (#893, #1254, #1905)
 
 E24, 22-12-2026, `SIM_VERSION` **72**.
