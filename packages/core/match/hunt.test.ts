@@ -148,15 +148,18 @@ describe("V17 · who is hunted", () => {
 			number
 		>;
 
-	it("a side with more vision and anticipation is hunted less", () => {
-		const base = hunted(late(), "blue");
-		expect(
-			hunted(withSide(late(), "blue", { vision: all(90) }), "blue"),
-		).toBeLessThan(base);
-		expect(
-			hunted(withSide(late(), "blue", { anticipation: all(90) }), "blue"),
-		).toBeLessThan(base);
+	const base = lazy(() => hunted(late(), "blue"));
+	it("plays the hunts of a level side", () => {
+		expect(base()).toBeGreaterThan(0);
 	});
+
+	it.each(["vision", "anticipation"] as const)(
+		"a side with more %s is hunted less",
+		(attribute) => {
+			const better = withSide(late(), "blue", { [attribute]: all(90) });
+			expect(hunted(better, "blue")).toBeLessThan(base());
+		},
+	);
 
 	it("an aggressive side hunts more, and makes hunts more likely", () => {
 		const base = hunted(late(), "red");
@@ -365,9 +368,11 @@ describe("the chase of the players left (#1926)", () => {
 				expect(e.causes.some((c) => c.key === "melee")).toBe(
 					e.kills.some((k) => k.victim === support),
 				);
-			expect(more.some((e) => e.kills.some((k) => k.victim === support))).toBe(
-				true,
+			const died = more.filter((e) =>
+				e.kills.some((k) => k.victim === support),
 			);
+			expect(died.length).toBeGreaterThan(0);
+			expect(died.length).toBeLessThan(more.length);
 		});
 	});
 });

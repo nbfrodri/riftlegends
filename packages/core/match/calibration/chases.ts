@@ -1,7 +1,7 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { FIGHT_GAP } from "../conversion-window";
-import { gameSecond, killSecond } from "../player-state";
+import { killSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 
 // The deaths of a game as the pro digest counts them (`timeline-chases.ts`):

@@ -3,6 +3,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { attribute } from "../attribution/attribute";
+import { meleeSupport } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
 import { withKills } from "../events";
@@ -44,6 +45,11 @@ export interface Chase {
 interface Catch {
 	readonly first: Role;
 	readonly kills: ContestEvent["kills"];
+}
+
+/** What a hunt gets and the marks that say why. */
+interface Caught extends Catch {
+	readonly marks: readonly MatchCause[];
 }
 
 /** The mark of a hunt won by the side that was chasing: it says why there was one. */
@@ -102,7 +108,7 @@ function chaseCasualties(
 	chase: Chase,
 	second: number,
 	up: Readonly<Record<Side, readonly Role[]>>,
-): Catch | undefined {
+): Caught | undefined {
 	const { side } = chase;
 	const rival = other(side);
 	const count = chaseKills(state, chase, up[rival].length);
@@ -131,7 +137,11 @@ function chaseCasualties(
 		counted = withKills(counted, [done.killer]);
 		return { ...done, fightSecond: times[index] as number };
 	});
-	return { first: victims[0] as Role, kills };
+	return {
+		first: victims[0] as Role,
+		kills,
+		marks: [CHASED, WENT_ON, ...meleeSupport(state, rival, victims)],
+	};
 }
 
 /**
@@ -145,10 +155,8 @@ export function caught(
 	second: number,
 	up: Readonly<Record<Side, readonly Role[]>>,
 	one: Catch,
-): Catch & { readonly marks: readonly MatchCause[] } {
+): Caught {
 	if (chase?.side !== winner) return { ...one, marks: [] };
 	const more = chaseCasualties(state, chase, second, up);
-	return more
-		? { ...more, marks: [CHASED, WENT_ON] }
-		: { ...one, marks: [CHASED] };
+	return more ?? { ...one, marks: [CHASED] };
 }
