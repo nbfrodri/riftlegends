@@ -37,7 +37,7 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 | W2 | **Determinista:** mismas entradas, misma estimación en Linux y Windows; las semillas salen de un flujo del ámbito `odds` por (serie, game, momento), una tirada por muestra | Reabrir la carrera antes de la serie |
 | W3 | **Coherente:** a igual resto, subir el nivel de un equipo nunca baja su estimación de forma clara (fast-check con tolerancia del error de muestreo) | Equipos idénticos: cerca del 50 % |
 | W4 | Antes de la serie, los drafts de cada muestra los hace la IA de los dos equipos con sus personalidades; tras el draft, el draft real fijo | Serie Bo1, Bo3 y Bo5 |
-| W5 | El número de muestras hace que el error de muestreo (un error estándar, en el peor caso) sea menor que la mitad del rango más estrecho | Analista perfecto |
+| W5 | El número de muestras hace que el error de muestreo (un error estándar, en el peor caso) sea menor que un paso del rango (5 puntos) | Analista perfecto |
 | W6 | Coste: se cuentan las partidas simuladas por estimación, con tope fijo; el tiempo lo mide el bench semanal, no los tests | Bo5 antes de la serie |
 
 ### Rango del analista
@@ -47,7 +47,7 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 | R1 | **El rango contiene la estimación** y se redondea a 5 puntos | Estimación de 2 % o 98 % |
 | R2 | **Mejor analista, rango igual o más estrecho** (fast-check sobre Análisis) | Análisis 0 y 100 |
 | R3 | La estimación no está en el centro del rango: el desplazamiento sale del ámbito `odds` y es estable | Rango en el borde |
-| R4 | Sin analista: «Favorito» por encima del 60 %, «No favorito» por debajo del 40 % e «Igualado» entre medias | Exactamente 60 % |
+| R4 | Sin analista en su puesto: «Favorito» por encima del 60 %, «No favorito» por debajo del 40 % e «Igualado» entre medias | Exactamente 60 % |
 | R5 | Las vistas nunca devuelven la estimación exacta, solo el rango o la palabra | Todos los DTO de la previa y del plan |
 | R6 | Sale en carrera, Torneo y draft rápido con el analista del equipo; fuera de la carrera, el del contenido | Equipo del contenido ficticio sin analista: palabras |
 
@@ -65,10 +65,13 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 - **Semillas:** el flujo parte de la raíz 0, no de la semilla de la carrera. El número de muestra no va como última palabra de `deriveSeed`, porque ligaría cada muestra con la siguiente ([#1927](https://github.com/nbfrodri/riftlegends/issues/1927)); un test lo comprueba.
 - **Antes de la serie:** `N` series simuladas con drafts de la IA para los dos equipos; la parte de victorias es la estimación.
 - **Tras el draft:** `N` games con el draft real y, si el usuario ya la eligió, su estrategia; se compara con la estimación del game sin draft (en el game 1, las mismas muestras de antes, solo ese game; en los siguientes, `N` games con drafts nuevos y el marcador y los campeones usados de la serie).
-- **Rango:** ancho según el Análisis del mejor analista (plan 29); por ejemplo 30 puntos con 0 y 10 con 100. Valores a calibrar.
+- **Rango (#1657):** `winChance` (`packages/core/odds/win-chance.ts`) da el rango o la palabra (`WinChance` en los contratos). Lee el Análisis del mejor ocupante de un puesto de analista (`bestAnalyst`); el head coach no lo sustituye.
+  - **Ancho, provisional:** 35 puntos con Análisis 0, 25 con 50 y 15 con 100, en pasos de 5. El ejemplo inicial (de 30 a 10) se ensancha por el error de muestreo: en una serie igualada (del 45 al 55 %), un rango de 10 puntos contiene la probabilidad real el 64 % de las veces; uno de 15, el 76 %, y uno de 35, el 90 %.
+  - **Desplazamiento:** la estimación puede caer en cualquier paso del rango, según la serie y el game. Es el mismo antes y después del draft, así que el rango solo se mueve si cambia la estimación. En el borde se desplaza hacia dentro sin perder ancho.
+  - **Provisional (P4):** a mitad de cálculo, `provisional` es verdadero y el rango suma a cada lado un error estándar de lo que aún puede moverse: 15 puntos con 12 muestras, 10 con 30, 5 desde 55 y 0 al acabar. El ancho nunca crece, pero el centro sí puede moverse. La pantalla (#1658) solo enseña unos pocos pasos (30, 60, 90 y 120 muestras): todos comparten el desplazamiento, y verlos de una en una dejaría deducir la estimación.
 - **No se guarda:** no es un hecho; se recalcula igual al reabrir (W2). Se cachea en memoria por serie y momento.
 - **`SIM_VERSION`:** no cambia; la estimación usa la partida tal cual y no toca la real (W1).
-- **Coste:** `N` = 120 muestras. Un error estándar es de 4,6 puntos en el peor caso (serie al 50 %), menos de la mitad del rango más estrecho (W5); con 100 llegaría justo a 5. No es el error máximo: al 95 % son unos 9 puntos, y cerca del 27 % de las series igualadas se desvían más de 5. #1657 lo tiene en cuenta al fijar los anchos. El tope es de 600 games por estimación (120 Bo5 a cinco games). El error estándar de la diferencia entre antes y después del draft es mayor, hasta 6,5 puntos: un cambio pequeño puede ser solo ruido.
+- **Coste:** `N` = 120 muestras. Un error estándar es de 4,6 puntos en el peor caso (serie al 50 %), menos que un paso del rango, de 5 puntos (W5); con 100 llegaría justo a 5. No es el error máximo: al 95 % son unos 9 puntos, y cerca del 27 % de las series igualadas se desvían más de 5. #1657 lo tiene en cuenta al fijar los anchos. El tope es de 600 games por estimación (120 Bo5 a cinco games). El error estándar de la diferencia entre antes y después del draft es mayor, hasta 6,5 puntos: un cambio pequeño puede ser solo ruido.
 
   CPU medida con dos equipos reales de la LCK en un i7-1185G7 con otras tareas en marcha (22-12-2026, cuatro pasadas de `odds.bench`):
 
