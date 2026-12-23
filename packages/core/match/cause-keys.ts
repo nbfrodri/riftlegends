@@ -7,6 +7,7 @@ export const MATCH_CAUSE_KEYS = [
 	"anticipation",
 	"baron",
 	"baronSiege",
+	"openLanes",
 	"barrier",
 	"cc",
 	"chase",

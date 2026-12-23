@@ -1,7 +1,4 @@
 import type { Side } from "@rift-legends/contracts";
-import towers from "../../content/real/pro-towers.json";
-import { SCALE } from "../../math";
-import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { withMarks } from "../attribution/champion-weights";
@@ -37,7 +34,7 @@ import {
 	SHORT,
 	siegeMarks,
 } from "./reach";
-import { BASE_TIER } from "./siege-chances";
+import { BASE_TIER, CHAIN, CHAIN_WITHOUT_REACH } from "./siege-chances";
 
 /** First minute of pushes: the 16th, from 15:00, once the plates are gone (plan 38). */
 const PUSH_FROM = 16;
@@ -58,13 +55,6 @@ const NEXUS_RAMP_FROM = 30;
  * the simulation took 0.55 with it at 4000 (#1254).
  */
 const BUFF_TAKE = { herald: 2500, baron: 9000, elder: 5000 } as const;
-const [FOLLOWED = 0, ALONE = 1] = towers.baseTurretChain.alone;
-/**
- * Chance, per 10,000, that a push that takes a base turret goes on to its
- * inhibitor: with no fight won in the 60 s before, an inhibitor of the pros
- * followed 59 % of their base turrets within 15 s, of any lane (#1848).
- */
-const CHAIN = idiv(FOLLOWED * SCALE, ALONE);
 /** Extra chance per grub stack, and for the voidmites of the third. */
 const GRUB_TAKE = 100;
 const VOIDMITES_TAKE = 150;
@@ -233,6 +223,23 @@ export function pushChance(
 }
 
 /**
+ * What a push of reach `how` takes one after the other, with the chance of
+ * each: `next`, and past a base turret its inhibitor, at the same second
+ * (#1474), as often as the pros with that reach or without it (#1848, #1951).
+ */
+function pushSteps(
+	next: Target,
+	chance: number,
+	{ pressing }: Reach,
+): readonly (readonly [Target, number])[] {
+	if (next.kind !== "tower" || next.tier !== BASE_TIER) return [[next, chance]];
+	return [
+		[next, chance],
+		[{ kind: "inhibitor" }, pressing ? CHAIN : CHAIN_WITHOUT_REACH],
+	];
+}
+
+/**
  * Each minute, each lane is pushed by whoever wins it; a push may take the
  * next structure in order: three towers, the inhibitor, two nexus towers and
  * the nexus, which can only fall while one of its inhibitors and both nexus
@@ -288,20 +295,14 @@ const push: Contest = {
 				events.push(events.length === 0 ? taken.event : rest);
 				return true;
 			};
-			const next = target(
-				lost[loser],
-				lane,
-				fall,
-				pushReach(state, winner, lost[loser], lane, fall),
-			);
+			const how = pushReach(state, winner, lost[loser], lane, fall);
+			const next = target(lost[loser], lane, fall, how);
 			if (!next) continue;
 			const chance = pushChance(state, winner, next, fall, lost[loser]);
-			if (!take(next, chance)) continue;
-			took++;
-			// A push that takes the base turret goes on to its inhibitor, at the
-			// same second (#1474), as often as the pros (#1848).
-			if (next.kind === "tower" && next.tier === BASE_TIER)
-				take({ kind: "inhibitor" }, CHAIN);
+			const failed = pushSteps(next, chance, how).findIndex(
+				([step, odds]) => !take(step, odds),
+			);
+			if (failed !== 0) took++;
 		}
 		return events;
 	},

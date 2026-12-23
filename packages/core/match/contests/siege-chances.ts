@@ -5,7 +5,6 @@ import { max, min } from "../../math";
 import { idiv } from "../../math/int";
 import { gameSecond } from "../player-state";
 import { LANES } from "../state";
-import { TAKE, towerChance } from "../turrets";
 
 // How often a side goes for each structure of a siege in a minute, from the
 // pros' timelines. `reach` draws them.
@@ -117,22 +116,30 @@ export const NEXT_CHANCE = idiv(
 	plays.openBase.seconds * NEXT_TAKEN,
 );
 
-/** The pros' base turrets taken without the reach of a push, with any lanes open. */
-const WITHOUT_REACH = siege.baseWithoutReach.turrets.reduce(
-	(sum, [turrets = 0, seconds = 0]) => ({
-		turrets: sum.turrets + turrets,
-		seconds: sum.seconds + seconds,
-	}),
-	{ turrets: 0, seconds: 0 },
-);
+/** Base turrets taken by lane exposed for each minute a side goes for them without reach, per 10,000, with one, two and three lanes open (`drawFor`). */
+const BASE_GOT = [1209, 1443, 1574] as const;
 
 /**
  * Chance, per 10,000, that a side without the reach of a push goes for the
- * base turrets this minute (#1848): the pros' ones taken so per minute a lane
- * stood exposed, 1.8 %, over the chance that an even push takes one: the side
- * wins half of the pushes, and those take it by its health.
+ * base turrets this minute with `open` of the rival's lanes opened (#1848,
+ * #1951): the pros' ones taken so per minute a lane stood exposed, 0.9 % with
+ * one lane open, 1.9 % with two and 2.9 % with three.
  */
-export const BASE_CHANCE = idiv(
-	WITHOUT_REACH.turrets * 60 * 2 * SCALE * SCALE,
-	WITHOUT_REACH.seconds * towerChance(TAKE, BASE_TIER, 0),
-);
+export function baseTurretChance(open: number): number {
+	if (open <= 0) return 0;
+	const index = min(open, LANES.length) - 1;
+	return minuteDrawFor(
+		siege.baseWithoutReach.turrets[index] ?? [],
+		BASE_GOT[index],
+	);
+}
+
+/**
+ * Chance, per 10,000, that a push that takes a base turret goes on to its
+ * inhibitor: with no fight won in the 60 s before, an inhibitor of the pros
+ * followed 59 % of their base turrets within 15 s, of any lane (#1848).
+ */
+export const CHAIN = drawFor(towers.baseTurretChain.alone);
+
+/** As `CHAIN`, for a side without the reach of a push: 43 % (#1951). */
+export const CHAIN_WITHOUT_REACH = drawFor(siege.baseWithoutReach.followed);

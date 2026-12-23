@@ -16,9 +16,9 @@ import {
 } from "../state";
 import { roll } from "./contest";
 import {
-	BASE_CHANCE,
 	BASE_TIER,
 	baronSiegeChance,
+	baseTurretChance,
 	firstInhibitorChance,
 	innerTowerChance,
 	NEXT_CHANCE,
@@ -84,7 +84,7 @@ const BARON_RESET = 30;
  * come; without it, a side goes for one often enough to take them as the
  * pros do in a minute of open base without reach (`NEXT_CHANCE`, #1474). Without that
  * reach, before the first one, a side still takes a base turret alone as
- * often as the pros do (`BASE_CHANCE`, #1848).
+ * often as the pros do with as many lanes open (`baseTurretChance`, #1848).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
@@ -156,7 +156,12 @@ function reachPast(
 			pressing ||
 			(!opened &&
 				!first &&
-				goes(state, side, CONTEST_IDS.baseTurret, BASE_CHANCE)),
+				goes(
+					state,
+					side,
+					CONTEST_IDS.baseTurret,
+					baseTurretChance(openLanes(state, side, at)),
+				)),
 	};
 }
 
@@ -194,8 +199,9 @@ function goesForInhibitor(state: MatchState, side: Side, at: number) {
 	return goes(state, side, CONTEST_IDS.firstInhibitor, chance);
 }
 
-/** The mark of a siege with the baron against defenders who are up. */
+/** The marks of a siege against defenders who are up: with the baron, or with only the lanes open. */
 const BARON_SIEGE: MatchCause = { key: "baronSiege", points: 0 };
+const OPEN_LANES: MatchCause = { key: "openLanes", points: 0 };
 
 /**
  * Why `side` takes its first structures of the base at second `at` from a
@@ -211,7 +217,7 @@ export function siegeMarks(
 	const inBase = next.kind === "inhibitor" || next.tier === BASE_TIER;
 	if (!inBase || inhibitorDown(state[other(side)], at)) return [];
 	if (hasNumbers(state, side, at)) return [];
-	return baronPressure(state, side, at) ? [BARON_SIEGE] : [];
+	return [baronPressure(state, side, at) ? BARON_SIEGE : OPEN_LANES];
 }
 
 /**
