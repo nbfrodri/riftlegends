@@ -52,6 +52,11 @@ const MOBILITY = Object.fromEntries(
 	]),
 ) as Record<MobilityPlay, Partial<Record<Role, readonly [number, number]>>>;
 
+/** How much the gank rate goes up, per 10,000, so that `gankGoesOn` never passes 10,000. */
+export const GANK_BOOST = Object.values(MOBILITY.gank)
+	.flatMap((weights) => weights ?? [])
+	.reduce((most, weight) => (weight > most ? weight : most), ONE);
+
 const TOWER_WEIGHTS = Object.values(MOBILITY.tower).flatMap((w) => w ?? []);
 /** The largest and the smallest tower weight of any laner, per 10,000. */
 export const TOWER_MOST = TOWER_WEIGHTS.reduce((a, w) => (w > a ? w : a), ONE);
@@ -72,6 +77,23 @@ export function mobilityWeight(
 	const weights = MOBILITY[play][role];
 	if (!weights) return ONE;
 	return weights[mobile >= MOBILE_FROM ? 1 : 0];
+}
+
+/**
+ * Chance, per 10,000, that a gank drawn on `victim` of `side` goes on: his
+ * gank weight over `GANK_BOOST`, so that his champion alone moves how often he
+ * dies in one, at the pros' ratio (#1577). With nobody to kill, the plain rate.
+ */
+export function gankGoesOn(
+	state: MatchState,
+	side: Side,
+	victim: Role | undefined,
+): number {
+	const weight =
+		victim === undefined
+			? ONE
+			: mobilityWeight("gank", victim, state.context[side].mobility[victim]);
+	return idiv(weight * ONE, GANK_BOOST);
 }
 
 /**
@@ -115,24 +137,6 @@ export function towerWeight(
 			idiv(product * mobilityWeight("tower", role, own[role]), ONE),
 		ONE,
 	);
-}
-
-/**
- * Weight, per 10,000, of a lane to hold a `play`'s death: the mean weight of
- * `laners` (side and role) by their champions' mobility; 0 without any.
- */
-export function laneMobility(
-	state: MatchState,
-	play: MobilityPlay,
-	laners: readonly (readonly [Side, Role])[],
-): number {
-	if (laners.length === 0) return 0;
-	const total = laners.reduce(
-		(sum, [side, role]) =>
-			sum + mobilityWeight(play, role, state.context[side].mobility[role]),
-		0,
-	);
-	return idiv(total, laners.length);
 }
 
 /**

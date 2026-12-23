@@ -6,7 +6,7 @@ import { CONTEST_IDS } from "../../rng/scopes";
 import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
-import { meleeWeight, mobilityWeight } from "./champion-weights";
+import { meleeWeight } from "./champion-weights";
 import { fightVictims, gankVictim } from "./victim";
 
 const state = lazy(() => ({ ...createMatch(matchSetup()), minute: 20 }));
@@ -116,7 +116,7 @@ describe("#1567 · gank victims", () => {
 		alive: readonly Role[] = ROLES,
 	) =>
 		Array.from({ length: 5 * DRAWS }, (_, kill) =>
-			gankVictim(state(), "blue", lane, slot(kill), alive),
+			gankVictim(state(), lane, slot(kill), alive),
 		);
 
 	it("property: the victim is up and of the ganked lane", () => {
@@ -127,7 +127,7 @@ describe("#1567 · gank victims", () => {
 				fc.constantFrom("top", "mid", "bot" as const),
 				fc.subarray([...ROLES]),
 				(kill, lane, alive) => {
-					const victim = gankVictim(state(), "blue", lane, slot(kill), alive);
+					const victim = gankVictim(state(), lane, slot(kill), alive);
 					const can = lanes[lane].filter((r) => alive.includes(r as Role));
 					if (can.length === 0) expect(victim).toBeUndefined();
 					else expect(can).toContain(victim);
@@ -137,18 +137,15 @@ describe("#1567 · gank victims", () => {
 		);
 	});
 
-	it("weights living bot laners by first pro gank deaths and mobility", () => {
-		const { mobility } = state().context.blue;
-		const adc = 668 * mobilityWeight("gank", "bot", mobility.bot);
-		const support = 404 * mobilityWeight("gank", "support", mobility.support);
+	it("weights living bot laners by first pro gank deaths alone (#1577)", () => {
+		const adc = 668;
+		const support = 404;
 		const got = shares(victims("bot") as Role[]);
 		expect(got.bot).toBeCloseTo((100 * adc) / (adc + support), 0);
 		expect(got.support).toBeCloseTo((100 * support) / (adc + support), 0);
 	});
 	it("skips the kill when only the jungler is up", () => {
 		for (const lane of ["top", "mid", "bot"] as const)
-			expect(
-				gankVictim(state(), "blue", lane, slot(0), ["jungle"]),
-			).toBeUndefined();
+			expect(gankVictim(state(), lane, slot(0), ["jungle"])).toBeUndefined();
 	});
 });

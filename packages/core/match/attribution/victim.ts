@@ -7,7 +7,7 @@ import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import type { Lane, MatchState } from "../state";
 import type { KillSlot } from "./attribute";
-import { meleeWeighted, mobilityWeight } from "./champion-weights";
+import { meleeWeighted } from "./champion-weights";
 import { FIGHT_DEATHS } from "./fight-draw";
 
 /**
@@ -73,10 +73,13 @@ export function laneVictim(
 	];
 }
 
-/** First living laner taken by a gank, by pro openings and mobility in bot. */
+/**
+ * The living laner a gank in `lane` takes first; in bot, by the pros' first
+ * victims. His mobility counts later, in whether the gank goes on
+ * (`gankGoesOn`).
+ */
 export function gankVictim(
 	state: MatchState,
-	side: Side,
 	lane: Lane,
 	slot: KillSlot,
 	alive: readonly Role[],
@@ -86,15 +89,10 @@ export function gankVictim(
 		alive.includes(role),
 	);
 	if (roles.length < 2) return roles[0];
-	const { mobility } = state.context[side];
 	return roles[
 		weighted(
 			victimRng(state, slot),
-			roles.map(
-				(role) =>
-					ganks.gankTrades.firstBot[role] *
-					mobilityWeight("gank", role, mobility[role]),
-			),
+			roles.map((role) => ganks.gankTrades.firstBot[role]),
 		)
 	];
 }

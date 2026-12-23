@@ -4,7 +4,11 @@ import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
-import { lowMobility, withMarks } from "../attribution/champion-weights";
+import {
+	gankGoesOn,
+	lowMobility,
+	withMarks,
+} from "../attribution/champion-weights";
 import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { planCauses } from "../initiative";
@@ -170,8 +174,11 @@ const gank = (calendar: Calendar): Contest => ({
 		// A kill needs the winner's jungler and a living enemy laner (#1567).
 		const loser = other(winner);
 		const victim = mine.includes("jungle")
-			? gankVictim(state, loser, lane, slot, aliveRoles(state, loser, at))
+			? gankVictim(state, lane, slot, aliveRoles(state, loser, at))
 			: undefined;
+		// The calendar's rate is raised for this last roll (`GANK_BOOST`, #1577).
+		if (scheduled !== "draw" && !roll(rng, gankGoesOn(state, loser, victim)))
+			return [];
 		const kills =
 			victim === undefined
 				? []
