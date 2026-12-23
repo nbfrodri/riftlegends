@@ -29,6 +29,8 @@ interface Script {
 	readonly draws?: Readonly<Record<string, At>>;
 	/** Batches whose facts close the same block with a board verdict. */
 	readonly verdicts?: readonly At[];
+	/** Batches in which a player of the user's asks for something. */
+	readonly requests?: readonly At[];
 	/** The day of the user's series: its last batch leaves it waiting. */
 	readonly mine?: number;
 	/** Without a club: an offer of this batch is answered before the next. */
@@ -57,6 +59,7 @@ const verdict = (position: number) => ({
 function scriptedCore({
 	draws = {},
 	verdicts = [],
+	requests = [],
 	mine,
 	offer,
 	ends,
@@ -145,6 +148,8 @@ function scriptedCore({
 			)
 				? [verdict(position)]
 				: [];
+			if (requests.some((at) => at.day === day && at.batch === batch))
+				facts.push({ type: "player.requested", position, player: "top" });
 			if (batch === BATCHES && mine === day) {
 				held = true;
 				facts.push({
@@ -208,6 +213,21 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		expect(played()).toEqual([0, 0, 1, 1, 2, 2]);
 		expect(hook.result.current.run).toBeNull();
 		expect(hook.result.current.busy).toBe(false);
+	});
+
+	test("what a player asks for stops it once its day is closed (plan 17, R1 to R3)", async () => {
+		const { api, played } = scriptedCore({ requests: [{ day: 1, batch: 1 }] });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["requests"]);
+		expect(played()).toEqual([0, 0, 1, 1]);
+		// It has been told: the next one goes on.
+		expect(await next(hook)).toEqual(["end"]);
+	});
+
+	test("a request on the day of the user's series comes with it", async () => {
+		const { api } = scriptedCore({ requests: [{ day: 1, batch: 2 }], mine: 1 });
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["requests", "series"]);
 	});
 
 	test("without a club, an offer to answer stops it, also halfway through a day (W2)", async () => {

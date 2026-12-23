@@ -1,4 +1,5 @@
 import {
+	careerViews,
 	marketFacts,
 	type PlayerPersonality,
 	type PlayerRequest,
@@ -110,6 +111,24 @@ describe("asking to renew (R1)", () => {
 			until: 27,
 			status: "open",
 		});
+	});
+
+	it("shows on the home until it is answered", () => {
+		const { game } = lastYear();
+		const shown = () => {
+			const view = careerViews.overview.parse(
+				game.query("career.overview", {}),
+			);
+			return view.requests ?? [];
+		};
+		expect(shown()).toContainEqual({
+			player: TOP,
+			handle: "Emberjaw",
+			kind: "renew",
+			until: 27,
+		});
+		answer(game, TOP, "reject");
+		expect(shown().map(({ player }) => player)).not.toContain(TOP);
 	});
 
 	it("not with another season left, nor in the career's first preseason", () => {
