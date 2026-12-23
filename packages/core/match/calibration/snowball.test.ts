@@ -4,16 +4,24 @@ import { snowball } from "./snowball";
 
 // K74: what a gold lead of minute 20 becomes, on games built by hand.
 
-type Read = Pick<Game, "goldAt20" | "goldAt25" | "winner">;
 const game = (
 	at20: readonly [number, number],
-	at25: readonly [number, number] | null,
-	winner: "blue" | "red",
-): Read => ({
-	goldAt20: { blue: at20[0], red: at20[1] },
-	goldAt25: at25 && { blue: at25[0], red: at25[1] },
-	winner,
-});
+	at25: readonly [number, number],
+	winner: Game["winner"],
+	minutes = 31,
+) => {
+	const mark = (minute: number, [blue, red]: readonly [number, number]) => ({
+		minute,
+		blue,
+		red,
+	});
+	return {
+		goldAt20: { blue: at20[0], red: at20[1] },
+		pace: { gold: [mark(20, at20), mark(25, at25)] },
+		minutes,
+		winner,
+	};
+};
 
 describe("snowball", () => {
 	it("reads the leads from 3,000 to under 5,000, of either side", () => {
@@ -30,7 +38,7 @@ describe("snowball", () => {
 
 	it("leaves the games over by minute 25 out of the gold added, not of the wins", () => {
 		const games = [
-			game([33_000, 30_000], null, "blue"),
+			game([33_000, 30_000], [60_000, 30_000], "blue", 25),
 			game([33_000, 30_000], [43_000, 38_000], "red"),
 		];
 		expect(snowball(games)).toEqual({ leads: 2, win: 0.5, added: 2000 });

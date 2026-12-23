@@ -185,7 +185,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const setup = scenario(edge, seed, pool);
 		const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
 		const at20 = snapshots.find((s) => s.minute === 20);
-		const at25 = snapshots.find((s) => s.minute === 25);
 		const seconds = matchDuration(events.at(-1));
 		const ended = snapshots.at(-1)?.players ?? [];
 		const stats = playerStats(
@@ -293,11 +292,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			dragons: state.blue.drakes.length + state.red.drakes.length,
 			/** Total gold, as the pros' frame at 20:00; 0 if it ended before. */
 			goldAt20: { blue: at20?.blue.gold ?? 0, red: at20?.red.gold ?? 0 },
-			/** The same at 25:00; none if it was over by then (K74). */
-			goldAt25:
-				at25 && state.minute > 25
-					? { blue: at25.blue.gold, red: at25.red.gold }
-					: null,
 			finalGold: { blue: state.blue.gold, red: state.red.gold },
 		};
 	});

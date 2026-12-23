@@ -13,7 +13,9 @@ const LEAD = [3000, 5000] as const;
  * ones still going on.
  */
 export function snowball(
-	games: readonly Pick<Game, "goldAt20" | "goldAt25" | "winner">[],
+	games: readonly (Pick<Game, "goldAt20" | "minutes" | "winner"> & {
+		readonly pace: Pick<Game["pace"], "gold">;
+	})[],
 ) {
 	const leads = games.flatMap(({ goldAt20: { blue, red }, ...game }) => {
 		const lead = gap(blue, red);
@@ -21,9 +23,12 @@ export function snowball(
 			? [{ ...game, lead, sign: blue > red ? 1 : -1 }]
 			: [];
 	});
-	const added = leads.flatMap(({ goldAt25, lead, sign }) =>
-		goldAt25 ? [(goldAt25.blue - goldAt25.red) * sign - lead] : [],
-	);
+	const added = leads.flatMap(({ pace, minutes, lead, sign }) => {
+		const later = pace.gold.find(({ minute }) => minute === 25);
+		return later && minutes > 25
+			? [(later.blue - later.red) * sign - lead]
+			: [];
+	});
 	return {
 		leads: leads.length,
 		win: rate(leads, ({ winner, sign }) => (winner === "blue") === sign > 0),
