@@ -1,5 +1,11 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
-import { attributeProfiles, playerLevel, type Role } from "./attributes.ts";
+import {
+	attributeProfiles,
+	type leagueProfiles,
+	playerLevel,
+	type Role,
+	withLeaguePoints,
+} from "./attributes.ts";
 import { compare } from "./queries.ts";
 import { leagues, secondDivisions } from "./scope.ts";
 
@@ -69,6 +75,24 @@ export function levelIn(snapshot: RealSnapshot, points?: number) {
 	const profileOf = attributeProfiles(snapshot, [], points);
 	return (player: string, role: Role) =>
 		playerLevel(profileOf(player, role).attributes, role);
+}
+
+/**
+ * The levels of these players of a league with any league points, career
+ * left out: only the points are applied on each call.
+ */
+export function levelsByPoints(
+	profileOf: ReturnType<typeof leagueProfiles>,
+	players: readonly { player: string; role: Role }[],
+) {
+	const rated = players.map(({ player, role }) => ({
+		role,
+		values: profileOf(player, role),
+	}));
+	return (points: number) =>
+		rated.map(({ role, values }) =>
+			playerLevel(withLeaguePoints(values, points).attributes, role),
+		);
 }
 
 /** Both levels of each bridge player, by region, with these league points. */
