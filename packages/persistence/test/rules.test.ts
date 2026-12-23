@@ -539,6 +539,8 @@ describe("the content copy with the lane kills of #540", () => {
 
 describe("the content copy with the gold weights of #1926", () => {
 	const GOLD = {
+		// The lead carries the side further now, so the side itself brings less.
+		blueSide: 40_000,
 		goldLeadPoints: {
 			lane: 10_000_000,
 			jungle: 10_000_000,
@@ -649,8 +651,13 @@ describe.each([
 	});
 
 	it("opens with the gold weights of this build (#1926)", () => {
-		const { goldLeadPoints, goldMaxPoints } = packagedMatchContent.rules;
-		expect(open().rules).toMatchObject({ goldLeadPoints, goldMaxPoints });
+		const { goldLeadPoints, goldMaxPoints, blueSide } =
+			packagedMatchContent.rules;
+		expect(open().rules).toMatchObject({
+			goldLeadPoints,
+			goldMaxPoints,
+			blueSide,
+		});
 	});
 
 	it("keeps the facts it saved, the series it had started included (P3)", () => {
