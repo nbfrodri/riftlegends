@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import type { RunningSeason } from "../competition/handlers";
 import { client, factsOf } from "../competition/season.fixtures";
 import { packagedMatchContent } from "../content";
+import { min } from "../math/int";
 import { internationalsOf, lastWindow, marketDays } from "./market-calendar";
 
 // Plan 17, W1 to W4 (#1617): the days a career's clubs can trade, from the
@@ -73,13 +74,15 @@ const competitions = [
 				play: { type: "roundRobin", size: 8, rounds: 1, bestOf: 1 },
 			},
 		],
-		slots: ["groups", "worlds"].map((to) => ({
-			to,
-			rule: "standing",
-			stage: "split",
-			count: 8,
-			cascade: "next",
-		})),
+		slots: [["groups", 8] as const, ["worlds", 7] as const].map(
+			([to, count]) => ({
+				to,
+				rule: "standing",
+				stage: "split",
+				count,
+				cascade: "next",
+			}),
+		),
 	},
 	{
 		...base,
@@ -112,7 +115,7 @@ const competitions = [
 				entrants: {
 					kind: "qualified",
 					competition: "worlds",
-					places: places(7, 8),
+					places: places(6, 7),
 				},
 				play: { type: "singleElim", size: 2, bestOf: [1] },
 			},
@@ -121,7 +124,7 @@ const competitions = [
 				window: window(9, 2),
 				entrants: [
 					{ kind: "qualified", competition: "worlds", places: places(1, 5) },
-					{ kind: "qualified", competition: "worlds", places: places(6, 6) },
+					winnerOf("playin", "U1-1"),
 				],
 				play: {
 					type: "swiss",
@@ -194,8 +197,8 @@ it("W3: keeps a team in an international exactly while it has series left there"
 				left,
 			]);
 			seen.add(`${entry.competition} ${left}`);
-			if (own.every((later) => later > day) === false)
-				expect(entry.firstSeriesDay).toBe(Math.min(...own));
+			if (own.some((played) => played <= day))
+				expect(entry.firstSeriesDay).toBe(own.reduce(min));
 		}
 	expect([...seen].sort()).toEqual([
 		"groups false",
