@@ -4,11 +4,14 @@ import {
 	savedMarket,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { careerCore } from "./career.fixtures";
 import {
 	careerOf,
 	change,
+	limitsOf,
 	type MarketGame,
 	marketCareer,
+	marketOf,
 } from "./market.fixtures";
 import { readMarket } from "./market-deals";
 
@@ -19,15 +22,20 @@ const view = (game: MarketGame): CareerFinances =>
 	careerFinances.parse(game.query("career.finances", {}));
 
 /** An offer nobody has answered yet, which holds its money (D3). */
-const waiting = (terms: { fee: number; salary: number }) =>
+const waiting = (
+	terms: { fee: number; salary: number },
+	deal: { from: string; to: string; player: string } = {
+		from: "forge",
+		to: "shoal",
+		player: "shoal-sub",
+	},
+) =>
 	readMarket(
 		savedMarket.parse({
 			negotiations: [
 				{
-					offerId: "market-2026-1-forge-shoal-sub",
-					from: "forge",
-					to: "shoal",
-					player: "shoal-sub",
+					offerId: `market-2026-1-${deal.from}-${deal.player}`,
+					...deal,
 					kind: "transfer",
 					round: 1,
 					years: 2,
@@ -114,8 +122,44 @@ describe("what is left of the two limits", () => {
 	});
 });
 
-it("has no cap of the league in one without it (P2)", () => {
-	expect(view(marketCareer()).leagueCap).toBeNull();
+it("has no cap of the league in one without it, so the board's counts (P2)", () => {
+	const { leagueCap, wageCap, left, wageLimit } = view(marketCareer());
+	expect(leagueCap).toBeNull();
+	expect(wageLimit).toEqual({
+		by: "board",
+		cap: wageCap.value,
+		left: left.wages,
+	});
+});
+
+describe("in a league with a cap of its own (P2)", () => {
+	it("an unanswered offer holds its wage from both caps, and the lower counts", () => {
+		const game = careerCore();
+		game.send("career.create", { team: "T1", seed: 7 });
+		const before = view(game);
+		const { content } = marketOf(game).season.content;
+		const target = content.players.find(({ team }) => team === "Gen.G");
+		if (!target?.team) throw new Error("nobody to buy");
+		change(game, {
+			market: waiting(
+				{ fee: 1000, salary: 30_000 },
+				{ from: "T1", to: target.team, player: target.id },
+			),
+		});
+		const { leagueCap, wageCap, wages, left, wageLimit } = view(game);
+		expect(leagueCap?.left).toBe(
+			(leagueCap?.value ?? 0) - wages.value - 30_000,
+		);
+		expect(leagueCap?.left).toBe(limitsOf(game, "T1").leagueWages);
+		expect(leagueCap?.left).toBe((before.leagueCap?.left ?? 0) - 30_000);
+		expect(leagueCap?.value).toBeLessThan(wageCap.value);
+		expect(left.wages).toBe(wageCap.value - wages.value - 30_000);
+		expect(wageLimit).toEqual({
+			by: "league",
+			cap: leagueCap?.value,
+			left: leagueCap?.left,
+		});
+	});
 });
 
 describe("the contracts behind the wages", () => {

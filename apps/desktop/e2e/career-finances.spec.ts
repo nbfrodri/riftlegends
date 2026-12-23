@@ -1,6 +1,56 @@
-import type { Locator } from "@playwright/test";
+import type { ElectronApplication, Locator } from "@playwright/test";
+import type { CareerFinances } from "@rift-legends/contracts";
+import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 import { careerWithStaff, misfits, windowScroll } from "./team-staff-flow";
+
+declare const riftCore: { query(body: string): Promise<unknown> };
+
+/** Main answers the money of a season with every band of the flow at once. */
+const withEveryBand = (app: ElectronApplication) =>
+	app.evaluate(() => {
+		const query = riftCore.query.bind(riftCore);
+		riftCore.query = async (body) => {
+			const answer = (await query(body)) as { view: CareerFinances };
+			if (JSON.parse(body).kind !== "career.finances") return answer;
+			const { view } = answer;
+			const money: Partial<CareerFinances> = {
+				income: {
+					value: 9_400_000,
+					parts: {
+						fans: 4_600_000,
+						sponsorship: 3_900_000,
+						distribution: 700_000,
+						prizes: 200_000,
+					},
+				},
+				transferBudget: {
+					value: 1_120_000,
+					parts: {
+						base: 1_880_000,
+						objectives: -940_000,
+						carryover: 90_000,
+						granted: 90_000,
+					},
+				},
+				wages: {
+					value: 8_300_000,
+					parts: { players: 8_200_000, staff: 100_000 },
+				},
+				moved: {
+					sale: 60_000,
+					transfer: 900_000,
+					buyout: 90_000,
+					release: 40_000,
+				},
+				reserved: { transfers: 80_000, wages: 90_000 },
+				left: { transfers: 70_000, wages: 1_700_000 },
+				leagueCap: { value: 8_500_000, estimated: true, left: 110_000 },
+				wageLimit: { by: "league", cap: 8_500_000, left: 110_000 },
+			};
+			return { ...answer, view: { ...view, ...money } };
+		};
+	});
 
 // Plan 30, U5 (#1622): Finances with the longest names and every post of the
 // staff covered. Nothing scrolls, no text of the flow is cut or touches another
@@ -40,12 +90,27 @@ const offset = (list: Locator) =>
 			: Number.NaN;
 	});
 
-for (const { systemLocale, finances, contracts, collapse, panels, steps } of [
+for (const {
+	systemLocale,
+	finances,
+	contracts,
+	collapse,
+	expand,
+	menu,
+	career,
+	next,
+	panels,
+	steps,
+} of [
 	{
 		systemLocale: "es-ES",
 		finances: "Finanzas",
 		contracts: "Contratos",
 		collapse: "Contraer",
+		expand: "Expandir",
+		menu: "Menú principal",
+		career: "Carrera",
+		next: "Continuar",
 		panels: ["Presupuesto de fichajes", "Sueldos", "El dinero de la temporada"],
 		steps: ["Entra este año", "Se reparte", "A dónde va"],
 	},
@@ -54,6 +119,10 @@ for (const { systemLocale, finances, contracts, collapse, panels, steps } of [
 		finances: "Finances",
 		contracts: "Contracts",
 		collapse: "Collapse",
+		expand: "Expand",
+		menu: "Main menu",
+		career: "Career",
+		next: "Continue",
 		panels: ["Transfer budget", "Wages", "The season's money"],
 		steps: ["Coming in this year", "Shared out", "Where it goes"],
 	},
@@ -110,6 +179,23 @@ for (const { systemLocale, finances, contracts, collapse, panels, steps } of [
 			await sidebar.getByRole("button", { name: collapse }).click();
 			await page.setViewportSize({ width: 1280, height: 720 });
 			await fits("1280x720, folded");
+			await sidebar.getByRole("button", { name: expand }).click();
+			// A new session reads the money again, now with six sources and seven uses.
+			await withEveryBand(app);
+			await page.getByRole("button", { name: menu }).click();
+			await enterCareer(app, () =>
+				page
+					.getByRole("region", { name: career })
+					.getByRole("button", { name: next })
+					.click(),
+			);
+			await sidebar.getByRole("button", { name: finances }).click();
+			const bands = steps.map((name) =>
+				main.getByRole("list", { name }).getByRole("img"),
+			);
+			for (const [i, count] of [6, 3, 7].entries())
+				await expect(bands[i] as Locator).toHaveCount(count);
+			await fits("1280x720, every band");
 		} finally {
 			await app.close();
 		}

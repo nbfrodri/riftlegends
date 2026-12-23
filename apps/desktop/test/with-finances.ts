@@ -1,7 +1,22 @@
 import type { CareerFinances } from "@rift-legends/contracts";
+import { countingCap } from "../../../packages/core/finance/limits";
 import type { careersCore } from "./careers-core";
 
 type Apis = ReturnType<ReturnType<typeof careersCore>["apis"]>;
+
+/** `view` after a change to its money, with the cap that counts then. */
+export const recounted = (
+	view: Omit<CareerFinances, "wageLimit">,
+): CareerFinances => ({
+	...view,
+	wageLimit: countingCap(
+		{ cap: view.wageCap.value, left: view.left.wages },
+		view.leagueCap && {
+			cap: view.leagueCap.value,
+			left: view.leagueCap.left,
+		},
+	),
+});
 
 /** `career.finances` answers `change` of what the core says. */
 export function withFinances(
@@ -15,7 +30,7 @@ export function withFinances(
 		return request.kind === "career.finances" && result.ok
 			? ({
 					...result,
-					view: change(result.view as CareerFinances),
+					view: recounted(change(result.view as CareerFinances)),
 				} as never)
 			: (result as never);
 	});

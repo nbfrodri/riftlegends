@@ -1,11 +1,17 @@
 import type { CareerFinances } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { seasonFlow } from "../src/renderer/careers/finance-flow";
+import {
+	seasonFlow as flowOf,
+	limitParts,
+} from "../src/renderer/careers/finance-flow";
 import { layoutFlow, MIN_LABEL } from "../src/renderer/careers/flow-layout";
+import { recounted } from "./with-finances";
 
 // #1622: the season's money as a flow. Every dollar that comes in goes to one
 // of three pots, and what is left in two of them is what the core says.
+
+const seasonFlow = (view: CareerFinances) => flowOf(recounted(view));
 
 const sum = (values: readonly { value: number }[]) =>
 	values.reduce((total, { value }) => total + value, 0);
@@ -108,6 +114,30 @@ describe("seasonFlow", () => {
 		).toEqual(["players", "staff"]);
 	});
 
+	test("wages above what the income leaves are covered by the club, and the cut stays whole", () => {
+		const over = {
+			...base,
+			wages: { value: 8500, parts: { players: 7500, staff: 1000 } },
+			left: { transfers: 2000, wages: -2500 },
+		};
+		const flow = seasonFlow(over);
+		expect(flow.sources.at(-1)).toEqual({ key: "cover", value: 500 });
+		expect(flow.total).toBe(10_500);
+		expect(sum(flow.pots)).toBe(10_500);
+		expect(flow.club).toEqual({ running: 0, cut: 0, forbidden: 0 });
+		const punished = seasonFlow({
+			...over,
+			transferBudget: {
+				value: 1500,
+				parts: { base: 2000, objectives: -500, carryover: 0, granted: 0 },
+			},
+			left: { transfers: 1500, wages: -2500 },
+		});
+		expect(punished.club.cut).toBe(500);
+		expect(punished.sources.at(-1)).toEqual({ key: "cover", value: 500 });
+		expect(sum(punished.pots)).toBe(punished.total);
+	});
+
 	test("what comes in is what is shared out, and each pot is what it is used for", () => {
 		const amount = fc.integer({ min: 0, max: 900 });
 		fc.assert(
@@ -118,7 +148,7 @@ describe("seasonFlow", () => {
 					sale: amount,
 					cut: amount,
 					bought: amount,
-					staff: amount,
+					staff: fc.integer({ min: 0, max: 9000 }),
 					league: fc.option(fc.integer({ min: 3000, max: 9000 })),
 				}),
 				({ carryover, granted, sale, cut, bought, staff, league }) => {
@@ -145,6 +175,9 @@ describe("seasonFlow", () => {
 					});
 					expect(sum(flow.sources)).toBe(flow.total);
 					expect(sum(flow.pots)).toBe(flow.total);
+					const { running, cut: kept, forbidden } = flow.club;
+					expect(kept).toBe(cut);
+					expect(running + kept + forbidden).toBe(flow.pots[2].value);
 					for (const key of ["transfers", "wages"] as const)
 						expect(sum(flow.uses.filter(({ pot }) => pot === key))).toBe(
 							flow.pots.find((pot) => pot.key === key)?.value,
@@ -152,6 +185,47 @@ describe("seasonFlow", () => {
 				},
 			),
 		);
+	});
+});
+
+describe("limitParts", () => {
+	const drawn = (view: CareerFinances) =>
+		limitParts({ finances: recounted(view), limit: "wages" }).map(
+			({ key, value, drawn }) => [key, value, drawn],
+		);
+
+	test("over the cap, what is used is drawn up to it and the rest apart", () => {
+		const over = {
+			...base,
+			leagueCap: { value: 3500, estimated: true, left: -500 },
+		};
+		expect(drawn(over)).toEqual([
+			["players", 3000, 3000],
+			["staff", 1000, 500],
+			["over", 500, 500],
+		]);
+	});
+
+	test("the part over can take more than the last one, and wages alone the whole bar", () => {
+		const over = {
+			...base,
+			reserved: { transfers: 0, wages: 200 },
+			leagueCap: { value: 2500, estimated: true, left: -1700 },
+		};
+		expect(drawn(over)).toEqual([
+			["players", 3000, 2500],
+			["staff", 1000, 0],
+			["waiting", 200, 0],
+			["over", 1700, 1700],
+		]);
+	});
+
+	test("under it, every part is drawn as it is", () => {
+		expect(drawn(base)).toEqual([
+			["players", 3000, 3000],
+			["staff", 1000, 1000],
+			["free", 2000, 2000],
+		]);
 	});
 });
 

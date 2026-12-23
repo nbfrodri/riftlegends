@@ -111,6 +111,7 @@ describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 			reserved: { transfers: 0, wages: 0 },
 			left: expect.any(Object),
 			leagueCap: null,
+			wageLimit: expect.any(Object),
 			request: null,
 			canAsk: expect.any(Number),
 		});
