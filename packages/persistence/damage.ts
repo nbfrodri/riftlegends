@@ -46,6 +46,17 @@ export const assertExportable = (id: string, path: string) => {
 	if (!meta) throw new CareerFileError("career-damaged", id);
 };
 
+/** Runs `run`, which reads career `id`; a disk that fails it says why. */
+export const readingCareer = <T>(id: string, run: () => T) => {
+	try {
+		return run();
+	} catch (error) {
+		const reason = readFailure(error);
+		if (reason) throw new CareerFileError("career-unreadable", id, { reason });
+		throw error;
+	}
+};
+
 /** Whether `error` says the career holds rows this build does not write. */
 export const isDamage = (error: unknown) =>
 	error instanceof CareerUnreadable ||

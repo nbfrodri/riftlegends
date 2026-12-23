@@ -4,6 +4,7 @@ import type {
 	CachedItems,
 	CareerBackup,
 	CareerEntry,
+	CareerHealth,
 	ChampionCatalog,
 	CoreError,
 	CoreModule,
@@ -40,6 +41,8 @@ export interface CareersApi {
 	remove(id: string): Promise<{ ok: true } | Failure>;
 	/** The copies of a career it may restore, the last saved first (B4, B5). */
 	backups(id: string): Promise<{ ok: true; backups: CareerBackup[] } | Failure>;
+	/** What a restore would do with the current career, which it reads (#1948). */
+	check(id: string): Promise<{ ok: true; health: CareerHealth } | Failure>;
 	/** Puts the copy `copy` in the career's place; the career becomes the safety copy. */
 	restore(id: string, copy: string): Promise<{ ok: true } | Failure>;
 	/** Main's save dialog, then a `.rlcareer` copy of the career (X1). */

@@ -1,5 +1,6 @@
 import {
 	copyFileSync,
+	existsSync,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
@@ -8,10 +9,12 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { SIM_VERSION } from "@rift-legends/core";
 import {
 	CareerUnreadable,
 	careerLibrary,
 	openCareer,
+	SCHEMA_VERSION,
 } from "@rift-legends/persistence";
 import { describe, expect, it, vi } from "vitest";
 import { careerModule } from "./career";
@@ -506,6 +509,107 @@ describe("deep damage with intact metadata (#1549)", () => {
 			}),
 		).toEqual({ ok: true });
 		expect(readFileSync(safety).equals(before)).toBe(true);
+	});
+});
+
+describe("what a restore does with the current career (#1948)", () => {
+	const setMeta = (id: string, sql: string) => {
+		const db = new DatabaseSync(fileOf(id));
+		db.exec(sql);
+		db.close();
+	};
+	const refused = (code: string) => ({ ok: false, error: { code } });
+
+	it.each([
+		["a sound career", "ok", "SELECT 1", { ok: true }],
+		[
+			"a damaged state under a sound meta",
+			"damaged",
+			"UPDATE state SET state = '{}'",
+			refused("unknown-backup"),
+		],
+		[
+			"newer rules under the same schema",
+			"too-new",
+			`UPDATE meta SET sim_version = ${SIM_VERSION + 1}`,
+			refused("career-too-new"),
+		],
+		[
+			"newer rules whose state this build does not know",
+			"too-new",
+			`UPDATE meta SET sim_version = ${SIM_VERSION + 1}; UPDATE state SET state = '{}'`,
+			refused("career-too-new"),
+		],
+		[
+			"a newer schema",
+			"too-new",
+			`UPDATE meta SET schema_version = ${SCHEMA_VERSION + 1}`,
+			refused("career-too-new"),
+		],
+		[
+			"an earlier schema with newer rules",
+			"too-new",
+			`UPDATE meta SET schema_version = ${SCHEMA_VERSION - 1}, sim_version = ${SIM_VERSION + 1}`,
+			refused("career-too-new"),
+		],
+	])("says of %s what the restore then does", async (_, health, sql, undo) => {
+		const { core, id } = newCareer();
+		core.close();
+		copyCareer(id, "month-2026-01");
+		setMeta(id, sql);
+		const game = client(host());
+		expect(await game.library({ action: "check", id })).toEqual({
+			ok: true,
+			health,
+		});
+
+		const copy = "month-2026-01";
+		expect(await game.library({ action: "restore", id, copy })).toEqual({
+			ok: true,
+		});
+		expect(existsSync(join(backupsOf(id), "safety.sqlite"))).toBe(
+			health !== "damaged",
+		);
+		expect(
+			await game.library({ action: "restore", id, copy: "safety" }),
+		).toMatchObject(undo);
+	});
+
+	it("refuses a sound ironman career, as the restore does", async () => {
+		const { core, id } = newCareer(host(), { name: "Hierro", ironman: true });
+		core.close();
+		expect(await client(host()).library({ action: "check", id })).toEqual(
+			ironmanRefusal,
+		);
+	});
+
+	it("says the disk failed to read the career, not to save it", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		const broken = careersOperation(
+			careerLibrary(folder()),
+			() => {},
+			() => {
+				throw Object.assign(new Error("i/o"), { code: "EIO" });
+			},
+		);
+		expect(await broken({ action: "check", id })).toEqual({
+			ok: false,
+			error: { code: "career-unreadable", params: { reason: "disk-error" } },
+		});
+	});
+
+	it("does not call damaged a career another program holds", async () => {
+		const { core, id } = newCareer();
+		core.close();
+		const release = lockFile(fileOf(id));
+		try {
+			expect(
+				await client(host()).library({ action: "check", id }),
+			).toMatchObject(refused("career-busy"));
+		} finally {
+			release();
+		}
 	});
 });
 
