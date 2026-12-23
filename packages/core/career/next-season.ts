@@ -7,6 +7,7 @@ import { reviewAiBoards } from "./ai-boards";
 import type { Career, CareerState } from "./career";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
+import { expireOffers } from "./market-deals";
 import { boardObjectives } from "./objectives";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { offersToAnswer, receivedFact } from "./offers";
@@ -54,7 +55,7 @@ function closedResult(career: Career, year: number): SeasonResult | null {
  * and no objectives, only the preseason's offers (W4).
  * Its facts are the new season's, every club's budget (plan 30), then
  * `career.objectivesSet`, then the closed season's offers that lapse and the
- * preseason's (plan 14 §6, O7), then the managers that vacant clubs hire and
+ * preseason's (plan 14 §6, O7), then the market's that nobody answered, then the managers that vacant clubs hire and
  * those that retire (plan 52).
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
@@ -93,8 +94,10 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		content: undefined,
 		finances: career.finances,
 	});
+	// No negotiation goes on in another season (plan 17, #1617).
+	const market = expireOffers(career, () => true);
 	const hired = handOver({
-		...career,
+		...market.career,
 		season: created.state,
 		objectives: board?.objectives ?? [],
 		verdicts: [],
@@ -118,6 +121,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 				offerId,
 			})),
 			...offers.map(receivedFact),
+			...market.facts,
 			...hired.facts,
 			...retired.facts,
 		],
