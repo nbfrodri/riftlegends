@@ -1,4 +1,6 @@
 import type { Role } from "@rift-legends/contracts";
+import timelines from "../../content/real/timelines.json";
+import { roundHalfEven } from "../../math/int";
 import { PRO_BY_KIND } from "../champion-kind";
 
 // Pro values of plan 08 the calibration reads, shared by its tests and by the
@@ -20,6 +22,13 @@ const PARTICIPATION: RoleShares = {
 	bot: [65.45, 41.67, 86.67],
 	support: [73.99, 50, 94.44],
 };
+
+/**
+ * K4: how often the team 3,000 or more of total gold behind at minute 20 wins,
+ * in %: the pros' 10.1 (`pace.comebacks` of `timelines.json`: 80 of 791
+ * games, standard error 1.1), 7 to 15 (user, 22-12).
+ */
+export const COMEBACKS = { min: 7, max: 15 } as const;
 
 /**
  * What K6 compares a pool with: the whole role, except the control pool's top.
@@ -153,3 +162,21 @@ export const VISION_30: Record<Role, readonly [number, number, number]> = {
 	bot: [40.4, 27.1, 54.5],
 	support: [126.6, 103, 150.5],
 };
+
+const { shutdowns } = timelines.kills;
+const SHUTDOWN_GAMES = shutdowns.withBp / 10_000;
+/**
+ * K25 (#540; user, 22-12): the pros' shutdowns by the simulation's rule, a
+ * victim with three kills or more since his last death. Riot's own bounty,
+ * the reference until then, pays for gold without a streak (4.6 a game, in
+ * 97 % of them). The limits keep that band's tolerance in proportion to the
+ * reference: 3.5 to 5.5 around 4.6, and 90 of 97 % of the games.
+ */
+export const SHUTDOWNS = {
+	perGame: {
+		pro: shutdowns.per100 / 100,
+		min: roundHalfEven(shutdowns.per100 * 35, 46) / 100,
+		max: roundHalfEven(shutdowns.per100 * 55, 46) / 100,
+	},
+	games: { pro: SHUTDOWN_GAMES, min: (SHUTDOWN_GAMES * 90) / 97 },
+} as const;

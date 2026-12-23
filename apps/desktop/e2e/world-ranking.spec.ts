@@ -4,7 +4,7 @@ import { careerSession } from "./career-session";
 import { expect, launchApp, test } from "./fixtures";
 import { withoutPointer } from "./hover";
 
-test("two closed weeks show world movements that survive reopening", async ({
+test("closed weeks show world movements that survive reopening", async ({
 	playwright,
 }, info) => {
 	const profileDir = info.outputPath("profile");
@@ -29,7 +29,9 @@ test("two closed weeks show world movements that survive reopening", async ({
 			ironman: false,
 		});
 		const weeks = new Set<number>();
-		while (weeks.size < 2) {
+		let moved = false;
+		// Which week first changes the order depends on the results.
+		while (weeks.size < 2 || !moved) {
 			const { day } = await game.query<{ day: number }>("season.overview");
 			const facts = await game.send("season.playDay", { day });
 			const pending = facts.find(
@@ -37,8 +39,12 @@ test("two closed weeks show world movements that survive reopening", async ({
 			)?.series;
 			if (pending)
 				await game.send("season.simulateSeries", { series: pending });
-			const { week } = await game.query<CareerRanking>("career.ranking");
+			const { week, rows } = await game.query<CareerRanking>("career.ranking");
 			if (week !== null) weeks.add(week);
+			moved = rows.some(
+				({ placeChange: { direction } }) =>
+					direction === "up" || direction === "down",
+			);
 		}
 	} finally {
 		await first.close();

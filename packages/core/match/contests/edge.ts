@@ -3,7 +3,6 @@ import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { drakePoints } from "../drakes";
 import { earlyFade } from "../early-fade";
-import { spreeBounty } from "../events";
 import { formIn } from "../form";
 import { priorityPoints } from "../lane-pressure";
 import {
@@ -32,6 +31,7 @@ import {
 import { type CONTESTS, liveCauses, shareOf, staticCauses } from "../profile";
 import { joined, spellsIn } from "../spells";
 import { spikesIn } from "../spikes";
+import { spreeBounty } from "../spree";
 import type { Lane, MatchState } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
