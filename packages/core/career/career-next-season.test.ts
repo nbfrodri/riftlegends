@@ -86,13 +86,23 @@ describe("career.nextSeason after the final stop", () => {
 			from: "shoal",
 			to: "forge",
 		});
+		const session = game.session();
+		const contracts = career(game).contracts.map((contract) =>
+			"player" in contract && contract.player === "shoal-top"
+				? { ...contract, untilSeason: 2027 }
+				: contract,
+		);
+		game.restore({
+			...session,
+			state: { ...session.state, career: { ...career(game), contracts } },
+		});
 		game.send("career.nextSeason", {});
 		expect(
 			game.query("team.profile", { team: "forge" }).players,
 		).toContainEqual(expect.objectContaining({ id: "shoal-top" }));
 	});
 
-	it("keeps the contracts: the finished ones stop costing wages (#1613)", () => {
+	it("keeps the contracts in force, and extends the user's only players (R5)", () => {
 		const { game } = finishedCareer();
 		const session = game.session();
 		const [first, ...rest] = career(game).contracts;
@@ -105,14 +115,18 @@ describe("career.nextSeason after the final stop", () => {
 		});
 		const wages = () =>
 			(game.query("career.finances", {}) as unknown as CareerFinances).wages;
-		expect(wages().value).toBeGreaterThan(first.salary);
+		const before = wages().value;
 		game.send("career.nextSeason", {});
-		expect(career(game).contracts).toEqual(contracts);
+		expect(career(game).contracts[0]).toEqual(longer);
+		const kept = career(game).contracts;
+		expect(kept).toHaveLength(contracts.length);
+		for (const contract of kept.slice(1))
+			if ("player" in contract) expect(contract.untilSeason).toBe(2027);
 		const mine = "player" in first && first.player.startsWith("forge-");
 		expect(mine).toBe(true);
-		expect(wages().value).toBe(first.salary);
+		expect(wages().value).toBeGreaterThanOrEqual(before);
 		const { state } = game.session();
-		expect(reread(state).career?.contracts).toEqual(contracts);
+		expect(reread(state).career?.contracts).toEqual(kept);
 	});
 
 	it("creates the next year's season with the same formats and teams, and a seed of its own", () => {
@@ -129,14 +143,18 @@ describe("career.nextSeason after the final stop", () => {
 		expect(created?.teams).toEqual(first?.teams);
 		for (const fact of facts.filter(({ type }) => type.startsWith("career.")))
 			expect(careerFacts.schema.safeParse(fact).success).toBe(true);
-		// The board's objectives close the season's facts; the offers follow.
+		// The board's objectives close the season's facts; the offers follow, and
+		// then the players' contracts and what they ask for (plan 17, R5).
 		const set = facts.findIndex(({ type }) => type === "career.objectivesSet");
 		expect(
 			facts.slice(0, set).every(({ type }) => !type.startsWith("career.")),
 		).toBe(true);
-		expect(
-			facts.slice(set + 1).every(({ type }) => type === "career.offerReceived"),
-		).toBe(true);
+		const kinds = facts.slice(set + 1).map(({ type }) => type);
+		expect(kinds.filter((type, i) => type !== kinds[i - 1])).toEqual([
+			"career.offerReceived",
+			"contract.renewed",
+			"player.requested",
+		]);
 		expect(game.query("season.overview", {})).toMatchObject({ year: 2027 });
 	});
 

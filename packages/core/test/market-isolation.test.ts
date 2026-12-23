@@ -28,6 +28,7 @@ const SIGNERS = [
 	"career/market-calendar.ts",
 	"career/market-people.ts",
 	"career/market-rounds.ts",
+	"career/request-wishes.ts",
 	"career/saved-career-real.test.ts",
 ];
 

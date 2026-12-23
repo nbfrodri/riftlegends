@@ -1,0 +1,391 @@
+import {
+	marketFacts,
+	type PlayerPersonality,
+	type PlayerRequest,
+} from "@rift-legends/contracts";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { type Fact, playToTheEnd, reread } from "./career.fixtures";
+import {
+	answersIn,
+	careerOf,
+	change,
+	contractIn,
+	type MarketGame,
+	marketCareer,
+	marketOf,
+	offerBy,
+	onDay,
+	playDay,
+	sign,
+	teamOf,
+} from "./market.fixtures";
+import { playerIn, situationOf } from "./market-people";
+import { askInPreseason, followRequests } from "./requests";
+
+// Plan 17, R1 to R4 (#1618): what the players of the user's club ask for.
+
+type Id = PlayerRequest["player"];
+const TOP = "forge-top" as Id;
+const SUB = "forge-sub" as Id;
+const wrong = { ok: false, error: { code: "wrong-action", params: {} } };
+
+const seasons = new Map<string, ReturnType<MarketGame["session"]>>();
+/**
+ * A career at the final stop of 2026, everyone signed until 2028
+ * and only the tops paid what they are worth: no test runs out of wage room. Each personality's season is played once.
+ */
+function atTheEnd(personality: PlayerPersonality = "balanced") {
+	const game = marketCareer({ personality });
+	const done = seasons.get(personality);
+	if (done) game.restore(done);
+	else {
+		playToTheEnd(game, "forge");
+		change(game, {
+			contracts: careerOf(game).contracts.map((contract) => ({
+				...contract,
+				untilSeason: 2028,
+				...("player" in contract &&
+					!/-(top|sub)$/.test(contract.player) && {
+						salary: 20_000 as typeof contract.salary,
+					}),
+			})),
+		});
+		seasons.set(personality, game.session());
+	}
+	return game;
+}
+
+const opening = (game: MarketGame) => game.send("career.nextSeason", {});
+/** Everyone's team but the substitute's, who would ask to play. */
+const asked = (facts: readonly Fact[]) =>
+	facts
+		.filter(({ type }) => type === "player.requested")
+		.map(({ player, kind }) => [player, kind]);
+const ended = (facts: readonly Fact[]) =>
+	facts
+		.filter(({ type }) => type === "player.requestResolved")
+		.map(({ player, kind, answer }) => [player, kind, answer]);
+const marketNow = (game: MarketGame) => careerOf(game).market;
+const answer = (game: MarketGame, player: string, reply: string) =>
+	game.send("market.answerRequest", { player, answer: reply });
+const met = (game: MarketGame, player: string) => {
+	const state = marketOf(game);
+	const found = playerIn(state, player as Id);
+	return found && situationOf(state, found, "forge", 0).current?.requestsMet;
+};
+/** The preseason of 2027 with the contract of the top in its last season. */
+function lastYear(personality?: PlayerPersonality) {
+	const game = atTheEnd(personality);
+	sign(game, TOP, { untilSeason: 2027 });
+	return { game, facts: opening(game) };
+}
+/** The preseason of 2027 with the top unsettled, so he wants out. */
+function unhappy() {
+	const game = atTheEnd();
+	change(game, { market: { ...marketNow(game), unsettled: [TOP] } });
+	return { game, facts: opening(game) };
+}
+const low = { player: TOP, fee: 0, salary: 20_000, years: 3 };
+/** Renews the top for what he asks. */
+function renew(game: MarketGame) {
+	const salary = answersIn(game.send("market.offer", low)).at(-1)?.ask;
+	return game.send("market.offer", { ...low, salary });
+}
+
+describe("asking to renew (R1)", () => {
+	it("in the last season of his contract, with what weighs in it", () => {
+		const { game, facts } = lastYear();
+		expect(asked(facts)).toContainEqual([TOP, "renew"]);
+		const fact = facts.find(
+			({ type, player }) => type === "player.requested" && player === TOP,
+		);
+		expect(marketFacts.schema.safeParse(fact).error).toBeUndefined();
+		expect(fact?.components).toHaveLength(6);
+		expect(fact?.until).toBe(27);
+		expect(marketNow(game).requests).toContainEqual({
+			player: TOP,
+			kind: "renew",
+			window: 0,
+			until: 27,
+			status: "open",
+		});
+	});
+
+	it("not with another season left, nor in the career's first preseason", () => {
+		expect(asked(opening(atTheEnd()))).not.toContainEqual([TOP, "renew"]);
+		expect(marketNow(marketCareer()).requests).toEqual([]);
+	});
+
+	it("is met by renewing him, never by saying so", () => {
+		const { game } = lastYear();
+		expect(
+			game.attempt("market.answerRequest", { player: TOP, answer: "accept" }),
+		).toEqual(wrong);
+		const facts = renew(game);
+		expect(contractIn(game, TOP)?.untilSeason).toBe(2029);
+		expect(ended(facts)).toEqual([[TOP, "renew", "accept"]]);
+		expect(met(game, TOP)).toBe(1);
+	});
+
+	it("is not met by an offer he does not take", () => {
+		const { game } = lastYear();
+		const facts = game.send("market.offer", low);
+		expect(ended(facts)).toEqual([]);
+	});
+
+	it("is asked once a season", () => {
+		const { game } = lastYear();
+		answer(game, TOP, "reject");
+		expect(askInPreseason(careerOf(game), marketOf(game).season).facts).toEqual(
+			[],
+		);
+	});
+});
+
+describe("asking to play more (R2)", () => {
+	it("whoever sat out the last split asks, and its starter does not", () => {
+		const facts = opening(atTheEnd());
+		expect(asked(facts)).toEqual([[SUB, "minutes"]]);
+	});
+
+	it("is met once he starts", () => {
+		const game = atTheEnd();
+		opening(game);
+		game.move({
+			type: "market.transferred",
+			player: TOP,
+			from: "forge",
+			to: "shoal",
+			fee: 0,
+		});
+		const facts = playDay(game);
+		expect(ended(facts)).toEqual([[SUB, "minutes", "accept"]]);
+		expect(met(game, SUB)).toBe(1);
+	});
+
+	it.each([
+		["competitor", "minutes"],
+		["loyal", "renew"],
+	] as const)("%s, in his last season too, asks to %s", (personality, kind) => {
+		const game = atTheEnd(personality);
+		sign(game, SUB, { untilSeason: 2027 });
+		const facts = opening(game);
+		expect(asked(facts).filter(([player]) => player === SUB)).toEqual([
+			[SUB, kind],
+		]);
+	});
+});
+
+describe("asking to leave (R3)", () => {
+	it("whoever sees too little in his club asks, before anything else", () => {
+		// Refused time and again, his salary is what still keeps him.
+		const [request] = lastYear().facts.filter(({ player }) => player === TOP);
+		const components = (request?.components ?? []) as { points: number }[];
+		const utility = components.reduce((sum, { points }) => sum + points, 0);
+		const kindFor = (salary?: number) => {
+			const game = atTheEnd();
+			sign(game, TOP, { untilSeason: 2027, ...(salary && { salary }) });
+			change(game, {
+				market: { ...marketNow(game), treatment: { [TOP]: 8 - utility } },
+			});
+			return asked(opening(game)).find(([player]) => player === TOP)?.[1];
+		};
+		expect(kindFor()).toBe("renew");
+		expect(kindFor(1_000)).toBe("leave");
+	});
+
+	it("not in the season he joined", () => {
+		const { game } = unhappy();
+		const session = game.session();
+		const { market } = careerOf(game);
+		const again = { ...market, requests: [], unsettled: [TOP] };
+		change(game, { market: again });
+		expect(asked(playDay(game))).toEqual([[TOP, "leave"]]);
+		game.restore(session);
+		change(game, { market: { ...again, joined: { [TOP]: 2027 } } });
+		expect(asked(playDay(game))).toEqual([]);
+	});
+
+	it("at once, when he is denied a move he wanted (N4)", () => {
+		const low = { from: "shoal", player: TOP, fee: 1_000, years: 2 };
+		const game = marketCareer();
+		for (const role of ["mid", "bot", "support"])
+			sign(game, `shoal-${role}`, { salary: 20_000 });
+		const probe = game.session();
+		const ask = answersIn(offerBy(game, { ...low, salary: 20_000 } as never));
+		game.restore(probe);
+		const salary = ask.at(-1)?.ask ?? 20_000;
+		offerBy(game, { ...low, salary } as never);
+		const offerId = careerOf(game).market.negotiations[0]?.offerId;
+		const facts = game.send("market.answer", { offerId, answer: "reject" });
+		expect(marketNow(game).unsettled).toEqual([TOP]);
+		expect(asked(facts)).toEqual([[TOP, "leave"]]);
+	});
+
+	it("is met by putting him up for sale, and he asks no more", () => {
+		const { game } = unhappy();
+		const facts = answer(game, TOP, "accept");
+		expect(facts).toMatchObject([
+			{ type: "player.requestResolved", kind: "leave", answer: "accept" },
+			{ type: "market.listed", player: TOP, listed: true },
+		]);
+		expect(marketNow(game).listed).toEqual([TOP]);
+		expect(met(game, TOP)).toBe(1);
+		change(game, {
+			market: { ...marketNow(game), requests: [], unsettled: [TOP] },
+		});
+		expect(asked(playDay(game))).toEqual([]);
+	});
+
+	it("goes with a renewal, which also takes him off the market", () => {
+		const { game } = unhappy();
+		expect(ended(renew(game))).toEqual([[TOP, "leave", "withdrawn"]]);
+		const listed = unhappy().game;
+		answer(listed, TOP, "accept");
+		renew(listed);
+		expect(marketNow(listed).listed).toEqual([]);
+	});
+});
+
+describe("a request refused (R4)", () => {
+	it("costs his attachment, and to leave, unsettles him", () => {
+		const { game } = lastYear();
+		expect(ended(answer(game, TOP, "reject"))).toEqual([
+			[TOP, "renew", "reject"],
+		]);
+		expect(met(game, TOP)).toBe(-1);
+		expect(marketNow(game).unsettled).toEqual([]);
+		const other = unhappy().game;
+		change(other, { market: { ...marketNow(other), unsettled: [] } });
+		answer(other, TOP, "reject");
+		expect(met(other, TOP)).toBe(-1);
+		expect(marketNow(other).unsettled).toEqual([TOP]);
+	});
+
+	it("is refused only once", () => {
+		const { game } = lastYear();
+		answer(game, TOP, "reject");
+		expect(
+			game.attempt("market.answerRequest", { player: TOP, answer: "reject" }),
+		).toEqual(wrong);
+		expect(
+			game.attempt("market.answerRequest", {
+				player: "shoal-top",
+				answer: "reject",
+			}),
+		).toEqual(wrong);
+	});
+
+	it("does not come back in the same window", () => {
+		const { game } = unhappy();
+		answer(game, TOP, "reject");
+		expect(asked(playDay(game))).toEqual([]);
+	});
+
+	it("nobody answering by the last day is the same as no", () => {
+		const { game } = unhappy();
+		change(game, { market: { ...marketNow(game), unsettled: [] } });
+		const before = careerOf(game);
+		onDay(game, 27);
+		expect(followRequests(before, careerOf(game)).facts).toEqual([]);
+		onDay(game, 28);
+		const { career, facts } = followRequests(before, careerOf(game));
+		expect(ended(facts as Fact[])).toContainEqual([TOP, "leave", "expired"]);
+		change(game, { market: career.market });
+		expect(marketNow(game).unsettled).toEqual([TOP]);
+		expect(met(game, TOP)).toBe(-1);
+	});
+
+	it("nor does it survive the season", () => {
+		const { game } = lastYear();
+		change(game, {
+			market: {
+				...marketNow(game),
+				requests: marketNow(game).requests.map((r) => ({ ...r, until: 999 })),
+			},
+		});
+		playToTheEnd(game, "forge");
+		expect(ended(opening(game))).toContainEqual([TOP, "renew", "expired"]);
+	});
+});
+
+describe("whoever leaves the user's club", () => {
+	it("no longer asks, and forgets how it treated him", () => {
+		const { game } = unhappy();
+		game.move({
+			type: "market.transferred",
+			player: TOP,
+			from: "forge",
+			to: "shoal",
+			fee: 0,
+		});
+		change(game, {
+			market: { ...marketNow(game), treatment: { [TOP]: -1 }, listed: [TOP] },
+		});
+		const facts = playDay(game);
+		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
+		expect(marketNow(game).treatment).not.toHaveProperty(TOP);
+		expect(marketNow(game).listed).toEqual([]);
+	});
+
+	it("neither does anyone once the user is sacked", () => {
+		const { game } = unhappy();
+		change(game, {
+			offers: [],
+			sacked: { season: 2027, reason: "trust" } as never,
+			waitingSince: 0,
+		});
+		const { day } = game.query("season.overview", {});
+		const facts = game.send("season.playDay", { day });
+		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
+		expect(marketNow(game).requests).toEqual([]);
+		expect(asked(facts)).toEqual([]);
+	});
+});
+
+it("gives the same facts and state after closing and opening the career", () => {
+	const { game } = unhappy();
+	const session = game.session();
+	const play = () => {
+		const facts = [...answer(game, TOP, "reject"), ...playDay(game)];
+		return { facts, market: marketNow(game) };
+	};
+	const live = play();
+	game.restore({ ...session, state: reread(session.state) });
+	expect(play()).toEqual(live);
+});
+
+it("keeps one open request per player, whatever the user answers", () => {
+	const { game } = unhappy();
+	const start = game.session();
+	const step = fc.oneof(
+		fc.constant("play" as const),
+		fc.record({
+			player: fc.constantFrom(TOP, SUB),
+			answer: fc.constantFrom("accept", "reject"),
+		}),
+		fc.record({ renew: fc.constantFrom(TOP, SUB) }),
+	);
+	fc.assert(
+		fc.property(fc.array(step, { maxLength: 8 }), (steps) => {
+			game.restore(start);
+			for (const move of steps) {
+				if (move === "play") playDay(game);
+				else if ("renew" in move)
+					game.attempt("market.offer", { ...low, player: move.renew });
+				else game.attempt("market.answerRequest", move);
+				const { requests, listed } = marketNow(game);
+				const open = requests.filter(({ status }) => status === "open");
+				expect(new Set(open.map(({ player }) => player)).size).toBe(
+					open.length,
+				);
+				for (const id of listed) expect(teamOf(game, id)).toBe("forge");
+				expect(reread(game.session().state).career?.market).toEqual(
+					marketNow(game),
+				);
+			}
+		}),
+		{ numRuns: 15 },
+	);
+});
