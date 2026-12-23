@@ -38,12 +38,14 @@ import {
 	PRO_GOLD,
 	proShares,
 	SHUTDOWNS,
+	SNOWBALL,
 	STREAKS,
 	VISION_30,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
 import { PITS, sideEdge } from "./sides";
 import { skirmishingProbes } from "./skirmishing";
+import { snowball } from "./snowball";
 import { soulRates } from "./souls";
 import { flashProbes, usesPer30 } from "./spells";
 import { ultimateProbes } from "./ultimates";
@@ -1376,6 +1378,43 @@ describe.each(POOLS)(
 				"misses",
 			);
 		});
+
+		// What a lead of minute 20 becomes (#1926), on the pool whose teams differ
+		// in level as the pros' do; bands fixed before the change was measured.
+		if (pool === "real") {
+			describe("K74 · from 3,000 to 5,000 gold ahead at minute 20 (4,000 games)", () => {
+				const lead = lazy(() => snowball(big()));
+				const { win, added } = SNOWBALL;
+
+				it("K74 · more than 500 games have such a lead", () => {
+					expect(lead().leads).toBeGreaterThan(500);
+				}, 600_000);
+				bandTest(
+					"K74 · the team ahead wins at least 78.0 % (pro 83.5 %)",
+					() => lead().win,
+					{ min: win.min },
+					"holds",
+				);
+				bandTest(
+					"K74 · the team ahead wins at most 88.9 % (pro 83.5 %)",
+					() => lead().win,
+					{ max: win.max },
+					"holds",
+				);
+				bandTest(
+					"K74 · the lead grows by at least 1,224 gold by minute 25 (pro 1,642)",
+					() => lead().added,
+					{ min: added.min },
+					"holds",
+				);
+				bandTest(
+					"K74 · the lead grows by at most 2,060 gold by minute 25 (pro 1,642)",
+					() => lead().added,
+					{ max: added.max },
+					"holds",
+				);
+			});
+		}
 
 		describe("K6 · kills and participation by role", () => {
 			const withKills = (games: typeof even) =>

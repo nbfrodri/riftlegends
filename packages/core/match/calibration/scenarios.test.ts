@@ -165,6 +165,10 @@ describe("sample", () => {
 			const { minute, ...total } = game.pace.gold[3] ?? { minute: 0 };
 			expect(minute).toBe(20);
 			expect(game.goldAt20).toEqual(total);
+			const later = game.pace.gold[4];
+			expect(game.goldAt25).toEqual(
+				game.minutes > 25 ? { blue: later?.blue, red: later?.red } : null,
+			);
 			expect(game.finalGold.blue + game.finalGold.red).toBeGreaterThanOrEqual(
 				game.goldAt20.blue + game.goldAt20.red,
 			);

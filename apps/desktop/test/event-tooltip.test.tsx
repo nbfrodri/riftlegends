@@ -80,8 +80,44 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 		Disputa: [
 			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
 			"Shoal disputó el objetivo sin la ulti de su support. Forge disputó el objetivo sin la ulti de su jungla.",
+			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla.",
 		],
 	});
+});
+
+test.each(["fight", "siege", "tower", "inhibitor", "dragon", "baron"])(
+	"#1926: a %s with gold among its causes says that gold weighs more there",
+	async (kind) => {
+		const causes = [
+			{ key: "gold", points: 40 },
+			{ key: "vision", points: 5 },
+		];
+		const tip = await openTooltip("en-US", {
+			...nexus,
+			kind,
+			causes,
+			down: undefined,
+			onCooldown: undefined,
+		});
+		expect(sections(tip).Contest).toEqual([
+			"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle.",
+		]);
+	},
+);
+
+test.each([
+	["gank", "gold"],
+	["kill", "gold"],
+	["fight", "numbers"],
+])("#1926: a %s decided by %s says nothing of it", async (kind, key) => {
+	const tip = await openTooltip("en-US", {
+		...nexus,
+		kind,
+		causes: [{ key, points: 40 }],
+		down: undefined,
+		onCooldown: undefined,
+	});
+	expect(Object.keys(sections(tip))).toEqual(["Helped"]);
 });
 
 test("#1050: sections without points are left out", async () => {

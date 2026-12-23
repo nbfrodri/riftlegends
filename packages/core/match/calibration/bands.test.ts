@@ -41,6 +41,7 @@ const game = (over: Partial<Game> = {}): Game => ({
 	...played(),
 	minutes: 31,
 	goldAt20: { blue: 0, red: 0 },
+	goldAt25: null,
 	finalGold: { blue: 0, red: 0 },
 	winner: "blue",
 	towers: 10,
