@@ -20,14 +20,15 @@ export type Factors = Readonly<Record<string, Fixed>>;
 
 /**
  * Points a champion adds in each phase by when it peaks. Calibrated with K15
- * (plan 08, #354): five of a peak against five of another win 45 to 55 %, and
- * the early wins are shorter. A late point weighs more, since it decides the
- * game, and an early team also fades (`early-fade.ts`), so it starts higher.
+ * (plan 08, #354 and #1926): five of a peak against five of another win 45 to
+ * 55 %, and the early wins are shorter. Among the sets that do, the one with
+ * the lowest early points: in the pros an early champion brings some gold and
+ * no wins. A late point weighs more, since it decides the game.
  */
 const POWER = {
-	early: { early: 70, mid: 40, late: 0 },
-	mid: { early: 0, mid: 45, late: 0 },
-	late: { early: 0, mid: 0, late: 32 },
+	early: { early: 20, mid: 20, late: 0 },
+	mid: { early: 0, mid: 25, late: 0 },
+	late: { early: 0, mid: 0, late: 50 },
 } as const satisfies Record<Phase, Record<Phase, number>>;
 const TIER_POINTS = { "S+": 6, S: 4, A: 2, B: 0, C: -2, D: -4 } as const;
 const OFF_ROLE = -6;

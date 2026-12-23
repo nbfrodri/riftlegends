@@ -735,17 +735,17 @@ Ningún rasgo se cura a mano. Salen de los **datos de juego** (issue #340), con 
 
 Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (150.000) viven en `rules.json`; las carreras guardadas las reciben con el esquema v18. La causa `earlyFade` aparece en el desglose.
 
-**Puntos de cada campeón según su pico:**
+**Puntos de cada campeón según su pico** ([reajustados en #1926](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926); en #354 eran 70 y 40, 45 y 32):
 
 | Pico | Fase temprana (antes de 14:00) | Media (de 14:00 a 26:00) | Tardía (desde 26:00) |
 | --- | ---: | ---: | ---: |
-| Temprano | 70 | 40 | 0 |
-| Medio | 0 | 45 | 0 |
-| Tardío | 0 | 0 | 32 |
+| Temprano | 20 | 20 | 0 |
+| Medio | 0 | 25 | 0 |
+| Tardío | 0 | 0 | 50 |
 
-**Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida, y el equipo temprano empieza más alto porque luego se desgasta. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
+**Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
 
-**Medido (1.000 partidas por lado y pareja, bloques 0, 4.000, 8.000 y 10.000):**
+**Medido en #354 (1.000 partidas por lado y pareja, bloques 0, 4.000, 8.000 y 10.000):**
 
 | Pareja | Gana la primera | Diferencia de mediana de duración | Coste del desgaste si no convirtió |
 | --- | --- | --- | --- |
