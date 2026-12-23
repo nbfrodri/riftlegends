@@ -93,6 +93,9 @@ describe("the careers of every earlier format (#968)", () => {
 		expect(first.position()).toBeGreaterThan(saved);
 		const position = first.position();
 		const overview = first.query("season.overview", {});
+		// No earlier build wrote budgets: they are worked out on open (#1612).
+		const finances = first.query("career.finances", {});
+		expect(finances).toMatchObject({ wageCap: { value: expect.any(Number) } });
 
 		// What an earlier build wrote is not rewritten, only added to.
 		expect(
@@ -115,6 +118,7 @@ describe("the careers of every earlier format (#968)", () => {
 		const reloaded = again.attempt("career.load", { id });
 		expect(reloaded).toMatchObject({ ok: true, position });
 		expect(again.query("season.overview", {})).toEqual(overview);
+		expect(again.query("career.finances", {})).toEqual(finances);
 		play.step(again);
 		expect(again.position()).toBeGreaterThan(position);
 		expect(savedManagers(id)).toEqual(managers);

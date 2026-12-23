@@ -13,11 +13,13 @@ import {
 	seasonStateWith,
 } from "../competition/handlers";
 import { initialSeries } from "../draft/series";
+import type { SeasonFinances } from "../finance/season-finances";
 import { type MetaState, patchZero } from "../meta/power";
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
+import { setBudgets } from "./finances";
 import { initialManagers } from "./managers";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
@@ -110,6 +112,11 @@ export interface Career {
 	readonly meta: MetaState;
 	/** Derived from competition results, never written to the save. */
 	readonly aiBoards: ReadonlyMap<string, AiBoard>;
+	/**
+	 * The money of every club this season (plan 30, #1612): the fold of its
+	 * facts, never written to the save.
+	 */
+	readonly finances: SeasonFinances | null;
 }
 
 export interface CareerState {
@@ -169,6 +176,13 @@ export function createCareer(
 	const board = boardObjectives(payload, team);
 	const opened = created.state.season;
 	const managers = opened ? initialManagers(opened, content, team) : [];
+	const money = opened
+		? setBudgets(opened, {
+				closed: null,
+				content: content.previousSeason,
+				finances: null,
+			})
+		: { finances: null, facts: [] };
 	const versions = {
 		game: state.setup.gameVersion,
 		content: content.version,
@@ -204,6 +218,7 @@ export function createCareer(
 					managers,
 					sacking,
 				}),
+				finances: money.finances,
 			},
 		},
 		facts: [
@@ -220,6 +235,7 @@ export function createCareer(
 				schemaVersion: versions.schema,
 			},
 			...created.facts,
+			...money.facts,
 			{ type: "career.objectivesSet", ...board },
 			...staffPromotions(content),
 		],

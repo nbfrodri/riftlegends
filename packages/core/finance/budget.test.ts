@@ -194,10 +194,7 @@ it("B3: more income or one more met objective never lowers either limit", () => 
 				clubBudget({ ...input, league, verdicts }),
 				clubBudget({
 					...input,
-					verdicts: [
-						...input.verdicts,
-						{ ...missed, met: true, qualified: "worlds" },
-					],
+					verdicts: [...input.verdicts, { ...missed, met: true }],
 				}),
 			]) {
 				expect(after.transferBudget.value).toBeGreaterThanOrEqual(
