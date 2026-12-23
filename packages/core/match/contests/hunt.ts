@@ -3,11 +3,12 @@ import { ROLES } from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
+import { withMarks } from "../attribution/champion-weights";
 import { huntVictim } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
 import { planCause, plannedChance } from "../initiative";
 import { pitTimers } from "../pits";
-import { aliveRoles, gameSecond } from "../player-state";
+import { aliveRoles, gameSecond, isStanding } from "../player-state";
 import type { Calendar } from "../schedule";
 import { type MatchState, other } from "../state";
 import { type Contest, roll } from "./contest";
@@ -26,6 +27,13 @@ const FIRST_MINUTE = 15;
  * A balance constant.
  */
 const HUNT_CHANCE = 2000;
+/**
+ * What a side with two or more players up over the other adds to that chance,
+ * per 10,000: it goes after the ones left (#1926). By how many more it has,
+ * and less for the last one standing, who runs. The pros' rates per minute
+ * from 14:00 (plan 08).
+ */
+const CHASE = { two: 1700, more: 4700, lastOne: 3100 };
 /** What each point of a team's aggression above 50 adds to it, per 10,000 of it. */
 const CHANCE_PER_AGGRESSION = 100;
 /**
@@ -52,6 +60,33 @@ export function huntChance(state: MatchState) {
 		idiv(HUNT_CHANCE * (scale < 0 ? 0 : scale), 10_000),
 	);
 	return chance > 10_000 ? 10_000 : chance;
+}
+
+/** The side that hunts down the players the other has left, and how much more. */
+export function chaseOf(
+	up: Readonly<Record<Side, readonly Role[]>>,
+): { side: Side; chance: number } | undefined {
+	const lead = up.blue.length - up.red.length;
+	if (lead > -2 && lead < 2) return undefined;
+	const side: Side = lead > 0 ? "blue" : "red";
+	const more = lead > 0 ? lead : -lead;
+	if (more === 2) return { side, chance: CHASE.two };
+	const last = up[other(side)].length <= 1;
+	return { side, chance: last ? CHASE.lastOne : CHASE.more };
+}
+
+/** The mark of a hunt won by the side that was chasing: it says why there was one. */
+const CHASED: MatchCause = { key: "chase", points: 0 };
+
+/**
+ * Whether `side` has two or more players on their feet over the other. The
+ * chance of `chaseOf` also counts out those still in another exchange (a known
+ * limit, #1983), but the mark must be true.
+ */
+function outnumbers(state: MatchState, side: Side, at: number) {
+	const standing = (of: Side) =>
+		ROLES.filter((role) => isStanding(state[of].players[role], at)).length;
+	return standing(side) - standing(other(side)) >= 2;
 }
 
 const points = (value: number) => (value - 50) * POINTS_PER_POINT;
@@ -100,8 +135,13 @@ export const huntContest = ({
 	id: CONTEST_IDS.hunt,
 	due: (state) => state.minute >= FIRST_MINUTE,
 	resolve(state, rng, second) {
-		if (!roll(rng, huntChance(state))) return [];
 		const at = gameSecond(state.minute, second);
+		const up = {
+			blue: aliveRoles(state, "blue", at),
+			red: aliveRoles(state, "red", at),
+		};
+		const chase = chaseOf(up);
+		if (!roll(rng, huntChance(state) + (chase?.chance ?? 0))) return [];
 		const result = edge(
 			state,
 			"jungle",
@@ -111,9 +151,9 @@ export const huntContest = ({
 		);
 		const winner: Side = roll(rng, result.blue) ? "blue" : "red";
 		const loser = other(winner);
-		const hunters = aliveRoles(state, winner, at);
+		const hunters = up[winner];
 		const slot = { contest: CONTEST_IDS.hunt, event: 0, kill: 0 };
-		const victim = huntVictim(state, slot, aliveRoles(state, loser, at));
+		const victim = huntVictim(state, slot, up[loser]);
 		// A hunt needs someone up on each side (V12).
 		if (victim === undefined || hunters.length === 0) return [];
 		const { killer, assists } = attribute(
@@ -134,7 +174,12 @@ export const huntContest = ({
 				second,
 				kills: [kill(state, winner, killer, victim, assists)],
 				gold: { blue: 0, red: 0, [winner]: earned },
-				...outcome(result, winner),
+				...withMarks(
+					outcome(result, winner),
+					chase?.side === winner && outnumbers(state, winner, at)
+						? [CHASED]
+						: [],
+				),
 			},
 		];
 	},

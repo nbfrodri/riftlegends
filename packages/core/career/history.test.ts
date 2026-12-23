@@ -350,6 +350,22 @@ it("gives the old club its AI's head coach back once the user leaves (P7)", () =
 	).toBe("cy");
 });
 
+it("a sacked user's club keeps the coaches its AI gives it (#1941)", () => {
+	const promotes = assign("a", undefined, "bo");
+	const own = [season(), assign("a", undefined, "cy"), sacked];
+	for (const later of [[], [accept("a", "b")], [season(), accept("a", "b")]])
+		expect(coachOfTitle(null, ...own, promotes, ...later)).toBe("bo");
+	expect(
+		coachOfTitle(
+			null,
+			...own,
+			promotes,
+			assign("a", "bo", "di"),
+			accept("a", "b"),
+		),
+	).toBe("di");
+});
+
 it("an AI club's assignment leaves the coach of the user's club alone (#1938)", () => {
 	const change = assign("a", "ana", "cy");
 	const rival = assign("b", "flo", "gus");

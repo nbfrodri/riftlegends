@@ -14,8 +14,9 @@ import {
 import { type BandRow, type Game, k20Margins } from "./bands";
 import { baronsPerGame, proBarons } from "./barons";
 import { paceAggregate } from "./pace";
-import { ACES, PIT_SIDE_PRO, SHUTDOWNS, STREAKS } from "./pro-bands";
+import { ACES, PIT_SIDE_PRO, SHUTDOWNS, SNOWBALL, STREAKS } from "./pro-bands";
 import { PITS, sideEdge } from "./sides";
+import { snowball } from "./snowball";
 
 // The game bands of `calibration.test.ts` that only the tests judged before
 // #1373: same measures and limits, one row per band.
@@ -248,6 +249,22 @@ function timingRows(games: readonly Game[]): BandRow[] {
 	];
 }
 
+/** K74: what a lead of 3,000 to 5,000 at minute 20 becomes, on the real pool only. */
+function snowballRows(games: readonly Game[]): BandRow[] {
+	const lead = snowball(games);
+	const { win, added } = SNOWBALL;
+	return [
+		shareRow("K74 wins from 3,000 to 5,000 ahead at 20 min", lead.win, win),
+		between(
+			`K74 gold added from 20 to 25 min by that lead (pro ${added.pro})`,
+			lead.added,
+			added.min,
+			added.max,
+			0,
+		),
+	];
+}
+
 /** The game bands of the pool tests that `bandRows` does not measure (#1373). */
 export function gameBandRows(pool: string, games: readonly Game[]): BandRow[] {
 	return [
@@ -255,6 +272,6 @@ export function gameBandRows(pool: string, games: readonly Game[]): BandRow[] {
 		...playRows(games),
 		deathTimeRow(games),
 		k20OrderRow(games),
-		...(pool === "real" ? timingRows(games) : []),
+		...(pool === "real" ? [...timingRows(games), ...snowballRows(games)] : []),
 	];
 }

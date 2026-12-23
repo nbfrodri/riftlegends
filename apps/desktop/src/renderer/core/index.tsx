@@ -159,7 +159,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
 	"season.overview": seasonFact,
-	"career.overview": (fact) => newSeason(fact) || careerFact(fact),
+	"career.overview": (fact) =>
+		newSeason(fact) || careerFact(fact) || fact.type.startsWith("player."),
 	"career.offers": (fact) => newSeason(fact) || careerFact(fact),
 	"career.finances": (fact) =>
 		newSeason(fact) ||
@@ -168,7 +169,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 		fact.type === "contract.renewed" ||
 		// An offer holds its money until it is answered.
 		fact.type.startsWith("market.") ||
-		// A free agent signs without moving money.
+		// Free people sign without moving money.
+		fact.type === "staff.signed" ||
 		rosterFact(fact),
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
 	"career.managerNews": (fact) => newSeason(fact) || careerFact(fact),

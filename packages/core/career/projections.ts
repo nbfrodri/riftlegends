@@ -68,8 +68,11 @@ export interface ProjectionContext {
 	readonly finals: Readonly<Record<string, string>>;
 	/** Latest series MVP for each unfinished knockout final stage. */
 	readonly candidates: Readonly<Record<string, Honour["mvp"]>>;
-	/** The club's head coach, once the user has changed its staff. */
-	readonly coach?: CoachPost | undefined;
+	/**
+	 * The club's head coach, once the user has changed its staff; `null` once
+	 * they are sacked, as its AI holds the posts for good.
+	 */
+	readonly coach?: CoachPost | null | undefined;
 	/**
 	 * The games of a series not recorded yet, summed: they count in the
 	 * competition of the `competition.seriesRecorded` that follows them (J2).
@@ -225,7 +228,10 @@ export function projectFacts(
 					day,
 					reason: String(fact.reason),
 				});
-				break;
+				moves.push(
+					...returnedCoach(state.coach, team, { position, year, day }),
+				);
+				return { ...state, coach: null };
 			case "career.objectiveResolved":
 				trajectory.push({
 					kind: "objective",

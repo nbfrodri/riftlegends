@@ -1,6 +1,6 @@
 import type { Role } from "@rift-legends/contracts";
 import { lazy } from "../../test/lazy";
-import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
+import { MATCH_CONTESTS, matchDuration, playEvents } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
 import type { MatchSetup } from "../state";
 import { playerStats } from "../stats";
@@ -12,7 +12,7 @@ const PROBED = "mid";
 
 /** Team `a`'s result in one game: whether it won and the mid's rating. */
 function play(setup: MatchSetup) {
-	const { state, events } = playMatch(setup, MATCH_CONTESTS);
+	const { state, events } = playEvents(setup, MATCH_CONTESTS);
 	const side = state.context.blue.team === "a" ? "blue" : "red";
 	const stats = playerStats(
 		events.map((e, i) => ({ ...e, position: i + 1 })),

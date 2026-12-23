@@ -8,14 +8,13 @@ import {
 	change,
 	contractIn,
 	type MarketGame,
+	marketOf,
+	offerBy,
 	onDay,
+	sign,
 } from "./market.fixtures";
-import {
-	type MarketState,
-	offerFrom,
-	playerIn,
-	situationOf,
-} from "./market-people";
+import { offerFrom, playerIn, situationOf } from "./market-people";
+import { playMarket } from "./market-rounds";
 
 // The market between leagues (plan 17, W2 and W3; #1617), with the packaged
 // real content: the windows of its leagues close on different days, and some
@@ -55,6 +54,16 @@ function starterOf(league: string) {
 	if (!found) throw new Error(`nobody plays in ${league}`);
 	return found;
 }
+/** Whoever earns the least in `club`: any club can pay what he asks for. */
+const cheapest = (club: string) => {
+	const wage = (id: string) => contractIn(game, id)?.salary ?? 0;
+	const [id = ""] = players()
+		.filter(({ team }) => team === club)
+		.map((player) => player.id as string)
+		.filter((player) => wage(player) > 0)
+		.sort((a, b) => wage(a) - wage(b));
+	return id;
+};
 const terms = (player: string) => ({
 	player,
 	fee: 0,
@@ -62,6 +71,23 @@ const terms = (player: string) => ({
 	years: 3,
 });
 const closed = { ok: false, error: { code: "window-closed", params: {} } };
+
+/** `team` goes to First Stand, which starts on day 70 and locks from the 67th. */
+const qualify = (team: string) =>
+	change(game, {
+		season: {
+			...careerOf(game).season,
+			season: {
+				...season(),
+				qualifications: new Map([
+					[
+						JSON.stringify(["first-stand", "LEC", 1]),
+						{ type: "competition.qualified", team },
+					],
+				]),
+			},
+		},
+	});
 
 describe("whether both clubs can trade", () => {
 	it("W2: needs the window of each one", () => {
@@ -79,22 +105,6 @@ describe("whether both clubs can trade", () => {
 
 	it("W3: neither with a club about to play an international", () => {
 		const player = starterOf("LEC");
-		const qualify = (team: string) =>
-			change(game, {
-				season: {
-					...careerOf(game).season,
-					season: {
-						...season(),
-						qualifications: new Map([
-							[
-								JSON.stringify(["first-stand", "LEC", 1]),
-								{ type: "competition.qualified", team },
-							],
-						]),
-					},
-				},
-			});
-		// First Stand starts on day 70 and locks the rosters three days before.
 		for (const team of [player.team, G2]) {
 			game.restore(opened);
 			qualify(team);
@@ -110,15 +120,96 @@ describe("whether both clubs can trade", () => {
 	});
 });
 
-it("P3: a club renews someone again only in its next window", () => {
-	// Whoever earns the least: his club can pay what he asks for.
-	const [id = ""] = players()
-		.filter(({ team }) => team === G2)
-		.map((player) => player.id as string)
-		.sort(
-			(a, b) =>
-				(contractIn(game, a)?.salary ?? 0) - (contractIn(game, b)?.salary ?? 0),
+/** What `player` would sign for with `from` now, or nothing if he would not. */
+function wantedSalary(from: string, player: string) {
+	const before = game.session();
+	const offer = { ...terms(player), from } as Parameters<typeof offerBy>[1];
+	const { answer, ask } = answersIn(offerBy(game, offer)).at(-1) ?? {};
+	game.restore(before);
+	return answer === "reject" ? undefined : (ask ?? offer.salary);
+}
+/** A club of the LPL and a player of the user's who wants to go there. */
+function suitor() {
+	for (const from of clubsOf("LPL"))
+		for (const { id, team } of players()) {
+			if (team !== G2 || !contractIn(game, id)) continue;
+			const salary = wantedSalary(from, id);
+			if (salary !== undefined) return { from, id, salary };
+		}
+	throw new Error("nobody wants to leave");
+}
+const offersFor = (from: string, player: string, salary: number, fee = 0) =>
+	offerBy(game, { ...terms(player), from, salary, fee } as Parameters<
+		typeof offerBy
+	>[1]);
+/** The market's days up to `day`, without playing the season. */
+const marketUntil = (day: number) => {
+	const { career, facts } = playMarket(careerOf(game), day);
+	change(game, career);
+	return facts;
+};
+
+describe("two leagues that close on different days", () => {
+	const lcs = () => clubsOf("LCS")[0] as string;
+
+	it("W2: the user cannot sell once the buyer's window is closed", () => {
+		onDay(game, 4);
+		const { from, id, salary } = suitor();
+		offersFor(from, id, salary);
+		const { offerId } = careerOf(game).market.negotiations[0] ?? {};
+		onDay(game, 5);
+		expect(game.attempt("market.answer", { offerId, answer: "sell" })).toEqual(
+			closed,
 		);
+	});
+
+	it("N2: he answers to a paid clause before either window closes", () => {
+		// The LEC closes on day 81; the LPL's next market day is the 84th.
+		onDay(game, 78);
+		const { from, id, salary } = suitor();
+		sign(game, id, { buyout: 1_000 });
+		offersFor(from, id, salary, 1_000);
+		expect(marketUntil(82)).toMatchObject([
+			{ type: "market.offerAnswered", by: "player", answer: "accept" },
+			{ type: "market.transferred", player: id, to: from, day: 81 },
+			{ type: "finance.moved" },
+			{ type: "finance.moved" },
+		]);
+	});
+
+	it("W3: a free agent does not sign for a club locked since its offer", () => {
+		const id = cheapest(starterOf("LEC").team);
+		game.move({ type: "contract.released", player: id, team: "x" });
+		onDay(game, 64);
+		offersFor(G2, id, wantedSalary(G2, id) ?? 0);
+		const waiting = game.session();
+		expect(marketUntil(71)).toContainEqual(
+			expect.objectContaining({ type: "market.transferred", to: G2 }),
+		);
+		game.restore(waiting);
+		qualify(G2);
+		expect(marketUntil(71)).toEqual([]);
+	});
+
+	it("P7: a free agent compares them all when the first is due", () => {
+		const id = cheapest(starterOf("LEC").team);
+		game.move({ type: "contract.released", player: id, team: "x" });
+		// The LEC's market moves on day 81; the LCS's, not until the 84th.
+		onDay(game, 79);
+		const salary = wantedSalary(G2, id);
+		offersFor(G2, id, salary ?? 0);
+		offersFor(lcs(), id, 3 * (wantedSalary(lcs(), id) ?? 0));
+		const facts = marketUntil(82);
+		expect(facts).toMatchObject([
+			{ by: "player", answer: "reject", components: expect.any(Array) },
+			{ by: "player", answer: "accept" },
+			{ type: "market.transferred", player: id, to: lcs() },
+		]);
+	});
+});
+
+it("P3: a club renews someone again only in its next window", () => {
+	const id = cheapest(G2);
 	const renew = (salary: number) =>
 		game.attempt("market.offer", { ...terms(id), salary });
 	const first = renew(300_000);
@@ -145,11 +236,7 @@ it("refuses to renew as a player who is under contract as staff", () => {
 });
 
 describe("what a player weighs", () => {
-	const state = (): MarketState => ({
-		career: careerOf(game),
-		season: season(),
-		day: -1,
-	});
+	const state = () => marketOf(game);
 	const known = (id: string) => {
 		const player = playerIn(state(), id as PlayerContract["player"]);
 		if (!player) throw new Error(`no ${id}`);
@@ -241,6 +328,22 @@ describe("what a player weighs", () => {
 		const fair = situation(id, first("LCP")).fairSalary;
 		expect(situation(id, first("LCK")).fairSalary).toBe(fair);
 		const lck = starterOf("LCK").id;
+		expect(situation(lck, first("LCP")).fairSalary).toBe(
+			situation(lck, first("LCK")).fairSalary,
+		);
+		// Once in another league, that one's.
+		const there = game.session();
+		game.move({
+			type: "market.transferred",
+			player: id,
+			from: "x",
+			to: first("LCK"),
+			fee: 0,
+		});
+		expect(situation(id, first("LCP")).fairSalary).toBeGreaterThan(fair);
+		game.restore(there);
+		// Without a club, that of his home.
+		game.move({ type: "contract.released", player: lck, team: "x" });
 		expect(situation(lck, first("LCP")).fairSalary).toBe(
 			situation(lck, first("LCK")).fairSalary,
 		);

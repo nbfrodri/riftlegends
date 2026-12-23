@@ -1,6 +1,6 @@
 import { min } from "../../math/int";
 import { lazy } from "../../test/lazy";
-import { MATCH_CONTESTS, playMatch } from "../loop";
+import { MATCH_CONTESTS, playEvents } from "../loop";
 import { type Pool, scenario } from "./scenarios";
 
 // K16's winner's lead on 12,000 games (#1548, user 15-12): only what the
@@ -14,7 +14,7 @@ export interface Lead {
 }
 
 function leadOf(pool: Pool, seed: number): Lead {
-	const { state } = playMatch(scenario(0, seed, pool), MATCH_CONTESTS);
+	const { state } = playEvents(scenario(0, seed, pool), MATCH_CONTESTS);
 	const winner = state.winner ?? "blue";
 	const loser = winner === "blue" ? "red" : "blue";
 	return {

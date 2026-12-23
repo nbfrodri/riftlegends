@@ -34,11 +34,11 @@ const BASE_THRESHOLD = 0;
 /** What it adds once his club refused an offer he wanted (N4). */
 const UNSETTLED = 10;
 /** The career has no titles nor form of its players in its state. */
-const NO_TITLES = { league: 0, international: 0 };
+export const NO_TITLES = { league: 0, international: 0 };
 /** The own peak is hidden: a club that names its price must not reveal it. */
 const NEUTRAL_PEAK = 0;
 
-const everyone = ({ content }: RunningSeason) =>
+export const everyone = ({ content }: RunningSeason) =>
 	content.roster?.players ?? content.content.players;
 
 export function playerIn(
@@ -62,9 +62,25 @@ export const contractOf = ({ career }: MarketState, id: string) =>
 			"player" in contract && contract.player === id,
 	);
 
+type AgedPlayers = Parameters<typeof roleMedianAges>[0];
+/** The medians of a career's players, of the last day they were asked for. */
+const knownMedians = new WeakMap<
+	AgedPlayers,
+	{ readonly today: string; readonly ages: ReturnType<typeof roleMedianAges> }
+>();
+
+/** `roleMedianAges`, which reads every player, once per career and year. */
+function mediansOf(players: AgedPlayers, today: string) {
+	const known = knownMedians.get(players);
+	if (known?.today === today) return known.ages;
+	const ages = roleMedianAges(players, today);
+	knownMedians.set(players, { today, ages });
+	return ages;
+}
+
 function ageOf({ career, season }: MarketState, player: MarketPlayer) {
 	const today = `${season.year}-01-15`;
-	const medians = roleMedianAges(career.content.content.players, today);
+	const medians = mediansOf(career.content.content.players, today);
 	return developmentAge(player, today, medians).age;
 }
 
@@ -96,16 +112,17 @@ export function valueIn(
 
 /** The region where he started the career, which is his home. */
 function homeOf({ career, season }: MarketState, id: string) {
-	const start = career.content.content.players.find(
-		(player) => player.id === id,
+	const { content, match } = career.content;
+	const start = [...content.players, ...(match.staff ?? [])].find(
+		(person) => person.id === id,
 	);
 	return start && season.graph.teams.get(start.team);
 }
 
 /** What `team` is like, whoever joins it. */
-function prospects(
+export function prospects(
 	state: MarketState,
-	player: MarketPlayer,
+	person: { readonly id: string; readonly team: string | null },
 	team: string,
 ): Prospects {
 	const { season } = state;
@@ -118,8 +135,8 @@ function prospects(
 		...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
 	];
 	const region = teams.get(team)?.region;
-	const home = homeOf(state, player.id)?.region;
-	const now = player.team === null ? undefined : teams.get(player.team)?.region;
+	const home = homeOf(state, person.id)?.region;
+	const now = person.team === null ? undefined : teams.get(person.team)?.region;
 	return {
 		team,
 		teamLevel: roundHalfEven(
@@ -163,6 +180,10 @@ function clubFor(state: MarketState, player: MarketPlayer, team: string) {
 	};
 }
 
+/** The yearly salary a market value earns in `league` (plan 30, C3). */
+export const fairSalary = (value: number, league: string) =>
+	max(leagueFinances(league).minimumSalary, wageOf(value, league));
+
 /** How `player` weighs the offers of `buyer` in one of its `window`s. */
 export function situationOf(
 	state: MarketState,
@@ -173,7 +194,10 @@ export function situationOf(
 	const { career, season } = state;
 	const { market, content } = career;
 	const contract = contractOf(state, player.id);
-	const league = leagueOf(state, player.team ?? buyer);
+	// A free agent compares every offer with the same salary: his home's.
+	const league = player.team
+		? leagueOf(state, player.team)
+		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
 	const unsettled =
 		player.team === buyer && market.unsettled.includes(player.id);
 	const joined = market.joined[player.id] ?? content.season ?? FICTIONAL_YEAR;
@@ -186,10 +210,7 @@ export function situationOf(
 		level: player.level,
 		personality: player.personality,
 		baseThreshold: BASE_THRESHOLD + (unsettled ? UNSETTLED : 0),
-		fairSalary: max(
-			leagueFinances(league).minimumSalary,
-			wageOf(valueIn(state, player, league), league),
-		),
+		fairSalary: fairSalary(valueIn(state, player, league), league),
 		current:
 			player.team === null || !contract
 				? null
@@ -199,11 +220,22 @@ export function situationOf(
 						// Whoever plays on without one could leave this season.
 						untilSeason: max(contract.untilSeason, season.year),
 						yearsAtClub: max(0, season.year - joined),
-						// The requests are #1618's.
-						requestsMet: 0,
+						requestsMet: market.treatment[player.id] ?? 0,
 					},
 	};
 }
+
+/** The contracts in force of `team`, but for the one of `person`. */
+export const contractsWithout = (
+	{ career, season }: MarketState,
+	team: string,
+	person: string,
+) =>
+	clubContracts(career, team).filter(
+		(contract) =>
+			contract.untilSeason >= season.year &&
+			("player" in contract ? contract.player : contract.staff) !== person,
+	);
 
 /** What `buyer` offers him. Its payroll and roster leave him out. */
 export function offerFrom(
@@ -212,12 +244,8 @@ export function offerFrom(
 	buyer: string,
 	{ id, salary, years }: Pick<MarketTerms, "salary" | "years"> & { id: string },
 ): PlayerOffer {
-	const { season, career } = state;
-	const others = clubContracts(career, buyer).filter(
-		(contract) =>
-			contract.untilSeason >= season.year &&
-			!("player" in contract && contract.player === player.id),
-	);
+	const { season } = state;
+	const others = contractsWithout(state, buyer, player.id);
 	return {
 		...clubFor(state, player, buyer),
 		id,
@@ -229,12 +257,13 @@ export function offerFrom(
 	};
 }
 
-/** The contract he would sign, with the clause of today's value. */
+/** The contract he would sign, with the clause of his `value` today. */
 export function contractFor(
 	state: MarketState,
 	player: MarketPlayer,
 	buyer: string,
 	{ salary, years }: Pick<MarketTerms, "salary" | "years">,
+	value = valueIn(state, player, leagueOf(state, buyer)),
 ) {
 	const { year } = state.season;
 	return withSigningBuyout<PlayerContract>(
@@ -245,6 +274,6 @@ export function contractFor(
 			estimated: [],
 		},
 		year,
-		valueIn(state, player, leagueOf(state, buyer)),
+		value,
 	);
 }

@@ -12,26 +12,58 @@ import { movements } from "./history";
 import { awaitsAnswer } from "./market-budget";
 import type { MarketState } from "./market-people";
 import { withRosterMoves } from "./rosters";
+import { foldTenures } from "./staff-tenure";
 
 // What a deal of the market changes in a career (#1617). Rosters and money
 // follow the facts, as they do when the career is read back (plan 30, H1);
 // contracts and offers are in the state.
 
-export const NO_MARKET: SavedMarket = {
+export const NO_MARKET: Career["market"] = {
 	negotiations: [],
 	unsettled: [],
 	joined: {},
+	requests: [],
+	askedWindow: 0,
+	listed: [],
+	treatment: {},
 };
 
-/** A negotiation of a player: the staff's are #1941's. */
+/** A saved market with every field: those of the requests came later (#1618). */
+export const readMarket = (
+	saved: SavedMarket = NO_MARKET,
+): Career["market"] => ({
+	...saved,
+	requests: saved.requests ?? [],
+	askedWindow: saved.askedWindow ?? 0,
+	listed: saved.listed ?? [],
+	treatment: saved.treatment ?? {},
+});
+
+/** A negotiation of a player; the staff's are in `staff-market.ts`. */
 export type PlayerNegotiation = Extract<
 	MarketNegotiation,
 	{ readonly player: unknown }
 >;
 
+export type StaffNegotiation = Exclude<MarketNegotiation, PlayerNegotiation>;
+
 export interface MarketStep {
 	readonly career: Career;
 	readonly facts: readonly Emitted[];
+}
+
+/** The steps of `run` over `items`, one after another, with all their facts. */
+export function inTurn<T>(
+	career: Career,
+	items: readonly T[],
+	run: (career: Career, item: T) => MarketStep,
+): MarketStep {
+	let step: MarketStep = { career, facts: [] };
+	for (const item of items) {
+		const next = run(step.career, item);
+		step = { career: next.career, facts: [...step.facts, ...next.facts] };
+	}
+	return step;
 }
 
 /** The money the fact moves, in the form the season's fold takes. */
@@ -54,7 +86,10 @@ export function withMarketFacts(
 	const freed = new Set(
 		moves.filter(({ to }) => to === null).map(({ person }) => person),
 	);
-	const moved = withRosterMoves(career, moves);
+	const moved = foldTenures(
+		withRosterMoves(career, moves),
+		facts.map((fact) => ({ year: season.year, fact })),
+	);
 	const money = facts.flatMap(asFinance);
 	if (!freed.size && !money.length) return moved;
 	return {
@@ -66,10 +101,16 @@ export function withMarketFacts(
 	};
 }
 
-const personOf = (contract: Career["contracts"][number]): string =>
-	"player" in contract ? contract.player : contract.staff;
+/** Whose contract or offer it is: one id is one person, in either role. */
+export const personOf = (
+	named: Career["contracts"][number] | MarketNegotiation,
+): string => ("player" in named ? named.player : named.staff);
 
-const signedTerms = ({ salary, untilSeason, buyout }: PlayerContract) => ({
+export const signedTerms = ({
+	salary,
+	untilSeason,
+	buyout,
+}: Career["contracts"][number]) => ({
 	salary,
 	untilSeason,
 	...(buyout !== undefined && { buyout }),
@@ -85,6 +126,7 @@ function dealFacts(
 		return [
 			{
 				type: "contract.renewed",
+				day,
 				player,
 				team: from,
 				contract: signedTerms(contract),
@@ -98,14 +140,26 @@ function dealFacts(
 		to: from,
 		fee,
 	};
-	if (to === null) return [signed];
-	const moved = { type: "finance.moved", amount: fee, player };
+	return [signed, ...paidFacts({ kind, from, to, fee }, { player })];
+}
+
+/** What both clubs of a deal tell of its money; a free person moves none. */
+export const paidFacts = (
+	{
+		kind,
+		from,
+		to,
+		fee,
+	}: Pick<MarketNegotiation, "kind" | "from" | "to" | "fee">,
+	person: { readonly player: string } | { readonly staff: string },
+): Emitted[] => {
+	if (to === null) return [];
+	const moved = { type: "finance.moved", amount: fee, ...person };
 	return [
-		signed,
 		{ ...moved, team: from, kind, counterpart: to },
 		{ ...moved, team: to, kind: "sale", counterpart: from },
 	];
-}
+};
 
 /** Takes out the offers that `ends`; those nobody answered have expired. */
 export function expireOffers(
@@ -139,32 +193,60 @@ export function expireOffers(
 }
 
 /**
- * Closes a deal that fits the club's limits: `contract` replaces the one he
- * had, and any other offer for him ends. Its club has nothing more to
- * negotiate with him until the next window (P3).
+ * The career once `facts` closed `deal`: `contract` replaces the one the
+ * person had, and any other offer for them ends. The club has nothing more to
+ * negotiate with them until the next window (P3).
  */
+export function settleDeal(
+	state: MarketState,
+	deal: MarketNegotiation,
+	contract: Career["contracts"][number],
+	facts: readonly Emitted[],
+): MarketStep {
+	const person = personOf(deal);
+	const next = withMarketFacts(state, facts);
+	const { asks: _, ...agreed } = deal;
+	const others = expireOffers(
+		{
+			...next,
+			contracts: [
+				...next.contracts.filter((other) => personOf(other) !== person),
+				contract,
+			],
+			market: {
+				...next.market,
+				negotiations: [
+					...next.market.negotiations.filter(
+						({ offerId }) => offerId !== deal.offerId,
+					),
+					{ ...agreed, status: "over" },
+				],
+			},
+		},
+		(offer) => personOf(offer) === person && offer.offerId !== deal.offerId,
+	);
+	return { career: others.career, facts: [...facts, ...others.facts] };
+}
+
+/** Closes a deal for a player that fits the club's limits. */
 export function closeDeal(
 	state: MarketState,
 	deal: PlayerNegotiation,
 	contract: PlayerContract,
 ): MarketStep {
 	const { player } = deal;
-	const facts = dealFacts(state.day, deal, contract);
-	const next = withMarketFacts(state, facts);
-	const { unsettled, joined, negotiations } = next.market;
-	const { asks: _, ...agreed } = deal;
-	const others = expireOffers(
-		{
-			...next,
-			contracts: [
-				...next.contracts.filter((other) => personOf(other) !== player),
-				contract,
-			],
+	const { career, facts } = settleDeal(
+		state,
+		deal,
+		contract,
+		dealFacts(state.day, deal, contract),
+	);
+	const { unsettled, joined } = career.market;
+	return {
+		career: {
+			...career,
 			market: {
-				negotiations: [
-					...negotiations.filter(({ offerId }) => offerId !== deal.offerId),
-					{ ...agreed, status: "over" },
-				],
+				...career.market,
 				unsettled: unsettled.filter((id) => id !== player),
 				joined:
 					deal.kind === "renew"
@@ -172,10 +254,6 @@ export function closeDeal(
 						: { ...joined, [player]: state.season.year },
 			},
 		},
-		(offer) =>
-			"player" in offer &&
-			offer.player === player &&
-			offer.offerId !== deal.offerId,
-	);
-	return { career: others.career, facts: [...facts, ...others.facts] };
+		facts,
+	};
 }

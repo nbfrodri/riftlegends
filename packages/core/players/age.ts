@@ -1,4 +1,4 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import { AGE_ROLE_SHIFT, ROLES, type Role } from "@rift-legends/contracts";
 import { ageOn } from "@rift-legends/contracts/age";
 import { roundHalfEven } from "../math/int";
 import { weighted } from "../rng/helpers";
@@ -65,3 +65,10 @@ export function developmentAge(
 		? { age: medians[player.role], estimated: true }
 		: { age, estimated: false };
 }
+
+/** The age that counts for the curve and for retiring: without his own peak and role shifts. */
+export const effectiveAge = (player: {
+	readonly role: Role;
+	readonly age: number;
+	readonly peak: number;
+}): number => player.age - player.peak - AGE_ROLE_SHIFT[player.role];

@@ -41,6 +41,7 @@ import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 import { OffersNotice, useOffers, useOpenOffers } from "./offers";
 import { box, Panel } from "./panel";
+import { RequestsNotice } from "./requests-notice";
 import { useTrajectory } from "./trajectory";
 import { RankingCard, useRanking } from "./world-ranking";
 
@@ -87,6 +88,7 @@ export function CareerHome() {
 				{session !== undefined && (
 					<div className="flex min-w-0 items-start justify-end gap-3">
 						<CopyFailedNotice session={session} />
+						<PlayerRequests session={session} />
 						<ManagerNews session={session} />
 						<ClubOffers session={session} />
 					</div>
@@ -107,6 +109,25 @@ function ClubOffers({ session }: { session: number }) {
 	const { mine } = useActiveSeason();
 	return count > 0 && mine ? <OffersNotice count={count} /> : null;
 }
+
+/** What the players of the user's club ask for (plan 17, R1 to R3). */
+function PlayerRequests({ session }: { session: number }) {
+	const home = useCareerOverview(session).data;
+	return home ? (
+		<RequestsNotice requests={home.requests ?? []} year={home.year} />
+	) : null;
+}
+
+const useCareerOverview = (session: number) =>
+	useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.overview",
+			sessionId: session,
+			params: {},
+		},
+		{ affectedBy: careerFact },
+	);
 
 /** What the board thinks of the user, or the control that lets it act. */
 function BoardStanding({ home }: { home: CareerOverview }) {
@@ -131,15 +152,7 @@ function Home({
 	const overview = useSeasonOverview(session);
 	const teamName = useTeamNames(session);
 	const names = useContentDatabase(session);
-	const career = useCoreQuery(
-		{
-			v: CONTRACT_VERSION,
-			kind: "career.overview",
-			sessionId: session,
-			params: {},
-		},
-		{ affectedBy: careerFact },
-	);
+	const career = useCareerOverview(session);
 	const season = overview.data;
 	const home = career.data;
 	const ranking = useRanking(session, 5);

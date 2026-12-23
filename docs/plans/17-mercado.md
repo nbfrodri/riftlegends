@@ -213,14 +213,14 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | Cabecera | `market.overview` | Paso 2, sobre #1610, #1611 y #1740 |
 | Valor, contrato y estado | `market.players` | Paso 2, sobre #1608, #1609, #1675 y #1676 |
 | Previsión de la oferta | `market.quote` | Paso 2, sobre #1611 |
-| Ofertar y responder | Comandos de oferta y respuesta | #1617 (decisión: #1616) |
+| Ofertar y responder | `market.offer`, `market.withdraw` y `market.answer` | Existe (#1617) |
 | Negociaciones y peticiones | `market.negotiations` | Paso 2, sobre el estado de #1617 y #1618 |
 | Venta y rescisión | `market.setListed`, `contract.release` | Pasos 3 y 4 |
 | Movimientos | `market.moves`, desde `projections_moves` | Proyección: #1716; motivo: #1763; consulta: paso 9 |
 
 El renderer no repite ninguna regla: los límites y sus motivos vienen del núcleo.
 
-**Datos guardados.** Las pantallas no guardan nada. En el estado entran la plantilla de cada club (paso 1) y quién está en venta (paso 3), además de los contratos y ofertas que ya prevén #1613 y #1617. Hechos nuevos: `market.listed { player, listed }` y `contract.released { player, team, cost }`; `finance.moved` gana el tipo `release`. Sin cambio de `SIM_VERSION`.
+**Datos guardados.** Las pantallas no guardan nada. En el estado entran la plantilla de cada club (paso 1) y quién está en venta (paso 3), además de los contratos y ofertas que ya prevén #1613 y #1617. Hechos nuevos: `market.listed { player, listed }` y `contract.released { player o staff, team }` (existe desde #1941; el coste va en `finance.moved`, tipo `release`). Sin cambio de `SIM_VERSION`.
 
 ### Paridad con la IA
 

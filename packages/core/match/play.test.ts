@@ -1,7 +1,7 @@
 import { decodeFact, draftFacts, encodeFact } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { matchSetup } from "./fixtures/setup";
-import { playGame } from "./play";
+import { playGame, playGameFacts } from "./play";
 
 const facts = (seed = 42) => playGame(matchSetup({ seed })).facts;
 
@@ -22,6 +22,14 @@ describe("playGame", () => {
 	it("is the same game for the same seed", () => {
 		expect(facts(7)).toEqual(facts(7));
 		expect(facts(7)).not.toEqual(facts(8));
+	});
+
+	it("gives the same game without its map (#1751)", () => {
+		for (let seed = 0; seed < 5; seed++) {
+			const { snapshots, ...game } = playGame(matchSetup({ seed }));
+			expect(snapshots.length).toBeGreaterThan(1);
+			expect(playGameFacts(matchSetup({ seed }))).toEqual(game);
+		}
 	});
 
 	it("names the team whose side destroyed the nexus", () => {

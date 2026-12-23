@@ -27,7 +27,11 @@ const SIGNERS = [
 	"career/market-answers.ts",
 	"career/market-calendar.ts",
 	"career/market-people.ts",
+	"career/market-rounds.ts",
+	"career/request-wishes.ts",
 	"career/saved-career-real.test.ts",
+	"career/staff-market.ts",
+	"career/staff-people.ts",
 ];
 
 // V10 (plan 30 §8): the value is read on request and nothing the match or the

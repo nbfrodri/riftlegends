@@ -7,9 +7,15 @@ import {
 } from "@rift-legends/contracts";
 import type { SeasonContent } from "../competition/handlers";
 import { packagedDraftContent } from "../content";
+import { limitsLeft } from "../finance/limits";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
+import { clubFinances } from "./market-budget";
+import { inMarket } from "./market-commands";
+import type { MarketState } from "./market-people";
+import { type ClubOffer, sendOffer } from "./negotiation";
+import { dayOf } from "./waiting";
 
 // Careers with someone to buy: every club of a league of four also has a
 // substitute top, so whoever sells one still fields five players (#1617).
@@ -53,18 +59,28 @@ export const marketContent =
 		};
 	};
 
-/** Forge's career; `free` leaves Shoal's substitute without a club. */
+/**
+ * Forge's career, or `team`'s; `free` leaves Shoal's substitute without a club
+ * and `answers` lets the user answer the players, which the app does not yet.
+ */
 export function marketCareer({
 	personality,
 	free = false,
+	answers = false,
 	seed = 7,
+	team = "forge",
 }: {
 	personality?: PlayerPersonality;
 	free?: boolean;
+	answers?: boolean;
 	seed?: number;
+	team?: string;
 } = {}) {
-	const game = careerCore({ fictional: marketContent(personality) });
-	game.send("career.create", { team: "forge", content: "fictional", seed });
+	const game = careerCore(
+		{ fictional: marketContent(personality) },
+		{ userAnswersPlayers: answers },
+	);
+	game.send("career.create", { team, content: "fictional", seed });
 	if (free)
 		game.move({
 			type: "contract.released",
@@ -86,6 +102,27 @@ export function change(game: MarketGame, patch: Partial<Career>) {
 	const career = { ...careerOf(game), ...patch };
 	game.restore({ ...session, state: { ...session.state, career } });
 }
+
+/** The career as the market reads it, on the last day played. */
+export function marketOf(game: MarketGame): MarketState {
+	const career = careerOf(game);
+	const { season } = career.season;
+	if (!season) throw new Error("no season");
+	return { career, season, day: dayOf(career.season) };
+}
+
+/** What `team` can still commit, without what its unanswered offers hold. */
+export function limitsOf(game: MarketGame, team: string) {
+	const club = clubFinances(marketOf(game), team);
+	if (!club) throw new Error(`${team} has no budget`);
+	return limitsLeft(club);
+}
+
+/** Raises what `team` pays its mid laner by `amount`. */
+export const spend = (game: MarketGame, team: string, amount: number) => {
+	const { salary = 0 } = contractIn(game, `${team}-mid`) ?? {};
+	sign(game, `${team}-mid`, { salary: salary + amount });
+};
 
 /** The career as if the season had been played up to `day`. */
 export function onDay(game: MarketGame, day: number) {
@@ -144,4 +181,31 @@ export function answersIn(facts: readonly Fact[]) {
 			answer,
 			...(typeof ask === "number" && { ask }),
 		}));
+}
+
+/** Sends `offer` as an AI club would (#1619), and returns its facts. */
+export function offerBy(game: MarketGame, offer: ClubOffer): Fact[] {
+	const session = game.session();
+	const done = inMarket(sendOffer)(session.state, offer);
+	if (!done.ok) throw new Error(JSON.stringify(done.error));
+	const facts = done.facts.map((fact, i) => ({
+		...fact,
+		position: session.position + i,
+	}));
+	game.restore({
+		...session,
+		position: session.position + facts.length,
+		state: done.state,
+	});
+	return facts;
+}
+
+/** Plays the next day, with the user's series if there is one. */
+export function playDay(game: MarketGame): Fact[] {
+	const { day } = game.query("season.overview", {});
+	const facts = game.send("season.playDay", { day: day as number });
+	const pending = game.season()?.season?.pending;
+	if (pending)
+		facts.push(...game.send("season.simulateSeries", { series: pending }));
+	return facts;
 }

@@ -34,6 +34,20 @@ const GROUPS = {
 	against: { Icon: TrendingDown, color: "text-bad" },
 } as const;
 
+/** The plays where gold weighs far more than in a lane or the jungle (#1926). */
+const HEAVY_GOLD: ReadonlySet<MatchEvent["kind"]> = new Set([
+	"fight",
+	"grub",
+	"dragon",
+	"herald",
+	"baron",
+	"elder",
+	"siege",
+	"tower",
+	"inhibitor",
+	"nexus",
+]);
+
 type Contest = Pick<MatchEvent, "kind" | "side" | "down" | "onCooldown">;
 
 function causeWeight(
@@ -180,6 +194,9 @@ export function CauseTags({
 	const contest = [
 		numbersSentence(event, t, list),
 		resourcesSentence(event, names, t, list),
+		HEAVY_GOLD.has(event.kind) && causes.some(({ key }) => key === "gold")
+			? t("draft.match.causes.goldWeight")
+			: null,
 	].filter((text): text is string => text !== null);
 	const weight =
 		hidden <= 0
