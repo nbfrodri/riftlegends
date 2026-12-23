@@ -11,13 +11,20 @@ export type ByRole<T> = Readonly<Record<Role, ReadonlyMap<string, T>>>;
 export interface MetaState {
 	/** Patches since the career started. */
 	readonly patch: number;
-	/** Fixed point, 0 to 10,000, of each champion in each of its roles. */
+	/**
+	 * Fixed point, 0 to 10,000, of each champion in each of its roles. A patch
+	 * deals the powers of patch 0 again by place (`reorder`).
+	 */
 	readonly power: ByRole<number>;
+	/**
+	 * The last patch that changed each champion in each role; one it leaves out
+	 * has not changed since the career started. A place or a tier that moves
+	 * because another champion passed is not a change.
+	 */
+	readonly lastChange?: ByRole<number> | undefined;
 }
 
-export const byRole = <T>(
-	of: (role: Role) => ReadonlyMap<string, T>,
-): Record<Role, ReadonlyMap<string, T>> => ({
+export const byRole = <T>(of: (role: Role) => T): Record<Role, T> => ({
 	top: of("top"),
 	jungle: of("jungle"),
 	mid: of("mid"),

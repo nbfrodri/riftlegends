@@ -25,6 +25,7 @@ export {
 export { respawnTime } from "./match/death-timer.ts";
 export { spreeBounty } from "./match/spree.ts";
 export {
+	SMALL_SAMPLE,
 	shareOf,
 	TIER_QUOTAS,
 	type Tier,
