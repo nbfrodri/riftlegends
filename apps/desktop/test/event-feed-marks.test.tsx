@@ -8,7 +8,7 @@ afterEach(cleanup);
 // #1831: the marks of no points of #1573 say what weighed on who died, not on
 // who won, so they have a line of their own and stay out of the shares.
 const play = (
-	kind: "gank" | "dive" | "fight" | "kill" | "baron",
+	kind: "gank" | "dive" | "fight" | "kill" | "baron" | "tower",
 	marks: readonly string[],
 ) => ({
 	type: "match.event",
@@ -18,6 +18,7 @@ const play = (
 	kind,
 	side: "blue",
 	...(kind === "dive" && { initiator: "blue", tier: 1 }),
+	...(kind === "tower" && { tier: 3 }),
 	zone: "lane-bot",
 	kills: [{ killer: "faker", victim: "ruler", assists: [] }],
 	gold: { blue: 300, red: 0 },
@@ -162,4 +163,32 @@ describe("the baron after picking off a rival (#1982)", () => {
 		await feed(play("baron", ["afterPick"]), locale);
 		expect(screen.getByText(text)).toBeTruthy();
 	});
+});
+
+// #1951: why a base falls with its defenders up.
+describe("the siege of a base with its defenders up (#1951)", () => {
+	test.each([
+		[
+			"es-ES",
+			"baronSiege",
+			"Asediaron con el barón: antes volvieron a su base.",
+		],
+		[
+			"en-US",
+			"baronSiege",
+			"They sieged with the baron, after going back to their base.",
+		],
+		["es-ES", "openLanes", "Entraron en la base por las calles abiertas."],
+		["en-US", "openLanes", "They got into the base through the open lanes."],
+	] as const)(
+		"in %s a turret marked %s says so",
+		async (locale, mark, text) => {
+			await feed(play("tower", []), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			cleanup();
+
+			await feed(play("tower", [mark]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+		},
+	);
 });
