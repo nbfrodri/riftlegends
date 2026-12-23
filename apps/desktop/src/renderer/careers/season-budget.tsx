@@ -1,30 +1,20 @@
-import {
-	type BudgetRequest,
-	type CareerFinances,
-	CONTRACT_VERSION,
-} from "@rift-legends/contracts";
+import type { BudgetRequest, CareerFinances } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { CoreErrorMessage, useCoreQuery } from "../core";
+import { CoreErrorMessage } from "../core";
 import { useMoney } from "../money";
+import { useFinances } from "./finances";
 import { Meter } from "./meter";
+import { type MoneyLine, MoneyLines } from "./money-lines";
 import type { useSeasonCommand } from "./season-command";
 
 // The board's two limits of the season in its meeting, what each is made of,
 // and «Pedir más» with its answer (plan 30, U2).
 
 type Command = ReturnType<typeof useSeasonCommand>;
-
-export const financesQuery = (sessionId: number) =>
-	({
-		v: CONTRACT_VERSION,
-		kind: "career.finances",
-		sessionId,
-		params: {},
-	}) as const;
 
 export function SeasonBudget({
 	session,
@@ -38,9 +28,7 @@ export function SeasonBudget({
 }) {
 	const { t } = useTranslation();
 	const title = useId();
-	const finances = useCoreQuery(financesQuery(session), {
-		affectedBy: () => false,
-	});
+	const finances = useFinances(session);
 	const { data } = finances;
 	if (finances.error) return <CoreErrorMessage error={finances.error} />;
 	if (!data) return null;
@@ -75,9 +63,35 @@ type Part = keyof (CareerFinances["transferBudget"]["parts"] &
 
 /** Green what was won or asked for, red a cut, the rest plain. */
 const tone = (part: Part, amount: number) => {
-	if (amount < 0) return "text-bad";
-	return (part === "granted" || part === "carryover") && "text-good";
+	if (amount < 0) return "bad";
+	return part === "granted" || part === "carryover" ? "good" : undefined;
 };
+
+/** A line for each part that counted in a figure of the board. */
+export function useBudgetLines() {
+	const { t } = useTranslation();
+	const { moneyParts } = useMoney();
+	return (parts: Partial<Record<Part, number>>): MoneyLine[] => {
+		// The carry-over stops at the year's budget: from there on it is not half.
+		const capped =
+			parts.carryover === (parts.base ?? 0) + (parts.objectives ?? 0);
+		const counted = (Object.entries(parts) as [Part, number][]).filter(
+			([, amount]) => amount !== 0,
+		);
+		// The board's answer says the granted part too, in its sentence and button.
+		const amounts = moneyParts(counted, "granted");
+		return counted.map(([part, amount], i) => ({
+			key: part,
+			label: t(
+				part === "carryover" && capped
+					? "career.budget.part.carryoverCapped"
+					: `career.budget.part.${part}`,
+			),
+			amount: amounts[i],
+			tone: tone(part, amount),
+		}));
+	};
+}
 
 /** A figure of the board with a line for each part that counted. */
 function Amount({
@@ -91,17 +105,9 @@ function Amount({
 	parts: Partial<Record<Part, number>>;
 	main?: boolean;
 }) {
-	const { t } = useTranslation();
-	const { money, moneyParts } = useMoney();
+	const { money } = useMoney();
+	const lines = useBudgetLines()(parts);
 	const id = useId();
-	// The carry-over stops at the year's budget: from there on it is not half.
-	const capped =
-		parts.carryover === (parts.base ?? 0) + (parts.objectives ?? 0);
-	const lines = (Object.entries(parts) as [Part, number][]).filter(
-		([, amount]) => amount !== 0,
-	);
-	// The board's answer says the granted part too, in its sentence and button.
-	const amounts = moneyParts(lines, "granted");
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not figures.
 		<div
@@ -127,28 +133,7 @@ function Amount({
 					{money(value)}
 				</b>
 			</p>
-			<dl
-				className={cn(
-					"grid gap-x-6 gap-y-1 text-[13px] leading-snug",
-					!main && "grid-cols-2",
-				)}
-			>
-				{lines.map(([part, amount], i) => (
-					<div key={part} className="flex justify-between gap-3">
-						<dt className="text-muted">
-							{t(
-								part === "carryover" && capped
-									? "career.budget.part.carryoverCapped"
-									: `career.budget.part.${part}`,
-							)}
-						</dt>
-						{/* A cut is told by its name, not by a sign or its colour. */}
-						<dd className={cn("shrink-0 tabular-nums", tone(part, amount))}>
-							{amounts[i]}
-						</dd>
-					</div>
-				))}
-			</dl>
+			<MoneyLines lines={lines} className={main ? undefined : "grid-cols-2"} />
 		</div>
 	);
 }

@@ -36,6 +36,7 @@ const sections = {
 		"Plantilla",
 		"Staff",
 		"Mercado",
+		"Finanzas",
 		"Competición",
 		"Ranking",
 		"Campeones",
@@ -53,6 +54,7 @@ const sections = {
 		"Roster",
 		"Staff",
 		"Market",
+		"Finances",
 		"Competition",
 		"Ranking",
 		"Champions",
@@ -390,6 +392,7 @@ test("#1492: every sidebar entry fills the sidebar edge to edge, with no gap abo
 		"Competición",
 		"Ranking",
 		"Mercado",
+		"Finanzas",
 		"Ajustes",
 		"Menú principal",
 	];

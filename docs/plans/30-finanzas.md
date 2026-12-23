@@ -264,8 +264,19 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
     - `contract.released` tiene que quitar también la entrada de la lista.
   - **Carrera anterior:** la migración no cambia el fichero. El núcleo firma al abrirla los mismos contratos que tendría una carrera nueva y los guarda con el siguiente comando, como los managers de #1758. Si va por una temporada posterior, se firman en esa: nadie empieza con el contrato acabado.
   - **Contrato acabado:** sigue en la lista y no cuenta en los sueldos. Lo cierran las renovaciones y agentes libres (#1617, #1618).
-  - **Gasto en sueldos:** `career.finances` lo da en `wages`, con jugadores y staff aparte. La pantalla llega con #1622.
+  - **Gasto en sueldos:** `career.finances` lo da en `wages`, con jugadores y staff aparte. Lo muestra la [pantalla Finanzas](#pantalla-finanzas-1622).
 - **`SIM_VERSION` y goldens:** sin cambios. El dinero no toca la partida (C4).
+
+### Pantalla Finanzas (#1622)
+
+U1, U2 y U5. Quedan fuera U3 (el Mercado, con #1886) y U4 (instrucciones del director, tras #1621).
+
+| Qué | Cómo |
+| --- | --- |
+| Pantalla | `careers/finances-screen.tsx`, en `/carrera/finanzas`: lo que queda de los dos límites con su desglose, ingresos y gastos del año por tipo y la tabla de contratos. Solo lectura |
+| Margen de sueldos | El menor entre el de la directiva y el de la liga (`wageRoom`). Negativo, en rojo y con lo que bloquea (P6) |
+| Inicio | El panel «Finanzas» dice lo que queda de los dos límites y abre la pantalla |
+| `career.finances` | Gana `contracts` (los que están en vigor), `moved` (ventas, traspasos, cláusulas y rescisiones), `reserved` (ofertas sin respuesta), `left` (lo que queda de cada límite) y `leagueCap` (tope de la liga, si es estimado y su margen) |
 
 ## 4. Troceado
 

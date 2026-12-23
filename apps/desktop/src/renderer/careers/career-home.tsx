@@ -32,6 +32,8 @@ import { EnableSacking, TrustPanel } from "./board-trust";
 import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
+import { useFinances } from "./finances";
+import { FinancesPanel } from "./finances-panel";
 import { ManagerNews, useManagerNews } from "./manager-news";
 import { OpenMeetingButton } from "./meeting-button";
 import { NoClubHome } from "./no-club-home";
@@ -144,6 +146,7 @@ function Home({
 	const sacked = home?.sacked;
 	const offers = useOffers(session);
 	const news = useManagerNews(session);
+	const finances = useFinances(session);
 	const trajectory = useTrajectory(session, sacked !== undefined);
 	const standings = useHomeStandings(
 		session,
@@ -162,6 +165,7 @@ function Home({
 				!standings.isPending &&
 				!offers.isPending &&
 				!news.isPending &&
+				!finances.isPending &&
 				!(sacked && trajectory.isPending)),
 		heading,
 	);
@@ -229,6 +233,7 @@ function ClubHome({
 						/>
 					)}
 					<BoardStanding home={home} />
+					<FinancesPanel session={session} />
 				</div>
 				<Objectives objectives={home.objectives}>
 					<OpenMeetingButton session={session} />

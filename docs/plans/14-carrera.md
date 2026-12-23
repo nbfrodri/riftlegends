@@ -241,7 +241,7 @@ Las dos reuniones son el mismo diálogo: al empezar, la lista de objetivos; tras
 | Veredictos | Tras cada lote, y antes de jugar si hay alguno pendiente, la carrera compara `career.overview` con lo ya visto. Los del mismo día van en una sola reunión, que sale antes de la previa de tu serie. Si tu serie, jugada con el draft o por el coach, da un veredicto, la reunión se abre al volver a Inicio, sin esperar a «Continuar» (usuario, 02-12) |
 | Visto | Sin hecho nuevo: la sesión lo guarda en la caché de consultas. Al reabrir, la temporada empezada y los veredictos anteriores cuentan como vistos |
 | Textos | Inicio y la reunión comparten cómo se dice cada objetivo (`careers/objective-text.ts`) |
-| Presupuesto (#1612) | La reunión de inicio, y la de un club nuevo, lleva al lado los dos números de la directiva con su desglose y «Pedir más» ([plan 30](30-finanzas.md#pretemporada-y-pedir-más-1612)). No se puede cerrar mientras se espera la respuesta |
+| Presupuesto (#1612) | La reunión de inicio, y la de un club nuevo, lleva al lado los dos números de la directiva con su desglose y «Pedir más» ([plan 30](30-finanzas.md#pretemporada-y-pedir-más-1612)). No se puede cerrar mientras se espera la respuesta. Desde #1622, Inicio dice lo que queda de los dos y abre [Finanzas](30-finanzas.md#pantalla-finanzas-1622) |
 
 ### Salida de la fase
 
