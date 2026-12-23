@@ -170,9 +170,7 @@ export function fightAt(
 	second: number,
 	{ id, zone: place, marks }: FightPlace = { id: FIGHT_ID, marks: [] },
 ): ContestEvent[] {
-	const { rules } = state.context;
 	const now = gameSecond(state.minute, second);
-
 	// A fight in the jungle before 20:00 is small (#908), so the edge needs
 	// the zone, the draw after the winner's: read ahead on a copy, every
 	// draw stays where it was (C1).
@@ -190,10 +188,9 @@ export function fightAt(
 	const loser = other(winner);
 	const drawn = fightZone(rng, now);
 	const zone = place ?? drawn;
-	const at = now;
 	const up = {
-		winner: aliveRoles(state, winner, at),
-		loser: aliveRoles(state, loser, at),
+		winner: aliveRoles(state, winner, now),
+		loser: aliveRoles(state, loser, now),
 	};
 	dropExchange(rng);
 	// A fight needs someone up on each side; nobody dies twice.
@@ -269,7 +266,7 @@ export function fightAt(
 		const fell = list[deaths.indexOf(place)] as ReturnType<typeof kill>;
 		return { ...fell, fightSecond: time(place) };
 	});
-	const { kill: killGold, assist } = rules.economy;
+	const { kill: killGold, assist } = state.context.rules.economy;
 	const wonGold = won * (killGold + assist);
 	const lostGold = lost * (killGold + assist);
 	return [

@@ -29,7 +29,7 @@ import {
 	wonEndChance,
 } from "./nexus-chances";
 import { baronPressure, hasNumbers, NEXUS_LINE, OPEN } from "./reach";
-import { type Loss, structureEvent, target } from "./structures";
+import { type Loss, structureEvent, target } from "./structure-fall";
 
 // A siege of the nexus (#1951): the rival has an inhibitor down and one of its
 // nexus towers falls. With the numbers it nearly always ends the game; against

@@ -9,7 +9,7 @@ import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
 import { NEXUS_LINE, reach } from "./contests/reach";
 import { firstInhibitorChance, NEXT_TAKEN } from "./contests/siege-chances";
-import { structureEvent } from "./contests/structures";
+import { structureEvent } from "./contests/structure-fall";
 import type { ConversionWindow } from "./conversion-window";
 import { withBaron } from "./fixtures/baron";
 import { fictionalMatchContent } from "./fixtures/content";
