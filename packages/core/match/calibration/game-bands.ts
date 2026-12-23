@@ -14,7 +14,7 @@ import {
 import { type BandRow, type Game, k20Margins } from "./bands";
 import { baronsPerGame, proBarons } from "./barons";
 import { paceAggregate } from "./pace";
-import { PIT_SIDE_PRO } from "./pro-bands";
+import { PIT_SIDE_PRO, SHUTDOWNS } from "./pro-bands";
 import { PITS, sideEdge } from "./sides";
 
 // The game bands of `calibration.test.ts` that only the tests judged before
@@ -98,24 +98,24 @@ function playRows(games: readonly Game[]): BandRow[] {
 			"80 to 95",
 		),
 		between(
-			"K24 unassisted top or mid kills per game (pro 1.19)",
-			perGame((p) => p.soloKills),
+			"K24 unassisted top or mid kills per game (pro 1.08)",
+			perGame((p) => p.unassisted),
 			0.9,
 			1.5,
 			2,
 		),
 		between(
-			"K25 shutdowns per game (pro 4.6)",
+			`K25 shutdowns per game (pro ${SHUTDOWNS.perGame.pro.toFixed(2)})`,
 			perGame((p) => p.shutdowns),
-			3.5,
-			5.5,
+			SHUTDOWNS.perGame.min,
+			SHUTDOWNS.perGame.max,
 			2,
 		),
 		percentRow(
-			"K25 games with a shutdown, % (pro 97)",
+			`K25 games with a shutdown, % (pro ${f(SHUTDOWNS.games.pro * 100)})`,
 			share((p) => p.shutdowns > 0),
-			{ min: 0.9 },
-			"at least 90",
+			{ min: SHUTDOWNS.games.min },
+			`at least ${f(SHUTDOWNS.games.min * 100)}`,
 		),
 		between(
 			"K26 aces per game (pro 0.94)",

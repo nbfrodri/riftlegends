@@ -196,6 +196,7 @@ Decisiones **vigentes**, para no volver a preguntar lo ya decidido. Este índice
 | 2026-12-21 | **Pasos conjuntos de la Fase 3.5**, decisión del usuario. Tras E19 se agrupan los cambios según el orden acordado y se separan si salen nuevas bandas de rango. #1432 puede entrar entre dos pasos aunque suba la versión de simulación | [plan general](../plans/00-plan-general.md#orden-de-trabajo) |
 | 2026-12-22 | **Tres cambios más en el orden de la Fase 3.5**, decisión del usuario; completa la fila del 21-12. #1905 (las fases empiezan un minuto antes) entra en el paso 5, con #893 y #1254. #1751 (mismo resultado con menos CPU) y #1750 (menos hechos en las series de la IA) van entre dos pasos | [plan general](../plans/00-plan-general.md#orden-de-trabajo) |
 | 2026-12-22 | **Latencia del draft, solo con GPU real**, decisión del usuario: el E2E del broadcast exige el p95 de 100 ms solo con una tarjeta gráfica real, como los FPS; en el CI, sin ella, solo se registra. Con la CPU cargada fallaba también en `main` | [#1834](https://github.com/nbfrodri/riftlegends/issues/1834) |
+| 2026-12-22 | **#1927 antes que #1926 en la cadena `sim:`**, decisión del usuario: los sorteos enlazados (#1927) van justo después de E25, porque cambian las rachas con las que se calibra #1926 | [plan general](../plans/00-plan-general.md#orden-de-trabajo), [#1927](https://github.com/nbfrodri/riftlegends/issues/1927), [#1926](https://github.com/nbfrodri/riftlegends/issues/1926) |
 
 ## Estilo visual general
 
