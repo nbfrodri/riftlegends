@@ -42,6 +42,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | G4 | «Buscar actualización» muestra en texto: buscando, al día, versión nueva con progreso de descarga, lista para instalar («Reiniciar para actualizar») o error | Sin red: «No se pudo comprobar», sin bloquear nada |
 | G5 | Sin versiones publicadas en el repo, dice «Aún no hay versiones publicadas», no un error | Texto atenuado, sin tono de error ([decisión 7](#5-decisiones-del-usuario-29-11-2026)) |
 | G6 | Fuera de la app instalada (desarrollo, tar.gz) el botón está desactivado y explica por qué | El tooltip Caja lo explica; nunca un `title` nativo |
+| G7 | Moneda (#1970): dólares por defecto; euros cambia al momento cómo se ve todo el dinero, a 1 € = 1,13 $, y se recuerda. El núcleo, los hechos y las carreras siguen en dólares | En euros, las partes de un desglose suman su total. «Restablecer ajustes» vuelve a dólares |
 
 ### Pantalla
 
@@ -118,6 +119,7 @@ Regla: en el **renderer** (`localStorage`) lo que solo usa la interfaz; en **mai
 | --- | --- | --- | --- |
 | Idioma | Renderer | `riftlegends.language` (existe) | i18n |
 | Cursor del juego | Renderer | `riftlegends.gameCursor` (existe) | `styles.css` |
+| Moneda | Renderer | `riftlegends.currency` | `useMoney` (`money.ts`), el único sitio que da formato al dinero |
 | Sonido | Renderer | `riftlegends.sound` (existe) | `sound/` |
 | Temporizador y duración | Renderer | `riftlegends.draftTimer` | `setup-screen.tsx`, `turn-controls.tsx`, `tournament-screen.tsx` (hoy `timer: false` fijo) |
 | Velocidad por defecto | Renderer | `riftlegends.matchSpeed` | `match/playback.ts` |
@@ -186,6 +188,7 @@ Diseño en la app:
 | E11 (#701) | `ui: reset settings` | `area:ui` | Fase 4 | C4 | #698 y #700 |
 | E12 (#702) | `ui: keyboard shortcuts list` | `area:ui`, `area:i18n` | Fase 4 | K1 | #691 |
 | E13 (#703) | `infra: in-app updates and channel` (adaptador, IPC, UI de General; actualiza la fila de releases del registro y el ADR 0001) | `area:infra` | Fase 11 | G3 a G6, con un `autoUpdater` falso | #698 y el plan 25 para probarlo de verdad |
+| E14 (#1970) | `feat(settings): show money in dollars or euros` | `area:ui` | Fase 6 | G7 | #1612 |
 
 Cada PR que cambie una decisión vigente (por ejemplo, el temporizador del Torneo, hoy apagado por #490) actualiza el registro de decisiones en el mismo PR. E1 añade la fila de las pestañas.
 
