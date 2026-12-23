@@ -50,6 +50,20 @@ function victimRng(state: MatchState, slot: KillSlot): Rng {
 }
 
 /**
+ * One of `roles` drawn by `weight`: nothing is drawn for a single one, and
+ * there is none without roles.
+ */
+function pickVictim<R extends Role>(
+	state: MatchState,
+	slot: KillSlot,
+	roles: readonly R[],
+	weight: (role: R) => number,
+): R | undefined {
+	if (roles.length < 2) return roles[0];
+	return roles[weighted(victimRng(state, slot), roles.map(weight))];
+}
+
+/**
  * Who of the side that lost a lane exchange dies in it, among the `alive`:
  * the laner in top and mid, the ADC or the support in the bot lane, by their
  * pro deaths. None when nobody of that lane is up.
@@ -64,13 +78,7 @@ export function laneVictim(
 	const roles = (["bot", "support"] as const).filter((role) =>
 		alive.includes(role),
 	);
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => BOT_LANE_DEATHS[role]),
-		)
-	];
+	return pickVictim(state, slot, roles, (role) => BOT_LANE_DEATHS[role]);
 }
 
 /** First living laner taken by a gank, by pro openings and mobility in bot. */
@@ -85,18 +93,15 @@ export function gankVictim(
 	const roles = (["bot", "support"] as const).filter((role) =>
 		alive.includes(role),
 	);
-	if (roles.length < 2) return roles[0];
 	const { mobility } = state.context[side];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map(
-				(role) =>
-					ganks.gankTrades.firstBot[role] *
-					mobilityWeight("gank", role, mobility[role]),
-			),
-		)
-	];
+	return pickVictim(
+		state,
+		slot,
+		roles,
+		(role) =>
+			ganks.gankTrades.firstBot[role] *
+			mobilityWeight("gank", role, mobility[role]),
+	);
 }
 
 /**
@@ -109,13 +114,7 @@ export function huntVictim(
 	alive: readonly Role[],
 ): Role | undefined {
 	const roles = ROLES.filter((role) => alive.includes(role));
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => HUNT_DEATHS[role]),
-		)
-	];
+	return pickVictim(state, slot, roles, (role) => HUNT_DEATHS[role]);
 }
 
 /**
@@ -166,13 +165,7 @@ export function invadeVictim(
 	const { victims, level1 } = plays.invades;
 	const deaths = levelOne ? level1.victims : victims;
 	const roles = ROLES.filter((role) => alive.includes(role));
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => deaths[role]),
-		)
-	];
+	return pickVictim(state, slot, roles, (role) => deaths[role]);
 }
 
 /**
@@ -188,11 +181,5 @@ export function roamVictim(
 ): Role | undefined {
 	const deaths = plays.roams.victims[`lane-${lane}`];
 	const roles = ROLES.filter((role) => alive.includes(role));
-	if (roles.length < 2) return roles[0];
-	return roles[
-		weighted(
-			victimRng(state, slot),
-			roles.map((role) => deaths[role]),
-		)
-	];
+	return pickVictim(state, slot, roles, (role) => deaths[role]);
 }

@@ -23,9 +23,10 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { CommandHandler, Emitted, Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import { act, type GameDraft, turn } from "./game";
 import { done, fail } from "./outcome";
-import { playResult } from "./result";
+import { playResult, playResultOnly } from "./result";
 import { rolesCommand } from "./series-roles";
 import { type Choice, chooseSide, priorityTeam } from "./sides";
 
@@ -93,6 +94,12 @@ export interface SeriesState {
 	readonly maps: readonly (readonly MapSnapshot[])[];
 }
 
+/**
+ * A series whose games keep no map: what whoever only reads its result plays
+ * (#1751). Without `maps`, nothing can show it as a series played whole.
+ */
+export type MaplessSeries = Omit<SeriesState, "maps">;
+
 export { done, fail, WINS_NEEDED } from "./outcome";
 export { finishGame } from "./result";
 
@@ -132,19 +139,19 @@ export const availabilityInput = (
 
 /** Runs `handler` only in the phases where the command makes sense. */
 const during =
-	<P>(
+	<P, S = SeriesState>(
 		phase: SeriesState["phase"],
 		expected: string,
 		handler: (
 			state: SeriesState,
 			config: SeriesConfig,
 			payload: P,
-		) => Outcome<SeriesState>,
-	): CommandHandler<SeriesState, P> =>
-	(state, payload) => {
-		if (state.phase === "over") return fail("series-over");
+		) => Outcome<S>,
+	) =>
+	(state: SeriesState, payload: P): Outcome<S> => {
+		if (state.phase === "over") return reject("series-over");
 		if (!state.config || state.phase !== phase) {
-			return fail("wrong-action", { expected });
+			return reject("wrong-action", { expected });
 		}
 		return handler(state, state.config, payload);
 	};
@@ -214,6 +221,9 @@ const timeout = during<Record<string, never>>(
 		return apply(state, next.team, "pick", pick(rng, free), true);
 	},
 );
+
+/** `match.play` for a series nobody opens: it leaves no map. */
+export const playForResult = during("result", "result", playResultOnly);
 
 export const seriesCommands = {
 	"series.start": (current: SeriesState, config: SeriesConfig) => {
