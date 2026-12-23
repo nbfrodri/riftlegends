@@ -42,7 +42,7 @@
 | F2 | Pagar un buyout solo se puede en ventana; fuera, `window-closed`. El club no puede negarse; la persona sí | Contrato sin buyout: no se puede |
 | F3 | Toda oferta lleva un puesto. **Cupo lleno:** quien lo ocupaba queda sin puesto, sigue en el club y sigue cobrando | Tres analistas: hay que elegir a cuál sustituye |
 | F4 | Contratos de uno a tres años; el buyout se fija al firmar con el valor en el puesto ofrecido | Renovación: buyout nuevo |
-| F5 | Renovar se puede siempre; ofrece el puesto que ya ocupa | Sin puesto: su rol conocido |
+| F5 | Renovar se puede siempre; ofrece el puesto que ya ocupa | Sin puesto: su rol conocido. Un contrato que acaba esta temporada se renueva al menos por una más (#1618) |
 | F6 | El fichaje cuenta desde la siguiente serie | Fichado el día de tu serie, antes de jugarla |
 | F7 | Al cerrar la ventana caducan los buyouts sin acuerdo | La persona dejó su club durante la negociación: la oferta acaba |
 

@@ -266,7 +266,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 - **Oferta:** la misma función para cualquier club (`sendOffer` en `negotiation.ts`); la usará la IA (#1619). Comprueba la ventana de los dos clubes (W2, W3) y los límites del comprador (N5) antes de crear ningún hecho.
 - **Rondas:** tres por club, jugador y ventana, entre el club y el jugador. Retirar una oferta gasta su ronda. Un acuerdo cierra la negociación: ese club no vuelve a negociar con él, ni para renovarle, hasta su próxima ventana.
-- **Renovar:** el contrato nuevo dura al menos lo que le queda al actual. A quien tiene contrato en vigor como staff no se le ofrece jugar ([plan 30](30-finanzas.md)).
+- **Renovar:** el contrato nuevo dura al menos lo que le queda al actual y, si acaba esta temporada, al menos una más (#1618). Es la misma regla para el staff y para la IA (`isShortRenewal`). A quien tiene contrato en vigor como staff no se le ofrece jugar ([plan 30](30-finanzas.md)).
 - **Agente libre:** elige el siguiente día de mercado, antes de jugar el día (`market-rounds.ts`). Ese día compara todas las ofertas que le interesan, también las de ligas cuyo mercado no se mueve ese día. Usa el sueldo justo de la liga donde empezó la carrera, igual para todas sus ofertas.
 - **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor; si no le llega el presupuesto, vuelve con todo lo que tiene. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado o, si llega antes, el día en que cierra la ventana de uno de los dos clubes.
 - **N4:** el jugador al que le niegas una salida que quería, o cuya oferta dejas caducar, pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
@@ -278,14 +278,15 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Apagado en la app** hasta que haya pantallas para contestar y renovar (#1881, #1885, #1620 y #1886): nadie pide nada y los contratos del usuario que acaban se prorrogan un año, como los de la IA. Es la opción `userAnswersPlayers` de `CareerSetup`; la quita #1886. Lo que sigue vale con ella encendida.
 - **En pantalla:** «Continuar» para el día en que alguien pide algo e Inicio dice quién, qué y hasta cuándo.
 - **Cuándo piden:** al abrir cada ventana de la liga del usuario y, tras N4, en el acto. Tienen 28 días de plazo. En la primera pretemporada de la carrera no pide nadie.
+- **Qué ventana toca:** `market.askedWindow` guarda la última en la que ya pidieron. Así da igual que se abra en un día sin series, que el día se juegue por partes o que lo cierre tu serie. Las ventanas que se abrieron antes de llegar tú al club no cuentan.
 - **Qué piden:** salir va antes que lo demás. Entre renovar y jugar más, lo que más pese en su personalidad; a igualdad, renovar. Renovar se pide una vez por temporada. Jugar más, quien no jugó en más de la mitad de las series del último split.
 - **R3:** quiere irse quien, si estuviera libre, no aceptaría su club con su sueldo actual, contando su apego y el trato recibido. Con el contenido real y sueldos justos, al empezar no le pasa a nadie: hacen falta un sueldo atrasado, peticiones negadas o N4.
 - **Atender (`market.answerRequest`):** solo la de salir se acepta con el comando, y pone al jugador en venta. La de renovar se cumple al renovar y la de jugar más, al ser titular, así que no se puede prometer y no cumplir. La alineación llega con #1705.
-- **Rechazar o no responder:** resta 1 a su apego (atender suma 1); si pedía salir, queda además a disgusto. Al terminar la temporada, lo que siga abierto cuenta como rechazado. Si cambia de club, o el usuario deja el suyo, la petición se retira sin castigo.
+- **Rechazar o no responder:** resta 1 a su apego (atender suma 1); si pedía salir, queda además a disgusto. Al terminar la temporada, lo que siga abierto cuenta como rechazado. Si cambia de club, o el usuario deja el suyo, la petición se retira sin castigo. Si le despiden, en el acto, también a mitad de un día.
 - **Orden en `career.nextSeason`:** caducan ofertas y peticiones, acaban los contratos, el usuario oferta en la pretemporada y los libres eligen el primer día de mercado.
 - **Prórrogas, provisional:** los clubes de la IA aún no renuevan ni fichan, así que prorrogan un año todos los contratos que acaban (`contract.renewed`, con el mayor entre su sueldo y el justo). En el club del usuario queda libre quien tiene relevo con contrato en su posición; si la dejaría vacía, sigue un año más. Se quita con #1619, #1742 y #1743, y cuando se pueda renovar en pantalla (#1886).
 - **Carreras de #1613** con contratos acabados: la misma regla en su siguiente pretemporada.
-- **Estado:** `requests`, `listed` y `treatment` dentro de `market`, en el mismo esquema v24. Un fichero v24 sin ellos abre igual.
+- **Estado:** `requests`, `askedWindow`, `listed` y `treatment` dentro de `market`, en el mismo esquema v24. Un fichero v24 sin ellos abre igual.
 - **Staff:** sus contratos no acaban hasta #1945.
 
 ## 5. Riesgos
