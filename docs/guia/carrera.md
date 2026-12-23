@@ -51,7 +51,7 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Parada | Qué abre |
 | --- | --- |
 | Sorteo | La ceremonia del sorteo |
-| Reunión de la directiva | Los objetivos (al empezar la temporada o llegar a un club) o el veredicto («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»), con si sigues en el cargo |
+| Reunión de la directiva | Los objetivos y el [presupuesto](finanzas.md) (al empezar la temporada o llegar a un club) o el veredicto («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»), con si sigues en el cargo |
 | Tu serie | La previa, con la forma de los dos equipos y el cara a cara |
 | Ofertas, solo sin equipo | La lista de ofertas; hay que responder a todas para seguir |
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
@@ -80,7 +80,7 @@ En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defect
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), Mercado, Competición, Ranking, Campeones, Base de datos y Tu trayectoria. Entrenamiento, Noticias e Historial, «Próximamente» |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), Mercado, Competición, Ranking, Campeones, Base de datos y Tu trayectoria. Entrenamiento, Noticias e Historial, «Próximamente» |
 | Inicio | Próxima serie (clic para ver al rival), confianza de la directiva, objetivos con su estado y puesto, últimas 5 series y tu clasificación |
 | Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
 | Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |

@@ -1,6 +1,7 @@
 import { competitionViews } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { expect, test } from "vitest";
+import { packagedMatchContent } from "../content";
 import { idiv, max } from "../math/int";
 import type { RunningSeason } from "./handlers";
 import { accepted, client, season, teams, window } from "./season.fixtures";
@@ -341,6 +342,17 @@ test("#679: a bracket series not played yet has its round and its Bo", () => {
 		{ round: { kind: "semifinal", index: 2 }, bestOf: 1 },
 		{ round: { kind: "final" }, bestOf: 3 },
 	]);
+});
+
+test("Q5: pair chemistry matches the team content", () => {
+	const core = client();
+	accepted(core.send("season.create", roundRobin));
+	const profile = competitionViews.teamProfile.parse(
+		view(core, "team.profile", { team: "forge" }),
+	);
+	const forge = packagedMatchContent.teams.find(({ id }) => id === "forge");
+	expect(forge?.chemistry).toHaveLength(3);
+	expect(profile.chemistry).toEqual(forge?.chemistry);
 });
 
 test("Q5: a team without series has empty statistics, not an error", () => {

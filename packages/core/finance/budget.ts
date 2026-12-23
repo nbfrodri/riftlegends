@@ -1,10 +1,10 @@
 import type {
+	ClubBudget,
 	LeagueFinances,
 	LeagueRules,
 	Money,
 	TeamStatSums,
 } from "@rift-legends/contracts";
-import type { BoardObjectives, ObjectiveVerdict } from "../career/objectives";
 import { SCALE } from "../math/fixed";
 import { assertSafeInteger, idiv, max, min, roundHalfEven } from "../math/int";
 
@@ -12,13 +12,16 @@ import { assertSafeInteger, idiv, max, min, roundHalfEven } from "../math/int";
 type League = Omit<LeagueRules, "salaryCap" | "estimated"> &
 	Omit<LeagueFinances, "league" | "salaryShare" | "estimated">;
 
-export interface BudgetInput extends Pick<BoardObjectives, "leagueRank"> {
+export interface BudgetInput {
 	readonly league: League;
+	/** The club's place among the seeds of its league, from 1. */
+	readonly leagueRank: number;
 	/** Club reputation from 0 to 10,000. */
 	readonly reputation: number;
 	/** Previous year's team stats (content in year one), null without results. */
 	readonly results: Pick<TeamStatSums, "wins"> | null;
-	readonly verdicts: readonly ObjectiveVerdict[];
+	/** Last season's, one per objective of the board. */
+	readonly verdicts: readonly { readonly met: boolean }[];
 	readonly unspent: Money;
 }
 
@@ -81,7 +84,7 @@ function wageCap(income: Money, league: League) {
 }
 
 /** Plan 30 B1–B5. Each signed dollar breakdown sums to its value. */
-export function clubBudget(input: BudgetInput) {
+export function clubBudget(input: BudgetInput): ClubBudget {
 	const income = clubIncome(input);
 	return {
 		income,
