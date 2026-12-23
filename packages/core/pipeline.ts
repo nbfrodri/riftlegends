@@ -23,6 +23,7 @@ export {
 	type IdentityPick,
 } from "./match/composition/identities.ts";
 export { respawnTime } from "./match/death-timer.ts";
+export { spreeBounty } from "./match/spree.ts";
 export {
 	SMALL_SAMPLE,
 	shareOf,

@@ -3,8 +3,8 @@ import { matchSetup } from "../fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "../loop";
 import { createMatch, type MatchSetup, other } from "../state";
 
-// Comebacks and throws from a gold gap at minute 20, on the fictional
-// content (F13, K4).
+// Comebacks and throws from a gap of total gold at minute 20, on the
+// fictional content (F13, K4), by the pros' rule (`pace.comebacks`).
 
 const CHECKPOINT = 20;
 const LEAD = 3000;
@@ -17,14 +17,10 @@ const LEAD = 3000;
  */
 function playUntilDecided(setup: MatchSetup) {
 	let state = createMatch(setup);
-	let gap = 0;
 	while (state.winner === null && state.minute < CHECKPOINT) {
-		const next = playMinute(state, MATCH_CONTESTS);
-		for (const event of next.events) {
-			if (event.minute <= CHECKPOINT) gap += event.gold.blue - event.gold.red;
-		}
-		state = next.state;
+		state = playMinute(state, MATCH_CONTESTS).state;
 	}
+	const gap = state.blue.gold - state.red.gold;
 	const decided = state.minute >= CHECKPOINT && (gap >= LEAD || gap <= -LEAD);
 	if (decided) {
 		while (state.winner === null) {

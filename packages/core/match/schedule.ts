@@ -132,7 +132,7 @@ export interface Calendar {
 	/** The lane of the minute's gank; `"draw"` lets the gank draw it, as before E1. */
 	readonly gank: (state: MatchState) => Lane | "draw" | null;
 	readonly grub: (state: MatchState) => boolean;
-	/** Chance, per 10,000, that a lane won in a duel ends in a kill. */
+	/** Chance, per 10,000, that a won bot lane ends in a kill; a duel has its share of it. */
 	readonly soloKill: (state: MatchState) => number;
 	/**
 	 * First minute a lane duel can end in a kill: before it, the level-1 kills

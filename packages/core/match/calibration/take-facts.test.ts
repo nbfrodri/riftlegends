@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import {
+	buffedFirstInhibitors,
+	evenBuffedInhibitors,
+} from "./buffed-inhibitors";
+import {
 	deathTimes,
 	fightOutcomes,
 	objectiveTimes,
@@ -104,9 +108,9 @@ describe("structureTakes (K19)", () => {
 		]);
 		expect(takes).toEqual([
 			// At 1,230 the blue bot is back, on its own second.
-			{ kind: "baron", ours: 5, theirs: 3 },
-			{ kind: "tower", ours: 4, theirs: 5 },
-			{ kind: "inhibitor", ours: 5, theirs: 5 },
+			{ kind: "baron", side: "blue", second: 1230, ours: 5, theirs: 3 },
+			{ kind: "tower", side: "red", second: 1240, ours: 4, theirs: 5 },
+			{ kind: "inhibitor", side: "blue", second: 1260, ours: 5, theirs: 5 },
 		]);
 	});
 
@@ -121,11 +125,71 @@ describe("structureTakes (K19)", () => {
 			event("tower", 10, 3, "blue"),
 		]);
 		expect(takes).toEqual([
-			{ kind: "tower", ours: 5, theirs: 5 },
-			{ kind: "tower", ours: 5, theirs: 4 },
+			{ kind: "tower", side: "red", second: 540, ours: 5, theirs: 5 },
+			{ kind: "tower", side: "blue", second: 541, ours: 5, theirs: 4 },
 			// A kill without a respawn second leaves nobody down.
-			{ kind: "tower", ours: 5, theirs: 4 },
+			{ kind: "tower", side: "blue", second: 543, ours: 5, theirs: 4 },
 		]);
+	});
+});
+
+describe("buffedFirstInhibitors (K19, #1951)", () => {
+	const take = (
+		kind: string,
+		side: "blue" | "red",
+		second: number,
+		ours = 5,
+		theirs = 5,
+	) => ({ kind, side, second, ours, theirs });
+
+	it("keeps each side's first inhibitor when it falls within 180 s of its own baron", () => {
+		expect(
+			buffedFirstInhibitors([
+				take("baron", "blue", 1500),
+				take("inhibitor", "blue", 1680, 5, 3),
+				take("inhibitor", "blue", 1690, 5, 5),
+				take("baron", "red", 2000),
+				take("inhibitor", "red", 2100, 4, 5),
+			]),
+		).toEqual([2, -1]);
+	});
+
+	it("leaves out the rival's baron, one that fell later or too long before, and a side without inhibitors", () => {
+		expect(
+			buffedFirstInhibitors([
+				take("baron", "red", 1500),
+				take("inhibitor", "blue", 1600),
+				take("baron", "blue", 1610),
+				take("inhibitor", "blue", 1650),
+			]),
+		).toEqual([]);
+		expect(
+			buffedFirstInhibitors([
+				take("baron", "blue", 1500),
+				take("inhibitor", "blue", 1681),
+			]),
+		).toEqual([]);
+	});
+
+	it("measures the share at even numbers and how far it is from the pros', in squared standard errors", () => {
+		const even = [take("baron", "blue", 1500), take("inhibitor", "blue", 1600)];
+		const ahead = [
+			take("baron", "blue", 1500),
+			take("inhibitor", "blue", 1600, 5, 4),
+		];
+		// The pros': 362 of 1,065 (34.0 %).
+		const near = evenBuffedInhibitors([
+			...Array.from({ length: 34 }, () => ({ takes: even })),
+			...Array.from({ length: 66 }, () => ({ takes: ahead })),
+		]);
+		expect(near.count).toBe(100);
+		expect(near.share).toBeCloseTo(0.34);
+		expect(near.pro).toBeCloseTo(362 / 1065);
+		expect(near.squaredErrors).toBeLessThan(0.01);
+		const far = evenBuffedInhibitors(
+			Array.from({ length: 100 }, () => ({ takes: even })),
+		);
+		expect(far.squaredErrors).toBeGreaterThan(16);
 	});
 });
 

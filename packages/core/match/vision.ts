@@ -3,19 +3,23 @@ import { SCALE } from "../math";
 import { clamp, idiv } from "../math/int";
 
 /**
- * Vision score per 30 minutes of a player with the reference attribute, by
- * role. The pro mean (Leaguepedia, 4,756 lines of six leagues): the support
- * wards for the team and the jungle clears; the rest barely place any.
+ * Vision score per 30 minutes, in tenths, of a player with the reference
+ * attribute, by role. The pro mean (Leaguepedia, 4,756 lines of six leagues):
+ * the support wards for the team and the jungle clears; the rest barely place
+ * any.
  */
 const VISION_PER_30: Record<Role, number> = {
-	top: 40,
-	jungle: 54,
-	mid: 40,
-	bot: 40,
-	support: 127,
+	top: 403,
+	jungle: 542,
+	mid: 403,
+	bot: 404,
+	support: 1266,
 };
-/** The attribute that scores the reference, and the change per point (bp). */
-const VISION_REFERENCE = 66;
+/**
+ * The attribute that scores the reference, the mean of the real teams' players
+ * (70.5 to 71.9 by role), and the change per point (bp).
+ */
+const VISION_REFERENCE = 71;
 const VISION_PER_POINT = 50;
 /** Won contests of jungle and pits move the score between ±10 %. */
 const VISION_CONTEST = 2000;
@@ -41,7 +45,7 @@ export function visionScore(
 		VISION_CONTEST / 2 +
 		idiv(VISION_CONTEST * (contested ?? SCALE / 2), SCALE);
 	return idiv(
-		idiv(VISION_PER_30[role] * seconds * attribute, 1800) * contest,
+		idiv(VISION_PER_30[role] * seconds * attribute, 18_000) * contest,
 		SCALE * SCALE,
 	);
 }

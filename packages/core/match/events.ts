@@ -1,6 +1,5 @@
-import { type MatchEvent, ROLES } from "@rift-legends/contracts";
-import { min } from "../math";
-import type { MatchCause } from "./cause-keys";
+import type { MatchEvent } from "@rift-legends/contracts";
+import { spreeBounty } from "./spree";
 import type { Lane, MatchState } from "./state";
 
 type Kill = MatchEvent["kills"][number];
@@ -10,28 +9,26 @@ export const SOLO_GOLD = 50;
 const SOLO_EXPERIENCE = 60;
 const SOLO_LANES = new Set(["lane-top", "lane-mid"]);
 const SPREE_TIERS = [3, 4, 5, 6, 7, 8] as const;
-const BOUNTIES = [0, 0, 0, 150, 300, 400, 500, 600, 700] as const;
-
-export const spreeBounty = (kills: number) => BOUNTIES[min(kills, 8)] ?? 0;
 
 export interface MatchPlays {
+	/** Kills of the game of each player who has any (#540). */
+	readonly kills: ReadonlyMap<string, number>;
 	readonly streaks: ReadonlyMap<string, number>;
 	readonly laneExperience: Readonly<Record<Lane, number>>;
 }
 
 export const startPlays = (): MatchPlays => ({
+	kills: new Map(),
 	streaks: new Map(),
 	laneExperience: { top: 0, mid: 0, bot: 0 },
 });
 
-/**
- * Adds kill-derived facts and their gold in contest order. Inside a fight, a
- * casualty stays down for that exchange unless a later action shows a return.
- */
+/** Adds kill-derived facts and their gold in contest order. */
 export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	if (resolved.every(({ kills }) => kills.length === 0))
 		return { plays: current.plays, events: resolved };
 
+	const taken = new Map(current.plays.kills);
 	const streaks = new Map(current.plays.streaks);
 	const laneExperience = { ...current.plays.laneExperience };
 	const { slots } = current.context;
@@ -39,11 +36,6 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	const events = resolved.map((event) => {
 		if (event.kills.length === 0) return event;
 		const gold = { ...event.gold };
-		const dead = { blue: new Set<string>(), red: new Set<string>() };
-		const timedFight =
-			event.kind === "fight" &&
-			event.kills.every(({ fightSecond }) => fightSecond !== undefined);
-		let ace = false;
 		const kills = [...event.kills]
 			.sort((a, b) => (a.fightSecond ?? 0) - (b.fightSecond ?? 0))
 			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -56,6 +48,7 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 				streaks.delete(kill.victim);
 				const count = (streaks.get(kill.killer) ?? 0) + 1;
 				streaks.set(kill.killer, count);
+				taken.set(kill.killer, (taken.get(kill.killer) ?? 0) + 1);
 				const spree = SPREE_TIERS[count - 3];
 				if (spree) recorded.spree = spree;
 				if (shutdown > 0) {
@@ -79,22 +72,9 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 					laneExperience[lane] +=
 						side === "blue" ? SOLO_EXPERIENCE : -SOLO_EXPERIENCE;
 				}
-				if (timedFight) {
-					dead[side].delete(kill.killer);
-					for (const assister of kill.assists) dead[side].delete(assister);
-					const alreadyDown = dead[victimSide].has(kill.victim);
-					dead[victimSide].add(kill.victim);
-					if (!alreadyDown && dead[victimSide].size === ROLES.length) {
-						recorded.ace = true;
-						ace = true;
-					}
-				}
 				return recorded;
 			});
-		const causes = ace
-			? [...event.causes, { key: "ace", points: 0 } satisfies MatchCause]
-			: event.causes;
-		return { ...event, kills, gold, causes };
+		return { ...event, kills, gold };
 	});
-	return { plays: { streaks, laneExperience }, events };
+	return { plays: { kills: taken, streaks, laneExperience }, events };
 }
