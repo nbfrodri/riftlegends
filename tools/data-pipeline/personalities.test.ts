@@ -39,6 +39,11 @@ test("C3: a club that only changes its name is the same club", () => {
 	expect(estimatePersonality(korean(career))).toBe("loyal");
 });
 
+test("#1980: a spell in the club's own academy is not a change of club", () => {
+	const career = clubs("T1", "T1 Challengers", "T1", "T1", "T1");
+	expect(estimatePersonality(korean(career))).toBe("loyal");
+});
+
 test("C3: two stays in the same club do not add up", () => {
 	const career = clubs("A", "A", "A", "B", "A", "A");
 	expect(noSignal).toContain(estimatePersonality(korean(career)));
