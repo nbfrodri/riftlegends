@@ -38,6 +38,10 @@ async function repaintFromScratch(page: Page) {
 }
 
 export async function waitForCaptureAssets(page: Page) {
+	// A win probability still running would change between captures (#1658).
+	await page
+		.locator('[data-odds][aria-busy="true"]')
+		.waitFor({ state: "hidden" });
 	await page.evaluate(async (fonts) => {
 		const sample = "Ajustes 0123 áéíóúñ ·";
 		const faces = await Promise.all(

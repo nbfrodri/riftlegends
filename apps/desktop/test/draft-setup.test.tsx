@@ -1,5 +1,5 @@
 import { packagedMatchContent } from "@rift-legends/core";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
@@ -12,7 +12,7 @@ import {
 	fearlessDefault,
 } from "../src/renderer/settings/fearless";
 import type { CoreCommand } from "../src/shared/bridge";
-import { renderWithDraftCore } from "./draft-core";
+import { oddsAnswer, oddsRange, renderWithDraftCore } from "./draft-core";
 
 beforeEach(() => {
 	draftTimer.set(defaultDraftTimer);
@@ -42,6 +42,7 @@ describe("series setup (U1)", () => {
 		).toBeTruthy();
 		// The draft screen opens a session of the quick draft (plan 13, E1).
 		expect(api.open).toHaveBeenCalledWith("quick");
+		expect(screen.getByText("Series win chance")).toBeTruthy();
 		expect(
 			screen.getByRole("combobox", { name: "My team" }).textContent,
 		).toContain("Forge");
@@ -225,4 +226,67 @@ describe("series setup (U1)", () => {
 		expect(screen.getByText("Contraelección")).toBeTruthy();
 		expect(screen.getByText("Sembrado 1")).toBeTruthy();
 	});
+});
+
+test("U1: a provisional Bo5 stays out of the live region and closing cancels work", async () => {
+	const { api, unmount } = await renderWithDraftCore(<DraftScreen />, "es-ES");
+	const bo5 = await screen.findByRole("radio", { name: "Bo5" });
+	const original = api.query.getMockImplementation();
+	if (!original) throw new Error("Missing test core");
+	let provisional = true;
+	api.query.mockImplementation(async (query) => {
+		if (query.kind !== "odds.view") return original(query);
+		return oddsAnswer({
+			name: "Ana",
+			chance: oddsRange(provisional ? 30 : 45, 70, provisional),
+		});
+	});
+	await userEvent.setup().click(bo5);
+	const range = await screen.findByText("30–70 %");
+	expect(screen.getByText("Calculando")).toBeTruthy();
+	expect(range.closest('[aria-live="polite"]')).toBeNull();
+	const live = document.querySelector('[data-odds] [aria-live="polite"]');
+	expect(live?.textContent).toBe("");
+	const row = live?.closest("[data-odds]");
+	expect(row?.getAttribute("aria-busy")).toBe("true");
+	provisional = false;
+	await screen.findByText("45–70 %");
+	expect(live?.textContent).toContain("45");
+	expect(row?.getAttribute("aria-busy")).toBe("false");
+	const shown = { ignore: "[aria-hidden=true]" };
+	expect(screen.getByText("Analista: Ana", shown)).toBeTruthy();
+	expect(screen.queryByText("Calculando", shown)).toBeNull();
+	unmount();
+	expect(api.query).toHaveBeenCalledWith(
+		expect.objectContaining({
+			kind: "odds.view",
+			params: { screen: "cancel" },
+		}),
+	);
+});
+
+test("U1: starting the series keeps the range already read", async () => {
+	const { api } = await renderWithDraftCore(<DraftScreen />, "es-ES");
+	const bo5 = await screen.findByRole("radio", { name: "Bo5" });
+	const original = api.query.getMockImplementation();
+	if (!original) throw new Error("Missing test core");
+	let started = false;
+	let refused = 0;
+	api.query.mockImplementation(async (query) => {
+		if (query.kind !== "odds.view") return original(query);
+		if (started) {
+			refused++;
+			return {
+				ok: false as const,
+				error: { code: "wrong-action" as const, params: {} },
+			};
+		}
+		return oddsAnswer({ name: "Ana", chance: oddsRange(30, 70, true) });
+	});
+	await userEvent.setup().click(bo5);
+	await screen.findByText("30–70 %");
+	started = true;
+	await waitFor(() => expect(refused).toBe(1));
+	expect(screen.getByText("30–70 %")).toBeTruthy();
+	expect(screen.queryByText("Estimación no disponible")).toBeNull();
 });

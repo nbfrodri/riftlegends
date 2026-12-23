@@ -20,6 +20,7 @@ import {
 	gameOdds,
 	MAX_ODDS_GAMES,
 	type Odds,
+	resumeGameOdds,
 	seriesOdds,
 } from "./estimate";
 import { ODDS_SAMPLES, oddsSeeds } from "./seeds";
@@ -240,6 +241,16 @@ describe("a game", () => {
 			series: [0, 0],
 			game,
 		});
+	});
+
+	test("U1: a stopped estimate goes on with the seeds it had left", () => {
+		const state = started(3);
+		const [, second, , fourth] = firstOdds(4, seriesOdds(state, ID));
+		if (!second) throw new Error("no odds");
+		expect(firstOdds(2, seriesOdds(state, ID, second))[1]).toEqual(fourth);
+		expect(firstOdds(2, resumeGameOdds(state, ID, second))[1]).toEqual(
+			firstOdds(4, gameOdds(state, ID, "beforeDraft"))[3],
+		);
 	});
 
 	test("W4: after its draft, plays the drafted game and nothing else", () => {

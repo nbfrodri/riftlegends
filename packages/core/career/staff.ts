@@ -16,8 +16,8 @@ import type { Move } from "./history";
 // Plan 29, P1, P6–P8 (#1600): the staff positions of the career's teams. The
 // manager sets the user's with `staff.assign`, which the career keeps; any
 // other team holds the ones its AI gives it, which come from the content and
-// are not saved. Nobody keeps a post in a club they left (#1938). Nothing
-// reads them yet: the systems of §4 will, from the next series.
+// are not saved. Nobody keeps a post in a club they left (#1938). The analyst
+// reads them at the first preview of each series.
 
 const membersOf = (content: Pick<SeasonContent, "match">, team: string) =>
 	(content.match.staff ?? []).filter((member) => member.team === team);
@@ -27,7 +27,7 @@ const currentContent = ({ season, content }: Career) =>
 	season.season?.content ?? content;
 
 /** The positions of `team`: the ones its manager set, or its AI's. */
-const teamPositions = (career: Career, team: string): StaffPositions =>
+export const teamPositions = (career: Career, team: string): StaffPositions =>
 	career.staffPositions[team] ??
 	aiPositions(membersOf(currentContent(career), team)).positions;
 
