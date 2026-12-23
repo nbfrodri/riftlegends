@@ -29,7 +29,7 @@ const contextRow = z.strictObject({
 	finals: z.record(z.string(), z.string()),
 	coach: z
 		.strictObject({ ai: z.string().nullable(), now: z.string().nullable() })
-		.optional(),
+		.nullish(),
 	ranking: rankingContext.optional(),
 	pending: z
 		.strictObject({

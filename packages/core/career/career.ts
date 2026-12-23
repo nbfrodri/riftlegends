@@ -31,6 +31,7 @@ import type { OpenOffer } from "./offers";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
 import { staffPromotions } from "./staff";
+import { type Tenures, tenuresOf } from "./staff-tenure";
 import { NOT_WAITING } from "./waiting";
 
 // The career module (plan 13, P1): one state and one position that compose the
@@ -46,6 +47,13 @@ export interface CareerSetup {
 	readonly schemaVersion: number;
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
+	/**
+	 * The user answers what their players ask for, and loses whoever they do
+	 * not renew (plan 17, R1 to R5). The app leaves it off until it has the
+	 * screens to do it: nobody asks, and the contracts that end are extended as
+	 * in an AI club. #1886 removes it.
+	 */
+	readonly userAnswersPlayers?: boolean;
 }
 
 /**
@@ -115,8 +123,13 @@ export interface Career {
 	 * signed. Whoever has none is in no club.
 	 */
 	readonly contracts: readonly (PlayerContract | StaffContract)[];
-	/** The offers under way and what refusing one left behind (plan 17). */
-	readonly market: SavedMarket;
+	/**
+	 * How long the staff has been where it is, and in which posts: the fold of
+	 * its facts, never written to the save (#1941).
+	 */
+	readonly tenures: Tenures;
+	/** The offers and requests under way and what refusing one left (plan 17). */
+	readonly market: Required<SavedMarket>;
 	/**
 	 * The true power of the champions (plan 18). In patch 0 it comes from the
 	 * content copy, so it is not saved; the first patch (#999) will save it.
@@ -195,6 +208,7 @@ export function createCareer(
 				finances: null,
 			})
 		: { finances: null, facts: [] };
+	const promotions = staffPromotions(content);
 	const versions = {
 		game: state.setup.gameVersion,
 		content: content.version,
@@ -224,6 +238,9 @@ export function createCareer(
 				staffPositions: {},
 				managers,
 				contracts: opened ? signContracts(opened, set) : [],
+				tenures: tenuresOf(
+					promotions.map((fact) => ({ year: payload.year, fact })),
+				),
 				market: NO_MARKET,
 				meta: patchZero(content.content.champions),
 				aiBoards: reviewAiBoards(opened, {
@@ -251,7 +268,7 @@ export function createCareer(
 			...created.facts,
 			...money.facts,
 			{ type: "career.objectivesSet", ...board },
-			...staffPromotions(content),
+			...promotions,
 		],
 	};
 }

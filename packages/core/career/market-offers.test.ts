@@ -110,6 +110,10 @@ describe("buying a player under contract (N1, N2)", () => {
 			],
 			unsettled: [],
 			joined: { [SUB]: 2026 },
+			requests: [],
+			askedWindow: 0,
+			listed: [],
+			treatment: {},
 		});
 	});
 
