@@ -1,11 +1,12 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
-import { bridgePairs, levelIn } from "./bridge-players.ts";
+import { leagueProfiles } from "./attributes.ts";
+import { bridgePairs, levelIn, levelsByPoints } from "./bridge-players.ts";
 import { leagueMemberExceptions } from "./league-members.ts";
 import {
 	type DivisionPoints,
 	divisionPoints,
 	median,
-	starterLevels,
+	startersOf,
 } from "./league-points.ts";
 import {
 	type CareerHistory,
@@ -66,13 +67,13 @@ const options = (
 function topMedian(content: TopContent, league: string | undefined) {
 	const leagueOf = new Map(content.teams.map((t) => [t.id, t.league]));
 	return median(
-		starterLevels(
+		startersOf(
 			content.players.flatMap(({ team = "", role = "", level }) =>
 				level !== undefined && leagueOf.get(team) === league
 					? [{ team, role, level }]
 					: [],
 			),
-		),
+		).map(({ level }) => level),
 	);
 }
 
@@ -84,16 +85,18 @@ export function secondDivisionPoints(
 ): DivisionPoints[] {
 	const season = commonSeason(top, second);
 	if (season === undefined) return [];
-	const starters = (division: RealSnapshot, points: number) =>
-		starterLevels(
+	// Who starts depends on roles and games, never on the league points.
+	const startersIn = (division: RealSnapshot) =>
+		startersOf(
 			ratedTeams(
 				[division],
-				options(season, new Map(), new Map([[division.league.id, points]])),
+				options(season, new Map(), new Map([[division.league.id, 0]])),
 			).flatMap(({ players }) => players),
-		);
+		).map(({ id, role }) => ({ player: id, role }));
 	// A division with nobody to rate gets no points (and has no players).
 	return second.flatMap((division) => {
-		if (!starters(division, 0).length) return [];
+		const starters = startersIn(division);
+		if (!starters.length) return [];
 		const id = division.league.id;
 		const topId = secondDivisions.find((row) => row.id === id)?.top;
 		const league = top.find((snapshot) => snapshot.league.id === topId);
@@ -101,17 +104,16 @@ export function secondDivisionPoints(
 		const pairs = bridgePairs(league, division);
 		const topLevel = levelIn(league);
 		const topLevels = pairs.map(({ player, role }) => topLevel(player, role));
+		const profileOf = leagueProfiles(division);
+		const pairLevels = levelsByPoints(profileOf, pairs);
+		const starterLevels = levelsByPoints(profileOf, starters);
 		return divisionPoints(id, {
 			bridgePlayers: pairs.length,
-			gapAt: (points) => {
-				const level = levelIn(division, points);
-				return median(
-					pairs.map(
-						({ player, role }, i) => level(player, role) - (topLevels[i] ?? 0),
-					),
-				);
-			},
-			starterMedianAt: (points) => median(starters(division, points)),
+			gapAt: (points) =>
+				median(
+					pairLevels(points).map((level, i) => level - (topLevels[i] ?? 0)),
+				),
+			starterMedianAt: (points) => median(starterLevels(points)),
 			topMedian: topMedian(topContent, topId),
 		});
 	});

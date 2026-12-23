@@ -60,13 +60,13 @@ export const median = (values: readonly number[]) => {
 		: (sorted[Math.floor(middle)] ?? 0);
 };
 
-/** Levels of the player each team fields in each role: the last of its rows. */
-export function starterLevels(
-	players: readonly { team: string; role: string; level: number }[],
+/** The player each team fields in each role: the last of its rows. */
+export function startersOf<Row extends { team: string; role: string }>(
+	players: readonly Row[],
 ) {
-	const last = new Map<string, number>();
-	for (const { team, role, level } of players)
-		last.set(JSON.stringify([team, role]), level);
+	const last = new Map<string, Row>();
+	for (const player of players)
+		last.set(JSON.stringify([player.team, player.role]), player);
 	return [...last.values()];
 }
 

@@ -159,7 +159,16 @@ test("I2: Inicio shows the next series, the objectives, no series yet and the st
 
 test("A1: Continuar plays to the user's series and waits for it, saying why", async () => {
 	careers.create({ name: "Forge 2026" });
-	const { user, sidebar, ask, teamName } = await openCareer();
+	const apis = careers.apis();
+	const { send } = apis.core;
+	// Once the coach has played the series, the next one waits again: the career
+	// goes on to it and not through its whole season (#1967).
+	apis.core.send = (async (command) => {
+		const result = await send(command);
+		if (command.kind === "season.simulateSeries") mySeries.set("stop");
+		return result;
+	}) as typeof send;
+	const { user, sidebar, ask, teamName } = await openCareer("es-ES", apis);
 	const { next: first } = (await ask("career.overview")) as Overview;
 	const rival = await teamName(first?.opponent as string);
 	await next(user, sidebar);
@@ -195,7 +204,9 @@ test("A1: Continuar plays to the user's series and waits for it, saying why", as
 	);
 	await next(user, sidebar);
 	const after = (await ask("career.overview")) as Overview;
+	expect(after.next).not.toBeNull();
 	expect(after.next?.series).not.toBe(first?.series);
+	expect(after.day).toBe(after.next?.day);
 });
 
 test("A2: while it plays the button says Parar and the date goes up; Parar stops it", async () => {

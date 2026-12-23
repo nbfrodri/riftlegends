@@ -9,6 +9,7 @@ import {
 	packagedDraftContent,
 	packagedMatchContent,
 } from "@rift-legends/core";
+import type { CareerStore } from "@rift-legends/persistence";
 import { afterEach } from "vitest";
 import {
 	draftTurn,
@@ -469,6 +470,30 @@ export function saved(folder: string, id: string) {
 	} finally {
 		db.close();
 	}
+}
+
+/**
+ * Saves `facts` as one command of the market, which the career does not have
+ * yet; the state stays as it is but for what `edit` changes in it.
+ */
+export function saveFacts(
+	store: CareerStore,
+	facts: readonly ({ type: string } & Record<string, unknown>)[],
+	edit: (state: Record<string, unknown>) => void = () => {},
+) {
+	const { position, state: json, meta } = store.load();
+	const state = JSON.parse(json);
+	edit(state);
+	store.save({
+		position: position + facts.length,
+		state: JSON.stringify(state),
+		gameDate: meta.gameDate,
+		last: {
+			expectedPosition: position,
+			key: "synthetic",
+			facts: facts.map((fact, i) => ({ ...fact, position: position + i })),
+		},
+	});
 }
 
 /** Plays the career's first day to its end, so it has saved series (#727). */

@@ -66,6 +66,8 @@ function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 				})),
 			);
 		db.prepare("UPDATE content SET json = ?").run(JSON.stringify(content));
+		// Without contracts, opening the career signs everyone where they are now.
+		db.exec("UPDATE state SET state = json_remove(state, '$.contracts')");
 	} finally {
 		db.close();
 	}

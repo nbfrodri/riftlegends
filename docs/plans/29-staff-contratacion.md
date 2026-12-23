@@ -227,7 +227,7 @@ Cerrada hasta el 5 mar   Quedan 1,4 M$   Margen 320.000 $   4 de 12
 
 ### Migración
 
-Sin migración propia si #1613, #1617 y #1693 admiten staff desde el principio. Si alguno llega antes sin él, hará falta una, con el primer número libre: v21 y v22 están reservados para la cadena `sim:`. La bolsa de una carrera antigua se genera al abrirla y se guarda con el siguiente comando, como los managers de #1758.
+Los contratos no necesitan otra migración: #1613 ya guarda los del staff en la misma lista que los de los jugadores. Las ofertas de #1617 sí llevan su versión del esquema; la contratación no necesita una propia si #1617 y #1693 admiten staff desde el principio. Si alguno llega antes sin él, hará falta una, con el primer número libre. La bolsa de una carrera antigua se genera al abrirla y se guarda con el siguiente comando, como los managers de #1758.
 
 ### Orden de entrega
 
