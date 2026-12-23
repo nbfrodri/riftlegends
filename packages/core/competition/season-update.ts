@@ -1,9 +1,19 @@
 import type { Emitted } from "../server/dispatcher";
 import type { RunningSeason } from "./handlers";
-import { advanceStage, isStageReady } from "./season-stages";
+import type { StageOutcomes } from "./qualification";
+import { advanceStage } from "./season-stages";
 import type { Played } from "./season-tables";
 import { recordQualifications } from "./season-views";
-import { stageKey } from "./stage-model";
+import { type StageGraph, type StageNode, stageKey } from "./stage-model";
+
+const isStageReady = (
+	graph: StageGraph,
+	node: StageNode,
+	outcomes: StageOutcomes,
+) =>
+	[...(graph.dependencies.get(stageKey(node.ref)) ?? [])].every((key) =>
+		outcomes.has(key),
+	);
 
 /** Advances every stage that the day's results unlock, until none moves. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748

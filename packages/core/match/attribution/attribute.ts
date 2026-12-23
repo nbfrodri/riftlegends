@@ -1,5 +1,4 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import timelines from "../../content/real/timelines.json";
 import { idiv, min } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
@@ -9,7 +8,7 @@ import { LANERS } from "../map-state";
 import { ROAMERS } from "../roamers";
 import type { Lane, MatchState } from "../state";
 import { FIGHT, GANK, HUNT, INVADE, type ProPlay, ROAM } from "./pro-plays";
-import { KILL_BASE } from "./weights";
+import { KILL_BASE, KILLS_SO_FAR, ROLE_FORM } from "./weights";
 
 /** What kind of exchange a kill came from, which bounds who can take part. */
 export type Engagement =
@@ -35,15 +34,6 @@ export interface KillSlot {
  * assistants from the pros' (#1396).
  */
 const DUO_COUNTS = [5, 95];
-
-/**
- * Who takes a team's next kill, per 1,000: more often the more kills he has,
- * from 0 to 7 or more, and each role by what is not owed to them, so its share
- * of the game's kills stays near the pros' (`timelines.json`, `kills.weights`;
- * #540). The kills of a contest count once it is over. The played curve is
- * steeper than the pros': #1927 refits it.
- */
-const { kills: BY_KILLS, roles: BY_ROLE } = timelines.kills.weights;
 
 /** The pro play behind a kill, or none for a lane's own duel or duo. */
 function proPlay(engagement: Engagement): ProPlay | undefined {
@@ -192,8 +182,8 @@ export function attribute(
 	const { players } = state.context[side];
 	const form = (role: Role) => {
 		const kills = state.plays.kills.get(players[role]) ?? 0;
-		const more = BY_KILLS[min(kills, BY_KILLS.length - 1)] ?? 0;
-		return idiv(more * BY_ROLE[role], 1000);
+		const more = KILLS_SO_FAR[min(kills, KILLS_SO_FAR.length - 1)] ?? 0;
+		return idiv(more * ROLE_FORM[role], 1000);
 	};
 	const author = draw(
 		rng,

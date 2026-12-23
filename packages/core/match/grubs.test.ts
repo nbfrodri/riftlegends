@@ -61,9 +61,9 @@ describe("void grubs (#361)", () => {
 				if (count[other(e.side)] > 0) splits++;
 			}
 		}
-		expect(games().every(({ events }) => grubsOf(events).length === 1)).toBe(
-			true,
-		);
+		// A few games leave them untaken, about 1 % in the pros and here (V11, K67).
+		const taken = games().filter(({ events }) => grubsOf(events).length === 1);
+		expect(taken.length).toBeGreaterThan(games().length * 0.9);
 		// A small, documented chance: about 15 % of the groups.
 		expect(splits).toBeGreaterThan(0);
 		expect(splits).toBeLessThan(games().length / 3);

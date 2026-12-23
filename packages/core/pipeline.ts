@@ -12,6 +12,7 @@ export { default as coreRules } from "./content/rules.json" with {
 	// Stryker disable next-line StringLiteral: import attributes require a literal.
 	type: "json",
 };
+export { killerWeights } from "./match/calibration/killer-weights.ts";
 export {
 	CHAMPION_KINDS,
 	type ChampionKind,

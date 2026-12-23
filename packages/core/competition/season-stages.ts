@@ -14,10 +14,11 @@ import {
 	type StageOutcomes,
 } from "./qualification";
 import { drawGame1Priority } from "./round-robin";
-import { resolveStage, type StageDraw } from "./season";
+import { resolveStage } from "./season";
 import type { SeasonFixture } from "./season-series";
 import { type Played, stageTables } from "./season-tables";
-import { type StageGraph, type StageNode, stageKey } from "./stage-model";
+import type { StageDraw } from "./stage-draw";
+import type { StageGraph, StageNode } from "./stage-model";
 import { pairSwissRound } from "./swiss";
 
 export interface StageProgress extends StageOutcome {
@@ -26,7 +27,7 @@ export interface StageProgress extends StageOutcome {
 	readonly standings: NonNullable<StageOutcome["standings"]>;
 	readonly ties: readonly FixtureSlot[];
 	readonly done: boolean;
-	/** The draw of the stage, kept for its view (SO15, #648). */
+	/** The draw of the stage, for its view (SO15, #648) and its later days (#1927). */
 	readonly draw?: StageDraw;
 }
 
@@ -102,7 +103,14 @@ export function advanceStage(
 	paired?: Emitted;
 	error?: CoreError;
 } {
-	const resolved = resolveStage(graph, node.ref, outcomes, seed, year);
+	const resolved = resolveStage(
+		graph,
+		node.ref,
+		outcomes,
+		seed,
+		year,
+		previous?.draw,
+	);
 	if (resolved.status === "pending") return {};
 	if (resolved.status === "error") return { error: resolved.error };
 	// Announced once, when the stage first knows its teams (SO14).
@@ -200,6 +208,7 @@ export function advanceStage(
 		bracket,
 		// A drawn bracket places same-round ties by pot and standing (#1299).
 		resolved.draw && drawnPlaceKey(resolved.draw.tiers, resolved.entrants),
+		previous?.ties.length ? previous : undefined,
 	);
 	const ties = [...(previous?.ties ?? [])];
 	if (tables.pending.length) {
@@ -289,12 +298,3 @@ export function isUnusedReservation(
 		!stage.played.some(({ fixture }) => fixture.id === id)
 	);
 }
-
-export const isStageReady = (
-	graph: StageGraph,
-	node: StageNode,
-	outcomes: StageOutcomes,
-) =>
-	[...(graph.dependencies.get(stageKey(node.ref)) ?? [])].every((key) =>
-		outcomes.has(key),
-	);

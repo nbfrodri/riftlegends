@@ -203,7 +203,7 @@ describe("the best of their own posts sets the least they ask", () => {
 	};
 
 	test("a free head coach is no cheaper as an analyst", () => {
-		const free = { ...known, current: null, baseThreshold: 28 };
+		const free = { ...known, current: null, baseThreshold: 28, seed: 8 };
 		expect(askOf(free, "headCoach")).toBe(131_670);
 		// Their wage as head coach, and 20% more for the worse post.
 		expect(askOf(free, "analyst")).toBe(158_004);
