@@ -331,13 +331,34 @@ const BARON_PLAYS = {
 	},
 };
 
-/** The content copy with the objectives of #893 and #1254, whatever it had. */
-export function withObjectiveRules(json: string): string {
+/** The content copy with `change` made to its match rules, if it has any. */
+function withRules(
+	json: string,
+	change: (rules: Record<string, unknown>) => Record<string, unknown>,
+): string {
 	const copy = rulesSchema.parse(JSON.parse(json));
 	const rules = copy.match?.rules;
 	if (!rules) return json;
-	const own = z.looseObject({}).optional();
-	rules.economy = { ...own.parse(rules.economy), ...OBJECTIVE_GOLD };
-	rules.plays = { ...own.parse(rules.plays), baron: BARON_PLAYS };
+	Object.assign(rules, change(rules));
 	return JSON.stringify(copy);
 }
+const own = z.looseObject({}).optional();
+
+/** The content copy with the objectives of #893 and #1254, whatever it had. */
+export const withObjectiveRules = (json: string): string =>
+	withRules(json, ({ economy, plays }) => ({
+		economy: { ...own.parse(economy), ...OBJECTIVE_GOLD },
+		plays: { ...own.parse(plays), baron: BARON_PLAYS },
+	}));
+
+// The v22 migration (plan 08, #540): how often a won lane ends in a kill.
+// Frozen like the migration.
+
+/** Chance, per 10,000, that a won bot lane kills: the pros' before 14:00. */
+const LANE_KILL = 1570;
+
+/** The content copy with the lane kills of #540, whatever it had. */
+export const withLaneKills = (json: string): string =>
+	withRules(json, ({ plays }) => ({
+		plays: { ...own.parse(plays), soloKill: LANE_KILL },
+	}));

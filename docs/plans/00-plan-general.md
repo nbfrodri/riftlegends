@@ -96,7 +96,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 
 #### Orden de trabajo
 
-**Cadena en serie acordada el 21-12-2026.** Si un paso conjunto saca nuevas bandas de rango, se separan sus cambios. #1432 puede entrar entre dos pasos aunque suba `SIM_VERSION`. Hecho hasta el paso 3 (E22). El 22-12 el usuario añadió #1905 al paso 5 y colocó #1751 y #1750 entre dos pasos.
+**Cadena en serie acordada el 21-12-2026.** Si un paso conjunto saca nuevas bandas de rango, se separan sus cambios. #1432 puede entrar entre dos pasos aunque suba `SIM_VERSION`. Hecho hasta el paso 3 (E22). El 22-12 el usuario añadió #1905 al paso 5 colocó #1751 y #1750 entre dos pasos y puso #1927 justo después de E25, antes de #1926.
 
 | Paso | Issues | Trabajo |
 | --- | --- | --- |
@@ -107,8 +107,10 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 4 | #911 + #912 | Aplicar los efectos de cada dragón, el alma y la venganza del dragón. Es E23. |
 | 5 | #893 + #1254 | Ajustar el oro de objetivos al parche 26.1 y calibrar cuándo cae el primer barón y cuántos caen por partida (K35). |
 | 5, añadido el 22-12 | #1905 | Empezar cada fase de la partida en su minuto y no uno antes. Va en el mismo paso que #893 y #1254. |
-| 6 | #540 + #1672 | Calibrar primera sangre, shutdowns, aces, rachas y remontadas (K23–K27 y K4). |
-| 7 | #1869 + #1811 + #1255 + #1577 + #1896 + #1898 + #1916 | Revisar las bandas que mueven E19 y E21, el reparto de bajas del grupo de control y las muertes en ganks (K6, K8, K10, K19, K42 y K73). Hecho, en su propio PR antes de E25: el grupo de control se juzga por tipo de campeón (#1255 y #1811, decisión del 22-12); solo tests, sin `SIM_VERSION`. Además, el efecto de la presión de línea en las victorias (K31, #1916). |
+| 6 | #540 + #1672 | Calibrar primera sangre, shutdowns, aces, rachas y remontadas (K23–K27 y K4). Es E25. Lo que queda de K25 a K27, y las remontadas, medidas como en el pro (K4), van en #1926. |
+| 6, añadido el 22-12 | #1927 | Separar los sorteos enlazados, que hoy dan el mismo autor a bajas seguidas, y reajustar el peso de quien ya lleva bajas. Va antes que #1926 porque cambia las rachas con las que se calibra. |
+| 6, después de #1927 | #1926 | Calibrar lo que falta de shutdowns, aces, rachas y remontadas (K25–K27 y K4). |
+| 7 | #1869 + #1811 + #1255 + #1577 + #1896 + #1898 + #1916 + #1951 | Revisar las bandas que mueven E19 y E21, el reparto de bajas del grupo de control y las muertes en ganks (K6, K8, K10, K19, K42 y K73). Hecho, en su propio PR antes de E25: el grupo de control se juzga por tipo de campeón (#1255 y #1811, decisión del 22-12); solo tests, sin `SIM_VERSION`. Además, el efecto de la presión de línea en las victorias (K31, #1916) y los primeros inhibidores que caen con barón y los dos equipos completos (K19, #1951). |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |

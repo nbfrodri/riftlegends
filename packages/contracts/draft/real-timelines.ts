@@ -278,7 +278,8 @@ export const realTimelinesSchema = z
 		 * it) and at the last frame; per 5-minute span (0, 5, ..., 35 and
 		 * later) the towers and inhibitors taken per 100 games; towers per
 		 * game; seconds of the first tower, the first inhibitor and from the
-		 * winner's first inhibitor to the end.
+		 * winner's first inhibitor to the end; games 3,000 or more of total
+		 * gold apart at 20:00 and how many the team behind wins (K4).
 		 */
 		pace: z.strictObject({
 			gold: z.strictObject({
@@ -301,6 +302,7 @@ export const realTimelinesSchema = z
 			firstTower: spread,
 			firstInhibitor: spread,
 			winnerInhibitorToEnd: spread,
+			comebacks: z.strictObject({ games: count, won: count, wonBp: bp }),
 		}),
 		/**
 		 * Base pace (plan 39, §9; #1220): references, not bands. Towers per
@@ -408,6 +410,24 @@ export const realTimelinesSchema = z
 			}),
 			/** K70: kills before 14:00 with the mid in a side lane or the support out of the bot lane. */
 			roams: perGame,
+		}),
+		/**
+		 * K24 and K25 (#540), by the simulation's rules: the kills of a top or a
+		 * mid with no assistant, and the kills of a player with three or more
+		 * since his last death, with the share of games that have one.
+		 */
+		kills: z.strictObject({
+			unassisted: perGame,
+			shutdowns: z.strictObject({ ...perGame.shape, withBp: bp }),
+			/**
+			 * Who takes a team's next kill (#540), per 1,000: how much more often a
+			 * player with 0 to 7 or more kills than one with none, and each role's part
+			 * of its share of the kills that is not owed to the ones it already has.
+			 */
+			weights: z.strictObject({
+				kills: z.array(count.min(1)).length(8),
+				roles: byKey(ROLES),
+			}),
 		}),
 		/** Median level per role and minute (1, 2, ...), in tenths of a level. */
 		levelCurve: z.strictObject(

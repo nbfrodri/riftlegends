@@ -1,4 +1,5 @@
 import type { Role, Side } from "@rift-legends/contracts";
+import plays from "../../content/real/pro-plays.json";
 import { idiv } from "../../math/int";
 import { pick } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
@@ -19,15 +20,24 @@ import { edge, outcome } from "./edge";
 type Lane = "top" | "mid" | "bot";
 
 const GANK_LANES = ["top", "mid", "bot"] as const;
+/** The pros' kills of each lane by its own laners before 14:00 (#540). */
+const [TOP_KILLS = 0, MID_KILLS = 0, BOT_KILLS = 0] = plays.laneKills;
+const LANE_KILLS = { top: TOP_KILLS, mid: MID_KILLS, bot: BOT_KILLS } as const;
 /**
- * Chance, per 10,000, that a won lane contest ends in a kill: the calendar's.
- * In a duel it moves with the winner's kind, as often as the pros of that kind
- * score: a tank rarely finishes his laner (plan 08, #326).
+ * Chance, per 10,000, that a won lane contest ends in a kill: the calendar's in
+ * the bot lane, and in a duel as much less as the pros' tops and mids kill
+ * alone (#540). A duel also moves with the winner's kind, as often as the pros
+ * of that kind score: a tank rarely finishes his laner (plan 08, #326).
  */
 const soloKill = (state: MatchState, winner: Side, lane: Lane, base: number) =>
 	lane === "bot"
 		? base
-		: idiv(base * killFactor(lane, state.context[winner].kinds[lane]), 1000);
+		: idiv(
+				base *
+					LANE_KILLS[lane] *
+					killFactor(lane, state.context[winner].kinds[lane]),
+				LANE_KILLS.bot * 1000,
+			);
 
 /**
  * Plates the winner of a lane takes, out of the pressure gold it earned: one

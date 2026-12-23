@@ -496,7 +496,10 @@ const plays = z.strictObject({
 		/** What each team's tempo adds to it. */
 		tempo: z.strictObject({ slow: shift, balanced: shift, fast: shift }),
 	}),
-	/** Chance that a lane contest won in a duel ends in a kill (K63 and K6). */
+	/**
+	 * Chance that a won bot lane ends in a kill (K63 and K6). A top or mid duel
+	 * takes the pros' share of it (`laneKills`, #540).
+	 */
 	soloKill: share,
 	/** Scale of the pros' chance of a roam after a kill in a lane (0.38 a game). */
 	roam: share,

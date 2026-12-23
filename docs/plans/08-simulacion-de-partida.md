@@ -63,7 +63,7 @@ Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../gu
 | K1 | Con una ventaja clara pero no aplastante, el favorito gana entre el 60 y el 75 % |
 | K2 | Duración: mediana de 28 a 34 min, con el 90 % entre 22 y 45 |
 | K3 | Kills por partida: mediana entre 15 y 30 |
-| K4 | Remontadas: con 3.000 de oro en contra en el minuto 20, se gana entre el 15 y el 30 % |
+| K4 | Remontadas: con 3.000 de oro total en contra en el minuto 20, se gana entre el 7 y el 15 % (pro 10,1 %; antes de E25, entre el 15 y el 30 % con el oro de los eventos) |
 | K5 | Lado azul con equipos iguales: entre el 50 y el 54 % |
 | K43 | Objetivos por lado ([#363](#ampliación-09-12-el-lado-del-mapa-favorece-sus-objetivos-363)): la ventaja del azul en larvas, dragón, heraldo y barón, a 4 pp o menos de la del pro |
 
@@ -282,7 +282,7 @@ Código en `packages/core/match/rating.ts`; `stats.ts` le pasa las métricas. `S
 | Pieza | Valor |
 | --- | --- |
 | Base por 30 min | La media pro (Leaguepedia, 4.756 líneas, `VisionScore × 1800 / segundos`): top 40, jungla 54, mid 40, ADC 40, apoyo 127 |
-| Atributo | ±0,5 % por punto de `vision` sobre 66 (la media de los jugadores reales es 72; los sintéticos de test, 60). Una pendiente mayor separaba demasiado el pool de control del real en K8 |
+| Atributo | ±0,5 % por punto de `vision` sobre 71, la media de los jugadores reales (66 hasta [#540](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)); los sintéticos de test tienen 60. Una pendiente mayor separaba demasiado el pool de control del real en K8 |
 | Disputas | La cuota de disputas de jungla y fosos ganadas por el equipo mueve la puntuación entre −10 % y +10 % (neutra sin disputas) |
 | Nota | El apoyo pondera la visión (20 %, pesos aprobados el 23-11): usa la puntuación por 30 min con anclajes P10 103, referencia 127 (media pro) y P90 151. Sustituye a la cuota de disputas. La jungla también la pondera desde el 25-11 por decisión del usuario (pesos KP 40, objetivos 32, muertes 18, visión 10; anclajes P10 40, referencia 54 y P90 69 del pro) |
 
@@ -931,7 +931,7 @@ El registro usa variantes de texto en español e inglés. Los hechos anteriores 
 | K26 · exterminios por partida / partidas con alguno | 0,94 / 68 % | 0,08 / 8 % | falla |
 | K27 · racha máxima ≥ 5 / ≥ 7 | 84 % / 43 % | 37 % / 9 % | falla |
 
-Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
+Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
 
 ### Troceado propuesto · Fase 3 — Pipeline de contenido real
 
@@ -2281,6 +2281,76 @@ En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 11
 **Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
 
 **Fallos esperados:** el tope baja de 22 a 16 y, con los datos reales del 22-12 (#1871), queda en 18: en el pool real se salen por poco el máximo de K4 (30,3 %, #1672), la distancia entre notas de K8 (5,14, #1869) y K27 de rachas de 5 o más (74,5 %, #540, que ya contaba por otros pools). Lo decidió el usuario el 22-12. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
+
+### Primera sangre, bajas en solitario, shutdowns, aces y rachas (#540, #1672)
+
+Paso E25 de la cadena, `SIM_VERSION` 73, esquema v22. La referencia son las 1.721 timelines de Riot de 2026.
+
+| Causa | Qué cambia |
+| --- | --- |
+| Los duelos de top y mid mataban más que los pros, y por eso había tantas primeras sangres sin asistente | Las bajas de cada línea salen de `pro-plays.json` (`laneKills`). Las carreras guardadas las reciben con el esquema v22 |
+| Un ace solo contaba a los caídos en la misma pelea | Cuenta a los cinco que siguen muertos en el segundo de la baja, aunque cayeran en varias jugadas del mismo minuto. Se escapan 3 de cada 1.000: un ace que acaba en el minuto siguiente y tiene ahí una muerte de otra jugada |
+| La siguiente baja no dependía de las que ya llevaba cada uno | El peso pro de cada número de bajas (`kills.weights` de `timelines.json`). Se ajusta a la vez que el rol, así que la cuota de bajas por rol se mantiene cerca de la pro. Lo que sale en la partida es más, abajo |
+| K24 y K25 medían cosas distintas en el pro y en la simulación | Misma regla en los dos lados (decisión del usuario del 22-12). K24 cuenta toda baja sin asistencias de un top o un mid (pro 1,08). K25, matar a quien lleva 3 bajas o más sin morir (pro 1,75 por partida, 78,4 % de las partidas). Los límites de K25 guardan la proporción que tenían |
+| La puntuación de visión de un pro medio salía entre un 1,5 y un 3 % por encima de la pro | La media pro corresponde ahora al atributo medio de los jugadores reales (71) y no a 66 |
+
+**Quién remata la siguiente: el peso y lo que sale.** Cuántas veces más remata quien ya lleva bajas que quien no lleva ninguna, en el pool real:
+
+| Bajas que lleva | 1 | 3 | 7 o más |
+| --- | ---: | ---: | ---: |
+| Pro, y peso que usa la simulación | 1,2 | 1,5 | 2,4 |
+| Lo que sale en la partida | 1,25 | 1,6–1,7 | 2,7 |
+
+Sale de más porque el peso se aplica encima de los factores del jugador y de su campeón, que ya dan parte del efecto. Además, las bajas de una misma pelea no cuentan para quién remata la siguiente hasta que la pelea acaba; en el pro sí cuentan. Las dos cosas se mezclan con los sorteos enlazados de [#1927](https://github.com/nbfrodri/riftlegends/issues/1927), así que el peso se reajusta ahí.
+
+**La visión y K8.** Con menos duelos ganados a solas, los supports participan en más bajas de su equipo, como en el pro, y su nota del pool real pasaba de su límite (64,3; máximo 64). La nota ya estaba alta porque su visión sobraba. Corregida la visión, K8 cumple en los cuatro pools. Refijar la referencia de participación (6.270 → 7.234) arreglaba el pool real, pero sacaba la distancia entre roles en el empaquetado (5,9) y en campeones reales (5,5; máximo 5), así que se descartó.
+
+**Calibración** ([run](https://github.com/nbfrodri/riftlegends/actions/runs/51095780510), 4.000 partidas por bloque, datos del 22-12; antes es E24, bloque 0):
+
+| Medida | Límite | Antes, control y real | Control, bloques 0, 4.000 y 8.000 | Real, bloques 0, 4.000 y 8.000 |
+| --- | --- | --- | --- | --- |
+| K23 primera sangre con asistente (%) | 80 a 95 | **69,4** y **73,5** | 84,7, 85,5 y 84,3 | 86,8, 87,3 y 87,3 |
+| K24 bajas en solitario de top y mid | 0,9 a 1,5 | otra regla | 1,28, 1,26 y 1,26 | 1,22, 1,24 y 1,24 |
+| K25 shutdowns por partida | 1,33 a 2,09 | 2,05 y **2,27** | 2,02, 2,02 y 2,01 | **2,20, 2,23 y 2,23** |
+| K25 partidas con shutdown (%) | mínimo 72,7 | 85,1 y 88,7 | 84,9, 86,8 y 86,0 | 87,9, 88,3 y 88,1 |
+| K26 aces por partida | 0,7 a 1,2 | **0,27** y **0,33** | **0,67, 0,67 y 0,65** | 0,78, 0,77 y 0,78 |
+| K26 partidas con ace (%) | 55 a 80 | **24,5** y **29,0** | **51,2, 51,0 y 50,3** | 57,1, 57,0 y 56,9 |
+| K27 racha de 5 o más (%) | 75 a 90 | **64,0** y 75,4 | **71,3, 71,8 y 71,4** | 77,8, 77,5 y 77,0 |
+| K27 racha de 7 o más (%) | 33 a 50 | **21,7** y **31,4** | **27,2, 29,9 y 27,5** | 37,1, 35,1 y 35,1 |
+| K8 distancia entre notas por rol | 5 | 1,2 y 4,8 | 2,3, 2,7 y 2,0 | 4,3, 3,8 y 4,2 |
+
+Las celdas fuera de su límite bajan de 103 a 51 en los tres bloques; 21 de ellas, por la regla nueva de K25.
+
+En negrita, lo que sigue fuera. Los pools empaquetado y de campeones reales quedan como el de control, un poco más cerca del pro.
+
+**Lo que falta va en [#1926](https://github.com/nbfrodri/riftlegends/issues/1926).** En el pool real, el equipo que acaba ganando corta 1,1 rachas del rival por partida (pro 0,7); el que pierde corta las mismas que en el pro (1,1 y 1,0). Es decir, el que pierde llega a tener más jugadores con racha que en el pro, porque la ventaja de oro del rival pesa menos. El tope de fallos esperados baja de 16 a 12.
+
+**Remontadas como en el pro (K4).** En 791 de las 1.721 partidas (46 %) un equipo iba 3.000 de oro o más por debajo a los 20:00, y remontó en 80: 10,1 % (error típico 1,1; `pace.comebacks` de `timelines.json`). Por decisión del usuario (22-12), K4 se mide con el oro total en los dos lados y su banda pasa de 15–30 % a **7–15 %**. Antes solo sumaba el oro de los eventos, una décima parte del total.
+
+La simulación remonta casi tres veces lo que los pros en todos los pools, así que K4 es fallo esperado hasta #1926. 4.000 partidas por bloque; llegan a esa ventaja del 22 al 28 %:
+
+| Pool | Remontadas, bloques 0, 4.000 y 8.000 (%) |
+| --- | --- |
+| Control | 28,8, 30,8 y 31,6 |
+| Empaquetado | 27,6, 29,1 y 30,9 |
+| Campeones reales | 27,7, 29,3 y 28,9 |
+| Real | 28,1, 26,6 y 26,2 |
+| Partida suelta con contenido ficticio (7.000) | 27,4 (459 de 1.674) |
+
+En el pro, cuanto mayor es la ventaja, menos se remonta:
+
+| Ventaja a los 20:00 | Partidas | Remontadas |
+| --- | ---: | ---: |
+| 3.000 a 4.000 | 236 | 18,2 % |
+| 4.000 a 5.000 | 182 | 14,3 % |
+| 5.000 a 8.000 | 282 | 3,9 % |
+| 8.000 o más | 91 | 0,0 % |
+
+**Primer inhibidor con barón (K19).** Con el buff del barón, el 45 % de los primeros inhibidores cae con los dos equipos completos (46,1, 44,6 y 45,8 % por bloque; E24 daba 43,5 %; pro 34,0 %). El test jugaba 600 partidas y lo dejaba pasar. Ahora usa las 4.000 del pool real y es fallo esperado hasta [#1951](https://github.com/nbfrodri/riftlegends/issues/1951) (decisión del usuario del 22-12).
+
+**Muestras.** K8, K27 y K72 se leen en las 4.000 partidas que cada pool ya jugaba, sin cambiar sus límites. Con las 1.000 de antes fallan K8 del pool empaquetado (5,16; máximo 5) y K72 del real (64,9; máximo 64,5); con las 4.000 cumplen (4,97 y 63,5). Aprobado por el usuario (22-12).
+
+**F13.** El riesgo encoge la ventaja de la partida, la lleve quien la lleve. Por eso se nota en el favorito: con estilo arriesgado pierde más ventajas (28,8 frente a 16,0 %), que son las remontadas del otro equipo. Las remontadas del propio favorito apenas cambian (40,0 frente a 37,5 %; error típico 2,0) y harían falta unas 90.000 semillas para verlo. El test compara las ventajas perdidas con sus 1.800 semillas de siempre; con 1.230 ya acierta el 99,9 % de las veces. Las cifras son de semillas que el test no juega.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
