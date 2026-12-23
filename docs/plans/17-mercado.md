@@ -227,9 +227,10 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 
 - **Consultas:** `market.overview`, `market.players`, `market.quote` y `market.negotiations`, más `market.staff` para la pestaña de staff ([plan 29](29-staff-contratacion.md)). `market.quote` admite lo mismo que `market.offer` o `staff.offer`.
 - **Una sola regla:** la previsión y el comando preparan la oferta con la misma función (`draftOffer` y `draftStaffOffer`). Lo que «te quedaría» y el motivo del rechazo salen de la misma cuenta (`limitsAfter`).
-- **Nada exacto:** valor, precio y buyout de un contrato nuevo salen como rango. El precio y el buyout se calculan desde el rango, así que no dicen más que él. El valor es el que usa el mercado, con el pico propio neutro.
+- **Como rango:** el valor, el precio y el buyout de un contrato nuevo. El precio y ese buyout se calculan desde el rango, así que no dicen más que él. El buyout de un contrato firmado o estimado es exacto (decisión del usuario del 23-12). El valor es el que usa el mercado, con el pico propio neutro.
 - **Una valoración por persona** y estado de la carrera. Las medianas de edad por posición se calculan una vez por carrera y año.
 - **Límites:** cuentan lo que reservan las ofertas sin responder, también en el tamaño de la plantilla.
+- **Una oferta es «acordada»** si la negociación guardada lleva `signed`, que se escribe al cerrar el trato. No hay migración: un trato cerrado antes de #1881 sale como «cerrado» hasta la ventana siguiente.
 - **Una oferta es «cerrada»** si la rechazaron sin pedir más, aunque queden rondas. La que pide más te toca mientras se pueda seguir.
 - **Falta:** ponerlo o quitarlo de la venta a mano, #1882; hoy solo está «en venta» quien pidió salir y se le aceptó. El día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
 
