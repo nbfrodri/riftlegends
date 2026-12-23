@@ -1,5 +1,7 @@
 import { ROLES } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
+import { viewMatch } from "../draft/match-view";
+import { recountCs } from "../match/recount-cs";
 import { SIM_VERSION } from "../version";
 import { type Core, core, season } from "./season-human.fixtures";
 import { seriesMatch } from "./season-records";
@@ -86,7 +88,7 @@ test("#726: the user's series keeps its timeline, whatever the versions", () => 
 			...season,
 			records: new Map(season.records).set(id, {
 				...record,
-				versions: { sim: SIM_VERSION - 1, content: record.versions.content },
+				versions: { sim: SIM_VERSION, content: record.versions.content + 1 },
 			}),
 		},
 	};
@@ -137,4 +139,38 @@ test("#1174: a stored series shows the CS of its facts, not the CS it saved", ()
 	};
 	for (const [i, view] of views.entries())
 		expect(seriesMatch(saved, { series: id, game: i + 1 })).toEqual(view);
+});
+
+test("#1869: a series of an older simulation keeps the CS it was played with", () => {
+	const client = core();
+	const { id } = playUserSeries(client);
+	const state = client.state();
+	const season = state.season;
+	const record = season?.records.get(id);
+	if (!season || !record?.timeline) throw new Error("record");
+	const { matches, maps } = record.timeline;
+	// What a game of version 76 saved: a minute of farm was the pro CS per
+	// minute, with the time down already in it.
+	const timeline = {
+		matches,
+		maps: maps.map((snapshots, game) =>
+			recountCs(matches[game] ?? [], snapshots, season.content.match.rules, 76),
+		),
+	};
+	expect(timeline).not.toEqual(record.timeline);
+	const saved = {
+		...state,
+		season: {
+			...season,
+			records: new Map(season.records).set(id, {
+				...record,
+				versions: { ...record.versions, sim: 76 },
+				timeline,
+			}),
+		},
+	};
+	for (const i of record.games.keys())
+		expect(seriesMatch(saved, { series: id, game: i + 1 })).toEqual(
+			viewMatch(timeline, { game: i + 1 }),
+		);
 });
