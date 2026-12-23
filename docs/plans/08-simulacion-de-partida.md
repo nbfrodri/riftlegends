@@ -2473,8 +2473,6 @@ En un dive, quién ataca se sortea con el peso de la pelea; su duelo, con el de 
 
 **La persecución.** Desde el 14:00, un equipo con dos o más vivos de ventaja va a por los que quedan. Suma a la probabilidad de cazada de ese minuto (20 % con planes neutros) 17 puntos con dos vivos más, 47 con tres o más y 31 si al rival le queda uno o ninguno. Es otro umbral para la misma tirada, así que no mueve ningún otro sorteo (`chaseOf`, en `contests/hunt.ts`).
 
-**Límite conocido de la persecución.** La probabilidad cuenta como caído a quien sigue metido en la disputa anterior, aunque esté en pie. Pasa en un 9 % de los minutos con persecución (106 de 1.118 en 500 partidas del pool real), y ahí sube sin que haya dos vivos más. Contarlos cambia los resultados, así que va en #1983, que rehace la cazada y recalibra. La línea del registro sí mira quién está en pie.
-
 **Dónde se ve.** Si el equipo que caza tiene en pie al menos dos jugadores más que el rival, la cazada lleva la causa `chase`, sin puntos, y su línea en el registro: «Fueron a por los que quedaban: iban con más vivos». El tooltip de una pelea, un asedio, una estructura o un objetivo con el oro entre sus causas dice que el oro pesa mucho más ahí.
 
 **Antes y después** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E26). En negrita, lo que está fuera:
