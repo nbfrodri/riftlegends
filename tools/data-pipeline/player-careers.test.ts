@@ -40,7 +40,7 @@ test("each player of the content gets the regions and the clubs of each year", (
 
 test("the order of the Leaguepedia rows does not change the file", () => {
 	expect(
-		buildPlayerCareers(people.toReversed(), stats.toReversed(), ["Kiin"]),
+		buildPlayerCareers([...people].reverse(), [...stats].reverse(), ["Kiin"]),
 	).toEqual(buildPlayerCareers(people, stats, ["Kiin"]));
 });
 

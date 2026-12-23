@@ -130,11 +130,11 @@ test("C3: the order of the rows and of the clubs of a year never matters", () =>
 			honours,
 			(career, titles) => {
 				const reversed = career
-					.map((row) => ({ ...row, clubs: row.clubs.toReversed() }))
+					.map((row) => ({ ...row, clubs: [...row.clubs].reverse() }))
 					.reverse();
 				expect(
 					estimatePersonality(
-						korean(reversed, { titles: titles.toReversed(), lostFinals: [] }),
+						korean(reversed, { titles: [...titles].reverse(), lostFinals: [] }),
 					),
 				).toBe(estimatePersonality(korean(career, { titles, lostFinals: [] })));
 			},

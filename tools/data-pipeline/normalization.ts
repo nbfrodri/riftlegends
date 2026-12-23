@@ -76,6 +76,10 @@ export function person(link: string, display?: string) {
 	return { id, name: handle(display ?? bare) };
 }
 
+/** A whole number fixed by the id and what it decides, for the estimates. */
+export const seedOf = (id: string, key: string) =>
+	createHash("sha256").update(`${id}\u0000${key}`).digest().readUInt32BE(0);
+
 /** A row to cache: the player's link may hold a legal name, so only its id stays. */
 export const hashLink = (row: CargoRow) => ({
 	...row,
