@@ -9,6 +9,7 @@ import {
 	isMarketDay,
 	marketDays,
 	seasonWindows,
+	windowsOf,
 } from "./market-calendar";
 import { answerAll } from "./market-choice";
 import {
@@ -106,15 +107,12 @@ function roundOn(
 	start: Career,
 	day: number,
 ): MarketStep {
-	const { teams } = on(start, day).season.graph;
-	const windowsOf = (club: string | null) =>
-		windows.filter(
-			({ league }) => club !== null && teams.get(club)?.competition === league,
-		);
+	const { season } = on(start, day);
+	const windowsIn = (club: string | null) => windowsOf(windows, season, club);
 	const moves = ({ from }: MarketNegotiation) =>
-		windowsOf(from).some((window) => isMarketDay(window, day));
+		windowsIn(from).some((window) => isMarketDay(window, day));
 	const closes = ({ from, to }: MarketNegotiation) =>
-		[...windowsOf(from), ...windowsOf(to)].some(
+		[...windowsIn(from), ...windowsIn(to)].some(
 			(window) => pendingOfferAtDayEnd(window, day) === "expired",
 		);
 	const waiting = ({ market }: Career, status: MarketNegotiation["status"]) =>

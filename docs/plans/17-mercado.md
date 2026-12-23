@@ -211,16 +211,28 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | --- | --- | --- |
 | Lista base y ficha | `content.database`, consultas de estadísticas | Existe. Plantilla al día y agentes libres: paso 1 |
 | Cabecera | `market.overview` | Paso 2, sobre #1610, #1611 y #1740 |
-| Valor, contrato y estado | `market.players` | Paso 2, sobre #1608, #1609, #1675 y #1676 |
+| Valor, contrato y estado | `market.players` y `market.staff` | Paso 2, sobre #1608, #1609, #1675 y #1676 |
 | Previsión de la oferta | `market.quote` | Paso 2, sobre #1611 |
 | Ofertar y responder | `market.offer`, `market.withdraw` y `market.answer` | Existe (#1617) |
-| Negociaciones y peticiones | `market.negotiations` | Paso 2, sobre el estado de #1617 y #1618 |
+| Negociaciones | `market.negotiations` | Paso 2, sobre el estado de #1617 |
+| Peticiones | `career.overview` | Existe (#1618). Salen en Inicio (#1620) |
 | Venta y rescisión | `market.setListed`, `contract.release` | Pasos 3 y 4 |
 | Movimientos | `market.moves`, desde `projections_moves` | Proyección: #1716; motivo: #1763; consulta: paso 9 |
 
 El renderer no repite ninguna regla: los límites y sus motivos vienen del núcleo.
 
 **Datos guardados.** Las pantallas no guardan nada. En el estado entran la plantilla de cada club (paso 1) y quién está en venta (paso 3), además de los contratos y ofertas que ya prevén #1613 y #1617. Hechos nuevos: `market.listed { player, listed }` y `contract.released { player o staff, team }` (existe desde #1941; el coste va en `finance.moved`, tipo `release`). Sin cambio de `SIM_VERSION`.
+
+#### Hecho en #1881
+
+- **Consultas:** `market.overview`, `market.players`, `market.quote` y `market.negotiations`, más `market.staff` para la pestaña de staff ([plan 29](29-staff-contratacion.md)). `market.quote` admite lo mismo que `market.offer` o `staff.offer`.
+- **Una sola regla:** la previsión y el comando preparan la oferta con la misma función (`draftOffer` y `draftStaffOffer`). Lo que «te quedaría» y el motivo del rechazo salen de la misma cuenta (`limitsAfter`).
+- **Como rango:** el valor, el precio y el buyout de un contrato nuevo. El precio y ese buyout se calculan desde el rango, así que no dicen más que él. El buyout de un contrato firmado o estimado es exacto (decisión del usuario del 23-12). El valor es el que usa el mercado, con el pico propio neutro.
+- **Una valoración por persona** y estado de la carrera. Las medianas de edad por posición se calculan una vez por carrera y año.
+- **Límites:** cuentan lo que reservan las ofertas sin responder, también en el tamaño de la plantilla.
+- **Una oferta es «acordada»** si la negociación guardada lleva `signed`, que se escribe al cerrar el trato. No hay migración: un trato cerrado antes de #1881 sale como «cerrado» hasta la ventana siguiente.
+- **Una oferta es «cerrada»** si la rechazaron sin pedir más, aunque queden rondas. La que pide más te toca mientras se pueda seguir.
+- **Falta:** ponerlo o quitarlo de la venta a mano, #1882; hoy solo está «en venta» quien pidió salir y se le aceptó. El día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
 
 ### Paridad con la IA
 

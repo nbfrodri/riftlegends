@@ -68,7 +68,11 @@ const keyOf = (post: Post): string => {
 	}
 };
 
-function holderIn(positions: StaffPositions, post: Post): StaffId | undefined {
+/** Who holds `post` in `positions`, if anyone. */
+export function holderIn(
+	positions: StaffPositions,
+	post: Post,
+): StaffId | undefined {
 	switch (post.role) {
 		case "analyst":
 			return positions.analysts[post.slot];
@@ -87,6 +91,12 @@ const holdersOf = (positions: StaffPositions): Map<string, StaffId> =>
 			return person === undefined ? [] : [[keyOf(post), person] as const];
 		}),
 	);
+
+/** How many posts a team has, and how many have someone in them. */
+export const postCount = (positions: StaffPositions) => ({
+	filled: holdersOf(positions).size,
+	total: POSTS.length,
+});
 
 /** The positions of these holders; the analysts close any gap. */
 function positionsOf(holders: ReadonlyMap<string, StaffId>): StaffPositions {
