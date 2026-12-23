@@ -33,7 +33,7 @@ import { KnownRole, type Member } from "./staff-table";
 
 type OnStaff = StaffProps["onStaff"];
 
-function Name({
+export function Name({
 	person,
 	flag = true,
 	className,
@@ -58,7 +58,13 @@ function Name({
 }
 
 /** The average of each of the five areas, with its bar. */
-function Areas({ person, className }: { person: Member; className: string }) {
+export function Areas({
+	person,
+	className,
+}: {
+	person: Member;
+	className: string;
+}) {
 	const { t } = useTranslation();
 	return (
 		<span className={className}>
@@ -82,6 +88,20 @@ function Areas({ person, className }: { person: Member; className: string }) {
 				);
 			})}
 		</span>
+	);
+}
+
+/** Says once that the attributes of these people are estimated. */
+export function EstimatedNote({ people }: { people: readonly Seat[] }) {
+	const { t } = useTranslation();
+	return (
+		people.some(({ person }) =>
+			STAFF_ATTRIBUTES.every((key) => person.estimated?.includes(key)),
+		) && (
+			<p className="text-right text-[13px] text-muted">
+				{t("staff.estimated")}
+			</p>
+		)
 	);
 }
 
@@ -121,13 +141,7 @@ export function TeamStaff({ onStaff, ...staff }: StaffProps) {
 				)}
 				<OpenPosts open={open} />
 				<PositionCoaches seats={coaches} onStaff={onStaff} />
-				{people.some(({ person }) =>
-					STAFF_ATTRIBUTES.every((key) => person.estimated?.includes(key)),
-				) && (
-					<p className="text-right text-[13px] text-muted">
-						{t("staff.estimated")}
-					</p>
-				)}
+				<EstimatedNote people={people} />
 			</div>
 		</div>
 	);
