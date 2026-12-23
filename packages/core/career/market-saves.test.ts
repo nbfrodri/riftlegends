@@ -177,7 +177,10 @@ beforeAll(() => {
 	start = game.told.length;
 });
 
-it.each([1, 2, 3, 4])("opens again after every command (%i)", (seed) => {
+// 200 markets in short cases, so that a busy CPU does not reach the time limit.
+const SEEDS = Array.from({ length: 20 }, (_, index) => index + 1);
+
+it.each(SEEDS)("opens again after every command (%i)", (seed) => {
 	fc.assert(
 		fc.property(steps, (all) => {
 			game.restore(opened);
@@ -197,7 +200,7 @@ it.each([1, 2, 3, 4])("opens again after every command (%i)", (seed) => {
 				expect(career?.market).toEqual(careerOf(game).market);
 			}
 		}),
-		{ numRuns: 50, seed },
+		{ numRuns: 10, seed },
 	);
 });
 

@@ -9,13 +9,11 @@ import type {
 	PlayerSituation,
 	Prospects,
 } from "../market/decision";
-import { wageOf } from "../market/factors";
 import { withSigningBuyout } from "../market/transfer";
-import { playerValueAtPeak } from "../market/value";
 import { max, roundHalfEven } from "../math/int";
-import { developmentAge, roleMedianAges } from "../players/age";
 import type { Career } from "./career";
 import { clubContracts } from "./contracts";
+import { ageOf, fairSalary, valueIn } from "./market-value";
 import { boardObjectives } from "./objectives";
 
 // What the market's decisions read of a career (plans 17 and 30; #1617): a
@@ -33,10 +31,6 @@ export interface MarketState {
 const BASE_THRESHOLD = 0;
 /** What it adds once his club refused an offer he wanted (N4). */
 const UNSETTLED = 10;
-/** The career has no titles nor form of its players in its state. */
-export const NO_TITLES = { league: 0, international: 0 };
-/** The own peak is hidden: a club that names its price must not reveal it. */
-const NEUTRAL_PEAK = 0;
 
 export const everyone = ({ content }: RunningSeason) =>
 	content.roster?.players ?? content.content.players;
@@ -62,54 +56,6 @@ export const contractOf = ({ career }: MarketState, id: string) =>
 			"player" in contract && contract.player === id,
 	);
 
-type AgedPlayers = Parameters<typeof roleMedianAges>[0];
-/** The medians of a career's players, of the last day they were asked for. */
-const knownMedians = new WeakMap<
-	AgedPlayers,
-	{ readonly today: string; readonly ages: ReturnType<typeof roleMedianAges> }
->();
-
-/** `roleMedianAges`, which reads every player, once per career and year. */
-function mediansOf(players: AgedPlayers, today: string) {
-	const known = knownMedians.get(players);
-	if (known?.today === today) return known.ages;
-	const ages = roleMedianAges(players, today);
-	knownMedians.set(players, { today, ages });
-	return ages;
-}
-
-function ageOf({ career, season }: MarketState, player: MarketPlayer) {
-	const today = `${season.year}-01-15`;
-	const medians = mediansOf(career.content.content.players, today);
-	return developmentAge(player, today, medians).age;
-}
-
-/** His market value in `league`, in whole dollars. */
-export function valueIn(
-	state: MarketState,
-	player: MarketPlayer,
-	league: string,
-) {
-	const attributes = state.season.content.match.players.find(
-		({ id }) => id === player.id,
-	)?.attributes;
-	if (!attributes) throw new RangeError(`${player.id} has no attributes`);
-	return playerValueAtPeak(
-		{
-			id: player.id,
-			role: player.role,
-			level: player.level,
-			attributes,
-			remainders: {},
-			age: ageOf(state, player),
-			league,
-			form: null,
-			titles: NO_TITLES,
-		},
-		NEUTRAL_PEAK,
-	).value;
-}
-
 /** The region where he started the career, which is his home. */
 function homeOf({ career, season }: MarketState, id: string) {
 	const { content, match } = career.content;
@@ -118,6 +64,36 @@ function homeOf({ career, season }: MarketState, id: string) {
 	);
 	return start && season.graph.teams.get(start.team);
 }
+
+/**
+ * The league whose money values him: his club's or, for a free agent, his
+ * home's, whoever offers. Without either, the one of `buyer`.
+ */
+export const leagueValuing = (
+	state: MarketState,
+	player: MarketPlayer,
+	buyer: string,
+) =>
+	player.team
+		? leagueOf(state, player.team)
+		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
+
+/** What someone who started at `home` is in `league` (D6). */
+export function residencyIn(
+	state: MarketState,
+	id: string,
+	league: string,
+): PlayerOffer["residency"] {
+	const home = homeOf(state, id)?.competition;
+	if (home === league) return "local";
+	const { residentFrom } = leagueFinances(league);
+	return residentFrom.some((from) => from === home) ? "resident" : "import";
+}
+
+/** Who plays for `team`, one per role. */
+export const startersOf = ({ season }: MarketState, team: string) => [
+	...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
+];
 
 /** What `team` is like, whoever joins it. */
 export function prospects(
@@ -131,9 +107,7 @@ export function prospects(
 		{ competitions: season.formats, teams: [...teams.values()] },
 		team,
 	);
-	const lineup = [
-		...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
-	];
+	const lineup = startersOf(state, team);
 	const region = teams.get(team)?.region;
 	const home = homeOf(state, person.id)?.region;
 	const now = person.team === null ? undefined : teams.get(person.team)?.region;
@@ -157,32 +131,20 @@ export function prospects(
 /** What `player` would find in `team`, or finds there now. */
 function clubFor(state: MarketState, player: MarketPlayer, team: string) {
 	const league = leagueOf(state, team);
-	const home = homeOf(state, player.id)?.competition;
 	const rivals = everyone(state.season).filter(
 		(other) =>
 			other.team === team &&
 			other.role === player.role &&
 			other.id !== player.id,
 	);
-	const residency =
-		home === league
-			? ("local" as const)
-			: home &&
-					leagueFinances(league).residentFrom.some((from) => from === home)
-				? ("resident" as const)
-				: ("import" as const);
 	return {
 		...prospects(state, player, team),
 		rivalLevel: rivals.length
 			? rivals.map(({ level }) => level).reduce(max)
 			: null,
-		residency,
+		residency: residencyIn(state, player.id, league),
 	};
 }
-
-/** The yearly salary a market value earns in `league` (plan 30, C3). */
-export const fairSalary = (value: number, league: string) =>
-	max(leagueFinances(league).minimumSalary, wageOf(value, league));
 
 /** How `player` weighs the offers of `buyer` in one of its `window`s. */
 export function situationOf(
@@ -195,9 +157,7 @@ export function situationOf(
 	const { market, content } = career;
 	const contract = contractOf(state, player.id);
 	// A free agent compares every offer with the same salary: his home's.
-	const league = player.team
-		? leagueOf(state, player.team)
-		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
+	const league = leagueValuing(state, player, buyer);
 	const unsettled =
 		player.team === buyer && market.unsettled.includes(player.id);
 	const joined = market.joined[player.id] ?? content.season ?? FICTIONAL_YEAR;

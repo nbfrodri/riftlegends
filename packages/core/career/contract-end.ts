@@ -6,13 +6,12 @@ import { type MarketStep, signedTerms, withMarketFacts } from "./market-deals";
 import {
 	contractFor,
 	everyone,
-	fairSalary,
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
 	playerIn,
-	valueIn,
 } from "./market-people";
+import { fairSalary, valueIn } from "./market-value";
 import { isUsers } from "./negotiation";
 
 // The end of the players' contracts as the preseason opens (plan 17, R5;
