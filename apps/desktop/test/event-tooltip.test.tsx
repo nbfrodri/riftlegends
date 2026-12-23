@@ -1,3 +1,4 @@
+import { MATCH_EVENTS } from "@rift-legends/contracts";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
@@ -80,8 +81,59 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 		Disputa: [
 			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
 			"Shoal disputó el objetivo sin la ulti de su support. Forge disputó el objetivo sin la ulti de su jungla.",
+			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla.",
 		],
 	});
+});
+
+/** The plays where gold weighs far more than in a lane or the jungle. */
+const HEAVY_GOLD: ReadonlySet<string> = new Set([
+	"fight",
+	"siege",
+	"tower",
+	"inhibitor",
+	"nexus",
+	"grub",
+	"dragon",
+	"herald",
+	"baron",
+	"elder",
+]);
+
+test.each(MATCH_EVENTS.map((kind) => [kind, HEAVY_GOLD.has(kind)] as const))(
+	"#1926: whether a %s with gold among its causes says that gold weighs more there: %s",
+	async (kind, says) => {
+		const tip = await openTooltip("en-US", {
+			...nexus,
+			kind,
+			// A lane with nothing to tell shows no causes.
+			plates: { blue: 0, red: 1 },
+			causes: [
+				{ key: "gold", points: 40 },
+				{ key: "vision", points: 5 },
+			],
+			down: undefined,
+			onCooldown: undefined,
+		});
+		expect(sections(tip).Contest).toEqual(
+			says
+				? [
+						"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle.",
+					]
+				: undefined,
+		);
+	},
+);
+
+test("#1926: a fight decided by something else says nothing of gold", async () => {
+	const tip = await openTooltip("en-US", {
+		...nexus,
+		kind: "fight",
+		causes: [{ key: "numbers", points: 40 }],
+		down: undefined,
+		onCooldown: undefined,
+	});
+	expect(Object.keys(sections(tip))).toEqual(["Helped"]);
 });
 
 test("#1050: sections without points are left out", async () => {

@@ -1,11 +1,4 @@
-import {
-	copyFileSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	rmSync,
-	statSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
@@ -17,6 +10,7 @@ import { writeAtomic } from "./atomic";
 import { saveFailure } from "./failure";
 import { JOURNALS, parkSafety } from "./leftovers";
 import { inspect, readMeta } from "./meta";
+import { copyAhead } from "./read-ahead";
 import { type pinCopy, writePaced } from "./snapshot";
 
 // The copies of a career (plan 28, #808), in `backups/<id>/`: one when the
@@ -220,7 +214,7 @@ export function restoreCopy({
 	writeAtomic(
 		path,
 		(part) => {
-			copyFileSync(join(dir, `${copy}.sqlite`), part);
+			copyAhead(join(dir, `${copy}.sqlite`), part);
 			validate(part);
 			if (keep) {
 				safetyCopy(path, dir, "safety", () => {

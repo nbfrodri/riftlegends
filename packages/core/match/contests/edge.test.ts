@@ -35,6 +35,21 @@ it("weighs the same gap less when both teams are complete", () => {
 	expect(late).toBeLessThan(early);
 });
 
+it("weighs the same lead by the kind of contest (#1926)", () => {
+	const state = withGold(20, 8200, 7800);
+	const points = (contest: Parameters<typeof edge>[1]) =>
+		edge(state, contest, {}, "mid").causes.find((c) => c.key === "gold")
+			?.points ?? 0;
+	const lane = points("lane");
+	expect(lane).toBeGreaterThan(0);
+	expect(points("jungle")).toBe(lane);
+	// The pros' slopes over the engine's unit: 57.0, 61.9 and 49.3 million
+	// against the 10 of a lane.
+	expect(points("fight")).toBe((lane * 570) / 100);
+	expect(points("objective")).toBe((lane * 619) / 100);
+	expect(points("siege")).toBe((lane * 493) / 100);
+});
+
 describe("C7 · the composition's own causes in each contest (#350)", () => {
 	const { draft, match, blue, red } = matchSetup();
 	const ours = new Set(Object.values(blue.roles));

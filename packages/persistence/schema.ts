@@ -4,6 +4,7 @@ import {
 	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
+	withGoldWeights,
 	withInhibitorGold,
 	withLaneKills,
 	withLevelsAndItems,
@@ -169,6 +170,9 @@ UPDATE meta SET
 	// does not change. Older builds would refuse the field as damage: they
 	// refuse the career as too new.
 	{},
+	// v25 (plan 08, #1926): what the gold lead weighs in each kind of contest and
+	// what the blue side brings in the rules of the content copy, always.
+	{ content: withGoldWeights },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

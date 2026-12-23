@@ -337,7 +337,7 @@ Hoy: `diferencia absoluta × 40`, ponderada 100 / 85 / 70 / 55 % en los minutos 
 | --- | ---: | --- |
 | `fullBuildGold` (F) | 17.000 | Oro aproximado de un build completo por jugador. Se afina con los precios de #338. |
 | `goldOverflow` (O) | 1.000 (10 %) | Parte que aporta el oro por encima de F. |
-| `goldLeadPoints` (P) | 3.400.000 | Puntos por ventaja relativa completa. Equivale a 340 por cada punto fijo de ventaja. |
+| `goldLeadPoints` (P) | 3.400.000 | Puntos por ventaja relativa completa. Equivale a 340 por cada punto fijo de ventaja. Desde #1926, [un valor por disputa](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926). |
 | `goldMaxPoints` (T) | 250.000 | Tope de la causa `gold` (25 puntos). |
 
 - **Se retira** `goldWeight`: la saturación sustituye al peso por minuto. Una ventaja temprana pesa mucho más (menos oro total) y la tardía pesa poco (jugadores completos). Ya deciden objetivos, definitivas y ejecución.
@@ -735,17 +735,17 @@ Ningún rasgo se cura a mano. Salen de los **datos de juego** (issue #340), con 
 
 Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (150.000) viven en `rules.json`; las carreras guardadas las reciben con el esquema v18. La causa `earlyFade` aparece en el desglose.
 
-**Puntos de cada campeón según su pico:**
+**Puntos de cada campeón según su pico** ([reajustados en #1926](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926); en #354 eran 70 y 40, 45 y 32):
 
 | Pico | Fase temprana (antes de 14:00) | Media (de 14:00 a 26:00) | Tardía (desde 26:00) |
 | --- | ---: | ---: | ---: |
-| Temprano | 70 | 40 | 0 |
-| Medio | 0 | 45 | 0 |
-| Tardío | 0 | 0 | 32 |
+| Temprano | 20 | 20 | 0 |
+| Medio | 0 | 25 | 0 |
+| Tardío | 0 | 0 | 50 |
 
-**Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida, y el equipo temprano empieza más alto porque luego se desgasta. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
+**Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
 
-**Medido (1.000 partidas por lado y pareja, bloques 0, 4.000, 8.000 y 10.000):**
+**Medido en #354 (1.000 partidas por lado y pareja, bloques 0, 4.000, 8.000 y 10.000):**
 
 | Pareja | Gana la primera | Diferencia de mediana de duración | Coste del desgaste si no convirtió |
 | --- | --- | --- | --- |
@@ -1277,7 +1277,7 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | Hechos | `spent` (rol, recurso, `readyAt`) y `onCooldown` en `match.event`; `ultReadyAt` en el snapshot. Causa `ultimates`; nota «Pelearon sin la ulti de su jungla» en el registro. |
 | K12 | Pelea con una definitiva lista frente a la misma en recarga (pool real, 200 partidas): **+1,3 pp**, clave **+2,4 pp**. |
 | K13 | Con el rival recién gastado: peleas **+4,7 pp**, foso **+3,75 pp**. |
-| K5 | La varianza de las definitivas diluye la ventaja del lado azul (4.000 partidas, pool real: 51,9 % a 51,1 %). `blueSide` pasa de 45.000 a **80.000**: 52,1–53,0 % en los cuatro pools. K5 se mide ahora sobre **4.000 partidas** (antes 1.000): con 1.000 el ruido es de ±1,6 pp, casi la mitad de la banda, y las 1.000 primeras semillas del pool real quedan 2,8 pp por debajo de la media. La banda no cambia. |
+| K5 | La varianza de las definitivas diluye la ventaja del lado azul (4.000 partidas, pool real: 51,9 % a 51,1 %). `blueSide` pasa de 45.000 a **80.000**: 52,1–53,0 % en los cuatro pools. En #1926 baja a 30.000 con el oro por disputa. K5 se mide ahora sobre **4.000 partidas** (antes 1.000): con 1.000 el ruido es de ±1,6 pp, casi la mitad de la banda, y las 1.000 primeras semillas del pool real quedan 2,8 pp por debajo de la media. La banda no cambia. |
 | K6 | La participación del top ya era la cifra de K6 más lejos del pro (media +5,5 pp, P10 +8 pp sobre 27,3 %) y con las definitivas pasaba el límite. `ASSIST_BASE` del top baja de 12 a 8: media 57,1 % (pro 51,8 %). |
 | K16 | La mediana de la ventaja del ganador ya estaba arriba (12,5 k en 4.000 partidas, pro 10,6 k; banda hasta 13 k) y la muestra fija la pasaba. El oro de la torre baja de 1.600 a **1.500**: 12,0 k. |
 | C1 | Con los puntos y la ventana a 0, la partida de la semilla 42 es la de antes de #339 byte a byte, con el único otro cambio de código (el peso de asistencia del top) aplicado; el oro de la torre es regla y el test lo devuelve a 1.600 (`test/fixtures/neutral-42.golden`). |
@@ -2453,6 +2453,143 @@ Quién remata ya es como en el pro. Lo que falta es que quien va en racha sobrev
 | | | Campeones reales | 50,8 | 50,9 |
 
 El tope baja de 12 a 11, porque cada límite cuenta una vez aunque falle en varios pools: K73 (muertes en ganks de los laners móviles, pool real) vuelve a cumplir, con 0,92 y un máximo de 0,93.
+
+### El oro pesa según la disputa, y quien queda con más vivos caza (#1926)
+
+Paso E27 de la cadena, `SIM_VERSION` 75, esquema v25 de las carreras guardadas. Diseño A, aprobado por el usuario (22-12).
+
+**El fallo.** Una ventaja de oro valía lo mismo en una línea que en una pelea, un asedio o un objetivo. En las timelines pro vale mucho más en los tres últimos, así que una ventaja del minuto 20 se quedaba en poco: la simulación remontaba casi tres veces más que los pros (K4).
+
+**El oro, por tipo de disputa.** `goldLeadPoints` y `goldMaxPoints` pasan a tener un valor por disputa. Los puntos salen de la pendiente pro (cuánto sube la probabilidad por cada 1 % de ventaja, sin el nivel de los equipos) dividida entre la unidad del motor. No salen de ninguna banda. El tope sube en la misma proporción:
+
+| Disputa | Puntos | Frente a la línea | Tope |
+| --- | ---: | ---: | ---: |
+| Línea y jungla (ganks, cazadas, invasiones y roams) | 10,0 M (igual) | 1 | 8,0 M |
+| Pelea | 57,0 M ± 2,0 | 5,7 | 45,6 M |
+| Objetivo | 61,9 M ± 1,6 | 6,2 | 49,5 M |
+| Asedio y estructuras | 49,3 M ± 0,8 | 4,9 | 39,4 M |
+
+En un dive, quién ataca se sortea con el peso de la pelea; su duelo, con el de la línea.
+
+**La persecución.** Desde el 14:00, un equipo con dos o más vivos de ventaja va a por los que quedan. Suma a la probabilidad de cazada de ese minuto (20 % con planes neutros) 17 puntos con dos vivos más, 47 con tres o más y 31 si al rival le queda uno o ninguno. Es otro umbral para la misma tirada, así que no mueve ningún otro sorteo (`chaseOf`, en `contests/hunt.ts`).
+
+**Límite conocido de la persecución.** La probabilidad cuenta como caído a quien sigue metido en la disputa anterior, aunque esté en pie. Pasa en un 9 % de los minutos con persecución (106 de 1.118 en 500 partidas del pool real), y ahí sube sin que haya dos vivos más. Contarlos cambia los resultados, así que va en #1983, que rehace la cazada y recalibra. La línea del registro sí mira quién está en pie.
+
+**Dónde se ve.** Si el equipo que caza tiene en pie al menos dos jugadores más que el rival, la cazada lleva la causa `chase`, sin puntos, y su línea en el registro: «Fueron a por los que quedaban: iban con más vivos». El tooltip de una pelea, un asedio, una estructura o un objetivo con el oro entre sus causas dice que el oro pesa mucho más ahí.
+
+**Antes y después** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E26). En negrita, lo que está fuera:
+
+| Medida | Límite | Pool | Antes | Ahora |
+| --- | --- | --- | --- | --- |
+| K74 gana quien va 3.000 a 5.000 por delante en el 20 (%) | 78,0 a 88,9 (pro 83,5) | Real | | 87,0, 88,9 y 88,1 |
+| K74 oro que suma del 20 al 25 | 1.224 a 2.060 (pro 1.642) | Real | | 1.777, 1.932 y 1.852 |
+| K4 remontadas (%) | 7 a 15 (pro 10,1) | Control | **28,6**, **30,6** y **29,6** | 11,1, 10,9 y 10,6 |
+| | | Empaquetado | **29,5**, **28,3** y **27,9** | 11,3, 12,1 y 10,3 |
+| | | Campeones reales | **28,6**, **28,8** y **30,3** | 11,2, 10,3 y 10,7 |
+| | | Real | **26,2**, **25,1** y **25,7** | 10,6, 9,4 y 9,8 |
+| K25 shutdowns por partida | 1,33 a 2,09 (pro 1,75) | Real | **2,20**, **2,24** y **2,26** | 1,94, 1,95 y 1,96 |
+| K27 racha de 5 o más (%) | 71,6 a 86,0 | Control | **68,9**, **68,5** y **69,2** | 73,5, 71,7 y 72,7 |
+| | | Empaquetado | **70,6**, **71,2** y **70,5** | 73,7, 73,4 y 74,5 |
+| K27 racha de 7 o más (%) | 30,0 a 45,5 | Control | **26,3**, **26,7** y **26,5** | 31,9, 32,0 y 32,5 |
+| | | Empaquetado | **28,4**, **28,3** y **28,4** | 33,2, 33,3 y 35,1 |
+| K26 aces por partida | 0,68 a 1,17 | Control | **0,65**, **0,66** y **0,67** | 0,69, 0,69 y 0,70 |
+| | | Empaquetado | **0,65**, **0,66** y **0,66** | 0,68, **0,68** y 0,71 |
+| | | Campeones reales | **0,67**, **0,67** y **0,67** | 0,71, 0,70 y 0,71 |
+| K26 partidas con ace (%) | 52,9 a 77,0 | Control | **49,6**, **49,8** y **51,1** | **51,4**, **51,0** y **52,4** |
+| | | Empaquetado | **50,2**, **50,0** y **50,7** | **51,0**, **50,9** y **52,6** |
+| | | Campeones reales | **50,8**, **50,1** y **51,8** | **52,1**, **51,8** y **52,9** |
+| K15 temprana contra media, media contra tardía y temprana contra tardía (%) | 45 a 55 | | 48,3, 53,5 y 54,1 | 49,5, 48,8 y 49,3 |
+| K5 victorias del azul (%) | 50 a 54 | Control | 52,6, **54,2** y 52,8 | 53,8, 52,3 y 52,8 |
+| | | Empaquetado | 52,8, **54,3** y 52,6 | 53,9, 52,0 y 52,6 |
+| | | Campeones reales | 52,9, **54,3** y 52,2 | 52,6, 52,9 y 53,3 |
+| | | Real | 52,6, 53,0 y 53,0 | 52,1, 52,3 y 53,0 |
+| K16 ventaja mediana del ganador | 7.500 a 13.000 (pro 10.557) | Empaquetado | 9.944, 9.990 y 10.129 | 12.316, 12.309 y 12.800 |
+| K35 barones por partida | 1,25 a 1,55 (pro 1,40) | Real | 1,34, 1,34 y 1,34 | **1,23**, **1,24** y **1,23** |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (pro 36,1) | Real | 37,9, 37,3 y 37,3 | **30,8**, **30,8** y **30,6** |
+| K73 muertes en ganks, laners móviles frente a inmóviles | 0,79 a 0,93 | Real | 0,92, 0,91 y **0,94** | **0,94**, 0,90 y **0,96** |
+| K73 muertes en pelea, support melee frente a ranged | 1,32 a 1,45 | Real | 1,33, **1,31** y 1,35 | **1,31**, 1,32 y 1,36 |
+| K43 ventaja del azul en las larvas (pp) | 9,2 a 17,2 | Empaquetado | 11,8, 11,8 y 11,0 | 10,8, 10,3 y 9,9 |
+| | | Real | 11,5, 11,2 y 11,1 | 9,7, **9,0** y **8,8** |
+
+K9 cumple en los tres bloques (el cruce más justo, front-to-back contra engage: 1,33, 0,83 y 1,50). También cumplen K14, F13 y las demás filas de K15 (duración y desgaste). K10 sigue en su fallo esperado (#1898).
+
+**Quien lleva racha sobrevive más, que era lo que faltaba en K25 y K27.** Probabilidad de lograr otra baja antes de morir según la racha que se lleva, con la misma cuenta en los dos lados. Fuera quedan las rachas que acaban con la partida. 4.000 partidas por pool, antes de reajustar `POWER` y `blueSide`, que apenas mueven las rachas; el error típico entre 4 y 7 es de 0,6 pp en el pro y de 0,4 a 0,5 en la simulación:
+
+| Racha que lleva (%) | | 1 | 2 | 3 | 4 a 7 | 8 o más |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Pro | | 52,8 | 61,7 | 69,2 | 76,9 | 85,6 |
+| Control | Antes | 53,9 | 59,6 | 63,9 | 69,1 | 77,7 |
+| | Ahora | 54,0 | 61,7 | 68,0 | 74,4 | 83,1 |
+| Empaquetado | Antes | 54,7 | 59,9 | 65,4 | 69,7 | 80,4 |
+| | Ahora | 54,9 | 62,2 | 68,7 | 74,8 | 84,8 |
+| Campeones reales | Antes | 54,4 | 60,1 | 65,1 | 70,3 | 78,6 |
+| | Ahora | 54,4 | 62,8 | 68,9 | 75,4 | 84,8 |
+| Real | Antes | 54,5 | 60,2 | 65,3 | 70,1 | 78,8 |
+| | Ahora | 54,4 | 62,3 | 68,6 | 75,3 | 83,9 |
+
+Entre 4 y 7, el hueco con el pro baja de 7 pp a unos 2. El peso de quien remata no se toca: lo que cambia es que muere menos.
+
+**La pendiente que sale en la partida.** Con los sorteos independientes de #1927, asedio y dragón quedan en torno a un 10 % por debajo del pro. Se anota y no se ajusta. Desde el 15:00, medido antes de reajustar `POWER` y `blueSide`:
+
+| Pendiente del oro | Pro | Real | Control |
+| --- | ---: | ---: | ---: |
+| Pelea | 0,221 | 0,214 | 0,230 |
+| Asedio | 0,203 | 0,182 | 0,170 |
+| Dragón | 0,208 | 0,185 | 0,191 |
+| Barón | 0,318 | 0,187 | 0,188 |
+
+**La persecución suma cazadas y peleas del pro.** Los pros con dos vivos más logran 0,28 cazadas y 0,24 peleas de dos o más bajas por minuto (0,44 y 0,33 con tres o más). La simulación lo da casi todo como cazadas (0,43 y 0,76), así que el total cuadra y el reparto no.
+
+**`POWER` y `blueSide`, reajustados.** Los dos equilibran la partida (K15 y K5) y se ajustaron con el oro antiguo. Con el nuevo, la ventaja de una composición temprana ya no se perdía y K15 daba 67,0, 66,5 y 79,8 %. El lado azul también llegaba más lejos (K5, hasta 55,1 %). El orden fue este:
+
+1. Se midió una primera opción en los bloques 0, 4.000 y 8.000: `early` 35 y 20, `mid` 30, `late` 55 y `blueSide` 40.000.
+2. Se hizo una primera pasada en semillas desde la 12.000, y con ella a la vista se escribió la regla de abajo.
+3. Se eligió en las semillas del ajuste (12.000, 16.000 y 20.000) y se midió en los bloques. Los bloques ya se habían visto con la primera opción, así que no son una muestra sin estrenar.
+
+- **`POWER`:** `early` 20 y 20, `mid` 25, `late` 50. La regla: múltiplos de 5, los tres cruces a menos de 2 puntos del 50 %, 2,5 min o más entre las victorias tempranas y las tardías y un desgaste de 5,5 pp o más. Entre los que cumplen, el que da menos puntos tempranos.
+  - Se probó `early` de 20 a 40, así que 20 y 20 es el borde de lo probado. Por debajo también hay valores que cumplen: 15 y 20, 20 y 40 dan 50,3, 49,0 y 51,3 %, 2,63 min y 7,2 pp en las semillas desde la 12.000.
+  - Lo elegido cumple en la media de las tres tandas del ajuste, no en cada una: se quedan cortos los minutos en la 16.000 (2,06), y el desgaste (4,9) y el cruce entre media y tardía (46,7) en la 20.000.
+- **`blueSide`:** de 80.000 a 30.000. La regla: el mayor múltiplo de 10.000 que deja el pool más alto en 53,2 % o menos, un error típico por debajo del máximo de K5. Con 40.000 el control sale en 53,21 en las 12.000 partidas del ajuste, así que tocaban 30.000. Por error se tomó 40.000, y se corrigió después de ver los bloques: con 40.000, K5 se pasaba en el bloque 0 (54,1 y 54,2 %). No se movió nada más y los bloques se repitieron una vez.
+
+| K15 (1.000 partidas por lado) | Límite del test | Bloques 0, 4.000 y 8.000 | Ajuste: 12.000, 16.000 y 20.000 |
+| --- | --- | --- | --- |
+| Temprana contra media (%) | 45 a 55 | 49,5, 49,8 y 50,4 | 49,1, 50,3 y 49,2 |
+| Media contra tardía (%) | 45 a 55 | 48,8, 48,5 y 48,0 | 48,3, 50,2 y 46,7 |
+| Temprana contra tardía (%) | 45 a 55 | 49,3, 49,4 y 50,5 | 50,7, 50,2 y 49,0 |
+| Diferencia de duración (min) | 2 o más | 2,43, 2,40 y 2,48 | 2,75, 2,06 y 2,73 |
+| Coste del desgaste (pp) | 5 o más | 5,6, 6,3 y 6,7 | 5,6, 6,6 y 4,9 |
+
+**Lo plano que es.** Un paso de 5 puntos mueve un cruce de 2 a 4 pp, así que K15 admite uno o dos pasos alrededor de lo elegido. Varias parejas cumplen: `early` 25 y 20 da 51,7, 48,3 y 52,0 %. En `blueSide`, 10.000 mueven K5 de 0,2 a 0,4 pp, menos que el error típico de 4.000 partidas (0,8).
+
+**Qué dicen los pros de `POWER`.** Lo que suma cada campeón temprano o tardío de más, sin el nivel de los equipos, en 2.378 partidas pro de 2026. La etiqueta del pico de cada campeón es una estimación, así que las cifras pro se quedan cortas:
+
+| Por campeón de más | Pro | Simulación con `POWER` de antes | Con el nuevo |
+| --- | ---: | ---: | ---: |
+| Temprano: oro al 15 | +183 ± 49 | +568 | +202 ± 12 |
+| Temprano: victorias (pp) | −0,1 ± 0,9 | +5,2 ± 0,7 | +0,7 ± 0,4 |
+| Tardío: oro al 20 | −174 ± 86 | −325 | −268 ± 23 |
+| Tardío: victorias (pp) | +1,5 ± 1,0 | −3,0 ± 0,6 | −0,8 ± 0,4 |
+
+No contradicen el ajuste: contradicen lo de antes. A un campeón tardío le siguen faltando unos 2 pp, dos errores típicos.
+
+**Qué dicen los pros del lado.** Con equipos iguales, el azul gana el 53,8 % (± 1,1) y va 281 de oro por delante en el 15 (± 59). En la simulación iba 26 por delante con 80.000 (42 ± 14 en el ajuste, con 60.000), así que el oro no cuenta el lado dos veces. Lo que pasaba es que `blueSide` había subido de 45.000 a 80.000 para compensar una ventaja que se diluía, y el oro ya no la diluye. Los fosos apenas cambian (K43). El de las larvas en el pool real ya estaba en su mínimo.
+
+**Por qué bajan los barones (K35).** Medido antes de reajustar `POWER` (1,22 por partida; ahora, 1,23). Las partidas acaban antes: de 32,5 a 31,5 min de media, y del 68 al 60 % llegan vivas al 30:00. Eso explica el 70 % de la bajada. El resto es que se toman menos por minuto disponible (de 0,198 a 0,187). El tiempo con barón ya es el del pro (6,5 min por partida); lo que falta es ritmo: 0,187 por minuto frente a 0,213, y desde el 30:00, 0,33 frente a 0,42 a 0,51. Tras ganar una pelea, los pros toman el barón en menos de un minuto el 33 % de las veces y la simulación, el 23 %. Antes de este paso era el 24,5 %: lo tapaban las partidas largas.
+
+**La cazada mata a uno solo.** Hay las mismas cazadas por partida que en el pro (0,27 con dos vivos más y 0,13 con tres o más) y llegan igual de tarde tras la última baja (27 s frente a 25). No son bajas de la pelea mal apuntadas. La diferencia es el tamaño: los pros matan a dos o más en el 46 y el 43 % de ellas, y la simulación en el 17 y el 7 %. Un prototipo con segunda baja, medido antes de reajustar `POWER`, sube las partidas con ace del pool real de 58 a 64 % (pro 65) y las de los otros tres a unos 58 %, dentro de K26. A cambio, K73 del support melee baja de 1,29 a 1,27 y las muertes sueltas desde el 14:00 de K63 se quedan en el borde. No entra en este paso.
+
+**Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,2 pp en los 4.000 pares del test y +4,5 en 12.000; antes, 0,5 y 0,8). El tope baja de 11 a 8. Ningún límite cambia. Quedan fuera cuatro medidas del pool real, y pasan a fallo esperado (decisión del usuario del 23-12):
+
+| Test | Bloques 0, 4.000 y 8.000 | Límite | Hasta |
+| --- | --- | --- | --- |
+| K35 barones por partida | **1,23**, **1,24** y **1,23** | 1,25 | #1982 |
+| K35 partidas con 2 o más barones (%) | **30,8**, **30,8** y **30,6** | 31,1 | #1982 |
+| K73 muertes en pelea del support melee | **1,31**, 1,32 y 1,36 | 1,32 | #1869 |
+| K73 muertes en ganks de los laners móviles | **0,94**, 0,90 y **0,96** | 0,93 | #1869 |
+
+**K47 se lee en más partidas.** La mediana del daño por minuto del top con campeones reales sale un 5,02 % por debajo del pro en 1.000 partidas (máximo 5). El test pasa a leerla en las 4.000 que ese pool ya juega, con el mismo límite (decisión del usuario del 23-12): 4,4, 3,2 y 4,1 % en los tres bloques.
+
+K26, partidas con ace, sigue de fallo esperado en los tres pools sin jugadores reales, ahora hasta #1983 (la segunda baja de la cazada). Fuera de la muestra de los tests, K43 de las larvas queda por debajo de su mínimo en el pool real, y en el bloque 8.000 también se salen otras dos filas de K73 de los laners móviles (dives, 0,95; bajo su torre sin gank, 0,94).
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

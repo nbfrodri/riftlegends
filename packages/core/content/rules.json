@@ -174,8 +174,20 @@
 	},
 	"fullBuildGold": 17000,
 	"goldOverflow": 1000,
-	"goldLeadPoints": 10000000,
-	"goldMaxPoints": 8000000,
+	"goldLeadPoints": {
+		"lane": 10000000,
+		"jungle": 10000000,
+		"fight": 57000000,
+		"objective": 61900000,
+		"siege": 49300000
+	},
+	"goldMaxPoints": {
+		"lane": 8000000,
+		"jungle": 8000000,
+		"fight": 45600000,
+		"objective": 49520000,
+		"siege": 39440000
+	},
 	"earlyConvertLead": 500,
 	"earlyFadeFrom": 20,
 	"earlyFadeTo": 30,
@@ -302,5 +314,5 @@
 		},
 		"vengeance": 20000
 	},
-	"blueSide": 80000
+	"blueSide": 30000
 }

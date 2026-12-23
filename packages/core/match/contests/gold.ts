@@ -48,16 +48,19 @@ export function relativeLead(
 /**
  * Points of edge for blue from the gold of both teams (one entry per player).
  * The lead is relative to the useful gold of both sides, so it weighs more
- * early and little once the players are complete (plan 08, G2).
+ * early and little once the players are complete (plan 08, G2), and it weighs
+ * by the kind of contest as much as with the pros (#1926).
  */
 export function goldLead(
 	blue: readonly number[],
 	red: readonly number[],
 	rules: GoldRules,
+	contest: keyof GoldRules["goldLeadPoints"],
 ): number {
+	const cap = rules.goldMaxPoints[contest];
 	return clamp(
-		mul(relativeLead(blue, red, rules), rules.goldLeadPoints as Fixed),
-		-rules.goldMaxPoints,
-		rules.goldMaxPoints,
+		mul(relativeLead(blue, red, rules), rules.goldLeadPoints[contest] as Fixed),
+		-cap,
+		cap,
 	);
 }

@@ -31,6 +31,18 @@ const PARTICIPATION: RoleShares = {
 export const COMEBACKS = { min: 7, max: 15 } as const;
 
 /**
+ * K74 (#1926): the team 3,000 to 5,000 of total gold ahead at minute 20, in
+ * the 1,721 timelines of `timelines.json`: the share of the 418 games it wins
+ * (standard error 1.8 pp) and the gold it adds by minute 25 in the 403 still
+ * going on (139). Bands of three standard errors, fixed before the change was
+ * measured.
+ */
+export const SNOWBALL = {
+	win: { pro: 0.835, min: 0.78, max: 0.889 },
+	added: { pro: 1642, min: 1224, max: 2060 },
+} as const;
+
+/**
  * What K6 compares a pool with: the whole role, except the control pool's top.
  * Every champion of that pool is a carry, so its top is judged against the
  * pros' 188 carry tops (#1255, #1811; user, 22-12).

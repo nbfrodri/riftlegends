@@ -28,6 +28,9 @@ import { SoulNote } from "./soul-note";
 import { StealNote } from "./steal-note";
 import { StruggleNote } from "./struggle-note";
 
+/** Causes of no points told in a line of their own: they moved no chance of the event. */
+const TOLD = ["ace", "chase"] as const;
+
 const EventRow = memo(function EventRow({
 	event,
 	drakes,
@@ -107,9 +110,13 @@ const EventRow = memo(function EventRow({
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote {...teams} event={event} players={players} />
 				<DeathMarks causes={event.causes} />
-				{event.causes.some(({ key }) => key === "ace") && (
-					<p className="text-muted">{t("draft.match.cause.ace")}</p>
-				)}
+				{TOLD.filter((mark) =>
+					event.causes.some(({ key }) => key === mark),
+				).map((mark) => (
+					<p key={mark} className="text-muted">
+						{t(`draft.match.cause.${mark}`)}
+					</p>
+				))}
 			</div>
 		</li>
 	);
