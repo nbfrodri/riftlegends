@@ -8,7 +8,7 @@ import {
 import { assertSafeInteger, max } from "../math/int";
 
 /** Money already moved this season. Only a sale brings money in. */
-interface MoneyMove {
+export interface MoneyMove {
 	readonly kind: "transfer" | "buyout" | "sale" | "release";
 	readonly amount: Money;
 }
@@ -85,6 +85,17 @@ function sum(amounts: readonly number[]) {
 	}, 0);
 }
 
+/** What is left of a transfer budget after what has moved. */
+export function transfersLeft({
+	transferBudget,
+	moves,
+}: Pick<ClubFinances, "transferBudget" | "moves">) {
+	return sum([
+		transferBudget,
+		...moves.map(({ kind, amount }) => (kind === "sale" ? amount : -amount)),
+	]);
+}
+
 function feeOf(offer: MarketOffer) {
 	return "fee" in offer ? money.parse(offer.fee) : 0;
 }
@@ -149,10 +160,7 @@ export function limitsLeft(club: ClubFinances) {
 	const players = current.filter((c) => "player" in c).length;
 	return {
 		transfers: sum([
-			club.transferBudget,
-			...club.moves.map(({ kind, amount }) =>
-				kind === "sale" ? amount : -amount,
-			),
+			transfersLeft(club),
 			...pending.map((offer) => -feeOf(offer)),
 		]),
 		wages: sum([club.wageCap, -wages, -academyWages]),

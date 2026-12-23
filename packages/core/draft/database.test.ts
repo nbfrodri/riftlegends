@@ -74,6 +74,18 @@ describe("content.database (#443)", () => {
 		}
 	});
 
+	it("gives each player's positions with their mastery, the main one first (plan 50, U1)", () => {
+		const { players } = database(withReal(), { content: "real" });
+		const positionsOf = (handle: string) =>
+			players.find((p) => p.handle === handle)?.positions;
+		expect(positionsOf("Faker")).toEqual([{ role: "mid", mastery: 100 }]);
+		expect(positionsOf("Hiro02")).toEqual([
+			{ role: "top", mastery: 100 },
+			{ role: "mid", mastery: 75 },
+			{ role: "jungle", mastery: 53 },
+		]);
+	});
+
 	it("lists every real team with short name, league, region, seed and coach", () => {
 		const { match } = realContent;
 		const { teams } = database(withReal(), { content: "real" });

@@ -6,13 +6,11 @@ import {
 } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
-import { type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
-import { LeagueLogo } from "../assets/league-logo";
 import { useActiveSeason } from "../competition/active-season";
 import {
-	competitionLogoId,
 	competitionName,
 	dayDate,
 	stageRowOf,
@@ -35,7 +33,9 @@ import { useCareerEntered } from "./career-entry";
 import { useCareerSession } from "./career-session";
 import { CopyFailedNotice } from "./copy-failed-notice";
 import { ManagerNews, useManagerNews } from "./manager-news";
+import { OpenMeetingButton } from "./meeting-button";
 import { NoClubHome } from "./no-club-home";
+import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
 import { OffersNotice, useOffers, useOpenOffers } from "./offers";
 import { box, Panel } from "./panel";
@@ -182,6 +182,7 @@ function Home({
 		);
 	return (
 		<ClubHome
+			session={session}
 			home={home}
 			season={season}
 			ranking={ranking}
@@ -193,12 +194,14 @@ function Home({
 
 /** The home of a user with a club: its series, its board and its league. */
 function ClubHome({
+	session,
 	home,
 	season,
 	ranking,
 	standings,
 	teamName,
 }: {
+	session: number;
 	home: CareerOverview;
 	season: SeasonOverview;
 	ranking: ReturnType<typeof useRanking>;
@@ -227,7 +230,9 @@ function ClubHome({
 					)}
 					<BoardStanding home={home} />
 				</div>
-				<Objectives objectives={home.objectives} />
+				<Objectives objectives={home.objectives}>
+					<OpenMeetingButton session={session} />
+				</Objectives>
 			</div>
 			<div className="grid min-h-0 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)]">
 				{home.recent.length ? (
@@ -383,7 +388,13 @@ function SeasonOver({ home }: { home: CareerOverview }) {
 }
 
 /** The board's objectives, each with its state in words (I1). */
-function Objectives({ objectives }: { objectives: readonly Objective[] }) {
+function Objectives({
+	objectives,
+	children,
+}: {
+	objectives: readonly Objective[];
+	children: ReactNode;
+}) {
 	const { t, i18n } = useTranslation();
 	const goal = (objective: BoardObjective) =>
 		capitalize(objectiveGoal(t, i18n.language, objective));
@@ -391,9 +402,6 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 		objective.kind === "qualify"
 			? t("career.home.season")
 			: objectiveScope(t, objective);
-	/** The competitions an objective is about: its league or its events. */
-	const logos = (objective: BoardObjective) =>
-		objective.kind === "qualify" ? objective.to : [objective.competition];
 	const detail = (objective: Objective) => {
 		if (objective.status === "pending") return null;
 		if (objective.kind === "placement")
@@ -423,16 +431,7 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 							className="flex items-center justify-between gap-3 border-canvas border-b px-3 py-[clamp(7px,1.3vh,12px)] text-[14px] last:border-b-0"
 						>
 							<span className="flex min-w-0 items-center gap-2.5">
-								<span aria-hidden="true" className="flex shrink-0 gap-1">
-									{logos(objective).map((id) => (
-										<LeagueLogo
-											key={id}
-											id={competitionLogoId(id)}
-											name={competitionName(t, id)}
-											className="size-6"
-										/>
-									))}
-								</span>
+								<ObjectiveLogos objective={objective} />
 								<span className="min-w-0 leading-tight">
 									<span className="block font-semibold">{goal(objective)}</span>
 									<span className="block text-[12px] text-muted">
@@ -464,6 +463,7 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 					);
 				})}
 			</ul>
+			{children}
 		</Panel>
 	);
 }
