@@ -29,6 +29,11 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		const { baron } = rules.plays;
 		for (const kind of ["first", "later"] as const)
 			expect(baron[kind]).toEqual(pro.alone[kind].map((s) => s.perMinuteBp));
+		// The span no pro saw a later baron in has no takes to read (#1982).
+		for (const kind of ["first", "later"] as const)
+			expect(baron.afterPick[kind]).toEqual(
+				pro.afterPick[kind].map((s) => s.perMinuteBp),
+			);
 		const shares = (cells: readonly { bp: number }[]) =>
 			cells.map(({ bp }) => bp);
 		expect(baron.afterFight).toEqual({
@@ -52,45 +57,75 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		expect(baronChance(minute(at, 1), second)).toBe(later[span]);
 	});
 
-	// The pro chance leaves out the seconds in which the winner of the last
-	// fight has more players up, for 60 s at most: so does this one.
-	it("while the winner of the last fight has more players up, for 60 s at most, it is not contested without a fight", () => {
+	describe("while the winner of the last fight has more players up, for 60 s at most", () => {
 		const died = gameSecond(28, 0);
 		const chance = rules.plays.baron.first[1];
+		const picked = rules.plays.baron.afterPick.first[1];
 		type Death = readonly [Side, Role, number, number];
-		const after = (fallen: readonly Death[], at: number) => {
+		const fallen = (
+			deaths: readonly Death[],
+			over: Partial<MatchState> = {},
+		): MatchState => {
 			const state = minute(28);
 			const players = {
 				blue: { ...state.blue.players },
 				red: { ...state.red.players },
 			};
-			for (const [side, role, diedAt, respawnAt] of fallen)
+			for (const [side, role, diedAt, respawnAt] of deaths)
 				players[side][role] = { ...players[side][role], diedAt, respawnAt };
-			return baronChance(
-				{
-					...state,
-					blue: { ...state.blue, players: players.blue },
-					red: { ...state.red, players: players.red },
-				},
-				at,
-			);
+			return {
+				...state,
+				blue: { ...state.blue, players: players.blue },
+				red: { ...state.red, players: players.red },
+				...over,
+			};
 		};
 		const one: Death = ["red", "top", died, died + 40];
-		// No window needs to be open: the winner may have failed or declined.
-		expect(after([one], died + 39)).toBe(0);
-		expect(after([one], died + 40)).toBe(chance);
-		// Before the fight, and an even trade.
-		expect(after([one], died)).toBe(chance);
-		const even: Death = ["blue", "mid", died + 15, died + 60];
-		expect(after([one, even], died + 20)).toBe(chance);
-		// 16 s later it is another fight, won by red: level until red's is back.
-		const later: Death = ["blue", "mid", died + 16, died + 70];
-		expect(after([one, later], died + 20)).toBe(chance);
-		expect(after([one, later], died + 41)).toBe(0);
-		// A long death: 60 s after the fight the baron counts again.
-		const long: Death = ["red", "top", died, died + 90];
-		expect(after([long], died + 60)).toBe(0);
-		expect(after([long], died + 61)).toBe(chance);
+
+		// The pro chance leaves those seconds out, and the pro share of the baron
+		// after a fight counts every take in them. The winner may have failed or
+		// declined: no window needs to be open.
+		it("after a team fight only its window takes it", () => {
+			const fought = { fought: died };
+			expect(baronChance(fallen([one], fought), died + 39)).toBe(0);
+			expect(baronChance(fallen([one], fought), died + 40)).toBe(chance);
+			// A kill right after it is still the same fight.
+			const next: Death = ["red", "mid", died + 10, died + 60];
+			expect(baronChance(fallen([one, next], fought), died + 20)).toBe(0);
+		});
+
+		it("after a kill out of one it is contested at the pros' rate of that minute (#1982)", () => {
+			expect(picked).toBeGreaterThan(chance);
+			expect(baronChance(fallen([one]), died + 39)).toBe(picked);
+			expect(baronChance(fallen([one]), died + 40)).toBe(chance);
+			// Before it, and an even trade.
+			expect(baronChance(fallen([one]), died)).toBe(chance);
+			const even: Death = ["blue", "mid", died + 15, died + 60];
+			expect(baronChance(fallen([one, even]), died + 20)).toBe(chance);
+			// 16 s later it is another kill, red's: level until red's own is back.
+			const later: Death = ["blue", "mid", died + 16, died + 70];
+			expect(baronChance(fallen([one, later]), died + 20)).toBe(chance);
+			expect(baronChance(fallen([one, later]), died + 41)).toBe(picked);
+			// A long death: 60 s after it the minute is any other.
+			const long: Death = ["red", "top", died, died + 90];
+			expect(baronChance(fallen([long]), died + 60)).toBe(picked);
+			expect(baronChance(fallen([long]), died + 61)).toBe(chance);
+			// The fight before it is over and its window spent.
+			expect(baronChance(fallen([one], { fought: died - 16 }), died + 5)).toBe(
+				picked,
+			);
+		});
+
+		it("never both: with a window open the kill adds none", () => {
+			const window = {
+				side: "blue" as const,
+				at: died + 30,
+				until: died + 40,
+				lead: 1,
+				started: false,
+			};
+			expect(baronChance(fallen([one], { window }), died + 20)).toBe(0);
+		});
 	});
 
 	it("a minute it is up only in part has its part of the chance", () => {
