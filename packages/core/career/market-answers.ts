@@ -3,11 +3,7 @@ import {
 	MAX_ROUNDS,
 	type PlayerContract,
 } from "@rift-legends/contracts";
-import {
-	type ClubFinances,
-	type MarketOffer,
-	reserveOffer,
-} from "../finance/limits";
+import { type MarketOffer, reserveOffer } from "../finance/limits";
 import { decidePlayerOffer } from "../market/decision";
 import { transferTerms } from "../market/transfer";
 import type { Emitted } from "../server/dispatcher";
@@ -36,22 +32,25 @@ import {
 
 export type Rejected = ReturnType<typeof reject>;
 
+/** The market without the offer, whose money is free again. */
+const without = ({ market }: Career, offerId: string) => ({
+	...market,
+	negotiations: market.negotiations.filter(
+		(offer) => offer.offerId !== offerId,
+	),
+});
+
 /** Saves `next` in place of the negotiation it goes on with. */
 export function keepNegotiation(
 	career: Career,
 	next: PlayerNegotiation,
 ): Career {
-	const { market } = career;
+	const { negotiations, ...market } = without(career, next.offerId);
 	return {
 		...career,
 		market: {
 			...market,
-			negotiations: [
-				...market.negotiations.filter(
-					({ offerId }) => offerId !== next.offerId,
-				),
-				next,
-			],
+			negotiations: [...negotiations, next],
 		},
 	};
 }
@@ -70,7 +69,7 @@ export const answered = (
 });
 
 /** The offer waits for its club again, or ends with the last round (P3). */
-function answeredBack(
+export function answeredBack(
 	career: Career,
 	{ asks: _, ...offer }: PlayerNegotiation,
 	asks?: PlayerNegotiation["asks"],
@@ -108,13 +107,22 @@ function limitOffer(
 	return { kind: kind === "renew" && !inForce ? "sign" : kind, contract };
 }
 
+/** The club that makes `offer`, without what its last round holds. */
+export function clubWithout(
+	state: MarketState,
+	{ offerId, from }: PlayerNegotiation,
+) {
+	const market = without(state.career, offerId);
+	return clubFinances({ ...state, career: { ...state.career, market } }, from);
+}
+
 /** Why `offer` breaks a limit of the club that makes it, if it does (N5). */
 export function limitRefusal(
 	state: MarketState,
 	offer: PlayerNegotiation,
 	contract: PlayerContract,
 ): Rejected | null {
-	const club: ClubFinances | null = clubFinances(state, offer.from);
+	const club = clubWithout(state, offer);
 	if (!club) return reject("wrong-action");
 	const result = reserveOffer(club, limitOffer(state, offer, contract));
 	if (result.ok) return null;
