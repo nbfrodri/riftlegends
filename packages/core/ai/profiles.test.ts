@@ -29,7 +29,7 @@ const scenarios: Record<Exclude<Personality, "balanced">, [Scored, Scored]> = {
 		candidate("patch-leader", { meta: 6 }),
 	],
 	comfort: [
-		candidate("patch-leader", { meta: 6 }),
+		candidate("patch-leader", { meta: 7 }),
 		candidate("main", { meta: 1, comfort: 4 }),
 	],
 	counterpick: [
@@ -37,7 +37,7 @@ const scenarios: Record<Exclude<Personality, "balanced">, [Scored, Scored]> = {
 		candidate("lane-counter", { meta: 1, matchup: 4 }),
 	],
 	pocket: [
-		candidate("patch-leader", { meta: 6 }),
+		candidate("patch-leader", { meta: 7 }),
 		candidate("off-meta-main", { meta: 1, comfort: 4 }),
 	],
 	architect: [

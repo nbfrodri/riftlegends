@@ -437,5 +437,5 @@ test("staff R4: the players' answers stay the same byte for byte", () => {
 		(hash, answer) => deriveSeed(hash, 0, ...idWords(JSON.stringify(answer))),
 		0,
 	);
-	expect(digest).toBe(3223432221);
+	expect(digest).toBe(2244604487);
 });

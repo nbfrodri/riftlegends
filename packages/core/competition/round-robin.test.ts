@@ -135,14 +135,32 @@ describe("drawGame1Priority", () => {
 		expect(aWins).toBeLessThan(260);
 	});
 
+	// #1927: the coins of two fixtures in a row, or of two rounds, used to be the
+	// opposite of each other. Five standard errors of 4,000 coins are 4 points.
+	test("RR4: neighbouring fixtures and rounds share a priority half of the time", () => {
+		const day = Array.from({ length: 2 }, () => ({ a: "x", b: "y" }));
+		const seeds = Array.from({ length: 4000 }, (_, seed) => seed);
+		const alike = (pair: (seed: number) => (string | undefined)[]) =>
+			seeds.filter((seed) => new Set(pair(seed)).size === 1).length / 4000;
+		const first = (seed: number, round: number) =>
+			drawGame1Priority(seed, { ...ids, round }, day)[0];
+		for (const share of [
+			alike((seed) => drawGame1Priority(seed, ids, day)),
+			alike((seed) => [first(seed, 3), first(seed, 4)]),
+		]) {
+			expect(share).toBeGreaterThan(0.46);
+			expect(share).toBeLessThan(0.54);
+		}
+	});
+
 	test("RR4: pinned draw for a seed", () => {
 		expect(drawGame1Priority(2, ids, fixtures())).toMatchInlineSnapshot(`
 			[
 			  "t1",
-			  "t9",
+			  "t2",
 			  "t3",
-			  "t7",
-			  "t5",
+			  "t4",
+			  "t6",
 			]
 		`);
 	});

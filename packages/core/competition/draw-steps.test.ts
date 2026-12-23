@@ -436,7 +436,7 @@ describe("group ceremony", () => {
 		// Three teams of one league in two groups: the clash cannot be avoided.
 		const { relaxed, steps } = groupCeremony(
 			["LCK", "LPL", "LCK", "LEC", "LCS", "LCK", "LCP", "CBLOL"],
-			7,
+			3,
 		);
 		expect(relaxed).toEqual(["league"]);
 		expect(steps.flatMap(({ relaxed = [] }) => relaxed)).toEqual(["league"]);

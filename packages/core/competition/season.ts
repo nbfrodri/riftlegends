@@ -1,6 +1,6 @@
 import type { CoreError } from "@rift-legends/contracts";
 import { max } from "../math/int";
-import { type BracketDrawResult, drawStage } from "./bracket-draw";
+import { drawStage } from "./bracket-draw";
 import {
 	awardPlaces,
 	type Qualification,
@@ -9,7 +9,9 @@ import {
 } from "./qualification";
 import {
 	drawStageGroup,
+	keptEntrants,
 	openingPairs,
+	type StageDraw,
 	seedGroups,
 	seedStage,
 } from "./stage-draw";
@@ -73,14 +75,6 @@ type Resolution =
 			/** The draw that ordered the seeds, if the stage has one. */
 			draw?: StageDraw;
 	  };
-
-/** A bracket draw, or this stage's group of a draw by pots (#648). */
-export type StageDraw =
-	| (Omit<BracketDrawResult, "order"> & { readonly kind?: undefined })
-	| (Omit<BracketDrawResult, "order" | "relaxed"> & {
-			readonly kind: "pots";
-			readonly relaxed: "league"[];
-	  });
 
 type StageSource = ReturnType<typeof sourcesOf>[number];
 
@@ -232,13 +226,17 @@ export function stageEntries(
 	};
 }
 
-/** Resolve the seed list from the supplied results without updating the season. */
+/**
+ * Resolve the seed list from the supplied results without updating the season.
+ * A draw already made (`kept`) is not drawn again: it orders the seeds.
+ */
 export function resolveStage(
 	graph: StageGraph,
 	ref: StageRef,
 	outcomes: StageOutcomes,
 	rootSeed: number,
 	season: number,
+	kept?: StageDraw,
 ): Resolution {
 	const node = graph.nodes.get(stageKey(ref));
 	if (!node)
@@ -249,6 +247,14 @@ export function resolveStage(
 	const listed = stageEntries(graph, node, outcomes);
 	if (listed.status !== "listed") return listed;
 	const ordered = listed.entries;
+	if (kept)
+		return {
+			status: "ready",
+			entrants: keptEntrants(ordered, kept),
+			groups: undefined,
+			relaxed: kept.kind ? kept.relaxed : [],
+			draw: kept,
+		};
 	const group = drawnGroup(node);
 	if (group) {
 		const { entrants, relaxed } = drawStageGroup(

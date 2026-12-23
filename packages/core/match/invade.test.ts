@@ -153,7 +153,8 @@ const early = (
 const resolveAll = (state: MatchState, seeds: number) =>
 	Array.from({ length: seeds }, (_, seed) =>
 		INVADE_CONTEST.resolve(
-			state,
+			// The victim is drawn from the match's own seed.
+			{ ...state, context: { ...state.context, seed } },
 			createRng(
 				deriveSeed(seed, SCOPES.match, 1, state.minute, INVADE_CONTEST.id),
 			),

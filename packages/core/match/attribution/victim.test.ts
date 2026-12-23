@@ -49,6 +49,33 @@ describe("#1227 · fight victims by role, from the pros' deaths from 14:00", () 
 		);
 	});
 
+	// #1927: the loser's first victim is drawn from the slot after the winner's
+	// deaths, so one more or less linked both sides' victims: they were the same
+	// role almost never. A point is over three standard errors of these games.
+	it.each([1, 2, 3, 4])(
+		"the first victims of slots 0 and %i of a fight share a role as often as by chance",
+		(other) => {
+			const games = Array.from({ length: DRAWS }, (_, seed) => {
+				const game = state();
+				const here = { ...game, context: { ...game.context, seed } };
+				return [0, other].map(
+					(kill) => fightVictims(here, "blue", slot(kill), ROLES, 1)[0] as Role,
+				) as [Role, Role];
+			});
+			const [one, two] = [0, 1].map((side) =>
+				shares(games.map((pair) => pair[side] as Role)),
+			) as [Record<Role, number>, Record<Role, number>];
+			const byChance = ROLES.reduce(
+				(sum, role) => sum + (one[role] * two[role]) / 100,
+				0,
+			);
+			const alike =
+				(games.filter(([a, b]) => a === b).length / games.length) * 100;
+			expect(alike).toBeGreaterThan(byChance - 1);
+			expect(alike).toBeLessThan(byChance + 1);
+		},
+	);
+
 	it("one victim of a full team follows the pro deaths: the jungler most, the ADC least", () => {
 		const victims = Array.from(
 			{ length: DRAWS },
@@ -83,11 +110,12 @@ describe("#1567 · gank victims", () => {
 		event: 0,
 		kill,
 	});
+	// Half a point is over three standard errors of these draws.
 	const victims = (
 		lane: "top" | "mid" | "bot",
 		alive: readonly Role[] = ROLES,
 	) =>
-		Array.from({ length: DRAWS }, (_, kill) =>
+		Array.from({ length: 5 * DRAWS }, (_, kill) =>
 			gankVictim(state(), "blue", lane, slot(kill), alive),
 		);
 
