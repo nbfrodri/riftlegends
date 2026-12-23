@@ -20,7 +20,7 @@ import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { killerFit } from "./killer-fit";
 import { matchupProbes } from "./knowledge";
-import { lanePressureProbes } from "./lane-pressure";
+import { lanePressureOf, lanePressureParts } from "./lane-pressure";
 import { leadSample } from "./leads";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
@@ -267,10 +267,24 @@ describe("K32 · matchup knowledge (#906)", () => {
 });
 
 // Estimated band of plan 34 (#907): equal control teams, team a's mid with
-// lane pressure 40 against the same mid at 80, 600 pairs of the same seed
-// (300 per side).
+// lane pressure 40 against the same mid at 80, pairs of the same seed, half
+// per side. The gold and the first contest are read on 600 pairs; the wins, a
+// smaller effect, on 4,000, played in parts so that no test plays them all.
 describe("K31 · lane pressure (#907)", () => {
-	const probes = lazy(() => lanePressureProbes(600));
+	const SIZE = 150;
+	const parts = lanePressureParts(4000, SIZE);
+	const probes = lazy(() =>
+		lanePressureOf(parts.slice(0, 600 / SIZE).flatMap((p) => p.pairs())),
+	);
+	const wins = lazy(() => lanePressureOf(parts.flatMap((p) => p.pairs())));
+
+	it.each(parts)(
+		"K31 · plays the pairs from seed $from to $to",
+		({ from, to, pairs }) => {
+			expect(pairs()).toHaveLength(to - from);
+		},
+		60_000,
+	);
 
 	it("K31 · the mid at 80 has 150–500 more gold at minute 14 than at 40 (estimated)", () => {
 		const { gold } = probes();
@@ -278,16 +292,16 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// Expected failure until #1916 (user, 22-12): 0.71 pp on 12,000 pairs, and
-	// 0.81 before the effects of the dragons (#911). These 600 pairs passed by
-	// the luck of their seeds.
-	it.fails("K31 · his team wins at least 1 pp more (estimated)", () => {
-		const { gain } = probes();
+	// Expected failure until #1916 (user, 22-12): 0.48 pp on these 4,000 pairs
+	// and 0.77 on 12,000, with a standard error of 0.11. The first 600 give
+	// 1.83: too few to tell 0.7 from 1 (#1927).
+	it.fails("K31 · his team wins at least 1 pp more (estimated, 4,000 pairs)", () => {
+		const { gain } = wins();
 		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
 	}, 60_000);
 
-	it("K31 · his team wins at most 5 pp more (estimated)", () => {
-		const { gain } = probes();
+	it("K31 · his team wins at most 5 pp more (estimated, 4,000 pairs)", () => {
+		const { gain } = wins();
 		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
 	}, 60_000);
 

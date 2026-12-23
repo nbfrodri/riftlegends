@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { matchupProbes } from "./knowledge";
-import { lanePressureProbes } from "./lane-pressure";
+import {
+	lanePressureOf,
+	lanePressureParts,
+	lanePressureProbes,
+} from "./lane-pressure";
 import { pressureProbes, pressureSample, pressureSetups } from "./pressure";
 import { scenario } from "./scenarios";
-import { skirmishingProbes } from "./skirmishing";
+import {
+	skirmishingOf,
+	skirmishingParts,
+	skirmishingProbes,
+} from "./skirmishing";
 
 // The paired probes of K30–K33 play each seed twice, changing only one
 // attribute of one player of team `a`. These tests check the pairing on a few
@@ -75,6 +83,18 @@ describe("lanePressureProbes (K31)", () => {
 	});
 });
 
+it("K31 gives in parts the same probes as one run over the same seeds", () => {
+	const parts = lanePressureParts(7, 3);
+	expect(parts.map(({ from, to }) => [from, to])).toEqual([
+		[0, 3],
+		[3, 6],
+		[6, 7],
+	]);
+	expect(lanePressureOf(parts.flatMap(({ pairs }) => pairs()))).toEqual(
+		lanePressureProbes(7),
+	);
+});
+
 describe("skirmishingProbes (K33)", () => {
 	const forward = () => skirmishingProbes(PAIRS, 40, 80);
 	const backward = () => skirmishingProbes(PAIRS, 80, 40);
@@ -88,8 +108,19 @@ describe("skirmishingProbes (K33)", () => {
 		expectPoints(forward().gain);
 	});
 
-	it("wins more ganks with a jungler who skirmishes better", () => {
-		expect(skirmishingProbes(PAIRS, 0, 100).gain).toBeGreaterThan(0);
+	// The gain is about 10 pp and a game has few ganks: 3 pairs may see none of
+	// it, so 100 are played, in parts that a busy machine ends in time (#1927).
+	describe("a jungler who skirmishes better", () => {
+		const parts = skirmishingParts(100, 25, 0, 100);
+
+		it.each(parts)("plays seeds $from to $to", ({ from, to, pairs }) => {
+			expect(pairs()).toHaveLength(to - from);
+		});
+
+		it("wins more ganks", () => {
+			const { gain } = skirmishingOf(parts.flatMap(({ pairs }) => pairs()));
+			expect(gain).toBeGreaterThan(0);
+		});
 	});
 
 	it("counts the small fights of both games, whatever the order of the values", () => {
