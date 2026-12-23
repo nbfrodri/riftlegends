@@ -1,3 +1,4 @@
+import { MATCH_EVENTS } from "@rift-legends/contracts";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
@@ -85,35 +86,50 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 	});
 });
 
-test.each(["fight", "siege", "tower", "inhibitor", "dragon", "baron"])(
-	"#1926: a %s with gold among its causes says that gold weighs more there",
-	async (kind) => {
-		const causes = [
-			{ key: "gold", points: 40 },
-			{ key: "vision", points: 5 },
-		];
+/** The plays where gold weighs far more than in a lane or the jungle. */
+const HEAVY_GOLD: ReadonlySet<string> = new Set([
+	"fight",
+	"siege",
+	"tower",
+	"inhibitor",
+	"nexus",
+	"grub",
+	"dragon",
+	"herald",
+	"baron",
+	"elder",
+]);
+
+test.each(MATCH_EVENTS.map((kind) => [kind, HEAVY_GOLD.has(kind)] as const))(
+	"#1926: whether a %s with gold among its causes says that gold weighs more there: %s",
+	async (kind, says) => {
 		const tip = await openTooltip("en-US", {
 			...nexus,
 			kind,
-			causes,
+			// A lane with nothing to tell shows no causes.
+			plates: { blue: 0, red: 1 },
+			causes: [
+				{ key: "gold", points: 40 },
+				{ key: "vision", points: 5 },
+			],
 			down: undefined,
 			onCooldown: undefined,
 		});
-		expect(sections(tip).Contest).toEqual([
-			"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle.",
-		]);
+		expect(sections(tip).Contest).toEqual(
+			says
+				? [
+						"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle.",
+					]
+				: undefined,
+		);
 	},
 );
 
-test.each([
-	["gank", "gold"],
-	["kill", "gold"],
-	["fight", "numbers"],
-])("#1926: a %s decided by %s says nothing of it", async (kind, key) => {
+test("#1926: a fight decided by something else says nothing of gold", async () => {
 	const tip = await openTooltip("en-US", {
 		...nexus,
-		kind,
-		causes: [{ key, points: 40 }],
+		kind: "fight",
+		causes: [{ key: "numbers", points: 40 }],
 		down: undefined,
 		onCooldown: undefined,
 	});
