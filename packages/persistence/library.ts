@@ -36,6 +36,7 @@ import {
 	unmarkDeleted,
 } from "./leftovers";
 import { isNewer, readMeta, setMeta } from "./meta";
+import { readAhead } from "./read-ahead";
 import { careerRecovery, probeCareer } from "./restore";
 import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
 import {
@@ -226,7 +227,7 @@ export function careerLibrary(
 	/** The copies of a valid id. */
 	const backupsOf = (id: string) => join(folder, "backups", id);
 
-	const { tracked, unopened, closed, settled } = careerCopies(
+	const { tracked, unopened, copied, closed, settled } = careerCopies(
 		fileOf,
 		existing,
 		backupsOf,
@@ -325,6 +326,7 @@ export function careerLibrary(
 
 		open: (id, accept) => {
 			const path = unopened(id);
+			if (!copied(id)) readAhead(path);
 			const meta = inspectOrBusy(id, path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;

@@ -66,6 +66,8 @@ export function careerCopies(
 	return {
 		tracked,
 		unopened,
+		/** Whether a closed career's copy may still be reading its file. */
+		copied: (id: string) => copying.get(id)?.status().copying === true,
 		closed,
 		settled: async () => {
 			await Promise.all(
