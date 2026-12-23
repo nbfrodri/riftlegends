@@ -2606,7 +2606,9 @@ Paso E28 de la cadena, `SIM_VERSION` 76, sin migración.
 
 La tercera baja no se ajusta y sirve de comprobación: 19,7 % frente a 18,8 en el pro con dos vivos más, y 3,5 % frente a 6,0 con tres o más.
 
-**Dónde se ve.** La cazada lleva la causa `chaseAgain`, sin puntos, y su línea en el registro: «La persecución siguió y cayó más de uno».
+**Dónde se ve.** La cazada lleva la causa `chaseAgain`, sin puntos, y su línea en el registro: «La persecución siguió y cayó más de uno». Las bajas seguidas del mismo jugador llevan su multikill, y si muere un support melee, la causa `melee`, como en una pelea.
+
+**Límite conocido: bajas después del nexo.** Las bajas de una persecución o de una pelea caen hasta 15 s después de la anterior, y el nexo puede caer entre medias. Esas bajas siguen contando. En 1.500 partidas del pool real hay 11 de persecuciones y 16 de peleas, que ya lo hacían. No cambian quién gana. Cuando cae el nexo ya han entrado en el oro, las rachas, la experiencia y lo que leen las disputas siguientes, así que quitarlas pide rehacer el minuto y va aparte.
 
 **Antes y después** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E27). En negrita, lo que está fuera:
 
