@@ -1750,10 +1750,15 @@ describe.each(POOLS)(
 						// real-champions pool lands on its edge too (10.006 % on 1,000
 						// games; 8.5 to 9.3 % on 4,000): measured on 4,000 like the
 						// top's, approved by the user (14-12).
+						// With the gold weights of #1926 the top's median of the
+						// real-champions pool lands on its edge (5.02 % on 1,000
+						// games; 3.2 to 4.4 % on 4,000): measured on 4,000 too,
+						// approved by the user (23-12).
 						const large =
-							name === "P10" &&
-							((pool === "real" && role === "top") ||
-								(pool === "real-champions" && role === "jungle"));
+							(pool === "real" && role === "top" && name === "P10") ||
+							(pool === "real-champions" &&
+								((role === "jungle" && name === "P10") ||
+									(role === "top" && name === "median")));
 						bandTest(
 							`${role} ${name} damage per minute is within ${limit} % of the pros (${pro})${large ? " (4,000 games)" : ""}`,
 							() =>
