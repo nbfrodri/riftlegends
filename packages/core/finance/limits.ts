@@ -112,6 +112,10 @@ const sameRole = (one: Person, other: Person) =>
 const inForce = (contracts: readonly Contract[], season: number) =>
 	contracts.filter((contract) => contract.untilSeason >= season);
 
+/** What `contracts` cost in `season`: finished ones no longer count (H2). */
+export const wagesOf = (contracts: readonly Contract[], season: number) =>
+	sum(inForce(contracts, season).map(({ salary }) => salary));
+
 const contractOf = (club: ClubFinances, person: Person) =>
 	inForce(club.contracts, club.season).find(belongsTo(person));
 
@@ -153,10 +157,8 @@ export function limitsLeft(club: ClubFinances) {
 	const reservedWages = pending.map(({ contract }) =>
 		max(0, contract.salary - (contractOf(club, contract)?.salary ?? 0)),
 	);
-	const wages = sum([...current.map((c) => c.salary), ...reservedWages]);
-	const academyWages = sum(
-		inForce(club.academy, club.season).map((c) => c.salary),
-	);
+	const wages = sum([wagesOf(current, club.season), ...reservedWages]);
+	const academyWages = wagesOf(club.academy, club.season);
 	const players = current.filter((c) => "player" in c).length;
 	return {
 		transfers: sum([

@@ -20,7 +20,7 @@ const REAL_FORMATS = [lck, lpl, lec, lcp, lcs, cblol, firstStand, msi, worlds];
 /** The fictional league of the packaged teams, for offline tests and captures. */
 const FICTIONAL_LEAGUE = "rift-league";
 /** The year of content without a season of its own. */
-const FICTIONAL_YEAR = 2026;
+export const FICTIONAL_YEAR = 2026;
 
 const window = (startWeek: number, weeks: number) => ({
 	startWeek,

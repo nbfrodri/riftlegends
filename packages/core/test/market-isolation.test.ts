@@ -21,20 +21,30 @@ test("the pattern sees static and dynamic imports of market", () => {
 	);
 });
 
-// V10 (plan 30 §8): the value is read on request and nothing the match, the
-// season or the career folds reads it, so adding it changes no fact, no
-// golden and no `SIM_VERSION`.
-test("V10: no core module outside market imports it", () => {
+/** The career signs its contracts (#1613) and trades (#1617) with its rules. */
+const SIGNERS = [
+	"career/contracts.ts",
+	"career/market-answers.ts",
+	"career/market-calendar.ts",
+	"career/market-people.ts",
+	"career/saved-career-real.test.ts",
+];
+
+// V10 (plan 30 §8): the value is read on request and nothing the match or the
+// season folds reads it, so adding it changes no fact, no golden and no
+// `SIM_VERSION`. The contracts it gives a career are state, not facts.
+test("V10: outside market, only the career's contracts and offers import it", () => {
 	const importers = readdirSync(core, { recursive: true, encoding: "utf8" })
+		.map((file) => file.replaceAll("\\", "/"))
 		.filter(
 			(file) =>
 				file.endsWith(".ts") &&
 				!file.includes("node_modules") &&
-				!file.replaceAll("\\", "/").startsWith("market/") &&
+				!file.startsWith("market/") &&
 				!file.endsWith("market-isolation.test.ts"),
 		)
 		.filter((file) =>
 			IMPORTS_MARKET.test(readFileSync(join(core, file), "utf8")),
 		);
-	expect(importers).toEqual([]);
+	expect(importers.sort()).toEqual(SIGNERS);
 });

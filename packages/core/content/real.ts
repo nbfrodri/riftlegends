@@ -8,6 +8,7 @@ import {
 } from "@rift-legends/contracts";
 import { contentVersionOf, playerContentVersionOf } from "../version";
 import { identities, rules, spellCooldowns } from "./data";
+import { withoutPersonality } from "./personalities";
 import champions from "./real/champions/champions.json";
 import counters from "./real/champions/counters.json";
 import matchups from "./real/champions/matchups.json";
@@ -105,11 +106,14 @@ function load(): PackagedContent {
 	return {
 		draft,
 		match,
-		// Starting ratings only affect career rankings, and secondary positions
-		// career lineups (plan 50), not exhibition games.
+		// Starting ratings only affect career rankings, secondary positions career
+		// lineups (plan 50) and personalities career offers (plan 17), not
+		// exhibition games.
 		exhibitionVersion: contentVersionOf({
 			...source,
-			players: players.map(({ roles: _roles, ...player }) => player),
+			players: players.map(({ roles: _roles, ...player }) =>
+				withoutPersonality(player),
+			),
 			teams: teams.map(({ rating: _rating, ...team }) => team),
 		}),
 		// Staff (#1442) and player personality effects stay out of exhibition

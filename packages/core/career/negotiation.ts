@@ -1,0 +1,225 @@
+import {
+	MAX_ROUNDS,
+	type MarketOfferKind,
+	type MarketTerms,
+	type PlayerContract,
+} from "@rift-legends/contracts";
+import { min } from "../math/int";
+import type { Emitted } from "../server/dispatcher";
+import { reject } from "../server/reject";
+import type { Career } from "./career";
+import {
+	answered,
+	askPlayer,
+	decide,
+	keepNegotiation,
+	limitRefusal,
+	type Rejected,
+	resolveOffer,
+	termsOf,
+} from "./market-answers";
+import { awaitsAnswer } from "./market-budget";
+import { canTrade, lastWindow, seasonWindows } from "./market-calendar";
+import type { MarketStep, PlayerNegotiation } from "./market-deals";
+import {
+	contractFor,
+	contractOf,
+	leagueOf,
+	type MarketPlayer,
+	type MarketState,
+	playerIn,
+} from "./market-people";
+
+// How a club makes an offer for a player, or its next round (plan 17, N1 to
+// N3; #1617). The rules are the same for the user's clubs and the AI's. Whoever
+// has to answer does it at once, except the user for their own club and a free
+// agent, who chooses on the next market day.
+
+export type MarketOutcome = ({ readonly ok: true } & MarketStep) | Rejected;
+
+/** What a club puts on the table for one of the season's players. */
+export interface ClubOffer extends MarketTerms {
+	readonly from: string;
+	readonly player: PlayerContract["player"];
+}
+
+const isUsers = ({ team, sacked }: Career, club: string | null) =>
+	!sacked && team === club;
+
+/** A free agent says whether he will think about it (D2). */
+function askFreeAgent(
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+	contract: PlayerContract,
+): MarketStep {
+	const decision = decide(state, player, offer);
+	if (decision?.answer !== "accept")
+		return askPlayer(state, player, offer, contract);
+	const { components } = decision;
+	return {
+		career: keepNegotiation(state.career, { ...offer, status: "interested" }),
+		facts: [answered(offer, "player", "interested", { components })],
+	};
+}
+
+/** The user will answer for their club; the player says what he wants (N3). */
+function askUser(
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+): MarketStep {
+	const decision = decide(state, player, offer);
+	const { answer = "reject", ...details } = decision ?? {};
+	return {
+		career: keepNegotiation(state.career, { ...offer, status: "received" }),
+		facts: [answered(offer, "player", answer, details)],
+	};
+}
+
+/** What the offer is, from whose player he is and what it pays. */
+function kindOf(
+	player: MarketPlayer,
+	{ from, fee }: ClubOffer,
+	buyout: number | null,
+): MarketOfferKind {
+	if (player.team === null) return "sign";
+	if (player.team === from) return "renew";
+	return buyout !== null && fee >= buyout ? "buyout" : "transfer";
+}
+
+/** The offer's place among the ones of its window: its id and its round. */
+function nextRound(state: MarketState, { from, player }: ClubOffer) {
+	const { season, career, day } = state;
+	const league = leagueOf(state, from);
+	const window = lastWindow(
+		seasonWindows(season).filter((own) => own.league === league),
+		day,
+	);
+	const offerId = `market-${season.year}-${window}-${from}-${player}`;
+	const previous = career.market.negotiations.find(
+		(offer) => offer.offerId === offerId,
+	);
+	return { offerId, window, previous, round: (previous?.round ?? 0) + 1 };
+}
+
+/** What the rules of the market say of an offer before its money. */
+function forbidden(
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+): Rejected | null {
+	const { career, season, day } = state;
+	const { kind, from, to, years, fee } = offer;
+	const contract = contractOf(state, player.id);
+	// Changing role under contract is #1804's (plan 30).
+	const worksAsStaff = career.contracts.some(
+		(other) =>
+			"staff" in other &&
+			String(other.staff) === player.id &&
+			other.untilSeason >= season.year,
+	);
+	if (worksAsStaff) return reject("invalid-command", { path: "player" });
+	if (kind === "sign" || kind === "renew") {
+		if (fee > 0) return reject("invalid-command", { path: "fee" });
+	} else if (termsOf(state, player).price === null)
+		// Without a contract in force, his club has nothing to sell (#1618).
+		return reject("wrong-action");
+	if (kind === "renew") {
+		const paid = career.market.negotiations.some(
+			(other) =>
+				"player" in other &&
+				other.player === player.id &&
+				other.kind === "buyout" &&
+				awaitsAnswer(other),
+		);
+		// Nor can his club dodge a clause already paid (N2).
+		if (paid) return reject("wrong-action");
+		// A renewal lasts at least what the contract has left.
+		if (contract && season.year + years - 1 < contract.untilSeason)
+			return reject("invalid-command", { path: "years" });
+	}
+	const action = kind;
+	const clubs = to === null ? [from] : [from, to];
+	return canTrade(season, action, clubs, day) ? null : reject("window-closed");
+}
+
+/**
+ * Makes an offer of any club, or the next round of the one it had in the
+ * window. A fee that reaches the clause pays exactly the clause.
+ */
+export function sendOffer(
+	state: MarketState,
+	proposal: ClubOffer,
+): MarketOutcome {
+	const player = playerIn(state, proposal.player);
+	if (!player || (player.team && !state.season.graph.teams.has(player.team)))
+		return reject("wrong-action");
+	const { offerId, window, previous, round } = nextRound(state, proposal);
+	if (previous?.status === "received") return reject("wrong-action");
+	if (previous?.status === "over" || round > MAX_ROUNDS)
+		return reject("negotiation-over");
+	const { buyout } = termsOf(state, player);
+	const { from, fee, salary, years } = proposal;
+	const offer: PlayerNegotiation = {
+		offerId,
+		from,
+		to: player.team,
+		player: player.id,
+		kind: kindOf(player, proposal, buyout),
+		round,
+		fee: buyout === null ? fee : min(fee, buyout),
+		salary,
+		years,
+		season: state.season.year,
+		window,
+		status: "open",
+	};
+	const refusal = forbidden(state, player, offer);
+	if (refusal) return refusal;
+	const contract = contractFor(state, player, from, offer);
+	const over = limitRefusal(state, offer, contract);
+	if (over) return over;
+	const { career, facts } = answerTo(state, player, offer, contract);
+	return { ok: true, career, facts: [madeFact(offer, contract), ...facts] };
+}
+
+function answerTo(
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+	contract: PlayerContract,
+): MarketStep {
+	if (offer.kind === "sign")
+		return askFreeAgent(state, player, offer, contract);
+	if (offer.kind !== "renew" && isUsers(state.career, offer.to))
+		return askUser(state, player, offer);
+	return resolveOffer(state, player, offer);
+}
+
+const madeFact = (
+	{
+		offerId,
+		from,
+		to,
+		player,
+		kind,
+		round,
+		fee,
+		salary,
+		years,
+	}: PlayerNegotiation,
+	{ buyout = 0 }: PlayerContract,
+): Emitted => ({
+	type: "market.offerMade",
+	offerId,
+	from,
+	to,
+	player,
+	kind,
+	round,
+	fee,
+	salary,
+	years,
+	buyout,
+});

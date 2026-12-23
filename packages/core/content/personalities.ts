@@ -25,3 +25,14 @@ export const withFictionalPersonalities = <P extends { readonly id: string }>(
 		...player,
 		personality: personalityOf(player.id),
 	}));
+
+/** The player as before they had a personality (#1615), for hashes that leave it out. */
+export function withoutPersonality<
+	P extends {
+		readonly personality?: string;
+		readonly estimated?: readonly string[];
+	},
+>({ personality: _personality, estimated, ...player }: P) {
+	const rest = estimated?.filter((trait) => trait !== "personality");
+	return rest?.length ? { ...player, estimated: rest } : player;
+}
