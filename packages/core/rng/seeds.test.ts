@@ -101,6 +101,7 @@ describe("SCOPES", () => {
 			metaReading: 23,
 			metaPatch: 24,
 			odds: 25,
+			retirement: 26,
 		});
 	});
 });
