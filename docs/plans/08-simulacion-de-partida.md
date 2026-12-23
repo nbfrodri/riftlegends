@@ -2705,6 +2705,15 @@ El resto de mínimos y máximos no cambia de lado en ningún pool. De 21 filas f
 - **K74 sale en el bloque 4.000 por muestra.** En 16.000 partidas con otras semillas (12.000 a 27.999) da 88,0 ± 0,5 % (87,6 antes), dentro de la banda.
 - **K35, partidas con dos o más barones, no está arreglada.** Cumple en la muestra del test, así que deja de ser fallo esperado, pero en 16.000 partidas da 30,8 % (30,1 antes). Sigue en #1982.
 
+**Dos bandas quedan en su borde.** Cumplen en los tres bloques de 4.000, pero no en las 1.000 partidas que lee su test. Cómo se leen lo decide el usuario:
+
+| Medida (pp por debajo del pro) | Límite | Test (1.000) | 16.000 partidas | Antes, en las mismas |
+| --- | ---: | ---: | ---: | ---: |
+| K6 cuota de muertes del support, control | 3,5 | **3,52** | 3,27 | 2,51 |
+| K7 cuota de oro del top P90, empaquetado | 2,0 | **2,02** | 1,95 | 1,93 |
+
+El support de control baja porque ese pool no tiene ninguno melee: lo que los melee mueren de más lo mueren de menos los ranged.
+
 **Fallos esperados:** el tope baja de 7 a 2. Quedan los barones por partida (#1982) y el primer inhibidor con barón (#1951). Ningún límite cambia, salvo que K10 mide otra cosa.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
