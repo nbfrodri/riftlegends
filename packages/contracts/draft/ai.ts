@@ -11,7 +11,7 @@ import {
 	checkDuplicates,
 	checkSecondaryRoles,
 } from "./content-validation";
-import { PLAYER_ATTRIBUTES, type PlayerAttribute } from "./player-attributes";
+import { PLAYER_ATTRIBUTES } from "./player-attributes";
 import { natureProblem, PLAYER_NATURES } from "./player-natures";
 
 // Draft AI of plan 07: settings per team, the decision fact and the content
@@ -32,8 +32,13 @@ export const PERSONALITIES = [
 	"side-lane",
 ] as const;
 
-/** What a player's `estimated` can name: an attribute or the nature (plan 40). */
-export type EstimatedTrait = PlayerAttribute | "nature";
+const ESTIMATED_TRAITS = [
+	...PLAYER_ATTRIBUTES,
+	"nature",
+	"personality",
+] as const;
+/** What a player's `estimated` can name: an attribute, the nature (plan 40) or the personality (plan 17). */
+export type EstimatedTrait = (typeof ESTIMATED_TRAITS)[number];
 
 const DIFFICULTIES = ["easy", "normal", "hard"] as const;
 
@@ -345,12 +350,12 @@ export const aiContent = z
 					.refine((value) => isBirthDate(value))
 					.optional(),
 				sub: z.boolean().optional(),
-				/** Neutral for older careers and real players until estimation (#1615). */
+				/** Neutral for careers from before it (#1614). */
 				personality: z
 					.enum(PLAYER_PERSONALITY_IDS)
 					.default(DEFAULT_PLAYER_PERSONALITY),
-				/** Attributes, or the nature, estimated rather than measured. */
-				estimated: z.array(z.enum([...PLAYER_ATTRIBUTES, "nature"])).optional(),
+				/** Attributes, nature or personality estimated rather than measured. */
+				estimated: z.array(z.enum(ESTIMATED_TRAITS)).optional(),
 				/**
 				 * How the player plays (plan 40). Optional only until saved careers
 				 * get theirs (#1233); every packaged player has one.

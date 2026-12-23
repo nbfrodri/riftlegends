@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import {
 	STAFF_AREAS,
@@ -8,6 +7,7 @@ import {
 	type StaffRole,
 } from "@rift-legends/contracts/staff";
 import { draftLifts } from "./coach-style.ts";
+import { seedOf } from "./normalization.ts";
 import { compare } from "./queries.ts";
 import type { KnownRole, StaffSource } from "./staff-roles.ts";
 
@@ -145,8 +145,7 @@ const clamp = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
 
 /** A whole number from −width to width, fixed by the person and the attribute. */
 function offset(id: string, attribute: string, width: number) {
-	const hash = createHash("sha256").update(`${id}\u0000${attribute}`).digest();
-	return (hash.readUInt32BE(0) % (2 * width + 1)) - width;
+	return (seedOf(id, attribute) % (2 * width + 1)) - width;
 }
 
 function attributesOf(source: StaffSource, team: StaffTeam, season: number) {
