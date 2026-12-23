@@ -5,7 +5,8 @@ name: Bench
 # backup and list delays, the whole-season time
 # (docs/plans/13-persistencia.md, section 7) and the database and market
 # filters within a frame (#1206), the CPU of a win probability (plan 37,
-# #1656) and opening a career of ten seasons (#1966). The benches
+# #1656) and opening a career of ten seasons (#1966)
+# and restoring a copy of it (#1978). The benches
 # assert their own budgets; this workflow only turns them on with RIFT_BENCH.
 # Not a required check, so it never slows a PR.
 on:
