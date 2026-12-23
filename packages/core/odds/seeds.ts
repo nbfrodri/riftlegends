@@ -41,13 +41,11 @@ export function oddsSeeds({ series, game, moment }: OddsKey): number[] {
 
 /**
  * Where the estimate of a game falls in the analyst's range, as a fraction of
- * its width from 0 to `SCALE - 1` (plan 37, R3). It is the second draw of the
- * stream: the first ones of consecutive series are linked (#1927).
+ * its width from 0 to `SCALE - 1` (plan 37, R3).
  */
 export function rangeShift(series: string, game: number): number {
 	const rng = createRng(
 		deriveSeed(0, SCOPES.odds, SHIFT, game, ...idWords(series)),
 	);
-	rng.next();
 	return int(rng, 0, SCALE - 1);
 }
