@@ -6,16 +6,16 @@ Fuentes: [plan 08, atributos](../plans/08-simulacion-de-partida.md#atributos-de-
 
 ## Química (hoy)
 
-Cada equipo tiene química en tres parejas: **top y jungla**, **mid y jungla**, y **ADC y support**.
+En la ficha del equipo, abre **Plantilla**. En **Química** verás una palabra y un icono para cada pareja (Top y Jungla, Mid y Jungla, ADC y Support). Pasa el ratón por una pareja para ver cómo influye en la partida.
 
 | Qué | Cómo |
 | --- | --- |
-| Valor de cada pareja | De 40 a 80. Con jugadores reales sale de los mapas que han jugado juntos en 2026: sin ninguno, 40; con 20, 60; con muchos, cerca de 80 |
-| Efecto | La media de las tres parejas por encima o por debajo de 50 suma o resta en todas las disputas |
+| Valor de cada pareja | Con jugadores reales va de 40 a 80 y sale de los mapas que han jugado juntos en 2026: sin ninguno, 40; con 20, 60; con muchos, cerca de 80 |
+| Efecto | Una media superior a 50 ayuda en todas las disputas. Por debajo de 50, perjudica. Las parejas sin datos quedan fuera de la media |
 | Dónde pesa más | Peleas y objetivos; menos en líneas y asedios |
 | En pantalla | La causa «la química del equipo» en el registro de eventos |
 
-**Ejemplo:** fichar un jungla nuevo rompe dos parejas (top y mid con jungla): el equipo pierde química aunque el jungla sea mejor.
+Si cambias al Jungla, dos parejas pueden quedar sin datos. En ese caso solo cuenta la química de ADC y Support.
 
 ## Comunicación (hoy)
 
