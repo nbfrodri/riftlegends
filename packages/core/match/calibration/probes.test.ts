@@ -111,7 +111,7 @@ describe("skirmishingProbes (K33)", () => {
 	// The gain is about 10 pp and a game has few ganks: 3 pairs may see none of
 	// it, so 100 are played, in parts that a busy machine ends in time (#1927).
 	describe("a jungler who skirmishes better", () => {
-		const parts = skirmishingParts(100, 25, 0, 100);
+		const parts = skirmishingParts(100, 10, 0, 100);
 
 		it.each(parts)("plays seeds $from to $to", ({ from, to, pairs }) => {
 			expect(pairs()).toHaveLength(to - from);
