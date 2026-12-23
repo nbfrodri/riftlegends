@@ -325,7 +325,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | V9 | Línea: cada línea pelea una vez por tramo de 3 minutos y el oro esperado por línea no cambia | Los dos laners muertos: no hay disputa (como hoy) |
 | V10 | Placas: nunca más de 5 por torre ni de una torre ya caída | La torre cae con placas por tomar: dejan de contar |
 | V11 | Larvas: se pueden quedar sin tomar hasta que se van; todas para un equipo o repartidas | Nada después de su segundo de salida |
-| V12 | Cazada: solo desde el 14:00, víctima y autor vivos; no abre la ventana de conversión (decisión del usuario del 11-12: con ella, K19 y K20 se pasaban) | Todos los rivales muertos: no hay cazada |
+| V12 | Cazada: solo desde el 14:00, víctima y autor vivos; no abre la ventana de conversión (decisión del usuario del 11-12: con ella, K19 y K20 se pasaban). Si persigue con dos o más vivos de ventaja, puede matar a más de uno (#1983) | Todos los rivales muertos: no hay cazada |
 | V13 | Asedio: solo sobre una torre en pie con placas o antes de un objetivo vivo | Torre sin placas y sin objetivo: no hay asedio |
 | V14 | Dive: solo con una torre del defensor en pie en esa línea; el defensor puede ganarlo y matar | Dive con la torre a punto de caer; atacante que muere por la torre |
 | V15 | Invasión: nivel 1 solo en los minutos 1 y 2; después, hasta el 14:00, solo con la baja | Jungla invasor muerto: no hay invasión |

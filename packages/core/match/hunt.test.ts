@@ -1,8 +1,14 @@
 import { ROLES, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
-import { chaseOf, HUNT_CONTEST, huntChance } from "./contests/hunt";
+import { attribute } from "./attribution/attribute";
+import { chaseOf } from "./contests/chase";
+import { roll } from "./contests/contest";
+import { HUNT_CONTEST, huntChance } from "./contests/hunt";
+import { withKills } from "./events";
 import { defended, outnumbered } from "./fixtures/defended";
 import { sampleGames } from "./fixtures/sample-games";
 import { matchSetup } from "./fixtures/setup";
@@ -25,11 +31,13 @@ it.each(sample.parts)(
 );
 
 describe("V12 · hunts", () => {
-	it("come only from 14:00, with one death, in the victim's zone", () => {
+	it("come only from 14:00, with one death or a chase's, in the victim's zone", () => {
 		expect(hunts().length).toBeGreaterThan(100);
 		for (const e of hunts()) {
 			expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(14 * 60);
-			expect(e.kills).toHaveLength(1);
+			const again = e.causes.some((c) => c.key === "chaseAgain");
+			expect(e.kills.length > 1).toBe(again);
+			if (again) expect(e.causes.some((c) => c.key === "chase")).toBe(true);
 			expect(e.causes.some((c) => c.points !== 0)).toBe(true);
 			expect(e.zone.startsWith("lane-") || e.zone.startsWith("jungle-")).toBe(
 				true,
@@ -44,18 +52,23 @@ describe("V12 · hunts", () => {
 			for (const e of events) {
 				if (e.kind === "kill") {
 					const at = gameSecond(e.minute, e.second);
-					const [k] = e.kills;
-					if (!k) throw new Error("a hunt has its kill");
-					const slot = state.context.slots;
-					const killer = slot.get(k.killer);
-					const victim = slot.get(k.victim);
-					if (!killer || !victim) throw new Error("known players");
-					expect(killer.side).toBe(e.side);
-					expect(victim.side).toBe(other(e.side));
-					for (const { side, index } of [killer, victim]) {
-						const role = ROLES[index];
-						if (!role) throw new Error("a role");
-						expect(state[side].players[role].respawnAt).toBeLessThanOrEqual(at);
+					expect(new Set(e.kills.map((k) => k.victim)).size).toBe(
+						e.kills.length,
+					);
+					for (const k of e.kills) {
+						const slot = state.context.slots;
+						const killer = slot.get(k.killer);
+						const victim = slot.get(k.victim);
+						if (!killer || !victim) throw new Error("known players");
+						expect(killer.side).toBe(e.side);
+						expect(victim.side).toBe(other(e.side));
+						for (const { side, index } of [killer, victim]) {
+							const role = ROLES[index];
+							if (!role) throw new Error("a role");
+							expect(state[side].players[role].respawnAt).toBeLessThanOrEqual(
+								at,
+							);
+						}
 					}
 				}
 				state = applyEvents({ ...state, minute: e.minute }, [e]);
@@ -135,15 +148,18 @@ describe("V17 · who is hunted", () => {
 			number
 		>;
 
-	it("a side with more vision and anticipation is hunted less", () => {
-		const base = hunted(late(), "blue");
-		expect(
-			hunted(withSide(late(), "blue", { vision: all(90) }), "blue"),
-		).toBeLessThan(base);
-		expect(
-			hunted(withSide(late(), "blue", { anticipation: all(90) }), "blue"),
-		).toBeLessThan(base);
+	const base = lazy(() => hunted(late(), "blue"));
+	it("plays the hunts of a level side", () => {
+		expect(base()).toBeGreaterThan(0);
 	});
+
+	it.each(["vision", "anticipation"] as const)(
+		"a side with more %s is hunted less",
+		(attribute) => {
+			const better = withSide(late(), "blue", { [attribute]: all(90) });
+			expect(hunted(better, "blue")).toBeLessThan(base());
+		},
+	);
 
 	it("an aggressive side hunts more, and makes hunts more likely", () => {
 		const base = hunted(late(), "red");
@@ -154,23 +170,23 @@ describe("V17 · who is hunted", () => {
 });
 
 describe("the chase of the players left (#1926)", () => {
-	const roles = (count: number) => ROLES.slice(0, count);
-	const chance = (blue: number, red: number) =>
-		chaseOf({ blue: roles(blue), red: roles(red) });
-
 	it.each([
-		[5, 5, undefined],
-		[5, 4, undefined],
-		[1, 1, undefined],
-		[5, 3, 1700],
-		[3, 1, 1700],
-		[5, 2, 4700],
-		[5, 1, 3100],
-		[4, 1, 3100],
-	])("%i against %i adds %s to the chance of a hunt", (more, fewer, adds) => {
-		expect(chance(more, fewer)).toEqual(adds && { side: "blue", chance: adds });
-		expect(chance(fewer, more)).toEqual(adds && { side: "red", chance: adds });
-	});
+		[5, 5, undefined, undefined],
+		[5, 4, undefined, undefined],
+		[1, 1, undefined, undefined],
+		[5, 3, 1700, 3400],
+		[3, 1, 1700, 3400],
+		[5, 2, 4700, 4000],
+		[5, 1, 3100, 4000],
+		[4, 1, 3100, 4000],
+	])(
+		"%i against %i adds %s to the chance of a hunt and goes on with %s",
+		(more, fewer, adds, again) => {
+			const chase = (side: Side) => adds && { side, chance: adds, again };
+			expect(chaseOf({ blue: more, red: fewer })).toEqual(chase("blue"));
+			expect(chaseOf({ blue: fewer, red: more })).toEqual(chase("red"));
+		},
+	);
 
 	/** A second past every hunt of these tests. */
 	const LONG = 99_999;
@@ -178,9 +194,14 @@ describe("the chase of the players left (#1926)", () => {
 		...createMatch(matchSetup({ seed: 5 })),
 		minute: 25,
 	}));
+	/** The hunts of 2,000 games in this state: what a hunt draws hangs from the game's seed. */
 	const huntsOf = (state: MatchState) =>
 		Array.from({ length: 2000 }, (_, seed) =>
-			HUNT_CONTEST.resolve(state, createRng(seed), 30),
+			HUNT_CONTEST.resolve(
+				{ ...state, context: { ...state.context, seed } },
+				createRng(seed),
+				30,
+			),
 		).flat();
 	const chased = (events: ReturnType<typeof huntsOf>) =>
 		events.filter((e) => e.causes.some((c) => c.key === "chase"));
@@ -204,31 +225,154 @@ describe("the chase of the players left (#1926)", () => {
 			expect(own.length).toBeGreaterThan(100);
 			expect(chased(events)).toEqual(own);
 			for (const e of own)
-				expect(e.causes.at(-1)).toEqual({ key: "chase", points: 0 });
+				expect(e.causes).toContainEqual({ key: "chase", points: 0 });
 		}
 	});
 
-	// A player still in the exchange before is on his feet, so the line would be
-	// false. The chance still counts him out, a known limit left for #1983.
-	it("does not say so when the rival's missing players are only busy", () => {
+	// A player still in the exchange before is on his feet: the pros' rates
+	// count only the dead out (#1983).
+	it("is none when the rival's missing players are only busy: it hunts as often as with everyone up", () => {
 		const { red, ...rest } = late();
-		const busy = (count: number): MatchState => ({
+		const busy: MatchState = {
 			...rest,
 			red: {
 				...red,
 				players: Object.fromEntries(
 					ROLES.map((role, i) => [
 						role,
-						{
-							...red.players[role],
-							busyUntil: i < count ? LONG : 0,
-						},
+						{ ...red.players[role], busyUntil: i < 3 ? LONG : 0 },
 					]),
 				) as typeof red.players,
 			},
-		});
-		const events = huntsOf(busy(3));
-		expect(events.length).toBeGreaterThan(huntsOf(late()).length);
+		};
+		const events = huntsOf(busy);
+		expect(events).toHaveLength(huntsOf(late()).length);
 		expect(chased(events)).toEqual([]);
+	});
+
+	describe("can kill more than one (#1983)", () => {
+		const again = (events: ReturnType<typeof huntsOf>) =>
+			events.filter((e) => e.kills.length > 1);
+
+		it("kills one more, and says so, only when it is a chase and its side wins it", () => {
+			expect(again(huntsOf(late()))).toEqual([]);
+			for (const alive of [3, 2]) {
+				const events = huntsOf(defended(late(), alive, LONG));
+				const more = again(events);
+				expect(more.length).toBeGreaterThan(50);
+				expect(
+					events.filter((e) => e.side === "red" && e.kills.length > 1),
+				).toEqual([]);
+				for (const e of events)
+					expect(e.causes.some((c) => c.key === "chaseAgain")).toBe(
+						e.kills.length > 1,
+					);
+			}
+		});
+
+		it("never kills more than are left, nor one twice, each at most 15 s after the one before", () => {
+			for (const alive of [1, 2, 3]) {
+				const state = defended(late(), alive, LONG);
+				const { players } = state.context.red;
+				const up = ROLES.slice(0, alive).map((role) => players[role]);
+				for (const e of huntsOf(state).filter((e) => e.side === "blue")) {
+					const victims = e.kills.map((k) => k.victim);
+					expect(new Set(victims).size).toBe(victims.length);
+					expect(up).toEqual(expect.arrayContaining(victims));
+					const seconds = e.kills.map((k) => k.fightSecond ?? 0);
+					seconds.slice(1).forEach((at, i) => {
+						expect(at - (seconds[i] as number)).toBeGreaterThanOrEqual(0);
+						expect(at - (seconds[i] as number)).toBeLessThanOrEqual(15);
+					});
+				}
+			}
+		});
+
+		it("pays each kill", () => {
+			const { kill, assist } = late().context.rules.economy;
+			for (const e of huntsOf(defended(late(), 3, LONG)))
+				expect(e.gold[e.side]).toBe(e.kills.length * (kill + assist));
+		});
+
+		/** The chases blue wins over the first three of red, each with its game's state. */
+		const chases = lazy(() => {
+			const base = defended(late(), 3, LONG);
+			return Array.from({ length: 2000 }, (_, seed) => {
+				const state = { ...base, context: { ...base.context, seed } };
+				return HUNT_CONTEST.resolve(state, createRng(seed), 30)
+					.filter((e) => e.side === "blue")
+					.map((e) => ({ state, kills: e.kills }));
+			}).flat();
+		});
+
+		it("goes on after each kill while someone is left, on the chase's own stream", () => {
+			for (const { state, kills } of chases()) {
+				const { seed, game } = state.context;
+				const rng = createRng(
+					deriveSeed(seed, SCOPES.match, game, state.minute, CONTEST_IDS.chase),
+				);
+				let expected = 1;
+				while (expected < 3 && roll(rng, 3400)) expected++;
+				expect(kills).toHaveLength(expected);
+			}
+			expect(chases().some(({ kills }) => kills.length === 3)).toBe(true);
+		});
+
+		it("counts each kill for who takes the next one", () => {
+			let moved = 0;
+			for (const { state, kills } of chases()) {
+				const [first, second] = kills;
+				if (!first || !second) continue;
+				const killer = (of: MatchState) =>
+					of.context.blue.players[
+						attribute(
+							of,
+							"blue",
+							{ kind: "skirmish" },
+							{ contest: CONTEST_IDS.hunt, event: 0, kill: 1 },
+							ROLES,
+						).killer
+					];
+				const counted = killer(withKills(state, [first.killer]));
+				expect(second.killer).toBe(counted);
+				if (counted !== killer(state)) moved++;
+			}
+			expect(moved).toBeGreaterThan(0);
+		});
+
+		it("says that a melee support is likelier to die when one does", () => {
+			const base = defended(late(), 3, LONG);
+			const { players } = base.red;
+			const state: MatchState = {
+				...base,
+				context: {
+					...base.context,
+					red: {
+						...base.context.red,
+						melee: { ...base.context.red.melee, support: true },
+					},
+				},
+				red: {
+					...base.red,
+					players: {
+						...players,
+						jungle: players.support,
+						support: players.jungle,
+					},
+				},
+			};
+			const support = state.context.red.players.support;
+			const more = again(huntsOf(state));
+			expect(more.length).toBeGreaterThan(50);
+			for (const e of more)
+				expect(e.causes.some((c) => c.key === "melee")).toBe(
+					e.kills.some((k) => k.victim === support),
+				);
+			const died = more.filter((e) =>
+				e.kills.some((k) => k.victim === support),
+			);
+			expect(died.length).toBeGreaterThan(0);
+			expect(died.length).toBeLessThan(more.length);
+		});
 	});
 });

@@ -24,6 +24,7 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baronTimings } from "./timeline-barons.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
+import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
 import { fightScores } from "./timeline-fight-scores.ts";
@@ -919,6 +920,7 @@ export function aggregate(games: readonly GameDigest[]): {
 				p50: percentile(durations, 50),
 				p90: percentile(durations, 90),
 			},
+			k26: { chases: chases(games) },
 			k35: objectiveTimings(games),
 			k44: fightShape(games),
 			k45: nexusLine(games),

@@ -1,0 +1,92 @@
+import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
+import timelines from "../../content/real/timelines.json";
+import { FIGHT_GAP } from "../conversion-window";
+import { killSecond } from "../player-state";
+import { type MatchState, other } from "../state";
+
+// The deaths of a game as the pro digest counts them (`timeline-chases.ts`):
+// the chases that kill two or more (K26, #1983).
+
+const LATE = 14 * 60;
+interface Death {
+	readonly at: number;
+	readonly back: number;
+	readonly side: Side;
+}
+
+/** Runs of deaths 15 s apart at most, in order. */
+function fightsOf(state: MatchState, events: readonly MatchEvent[]) {
+	const deaths: Death[] = events
+		.flatMap((e) =>
+			e.kills.map((k) => ({
+				at: killSecond(e, k),
+				back: k.respawnAt ?? 0,
+				side: state.context.slots.get(k.victim)?.side as Side,
+			})),
+		)
+		.sort((a, b) => a.at - b.at);
+	const fights: Death[][] = [];
+	for (const death of deaths) {
+		const last = fights.at(-1)?.at(-1);
+		if (last && death.at - last.at <= FIGHT_GAP) fights.at(-1)?.push(death);
+		else fights.push([death]);
+	}
+	return { deaths, fights };
+}
+
+/** The side that lost fewer, if one did. */
+function winnerOf(fight: readonly Death[]): Side | null {
+	const blue = fight.filter(({ side }) => side === "blue").length;
+	const red = fight.length - blue;
+	if (blue === red) return null;
+	return blue < red ? "blue" : "red";
+}
+
+/** The fights from 14:00 their winner starts two or more up with two or more rivals left. */
+export function chasesOf(state: MatchState, events: readonly MatchEvent[]) {
+	const { deaths, fights } = fightsOf(state, events);
+	const up = (side: Side, second: number) =>
+		ROLES.length -
+		deaths.filter((d) => d.side === side && d.at <= second && second < d.back)
+			.length;
+	return fights.flatMap((fight) => {
+		const start = (fight[0] as Death).at;
+		const winner = winnerOf(fight);
+		if (!winner || start < LATE) return [];
+		const left = up(other(winner), start - 1);
+		const lead = up(winner, start - 1) - left;
+		if (lead < 2 || left < 2) return [];
+		const kills = fight.filter(({ side }) => side !== winner).length;
+		return [
+			{ lead: lead === 2 ? ("two" as const) : ("three" as const), kills },
+		];
+	});
+}
+
+/** A share of the sample beside the pros', and the variance of their difference. */
+export interface Beside {
+	readonly mine: number;
+	readonly pro: number;
+	readonly variance: number;
+}
+
+function beside(hits: number, all: number, proHits: number, proAll: number) {
+	const mine = hits / all;
+	const pro = proHits / proAll;
+	return {
+		mine,
+		pro,
+		variance: (mine * (1 - mine)) / all + (pro * (1 - pro)) / proAll,
+	};
+}
+
+/** The chases with `lead` that kill two or more, beside the pros'. */
+export function chasesBeside(
+	chases: readonly ReturnType<typeof chasesOf>[number][],
+	lead: "two" | "three",
+): Beside {
+	const own = chases.filter((chase) => chase.lead === lead);
+	const pro = timelines.bands.k26.chases[lead];
+	const more = own.filter(({ kills }) => kills >= 2).length;
+	return beside(more, own.length, pro.more, pro.fights);
+}
