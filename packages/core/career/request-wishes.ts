@@ -100,6 +100,7 @@ function outlook(state: MarketState, player: MarketPlayer, window: number) {
 	const { team } = state.career;
 	const situation = situationOf(state, player, team, window);
 	const { current } = situation;
+	// Whoever has no contract as a player is only on the staff.
 	if (!current) return null;
 	const decision = decidePlayerOffer(
 		{ ...situation, current: null },
@@ -170,8 +171,7 @@ function requestOf(
 	{ opening, window }: { opening: Opening; window: number },
 ) {
 	const upset = state.career.market.unsettled.includes(player.id);
-	// Whoever has no contract as a player is only on the staff.
-	if ((!opening && !upset) || !contractOf(state, player.id)) return null;
+	if (!opening && !upset) return null;
 	const view = outlook(state, player, window);
 	if (!view) return null;
 	const wantsOut = upset || view.wantsOut;
@@ -183,8 +183,7 @@ function requestOf(
 export function ask(state: MarketState, opening: Opening): MarketStep {
 	const { career, season, day } = state;
 	const { requests, unsettled } = career.market;
-	if (career.sacked || (!opening && !unsettled.length))
-		return { career, facts: [] };
+	if (!opening && !unsettled.length) return { career, facts: [] };
 	const waiting = new Set(
 		requests
 			.filter(({ status }) => status === "open")

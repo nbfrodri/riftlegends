@@ -15,7 +15,7 @@ import {
 	onDay,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
-import { followRequests } from "./requests";
+import { askInPreseason, followRequests } from "./requests";
 
 // Plan 17, R1 to R5 (#1618) with the packaged real content: 58 clubs in
 // leagues whose windows open on different days, more than half of whose
@@ -33,6 +33,7 @@ beforeEach(() => game.restore(opened));
 
 const isPlayer = (contract: object): contract is PlayerContract =>
 	"player" in contract;
+const players = () => careerOf(game).content.content.players;
 /** The career as its preseason of 2027 finds it. */
 function in2027() {
 	const state = marketOf(game);
@@ -103,6 +104,8 @@ describe("the requests of each league's own windows", () => {
 		);
 		expect(between(lpl - 1, lpl).facts).toEqual([]);
 		expect(between(lec - 2, lec - 1).facts).toEqual([]);
+		// The window that opened yesterday asks no more.
+		expect(between(lec, lec + 1).facts).toEqual([]);
 		// A day without series is skipped, and the opening with it is not.
 		expect(between(lec - 1, lec + 2).facts).not.toEqual([]);
 	});
@@ -148,6 +151,18 @@ describe("the requests of each league's own windows", () => {
 		};
 		expect(ask("leave", true)).toMatchObject([{ kind: "leave" }]);
 		expect(ask("renew", false)).toEqual([]);
+	});
+
+	it("nobody on the staff only asks for anything as a player", () => {
+		const team = players().find(({ id }) => id === "Luuukz")?.team;
+		if (!team) throw new Error("Luuukz has no club");
+		change(game, { team });
+		const { season } = marketOf(game);
+		const { facts } = askInPreseason(careerOf(game), season);
+		expect(facts.length).toBeGreaterThan(0);
+		expect(facts).not.toContainEqual(
+			expect.objectContaining({ player: "Luuukz" }),
+		);
 	});
 
 	it("nobody without a contract as a player asks, and all of it is saved", () => {

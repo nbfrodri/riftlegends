@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type Fact, playToTheEnd, reread } from "./career.fixtures";
+import { type Fact, playToTheEnd, reread, sackable } from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
@@ -22,6 +22,7 @@ import {
 	teamOf,
 } from "./market.fixtures";
 import { playerIn, situationOf } from "./market-people";
+import { benchedIn } from "./request-wishes";
 import { askInPreseason, followRequests } from "./requests";
 
 // Plan 17, R1 to R4 (#1618): what the players of the user's club ask for.
@@ -153,6 +154,54 @@ describe("asking to renew (R1)", () => {
 		expect(ended(facts)).toEqual([]);
 	});
 
+	it("waits for its answer before asking for anything else", () => {
+		const { game } = lastYear();
+		change(game, { market: { ...marketNow(game), unsettled: [TOP] } });
+		expect(asked(playDay(game))).toEqual([]);
+	});
+
+	it("comes back the next season, whatever was said in the last", () => {
+		const game = atTheEnd();
+		sign(game, TOP, { untilSeason: 2027 });
+		change(game, {
+			market: {
+				...marketNow(game),
+				requests: [
+					{
+						player: TOP,
+						kind: "renew",
+						window: 0,
+						until: 27,
+						status: "refused",
+					},
+				],
+			},
+		});
+		expect(asked(opening(game))).toContainEqual([TOP, "renew"]);
+	});
+
+	it.each([
+		["balanced", 1],
+		["loyal", 2],
+	] as const)("weighs his years and treatment (%s)", (personality, weight) => {
+		const game = atTheEnd(personality);
+		sign(game, TOP, { untilSeason: 2027 });
+		change(game, {
+			market: {
+				...marketNow(game),
+				joined: { [TOP]: 2024 },
+				treatment: { [TOP]: 2 },
+			},
+		});
+		const fact = opening(game).find(({ player }) => player === TOP);
+		// Three seasons at the club, and two requests met.
+		expect(fact?.components).toContainEqual({
+			factor: "loyalty",
+			weight,
+			points: 5 * weight,
+		});
+	});
+
 	it("is asked once a season", () => {
 		const { game } = lastYear();
 		answer(game, TOP, "reject");
@@ -166,6 +215,27 @@ describe("asking to play more (R2)", () => {
 	it("whoever sat out the last split asks, and its starter does not", () => {
 		const facts = opening(atTheEnd());
 		expect(asked(facts)).toEqual([[SUB, "minutes"]]);
+	});
+
+	it("counts who played, not who starts today", () => {
+		// The two tops swap places after the season.
+		const game = atTheEnd();
+		const { season } = marketOf(game);
+		const swapped = season.content.content.players.map((player) =>
+			player.id === TOP || player.id === SUB
+				? { ...player, sub: player.id === TOP }
+				: player,
+		);
+		const content = {
+			...season.content,
+			content: { ...season.content.content, players: swapped },
+		};
+		const { season: session } = careerOf(game);
+		const career = {
+			...careerOf(game),
+			season: { ...session, season: { ...season, content } },
+		};
+		expect(askInPreseason(career, season).facts).toEqual([]);
 	});
 
 	it("is met once he starts", () => {
@@ -185,6 +255,7 @@ describe("asking to play more (R2)", () => {
 
 	it.each([
 		["competitor", "minutes"],
+		["balanced", "renew"],
 		["loyal", "renew"],
 	] as const)("%s, in his last season too, asks to %s", (personality, kind) => {
 		const game = atTheEnd(personality);
@@ -298,7 +369,7 @@ describe("a request refused (R4)", () => {
 
 	it("does not come back in the same window", () => {
 		const { game } = unhappy();
-		answer(game, TOP, "reject");
+		expect(asked(answer(game, TOP, "reject"))).toEqual([]);
 		expect(asked(playDay(game))).toEqual([]);
 	});
 
@@ -346,6 +417,20 @@ describe("whoever leaves the user's club", () => {
 		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
 		expect(marketNow(game).treatment).not.toHaveProperty(TOP);
 		expect(marketNow(game).listed).toEqual([]);
+	});
+
+	it("neither do the players of a club the user leaves", () => {
+		const { game } = unhappy();
+		const offer = {
+			offerId: "o1",
+			team: "shoal",
+			expires: 40,
+			kind: "vacancy",
+		};
+		change(game, { offers: [offer] as never });
+		const facts = game.send("career.acceptOffer", { offerId: "o1" });
+		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
+		expect(marketNow(game).requests).toEqual([]);
 	});
 
 	it("neither does anyone once the user is sacked", () => {
@@ -407,4 +492,44 @@ it("keeps one open request per player, whatever the user answers", () => {
 		}),
 		{ numRuns: 15 },
 	);
+});
+
+describe("who sat out the last split", () => {
+	/** A series of `team` in `stage`, each game with its players. */
+	const series = (stage: string, ...games: string[][]) => ({
+		competition: "rift-league",
+		stage,
+		teams: ["forge", "shoal"],
+		games: games.map((players) => ({
+			lines: players.map((player) => ({ player })),
+		})),
+	});
+	const { season } = marketOf(marketCareer());
+	const benched = (day: number, ...played: ReturnType<typeof series>[]) =>
+		benchedIn(
+			{
+				...season,
+				formats: sackable(season.formats).formats,
+				records: new Map(played.map((record, i) => [`${i}`, record])),
+			} as never,
+			"forge",
+			day,
+		)(SUB);
+	const OVER = 999;
+
+	it("is who played in less than half of its series", () => {
+		const partly = series("playoffs", [TOP], [SUB]);
+		const without = series("playoffs", [TOP]);
+		expect(benched(OVER, partly, without)).toBe(false);
+		expect(benched(OVER, partly, without, without)).toBe(true);
+		expect(benched(OVER)).toBe(false);
+	});
+
+	it("only counts the last split to end", () => {
+		const spring = series("regular", [TOP]);
+		const summer = series("playoffs", [SUB]);
+		expect(benched(OVER, spring, spring, summer)).toBe(false);
+		// Before the summer ends, the last one is the spring.
+		expect(benched(35, spring, summer)).toBe(true);
+	});
 });
