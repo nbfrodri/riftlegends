@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { CoreError } from "@rift-legends/contracts";
+import type { CoreError, StaffMember } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
 import { vi } from "vitest";
@@ -67,13 +67,21 @@ export function careersCore() {
 				league?: number;
 				/** Forge loses its series: its players are at 0. */
 				weak?: boolean;
+				/** The career copies a fictional league of four with this staff. */
+				staff?: StaffMember[];
 			}[]
 		) {
 			return labels.map(
-				({ name, ironman = false, team = "forge", league, weak }) => {
+				({ name, ironman = false, team = "forge", league, weak, staff }) => {
 					const core = host({
 						...(league && { league }),
 						...(weak && { fictional: forgeAt(0) }),
+						...(staff && {
+							fictional: () => {
+								const content = forgeAt()();
+								return { ...content, match: { ...content.match, staff } };
+							},
+						}),
 					});
 					const id = careerId(
 						client(core).send("career.create", {

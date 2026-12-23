@@ -27,15 +27,10 @@ const areas = Object.entries(STAFF_AREAS) as [
 	Area,
 	readonly StaffAttribute[],
 ][];
-function PostLevels({
-	member,
-	weights,
-}: {
-	member: Member;
-	weights: Staff["weights"];
-}) {
+/** Which attributes count in a post, and how much. */
+export function usePostHelp(weights: Staff["weights"]) {
 	const { t, i18n } = useTranslation();
-	const help = (role: StaffRole) =>
+	return (role: StaffRole) =>
 		[2, 1]
 			.map((weight) =>
 				t("staff.weight", {
@@ -48,6 +43,16 @@ function PostLevels({
 				}),
 			)
 			.join(". ");
+}
+function PostLevels({
+	member,
+	weights,
+}: {
+	member: Member;
+	weights: Staff["weights"];
+}) {
+	const { t } = useTranslation();
+	const help = usePostHelp(weights);
 	return (
 		<section className="pb-[2vh]">
 			<h3 className="mb-2 font-bold text-[clamp(14px,2.2vh,19px)]">
