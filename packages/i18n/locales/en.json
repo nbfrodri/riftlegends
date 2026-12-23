@@ -2394,7 +2394,7 @@
 	"career.finances.answer.pay": "You can pay <b>{{amount}}</b> more in wages",
 	"career.finances.answer.over": "You are <b>{{amount}}</b> over the wage cap",
 	"career.finances.nothingSpent": "You have not spent anything yet",
-	"career.finances.paid": "Already paying",
+	"career.finances.paid": "Paying",
 	"career.finances.cap": "Cap",
 	"career.finances.blocked": "No signings until you are under the cap",
 	"career.finances.waiting": "Waiting for an answer",
