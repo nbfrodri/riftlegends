@@ -332,6 +332,8 @@
 	"staff.estimatedWhy": "No consta en la fuente, es una estimación",
 	"staff.posts": "Nivel por puesto",
 	"staff.empty": "Sin contratar",
+	"staff.none": "Este equipo no tiene staff",
+	"staff.positionCoaches": "Coaches de posición",
 	"staff.weight": "Peso {{weight}}: {{list}}",
 	"database.staff.label": "Todo el staff",
 	"database.staff.placeholder": "Nombre o equipo",

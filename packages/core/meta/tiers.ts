@@ -19,6 +19,9 @@ export const TIER_QUOTAS = [
 	["D", 15],
 ] as const satisfies TierCounts;
 
+/** Games under which the numbers of a champion say nothing of its strength. */
+export const SMALL_SAMPLE = 8;
+
 /** `percent` of `champions`, rounded half up. */
 export function shareOf(champions: number, percent: number): number {
 	const hundredths = champions * percent + 50;
