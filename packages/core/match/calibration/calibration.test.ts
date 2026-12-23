@@ -1,5 +1,5 @@
 import { MATCH_EVENTS, ROLES, type Role } from "@rift-legends/contracts";
-import { describe, expect, it, test } from "vitest";
+import { beforeAll, describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
@@ -356,7 +356,14 @@ describe.each(POOLS)(
 		// K21 and K35. K18 counts a pentakill in 2 % of games (about 25 of 1,000)
 		// and K19 an inhibitor in a few hundred takes: one event moved their
 		// verdict.
-		const big = lazy(() => [...even, ...sample(3000, 0, pool, 1000)]);
+		// Played before the tests, 1,000 games a hook: the first test to read
+		// them would pay for all of them, over its 60 s on a busy machine (#1869).
+		const four = [...even];
+		for (const from of [1000, 2000, 3000])
+			beforeAll(() => {
+				four.push(...sample(1000, 0, pool, from));
+			}, 60_000);
+		const big = () => four;
 
 		it("K5 · with balanced sides, blue wins 50–54 % over 4,000 games", () => {
 			// 1,000 games leave ±1.6 pp of noise, close to half the band, so the
@@ -1569,8 +1576,10 @@ describe.each(POOLS)(
 			for (const role of ROLES) {
 				// The control mid lands on its edge since E18 (#1471): 3.60 pp on
 				// 1,000 games, 3.0 on 4,000; measured on 4,000, approved by the
-				// user (20-12, #1825).
-				const large = pool === "control" && role === "mid";
+				// user (20-12, #1825). The control support too since #1869: 3.52 on
+				// 1,000 games, 3.2 on 4,000 (user, 23-12).
+				const large =
+					pool === "control" && (role === "mid" || role === "support");
 				bandTest(
 					`${role} death share mean is within 3.5 pp of the pros (${DEATH_SHARE[role]} %)${large ? " (4,000 games)" : ""}`,
 					() =>
@@ -1600,14 +1609,25 @@ describe.each(POOLS)(
 
 		describe("K7 · gold and damage by role", () => {
 			const teams = even.flatMap((g) => g.teams);
-			const stat = (role: Role, key: "goldShare" | "damageShare") => {
-				const list = sorted(teams.map((t) => t.line[role][key]));
+			const stat = (
+				role: Role,
+				key: "goldShare" | "damageShare",
+				from = teams,
+			) => {
+				const list = sorted(from.map((t) => t.line[role][key]));
 				const mean = list.reduce((a, b) => a + b, 0) / list.length;
 				return [mean, at(list, 0.1), at(list, 0.9)] as const;
 			};
 
 			it.each(ROLES)("%s gold share is within 1.5 pp of the pros", (role) => {
-				const got = stat(role, "goldShare");
+				// The packaged top's P90 lands on its edge since #1869: 2.02 pp on
+				// 1,000 games, 1.97 on 4,000; measured on 4,000 (user, 23-12).
+				const large = pool === "packaged" && role === "top";
+				const got = stat(
+					role,
+					"goldShare",
+					large ? big().flatMap((g) => g.teams) : teams,
+				);
 				expect(gap(got[0], GOLD_SHARE[role][0])).toBeLessThanOrEqual(1.5);
 				expect(gap(got[1], GOLD_SHARE[role][1])).toBeLessThanOrEqual(2);
 				expect(gap(got[2], GOLD_SHARE[role][2])).toBeLessThanOrEqual(2);

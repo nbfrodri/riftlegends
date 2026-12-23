@@ -2705,9 +2705,9 @@ El resto de mínimos y máximos no cambia de lado en ningún pool. De 21 filas f
 - **K74 sale en el bloque 4.000 por muestra.** En 16.000 partidas con otras semillas (12.000 a 27.999) da 88,0 ± 0,5 % (87,6 antes), dentro de la banda.
 - **K35, partidas con dos o más barones, no está arreglada.** Cumple en la muestra del test, así que deja de ser fallo esperado, pero en 16.000 partidas da 30,8 % (30,1 antes). Sigue en #1982.
 
-**Dos bandas quedan en su borde.** Cumplen en los tres bloques de 4.000, pero no en las 1.000 partidas que lee su test. Cómo se leen lo decide el usuario:
+**Dos bandas pasan a leerse en 4.000 partidas** (decisión del usuario del 23-12), con el mismo límite. Cumplen en los tres bloques de 4.000, pero no en las 1.000 que leía su test:
 
-| Medida (pp por debajo del pro) | Límite | Test (1.000) | 16.000 partidas | Antes, en las mismas |
+| Medida (pp por debajo del pro) | Límite | Con 1.000 | Con 16.000 | Antes, en las mismas 16.000 |
 | --- | ---: | ---: | ---: | ---: |
 | K6 cuota de muertes del support, control | 3,5 | **3,52** | 3,27 | 2,51 |
 | K7 cuota de oro del top P90, empaquetado | 2,0 | **2,02** | 1,95 | 1,93 |
