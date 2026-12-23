@@ -420,3 +420,40 @@ Presupuestos que comprueba `season-size.bench`:
 - **Guardar no depende del tamaño** (p95 de 21 a 24 ms, dentro del límite de 50 ms): cada comando escribe solo sus hechos y el estado. **Abrir crece con las filas**, de 16 a 68 ms en 5 temporadas, porque la medida lee las series y cuenta los hechos.
 - **Sin presupuesto en el bench:** el plan no fija un límite para el crecimiento, así que el bench solo comprueba que el fichero crece. Pendiente del usuario: decidir si se compactan las temporadas cerradas en resúmenes (con las proyecciones de #855) y si se comprimen las copias. Una opción para decidir: límite de unos 64 MB por temporada cerrada que queda en el fichero (hoy 52 MB).
 - **Memoria de la copia mensual (#1417, medido el 16-12 con el pico del kernel):** unas 1,05 veces el fichero, no 2: 73 MB con 65 MB y 268 MB con 262 MB (5 temporadas). Los 142 MB de #1470 incluían la basura de los comandos durante la copia. Exportar suma hasta unos 64 MB más por el gzip. Con 10 temporadas serían unos 550 MB; se acepta y lo vigila `backups.bench` (V3 del plan 28).
+
+### Abrir una carrera larga (#1966)
+
+Medido el 23-12 con una carrera real de T1 (semilla 9) jugada diez temporadas de verdad, cada una hasta su última parada, en el portátil con otras tareas en marcha (carga 4 a 13). En milisegundos. «En frío» es la primera apertura tras encender: el fichero no está en la memoria del sistema.
+
+Qué costaba, antes del cambio (una pasada):
+
+| Parte | 1 temporada (86 MB) | 2 (162 MB) | 5 (382 MB) | 10 (758 MB) |
+| --- | --- | --- | --- | --- |
+| Leer el fichero del disco, de principio a fin | 115 | 198 | 402 | 776 |
+| `quick_check` en frío | 469 | 944 | 2.330 | 4.574 |
+| `quick_check` en memoria | 70 | 82 | 277 | 588 |
+| Contar los hechos | 16 | 22 | 76 | 144 |
+| Leer las filas de las series | 30 | 25 | 67 | 180 |
+| JSON de las series cerradas | 0 | 187 | 835 | 3.257 |
+| JSON del contenido, del estado y de las series en juego | 258 | 264 | 287 | 501 |
+| Zod de todo | 97 | 157 | 136 | 328 |
+| Reconstruir el estado y leer los movimientos | 7 | 12 | 8 | 13 |
+| Solo al restaurar o importar: posición de cada hecho | 160 | 563 | 970 | 2.289 |
+| Solo al importar o tras cambiar de versión: rehacer las proyecciones | 307 | 1.672 | 3.800 | 3.719 |
+
+Lo que crecía era leer el disco página a página y el JSON de las series cerradas. Zod no: lo domina el contenido. Abrir la lista de «Copias» de una carrera normal cuesta 3 a 8 ms, porque solo lee la `meta`; en ironman la lee entera.
+
+Antes y después, medianas (cinco pasadas al abrir, tres al restaurar):
+
+| | 1 temporada | 2 | 5 | 10 |
+| --- | --- | --- | --- | --- |
+| Abrir en frío | 749 → 434 | 1.543 → 589 | 6.717 → 1.025 | 6.790 → 2.139 |
+| Abrir otra vez | 427 → 422 | 635 → 502 | 2.356 → 886 | 2.416 → 1.379 |
+| Abrir por primera vez tras el cambio | 1.193 → 666 | 1.493 → 866 | 5.155 → 1.983 | 6.457 → 3.615 |
+| Restaurar | 1.337 → 1.519 | 5.424 → 3.038 | 11.442 → 5.899 | 12.840 → 9.341 |
+
+- **Repetido tras la revisión**, con más carga (7 a 10, frente a 3,5 a 10,5): en frío, 583, 793, 1.403 y 2.287 ms; otra vez, 450, 651, 1.065 y 1.508; restaurar, 2.155, 3.449, 6.461 y 11.754.
+- **Qué queda por temporada cerrada:** unos 100 ms, casi todo `quick_check` (unos 55), contar los hechos y leer las series para comparar su huella. Bajar de ahí exige dejar de leer todo el fichero al abrir, y eso cambia L6 del [plan 28](28-gestor-de-carreras.md).
+- **Restaurar sigue creciendo con la carrera**, casi 1 s por temporada con la máquina libre: copia el fichero dos veces y coteja cada hecho (#1551). Con la máquina muy cargada, diez temporadas tardaron hasta 29 s, dentro del límite de 60 s.
+- **Presupuesto (`long-career.bench`, cada semana):** abrir otra vez una carrera de diez temporadas cuesta menos de 5 s. Lo que añade cada temporada cerrada solo se anota (antes del cambio, cerca del 90 % de la temporada en juego; ahora, del 18 al 37 %), porque es una proporción entre dos tiempos cortos y cambia con la carga de la máquina. Que no se vuelva a leer ningún registro de una temporada cerrada lo cuenta un test en cada PR (`careers.test.ts`).
+- **Límite aceptado:** una huella falsificada a mano en el fichero de la propia carrera oculta un registro roto. Quien puede escribirla ya puede cambiar cualquier resultado válido, y un fichero ajeno no la trae: importar quita la caché y valida todo.

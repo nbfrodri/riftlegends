@@ -1,12 +1,15 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { openSession, type Session } from "@rift-legends/core";
-import { describe, expect, it } from "vitest";
+import { CLOSED_SEASON_CHECK } from "@rift-legends/contracts";
+import { openSession, type Session, SIM_VERSION } from "@rift-legends/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	createCareer,
 	openCareer,
 	persistCommand,
 	recordOf,
+	SCHEMA_VERSION,
 	type Snapshot,
 } from "../index";
 import { add, meta, peek, snapshot, type Toy, tempDir, toy } from "./toy";
@@ -166,5 +169,155 @@ describe("series rows of a closed season", () => {
 		persistCommand(store, toy.handle, session, add(session, 2), withSeries);
 		store.close();
 		expect(storedSeries().map(({ id }) => id)).toEqual(["day-1", "day-2"]);
+	});
+
+	describe("the closed seasons a check accepted (#1966)", () => {
+		const VERSION = `${CLOSED_SEASON_CHECK}.${SCHEMA_VERSION}.${SIM_VERSION}`;
+		const CACHE =
+			"DROP TABLE projections_checked; CREATE TABLE projections_checked";
+		const ROW = `'${VERSION}' AS version, 'x' AS digest`;
+		const edit = (sql: string) => {
+			const db = new DatabaseSync(file());
+			db.exec(sql);
+			db.close();
+		};
+		/** The checked seasons a new load tells, accepting the career or not. */
+		const checkedSeasons = ({ accept = false } = {}) => {
+			const store = openCareer(file());
+			try {
+				const { checkedSeasons } = store.load();
+				if (accept) store.rememberChecked();
+				return [...checkedSeasons];
+			} finally {
+				store.close();
+			}
+		};
+
+		it("are told by the next load, once the check is remembered", () => {
+			closeSeason().close();
+			expect(checkedSeasons()).toEqual([]);
+			expect(checkedSeasons({ accept: true })).toEqual([]);
+			expect(checkedSeasons()).toEqual([2026]);
+		});
+
+		it.each([
+			[
+				"a changed record",
+				"UPDATE series SET record = '{\"day\":9}' WHERE id = '2026:day-1'",
+			],
+			["a lost row", "DELETE FROM series WHERE id = '2026:day-2'"],
+			["an added row", "INSERT INTO series VALUES ('2026:day-3', '{}')"],
+			[
+				"a renamed row",
+				"UPDATE series SET id = '2026:day-7' WHERE id = '2026:day-2'",
+			],
+			[
+				"another version of the check",
+				"UPDATE projections_checked SET version = 'other'",
+			],
+			[
+				"a digest that is not one",
+				"UPDATE projections_checked SET digest = 'x'",
+			],
+			["a cache with other columns", `${CACHE} (year INTEGER)`],
+			["a cache with a text year", `${CACHE} AS SELECT 'x' AS year, ${ROW}`],
+			[
+				"a cache without digests",
+				`${CACHE} AS SELECT 2026 AS year, ${ROW}; UPDATE projections_checked SET digest = NULL`,
+			],
+		])("are checked again after %s", (_case, sql) => {
+			closeSeason().close();
+			checkedSeasons({ accept: true });
+			edit(sql);
+			expect(checkedSeasons({ accept: true })).toEqual([]);
+			expect(checkedSeasons()).toEqual([2026]);
+		});
+
+		it("depend on the check, the schema and the rules of the build", () => {
+			closeSeason().close();
+			checkedSeasons({ accept: true });
+			const versions = peek(file(), (db) =>
+				db.prepare("SELECT version FROM projections_checked").all(),
+			);
+			expect(versions).toEqual([{ version: VERSION }]);
+		});
+
+		describe("when SQLite fails", () => {
+			const failure = (errcode: number) =>
+				Object.assign(new Error("sqlite"), {
+					code: "ERR_SQLITE_ERROR",
+					errcode,
+				});
+			afterEach(() => vi.restoreAllMocks());
+
+			it.each([
+				["a full disk", 13],
+				["a read-only file", 8],
+				["a lock", 5],
+			])("are not remembered on %s, and the career goes on", (_case, code) => {
+				closeSeason().close();
+				vi.spyOn(console, "error").mockReturnValue();
+				const { exec } = DatabaseSync.prototype;
+				vi.spyOn(DatabaseSync.prototype, "exec").mockImplementation(function (
+					this: DatabaseSync,
+					sql,
+				) {
+					if (sql.includes("projections_checked")) throw failure(code);
+					return exec.call(this, sql);
+				});
+				const store = openCareer(file());
+				store.load();
+				store.rememberChecked();
+				const { position } = store.load();
+				expect(position).toBeGreaterThan(0);
+				store.close();
+				vi.restoreAllMocks();
+				expect(checkedSeasons()).toEqual([]);
+			});
+
+			it("are not remembered over an index of that name", () => {
+				closeSeason().close();
+				vi.spyOn(console, "error").mockReturnValue();
+				edit("CREATE INDEX projections_checked ON series (record)");
+				expect(checkedSeasons({ accept: true })).toEqual([]);
+				expect(checkedSeasons({ accept: true })).toEqual([]);
+			});
+
+			it("still tell a disk that fails to read them", () => {
+				closeSeason().close();
+				checkedSeasons({ accept: true });
+				const { prepare } = DatabaseSync.prototype;
+				vi.spyOn(DatabaseSync.prototype, "prepare").mockImplementation(
+					function (this: DatabaseSync, sql) {
+						if (sql.includes("FROM projections_checked")) throw failure(10);
+						return prepare.call(this, sql);
+					},
+				);
+				expect(() => checkedSeasons()).toThrow("sqlite");
+			});
+		});
+
+		it("leave only the season in play to check", () => {
+			closeSeason().close();
+			checkedSeasons({ accept: true });
+			const store = openCareer(file());
+			const { series } = store.load();
+			store.close();
+			expect(series).toEqual([{ id: "day-1", record: '{"season":2027}' }]);
+		});
+
+		it("never include the season in play", () => {
+			start().store.close();
+			checkedSeasons({ accept: true });
+			expect(checkedSeasons()).toEqual([]);
+		});
+
+		it("are remembered once: another open writes nothing", () => {
+			closeSeason().close();
+			checkedSeasons({ accept: true });
+			const before = readFileSync(file());
+			checkedSeasons({ accept: true });
+			expect(readFileSync(file()).equals(before)).toBe(true);
+		});
 	});
 });

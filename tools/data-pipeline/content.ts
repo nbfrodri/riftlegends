@@ -14,6 +14,8 @@ import { parseNationalities } from "./nationality.ts";
 import { realNatures } from "./nature-scores.ts";
 import { parseNatureTimelines } from "./nature-timelines.ts";
 import { assignNatures, type ChampionTraits } from "./natures.ts";
+import { assignPersonalities } from "./personalities.ts";
+import { parsePlayerCareers } from "./player-careers.ts";
 import { buildPlayerTeamContent } from "./player-team-content.ts";
 import {
 	leagues,
@@ -61,10 +63,13 @@ export async function buildContent(inputDir = dir) {
 	const ofSeason = <Row>(
 		file: { provenance: { season: number }; players: Row[] } | undefined,
 	) => (file && file.provenance.season === season ? file.players : []);
-	const careers = new Map(
+	const histories = new Map(
 		parseHistory(
 			await readFile(join(inputDir, "history.json"), "utf8"),
-		).players.map(({ id, seasons }) => [id, seasons]),
+		).players.map((player) => [player.id, player]),
+	);
+	const careers = new Map(
+		[...histories].map(([id, { seasons }]) => [id, seasons]),
 	);
 	const countryData = await readOptional(join(inputDir, "nationalities.json"));
 	const nationalities =
@@ -98,6 +103,22 @@ export async function buildContent(inputDir = dir) {
 		ofSeason(natureData ? parseNatureTimelines(natureData) : undefined),
 		traits,
 	);
+	// Written by `pnpm data:legends`: without it only finals and this season count.
+	const careerData = await readOptional(join(inputDir, "player-careers.json"));
+	const withNatures = assignNatures(players, traits, measured);
+	const withPersonalities =
+		season === undefined
+			? withNatures
+			: assignPersonalities(withNatures, {
+					season,
+					snapshots,
+					careers: new Map(
+						(careerData ? parsePlayerCareers(careerData).players : []).map(
+							({ id, years }) => [id, years],
+						),
+					),
+					histories,
+				});
 	// Written by `pnpm data:staff` (plan 29): without it the content has no staff.
 	const staffData = await readOptional(join(inputDir, "staff-roles.json"));
 	const staff =
@@ -109,7 +130,7 @@ export async function buildContent(inputDir = dir) {
 					season,
 				).map((row) => staffMember.parse(row));
 	return {
-		"players.json": serializeRows(assignNatures(players, traits, measured)),
+		"players.json": serializeRows(withPersonalities),
 		"teams.json": serializeRows(teams),
 		"staff.json": serializeRows(staff),
 		"provenance.json": `${JSON.stringify(provenance, null, "\t")}\n`,

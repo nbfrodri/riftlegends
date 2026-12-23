@@ -73,6 +73,25 @@ if (bytes === null) parentPort.postMessage(null);
 if (bytes) parentPort.postMessage(bytes, [bytes.buffer]);
 `;
 
+/** How many workers may have each career's file open. */
+const readers = new Map<string, number>();
+
+/**
+ * Whether a worker started here, for a copy of any session or an export, may
+ * still have the career at `path` open. It counts from before the worker
+ * starts until it has ended.
+ */
+export const isBeingRead = (path: string) => readers.has(path);
+
+const countReader = (path: string, worker: Worker) => {
+	readers.set(path, (readers.get(path) ?? 0) + 1);
+	worker.once("exit", () => {
+		const left = (readers.get(path) ?? 1) - 1;
+		if (left) readers.set(path, left);
+		else readers.delete(path);
+	});
+};
+
 /** Reads the career off the core's thread, including for export (#1406). */
 export const snapshot = (
 	path: string,
@@ -85,6 +104,7 @@ export const snapshot = (
 			eval: true,
 			workerData: { path, timeout, flag, Pin, Reader, maxBytes },
 		});
+		countReader(path, worker);
 		worker.once("message", (bytes: Uint8Array | null) => {
 			if (bytes === null) reject(new SnapshotTooLarge());
 			else resolve(bytes);

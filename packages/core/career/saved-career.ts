@@ -38,6 +38,8 @@ export interface SavedCareer {
 	readonly series: Iterable<SeriesRow>;
 	/** The year of the first season its facts tell, when its file is read. */
 	readonly firstSeason?: number | undefined;
+	/** The closed seasons checked before, whose rows `series` leaves out. */
+	readonly checkedSeasons?: ReadonlySet<number> | undefined;
 }
 
 const careerOf = ({ career }: CareerState): Career => {
@@ -107,11 +109,13 @@ export const parseCareer = ({
 	state,
 	series,
 	firstSeason,
+	checkedSeasons,
 }: SavedCareer) => ({
 	content: readState(content),
 	state: readState(state),
 	records: readRecords(series),
 	firstSeason,
+	checkedSeasons,
 });
 
 /**
