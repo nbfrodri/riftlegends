@@ -154,6 +154,24 @@ describe("asking to renew (R1)", () => {
 		expect(met(game, TOP)).toBe(1);
 	});
 
+	it("is not met by a renewal that ends with his contract (#1617)", () => {
+		const { game } = lastYear();
+		const { requests } = marketNow(game);
+		const short = { ...low, salary: 900_000, years: 1 };
+		const refused = {
+			ok: false,
+			error: { code: "invalid-command", params: { path: "years" } },
+		};
+		expect(game.attempt("market.offer", short)).toEqual(refused);
+		expect(marketNow(game).requests).toEqual(requests);
+		expect(ended(renew(game))).toEqual([[TOP, "renew", "accept"]]);
+		// Nor does an AI club renew like that (#1619).
+		sign(game, "shoal-top", { untilSeason: 2027 });
+		expect(() =>
+			offerBy(game, { ...short, from: "shoal", player: "shoal-top" as Id }),
+		).toThrow("years");
+	});
+
 	it("is not met by an offer he does not take", () => {
 		const { game } = lastYear();
 		const facts = game.send("market.offer", low);
@@ -242,6 +260,16 @@ describe("asking to play more (R2)", () => {
 			season: { ...session, season: { ...season, content } },
 		};
 		expect(askInPreseason(career, season).facts).toEqual([]);
+	});
+
+	it("is not met by renewing him, and waits for his place", () => {
+		const game = atTheEnd();
+		opening(game);
+		const offer = { ...low, player: SUB };
+		const { ask } = answersIn(game.send("market.offer", offer)).at(-1) ?? {};
+		const facts = game.send("market.offer", { ...offer, salary: ask });
+		expect(contractIn(game, SUB)?.untilSeason).toBe(2029);
+		expect(ended(facts)).toEqual([]);
 	});
 
 	it("is met once he starts", () => {

@@ -5,6 +5,7 @@ import type { Fact } from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
+	change,
 	type MarketGame,
 	offerBy,
 } from "./market.fixtures";
@@ -61,6 +62,14 @@ const step = fc.oneof(
 			answer: fc.constantFrom("sell", "reject", "negotiate", "negotiate"),
 			// Also more than anyone would pay, so they come back with less.
 			fee: fc.constantFrom(300_000, 900_000_000),
+		}),
+	},
+	{
+		weight: 2,
+		arbitrary: fc.record({
+			do: fc.constant("request" as const),
+			player: fc.constantFrom("forge-sub", "forge-mid"),
+			answer: fc.constantFrom("accept", "reject"),
 		}),
 	},
 	fc.record({
@@ -121,6 +130,8 @@ function run(game: StaffGame, next: Step) {
 				...(answer === "negotiate" && { fee: asked }),
 			});
 		}
+		case "request":
+			return game.attempt("market.answerRequest", payload);
 		case "sack":
 			return game.attempt("staff.release", payload);
 		case "withdraw":
@@ -142,13 +153,16 @@ let opened: ReturnType<StaffGame["session"]>;
 let start: number;
 const seen = new Set<string>();
 beforeAll(() => {
-	game = staffMarket();
+	game = staffMarket({ answers: true });
 	for (const player of ["shoal-sub", "breakwater-sub"])
 		game.move({
 			type: "contract.released",
 			player,
 			team: player.replace("-sub", ""),
 		});
+	// Both want out from the first command on (R3).
+	const unsettled = ["forge-sub", "forge-mid"] as never;
+	change(game, { market: { ...careerOf(game).market, unsettled } });
 	opened = game.session();
 	start = game.told.length;
 });
@@ -165,6 +179,8 @@ it.each([1, 2, 3, 4])("opens again after every command (%i)", (seed) => {
 				known(facts);
 				for (const { by, answer } of answersIn(facts))
 					seen.add(`${by} ${answer}`);
+				for (const { type, answer } of facts)
+					if (/^player\./.test(type)) seen.add(`${type} ${answer ?? ""}`);
 				for (const { round, status } of careerOf(game).market.negotiations)
 					seen.add(`${round} ${status}`);
 				const { career } = reopened(game);
@@ -186,6 +202,10 @@ it("reaches the last round of every kind of negotiation", () => {
 			"player interested",
 			"player accept",
 			"club withdrawn",
+			"player.requested ",
+			"player.requestResolved accept",
+			"player.requestResolved reject",
+			"player.requestResolved withdrawn",
 		]),
 	);
 });

@@ -74,7 +74,7 @@ export const CLUBS = ["forge", "shoal", "breakwater", "sunspoke"];
 export function known(facts: readonly Fact[]) {
 	for (const fact of facts) {
 		const [schema] = [
-			[/^market\.|^contract\./, marketFacts.schema] as const,
+			[/^market\.|^contract\.|^player\./, marketFacts.schema] as const,
 			[/^finance\./, financeFacts.schema] as const,
 			[/^staff\.|^career\./, careerFacts.schema] as const,
 		].flatMap(([type, own]) => (type.test(fact.type) ? [own] : []));
@@ -95,11 +95,17 @@ export const staffMarketContent = (): SeasonContent => {
 export function staffMarket({
 	team = "forge",
 	seed = 7,
+	answers = false,
 }: {
 	team?: string;
 	seed?: number;
+	/** The user answers the players, which the app does not yet (#1886). */
+	answers?: boolean;
 } = {}): StaffGame {
-	const core = careerCore({ fictional: staffMarketContent });
+	const core = careerCore(
+		{ fictional: staffMarketContent },
+		{ userAnswersPlayers: answers },
+	);
 	const told: Fact[] = [];
 	const game: StaffGame = {
 		...core,

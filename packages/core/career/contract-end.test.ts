@@ -57,6 +57,7 @@ describe("a contract that ends (R5)", () => {
 		expect(facts).toContainEqual(
 			expect.objectContaining({
 				type: "contract.expired",
+				day: -1,
 				player: "forge-sub",
 				team: "forge",
 			}),
@@ -103,6 +104,8 @@ describe("a contract that ends (R5)", () => {
 			"shoal-sub",
 			"shoal-top",
 		]);
+		const renewals = facts.filter(({ type }) => type === "contract.renewed");
+		expect(renewals.map(({ day }) => day)).toEqual([-1, -1]);
 		expect(contractIn(game, "shoal-top")).toMatchObject({
 			salary: 9_000_000,
 			untilSeason: 2027,
