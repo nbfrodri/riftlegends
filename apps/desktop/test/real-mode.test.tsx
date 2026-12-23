@@ -220,8 +220,11 @@ describe("real champions on the board (R4, A3)", () => {
 		const stars = [
 			...card.querySelectorAll('[data-slot="estimated-mark"]'),
 		] as HTMLElement[];
-		// The nature's own mark comes with its badge (#1234), not in the attributes.
-		const attributes = mid?.estimated?.filter((trait) => trait !== "nature");
+		// The nature's own mark comes with its badge (#1234), not in the
+		// attributes, and the draft card does not tell the personality (#1615).
+		const attributes = mid?.estimated?.filter(
+			(trait) => trait !== "nature" && trait !== "personality",
+		);
 		expect(stars).toHaveLength(attributes?.length ?? 0);
 		expect(stars.length).toBeGreaterThan(0);
 		// #398: no fixed legend; the number's tooltip explains it.
