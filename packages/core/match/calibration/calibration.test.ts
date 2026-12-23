@@ -399,10 +399,10 @@ describe.each(POOLS)(
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines of LCK, LEC,
 		// LCS, LCP and CBLOL. K23 still reads a sample of 317 games; K24 to K27, the
 		// 1,721 of `timelines.json`. Bands are the pro value ± sampling noise.
-		// What it still misses comes from a gold lead that snowballs less than in the
-		// pros, and stays `test.fails` until #1926: the losers' fed players are shut
-		// down too often in the real pool, the other pools have fewer games with an ace,
-		// and the control one, fewer long streaks.
+		// What it still misses comes from a player on a streak who dies sooner than in
+		// the pros, and stays `test.fails` until #1926 (user, 23-12): the losers' fed
+		// players are shut down too often in the real pool, the other pools have
+		// fewer aces, and the control and packaged ones, fewer long streaks.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -422,8 +422,11 @@ describe.each(POOLS)(
 				// #363), so it is read on the 4,000 (user, 10-12).
 				"games with a shutdown": () =>
 					rate(pool === "real" ? big() : even, (g) => g.plays.shutdowns > 0),
-				"aces per game": () => mean((p) => p.aces),
-				"games with an ace": () => share((p) => p.aces > 0),
+				// Aces are read on the 4,000 too (user, 23-12): 1,000 games do not
+				// tell a pool that misses the minimum from one that meets it.
+				"aces per game": () =>
+					big().reduce((sum, g) => sum + g.plays.aces, 0) / big().length,
+				"games with an ace": () => rate(big(), (g) => g.plays.aces > 0),
 				// On 1,000 games the real-champions pool lands on either side of
 				// 33 % (31.8 to 32.7 on the blocks of 4,000), so the streaks are
 				// read on the 4,000 (22-12).
@@ -533,7 +536,7 @@ describe.each(POOLS)(
 				`K26 · at least ${ACES.perGame.min.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
 				"aces per game",
 				{ min: ACES.perGame.min },
-				pool === "control" || pool === "packaged" ? "misses" : "holds",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				`K26 · at most ${ACES.perGame.max.toFixed(2)} aces per game (pro ${ACES.perGame.pro.toFixed(2)})`,
@@ -557,7 +560,7 @@ describe.each(POOLS)(
 				`K27 · a streak of 5 or more in at least ${percent(STREAKS.five.min)} of games (pro ${percent(STREAKS.five.pro)})`,
 				"games with a streak of 5+",
 				{ min: STREAKS.five.min },
-				pool === "control" ? "misses" : "holds",
+				pool === "control" || pool === "packaged" ? "misses" : "holds",
 			);
 			band(
 				`K27 · a streak of 5 or more in at most ${percent(STREAKS.five.max)} of games (pro ${percent(STREAKS.five.pro)})`,
@@ -569,7 +572,7 @@ describe.each(POOLS)(
 				`K27 · a streak of 7 or more in at least ${percent(STREAKS.seven.min)} of games (pro ${percent(STREAKS.seven.pro)})`,
 				"games with a streak of 7+",
 				{ min: STREAKS.seven.min },
-				pool === "control" ? "misses" : "holds",
+				pool === "control" || pool === "packaged" ? "misses" : "holds",
 			);
 			band(
 				`K27 · a streak of 7 or more in at most ${percent(STREAKS.seven.max)} of games (pro ${percent(STREAKS.seven.pro)})`,
