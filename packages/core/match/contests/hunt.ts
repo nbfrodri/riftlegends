@@ -8,7 +8,7 @@ import { huntVictim } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
 import { planCause, plannedChance } from "../initiative";
 import { pitTimers } from "../pits";
-import { aliveRoles, gameSecond } from "../player-state";
+import { aliveRoles, gameSecond, isStanding } from "../player-state";
 import type { Calendar } from "../schedule";
 import { type MatchState, other } from "../state";
 import { type Contest, roll } from "./contest";
@@ -77,6 +77,17 @@ export function chaseOf(
 
 /** The mark of a hunt won by the side that was chasing: it says why there was one. */
 const CHASED: MatchCause = { key: "chase", points: 0 };
+
+/**
+ * Whether `side` has two or more players on their feet over the other. The
+ * chance of `chaseOf` also counts out those still in another exchange (a known
+ * limit, #1983), but the mark must be true.
+ */
+function outnumbers(state: MatchState, side: Side, at: number) {
+	const standing = (of: Side) =>
+		ROLES.filter((role) => isStanding(state[of].players[role], at)).length;
+	return standing(side) - standing(other(side)) >= 2;
+}
 
 const points = (value: number) => (value - 50) * POINTS_PER_POINT;
 
@@ -165,7 +176,9 @@ export const huntContest = ({
 				gold: { blue: 0, red: 0, [winner]: earned },
 				...withMarks(
 					outcome(result, winner),
-					chase?.side === winner ? [CHASED] : [],
+					chase?.side === winner && outnumbers(state, winner, at)
+						? [CHASED]
+						: [],
 				),
 			},
 		];
