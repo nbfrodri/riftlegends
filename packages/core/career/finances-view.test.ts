@@ -132,7 +132,8 @@ it("has no cap of the league in one without it, so the board's counts (P2)", () 
 	});
 });
 
-describe("in a league with a cap of its own (P2)", () => {
+// A real career, whose content takes seconds to load on a busy machine.
+describe("in a league with a cap of its own (P2)", { timeout: 60_000 }, () => {
 	it("an unanswered offer holds its wage from both caps, and the lower counts", () => {
 		const game = careerCore();
 		game.send("career.create", { team: "T1", seed: 7 });

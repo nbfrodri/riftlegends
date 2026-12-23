@@ -88,22 +88,33 @@ interface MarketContext {
 	readonly internationals: readonly InternationalParticipation[];
 }
 
-/** Checks one club. A renewal leaves its roster unchanged. */
-export function marketPermission(
-	action: MarketAction,
-	{ team, day, rules, windows, internationals }: MarketContext,
-): { ok: true } | { ok: false; code: "window-closed" } {
-	if (action === "renew") return { ok: true };
-	const open = windows.some(
-		(w) => w.league === rules.league && w.openDay <= day && day <= w.closeDay,
-	);
-	const locked = internationals.some(
+/** The international that locks the roster of `team` on `day`, if any (W3). */
+export const rosterLock = ({
+	team,
+	day,
+	rules,
+	internationals,
+}: Omit<MarketContext, "windows">) =>
+	internationals.find(
 		(entry) =>
 			entry.team === team &&
 			!entry.eliminated &&
 			day >= entry.firstSeriesDay - rules.rosterLockDays,
 	);
-	return open && !locked ? { ok: true } : { ok: false, code: "window-closed" };
+
+/** Checks one club. A renewal leaves its roster unchanged. */
+export function marketPermission(
+	action: MarketAction,
+	{ windows, ...club }: MarketContext,
+): { ok: true } | { ok: false; code: "window-closed" } {
+	if (action === "renew") return { ok: true };
+	const { day, rules } = club;
+	const open = windows.some(
+		(w) => w.league === rules.league && w.openDay <= day && day <= w.closeDay,
+	);
+	return open && !rosterLock(club)
+		? { ok: true }
+		: { ok: false, code: "window-closed" };
 }
 
 /** Evaluate only unanswered offers after the last round of the day. */

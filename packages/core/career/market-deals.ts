@@ -219,7 +219,7 @@ export function settleDeal(
 					...next.market.negotiations.filter(
 						({ offerId }) => offerId !== deal.offerId,
 					),
-					{ ...agreed, status: "over" },
+					{ ...agreed, status: "over", signed: true },
 				],
 			},
 		},

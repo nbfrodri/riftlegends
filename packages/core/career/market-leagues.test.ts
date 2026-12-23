@@ -1,5 +1,7 @@
 import type { PlayerContract } from "@rift-legends/contracts";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { staffMarketValue } from "../market/staff-value";
+import { withSigningBuyout } from "../market/transfer";
 import { max } from "../math/int";
 import { careerCore } from "./career.fixtures";
 import {
@@ -7,6 +9,7 @@ import {
 	careerOf,
 	change,
 	contractIn,
+	limitsOf,
 	type MarketGame,
 	marketOf,
 	offerBy,
@@ -15,6 +18,13 @@ import {
 } from "./market.fixtures";
 import { offerFrom, playerIn, situationOf } from "./market-people";
 import { playMarket } from "./market-rounds";
+import {
+	clubOverview,
+	negotiationsOf,
+	playersOf,
+	quoteOf,
+} from "./market-views.fixtures";
+import { signStaff, staffContractIn } from "./staff-market.fixtures";
 
 // The market between leagues (plan 17, W2 and W3; #1617), with the packaged
 // real content: the windows of its leagues close on different days, and some
@@ -117,6 +127,66 @@ describe("whether both clubs can trade", () => {
 			onDay(game, 67);
 			expect(game.attempt("market.offer", terms(player.id))).toEqual(closed);
 		}
+	});
+});
+
+describe("the market's views of the whole content (#1881)", () => {
+	it("Q3: names the international that locks the user's roster", () => {
+		qualify(G2);
+		onDay(game, 66);
+		expect(clubOverview(game).lockedBy).toBeNull();
+		onDay(game, 67);
+		expect(clubOverview(game)).toMatchObject({
+			window: { status: "open" },
+			lockedBy: "first-stand",
+		});
+	});
+
+	it("Q3: counts the imports among the starters, not in the bench", () => {
+		const starters = () => clubOverview(game).imports.starters;
+		const { role } = starterOf("LPL");
+		const arrives = (sub: boolean) => {
+			const { id, team } =
+				players().find(
+					(player) =>
+						clubsOf("LPL").includes(player.team) &&
+						player.role === (sub ? player.role : role) &&
+						(player.sub ?? false) === sub,
+				) ?? {};
+			if (!id) throw new Error("nobody to sign");
+			const move = { type: "market.transferred", player: id, from: team };
+			game.move({ ...move, to: G2, fee: 0 });
+		};
+		expect(starters()).toBe(0);
+		arrives(true);
+		expect(starters()).toBe(0);
+		const holder = players().find(
+			(own) => own.team === G2 && own.role === role && !own.sub,
+		);
+		game.move({ type: "contract.released", player: holder?.id, team: G2 });
+		arrives(false);
+		expect(starters()).toBe(1);
+		expect(clubOverview(game).imports.max).toBe(2);
+	});
+
+	it("shows an offer only while its window is the last to open", () => {
+		const offer = { ...terms(starterOf("LEC").id), salary: 70_000 };
+		game.send("market.offer", offer);
+		expect(negotiationsOf(game)).toHaveLength(1);
+		onDay(game, 62);
+		expect(negotiationsOf(game)).toHaveLength(1);
+		onDay(game, 63);
+		expect(negotiationsOf(game)).toEqual([]);
+	});
+
+	it("Q4: values everyone, free agents by the league they came from", () => {
+		expect(playersOf(game)).toHaveLength(players().length);
+		const { id } = starterOf("LCP");
+		const value = () =>
+			playersOf(game).find(({ player }) => player === id)?.value;
+		const signed = value();
+		game.move({ type: "contract.released", player: id, team: "x" });
+		expect(value()).toEqual(signed);
 	});
 });
 
@@ -347,5 +417,87 @@ describe("what a player weighs", () => {
 		expect(situation(lck, first("LCP")).fairSalary).toBe(
 			situation(lck, first("LCK")).fairSalary,
 		);
+	});
+});
+
+describe("what the views say between two leagues (#1881)", () => {
+	const LPL = () => clubsOf("LPL")[0] as string;
+	const row = () => negotiationsOf(game)[0];
+
+	it("Q3: has what the league's wage cap leaves, where there is one", () => {
+		const [team = ""] = clubsOf("LCK");
+		change(game, { team });
+		const { leagueWages } = limitsOf(game, team);
+		expect(leagueWages).toEqual(expect.any(Number));
+		expect(clubOverview(game).limits.leagueWages).toBe(leagueWages);
+	});
+
+	it("Q6: quotes a player's clause at what he is worth in the user's league", () => {
+		const offer = terms(starterOf("LCP").id);
+		const { min = 0, max: most = 0 } = quoteOf(game, offer).offer?.buyout ?? {};
+		const [made] = game.send("market.offer", offer);
+		expect(min).toBeLessThan(Number(made?.buyout));
+		expect(most).toBeGreaterThan(Number(made?.buyout));
+	});
+
+	it("Q6: and that of the staff", () => {
+		const { staff = [] } = season().content.match;
+		const member = staff.find(
+			({ team, id, knownRole }) =>
+				clubsOf("LCP").includes(team) &&
+				knownRole.role === "headCoach" &&
+				staffContractIn(game, id),
+		);
+		if (!member) throw new Error("no coach");
+		signStaff(game, member.id, { buyout: 1_000 });
+		const post = { role: "headCoach" };
+		const offer = { staff: member.id, post, salary: 1, years: 1 };
+		const { min = 0, max: most = 0 } = quoteOf(game, offer).offer?.buyout ?? {};
+		const [made] = game.send("staff.offer", offer);
+		const { value } = staffMarketValue({
+			member,
+			position: "headCoach",
+			league: "LEC",
+			titles: { league: 0, international: 0 },
+		});
+		const signed = { ...offer, untilSeason: 2026, estimated: [] };
+		const { buyout } = withSigningBuyout(signed as never, 2026, value);
+		expect(made?.buyout).toBe(buyout);
+		expect(min).toBeLessThan(buyout);
+		expect(most).toBeGreaterThan(buyout);
+	});
+
+	it("an offer goes on only while the seller's window is open too", () => {
+		game.send("market.offer", terms(starterOf("LPL").id));
+		onDay(game, 4);
+		expect(row()).toMatchObject({ status: "your-turn", asks: { by: "club" } });
+		onDay(game, 5);
+		expect(clubOverview(game).window.status).toBe("open");
+		expect(row()?.status).toBe("closed");
+	});
+
+	it("the user answers before the first of both windows closes", () => {
+		// The LPL's closes on day 4; in spring, the LEC's is first, on day 81.
+		for (const [day, closes] of [
+			[0, 4],
+			[78, 81],
+		] as const) {
+			game.restore(opened);
+			onDay(game, day);
+			const { from, id, salary } = suitor();
+			offersFor(from, id, salary);
+			expect(row()).toMatchObject({ status: "your-turn", day: closes });
+		}
+	});
+
+	it("P7: a free agent answers when the first of their offers is due", () => {
+		const id = cheapest(starterOf("LEC").team);
+		game.move({ type: "contract.released", player: id, team: "x" });
+		onDay(game, 0);
+		offersFor(G2, id, wantedSalary(G2, id) ?? 0);
+		expect(row()).toMatchObject({ from: G2, status: "waiting" });
+		expect(row()?.day).toBeGreaterThan(4);
+		offersFor(LPL(), id, wantedSalary(LPL(), id) ?? 0);
+		expect(negotiationsOf(game)).toMatchObject([{ from: G2, day: 4 }]);
 	});
 });

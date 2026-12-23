@@ -188,17 +188,39 @@ export const countingCap = (board: Cap, league: Cap | null) =>
 		? ({ by: "league", ...league } as const)
 		: ({ by: "board", ...board } as const);
 
+/**
+ * What the club would have left with `offer` signed, whatever his earlier
+ * offer reserved: below zero, the offer breaks that limit.
+ */
+export function limitsAfter(
+	club: ClubFinances,
+	offer: MarketOffer,
+): ReturnType<typeof limitsLeft> {
+	const { contract } = offer;
+	const salary = money.parse(contract.salary);
+	// As if he were not here: his new terms replace the old ones.
+	const left = limitsLeft(withoutPerson(club, contract));
+	return {
+		transfers: sum([left.transfers, -feeOf(offer)]),
+		wages: sum([left.wages, -salary]),
+		leagueWages:
+			left.leagueWages === undefined
+				? undefined
+				: sum([left.leagueWages, -salary]),
+		rosterSpots: left.rosterSpots - ("player" in contract ? 1 : 0),
+	};
+}
+
 function leagueRefusal(
 	rules: ClubFinances["rules"],
 	contract: Contract,
-	left: ReturnType<typeof limitsLeft>,
+	after: ReturnType<typeof limitsLeft>,
 ): LimitRefusal | null {
-	const { salary } = contract;
 	const isPlayer = "player" in contract;
 	const excesses = [
-		["minimumSalary", isPlayer ? rules.minimumSalary - salary : 0],
-		["salaryCap", sum([salary, -(left.leagueWages ?? salary)])],
-		["maxRosterSize", isPlayer ? 1 - left.rosterSpots : 0],
+		["minimumSalary", isPlayer ? rules.minimumSalary - contract.salary : 0],
+		["salaryCap", -(after.leagueWages ?? 0)],
+		["maxRosterSize", isPlayer ? -after.rosterSpots : 0],
 	] as const;
 	const broken = excesses.find(([, by]) => by > 0);
 	if (!broken) return null;
@@ -222,15 +244,12 @@ function assertPossible(club: ClubFinances, { kind, contract }: MarketOffer) {
 /** Null when the offer fits, whatever his earlier offer reserved. */
 function refusal(club: ClubFinances, offer: MarketOffer): LimitRefusal | null {
 	assertPossible(club, offer);
-	const salary = money.parse(offer.contract.salary);
-	// As if he were not here: his new terms replace the old ones.
-	const left = limitsLeft(withoutPerson(club, offer.contract));
-	const league = leagueRefusal(club.rules, offer.contract, left);
+	const after = limitsAfter(club, offer);
+	const league = leagueRefusal(club.rules, offer.contract, after);
 	if (league) return league;
-	const overBudget = sum([feeOf(offer), -left.transfers]);
-	if (overBudget > 0) return { ok: false, code: "over-budget", by: overBudget };
-	const overCap = sum([salary, -left.wages]);
-	if (overCap > 0) return { ok: false, code: "over-wage-cap", by: overCap };
+	const { transfers, wages } = after;
+	if (transfers < 0) return { ok: false, code: "over-budget", by: -transfers };
+	if (wages < 0) return { ok: false, code: "over-wage-cap", by: -wages };
 	return null;
 }
 
