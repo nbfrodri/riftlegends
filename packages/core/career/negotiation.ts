@@ -1,5 +1,6 @@
 import {
 	MAX_ROUNDS,
+	type MarketNegotiation,
 	type MarketOfferKind,
 	type MarketTerms,
 	type PlayerContract,
@@ -88,15 +89,18 @@ function kindOf(
 	return buyout !== null && fee >= buyout ? "buyout" : "transfer";
 }
 
-/** The offer's place among the ones of its window: its id and its round. */
-function nextRound(state: MarketState, { from, player }: ClubOffer) {
+/**
+ * The offer's place among the ones of its window: its id and its round. A
+ * person has one negotiation with a club, as a player or as staff.
+ */
+export function nextRound(state: MarketState, from: string, person: string) {
 	const { season, career, day } = state;
 	const league = leagueOf(state, from);
 	const window = lastWindow(
 		seasonWindows(season).filter((own) => own.league === league),
 		day,
 	);
-	const offerId = `market-${season.year}-${window}-${from}-${player}`;
+	const offerId = `market-${season.year}-${window}-${from}-${person}`;
 	const previous = career.market.negotiations.find(
 		(offer) => offer.offerId === offerId,
 	);
@@ -156,7 +160,11 @@ export function sendOffer(
 	const player = playerIn(state, proposal.player);
 	if (!player || (player.team && !state.season.graph.teams.has(player.team)))
 		return reject("wrong-action");
-	const { offerId, window, previous, round } = nextRound(state, proposal);
+	const { offerId, window, previous, round } = nextRound(
+		state,
+		proposal.from,
+		proposal.player,
+	);
 	if (previous?.status === "received") return reject("wrong-action");
 	if (previous?.status === "over" || round > MAX_ROUNDS)
 		return reject("negotiation-over");
@@ -203,20 +211,22 @@ export const madeFact = (
 		offerId,
 		from,
 		to,
-		player,
 		kind,
 		round,
 		fee,
 		salary,
 		years,
-	}: PlayerNegotiation,
-	{ buyout = 0 }: PlayerContract,
+		...offer
+	}: MarketNegotiation,
+	{ buyout = 0 }: Career["contracts"][number],
 ): Emitted => ({
 	type: "market.offerMade",
 	offerId,
 	from,
 	to,
-	player,
+	...("player" in offer
+		? { player: offer.player }
+		: { staff: offer.staff, post: offer.post }),
 	kind,
 	round,
 	fee,

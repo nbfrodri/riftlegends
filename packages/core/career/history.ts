@@ -36,6 +36,8 @@ export const MOVE_FACTS = [
 	"staff.signed",
 	"staff.assigned",
 	"staff.promoted",
+	// Of the staff only: it moves nobody, but starts a new contract (#1941).
+	"contract.renewed",
 ] as const;
 export interface Move {
 	readonly position: number;
@@ -146,6 +148,14 @@ export function movements(fact: Fact, year: number, day: number): Move[] {
 				post,
 				coach,
 			},
+		];
+	}
+	if (type === "contract.renewed") {
+		if (typeof fact.staff !== "string") return [];
+		const team = String(fact.team);
+		const { staff: person } = fact;
+		return [
+			{ ...when, person, kind: "staff", from: team, to: team, post: null },
 		];
 	}
 	if (type === "players.retired") {

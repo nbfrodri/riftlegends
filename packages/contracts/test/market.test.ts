@@ -246,3 +246,22 @@ describe("the requests of a player (R1 to R5, #1618)", () => {
 		);
 	});
 });
+
+it("a release names the one person who leaves, and the club", () => {
+	const released = { type: "contract.released", team: "forge" };
+	expect(accepts({ ...released, player: "p1" })).toBe(true);
+	expect(accepts({ ...released, staff: "coach" })).toBe(true);
+	expect(accepts(released)).toBe(false);
+	expect(accepts({ ...released, player: "p1", staff: "coach" })).toBe(false);
+});
+
+it("the staff's commands never say a fee, which is always the clause", () => {
+	const { "staff.offer": offer, "staff.release": release } = marketCommands;
+	const terms = { staff: "coach", salary: 1, years: 2 };
+	const post = { role: "headCoach" };
+	expect(offer.safeParse(terms).success).toBe(true);
+	expect(offer.safeParse({ ...terms, post }).success).toBe(true);
+	expect(offer.safeParse({ ...terms, post, fee: 1 }).success).toBe(false);
+	expect(offer.safeParse({ ...terms, years: 4 }).success).toBe(false);
+	expect(release.safeParse({ staff: "coach" }).success).toBe(true);
+});

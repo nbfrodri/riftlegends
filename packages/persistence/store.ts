@@ -96,6 +96,8 @@ export interface CareerStore {
 	load(): LoadedCareer;
 	/** Movements across all seasons, in fact order. */
 	moves(): Projections["moves"];
+	/** Every fact of the staff and its season, for their posts (#1941). */
+	staffFacts(): readonly { readonly year: number; readonly fact: Fact }[];
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
@@ -314,6 +316,15 @@ const financeFacts = (db: DatabaseSync) =>
 		.all()
 		.map((row) => factOf(row.fact));
 
+/** Found through the moves, which know their season and are few. */
+const staffFacts = (db: DatabaseSync) =>
+	db
+		.prepare(`SELECT DISTINCT moves.position, moves.year, facts.fact
+		FROM projections_moves AS moves JOIN facts ON facts.position = moves.position
+		WHERE moves.kind = 'staff' ORDER BY moves.position`)
+		.all()
+		.map((row) => ({ year: z.int().parse(row.year), fact: factOf(row.fact) }));
+
 /**
  * The year of the first season the career created. It is among its first
  * facts, so this reads no further into a long career.
@@ -432,6 +443,7 @@ const readSaved = <T>(read: () => T): T => {
 export const storeOf = (db: DatabaseSync): CareerStore => ({
 	load: () => readSaved(() => load(db)),
 	moves: () => readSaved(() => readMoves(db)),
+	staffFacts: () => readSaved(() => staffFacts(db)),
 	save: (record) => {
 		const apply = writes(record);
 		transaction(db, () => apply(db));

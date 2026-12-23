@@ -104,6 +104,12 @@ const marketCatalog = defineFacts({
 		staff: staffId.exactOptional(),
 		team: teamId,
 	},
+	/** `team` ends a contract before its time, which leaves the person free. */
+	"contract.released": {
+		player: playerId.exactOptional(),
+		staff: staffId.exactOptional(),
+		team: teamId,
+	},
 	/**
 	 * A player of the user's asks for something, with what weighs in how he
 	 * sees his club. He waits up to and including the season day `until`.
@@ -133,9 +139,13 @@ export const marketFacts = {
 			(fact) =>
 				(fact.type !== "market.offerMade" &&
 					fact.type !== "contract.renewed" &&
-					fact.type !== "contract.expired") ||
+					fact.type !== "contract.expired" &&
+					fact.type !== "contract.released") ||
 				namesOne(fact),
-			{ error: "an offer, a renewal or an ended contract is of one person" },
+			{
+				error:
+					"an offer, a renewal, an ended contract or a release is of one person",
+			},
 		)
 		.refine(
 			(fact) =>
@@ -257,7 +267,7 @@ export const savedMarket = z.strictObject({
 });
 export type SavedMarket = z.infer<typeof savedMarket>;
 
-/** The market's commands. Those of the staff are #1941's. */
+/** The market's commands; the staff's own ones are apart (plan 29, hiring). */
 export const marketCommands = {
 	/**
 	 * Offers for a player: another club's, a free agent or, without a fee, one
@@ -286,4 +296,15 @@ export const marketCommands = {
 		player: playerId,
 		answer: z.enum(["accept", "reject"]),
 	}),
+	/**
+	 * Offers for a member of the staff: someone free, one of another club, whose
+	 * clause it pays, or one of the user's to renew. Hiring says the `post`;
+	 * renewing never does, as it is for the one they hold.
+	 */
+	"staff.offer": marketTerms.omit({ fee: true }).extend({
+		staff: staffId,
+		post: staffPost.exactOptional(),
+	}),
+	/** Sacks one of the user's staff for this season's wage (plan 29, E1). */
+	"staff.release": z.strictObject({ staff: staffId }),
 };

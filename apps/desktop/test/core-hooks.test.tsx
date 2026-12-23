@@ -322,6 +322,7 @@ const snapshots = [
 	["career.offers", {}, "career.offerDeclined"],
 	["career.finances", {}, "contract.renewed"],
 	["career.finances", {}, "market.transferred"],
+	["career.finances", {}, "staff.signed"],
 	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
 	["season.overview", {}, "season.created"],
 ] as const;

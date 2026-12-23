@@ -138,6 +138,8 @@ const slow: Record<string, string[]> = {
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",
+		"packages/core/career/staff-invariants.test.ts",
+		"packages/core/career/staff-leagues.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",
 		// Values the whole real content with 20 career seeds (plan 30, M2; #1678).
@@ -175,6 +177,7 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-finances.test.ts",
 		// A signing kept into the second season in SQLite (#1617).
 		"apps/desktop/src/core-host/career-market.test.ts",
+		"apps/desktop/src/core-host/career-staff-market.test.ts",
 		// Whole series read as the result screen reads them (plan 44).
 		"apps/desktop/test/result-consistency.test.ts",
 	],
