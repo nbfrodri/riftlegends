@@ -22,6 +22,7 @@ import {
 	Square,
 	Swords,
 	Trophy,
+	UserCog,
 	Users,
 } from "lucide-react";
 import { type RefObject, useEffect, useId, useSyncExternalStore } from "react";
@@ -37,6 +38,7 @@ type SectionPath =
 	| "/carrera"
 	| "/carrera/calendario"
 	| "/carrera/plantilla"
+	| "/carrera/staff"
 	| "/carrera/mercado"
 	| "/carrera/competicion"
 	| "/carrera/ranking"
@@ -49,6 +51,7 @@ interface Section {
 		| "shell.nav.home"
 		| "shell.nav.calendar"
 		| "shell.nav.roster"
+		| "shell.nav.staff"
 		| "shell.nav.market"
 		| "shell.nav.competition"
 		| "shell.nav.ranking"
@@ -71,6 +74,7 @@ const sections: readonly Section[] = [
 		to: "/carrera/calendario",
 	},
 	{ label: "shell.nav.roster", icon: Users, to: "/carrera/plantilla" },
+	{ label: "shell.nav.staff", icon: UserCog, to: "/carrera/staff" },
 	{ label: "shell.nav.market", icon: ArrowLeftRight, to: "/carrera/mercado" },
 	{ label: "shell.nav.competition", icon: Trophy, to: "/carrera/competicion" },
 	{
@@ -137,8 +141,9 @@ export interface CareerContinue {
 	readonly onStop: () => void;
 }
 
+// At 720 px of height the thirteen sections fit without scrolling.
 const row =
-	"flex h-[clamp(36px,4.8vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
+	"flex h-[clamp(33px,4.5vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
 function itemAvailability(
 	onClick: (() => void) | undefined,
