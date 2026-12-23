@@ -468,13 +468,15 @@ const plays = z.strictObject({
 	/**
 	 * The baron, from 20:00 to 25:00, to 30:00 and from there on (#1254; K35
 	 * `baron`): chance in a whole minute that the first and the rest are
-	 * contested without a won fight, and that the winner of a fight goes for the
-	 * one that is up by the players he has up over the rival (1, 2 and 3 or
-	 * more), apart with the rival's base open.
+	 * contested without a won fight; the same in the minute after a lone kill
+	 * while its side has more players up (`afterPick`, #1982); and that the
+	 * winner of a fight goes for the one that is up by the players he has up over
+	 * the rival (1, 2 and 3 or more), apart with the rival's base open.
 	 */
 	baron: z.strictObject({
 		first: baronSpans,
 		later: baronSpans,
+		afterPick: z.strictObject({ first: baronSpans, later: baronSpans }),
 		afterFight: z.strictObject({
 			first: z.tuple([baronSpans, baronSpans, baronSpans]),
 			later: z.tuple([baronSpans, baronSpans, baronSpans]),

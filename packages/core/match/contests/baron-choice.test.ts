@@ -2,15 +2,18 @@ import type { Role, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import timelines from "../../content/real/timelines.json";
 import { min } from "../../math";
+import { CONTEST_IDS } from "../../rng/scopes";
+import { createRng } from "../../rng/streams";
 import { gap } from "../calibration/band-math";
 import { fictionalMatchContent } from "../fixtures/content";
 import { matchSetup } from "../fixtures/setup";
 import { fellInhibitor } from "../map-state";
 import { chanceWithin } from "../minute-chance";
 import { gameSecond } from "../player-state";
+import { VARIABLE } from "../schedule";
 import { createMatch, type MatchState } from "../state";
 import { aimsBaron } from "./baron-choice";
-import { baronChance } from "./objectives";
+import { baronChance, objectiveContests } from "./objectives";
 
 const { rules } = fictionalMatchContent;
 const { baron: pro } = timelines.bands.k35;
@@ -29,7 +32,6 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		const { baron } = rules.plays;
 		for (const kind of ["first", "later"] as const)
 			expect(baron[kind]).toEqual(pro.alone[kind].map((s) => s.perMinuteBp));
-		// The span no pro saw a later baron in has no takes to read (#1982).
 		for (const kind of ["first", "later"] as const)
 			expect(baron.afterPick[kind]).toEqual(
 				pro.afterPick[kind].map((s) => s.perMinuteBp),
@@ -125,6 +127,34 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 				started: false,
 			};
 			expect(baronChance(fallen([one], { window }), died + 20)).toBe(0);
+		});
+
+		it("says why they went, with a mark of no points, only for the side that picked him off (#1982)", () => {
+			const barons = (second: number) =>
+				Array.from({ length: 600 }, (_, seed) => {
+					const state = fallen([one]);
+					return objectiveContests(VARIABLE)
+						.filter(({ id }) => id === CONTEST_IDS.baron)
+						.flatMap((contest) =>
+							contest.resolve(
+								{ ...state, context: { ...state.context, seed } },
+								createRng(seed),
+								second,
+							),
+						);
+				}).flat();
+			const marked = (e: { causes: readonly { key: string }[] }) =>
+				e.causes.some(({ key }) => key === "afterPick");
+			// He is back 40 s after it.
+			const after = barons(20);
+			const alone = barons(50);
+			expect(after.length).toBeGreaterThan(100);
+			expect(alone.length).toBeGreaterThan(20);
+			expect(alone.filter(marked)).toEqual([]);
+			expect(after.filter(marked)).toEqual(
+				after.filter((e) => e.side === "blue" && !e.steal),
+			);
+			expect(after.some((e) => e.side === "red")).toBe(true);
 		});
 	});
 

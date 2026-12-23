@@ -1,6 +1,7 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import { withMeleeChampions } from "./melee";
 import {
+	withBaronAfterPick,
 	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
@@ -164,6 +165,10 @@ UPDATE meta SET
 	// what the blue side brings in the rules of the content copy, always. It takes
 	// that place once #1613 (v23) and #1617 (v24) are merged.
 	{ content: withGoldWeights },
+	// v26 (plan 35, #1982): how often the baron is taken after picking off a rival
+	// in the rules of the content copy, always. It takes that place once v23 and
+	// v24 are merged, if nothing else takes it first.
+	{ content: withBaronAfterPick },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
