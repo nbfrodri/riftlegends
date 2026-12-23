@@ -51,8 +51,8 @@ const CONTEST_OF: Record<MatchEvent["kind"], Contest> = {
  * Plays a whole game and returns its facts, without positions: the
  * `match.started` summary, one `match.event` per event and `match.ended`.
  * `decisive` points at events by their index within the game, and `snapshots`
- * is its map minute by minute. A test can
- * play with other contests, to end the game when it needs to.
+ * is its map minute by minute. A test can play with other contests, to end
+ * the game when it needs to.
  */
 export function playGame(
 	setup: MatchSetup,

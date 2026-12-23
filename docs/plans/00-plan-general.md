@@ -112,7 +112,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 6, después de #1927 | #1926 | Dar al oro su peso en cada disputa y calibrar lo que falta de shutdowns, aces, rachas y remontadas (K25–K27 y K4). Es E27. Quedan los barones tras ganar una pelea (#1982) y la segunda baja de la cazada (#1983). |
 | 7 | #1869 + #1811 + #1255 + #1577 + #1896 + #1898 + #1916 + #1951 | Revisar las bandas que mueven E19 y E21, el reparto de bajas del grupo de control y las muertes en ganks (K6, K8, K10, K19, K42 y K73). Hecho, en su propio PR antes de E25: el grupo de control se juzga por tipo de campeón (#1255 y #1811, decisión del 22-12); solo tests, sin `SIM_VERSION`. Además, el efecto de la presión de línea en las victorias (K31, #1916) y los primeros inhibidores que caen con barón y los dos equipos completos (K19, #1951). |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). |
-| Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. |
+| Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |
 | Cierre | #1381 | Ejecutar Stryker y la auditoría rotativa. |
 
