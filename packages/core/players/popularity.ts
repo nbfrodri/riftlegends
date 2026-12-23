@@ -1,3 +1,8 @@
+import {
+	AWARD_KINDS,
+	type AwardKind,
+	type HONOUR_EVENTS,
+} from "@rift-legends/contracts";
 import { add, type Fixed, fromInt, mul, SCALE } from "../math/fixed";
 import { max } from "../math/int";
 
@@ -5,18 +10,7 @@ import { max } from "../math/int";
 // makes him. Points are fixed point, because a lost final is half its title.
 // The figures are starting values, to calibrate in #1696 (B3, B8 and B10).
 
-/** From the most to the least important. */
-export const HONOUR_EVENTS = ["worlds", "msi", "firstStand", "league"] as const;
 export type HonourEvent = (typeof HONOUR_EVENTS)[number];
-
-export const AWARD_KINDS = [
-	"leagueMvp",
-	"finalsMvp",
-	"allPro1",
-	"allPro2",
-	"allPro3",
-] as const;
-type AwardKind = (typeof AWARD_KINDS)[number];
 
 const EVENT_POINTS: Readonly<Record<HonourEvent, number>> = {
 	worlds: 10,

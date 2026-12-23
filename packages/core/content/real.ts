@@ -5,6 +5,8 @@ import {
 	matchContent,
 	type PreviousSeason,
 	previousSeason as previousSeasonSchema,
+	type RealHonours,
+	realHonours,
 } from "@rift-legends/contracts";
 import { contentVersionOf, playerContentVersionOf } from "../version";
 import { identities, rules, spellCooldowns } from "./data";
@@ -14,6 +16,10 @@ import counters from "./real/champions/counters.json";
 import matchups from "./real/champions/matchups.json";
 import provenance from "./real/champions/provenance.json";
 import synergies from "./real/champions/synergies.json";
+import {
+	competitions as honourCompetitions,
+	players as honourPlayers,
+} from "./real/player-honours.json";
 import playerStats from "./real/player-stats.json";
 import players from "./real/players.json";
 import staff from "./real/staff.json";
@@ -25,6 +31,7 @@ import { championSpells } from "./summoners";
 export interface PackagedContent {
 	readonly season: number;
 	readonly previousSeason: PreviousSeason;
+	readonly honours: RealHonours;
 	/** Exhibition seasons only load the draft and match data. */
 	readonly exhibitionVersion: number;
 	readonly draft: AiContent;
@@ -46,6 +53,10 @@ function load(): PackagedContent {
 		year: playerStats.provenance.season,
 		players: playerStats.players,
 		teams: teamStats.teams,
+	});
+	const honours = realHonours.parse({
+		competitions: honourCompetitions,
+		players: honourPlayers,
 	});
 	const source = {
 		champions,
@@ -118,8 +129,14 @@ function load(): PackagedContent {
 		}),
 		// Staff (#1442) and player personality effects stay out of exhibition
 		// facts until the simulation reads them.
-		version: playerContentVersionOf({ ...source, staff, previousSeason }),
+		version: playerContentVersionOf({
+			...source,
+			staff,
+			previousSeason,
+			honours,
+		}),
 		previousSeason,
+		honours,
 		season: provenance.tierSeasons.current,
 	};
 }
@@ -138,9 +155,10 @@ export function loadRealCareerContent() {
 		match,
 		version,
 		previousSeason,
+		honours,
 		season,
 	} = loadRealContent();
-	return { content, match, version, previousSeason, season };
+	return { content, match, version, previousSeason, honours, season };
 }
 
 export function loadRealExhibitionContent() {

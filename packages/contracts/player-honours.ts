@@ -75,3 +75,32 @@ export const realHonours = z
 		{ message: "An honour is of a competition of the list" },
 	);
 export type RealHonours = z.output<typeof realHonours>;
+
+/** A title or a lost final, real or of the career. */
+export interface PastResult {
+	readonly year: number;
+	readonly event: (typeof HONOUR_EVENTS)[number];
+	/** A real one by its name of that time; one of the career by its id. */
+	readonly competition: string;
+	/** The team by its name of that time, and its present club by its id. */
+	readonly team: string;
+	readonly club: string;
+}
+interface PastAward extends Omit<PastResult, "team" | "club"> {
+	readonly award: AwardKind;
+}
+
+export interface PastHonours {
+	readonly titles: readonly PastResult[];
+	readonly lostFinals: readonly PastResult[];
+	readonly awards: readonly PastAward[];
+	/** Years with 20 or more games in main leagues. */
+	readonly starterYears: readonly number[];
+}
+
+/** What a player has won, with the real years apart (plan 27, R2). */
+export interface PlayerPast {
+	/** `null` in a career whose content copy has no real honours (R3). */
+	readonly real: PastHonours | null;
+	readonly career: PastHonours;
+}

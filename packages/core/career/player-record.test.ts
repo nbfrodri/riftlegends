@@ -1,6 +1,7 @@
 import type { RealHonours } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import type { StageGraph } from "../competition/stage-model";
+import { fromInt } from "../math/fixed";
 import { popularity } from "../players/popularity";
 import { type CareerRows, playerRecord } from "./player-record";
 
@@ -232,7 +233,11 @@ describe("the record of the popularity (plan 16, F4)", () => {
 			"league",
 			"worlds",
 		]);
-		expect(popularity(record).level).toBe("legend");
+		// 26 of titles, 10 of awards, 2 years as a starter and 8 of level.
+		expect(popularity(record)).toMatchObject({
+			points: fromInt(46),
+			level: "star",
+		});
 	});
 
 	it("is all zero for someone unknown", () => {
