@@ -1,9 +1,14 @@
 import {
 	MAX_CONTRACT_MONEY,
 	MAX_ROUNDS,
+	type MarketNegotiation,
 	type PlayerContract,
 } from "@rift-legends/contracts";
-import { type MarketOffer, reserveOffer } from "../finance/limits";
+import {
+	type ClubFinances,
+	type MarketOffer,
+	reserveOffer,
+} from "../finance/limits";
 import { decidePlayerOffer } from "../market/decision";
 import { transferTerms } from "../market/transfer";
 import type { Emitted } from "../server/dispatcher";
@@ -14,6 +19,7 @@ import {
 	closeDeal,
 	type MarketStep,
 	type PlayerNegotiation,
+	personOf,
 } from "./market-deals";
 import {
 	contractFor,
@@ -30,6 +36,7 @@ import {
 // the limits of the club that makes it, the AI club that has him and then he.
 // The rules are the same whoever makes the offer.
 
+type Contract = Career["contracts"][number];
 export type Rejected = ReturnType<typeof reject>;
 
 /** The market without the offer, whose money is free again. */
@@ -43,7 +50,7 @@ const without = ({ market }: Career, offerId: string) => ({
 /** Saves `next` in place of the negotiation it goes on with. */
 export function keepNegotiation(
 	career: Career,
-	next: PlayerNegotiation,
+	next: MarketNegotiation,
 ): Career {
 	const { negotiations, ...market } = without(career, next.offerId);
 	return {
@@ -56,8 +63,8 @@ export function keepNegotiation(
 }
 
 export const answered = (
-	{ offerId }: Pick<PlayerNegotiation, "offerId">,
-	by: "club" | "player",
+	{ offerId }: Pick<MarketNegotiation, "offerId">,
+	by: "club" | "player" | "staff",
 	answer: string,
 	details: object = {},
 ): Emitted => ({
@@ -71,8 +78,8 @@ export const answered = (
 /** The offer waits for its club again, or ends with the last round (P3). */
 export function answeredBack(
 	career: Career,
-	{ asks: _, ...offer }: PlayerNegotiation,
-	asks?: PlayerNegotiation["asks"],
+	{ asks: _, ...offer }: MarketNegotiation,
+	asks?: MarketNegotiation["asks"],
 ) {
 	const over = offer.round === MAX_ROUNDS;
 	return keepNegotiation(career, {
@@ -96,21 +103,26 @@ export function termsOf(state: MarketState, player: MarketPlayer) {
 /** The offer as the limits read it, with the contract he would sign. */
 function limitOffer(
 	state: MarketState,
-	{ kind, fee }: Pick<PlayerNegotiation, "kind" | "fee">,
-	contract: PlayerContract,
+	{ kind, fee }: Pick<MarketNegotiation, "kind" | "fee">,
+	contract: Contract,
 ): MarketOffer {
-	if (kind === "transfer" || kind === "buyout") return { kind, fee, contract };
-	const current = contractOf(state, contract.player);
-	const inForce =
-		current !== undefined && current.untilSeason >= state.season.year;
+	if (kind === "buyout") return { kind, fee, contract };
+	// Only players have a price: the staff's clubs get their clause.
+	if (kind === "transfer" && "player" in contract)
+		return { kind, fee, contract };
+	const inForce = state.career.contracts.some(
+		(current) =>
+			personOf(current) === personOf(contract) &&
+			current.untilSeason >= state.season.year,
+	);
 	// Someone who stayed with a finished contract signs anew.
-	return { kind: kind === "renew" && !inForce ? "sign" : kind, contract };
+	return { kind: kind === "renew" && inForce ? "renew" : "sign", contract };
 }
 
 /** The club that makes `offer`, without what its last round holds. */
 export function clubWithout(
 	state: MarketState,
-	{ offerId, from }: PlayerNegotiation,
+	{ offerId, from }: MarketNegotiation,
 ) {
 	const market = without(state.career, offerId);
 	return clubFinances({ ...state, career: { ...state.career, market } }, from);
@@ -119,12 +131,21 @@ export function clubWithout(
 /** Why `offer` breaks a limit of the club that makes it, if it does (N5). */
 export function limitRefusal(
 	state: MarketState,
-	offer: PlayerNegotiation,
-	contract: PlayerContract,
+	offer: MarketNegotiation,
+	contract: Contract,
 ): Rejected | null {
-	const club = clubWithout(state, offer);
+	return refusedBy(clubWithout(state, offer), (club) =>
+		reserveOffer(club, limitOffer(state, offer, contract)),
+	);
+}
+
+/** The limit of `club` that `operation` breaks, as a command refuses it. */
+export function refusedBy(
+	club: ClubFinances | null,
+	operation: (club: ClubFinances) => ReturnType<typeof reserveOffer>,
+): Rejected | null {
 	if (!club) return reject("wrong-action");
-	const result = reserveOffer(club, limitOffer(state, offer, contract));
+	const result = operation(club);
 	if (result.ok) return null;
 	const { ok: _, code, ...params } = result;
 	return reject(code, params);
@@ -140,6 +161,14 @@ export function decide(
 		situationOf(state, player, offer.from, offer.window),
 		offerFrom(state, player, offer.from, { ...offer, id: offer.offerId }),
 	);
+	return inRound(offer, decision);
+}
+
+/** An answer as the round allows it, or null for an illegal offer. */
+export function inRound(
+	offer: Pick<MarketNegotiation, "round">,
+	decision: ReturnType<typeof decidePlayerOffer>,
+) {
 	if (decision.answer === "league-rule") return null;
 	const { components } = decision;
 	if (decision.answer !== "counter")
@@ -157,23 +186,40 @@ export function askPlayer(
 	offer: PlayerNegotiation,
 	contract: PlayerContract,
 ): MarketStep {
-	const decision = decide(state, player, offer);
+	return answerWith(
+		state.career,
+		offer,
+		{ by: "player", decision: decide(state, player, offer) },
+		() => closeDeal(state, offer, contract),
+	);
+}
+
+/** Tells the answer of who has the last word; a yes `close`s the deal. */
+export function answerWith(
+	career: Career,
+	offer: MarketNegotiation,
+	{
+		by,
+		decision,
+	}: {
+		readonly by: "player" | "staff";
+		readonly decision: ReturnType<typeof inRound>;
+	},
+	close: () => MarketStep,
+): MarketStep {
 	if (!decision)
 		return {
-			career: answeredBack(state.career, offer),
-			facts: [answered(offer, "player", "reject")],
+			career: answeredBack(career, offer),
+			facts: [answered(offer, by, "reject")],
 		};
 	const { answer, ...details } = decision;
-	const fact = answered(offer, "player", answer, details);
+	const fact = answered(offer, by, answer, details);
 	if (answer === "accept") {
-		const deal = closeDeal(state, offer, contract);
+		const deal = close();
 		return { career: deal.career, facts: [fact, ...deal.facts] };
 	}
-	const asks =
-		answer === "counter"
-			? { by: "player" as const, amount: decision.ask }
-			: undefined;
-	return { career: answeredBack(state.career, offer, asks), facts: [fact] };
+	const asks = answer === "counter" ? { by, amount: decision.ask } : undefined;
+	return { career: answeredBack(career, offer, asks), facts: [fact] };
 }
 
 /** An AI club answers: at its price or above it, yes (N2). */
