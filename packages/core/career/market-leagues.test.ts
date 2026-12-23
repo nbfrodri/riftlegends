@@ -8,16 +8,12 @@ import {
 	change,
 	contractIn,
 	type MarketGame,
+	marketOf,
 	offerBy,
 	onDay,
 	sign,
 } from "./market.fixtures";
-import {
-	type MarketState,
-	offerFrom,
-	playerIn,
-	situationOf,
-} from "./market-people";
+import { offerFrom, playerIn, situationOf } from "./market-people";
 import { playMarket } from "./market-rounds";
 
 // The market between leagues (plan 17, W2 and W3; #1617), with the packaged
@@ -240,11 +236,7 @@ it("refuses to renew as a player who is under contract as staff", () => {
 });
 
 describe("what a player weighs", () => {
-	const state = (): MarketState => ({
-		career: careerOf(game),
-		season: season(),
-		day: -1,
-	});
+	const state = () => marketOf(game);
 	const known = (id: string) => {
 		const player = playerIn(state(), id as PlayerContract["player"]);
 		if (!player) throw new Error(`no ${id}`);
