@@ -1,6 +1,7 @@
 import type { CareerFinances } from "@rift-legends/contracts";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { currency } from "../src/renderer/settings/currency";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";
 import { openCareer } from "./open-career";
@@ -13,6 +14,7 @@ afterEach(cleanup);
 beforeEach(() => {
 	localStorage.clear();
 	mySeries.set("stop");
+	currency.set("usd");
 });
 
 const careers = careersCore();
@@ -315,6 +317,135 @@ test("a request that fails keeps the focus on its button", async () => {
 		expect(button.getAttribute("aria-disabled")).not.toBe("true"),
 	);
 	expect(document.activeElement).toBe(button);
+});
+
+// #1970: the same meeting with euros chosen in Settings.
+describe("in euros, at 1 € = 1.13 $", () => {
+	const euros = (dollars: number) => Math.round(dollars / 1.13);
+	const spanish = (amount: number) =>
+		texts["es-ES"].money(amount).replace("$", "€");
+	/** The figures of a card: its total, then what each part adds or takes. */
+	const figures = (card: HTMLElement) => {
+		const read = (element: Element | null) => {
+			const text = plain(element) ?? "";
+			expect(text).toMatch(/^[\d.]+ €$/);
+			return Number(text.replace(/\D/g, ""));
+		};
+		return {
+			total: read(card.querySelector("b")),
+			parts: within(card)
+				.getAllByRole("definition")
+				.map(
+					(line) => read(line) * (line.classList.contains("text-bad") ? -1 : 1),
+				),
+		};
+	};
+	const sum = (amounts: number[]) =>
+		amounts.reduce((total, amount) => total + amount, 0);
+
+	beforeEach(() => currency.set("eur"));
+
+	test("every total is converted and its parts add up to it", async () => {
+		const { says, budget, view } = await meet("es-ES", (real) => ({
+			...real,
+			// Rounded one by one, these parts are a euro away from their total.
+			transferBudget: {
+				value: 946_292,
+				parts: {
+					base: 1_057_932,
+					objectives: -528_966,
+					carryover: 260_796,
+					granted: 156_530,
+				},
+			},
+		}));
+		for (const [name, value] of [
+			[says.transfers, view.transferBudget.value],
+			[says.wages, view.wageCap.value],
+			[says.income, view.income.value],
+		] as const) {
+			const { total, parts } = figures(group(budget, name));
+			expect(total).toBe(euros(value));
+			expect(sum(parts)).toBe(total);
+		}
+	});
+
+	test("the answer says the same figures as its button and the breakdown", async () => {
+		const asked = 324_033;
+		const granted = 162_016;
+		const { says, budget } = await meet("es-ES", (view) => ({
+			...view,
+			transferBudget: {
+				value: 1_296_132 + 250_004 + granted,
+				parts: {
+					base: 1_296_132,
+					objectives: 0,
+					carryover: 250_004,
+					granted,
+				},
+			},
+			request: {
+				team: view.team,
+				asked,
+				granted,
+				reason: "reputation",
+				reputation: 2431,
+				trust: 10_000,
+			},
+			canAsk: null,
+		}));
+		expect(plain(budget.getByRole("status"))).toContain(
+			`te da ${spanish(euros(granted))} de los ${spanish(euros(asked))} que`,
+		);
+		expect(plain(budget.getByRole("button", { name: /^Concedido: / }))).toBe(
+			`Concedido: ${spanish(euros(granted))}`,
+		);
+		const { total, parts } = figures(group(budget, says.transfers));
+		expect(parts.at(-1)).toBe(euros(granted));
+		expect(sum(parts)).toBe(total);
+	});
+
+	test("asking for more asks and gets the same dollars", async () => {
+		const answered = async (shown: "usd" | "eur") => {
+			currency.set(shown);
+			const { says, budget, user, core } = await meet("es-ES");
+			await user.click(budget.getByRole("button", { name: says.ask }));
+			await budget.findByText(says.answer);
+			const calls = core.send.mock.calls.flatMap(([{ kind, payload }], i) =>
+				kind === "finance.askMore"
+					? [{ payload, result: core.send.mock.results[i]?.value }]
+					: [],
+			);
+			cleanup();
+			expect(calls).toHaveLength(1);
+			const result = await calls[0]?.result;
+			return { payload: calls[0]?.payload, facts: result.facts };
+		};
+		const inDollars = await answered("usd");
+		expect(inDollars.facts).toContainEqual(
+			expect.objectContaining({ type: "finance.requestResolved" }),
+		);
+		expect(await answered("eur")).toEqual(inDollars);
+	});
+
+	test("a change of currency redraws the open meeting", async () => {
+		const { says, budget, view } = await meet("es-ES");
+		act(() => currency.set("usd"));
+		expect(plain(group(budget, says.wages))).toContain(
+			says.money(view.wageCap.value),
+		);
+		act(() => currency.set("eur"));
+		expect(figures(group(budget, says.wages)).total).toBe(
+			euros(view.wageCap.value),
+		);
+	});
+
+	test("the symbol goes where the language puts it", async () => {
+		const { says, budget, view } = await meet("en-US");
+		expect(plain(group(budget, says.wages))).toContain(
+			says.money(euros(view.wageCap.value)).replace("$", "€"),
+		);
+	});
 });
 
 describe("«Reunión con la directiva» on Inicio while «Pedir más» is open", {

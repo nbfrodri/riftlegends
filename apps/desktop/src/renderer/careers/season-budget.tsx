@@ -9,6 +9,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQuery } from "../core";
+import { useMoney } from "../money";
 import { Meter } from "./meter";
 import type { useSeasonCommand } from "./season-command";
 
@@ -24,19 +25,6 @@ export const financesQuery = (sessionId: number) =>
 		sessionId,
 		params: {},
 	}) as const;
-
-/** «3.700.000 $» or «$3,700,000»: whole dollars, always grouped. */
-function useMoney() {
-	const { i18n } = useTranslation();
-	const format = new Intl.NumberFormat(i18n.language, {
-		style: "currency",
-		currency: "USD",
-		currencyDisplay: "narrowSymbol",
-		maximumFractionDigits: 0,
-		useGrouping: true,
-	});
-	return (amount: number) => format.format(amount);
-}
 
 export function SeasonBudget({
 	session,
@@ -104,7 +92,7 @@ function Amount({
 	main?: boolean;
 }) {
 	const { t } = useTranslation();
-	const money = useMoney();
+	const { money, moneyParts } = useMoney();
 	const id = useId();
 	// The carry-over stops at the year's budget: from there on it is not half.
 	const capped =
@@ -112,6 +100,8 @@ function Amount({
 	const lines = (Object.entries(parts) as [Part, number][]).filter(
 		([, amount]) => amount !== 0,
 	);
+	// The board's answer says the granted part too, in its sentence and button.
+	const amounts = moneyParts(lines, "granted");
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not figures.
 		<div
@@ -143,7 +133,7 @@ function Amount({
 					!main && "grid-cols-2",
 				)}
 			>
-				{lines.map(([part, amount]) => (
+				{lines.map(([part, amount], i) => (
 					<div key={part} className="flex justify-between gap-3">
 						<dt className="text-muted">
 							{t(
@@ -154,7 +144,7 @@ function Amount({
 						</dt>
 						{/* A cut is told by its name, not by a sign or its colour. */}
 						<dd className={cn("shrink-0 tabular-nums", tone(part, amount))}>
-							{money(Math.abs(amount))}
+							{amounts[i]}
 						</dd>
 					</div>
 				))}
@@ -174,7 +164,7 @@ function AskMore({
 	teamName: (id: string) => string;
 }) {
 	const { t } = useTranslation();
-	const money = useMoney();
+	const { money } = useMoney();
 	const answer = useRef<HTMLParagraphElement>(null);
 	// The button that had the focus goes off with the answer, which takes it.
 	const asked = useRef(false);
