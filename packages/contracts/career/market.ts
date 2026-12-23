@@ -92,7 +92,9 @@ const marketCatalog = defineFacts({
 		to: teamId.nullable(),
 		fee: money,
 	},
+	/** It says its own `day`, as `market.transferred`. */
 	"contract.renewed": {
+		day: z.int().exactOptional(),
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		team: teamId,
@@ -106,6 +108,7 @@ const marketCatalog = defineFacts({
 	},
 	/** `team` ends a contract before its time, which leaves the person free. */
 	"contract.released": {
+		day: z.int().exactOptional(),
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		team: teamId,
@@ -214,7 +217,14 @@ function isDeal({ from, to, kind, fee, status }: Deal) {
 /** An offer of the current window as the career's state keeps it. */
 export const marketNegotiation = z.union([
 	negotiation.extend({ player: playerId }).refine(isDeal),
-	negotiation.extend({ staff: staffId, post: staffPost }).refine(isDeal),
+	negotiation
+		.extend({
+			staff: staffId,
+			post: staffPost,
+			/** Whose analyst slot it takes: slots move when somebody leaves. */
+			replaces: staffId.exactOptional(),
+		})
+		.refine(isDeal),
 ]);
 export type MarketNegotiation = z.infer<typeof marketNegotiation>;
 

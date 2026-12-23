@@ -80,11 +80,11 @@ export interface CoachPost {
 
 /** `post`, of the user's `team`, after an assignment there or in another club. */
 export function assignedCoach(
-	post: CoachPost | undefined,
+	post: CoachPost | null | undefined,
 	fact: Fact,
 	team: string,
 ) {
-	if (fact.team !== team) return post;
+	if (post === null || fact.team !== team) return post;
 	const { before } = fact as unknown as { before?: { headCoach?: string } };
 	const ai = post ? post.ai : (before?.headCoach ?? null);
 	const { coach } = staffChange(fact);
@@ -93,7 +93,7 @@ export function assignedCoach(
 
 /** Leaving `team` gives its posts back to its AI, as `leaveStaff` does (plan 29, §3). */
 export function returnedCoach(
-	post: CoachPost | undefined,
+	post: CoachPost | null | undefined,
 	team: string,
 	when: Pick<Move, "position" | "year" | "day">,
 ): Move[] {
@@ -113,10 +113,10 @@ export function returnedCoach(
 
 /** The coaches of the user's club once `moves` take one of them away. */
 export function remainingCoach(
-	post: CoachPost | undefined,
+	post: CoachPost | null | undefined,
 	team: string,
 	moves: readonly Move[],
-): CoachPost | undefined {
+): CoachPost | null | undefined {
 	const stays = (coach: string | null) =>
 		moves.some((move) => leaves(move, team, coach)) ? null : coach;
 	return post && { ai: stays(post.ai), now: stays(post.now) };

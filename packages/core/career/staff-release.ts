@@ -24,8 +24,12 @@ import {
 // (plan 29, hiring, E1 and E2; #1941). The same for the user's and the AI's.
 
 /** One person has one job: hired or sacked as staff, they leave the squad. */
-export const leftSquad = (id: StaffId, team: string | null) =>
-	team === null ? [] : [{ type: "contract.released", player: id, team }];
+export const leftSquad = (
+	{ day }: MarketState,
+	id: StaffId,
+	team: string | null,
+) =>
+	team === null ? [] : [{ type: "contract.released", day, player: id, team }];
 
 /** The user's club keeps its posts as they are when someone leaves it (E2). */
 export const beforeLeaving = (
@@ -38,12 +42,15 @@ export const beforeLeaving = (
 
 /** An AI club that lost its head coach has another at once (P8). */
 export function afterLeaving(
-	{ career: before }: MarketState,
+	{ career: old, day }: MarketState,
 	{ career, facts }: MarketStep,
 	team: string | null,
 ): MarketStep {
 	if (team === null || isUsers(career, team)) return { career, facts };
-	const covered = coverHeadCoach(career, team, teamPositions(before, team));
+	const covered = coverHeadCoach(career, team, {
+		day,
+		before: teamPositions(old, team),
+	});
 	return { career: covered.career, facts: [...facts, ...covered.facts] };
 }
 
@@ -64,7 +71,7 @@ export function sackFrom(
 	if (refusal) return refusal;
 	const state = beforeLeaving(start, team);
 	const facts: Emitted[] = [
-		{ type: "contract.released", staff, team },
+		{ type: "contract.released", day: state.day, staff, team },
 		...(owed
 			? [
 					{
@@ -76,7 +83,7 @@ export function sackFrom(
 					},
 				]
 			: []),
-		...(squadOf(state, staff) === team ? leftSquad(staff, team) : []),
+		...(squadOf(state, staff) === team ? leftSquad(state, staff, team) : []),
 	];
 	// What other clubs offered was for someone under contract.
 	const others = expireOffers(

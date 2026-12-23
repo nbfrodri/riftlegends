@@ -6,7 +6,7 @@ import type {
 import { bestOffer } from "../market/decision";
 import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
-import { reachable } from "../staff/positions";
+import { analystIn, postToTake, reachable } from "../staff/positions";
 import {
 	answered,
 	answerWith,
@@ -60,20 +60,29 @@ function closeStaffDeal(
 	deal: StaffNegotiation,
 	contract: StaffContract,
 ): MarketStep {
-	const { kind, from, to, staff, post, fee } = deal;
+	const { kind, from, to, staff, fee } = deal;
 	const terms = signedTerms(contract);
 	if (kind === "renew")
 		return settleDeal(start, deal, contract, [
-			{ type: "contract.renewed", staff, team: from, contract: terms },
+			{
+				type: "contract.renewed",
+				day: start.day,
+				staff,
+				team: from,
+				contract: terms,
+			},
 		]);
 	const left = beforeLeaving(start, to);
 	const state = { ...left, career: keepPosts(left.career, from) };
+	const posts = teamPositions(state.career, from);
+	const post = postToTake(posts, deal.post, deal.replaces);
 	const signed: Emitted = {
 		type: "staff.signed",
+		day: start.day,
 		person: staff,
 		from: to,
 		to: from,
-		post,
+		post: post ?? deal.post,
 		fee,
 		contract: terms,
 	};
@@ -82,11 +91,16 @@ function closeStaffDeal(
 		settleDeal(state, deal, contract, [
 			signed,
 			...paidFacts(deal, { staff }),
-			...leftSquad(staff, squadOf(state, staff)),
+			...leftSquad(state, staff, squadOf(state, staff)),
 		]),
 		to,
 	);
-	const placed = placeHired(settled.career, from, { person: staff, post });
+	if (!post) return settled;
+	const placed = placeHired(settled.career, from, {
+		day: start.day,
+		person: staff,
+		post,
+	});
 	return { career: placed.career, facts: [...settled.facts, ...placed.facts] };
 }
 
@@ -187,20 +201,25 @@ export function offerStaffFrom(
 		return reject("invalid-command", { path: "staff" });
 	const post = postOfOffer(state, member, proposal);
 	if (!post) return reject("invalid-command", { path: "post" });
-	const { offerId, window, previous, round } = nextRound(state, from, staff);
-	// Its last round ends it, whatever the answer.
-	if (previous?.status === "over") return reject("negotiation-over");
+	const next = nextRound(state, from, staff);
+	if (!next.ok) return next;
+	const { offerId, window, round } = next;
 	const to = member.team;
 	const kind = to === null ? "sign" : to === from ? "renew" : "buyout";
 	const current = staffContractOf(state, staff);
 	const fee = kind === "buyout" ? clauseOf(current, season.year) : 0;
 	if (fee === undefined) return reject("wrong-action");
+	const replaces =
+		kind === "renew"
+			? undefined
+			: analystIn(teamPositions(state.career, from), post);
 	const offer: StaffNegotiation = {
 		offerId,
 		from,
 		to,
 		staff,
 		post,
+		...(replaces && { replaces }),
 		kind,
 		round,
 		fee,

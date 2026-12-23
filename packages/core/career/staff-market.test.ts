@@ -1,8 +1,3 @@
-import {
-	careerFacts,
-	financeFacts,
-	marketFacts,
-} from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { max, min } from "../math/int";
 import type { Fact } from "./career.fixtures";
@@ -17,12 +12,14 @@ import {
 	spend,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
+import { projectFacts } from "./projections";
 import { offerStaffFrom } from "./staff-market";
 import {
 	agree,
 	asClub,
 	CLUBS,
 	closeWindows,
+	known,
 	PEOPLE,
 	postsIn,
 	reopened,
@@ -35,6 +32,7 @@ import {
 } from "./staff-market.fixtures";
 import { staffIn as staffPersonIn, weigh } from "./staff-people";
 import { sackFrom } from "./staff-release";
+import { tenuresOf } from "./staff-tenure";
 
 // Plan 29, hiring, F1 to F7, E1, E2, E5 and M2 (#1941): the user hires, pays
 // buyouts, renews and sacks staff with the market of the players.
@@ -53,15 +51,6 @@ const negotiation = (game: StaffGame, staff: string, from = "forge") =>
 	careerOf(game).market.negotiations.find(
 		(offer) => "staff" in offer && offer.staff === staff && offer.from === from,
 	);
-/** Every fact is one the catalogues know. */
-function known(facts: readonly Fact[]) {
-	for (const fact of facts) {
-		const { schema } = [marketFacts, financeFacts, careerFacts].find(
-			(catalog) => catalog.schema.safeParse(fact).success,
-		) ?? { schema: careerFacts.schema };
-		schema.parse(fact);
-	}
-}
 const hireAs = (game: StaffGame, from: string, staff: string, post: object) =>
 	asClub(game, offerStaffFrom, {
 		from,
@@ -155,6 +144,24 @@ describe("F1 hiring someone without a club", () => {
 		]);
 		expect(negotiation(game, "kit")).toMatchObject({ status: "open", round });
 		expect(limitsOf(game, "forge").wages).toBe(before);
+	});
+
+	it("three rounds at most, though every answer was good", () => {
+		const game = staffMarket();
+		const offer = { staff: "kit", post: PSYCHOLOGIST, years: 2 };
+		for (const salary of [400_000, 390_000, 380_000])
+			expect(answersIn(game.send("staff.offer", { ...offer, salary }))).toEqual(
+				[{ by: "staff", answer: "interested" }],
+			);
+		expect(game.attempt("staff.offer", { ...offer, salary: 370_000 })).toEqual(
+			refused("negotiation-over"),
+		);
+		expect(negotiation(game, "kit")).toMatchObject({
+			round: 3,
+			status: "interested",
+			salary: 380_000,
+		});
+		expect(() => reopened(game)).not.toThrow();
 	});
 
 	it("nobody works for nothing, however good the club", () => {
@@ -291,6 +298,71 @@ describe("F3 the post of every offer", () => {
 		expect(staffContractIn(game, "ana")).toEqual(contract);
 	});
 
+	describe("an analyst's, when they sign days later", () => {
+		const analysts = (game: StaffGame) => postsIn(game, "forge").analysts;
+		const assign = (game: StaffGame, person: string, slot: 0 | 1 | 2) =>
+			game.send("staff.assign", { team: "forge", post: analyst(slot), person });
+		/** `kit` will sign for `slot` on the next market day. */
+		const waiting = (slot: 0 | 1 | 2) => {
+			const game = staffMarket();
+			assign(game, "bo", 1);
+			const facts = agree(game, { staff: "kit", post: analyst(slot) });
+			expect(answersIn(facts).at(-1)?.answer).toBe("interested");
+			return game;
+		};
+		const signing = (facts: readonly Fact[]) =>
+			facts.find(({ type }) => type === "staff.signed");
+
+		it("replaces whoever the club chose, wherever they are by then", () => {
+			const game = waiting(1);
+			playDay(game);
+			expect(analysts(game)).toEqual(["cy", "kit"]);
+			const moved = waiting(1);
+			moved.send("staff.release", { staff: "cy" });
+			expect(analysts(moved)).toEqual(["bo"]);
+			expect(signing(playDay(moved))).toMatchObject({ post: analyst(0) });
+			expect(analysts(moved)).toEqual(["kit"]);
+		});
+
+		it("takes a free one if that person has gone, or the one offered was free", () => {
+			for (const slot of [0, 2] as const) {
+				const game = waiting(slot);
+				game.send("staff.release", { staff: "cy" });
+				const facts = playDay(game);
+				known(facts);
+				expect(signing(facts)).toMatchObject({ post: analyst(1) });
+				expect(analysts(game)).toEqual(["bo", "kit"]);
+				expect(reopened(game).career?.staffPositions).toEqual(
+					careerOf(game).staffPositions,
+				);
+			}
+		});
+
+		it("leaves the person it would replace in the other post they took", () => {
+			const game = waiting(0);
+			game.send("staff.assign", {
+				team: "forge",
+				post: PSYCHOLOGIST,
+				person: "cy",
+			});
+			playDay(game);
+			expect(postsIn(game, "forge")).toMatchObject({
+				psychologist: "cy",
+				analysts: ["bo", "kit"],
+			});
+		});
+
+		it("has none, rather than somebody else's, once all three are taken", () => {
+			const game = waiting(2);
+			assign(game, "ana", 2);
+			const facts = playDay(game);
+			known(facts);
+			expect(staffIn(game, "kit")).toBe("forge");
+			expect(analysts(game)).toEqual(["cy", "bo", "ana"]);
+			expect(types(facts)).not.toContain("staff.assigned");
+		});
+	});
+
 	it("needs one to hire, none to renew, and an analyst's within reach", () => {
 		const game = staffMarket();
 		const post = refused("invalid-command", { path: "post" });
@@ -411,6 +483,94 @@ describe("F4 and F5 contracts", () => {
 			since: 2026,
 			posts: ["psychologist"],
 		});
+	});
+});
+
+it("the years at the club go on after a renewal in a later season", () => {
+	const contract = { type: "contract.renewed", staff: "flo", team: "forge" };
+	const tenures = tenuresOf([
+		{ year: 2026, fact: { type: "staff.signed", person: "flo" } },
+		{ year: 2028, fact: contract },
+	]);
+	expect(tenures.get("flo")).toEqual({ since: 2026, posts: [] });
+});
+
+describe("the day of each move", () => {
+	const days = (game: StaffGame) =>
+		projectFacts(null, game.told as never).rows.moves.map(
+			({ person, day, to, post }) => ({ person, day, to, post }),
+		);
+
+	it("is the same for a player and staff who sign on the same market day", () => {
+		const game = staffMarket();
+		game.move({
+			type: "contract.released",
+			player: "forge-sub",
+			team: "forge",
+		});
+		agree(game, { staff: "kit", post: PSYCHOLOGIST });
+		const free = { player: "forge-sub", fee: 0, salary: 400_000, years: 2 };
+		expect(answersIn(game.send("market.offer", free))).toMatchObject([
+			{ answer: "interested" },
+		]);
+		playDay(game);
+		const signed = days(game).filter(({ to }) => to === "forge");
+		const player = signed.find(({ person }) => person === "forge-sub");
+		const staff = signed.find(({ person }) => person === "kit");
+		expect(player?.day).not.toBe(0);
+		expect(staff?.day).toBe(player?.day);
+		const post = days(game).find((move) => move.post && move.person === "kit");
+		expect(post?.day).toBe(player?.day);
+		for (const { person, day } of days(game).filter(({ to }) => to === "forge"))
+			expect([person, day]).toEqual([person, player?.day]);
+	});
+
+	it("is the one of a change of posts too, whoever makes it", () => {
+		const moves = (act: (game: StaffGame) => void) => {
+			const game = staffMarket();
+			closeWindows(game);
+			onDay(game, 33);
+			const before = days(game).length;
+			act(game);
+			return days(game).slice(before);
+		};
+		const posts = { team: "forge", post: HEAD, person: "bo" };
+		const cases: readonly ((game: StaffGame) => void)[] = [
+			(game) => game.send("staff.assign", posts),
+			(game) => agree(game, { staff: "kit", post: PSYCHOLOGIST }),
+			// An AI club promotes somebody, or has a second head coach.
+			(game) => asClub(game, sackFrom, { team: "shoal", staff: "flo" }),
+			(game) => asClub(game, sackFrom, { team: "breakwater", staff: "ivy" }),
+		];
+		for (const act of cases) {
+			const own = moves(act);
+			expect(own.some(({ post }) => post !== null)).toBe(true);
+			expect(own.map(({ day }) => day)).toEqual(own.map(() => 33));
+		}
+	});
+
+	it("is the series' own while the user's waits", () => {
+		const game = staffMarket();
+		const { day } = game.query("season.overview", {});
+		game.send("season.playDay", { day: day as number });
+		expect(game.season()?.season?.pending).toBeDefined();
+		const post = { team: "forge", post: HEAD, person: "bo" };
+		expect(game.send("staff.assign", post)).toMatchObject([{ day }]);
+	});
+
+	it("is today's for a renewal and a sacking too", () => {
+		const game = staffMarket();
+		onDay(game, 33);
+		agree(game, { staff: "bo" });
+		game.send("staff.release", { staff: "ana" });
+		const [renewed, released] = days(game).slice(-2);
+		expect(renewed).toMatchObject({ person: "bo", day: 33 });
+		expect(released).toMatchObject({ person: "ana", day: 33 });
+		const low = { player: "forge-mid", fee: 0, salary: 20_000, years: 3 };
+		const { ask = 0 } = answersIn(game.send("market.offer", low)).at(-1) ?? {};
+		const own = game.send("market.offer", { ...low, salary: ask });
+		known(own);
+		expect(own.at(-1)).toMatchObject({ type: "contract.renewed", day: 33 });
 	});
 });
 
@@ -576,6 +736,22 @@ describe("E5 another club", () => {
 		}
 	});
 
+	it("remembers the posts held there, whoever its AI promotes", () => {
+		const game = staffMarket();
+		game.send("staff.release", { staff: "ana" });
+		game.send("staff.assign", { team: "forge", post: HEAD, person: "cy" });
+		agree(game, { staff: "cy" });
+		onDay(game, 33);
+		const facts = leave(game);
+		known(facts);
+		expect(facts).toContainEqual(
+			expect.objectContaining({ type: "staff.assigned", day: 33 }),
+		);
+		expect(postsIn(game, "forge").headCoach).toBe("bo");
+		expect(careerOf(game).tenures.get("cy")?.posts).toContain("headCoach");
+		expect(reopened(game).career?.tenures).toEqual(careerOf(game).tenures);
+	});
+
 	it("a sacked user has no staff market", () => {
 		const game = staffMarket();
 		change(game, { sacked: { season: 2026, reason: "grave" } });
@@ -603,6 +779,7 @@ describe("someone who plays and is staff", () => {
 		expect(facts).toContainEqual(
 			expect.objectContaining({
 				type: "contract.released",
+				day: marketOf(game).day,
 				player: SUB,
 				team: "shoal",
 			}),

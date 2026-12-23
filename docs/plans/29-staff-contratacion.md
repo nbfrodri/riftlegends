@@ -238,10 +238,13 @@ Los comandos y hechos del usuario. Las mismas funciones (`offerStaffFrom`, en `s
 - **`market.withdraw`** también retira una oferta a alguien libre.
 - **Alguien libre responde al momento** si la ventana del club que ofrece está cerrada y no tiene otra oferta esperando. Si no, compara todas el siguiente día de mercado.
 - **Un acuerdo por ventana,** como los jugadores, y renovar no acorta el contrato: no se puede bajar un sueldo por pasos.
-- **Sueldo mínimo que acepta (provisional, se calibra en #1624):** el listón sube con lo bueno que es el club, así que rebaja como mucho unos 5 puntos de dinero (un 25 % de su sueldo de referencia), más o menos el margen oculto y los años ofrecidos. Nadie trabaja gratis.
+- **Tres rondas como mucho,** también si alguien libre ya está interesado: la cuarta oferta es `negotiation-over`. La regla está en `nextRound`, común a jugadores y staff.
+- **Sueldo mínimo que acepta (provisional, se calibra en #1624):** el listón sube con lo bueno que es el club, así que rebaja como mucho unos 5 puntos de dinero (un 25 % de su sueldo de referencia), más o menos el margen oculto y los años ofrecidos. Nadie trabaja gratis. Por esa rebaja, renovar justo antes de despedir abarata el despido hasta un 25 %: se mira también en #1624.
 - **Puestos:** antes de que alguien entre o salga, el club del usuario guarda los que tiene, para que nadie ascienda solo. El club que contrata, también si es de la IA, guarda los suyos con el puesto ofrecido.
-- **Head coach de los títulos:** un club de la IA que pierde al suyo dice en un hecho quién lo sustituye, y al cambiar de club se dice quién queda en el anterior. El palmarés y la Base de datos coinciden.
+- **Plaza de analista:** las plazas se mueven mientras una oferta espera. Al firmar ocupa la de la persona a la que iba a sustituir (`replaces`, en la oferta guardada) o, si ya no es analista, la primera libre. Si no queda ninguna, entra sin puesto: nadie más pierde el suyo.
+- **Head coach de los títulos:** un club de la IA que pierde al suyo dice en un hecho quién lo sustituye, y al cambiar de club, o si te despiden, los puestos vuelven a la IA y se dice quién queda y qué puestos tenía cada uno. El palmarés y la Base de datos coinciden.
 - **Puestos ocupados y años en el club:** no se guardan. Salen de los hechos del staff al abrir la carrera, así que no hace falta otro esquema.
+- **Día:** `staff.signed`, `staff.assigned`, `staff.promoted`, `contract.renewed` y `contract.released` llevan su `day`, como `market.transferred`, porque el mercado también se mueve entre dos días con series.
 - **Quien juega y es staff a la vez:** con contrato de jugador en vigor no se le ofrece, renueva ni despide como staff (`invalid-command`, `staff`). Si se va como staff, sale también de la plantilla.
 
 Falta: la bolsa inicial (#1942), las pantallas (#1943 y #1944) y el fin de contrato (#1945).
