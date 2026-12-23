@@ -80,7 +80,7 @@ En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defect
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), Mercado, Competición, Ranking, Campeones, Base de datos y Tu trayectoria. Entrenamiento, Noticias e Historial, «Próximamente» |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), Mercado, Competición, Ranking, Campeones, Base de datos y Tu trayectoria. Entrenamiento, Noticias e Historial, «Próximamente» |
 | Inicio | Próxima serie (clic para ver al rival), confianza de la directiva, objetivos con su estado y puesto, últimas 5 series y tu clasificación |
 | Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
 | Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |

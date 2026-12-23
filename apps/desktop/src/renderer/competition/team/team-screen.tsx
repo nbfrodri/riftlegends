@@ -16,6 +16,7 @@ import { useActiveSeason } from "../active-season";
 import { BackButton } from "../back-button";
 import { useContentDatabase, useSeasonOverview } from "../season";
 import { TeamChampions } from "./team-champions";
+import { TeamChemistry } from "./team-chemistry";
 import { TeamRanking } from "./team-ranking";
 import { TeamRoster } from "./team-roster";
 import { TeamSeriesList } from "./team-series";
@@ -102,19 +103,22 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 						<TeamChampions champions={data.stats.champions} />
 					)}
 				</div>
-				{played && (
-					<TeamSeriesList
-						series={data.series}
-						year={year}
-						where={where}
-						onOpen={(series) =>
-							void navigate({
-								to: routes.series,
-								params: { series },
-							})
-						}
-					/>
-				)}
+				<div className="flex min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)]">
+					<TeamChemistry profile={data} />
+					{played && (
+						<TeamSeriesList
+							series={data.series}
+							year={year}
+							where={where}
+							onOpen={(series) =>
+								void navigate({
+									to: routes.series,
+									params: { series },
+								})
+							}
+						/>
+					)}
+				</div>
 			</div>
 		</>
 	);
