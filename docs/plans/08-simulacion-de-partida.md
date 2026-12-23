@@ -2517,7 +2517,15 @@ Entre 4 y 7, el hueco con el pro baja de 7 pp a unos 2. El peso de quien remata 
 
 **La persecución suma cazadas y peleas del pro.** Los pros con dos vivos más logran 0,28 cazadas y 0,24 peleas de dos o más bajas por minuto (0,44 y 0,33 con tres o más). La simulación lo da casi todo como cazadas (0,43 y 0,76), así que el total cuadra y el reparto no.
 
-**Lo que se sale y espera decisión: K15.** Con el oro pesando más en las disputas grandes, la ventaja que saca una composición temprana antes del 14:00 ya no se pierde. La causa es el oro y no la persecución: con una más floja sale igual (67,0, 66,3 y 79,7 %). Los puntos por fase de `POWER` (`profile/factors.ts`) se ajustaron con el peso antiguo. No se tocan aquí porque ajustarlos es calibrar a una banda.
+**Lo que se sale y espera decisión: K15.** Con el oro pesando más en las disputas grandes, la ventaja que saca una composición temprana antes del 14:00 ya no se pierde. La causa es el oro y no la persecución: con una más floja sale igual (67,0, 66,3 y 79,7 %). Los puntos por fase de `POWER` (`profile/factors.ts`) se ajustaron con el peso antiguo. No se tocan aquí porque ajustarlos es calibrar a una banda. Opción medida, pendiente de decisión (K15 en 1.000 pares por bloque; lo demás, en 4.000 partidas):
+
+| Con `early` 35 y 20, `mid` 30, `late` 55 y la ventaja del azul (`blueSide`) a la mitad | Bloque 0 | Bloque 4.000 |
+| --- | ---: | ---: |
+| K15 temprana contra media, media contra tardía y temprana contra tardía (%) | 52,7, 50,1 y 53,4 | 52,4, 50,0 y 53,4 |
+| K5 control (%) | **54,1** | 52,6 |
+| K5 real (%) | 52,5 | 52,1 |
+| K73 support melee, real | **1,31** | **1,31** |
+| K35 barones por partida, real | **1,22** | **1,24** |
 
 **Tests que cambian de lado.** Dejan de ser fallos esperados K4 (la partida suelta y los cuatro pools), K25, los aces de K26, las dos rachas de K27 y K31 (+4,4 pp en 12.000 pares; antes 0,7, medido en E23). El tope baja de 11 a 4. Ningún límite, muestra ni fallo esperado nuevo. Fallan y esperan decisión:
 
