@@ -99,6 +99,17 @@ export function attributeProfiles(
 	/** League points; the second divisions get theirs from `league-points.ts`. */
 	offset = leagueOffset[snapshot.league.id] ?? 0,
 ) {
+	const profileOf = leagueProfiles(snapshot, lanePressure);
+	return (player: string, role: Role, career = 0) =>
+		withLeaguePoints(profileOf(player, role), offset, career);
+}
+
+/** The profiles inside the league, before its points: rating the games is the
+ * slow part, so a search of the points does it once (#1979). */
+export function leagueProfiles(
+	snapshot: RealSnapshot,
+	lanePressure: readonly LanePressureRow[] = [],
+) {
 	const measuredPressure = new Map(
 		lanePressure
 			.filter((row) => row.league === snapshot.league.id)
@@ -159,18 +170,53 @@ export function attributeProfiles(
 		);
 	}
 
-	return rankedProfiles(cohorts, offset, measuredPressure);
+	return cohortProfiles(cohorts, measuredPressure);
 }
 
-export function rankedProfiles(
-	cohorts: Map<Role, Map<string, ReturnType<typeof describe>>>,
+type Cohorts = Map<Role, Map<string, ReturnType<typeof describe>>>;
+
+export function rankedProfiles(cohorts: Cohorts, offset: number) {
+	const profileOf = cohortProfiles(cohorts);
+	return (player: string, role: Role, career = 0) =>
+		withLeaguePoints(profileOf(player, role), offset, career);
+}
+
+/** An attribute inside its league, before the league points and the career. */
+interface LeagueValue {
+	attribute: PlayerAttribute;
+	value: number;
+	estimated: boolean;
+}
+
+export function withLeaguePoints(
+	values: readonly LeagueValue[],
 	offset: number,
+	career = 0,
+) {
+	const rated = values.map(({ attribute, value }) => {
+		const base = Math.round(Math.max(40, Math.min(97, value + offset)));
+		const boosted = value + offset + (careerPoints[attribute] ?? 0) * career;
+		// With a career the attribute stops at 95, but never drops below its base.
+		return [
+			attribute,
+			career > 0 ? Math.max(base, Math.round(Math.min(95, boosted))) : base,
+		] as const;
+	});
+	return {
+		attributes: Object.fromEntries(rated) as AttributeScores,
+		estimated: values.flatMap(({ attribute, estimated }) =>
+			estimated ? [attribute] : [],
+		),
+	};
+}
+
+function cohortProfiles(
+	cohorts: Cohorts,
 	measuredPressure = new Map<string, number>(),
 ) {
-	return (player: string, role: Role, career = 0) => {
+	return (player: string, role: Role): LeagueValue[] => {
 		const cohort = cohorts.get(role);
 		const profile = cohort?.get(player);
-		const estimated: PlayerAttribute[] = [];
 		// Experience: smoothed game counts centered on the role average.
 		const exposure = (games: number) => games / (games + 12);
 		const typicalExposure = cohort
@@ -181,7 +227,7 @@ export function rankedProfiles(
 		const center = bandValue(0.5);
 		const pressure = measuredPressure.get(JSON.stringify([role, player]));
 		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-		const values = PLAYER_ATTRIBUTES.map((attribute) => {
+		return PLAYER_ATTRIBUTES.map((attribute) => {
 			let value = center;
 			let measured = false;
 			const recipe = recipes[attribute];
@@ -215,19 +261,12 @@ export function rankedProfiles(
 					mental[attribute as keyof typeof mental];
 				value += experienceWeight * experience + resultWeight * result;
 			}
-			const base = Math.round(Math.max(40, Math.min(97, value + offset)));
-			const boosted = value + offset + (careerPoints[attribute] ?? 0) * career;
-			if (!measured || (proxies.has(attribute) && timeline === undefined))
-				estimated.push(attribute);
-			// With a career the attribute stops at 95, but never drops below its base.
-			return [
+			return {
 				attribute,
-				career > 0 ? Math.max(base, Math.round(Math.min(95, boosted))) : base,
-			] as const;
+				value,
+				estimated:
+					!measured || (proxies.has(attribute) && timeline === undefined),
+			};
 		});
-		return {
-			attributes: Object.fromEntries(values) as AttributeScores,
-			estimated,
-		};
 	};
 }
