@@ -13,8 +13,9 @@ import {
 	onDay,
 	sign,
 } from "./market.fixtures";
+import { personOf } from "./market-deals";
 import { clubOverview, quoteOf } from "./market-views.fixtures";
-import { closeWindows, staffMarket } from "./staff-market.fixtures";
+import { closeWindows, signStaff, staffMarket } from "./staff-market.fixtures";
 
 // Plan 17, market screen, Q6 (#1881): whatever the user is about to send, for
 // a player or for the staff, the quote refuses it exactly when the command
@@ -75,6 +76,7 @@ const step = fc.oneof(
 		do: fc.constantFrom(
 			"close" as const,
 			"expire" as const,
+			"last season" as const,
 			"clause" as const,
 			"sacked" as const,
 			"ended" as const,
@@ -117,6 +119,13 @@ function payloadOf(game: MarketGame, offer: Offer) {
 	};
 }
 
+/** The last season of whoever `offer` is for. */
+function lastSeasonOf(game: MarketGame, offer: Offer) {
+	const id = offer.do === "staff" ? offer.staff : offer.player;
+	return careerOf(game).contracts.find((own) => personOf(own) === id)
+		?.untilSeason;
+}
+
 /** Changes the market around the user. */
 function turn(game: MarketGame, next: Exclude<Step, Offer>) {
 	switch (next.do) {
@@ -139,6 +148,10 @@ function turn(game: MarketGame, next: Exclude<Step, Offer>) {
 			return closeWindows(game);
 		case "expire":
 			return sign(game, "shoal-mid", { untilSeason: 2025 });
+		case "last season":
+			// A renewal for one year would add nothing to these two.
+			sign(game, "forge-mid", { untilSeason: 2026 });
+			return signStaff(game, "ana", { untilSeason: 2026 });
 		case "clause":
 			return sign(game, "breakwater-sub", { buyout: 100_000_000 });
 		case "sacked":
@@ -177,6 +190,16 @@ it.each([1881, 1882, 1883, 1884])(
 					}
 					const { kind, payload } = payloadOf(game, next);
 					const { refusal, offer } = quoteOf(game, payload);
+					if (
+						offer?.kind === "renew" &&
+						next.years === 1 &&
+						lastSeasonOf(game, next) === 2026
+					) {
+						// It would add nothing to a contract that ends this season (R1).
+						expect(refusal).not.toBeNull();
+						if (refusal?.params.path === "years")
+							seen.add(`short renewal (${next.do})`);
+					}
 					const answer = game.attempt(kind, payload);
 					expect(refusal).toEqual(answer.ok ? null : answer.error);
 					seen.add(refusal?.code ?? "sent");
@@ -212,6 +235,8 @@ it("reaches every reason", () => {
 		"over-budget",
 		"over-wage-cap",
 		"sent",
+		"short renewal (player)",
+		"short renewal (staff)",
 		"window-closed",
 		"wrong-action",
 	]);

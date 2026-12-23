@@ -9,7 +9,7 @@ import {
 	sign,
 } from "./market.fixtures";
 import { clubOverview, quoteOf } from "./market-views.fixtures";
-import { staffMarket } from "./staff-market.fixtures";
+import { signStaff, staffMarket } from "./staff-market.fixtures";
 
 // Plan 17, market screen, Q6 and Q7 (#1881): what an offer would leave the
 // club with. `market-quote-invariants.test.ts` compares it with the command.
@@ -61,6 +61,18 @@ it("a renewal only adds what the new wage does, and takes no place", () => {
 		replaces: null,
 		limits: { ...limits, wages: limits.wages - 10 },
 	});
+});
+
+it("refuses a renewal that adds nothing to a contract that ends (R1)", () => {
+	const staffed = staffMarket();
+	sign(staffed, "forge-mid", { untilSeason: 2026 });
+	signStaff(staffed, "ana", { untilSeason: 2026 });
+	for (const person of [{ player: "forge-mid", fee: 0 }, { staff: "ana" }]) {
+		const quoted = (years: number) =>
+			quoteOf(staffed, { ...person, salary: 20_000, years }).refusal;
+		expect(quoted(1)).toEqual(refusal("invalid-command", { path: "years" }));
+		expect(quoted(2)).toBeNull();
+	}
 });
 
 it("pays the clause and nothing more", () => {

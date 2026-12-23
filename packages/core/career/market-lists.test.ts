@@ -79,6 +79,13 @@ describe("market.players (Q4)", () => {
 		});
 	});
 
+	it("shows who is for sale", () => {
+		const listed = ["forge-mid"] as never;
+		change(game, { market: { ...careerOf(game).market, listed } });
+		expect(playerRow(game, "forge-mid")?.status).toBe("listed");
+		expect(playerRow(game, "forge-sub")?.status).toBe("club");
+	});
+
 	it("has no price for someone whose contract ended", () => {
 		sign(game, "shoal-mid", { untilSeason: 2025 });
 		expect(playerRow(game, "shoal-mid")).toMatchObject({ price: null });
