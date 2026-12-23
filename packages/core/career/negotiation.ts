@@ -43,7 +43,7 @@ export interface ClubOffer extends MarketTerms {
 	readonly player: PlayerContract["player"];
 }
 
-const isUsers = ({ team, sacked }: Career, club: string | null) =>
+export const isUsers = ({ team, sacked }: Career, club: string | null) =>
 	!sacked && team === club;
 
 /** A free agent says whether he will think about it (D2). */
@@ -64,7 +64,7 @@ function askFreeAgent(
 }
 
 /** The user will answer for their club; the player says what he wants (N3). */
-function askUser(
+export function askUser(
 	state: MarketState,
 	player: MarketPlayer,
 	offer: PlayerNegotiation,
@@ -197,7 +197,7 @@ function answerTo(
 	return resolveOffer(state, player, offer);
 }
 
-const madeFact = (
+export const madeFact = (
 	{
 		offerId,
 		from,

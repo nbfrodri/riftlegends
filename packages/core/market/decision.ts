@@ -262,14 +262,18 @@ export function decidePlayerOffer(
 	});
 }
 
-/** P7. Keep each explanation in input order, even when the player stays free. */
+/**
+ * P7. Keep each explanation in input order, even when the player stays free.
+ * An offer from another league brings its own `window` index.
+ */
 export function chooseFreeAgentOffer(
 	situation: PlayerSituation & { readonly current: null },
-	offers: readonly PlayerOffer[],
+	offers: readonly (PlayerOffer & { readonly window?: number })[],
 ) {
 	const candidates: { offer: PlayerOffer; utility: number }[] = [];
 	const decisions = offers.map((offer) => {
-		const decision = decidePlayerOffer(situation, offer);
+		const { window = situation.window } = offer;
+		const decision = decidePlayerOffer({ ...situation, window }, offer);
 		if (decision.answer === "accept")
 			candidates.push({ offer, utility: decision.utility });
 		return { id: offer.id, ...decision };
