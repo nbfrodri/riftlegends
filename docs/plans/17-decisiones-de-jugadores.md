@@ -213,10 +213,11 @@ La offseason dura de 7 a 9 semanas, como la real (el 17-11 se retrasa si la fina
 
 | Hecho | Campos |
 | --- | --- |
-| `market.offerMade` | `offerId`, `from`, `to`, `player`, `fee`, `salary`, `years`, `buyout` |
-| `market.offerAnswered` | `offerId`, `by` (`club` o `player`), `answer` (`accept`, `reject`, `counter`), `ask?`, `components` |
-| `market.transferred` | `player`, `from`, `to`, `fee` |
-| `contract.renewed`, `contract.expired` | `player`, `team`, contrato |
+| `market.offerMade` | `offerId`, `from`, `to`, `player` (o `staff` y `post`), `kind`, `round`, `fee`, `salary`, `years`, `buyout` |
+| `market.offerAnswered` | `offerId`, `by` (`club`, `player` o `staff`), `answer` (`accept`, `reject`, `counter`, `interested`, `expired`, `withdrawn`), `ask?`, `components?` |
+| `market.transferred` | `player`, `from`, `to`, `fee`. Fichar a un libre va sin `from`; quedarse sin club, sin `to` |
+| `contract.renewed` | `player` (o `staff`), `team`, contrato |
+| `contract.expired` | `player`, `team` |
 | `player.requested`, `player.requestResolved` | `player`, `kind`, `until`, `answer` |
 
 - Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)). El dinero de cada traspaso lo apunta el [plan 30](30-finanzas.md) (`finance.moved`) en el mismo bloque de hechos.
@@ -243,6 +244,16 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | 12 | [#1743](https://github.com/nbfrodri/riftlegends/issues/1743) `feat(desktop)`: market and last-day stops in Continuar | Paradas P8 y P9 (tras 7, 10, 11 y #1886) |
 
 **Hecho en #1614.** Factores y catálogo `PLAYER_PERSONALITIES` en contratos. Los jugadores ficticios reciben la suya por semilla (ámbito 17) y entra en `CONTENT_VERSION`; los reales, «balanced» hasta #1615. Esquema v17 (carrera congelada `schema-v16.sql`): una copia del contenido sin personalidades se lee como «balanced» y el fichero solo sube de esquema.
+
+**Hecho en #1617.** Ofertar, renovar, retirar y responder (`market.offer`, `market.withdraw`, `market.answer`), en `packages/core/career/`. Aún no hay pantalla que los use.
+
+- **Oferta:** la misma función para cualquier club (`sendOffer` en `negotiation.ts`); la usará la IA (#1619). Comprueba la ventana de los dos clubes (W2, W3) y los límites del comprador (N5) antes de crear ningún hecho.
+- **Rondas:** tres por club, jugador y ventana, entre el club y el jugador. Retirar una oferta gasta su ronda.
+- **Agente libre:** elige el siguiente día de mercado, antes de jugar el día (`market-rounds.ts`). Compara con el sueldo justo de la liga donde empezó la carrera, igual para todas sus ofertas.
+- **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado.
+- **N4:** el jugador al que le niegas una salida que quería pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
+- **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
+- **Pendiente:** un club puede quedarse sin una posición durante la ventana; hasta #1742 y #1743, el día no se puede jugar así. El formulario (#1886) no debe salir antes que #1742. Un jugador ajeno con el contrato acabado no se puede fichar hasta #1618.
 
 ## 5. Riesgos
 

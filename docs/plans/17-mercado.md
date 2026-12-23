@@ -213,7 +213,7 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | Cabecera | `market.overview` | Paso 2, sobre #1610, #1611 y #1740 |
 | Valor, contrato y estado | `market.players` | Paso 2, sobre #1608, #1609, #1675 y #1676 |
 | Previsión de la oferta | `market.quote` | Paso 2, sobre #1611 |
-| Ofertar y responder | Comandos de oferta y respuesta | #1617 (decisión: #1616) |
+| Ofertar y responder | `market.offer`, `market.withdraw` y `market.answer` | Existe (#1617) |
 | Negociaciones y peticiones | `market.negotiations` | Paso 2, sobre el estado de #1617 y #1618 |
 | Venta y rescisión | `market.setListed`, `contract.release` | Pasos 3 y 4 |
 | Movimientos | `market.moves`, desde `projections_moves` | Proyección: #1716; motivo: #1763; consulta: paso 9 |
