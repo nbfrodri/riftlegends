@@ -783,11 +783,11 @@ Los arquetipos y requisitos de [detección](#detectar-identidades) activan el pl
 | K10, mediana por partida | Antes | Con planes | Banda |
 | --- | --- | --- | --- |
 | Asedios que inicia poke / engage | 5 / 5 | 5 / 4 | 2–5 y al menos 1 más |
-| Peleas 5v5 que inicia engage / poke | 2 / 2 | **2 / 1** | 3–7 y al menos 1 más |
+| Peleas 5v5 que inicia engage / poke | 2 / 2 | 2 / 1 | Al menos 1 más |
 | Torres laterales de split / front-to-back | 4 / 4 | 4 / 3 | 1–3 más |
 | Objetivos antes del 14:00 de tempo / escalado | 1 / 1 | 1 / 0 | 1–2 más |
 
-La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke, pero queda por debajo del mínimo de 3. Pasa igual en los bloques de semillas 10.000 y 20.000. La banda es una estimación: queda como fallo esperado hasta [#1898](https://github.com/nbfrodri/riftlegends/issues/1898) (decisión del usuario del 21-12). Las otras tres bandas pasan.
+La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke. La banda pedía también que iniciara entre 3 y 7, una estimación sin dato pro detrás. Desde [#1898](#muertes-y-farmeo-como-en-el-pro-1869-1577-1898-1916) se compara con el pro el total de los dos equipos (decisión del usuario del 23-12). Las otras tres bandas pasan.
 
 **Cómo se impone una jugada.** En cada minuto, recortar candidatos por fase, zona, torres en pie y disponibilidad o reaparición del objetivo. Con un plan activo, el gank se puede proponer en los minutos 4–14, una pelea frontal desde el 14 y una pelea de foso cuando el objetivo esté disponible. Cada propuesta identifica lado iniciador, disputa, zona y, si aplica, objetivo o víctima. La estrategia del coach (`tempo`, prioridad de objetivo y riesgo) ajusta los pesos del plan dentro de sus límites. Si compiten un asedio de poke y una entrada de engage por el mismo foso, la tabla de cruces y la situación deciden cuál tiene más peso para imponerse.
 
@@ -868,7 +868,7 @@ Ampliar `packages/core/match/calibration` sobre las **1.000 semillas** actuales 
 | K7 · Daño y oro | El oro de cada rol sale de su propio libro (suma de fuentes). Medias por rol dentro de 2 pp (daño) y 1,5 pp (oro). Extremos P10/P90 dentro de 4 y 2 pp. Comparar apoyo mago y de utilidad con semillas emparejadas e igual actuación de base. |
 | K8 · Nota (en verde en los cuatro pools desde #348) | En cada pool equilibrado, media por rol de 56 a 64 y distancia entre medias de hasta 5 puntos de nota. Mantener R3 como prueba controlada de mérito individual. |
 | K9 · Cruces de identidades | Desde el [plan 41](41-escala-de-composiciones.md#43-bandas-de-k9): 2.000 pares por fila (1.000 por lado favorecido); en cada par, la fila activa frente a la misma semilla y alineaciones con esa fila a cero en `edge`. Suelo de 0,5 pp en las filas que miden 1,5 pp o más y de 0 en el resto; techo del pro donde lo hay (front-to-back contra engage 1,7; contra dive con dos protectores 6,4) y 10 pp en las demás. Pick contra ciego y tempo contra escalado quedan fuera. K59 compara con los drafts pro |
-| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Engage inicia **3–7** peleas 5v5 (desde el 14:00 con los diez vivos, en jungla solo desde el 20:00) y al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
+| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Una partida con un draft de engage tiene de media entre **3,09 y 4,14** peleas 5v5 (dos o más muertes, desde el 14:00 con los diez vivos, en jungla solo desde el 20:00) contando a los dos equipos (pro 3,65, #1898), y engage inicia al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
 | K11 · Totales de partida | Mantener K1–K9 en sus muestras, incluida la mediana de bajas de K3 (**15–30**). En las muestras de 1.000 partidas por pool, añadir medianas de **8–15** torres (incluidas las del nexo) y **3–6** dragones (elder aparte). Las bandas nuevas son estimaciones para calibrar. |
 | K12 · Ventaja en disputa (#339) | 600 pares de disputas equilibradas por grupo, con 300 por lado, misma semilla y una definitiva relevante lista frente a la misma en recarga. La tasa de victorias sube **0–4 pp** en el plan equilibrado y **0–6 pp** en engage / wombo. En situaciones sin saturación, la ventaja calculada es positiva y mayor para su iniciación. Bandas estimadas. |
 | K13 · Ventana tras el uso (#339) | 600 pares de situaciones elegibles, con 300 por lado y mismo oro, fase y objetivo disponible. Con una definitiva rival recién gastada, el equipo evaluado inicia peleas o intentos de captura **3–15 pp** más a menudo que si esa definitiva sigue lista. Al recuperarse, el ajuste de ventana es cero. Banda estimada. Mantener K1–K11. |
@@ -1820,24 +1820,24 @@ Petición del usuario: «Todas las estadísticas» de cada mapa muestra el CS to
 
 ### Cómo se le explica al jugador
 
-El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación no cuenta unidades: lleva el oro que farmea cada uno y lo pasa a CS. Un minuto de farmeo de su rol vale el CS por minuto medio de los pros en ese rol. Quien muere pierde el farmeo de esos segundos y quien gana las disputas de su línea farmea más. En el cara a cara se ve el CS durante la partida; en «Todas las estadísticas», el CS final y el CS por minuto.
+El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación no cuenta unidades: lleva el oro que farmea cada uno y lo pasa a CS. Un minuto de farmeo de su rol vale el CS por minuto que hacen los pros en ese rol mientras están vivos (#1869). Quien muere pierde el farmeo de esos segundos y quien gana las disputas de su línea farmea más. En el cara a cara se ve el CS durante la partida; en «Todas las estadísticas», el CS final y el CS por minuto.
 
 ### Lista de tests
 
 | # | Comportamiento | Casos límite |
 | --- | --- | --- |
-| C1 | CS = oro de farmeo × CS pro por minuto del rol / farmeo del rol en un minuto, redondeado a par. | Cero sin farmeo o con un rol que no farmea; medio exacto (0,5 y 1,5). |
+| C1 | CS = oro de farmeo × CS pro por minuto vivo del rol / farmeo del rol en un minuto, redondeado a par. | Cero sin farmeo o con un rol que no farmea; medio exacto (0,5 y 1,5). |
 | C2 | Propiedad: más oro de farmeo nunca da menos CS. | Cualquier rol y farmeo por minuto. |
-| C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
+| C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol mientras está vivo, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
 | C4 | El resultado lee el CS de cada jugador del último snapshot (el segundo del nexo) y la tabla muestra CS y CS/min con una cifra decimal, en ES y EN. Sin CS, una raya. Cabe en 1280×720. | Partida de 26 min; jugador sin snapshot. |
-| C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
+| C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. Una partida de antes de `SIM_VERSION` 77 conserva el CS con el que se jugó (#1869). | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
 | K42 | CS por minuto de cada rol. La media está anclada a la pro por construcción (≤ 5 %: solo vigila que muertes y líneas no la desplacen). Lo que de verdad mide: P10–P90 dentro del rango pro; quien gana más disputas de su línea farmea más por minuto que su rival (top, mid, ADC y support), y quien muere menos que la mediana de su rol farmea más que quien muere más. | Cuatro pools, 1.000 partidas; más de 100 pares o jugadores por grupo. |
 
 ### Diseño
 
 **Oro de farmeo.** Por jugador: su parte del ingreso pasivo (`FARM_SHARE`) por los minutos jugados, menos lo que no farmea muerto (#528), más el farmeo de las disputas de su línea que gana (su oro de línea hasta 150: lo que pagó la disputa menos el de sus bajas, así que una línea que pagó menos farmea menos, con baja o sin ella; lo que la presión de línea paga por encima de 150 son placas, #907; en bot, 80 % ADC y 20 % apoyo). El oro de una baja (la baja, el extra en solitario o la bolsa de asistencia que nadie se lleva) no es farmeo. La economía paga entero el último minuto; el CS solo cuenta los segundos jugados. Lo lleva el mismo libro que el oro de cada jugador (`trackPlayerStats`).
 
-**De oro a CS (`creep-score.ts`).** `CS = oro de farmeo × CSM pro del rol / farmeo del rol en un minuto`, en enteros y redondeo a par. El CSM pro (centésimas) sale de Leaguepedia, 4.756 líneas por rol de seis ligas (`CS × 60 / lengthSeconds`):
+**De oro a CS (`creep-score.ts`).** `CS = oro de farmeo × CSM pro del rol / farmeo del rol en un minuto`, en enteros y redondeo a par. Desde #1869, ese CSM se divide por la parte de la partida que el pro está vivo ([por qué](#muertes-y-farmeo-como-en-el-pro-1869-1577-1898-1916)). El CSM pro (centésimas) sale de Leaguepedia, 4.756 líneas por rol de seis ligas (`CS × 60 / lengthSeconds`):
 
 | Rol | Top | Jungla | Mid | ADC | Apoyo |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -1854,7 +1854,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 
 ### Resultado (`SIM_VERSION` 38, 1.000 partidas por pool, tras la revisión del PR)
 
-K42 en verde en los cuatro pools. **La media no prueba nada:** un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,31, jungla 6,75, mid 8,77, ADC 9,61 y apoyo 1,07, a ≤ 4 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
+K42 en verde en los cuatro pools. **La media no prueba nada** (hasta #1869): un minuto de farmeo vale el CS/min pro del rol, así que cuadra por construcción (pool real: top 8,31, jungla 6,75, mid 8,77, ADC 9,61 y apoyo 1,07, a ≤ 4 % de la pro; las muertes quitan algo más de lo que suman las líneas). Lo que K42 comprueba es la dirección de cada causa (pool real, CS/min):
 
 | Rol | Gana su línea / la pierde | Muere menos / más que la mediana |
 | --- | --- | --- |
@@ -2230,9 +2230,9 @@ En el informe cambian de lado cuatro medidas que ya estaban en su borde:
 
 **Rendimiento:** simular una partida del pool real cuesta entre un 0,6 y un 1,5 % más de CPU que en E22 (máximo 2 %).
 
-**K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Queda como fallo esperado hasta [#1916](https://github.com/nbfrodri/riftlegends/issues/1916) (usuario, 22-12); su máximo (5 pp) se sigue exigiendo.
+**K31 no llega a su mínimo.** En los 600 pares del test, el mid con Presión de línea 80 da a su equipo +0,33 pp de victorias (mínimo 1). No lo causa E23: con 12.000 pares, E22 da +0,81 pp y E23 +0,71 (error típico de 0,11). E22 pasaba por el bloque del test (+1,2), y solo la mitad de sus 20 bloques llega al mínimo. Más muestra no lo arregla: o la Presión de línea pesa poco o el mínimo es alto. Quedó como fallo esperado (usuario, 22-12) hasta E27: desde que el oro pesa según la disputa (#1926), cumple.
 
-*Desde E26 (#1927), las victorias se leen en 4.000 pares*, el mínimo y el máximo. Con 600, el test pasaba por suerte y no distinguía 0,7 de 1. El oro y la primera disputa siguen en los 600 primeros. Los límites no cambian.
+*Desde E26 (#1927), las victorias se leen en 4.000 pares*, el mínimo y el máximo. Con 600, el test pasaba por suerte y no distinguía 0,7 de 1. El oro sigue en los 600 primeros, y la primera disputa se lee en los 4.000 desde [#1916](#muertes-y-farmeo-como-en-el-pro-1869-1577-1898-1916). Los límites no cambian.
 
 | Pares (E26) | 600 | 4.000 | 12.000 |
 | --- | ---: | ---: | ---: |
