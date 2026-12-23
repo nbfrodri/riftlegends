@@ -540,7 +540,7 @@ describe("the content copy with the lane kills of #540", () => {
 describe("the content copy with the gold weights of #1926", () => {
 	const GOLD = {
 		// The lead carries the side further now, so the side itself brings less.
-		blueSide: 40_000,
+		blueSide: 30_000,
 		goldLeadPoints: {
 			lane: 10_000_000,
 			jungle: 10_000_000,
