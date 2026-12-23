@@ -1,9 +1,9 @@
-import { copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { CareerEntry, CareerHealth } from "@rift-legends/contracts";
 import { claimTemporary } from "./atomic";
-import { copiesIn, passes, restoreCopy } from "./backups";
+import { type Copy, copiesIn, passes, restoreCopy } from "./backups";
+import type { careerCopies } from "./copies";
 import {
 	CareerFileError,
 	type damageMarks,
@@ -16,6 +16,7 @@ import { isLocked, saveFailure } from "./failure";
 import { recoverCopies, removeFiles } from "./leftovers";
 import type { CareerLibrary } from "./library";
 import { isNewer, readCareer, readMeta } from "./meta";
+import { copyAhead } from "./read-ahead";
 import { type CareerStore, openCareer, storeOf } from "./store";
 import { checkImport, forgetProjections, isRestorable } from "./transfer";
 
@@ -53,10 +54,12 @@ const openStaged = (
 	const probe = restoreTo && keepSchema ? claimTemporary(restoreTo) : part;
 	let store: CareerStore | undefined;
 	try {
-		if (probe !== part) copyFileSync(part, probe);
+		if (probe !== part) copyAhead(part, probe);
 		if (!restoreTo) forgetProjections(part);
 		store = openCareer(probe);
 		accept?.(store);
+		// The staged file is the one the career opens next (#1978).
+		if (probe === part) store.rememberChecked();
 	} catch (error) {
 		if (shouldRefuse(error, store !== undefined, !!restoreTo))
 			throw refusal(id, to);
@@ -90,7 +93,7 @@ export function careerRecovery(
 	fileOf: (id: string) => string,
 	existing: (id: string) => string,
 	backupsOf: (id: string) => string,
-	closed: (id: string) => Promise<string>,
+	{ ahead, closed }: Pick<ReturnType<typeof careerCopies>, "ahead" | "closed">,
 	damaged: ReturnType<typeof damageMarks>,
 ): Pick<CareerLibrary, "backups" | "check" | "restore"> {
 	/** How `probe` finds a throwaway copy of `source`, which stays as it is. */
@@ -102,7 +105,7 @@ export function careerRecovery(
 		const path = fileOf(id);
 		const part = claimTemporary(path);
 		try {
-			copyFileSync(source, part);
+			copyAhead(source, part);
 			probe(part);
 			return "ok";
 		} catch (error) {
@@ -173,6 +176,7 @@ export function careerRecovery(
 	 */
 	const examine = (id: string, accept: (store: CareerStore) => void) => {
 		const path = existing(id);
+		ahead(id);
 		const found = inspectOrBusy(id, path, (db) => {
 			const meta = passes(db) ? readMeta(db) : undefined;
 			const row = db
@@ -198,35 +202,44 @@ export function careerRecovery(
 	};
 
 	/**
-	 * Whether the career stays, as the safety copy, and the copies it may
-	 * restore: only the last valid one if it was ironman and is damaged.
+	 * Whether the career stays, as the safety copy, its copies, and whether it
+	 * may restore only the last valid one: it was ironman and is damaged.
 	 */
-	const restorable = (id: string, accept: (store: CareerStore) => void) => {
+	const recoveryOf = (id: string, accept: (store: CareerStore) => void) => {
 		const { meta, health } = examine(id, accept);
 		const keep = health !== "damaged";
 		const copies = copiesOf(id);
-		if (keep || !isIronman(meta, copies))
-			return { keep, copies, allowed: copies };
-		const latest = copies.find(
+		return { keep, copies, onlyLast: !keep && isIronman(meta, copies) };
+	};
+
+	/** The first of `copies` that a restore would take. */
+	const firstValid = (
+		id: string,
+		copies: readonly Copy[],
+		accept: (store: CareerStore) => void,
+	) =>
+		copies.find(
 			({ copy }) =>
 				probeFile(id, join(backupsOf(id), `${copy}.sqlite`), (part) =>
 					probeCareer(part, id, { restoreTo: fileOf(id), accept }),
 				) === "ok",
 		);
-		return { keep, copies, allowed: latest ? [latest] : [] };
-	};
 
 	return {
 		backups: (id, accept = (store) => store.load()) => {
-			// Only an ironman career needs the costly read of `restorable`.
+			// Only an ironman career needs the costly read of `recoveryOf`.
 			const path = existing(id);
 			recoverCopies(dirname(path), id);
 			const meta = inspectOrBusy(id, path, readMeta);
-			const copies = copiesOf(id);
-			const allowed = isIronman(meta, copies)
-				? restorable(id, accept).allowed
-				: copies;
-			return allowed.map(({ ironman: _, ...backup }) => backup);
+			let copies = copiesOf(id);
+			if (isIronman(meta, copies)) {
+				const { onlyLast, ...recovery } = recoveryOf(id, accept);
+				const last = onlyLast && firstValid(id, recovery.copies, accept);
+				copies = onlyLast
+					? recovery.copies.filter((copy) => copy === last)
+					: recovery.copies;
+			}
+			return copies.map(({ ironman: _, ...backup }) => backup);
 		},
 
 		check: (id, accept = (store) => store.load()) =>
@@ -235,14 +248,12 @@ export function careerRecovery(
 		restore: async (id, copy, accept = (store) => store.load()) => {
 			const path = await closed(id);
 			recoverCopies(dirname(path), id);
-			const { keep, copies, allowed } = restorable(id, accept);
-			if (!allowed.some((backup) => backup.copy === copy))
-				throw new CareerFileError(
-					copies.some((backup) => backup.copy === copy)
-						? "ironman"
-						: "unknown-backup",
-					id,
-				);
+			const { keep, copies, onlyLast } = recoveryOf(id, accept);
+			const index = copies.findIndex((backup) => backup.copy === copy);
+			if (index < 0) throw new CareerFileError("unknown-backup", id);
+			// The copy itself is checked below, once it is staged.
+			if (onlyLast && firstValid(id, copies.slice(0, index), accept))
+				throw new CareerFileError("ironman", id);
 			unlessLocked(id, () =>
 				restoreCopy({
 					path,
