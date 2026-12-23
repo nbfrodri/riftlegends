@@ -1,6 +1,6 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { edge } from "../contests/edge";
-import { MATCH_CONTESTS, matchDuration, playMatch, playMinute } from "../loop";
+import { MATCH_CONTESTS, matchDuration, playEvents, playMinute } from "../loop";
 import { gameSecond, isAlive } from "../player-state";
 import { createMatch, type Lane, type MatchState } from "../state";
 import { scenario } from "./scenarios";
@@ -77,7 +77,7 @@ export function usesPer30(games: number) {
 		ROLES.map((role) => [role, { flash: [] as number[], ult: [] as number[] }]),
 	) as Record<Role, { flash: number[]; ult: number[] }>;
 	for (let seed = 0; seed < games; seed++) {
-		const { events } = playMatch(scenario(0, seed, "real"), MATCH_CONTESTS);
+		const { events } = playEvents(scenario(0, seed, "real"), MATCH_CONTESTS);
 		const halfHours = matchDuration(events.at(-1)) / 1800;
 		for (const side of ["blue", "red"] as const) {
 			for (const role of ROLES) {

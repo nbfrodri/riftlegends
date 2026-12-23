@@ -24,7 +24,7 @@ vi.mock(import("../competition/season-series"), async (importOriginal) => {
 	const original = await importOriginal();
 	const played = new Map<
 		string,
-		ReturnType<typeof original.playSeasonSeries>
+		ReturnType<typeof original.simulateSeasonSeries>
 	>();
 	// The content sets are compared by identity, the rest by value.
 	const ids = new WeakMap<object, number>();
@@ -35,10 +35,10 @@ vi.mock(import("../competition/season-series"), async (importOriginal) => {
 	};
 	return {
 		...original,
-		playSeasonSeries(...args) {
+		simulateSeasonSeries(...args) {
 			const [{ content, match, season }, ...rest] = args;
 			const key = JSON.stringify([id(content), id(match), season, ...rest]);
-			const result = played.get(key) ?? original.playSeasonSeries(...args);
+			const result = played.get(key) ?? original.simulateSeasonSeries(...args);
 			played.set(key, result);
 			return result;
 		},

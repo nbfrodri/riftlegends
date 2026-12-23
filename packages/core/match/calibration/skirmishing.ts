@@ -1,17 +1,9 @@
-import type { MatchContent } from "@rift-legends/contracts";
-import { MATCH_CONTESTS, playMatch } from "../loop";
-import { mentalEdge, type SeriesContext } from "../mental";
+import { MATCH_CONTESTS, playEvents } from "../loop";
 import { gameSecond } from "../player-state";
 import type { MatchSetup } from "../state";
 import { partsOf } from "./parts";
+import { probed } from "./probed";
 import { scenario } from "./scenarios";
-
-const opening: SeriesContext = {
-	game: 1,
-	decisive: false,
-	stage: "regular",
-	results: [],
-};
 
 /** Up to this many players up on the shorter side, a fight is small (plan 34). */
 const SMALL = 3;
@@ -20,7 +12,7 @@ const JUNGLE_UNTIL = 20 * 60;
 
 /** Team `a`'s ganks in one game, and how many of its fights were small. */
 function ganks(setup: MatchSetup) {
-	const { state, events } = playMatch(setup, MATCH_CONTESTS);
+	const { state, events } = playEvents(setup, MATCH_CONTESTS);
 	const side = state.context.blue.team === "a" ? "blue" : "red";
 	const played = events.filter((e) => e.kind === "gank");
 	const fights = events.filter((e) => e.kind === "fight");
@@ -49,29 +41,8 @@ function pairsOf(from: number, to: number, low: number, high: number) {
 	return Array.from({ length: to - from }, (_, i): Pair => {
 		const seed = from + i;
 		const base = scenario(0, seed, "control");
-		const swap = seed % 2 === 1;
-		const blue = swap ? base.red : base.blue;
-		const red = swap ? base.blue : base.red;
-		const game = (value: number) => {
-			const match: MatchContent = {
-				...base.match,
-				players: base.match.players.map((p) =>
-					p.id === "a-jungle"
-						? { ...p, attributes: { ...p.attributes, skirmishing: value } }
-						: p,
-				),
-			};
-			return ganks({
-				...base,
-				match,
-				blue,
-				red,
-				mental: {
-					blue: mentalEdge(base.draft, match, blue, "blue", opening),
-					red: mentalEdge(base.draft, match, red, "red", opening),
-				},
-			});
-		};
+		const game = (value: number) =>
+			ganks(probed(base, "jungle", "skirmishing", value));
 		return { low: game(low), high: game(high) };
 	});
 }

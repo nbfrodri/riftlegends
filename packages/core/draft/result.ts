@@ -1,11 +1,13 @@
 import type { MapSnapshot, Side, TeamStrategy } from "@rift-legends/contracts";
 import { mentalEdge, type SeriesContext } from "../match/mental";
-import { playGame } from "../match/play";
+import { playGame, playGameFacts } from "../match/play";
 import type { Contest } from "../match/profile";
+import type { MatchSetup } from "../match/state";
 import type { Emitted, Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import type { GameDraft } from "./game";
-import { done, fail, humanTeam, WINS_NEEDED } from "./outcome";
-import type { SeriesConfig, SeriesState } from "./series";
+import { done, humanTeam, WINS_NEEDED } from "./outcome";
+import type { MaplessSeries, SeriesConfig, SeriesState } from "./series";
 import { priorityTeam } from "./sides";
 
 /** What the mental layer reads about the series, seen from `team`. */
@@ -87,20 +89,25 @@ export function finishGame(
 	);
 }
 
-/** Plays the drafted game (plan 08) and records its result. */
-export function playResult(
+/** What `match.play` takes: the plan the user picks after the draft. */
+interface PlayOptions {
+	readonly strategy?: TeamStrategy | undefined;
+}
+
+/** The drafted game as the match plays it, or why it cannot be played. */
+function draftedGame(
 	state: SeriesState,
 	config: SeriesConfig,
-	{ strategy }: { strategy?: TeamStrategy | undefined },
-): Outcome<SeriesState> {
+	{ strategy }: PlayOptions,
+) {
 	const { content } = state;
 	if (!state.match || !content) {
-		return fail("invalid-command", { path: "match" });
+		return reject("invalid-command", { path: "match" });
 	}
 	let match = state.match;
 	if (strategy) {
 		const team = humanTeam(config);
-		if (team === null) return fail("invalid-command", { path: "strategy" });
+		if (team === null) return reject("invalid-command", { path: "strategy" });
 		match = {
 			...match,
 			teams: match.teams.map((entry) =>
@@ -122,13 +129,37 @@ export function playResult(
 			side,
 			seriesContext(state, config, lineups[side].team),
 		);
-	const game = playGame({
+	const setup: MatchSetup = {
 		seed: config.seed,
 		game: state.game,
 		draft: content,
 		match,
 		...lineups,
 		mental: { blue: mental("blue"), red: mental("red") },
-	});
+	};
+	return { ok: true as const, setup };
+}
+
+/** Plays the drafted game (plan 08) and records its result and its map. */
+export function playResult(
+	state: SeriesState,
+	config: SeriesConfig,
+	options: PlayOptions,
+): Outcome<SeriesState> {
+	const drafted = draftedGame(state, config, options);
+	if (!drafted.ok) return drafted;
+	const game = playGame(drafted.setup);
 	return finishGame(state, game.winner, game.facts, game.edge, game.snapshots);
+}
+
+/** `playResult` for a series nobody opens: its map is not captured (#1751). */
+export function playResultOnly(
+	state: SeriesState,
+	config: SeriesConfig,
+	options: PlayOptions,
+): Outcome<MaplessSeries> {
+	const drafted = draftedGame(state, config, options);
+	if (!drafted.ok) return drafted;
+	const game = playGameFacts(drafted.setup);
+	return finishGame(state, game.winner, game.facts, game.edge);
 }

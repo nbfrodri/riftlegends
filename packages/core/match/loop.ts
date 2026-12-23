@@ -226,15 +226,20 @@ function unearned(
 }
 
 /**
- * Plays a whole game: it ends when a nexus falls, never at a set minute.
- * `snapshots` is the map at the start and after each minute (plan 09, Q4);
- * the last one is the map as the nexus falls: nothing rebuilds after (#1073).
+ * Plays a whole game from `start`: it ends when a nexus falls, never at a set
+ * minute. `watch` sees each minute with its events and the seconds played.
  */
-export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
-	let state = createMatch(setup);
+function playMinutes(
+	start: MatchState,
+	contests: readonly Contest[],
+	watch?: (
+		state: MatchState,
+		events: readonly MatchEvent[],
+		elapsed: number,
+	) => void,
+) {
+	let state = start;
 	const events: MatchEvent[] = [];
-	const capture = trackSnapshots(state);
-	const snapshots = [capture(state, [], 0)];
 	while (state.winner === null) {
 		if (state.minute >= RUNAWAY) {
 			throw new Error(`No nexus fell in ${RUNAWAY} minutes`);
@@ -245,7 +250,26 @@ export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
 		const elapsed = state.winner
 			? matchDuration(next.events.at(-1))
 			: state.minute * 60;
-		snapshots.push(capture(state, next.events, elapsed));
+		watch?.(state, next.events, elapsed);
 	}
-	return { state, events, snapshots };
+	return { state, events };
 }
+
+/**
+ * Plays a whole game and keeps its map: `snapshots` is the map at the start
+ * and after each minute (plan 09, Q4); the last one is the map as the nexus
+ * falls: nothing rebuilds after (#1073).
+ */
+export function playMatch(setup: MatchSetup, contests: readonly Contest[]) {
+	const start = createMatch(setup);
+	const capture = trackSnapshots(start);
+	const snapshots = [capture(start, [], 0)];
+	const played = playMinutes(start, contests, (...minute) =>
+		snapshots.push(capture(...minute)),
+	);
+	return { ...played, snapshots };
+}
+
+/** The game of `playMatch` for whoever does not read its map (#1751). */
+export const playEvents = (setup: MatchSetup, contests: readonly Contest[]) =>
+	playMinutes(createMatch(setup), contests);
