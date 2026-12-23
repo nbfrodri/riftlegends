@@ -33,6 +33,11 @@ const shouldRefuse = (
 	return !opened || (restoring && isDamage(error));
 };
 
+/** Reads a career whose caller has no check of its own for the records. */
+const onlyReads = (store: CareerStore) => {
+	store.load();
+};
+
 interface Probe {
 	/** The career a copy is restored to; none for an import. */
 	readonly restoreTo?: string;
@@ -58,8 +63,9 @@ const openStaged = (
 		if (!restoreTo) forgetProjections(part);
 		store = openCareer(probe);
 		accept?.(store);
-		// The staged file is the one the career opens next (#1978).
-		if (probe === part) store.rememberChecked();
+		// The staged file is the one the career opens next (#1978). Only the
+		// caller's check vouches for its closed seasons.
+		if (probe === part && accept !== onlyReads) store.rememberChecked();
 	} catch (error) {
 		if (shouldRefuse(error, store !== undefined, !!restoreTo))
 			throw refusal(id, to);
@@ -226,7 +232,7 @@ export function careerRecovery(
 		);
 
 	return {
-		backups: (id, accept = (store) => store.load()) => {
+		backups: (id, accept = onlyReads) => {
 			// Only an ironman career needs the costly read of `recoveryOf`.
 			const path = existing(id);
 			recoverCopies(dirname(path), id);
@@ -242,10 +248,10 @@ export function careerRecovery(
 			return copies.map(({ ironman: _, ...backup }) => backup);
 		},
 
-		check: (id, accept = (store) => store.load()) =>
+		check: (id, accept = onlyReads) =>
 			readingCareer(id, () => examine(id, accept).health),
 
-		restore: async (id, copy, accept = (store) => store.load()) => {
+		restore: async (id, copy, accept = onlyReads) => {
 			const path = await closed(id);
 			recoverCopies(dirname(path), id);
 			const { keep, copies, onlyLast } = recoveryOf(id, accept);
