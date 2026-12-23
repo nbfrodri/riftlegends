@@ -1,8 +1,9 @@
 import type { Competition } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { exhibitionSeason } from "../competition/exhibition";
+import { exhibitionSeason, seasonBody } from "../competition/exhibition";
 import { LEAGUE_RULES } from "../content/league-rules";
+import { packagedMatchContent } from "../content/match";
 import {
 	marketPermission,
 	pendingOfferAtDayEnd,
@@ -27,9 +28,11 @@ const season = {
 
 describe("W1: transfer dates from league formats", () => {
 	it("matches the six packaged formats in plan 17 (November 2026 to summer 2027)", () => {
-		const leagues = exhibitionSeason({ content: "real" }).competitions.filter(
-			(c) => c.kind === "league",
-		);
+		// The real formats alone: they do not depend on the teams, and loading the
+		// real content only to read them took most of the test (#1950).
+		const leagues = seasonBody("real", {
+			match: packagedMatchContent,
+		}).competitions.filter((c) => c.kind === "league");
 		const dates = leagues.map((league) => {
 			const { rosterLockDays } = rulesFor(league.id);
 			const windows = windowsForLeague({ ...season, league, rosterLockDays });

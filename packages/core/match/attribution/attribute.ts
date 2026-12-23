@@ -1,5 +1,6 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import { idiv } from "../../math/int";
+import timelines from "../../content/real/timelines.json";
+import { idiv, min } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -34,6 +35,15 @@ export interface KillSlot {
  * assistants from the pros' (#1396).
  */
 const DUO_COUNTS = [5, 95];
+
+/**
+ * Who takes a team's next kill, per 1,000: more often the more kills he has,
+ * from 0 to 7 or more, and each role by what is not owed to them, so its share
+ * of the game's kills stays near the pros' (`timelines.json`, `kills.weights`;
+ * #540). The kills of a contest count once it is over. The played curve is
+ * steeper than the pros': #1927 refits it.
+ */
+const { kills: BY_KILLS, roles: BY_ROLE } = timelines.kills.weights;
 
 /** The pro play behind a kill, or none for a lane's own duel or duo. */
 function proPlay(engagement: Engagement): ProPlay | undefined {
@@ -176,12 +186,23 @@ export function attribute(
 	);
 	const gank = engagement.kind === "gank";
 	// The pros' killers of the play by role, times each player's own factor
-	// (his champion and attributes: his weight over its role base).
+	// (his champion and attributes: his weight over its role base) and the one
+	// of the kills he already has.
 	const pro = proPlay(engagement);
-	const author = draw(rng, roles, (role) =>
-		pro
-			? idiv(pro.killers[role] * weights[role].kill, KILL_BASE[role])
-			: weights[role].kill,
+	const { players } = state.context[side];
+	const form = (role: Role) => {
+		const kills = state.plays.kills.get(players[role]) ?? 0;
+		const more = BY_KILLS[min(kills, BY_KILLS.length - 1)] ?? 0;
+		return idiv(more * BY_ROLE[role], 1000);
+	};
+	const author = draw(
+		rng,
+		roles,
+		(role) =>
+			form(role) *
+			(pro
+				? idiv(pro.killers[role] * weights[role].kill, KILL_BASE[role])
+				: weights[role].kill),
 	);
 	const can = local(engagement).filter(
 		(role) => role !== author.role && helpers.includes(role),

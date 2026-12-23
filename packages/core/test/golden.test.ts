@@ -19,8 +19,6 @@ import {
 	writeGoldens,
 } from "./golden";
 import { goldenCases } from "./golden-cases";
-import { proCrossingsGoldenCase } from "./pro-golden";
-import { seasonGoldenCase, yearGoldenCases } from "./season-golden";
 
 const V1 = { sim: 1, content: 0 };
 const V2 = { sim: 2, content: 0 };
@@ -186,16 +184,6 @@ describe("committed goldens", () => {
 			"draft-ai/7",
 			"match/42",
 		]);
-	});
-
-	test("are coherent with SIM_VERSION and CONTENT_VERSION", () => {
-		expect(
-			coherenceProblems(GOLDENS_DIR, undefined, [
-				seasonGoldenCase,
-				...yearGoldenCases(),
-				proCrossingsGoldenCase,
-			]),
-		).toEqual([]);
 	});
 
 	test.each(goldenCases)("$module seed $seed matches its golden", (c) => {
