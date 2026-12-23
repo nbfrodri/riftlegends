@@ -1,13 +1,13 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import type { ReactNode } from "react";
 
-// The lines of a breakdown of money: in the board's meeting and in Finances.
+// The lines of a breakdown of money: in the board's meeting and in the
+// tooltips of Finances.
 
 export interface MoneyLine {
 	readonly key: string;
 	readonly label: string;
 	/** Already in the chosen currency, without a sign: the label tells a cut. */
-	readonly amount: ReactNode;
+	readonly amount: string;
 	readonly tone?: "good" | "bad" | undefined;
 	/** A part of the line above. */
 	readonly part?: boolean;

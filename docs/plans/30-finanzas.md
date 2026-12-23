@@ -28,7 +28,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | --- | --- |
 | Reunión de pretemporada | Los dos números con su desglose (ingresos, recorte por objetivos) y «Pedir más» |
 | Inicio | Lo que queda del presupuesto de fichajes y el margen frente al tope de sueldos |
-| Finanzas (pantalla nueva de la carrera) | Ingresos y gastos del año por tipo, sueldos por jugador y staff con su fin de contrato, y el margen frente al tope. Solo lectura |
+| Finanzas (pantalla nueva de la carrera) | Cuánto puede gastar en fichajes y pagar en sueldos, el recorrido del dinero del año y los sueldos por jugador y staff, agrupados por el año en que acaban. Solo lectura |
 | Mercado, al hacer una oferta | Cuánto queda tras ella en cada número; si se pasa, el botón se desactiva y dice por qué |
 | Staff > Director deportivo | Quién ocupa el puesto, su nivel y sus instrucciones |
 | Guía | Una página nueva, `docs/guia/finanzas.md`, al implementar |
@@ -273,9 +273,11 @@ U1, U2 y U5. Quedan fuera U3 (el Mercado, con #1886) y U4 (instrucciones del dir
 
 | Qué | Cómo |
 | --- | --- |
-| Pantalla | `careers/finances-screen.tsx`, en `/carrera/finanzas`: lo que queda de los dos límites con su desglose, ingresos y gastos del año por tipo y la tabla de contratos. Solo lectura |
+| Pantalla | `careers/finances-screen.tsx`, en `/carrera/finanzas`: las dos respuestas con su barra, el recorrido del dinero en tres pasos y los contratos por año de fin. Solo lectura |
+| Recorrido | `seasonFlow` da las cifras y `layoutFlow` la posición de cada banda, las dos puras. Todas las bandas tienen la misma escala, y una fina guarda el sitio de su etiqueta |
+| El porqué | Cada cifra abre el tooltip con su cantidad exacta, su desglose y su regla, también con el teclado; su nombre accesible dice lo mismo. Las tres columnas son listas para el lector de pantalla |
 | Margen de sueldos | El menor entre el de la directiva y el de la liga (`wageRoom`). Negativo, en rojo y con lo que bloquea (P6) |
-| Inicio | El panel «Finanzas» dice lo que queda de los dos límites y abre la pantalla |
+| Inicio | El panel «Finanzas» dice lo que queda de los dos límites, con las mismas barras, y abre la pantalla |
 | `career.finances` | Gana `contracts` (los que están en vigor), `moved` (ventas, traspasos, cláusulas y rescisiones), `reserved` (ofertas sin respuesta), `left` (lo que queda de cada límite) y `leagueCap` (tope de la liga, si es estimado y su margen) |
 
 ## 4. Troceado

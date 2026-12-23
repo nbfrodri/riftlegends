@@ -31,6 +31,28 @@ export function currencyFormat(
 }
 
 /**
+ * «4,23 M$» or «$4.23M», to read at a glance. An amount that two decimals of a
+ * million would round to nothing stays whole.
+ */
+export function shortMoney(
+	dollars: number,
+	language: string,
+	shown: Currency,
+): string {
+	const amount = convert(dollars, shown);
+	if (Math.abs(amount) < 10_000)
+		return currencyFormat(language, shown).format(amount);
+	const parts = currencyFormat(language, shown, 2).formatToParts(amount / 1e6);
+	const symbolLast = parts.at(-1)?.type === "currency";
+	const text = parts
+		.map(({ type, value }) =>
+			symbolLast && type === "currency" ? `M${value}` : value,
+		)
+		.join("");
+	return symbolLast ? text : `${text}M`;
+}
+
+/**
  * Converts the parts of a breakdown so that they add up to their converted
  * total. Rounded one by one they can miss it by a few units, which go one each
  * to the parts that rounding moved the most the other way. `quoted` keeps its
@@ -66,6 +88,7 @@ export function useMoney() {
 	const { format } = currencyFormat(i18n.language, shown);
 	return {
 		money: (dollars: number) => format(convert(dollars, shown)),
+		short: (dollars: number) => shortMoney(dollars, i18n.language, shown),
 		/**
 		 * The parts of a breakdown, which add up to `money` of their total. They
 		 * have no sign: a cut is told by its name.

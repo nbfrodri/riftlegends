@@ -134,11 +134,14 @@ describe("seasonFlow", () => {
 						wages: { value: wages, parts: { players: 3000, staff } },
 						moved: { sale, transfer: spent, buyout: 0, release: 0 },
 						left: { transfers: value + sale - spent, wages: 6000 - wages },
-						leagueCap: league && {
-							value: league,
-							estimated: false,
-							left: league - wages,
-						},
+						leagueCap:
+							league === null
+								? null
+								: {
+										value: league,
+										estimated: false,
+										left: league - wages,
+									},
 					});
 					expect(sum(flow.sources)).toBe(flow.total);
 					expect(sum(flow.pots)).toBe(flow.total);

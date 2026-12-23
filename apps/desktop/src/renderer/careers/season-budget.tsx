@@ -87,7 +87,7 @@ export function useBudgetLines() {
 					? "career.budget.part.carryoverCapped"
 					: `career.budget.part.${part}`,
 			),
-			amount: amounts[i],
+			amount: amounts[i] ?? "",
 			tone: tone(part, amount),
 		}));
 	};

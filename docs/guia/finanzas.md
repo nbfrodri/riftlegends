@@ -42,13 +42,16 @@ Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. S
 
 | Parte | Qué dice |
 | --- | --- |
-| **Presupuesto de fichajes** | Lo que queda: el presupuesto de la directiva, más las ventas, menos lo gastado y lo reservado en ofertas sin respuesta |
-| **Sueldos** | El margen hasta el tope. Si tu liga tiene un tope propio, cuenta el más bajo de los dos |
-| **Ingresos y gastos** | El año por tipos: ingresos del club y ventas; sueldos, traspasos, cláusulas y rescisiones |
-| **Contratos** | Cada jugador y miembro del staff, con su sueldo al año y la última temporada de su contrato |
+| **Puedes gastar… en fichajes** | Lo que queda: el presupuesto de la directiva, más las ventas, menos lo gastado y lo reservado en ofertas sin respuesta |
+| **Puedes pagar… más en sueldos** | El margen hasta el tope. Si tu liga tiene un tope propio, cuenta el más bajo de los dos |
+| **Entra este año, Se reparte, A dónde va** | El recorrido del dinero: de dónde viene, cuánto va a fichajes, a sueldos y al club, y en qué se usa |
+| **Contratos** | Cada jugador y miembro del staff con su puesto y su sueldo al año, agrupados por el año en que acaban |
 
-- **Ingresos menos gastos no es tu margen:** solo un 80 % de los ingresos va a fichajes y sueldos. El resto es para el funcionamiento del club.
-- **Por encima del tope:** los contratos firmados se respetan, pero no puedes fichar ni renovar hasta bajar de él. La cifra sale en rojo.
+- **Colores:** azul es gastado, morado es esperando respuesta, verde es libre y rojo es por encima del tope.
+- **El porqué de cada cifra** sale al pasar el ratón o al llegar a ella con el tabulador: la cantidad exacta y su desglose.
+- **Se lo queda el club:** solo un 80 % de los ingresos va a fichajes y sueldos. El resto son los gastos del club, más el recorte por objetivos no cumplidos y lo que la directiva permite en sueldos pero el tope de tu liga no.
+- **Extra de la directiva:** lo que sobró el año pasado y lo concedido al pedir más. Es solo para fichajes y se suma a los ingresos del club, igual que las ventas.
+- **Por encima del tope:** los contratos firmados se respetan, pero no puedes fichar hasta bajar de él. Solo puedes renovar a alguien si con su nuevo sueldo vuelves a estar bajo el tope.
 - **El asterisco** marca lo estimado: los contratos reales no son públicos, y el tope de la LCK tampoco.
 
 **Ejemplo:** la directiva de Gen.G permite 10.160.112 $ en sueldos, pero el tope de la LCK es de 8.500.000 $. Cuenta el de la LCK.
