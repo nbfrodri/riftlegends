@@ -3,6 +3,7 @@ import { lazy } from "../test/lazy";
 import { buildCalendar } from "./calendar";
 import type { RunningSeason } from "./handlers";
 import { otherSeed, quickDay, quickYear } from "./quick-season.fixtures";
+import { closeDay, openDayLog } from "./season-play";
 import type { SeasonFixture } from "./season-series";
 import { localFixtureId } from "./season-stages";
 import { projectSchedule } from "./season-views";
@@ -120,25 +121,29 @@ describe("a stage whose draw is already announced", { timeout: 60_000 }, () => {
 	);
 });
 
-it("a day that finds tiebreakers keeps the calendar of what was drawn before", () => {
-	const ties = (season: RunningSeason) =>
-		[...season.stages.values()].flatMap((stage) => stage.ties).length;
-	const days = year();
-	const before = days.findLast((season, i) => {
-		const next = days[i + 1];
-		return next && ties(next) > ties(season);
-	});
-	if (!before) throw new Error("No day finds tiebreakers");
-	const drawn = drawnStages
-		.map(([competition, stage]) => key(competition, stage))
-		.filter((stage) => before.stages.has(stage));
-	expect(drawn.length).toBeGreaterThan(0);
-	for (const stage of drawn) {
-		const after = quickDay(otherSeed(before, stage))?.season;
-		if (!after) throw new Error("No next day");
-		expect(ties(after)).toBeGreaterThan(ties(before));
-		expectReserved(after.calendar, before, stage);
-	}
+it("a day that finds tiebreakers keeps the draw of another open stage", () => {
+	// No real stage finds them while a drawn one is open, so the LCK Cup goes
+	// back to the day before its own, with MSI already drawn.
+	const cup = key("LCK", "cup-groups");
+	const msi = key("msi", "bracket");
+	const days = year().map(({ stages }) => stages.get(cup));
+	const found = days.findIndex((progress) => progress?.ties.length);
+	const [last, first] = [days[found - 1], days[found]];
+	if (!last || !first) throw new Error("The LCK Cup has no tiebreakers");
+	const drawn = otherSeed(open(msi, 0), msi);
+	const season = {
+		...drawn,
+		stages: new Map(drawn.stages).set(cup, last),
+		outcomes: new Map([...drawn.outcomes].filter(([stage]) => stage !== cup)),
+	};
+	const log = openDayLog(season);
+	log.today.set(cup, first.played.slice(last.played.length));
+	const today = [...season.playedDays.values()].sort((a, b) => a - b).at(-1);
+	const closed = closeDay(season, log, today ?? 0);
+	if (!closed.ok) throw new Error(JSON.stringify(closed.error));
+	expect(closed.season.stages.get(cup)?.ties).toEqual(first.ties);
+	expect(closed.season.calendar).not.toBe(season.calendar);
+	expectReserved(closed.season.calendar, drawn, msi);
 }, 60_000);
 
 it("an open Worlds Swiss keeps its first round and its teams with another seed", () => {
