@@ -30,16 +30,24 @@ export interface CareerShown {
 	readonly gameDate?: string | undefined;
 	/** Opening migrates the career to this version of the game. */
 	readonly updating?: boolean | undefined;
+	/** A copy is taking the career's place, before it opens (#1978). */
+	readonly restoring?: boolean | undefined;
 }
 
 interface CareerEntryApi {
-	/** Shows the screen, or what it now knows of the career. */
-	show(career: CareerShown): void;
+	/** Whether the screen covers the app. */
+	readonly visible: boolean;
+	/** Shows the screen, or what it now knows of the career, if anything new. */
+	show(career?: CareerShown): void;
 	/** Takes the screen away and focuses `target`, else what had the focus. */
 	hide(target?: HTMLElement | null): void;
 }
 
-const noEntry: CareerEntryApi = { show: () => {}, hide: () => {} };
+const noEntry: CareerEntryApi = {
+	visible: false,
+	show: () => {},
+	hide: () => {},
+};
 
 const CareerEntryContext = createContext<CareerEntryApi>(noEntry);
 
@@ -74,7 +82,7 @@ export function CareerEntryProvider({ children }: { children: ReactNode }) {
 	const focusBack = useRef<Element | null>(null);
 	const screen = useRef<HTMLElement>(null);
 
-	const show = useCallback((career: CareerShown) => {
+	const show = useCallback((career?: CareerShown) => {
 		if (!entering.current) {
 			entering.current = true;
 			focusBack.current = document.activeElement;
@@ -83,7 +91,7 @@ export function CareerEntryProvider({ children }: { children: ReactNode }) {
 				setVisible(true);
 			}, CAREER_ENTRY_DELAY_MS);
 		}
-		setCareer(career);
+		setCareer((shown) => career ?? shown ?? {});
 	}, []);
 	const hide = useCallback((target?: HTMLElement | null) => {
 		if (!entering.current) return;
@@ -102,7 +110,7 @@ export function CareerEntryProvider({ children }: { children: ReactNode }) {
 		target?.focus();
 	}, []);
 	useEffect(() => () => clearTimeout(timer.current), []);
-	const api = useMemo(() => ({ show, hide }), [show, hide]);
+	const api = useMemo(() => ({ visible, show, hide }), [visible, show, hide]);
 
 	useLayoutEffect(() => {
 		if (visible) {
@@ -134,6 +142,11 @@ function CareerEntryScreen({
 	const { t, i18n } = useTranslation();
 	const name = career.name || career.teamName;
 	const season = career.season ?? yearOf(career.gameDate);
+	const activity = career.restoring
+		? "careers.backups.restoring"
+		: career.updating
+			? "careerEntry.updating"
+			: "careerEntry.opening";
 	return (
 		<section
 			ref={ref}
@@ -172,11 +185,7 @@ function CareerEntryScreen({
 					</div>
 				</div>
 				<div className="mt-6 border-line border-t pt-5">
-					<p className="font-semibold">
-						{t(
-							career.updating ? "careerEntry.updating" : "careerEntry.opening",
-						)}
-					</p>
+					<p className="font-semibold">{t(activity)}</p>
 					{/* Activity, not progress: three marks that pulse in turn, so a
 					    still never reads as a share done (#1490). */}
 					<div aria-hidden="true" className="mt-3 flex gap-1.5">

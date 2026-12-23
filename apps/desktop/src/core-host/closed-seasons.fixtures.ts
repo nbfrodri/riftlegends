@@ -4,7 +4,8 @@ import { DatabaseSync } from "node:sqlite";
  * Puts `count` closed seasons before the one in play of the career at `path`:
  * each repeats its facts and its series under an earlier year, as if it had
  * been played, so a long career costs one season to make (#1966). Opening the
- * career folds its facts again.
+ * career folds its facts again. Node binds a number as a real: the casts keep
+ * the positions integers, as a restore asks of every fact.
  */
 export function addClosedSeasons(path: string, count: number) {
 	const db = new DatabaseSync(path);
@@ -21,14 +22,14 @@ export function addClosedSeasons(path: string, count: number) {
 		db.exec("BEGIN");
 		const shift = db.prepare(
 			`UPDATE facts SET position = position + :by,
-			fact = json_set(fact, '$.position', position + :by)`,
+			fact = json_set(fact, '$.position', position + CAST(:by AS INTEGER))`,
 		);
 		shift.run({ by: count * facts });
 		const copyFacts = db.prepare(
 			`INSERT INTO facts SELECT position - :back, type,
 			CASE type WHEN 'season.created'
-			THEN json_set(fact, '$.position', position - :back, '$.year', :year)
-			ELSE json_set(fact, '$.position', position - :back) END
+			THEN json_set(fact, '$.position', position - CAST(:back AS INTEGER), '$.year', CAST(:year AS INTEGER))
+			ELSE json_set(fact, '$.position', position - CAST(:back AS INTEGER)) END
 			FROM facts WHERE position >= :from ORDER BY position`,
 		);
 		const copySeries = db.prepare(
