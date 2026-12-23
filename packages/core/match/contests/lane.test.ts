@@ -1,15 +1,15 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import plays from "../../content/real/pro-plays.json";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import { type ChampionKind, killFactor } from "../champion-kind";
-import { fictionalMatchContent } from "../fixtures/content";
 import { matchSetup } from "../fixtures/setup";
-import { TODAY } from "../schedule";
+import { SPANS, TODAY } from "../schedule";
 import { createMatch, type MatchState } from "../state";
 import { LANE_CONTESTS, laneContests } from "./lane";
 
@@ -48,19 +48,34 @@ function killRate(state: MatchState, id: number) {
 }
 
 describe("R1 · a won lane ends in a kill as often as the winner's kind scores (#326)", () => {
-	// The calendar's share of won lanes ends in a kill for a champion that
-	// scores like its role: 15 % since E1 (plan 45, #1395), 25 % before.
-	const solo = fictionalMatchContent.rules.plays.soloKill / 100;
+	// Every lane is won once in each of the four spans, so a champion that
+	// scores like its role kills in a won lane as often as the pros' lane
+	// kills over four (#540).
+	const games = Object.values(plays.games).reduce((sum, n) => sum + n, 0);
+	const pro = plays.laneKills.map(
+		(kills) => (kills / games / SPANS.length) * 100,
+	) as [number, number, number];
 	const neutral = lazy(() => killRate(withKind(null), 1));
+
+	it.each([
+		["top", 1, 0],
+		["mid", 2, 1],
+		["bot", 3, 2],
+	] as const)(
+		"a won %s lane ends in a kill as often as the pros' (#540)",
+		(_, id, lane) => {
+			const { rate } = killRate(withKind(null), id);
+			expect(rate).toBeGreaterThan(pro[lane] * 0.8);
+			expect(rate).toBeLessThan(pro[lane] * 1.2);
+		},
+	);
 
 	it("a tank top kills less in lane and an assassin more, by the pro kill factor", () => {
 		const tank = killRate(withKind("tank"), 1).rate;
 		const assassin = killRate(withKind("assassin"), 1).rate;
-		expect(neutral().rate).toBeGreaterThan(solo - 2);
-		expect(neutral().rate).toBeLessThan(solo + 2);
 		expect(tank).toBeLessThan(neutral().rate);
 		expect(assassin).toBeGreaterThan(neutral().rate);
-		expect(tank).toBeCloseTo((solo * killFactor("top", "tank")) / 1000, -0.5);
+		expect(tank).toBeCloseTo((pro[0] * killFactor("top", "tank")) / 1000, -0.5);
 	});
 
 	it("the mid lane follows its kind too; the bot lane, a pair, does not", () => {

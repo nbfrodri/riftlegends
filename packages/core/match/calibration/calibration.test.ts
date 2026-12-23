@@ -9,6 +9,7 @@ import { fictionalMatchContent } from "../fixtures/content";
 import { createMatch } from "../state";
 import type { Game } from "./bands";
 import { baronsPerGame, proBarons } from "./barons";
+import { evenBuffedInhibitors } from "./buffed-inhibitors";
 import {
 	championRatios,
 	K73_BANDS,
@@ -24,6 +25,7 @@ import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
 import { pressureSample, pressureSetups } from "./pressure";
 import {
+	COMEBACKS,
 	CS_PER_MINUTE,
 	DAMAGE_BY_LENGTH,
 	DAMAGE_SHARE,
@@ -33,6 +35,7 @@ import {
 	PRO_DPM,
 	PRO_GOLD,
 	proShares,
+	SHUTDOWNS,
 	VISION_30,
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
@@ -106,29 +109,25 @@ it("A4 · uses real teams, players and champions", () => {
 	}
 });
 
-// K4 on the fictional content, in a lone game. 700 games leave ±1.6 pp of
-// noise and the rate sits near the floor, so it takes 4,900 (4,000 before #1115, when 1,500 trailed), as K5 (#770,
-// approved by the user). 4,500 until #1397: sieges spread the gold, so fewer
-// games trail by 3,000 (1,405 of 4,500); 4,900 keep 1,500 (user, 12-12).
-// Since E15 (#1474) base turrets fall only to a push with reach and fewer
-// games trail: 1,413 of 4,900. 5,400 keep 1,568 (5,200 give 1,502, too near
-// the floor), rate 27.2 % (user, 16-12). Since E17 (#1478) only 1,180 of
-// 5,400 trail (1,154 since E18): the sample is expected to fail until #1672,
-// and the rate (29.6 %) is its own test so that mark does not hide it (user, 20-12).
-describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lone game, 5,400 games)", () => {
-	let measured: ReturnType<typeof comebacks> | undefined;
-	const lone = () => {
-		measured ??= comebacks(fictionalMatchContent, 5400);
-		return measured;
-	};
-	it.fails("more than 1,500 games trail", () => {
+// K4 on the fictional content, in a lone game: total gold, as the pros' frame
+// at 20:00 (user, 22-12). 24 % of the games trail by 3,000 (seeds outside the
+// test), so 7,000 leave some 1,680, three standard errors over the 1,500 the
+// rate needs (user, 12-12). The simulation gives almost three times the
+// pros' comebacks in every content: the ceiling is expected to fail until
+// #1926 (user, 22-12).
+describe("K4 · minute-20 comebacks from at least 3,000 gold down (fictional lone game, 7,000 games)", () => {
+	const lone = lazy(() => comebacks(fictionalMatchContent, 7000));
+	const won = () => (lone().comebacks * 100) / lone().trailed;
+	it("K4 · more than 1,500 games trail, and the trailing team wins at least 7 %", () => {
 		expect(lone().trailed).toBeGreaterThan(1500);
+		expect(won()).toBeGreaterThanOrEqual(COMEBACKS.min);
 	}, 600_000);
-	it("the trailing team wins 15–30 %", () => {
-		const { comebacks: won, trailed } = lone();
-		expect(won / trailed).toBeGreaterThanOrEqual(0.15);
-		expect(won / trailed).toBeLessThanOrEqual(0.3);
-	}, 600_000);
+	bandTest(
+		"K4 · the trailing team wins at most 15 %",
+		won,
+		{ max: COMEBACKS.max },
+		"misses",
+	);
 });
 
 // Estimated band (decision 6 of #762): equal control teams, one mid at 30
@@ -397,8 +396,10 @@ describe.each(POOLS)(
 
 		// K23–K27 (plan 08, #508): Leaguepedia's stored Riot timelines, 317 games of
 		// LCK, LEC, LCS, LCP and CBLOL. Bands are the pro value ± sampling noise.
-		// The sim misses several of them; each missed limit stays `test.fails` until
-		// it is calibrated (#540).
+		// What it still misses comes from a gold lead that snowballs less than in the
+		// pros, and stays `test.fails` until #1926: the losers' fed players are shut
+		// down too often in the real pool, and the other pools have fewer aces and
+		// long streaks.
 		describe("K23–K27 · special plays against pro timelines", () => {
 			const plays = even.map((g) => g.plays);
 			const share = (test: (p: (typeof plays)[number]) => boolean) =>
@@ -411,7 +412,7 @@ describe.each(POOLS)(
 				"first blood median minute": () => at(firstBlood(), 0.5),
 				"first blood P90 minute": () => at(firstBlood(), 0.9),
 				"assisted first blood share": () => share((p) => p.firstBloodAssisted),
-				"unassisted top or mid kills per game": () => mean((p) => p.soloKills),
+				"unassisted top or mid kills per game": () => mean((p) => p.unassisted),
 				"shutdowns per game": () => mean((p) => p.shutdowns),
 				// In the real pool it sits at its edge (0.899 or 0.900 of 1,000 games,
 				// #363), so it is read on the 4,000 (user, 10-12).
@@ -419,8 +420,13 @@ describe.each(POOLS)(
 					rate(pool === "real" ? big() : even, (g) => g.plays.shutdowns > 0),
 				"aces per game": () => mean((p) => p.aces),
 				"games with an ace": () => share((p) => p.aces > 0),
-				"games with a streak of 5+": () => share((p) => p.topSpree >= 5),
-				"games with a streak of 7+": () => share((p) => p.topSpree >= 7),
+				// On 1,000 games the real-champions pool lands on either side of
+				// 33 % (31.8 to 32.7 on the blocks of 4,000), so the streaks are
+				// read on the 4,000 (22-12).
+				"games with a streak of 5+": () =>
+					rate(big(), (g) => g.plays.topSpree >= 5),
+				"games with a streak of 7+": () =>
+					rate(big(), (g) => g.plays.topSpree >= 7),
 			} satisfies Record<string, () => number>;
 			type Metric = keyof typeof metrics;
 
@@ -434,7 +440,7 @@ describe.each(POOLS)(
 						"boolean",
 					);
 					for (const field of [
-						"soloKills",
+						"unassisted",
 						"shutdowns",
 						"aces",
 						"topSpree",
@@ -481,7 +487,7 @@ describe.each(POOLS)(
 				"K23 · first blood has an assistant in at least 80 % of games (pro 89 %)",
 				"assisted first blood share",
 				{ min: 0.8 },
-				"misses",
+				"holds",
 			);
 			band(
 				"K23 · first blood has an assistant in at most 95 % of games (pro 89 %)",
@@ -490,45 +496,40 @@ describe.each(POOLS)(
 				"holds",
 			);
 			band(
-				"K24 · at least 0.9 unassisted top or mid kills per game (pro 1.19)",
+				"K24 · at least 0.9 unassisted top or mid kills per game (pro 1.08)",
 				"unassisted top or mid kills per game",
 				{ min: 0.9 },
 				"holds",
 			);
 			band(
-				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.19)",
+				"K24 · at most 1.5 unassisted top or mid kills per game (pro 1.08)",
 				"unassisted top or mid kills per game",
 				{ max: 1.5 },
 				"holds",
 			);
 			band(
-				"K25 · at least 3.5 shutdowns per game (pro 4.6)",
+				"K25 · shutdowns per game at least 76 % of the pros'",
 				"shutdowns per game",
-				{ min: 3.5 },
-				"misses",
-			);
-			band(
-				"K25 · at most 5.5 shutdowns per game (pro 4.6)",
-				"shutdowns per game",
-				{ max: 5.5 },
+				{ min: SHUTDOWNS.perGame.min },
 				"holds",
 			);
-			// The pools of fictional champions stay at 88 % (#540). The real pool
-			// reached it at its edge (90.1 % of 4,000 games, #1197 and #410); since
-			// #1396 and #1467 it makes fewer kills and gives 84 %, 88 % with the
-			// inner towers of #1478: both expected to fail until #540, with the
-			// other plays of K23 to K27 (user, 18-12).
 			band(
-				"K25 · at least one shutdown in 90 % of games (pro 97 %)",
+				"K25 · shutdowns per game at most 120 % of the pros'",
+				"shutdowns per game",
+				{ max: SHUTDOWNS.perGame.max },
+				pool === "real" ? "misses" : "holds",
+			);
+			band(
+				"K25 · a shutdown in at least 93 % as many games as the pros'",
 				"games with a shutdown",
-				{ min: 0.9 },
-				pool === "real" ? "misses" : "misses",
+				{ min: SHUTDOWNS.games.min },
+				"holds",
 			);
 			band(
 				"K26 · at least 0.7 aces per game (pro 0.94)",
 				"aces per game",
 				{ min: 0.7 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K26 · at most 1.2 aces per game (pro 0.94)",
@@ -540,7 +541,7 @@ describe.each(POOLS)(
 				"K26 · an ace in at least 55 % of games (pro 68 %)",
 				"games with an ace",
 				{ min: 0.55 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K26 · an ace in at most 80 % of games (pro 68 %)",
@@ -552,7 +553,7 @@ describe.each(POOLS)(
 				"K27 · a streak of 5 or more in at least 75 % of games (pro 84 %)",
 				"games with a streak of 5+",
 				{ min: 0.75 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K27 · a streak of 5 or more in at most 90 % of games (pro 84 %)",
@@ -564,7 +565,7 @@ describe.each(POOLS)(
 				"K27 · a streak of 7 or more in at least 33 % of games (pro 43 %)",
 				"games with a streak of 7+",
 				{ min: 0.33 },
-				"misses",
+				pool === "real" ? "holds" : "misses",
 			);
 			band(
 				"K27 · a streak of 7 or more in at most 50 % of games (pro 43 %)",
@@ -791,11 +792,16 @@ describe.each(POOLS)(
 				// K72 (#1535): of the gank kills as the pros count them (K65's
 				// timelines: a laner killed in a lane before 14:00 with the
 				// killer's jungler, of any kind of play), the share that is the
-				// only death of its moment, within 10 pp of the pros'.
+				// only death of its moment, within 10 pp of the pros'. On the
+				// 4,000 games: 64.9 on 1,000 for a limit of 64.5, 63.5 to 63.8 on
+				// the blocks of 4,000 (user, 22-12).
 				around(
-					"K72 · gank kills alone in their moment, %",
-					() =>
-						(sum((v) => v.loneGankKills) * 100) / sum((v) => v.proGankKills),
+					"K72 · gank kills alone in their moment, % (4,000 games)",
+					() => {
+						const kills = (kind: "loneGankKills" | "proGankKills") =>
+							big().reduce((total, g) => total + g.variety[kind], 0);
+						return (kills("loneGankKills") * 100) / kills("proGankKills");
+					},
 					pro.loneGanks.bp / 100,
 					10,
 				);
@@ -943,6 +949,23 @@ describe.each(POOLS)(
 			);
 		}
 
+		// The limit is the one it had on 600 games in `fight-rate.test.ts`, where
+		// it passed by chance: 45 % against the pros' 34 %, and 43.5 % before
+		// E25. The 4,000 games put it more than three standard errors past the
+		// limit; expected to fail until #1951 (user, 22-12).
+		if (pool === "real") {
+			it("K19 · the 4,000 games hold more than 1,000 first inhibitors with the baron's buff", () => {
+				expect(evenBuffedInhibitors(big()).count).toBeGreaterThan(1000);
+			});
+
+			bandTest(
+				"K19 · a first inhibitor with the baron's buff falls five against five as often as with the pros, within 4 standard errors (squared, 4,000 games)",
+				() => evenBuffedInhibitors(big()).squaredErrors,
+				{ max: 16 },
+				"misses",
+			);
+		}
+
 		describe("K20 · conversion after a fight: the winner takes an objective in 60 s within 10 pp of the pro rate by margin (pro 39 / 58 / 81 %), growing with the margin (#530)", () => {
 			const fights = even.flatMap((g) => g.fights);
 			const byMargin = (i: number) => fights.filter((f) => f.margin === i + 1);
@@ -1014,27 +1037,32 @@ describe.each(POOLS)(
 		// The control pool's gap (5.47 since #1396 and #1467, an expected
 		// failure of #1255) holds again since E6 refit the jungle's KP and the
 		// mid's kills (3.0; user, 13-12).
-		// The real pool's gap, 5.10 with E19 (#1848), held with E20 (#355) and
-		// gives 5.14 with E24 and the data of 22-12 (#1871): expected to fail
-		// until #1869 (user, 22-12).
+		// The real pool's gap, 5.14 with E24 and the data of 22-12 (#1871),
+		// holds again since E25 (#540): the average pro's vision score is the
+		// pros'.
 		describe("K8 · role ratings", () => {
-			const teams = even.flatMap((g) => g.teams);
+			// On the 4,000 games: the packaged pool's spread gives 5.16 on 1,000
+			// and 4.3 to 5.0 on the blocks of 4,000 (user, 22-12).
+			const teams = lazy(() => big().flatMap((g) => g.teams));
 			const ratingMean = (role: Role) =>
-				teams.reduce((sum, team) => sum + team.line[role].rating, 0) /
-				teams.length;
+				teams().reduce((sum, team) => sum + team.line[role].rating, 0) /
+				teams().length;
 
-			it.each(ROLES)("K8 · the %s rating mean is 56–64", (role) => {
-				expect(ratingMean(role)).toBeGreaterThanOrEqual(56);
-				expect(ratingMean(role)).toBeLessThanOrEqual(64);
-			});
+			it.each(ROLES)(
+				"K8 · the %s rating mean is 56–64 (4,000 games)",
+				(role) => {
+					expect(ratingMean(role)).toBeGreaterThanOrEqual(56);
+					expect(ratingMean(role)).toBeLessThanOrEqual(64);
+				},
+			);
 			bandTest(
-				"K8 · role rating means are at most 5 points apart",
+				"K8 · role rating means are at most 5 points apart (4,000 games)",
 				() => {
 					const ordered = sorted(ROLES.map(ratingMean));
 					return gap(ordered.at(-1) ?? 0, ordered[0] ?? 0);
 				},
 				{ max: 5 },
-				pool === "real" ? "misses" : "holds",
+				"holds",
 			);
 		});
 
@@ -1295,29 +1323,28 @@ describe.each(POOLS)(
 			});
 		}
 
-		// The real pool gives 30.3 % with the data of 22-12 (#1871) and E24:
-		// its maximum is expected to fail until #1672 (user, 22-12).
+		// Total gold, as the pros' frame at 20:00 (80 of 791 games, 10.1 %): a
+		// lead is worth less than theirs, so every pool misses the ceiling until
+		// #1926 (user, 22-12).
 		describe("K4 · 3,000 gold behind at minute 20", () => {
 			const behind = even.filter(
-				(g) =>
-					g.goldAt20.blue - g.goldAt20.red >= 3000 ||
-					g.goldAt20.red - g.goldAt20.blue >= 3000,
+				(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
 			);
 			const comebacks = () =>
 				rate(
 					behind,
 					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
-				);
+				) * 100;
 
-			it("K4 · more than 100 games trail, and a team wins at least 15 %", () => {
+			it("K4 · more than 100 games trail, and a team wins at least 7 %", () => {
 				expect(behind.length).toBeGreaterThan(100);
-				expect(comebacks()).toBeGreaterThanOrEqual(0.15);
+				expect(comebacks()).toBeGreaterThanOrEqual(COMEBACKS.min);
 			});
 			bandTest(
-				"K4 · a team wins at most 30 %",
+				"K4 · a team wins at most 15 %",
 				comebacks,
-				{ max: 0.3 },
-				pool === "real" ? "misses" : "holds",
+				{ max: COMEBACKS.max },
+				"misses",
 			);
 		});
 
@@ -1398,10 +1425,6 @@ describe.each(POOLS)(
 							role === "top" &&
 							!assists &&
 							stat === "P90";
-						// Since E19 (#1848) the jungle's kill share P90 gives 9.53 pp in
-						// the control pool (4,000 games): expected to fail until #1869
-						// (user, 21-12). The real-champions one holds again since E20
-						// (#355).
 						// The jungle's in the real-champions pool lands on a step since
 						// E24: 7.86 on 1,000 games; 7.1, 7.1 and 7.6 on the three blocks
 						// of 4,000, as in E23. Measured on 4,000 (user, 22-12).
@@ -1433,12 +1456,7 @@ describe.each(POOLS)(
 							// #1402 since #1399) holds again since E6. Its jungle's mean,
 							// off from E6, holds again with the gank trades of #1535
 							// (user, 14-12).
-							pool === "control" &&
-								role === "jungle" &&
-								!assists &&
-								stat === "P90"
-								? "misses"
-								: "holds",
+							"holds",
 						);
 					}
 				}
