@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1614 y #1615. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1614, #1615 y #1980. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -248,14 +248,16 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 | Señal | Umbral |
 | --- | --- |
-| Leal | 5 años conocidos seguidos en un club; un cambio de nombre del club no cuenta como cambio |
+| Leal | 5 años conocidos seguidos en un club; un cambio de nombre del club o un paso por su academia no cuentan como cambio |
 | Mercenario | 4 cambios de club o más |
 | Ambicioso | Cada club con tantas finales o más que el anterior, y el último con más que el primero |
 | Casero | 5 años compitiendo o más, todos en la región de su nacionalidad |
 | Sin señal | Equilibrado o Competidor, según su id |
 
-- **Reparto (385 jugadores):** Casero 101, Equilibrado 99, Competidor 91, Ambicioso 38, Mercenario 29 y Leal 27.
-- **Límite:** el historial guardado solo da el club del 61 % de las temporadas previas. Faltan, salvo las finales, la LEC, el CBLOL, la LCK desde 2022 y todo 2025, y ahí salen menos leales y mercenarios. «Clubes cada vez mejores» se mide por las finales que jugó en ellos.
+- **Reparto (385 jugadores, #1980):** Mercenario 154, Equilibrado 57, Leal 55, Competidor 53, Casero 38 y Ambicioso 28.
+- **Clubes conocidos (#1980):** el 99,7 % de los años anteriores (2.128 de 2.135), de todas las ligas oficiales desde 2011; con #1615 era el 61 % y salían 29 mercenarios y 27 leales. Los otros 7 constan como desconocidos con su motivo: seis solo jugaron en equipos montados para un evento y uno figura sin equipo.
+- **Qué es un cambio de club:** la academia de un club es el mismo club, igual que un cambio de nombre. Cuentan también los clubes de ligas menores: solo con las ligas principales saldrían 78 mercenarios.
+- «Clubes cada vez mejores» se mide por las finales que jugó en ellos.
 - Las carreras ya creadas no cambian. Las segundas divisiones aún no llevan personalidad.
 - Umbrales y fuentes: [README del pipeline](../../tools/data-pipeline/README.md#jugadores-y-equipos).
 

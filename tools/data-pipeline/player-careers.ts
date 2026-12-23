@@ -45,7 +45,8 @@ const eventSides = new Set([
 /**
  * Who played for each team in the official games of a year, in every league.
  * A person can be filed under several links, so each row also brings the page
- * its link leads to. No query names a player.
+ * its link leads to. No query names a player. `Games` is only evidence, to
+ * check a doubtful club in the cache.
  */
 export async function acquirePlayerClubs(
 	client: Client,
@@ -77,7 +78,8 @@ function playerResolver(rows: readonly CargoRow[], ids: Iterable<string>) {
 	for (const { Link, Page } of rows) {
 		const id = Link ? resolve(Link) : undefined;
 		if (!id || !Page) continue;
-		ofPage.set(Page, (ofPage.get(Page) ?? id) === id ? id : null);
+		const owner = ofPage.get(Page);
+		ofPage.set(Page, owner === undefined || owner === id ? id : null);
 	}
 	return ({ Link, Page }: CargoRow) => {
 		const linked = Link ? resolve(Link) : undefined;

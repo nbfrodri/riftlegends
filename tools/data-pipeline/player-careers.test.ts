@@ -71,6 +71,7 @@ test("#1980: a page that two players of the content share places neither", () =>
 		[
 			{ ...row, Link: "One", Year: "2020" },
 			{ ...row, Link: "Two", Year: "2021" },
+			{ ...row, Link: "One", Year: "2021" },
 			{ ...row, Link: "Other", Year: "2022" },
 		],
 		["One", "Two"],
@@ -78,7 +79,7 @@ test("#1980: a page that two players of the content share places neither", () =>
 	expect(
 		careers.map(({ id, years }) => [id, years.map(({ year }) => year)]),
 	).toEqual([
-		["One", [2020]],
+		["One", [2020, 2021]],
 		["Two", [2021]],
 	]);
 });
