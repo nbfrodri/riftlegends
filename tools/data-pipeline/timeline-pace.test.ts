@@ -133,10 +133,34 @@ test("first tower, first inhibitor and the winner's first inhibitor to the end",
 	});
 });
 
+test("comebacks: games 3,000 or more apart at 20:00 and how many the team behind wins", () => {
+	const at20 = (blue: number, red: number, winner: Team) =>
+		game({
+			winner,
+			gold5: [
+				[1, 1],
+				[2, 2],
+				[3, 3],
+				[blue, red],
+			],
+		});
+	const { comebacks } = paceAggregate([
+		at20(33_000, 30_000, 200),
+		at20(30_000, 33_000, 200),
+		at20(30_000, 36_000, 200),
+		at20(36_000, 30_000, 100),
+		// 2,999 apart, and a game over before 20:00: they do not count.
+		at20(32_999, 30_000, 200),
+		game({ winner: 200, gold5: [[9_000, 1_000]] }),
+	]);
+	expect(comebacks).toEqual({ games: 4, won: 1, wonBp: 2_500 });
+});
+
 test("an empty input has no marks and zero figures", () => {
 	const pace = paceAggregate([]);
 	expect(pace.gold.minutes).toEqual([]);
 	expect(pace.gold.end.games).toBe(0);
 	expect(pace.towers.winner100).toBe(0);
 	expect(pace.firstTower).toEqual({ games: 0, p10: 0, p50: 0, p90: 0 });
+	expect(pace.comebacks).toEqual({ games: 0, won: 0, wonBp: 0 });
 });

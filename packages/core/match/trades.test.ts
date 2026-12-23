@@ -1,14 +1,28 @@
 import { expect, it } from "vitest";
 import { proFights } from "../content/pro-fights";
 import plays from "../content/real/pro-plays.json";
+import { lazy } from "../test/lazy";
 import { ASSIST_WINDOW } from "./contests/fights";
 import { CENTRE, fightEvents, nearPro, styled } from "./fixtures/trades";
 import { recordMultikills } from "./multikills";
-import type { MatchState } from "./state";
 
-/** The fights at 20:00 of `seeds` games, as the loser's and the winner's deaths. */
-function fights(state: MatchState, seeds: number) {
-	return fightEvents(state, seeds).map(({ event, losers }) => {
+type Fights = ReturnType<typeof fightEvents>;
+
+// The samples several tests read, drawn once for the file (#1950).
+/** 12,000 fights at 30:00 between two teams at the centre. */
+const late = lazy(() => fightEvents(styled(CENTRE, CENTRE, 30), 12_000));
+/** 4,000 fights at 20:00: both teams at the centre, more aggressive and better positioned. */
+const centred = lazy(() => scores(fightEvents(styled(CENTRE, CENTRE), 4_000)));
+const aggressive = lazy(() =>
+	scores(fightEvents(styled(CENTRE + 10, CENTRE), 4_000)),
+);
+const positioned = lazy(() =>
+	scores(fightEvents(styled(CENTRE, CENTRE + 10), 4_000)),
+);
+
+/** Each fight as the loser's and the winner's deaths. */
+function scores(fights: Fights) {
+	return fights.map(({ event, losers }) => {
 		const lost = event.kills.filter((k) => losers.has(k.victim)).length;
 		return { lost, traded: event.kills.length - lost };
 	});
@@ -21,8 +35,12 @@ const [fights14, fights25] = proFights.scores;
  * deaths of one phase (`pro-fights.json`): each score of the loser losing 1
  * to 3 within four standard errors of the pros' share.
  */
-function followsPhase(minute: number, table: readonly (readonly number[])[]) {
-	const drawn = fights(styled(CENTRE, CENTRE, minute), 12_000);
+function followsPhase(
+	minute: number,
+	fights: Fights,
+	table: readonly (readonly number[])[],
+) {
+	const drawn = scores(fights);
 	expect(drawn.every(({ lost, traded }) => lost + traded >= 2)).toBe(true);
 	const pro = table.flat().reduce((sum, n) => sum + n, 0);
 	table.slice(0, 3).forEach((row, index) => {
@@ -42,11 +60,11 @@ function followsPhase(minute: number, table: readonly (readonly number[])[]) {
 }
 
 it("from 14:00 to 25:00 a fight's score follows the pros' fights of two or more deaths of that phase (#1471)", () => {
-	followsPhase(20, fights14);
+	followsPhase(20, fightEvents(styled(CENTRE, CENTRE), 12_000), fights14);
 });
 
 it("from 25:00 a fight's score follows the pros' late fights: more dead and more aces (#1471)", () => {
-	const drawn = followsPhase(30, fights25);
+	const drawn = followsPhase(30, late(), fights25);
 	// Even fights happen, as with the pros.
 	expect(drawn.some(({ lost, traded }) => lost === traded)).toBe(true);
 	const aces = (table: readonly (readonly number[])[]) =>
@@ -68,7 +86,7 @@ it("an ace from 14:00 is one player's pentakill as often as the pros' aces (#147
 		0,
 	);
 	const want = (277 * games * 100) / (13_607 * proAces);
-	const aces = fightEvents(styled(CENTRE, CENTRE, 30), 12_000).filter(
+	const aces = late().filter(
 		({ event, losers }) =>
 			event.kills.filter((k) => losers.has(k.victim)).length === 5,
 	);
@@ -82,30 +100,26 @@ it("an ace from 14:00 is one player's pentakill as often as the pros' aces (#147
 });
 
 it("aggressive teams lose more players in a fight, a well positioned loser fewer (#1471)", () => {
-	const mean = (state: MatchState) => {
-		const drawn = fights(state, 4_000);
-		return drawn.reduce((sum, f) => sum + f.lost, 0) / drawn.length;
-	};
-	const centre = mean(styled(CENTRE, CENTRE));
-	expect(mean(styled(CENTRE + 10, CENTRE))).toBeGreaterThan(centre);
-	expect(mean(styled(CENTRE, CENTRE + 10))).toBeLessThan(centre);
+	const mean = (drawn: ReturnType<typeof scores>) =>
+		drawn.reduce((sum, f) => sum + f.lost, 0) / drawn.length;
+	const centre = mean(centred());
+	expect(mean(aggressive())).toBeGreaterThan(centre);
+	expect(mean(positioned())).toBeLessThan(centre);
 });
 
 it("aggressive teams trade more, a well positioned winner less: a small tilt over the pro table (#1396)", () => {
-	const mean = (state: MatchState) => {
-		const drawn = fights(state, 4_000);
-		return drawn.reduce((sum, f) => sum + f.traded, 0) / drawn.length;
-	};
-	const centre = mean(styled(CENTRE, CENTRE));
-	expect(mean(styled(CENTRE + 10, CENTRE))).toBeGreaterThan(centre);
-	expect(mean(styled(CENTRE, CENTRE + 10))).toBeLessThan(centre);
+	const mean = (drawn: ReturnType<typeof scores>) =>
+		drawn.reduce((sum, f) => sum + f.traded, 0) / drawn.length;
+	const centre = mean(centred());
+	expect(mean(aggressive())).toBeGreaterThan(centre);
+	expect(mean(positioned())).toBeLessThan(centre);
 });
 
 it("the most passive teams against the best positioned winner trade nothing, without a negative chance", () => {
 	// Aggression 5 on both sides and positioning 100 put the exchange chance
 	// under zero: the tilt stops at zero, so the winner loses nobody (review
 	// of #1475).
-	const drawn = fights(styled(5, 100), 2_000);
+	const drawn = scores(fightEvents(styled(5, 100), 2_000));
 	expect(drawn.length).toBeGreaterThan(100);
 	expect(drawn.every(({ traded }) => traded === 0)).toBe(true);
 });
@@ -154,7 +168,7 @@ it("a fight's kills are in order, and nobody kills or assists after falling (#14
 it("before 14:00 a fight's score follows the pros' skirmishes off the lanes, even ones included (K20)", () => {
 	// `pro-plays.json`, `earlyTrades`: the fights of two or more deaths from
 	// 2:00 to 14:00 not all in a lane, by the loser's deaths and the winner's.
-	const drawn = fights(styled(CENTRE, CENTRE, 10), 12_000);
+	const drawn = scores(fightEvents(styled(CENTRE, CENTRE, 10), 12_000));
 	expect(drawn.every(({ lost, traded }) => lost + traded >= 2)).toBe(true);
 	const pro = plays.earlyTrades.flat().reduce((sum, n) => sum + n, 0);
 	plays.earlyTrades.slice(0, 3).forEach((row, index) => {

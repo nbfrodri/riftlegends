@@ -35,13 +35,9 @@ describe("team page (U8)", () => {
 		expect(screen.getByText("Seed 1")).toBeTruthy();
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("radio", { name: "Staff" }));
-		expect(await screen.findAllByText("Not hired")).toHaveLength(11);
-		expect(
-			screen
-				.getByText("Head coach")
-				.closest("dl")
-				?.classList.contains("border-t"),
-		).toBe(false);
+		// The fictional content has no staff. The view takes the whole page.
+		expect(await screen.findByText("This team has no staff")).toBeTruthy();
+		expect(screen.queryByText("Has not played yet")).toBeNull();
 		await user.click(screen.getByRole("radio", { name: "Roster" }));
 
 		const roster = screen.getByRole("table", { name: "Roster" });
@@ -53,7 +49,11 @@ describe("team page (U8)", () => {
 				name: "Portrait of Emberjaw",
 			}),
 		).toBeTruthy();
+		// The position goes with the name: its own column cut the names (#1935).
 		expect(within(rows[0] as HTMLElement).getByText("Top")).toBeTruthy();
+		expect(
+			within(roster).queryByRole("columnheader", { name: "Role" }),
+		).toBeNull();
 		// The level is colored and also read out.
 		expect(within(rows[0] as HTMLElement).getByText("90")).toBeTruthy();
 		expect(within(rows[0] as HTMLElement).getByText("High")).toBeTruthy();
