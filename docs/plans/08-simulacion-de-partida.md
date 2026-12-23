@@ -2450,7 +2450,7 @@ El tope baja de 12 a 11, porque cada límite cuenta una vez aunque falle en vari
 
 ### El oro pesa según la disputa, y quien queda con más vivos caza (#1926)
 
-Paso E27 de la cadena, `SIM_VERSION` 75, esquema v24 de las carreras guardadas. Diseño A, aprobado por el usuario (22-12).
+Paso E27 de la cadena, `SIM_VERSION` 75, esquema v25 de las carreras guardadas. Diseño A, aprobado por el usuario (22-12).
 
 **El fallo.** Una ventaja de oro valía lo mismo en una línea que en una pelea, un asedio o un objetivo. En las timelines pro vale mucho más en los tres últimos, así que una ventaja del minuto 20 se quedaba en poco: la simulación remontaba casi tres veces más que los pros (K4).
 

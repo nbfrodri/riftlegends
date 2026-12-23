@@ -136,7 +136,7 @@ describe("the content copy with the rules of #1115", () => {
 
 	it("sets the weight of the gold lead and the commit of a win by one player", () => {
 		const rules = migrated();
-		// Frozen: a later build weighs the gold by the kind of contest (v24).
+		// Frozen: a later build weighs the gold by the kind of contest (v25).
 		expect(rules.goldLeadPoints).toBe(10_000_000);
 		expect(rules.goldMaxPoints).toBe(8_000_000);
 		expect(rules.conversion.commit).toEqual(packaged.conversion.commit);
@@ -534,7 +534,7 @@ describe("the content copy with the lane kills of #540", () => {
 	});
 });
 
-// The v24 migration (plan 08, #1926): the gold lead weighs by the kind of
+// The v25 migration (plan 08, #1926): the gold lead weighs by the kind of
 // contest, in the rules of the content copy.
 
 describe("the content copy with the gold weights of #1926", () => {

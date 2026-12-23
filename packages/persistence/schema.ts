@@ -160,9 +160,9 @@ UPDATE meta SET
 	// v22 (plan 08, #540): how often a won lane kills in the rules of the content
 	// copy, always.
 	{ content: withLaneKills },
-	// v24 (plan 08, #1926): what the gold lead weighs in each kind of contest and
-	// what the blue side brings in the rules of the content copy, always. It is 23 here until #1613 (v23) is
-	// merged before it.
+	// v25 (plan 08, #1926): what the gold lead weighs in each kind of contest and
+	// what the blue side brings in the rules of the content copy, always. It takes
+	// that place once #1613 (v23) and #1617 (v24) are merged.
 	{ content: withGoldWeights },
 ];
 
