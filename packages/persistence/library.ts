@@ -37,8 +37,9 @@ import {
 	unmarkDeleted,
 } from "./leftovers";
 import { isNewer, readMeta, setMeta } from "./meta";
+import { readAhead } from "./read-ahead";
 import { careerRecovery, probeCareer } from "./restore";
-import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
+import { isBeingRead, LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
 import {
 	type CareerMeta,
 	type CareerStore,
@@ -332,6 +333,7 @@ export function careerLibrary(
 
 		open: (id, accept) => {
 			const path = unopened(id);
+			if (!isBeingRead(path)) readAhead(path);
 			const meta = inspectOrBusy(id, path, (db) => {
 				const read = passes(db) ? readMeta(db) : undefined;
 				if (!read) return undefined;
@@ -362,6 +364,8 @@ export function careerLibrary(
 					accept?.(store);
 					if (accept) damaged.clear(id);
 					setMeta(path, "last_opened = ?", now().toISOString());
+					// Last, so it never takes the space the stamp needs.
+					store.rememberChecked();
 				} catch (error) {
 					store?.close();
 					if (error instanceof CareerUnreadable) {

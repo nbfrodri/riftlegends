@@ -23,6 +23,8 @@
 		"./real-contract-ends": "./draft/real-contract-ends.ts",
 		"./real-staff": "./draft/real-staff.ts",
 		"./real-legends": "./draft/real-legends.ts",
+		"./real-player-careers": "./draft/real-player-careers.ts",
+		"./player-personalities": "./player-personalities.ts",
 		"./region-styles": "./meta/region-styles.ts",
 		"./roles": "./roles.ts",
 		"./staff": "./staff.ts",
