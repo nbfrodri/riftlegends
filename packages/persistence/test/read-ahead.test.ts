@@ -1,4 +1,10 @@
-import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import {
+	copyFileSync,
+	mkdirSync,
+	readFileSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -7,16 +13,20 @@ import {
 	careerLibrary,
 	recordOf,
 } from "../index";
-import { readAhead } from "../read-ahead";
+import { copyAhead, readAhead } from "../read-ahead";
 import { isBeingRead } from "../snapshot";
 import { add, firstCareer, label, snapshot, tempDir, toy } from "./toy";
 
 // #1966: opening a career reads its file ahead of `quick_check`, which reads
-// every page of it in an order the disk is slow at.
+// every page of it in an order the disk is slow at. So does restoring a copy,
+// with the career and with each copy it makes to check (#1978).
 
 vi.mock("../read-ahead", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../read-ahead")>();
-	return { readAhead: vi.fn(actual.readAhead) };
+	return {
+		readAhead: vi.fn(actual.readAhead),
+		copyAhead: vi.fn(actual.copyAhead),
+	};
 });
 
 const root = tempDir();
@@ -33,17 +43,77 @@ describe("reading a file ahead", () => {
 		mkdirSync(join(root(), "folder"));
 		expect(readAhead(join(root(), "folder"))).toBe(0);
 	});
+
+	it("copies a file and reads the copy", () => {
+		const [from, to] = [join(root(), "from"), join(root(), "to")];
+		writeFileSync(from, "a career");
+		expect(copyAhead(from, to)).toBe(8);
+		expect(readFileSync(to, "utf8")).toBe("a career");
+	});
+
+	it("throws what fails when it copies", () => {
+		expect(() =>
+			copyAhead(join(root(), "missing"), join(root(), "to")),
+		).toThrow("ENOENT");
+	});
+});
+
+const january = { ...firstCareer().career, label };
+
+const libraryWith = (id: string) => {
+	const careers = careerLibrary(join(root(), "careers"));
+	const open = careers.create(id, january);
+	return { careers, open, path: join(root(), "careers", `${id}.sqlite`) };
+};
+
+describe("restoring a copy", () => {
+	/** A closed career with one copy, and the files read ahead from now on. */
+	const withCopy = () => {
+		const { careers, open, path } = libraryWith("c1");
+		open.close();
+		const dir = join(root(), "careers", "backups", "c1");
+		mkdirSync(dir, { recursive: true });
+		const copy = join(dir, "month-2026-01.sqlite");
+		copyFileSync(path, copy);
+		vi.mocked(readAhead).mockClear();
+		vi.mocked(copyAhead).mockClear();
+		return { careers, path, copy };
+	};
+
+	it("reads ahead the career and the copy that takes its place", async () => {
+		const { careers, path, copy } = withCopy();
+		await careers.restore("c1", "month-2026-01");
+		expect(vi.mocked(readAhead).mock.calls).toEqual([[path]]);
+		expect(vi.mocked(copyAhead).mock.calls.map(([from]) => from)).toEqual([
+			copy,
+		]);
+	});
+
+	it("reads ahead the career it only checks", () => {
+		const { careers, path } = withCopy();
+		careers.check("c1");
+		expect(vi.mocked(readAhead).mock.calls).toEqual([[path]]);
+	});
+
+	it("does not touch the file of a career a session has open", () => {
+		const { careers } = withCopy();
+		const open = careers.open("c1");
+		vi.mocked(readAhead).mockClear();
+		careers.check("c1");
+		expect(readAhead).not.toHaveBeenCalled();
+		open.close();
+	});
+
+	it("does not touch the file while an export reads it", async () => {
+		const { careers } = withCopy();
+		const exporting = careers.export("c1", join(root(), "c1.rlcareer"));
+		careers.check("c1");
+		expect(readAhead).not.toHaveBeenCalled();
+		await exporting;
+	});
 });
 
 describe("opening a career", () => {
-	const january = { ...firstCareer().career, label };
-
-	const libraryWith = (id: string) => {
-		const careers = careerLibrary(join(root(), "careers"));
-		const open = careers.create(id, january);
-		return { careers, open, path: join(root(), "careers", `${id}.sqlite`) };
-	};
-
 	it("reads its file ahead", () => {
 		const { careers, open, path } = libraryWith("c1");
 		open.close();

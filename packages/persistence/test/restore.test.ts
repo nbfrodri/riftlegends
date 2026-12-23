@@ -813,6 +813,39 @@ describe("ironman (B5)", () => {
 		expect(gameDateOf(file("c1"))).toBe("2026-03-01");
 	});
 
+	it("checks the career and the copy once each to restore it (#1978)", async () => {
+		const { careers, id } = await withCopies({ ironman: true });
+		withGap(file(id));
+		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+		try {
+			await careers.restore(id, "month-2026-03");
+			const scans = prepare.mock.calls.filter(([sql]) =>
+				sql.includes("quick_check"),
+			);
+			expect(scans).toHaveLength(2);
+		} finally {
+			prepare.mockRestore();
+		}
+	});
+
+	it("skips a damaged copy, and restores none of the older ones but the last valid", async () => {
+		const { careers, store, session } = created(library(), { ironman: true });
+		await playMonths(store, session, "02", "03", "04");
+		store.close();
+		withGap(file("c1"));
+		withGap(copyFile("c1", "month-2026-04"));
+		const before = bytes();
+		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
+			"ironman",
+		);
+		expect(await codeOf(() => careers.restore("c1", "month-2026-04"))).toBe(
+			"unknown-backup",
+		);
+		expect(bytes()).toEqual(before);
+		await careers.restore("c1", "month-2026-03");
+		expect(gameDateOf(file("c1"))).toBe("2026-03-01");
+	});
+
 	it("never offers an older copy when the disk fails to read the last one", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		writeFileSync(file(id), "not a career any more");

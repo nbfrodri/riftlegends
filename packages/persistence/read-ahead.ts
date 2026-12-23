@@ -1,4 +1,4 @@
-import { closeSync, openSync, readSync } from "node:fs";
+import { closeSync, copyFileSync, openSync, readSync } from "node:fs";
 
 const CHUNK = 256 * 1024;
 
@@ -28,4 +28,14 @@ export function readAhead(path: string) {
 		}
 	} catch {}
 	return total;
+}
+
+/**
+ * Copies `from` to `to` and reads the copy ahead. A disk that clones the file
+ * (Btrfs, APFS) leaves the copy out of memory, and its check reads it page by
+ * page (#1978). It returns the bytes read; a copy that fails throws.
+ */
+export function copyAhead(from: string, to: string) {
+	copyFileSync(from, to);
+	return readAhead(to);
 }
