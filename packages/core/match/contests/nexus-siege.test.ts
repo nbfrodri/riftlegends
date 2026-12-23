@@ -83,6 +83,7 @@ const started = (count: number, of: (seed: number) => MatchState) =>
 
 describe("#1951 · a siege of the nexus against defenders who are up", () => {
 	it("starts more often with fewer defenders and with the baron, as the pros", () => {
+		const runs = 600;
 		const rate = (alive: number, baron: boolean) =>
 			started(1500, (seed) => opened(seed, alive, { baron })).filter(
 				({ side }) => side === "blue",

@@ -1,5 +1,6 @@
 import type { Role, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import siege from "../../content/real/pro-base.json";
 import timelines from "../../content/real/timelines.json";
 import { min } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
@@ -12,8 +13,8 @@ import { chanceWithin } from "../minute-chance";
 import { gameSecond } from "../player-state";
 import { VARIABLE } from "../schedule";
 import { createMatch, type MatchState } from "../state";
-import { aimsBaron } from "./baron-choice";
-import { baronChance, objectiveContests } from "./objectives";
+import { aimsBaron, aimsElder } from "./baron-choice";
+import { baronChance, elderChance, objectiveContests } from "./objectives";
 
 const { rules } = fictionalMatchContent;
 const { baron: pro } = timelines.bands.k35;
@@ -41,7 +42,6 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		expect(baron.afterFight).toEqual({
 			first: pro.afterFight.first.map(shares),
 			later: pro.afterFight.later.map(shares),
-			open: shares(pro.afterFight.open),
 		});
 	});
 
@@ -94,6 +94,16 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 			// A kill right after it is still the same fight.
 			const next: Death = ["red", "mid", died + 10, died + 60];
 			expect(baronChance(fallen([one, next], fought), died + 20)).toBe(0);
+		});
+
+		it("nor does anyone contest the elder out of that window (#1951)", () => {
+			const fought = { fought: died };
+			const usual = elderChance(minute(28), died + 39);
+			expect(usual).toBeGreaterThan(0);
+			expect(elderChance(fallen([one], fought), died + 39)).toBe(0);
+			expect(elderChance(fallen([one], fought), died + 40)).toBe(usual);
+			// A pick leaves it as any other minute.
+			expect(elderChance(fallen([one]), died + 39)).toBe(usual);
 		});
 
 		it("after a kill out of one it is contested at the pros' rate of that minute (#1982)", () => {
@@ -172,7 +182,7 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 
 describe("whether the winner of a fight goes for the baron (#1254)", () => {
 	const at = gameSecond(28, 10);
-	const { first, later, open } = rules.plays.baron.afterFight;
+	const { first, later } = rules.plays.baron.afterFight;
 	const closed = minute(28);
 	const opened: MatchState = {
 		...closed,
@@ -191,7 +201,6 @@ describe("whether the winner of a fight goes for the baron (#1254)", () => {
 	it.each([
 		["the first", closed, first[1]],
 		["a later one", minute(28, 1), later[1]],
-		["any, with the rival's base open", opened, open],
 	])("draws the pro share of its margin for %s", (_, state, shares) => {
 		for (const lead of [1, 2, 3, 5]) {
 			const went = seeds.filter((seed) =>
@@ -205,6 +214,33 @@ describe("whether the winner of a fight goes for the baron (#1254)", () => {
 			const share = shares[min(lead, 3) - 1] as number;
 			expect(gap(went / seeds.length, share / 10_000)).toBeLessThan(0.03);
 		}
+	});
+
+	/** The share of the matches in which blue, with `lead` more players up, goes for it. */
+	const goes = (aims: typeof aimsBaron, state: MatchState, lead = 2) =>
+		seeds.filter((seed) =>
+			aims({ ...state, context: { ...state.context, seed } }, "blue", lead, at),
+		).length / seeds.length;
+	/** The pros' takes a minute with the numbers of a won fight. */
+	const aMinute = ([taken = 0, seconds = 1]: readonly number[]) =>
+		(taken * 60) / seconds;
+
+	it("with the rival's base open, hardly ever goes for a baron, whatever its margin (#1951)", () => {
+		const shares = [1, 2, 3, 5].map((lead) => goes(aimsBaron, opened, lead));
+		expect(new Set(shares).size).toBe(1);
+		expect(shares[0]).toBeGreaterThan(0);
+		// A window tries more than once a minute.
+		expect(shares[0]).toBeLessThan(aMinute(siege.pits.baron));
+		expect(first[1]?.every((share) => share / 10_000 > 0.3)).toBe(true);
+	});
+
+	it("goes for an elder nearly always with the base shut, and seldom with it open (#1951)", () => {
+		const { elderOpen, elderShut } = siege.pits;
+		const elder: typeof aimsBaron = (state, side, _, second) =>
+			aimsElder(state, side, second);
+		const [shut, open] = [closed, opened].map((state) => goes(elder, state));
+		expect(gap(shut as number, aMinute(elderShut))).toBeLessThan(0.1);
+		expect(gap(open as number, aMinute(elderOpen))).toBeLessThan(0.03);
 	});
 
 	it("each second of the minute draws its own answer, and always the same", () => {

@@ -492,7 +492,9 @@ describe("the content copy with the objectives of #893 and #1254", () => {
 	it("takes the gold and the baron of this build and keeps the rest, its own values included", () => {
 		const { economy, plays } = packagedMatchContent.rules;
 		expect(economy).toMatchObject(GOLD);
-		expect(plays.baron).toMatchObject(BARON);
+		// The share with the base open went with v26 (#1951).
+		const { open: _, ...afterFight } = BARON.afterFight;
+		expect(plays.baron).toMatchObject({ ...BARON, afterFight });
 		expect(rulesOf(withObjectiveRules(copy(before)))).toEqual({
 			...before,
 			economy: { passive: 7, ...GOLD },
@@ -578,16 +580,23 @@ describe("the content copy with the gold weights of #1926", () => {
 	});
 });
 
-describe("the baron after a pick of schema v26 (#1982)", () => {
+describe("the baron after a pick and with the base open of schema v26 (#1982, #1951)", () => {
 	const afterPick = { first: [1527, 3641, 5232], later: [0, 4978, 5207] };
 
 	it("takes the chances of this build and keeps the other plays", () => {
 		expect(packagedMatchContent.rules.plays.baron.afterPick).toEqual(afterPick);
-		const baron = { first: [1, 2, 3], afterPick: { first: [9, 9, 9] } };
+		const baron = {
+			first: [1, 2, 3],
+			afterPick: { first: [9, 9, 9] },
+			afterFight: { first: [[4, 5, 6]], open: [7, 8, 9] },
+		};
 		const custom = { ...V4_RULES, plays: { soloKill: 7, baron } };
 		expect(rulesOf(withBaronAfterPick(copy(custom)))).toEqual({
 			...custom,
-			plays: { soloKill: 7, baron: { ...baron, afterPick } },
+			plays: {
+				soloKill: 7,
+				baron: { ...baron, afterPick, afterFight: { first: [[4, 5, 6]] } },
+			},
 		});
 	});
 

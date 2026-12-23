@@ -259,7 +259,6 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 					typeof shares,
 				],
 				later: plays.baron.afterFight.later,
-				open: plays.baron.afterFight.open,
 			},
 		};
 		return {
