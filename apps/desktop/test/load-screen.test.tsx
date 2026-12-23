@@ -1074,11 +1074,27 @@ async function restoring({ uncovered = false } = {}) {
 			),
 		);
 	else await screen.findByRole("status", { name: "Cargando la carrera" });
-	return { id, user, dialog, library: apis.careers, release };
+	return { id, user, dialog, library: apis.careers, core: apis.core, release };
+}
+
+/** Holds the `career.load` of `core` until it is let `go`, or refuses it. */
+function holdLoad(core: ReturnType<typeof careers.apis>["core"]) {
+	const send = core.send.getMockImplementation();
+	let answer = (_refused: boolean) => {};
+	const held = new Promise<boolean>((resolve) => {
+		answer = resolve;
+	});
+	core.send.mockImplementation(async (command) => {
+		if (command.kind === "career.load" && (await held))
+			return { ok: false, error: { code: "internal-error" } } as never;
+		return send?.(command) as never;
+	});
+	return { go: () => answer(false), refuse: () => answer(true) };
 }
 
 test("#1978: the loading screen says it restores the copy, then that it opens the career", async () => {
-	const { user, release } = await restoring();
+	const { user, core, release } = await restoring();
+	const load = holdLoad(core);
 	const shown = screen.getByRole("status", { name: "Cargando la carrera" });
 	await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 	expect(within(shown).getByText("Restaurando la copia")).toBeTruthy();
@@ -1088,7 +1104,27 @@ test("#1978: the loading screen says it restores the copy, then that it opens th
 	expect(within(shown).getByText("Restaurando la copia")).toBeTruthy();
 	release();
 	await within(shown).findByText("Abriendo la carrera");
+	await waitFor(() =>
+		expect(core.send).toHaveBeenCalledWith(
+			expect.objectContaining({ kind: "career.load" }),
+		),
+	);
+	// «Copias» does not come back over the screen while the career opens.
+	expect(screen.queryByRole("alertdialog", { hidden: true })).toBeNull();
+	load.go();
 	await screen.findByRole("heading", { name: "Inicio", level: 1 });
+});
+
+test("#1978: a restored career that fails to open says so in its row, which shows the copy's date", async () => {
+	const { core, release } = await restoring();
+	const load = holdLoad(core);
+	release();
+	load.refuse();
+	const restored = await row("Forge 2026");
+	expect(await within(restored).findByRole("alert")).toBeTruthy();
+	expect(await within(restored).findByText("1 feb 2026")).toBeTruthy();
+	expect(screen.queryByRole("alertdialog", { hidden: true })).toBeNull();
+	expect(document.querySelector("[inert]")).toBeNull();
 });
 
 test("I2: until the loading screen covers it nothing else in the dialog acts and Escape keeps it open", async () => {
@@ -1124,9 +1160,8 @@ test("I2: a restore that fails says why, and the dialog acts and closes again", 
 	rmSync(join(careers.folder(), "backups", id), { recursive: true });
 	release();
 	const dialog = await screen.findByRole("alertdialog");
-	expect(
-		screen.queryByRole("status", { name: "Cargando la carrera" }),
-	).toBeNull();
+	// Also behind the dialog, which hides the rest of the app from the roles.
+	expect(document.querySelector(".startup-screen, [inert]")).toBeNull();
 	await waitFor(() =>
 		expect(dialog.contains(document.activeElement)).toBe(true),
 	);
