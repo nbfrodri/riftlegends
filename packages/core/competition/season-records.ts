@@ -100,7 +100,8 @@ function timelineOf(state: SeasonSession, series: string) {
 	const found = recordOf(state, series);
 	if (found instanceof QueryRejection) return found;
 	const { season, record } = found;
-	if (record.timeline) return recounted(record.timeline, season.content);
+	if (record.timeline)
+		return recounted(record.timeline, season.content, record.versions.sim);
 	if (
 		record.versions.sim !== SIM_VERSION ||
 		record.versions.content !== season.content.version
@@ -157,15 +158,22 @@ function replayed(season: RunningSeason, record: SeriesRecord) {
 
 /**
  * A stored timeline with the CS of each snapshot counted again from its facts:
- * one saved before #1174 kept a cosmetic CS (plan 08).
+ * one saved before #1174 kept a cosmetic CS (plan 08). With the value of the
+ * simulation it was played with (#1869).
  */
 const recounted = (
 	timeline: SeriesTimeline,
 	content: SeasonContent,
+	sim: number,
 ): SeriesTimeline => ({
 	matches: timeline.matches,
 	maps: timeline.maps.map((snapshots, game) =>
-		recountCs(timeline.matches[game] ?? [], snapshots, content.match.rules),
+		recountCs(
+			timeline.matches[game] ?? [],
+			snapshots,
+			content.match.rules,
+			sim,
+		),
 	),
 });
 
