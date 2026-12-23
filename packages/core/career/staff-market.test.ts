@@ -606,6 +606,23 @@ describe("someone who plays and is staff", () => {
 		expect(staffContractIn(game, SUB)).toBeDefined();
 	});
 
+	it("leaves the squad where they stayed without a contract", () => {
+		const game = staffMarket();
+		asClub(game, sackFrom, { team: "shoal", staff: SUB });
+		game.move({
+			type: "market.transferred",
+			player: SUB,
+			from: null,
+			to: "breakwater",
+			fee: 0,
+		});
+		expect(playsFor(game)).toBe("breakwater");
+		closeWindows(game);
+		agree(game, { staff: SUB, post: analyst(1) });
+		expect(staffIn(game, SUB)).toBe("forge");
+		expect(playsFor(game)).toBeNull();
+	});
+
 	it("is not hired, renewed or sacked as staff with a player's contract", () => {
 		const no = refused("invalid-command", { path: "staff" });
 		for (const team of ["shoal", "forge"]) {

@@ -40,10 +40,10 @@ import {
 } from "./negotiation";
 import { coverHeadCoach, keepPosts, placeHired, teamPositions } from "./staff";
 import {
-	isInSquad,
 	ownPost,
 	playsUnderContract,
 	type StaffPerson,
+	squadOf,
 	staffContractFor,
 	staffContractOf,
 	staffIn,
@@ -64,11 +64,9 @@ export interface StaffProposal {
 	readonly years: number;
 }
 
-/** Those in the squad of the club they leave as staff leave it too. */
-const leftSquad = (state: MarketState, id: StaffId, team: string | null) =>
-	team !== null && isInSquad(state, id, team)
-		? [{ type: "contract.released", player: id, team }]
-		: [];
+/** One person has one job: hired or sacked as staff, they leave the squad. */
+const leftSquad = (id: StaffId, team: string | null) =>
+	team === null ? [] : [{ type: "contract.released", player: id, team }];
 
 /** The user's club keeps its posts as they are when someone leaves it (E2). */
 const beforeLeaving = (state: MarketState, team: string | null): MarketState =>
@@ -114,7 +112,7 @@ function closeStaffDeal(
 		settleDeal(state, deal, contract, [
 			signed,
 			...paidFacts(deal, { staff }),
-			...leftSquad(state, staff, to),
+			...leftSquad(staff, squadOf(state, staff)),
 		]),
 		to,
 	);
@@ -308,7 +306,7 @@ export function sackFrom(
 					},
 				]
 			: []),
-		...leftSquad(state, staff, team),
+		...(squadOf(state, staff) === team ? leftSquad(staff, team) : []),
 	];
 	// What other clubs offered was for someone under contract.
 	const others = expireOffers(

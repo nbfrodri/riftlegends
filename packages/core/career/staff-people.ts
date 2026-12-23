@@ -61,15 +61,14 @@ export const playsUnderContract = (
 			contract.untilSeason >= season.year,
 	);
 
-/** Those of the squad of `team` who are also its staff leave both at once. */
-export const isInSquad = (
+/** The club where they are also in the squad, if any. */
+export const squadOf = (
 	{ season: { content } }: MarketState,
 	id: StaffId,
-	team: string,
-) =>
-	(content.roster?.players ?? content.content.players).some(
-		(player) => String(player.id) === id && player.team === team,
-	);
+): string | null =>
+	(content.roster?.players ?? content.content.players).find(
+		(player) => String(player.id) === id,
+	)?.team ?? null;
 
 /** The post of a renewal: the one held or, without one, the one known for. */
 export function ownPost(career: Career, member: StaffPerson): StaffPost {
