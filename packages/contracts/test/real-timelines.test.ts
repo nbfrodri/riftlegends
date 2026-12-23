@@ -36,6 +36,10 @@ const file = {
 			nexus: { games: 2, threeOrMore: 1, bp: 5000 },
 		},
 		k22: { deaths: 10, p10: 12, p50: 30, p90: 50 },
+		k10: {
+			leagues: { LCK: { fights: 9, squares: 29 } },
+			zones: { fights: 12, jungle: 3, bp: 2500 },
+		},
 		k26: {
 			chases: {
 				two: { fights: 4, more: 1, bp: 2500 },

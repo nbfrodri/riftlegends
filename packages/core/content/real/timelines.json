@@ -8,6 +8,16 @@
 	},
 	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
 	"bands": {
+		"k10": {
+			"leagues": {
+				"CBLOL": { "fights": 966, "squares": 3974 },
+				"LCK": { "fights": 1884, "squares": 8290 },
+				"LCP": { "fights": 1169, "squares": 5209 },
+				"LCS": { "fights": 880, "squares": 3634 },
+				"LEC": { "fights": 1377, "squares": 5909 }
+			},
+			"zones": { "fights": 8429, "jungle": 1881, "bp": 2232 }
+		},
 		"k19": {
 			"baron": { "taken": 2402, "more": 1484, "fewer": 74, "moreBp": 6178, "fewerBp": 308 },
 			"inhibitor": { "taken": 2901, "more": 1963, "fewer": 82, "moreBp": 6767, "fewerBp": 283 },
