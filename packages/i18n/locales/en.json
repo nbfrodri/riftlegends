@@ -768,7 +768,7 @@
 	"errors.offer-expired": "That offer is no longer available.",
 	"errors.career-ended": "This career has ended and is read-only.",
 	"errors.no-change": "There is nothing to change.",
-	"errors.window-closed": "The market is closed for one of the two clubs.",
+	"errors.window-closed": "The market is closed, or an international has locked a roster.",
 	"errors.over-budget": "The offer is over your transfer budget.",
 	"errors.over-wage-cap": "The offer is over your wage cap.",
 	"errors.league-rule": "The offer breaks a rule of the league.",
