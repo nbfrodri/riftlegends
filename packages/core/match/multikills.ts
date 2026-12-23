@@ -10,9 +10,12 @@ interface Chain {
 	second: number;
 }
 
-/** Fight casualties are chronological and each player can die once per fight. */
+/**
+ * The streaks of a play with several kills, each at its second: a fight or a
+ * chase (#1983). They are chronological and each player can die once in it.
+ */
 export function recordMultikills(event: MatchEvent): MatchEvent {
-	if (event.kind !== "fight" || event.kills.length < 2) return event;
+	if (event.kills.length < 2) return event;
 
 	const chains = new Map<string, Chain>();
 	const dead = new Set<string>();

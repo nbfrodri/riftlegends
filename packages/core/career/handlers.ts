@@ -24,6 +24,10 @@ import {
 	releaseStaff,
 	withdrawOffer,
 } from "./market-commands";
+import { marketPlayers, marketStaff } from "./market-lists";
+import { marketNegotiations } from "./market-negotiations";
+import { marketOverview } from "./market-overview";
+import { marketQuote } from "./market-quote";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
 import { updateOffers, withClosedSeason } from "./offer-flow";
@@ -267,6 +271,11 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,
 			"career.finances": financesView,
+			"market.overview": marketOverview,
+			"market.players": marketPlayers,
+			"market.staff": marketStaff,
+			"market.quote": marketQuote,
+			"market.negotiations": marketNegotiations,
 			"career.manager": clubManager,
 			"career.teams": careerTeams,
 		},

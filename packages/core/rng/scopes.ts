@@ -117,4 +117,6 @@ export const CONTEST_IDS = {
 	baseTurret: 59,
 	/** #1254: whether the winner of a fight goes for the baron that is up. */
 	baronChoice: 60,
+	/** #1983: whether a chase that killed goes on to the next player. */
+	chase: 61,
 } as const;
