@@ -89,9 +89,9 @@ export function varietyOf(
 		momentsBefore14: early.length,
 		singleBefore14: early.filter((m) => m.deaths === 1).length,
 		singleFrom14: late.filter((m) => m.deaths === 1).length,
-		/** The role of each victim of a hunt (K64). */
+		/** The role of each victim of a hunt of one, as the pros' lone kills (K64). */
 		hunted: events
-			.filter((e) => e.kind === "kill")
+			.filter((e) => e.kind === "kill" && e.kills.length === 1)
 			.flatMap((e) => e.kills.flatMap((k) => roles.get(k.victim) ?? [])),
 		gankKills: events
 			.filter((e) => e.kind === "gank")

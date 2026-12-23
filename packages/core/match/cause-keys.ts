@@ -8,6 +8,7 @@ export const MATCH_CAUSE_KEYS = [
 	"barrier",
 	"cc",
 	"chase",
+	"chaseAgain",
 	"chemistry",
 	"cleanse",
 	"coherence",
