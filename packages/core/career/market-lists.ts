@@ -64,6 +64,7 @@ const plays =
 export const marketPlayers = perState((state): MarketPlayers => {
 	const { career, season } = state;
 	const appraise = appraiserOf(state);
+	const listed = new Set<string>(career.market.listed);
 	return everyone(season)
 		.filter(plays(state))
 		.map((person) => {
@@ -78,6 +79,7 @@ export const marketPlayers = perState((state): MarketPlayers => {
 			return {
 				player: player.id,
 				...standing(player.team, contract),
+				...(listed.has(player.id) && { status: "listed" as const }),
 				value,
 				price: min === null || max === null ? null : { min, max },
 				personality: player.personality,

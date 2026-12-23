@@ -214,7 +214,8 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | Valor, contrato y estado | `market.players` y `market.staff` | Paso 2, sobre #1608, #1609, #1675 y #1676 |
 | Previsión de la oferta | `market.quote` | Paso 2, sobre #1611 |
 | Ofertar y responder | `market.offer`, `market.withdraw` y `market.answer` | Existe (#1617) |
-| Negociaciones y peticiones | `market.negotiations` | Paso 2, sobre el estado de #1617 y #1618 |
+| Negociaciones | `market.negotiations` | Paso 2, sobre el estado de #1617 |
+| Peticiones | `career.overview` | Existe (#1618). Salen en Inicio (#1620) |
 | Venta y rescisión | `market.setListed`, `contract.release` | Pasos 3 y 4 |
 | Movimientos | `market.moves`, desde `projections_moves` | Proyección: #1716; motivo: #1763; consulta: paso 9 |
 
@@ -230,7 +231,7 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Una valoración por persona** y estado de la carrera. Las medianas de edad por posición se calculan una vez por carrera y año.
 - **Límites:** cuentan lo que reservan las ofertas sin responder, también en el tamaño de la plantilla.
 - **Una oferta es «cerrada»** si la rechazaron sin pedir más, aunque queden rondas. La que pide más te toca mientras se pueda seguir.
-- **Falta:** el estado «en venta» lo dará #1882 (hoy nadie lo tiene) y las peticiones de los jugadores, #1618, en una lista aparte. El día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
+- **Falta:** ponerlo o quitarlo de la venta a mano, #1882; hoy solo está «en venta» quien pidió salir y se le aceptó. El día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
 
 ### Paridad con la IA
 

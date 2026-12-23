@@ -63,7 +63,7 @@ export const marketOverview = z.strictObject({
 export type MarketOverview = z.infer<typeof marketOverview>;
 
 const listed = {
-	/** Nobody is `listed` for sale until #1882. */
+	/** `listed`: his club has him up for sale; never the staff. */
 	status: z.enum(["club", "free", "listed"]),
 	/** As it was signed; `null` for someone free. */
 	contract: z
