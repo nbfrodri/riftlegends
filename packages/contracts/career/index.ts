@@ -5,6 +5,7 @@ import { defineCommands, defineQueries } from "../envelope";
 import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
 import { aiManager } from "./managers";
+import { marketCommands } from "./market";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
@@ -80,6 +81,7 @@ export const careerCommands = defineCommands({
 	 * before its first day is played.
 	 */
 	"finance.askMore": z.strictObject({}),
+	...marketCommands,
 	...seasonCommands,
 });
 
