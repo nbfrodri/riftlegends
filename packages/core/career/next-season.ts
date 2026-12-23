@@ -102,11 +102,15 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	// No negotiation goes on in another season (plan 17, #1617).
 	const market = expireOffers(career, () => true);
 	const requests = closeRequests(market.career, closed);
-	const contracts = endContracts({
-		career: { ...requests.career, season: created.state },
-		season: opened,
-		day: dayOf(created.state),
-	});
+	const { userAnswersPlayers = false } = state.setup;
+	const contracts = endContracts(
+		{
+			career: { ...requests.career, season: created.state },
+			season: opened,
+			day: dayOf(created.state),
+		},
+		userAnswersPlayers,
+	);
 	const hired = handOver({
 		...contracts.career,
 		objectives: board?.objectives ?? [],
@@ -119,7 +123,9 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		finances: money.finances,
 	});
 	const retired = retireIdle(hired.career);
-	const asked = askInPreseason(retired.career, closed);
+	const asked = userAnswersPlayers
+		? askInPreseason(retired.career, closed)
+		: { career: retired.career, facts: [] };
 	return {
 		ok: true,
 		state: { ...state, career: asked.career },

@@ -47,7 +47,7 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 			.filter(isPlayer)
 			.filter(({ untilSeason }) => untilSeason < 2027);
 		expect(ended.length).toBeGreaterThan(200);
-		const { career, facts } = endContracts(state);
+		const { career, facts } = endContracts(state, true);
 		expect(facts).toHaveLength(ended.length);
 		const signed = career.contracts.filter(isPlayer);
 		expect(signed.every(({ untilSeason }) => untilSeason >= 2027)).toBe(true);
@@ -70,7 +70,7 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 	it("leaves alone whoever only has a contract as staff", () => {
 		const staff = careerOf(game).contracts.filter((c) => !isPlayer(c));
 		expect(staff).toContainEqual(expect.objectContaining({ staff: "Luuukz" }));
-		const { career, facts } = endContracts(in2027());
+		const { career, facts } = endContracts(in2027(), true);
 		expect(career.contracts.filter((c) => !isPlayer(c))).toEqual(staff);
 		expect(facts).not.toContainEqual(
 			expect.objectContaining({ player: "Luuukz" }),

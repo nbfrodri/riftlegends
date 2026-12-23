@@ -68,8 +68,14 @@ function extension(
 	return contractFor(state, player, player.team, terms);
 }
 
-/** Ends the contracts that do not reach the season of `state`. */
-export function endContracts(state: MarketState): MarketStep {
+/**
+ * Ends the contracts that do not reach the season of `state`. Without
+ * `userLoses`, the user's club extends its own as an AI club does.
+ */
+export function endContracts(
+	state: MarketState,
+	userLoses: boolean,
+): MarketStep {
 	const { career, season } = state;
 	const ended = new Map(
 		career.contracts.flatMap((contract) =>
@@ -81,7 +87,7 @@ export function endContracts(state: MarketState): MarketStep {
 	const ending = [...ended.keys()]
 		.map((id) => playerIn(state, id))
 		.filter(inClub);
-	const leaving = leavers(state, ending);
+	const leaving = userLoses ? leavers(state, ending) : new Set<PlayerId>();
 	const kept = new Map<string, PlayerContract>();
 	const facts = ending.map((player): Emitted => {
 		const { id, team } = player;

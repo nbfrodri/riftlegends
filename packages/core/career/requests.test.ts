@@ -328,6 +328,18 @@ describe("asking to leave (R3)", () => {
 		expect(asked(playDay(game))).toEqual([]);
 	});
 
+	it("stays when someone signs again as staff, not as a player (#1941)", () => {
+		const { game } = unhappy();
+		const before = careerOf(game);
+		const signed = contractIn(game, TOP);
+		if (!signed) throw new Error("no contract");
+		const { player: staff, ...terms } = signed;
+		change(game, {
+			contracts: [...before.contracts, { ...terms, staff } as never],
+		});
+		expect(followRequests(before, careerOf(game)).facts).toEqual([]);
+	});
+
 	it("goes with a renewal, which also takes him off the market", () => {
 		const { game } = unhappy();
 		expect(ended(renew(game))).toEqual([[TOP, "leave", "withdrawn"]]);

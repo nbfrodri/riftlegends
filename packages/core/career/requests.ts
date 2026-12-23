@@ -212,6 +212,7 @@ export const withRequests =
 	(state, payload) => {
 		const outcome = handler(state, payload);
 		if (!outcome.ok || !state.career || !outcome.state.career) return outcome;
+		if (!state.setup.userAnswersPlayers) return outcome;
 		const { career, facts } = followRequests(
 			state.career,
 			outcome.state.career,
