@@ -7,9 +7,10 @@ import {
 	filterPlayers,
 	isPresetOn,
 	type MarketFilters,
-	PRESETS,
+	presetsFor,
 	togglePreset,
 } from "../src/renderer/market-filters";
+import type { MarketRow, MarketTerms } from "../src/renderer/market-rows";
 import { watchedReads } from "./watched-reads";
 
 // The market filters over the players of the content (#719). Outside a career
@@ -139,13 +140,96 @@ describe("filterPlayers", () => {
 	});
 });
 
+const terms = (patch: Partial<MarketTerms>) =>
+	({
+		status: "club",
+		contract: null,
+		value: { min: 0, max: 0 },
+		price: null,
+		...patch,
+	}) as MarketTerms;
+const until = (untilSeason: number) =>
+	({ untilSeason }) as NonNullable<MarketTerms["contract"]>;
+
+describe("filterPlayers in a career (plan 17, J2)", () => {
+	const career: readonly MarketRow[] = [
+		{
+			...player("Aro"),
+			market: terms({
+				status: "free",
+				value: { min: 900_000, max: 1_300_000 },
+			}),
+		},
+		{
+			...player("Nuri"),
+			market: terms({
+				contract: until(2027),
+				value: { min: 1_000_000, max: 2_200_000 },
+			}),
+		},
+		{
+			...player("Teo"),
+			market: terms({
+				status: "listed",
+				contract: until(2026),
+				value: { min: 200_000, max: 300_000 },
+			}),
+		},
+		player("Unknown"),
+	];
+	const inCareer = (filters: Partial<MarketFilters>) =>
+		names(filterPlayers(career, { ...EMPTY_FILTERS, ...filters }));
+
+	test("keeps who is free or for sale; for sale is also with a club", () => {
+		expect(inCareer({ status: "free" })).toEqual(["Aro"]);
+		expect(inCareer({ status: "listed" })).toEqual(["Teo"]);
+		expect(inCareer({ status: "club" })).toEqual(["Nuri", "Teo"]);
+	});
+
+	test("keeps the contracts that end in one season, never someone free", () => {
+		expect(inCareer({ until: 2026 })).toEqual(["Teo"]);
+		expect(inCareer({ until: 2028 })).toEqual([]);
+	});
+
+	test("looks at the centre of the value, as the sort does", () => {
+		expect(inCareer({ value: { min: 1_600_000 } })).toEqual(["Nuri"]);
+		expect(inCareer({ value: { max: 1_100_000 } })).toEqual(["Aro", "Teo"]);
+	});
+
+	test("combines them, down to nobody", () => {
+		expect(inCareer({ status: "club", value: { max: 500_000 } })).toEqual([
+			"Teo",
+		]);
+		expect(inCareer({ status: "free", until: 2026 })).toEqual([]);
+	});
+
+	test("reads each field once, the terms of the market included", () => {
+		const many = Array.from({ length: 2000 }, (_, index) => ({
+			...(career[index % career.length] as MarketRow),
+			id: `p${index}`,
+		}));
+		const watch = watchedReads(many);
+		filterPlayers(watch.items, {
+			...EMPTY_FILTERS,
+			status: "club",
+			until: 2027,
+			value: { min: 1, max: 9_000_000 },
+		});
+		expect(watch.visits()).toEqual(many.map((_, index) => index));
+		expect(watch.mostReadsOfOneField()).toBe(1);
+	});
+});
+
 describe("active filters", () => {
-	test("cover only what the content brings: no form, contract or salary", () => {
+	test("follow the order of the panel", () => {
 		expect(Object.keys(EMPTY_FILTERS)).toEqual([
+			"status",
 			"roles",
 			"secondaryRoles",
 			"age",
 			"rating",
+			"value",
+			"until",
 			"league",
 			"team",
 		]);
@@ -177,8 +261,36 @@ describe("active filters", () => {
 });
 
 describe("presets", () => {
-	test("are only the ones the content can answer", () => {
-		expect(PRESETS).toEqual(["young", "top"]);
+	test("J4: outside a career, only the ones the content can answer", () => {
+		expect(presetsFor({ ages: true })).toEqual(["young", "top"]);
+		expect(presetsFor({ ages: false })).toEqual(["top"]);
+	});
+
+	test("in a career, also free, ending contracts and for sale", () => {
+		expect(presetsFor({ ages: true, season: 2026 })).toEqual([
+			"free",
+			"expiring",
+			"listed",
+			"young",
+			"top",
+		]);
+	});
+
+	test("free and for sale replace each other: nobody is both", () => {
+		const free = togglePreset(EMPTY_FILTERS, "free");
+		expect(free.status).toBe("free");
+		const listed = togglePreset(free, "listed");
+		expect(listed.status).toBe("listed");
+		expect(isPresetOn(listed, "free")).toBe(false);
+		expect(togglePreset(listed, "listed")).toEqual(EMPTY_FILTERS);
+	});
+
+	test("ending contracts are those of the season being played", () => {
+		const on = togglePreset(EMPTY_FILTERS, "expiring", 2026);
+		expect(on).toEqual({ ...EMPTY_FILTERS, until: 2026 });
+		expect(isPresetOn(on, "expiring", 2026)).toBe(true);
+		// The season went on: what it filters is no longer what it says.
+		expect(isPresetOn(on, "expiring", 2027)).toBe(false);
 	});
 
 	test.each([
