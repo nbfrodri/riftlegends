@@ -61,6 +61,7 @@ export const SCHEMA_VERSION = 1;
 /** A career session; `sets` replaces packaged content sets. */
 export function careerCore(
 	sets: Partial<Record<ContentSet, () => SeasonContent>> = {},
+	options: Pick<CareerSetup, "userAnswersPlayers"> = {},
 ) {
 	/** How many times each content set was loaded. */
 	const loads: Record<ContentSet, number> = { fictional: 0, real: 0 };
@@ -70,6 +71,7 @@ export function careerCore(
 			id: CAREER_ID,
 			gameVersion: GAME_VERSION,
 			schemaVersion: SCHEMA_VERSION,
+			...options,
 			content: {
 				fictional: () => {
 					loads.fictional++;
@@ -284,15 +286,10 @@ export const forgeAt =
 			content: packagedDraftContent,
 			match: {
 				...match,
-				players: match.players.map((player) =>
-					forgeOf(player.id)
-						? forge === undefined
-							? player
-							: flat(player, forge)
-						: rivals === undefined
-							? player
-							: flat(player, rivals),
-				),
+				players: match.players.map((player) => {
+					const level = forgeOf(player.id) ? forge : rivals;
+					return level === undefined ? player : flat(player, level);
+				}),
 			},
 			version: CONTENT_VERSION,
 		};

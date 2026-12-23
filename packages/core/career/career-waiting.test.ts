@@ -15,6 +15,7 @@ import { seasonInput, updateOffers } from "./offer-flow";
 import { projectFacts } from "./projections";
 import { reputationOf } from "./reputation";
 import { reputationOfFacts, seasonRecords } from "./reputation-facts";
+import { known, postsIn, STAFF, titleCoach } from "./staff-market.fixtures";
 import { trajectory } from "./trajectory";
 
 // Plan 14 §6.2, W1 to W5 (#1102): a sacked user waits for offers until the
@@ -57,8 +58,11 @@ const playDay = (game: Game) => {
  * the playoffs. The board already had a bad season to add to, so it sacks the
  * user in 2027 at the first verdict, with the playoffs still to play.
  */
-function sackedMidSeason() {
-	const game = careerCore({ fictional: forgeAt(0) });
+function sackedMidSeason(
+	content = forgeAt(0),
+	before: (game: Game) => Fact[] = () => [],
+) {
+	const game = careerCore({ fictional: content });
 	const facts = game.send("career.create", {
 		team: "forge",
 		content: "fictional",
@@ -74,6 +78,7 @@ function sackedMidSeason() {
 	});
 	facts.push(...game.send("career.nextSeason", {}));
 	change(game, { offers: [] });
+	facts.push(...before(game));
 	let block: Fact[] = [];
 	while (!careerOf(game).sacked) {
 		const pending = game.season()?.season?.pending;
@@ -520,4 +525,50 @@ describe("W5 a career read back is where it was (#1105)", () => {
 			reread(game.session().state, moved).career?.aiBoards.get("forge"),
 		).toEqual(board);
 	});
+});
+
+it("a sacked user leaves the staff's posts to the club's AI (#1941)", () => {
+	const content = forgeAt(0)();
+	const { session, facts, block } = sackedMidSeason(
+		() => ({ ...content, match: { ...content.match, staff: [...STAFF] } }),
+		(game) => {
+			// Room for the new wage: those of the players extended a year went up
+			// (#1618).
+			change(game, {
+				contracts: careerOf(game).contracts.map((contract) =>
+					"player" in contract ? { ...contract, salary: 60_000 } : contract,
+				),
+			});
+			return [
+				...game.send("staff.release", { staff: "ana" }),
+				...game.send("staff.assign", {
+					team: "forge",
+					post: { role: "headCoach" },
+					person: "cy",
+				}),
+				// The renewal forgets the posts held before it, not today's.
+				...[1, 400_000].flatMap((salary) =>
+					game.send("staff.offer", { staff: "cy", salary, years: 3 }),
+				),
+			];
+		},
+	);
+	known(block);
+	const day = block.find(({ type }) => type === "career.waitingStarted")?.day;
+	expect(day).toBeGreaterThan(0);
+	expect(block.find(({ type }) => type === "staff.assigned")).toMatchObject({
+		day,
+	});
+	const game = { ...careerCore(), told: facts };
+	game.restore(session);
+	const coaches = () => [
+		postsIn(game, "forge").headCoach,
+		titleCoach(game, "forge"),
+	];
+	expect(coaches()).toEqual(["bo", "bo"]);
+	expect(careerOf(game).tenures.get("cy")?.posts).toContain("headCoach");
+	change(game, { offers: [vacancy] });
+	const { offerId } = vacancy;
+	facts.push(...game.send("career.acceptOffer", { offerId }));
+	expect(coaches()).toEqual(["bo", "bo"]);
 });

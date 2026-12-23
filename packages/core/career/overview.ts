@@ -9,6 +9,7 @@ import { seasonOverview } from "../competition/season-overview";
 import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
 import type { Career, CareerState } from "./career";
+import { everyone } from "./market-people";
 import { boardObjectives } from "./objectives";
 import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
@@ -84,12 +85,29 @@ export function reputationView({ value, seasons, parts }: Reputation) {
 	};
 }
 
+/** What the user's players ask for and nobody has answered. */
+function openRequests({ season: { season }, market }: Career) {
+	if (!season) return [];
+	const handles = new Map<string, string>(
+		everyone(season).map(({ id, handle }) => [id, handle]),
+	);
+	return market.requests
+		.filter(({ status }) => status === "open")
+		.map(({ player, kind, until }) => ({
+			player,
+			handle: handles.get(player) ?? player,
+			kind,
+			until,
+		}));
+}
+
 /** The `career.overview` query: `null` before `career.create` (I1). */
 export function careerOverview({ career }: CareerState): CareerOverview | null {
 	if (!career) return null;
 	const { team, set, season, objectives, verdicts } = career;
 	const { year, day } = seasonOverview(season.season);
 	const profile = teamProfile(season, { team });
+	const requests = openRequests(career);
 	return {
 		team,
 		content: set,
@@ -107,6 +125,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 			};
 		}),
 		recent: "recent" in profile ? profile.recent : [],
+		...(requests.length && { requests }),
 		...(season.season?.pending && { seriesPending: true as const }),
 		...(career.sacking && { board: boardOf(career) }),
 		...(!career.sacking &&

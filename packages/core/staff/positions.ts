@@ -138,6 +138,28 @@ export function samePositions(a: StaffPositions, b: StaffPositions): boolean {
 export const reachable = (positions: StaffPositions, post: Post): boolean =>
 	post.role !== "analyst" || post.slot <= positions.analysts.length;
 
+/** Who holds `post` in `positions`, if it is an analyst's. */
+export const analystIn = (positions: StaffPositions, post: Post) =>
+	post.role === "analyst" ? positions.analysts[post.slot] : undefined;
+
+/**
+ * The post someone offered `post` takes now. The analysts may have moved since:
+ * it is the slot of the one to replace or, without them, the next free one, if
+ * any. Nobody else loses theirs.
+ */
+export function postToTake(
+	positions: StaffPositions,
+	post: Post,
+	replaces: StaffId | undefined,
+): Post | undefined {
+	if (post.role !== "analyst") return post;
+	const taken = replaces && postOf(positions, replaces);
+	if (taken?.role === "analyst") return taken;
+	return POSTS.find(
+		(own) => own.role === "analyst" && holderIn(positions, own) === undefined,
+	);
+}
+
 /** The post `person` holds, if any. */
 export const postOf = (
 	positions: StaffPositions,
