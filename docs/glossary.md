@@ -16,6 +16,7 @@ Términos de Rift Legends y su vocabulario en inglés para el código. Los nombr
 | Meta | meta | Campeones, composiciones y estrategias que predominan en un parche o entorno competitivo. |
 | Tier | tier | Escalón de una clasificación, por ejemplo, la fuerza estimada de un campeón en el meta. |
 | Paso de tier | tier step | Unidad de la fuerza de un campeón al comparar lecturas: un paso es la distancia de un tier al siguiente. |
+| Parche | patch | Cambio de la fuerza real de unos campeones en una carrera: nerf si la baja, mejora (buff) si la sube. |
 | Lectura del meta | meta reading | Tier list en la que cree un equipo: la fuerza real que ha visto, más el gusto de su región y el error de su staff. |
 | Pool de campeones | champion pool | Repertorio de campeones que un jugador puede usar en competición. |
 | Comfort pick | comfort pick | Campeón que un jugador domina y con el que juega con confianza. |
