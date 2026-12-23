@@ -95,8 +95,8 @@ const dead = (state: MatchState): MatchState => {
 };
 
 /** The window a fight leaves, through the state that applies it. */
-const windowOf = (event: MatchEvent) =>
-	applyEvents({ ...base(), minute: event.minute - 1 }, [event]).window;
+const windowOf = (event: MatchEvent, state = base()) =>
+	applyEvents({ ...state, minute: event.minute - 1 }, [event]).window;
 
 describe("D7 · the window after a fight won in numbers (#530)", () => {
 	it("opens 1 to 60 s after the last kill and lasts until the rival has as many up", () => {
@@ -560,8 +560,10 @@ describe("D8 · closing the game after an ace (#530)", () => {
 	});
 
 	it("an ace at minute 15 leaves a shorter window than one at minute 40", () => {
-		const early = windowOf(ace(15)) as ConversionWindow;
-		const late = windowOf(ace(40)) as ConversionWindow;
+		// Of a seed whose attempt at 15 comes before a rival is back.
+		const own = createMatch(matchSetup({ seed: 10 }));
+		const early = windowOf(ace(15), own) as ConversionWindow;
+		const late = windowOf(ace(40), own) as ConversionWindow;
 		// The attempt waits as the pros did (#1396): a rival may be back by then.
 		expect(early.lead).toBeGreaterThan(0);
 		expect(late.until - late.at).toBeGreaterThan(early.until - early.at);

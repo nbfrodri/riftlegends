@@ -30,8 +30,8 @@ import {
 	type MarketState,
 	offerFrom,
 	situationOf,
-	valueIn,
 } from "./market-people";
+import { valueIn } from "./market-value";
 
 // Who answers an offer for a player, and what (plan 17, N1, N2 and N5; #1617):
 // the limits of the club that makes it, the AI club that has him and then he.

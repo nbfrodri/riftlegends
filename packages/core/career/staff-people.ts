@@ -22,9 +22,9 @@ import {
 	contractsWithout,
 	leagueOf,
 	type MarketState,
-	NO_TITLES,
 	prospects,
 } from "./market-people";
+import { NO_TITLES } from "./market-value";
 import { teamPositions } from "./staff";
 
 // What the staff's answers read of a career (plan 29, hiring; #1941), as

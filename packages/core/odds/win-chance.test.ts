@@ -127,8 +127,7 @@ describe("with an analyst", () => {
 	});
 
 	test("R3: the shift of a series tells nothing of the next one's", () => {
-		// Consecutive fixtures differ only in the last characters of their id,
-		// which `deriveSeed` barely mixes (#1927).
+		// Consecutive fixtures differ only in the last characters of their id (#1927).
 		const lows = Array.from(
 			{ length: 3000 },
 			(_, i) =>

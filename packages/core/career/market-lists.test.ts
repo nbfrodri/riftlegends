@@ -14,7 +14,8 @@ import {
 	sign,
 } from "./market.fixtures";
 import { termsOf } from "./market-answers";
-import { leagueOf, playerIn, valueIn } from "./market-people";
+import { leagueOf, playerIn } from "./market-people";
+import { valueIn } from "./market-value";
 import {
 	playerRow,
 	playersOf,

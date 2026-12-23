@@ -5,7 +5,9 @@ import type { Fact } from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
+	change,
 	type MarketGame,
+	negotiationOf,
 	offerBy,
 } from "./market.fixtures";
 import { offerStaffFrom } from "./staff-market";
@@ -32,7 +34,12 @@ const terms = {
 	salary: fc.constantFrom(1, 150_000, 400_000),
 	years: fc.constantFrom(1, 3),
 };
-const signing = { player: fc.constantFrom(...PLAYERS), ...terms };
+const signing = {
+	player: fc.constantFrom(...PLAYERS),
+	/** Whether to give what they asked for in the last round. */
+	agrees: fc.boolean(),
+	...terms,
+};
 const hiring = { staff: fc.constantFrom("kit", "flo", "bo"), post, ...terms };
 const fee = fc.constantFrom(0, 300_000, 900_000);
 const step = fc.oneof(
@@ -61,6 +68,14 @@ const step = fc.oneof(
 			answer: fc.constantFrom("sell", "reject", "negotiate", "negotiate"),
 			// Also more than anyone would pay, so they come back with less.
 			fee: fc.constantFrom(300_000, 900_000_000),
+		}),
+	},
+	{
+		weight: 3,
+		arbitrary: fc.record({
+			do: fc.constant("request" as const),
+			player: fc.constantFrom("forge-mid", "forge-mid", "forge-sub"),
+			answer: fc.constantFrom("accept", "reject"),
 		}),
 	},
 	fc.record({
@@ -96,8 +111,12 @@ const waiting = (game: MarketGame, status: string) =>
 function run(game: StaffGame, next: Step) {
 	const { do: kind, ...payload } = next;
 	switch (next.do) {
-		case "sign":
-			return game.attempt("market.offer", payload);
+		case "sign": {
+			const { agrees, ...offer } = payload as typeof next;
+			const { asks } = negotiationOf(game, next.player) ?? {};
+			const wage = agrees && asks?.by === "player" && { salary: asks.amount };
+			return game.attempt("market.offer", { ...offer, ...wage });
+		}
 		case "hire": {
 			const { post: wanted, ...renewal } = payload as typeof next;
 			const hired = game.attempt("staff.offer", { ...renewal, post: wanted });
@@ -121,6 +140,8 @@ function run(game: StaffGame, next: Step) {
 				...(answer === "negotiate" && { fee: asked }),
 			});
 		}
+		case "request":
+			return game.attempt("market.answerRequest", payload);
 		case "sack":
 			return game.attempt("staff.release", payload);
 		case "withdraw":
@@ -142,13 +163,16 @@ let opened: ReturnType<StaffGame["session"]>;
 let start: number;
 const seen = new Set<string>();
 beforeAll(() => {
-	game = staffMarket();
+	game = staffMarket({ answers: true });
 	for (const player of ["shoal-sub", "breakwater-sub"])
 		game.move({
 			type: "contract.released",
 			player,
 			team: player.replace("-sub", ""),
 		});
+	// One wants out from the first command on (R3).
+	const unsettled = ["forge-mid"] as never;
+	change(game, { market: { ...careerOf(game).market, unsettled } });
 	opened = game.session();
 	start = game.told.length;
 });
@@ -165,6 +189,8 @@ it.each([1, 2, 3, 4])("opens again after every command (%i)", (seed) => {
 				known(facts);
 				for (const { by, answer } of answersIn(facts))
 					seen.add(`${by} ${answer}`);
+				for (const { type, answer } of facts)
+					if (/^player\./.test(type)) seen.add(`${type} ${answer ?? ""}`);
 				for (const { round, status } of careerOf(game).market.negotiations)
 					seen.add(`${round} ${status}`);
 				const { career } = reopened(game);
@@ -186,6 +212,9 @@ it("reaches the last round of every kind of negotiation", () => {
 			"player interested",
 			"player accept",
 			"club withdrawn",
+			"player.requested ",
+			"player.requestResolved accept",
+			"player.requestResolved reject",
 		]),
 	);
 });

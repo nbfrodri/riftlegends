@@ -47,6 +47,13 @@ export interface CareerSetup {
 	readonly schemaVersion: number;
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
+	/**
+	 * The user answers what their players ask for, and loses whoever they do
+	 * not renew (plan 17, R1 to R5). The app leaves it off until it has the
+	 * screens to do it: nobody asks, and the contracts that end are extended as
+	 * in an AI club. #1886 removes it.
+	 */
+	readonly userAnswersPlayers?: boolean;
 }
 
 /**
@@ -121,8 +128,8 @@ export interface Career {
 	 * its facts, never written to the save (#1941).
 	 */
 	readonly tenures: Tenures;
-	/** The offers under way and what refusing one left behind (plan 17). */
-	readonly market: SavedMarket;
+	/** The offers and requests under way and what refusing one left (plan 17). */
+	readonly market: Required<SavedMarket>;
 	/**
 	 * The true power of the champions (plan 18). In patch 0 it comes from the
 	 * content copy, so it is not saved; the first patch (#999) will save it.

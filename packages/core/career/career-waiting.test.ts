@@ -531,18 +531,27 @@ it("a sacked user leaves the staff's posts to the club's AI (#1941)", () => {
 	const content = forgeAt(0)();
 	const { session, facts, block } = sackedMidSeason(
 		() => ({ ...content, match: { ...content.match, staff: [...STAFF] } }),
-		(game) => [
-			...game.send("staff.release", { staff: "ana" }),
-			...game.send("staff.assign", {
-				team: "forge",
-				post: { role: "headCoach" },
-				person: "cy",
-			}),
-			// The renewal forgets the posts held before it, not today's.
-			...[1, 400_000].flatMap((salary) =>
-				game.send("staff.offer", { staff: "cy", salary, years: 3 }),
-			),
-		],
+		(game) => {
+			// Room for the new wage: those of the players extended a year went up
+			// (#1618).
+			change(game, {
+				contracts: careerOf(game).contracts.map((contract) =>
+					"player" in contract ? { ...contract, salary: 60_000 } : contract,
+				),
+			});
+			return [
+				...game.send("staff.release", { staff: "ana" }),
+				...game.send("staff.assign", {
+					team: "forge",
+					post: { role: "headCoach" },
+					person: "cy",
+				}),
+				// The renewal forgets the posts held before it, not today's.
+				...[1, 400_000].flatMap((salary) =>
+					game.send("staff.offer", { staff: "cy", salary, years: 3 }),
+				),
+			];
+		},
 	);
 	known(block);
 	const day = block.find(({ type }) => type === "career.waitingStarted")?.day;

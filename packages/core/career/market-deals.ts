@@ -18,11 +18,26 @@ import { foldTenures } from "./staff-tenure";
 // follow the facts, as they do when the career is read back (plan 30, H1);
 // contracts and offers are in the state.
 
-export const NO_MARKET: SavedMarket = {
+export const NO_MARKET: Career["market"] = {
 	negotiations: [],
 	unsettled: [],
 	joined: {},
+	requests: [],
+	askedWindow: 0,
+	listed: [],
+	treatment: {},
 };
+
+/** A saved market with every field: those of the requests came later (#1618). */
+export const readMarket = (
+	saved: SavedMarket = NO_MARKET,
+): Career["market"] => ({
+	...saved,
+	requests: saved.requests ?? [],
+	askedWindow: saved.askedWindow ?? 0,
+	listed: saved.listed ?? [],
+	treatment: saved.treatment ?? {},
+});
 
 /** A negotiation of a player; the staff's are in `staff-market.ts`. */
 export type PlayerNegotiation = Extract<
@@ -226,12 +241,12 @@ export function closeDeal(
 		contract,
 		dealFacts(state.day, deal, contract),
 	);
-	const { unsettled, joined, negotiations } = career.market;
+	const { unsettled, joined } = career.market;
 	return {
 		career: {
 			...career,
 			market: {
-				negotiations,
+				...career.market,
 				unsettled: unsettled.filter((id) => id !== player),
 				joined:
 					deal.kind === "renew"

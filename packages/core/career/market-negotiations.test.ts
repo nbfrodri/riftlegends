@@ -92,10 +92,13 @@ describe("an offer of the user's", () => {
 
 	it("is agreed when it signs or renews them", () => {
 		insist(game, low);
+		expect(negotiationsOf(game)).toMatchObject([
+			{ player: SUB, status: "agreed" },
+		]);
+		game = marketCareer();
 		const { salary = 0 } = contractIn(game, "forge-mid") ?? {};
 		insist(game, { player: "forge-mid", fee: 0, salary, years: 3 });
 		expect(negotiationsOf(game)).toMatchObject([
-			{ player: SUB, status: "agreed" },
 			{ player: "forge-mid", status: "agreed" },
 		]);
 	});

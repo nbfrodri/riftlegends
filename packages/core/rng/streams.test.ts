@@ -21,11 +21,28 @@ describe("streams", () => {
 		expect(take(createRng(7), 10)).not.toEqual(take(createRng(8), 10));
 	});
 
-	test("state has four int32 words and matches the S3 snapshot", () => {
-		// S3: draft stream of seed 2, series 75, game 1 starts from this state.
+	test("state has four int32 words and starts from the mixed seed", () => {
+		// The draft stream of seed 2, series 75, game 1 (S3). Its state before
+		// the mix of #1927 held the seed as it was: 2489897068.
 		expect(rngState(createRng(2489897068))).toEqual([
-			-1, 1805070227, -1805070228, 0,
+			-1, -1859413349, 1859413348, 0,
 		]);
+	});
+
+	test("the mix is MurmurHash3's finalizer: its reference, with BigInt", () => {
+		const fmix = (s: number) => {
+			const times = (a: bigint, b: bigint) => (a * b) & 0xffffffffn;
+			let h = BigInt(s);
+			h = times(h ^ (h >> 16n), 0x85ebca6bn);
+			h = times(h ^ (h >> 13n), 0xc2b2ae35n);
+			return Number(h ^ (h >> 16n)) | 0;
+		};
+		fc.assert(
+			fc.property(seed, (s) => {
+				expect(rngState(createRng(s))[2]).toBe(fmix(s));
+			}),
+			{ examples: [[0], [1], [MAX]] },
+		);
 	});
 
 	test("G3: a restored stream continues with the same sequence", () => {

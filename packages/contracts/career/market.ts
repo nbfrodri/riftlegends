@@ -42,6 +42,10 @@ const component = z.strictObject({
 	points: z.int(),
 });
 
+/** What a player asks of his club (R1 to R3). */
+const requestKind = z.enum(["renew", "minutes", "leave"]);
+export type PlayerRequestKind = z.infer<typeof requestKind>;
+
 const marketCatalog = defineFacts({
 	/** `from` offers for someone of `to`, itself in a renewal or no club. */
 	"market.offerMade": {
@@ -96,6 +100,13 @@ const marketCatalog = defineFacts({
 		team: teamId,
 		contract: signedContract,
 	},
+	/** Nobody renewed them: they leave `team` for no club (R5). */
+	"contract.expired": {
+		day: z.int().exactOptional(),
+		player: playerId.exactOptional(),
+		staff: staffId.exactOptional(),
+		team: teamId,
+	},
 	/** `team` ends a contract before its time, which leaves the person free. */
 	"contract.released": {
 		day: z.int().exactOptional(),
@@ -103,6 +114,27 @@ const marketCatalog = defineFacts({
 		staff: staffId.exactOptional(),
 		team: teamId,
 	},
+	/**
+	 * A player of the user's asks for something, with what weighs in how he
+	 * sees his club. He waits up to and including the season day `until`.
+	 */
+	"player.requested": {
+		player: playerId,
+		kind: requestKind,
+		until: z.int(),
+		components: z.array(component),
+	},
+	/**
+	 * How a request ended. `expired`: nobody answered, which counts as a no.
+	 * `withdrawn`: he no longer asks, as he left or renewed.
+	 */
+	"player.requestResolved": {
+		player: playerId,
+		kind: requestKind,
+		answer: z.enum(["accept", "reject", "expired", "withdrawn"]),
+	},
+	/** A club puts one of its players up for sale, or takes him off it. */
+	"market.listed": { player: playerId, listed: z.boolean() },
 });
 
 export const marketFacts = {
@@ -111,9 +143,13 @@ export const marketFacts = {
 			(fact) =>
 				(fact.type !== "market.offerMade" &&
 					fact.type !== "contract.renewed" &&
+					fact.type !== "contract.expired" &&
 					fact.type !== "contract.released") ||
 				namesOne(fact),
-			{ error: "an offer, a renewal or a release is of one person" },
+			{
+				error:
+					"an offer, a renewal, an ended contract or a release is of one person",
+			},
 		)
 		.refine(
 			(fact) =>
@@ -193,6 +229,27 @@ export const marketNegotiation = z.union([
 ]);
 export type MarketNegotiation = z.infer<typeof marketNegotiation>;
 
+/** A request the user has not answered yet, as the career's home shows it. */
+export const openRequest = z.strictObject({
+	player: playerId,
+	handle: z.string(),
+	kind: requestKind,
+	/** The last season day to answer it. */
+	until: z.int(),
+});
+
+/** A request of the season. Answered ones stay, so nobody asks twice. */
+const playerRequest = z.strictObject({
+	player: playerId,
+	kind: requestKind,
+	/** The last window of his league to open when he asked. */
+	window: z.int().min(0),
+	/** The last season day to answer it. */
+	until: z.int(),
+	status: z.enum(["open", "met", "refused"]),
+});
+export type PlayerRequest = z.infer<typeof playerRequest>;
+
 /** What the state keeps of the market; a career saved before it has none. */
 export const savedMarket = z.strictObject({
 	/** One per club and person. */
@@ -206,6 +263,20 @@ export const savedMarket = z.strictObject({
 	unsettled: z.array(playerId),
 	/** The season each player signed by a club in the career joined it. */
 	joined: z.record(playerId, z.int()),
+	/** The requests of the user's players this season; absent before #1618. */
+	requests: z
+		.array(playerRequest)
+		.refine((requests) => {
+			const open = requests.filter(({ status }) => status === "open");
+			return new Set(open.map(({ player }) => player)).size === open.length;
+		})
+		.exactOptional(),
+	/** The last window of the user's league in which they asked, or passed. */
+	askedWindow: z.int().min(0).exactOptional(),
+	/** Players their club has up for sale. */
+	listed: z.array(playerId).exactOptional(),
+	/** Requests met less those refused, by player, in the club he is in. */
+	treatment: z.record(playerId, z.int()).exactOptional(),
 });
 export type SavedMarket = z.infer<typeof savedMarket>;
 
@@ -229,6 +300,15 @@ export const marketCommands = {
 			fee: contractMoney,
 		}),
 	]),
+	/**
+	 * Answers what a player of the user's asks. Only a request to leave is met
+	 * by saying so, which puts him up for sale: one to renew is met by renewing
+	 * him, and one to play more, by making him a starter.
+	 */
+	"market.answerRequest": z.strictObject({
+		player: playerId,
+		answer: z.enum(["accept", "reject"]),
+	}),
 	/**
 	 * Offers for a member of the staff: someone free, one of another club, whose
 	 * clause it pays, or one of the user's to renew. Hiring says the `post`;

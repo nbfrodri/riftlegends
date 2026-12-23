@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { type CareerFinances, contentDatabase } from "@rift-legends/contracts";
 import { careerLibrary } from "@rift-legends/persistence";
 import { expect, it } from "vitest";
+import { forgeAt } from "../../../../packages/core/career/career.fixtures";
 import { answersIn } from "../../../../packages/core/career/market.fixtures";
 import { staffMarketContent } from "../../../../packages/core/career/staff-market.fixtures";
 import {
@@ -109,7 +110,13 @@ it("refuses a fourth good offer, and the career still opens", () => {
 });
 
 it("remembers years and renewals into the next season, reopened or imported", async () => {
-	const core = host({ fictional: staffMarketContent });
+	// Players extended a year earn what they are worth (#1618): little here, so
+	// that the wage cap leaves room for the staff.
+	const { match, ...content } = forgeAt(0)();
+	const { staff = [] } = staffMarketContent().match;
+	const core = host({
+		fictional: () => ({ ...content, match: { ...match, staff } }),
+	});
 	const game = client(core);
 	const id = careerId(game.send("career.create", forge));
 	/** The loyalty and the wage asked of an offer that is too low. */

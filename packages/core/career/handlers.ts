@@ -33,6 +33,7 @@ import { resolveObjectives } from "./objectives";
 import { updateOffers, withClosedSeason } from "./offer-flow";
 import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview, careerTeams } from "./overview";
+import { answerRequest, withRequests } from "./requests";
 import { sackingReason } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
 import { assignStaff, leaveStaff } from "./staff";
@@ -194,6 +195,10 @@ function sackedBy(career: Career): Career["sacked"] {
 const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
 	unlessEnded(withClub(inSeason(handler)));
 
+/** A command that can end the user's series, and its day with it. */
+const endsSeries = <P>(handler: CommandHandler<SeasonSession, P>) =>
+	unlessEnded(withClub(withRequests(inSeason(handler))));
+
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
 
@@ -211,27 +216,30 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.create": unlessEnded(createCareer),
 			"career.enableSacking": unlessEnded(enableSacking),
 			"career.nextSeason": unlessEnded(nextSeason),
-			"career.acceptOffer": unlessEnded(acceptOffer),
+			"career.acceptOffer": unlessEnded(withRequests(acceptOffer)),
 			"career.declineOffer": unlessEnded(declineOffer),
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
-			"market.offer": unlessEnded(withClub(offerPlayer)),
+			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
-			"market.answer": unlessEnded(withClub(answerOffer)),
+			"market.answer": unlessEnded(withClub(withRequests(answerOffer))),
+			"market.answerRequest": unlessEnded(
+				withClub(withRequests(answerRequest)),
+			),
 			"staff.offer": unlessEnded(withClub(offerStaff)),
 			"staff.release": unlessEnded(withClub(releaseStaff)),
 			"season.playDay": unlessEnded(
-				orWait(afterMarket(inSeason(commands["season.playDay"]))),
+				orWait(withRequests(afterMarket(inSeason(commands["season.playDay"])))),
 			),
-			"season.playSeries": inClub(commands["season.playSeries"]),
-			"season.simulateSeries": inClub(commands["season.simulateSeries"]),
+			"season.playSeries": endsSeries(commands["season.playSeries"]),
+			"season.simulateSeries": endsSeries(commands["season.simulateSeries"]),
 			"side.choose": inClub(commands["side.choose"]),
 			"draft.ban": inClub(commands["draft.ban"]),
 			"draft.pick": inClub(commands["draft.pick"]),
 			"draft.timeout": inClub(commands["draft.timeout"]),
 			"draft.ai": inClub(commands["draft.ai"]),
 			"draft.roles": inClub(commands["draft.roles"]),
-			"match.play": inClub(commands["match.play"]),
+			"match.play": endsSeries(commands["match.play"]),
 		},
 		queries: {
 			"competition.standings": fromSeason(queries["competition.standings"]),

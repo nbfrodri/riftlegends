@@ -2,14 +2,12 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import plays from "../../content/real/pro-plays.json";
-import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
 import { attribute, type Engagement } from "./attribute";
-import { KILL_BASE } from "./weights";
+import { KILL_BASE, KILLS_SO_FAR, ROLE_FORM } from "./weights";
 
-const { weights: killerWeights } = timelines.kills;
 const state = lazy(() => createMatch(matchSetup()));
 const at = (kill: number, contest = 30, event = 0) => ({
 	contest,
@@ -145,10 +143,10 @@ describe("R1: who scores and who assists", () => {
 describe("authors by the pro killers' role (#1396)", () => {
 	// E0's killers by role (`pro-plays.json`, `killers`), times each player's
 	// own factor: his champion's kind and attributes, as before. Nobody has
-	// kills here: each role has what the pros' leaves without them (#540).
+	// kills here: each role has what its share leaves without them (#540).
 	const { killers } = plays;
 	const own = (role: Role) =>
-		(state().context.blue.attribution[role].kill * killerWeights.roles[role]) /
+		(state().context.blue.attribution[role].kill * ROLE_FORM[role]) /
 		(1000 * KILL_BASE[role]);
 	const cases: readonly [string, Engagement, Readonly<Record<Role, number>>][] =
 		[
@@ -199,10 +197,10 @@ describe("who already has kills takes more of the next ones (#540)", () => {
 	};
 
 	it.each([1, 4, 7, 12])(
-		"a mid with %i kills, by the pros' weights",
+		"a mid with %i kills, by the weight of his kills",
 		(count) => {
 			const pro = plays.killers.hunt;
-			const weight = killerWeights.kills[count < 7 ? count : 7] ?? 0;
+			const weight = KILLS_SO_FAR[count < 7 ? count : 7] ?? 0;
 			const tally = Object.fromEntries(ROLES.map((role) => [role, 0]));
 			const kills = 20_000;
 			for (let kill = 0; kill < kills; kill++) {
@@ -217,7 +215,7 @@ describe("who already has kills takes more of the next ones (#540)", () => {
 			const expected = (role: Role) =>
 				pro[role] *
 				own(role) *
-				killerWeights.roles[role] *
+				ROLE_FORM[role] *
 				(role === "mid" ? weight : 1000);
 			const total = ROLES.reduce((sum, role) => sum + expected(role), 0);
 			for (const role of ROLES) {

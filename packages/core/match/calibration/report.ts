@@ -3,6 +3,7 @@ import timelines from "../../content/real/timelines.json";
 import { idiv } from "../../math/int";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
 import { gameBandRows } from "./game-bands";
+import { killerFit } from "./killer-fit";
 import { kindBandRows } from "./kind-bands";
 import { paceAggregate } from "./pace";
 import { roleBandRows } from "./role-bands";
@@ -60,6 +61,7 @@ export function reportBandRows(pool: string, games: readonly Game[]) {
  */
 export function formatPaceReport(pool: string, games: readonly Game[]) {
 	const pace = paceAggregate(games.map((g) => g.pace));
+	const killers = killerFit(games);
 	const proSpan = (from: number) => pro.spans.find((s) => s.from === from);
 	const proGold = new Map(pro.gold.minutes.map((m) => [m.minute, m]));
 	const out = [
@@ -156,6 +158,17 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 		table(
 			["Pentakills", "By the ADC", "By the support"],
 			[pentakills(games).map(String)],
+		),
+		"### Who takes the next kill (sim / pro, and the weights of the fit)",
+		table(
+			["Measure", "Sim", "Pro", "Weight", "Next weight"],
+			[...killers.kills, ...killers.shares].map((l) => [
+				l.name,
+				l.sim.toFixed(l.pro < 100 ? 2 : 0),
+				l.pro.toFixed(l.pro < 100 ? 2 : 0),
+				String(l.used),
+				l.next.toFixed(0),
+			]),
 		),
 		"### Gold per team (P10 / P50 / P90, sim / pro)",
 		table(

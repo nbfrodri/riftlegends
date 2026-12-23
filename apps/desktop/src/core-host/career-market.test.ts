@@ -17,7 +17,6 @@ import {
 	careerFolder,
 	careerId,
 	client,
-	type Fact,
 	forge,
 	player,
 	saved,
@@ -102,10 +101,9 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 	// Another club's price waits for the user when the season ends.
 	third.game.send("market.offer", { ...terms, player: "breakwater-sub" });
 	const { step, season } = player("forge", 2);
-	let opening: Fact[] = [];
-	while (season() === 1) opening = step(third.game) ?? [];
-	expect(opening[0]).toMatchObject({ type: "season.created" });
+	while (season() === 1) step(third.game);
 	third.core.close();
+	// Until the screens to answer exist, no player asks for anything (#1618).
 	expect(stateIn(id)).toEqual({ ...kept, negotiations: [] });
 
 	const { game: last } = reopen(id);

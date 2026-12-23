@@ -11,8 +11,8 @@ import {
 	everyone,
 	leagueValuing,
 	type MarketState,
-	valueIn,
 } from "./market-people";
+import { valueIn } from "./market-value";
 import { everyStaff, staffContractOf, staffValue } from "./staff-people";
 
 // The people of the market (plan 17, market screen, Q4 and Q5; #1881): what

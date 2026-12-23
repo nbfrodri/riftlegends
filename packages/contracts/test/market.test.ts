@@ -6,6 +6,7 @@ import {
 	marketCommands,
 	marketFacts,
 	marketNegotiation,
+	savedMarket,
 } from "../index";
 
 // Plan 17, N1 to N6 (#1617): what the market tells and keeps of an offer.
@@ -171,6 +172,77 @@ describe("a saved negotiation", () => {
 	])("is not one with %o", (change) => {
 		expect(marketNegotiation.safeParse({ ...saved, ...change }).success).toBe(
 			false,
+		);
+	});
+});
+
+describe("the requests of a player (R1 to R5, #1618)", () => {
+	const requested = {
+		type: "player.requested",
+		player: "rookie",
+		kind: "renew",
+		until: 91,
+		components: [{ factor: "loyalty", weight: 1, points: 2 }],
+	};
+	const resolved = {
+		type: "player.requestResolved",
+		player: "rookie",
+		kind: "leave",
+		answer: "expired",
+	};
+
+	it.each(["renew", "minutes", "leave"])("tell of asking to %s", (kind) => {
+		expect(accepts({ ...requested, kind })).toBe(true);
+		expect(accepts({ ...resolved, kind })).toBe(true);
+	});
+
+	it.each(["accept", "reject", "expired", "withdrawn"])(
+		"end with %s",
+		(answer) => {
+			expect(accepts({ ...resolved, answer })).toBe(true);
+		},
+	);
+
+	it("never tell the hidden threshold", () => {
+		expect(accepts({ ...requested, threshold: 3 })).toBe(false);
+		expect(accepts({ ...resolved, answer: "counter" })).toBe(false);
+	});
+
+	it("contract.expired names one person and the club they leave", () => {
+		const expired = { type: "contract.expired", team: "a" };
+		expect(accepts({ ...expired, player: "rookie" })).toBe(true);
+		expect(accepts({ ...expired, staff: "coach" })).toBe(true);
+		expect(accepts(expired)).toBe(false);
+		expect(accepts({ ...expired, player: "rookie", staff: "coach" })).toBe(
+			false,
+		);
+	});
+
+	it("market.listed says whether he is for sale", () => {
+		const listed = { type: "market.listed", player: "rookie" };
+		expect(accepts({ ...listed, listed: true })).toBe(true);
+		expect(accepts(listed)).toBe(false);
+	});
+
+	it("are saved with one open per player, and may be missing", () => {
+		const market = { negotiations: [], unsettled: [], joined: {} };
+		const request = {
+			player: "rookie",
+			kind: "renew",
+			window: 1,
+			until: 91,
+			status: "open",
+		};
+		const reads = (extra: object) =>
+			savedMarket.safeParse({ ...market, ...extra }).success;
+		expect(reads({})).toBe(true);
+		expect(
+			reads({ requests: [request], listed: ["b"], treatment: { b: -2 } }),
+		).toBe(true);
+		const leave = { ...request, kind: "leave" };
+		expect(reads({ requests: [request, leave] })).toBe(false);
+		expect(reads({ requests: [{ ...request, status: "met" }, leave] })).toBe(
+			true,
 		);
 	});
 });

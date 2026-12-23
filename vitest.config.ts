@@ -108,6 +108,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-map-replay.test.ts",
 		"packages/core/competition/season-standings.test.ts",
 		"packages/core/competition/season-exhibition.test.ts",
+		// A real year without its games, played on from each open draw (#1927).
+		"packages/core/competition/season-kept-draw.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
 		"packages/core/competition/draw-view.test.ts",
 		"packages/core/career/saved-season.test.ts",
@@ -140,6 +142,12 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-saves.test.ts",
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
+		"packages/core/career/contract-end-real.test.ts",
+		// Plays the real content to its first window between splits (#1618).
+		"packages/core/career/request-windows-real.test.ts",
+		// A season played to its end for each personality or club (#1618).
+		"packages/core/career/requests.test.ts",
+		"packages/core/career/request-windows.test.ts",
 		"packages/core/career/staff-invariants.test.ts",
 		"packages/core/career/staff-leagues.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
@@ -173,6 +181,8 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-reopen.test.ts",
 		// Two seasons of a career, played three times (#1429).
 		"apps/desktop/src/core-host/career-seasons.test.ts",
+		// Real careers opened with a draw made by another build (#1927).
+		"apps/desktop/src/core-host/career-kept-draw.test.ts",
 		// A career sacked in its second season, played on in SQLite (#1105).
 		"apps/desktop/src/core-host/career-sacked.test.ts",
 		// Careers played to their next budget in SQLite, closed and not (#1612).
