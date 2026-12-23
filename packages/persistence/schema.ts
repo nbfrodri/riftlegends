@@ -174,8 +174,9 @@ UPDATE meta SET
 	// v25 (plan 08, #1926): what the gold lead weighs in each kind of contest and
 	// what the blue side brings in the rules of the content copy, always.
 	{ content: withGoldWeights },
-	// v26 (plan 35, #1982): how often the baron is taken after picking off a rival
-	// in the rules of the content copy, always.
+	// v26 (plan 35, #1982 and #1951): how often the baron is taken after picking
+	// off a rival in the rules of the content copy, and without its share with
+	// the rival's base open, always.
 	{ content: withBaronAfterPick },
 ];
 

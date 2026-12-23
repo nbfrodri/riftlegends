@@ -10,7 +10,7 @@ import { withBaron } from "./fixtures/baron";
 import { defended } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { gameSecond } from "./player-state";
-import { createMatch, LANES, type MatchState } from "./state";
+import { createMatch, type MatchState } from "./state";
 
 // #1848: a push can take a base turret without the permission to go for an
 // inhibitor. Without the reach of a push (few defenders up or the baron's

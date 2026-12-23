@@ -11,7 +11,7 @@ import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
-import { baronAlone, pickedOff } from "./baron-choice";
+import { baronAlone, fightPresses, pickedOff } from "./baron-choice";
 import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
@@ -117,6 +117,13 @@ export function baronChance(state: MatchState, at: number) {
 	return pitChance(state, at, chanceWithin(baronAlone(state, at), to - from));
 }
 
+/**
+ * As `baronChance`, that an elder is contested at `at`: never while the winner
+ * of a team fight has more players up, whose window takes it (#1951).
+ */
+export const elderChance = (state: MatchState, at: number) =>
+	fightPresses(state, at) ? 0 : pitChance(state, at);
+
 /** Chance that a pit up is contested at `at`; the herald always is. */
 function contestChance(
 	state: MatchState,
@@ -124,7 +131,7 @@ function contestChance(
 	at: number,
 ) {
 	if (kind === "dragon") return dragonChance(state, at);
-	return kind === "baron" ? baronChance(state, at) : pitChance(state, at);
+	return kind === "baron" ? baronChance(state, at) : elderChance(state, at);
 }
 
 /**

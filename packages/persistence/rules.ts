@@ -389,8 +389,10 @@ const GOLD_WEIGHTS = {
 export const withGoldWeights = (json: string): string =>
 	withRules(json, () => GOLD_WEIGHTS);
 
-// The v26 migration (plan 35, #1982): how often the baron is taken after
-// picking off a rival. Frozen like the migration.
+// The v26 migration (plan 35, #1982 and #1951): how often the baron is taken
+// after picking off a rival, and without the share of the winner of a fight
+// with the rival's base open, now the simulation's own. Frozen like the
+// migration.
 
 /** The pro chances in that minute, from 20:00, 25:00 and 30:00. */
 const BARON_AFTER_PICK = {
@@ -402,10 +404,12 @@ const BARON_AFTER_PICK = {
 export const withBaronAfterPick = (json: string): string =>
 	withRules(json, ({ plays }) => {
 		const { baron, ...others } = own.parse(plays) ?? {};
+		const { afterFight, ...rest } = own.parse(baron) ?? {};
+		const { open: _, ...shut } = own.parse(afterFight) ?? {};
 		return {
 			plays: {
 				...others,
-				baron: { ...own.parse(baron), afterPick: BARON_AFTER_PICK },
+				baron: { ...rest, afterPick: BARON_AFTER_PICK, afterFight: shut },
 			},
 		};
 	});

@@ -17,7 +17,7 @@ import { withGankTrades } from "./contests/gank-trades";
 import { huntContest } from "./contests/hunt";
 import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
-import { baseFight, followSiege, nexusSiege } from "./contests/nexus-siege";
+import { followSiege, nexusSiege } from "./contests/nexus-siege";
 import { objectiveContests } from "./contests/objectives";
 import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";

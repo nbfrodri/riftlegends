@@ -471,7 +471,7 @@ const plays = z.strictObject({
 	 * contested without a won fight; the same in the minute after a lone kill
 	 * while its side has more players up (`afterPick`, #1982); and that the
 	 * winner of a fight goes for the one that is up by the players he has up over
-	 * the rival (1, 2 and 3 or more), apart with the rival's base open.
+	 * the rival (1, 2 and 3 or more), with the rival's base shut.
 	 */
 	baron: z.strictObject({
 		first: baronSpans,
@@ -480,7 +480,6 @@ const plays = z.strictObject({
 		afterFight: z.strictObject({
 			first: z.tuple([baronSpans, baronSpans, baronSpans]),
 			later: z.tuple([baronSpans, baronSpans, baronSpans]),
-			open: baronSpans,
 		}),
 	}),
 	grub: z.strictObject({

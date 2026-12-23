@@ -15,7 +15,7 @@ import {
 	other,
 } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
-import { aimsBaron } from "./baron-choice";
+import { aimsBaron, aimsElder } from "./baron-choice";
 import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { stepThrough } from "./nexus-siege";
@@ -130,8 +130,8 @@ function finish(
 /**
  * What the winner goes for at second `at` of the game: the end, if it has
  * the time for it before `until` (`finish`), the nexus and its
- * towers, then a baron, as often as the pros do (#1254), or an elder, then
- * the rest. The draw that leaves the baron stands with nothing else to take:
+ * towers, then a baron or an elder, as often as the pros do (#1254, #1951),
+ * then the rest. The draw that leaves the baron stands with nothing else to take:
  * the pros take nothing after 30 % of the fights won by two with the first one
  * up, and going for it then left 45.8 % of the games with two barons or more
  * against their 36.1 %. With the base open the pros end it: they take 0.10
@@ -151,11 +151,13 @@ function goal(
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
 	const players = { blue: state.blue.players, red: state.red.players };
+	const aims = (kind: Objective) => {
+		if (kind === "elder") return aimsElder(state, side, at);
+		if (kind !== "baron") return true;
+		return aimsBaron(state, side, leadAt(players, side, at), at);
+	};
 	const objective = OBJECTIVES.find(
-		(kind) =>
-			objectiveUp(state, kind, at) &&
-			(kind !== "baron" ||
-				aimsBaron(state, side, leadAt(players, side, at), at)),
+		(kind) => objectiveUp(state, kind, at) && aims(kind),
 	);
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
