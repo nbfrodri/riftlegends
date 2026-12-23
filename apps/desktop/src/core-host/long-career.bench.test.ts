@@ -61,15 +61,15 @@ test("a career given closed seasons opens and goes on with its own", () => {
 const median = (times: readonly number[]) => percentile(times, 0.5);
 
 /**
- * The career at `file` with a copy of itself: opens it as `career.load` does,
- * or restores its copy, and tells how long it took.
+ * The career at `file`: opens it as `career.load` does, or restores a copy
+ * just made of it, as those of each month are, and tells how long it took.
  */
 function timed(file: string, dir: string) {
 	const folder = mkdtempSync(join(dir, "careers-"));
-	copyFileSync(file, join(folder, "bench.sqlite"));
+	const career = join(folder, "bench.sqlite");
+	copyFileSync(file, career);
 	const copies = join(folder, "backups", "bench");
 	mkdirSync(copies, { recursive: true });
-	copyFileSync(file, join(copies, "month-2026-01.sqlite"));
 	const library = careerLibrary(folder);
 	const packaged = () => {
 		throw new Error("A saved career reads its own content");
@@ -90,6 +90,7 @@ function timed(file: string, dir: string) {
 			return performance.now() - started;
 		},
 		restore: async () => {
+			copyFileSync(career, join(copies, "month-2026-01.sqlite"));
 			const started = performance.now();
 			await library.restore("bench", "month-2026-01", accept);
 			return performance.now() - started;
