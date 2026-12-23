@@ -1,6 +1,6 @@
 # Plan 50: jugadores con varios roles y cambios de rol
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hecho #1700. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1700, #1701, #1702 y #1703. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
 - **Fase:** 6. Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:` ([§7](#7-qué-cambia-la-partida-y-qué-espera)).
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md): `history.ts`), campeones fuera de posición ([plan 08, #1289](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289)), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), curvas de edad ([plan 16](16-curvas-de-edad.md)), staff ([plan 29](29-staff.md): coach de posición), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md)), scouting ([plan 19](19-scouting.md)) y regens y retiradas (ampliación del plan 16, en redacción en paralelo; [§6](#6-relación-con-regens-y-retiradas)).
 - **Ya decidido y no se reabre:** un campeón fuera de sus posiciones cuesta unos 20 puntos de victorias y la Versatilidad lo reduce hasta la mitad (16-12, [simulacion.md](../decisions/simulacion.md)); la mejora se entrena con coste de oportunidad, coach de posición, ética y edad (16-12, [plan 20](20-entrenamiento-y-scrims.md#7-decisiones-del-usuario-16-12-2026)); support +1 año en la curva de edad (11-12, [plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026)); un puesto de coach por posición (11-12, [plan 29](29-staff.md#7-decisiones-del-usuario-11-12-2026)); los atributos de los rivales se ven como rangos ([plan 19](19-scouting.md)).
@@ -39,9 +39,9 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 | # | Comportamiento | Casos límite |
 | --- | --- | --- |
 | D1 | `history.json` guarda, por temporada, las partidas por posición; `games` es su suma y `careerStrength` no cambia | Fila sin `IngameRole`: cuenta su `Role`; sin ninguno, suma a `games` y a ninguna posición |
-| D2 | **Dominio secundario:** con 5 o más partidas en una posición que no es la principal, `40 + round(55 × w / (w + 20))`, con `w` = partidas ponderadas 0,85 por año (como `careerStrength`) más las de la temporada actual con peso 1 | 4 partidas: no hay secundario; un jugador con dos secundarios |
+| D2 | **Dominio secundario:** con 5 o más partidas en una posición que no es la principal, `40 + round(55 × w / (w + 20))`, con `w` = partidas ponderadas 0,85 por año (como `careerStrength`: la temporada anterior cuenta entera) más las de la temporada actual con peso 1 | 4 partidas: no hay secundario; un jugador con dos secundarios |
 | D3 | El principal es el rol del contenido (temporada actual), aunque tenga más partidas en otra posición | Ghost: principal support, ADC 89 |
-| D4 | `players.json` lleva `roles` solo con los secundarios, ordenados por posición; mismos bytes en dos ejecuciones; solo ids del contenido | Jugador sin historial: sin `roles` |
+| D4 | `players.json` lleva `roles` (`[{ role, mastery }]`) solo con los secundarios, ordenados por posición; mismos bytes en dos ejecuciones; solo ids del contenido | Jugador sin historial: sin `roles` |
 | D5 | Test con el contenido real: Caps ADC 60–70, Zven support 75–90, Xiaohu top 70–85 | Datos actualizados: el test dice qué jugador cambió |
 
 ### 2.2 Núcleo (`packages/core/players/roles.ts`, puro, sin azar)
@@ -131,6 +131,8 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 | Vsta (SHG) | Support | ADC en 2020 (35) | ADC 64 | 82 |
 | ShowMaker (DK) | Mid | ADC 10 partidas | ADC 51 | 90 |
 
+**Contenido publicado (#1701, 22-12-2026):** 22 de 385 jugadores tienen secundario, dos de ellos dos (Hiro02 y Artemis). Las segundas divisiones no llevan `roles`, porque no tienen historial.
+
 Ghost y Kakkun son reconversiones recientes: el principal es la posición de la temporada actual, aunque el historial tenga más partidas en otra.
 
 ## 4. Diseño
@@ -168,6 +170,22 @@ Ghost y Kakkun son reconversiones recientes: el principal es la posición de la 
 | `player.mainRoleChanged` | `player`, `from`, `to` (pretemporada) |
 
 La subida por partidas sale de las series ya guardadas (cada línea lleva su posición), sin hecho nuevo.
+
+### Hecho en #1702
+
+`packages/core/players/roles.ts` tiene R1–R6 como funciones puras. Nadie las lee todavía.
+
+- `MÁX` es un parámetro de `offRoleCost`: su valor sale de S1 (#1704).
+- El coste lleva dos causas, el dominio que falta y lo que devuelve la Versatilidad. Al juntarlo con el del campeón, el factor lleva una por cada coste.
+- R1 da los dominios **al crear la carrera**, con el principal a 100. R6 recibe los de la carrera, donde el principal puede haber bajado (C8); si siempre valiera 100, nunca cambiaría.
+- Si dos posiciones nuevas empatan por encima de la actual, gana la primera en el orden Top, Jungla, Mid, ADC y Support.
+
+### Hecho en #1703
+
+- `content.database` da a cada jugador `positions`: la principal y las de dominio 40 o más, de más a menos (`knownPositions`). La ficha y los filtros leen ese campo.
+- **Ficha:** «Posiciones» va en la cabecera, bajo el equipo, y sustituye al rol suelto. El tooltip dice qué cuesta jugar ahí, sin cifra: la fija S1 (#1704).
+- **Filtros:** «Incluir posiciones secundarias» suma a quien tiene dominio 60 o más en una posición elegida. Su fila lleva el icono de esa posición y el dominio. Sin posición elegida, la opción está desactivada.
+- **Valor exacto para todos**, también de otros equipos y fuera de una carrera (el del contenido), como el resto de atributos. El rango llega con el scouting (#1641).
 
 ## 5. Qué cambia en otros planes
 

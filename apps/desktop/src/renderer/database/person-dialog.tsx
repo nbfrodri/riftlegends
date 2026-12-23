@@ -69,6 +69,7 @@ export function PersonDialog({
 	searchLabel,
 	role,
 	details,
+	positions,
 	controls,
 	options,
 	compareId,
@@ -84,8 +85,11 @@ export function PersonDialog({
 	label: string;
 	closeLabel: string;
 	searchLabel: string;
-	role: ReactNode;
+	/** What the person does, on the line of their data. */
+	role?: ReactNode;
 	details: ReactNode;
+	/** A row of its own under the data: a player's positions (plan 50). */
+	positions?: ReactNode;
 	controls?: ReactNode;
 	options: { groups: SearchSelectGroup[]; suggestions?: SearchSelectGroup[] };
 	compareId: string;
@@ -168,6 +172,7 @@ export function PersonDialog({
 							<PlayerAge birthDate={player.birthDate} withUnit />
 							{details}
 						</p>
+						{positions}
 					</div>
 					<p className="self-center text-center">
 						<span className="block text-[clamp(13px,2vh,17px)] text-muted">
