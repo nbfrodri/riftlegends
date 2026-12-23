@@ -1,18 +1,10 @@
-import type { MatchContent } from "@rift-legends/contracts";
 import { awayOf } from "../dead-passive";
 import { MATCH_CONTESTS, playMatch } from "../loop";
-import { mentalEdge, type SeriesContext } from "../mental";
 import { gameSecond } from "../player-state";
 import type { MatchSetup } from "../state";
 import { partsOf } from "./parts";
+import { probed } from "./probed";
 import { scenario } from "./scenarios";
-
-const opening: SeriesContext = {
-	game: 1,
-	decisive: false,
-	stage: "regular",
-	results: [],
-};
 
 /** The minute K31 reads the mid's gold at: the end of the priority (plan 34). */
 const MINUTE = 14;
@@ -53,30 +45,10 @@ function pairsOf(from: number, to: number, low: number, high: number) {
 	return Array.from({ length: to - from }, (_, i): Pair => {
 		const seed = from + i;
 		const base = scenario(0, seed, "control");
-		const pressing = (value: number): MatchContent => ({
-			...base.match,
-			players: base.match.players.map((p) =>
-				p.id === "a-mid"
-					? { ...p, attributes: { ...p.attributes, lanePressure: value } }
-					: p,
-			),
-		});
-		const swap = seed % 2 === 1;
-		const blue = swap ? base.red : base.blue;
-		const red = swap ? base.blue : base.red;
-		const [lowGame, highGame] = [low, high].map((value) => {
-			const match = pressing(value);
-			return play({
-				...base,
-				match,
-				blue,
-				red,
-				mental: {
-					blue: mentalEdge(base.draft, match, blue, "blue", opening),
-					red: mentalEdge(base.draft, match, red, "red", opening),
-				},
-			});
-		}) as [ReturnType<typeof play>, ReturnType<typeof play>];
+		const game = (value: number) =>
+			play(probed(base, "mid", "lanePressure", value));
+		const lowGame = game(low);
+		const highGame = game(high);
 		return {
 			win: (highGame.won ? 1 : 0) - (lowGame.won ? 1 : 0),
 			gold: highGame.gold - lowGame.gold,

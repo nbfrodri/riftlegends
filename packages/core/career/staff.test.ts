@@ -49,6 +49,7 @@ describe("P1 assigning a post", () => {
 		expect(facts).toEqual([
 			{
 				type: "staff.assigned",
+				day: -1,
 				team: "forge",
 				post: PSYCHOLOGIST,
 				person: "cy",

@@ -115,7 +115,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7, después de E29 | #1951 + #1982 + #1896 + lo que queda de #1869 | Los primeros inhibidores que caen con barón y los dos equipos completos y el último segundo del buff (K19), los barones por partida (K35) y el alcance de cada paso del camino al nexo en su segundo. |
 | 7, hecho antes de E25 | #1811 + #1255 | El grupo de control se juzga por tipo de campeón (K6 y K8; decisión del 22-12). Solo tests, sin `SIM_VERSION`. |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). |
-| Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. |
+| Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |
 | Cierre | #1381 | Ejecutar Stryker y la auditoría rotativa. |
 

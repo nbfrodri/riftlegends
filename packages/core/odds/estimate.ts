@@ -1,9 +1,10 @@
 import type { AiOfTeam, TeamStrategy } from "@rift-legends/contracts";
-import { aiStep } from "../draft/ai-step";
+import { resultStep } from "../draft/ai-step";
 import {
+	type MaplessSeries,
+	playForResult,
 	type SeriesConfig,
 	type SeriesState,
-	seriesCommands,
 	WINS_NEEDED,
 } from "../draft/series";
 import { priorityTeam } from "../draft/sides";
@@ -74,19 +75,22 @@ function undrafted(state: OnSeries, seed: number): OnSeries {
 	};
 }
 
-function accepted(step: Outcome<SeriesState>): SeriesState {
+function accepted(step: Outcome<MaplessSeries>): MaplessSeries {
 	if (!step.ok) throw new Error(`Sample rejected: ${step.error.code}`);
 	return step.state;
 }
 
 /** Plays until the series or its current game ends, the AI on both sides. */
-function playOut(start: SeriesState, until: "series" | "game"): SeriesState {
+function playOut(
+	start: MaplessSeries,
+	until: "series" | "game",
+): MaplessSeries {
 	let state = start;
 	while (
 		state.phase !== "over" &&
 		(until === "series" || state.game === start.game)
 	) {
-		state = accepted(aiStep(state));
+		state = accepted(resultStep(state));
 	}
 	return state;
 }
@@ -99,7 +103,7 @@ function* sample(
 	start: OnSeries,
 	key: { readonly series: string; readonly moment: OddsMoment },
 	until: "series" | "game",
-	play: (seed: number) => SeriesState,
+	play: (seed: number) => MaplessSeries,
 	from: Odds = NO_SAMPLES,
 ): Generator<Odds, void> {
 	const { config, game, outcomes } = start;
@@ -176,7 +180,7 @@ export function gameOdds(
 	}
 	const start = inPlay(state);
 	return sample(start, { series, moment }, "game", (seed) =>
-		accepted(seriesCommands["match.play"](reseed(start, seed), { strategy })),
+		accepted(playForResult(reseed(start, seed), { strategy })),
 	);
 }
 

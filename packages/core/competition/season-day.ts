@@ -9,7 +9,7 @@ import {
 	type Slot,
 	slotSeries,
 } from "./season-play";
-import { playSeasonSeries } from "./season-series";
+import { simulateSeasonSeries } from "./season-series";
 import { projectSchedule } from "./season-views";
 
 /**
@@ -51,7 +51,7 @@ export function playDay(
 		}
 		if (maxSeries !== undefined && playing >= maxSeries)
 			return partial(state, day, log, before);
-		const played = playSeasonSeries(
+		const played = simulateSeasonSeries(
 			season.content,
 			series.fixture,
 			series.seed,

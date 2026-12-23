@@ -57,6 +57,15 @@ export function seasonWindows(season: Season): readonly TransferWindow[] {
 		);
 }
 
+/** Whether the window of `league` is open on `day`, whoever is locked. */
+export const isWindowOpen = (season: Season, league: string, day: number) =>
+	seasonWindows(season).some(
+		(window) =>
+			window.league === league &&
+			window.openDay <= day &&
+			day <= window.closeDay,
+	);
+
 /** The index of the last of a league's `windows` to open by `day` (P4). */
 export const lastWindow = (windows: readonly TransferWindow[], day: number) =>
 	max(0, windows.filter(({ openDay }) => openDay <= day).length - 1);

@@ -210,6 +210,15 @@ describe("an offer for a player of the user's (N3)", () => {
 		expect(offered(game)).toMatchObject({ round: 3, fee: has });
 	});
 
+	it("is not made again while it waits for the user", () => {
+		const { game, salary } = wanted();
+		const before = offered(game);
+		expect(() => offerBy(game, { ...low, fee: 2_000, salary })).toThrow(
+			"wrong-action",
+		);
+		expect(offered(game)).toEqual(before);
+	});
+
 	it("cannot ask for less than the offer, or answer what does not wait", () => {
 		const { game } = wanted();
 		expect(refuse(game, { answer: "negotiate", fee: 1_000 })).toEqual(wrong);
