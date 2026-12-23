@@ -6,12 +6,16 @@ import {
 	aiPositions,
 	assignPost,
 	type Post,
+	promoteHeadCoach,
 	reachable,
 	samePositions,
 	withoutDeparted,
 } from "../staff/positions";
 import type { Career, CareerState } from "./career";
+import { dayReached } from "./day-reached";
 import type { Move } from "./history";
+import { foldTenures } from "./staff-tenure";
+import { dayOf } from "./waiting";
 
 // Plan 29, P1, P6–P8 (#1600): the staff positions of the career's teams. The
 // manager sets the user's with `staff.assign`, which the career keeps; any
@@ -43,6 +47,11 @@ export function staffPromotions(content: SeasonContent): Emitted[] {
 	});
 }
 
+/** The day the user acts on: their series' while it waits, or the last played. */
+const today = (career: Career) =>
+	(career.season.season?.pending ? dayReached({ career }) : undefined) ??
+	dayOf(career.season);
+
 /**
  * The `staff.assign` command (P1–P4): `person` of the user's team to `post`.
  * Another team, someone not of the user's, or no club answer `wrong-action`
@@ -70,17 +79,112 @@ export function assignStaff(
 		return reject("invalid-command", { path: "post" });
 	const after = assignPost(before, { post, person, swap });
 	if (samePositions(before, after)) return reject("no-change");
+	const fact = {
+		type: "staff.assigned",
+		day: today(career),
+		team,
+		post,
+		person,
+		before,
+		after,
+	};
+	const assigned = withPosts(career, team, after);
 	return {
 		ok: true,
-		state: {
-			...state,
-			career: {
-				...career,
-				staffPositions: { ...career.staffPositions, [team]: after },
-			},
-		},
-		facts: [{ type: "staff.assigned", team, post, person, before, after }],
+		state: { ...state, career: told(assigned, [fact]) },
+		facts: [fact],
 	};
+}
+
+const withPosts = (
+	career: Career,
+	team: string,
+	posts: StaffPositions,
+): Career => ({
+	...career,
+	staffPositions: { ...career.staffPositions, [team]: posts },
+});
+
+/** The career with the posts its staff facts say were held. */
+const told = (career: Career, facts: readonly Emitted[]) => {
+	const year = career.season.season?.year;
+	return year === undefined
+		? career
+		: foldTenures(
+				career,
+				facts.map((fact) => ({ year, fact })),
+			);
+};
+
+/**
+ * Saves the posts `team` has now, so whoever comes or goes changes only their
+ * own: the AI's rule would hand them all out again (plan 29, E2).
+ */
+export const keepPosts = (career: Career, team: string): Career =>
+	withPosts(career, team, teamPositions(career, team));
+
+/** Gives `person`, just hired by `team`, the post of the offer (F3). */
+export function placeHired(
+	career: Career,
+	team: string,
+	{ day, person, post }: { day: number; person: StaffId; post: Post },
+): { career: Career; facts: Emitted[] } {
+	const before = teamPositions(career, team);
+	const after = assignPost(before, { post, person, swap: false });
+	const fact = {
+		type: "staff.assigned",
+		day,
+		team,
+		post,
+		person,
+		before,
+		after,
+	};
+	return {
+		career: told(withPosts(career, team, after), [fact]),
+		facts: [fact],
+	};
+}
+
+/** Who is head coach of `team` on `day`, and the posts around it, as a fact. */
+const headCoachFact = (
+	day: number,
+	team: string,
+	before: StaffPositions,
+	after: StaffPositions,
+): Emitted => ({
+	type: "staff.assigned",
+	day,
+	team,
+	post: { role: "headCoach" },
+	person: after.headCoach ?? null,
+	before,
+	after,
+});
+
+/**
+ * An AI club covers its head coach at once when `before`'s left (P8), and
+ * tells who it is: the titles follow the facts, and the views, the rule.
+ */
+export function coverHeadCoach(
+	career: Career,
+	team: string,
+	{ day, before }: { day: number; before: StaffPositions },
+): { career: Career; facts: Emitted[] } {
+	const members = membersOf(currentContent(career), team);
+	const saved = career.staffPositions[team];
+	const { positions, promoted } = saved
+		? promoteHeadCoach(saved, members)
+		: aiPositions(members);
+	const { headCoach } = positions;
+	if (headCoach === undefined || headCoach === before.headCoach)
+		return { career, facts: [] };
+	const stayed = new Set(members.map(({ id }) => id));
+	const fact = promoted
+		? { type: "staff.promoted", day, team, ...promoted }
+		: headCoachFact(day, team, withoutDeparted(before, stayed), positions);
+	const covered = saved ? withPosts(career, team, positions) : career;
+	return { career: told(covered, [fact]), facts: [fact] };
 }
 
 /**
@@ -119,13 +223,22 @@ export function staffedBy(
 }
 
 /**
- * The staff positions once the manager leaves `from`: its AI holds them again,
- * from the content (plan 29, §3), and the new club starts from its AI's.
+ * The career once the manager leaves their club or is sacked: its AI holds the
+ * posts again, from the content (plan 29, §3), and a new club starts from its
+ * AI's. The fact says who is head coach there now, whoever came or went
+ * meanwhile, and the posts they all held, which their wages remember (R2).
  */
 export function leaveStaff(
-	positions: Career["staffPositions"],
-	from: string,
-): Career["staffPositions"] {
-	const { [from]: _, ...kept } = positions;
-	return kept;
+	career: Career,
+	day: number,
+): {
+	career: Career;
+	facts: Emitted[];
+} {
+	const { team } = career;
+	const { [team]: saved, ...staffPositions } = career.staffPositions;
+	if (!saved) return { career, facts: [] };
+	const { positions } = aiPositions(membersOf(currentContent(career), team));
+	const facts = [headCoachFact(day, team, saved, positions)];
+	return { career: told({ ...career, staffPositions }, facts), facts };
 }

@@ -42,7 +42,7 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 | P3 | Campeón = puesto 1 y subcampeón = puesto 2 de la última fase; coincide con el palmarés que ya existe | Competición del año en juego sin terminar: ni campeón ni premios |
 | P4 | **Jugador del partido:** uno por game, el del equipo ganador con la nota más alta; empate por participación, después rol y después lado azul (el orden de #437) | Dos notas iguales en el ganador |
 | P5 | **Plantillas jugadas:** por competición, equipo, jugador y rol, las partidas, victorias y veces «Jugador del partido» | Traspaso entre fases: una fila con cada equipo; cambio de rol: una fila por rol |
-| P6 | **Movimientos:** `market.transferred`, `contract.expired`, `contract.released`, `staff.signed`, `staff.assigned`, `staff.promoted` y `players.retired` dejan una fila con su posición en los hechos | Hechos que aún no existen: tests con hechos sintéticos, como #1103 |
+| P6 | **Movimientos:** `market.transferred`, `contract.expired`, `contract.released`, `staff.signed`, `staff.assigned`, `staff.promoted` y `players.retired` dejan una fila con su posición en los hechos. `contract.renewed` del staff también, pero no mueve a nadie | Hechos que aún no existen: tests con hechos sintéticos, como #1103 |
 | P7 | **Plantilla y coach del campeón** = los del contenido de la carrera más los movimientos anteriores a la final; quien estaba en la plantilla sin jugar ninguna partida de la competición sale como «Suplente» ([D1](#7-decisiones-del-usuario-16-12-2026)) | Traspaso el día de la final, después de ella: no cuenta; puesto de head coach cambiado ese día antes de la final: cuenta |
 | P8 | Plegar de una vez o por bloques da las mismas filas (fast-check sobre cortes de los comandos), y cerrar y reabrir da lo mismo (plan 13, R1) | Corte entre el último game y su `competition.seriesRecorded` |
 | P9 | Draft rápido, Torneo y exhibición no suman nada | — |
@@ -121,7 +121,7 @@ Son caché, como las de #731: sin migración del esquema. Cambiarlas es subir `P
 | --- | --- | --- |
 | `projections_placings` | (año, competición, fase, equipo) → puesto | `competition.stageFinished` |
 | `projections_rosters` | (año, competición, equipo, jugador, rol) → partidas, victorias, «Jugador del partido» | `match.ended`, contado en la competición de su `competition.seriesRecorded` (como J2 del plan 42) |
-| `projections_moves` | (posición) → año, día, persona, tipo (jugador o staff), de, a, puesto | `market.transferred`, `contract.expired`, `contract.released`, `staff.signed`, `staff.assigned`, `staff.promoted`, `players.retired`; `career.offerAccepted` devuelve el head coach de la IA al club que dejas |
+| `projections_moves` | (posición) → año, día, persona, tipo (jugador o staff), de, a, puesto | `market.transferred`, `contract.expired`, `contract.released`, `staff.signed`, `staff.assigned`, `staff.promoted`, `players.retired`; `contract.renewed` solo del staff, con `de` igual a `a` y sin puesto: no es un movimiento y la vista de Movimientos debe saltarla; `career.offerAccepted` y `career.sacked` devuelven el head coach de la IA al club que dejas |
 | `projections_honours` (amplía) | + posición del hecho que cierra la final, MVP de la final con sus cifras | `competition.stageFinished` de la última fase; el MVP, de las líneas de la última serie de esa fase, guardadas en el contexto del pliegue hasta que termina |
 
 - **Puesto final** (P2): se calcula al leer, desde `projections_placings` y el grafo de fases de la temporada.

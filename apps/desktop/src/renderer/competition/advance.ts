@@ -28,11 +28,12 @@ export type AdvanceMode = "day" | "stage" | "season" | "stop" | "step";
 
 /**
  * Where a run stopped, in the order the screen shows them: a draw's ceremony,
- * a board verdict, the user's series and the end of the season (plan 14, A1).
+ * a board verdict, what the players ask for (plan 17, R1 to R3), the user's
+ * series and the end of the season (plan 14, A1).
  * Without a club, the offers to answer and the end of the career (W2 and W3).
  */
 export type AdvanceStop =
-	"draw" | "meeting" | "series" | "offers" | "ended" | "end";
+	"draw" | "meeting" | "requests" | "series" | "offers" | "ended" | "end";
 
 export interface StageTarget {
 	readonly competition: string;
@@ -149,6 +150,9 @@ const startedDraws = (overview: SeasonOverview) =>
 /** The facts of a board verdict, which the career adds to the day's block. */
 const isVerdict = ({ type }: { type: string }) =>
 	type === "career.objectiveResolved";
+
+/** A player of the user's asks for something (plan 17, #1618). */
+const isRequest = ({ type }: { type: string }) => type === "player.requested";
 
 /** The career is over: its season plays no more (plan 14 §6, W3). */
 const isCareerEnd = ({ type }: { type: string }) => type === "career.ended";
@@ -277,6 +281,7 @@ export function useSeasonAdvance(
 				const opening = known.size > 0;
 				let reason: "draw" | "other" = opening ? "draw" : "other";
 				let meeting = false;
+				let requests = false;
 				let series = false;
 				let offers = false;
 				let ended = false;
@@ -296,6 +301,7 @@ export function useSeasonAdvance(
 						if (mode === "stop" || mode === "step")
 							maxSeries = nextBatch(result.facts, now() - started);
 						meeting ||= result.facts.some(isVerdict);
+						requests ||= result.facts.some(isRequest);
 						ended = result.facts.some(isCareerEnd);
 						const fact = result.facts.find(
 							({ type }) => type === "competition.seriesPending",
@@ -329,6 +335,7 @@ export function useSeasonAdvance(
 						// A series left waiting before «Simular» was chosen is no longer.
 						setPending(null);
 						meeting ||= simulated.facts.some(isVerdict);
+						requests ||= simulated.facts.some(isRequest);
 					}
 					const playing = current.day;
 					current = await overview();
@@ -358,8 +365,8 @@ export function useSeasonAdvance(
 						reason = "draw";
 						break;
 					}
-					// So does a board verdict in the career (plan 14, A1).
-					if (closed && meeting && mode === "stop") break;
+					// So do a board verdict and a player's request in the career (A1).
+					if (closed && (meeting || requests) && mode === "stop") break;
 				}
 				if (known.size) {
 					// The run goes on after the ceremonies if only a draw stopped
@@ -381,6 +388,7 @@ export function useSeasonAdvance(
 				const stops: AdvanceStop[] = [];
 				if (known.size) stops.push("draw");
 				if (meeting) stops.push("meeting");
+				if (requests) stops.push("requests");
 				if (series) stops.push("series");
 				if (offers) stops.push("offers");
 				if (ended) stops.push("ended");
