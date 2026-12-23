@@ -290,11 +290,15 @@ const writes = (record: CommandRecord) => {
  * What the AI boards and the wait of a sacked user are rebuilt from: the last
  * closed season, from its start, and the current.
  * The results count up to the last season start, move, takeover or activation.
+ * Each boundary is read from the end, so no earlier season is (#1966).
  */
 function boardFacts(db: DatabaseSync) {
 	return db
-		.prepare(`WITH boundary AS MATERIALIZED (SELECT max(position) AS cutoff, max(position) FILTER (WHERE type = 'season.created') AS season
-			FROM facts WHERE type IN ('season.created','career.offerAccepted','career.managerHired','career.sackingEnabled'))
+		.prepare(`WITH boundary AS MATERIALIZED (SELECT
+			(SELECT position FROM facts WHERE type IN ('season.created','career.offerAccepted','career.managerHired','career.sackingEnabled')
+				ORDER BY position DESC LIMIT 1) AS cutoff,
+			(SELECT position FROM facts WHERE type = 'season.created'
+				ORDER BY position DESC LIMIT 1) AS season)
 		SELECT fact FROM facts, boundary
 		WHERE position >= (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
 		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled','career.waitingStarted','career.ended')
