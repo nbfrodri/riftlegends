@@ -6,7 +6,8 @@ import { CONTEST_IDS } from "../rng/scopes";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import {
-	laneMobility,
+	GANK_BOOST,
+	gankGoesOn,
 	meleeWeight,
 	meleeWeighted,
 	mobilityWeight,
@@ -15,6 +16,7 @@ import {
 import { fightVictims, gankVictim } from "./attribution/victim";
 import type { Contest } from "./contests/contest";
 import { DIVE_BOOST, diveGoesOn } from "./contests/dive";
+import { LANE_CONTESTS } from "./contests/lane";
 import { markUnderTower } from "./contests/under-tower";
 import { matchSetup } from "./fixtures/setup";
 import { matchContests, playMatch } from "./loop";
@@ -229,21 +231,28 @@ describe("#1548 · the weights by mobility and range", () => {
 		expect(blue[4]).toBe(100 * meleeWeight("support", false));
 	});
 
-	it("a lane weighs the mean of its laners' weights", () => {
-		const state = withChampions(
-			withChampions(base(), "blue", { mobility: allOf(10) }),
-			"red",
-			{ mobility: allOf(0) },
+	it("a gank goes on by its own victim's weight, never above its roll, and over the pros' picks as often as they gank (#1577)", () => {
+		for (const role of LANERS) {
+			const goes = (mobility: number) =>
+				gankGoesOn(
+					withChampions(base(), "red", { mobility: { [role]: mobility } }),
+					"red",
+					role,
+				);
+			expect(goes(0)).toBeLessThanOrEqual(10_000);
+			near((goes(7) * 10_000) / goes(6), pro.mobility.gank, 5);
+			const [low = 0, high = 0] = pro.mobility.picks[role];
+			const mean = (low * goes(0) + high * goes(10)) / (low + high);
+			near((mean * GANK_BOOST) / 10_000, 10_000, 5);
+		}
+	});
+
+	it("a gank with nobody to kill keeps its rate", () => {
+		near(
+			(gankGoesOn(base(), "red", undefined) * GANK_BOOST) / 10_000,
+			10_000,
+			5,
 		);
-		const both = laneMobility(state, "gank", [
-			["blue", "top"],
-			["red", "top"],
-		]);
-		const expected =
-			(mobilityWeight("gank", "top", 10) + mobilityWeight("gank", "top", 0)) /
-			2;
-		near(both, expected, 2);
-		expect(laneMobility(state, "gank", [])).toBe(0);
 	});
 });
 
@@ -254,21 +263,16 @@ describe("#1548 · who dies", () => {
 		kill,
 	});
 
-	it("a mobile ADC dies in fewer of his lane's ganks than an immobile one, and his support in more", () => {
+	it("a gank in bot draws the ADC or the support alike whatever their mobility: whether it goes on weighs it (#1577)", () => {
 		const draw = (mobility: number) => {
 			const state = withChampions(base(), "red", {
 				mobility: { bot: mobility },
 			});
-			return Array.from({ length: DRAWS }, (_, kill) =>
-				gankVictim(state, "red", "bot", slot(CONTEST_IDS.gank)(kill), ROLES),
+			return Array.from({ length: 500 }, (_, kill) =>
+				gankVictim(state, "bot", slot(CONTEST_IDS.gank)(kill), ROLES),
 			);
 		};
-		const mobile = draw(9);
-		const immobile = draw(2);
-		expect(count(mobile, "bot")).toBeLessThan(count(immobile, "bot"));
-		expect(count(mobile, "support")).toBeGreaterThan(
-			count(immobile, "support"),
-		);
+		expect(draw(9)).toEqual(draw(2));
 	});
 
 	it("a melee support dies in more fights than a ranged one, and the rest in fewer", () => {
@@ -292,30 +296,47 @@ describe("#1548 · who dies", () => {
 		expect(count(melee, "jungle")).toBeLessThan(count(ranged, "jungle"));
 	});
 
-	it("the ganks go less often to a lane of mobile laners", () => {
-		const state = withChampions(
-			withChampions(base(), "blue", { mobility: { top: 10 } }),
-			"red",
-			{ mobility: { top: 10, mid: 0 } },
-		);
-		const lanes = Array.from({ length: 4000 }, (_, seed) =>
-			gankLane({
-				...state,
-				minute: 3 + (seed % 12),
-				context: { ...state.context, seed },
-			}),
-		);
-		const plain = Array.from({ length: 4000 }, (_, seed) =>
-			gankLane({
-				...base(),
-				minute: 3 + (seed % 12),
-				context: { ...base().context, seed },
-			}),
-		);
-		const share = (drawn: readonly (string | null)[], lane: string) =>
-			drawn.filter((each) => each === lane).length /
-			drawn.filter((each) => each !== null).length;
-		expect(share(lanes, "top")).toBeLessThan(share(plain, "top"));
+	it("a laner's mobility moves his own gank deaths at the pros' ratio, and nobody else's (#1577)", () => {
+		const gank = LANE_CONTESTS.find(({ id }) => id === CONTEST_IDS.gank);
+		/** Gank deaths of each laner of red with a top of this mobility. */
+		const deaths = (top: number) => {
+			const state = withChampions(
+				withChampions(base(), "blue", { mobility: allOf(0) }),
+				"red",
+				{ mobility: { ...allOf(0), top } },
+			);
+			const names = state.context.red.players;
+			const found = { top: 0, mid: 0, bot: 0, support: 0 };
+			for (let seed = 0; seed < 40_000; seed++) {
+				const now = { ...state, context: { ...state.context, seed } };
+				if (!gank?.due(now)) continue;
+				for (const { kills } of gank.resolve(now, createRng(seed), 30))
+					for (const role of LANERS)
+						if (kills[0]?.victim === names[role]) found[role]++;
+			}
+			return found;
+		};
+		const { top: mobile, ...others } = deaths(10);
+		const { top: immobile, ...same } = deaths(0);
+		expect(others).toEqual(same);
+		expect(immobile).toBeGreaterThan(400);
+		near((mobile * 10_000) / immobile, pro.mobility.gank, 300);
+	});
+
+	it("the ganks reach every lane alike, whatever its laners' mobility (#1577)", () => {
+		const lanes = (mobility: number) =>
+			Array.from({ length: 1000 }, (_, seed) =>
+				gankLane({
+					...withChampions(base(), "red", { mobility: { top: mobility } }),
+					minute: 3 + (seed % 12),
+					context: {
+						...withChampions(base(), "red", { mobility: { top: mobility } })
+							.context,
+						seed,
+					},
+				}),
+			);
+		expect(lanes(10)).toEqual(lanes(0));
 	});
 });
 
