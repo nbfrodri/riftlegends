@@ -10,11 +10,11 @@ import {
 } from "../rules";
 import { peek, tempDir, writeFrozen } from "./toy";
 
-// The core supplies missing managers (#1758) and personalities (#1614) on
-// read, so the file does not get them; its schema advances and older builds
-// refuse it. Of the copy, only the rules change: they get the early fade
-// (#354), the chances of the plays (#1347), the drake effects (#911), the
-// objectives (#893, #1254) and how often a won lane kills (#540).
+// The core supplies missing managers (#1758), personalities (#1614), contracts
+// (#1613) and an empty market (#1617) on read, so the file does not get them; its schema advances
+// and older builds refuse it. Of the copy, only the rules change: they get the
+// early fade (#354), the chances of the plays (#1347), the drake effects
+// (#911), the objectives (#893, #1254) and how often a won lane kills (#540).
 
 const dir = tempDir();
 
@@ -41,6 +41,8 @@ it.each([15, 16])(
 		expect(players.length).toBeGreaterThan(0);
 		for (const player of players)
 			expect(player).not.toHaveProperty("personality");
+		expect(JSON.parse(String(before.state))).not.toHaveProperty("contracts");
+		expect(JSON.parse(String(before.state))).not.toHaveProperty("market");
 		openCareer(path).close();
 		expect(SCHEMA_VERSION).toBeGreaterThan(version);
 		expect(read(path)).toEqual({

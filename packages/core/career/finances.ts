@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { clubBudget } from "../finance/budget";
+import { wagesOf } from "../finance/limits";
 import { answerRequest, requestedAmount } from "../finance/request";
 import {
 	foldFinances,
@@ -18,6 +19,7 @@ import { min } from "../math/int";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
+import { clubContracts } from "./contracts";
 import {
 	type BoardSeason,
 	boardObjectives,
@@ -208,6 +210,18 @@ export function askMore(state: CareerState): Outcome<CareerState> {
 	};
 }
 
+/** What the user's club pays this season, players and staff (plan 30, H2). */
+function seasonWages(career: Career, season: number): CareerFinances["wages"] {
+	const contracts = clubContracts(career, career.team);
+	const of = (kind: "player" | "staff") =>
+		wagesOf(
+			contracts.filter((contract) => kind in contract),
+			season,
+		);
+	const parts = { players: of("player"), staff: of("staff") };
+	return { value: parts.players + parts.staff, parts };
+}
+
 /** The `career.finances` query: the two limits of the user's club (B2). */
 export function financesView({ career }: CareerState): CareerFinances | null {
 	const club = career?.finances?.clubs.get(career.team);
@@ -225,6 +239,7 @@ export function financesView({ career }: CareerState): CareerFinances | null {
 			parts: { ...transferBudget.parts, granted },
 		},
 		wageCap,
+		wages: seasonWages(career, finances.season),
 		request: finances.request,
 		canAsk: base === null ? null : requestedAmount(base),
 	};

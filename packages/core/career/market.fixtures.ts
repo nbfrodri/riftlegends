@@ -1,0 +1,147 @@
+import {
+	type MarketNegotiation,
+	marketFacts,
+	type PlayerContract,
+	type PlayerPersonality,
+	playerContract,
+} from "@rift-legends/contracts";
+import type { SeasonContent } from "../competition/handlers";
+import { packagedDraftContent } from "../content";
+import { CONTENT_VERSION } from "../version";
+import type { Career } from "./career";
+import { careerCore, type Fact, shortLeague } from "./career.fixtures";
+
+// Careers with someone to buy: every club of a league of four also has a
+// substitute top, so whoever sells one still fields five players (#1617).
+
+export type MarketGame = ReturnType<typeof careerCore>;
+
+/** The content of the league, with the personality of every player. */
+export const marketContent =
+	(personality: PlayerPersonality = "balanced") =>
+	(): SeasonContent => {
+		const match = shortLeague(4);
+		const clubs = match.teams.map(({ id }) => id);
+		const { players } = packagedDraftContent;
+		const tops = players.filter(
+			({ id, team }) => clubs.includes(team) && id === `${team}-top`,
+		);
+		const subOf = (id: string) => id.replace("-top", "-sub");
+		return {
+			content: {
+				...packagedDraftContent,
+				players: [
+					...players,
+					...tops.map((top) => ({
+						...top,
+						id: subOf(top.id),
+						handle: `${top.team} sub`,
+						sub: true,
+					})),
+				].map((player) => ({ ...player, personality })),
+			},
+			match: {
+				...match,
+				players: [
+					...match.players,
+					...match.players
+						.filter(({ id }) => id.endsWith("-top"))
+						.map((top) => ({ ...top, id: subOf(top.id) })),
+				],
+			},
+			version: CONTENT_VERSION,
+		};
+	};
+
+/** Forge's career; `free` leaves Shoal's substitute without a club. */
+export function marketCareer({
+	personality,
+	free = false,
+	seed = 7,
+}: {
+	personality?: PlayerPersonality;
+	free?: boolean;
+	seed?: number;
+} = {}) {
+	const game = careerCore({ fictional: marketContent(personality) });
+	game.send("career.create", { team: "forge", content: "fictional", seed });
+	if (free)
+		game.move({
+			type: "contract.released",
+			player: "shoal-sub",
+			team: "shoal",
+		});
+	return game;
+}
+
+export function careerOf(game: MarketGame): Career {
+	const { career } = game.session().state;
+	if (!career) throw new Error("no career");
+	return career;
+}
+
+/** Changes what the career holds, as another system would. */
+export function change(game: MarketGame, patch: Partial<Career>) {
+	const session = game.session();
+	const career = { ...careerOf(game), ...patch };
+	game.restore({ ...session, state: { ...session.state, career } });
+}
+
+/** The career as if the season had been played up to `day`. */
+export function onDay(game: MarketGame, day: number) {
+	const { season } = careerOf(game);
+	if (!season.season) throw new Error("no season");
+	const playedDays = new Map([["a", day]]);
+	change(game, {
+		season: { ...season, season: { ...season.season, playedDays } },
+	});
+}
+
+export const contractIn = (game: MarketGame, id: string) =>
+	careerOf(game).contracts.find(
+		(contract): contract is PlayerContract =>
+			"player" in contract && contract.player === id,
+	);
+
+/** Signs `id` again with these terms, as an earlier season would have. */
+export const sign = (
+	game: MarketGame,
+	id: string,
+	terms: Partial<Pick<PlayerContract, "salary" | "untilSeason" | "buyout">>,
+) =>
+	change(game, {
+		contracts: careerOf(game).contracts.map((contract) =>
+			"player" in contract && contract.player === id
+				? playerContract(1).parse({ ...contract, ...terms })
+				: contract,
+		),
+	});
+
+export const teamOf = (game: MarketGame, id: string) =>
+	(
+		game.season()?.season?.content.roster?.players ??
+		careerOf(game).content.content.players
+	).find((player) => player.id === id)?.team;
+
+export const negotiationOf = (
+	game: MarketGame,
+	id: string,
+	from = "forge",
+): MarketNegotiation | undefined =>
+	careerOf(game).market.negotiations.find(
+		(offer) => "player" in offer && offer.player === id && offer.from === from,
+	);
+
+/** The answers of a block, in order, once the catalog accepts their facts. */
+export function answersIn(facts: readonly Fact[]) {
+	for (const fact of facts)
+		if (/^market\.|^contract\.renewed/.test(fact.type))
+			marketFacts.schema.parse(fact);
+	return facts
+		.filter(({ type }) => type === "market.offerAnswered")
+		.map(({ by, answer, ask }) => ({
+			by,
+			answer,
+			...(typeof ask === "number" && { ask }),
+		}));
+}

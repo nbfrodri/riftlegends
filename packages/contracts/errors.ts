@@ -54,6 +54,14 @@ export const ERROR_CODES = [
 	"career-ended",
 	// A command that would leave things as they are (plan 29, staff positions)
 	"no-change",
+	// The market (plans 17 and 30, #1617): outside a window or with a locked
+	// roster, past the board's budget or wage cap, against the league's rules,
+	// or after the last round of the window
+	"window-closed",
+	"over-budget",
+	"over-wage-cap",
+	"league-rule",
+	"negotiation-over",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
