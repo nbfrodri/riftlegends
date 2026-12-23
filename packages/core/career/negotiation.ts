@@ -112,6 +112,14 @@ function forbidden(
 	const { career, season, day } = state;
 	const { kind, from, to, years, fee } = offer;
 	const contract = contractOf(state, player.id);
+	// Changing role under contract is #1804's (plan 30).
+	const worksAsStaff = career.contracts.some(
+		(other) =>
+			"staff" in other &&
+			String(other.staff) === player.id &&
+			other.untilSeason >= season.year,
+	);
+	if (worksAsStaff) return reject("invalid-command", { path: "player" });
 	if (kind === "sign" || kind === "renew") {
 		if (fee > 0) return reject("invalid-command", { path: "fee" });
 	} else if (termsOf(state, player).price === null)
@@ -126,8 +134,10 @@ function forbidden(
 				awaitsAnswer(other),
 		);
 		// Nor can his club dodge a clause already paid (N2).
-		if (paid || (contract && season.year + years - 1 < contract.untilSeason))
-			return reject("wrong-action");
+		if (paid) return reject("wrong-action");
+		// A renewal lasts at least what the contract has left.
+		if (contract && season.year + years - 1 < contract.untilSeason)
+			return reject("invalid-command", { path: "years" });
 	}
 	const action = kind;
 	const clubs = to === null ? [from] : [from, to];

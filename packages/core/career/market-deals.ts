@@ -74,12 +74,14 @@ export function withMarketFacts(
 	return {
 		...moved,
 		contracts: moved.contracts.filter(
-			(contract) =>
-				!freed.has("player" in contract ? contract.player : contract.staff),
+			(contract) => !freed.has(personOf(contract)),
 		),
 		finances: foldFinances(career.finances, money),
 	};
 }
+
+const personOf = (contract: Career["contracts"][number]): string =>
+	"player" in contract ? contract.player : contract.staff;
 
 const signedTerms = ({ salary, untilSeason, buyout }: PlayerContract) => ({
 	salary,
@@ -89,6 +91,7 @@ const signedTerms = ({ salary, untilSeason, buyout }: PlayerContract) => ({
 
 /** The facts of a deal, with the money of both clubs in the same block. */
 function dealFacts(
+	day: number,
 	{ kind, from, to, player, fee }: PlayerNegotiation,
 	contract: PlayerContract,
 ): Emitted[] {
@@ -103,6 +106,7 @@ function dealFacts(
 		];
 	const signed = {
 		type: "market.transferred",
+		day,
 		player,
 		from: to,
 		to: from,
@@ -150,7 +154,8 @@ export function expireOffers(
 
 /**
  * Closes a deal that fits the club's limits: `contract` replaces the one he
- * had, and any other offer for him ends.
+ * had, and any other offer for him ends. Its club has nothing more to
+ * negotiate with him until the next window (P3).
  */
 export function closeDeal(
 	state: MarketState,
@@ -158,22 +163,22 @@ export function closeDeal(
 	contract: PlayerContract,
 ): MarketStep {
 	const { player } = deal;
-	const facts = dealFacts(deal, contract);
+	const facts = dealFacts(state.day, deal, contract);
 	const next = withMarketFacts(state, facts);
 	const { unsettled, joined, negotiations } = next.market;
+	const { asks: _, ...agreed } = deal;
 	const others = expireOffers(
 		{
 			...next,
 			contracts: [
-				...next.contracts.filter(
-					(other) => !("player" in other && other.player === player),
-				),
+				...next.contracts.filter((other) => personOf(other) !== player),
 				contract,
 			],
 			market: {
-				negotiations: negotiations.filter(
-					({ offerId }) => offerId !== deal.offerId,
-				),
+				negotiations: [
+					...negotiations.filter(({ offerId }) => offerId !== deal.offerId),
+					{ ...agreed, status: "over" },
+				],
 				unsettled: unsettled.filter((id) => id !== player),
 				joined:
 					deal.kind === "renew"
@@ -181,7 +186,10 @@ export function closeDeal(
 						: { ...joined, [player]: state.season.year },
 			},
 		},
-		(offer) => "player" in offer && offer.player === player,
+		(offer) =>
+			"player" in offer &&
+			offer.player === player &&
+			offer.offerId !== deal.offerId,
 	);
 	return { career: others.career, facts: [...facts, ...others.facts] };
 }

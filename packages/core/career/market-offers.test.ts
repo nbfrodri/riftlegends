@@ -2,11 +2,12 @@ import {
 	encodeFact,
 	financeFacts,
 	MAX_CONTRACT_MONEY,
+	staffContract,
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
-import { reread } from "./career.fixtures";
+import { careerCore, reread } from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
@@ -14,10 +15,13 @@ import {
 	contractIn,
 	type MarketGame,
 	marketCareer,
+	marketContent,
 	negotiationOf,
+	onDay,
 	sign,
 	teamOf,
 } from "./market.fixtures";
+import { projectFacts } from "./projections";
 
 // Plan 17, N1, N2, N5 and N6 (#1617): what the user offers for a player of
 // another club or to one of theirs, and who answers.
@@ -37,6 +41,12 @@ const askOf = (answers: ReturnType<typeof answersIn>) => {
 };
 const priceOf = (game: MarketGame) =>
 	askOf(answersIn(game.send("market.offer", low)));
+/** Offers `terms`, and then the salary he asks for, if he does. */
+function accepted(game: MarketGame, terms: typeof low) {
+	const { ask } = answersIn(game.send("market.offer", terms)).at(-1) ?? {};
+	if (ask !== undefined) game.send("market.offer", { ...terms, salary: ask });
+	return ask ?? terms.salary;
+}
 const left = (game: MarketGame, team: string) => {
 	const { finances } = careerOf(game);
 	return finances ? unspentOf(finances, team) : 0;
@@ -95,7 +105,9 @@ describe("buying a player under contract (N1, N2)", () => {
 		});
 		expect(signed?.buyout).not.toBe(old?.buyout);
 		expect(careerOf(game).market).toEqual({
-			negotiations: [],
+			negotiations: [
+				{ ...negotiationOf(game, SUB), status: "over", round: 3, salary },
+			],
 			unsettled: [],
 			joined: { [SUB]: 2026 },
 		});
@@ -132,6 +144,35 @@ describe("buying a player under contract (N1, N2)", () => {
 		expect(game.attempt("market.offer", low)).toEqual(
 			refused("negotiation-over"),
 		);
+	});
+
+	it("nor does the player ask for more in it", () => {
+		const game = marketCareer();
+		const fee = priceOf(game);
+		expect(
+			answersIn(game.send("market.offer", { ...low, fee })).at(-1)?.answer,
+		).toBe("counter");
+		const last = game.send("market.offer", { ...low, fee });
+		expect(answersIn(last)).toEqual([
+			{ by: "club", answer: "accept" },
+			{ by: "player", answer: "reject" },
+		]);
+		expect(negotiationOf(game, SUB)?.status).toBe("over");
+		expect(teamOf(game, SUB)).toBe("shoal");
+	});
+
+	it("dates the signing to the day of the market", () => {
+		const game = careerCore({ fictional: marketContent() });
+		const terms = { team: "forge", content: "fictional", seed: 7 };
+		const created = game.send("career.create", terms);
+		const fee = priceOf(game);
+		const salary = askOf(answersIn(game.send("market.offer", { ...low, fee })));
+		const facts = game.send("market.offer", { ...low, fee, salary });
+		expect(facts).toContainEqual(
+			expect.objectContaining({ type: "market.transferred", day: -1 }),
+		);
+		const { moves } = projectFacts(null, [...created, ...facts] as never).rows;
+		expect(moves).toMatchObject([{ person: SUB, to: "forge", day: -1 }]);
 	});
 
 	it("pays exactly the clause for a fee that reaches it, and the club cannot refuse", () => {
@@ -187,12 +228,28 @@ describe("renewing (N1)", () => {
 		expect(teamOf(game, "forge-mid")).toBe("forge");
 	});
 
+	it("is agreed once per window, also with whoever has just signed", () => {
+		const game = marketCareer();
+		const renewal = { ...low, player: "forge-mid", years: 3 };
+		accepted(game, renewal);
+		expect(game.attempt("market.offer", renewal)).toEqual(
+			refused("negotiation-over"),
+		);
+		const fee = priceOf(game);
+		accepted(game, { ...low, fee });
+		expect(teamOf(game, SUB)).toBe("forge");
+		expect(game.attempt("market.offer", low)).toEqual(
+			refused("negotiation-over"),
+		);
+		expect(() => reread(game.session().state)).not.toThrow();
+	});
+
 	it("does not shorten the contract he has, and takes no fee", () => {
 		const game = marketCareer();
 		sign(game, "forge-mid", { untilSeason: 2028 });
 		const renewal = { ...low, player: "forge-mid" };
 		expect(game.attempt("market.offer", renewal)).toEqual(
-			refused("wrong-action"),
+			refused("invalid-command", { path: "years" }),
 		);
 		expect(
 			game.attempt("market.offer", { ...renewal, years: 3, fee: 1 }),
@@ -206,6 +263,51 @@ describe("renewing (N1)", () => {
 		const salary = askOf(answersIn(game.send("market.offer", renewal)));
 		game.send("market.offer", { ...renewal, salary });
 		expect(contractIn(game, "forge-mid")?.untilSeason).toBe(2027);
+	});
+});
+
+describe("someone with a contract as staff (plan 30)", () => {
+	/** `id` also works for a club, which signed him until `untilSeason`. */
+	const hired = (game: MarketGame, id: string, untilSeason: number) =>
+		change(game, {
+			contracts: [
+				...careerOf(game).contracts.filter(
+					(contract) => !("player" in contract && contract.player === id),
+				),
+				staffContract(1).parse({
+					staff: id,
+					salary: 50_000,
+					untilSeason,
+					estimated: [],
+				}),
+			],
+		});
+
+	it("is not offered to play while it is in force, by his club or another", () => {
+		const own = marketCareer();
+		hired(own, "forge-sub", 2026);
+		expect(
+			own.attempt("market.offer", { ...low, player: "forge-sub" }),
+		).toEqual(refused("invalid-command", { path: "player" }));
+		const free = marketCareer({ free: true });
+		hired(free, SUB, 2026);
+		expect(free.attempt("market.offer", low)).toEqual(
+			refused("invalid-command", { path: "player" }),
+		);
+	});
+
+	it("signs one contract in place of the one that ended", () => {
+		const game = marketCareer();
+		hired(game, "forge-sub", 2025);
+		const terms = { ...low, player: "forge-sub" };
+		const salary = accepted(game, terms);
+		expect(
+			careerOf(game).contracts.filter(
+				(contract) =>
+					("player" in contract ? contract.player : contract.staff) ===
+					"forge-sub",
+			),
+		).toMatchObject([{ player: "forge-sub", salary }]);
 	});
 });
 
@@ -226,16 +328,25 @@ describe("what never reaches anyone", () => {
 		expect(careerOf(game).market.negotiations).toEqual([]);
 	});
 
+	it("D3: what an unanswered offer already holds", () => {
+		const game = marketCareer({ free: true });
+		const beyond = () => {
+			const result = game.attempt("market.offer", {
+				...low,
+				player: "breakwater-sub",
+				salary: MAX_CONTRACT_MONEY,
+			});
+			return result.ok ? 0 : Number(result.error.params.by);
+		};
+		const before = beyond();
+		const salary = accepted(game, low);
+		expect(negotiationOf(game, SUB)?.status).toBe("interested");
+		expect(beyond()).toBe(before + salary);
+	});
+
 	it("W2: anything but a renewal outside a window", () => {
 		const game = marketCareer();
-		const { season } = careerOf(game);
-		if (!season.season) throw new Error("no season");
-		change(game, {
-			season: {
-				...season,
-				season: { ...season.season, playedDays: new Map([["a", 40]]) },
-			},
-		});
+		onDay(game, 40);
 		expect(game.attempt("market.offer", low)).toEqual(refused("window-closed"));
 		expect(
 			game.attempt("market.offer", { ...low, player: "forge-mid" }),

@@ -23,13 +23,16 @@ describe("market.transferred", () => {
 		fee: 125_000,
 	};
 
-	it.each([{}, { fee: 0 }, { from: null, fee: 0 }, { to: null, fee: 0 }])(
-		"round-trips %o: a transfer, a signing or a release",
-		(change) => {
-			const fact = { ...transfer, ...change };
-			expect(decodeFact(marketFacts, encodeFact(fact))).toEqual(fact);
-		},
-	);
+	it.each([
+		{},
+		{ day: -3 },
+		{ fee: 0 },
+		{ from: null, fee: 0 },
+		{ to: null, fee: 0 },
+	])("round-trips %o: a transfer, a signing or a release", (change) => {
+		const fact = { ...transfer, ...change };
+		expect(decodeFact(marketFacts, encodeFact(fact))).toEqual(fact);
+	});
 
 	it.each([
 		{ fee: undefined },

@@ -58,7 +58,9 @@ describe("a free agent (P7, D2)", () => {
 		expect(facts[2]?.type).not.toBe("finance.moved");
 		expect(teamOf(game, SUB)).toBe("forge");
 		expect(contractIn(game, SUB)).toMatchObject({ salary, untilSeason: 2027 });
-		expect(careerOf(game).market.negotiations).toEqual([]);
+		expect(careerOf(game).market.negotiations).toMatchObject([
+			{ player: SUB, from: "forge", status: "over" },
+		]);
 		// He can play from that same day.
 		expect(facts.some(({ type }) => type.startsWith("competition."))).toBe(
 			true,
