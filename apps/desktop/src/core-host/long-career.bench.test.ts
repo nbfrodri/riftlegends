@@ -62,6 +62,9 @@ function opener(file: string, dir: string) {
 		library,
 		gameVersion: "bench",
 		content: { fictional: packaged, real: packaged },
+		report: (_, error) => {
+			throw error;
+		},
 	});
 	return () => {
 		const started = performance.now();
