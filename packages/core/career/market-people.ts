@@ -137,7 +137,7 @@ export const leagueValuing = (
 		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
 
 /** What someone who started at `home` is in `league` (D6). */
-function residencyIn(
+export function residencyIn(
 	state: MarketState,
 	id: string,
 	league: string,
@@ -149,15 +149,9 @@ function residencyIn(
 }
 
 /** Who plays for `team`, one per role. */
-const startersOf = ({ season }: MarketState, team: string) => [
+export const startersOf = ({ season }: MarketState, team: string) => [
 	...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
 ];
-
-/** How many of the five starters of `team` take an import slot (D6). */
-export const importsIn = (state: MarketState, team: string) =>
-	startersOf(state, team).filter(
-		({ id }) => residencyIn(state, id, leagueOf(state, team)) === "import",
-	).length;
 
 /** What `team` is like, whoever joins it. */
 export function prospects(
