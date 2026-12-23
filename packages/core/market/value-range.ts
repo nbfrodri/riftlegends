@@ -1,11 +1,11 @@
 import type { StaffMember, StaffPositions } from "@rift-legends/contracts";
 import { SCALE } from "../math/fixed";
-import { ceilDiv, idiv, max, roundHalfEven } from "../math/int";
+import { ceilDiv, idiv, roundHalfEven } from "../math/int";
 import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed, idWords } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import { postOf } from "../staff/positions";
+import { bestAnalyst } from "../staff/analyst";
 import { type MarketValue, times } from "./factors";
 
 const VACANT_QUALITY = 30;
@@ -15,13 +15,9 @@ export function appraiserQuality(
 	positions: StaffPositions,
 	members: readonly StaffMember[],
 ): number {
-	let best: number | undefined;
-	for (const { id, attributes } of members) {
-		if (postOf(positions, id)?.role === "analyst") {
-			best = max(best ?? 0, attributes.talentSpotting);
-		}
-	}
-	return best ?? VACANT_QUALITY;
+	return (
+		bestAnalyst(positions, members, "talentSpotting")?.rating ?? VACANT_QUALITY
+	);
 }
 
 interface Appraisal {
