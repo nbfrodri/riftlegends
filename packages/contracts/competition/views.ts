@@ -77,6 +77,7 @@ const teamSeries = z.strictObject({
 });
 
 const teamProfile = z.strictObject({
+	chemistry: z.array(z.strictObject({ a: id, b: id, value: count.max(100) })),
 	team: z.strictObject({
 		id,
 		name: z.string(),
