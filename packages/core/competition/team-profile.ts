@@ -72,6 +72,7 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 			...(info.league && { league: info.league }),
 			seed: info.seed,
 		},
+		chemistry: info.chemistry,
 		players: roster.map(({ id, handle, role, level, nationality, sub }) => ({
 			id,
 			handle,
