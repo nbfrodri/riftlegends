@@ -2426,7 +2426,15 @@ La comparación sale en el informe de `pnpm calibrate:match` y la vigilan 12 tes
 
 **Lo que mejora.** La cuota de bajas por rol del pool real queda casi igual que la pro: la distancia media baja de 1,9 a 0,0 pp en el jungla, de 2,3 a 1,0 en el ADC y de 1,1 a 0,1 en el top.
 
-@@STATUS@@
+**Tests que cambian de lado.** Ningún límite, muestra ni fallo esperado nuevo. K73 (muertes en ganks de los laners móviles, pool real) vuelve a cumplir: 0,92, máximo 0,93, y el tope de fallos esperados baja de 12 a 11. Cinco tests esperan una decisión:
+
+| Test | En su muestra | En 12.000 partidas | Qué pasa |
+| --- | --- | --- | --- |
+| K27 racha de 5 o más, empaquetado | 70,6 % (4.000) | 70,8 % | Falla: mínimo 71,6 |
+| K27 racha de 7 o más, empaquetado | 28,4 % (4.000) | 28,4 % | Falla: mínimo 30,0 |
+| K26 aces por partida, control | 0,688 (1.000) | 0,660 | Cumple solo por su muestra: mínimo 0,680 |
+| K26 aces por partida, empaquetado | 0,687 (1.000) | 0,657 | Cumple solo por su muestra |
+| K26 partidas con ace, empaquetado | 53,1 % (1.000) | 50,3 % | Cumple solo por su muestra: mínimo 52,9 |
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

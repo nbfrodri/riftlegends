@@ -6,7 +6,7 @@ import type { MatchState } from "../state";
 import { type KillTakers, killerWeights } from "./killer-weights";
 
 /** The pros' table and shares of the kills (1,721 timelines), as `killerWeights` gives them. */
-export const PRO_KILLERS = {
+const PRO_KILLERS = {
 	kills: timelines.kills.weights.kills,
 	/** Share of all the kills, in %. */
 	share: (role: Role) => timelines.kills.weights.shares[role] / 100,

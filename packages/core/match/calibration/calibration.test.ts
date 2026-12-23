@@ -66,7 +66,6 @@ const POOLS = ["control", "packaged", "real-champions", "real"] as const;
 type Limit = { readonly min: number } | { readonly max: number };
 /** Whether the sim meets a limit; one it still misses is a `test.fails`. */
 type Status = "holds" | "misses";
-type Ratio = (typeof K73_RATIOS)[number];
 
 /**
  * One limit of a band as its own test, with the measured value in the message.
@@ -848,10 +847,8 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
-				// Since E21 (#354) the gank ratio gives 0.934: expected to fail
-				// until #1869 (user, 21-12). The fight one holds again since E23
-				// (#911).
-				const highest: Partial<Record<Ratio, Status>> = { gank: "misses" };
+				// The gank ratio, over its limit since E21 (#354), holds again with
+				// independent draws: 0.92 (#1927).
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
@@ -865,7 +862,7 @@ describe.each(POOLS)(
 						`${name} (at most ${max})`,
 						() => ratios()[ratio],
 						{ max },
-						highest[ratio] ?? "holds",
+						"holds",
 					);
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
