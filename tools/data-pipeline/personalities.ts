@@ -8,7 +8,8 @@ import { seedOf } from "./normalization.ts";
 import { compare } from "./queries.ts";
 
 // Plan 17, §3 and C3 (#1615): the personality of a real player, estimated from
-// their career. The four signals are checked in the order of the plan.
+// their career. The first signal that holds decides: loyal, mercenary,
+// ambitious and homebody, the weakest (decision of 2026-12-23).
 
 /** Known years in a row at one club that make a player loyal; years without data are skipped. */
 const LOYAL_YEARS = 5;
@@ -169,8 +170,8 @@ export function estimatePersonality(
 	const stays = staysOf(clubsByYear(input));
 	if (stays.some(({ years }) => years.length >= LOYAL_YEARS)) return "loyal";
 	if (stays.length > MERCENARY_MOVES) return "mercenary";
-	if (staysHome(input)) return "homebody";
 	if (climbs(stays, input)) return "ambitious";
+	if (staysHome(input)) return "homebody";
 	return seedOf(input.id, "personality") % 2 ? "competitor" : "balanced";
 }
 

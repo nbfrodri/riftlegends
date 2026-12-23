@@ -137,7 +137,7 @@ Vectores de pesos como datos, como las de la IA de draft. Propuesta inicial (los
 | Competidor | `minutes` |
 | Equilibrado | Todos igual |
 
-**Jugadores reales** (C3): desde su historial en Leaguepedia. Muchos años en un club, Leal; muchos cambios de club, Mercenario; nunca fuera de su región, Casero; clubes cada vez mejores, Ambicioso. Sin señal clara, por semilla entre Equilibrado y Competidor. Todo marcado como estimado.
+**Jugadores reales** (C3): desde su historial en Leaguepedia. Muchos años en un club, Leal; muchos cambios de club, Mercenario; clubes cada vez mejores, Ambicioso; nunca fuera de su región, Casero. Sin señal clara, por semilla entre Equilibrado y Competidor. Todo marcado como estimado.
 
 ### Decisión
 
@@ -244,17 +244,17 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 **Hecho en #1614.** Factores y catálogo `PLAYER_PERSONALITIES` en contratos. Los jugadores ficticios reciben la suya por semilla (ámbito 17) y entra en `CONTENT_VERSION`; los reales, «balanced» hasta #1615. Esquema v17 (carrera congelada `schema-v16.sql`): una copia del contenido sin personalidades se lee como «balanced» y el fichero solo sube de esquema.
 
-**Hecho en #1615.** El pipeline da a cada jugador real de las seis ligas su personalidad y la marca en `estimated`. La primera señal que se cumple, en el orden de §3, decide:
+**Hecho en #1615.** El pipeline da a cada jugador real de las seis ligas su personalidad y la marca en `estimated`. La primera señal que se cumple decide, en este orden ([decisión del usuario, 23-12](../decisions/README.md#producto-y-alcance)):
 
 | Señal | Umbral |
 | --- | --- |
 | Leal | 5 años conocidos seguidos en un club; un cambio de nombre del club no cuenta como cambio |
 | Mercenario | 4 cambios de club o más |
-| Casero | 5 años compitiendo o más, todos en la región de su nacionalidad |
 | Ambicioso | Cada club con tantas finales o más que el anterior, y el último con más que el primero |
+| Casero | 5 años compitiendo o más, todos en la región de su nacionalidad |
 | Sin señal | Equilibrado o Competidor, según su id |
 
-- **Reparto (385 jugadores):** Casero 122, Equilibrado 99, Competidor 91, Mercenario 29, Leal 27 y Ambicioso 17.
+- **Reparto (385 jugadores):** Casero 101, Equilibrado 99, Competidor 91, Ambicioso 38, Mercenario 29 y Leal 27.
 - **Límite:** el historial guardado solo da el club del 61 % de las temporadas previas. Faltan, salvo las finales, la LEC, el CBLOL, la LCK desde 2022 y todo 2025, y ahí salen menos leales y mercenarios. «Clubes cada vez mejores» se mide por las finales que jugó en ellos.
 - Las carreras ya creadas no cambian. Las segundas divisiones aún no llevan personalidad.
 - Umbrales y fuentes: [README del pipeline](../../tools/data-pipeline/README.md#jugadores-y-equipos).
