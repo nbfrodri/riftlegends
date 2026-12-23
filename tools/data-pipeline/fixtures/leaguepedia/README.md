@@ -26,6 +26,8 @@ Consulta [LICENSE](LICENSE) para la licencia, la atribución y el alcance de los
 
 [player-clubs.json](player-clubs.json) guarda filas reales del 23-12-2026 de la consulta anual de [player-careers.ts](../../player-careers.ts), agrupadas por año: ShowMaker, Knight (con sus enlaces antiguos), Blaber en 2017 y Gryffinn. Los desambiguadores ya van como huella.
 
+[player-honours.json](player-honours.json) guarda filas reales del 23-12-2026 de las cuatro consultas anuales de [honour-queries.ts](../../honour-queries.ts), por año: las fases y los dos primeros puestos de unas pocas competiciones, y las partidas y premios en ellas de Faker, Caps, Canyon, Knight, Smash, Poby y JunJia. Los desambiguadores ya van como huella.
+
 ## Nacionalidades
 
 [nationalities.json](nationalities.json) usa el formato de `ScoreboardPlayers` unido a `Players` (campos `Country` y `NationalityPrimary`). Faker y Kiin son filas reales del 22-11-2026 (sin desambiguador); las filas `Synthetic …` son sintéticas.
