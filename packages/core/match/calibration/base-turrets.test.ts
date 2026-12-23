@@ -1,6 +1,7 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { rules } from "../../content/data";
+import sieges from "../../content/real/pro-base.json";
 import plays from "../../content/real/pro-plays.json";
 import towers from "../../content/real/pro-towers.json";
 import { lazy } from "../../test/lazy";
@@ -200,8 +201,10 @@ describe("the base turrets next to the pros' (plan 45, #1848)", () => {
 	);
 
 	it("one falls to a team without the reach of a push as often", () => {
-		const { turrets, seconds } = towers.baseWithoutReach;
-		expectSameRate(total(withoutReach), { falls: turrets, seconds });
+		const [falls = 0, seconds = 0] = [0, 1].map((i) =>
+			sieges.baseWithoutReach.turrets.reduce((sum, n) => sum + (n[i] ?? 0), 0),
+		);
+		expectSameRate(total(withoutReach), { falls, seconds });
 	}, 600_000);
 
 	it("with the base open, the next inhibitor falls to a team without the reach of a push as often", () => {

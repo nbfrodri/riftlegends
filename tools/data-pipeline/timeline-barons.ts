@@ -46,7 +46,7 @@ const wonFights = (game: GameDigest) =>
 			: [];
 	});
 
-function pressing(game: GameDigest): Pressing {
+export function pressing(game: GameDigest): Pressing {
 	const up = playersUp(game);
 	const won = wonFights(game);
 	return (second) => {
@@ -59,7 +59,7 @@ function pressing(game: GameDigest): Pressing {
 }
 
 /** Each baron of the game from its spawn until it falls or the game ends. */
-function baronsUp(game: GameDigest) {
+export function baronsUp(game: GameDigest) {
 	const { first, respawn } = rules.objectives.baron;
 	const falls = game.objectives.flatMap(([at, kind]) =>
 		kind === "baron" ? [at] : [],

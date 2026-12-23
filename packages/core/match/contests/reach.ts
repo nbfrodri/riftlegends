@@ -1,4 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
+import siege from "../../content/real/pro-base.json";
 import plays from "../../content/real/pro-plays.json";
 import towers from "../../content/real/pro-towers.json";
 import { max, min } from "../../math";
@@ -224,6 +225,15 @@ const NEXT_CHANCE = idiv(
 	plays.openBase.seconds * NEXT_TAKEN,
 );
 
+/** The pros' base turrets taken without the reach of a push, with any lanes open. */
+const WITHOUT_REACH = siege.baseWithoutReach.turrets.reduce(
+	(sum, [turrets = 0, seconds = 0]) => ({
+		turrets: sum.turrets + turrets,
+		seconds: sum.seconds + seconds,
+	}),
+	{ turrets: 0, seconds: 0 },
+);
+
 /**
  * Chance, per 10,000, that a side without the reach of a push goes for the
  * base turrets this minute (#1848): the pros' ones taken so per minute a lane
@@ -231,8 +241,8 @@ const NEXT_CHANCE = idiv(
  * wins half of the pushes, and those take it by its health.
  */
 const BASE_CHANCE = idiv(
-	towers.baseWithoutReach.turrets * 60 * 2 * SCALE * SCALE,
-	towers.baseWithoutReach.seconds * towerChance(TAKE, BASE_TIER, 0),
+	WITHOUT_REACH.turrets * 60 * 2 * SCALE * SCALE,
+	WITHOUT_REACH.seconds * towerChance(TAKE, BASE_TIER, 0),
 );
 
 /**

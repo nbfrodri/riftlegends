@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rules } from "../content/data";
+import sieges from "../content/real/pro-base.json";
 import towers from "../content/real/pro-towers.json";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
@@ -51,8 +52,10 @@ describe("#1848 · base turrets without the reach of a push", () => {
 				(e) => e.side === "blue" && e.kind === "tower" && e.tier === 3,
 			).length;
 		}
-		const pros = towers.baseWithoutReach;
-		const pro = (pros.turrets * 60) / pros.seconds;
+		const [taken = 0, seconds = 0] = [0, 1].map((i) =>
+			sieges.baseWithoutReach.turrets.reduce((sum, n) => sum + (n[i] ?? 0), 0),
+		);
+		const pro = (taken * 60) / seconds;
 		const exposedMinutes = runs * LANES.length;
 		expect(
 			(turrets / exposedMinutes - pro) ** 2,

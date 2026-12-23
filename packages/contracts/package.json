@@ -16,6 +16,7 @@
 		"./real-pro-champions": "./draft/real-pro-champions.ts",
 		"./real-pro-plays": "./draft/real-pro-plays.ts",
 		"./real-pro-towers": "./draft/real-pro-towers.ts",
+		"./real-pro-base": "./draft/real-pro-base.ts",
 		"./real-pro-fights": "./draft/real-pro-fights.ts",
 		"./real-pro-ganks": "./draft/real-pro-ganks.ts",
 		"./real-summoners": "./draft/real-summoners.ts",

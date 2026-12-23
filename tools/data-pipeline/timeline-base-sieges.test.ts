@@ -17,10 +17,10 @@ const none: [number, number][] = [
 	[0, 0],
 ];
 
-/** Blue opens red's top, and mid if `two`, before 20:00. */
-const opened = (two = false): GameDigest["turrets"] => [
+/** Blue opens red's top and mid before 20:00. */
+const opened = (): GameDigest["turrets"] => [
 	[1100, 200, "top", 2],
-	...(two ? ([[1150, 200, "mid", 2]] as const) : []),
+	[1150, 200, "mid", 2],
 ];
 
 test("a base turret counts the seconds it stands exposed from 20:00 while its taker lacks the reach of a push, by the lanes open, up to that team's first inhibitor (#1848, #1951)", () => {
@@ -87,7 +87,7 @@ test("a first inhibitor with the baron's buff counts from 30 s after the baron, 
 		baronSieges([
 			game({
 				end: 2000,
-				turrets: opened(true),
+				turrets: opened(),
 				objectives: [
 					[1500, "baron", 100],
 					[at, "inhibitor", 100],
