@@ -4,6 +4,7 @@ import { openCareer, SCHEMA_VERSION } from "../index";
 import {
 	withDrakeEffects,
 	withEarlyFade,
+	withGoldWeights,
 	withLaneKills,
 	withObjectiveRules,
 	withPlayChances,
@@ -11,10 +12,11 @@ import {
 import { peek, tempDir, writeFrozen } from "./toy";
 
 // The core supplies missing managers (#1758), personalities (#1614), contracts
-// (#1613) and an empty market (#1617) on read, so the file does not get them; its schema advances
-// and older builds refuse it. Of the copy, only the rules change: they get the
-// early fade (#354), the chances of the plays (#1347), the drake effects
-// (#911), the objectives (#893, #1254) and how often a won lane kills (#540).
+// (#1613) and an empty market (#1617) on read, so the file does not get them;
+// its schema advances and older builds refuse it. Of the copy, only the rules
+// change: they get the early fade (#354), the chances of the plays (#1347), the
+// drake effects (#911), the objectives (#893, #1254), how often a won lane kills
+// (#540) and what the gold weighs (#1926).
 
 const dir = tempDir();
 
@@ -47,10 +49,12 @@ it.each([15, 16])(
 		expect(SCHEMA_VERSION).toBeGreaterThan(version);
 		expect(read(path)).toEqual({
 			...before,
-			content: withLaneKills(
-				withObjectiveRules(
-					withDrakeEffects(
-						withPlayChances(withEarlyFade(String(before.content))),
+			content: withGoldWeights(
+				withLaneKills(
+					withObjectiveRules(
+						withDrakeEffects(
+							withPlayChances(withEarlyFade(String(before.content))),
+						),
 					),
 				),
 			),

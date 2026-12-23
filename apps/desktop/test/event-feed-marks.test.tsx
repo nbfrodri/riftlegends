@@ -7,7 +7,10 @@ afterEach(cleanup);
 
 // #1831: the marks of no points of #1573 say what weighed on who died, not on
 // who won, so they have a line of their own and stay out of the shares.
-const play = (kind: "gank" | "dive" | "fight", marks: readonly string[]) => ({
+const play = (
+	kind: "gank" | "dive" | "fight" | "kill",
+	marks: readonly string[],
+) => ({
 	type: "match.event",
 	game: 1,
 	minute: 9,
@@ -100,4 +103,25 @@ describe("the marks of who died in the event feed (#1831)", () => {
 		await feed(play("gank", ["dragons"]), "es-ES");
 		expect(screen.queryByText(/Influyó/)).toBeNull();
 	});
+});
+
+// #1926: a team with two or more players up over its rival goes after the ones
+// left, a mark of no points too: it moved whether there was a hunt.
+describe("the chase of the players left (#1926)", () => {
+	test.each([
+		["es-ES", "Fueron a por los que quedaban: iban con más vivos."],
+		["en-US", "They went after the ones left: they had more players alive."],
+	] as const)(
+		"in %s a hunt off it explains it and keeps its percentages",
+		async (locale, text) => {
+			await feed(play("kill", []), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			const unmarked = shares();
+			cleanup();
+
+			await feed(play("kill", ["chase"]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+			expect(shares()).toEqual(unmarked);
+		},
+	);
 });
