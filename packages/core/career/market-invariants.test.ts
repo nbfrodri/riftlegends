@@ -5,10 +5,12 @@ import {
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
+import { min } from "../math/int";
 import { reread } from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
+	limitsOf,
 	type MarketGame,
 	marketCareer,
 	offerBy,
@@ -100,6 +102,8 @@ it("keeps the clubs' money, their limits and one contract per player", () => {
 	const total = (amounts: readonly number[]) =>
 		amounts.reduce((sum, amount) => sum + amount, 0);
 	const start = total(left());
+	const roomLeft = () => CLUBS.map((team) => limitsOf(game, team));
+	const opening = roomLeft();
 	const kinds = new Set<string>();
 	fc.assert(
 		fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), (steps) => {
@@ -116,6 +120,14 @@ it("keeps the clubs' money, their limits and one contract per player", () => {
 						kinds.add(String(answer));
 				expect(total(left())).toBe(start);
 				for (const amount of left()) expect(amount).toBeGreaterThanOrEqual(0);
+				for (const [i, room] of roomLeft().entries()) {
+					// A club may open above its cap, but never goes further.
+					expect(room.wages).toBeGreaterThanOrEqual(
+						min(0, opening[i]?.wages ?? 0),
+					);
+					expect(room.transfers).toBeGreaterThanOrEqual(0);
+					expect(room.rosterSpots).toBeGreaterThanOrEqual(0);
+				}
 				const signed = careerOf(game).contracts.flatMap((contract) =>
 					"player" in contract ? [contract.player] : [],
 				);

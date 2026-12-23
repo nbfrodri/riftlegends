@@ -8,7 +8,9 @@ import {
 	change,
 	contractIn,
 	type MarketGame,
+	offerBy,
 	onDay,
+	sign,
 } from "./market.fixtures";
 import {
 	type MarketState,
@@ -16,6 +18,7 @@ import {
 	playerIn,
 	situationOf,
 } from "./market-people";
+import { playMarket } from "./market-rounds";
 
 // The market between leagues (plan 17, W2 and W3; #1617), with the packaged
 // real content: the windows of its leagues close on different days, and some
@@ -55,6 +58,16 @@ function starterOf(league: string) {
 	if (!found) throw new Error(`nobody plays in ${league}`);
 	return found;
 }
+/** Whoever earns the least in `club`: any club can pay what he asks for. */
+const cheapest = (club: string) => {
+	const wage = (id: string) => contractIn(game, id)?.salary ?? 0;
+	const [id = ""] = players()
+		.filter(({ team }) => team === club)
+		.map((player) => player.id as string)
+		.filter((player) => wage(player) > 0)
+		.sort((a, b) => wage(a) - wage(b));
+	return id;
+};
 const terms = (player: string) => ({
 	player,
 	fee: 0,
@@ -110,15 +123,82 @@ describe("whether both clubs can trade", () => {
 	});
 });
 
-it("P3: a club renews someone again only in its next window", () => {
-	// Whoever earns the least: his club can pay what he asks for.
-	const [id = ""] = players()
-		.filter(({ team }) => team === G2)
-		.map((player) => player.id as string)
-		.sort(
-			(a, b) =>
-				(contractIn(game, a)?.salary ?? 0) - (contractIn(game, b)?.salary ?? 0),
+/** What `player` would sign for with `from` now, or nothing if he would not. */
+function wantedSalary(from: string, player: string) {
+	const before = game.session();
+	const offer = { ...terms(player), from } as Parameters<typeof offerBy>[1];
+	const { answer, ask } = answersIn(offerBy(game, offer)).at(-1) ?? {};
+	game.restore(before);
+	return answer === "reject" ? undefined : (ask ?? offer.salary);
+}
+/** A club of the LPL and a player of the user's who wants to go there. */
+function suitor() {
+	for (const from of clubsOf("LPL"))
+		for (const { id, team } of players()) {
+			if (team !== G2 || !contractIn(game, id)) continue;
+			const salary = wantedSalary(from, id);
+			if (salary !== undefined) return { from, id, salary };
+		}
+	throw new Error("nobody wants to leave");
+}
+const offersFor = (from: string, player: string, salary: number, fee = 0) =>
+	offerBy(game, { ...terms(player), from, salary, fee } as Parameters<
+		typeof offerBy
+	>[1]);
+/** The market's days up to `day`, without playing the season. */
+const marketUntil = (day: number) => {
+	const { career, facts } = playMarket(careerOf(game), day);
+	change(game, career);
+	return facts;
+};
+
+describe("two leagues that close on different days", () => {
+	const lcs = () => clubsOf("LCS")[0] as string;
+
+	it("W2: the user cannot sell once the buyer's window is closed", () => {
+		onDay(game, 4);
+		const { from, id, salary } = suitor();
+		offersFor(from, id, salary);
+		const { offerId } = careerOf(game).market.negotiations[0] ?? {};
+		onDay(game, 5);
+		expect(game.attempt("market.answer", { offerId, answer: "sell" })).toEqual(
+			closed,
 		);
+	});
+
+	it("N2: he answers to a paid clause before either window closes", () => {
+		// The LEC closes on day 81; the LPL's next market day is the 84th.
+		onDay(game, 78);
+		const { from, id, salary } = suitor();
+		sign(game, id, { buyout: 1_000 });
+		offersFor(from, id, salary, 1_000);
+		expect(marketUntil(82)).toMatchObject([
+			{ type: "market.offerAnswered", by: "player", answer: "accept" },
+			{ type: "market.transferred", player: id, to: from, day: 81 },
+			{ type: "finance.moved" },
+			{ type: "finance.moved" },
+		]);
+	});
+
+	it("P7: a free agent compares them all when the first is due", () => {
+		const id = cheapest(starterOf("LEC").team);
+		game.move({ type: "contract.released", player: id, team: "x" });
+		// The LEC's market moves on day 81; the LCS's, not until the 84th.
+		onDay(game, 79);
+		const salary = wantedSalary(G2, id);
+		offersFor(G2, id, salary ?? 0);
+		offersFor(lcs(), id, 3 * (wantedSalary(lcs(), id) ?? 0));
+		const facts = marketUntil(82);
+		expect(facts).toMatchObject([
+			{ by: "player", answer: "reject", components: expect.any(Array) },
+			{ by: "player", answer: "accept" },
+			{ type: "market.transferred", player: id, to: lcs() },
+		]);
+	});
+});
+
+it("P3: a club renews someone again only in its next window", () => {
+	const id = cheapest(G2);
 	const renew = (salary: number) =>
 		game.attempt("market.offer", { ...terms(id), salary });
 	const first = renew(300_000);

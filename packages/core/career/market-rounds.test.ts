@@ -5,11 +5,13 @@ import {
 	answersIn,
 	careerOf,
 	contractIn,
+	limitsOf,
 	type MarketGame,
 	marketCareer,
 	negotiationOf,
 	offerBy,
 	playDay,
+	spend,
 	teamOf,
 } from "./market.fixtures";
 
@@ -104,17 +106,29 @@ describe("a free agent (P7, D2)", () => {
 
 	it("keeps the money of an offer until it is withdrawn, which spends its round", () => {
 		const game = marketCareer({ free: true });
-		interested(game);
+		const before = limitsOf(game, "forge").wages;
+		const salary = interested(game);
+		expect(limitsOf(game, "forge").wages).toBe(before - salary);
 		const offerId = negotiationOf(game, SUB)?.offerId;
 		const round = negotiationOf(game, SUB)?.round;
 		expect(answersIn(game.send("market.withdraw", { offerId }))).toEqual([
 			{ by: "club", answer: "withdrawn" },
 		]);
 		expect(negotiationOf(game, SUB)).toMatchObject({ round, status: "open" });
+		expect(limitsOf(game, "forge").wages).toBe(before);
 		expect(game.attempt("market.withdraw", { offerId })).toMatchObject({
 			ok: false,
 			error: { code: "wrong-action" },
 		});
+	});
+
+	it("does not sign for a club that can no longer pay him", () => {
+		const game = marketCareer({ free: true });
+		interested(game);
+		spend(game, "forge", limitsOf(game, "forge").wages + 1);
+		const facts = untilAnswered(game);
+		expect(answersIn(facts)).toEqual([{ by: "player", answer: "expired" }]);
+		expect(teamOf(game, SUB)).toBeNull();
 	});
 
 	it("an offer the user never made cannot be withdrawn", () => {

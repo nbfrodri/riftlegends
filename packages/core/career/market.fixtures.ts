@@ -7,11 +7,15 @@ import {
 } from "@rift-legends/contracts";
 import type { SeasonContent } from "../competition/handlers";
 import { packagedDraftContent } from "../content";
+import { limitsLeft } from "../finance/limits";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
+import { clubFinances } from "./market-budget";
 import { inMarket } from "./market-commands";
+import type { MarketState } from "./market-people";
 import { type ClubOffer, sendOffer } from "./negotiation";
+import { dayOf } from "./waiting";
 
 // Careers with someone to buy: every club of a league of four also has a
 // substitute top, so whoever sells one still fields five players (#1617).
@@ -90,6 +94,27 @@ export function change(game: MarketGame, patch: Partial<Career>) {
 	const career = { ...careerOf(game), ...patch };
 	game.restore({ ...session, state: { ...session.state, career } });
 }
+
+/** The career as the market reads it, on the last day played. */
+export function marketOf(game: MarketGame): MarketState {
+	const career = careerOf(game);
+	const { season } = career.season;
+	if (!season) throw new Error("no season");
+	return { career, season, day: dayOf(career.season) };
+}
+
+/** What `team` can still commit, without what its unanswered offers hold. */
+export function limitsOf(game: MarketGame, team: string) {
+	const club = clubFinances(marketOf(game), team);
+	if (!club) throw new Error(`${team} has no budget`);
+	return limitsLeft(club);
+}
+
+/** Raises what `team` pays its mid laner by `amount`. */
+export const spend = (game: MarketGame, team: string, amount: number) => {
+	const { salary = 0 } = contractIn(game, `${team}-mid`) ?? {};
+	sign(game, `${team}-mid`, { salary: salary + amount });
+};
 
 /** The career as if the season had been played up to `day`. */
 export function onDay(game: MarketGame, day: number) {
