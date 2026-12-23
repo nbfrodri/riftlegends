@@ -362,3 +362,27 @@ export const withLaneKills = (json: string): string =>
 	withRules(json, ({ plays }) => ({
 		plays: { ...own.parse(plays), soloKill: LANE_KILL },
 	}));
+
+// The v24 migration (plan 08, #1926): what the gold lead weighs in each kind
+// of contest, from the pros, and its caps. Frozen like the migration.
+
+const GOLD_WEIGHTS = {
+	goldLeadPoints: byContest(
+		10_000_000,
+		10_000_000,
+		57_000_000,
+		61_900_000,
+		49_300_000,
+	),
+	goldMaxPoints: byContest(
+		8_000_000,
+		8_000_000,
+		45_600_000,
+		49_520_000,
+		39_440_000,
+	),
+};
+
+/** The content copy with the gold weights of #1926, whatever it had. */
+export const withGoldWeights = (json: string): string =>
+	withRules(json, () => GOLD_WEIGHTS);
