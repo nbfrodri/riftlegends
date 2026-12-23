@@ -142,6 +142,13 @@ const negotiation = z.strictObject({
 	/** The last window of the offering club's league to open (P4). */
 	window: z.int().min(0),
 	status,
+	/** The figure of the last counter, while the offer is `open`. */
+	asks: z
+		.strictObject({
+			by: z.enum(["club", "player", "staff"]),
+			amount: contractMoney,
+		})
+		.exactOptional(),
 });
 
 type Deal = Pick<
