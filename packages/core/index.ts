@@ -22,6 +22,7 @@ export {
 export * from "./competition/season";
 export * from "./content/index";
 export * from "./draft/index";
+export { createOddsReader } from "./odds/reader";
 export * from "./server/debug";
 export * from "./server/dispatcher";
 export * from "./stats/lines";

@@ -9,6 +9,7 @@ import { draftTimer } from "../src/renderer/settings/draft-timer";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";
 import { fakeAssets } from "./fake-assets";
+import { quickOdds } from "./quick-odds";
 import { renderWithCore } from "./season-core";
 
 // Plan 14, #816, with the real core and a fictional career: «Continuar» stops
@@ -16,6 +17,7 @@ import { renderWithCore } from "./season-core";
 // it with the draft flow, which a reopened career finds at the same step (S2);
 // «Que lo juegue el coach» plays it once and opens its result (S3).
 
+beforeEach(quickOdds);
 afterEach(cleanup);
 beforeEach(() => {
 	localStorage.clear();
@@ -111,6 +113,12 @@ describe("S1: the pre-series", { timeout: 60_000 }, () => {
 		const rival = await opened.teamName(next.opponent);
 		const forge = await opened.teamName("forge");
 		const dialog = await toPreSeries(opened);
+		expect(dialog.getByText("Probabilidad de ganar la serie")).toBeTruthy();
+		expect(
+			await dialog.findByText(/^(Favorito|Igualado|No favorito)$/, {
+				selector: "strong",
+			}),
+		).toBeTruthy();
 
 		expect(
 			screen.getByRole("dialog", { name: `Tu serie contra ${rival}` }),
