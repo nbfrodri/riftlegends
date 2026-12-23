@@ -44,7 +44,7 @@ import {
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
 import { PITS, sideEdge } from "./sides";
-import { skirmishingProbes } from "./skirmishing";
+import { skirmishingOf, skirmishingParts } from "./skirmishing";
 import { snowball } from "./snowball";
 import { soulRates } from "./souls";
 import { flashProbes, usesPer30 } from "./spells";
@@ -268,8 +268,8 @@ describe("K32 · matchup knowledge (#906)", () => {
 
 // Estimated band of plan 34 (#907): equal control teams, team a's mid with
 // lane pressure 40 against the same mid at 80, pairs of the same seed, half
-// per side. The gold and the first contest are read on 600 pairs; the wins, a
-// smaller effect, on 4,000, played in parts so that no test plays them all.
+// per side. The gold is read on 600 pairs; the wins, a smaller effect, and the
+// first contest on 4,000, played in parts so that no test plays them all.
 describe("K31 · lane pressure (#907)", () => {
 	const SIZE = 150;
 	const parts = lanePressureParts(4000, SIZE);
@@ -306,21 +306,32 @@ describe("K31 · lane pressure (#907)", () => {
 
 	// Since E6 a roam into top or bot can come before it, and the mid's lane
 	// pressure moves how often he roams (V19): the pairs with a roam before it
-	// in either game are left out (user, 13-12). Nearly all pairs remain.
+	// in either game, or one he is already away for, are left out (user, 13-12;
+	// #1916). Nearly all pairs remain.
 	it("K31 · the first mid lane contest is the same when no roam came before it", () => {
-		const { sameFirst, compared } = probes();
-		expect(compared).toBeGreaterThanOrEqual(570);
+		const { sameFirst, compared } = wins();
+		expect(compared).toBeGreaterThanOrEqual(3800);
 		expect(sameFirst).toBe(compared);
 	}, 60_000);
 });
 
 // Estimated band of plan 34 (#908): equal control teams, team a's jungler with
-// skirmishing 40 against the same jungler at 80, 600 pairs of the same seed
-// (300 per side). It also measures the share of small fights: 3 or fewer up on
+// skirmishing 40 against the same jungler at 80, 2,400 pairs of the same seed,
+// half per side: between groups of 600 the gain goes from 2.2 to 5.2 pp, too
+// near the 2 of its minimum (#1916). It also measures the share of small fights: 3 or fewer up on
 // the shorter side, or in the jungle before 20:00 (decision 2 of plan 34,
 // approved by the user on 09-12 when the first rule alone gave 2.3 %).
 describe("K33 · skirmishing (#908)", () => {
-	const probes = lazy(() => skirmishingProbes(600));
+	const parts = skirmishingParts(2400, 150);
+	const probes = lazy(() => skirmishingOf(parts.flatMap((p) => p.pairs())));
+
+	it.each(parts)(
+		"K33 · plays the pairs from seed $from to $to",
+		({ from, to, pairs }) => {
+			expect(pairs()).toHaveLength(to - from);
+		},
+		60_000,
+	);
 
 	it("K33 · the jungler at 80 wins 2–8 pp more ganks than at 40 (estimated)", () => {
 		const { gain } = probes();
