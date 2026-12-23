@@ -280,7 +280,7 @@ Todos con milestone de la Fase 6.
 | 7 | [#1944](https://github.com/nbfrodri/riftlegends/issues/1944) `feat(desktop)`: Contract view in the staff card | `area:ui` | U2–U6 | 6, #1441, #1885, #1886 |
 | 8 | [#1945](https://github.com/nbfrodri/riftlegends/issues/1945) `feat(career)`: staff contracts end | `area:career` | E3 | 4, junto a #1765 |
 
-E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff se añaden a #1881.
+E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff están en #1881: `market.staff` da estado, contrato y valor, y `market.quote` y `market.negotiations` admiten staff. El nivel en cada puesto ya lo da `content.database`; el orden de la IA llega con #1765.
 
 ## 6. Riesgos
 
