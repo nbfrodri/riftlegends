@@ -1,9 +1,14 @@
 import { ROLES, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { CONTEST_IDS, SCOPES } from "../rng/scopes";
+import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
+import { attribute } from "./attribution/attribute";
 import { chaseOf } from "./contests/chase";
+import { roll } from "./contests/contest";
 import { HUNT_CONTEST, huntChance } from "./contests/hunt";
+import { withKills } from "./events";
 import { defended, outnumbered } from "./fixtures/defended";
 import { sampleGames } from "./fixtures/sample-games";
 import { matchSetup } from "./fixtures/setup";
@@ -163,20 +168,22 @@ describe("V17 · who is hunted", () => {
 
 describe("the chase of the players left (#1926)", () => {
 	it.each([
-		[5, 5, undefined],
-		[5, 4, undefined],
-		[1, 1, undefined],
-		[5, 3, 1700],
-		[3, 1, 1700],
-		[5, 2, 4700],
-		[5, 1, 3100],
-		[4, 1, 3100],
-	])("%i against %i adds %s to the chance of a hunt", (more, fewer, adds) => {
-		const chase = (side: Side) =>
-			adds && expect.objectContaining({ side, chance: adds });
-		expect(chaseOf({ blue: more, red: fewer })).toEqual(chase("blue"));
-		expect(chaseOf({ blue: fewer, red: more })).toEqual(chase("red"));
-	});
+		[5, 5, undefined, undefined],
+		[5, 4, undefined, undefined],
+		[1, 1, undefined, undefined],
+		[5, 3, 1700, 3400],
+		[3, 1, 1700, 3400],
+		[5, 2, 4700, 4000],
+		[5, 1, 3100, 4000],
+		[4, 1, 3100, 4000],
+	])(
+		"%i against %i adds %s to the chance of a hunt and goes on with %s",
+		(more, fewer, adds, again) => {
+			const chase = (side: Side) => adds && { side, chance: adds, again };
+			expect(chaseOf({ blue: more, red: fewer })).toEqual(chase("blue"));
+			expect(chaseOf({ blue: fewer, red: more })).toEqual(chase("red"));
+		},
+	);
 
 	/** A second past every hunt of these tests. */
 	const LONG = 99_999;
@@ -278,10 +285,89 @@ describe("the chase of the players left (#1926)", () => {
 			}
 		});
 
-		it("pays each kill, and leaves the hunts and who wins them as they were", () => {
+		it("pays each kill", () => {
 			const { kill, assist } = late().context.rules.economy;
 			for (const e of huntsOf(defended(late(), 3, LONG)))
 				expect(e.gold[e.side]).toBe(e.kills.length * (kill + assist));
+		});
+
+		/** The chases blue wins over the first three of red, each with its game's state. */
+		const chases = lazy(() => {
+			const base = defended(late(), 3, LONG);
+			return Array.from({ length: 2000 }, (_, seed) => {
+				const state = { ...base, context: { ...base.context, seed } };
+				return HUNT_CONTEST.resolve(state, createRng(seed), 30)
+					.filter((e) => e.side === "blue")
+					.map((e) => ({ state, kills: e.kills }));
+			}).flat();
+		});
+
+		it("goes on after each kill while someone is left, on the chase's own stream", () => {
+			for (const { state, kills } of chases()) {
+				const { seed, game } = state.context;
+				const rng = createRng(
+					deriveSeed(seed, SCOPES.match, game, state.minute, CONTEST_IDS.chase),
+				);
+				let expected = 1;
+				while (expected < 3 && roll(rng, 3400)) expected++;
+				expect(kills).toHaveLength(expected);
+			}
+			expect(chases().some(({ kills }) => kills.length === 3)).toBe(true);
+		});
+
+		it("counts each kill for who takes the next one", () => {
+			let moved = 0;
+			for (const { state, kills } of chases()) {
+				const [first, second] = kills;
+				if (!first || !second) continue;
+				const killer = (of: MatchState) =>
+					of.context.blue.players[
+						attribute(
+							of,
+							"blue",
+							{ kind: "skirmish" },
+							{ contest: CONTEST_IDS.hunt, event: 0, kill: 1 },
+							ROLES,
+						).killer
+					];
+				const counted = killer(withKills(state, [first.killer]));
+				expect(second.killer).toBe(counted);
+				if (counted !== killer(state)) moved++;
+			}
+			expect(moved).toBeGreaterThan(0);
+		});
+
+		it("says that a melee support is likelier to die when one does", () => {
+			const base = defended(late(), 3, LONG);
+			const { players } = base.red;
+			const state: MatchState = {
+				...base,
+				context: {
+					...base.context,
+					red: {
+						...base.context.red,
+						melee: { ...base.context.red.melee, support: true },
+					},
+				},
+				red: {
+					...base.red,
+					players: {
+						...players,
+						jungle: players.support,
+						support: players.jungle,
+					},
+				},
+			};
+			const support = state.context.red.players.support;
+			const more = again(huntsOf(state));
+			expect(more.length).toBeGreaterThan(50);
+			for (const e of more)
+				expect(e.causes.some((c) => c.key === "melee")).toBe(
+					e.kills.some((k) => k.victim === support),
+				);
+			expect(more.some((e) => e.kills.some((k) => k.victim === support))).toBe(
+				true,
+			);
 		});
 	});
 });
