@@ -16,6 +16,7 @@ import {
 	fromSlider,
 	PresetGroup,
 	RoleGroup,
+	roleChips,
 	Section,
 	segmentFill,
 	toSlider,
@@ -127,7 +128,8 @@ export function DatabaseFilterPanel(props: {
 			/>
 			<RoleGroup
 				roles={filters.roles}
-				onChange={(roles) => set("roles", roles)}
+				secondaryRoles={filters.secondaryRoles}
+				onChange={(change) => onChange({ ...filters, ...change })}
 			/>
 			<RangeSlider
 				label={t("market.filters.rating")}
@@ -199,10 +201,7 @@ export function DatabaseFilterChips(props: {
 				: t("market.chip.upTo", { max });
 	const text = (key: DatabaseFilterKey) => {
 		const [label, value] = {
-			roles: [
-				t("market.column.role"),
-				filters.roles.map((role) => t(`market.role.${role}`)).join(", "),
-			],
+			...roleChips(filters, t),
 			rating: [t("market.filters.rating"), range(filters.rating)],
 			league: [t("database.column.league"), filters.league],
 			team: [t("market.column.team"), props.labelOf.team(filters.team ?? "")],

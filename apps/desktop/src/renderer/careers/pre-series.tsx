@@ -10,6 +10,7 @@ import { whereText } from "../competition/team/team-text";
 import { CoreErrorMessage, type CoreRequestError, useCoreQuery } from "../core";
 import { SeriesContentProvider } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
+import { WinProbability } from "../draft/win-probability";
 import { useModalDialog } from "../modal-dialog";
 
 // The pre-series (plan 14, S1): when the career stops at the user's series, a
@@ -186,6 +187,11 @@ function Dialog({
 						)}
 					</p>
 				)}
+				<WinProbability
+					stacked
+					sessionId={session}
+					params={{ screen: "preview", series: pending.series }}
+				/>
 				{failure && <CoreErrorMessage error={failure} />}
 			</div>
 			<footer className="flex items-center gap-2 border-line border-t px-[clamp(20px,2.4vw,36px)] py-[clamp(12px,2vh,18px)]">

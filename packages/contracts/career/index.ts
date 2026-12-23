@@ -93,6 +93,9 @@ const {
 	...seasonQueries
 } = competitionQueries.kinds;
 
+/** The name of a career, as the player types it and as its file keeps it. */
+export const careerName = z.string().trim().min(1).max(60);
+
 /**
  * What a career session takes: the core's commands plus `career.load`, which
  * the host answers by reading the career's file (plan 13, P9), and the name
@@ -105,7 +108,7 @@ export const careerSessionCommands = defineCommands({
 	 * host keeps in the file's `meta` and the core never sees (plan 28, N2).
 	 */
 	"career.create": careerCommands.kinds["career.create"].extend({
-		name: z.string().trim().min(1).max(60),
+		name: careerName,
 		ironman: z.boolean(),
 	}),
 	/** Reopens the saved career `id` in a session that has none. */

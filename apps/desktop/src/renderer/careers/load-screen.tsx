@@ -13,7 +13,14 @@ import {
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type RefObject,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
 import { TeamCrest } from "../draft/team-crest";
@@ -25,6 +32,7 @@ import {
 	useExportCareer,
 	useImportCareer,
 	useOpenCareer,
+	useRefreshCareers,
 	useRemoveCareer,
 } from "./careers";
 import { Fact, formatGameDate, formatMoment } from "./fact";
@@ -180,6 +188,11 @@ function CareerRow({
 		);
 	// A restored copy opens at once (#1490).
 	const openRestored = () => open.mutate({ id: career.id });
+	const refresh = useRefreshCareers();
+	const listDamage = useCallback(() => {
+		acted.id.current = career.id;
+		void refresh();
+	}, [acted, career.id, refresh]);
 	const error: CoreRequestError | null =
 		(mine(open) && open.error) ||
 		(mine(remove) && remove.error) ||
@@ -250,6 +263,7 @@ function CareerRow({
 							trigger={t("careers.restoreBackup")}
 							disabled={busy}
 							onRestored={openRestored}
+							onDamage={listDamage}
 						/>
 					)
 				) : (
@@ -277,6 +291,7 @@ function CareerRow({
 						trigger={t("careers.backups")}
 						disabled={busy}
 						onRestored={openRestored}
+						onDamage={listDamage}
 					/>
 				)}
 				<Button

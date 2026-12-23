@@ -122,6 +122,62 @@ describe("career files (plan 28, #810)", () => {
 	});
 });
 
+// A check of a career the disk has not read yet took 16 s (#1948).
+describe("requests that read or write a whole career (#1948)", () => {
+	const send = (kind: string, payload = {}) =>
+		JSON.stringify({ v: 1, kind, sessionId: 1, expectedPosition: 0, payload });
+	type Bridge = ReturnType<typeof createCoreBridge>;
+
+	it.each<[string, (bridge: Bridge) => Promise<unknown>]>([
+		["check", (bridge) => bridge.library('{"action":"check","id":"c1"}')],
+		["backups", (bridge) => bridge.library('{"action":"backups","id":"c1"}')],
+		[
+			"restore",
+			(bridge) =>
+				bridge.library('{"action":"restore","id":"c1","copy":"safety"}'),
+		],
+		["career.load", (bridge) => bridge.send(send("career.load", { id: "c1" }))],
+	])("a slow %s does not restart the core", async (_kind, ask) => {
+		const { bridge, cores, current } = setup(1000);
+		current().emit("spawn");
+		const answer = ask(bridge);
+		await vi.advanceTimersByTimeAsync(59_000);
+		expect(cores).toHaveLength(1);
+		current().reply(0, { ok: true });
+		await expect(answer).resolves.toEqual({ ok: true });
+	});
+
+	it("still restarts a core that never answers one", async () => {
+		const { bridge, cores, current } = setup(1000);
+		current().emit("spawn");
+		const answer = bridge.library('{"action":"check","id":"c1"}');
+		await vi.advanceTimersByTimeAsync(60_000);
+		await expect(answer).resolves.toMatchObject({
+			error: { code: "core-timeout" },
+		});
+		expect(cores).toHaveLength(2);
+	});
+
+	it.each<[string, (bridge: Bridge) => Promise<unknown>]>([
+		["the list", (bridge) => bridge.library('{"action":"list"}')],
+		["a delete", (bridge) => bridge.library('{"action":"remove","id":"c1"}')],
+		[
+			"a command that only names one",
+			(bridge) =>
+				bridge.send(send("career.create", { name: '"kind":"career.load"' })),
+		],
+	])("keeps the short limit for %s", async (_kind, ask) => {
+		const { bridge, cores, current } = setup(1000);
+		current().emit("spawn");
+		const answer = ask(bridge);
+		await vi.advanceTimersByTimeAsync(1000);
+		await expect(answer).resolves.toMatchObject({
+			error: { code: "core-timeout" },
+		});
+		expect(cores).toHaveLength(2);
+	});
+});
+
 describe("restart (P4)", () => {
 	it("fails pending requests with core-restarted and starts a new process", async () => {
 		const { bridge, cores, current } = setup();
