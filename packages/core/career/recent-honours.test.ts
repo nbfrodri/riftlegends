@@ -1,5 +1,6 @@
 import type { HonourCompetition, RealHonours } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { roundHalfEven } from "../math/int";
 import {
 	careerOf,
 	change,
@@ -159,7 +160,7 @@ describe("who reads it", () => {
 		const terms = { salary: 1000, years: 1 };
 		expect(
 			contractFor(marketOf(famous), star(famous), "forge", terms).buyout,
-		).toBe(Math.round((value * 5) / 4));
+		).toBe(roundHalfEven(value * 5, 4));
 	});
 
 	it("leaves the contracts already signed as they were", () => {
