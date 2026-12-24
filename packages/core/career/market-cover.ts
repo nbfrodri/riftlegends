@@ -177,7 +177,9 @@ export function coverOf(
 			.filter(({ team }) => team === null || on(team))
 			.reduce((total, pool) => total + payableIn(pool, own, gone), 0);
 	}
-	const nextOf = (club: string) => (tradesNext(club) ? tradesNext : trades);
+	/** The players `club` has to spare while so many clubs need one. */
+	const margin = (club: string, needed: number, gone?: MarketPlayer) =>
+		within(club, tradesNext(club) ? tradesNext : trades, gone) - needed;
 	return {
 		refusal(player, buyer) {
 			const { team } = player;
@@ -187,12 +189,13 @@ export function coverOf(
 			if (loses && !tradesNext(team)) return refused;
 			const left = short.filter((club) => club !== buyer);
 			if (loses) left.push(team);
-			const strands = left.some(
-				(club) =>
-					within(club, nextOf(club), player) < left.length &&
-					// A club that was already in trouble stops nobody else.
-					(club === team || within(club, nextOf(club)) >= short.length),
-			);
+			const strands = left.some((club) => {
+				const after = margin(club, left.length, player);
+				// What leaves a club in trouble no worse goes on.
+				return (
+					after < 0 && (club === team || after < margin(club, short.length))
+				);
+			});
 			return strands ? refused : null;
 		},
 		runsOut: (club) =>
