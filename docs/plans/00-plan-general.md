@@ -275,6 +275,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (aprobado; hechos #1731–#1735, sigue #1736): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
 | 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; troceado en #1758, #1760–#1769 y #1604) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
+| 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (propuesto, #2010) | 7 |
 
 ## Riesgos y dependencias clave
 
