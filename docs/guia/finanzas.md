@@ -74,6 +74,25 @@ Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. S
 
 **Ejemplo:** la directiva de Gen.G permite 10.160.112 $ en sueldos, pero el tope de la LCK es de 8.500.000 $. Cuenta el de la LCK.
 
+## Valor y traspasos
+
+El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha y, los jugadores, también en el [Mercado](mercado.md).
+
+- **Es un rango** porque lo estima tu mejor analista (Detectar talento). Cuanto mejor es, más estrecho; sin analista, es el más ancho. La cifra real siempre está dentro, pero no tiene por qué estar en el centro.
+- **Por qué vale eso** sale al pasar el ratón por el valor: quién lo estima y qué sube o baja la cifra, cada cosa con una barra de una a tres partes.
+
+| Qué cuenta | Qué se lee |
+| --- | --- |
+| Nivel | «Nivel alto», «Nivel medio» o «Nivel bajo» |
+| Edad, solo en jugadores | «Aún mejora» o «Va a menos», según lo que se espera de los dos próximos años |
+| Liga | «Liga que paga bien» o «Liga que paga poco» |
+| Puesto, solo en el staff | «Puesto bien pagado» o «Puesto menos pagado» |
+
+- **Sus rivales:** la ficha de un jugador pone su foto entre las de su misma posición y liga, de menos a más valor, y dice su puesto. El asterisco avisa de que es una estimación: su rango se solapa con el de otro y el orden real puede ser distinto.
+- **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su buyout.
+
+**Ejemplo:** «1,6–2,1 M$» y «2.º ADC*» quiere decir que vale entre 1,6 y 2,1 millones y que, por lo que se ve, solo hay un ADC más caro en su liga.
+
 ## En camino
 
 - Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018), y que cuente la popularidad de tu plantilla (#2017).

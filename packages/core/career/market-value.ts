@@ -35,8 +35,8 @@ export function ageOf({ career, season }: MarketState, player: MarketPlayer) {
 	return developmentAge(player, today, medians).age;
 }
 
-/** His market value in `league`, in whole dollars. */
-export function valueIn(
+/** His market value in `league`, in whole dollars, and its parts. */
+export function valuationIn(
 	state: MarketState,
 	player: MarketPlayer,
 	league: string,
@@ -58,8 +58,11 @@ export function valueIn(
 			titles: NO_TITLES,
 		},
 		NEUTRAL_PEAK,
-	).value;
+	);
 }
+
+export const valueIn = (...player: Parameters<typeof valuationIn>) =>
+	valuationIn(...player).value;
 
 /** The yearly salary a market value earns in `league` (plan 30, C3). */
 export const fairSalary = (value: number, league: string) =>

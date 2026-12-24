@@ -57,6 +57,12 @@ export const contractOf = ({ career }: MarketState, id: string) =>
 			"player" in contract && contract.player === id,
 	);
 
+/** A club the season does not play has no league to value its people by. */
+export const playsIn = (
+	{ season }: MarketState,
+	{ team }: { readonly team: string | null },
+) => team === null || season.graph.teams.has(team);
+
 /** The region where he started the career, which is his home. */
 function homeOf({ career, season }: MarketState, id: string) {
 	const { content, match } = career.content;
