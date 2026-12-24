@@ -48,7 +48,7 @@ export function PlayerValue({
 			{label}
 			<div className="flex items-baseline justify-between gap-3">
 				{figure}
-				<Place own={own} rivals={rivals} />
+				<Place own={own} value={value} rivals={rivals} />
 			</div>
 			<Rivals own={own} value={value} rivals={rivals} />
 		</div>
@@ -58,16 +58,17 @@ export function PlayerValue({
 /** «2.º ADC» of his league, marked when the ranges leave it open. */
 function Place({
 	own,
+	value,
 	rivals,
 }: {
 	own: DatabasePlayer;
+	value: MoneyRange;
 	rivals: readonly ValuedRow[];
 }) {
 	const { t } = useTranslation();
-	const range = rivals.find(({ id }) => id === own.id)?.market.value;
-	if (!range || !own.league) return null;
+	if (!own.league) return null;
 	const { place, sure } = placeAmong(
-		range,
+		value,
 		rivals.filter(({ id }) => id !== own.id).map(({ market }) => market.value),
 	);
 	const text = t("market.rivals.place", {
