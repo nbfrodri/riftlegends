@@ -151,6 +151,27 @@ describe("J1: the team step", () => {
 	});
 });
 
+test("says that the clubs are loading, with no way on, until they arrive", async () => {
+	const core = hostCore();
+	let arrive = () => {};
+	const arrived = new Promise<void>((resolve) => {
+		arrive = resolve;
+	});
+	const query = core.query.getMockImplementation();
+	core.query.mockImplementation(async (request) => {
+		await arrived;
+		return query?.(request) as never;
+	});
+	await openScreen("es-ES", { core, careers: careers.apis().careers });
+	expect((await screen.findByRole("status")).textContent).toBe(
+		"Cargando los clubes",
+	);
+	expect((await next()).hasAttribute("disabled")).toBe(true);
+	arrive();
+	expect(await chosenTeam()).toBe("forge");
+	expect(screen.queryByText("Cargando los clubes")).toBeNull();
+});
+
 describe("J2: the settings step", () => {
 	test.each([
 		[
@@ -206,9 +227,7 @@ describe("J2: the settings step", () => {
 		const { user } = await openScreen();
 		await chosenTeam();
 		const checked = (await teamRadios()).find((radio) => radio.checked);
-		const teamName = checked
-			?.closest("label")
-			?.textContent?.replace(/^\d+/, "");
+		const teamName = checked?.getAttribute("aria-label")?.split(",")[0];
 		if (!teamName) throw new Error("no team is chosen");
 		await toSettings(user);
 		expect(
