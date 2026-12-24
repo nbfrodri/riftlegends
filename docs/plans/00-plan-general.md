@@ -273,7 +273,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (aprobado; troceado en #1709–#1713, #1715 y #1717–#1719) | 6 y 7 |
 | 50 | [Jugadores con varios roles y cambios de rol](50-roles-del-jugador.md) (aprobado, #1684; troceado en #1700–#1708) | 6 |
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (aprobado; hechos #1731–#1735, sigue #1736): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
-| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; troceado en #1758, #1760–#1769 y #1604) | 6 y 7 |
+| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; troceado en #1758, #1760–#1769 y #1604); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (propuesto, #2012; amplía también el 17) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (propuesto, #2010) | 7 |
 
