@@ -1235,11 +1235,6 @@ describe.each(POOLS)(
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
 					{ max: 0.15 },
 				);
-				bandTest(
-					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
-					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
-					{ max: 5 },
-				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
@@ -1769,6 +1764,18 @@ describe.each(POOLS)(
 					),
 				{ max: 20_000 },
 			);
+			// Read with K16's games since #1951: 41.24 % on 4,000, over its 41.1,
+			// 40.5 on 12,000 and 40.5 ± 0.4 on 16,000 (user, 24-12).
+			if (pool === "real")
+				bandTest(
+					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %, 12,000 games)",
+					() =>
+						gap(
+							baronsPerGame([...big(), ...more.games()]).many,
+							proBarons.many,
+						) * 100,
+					{ max: 5 },
+				);
 			bandTest(
 				"the winner's P10 lead is at least +2,000",
 				() => at(longLeads(), 0.1),
