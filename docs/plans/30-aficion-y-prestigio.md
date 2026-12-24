@@ -210,7 +210,7 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 ## 6. Dónde vive
 
 - **Hecho, no estado.** `finance.budgetSet`, que ya se escribe una vez al año para todos los clubes, gana un campo opcional `fans`: puesto, puesto anterior y motivos en dólares. La parte no se repite: es el ingreso de afición, en dólares enteros, así que el total de la liga no cambia ni al redondear. Se escribe desde la segunda temporada, y solo en las ligas que reparten. **Sin migración ni esquema nuevo.**
-- **Carreras anteriores:** sin el campo, el club tiene la parte y el puesto de su sembrado. Empieza a moverse en su siguiente pretemporada.
+- **Carreras anteriores:** sin el campo, el club tiene la parte y el puesto de su sembrado. Empieza a moverse en su siguiente pretemporada. Una anterior a #1612 que ya va por la segunda temporada o más se reabre con el patrocinio de su sembrado, no con el de sus últimos resultados.
 - **Una versión anterior de la app** no abriría una carrera con ese campo. Pasó igual al añadir estos hechos en #1612.
 - **Prestigio:** una sola función da los clubes ordenados por prestigio. Dentro de cada liga se reparten los mismos puestos mundiales de hoy, así que el nivel de la liga no cambia. Es `prestigeTeams` y la leen los objetivos, sus veredictos, los presupuestos, la ambición que ven los jugadores, las ofertas y los relevos. El sembrado de `next-season.ts` se copia como ahora.
 - **Popularidad:** se deduce, no se guarda. El núcleo no ve los premios y títulos de la carrera, que están en SQLite: hace falta una entrada desde el host, la misma que necesita #1693 para retirar jugadores.

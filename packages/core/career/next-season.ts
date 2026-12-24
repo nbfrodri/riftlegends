@@ -109,7 +109,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const { userAnswersPlayers = false } = state.setup;
 	const contracts = endContracts(
 		{
-			career: { ...requests.career, season: created.state },
+			career: { ...requests.career, season: created.state, finances },
 			season: opened,
 			day: dayOf(created.state),
 		},
@@ -124,7 +124,6 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		records,
 		managers: closeManagerSeasons(career.managers, closed),
 		aiBoards: reviewAiBoards(opened, { ...career, finances }, career.aiBoards),
-		finances,
 	});
 	const retired = retireIdle(hired.career);
 	const asked = userAnswersPlayers
