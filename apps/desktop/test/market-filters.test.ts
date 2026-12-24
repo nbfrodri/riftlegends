@@ -181,10 +181,9 @@ describe("filterPlayers in a career (plan 17, J2)", () => {
 	const inCareer = (filters: Partial<MarketFilters>) =>
 		names(filterPlayers(career, { ...EMPTY_FILTERS, ...filters }));
 
-	test("keeps who is free or for sale; for sale is also with a club", () => {
+	test("keeps who is free or who is for sale", () => {
 		expect(inCareer({ status: "free" })).toEqual(["Aro"]);
 		expect(inCareer({ status: "listed" })).toEqual(["Teo"]);
-		expect(inCareer({ status: "club" })).toEqual(["Nuri", "Teo"]);
 	});
 
 	test("keeps the contracts that end in one season, never someone free", () => {
@@ -198,7 +197,7 @@ describe("filterPlayers in a career (plan 17, J2)", () => {
 	});
 
 	test("combines them, down to nobody", () => {
-		expect(inCareer({ status: "club", value: { max: 500_000 } })).toEqual([
+		expect(inCareer({ status: "listed", value: { max: 500_000 } })).toEqual([
 			"Teo",
 		]);
 		expect(inCareer({ status: "free", until: 2026 })).toEqual([]);
@@ -212,7 +211,7 @@ describe("filterPlayers in a career (plan 17, J2)", () => {
 		const watch = watchedReads(many);
 		filterPlayers(watch.items, {
 			...EMPTY_FILTERS,
-			status: "club",
+			status: "listed",
 			until: 2027,
 			value: { min: 1, max: 9_000_000 },
 		});

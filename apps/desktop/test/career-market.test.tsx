@@ -187,6 +187,22 @@ describe("the header (E1, E2)", () => {
 		expect(plain(header().textContent)).not.toContain("Abre");
 	});
 
+	test("says that it opens on going on when the next day is after it", async () => {
+		const opens = (day: number): Setup => ({
+			overview: (view) => ({
+				...view,
+				window: { status: "closed", opens: day },
+			}),
+		});
+		await open(opens(-1));
+		expect(plain(header().textContent)).toContain("CerradoAbre al continuar");
+		cleanup();
+		await open({ locale: "en-US", ...opens(-1) });
+		expect(header("Window and limits").textContent).toContain(
+			"Opens when you continue",
+		);
+	});
+
 	test("an international locks the roster, whatever the window", async () => {
 		await open({
 			overview: (view) => ({
@@ -298,21 +314,42 @@ describe("the table (J1, U7)", () => {
 });
 
 describe("the filters (J2, J3)", () => {
-	test("narrow by status, contract end and value, from the panel", async () => {
+	const press = (name: string) => filters().getByRole("button", { name });
+
+	test("the shortcuts alone say who is free and who is for sale", async () => {
 		const { user } = await open({
 			free: ["shoal-mid"],
 			players: {
 				"shoal-mid": { status: "free", contract: null },
 				"shoal-top": { status: "listed" },
-				"forge-mid": until(2031),
 			},
 		});
-		const status = within(filters().getByRole("group", { name: "Estado" }));
-		await user.click(status.getByRole("button", { name: "Libre" }));
+		const all = handles();
+		expect(filters().queryByRole("group", { name: "Estado" })).toBeNull();
+		expect(filters().queryByText("Con club")).toBeNull();
+
+		await user.click(press("Libres"));
 		expect(handles()).toEqual(["Tidewren"]);
-		await user.click(status.getByRole("button", { name: "En venta" }));
+		// Nobody is both: one takes the place of the other.
+		await user.click(press("En venta"));
+		expect(press("Libres").ariaPressed).toBe("false");
 		expect(handles()).toEqual(["Brinejack"]);
-		await user.click(status.getByRole("button", { name: "En venta" }));
+		await user.click(press("Mid"));
+		expect(handles()).toEqual([]);
+		await user.click(press("Mid"));
+		await user.click(
+			screen.getByRole("button", { name: "Quitar filtro Estado: En venta" }),
+		);
+		expect(handles()).toEqual(all);
+
+		await user.click(press("Libres"));
+		await user.click(press("Limpiar filtros"));
+		expect(press("Libres").ariaPressed).toBe("false");
+		expect(handles()).toEqual(all);
+	});
+
+	test("narrow by the end of the contract and the value", async () => {
+		const { user } = await open({ players: { "forge-mid": until(2031) } });
 		const ends = within(
 			filters().getByRole("group", { name: "Fin de contrato" }),
 		);
