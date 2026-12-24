@@ -20,6 +20,7 @@ import {
 import { canTrade } from "./market-calendar";
 import { lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
+import { departureRefusal } from "./market-imports";
 import {
 	contractFor,
 	isUsers,
@@ -173,7 +174,10 @@ export function answerReceived(
 		return { ok: true, ...refuse(state, player, offer) };
 	if (!canTrade(season, offer.kind, [offer.from, career.team], day))
 		return reject("window-closed");
-	const refusal = lossRefusal(state, player, offer.from);
+	const refusal =
+		lossRefusal(state, player, offer.from) ??
+		// Nobody asks the club about a clause.
+		(offer.kind === "buyout" ? null : departureRefusal(state, player));
 	if (refusal) return refusal;
 	if (reply.answer === "sell")
 		return { ok: true, ...sell(state, player, offer) };

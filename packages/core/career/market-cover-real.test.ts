@@ -75,6 +75,15 @@ it.each([
 	},
 );
 
+/** Whether the user's club could release him. */
+function letGo(game: MarketGame, id: string) {
+	const { team } = careerOf(game);
+	const player = id as Parameters<typeof releaseFrom>[1]["player"];
+	const done = releaseFrom(marketOf(game), { team, player });
+	if (done.ok) change(game, done.career);
+	return done.ok;
+}
+
 // Released again, none of them can sign for anyone else this season, and LOUD
 // was left without a top.
 const RELEASED = [
@@ -103,12 +112,7 @@ it("the user pays the clause of sixteen tops and releases them all", {
 	enrich(game, "Gen.G");
 	let released = 0;
 	for (const id of RELEASED) {
-		if (buy(game, id, "clause")) continue;
-		const player = id as Parameters<typeof releaseFrom>[1]["player"];
-		const done = releaseFrom(marketOf(game), { team: "Gen.G", player });
-		if (!done.ok) continue;
-		change(game, done.career);
-		released++;
+		if (!buy(game, id, "clause") && letGo(game, id)) released++;
 	}
 	expect(released).toBeGreaterThan(10);
 	marketUntil(game, 19);
@@ -125,6 +129,7 @@ const purchases = fc.record({
 			pick: fc.nat({ max: 200 }),
 			how: fc.constantFrom("clause" as const, "price" as const),
 			wait: fc.constantFrom(0, 0, 0, 1),
+			keeps: fc.boolean(),
 		}),
 		{ minLength: 1, maxLength: 40 },
 	),
@@ -161,12 +166,14 @@ describe.each([
 			fc.property(purchases, ({ roles, before, steps }) => {
 				game.restore(opened);
 				marketUntil(game, max(marketOf(game).day, closes - before));
-				for (const { role, pick, how, wait } of steps) {
+				for (const { role, pick, how, wait, keeps } of steps) {
 					const { day } = marketOf(game);
 					if (wait && day < closes) marketUntil(game, day + wait);
 					const targets = rivalsOf(game, roles[role % roles.length] as Role);
 					const target = targets[pick % targets.length];
-					if (target && !buy(game, target.id, how)) bought++;
+					if (!target || buy(game, target.id, how)) continue;
+					bought++;
+					if (!keeps) letGo(game, target.id);
 				}
 				// The last league of the first window closes on day 18.
 				marketUntil(game, 19);

@@ -47,17 +47,18 @@ export function importRefusal(
 }
 
 /**
- * Whether his club would start an import too many once he leaves, as only
- * imports play his position after him.
+ * Why his club cannot let `player` go, if so: whoever starts instead of him
+ * would be an import too many.
  */
-export function leavesTooMany(state: MarketState, player: MarketPlayer) {
-	const { team, role } = player;
-	if (team === null) return false;
-	const league = leagueOf(state, team);
-	const mates = squadsOf(state).matesOf(player);
-	return (
-		mates.length > 0 &&
-		mates.every((mate) => residencyIn(state, mate.id, league) === "import") &&
-		importsIn(state, team, role) >= leagueFinances(league).importSlots
-	);
+export function departureRefusal(
+	state: MarketState,
+	player: MarketPlayer,
+): Rejected | null {
+	const next = squadsOf(state).successorOf(player);
+	if (!next?.team) return null;
+	const league = leagueOf(state, next.team);
+	if (residencyIn(state, next.id, league) !== "import") return null;
+	const others = importsIn(state, next.team, next.role);
+	const by = others + 1 - leagueFinances(league).importSlots;
+	return by > 0 ? reject("league-rule", { rule: "importSlots", by }) : null;
 }

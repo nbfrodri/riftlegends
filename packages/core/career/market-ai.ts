@@ -1,10 +1,11 @@
+import type { Role } from "@rift-legends/contracts";
 import { min } from "../math/int";
 import type { Career } from "./career";
-import { awaitsAnswer } from "./market-budget";
 import { isMarketDay, windowsOf } from "./market-calendar";
-import { awaitedBy, coverOf } from "./market-cover";
+import { awaitedBy } from "./market-cover";
 import { expireOffers, inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
+import { signLastResort } from "./market-last-resort";
 import { setListedFrom } from "./market-listing";
 import { isUsers, type MarketState, playerIn } from "./market-people";
 import { purseFor } from "./market-pursuit";
@@ -85,6 +86,9 @@ function approach(
 	return { career, facts };
 }
 
+const awaits = (state: MarketState, club: string, role: Role) =>
+	state.career.market.negotiations.some(awaitedBy(state, club, role));
+
 /** A club's offers of the day: its vacancies and, without any, its weaknesses. */
 function goShopping(start: Career, round: Day, club: string): MarketStep {
 	const state = on(start, round.day);
@@ -97,14 +101,7 @@ function goShopping(start: Career, round: Day, club: string): MarketStep {
 		vacancies.length || window?.kind !== "offseason"
 			? vacancies
 			: gapsOf(squad);
-	const awaited = new Set(
-		start.market.negotiations.flatMap((offer) =>
-			"player" in offer && offer.from === club && awaitsAnswer(offer)
-				? [playerIn(state, offer.player)?.role]
-				: [],
-		),
-	);
-	const open = gaps.filter(({ role }) => !awaited.has(role));
+	const open = gaps.filter(({ role }) => !awaits(state, club, role));
 	const offers = inTurn(start, open, (career, gap) =>
 		approach(
 			on(career, round.day),
@@ -126,7 +123,7 @@ function goShopping(start: Career, round: Day, club: string): MarketStep {
 function goesFor(state: MarketState, club: string, { role }: Gap) {
 	return (
 		squadsOf(state).clubs.get(club)?.starters.has(role) ||
-		state.career.market.negotiations.some(awaitedBy(state, club, role))
+		awaits(state, club, role)
 	);
 }
 
@@ -229,8 +226,8 @@ function fillReleasing(
 
 /**
  * Fills a vacancy today, whatever it takes (M2). The club waits no longer for
- * whoever has not answered it, which leaves it that money, and signs one import
- * too many if nobody else will come.
+ * whoever has not answered it, which leaves it that money, signs one import
+ * too many if nobody else will come and, in the end, whoever is left.
  */
 function fillAtLast(
 	start: Career,
@@ -247,26 +244,23 @@ function fillAtLast(
 		if (hasSomeone(filled.career, round, club, gap))
 			return { ...filled, facts: [...over.facts, ...filled.facts] };
 	}
-	return { career: start, facts: [] };
+	const last = signLastResort(on(over.career, round.day), club, gap.role);
+	return { career: last.career, facts: [...over.facts, ...last.facts] };
 }
 
 /**
- * Completes the squads of the clubs that can sign today and not tomorrow, as
- * their window closes or an international locks them (W3, W5), or that may find
- * nobody tomorrow, as another league's closes.
+ * Completes the squads of the clubs that cannot sign tomorrow, as their window
+ * closes or an international locks them (W3, W5). Out of a window, only its
+ * last resort is left to a club: the one the user has just left can be short.
  */
 export function completeSquads(start: Career, round: Round): MarketStep {
 	const state = on(start, round.day);
 	const short = aiClubs(state).filter((squad) => vacanciesOf(squad).length);
 	if (!short.length) return { career: start, facts: [] };
 	const day = openDay(state, round, "lastDay");
-	const last = short.filter(({ team }) => day.trades(team)).sort(byUrgency);
-	return inTurn(start, last, (career, squad) => {
-		const gaps = vacanciesOf(squad).filter(
-			({ role }) =>
-				!day.tradesNext(squad.team) ||
-				coverOf(on(career, day.day), role, day).runsOut(squad.team),
-		);
+	const last = short.filter(({ team }) => !day.tradesNext(team));
+	return inTurn(start, last.sort(byUrgency), (career, squad) => {
+		const gaps = vacanciesOf(squad);
 		return inTurn(career, gaps, (now, gap) =>
 			fillAtLast(
 				now,

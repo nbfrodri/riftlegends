@@ -91,12 +91,10 @@ function kindOf(
 }
 
 /**
- * The offer's place among the ones of its window: its id and its round. A
- * person has one negotiation with a club, as a player or as staff. There is no
- * next round while the user has to answer it, nor after a deal or the last
- * one (P3), which can leave a free person still to choose.
+ * The negotiation of `from` with a person in its window: its id and how it
+ * stands. They have only one, as a player or as staff.
  */
-export function nextRound(state: MarketState, from: string, person: string) {
+export function talksIn(state: MarketState, from: string, person: string) {
 	const { season, career, day } = state;
 	const league = leagueOf(state, from);
 	const window = lastWindow(
@@ -107,6 +105,16 @@ export function nextRound(state: MarketState, from: string, person: string) {
 	const previous = career.market.negotiations.find(
 		(offer) => offer.offerId === offerId,
 	);
+	return { offerId, window, previous };
+}
+
+/**
+ * The offer's place among the ones of its window: its id and its round. There
+ * is no next round while the user has to answer it, nor after a deal or the last
+ * one (P3), which can leave a free person still to choose.
+ */
+export function nextRound(state: MarketState, from: string, person: string) {
+	const { offerId, window, previous } = talksIn(state, from, person);
 	const round = (previous?.round ?? 0) + 1;
 	if (previous?.status === "received") return reject("wrong-action");
 	if (previous?.status === "over" || round > MAX_ROUNDS)

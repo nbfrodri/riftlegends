@@ -7,13 +7,14 @@ import type { Career } from "./career";
 import { type Rejected, refusedBy } from "./market-answers";
 import { clubFinances } from "./market-budget";
 import { canTrade } from "./market-calendar";
-import { isClausePaid } from "./market-cover";
+import { isClausePaid, isCovered } from "./market-cover";
 import {
 	expireOffers,
 	type MarketStep,
 	personOf,
 	withMarketFacts,
 } from "./market-deals";
+import { departureRefusal } from "./market-imports";
 import {
 	contractOf,
 	everyone,
@@ -105,26 +106,27 @@ export function endContract(
 }
 
 /**
- * Whether `team` could still play without `player` (K4). Whoever leaves by a
+ * Whether `team` could still play without `player` (K4), within its league's
+ * import slots (D6). Whoever leaves by a
  * clause already paid does not count: nobody can stop it.
  */
 function rosterRefusal(
 	state: MarketState,
 	team: string,
-	{ id, role }: MarketPlayer,
+	player: MarketPlayer,
 ): Rejected | null {
 	const others = everyone(state.season).filter(
 		(other) =>
 			other.team === team &&
-			other.id !== id &&
+			other.id !== player.id &&
 			!isClausePaid(state.career, other.id),
 	);
 	const { minRosterSize } = leagueFinances(leagueOf(state, team));
 	const missing = minRosterSize - others.length;
 	if (missing > 0) return reject("roster-minimum", { by: missing });
-	return others.some((other) => other.role === role)
-		? null
-		: reject("roster-minimum", { role });
+	return isCovered(state, player)
+		? departureRefusal(state, player)
+		: reject("roster-minimum", { role: player.role });
 }
 
 /** Releases a player of `team` for this season's wage, inside a window. */

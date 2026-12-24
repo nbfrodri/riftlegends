@@ -13,7 +13,7 @@ import {
 	teamOf,
 } from "./market.fixtures";
 import { completeSquads } from "./market-ai";
-import { leavesTooMany } from "./market-imports";
+import { departureRefusal } from "./market-imports";
 import {
 	importsIn,
 	type MarketPlayer,
@@ -151,7 +151,7 @@ it.each([
 		abroad(...abroads.map((slot) => `breakwater-${slot}`));
 		const state = marketOf(game);
 		const player = playerIn(state, `breakwater-${role}` as MarketPlayer["id"]);
-		expect(player && leavesTooMany(state, player)).toBe(tooMany);
+		expect(player && departureRefusal(state, player) !== null).toBe(tooMany);
 	},
 );
 

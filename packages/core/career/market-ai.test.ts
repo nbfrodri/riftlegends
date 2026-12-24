@@ -233,13 +233,18 @@ it("M2, F3: whoever goes, every club ends full and within its limits", () => {
 				sign(game, `${rich}-mid`, {
 					salary: (contractIn(game, `${rich}-mid`)?.salary ?? 0) + salary,
 				});
-				// Only a club that could not pay any top may end without one.
+				// Only a club that could not pay every top may pass its wages, as its
+				// last resort.
 				const room = limitsOf(game, rich).wages;
 				const facts = market();
-				expect(room < dearest ? [[], [rich]] : [[]]).toContainEqual(short());
+				expect(short()).toEqual([]);
 				for (const club of CLUBS) {
 					const { transfers, wages, rosterSpots } = limitsOf(game, club);
-					const left = [transfers, rosterSpots, room < 0 ? 0 : wages];
+					const left = [
+						transfers,
+						rosterSpots,
+						club === rich && room < dearest ? 0 : wages,
+					];
 					expect([club, left.every((n) => n >= 0)]).toEqual([club, true]);
 				}
 				const moved = deals(facts).map(({ player }) => player);

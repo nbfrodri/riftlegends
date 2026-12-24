@@ -1,7 +1,7 @@
 import { marketFacts, type PlayerContract } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Fact } from "./career.fixtures";
+import { type Fact, reread } from "./career.fixtures";
 import {
 	buy,
 	careerOf,
@@ -111,6 +111,7 @@ describe("a club without anyone left who would come", () => {
 			salary: facts[0]?.salary,
 			untilSeason: 2026,
 		});
+		expect(() => reread(game.session().state)).not.toThrow();
 		expect(shortClubs(game)).toEqual([]);
 	});
 

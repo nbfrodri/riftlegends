@@ -121,6 +121,37 @@ describe("with days left in its window", () => {
 	});
 });
 
+describe("a club keeps its only one if it could sign nobody else", () => {
+	const SPARES = ["top", "sub"].flatMap((slot) => [
+		`breakwater-${slot}`,
+		`sunspoke-${slot}`,
+	]);
+	beforeEach(() => {
+		expect(pay("shoal-sub")).toMatchObject({ ok: true });
+	});
+
+	it("by their clauses", () => {
+		for (const id of SPARES) sign(game, id, { buyout: 900_000_000 });
+		expect(pay("shoal-top")).toEqual(refused("top"));
+		sign(game, "sunspoke-sub", { buyout: 1_000 });
+		expect(pay("shoal-top")).toMatchObject({ ok: true });
+	});
+
+	it("by their salaries", () => {
+		const { wages } = limitsOf(game, "shoal");
+		for (const id of SPARES)
+			sign(game, id, { buyout: 1_000, salary: wages + 1 });
+		expect(pay("shoal-top")).toEqual(refused("top"));
+	});
+
+	it("or because they have already moved this season", () => {
+		const { market } = careerOf(game);
+		const joined = Object.fromEntries(SPARES.map((id) => [id, 2026]));
+		change(game, { market: { ...market, joined } });
+		expect(pay("shoal-top")).toEqual(refused("top"));
+	});
+});
+
 it("a clause paid in time does not take him once he is the only one left", () => {
 	const paid = { from: "shoal", ...clauseOf("forge-top") };
 	offerBy(game, { ...paid, player: "forge-top" as Id });
@@ -136,7 +167,7 @@ it("a clause paid in time does not take him once he is the only one left", () =>
 	expect(teamOf(game, "forge-top")).toBe("forge");
 });
 
-describe("M2: a club without a top keeps someone to sign", () => {
+describe("M2: the user leaves a top for each of the other clubs", () => {
 	const gone = (player: string) => ({
 		type: "market.transferred",
 		player,
@@ -152,12 +183,6 @@ describe("M2: a club without a top keeps someone to sign", () => {
 		expect(pay("sunspoke-sub")).toEqual(refused("top"));
 	});
 
-	it("nor the only one it can pay", () => {
-		for (const id of ["sunspoke-top", "sunspoke-sub"])
-			sign(game, id, { buyout: 900_000_000 });
-		expect(pay("breakwater-sub")).toEqual(refused("top"));
-	});
-
 	it("nor one of the few left for more clubs than players", () => {
 		// Sunspoke has nobody either: only Breakwater's substitute is left.
 		for (const player of ["sunspoke-top", "sunspoke-sub"])
@@ -166,20 +191,6 @@ describe("M2: a club without a top keeps someone to sign", () => {
 		const bid = { ...clauseOf("breakwater-sub"), from: "shoal" };
 		offerBy(game, { ...bid, player: "breakwater-sub" as Id });
 		expect(teamOf(game, "breakwater-sub")).toBe("shoal");
-	});
-
-	it("nor the only one whose salary it can pay", () => {
-		const { wages } = limitsOf(game, "shoal");
-		for (const id of ["sunspoke-top", "sunspoke-sub"])
-			sign(game, id, { buyout: 1_000, salary: wages + 1 });
-		expect(pay("breakwater-sub")).toEqual(refused("top"));
-	});
-
-	it("nor the only one who has not moved this season", () => {
-		const { market } = careerOf(game);
-		const joined = { "sunspoke-top": 2026, "sunspoke-sub": 2026 };
-		change(game, { market: { ...market, joined } });
-		expect(pay("breakwater-sub")).toEqual(refused("top"));
 	});
 
 	it("nor the last free agent", () => {

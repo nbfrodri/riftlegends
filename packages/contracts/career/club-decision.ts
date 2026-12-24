@@ -21,6 +21,8 @@ export const CLUB_DECISION_FACTORS = [
 	"forSale",
 	/** How long it binds the club. */
 	"contract",
+	/** Nobody else would come and the club could not play: no limit counts. */
+	"lastResort",
 ] as const;
 export type ClubDecisionFactor = (typeof CLUB_DECISION_FACTORS)[number];
 

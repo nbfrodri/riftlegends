@@ -33,6 +33,8 @@ export interface Squads {
 	readonly sparesOf: (team: string) => readonly MarketPlayer[];
 	/** Whoever else plays his position in his club. */
 	readonly matesOf: (player: MarketPlayer) => readonly MarketPlayer[];
+	/** Who starts in his club once he leaves, if it is not who already did. */
+	readonly successorOf: (player: MarketPlayer) => MarketPlayer | undefined;
 	/** Whether he would start in `team`: until #1705 a club does not choose. */
 	readonly wouldStart: (player: MarketPlayer, team: string) => boolean;
 }
@@ -103,6 +105,8 @@ function readSquads({ career, season }: MarketState): Squads {
 			return [team, { team, starters, level }];
 		}),
 	);
+	const matesOf = ({ id, team, role }: MarketPlayer) =>
+		team === null ? [] : inSlot(team, role).filter((mate) => mate.id !== id);
 	return {
 		clubs,
 		byRole,
@@ -112,8 +116,15 @@ function readSquads({ career, season }: MarketState): Squads {
 					({ id }) => clubs.get(team)?.starters.get(role)?.id !== id,
 				),
 			).sort((a, b) => a.level - b.level || (a.id < b.id ? -1 : 1)),
-		matesOf: ({ id, team, role }) =>
-			team === null ? [] : inSlot(team, role).filter((mate) => mate.id !== id),
+		matesOf,
+		successorOf: (player) => {
+			const { id, team, role } = player;
+			if (team === null || clubs.get(team)?.starters.get(role)?.id !== id)
+				return undefined;
+			const mates = matesOf(player);
+			const next = starterOf(mates, team, role);
+			return mates.find((mate) => mate.id === next);
+		},
 		wouldStart: (player, team) =>
 			starterOf([...inSlot(team, player.role), player], team, player.role) ===
 			player.id,

@@ -3,8 +3,8 @@ import type { TransferWindow } from "../market/windows";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import { tradersOn } from "./market-calendar";
-import { type Cover, coverOf, isCovered } from "./market-cover";
-import { leavesTooMany } from "./market-imports";
+import { coverOf, isCovered } from "./market-cover";
+import { departureRefusal } from "./market-imports";
 import {
 	contractOf,
 	isUsers,
@@ -66,19 +66,12 @@ export const waitingFor = ({ market }: Career, player: string) =>
 
 /**
  * Whether the user, who answers at their next stop, does it in time: before
- * either club is locked, or the buyer has to sign someone else.
+ * either club is locked.
  */
-function canWait(
-	state: MarketState,
-	{ trades, tradesAtStop, vacancy }: Day,
-	club: string,
-	{ team, role }: MarketPlayer,
-) {
-	if (vacancy === "lastDay" || team === null) return false;
-	if (!tradesAtStop(team) || !tradesAtStop(club)) return false;
-	const atStop = { trades, tradesNext: tradesAtStop };
-	return !coverOf(state, role, atStop).runsOut(club);
-}
+const canWait = (
+	{ tradesAtStop, vacancy }: Day,
+	...clubs: readonly [string, string]
+) => vacancy !== "lastDay" && clubs.every(tradesAtStop);
 
 /**
  * Whether the club can go for him where he is. Nobody changes club twice in a
@@ -89,7 +82,7 @@ function isAvailable(
 	round: Day,
 	club: string,
 	player: MarketPlayer,
-	cover: Cover,
+	refusal: ReturnType<typeof coverOf>,
 ) {
 	const { career, season } = state;
 	const { id, team } = player;
@@ -97,14 +90,13 @@ function isAvailable(
 	const suitors = waitingFor(career, id);
 	if (team === null) {
 		const rivals = suitors.filter(({ from }) => !isUsers(career, from));
-		return rivals.length < MAX_RIVALS && !cover.refusal(player, club);
+		return rivals.length < MAX_RIVALS && !refusal(player, club);
 	}
 	if (suitors.length || !round.trades(team)) return false;
-	if (isUsers(career, team) && !canWait(state, round, club, player))
-		return false;
+	if (isUsers(career, team) && !canWait(round, club, team)) return false;
 	return (
-		!cover.refusal(player, club) &&
-		(round.beyondSlots || !leavesTooMany(state, player))
+		!refusal(player, club) &&
+		(round.beyondSlots || !departureRefusal(state, player))
 	);
 }
 
@@ -136,7 +128,7 @@ export function shortlist(
 	gap: Gap,
 	purse: Purse,
 ): Pursuit[] {
-	const cover = coverOf(state, gap.role, round);
+	const refusal = coverOf(state, gap.role, round.tradesNext);
 	const pursuit = pursuerFor(state, squad, round.values);
 	const need = gap.starter ? "weakness" : round.vacancy;
 	const than = gap.starter?.level ?? squad.level;
@@ -145,7 +137,7 @@ export function shortlist(
 	for (const player of squadsOf(state).byRole.get(gap.role) ?? []) {
 		if (
 			!fits(state, squad, gap, player) ||
-			!isAvailable(state, round, squad.team, player, cover)
+			!isAvailable(state, round, squad.team, player, refusal)
 		)
 			continue;
 		const own = pursuit(player, need, than);
