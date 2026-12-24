@@ -139,6 +139,8 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). El fo
 | Barón | 20:00 | 6 min tras caer | Durante 3 min, ventaja en asedios, peleas y objetivos |
 | Dragón anciano | 6 min tras el alma | 6 min tras caer | Durante 2 min, la mayor ventaja en peleas, asedios y objetivos |
 
+**Robos:** el equipo que gana el foso inicia el objetivo, y el jungla rival puede robárselo si está vivo (el anciano, no). Tras ganar una pelea tu barón también se puede robar, pero solo si el jungla rival sobrevivió a ella: pasa 1 de cada 40 veces. **Ejemplo:** si ganas la pelea y cae su jungla, el barón es seguro. En el desglose salen el Castigo de cada jungla, la visión y cuántos defienden el foso.
+
 | Tipo de dragón | Dónde pesa |
 | --- | --- |
 | Infernal | Peleas, objetivos y asedios |

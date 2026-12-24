@@ -915,7 +915,7 @@ Cada pelea registra segundos relativos a su primera baja mediante el flujo `matc
 | Primera sangre | La primera baja paga 100 de oro extra al autor y una bolsa extra de 50 si hubo asistentes. Se reparte con la bolsa habitual. |
 | Racha sin morir | Se anuncia al alcanzar cada nivel de 3 a 8 bajas. Los participantes en racha pesan más en las disputas y el riesgo de ceder su recompensa reduce esa ventaja. La muerte corta la racha y paga 150, 300, 400, 500, 600 o 700 de oro extra al autor, según el nivel. |
 | Exterminio | Los segundos de una pelea permiten identificar la baja que deja a los cinco rivales caídos a la vez. Solo añade un aviso y su explicación. La ventana posterior queda en #530. |
-| Robo | El equipo que gana el control del foso inicia dragón, heraldo o barón. El jungla rival puede robárselo. Influyen sus mecánicas, el control de objetivos, la visión de jungla y apoyo, y la presencia de defensores y de su jungla. El ámbito `matchSteal` sortea esa resolución. El oro y la mejora son para el equipo que se lleva el objetivo. |
+| Robo | El equipo que gana el control del foso inicia dragón, heraldo o barón. El jungla rival puede robárselo. Influyen sus mecánicas, el control de objetivos, la visión de jungla y apoyo, y la presencia de defensores y de su jungla. El ámbito `matchSteal` sortea esa resolución. El oro y la mejora son para el equipo que se lleva el objetivo. Desde #1924 también se puede robar [el barón que llega tras una pelea](#robos-de-barón-tras-una-pelea-y-bajas-tras-el-nexo-1924-1991). |
 | Baja en solitario | El duelo de top o mid paga 50 de oro extra y suma 60 de experiencia a la ventaja de esa línea. Cada punto de experiencia modifica en 20 unidades de punto fijo las disputas posteriores de la misma línea. |
 
 El registro usa variantes de texto en español e inglés. Los hechos anteriores se pueden seguir leyendo. `SIM_VERSION` 15.
@@ -931,7 +931,7 @@ El registro usa variantes de texto en español e inglés. Los hechos anteriores 
 | K26 · exterminios por partida / partidas con alguno | 0,94 / 68 % | 0,08 / 8 % | falla |
 | K27 · racha máxima ≥ 5 / ≥ 7 | 84 % / 43 % | 37 % / 9 % | falla |
 
-Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Desde #1927, K26 y K27 también salen de las 1.721 timelines ([referencia nueva](#aces-y-rachas-contra-las-1721-timelines-1927)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
+Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Desde #1927, K26 y K27 también salen de las 1.721 timelines ([referencia nueva](#aces-y-rachas-contra-las-1721-timelines-1927)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia. Para el barón tras una pelea sí hay una medida indirecta, desde [#1924](#robos-de-barón-tras-una-pelea-y-bajas-tras-el-nexo-1924-1991).
 
 ### Troceado propuesto · Fase 3 — Pipeline de contenido real
 
@@ -2284,7 +2284,7 @@ En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 11
 
 **Lo que empeora:** pool de control, P90 de la cuota de bajas del jungla en el bloque 8.000 (7,1 → 7,6; máximo 7,5; ya fallaba en los otros dos), y la parte de los pentakills que hace el ADC (50,8 → 49,8 % de unos 260; mínimo 50, error típico de 3).
 
-**Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
+**Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). El barón que llega tras una pelea también se puede robar desde [#1924](#robos-de-barón-tras-una-pelea-y-bajas-tras-el-nexo-1924-1991) (decisión del usuario del 22-12).
 
 **Fallos esperados:** el tope baja de 22 a 16 y, con los datos reales del 22-12 (#1871), queda en 18: en el pool real se salen por poco el máximo de K4 (30,3 %, #1672), la distancia entre notas de K8 (5,14, #1869) y K27 de rachas de 5 o más (74,5 %, #540, que ya contaba por otros pools). Lo decidió el usuario el 22-12. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
 
@@ -2777,6 +2777,31 @@ Paso E30 de la cadena, `SIM_VERSION` 78, migración v26. El primer inhibidor con
 **Tras la revisión.** Un asedio se para si no queda vivo nadie del equipo que asedia, y el nexo cae como pronto 10 s después de la última torre, también si esa la tomó un empuje. Queda un caso conocido, que se deja así: un empuje de calle que toma él mismo el nexo no espera esos 10 s (27 de 2.000 partidas). La tabla es anterior a este arreglo. En 4.000 partidas con las mismas semillas (12.000 a 15.999) cambian 276, con otro ganador en 4: los dos o más barones suben 0,25 ± 0,09 puntos, los barones por partida 0,005, las muertes 0,07, la duración 3,6 s y el oro total unos 200. Los tres bloques se repiten en el CI.
 
 **Fallos esperados:** el tope baja de 2 a 0. K19 y los barones por partida cumplen en los tres bloques. Ningún límite cambia.
+
+### Robos de barón tras una pelea y bajas tras el nexo (#1924, #1991)
+
+Paso de la cadena con `SIM_VERSION` 80 (la 79 la usa la IA de draft de #352). Sin migración.
+
+**Bajas tras el nexo (#1991).** Las bajas de una pelea o una persecución se reparten en segundos (hasta 15 s entre una y otra) y el nexo puede caer en medio. Las de después seguían contando: 51 de 8.000 partidas del pool real, a veces de una pelea del minuto anterior.
+
+- **Regla:** ninguna baja llega después del nexo, y el oro, las bajas y las rachas del final son los de los eventos.
+- **Cómo:** al caer el nexo se vuelven a contar los minutos desde esa pelea, sin las bajas tardías (`withoutLateKills`, en `telling.ts`). Las disputas y sus tiradas no se repiten, así que el ganador y el resto de los eventos no cambian. En las 8.000 partidas solo cambian esas 51.
+- **Descartado:** deshacer oro, rachas y notas una a una (repite cada regla al revés) y aplicar cada baja en su segundo (mueve todas las partidas).
+
+**Robar el barón tras una pelea ganada (#1924).** El ganador de una pelea inicia el barón y el jungla rival se lo puede quitar.
+
+| | Pro (1.721 timelines) |
+| --- | --- |
+| Barones con ventaja tras una pelea de dos o más muertes, con el jungla rival vivo desde que acabó | 240 |
+| Se los lleva el rival | 6 (2,5 ± 1,0 %) |
+| Con el jungla que murió en la pelea y ya ha vuelto | 0 de 221 |
+| Con el jungla muerto | 3 de 533 (sin Castigo: tomas, no robos) |
+
+- **De dónde sale:** Riot no marca los robos. En inferioridad y recién perdida la pelea, que el rival se lleve el barón se cuenta como un robo (`stolenBarons`, en `pro-base.json`).
+- **Quién puede:** el jungla rival vivo desde que acabó la pelea. Muerto, o de vuelta de su muerte en ella, nunca.
+- **Probabilidad:** la pro como media, 2,5 %. Los términos del robo de siempre (Castigo, visión, defensores y Castigo rival) la mueven en cada caso. Restan 73 puntos básicos de media en 698 barones (4.000 partidas, semillas 12.000 a 15.999), así que la base es 250 + 73.
+- **Defensores:** ahora solo defienden el foso los que están vivos, también en los robos de dragón, heraldo y barón sin pelea. Un jungla muerto ya no aporta su Castigo.
+- **Dónde lo ve el jugador:** como los demás robos, en el registro con su desglose, en el gráfico de oro y en el resultado.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

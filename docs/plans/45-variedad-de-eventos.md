@@ -54,7 +54,7 @@ La caché guarda un **resumen** por partida, no la timeline: segundo y víctima 
 | Invasiones | Solo las de nivel 1 | Bajas en la jungla de la víctima antes del 14:00 | Invasiones sin baja |
 | Larvas | No: el resumen no guarda `HORDE` | Todas para un equipo, repartidas o sin tomar | |
 | Placas por minuto | Solo el total | Placas por tramo de 5 minutos | |
-| Robos de objetivo | — | — | Riot no los marca (ya visto en #508) |
+| Robos de objetivo | — | — | Riot no los marca (ya visto en #508); el del barón tras una pelea se mide de forma indirecta ([#1924](08-simulacion-de-partida.md#robos-de-barón-tras-una-pelea-y-bajas-tras-el-nexo-1924-1991)) |
 | Robos de campamento, cangrejo | — | — | Los campamentos normales y el cangrejo no son eventos de la timeline |
 | TP de flanco | — | — | La timeline no registra hechizos de invocador |
 
