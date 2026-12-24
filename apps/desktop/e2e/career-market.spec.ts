@@ -179,7 +179,7 @@ for (const {
 						.poll(
 							() =>
 								main
-									.getByRole("complementary")
+									.getByRole("complementary", { name: /Filtros|Filters/ })
 									.evaluate((el) => el.scrollHeight - el.clientHeight),
 							`filters, ${at}`,
 						)
