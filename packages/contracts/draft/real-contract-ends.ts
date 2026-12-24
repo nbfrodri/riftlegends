@@ -5,6 +5,16 @@ import { z } from "zod";
 
 const text = z.string().min(1);
 
+/** Where a file from Leaguepedia comes from, query by query. */
+export const leaguepediaProvenance = z.strictObject({
+	source: text,
+	domain: text,
+	retrievedAt: text,
+	licence: text,
+	attribution: text,
+	queries: z.array(z.strictObject({ url: text, retrievedAt: text })),
+});
+
 /** The team tells an end from the one of a former club after a transfer. */
 const contractEnd = z.strictObject({
 	id: text,
@@ -14,14 +24,7 @@ const contractEnd = z.strictObject({
 export type ContractEnd = z.output<typeof contractEnd>;
 
 export const realContractEnds = z.strictObject({
-	provenance: z.strictObject({
-		source: text,
-		domain: text,
-		retrievedAt: text,
-		licence: text,
-		attribution: text,
-		queries: z.array(z.strictObject({ url: text, retrievedAt: text })),
-	}),
+	provenance: leaguepediaProvenance,
 	players: z.array(contractEnd),
 	staff: z.array(contractEnd),
 });

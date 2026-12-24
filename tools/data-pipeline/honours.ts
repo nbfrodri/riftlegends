@@ -9,7 +9,7 @@ import { isInternational, isTitlePage, starterGames } from "./scope.ts";
 /** From the most to the least important; titles of a year follow this order. */
 const events = ["worlds", "msi", "firstStand", "league"] as const;
 type HonourEvent = (typeof events)[number];
-const eventOfLeague = new Map<string, HonourEvent>([
+export const eventOfLeague = new Map<string, HonourEvent>([
 	["World Championship", "worlds"],
 	["Mid-Season Invitational", "msi"],
 	["First Stand", "firstStand"],
@@ -86,7 +86,7 @@ function eventOf(row: CargoRow): HonourEvent | undefined {
  * season: it is the season's when the page also names a finals MVP or an
  * ideal team.
  */
-function seasonAwardPages(awards: readonly CargoRow[]) {
+export function seasonAwardPages(awards: readonly CargoRow[]) {
 	return new Set(
 		awards.flatMap((row) =>
 			kindOfAward.get(row.Display ?? "") === "leagueMvp" ? [] : [row.Page],
@@ -94,7 +94,7 @@ function seasonAwardPages(awards: readonly CargoRow[]) {
 	);
 }
 
-function awardKind(row: CargoRow, seasonPages: ReadonlySet<unknown>) {
+export function awardKind(row: CargoRow, seasonPages: ReadonlySet<unknown>) {
 	const kind = kindOfAward.get(row.Display ?? "");
 	const ofFinal =
 		row.Display === mvp &&
