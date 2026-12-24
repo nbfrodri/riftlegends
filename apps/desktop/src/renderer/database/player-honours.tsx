@@ -35,10 +35,11 @@ export function PlayerHonours({
 		},
 		{ affectedBy: finished },
 	);
+	const titlesOf = useTitles();
 	return (
 		<section
 			aria-labelledby={headingId}
-			className="mt-[clamp(6px,1.2vh,14px)] flex flex-wrap items-baseline gap-x-[clamp(14px,1.6vw,28px)] gap-y-1 text-[clamp(14px,2.2vh,19px)]"
+			className="mt-[clamp(6px,1.2vh,14px)] flex flex-wrap items-baseline gap-x-[clamp(14px,1.6vw,20px)] text-[clamp(14px,2.1vh,17px)]"
 		>
 			<h3
 				id={headingId}
@@ -53,13 +54,10 @@ export function PlayerHonours({
 			{data && (
 				<>
 					<strong>
-						{t("player.honours.total", {
-							count:
-								data.career.titles.length + (data.real?.titles.length ?? 0),
-						})}
+						{titlesOf([...(data.real?.titles ?? []), ...data.career.titles])}
 					</strong>
 					{data.real ? (
-						<Titles
+						<Part
 							label={t("player.honours.before")}
 							past={data.real}
 							source={t("stats.source")}
@@ -67,15 +65,32 @@ export function PlayerHonours({
 					) : (
 						<span className="text-muted">{t("player.honours.unknown")}</span>
 					)}
-					<Titles label={t("player.honours.during")} past={data.career} />
+					<Part label={t("player.honours.during")} past={data.career} />
 				</>
 			)}
 		</section>
 	);
 }
 
-/** The titles of one part by event, with its lost finals and awards in the tooltip. */
-function Titles({
+/** «6 Worlds, 2 MSI and 10 leagues», the most important first. */
+function useTitles() {
+	const { t, i18n } = useTranslation();
+	return (titles: PastHonours["titles"]) => {
+		const counts = HONOUR_EVENTS.flatMap((event) => {
+			const count = titles.filter((title) => title.event === event).length;
+			return count ? [t(`player.honours.event.${event}`, { count })] : [];
+		});
+		return counts.length
+			? new Intl.ListFormat(i18n.language).format(counts)
+			: t("player.honours.none");
+	};
+}
+
+/**
+ * How many of the titles are of one part. Which ones, its lost finals and
+ * awards go in the tooltip: the line of a long career must fit in the card.
+ */
+function Part({
 	label,
 	past: { titles, lostFinals, awards },
 	source,
@@ -84,13 +99,11 @@ function Titles({
 	past: PastHonours;
 	source?: string;
 }) {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
+	const titlesOf = useTitles();
 	const labelId = useId();
-	const counts = HONOUR_EVENTS.flatMap((event) => {
-		const count = titles.filter((title) => title.event === event).length;
-		return count ? [t(`player.honours.event.${event}`, { count })] : [];
-	});
-	const rest = t("player.honours.rest", {
+	const detail = t("player.honours.detail", {
+		titles: titlesOf(titles),
 		finals: lostFinals.length,
 		awards: awards.length,
 	});
@@ -98,18 +111,14 @@ function Titles({
 		<Tooltip
 			focusable
 			heading={label}
-			content={source ? `${rest} ${source}` : rest}
+			content={source ? `${detail} ${source}` : detail}
 		>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form fields. */}
 			<span role="group" aria-labelledby={labelId}>
 				<span id={labelId} className="me-2 text-muted">
 					{label}
 				</span>
-				<span>
-					{counts.length
-						? new Intl.ListFormat(i18n.language).format(counts)
-						: t("player.honours.none")}
-				</span>
+				<span className="font-semibold tabular-nums">{titles.length}</span>
 			</span>
 		</Tooltip>
 	);

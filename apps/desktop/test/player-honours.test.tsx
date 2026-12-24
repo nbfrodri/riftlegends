@@ -55,38 +55,44 @@ async function show(past: PlayerPast, locale = "es-ES") {
 
 test("R2: the real titles and those of the career apart, and the total of both", async () => {
 	const region = await show(won);
-	expect(await within(region).findByText("6 títulos")).toBeTruthy();
+	expect(
+		await within(region).findByText("2 Worlds, 1 MSI y 3 ligas"),
+	).toBeTruthy();
 	const before = within(region).getByRole("group", {
 		name: "Antes de la carrera",
 	});
-	expect(before.textContent).toContain("2 Worlds, 1 MSI y 2 ligas");
+	expect(before.textContent).toBe("Antes de la carrera5");
 	const during = within(region).getByRole("group", { name: "En la carrera" });
-	expect(during.textContent).toContain("1 liga");
+	expect(during.textContent).toBe("En la carrera1");
 });
 
 test("R2: the lost finals and awards are in the tooltip, with the source of the real ones", async () => {
 	const region = await show(won);
-	await within(region).findByText("6 títulos");
+	await within(region).findByText("2 Worlds, 1 MSI y 3 ligas");
 	const user = userEvent.setup();
 	await user.tab();
 	const tooltip = await screen.findByRole("tooltip");
-	expect(tooltip.textContent).toContain("Finales perdidas: 1. Premios: 2.");
+	expect(tooltip.textContent).toContain(
+		"2 Worlds, 1 MSI y 2 ligas. Finales perdidas: 1. Premios: 2.",
+	);
 	expect(tooltip.textContent).toContain("Leaguepedia");
 });
 
 test("R3: without real honours the card says so, and the career's are the same", async () => {
 	const region = await show({ ...won, real: null });
-	expect(await within(region).findByText("1 título")).toBeTruthy();
+	expect(await within(region).findByText("1 liga")).toBeTruthy();
 	expect(
 		within(region).getByText("Sin datos anteriores a la carrera"),
 	).toBeTruthy();
 	expect(
 		within(region).getByRole("group", { name: "En la carrera" }).textContent,
-	).toContain("1 liga");
+	).toBe("En la carrera1");
 });
 
 test("a player who won nothing, in English", async () => {
 	const region = await show({ real: none, career: none }, "en-US");
-	expect(await within(region).findByText("0 titles")).toBeTruthy();
-	expect(within(region).getAllByText("No titles")).toHaveLength(2);
+	expect(await within(region).findByText("No titles")).toBeTruthy();
+	expect(
+		within(region).getByRole("group", { name: "In the career" }).textContent,
+	).toBe("In the career0");
 });

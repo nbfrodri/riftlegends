@@ -462,7 +462,7 @@ test("the card of a player says there is nothing before a career without real ho
 	expect(
 		await honours.findByText("Sin datos anteriores a la carrera"),
 	).toBeTruthy();
-	expect(honours.getByText("0 títulos")).toBeTruthy();
+	expect(honours.getByText("Sin títulos")).toBeTruthy();
 });
 
 test("T2/T5: Plantilla puts seven subs after the starters, even without a photo, age or games", async () => {
