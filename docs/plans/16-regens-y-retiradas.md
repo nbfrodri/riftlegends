@@ -240,7 +240,9 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **En palabras:** Desconocido (< 4), Conocido (4–11), Popular (12–24), Estrella (25–49), Leyenda (≥ 50).
 - **Enganches:** el valor de mercado ([plan 30 §8](30-finanzas.md)) y la afición del club ([plan 30](30-finanzas.md), ingresos) podrán leer la popularidad; sus planes deciden cómo.
 
-**Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla. Los textos en ES y EN llegan con la pantalla (#1695).
+**Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla. 
+
+**Hecho en #1997** (parte de U2): «Popularidad» en la ficha del jugador, solo dentro de una carrera, con el total y los puntos de cada parte en el tooltip y para el lector de pantalla. La da `career.playerHonours`, con el palmarés. El resto de U2 llega con #1695.
 
 ### Hornada de regens
 
