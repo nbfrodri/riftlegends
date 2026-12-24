@@ -2801,12 +2801,76 @@ El ganador de una pelea inicia el barón y el jungla rival se lo puede quitar.
 
 - **De dónde sale:** Riot no marca los robos. En inferioridad y recién perdida la pelea, que el rival se lleve el barón se cuenta como un robo (`stolenBarons`, en `pro-base.json`).
 - **Quién puede:** el jungla rival vivo desde que acabó la pelea. Muerto, o de vuelta de su muerte en ella, nunca.
-- **Probabilidad:** la pro como media, 2,5 %. Los términos del robo de siempre (Castigo, visión, defensores y Castigo rival) la mueven en cada caso. Restan 73 puntos básicos de media en 698 barones (4.000 partidas, semillas 12.000 a 15.999), así que la base es 250 + 73.
+- **Probabilidad:** la pro como media, 2,5 %. Los términos del robo de siempre (Castigo, visión, defensores y Castigo rival) la mueven en cada caso. Restan 73,6 ± 3,2 puntos básicos de media en 735 barones (4.000 partidas, semillas 12.000 a 15.999, medido con #2005), así que la base es 250 + 73.
 - **Defensores:** ahora solo defienden el foso los que están vivos, también en los robos de dragón, heraldo y barón sin pelea. Un jungla muerto ya no aporta su Castigo.
 - **Dónde lo ve el jugador:** como los demás robos, en el registro con su desglose, en el gráfico de oro y en el resultado.
 - **El ganador va al barón un poco más a menudo** (`triesFor`): la cuota pro de barones tras una pelea solo cuenta los del ganador, así que se reparte entre los que no le roban.
 
-**Sin decidir.** Los robos sacan de su límite otra medida que ya estaba al borde: peleas ganadas con dos muertes o más a las que sigue un barón del ganador, en las 4.000 partidas del test, de 36,1 a 35,9 % (pro 40,5; el mínimo es 36,0). En 16.000 partidas ya eran el 35,2 % antes de este cambio. Va unido a [#2005](https://github.com/nbfrodri/riftlegends/issues/2005).
+**La fila que quedaba al borde** (peleas ganadas con dos muertes o más a las que sigue un barón del ganador) cumple desde [#2005](#barones-torres-exteriores-y-peleas-2005).
+
+### Barones, torres exteriores y peleas (#2005)
+
+`SIM_VERSION` 81, migración v27. Demasiadas partidas tenían dos o más barones (K35) y el primero caía algo pronto. Subir los asedios a su ritmo pro lo empeoraba, así que se buscó la causa.
+
+**Causas**, con la misma cuenta en los dos lados (1.721 timelines; 4.000 partidas del pool real, semillas 12.000 a 15.999):
+
+1. **Se sorteaba por intento, no por pelea.** Tras ganar una pelea con la base rival cerrada, los pros se llevan el primer barón en el 12, 41 y 69 % de los casos con 1, 2 y 3 o más vivos de ventaja. La simulación volvía a sortear en cada intento de la ventana.
+2. **El barón caía al empezarlo.** Sus 14 s no contaban: del final de la pelea al barón pasaban 23 s de mediana (pro 34).
+3. **Fuera de las peleas, un solo ritmo del 20:00 al 25:00.** En el pro sube de tramo en tramo.
+4. **Las torres exteriores caían tarde.** Sin ventaja ni barón, los pros toman 0,105, 0,107 y 0,074 por minuto en pie desde el 15:00, el 20:00 y el 25:00; la simulación, 0,081, 0,051 y 0,036. Con las calles cerradas, quien ganaba una pelea no podía acabar la partida y volvía al barón.
+5. **Las peleas llevaban un ritmo plano** del 14:00 al 25:00 y desde ahí. Los pros pelean 0,19, 0,28 y 0,35 veces por minuto desde el 14:00, el 22:00 y el 28:00. La simulación, 0,24 del 14:00 al 22:00 y 0,35 del 25:00 al 28:00. De ahí salían los shutdowns de más (K25). El paso de #1951 no los creó: solo alargó las partidas hasta los minutos que juegan los pros.
+
+**Qué cambia:**
+
+- **Una decisión por pelea** (`baron-choice.ts`). El ganador decide una vez si va al barón, con la cuota pro según sus vivos, si es el primero y el momento. En el minuto siguiente a la pelea solo lo toma su ventana.
+- **El barón cae al acabar sus 14 s**, aunque para entonces los rivales hayan vuelto: en el pro, 9 de cada 100 partidas tienen un barón así.
+- **Sin pelea y tras una cazada**, el ritmo pro por tramos (`pro-barons.json`).
+- **Asedios:** las cuatro cuentas que quedaron fuera de #1951.
+- **Torres exteriores** (`outerPace`): desde el 15:00, sin ventaja ni barón, al ritmo pro de cada tramo. Antes del 15:00 no se toca nada ([#2028](https://github.com/nbfrodri/riftlegends/issues/2028)).
+- **Peleas** (`fight-rate.ts`): tres tramos en vez de dos.
+- **Camino al nexo (#1869):** cada paso cuenta a los defensores vivos en su segundo. Si uno vuelve a mitad de camino, el equipo ya no va directo al nexo. Cambia 421 de 4.000 partidas.
+
+**De dónde sale cada constante.** Como en #1951: la cuenta pro entre lo que la simulación saca de cada tirada, en 4.000 partidas con semillas 12.000 a 15.999. Las cuentas van junto a cada constante. Las exteriores y las peleas necesitan una segunda pasada: se midió con el ritmo pro puesto y se corrigió una vez contra el ritmo pro, nunca contra una banda. Las semillas 30.000 a 37.999, que no fijan nada, dan:
+
+| Medida (8.000 partidas) | Pro | Sim |
+| --- | --- | --- |
+| Exteriores sin ventaja ni barón, por minuto en pie, desde el 15:00 / 20:00 / 25:00 | 0,105 / 0,107 / 0,074 | 0,106 / 0,106 / 0,073 |
+| Peleas de dos o más muertes por minuto, desde el 14:00 / 22:00 / 28:00 | 0,194 / 0,277 / 0,350 | 0,195 / 0,283 / 0,357 |
+| Peleas ganadas a las que sigue un barón del ganador (%) | 40,5 | 41,0 (antes 34,2) |
+| Muertes por partida (4.000 partidas) | 28,3 | 28,6 (antes 29,8) |
+
+**Cómo se eligieron los tramos de las peleas.** El orden importa, así que va tal cual:
+
+1. El primer corte (14:00, 22:00 y 28:00) salió de mirar la cuenta pro por tramos de 2 a 5 minutos, antes de medir ninguna banda con él.
+2. Después se probaron tramos de 5 minutos, como los de otras tablas: 41,3 % de partidas con dos o más barones, fuera (máximo 41,1). Y celdas de 2 minutos, sin elegir cortes: 40,9 %.
+3. La regla que decide se aplicó al final, ya vistas esas cifras, y solo mira la cuenta pro: dentro de un tramo, el ritmo de cada 2 minutos no debe variar más que por azar. El primer corte la cumple (chi cuadrado 6,6, 3,4 y 4,3 con 3, 2 y 4 grados de libertad). Los de 5 minutos, no (51 con 2 y 31 con 1).
+
+Como la regla llegó después, la prueba de verdad son semillas que nadie había usado:
+
+**Semillas nuevas** (pool real, 30.000 a 45.999, cuatro bloques de 4.000; «antes» es la rama con #1991 y #1924, con las mismas semillas). Las filas del pool real cumplen todas en los cuatro bloques:
+
+| Medida | Límite | Antes | Ahora |
+| --- | --- | --- | --- |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (pro 36,1) | 40,7 ± 0,4 (**41,6** en un bloque) | 39,0 ± 0,4 (37,9 a 39,9) |
+| K35 barones por partida | 1,25 a 1,55 (pro 1,40) | 1,41 | 1,39 |
+| K35 primer barón, mediana (min) | pro 24,9 ± 1 | 24,0 a 24,4 | 24,6 a 24,7 |
+| K25 shutdowns por partida | 1,33 a 2,09 (pro 1,75) | 2,06 ± 0,01 | 1,96 ± 0,01 |
+| K19 torres tomadas con más vivos (%) | pro 44,9 ± 10 | 53,1 a 53,7 | 46,5 a 46,9 |
+| K19 primer inhibidor con barón y los mismos vivos (%) | 4 errores típicos (pro 34,0) | 38,2 a 40,5 | 38,5 a 39,5 |
+| K74 gana quien va 3.000 a 5.000 por delante en el 20 (%) | 78,0 a 88,9 (pro 83,5) | 88,6 | 86,9 |
+| K4 remontadas desde 3.000 abajo en el 20 (%) | 7 a 15 (pro 10,1) | 9,0 a 9,8 | 10,0 a 11,7 |
+| K16 oro total de 30 a 34 min, mediana | 111.023 a 135.695 | 111.062 a 111.657 | 111.491 a 111.992 |
+| K2 duración, mediana (min) | 28 a 34 | 32 | 32 |
+
+En los bloques del CI (0, 4.000 y 8.000) también cumplen todas: 40,6, 40,3 y 38,7 % de partidas con dos o más barones y 2,02, 1,96 y 1,95 shutdowns (antes **2,12**, 2,03 y 2,05).
+
+**Acabar sin defensores no empeora.** Con la base abierta, nadie vivo y dos atacantes o más, la partida acaba en 60 s el 89 % de las veces, como antes (pro 96 %).
+
+**Dónde lo ve el jugador.** El registro cuenta qué tomó el ganador tras cada pelea, y cada barón y cada torre llevan su desglose: la ventaja de vivos, el foso, la visión y, si sale de una cazada, su frase. Una exterior tomada sin ventaja lleva las mismas causas que cualquier empuje.
+
+**Carreras guardadas.** La migración v27 quita `plays.baron` de la copia de las reglas, que ya no se usa.
+
+**Queda fuera** ([#2027](https://github.com/nbfrodri/riftlegends/issues/2027)): el segundo barón es del mismo equipo en el 64 % de los casos (pro 73 %). Quien gana una pelea con la base rival cerrada acaba la partida menos que en el pro, y las torres interiores caen de más sin ventaja. Al igualar solo las interiores, las partidas con dos barones suben al 44–48 %.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
