@@ -1,7 +1,7 @@
 import { type Fixed, fromInt } from "../math/fixed";
 import { min, roundHalfEven } from "../math/int";
 import { todayPopularity, wonIn } from "../players/popularity";
-import { groupBy } from "./awards";
+import { byId, groupBy } from "./awards";
 import type { Career } from "./career";
 import { type CareerRows, careerRecords } from "./player-record";
 
@@ -13,9 +13,8 @@ const SQUAD = 5;
 /** The most points one player counts, so a legend is no club by himself. */
 const MOST = fromInt(40);
 
-const inOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byGames = <T extends { games: number; id: string }>(rows: T[]) =>
-	rows.sort((a, b) => b.games - a.games || inOrder(a.id, b.id));
+	rows.sort((a, b) => b.games - a.games || byId(a.id, b.id));
 
 /** The players each club used the most, each only where he played most (A7). */
 function mostUsed(rosters: CareerRows["rosters"]) {

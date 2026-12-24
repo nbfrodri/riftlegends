@@ -34,7 +34,7 @@ export function playerOfGame({ lines, winner }: SummaryGame) {
 	return mvpOf([lines], winner);
 }
 
-const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+export const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const tenths = (sum: number, games: number) => idiv(sum * 10, games);
 
 export function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
