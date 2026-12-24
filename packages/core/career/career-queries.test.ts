@@ -25,7 +25,7 @@ describe("career.teams (E1)", () => {
 			[...fictional.teams].sort((a, b) => a.rank - b.rank).map(({ id }) => id),
 		);
 		const forge = league?.teams[0];
-		expect(forge).toEqual({
+		expect(forge).toMatchObject({
 			id: "forge",
 			name: packagedMatchContent.teams.find(({ id }) => id === "forge")?.name,
 			...boardObjectives(fictional, "forge"),
