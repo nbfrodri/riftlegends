@@ -6,6 +6,9 @@ import teamStats from "../content/real/team-stats.json";
 import topTeams from "../content/real/teams.json";
 import { openingContracts } from "../market/opening-contracts";
 import { realOpening } from "../market/opening-contracts.fixtures";
+import { SCALE } from "../math/fixed";
+import { roundHalfEven } from "../math/int";
+import { popularity, todayPopularity } from "../players/popularity";
 import { lazy } from "../test/lazy";
 import { careerCore, reread } from "./career.fixtures";
 import { careerRecord } from "./player-record";
@@ -59,6 +62,15 @@ it("a career starts with the opening contracts, as they were signed", () => {
 	expect(created().career?.contracts).toEqual([...players, ...staff]);
 });
 
+/** Nothing of the career has finished. */
+const noRows = {
+	honours: [],
+	placings: [],
+	rosters: [],
+	players: [],
+	teams: [],
+};
+
 // `reread` has no packaged content: only the career's copy can answer.
 describe("the career read back, without consulting a later build", () => {
 	it("keeps the whole last season", () => {
@@ -72,20 +84,33 @@ describe("the career read back, without consulting a later build", () => {
 	it("counts the real honours up to the year before it starts (plan 27, D4)", () => {
 		const career = readBack();
 		if (!career) throw new Error("No career");
-		const rows = {
-			honours: [],
-			placings: [],
-			rosters: [],
-			players: [],
-			teams: [],
-		};
-		const real = careerRecord(career, "Faker", rows)?.real;
+		const real = careerRecord(career, "Faker", noRows)?.real;
 		expect(real?.starterYears.at(-1)).toBe(2025);
 		expect(
 			playerHonours.players
 				.find(({ player }) => player === "Faker")
 				?.starterYears.at(-1),
 		).toBe(2026);
+	});
+
+	it("tells today's popularity from the legacy as the plan does (plan 30, J4)", () => {
+		const career = readBack();
+		if (!career) throw new Error("No career");
+		const of = (player: string, season = 2026) => {
+			const { won, record, level } = careerRecord(career, player, noRows) ?? {};
+			if (!won || !record || level === undefined) throw new Error("No record");
+			return {
+				legacy: popularity(record).level,
+				today: roundHalfEven(
+					todayPopularity(won, { season, level }).points,
+					SCALE,
+				),
+			};
+		};
+		expect(of("Faker")).toEqual({ legacy: "legend", today: 78 });
+		expect(of("Faker", 2028)).toEqual({ legacy: "legend", today: 49 });
+		expect(of("Pyosik").today).toBe(15);
+		expect(of("Pyosik", 2028).today).toBe(5);
 	});
 
 	it("keeps the contracts", () => {
