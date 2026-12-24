@@ -109,8 +109,10 @@ const belongsTo = (person: Person) => (contract: Contract) =>
 const sameRole = (one: Person, other: Person) =>
 	(one.player === undefined) === (other.player === undefined);
 
-const inForce = (contracts: readonly Contract[], season: number) =>
-	contracts.filter((contract) => contract.untilSeason >= season);
+export const inForce = <C extends Contract>(
+	contracts: readonly C[],
+	season: number,
+) => contracts.filter((contract) => contract.untilSeason >= season);
 
 /** What `contracts` cost in `season`: finished ones no longer count (H2). */
 export const wagesOf = (contracts: readonly Contract[], season: number) =>
@@ -171,6 +173,20 @@ export function limitsLeft(club: ClubFinances) {
 		rosterSpots: rules.maxRosterSize - players - newcomers.length,
 	};
 }
+
+interface Cap {
+	readonly cap: number;
+	readonly left: number;
+}
+
+/**
+ * Both caps are hard, so the one that leaves less is the one that counts (P2).
+ * It is not always the lower: the academy only counts for the board's.
+ */
+export const countingCap = (board: Cap, league: Cap | null) =>
+	league && league.left < board.left
+		? ({ by: "league", ...league } as const)
+		: ({ by: "board", ...board } as const);
 
 /**
  * What the club would have left with `offer` signed, whatever his earlier

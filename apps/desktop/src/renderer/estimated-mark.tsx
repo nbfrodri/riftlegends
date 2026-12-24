@@ -1,4 +1,5 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,12 +14,21 @@ export const EstimatedMark = () => (
 	</span>
 );
 
-/** A text that is estimated: marked, explained on hover and read out. */
-export function EstimatedText({ children }: { children: ReactNode }) {
+/**
+ * A text that is estimated: marked, explained on hover and read out. In a
+ * column of figures the mark hangs outside it, so the digits stay in line.
+ */
+export function EstimatedText({
+	children,
+	hanging = false,
+}: {
+	children: ReactNode;
+	hanging?: boolean;
+}) {
 	const { t } = useTranslation();
 	return (
 		<Tooltip content={t("staff.estimatedWhy")}>
-			<span className="relative mr-2 inline-block">
+			<span className={cn("relative inline-block", !hanging && "mr-2")}>
 				{children}
 				<EstimatedMark />
 				<span className="sr-only"> ({t("staff.estimatedText")})</span>

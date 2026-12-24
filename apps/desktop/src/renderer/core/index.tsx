@@ -168,6 +168,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 		careerFact(fact) ||
 		fact.type.startsWith("finance.") ||
 		fact.type === "contract.renewed" ||
+		// An offer holds its money until it is answered.
+		fact.type.startsWith("market.") ||
 		// Free people sign without moving money.
 		fact.type === "staff.signed" ||
 		rosterFact(fact),
