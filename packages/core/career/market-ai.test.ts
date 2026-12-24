@@ -1,0 +1,178 @@
+import fc from "fast-check";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { max } from "../math/int";
+import type { Fact } from "./career.fixtures";
+import {
+	careerOf,
+	change,
+	contractIn,
+	limitsOf,
+	type MarketGame,
+	marketCareer,
+	marketOf,
+	negotiationOf,
+	sign,
+	teamOf,
+} from "./market.fixtures";
+import { playMarket } from "./market-rounds";
+import { squadsOf, vacanciesOf } from "./market-squads";
+
+// The AI clubs' market in a league of four (plan 17, M1 and W5; plan 52, F3 and
+// F4; #1619, #1742). Its window closes on day 4, its only round after the
+// season opens, and each club has two tops and one of everything else.
+
+const CLUBS = ["shoal", "breakwater", "sunspoke"];
+const AFTER_CLOSE = 5;
+let game: MarketGame;
+let opened: ReturnType<MarketGame["session"]>;
+beforeAll(() => {
+	game = marketCareer({ answers: true });
+	opened = game.session();
+});
+beforeEach(() => game.restore(opened));
+
+const release = (...ids: string[]) =>
+	game.move(
+		...ids.map((player) => ({
+			type: "contract.released",
+			player,
+			team: player.slice(0, player.indexOf("-")),
+		})),
+	);
+/** The market until its window has closed, and what it told. */
+function market(clubsTrade = true): readonly Fact[] {
+	const { career, facts } = playMarket(careerOf(game), AFTER_CLOSE, clubsTrade);
+	change(game, career);
+	return facts;
+}
+const deals = (facts: readonly Fact[]) =>
+	facts.filter(({ type }) => type === "market.transferred");
+const short = () =>
+	[...squadsOf(marketOf(game)).clubs.values()]
+		.filter((squad) => vacanciesOf(squad).length)
+		.map(({ team }) => team);
+
+describe("a club that lacks a position (M1, W5)", () => {
+	it("signs the best free agent it can, and says why", () => {
+		release("shoal-top", "shoal-sub", "breakwater-sub");
+		const facts = market();
+		expect(deals(facts)).toMatchObject([{ from: null, to: "shoal", fee: 0 }]);
+		const signed = String(deals(facts)[0]?.player);
+		// 77 for Breakwater's against 72 for either of its own.
+		expect(signed).toBe("breakwater-sub");
+		expect(teamOf(game, signed)).toBe("shoal");
+		expect(contractIn(game, signed)).toBeDefined();
+		expect(facts[0]).toMatchObject({
+			type: "market.offerMade",
+			from: "shoal",
+			decision: {
+				lines: expect.arrayContaining([{ factor: "need", points: 30 }]),
+			},
+		});
+		// And why he said yes.
+		expect(facts[1]).toMatchObject({
+			type: "market.offerAnswered",
+			by: "player",
+			answer: "accept",
+			components: expect.any(Array),
+		});
+	});
+
+	it("buys someone's substitute when nobody is free", () => {
+		release("shoal-top", "shoal-sub");
+		for (const id of ["shoal-top", "shoal-sub"])
+			game.move({
+				type: "market.transferred",
+				player: id,
+				from: null,
+				to: "sunspoke",
+				fee: 0,
+			});
+		expect(short()).toEqual(["shoal"]);
+		const [deal] = deals(market());
+		expect(deal).toMatchObject({ to: "shoal" });
+		expect(deal?.from).not.toBeNull();
+		expect(short()).toEqual([]);
+	});
+
+	it("does not tell the refusals of business the user has no part in", () => {
+		release("shoal-top", "shoal-sub", "breakwater-sub");
+		const facts = market();
+		const made = facts.filter(({ type }) => type === "market.offerMade");
+		expect(made).toHaveLength(deals(facts).length);
+		expect(careerOf(game).market.negotiations).toEqual([]);
+	});
+});
+
+it("M1: a league without gaps signs nobody", () => {
+	// A weak support is no reason either while nobody better can come.
+	expect(deals(market())).toEqual([]);
+	expect(short()).toEqual([]);
+});
+
+it("a free agent also chooses between the user and an AI club", () => {
+	release("shoal-top", "shoal-sub", "breakwater-sub");
+	for (const role of ["mid", "bot", "support"])
+		sign(game, `forge-${role}`, { salary: 20_000 });
+	const offer = { player: "breakwater-sub", fee: 0, years: 2 };
+	game.send("market.offer", { ...offer, salary: 900_000 });
+	expect(negotiationOf(game, "breakwater-sub")?.status).toBe("interested");
+	const facts = market();
+	const answers = facts.filter(
+		({ type, offerId }) =>
+			type === "market.offerAnswered" &&
+			String(offerId).endsWith("breakwater-sub"),
+	);
+	// The user sees the rival's offer from its first word to its last.
+	expect(answers.some(({ offerId }) => String(offerId).includes("shoal"))).toBe(
+		true,
+	);
+	expect(teamOf(game, "breakwater-sub")).toBe("forge");
+	expect(short()).toEqual([]);
+});
+
+it("nobody offers for the user's players on a day they cannot answer", () => {
+	const facts = market();
+	expect(facts.filter(({ to }) => to === "forge")).toEqual([]);
+	expect(teamOf(game, "forge-sub")).toBe("forge");
+});
+
+it("with the switch off, no AI club moves", () => {
+	release("shoal-top", "shoal-sub", "breakwater-sub");
+	expect(market(false)).toEqual([]);
+	expect(short()).toEqual(["shoal"]);
+});
+
+it("M2, F3: whoever goes, every club ends full and within its limits", () => {
+	const tops = CLUBS.flatMap((club) => [`${club}-top`, `${club}-sub`]);
+	const dearest = [...tops, "forge-top", "forge-sub"]
+		.map((id) => contractIn(game, id)?.salary ?? 0)
+		.reduce(max);
+	fc.assert(
+		fc.property(
+			fc.subarray(tops),
+			fc.constantFrom(...CLUBS),
+			fc.integer({ min: 0, max: 3_000_000 }),
+			(gone, rich, salary) => {
+				game.restore(opened);
+				release(...gone);
+				// One club has less room than the others.
+				sign(game, `${rich}-mid`, {
+					salary: (contractIn(game, `${rich}-mid`)?.salary ?? 0) + salary,
+				});
+				// Only a club that could not pay any top may end without one.
+				const room = limitsOf(game, rich).wages;
+				const facts = market();
+				expect(room < dearest ? [[], [rich]] : [[]]).toContainEqual(short());
+				for (const club of CLUBS) {
+					const { transfers, wages, rosterSpots } = limitsOf(game, club);
+					const left = [transfers, rosterSpots, room < 0 ? 0 : wages];
+					expect([club, left.every((n) => n >= 0)]).toEqual([club, true]);
+				}
+				const moved = deals(facts).map(({ player }) => player);
+				expect(new Set(moved).size).toBe(moved.length);
+			},
+		),
+		{ numRuns: 100 },
+	);
+});

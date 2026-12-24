@@ -54,10 +54,11 @@ describe("a window that opens between two days with series", () => {
 		expect(dayIn(game)).toBe(RESUMES);
 	});
 
-	// The first series of the day is Bilibili Gaming's.
+	// The first series of the day is Bilibili Gaming's. Deep Cross Gaming sold
+	// one of its six players in the preseason (#1619).
 	it.each([
 		["Team Liquid", 2],
-		["Deep Cross Gaming", 6],
+		["Deep Cross Gaming", 5],
 		["Bilibili Gaming", 3],
 	])(
 		"has %s's players ask, however many series a command plays",

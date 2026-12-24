@@ -95,8 +95,39 @@ describe("a contract that ends (R5)", () => {
 		expect(teamOf(game, "forge-sub")).toBe("forge");
 	});
 
-	it("is extended a season by an AI club, for no less than before", () => {
+	it("is renewed by an AI club that wants its starter, and says why", () => {
+		const { game, facts } = nextSeason(["shoal-top", "shoal-sub"]);
+		const [renewal, ...others] = facts.filter(
+			({ type }) => type === "contract.renewed",
+		);
+		expect(others).toEqual([]);
+		expect(renewal).toMatchObject({
+			day: -1,
+			player: "shoal-top",
+			decision: {
+				lines: expect.arrayContaining([{ factor: "need", points: 10 }]),
+			},
+		});
+		expect(contractIn(game, "shoal-top")?.untilSeason).toBeGreaterThan(2026);
+		// It loses the substitute, who can sign for anyone.
+		expect(idsOf(facts, "contract.expired")).toEqual(["shoal-sub"]);
+		expect(teamOf(game, "shoal-sub")).toBeNull();
+	});
+
+	it("is extended by an AI club that nobody could replace him in", () => {
+		// Four mid laners for four clubs, and he costs more than it can pay.
 		const game = atTheEnd();
+		sign(game, "shoal-mid", { untilSeason: 2026, salary: 9_000_000 });
+		const facts = game.send("career.nextSeason", {});
+		expect(idsOf(facts, "contract.expired")).toEqual([]);
+		expect(teamOf(game, "shoal-mid")).toBe("shoal");
+	});
+
+	it("is extended a season, for no less than before, until #1886", () => {
+		const game = atTheEnd();
+		const { state, ...session } = game.session();
+		const setup = { ...state.setup, userAnswersPlayers: false };
+		game.restore({ ...session, state: { ...state, setup } });
 		sign(game, "shoal-top", { untilSeason: 2026, salary: 9_000_000 });
 		sign(game, "shoal-sub", { untilSeason: 2026, salary: 1_000 });
 		const facts = game.send("career.nextSeason", {});
@@ -104,23 +135,19 @@ describe("a contract that ends (R5)", () => {
 			"shoal-sub",
 			"shoal-top",
 		]);
-		const renewals = facts.filter(({ type }) => type === "contract.renewed");
-		expect(renewals.map(({ day }) => day)).toEqual([-1, -1]);
 		expect(contractIn(game, "shoal-top")).toMatchObject({
 			salary: 9_000_000,
 			untilSeason: 2027,
 		});
 		expect(contractIn(game, "shoal-sub")?.salary).toBeGreaterThan(1_000);
-		expect(teamOf(game, "shoal-sub")).toBe("shoal");
 	});
 
-	it("is extended in every club once the user has none", () => {
+	it("ends in the user's old club as in any other of the AI", () => {
 		const game = atTheEnd();
 		sign(game, "forge-sub", { untilSeason: 2026 });
 		change(game, { sacked: { season: 2026, reason: "trust" } as never });
 		const facts = game.send("career.nextSeason", {});
-		expect(idsOf(facts, "contract.expired")).toEqual([]);
-		expect(teamOf(game, "forge-sub")).toBe("forge");
+		expect(idsOf(facts, "contract.expired")).toEqual(["forge-sub"]);
 	});
 
 	it("ends before the user acts, and the free agent chooses after", () => {
@@ -172,9 +199,13 @@ describe("a contract that ends (R5)", () => {
 			})),
 		});
 		const facts = game.send("career.nextSeason", {});
-		expect(idsOf(facts, "contract.expired")).toEqual(["forge-sub"]);
+		// Every club keeps whoever nobody could replace; a league has two tops
+		// for each club.
+		const freed = idsOf(facts, "contract.expired");
+		expect(freed).toContain("forge-sub");
+		expect(freed.every((id) => /-(top|sub)$/.test(String(id)))).toBe(true);
 		const signed = careerOf(game).contracts.filter(isPlayer);
-		expect(signed.every(({ untilSeason }) => untilSeason === 2027)).toBe(true);
+		expect(signed.every(({ untilSeason }) => untilSeason >= 2027)).toBe(true);
 		const { state } = game.session();
 		expect(reread(state).career?.contracts).toEqual(careerOf(game).contracts);
 		expect(reread(state).career?.market).toEqual(careerOf(game).market);
