@@ -836,6 +836,7 @@
 	"errors.over-wage-cap": "The offer is over your wage cap.",
 	"errors.league-rule": "The offer breaks a rule of the league.",
 	"errors.negotiation-over": "The negotiation is over until the next window.",
+	"errors.roster-minimum": "The roster would be below the league's minimum or have nobody in a position.",
 	"exportFailed.reason.disk-full": "The disk is full.",
 	"exportFailed.reason.read-only": "That folder cannot be written to.",
 	"exportFailed.reason.disk-error": "The disk failed while writing.",

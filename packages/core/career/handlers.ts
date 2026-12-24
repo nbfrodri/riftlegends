@@ -19,8 +19,10 @@ import { askMore, financesView } from "./finances";
 import {
 	afterMarket,
 	answerOffer,
+	listPlayer,
 	offerPlayer,
 	offerStaff,
+	releasePlayer,
 	releaseStaff,
 	withdrawOffer,
 } from "./market-commands";
@@ -227,6 +229,8 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"market.answerRequest": unlessEnded(
 				withClub(withRequests(answerRequest)),
 			),
+			"market.setListed": unlessEnded(withClub(withRequests(listPlayer))),
+			"contract.release": unlessEnded(withClub(withRequests(releasePlayer))),
 			"staff.offer": unlessEnded(withClub(offerStaff)),
 			"staff.release": unlessEnded(withClub(releaseStaff)),
 			"season.playDay": unlessEnded(

@@ -56,12 +56,14 @@ export const ERROR_CODES = [
 	"no-change",
 	// The market (plans 17 and 30, #1617): outside a window or with a locked
 	// roster, past the board's budget or wage cap, against the league's rules,
-	// or after the last round of the window
+	// after the last round of the window, or leaving the club too few players
+	// or none in a position (#1883)
 	"window-closed",
 	"over-budget",
 	"over-wage-cap",
 	"league-rule",
 	"negotiation-over",
+	"roster-minimum",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

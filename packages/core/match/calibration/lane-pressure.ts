@@ -1,4 +1,6 @@
+import { awayOf } from "../dead-passive";
 import { MATCH_CONTESTS, playMatch } from "../loop";
+import { gameSecond } from "../player-state";
 import type { MatchSetup } from "../state";
 import { partsOf } from "./parts";
 import { probed } from "./probed";
@@ -13,19 +15,19 @@ function play(setup: MatchSetup) {
 	const side = state.context.blue.team === "a" ? "blue" : "red";
 	const gold =
 		snapshots[MINUTE]?.players.find((p) => p.player === "a-mid")?.gold ?? 0;
-	const at = events.findIndex(
-		(e) => e.kind === "lane" && e.zone === "lane-mid",
-	);
-	const first = events[at];
+	const first = events.find((e) => e.kind === "lane" && e.zone === "lane-mid");
+	const at = first && gameSecond(first.minute, first.second);
 	return {
 		won: state.winner === side,
 		gold,
 		// Who won it and at what chance; its gold reads the pressure.
 		first: first ? `${first.side} ${first.chance}` : "",
-		// A roam before it (E6) may change it: the mid's pressure moves roams.
-		roamedBefore: events
-			.slice(0, at < 0 ? events.length : at)
-			.some((e) => e.kind === "roam"),
+		// A roam before it (E6) may change it, or one still under way, whose
+		// roamer has left his lane (#1916): the mid's pressure moves roams.
+		roamedBefore: events.some((e) => {
+			const away = awayOf(e);
+			return away !== undefined && (at === undefined || away.from <= at);
+		}),
 	};
 }
 
@@ -34,7 +36,7 @@ interface Pair {
 	/** 1 when only its game is won, -1 when only the other is. */
 	readonly win: number;
 	readonly gold: number;
-	/** Whether the first mid lane contest is the same; none after a roam. */
+	/** Whether the first mid lane contest is the same; none after or during a roam. */
 	readonly sameFirst: boolean | undefined;
 }
 
@@ -67,7 +69,7 @@ export function lanePressureOf(pairs: readonly Pair[]) {
 		gold: mean(({ gold }) => gold),
 		/** Percentage points more games team `a` wins with `high`. */
 		gain: mean(({ win }) => win) * 100,
-		/** Pairs with no roam before the first mid lane contest in either game. */
+		/** Pairs with no roam before or during the first mid lane contest in either game. */
 		compared: pairs.filter(({ sameFirst }) => sameFirst !== undefined).length,
 		/** Of those, pairs whose first mid lane contest had the same winner and chance. */
 		sameFirst: pairs.filter(({ sameFirst }) => sameFirst).length,
