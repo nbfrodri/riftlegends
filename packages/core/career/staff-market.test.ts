@@ -12,6 +12,7 @@ import {
 	spend,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
+import { negotiationsOf } from "./market-views.fixtures";
 import { projectFacts } from "./projections";
 import { offerStaffFrom } from "./staff-market";
 import {
@@ -463,6 +464,17 @@ describe("F4 and F5 contracts", () => {
 		expect(game.attempt("staff.offer", { ...again, post: ASSISTANT })).toEqual(
 			refused("negotiation-over"),
 		);
+	});
+
+	it("is nobody's turn once they are sacked with it open (#1883)", () => {
+		const game = staffMarket();
+		const statusOf = () => negotiationsOf(game).map(({ status }) => status);
+		game.send("staff.offer", { staff: "bo", salary: 1, years: 2 });
+		expect(negotiation(game, "bo")?.asks?.by).toBe("staff");
+		expect(statusOf()).toEqual(["your-turn"]);
+		game.send("staff.release", { staff: "bo" });
+		expect(negotiation(game, "bo")).not.toHaveProperty("asks");
+		expect(statusOf()).toEqual(["closed"]);
 	});
 
 	it("a demotion before renewing does not make them cheaper", () => {
