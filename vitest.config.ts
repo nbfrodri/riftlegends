@@ -117,7 +117,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/split-reopen.test.ts",
 		// Four years of the real market with three seeds (#1619, #1742).
 		"packages/core/career/market-years.test.ts",
-		// Forty sequences of purchases in four real markets (#1742).
+		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
 		// Careers played to the end of their season (#1205, #1304).
 		"packages/core/career/career-queries.test.ts",

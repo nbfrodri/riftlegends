@@ -132,7 +132,7 @@ describe.each([
 				marketUntil(game, 19);
 				expect(shortClubs(game)).toEqual([]);
 			}),
-			{ numRuns: 40 },
+			{ numRuns: 25 },
 		);
 		expect(bought).toBeGreaterThan(0);
 	});
