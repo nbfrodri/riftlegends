@@ -1,4 +1,5 @@
 import { expect, launchApp, test } from "./fixtures";
+import { pauseOnDeath } from "./match-death";
 import { prepareDraft } from "./match-draft";
 import { installTestCache } from "./test-cache";
 
@@ -9,6 +10,8 @@ import { installTestCache } from "./test-cache";
 test("the match shows each champion's ultimate icon, in the face to face and in the log", async ({
 	playwright,
 }, testInfo) => {
+	// Waits up to 120 s for a death.
+	test.setTimeout(180_000);
 	const profileDir = testInfo.outputPath("profile");
 	await installTestCache(profileDir, { ultimates: true });
 	const app = await launchApp(
@@ -29,9 +32,39 @@ test("the match shows each champion's ultimate icon, in the face to face and in 
 		await page.getByRole("button", { name: "Empezar serie" }).click();
 		await page.getByRole("button", { name: "Jugar", exact: true }).click();
 		await expect(page.getByRole("timer")).toBeVisible();
-		await page.getByRole("button", { name: "Pausar" }).click();
-		await page.getByRole("radio", { name: "×16" }).check({ force: true });
-		await page.getByRole("button", { name: "Reanudar" }).click();
+		await page
+			.getByRole("radio", { name: "Cara a cara" })
+			.check({ force: true });
+		const table = page.getByRole("table", { name: "Cara a cara" });
+		await pauseOnDeath(page, table);
+		for (const size of [
+			{ width: 1280, height: 720 },
+			{ width: 1920, height: 1080 },
+		]) {
+			await page.setViewportSize(size);
+			await expect(table).toBeInViewport({ ratio: 1 });
+			// The badge never covers a dead player's respawn number.
+			const overlaps = await table.evaluate((root) =>
+				[...root.querySelectorAll("[data-respawn]")].map((number) => {
+					const a = number.getBoundingClientRect();
+					const badge = number
+						.closest("[data-lane-player]")
+						?.querySelector("[data-ult]");
+					if (!badge) return true;
+					const b = badge.getBoundingClientRect();
+					return !(
+						a.right <= b.left ||
+						b.right <= a.left ||
+						a.bottom <= b.top ||
+						b.bottom <= a.top
+					);
+				}),
+			);
+			expect(overlaps.length).toBeGreaterThan(0);
+			expect(overlaps.some(Boolean)).toBe(false);
+		}
+		await page.setViewportSize({ width: 1280, height: 720 });
+		await page.getByRole("radio", { name: "Mapa" }).check({ force: true });
 		await expect(
 			page
 				.getByRole("list", { name: "Eventos de la partida" })
@@ -61,7 +94,6 @@ test("the match shows each champion's ultimate icon, in the face to face and in 
 		await page
 			.getByRole("radio", { name: "Cara a cara" })
 			.check({ force: true });
-		const table = page.getByRole("table", { name: "Cara a cara" });
 		for (const size of [
 			{ width: 1280, height: 720 },
 			{ width: 1920, height: 1080 },
@@ -78,25 +110,6 @@ test("the match shows each champion's ultimate icon, in the face to face and in 
 				.locator("tbody tr")
 				.evaluateAll((all) => all.map((r) => r.getBoundingClientRect().height));
 			for (const row of rows) expect(row).toBeGreaterThanOrEqual(56);
-			// The badge never covers a dead player's respawn number.
-			const overlaps = await table.evaluate((root) =>
-				[...root.querySelectorAll("[data-respawn]")].map((number) => {
-					const a = number.getBoundingClientRect();
-					const badge = number
-						.closest("[data-lane-player]")
-						?.querySelector("[data-ult]");
-					if (!badge) return true;
-					const b = badge.getBoundingClientRect();
-					return !(
-						a.right <= b.left ||
-						b.right <= a.left ||
-						a.bottom <= b.top ||
-						b.bottom <= a.top
-					);
-				}),
-			);
-			expect(overlaps.length).toBeGreaterThan(0);
-			expect(overlaps.some(Boolean)).toBe(false);
 			await page.mouse.move(0, 0);
 			await page.screenshot({
 				path: testInfo.outputPath(
