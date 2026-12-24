@@ -40,7 +40,6 @@ const SIGNERS = [
 	"career/market-shortlist.test.ts",
 	"career/market-shortlist.ts",
 	"career/market-value.ts",
-	"career/market-years.test.ts",
 	"career/request-wishes.ts",
 	"career/saved-career-real.test.ts",
 	"career/staff-market.ts",

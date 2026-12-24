@@ -1,8 +1,7 @@
 import { encodeFact, marketFacts } from "@rift-legends/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
 import { limitsLeft } from "../finance/limits";
-import { playerValueAtPeak } from "../market/value";
 import { min } from "../math/int";
 import type { Fact } from "./career.fixtures";
 import {
@@ -27,11 +26,6 @@ import { reopened } from "./staff-market.fixtures";
 
 // The AI clubs' market over whole years with the real content (plan 17, M2, M3
 // and W5; plan 52, F3; #1619, #1742).
-
-vi.mock(import("../market/value"), async (original) => {
-	const actual = await original();
-	return { ...actual, playerValueAtPeak: vi.fn(actual.playerValueAtPeak) };
-});
 
 function expectWithinLimits(game: MarketGame) {
 	const market = marketOf(game);
@@ -80,6 +74,9 @@ describe("four years of market", () => {
 						marketFacts.schema.parse({ ...fact, position: 0 });
 				const deals = facts.filter(({ type }) => type === "market.transferred");
 				moves += deals.length;
+				// M1: nobody is free the first year, so they buy each other's players.
+				if (year === 2026)
+					expect(deals.map(({ from }) => from)).not.toContain(null);
 				// Nobody changes club twice in a season.
 				const moved = deals.map(({ player }) => player);
 				expect(new Set(moved).size).toBe(moved.length);
@@ -187,25 +184,4 @@ it("W4: between two splits only the clubs without a position sign", () => {
 	const sellers = facts.map(({ from: seller }) => seller);
 	for (const club of buyers)
 		expect([...freed.map(({ team }) => team), ...sellers]).toContain(club);
-});
-
-it("values each player a few times in an offseason, not once per club", () => {
-	const game = realMarket(7);
-	const valued = vi.mocked(playerValueAtPeak);
-	valued.mockClear();
-	// Its rounds of days -1, 4, 6, 11 and 13, and the last one of day 18.
-	playMarket(careerOf(game), 19, true);
-	const people = everyone(marketOf(game).season).length;
-	// 58 clubs that each valued everybody would be 58 times the players.
-	expect(valued.mock.calls.length).toBeGreaterThan(0);
-	expect(valued.mock.calls.length).toBeLessThan(6 * people);
-});
-
-it("M1: a weak starter is replaced by another club's spare player though nobody is free", () => {
-	const game = realMarket(7);
-	expect(everyone(marketOf(game).season).every(({ team }) => team)).toBe(true);
-	const { facts } = playMarket(careerOf(game), 19, true);
-	const deals = facts.filter(({ type }) => type === "market.transferred");
-	expect(deals.length).toBeGreaterThan(0);
-	expect(deals.every(({ from }) => from !== null)).toBe(true);
 });

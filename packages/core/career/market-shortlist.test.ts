@@ -1,6 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leagueFinances } from "../content/league-finances";
 import { transferTerms } from "../market/transfer";
+import { playerValueAtPeak } from "../market/value";
 import { idiv } from "../math/int";
 import {
 	careerOf,
@@ -23,6 +24,11 @@ import { valueIn } from "./market-value";
 
 // Whom an AI club goes for (plan 17, M1 and M2; plan 52, F3; #1619), in a
 // league of four whose clubs have two tops and one of everything else.
+
+vi.mock(import("../market/value"), async (original) => {
+	const actual = await original();
+	return { ...actual, playerValueAtPeak: vi.fn(actual.playerValueAtPeak) };
+});
 
 const CLUBS = ["forge", "shoal", "breakwater", "sunspoke"];
 const LAST_DAY = 4;
@@ -99,6 +105,16 @@ it("M1: values him by the middle of its analyst's range, not by his value", () =
 	const { price } = transferTerms(contract, state.season.year, seen);
 	const pursuit = pursuerFor(state, squad, new Map())(player, "vacancy", 70);
 	expect(pursuit.fee).toBe(price);
+});
+
+it("shares what each player is worth among the clubs of a round", () => {
+	for (const club of CLUBS) release(`${club}-top`, `${club}-sub`);
+	const valued = vi.mocked(playerValueAtPeak);
+	valued.mockClear();
+	offersToday();
+	// Eight tops, and again whoever gets an offer; club by club, 24 or more.
+	const tops = 2 * CLUBS.length;
+	expect(valued.mock.calls.length).toBeLessThan(2 * tops);
 });
 
 describe("the user's only player in a position", () => {
