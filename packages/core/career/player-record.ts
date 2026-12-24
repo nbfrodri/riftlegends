@@ -7,6 +7,7 @@ import {
 	type PlayerPast,
 	type RealHonours,
 } from "@rift-legends/contracts";
+import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { StageGraph } from "../competition/stage-model";
 import { max } from "../math/int";
 import type { HonourEvent, PlayerRecord } from "../players/popularity";
@@ -49,16 +50,22 @@ export type CareerRows = AwardRows;
 interface RecordSource {
 	/** Of the career's content copy; absent in one saved before them (R3). */
 	readonly honours: RealHonours | undefined;
+	/** The year the career started in: it is played, so nothing real of it counts. */
+	readonly firstSeason: number;
 	readonly graph: StageGraph;
 	readonly rows: CareerRows;
 	/** The levels known of the player: when the career started and now. */
 	readonly levels: readonly number[];
 }
 
-/** What a real player won before the career; empty for anyone else (R1). */
+/**
+ * What a real player won before the career's first season; empty for anyone
+ * else (R1). The content also has the season it was made in (D4).
+ */
 function realPast(
 	{ competitions, players }: RealHonours,
 	player: string,
+	firstSeason: number,
 ): PastHonours {
 	const own = players.find((row) => row.player === player);
 	const of = (index: number) => {
@@ -66,6 +73,7 @@ function realPast(
 		if (!found) throw new Error(`No competition ${index} in the honours`);
 		return found;
 	};
+	const isBefore = ({ year }: HonourCompetition) => year < firstSeason;
 	const heading = ({ year, event, name }: HonourCompetition) => ({
 		year,
 		event,
@@ -75,24 +83,28 @@ function realPast(
 		indexes: readonly number[] = [],
 		finalist: "champion" | "runnerUp",
 	) =>
-		indexes.map((index): PastResult => {
-			const competition = of(index);
-			const { name: team = "", id: club = "" } = competition[finalist] ?? {};
-			return {
-				...heading(competition),
-				tournament: tournamentOf(competition),
-				team,
-				club,
-			};
-		});
+		indexes
+			.map(of)
+			.filter(isBefore)
+			.map((competition): PastResult => {
+				const { name: team = "", id: club = "" } = competition[finalist] ?? {};
+				return {
+					...heading(competition),
+					tournament: tournamentOf(competition),
+					team,
+					club,
+				};
+			});
 	return {
 		titles: results(own?.titles, "champion"),
 		lostFinals: results(own?.lostFinals, "runnerUp"),
-		awards: (own?.awards ?? []).map(([index, award]) => ({
-			...heading(of(index)),
-			award,
-		})),
-		starterYears: own?.starterYears ?? [],
+		awards: (own?.awards ?? [])
+			.map(([index, award]) => ({ competition: of(index), award }))
+			.filter(({ competition }) => isBefore(competition))
+			.map(({ competition, award }) => ({ ...heading(competition), award })),
+		starterYears: (own?.starterYears ?? []).filter(
+			(year) => year < firstSeason,
+		),
 	};
 }
 
@@ -180,9 +192,9 @@ function awardsOf(
 /** What `careerRecord` gives, from its sources one by one. */
 export function playerRecord(
 	player: string,
-	{ honours, graph, rows, levels }: RecordSource,
+	{ honours, firstSeason, graph, rows, levels }: RecordSource,
 ): PlayerPast & { readonly record: PlayerRecord } {
-	const real = honours ? realPast(honours, player) : null;
+	const real = honours ? realPast(honours, player, firstSeason) : null;
 	const career = careerPast(player, { graph, rows });
 	const all = real ? [real, career] : [career];
 	const awards = all.flatMap((past) => past.awards);
@@ -197,9 +209,7 @@ export function playerRecord(
 			awards: Object.fromEntries(
 				AWARD_KINDS.map((kind) => [kind, count(kind)]),
 			) as Record<AwardKind, number>,
-			// The season the career starts in is also the last real one.
-			starterYears: new Set(all.flatMap(({ starterYears }) => starterYears))
-				.size,
+			starterYears: all.flatMap(({ starterYears }) => starterYears).length,
 			peakLevel: levels.reduce((best, level) => max(best, level), 0),
 		},
 	};
@@ -218,6 +228,7 @@ export function careerRecord(career: Career, player: string, rows: CareerRows) {
 	);
 	return playerRecord(player, {
 		honours: career.content.honours,
+		firstSeason: career.content.season ?? FICTIONAL_YEAR,
 		graph: season.graph,
 		rows,
 		levels,

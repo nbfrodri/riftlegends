@@ -67,7 +67,7 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| R1 | El contenido lleva, por jugador, sus títulos reales desde 2011 más la temporada del contenido (año, competición y club), finales y premios ([D4](#7-decisiones-del-usuario-16-12-2026)); la copia del contenido de la carrera los congela, como la temporada anterior del plan 42 (R8) | Jugador sin Leaguepedia o regen: lista vacía |
+| R1 | El contenido lleva, por jugador, sus títulos reales desde 2011 más la temporada del contenido (año, competición y club), finales y premios ([D4](#7-decisiones-del-usuario-16-12-2026)); la copia del contenido de la carrera los congela, como la temporada anterior del plan 42 (R8). **Dentro de una carrera** solo cuentan los de antes de su primera temporada: los de ese año salen de jugarlo | Jugador sin Leaguepedia o regen: lista vacía |
 | R2 | El palmarés de la ficha separa lo real de lo de la carrera, y el total cuenta los dos con su etiqueta | Mismo club real y de la carrera |
 | R4 | Un título real cuenta solo a quien jugó alguna partida de ese torneo según `ScoreboardPlayers` ([D1](#7-decisiones-del-usuario-16-12-2026)); dos ejecuciones sin red dan los mismos bytes | Suplente inscrito sin partidas: sin título |
 | R3 | Carrera creada antes de este cambio: «Sin datos anteriores a la carrera»; lo de la carrera se ve igual | Carrera importada de una versión anterior |
@@ -77,12 +77,12 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | H1 | `career.history { year }`: competiciones terminadas del año con campeón, plantilla, coach, subcampeón, puestos y premios; las que siguen, `inPlay` | Año que no existe: rechazo `unknown-year` |
-| H2 | `career.playerCareer { player }`: palmarés (real y de la carrera), premios, clubes por temporada y totales; los totales son la suma de las líneas de `career.stats` de cada temporada | Retirado (plan 16): igual, con su año de retirada; regen sin partidas: vacío |
+| H2 | `career.playerCareer { player }`: palmarés (real, hasta el año anterior a la carrera, y de la carrera), premios, clubes por temporada y totales; los totales son la suma de las líneas de `career.stats` de cada temporada | Retirado (plan 16): igual, con su año de retirada; regen sin partidas: vacío |
 | H3 | `career.teamHistory { team }`: puesto final y títulos por año y competición, con el head coach de cada título | Equipo que no jugó una competición del año: no sale en ella |
 | H4 | **Lecturas selectivas** (como #1166): cada consulta lee solo sus filas con `WHERE` por año, jugador o equipo; filas ilegibles de otro año o jugador no se leen | Un año con todas sus competiciones |
 | H5 | «Ver la final» de una temporada cerrada abre su resultado (#1595); tras un cambio de `SIM_VERSION`, el resumen sin mapas de #1302 | Final del año en juego |
 | H6 | Una carrera terminada (despido sin club, plan 14 W3) sirve el historial | Ironman |
-| H7 | Fuera de la carrera (Base de datos del menú principal), la ficha solo muestra el palmarés real | Sin contenido real: vacío |
+| H7 | Fuera de la carrera (Base de datos del menú principal), la ficha solo muestra el palmarés real, con la temporada del contenido | Sin contenido real: vacío |
 
 ### UI (`apps/desktop`)
 
@@ -149,7 +149,7 @@ Funciones puras en `packages/core/career/awards.ts`, que leen las filas de §3.2
 - **Hecho en #1714:** `player-honours.json`, aparte de `history.json`, que no cambia. Reglas en el [pipeline](../../tools/data-pipeline/README.md#palmarés-real-desde-2011-plan-27).
 - **Hecho en #1721:** el fichero guarda cada competición una vez y suma los años de titular desde 2011, el staff que jugó y las leyendas. `careerRecord` ([player-record.ts](../../packages/core/career/player-record.ts)) da de un jugador lo real, lo de la carrera y el registro que piden la popularidad y la retirada (plan 16, F3 y F4). La consulta `career.playerHonours` da lo real y lo de la carrera por separado, cada título con su competición de hoy (la EU LCS, como LEC), y la popularidad. La ficha que lo enseña (R2 y R3) llega con [#2002](https://github.com/nbfrodri/riftlegends/issues/2002), y la lista completa, con la pestaña «Carrera».
 - **Lo que falta en Leaguepedia:** el MVP de Worlds de 2012, 2013, 2015, 2016, 2018, 2019 y 2020. No se añade a mano: esos premios cuentan 0.
-- **Reglas de la carrera:** título, para quien jugó con el campeón; final perdida, solo si la competición acaba en una final. El MVP de una liga y el de cualquier final son premios; el MVP de un internacional entero, no, porque los datos reales no lo tienen. Una temporada cuenta una sola vez como año de titular, aunque esté en los datos reales y en la carrera.
+- **Reglas de la carrera:** título, para quien jugó con el campeón; final perdida, solo si la competición acaba en una final. El MVP de una liga y el de cualquier final son premios; el MVP de un internacional entero, no, porque los datos reales no lo tienen. Lo real llega hasta el año anterior a la primera temporada de la carrera (2025 hoy) y se filtra al leerlo: la copia guarda el contenido entero. Así ningún torneo sale dos veces.
 - **Carreras anteriores:** el campo es opcional en la copia, así que no hay migración.
 - **Contenido:** `PackagedContent.honours` por jugador, en la copia de cada carrera al crearla (congelada, como `previousSeason`). Solo cambia `content_version`: los goldens reales regeneran su cabecera sin subir `SIM_VERSION` (#656).
 - **Atribución:** Leaguepedia, CC BY-SA, como el resto de los datos reales (ya en Créditos).
@@ -229,7 +229,7 @@ Tests de la Fase 8 (se amplían al llegar):
 | D1 | ¿Quién cuenta como campeón? | **Solo quien jugó al menos una partida de la competición** suma el título (palmarés y popularidad). Los suplentes salen en la plantilla del campeón como «Suplente», sin título. En lo real, quién jugó sale de `ScoreboardPlayers` (P7, P11, R4) |
 | D2 | ¿Cómo se elige el MVP de una competición? | **Más veces «Jugador del partido»**; empate por nota media (A2) |
 | D3 | ¿Cuántos equipos ideales? | **Tres por liga y año** (primero, segundo y tercero), por nota media con un plus por el puesto del equipo (A5, A9) |
-| D4 | ¿Cuánto palmarés real antes de la carrera? | **Todos los títulos y premios desde 2011 más la temporada del contenido** (R1) |
+| D4 | ¿Cuánto palmarés real antes de la carrera? | **Todos los títulos y premios desde 2011 más la temporada del contenido** (R1). Dentro de una carrera, solo hasta el año anterior a su primera temporada ([decisión del 24-12](../decisions/README.md#producto-y-alcance)) |
 
 ## 8. Troceado
 
