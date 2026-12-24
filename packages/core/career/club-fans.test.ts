@@ -27,6 +27,8 @@ const bySeed = [...season.graph.teams.values()]
 	.map(({ id }) => id);
 const [firstClub = "", secondClub = ""] = bySeed;
 
+const fromLast = [...bySeed].reverse();
+
 /** `season` as it ends with the teams of every stage in this `order`. */
 function closedWith(order: readonly string[]): BoardSeason {
 	const rows = order.map((team, index) => ({ team, rank: index + 1 }));
@@ -67,7 +69,7 @@ const after = (
 
 describe("the fans after a season (#2014)", () => {
 	it("starts from the tariff of each seed and keeps the league's total", () => {
-		const moved = movedFans(closedWith(bySeed.toReversed()), finances);
+		const moved = movedFans(closedWith(fromLast), finances);
 		expect([...moved.keys()].sort()).toEqual([...bySeed].sort());
 		expect(sum([...moved.values()].map(({ amount }) => amount))).toBe(
 			sum(tariffs),
@@ -96,7 +98,7 @@ describe("the fans after a season (#2014)", () => {
 		let before = finances;
 		for (let year = 0; year < 12; year++) {
 			// The last seed always wins and the first is always last.
-			const moved = movedFans(closedWith(bySeed.toReversed()), before);
+			const moved = movedFans(closedWith(fromLast), before);
 			const next = after(moved, before);
 			expect(
 				sum(

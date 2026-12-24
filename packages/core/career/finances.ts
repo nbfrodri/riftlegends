@@ -2,6 +2,7 @@ import {
 	type CareerFinances,
 	type FinanceFact,
 	financeFacts,
+	type Money,
 	type PreviousSeason,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
@@ -20,21 +21,23 @@ import {
 	type SeasonFinances,
 	unspentOf,
 } from "../finance/season-finances";
-import { min } from "../math/int";
+import { clamp, idiv, max, min } from "../math/int";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
+import { movedFans } from "./club-fans";
 import { clubFinances } from "./market-budget";
 import {
 	type BoardSeason,
 	boardObjectives,
 	resolveObjectives,
 } from "./objectives";
-import { seasonInput, standingOf } from "./offer-flow";
+import { standingOf } from "./offer-flow";
 import {
-	reputation,
+	clubStanding,
+	placementScore,
+	REPUTATION_MAX,
 	type SeasonInput,
-	seasonRecord,
 	startClub,
 } from "./reputation";
 import { closedSeason } from "./restored-boards";
@@ -82,18 +85,24 @@ function winsOf({ closed, content }: Before, team: string) {
 }
 
 /**
- * The club's own reputation, whoever manages it: the last season's or, in the
- * first one, its seed's. The board's sponsors read it (B1).
+ * The club's own reputation, which its sponsors read (B1): where its `fans`
+ * are between those the last and the first of its league open with, or its
+ * seed until they move (D1).
  */
 function clubReputation(
 	teams: SeasonInput["teams"],
-	closed: SeasonInput | null,
+	{ bySeed }: ReturnType<typeof leagueFinances>,
 	team: string,
+	fans: Money | undefined,
 ) {
 	const start = startClub(teams, team);
 	if (!start) throw new RangeError(`${team} plays in no league`);
-	const record = closed && seasonRecord(closed, team);
-	return reputation({ seasons: record ? [record] : [], start }).value;
+	if (fans === undefined)
+		return clubStanding(placementScore(start), start.level);
+	const first = bySeed[0]?.fans ?? 0;
+	const last = bySeed.at(-1)?.fans ?? 0;
+	const score = idiv((fans - last) * REPUTATION_MAX, max(1, first - last));
+	return clubStanding(clamp(score, 0, REPUTATION_MAX), start.level);
 }
 
 /**
@@ -104,11 +113,13 @@ function seasonBudgets(season: BoardSeason, before: Before): Budgets {
 	const { closed, finances } = before;
 	const content = contentOf(season);
 	const closedContent = closed && contentOf(closed);
-	const results = closed && seasonInput(closed);
+	const moved = closed && finances && movedFans(closed, finances);
 	const clubs = content.teams.map(({ id: team, competition }) => {
 		const league = leagueFinances(competition);
+		const { amount, fans } = moved?.get(team) ?? {};
 		return {
 			team,
+			...(fans && { fans }),
 			...clubBudget({
 				league,
 				// An older content copy can hold more teams than its league has now.
@@ -116,7 +127,8 @@ function seasonBudgets(season: BoardSeason, before: Before): Budgets {
 					boardObjectives(content, team).leagueRank,
 					league.bySeed.length,
 				),
-				reputation: clubReputation(content.teams, results, team),
+				...(amount !== undefined && { fans: amount }),
+				reputation: clubReputation(content.teams, league, team, amount),
 				results: winsOf(before, team),
 				verdicts:
 					closed && closedContent

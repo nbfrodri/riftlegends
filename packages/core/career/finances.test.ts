@@ -402,16 +402,30 @@ describe("a career read back (H3)", { timeout: 60_000 }, () => {
 		"saved before the budgets, in its season %i: asks, closes and carries over as if it had never closed",
 		(year) => {
 			const { game, facts: all } = year === 1 ? created() : finished(100);
+			const first = new Map(
+				budgetsIn(all).clubs.map(({ team, income }) => [team, income.parts]),
+			);
 			if (year === 2) all.push(...game.send("career.nextSeason", {}));
 			const live = finances(game);
 			const facts = all.filter(({ type }) => type !== "finance.budgetSet");
 			reopen(game, facts);
 			const derived = finances(game);
-			// What the board set, but for a carry-over nobody told.
+			// What the board set, but for a carry-over nobody told and, in the
+			// second season, for the fans: such a career never moved them, so
+			// they stay at their seed's until its next preseason (#2014).
 			expect(derived?.clubs.size).toBe(live?.clubs.size);
 			for (const [team, { budget }] of derived?.clubs ?? []) {
 				const set = live?.clubs.get(team)?.budget;
 				if (!set) throw new Error(`no budget of ${team}`);
+				if (year === 2) {
+					const { prizes } = set.income.parts;
+					expect(budget).not.toHaveProperty("fans");
+					expect(budget.income.parts).toEqual({
+						...first.get(team),
+						prizes,
+					});
+					continue;
+				}
 				const { value, parts } = set.transferBudget;
 				expect(budget).toEqual({
 					...set,
