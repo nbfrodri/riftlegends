@@ -1,6 +1,6 @@
 import type { RecentHonours } from "../market/factors";
 import type { MarketState } from "./market-people";
-import { type CareerRows, careerRecords, leagueWon } from "./player-record";
+import { type CareerRows, careerRecords, tournamentOf } from "./player-record";
 
 // What a player has won lately, for his market value (plan 30, D6 of fans and
 // prestige; #2020): the real honours before the career and its own after.
@@ -15,13 +15,20 @@ const NO_ROWS: CareerRows = {
 	teams: [],
 };
 
+interface LeagueHonour {
+	readonly year: number;
+	readonly competition: string;
+}
+/** Its league, whichever the split; the halves of the LTA were one league. */
+const leagueOf = ({ competition: name }: LeagueHonour) =>
+	/^LTA\b/.test(name) ? "LTA" : tournamentOf({ event: "league", name });
+
 /**
  * Honours of a league, each league once a year: the real ones come one for each
  * split, and the career gives one a year.
  */
-const oncePerYear = (
-	honours: readonly { readonly year: number; readonly competition: string }[],
-) => new Set(honours.map((won) => `${won.year} ${leagueWon(won)}`)).size;
+const oncePerYear = (honours: readonly LeagueHonour[]) =>
+	new Set(honours.map((won) => `${won.year} ${leagueOf(won)}`)).size;
 
 interface Known {
 	readonly rows: CareerRows;

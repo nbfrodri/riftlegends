@@ -45,7 +45,7 @@ const RENAMED: Readonly<Record<string, string>> = {
 	"LTA South": "CBLOL",
 };
 /** «LCK», of «LCK 2015 Spring» or of the «Champions 2014 Winter» it was. */
-function tournamentOf({
+export function tournamentOf({
 	event,
 	name,
 }: Pick<HonourCompetition, "event" | "name">): string {
@@ -54,17 +54,6 @@ function tournamentOf({
 	const league = name.replace(/ \d{4}\b.*$/, "");
 	return RENAMED[league] ?? league;
 }
-
-/**
- * The league an honour of one is of, whichever its split; the halves of the
- * LTA were one league.
- */
-export const leagueWon = ({
-	competition,
-}: Pick<PastHonours["awards"][number], "competition">) =>
-	/^LTA\b/.test(competition)
-		? "LTA"
-		: tournamentOf({ event: "league", name: competition });
 
 const ALL_PRO = ["allPro1", "allPro2", "allPro3"] as const;
 
