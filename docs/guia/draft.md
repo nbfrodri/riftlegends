@@ -82,16 +82,17 @@ La IA de cada equipo sale de su **coach**: su personalidad decide qué valora y 
 | Objetivos de su lado del mapa | El plan de objetivos que favorece su lado: en rojo, dragones (inicio fuerte, engage o dive); en azul, larvas y heraldo, con el plan de barón (fase media, poke o splitpush). No cuenta si su coach tiene el otro plan |
 | Mejores campeones del rival / Amenaza para el equipo | En los vetos: el comfort de un rival fuerte o lo que castiga su composición |
 | Efecto de la respuesta prevista | Si tu respuesta probable castiga ese pick |
+| Choque con el plan del rival | Si ese pick mejora o empeora el [cruce de composiciones](composiciones.md) con lo que ya has elegido. En los vetos, lo que ganaría tu composición con ese campeón. Pesa más cuantos más picks se ven y no cuenta hasta que el equipo que tendría enfrente a ese campeón ya tiene un [plan activo](composiciones.md#las-ocho-identidades): dos campeones en el de pick, tres en los demás |
 
 ### Dificultad según el nivel del coach
 
 El nivel se ve en «Cuerpo técnico rival» como «N / 5».
 
-| Nivel | Dificultad | Elige entre | Mira tu respuesta | Conoce tus pools |
-| --- | --- | --- | --- | --- |
-| Menos de 2,5 | Fácil | Los 5 mejores, con bastante azar | No | No |
-| De 2,5 a menos de 4 | Normal | Los 3 mejores | Una réplica | Sí |
-| 4 o más | Difícil | Los 2 mejores, casi siempre el primero | Tu réplica y su respuesta | Sí |
+| Nivel | Dificultad | Elige entre | Mira tu respuesta | Conoce tus pools | Lee el choque de planes |
+| --- | --- | --- | --- | --- | --- |
+| Menos de 2,5 | Fácil | Los 5 mejores, con bastante azar | No | No | No |
+| De 2,5 a menos de 4 | Normal | Los 3 mejores | Una réplica | Sí | Sí |
+| 4 o más | Difícil | Los 2 mejores, casi siempre el primero | Tu réplica y su respuesta | Sí | Sí |
 
 En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas sin romper la lógica.
 
