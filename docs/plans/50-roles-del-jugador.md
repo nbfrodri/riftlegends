@@ -183,7 +183,7 @@ La subida por partidas sale de las series ya guardadas (cada línea lleva su pos
 ### Hecho en #1703
 
 - `content.database` da a cada jugador `positions`: la principal y las de dominio 40 o más, de más a menos (`knownPositions`). La ficha y los filtros leen ese campo.
-- **Ficha:** «Posiciones» va en la cabecera, bajo el equipo, y sustituye al rol suelto. El tooltip dice qué cuesta jugar ahí, sin cifra: la fija S1 (#1704).
+- **Ficha:** las posiciones van bajo el nombre, en el retrato (#2002), y sustituyen al rol suelto. El tooltip dice qué cuesta jugar ahí, sin cifra: la fija S1 (#1704).
 - **Filtros:** «Incluir posiciones secundarias» suma a quien tiene dominio 60 o más en una posición elegida. Su fila lleva el icono de esa posición y el dominio. Sin posición elegida, la opción está desactivada.
 - **Valor exacto para todos**, también de otros equipos y fuera de una carrera (el del contenido), como el resto de atributos. El rango llega con el scouting (#1641).
 

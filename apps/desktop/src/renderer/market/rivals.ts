@@ -4,11 +4,13 @@ import { type MarketRow, type MarketTerms, valueCentre } from "../market-rows";
 // The value of a player beside those of his position in his league (#1677).
 // All of it comes from the ranges on screen, so it never tells the real order.
 
-export type ValuedRow = MarketRow & { readonly market: MarketTerms };
+type ValuedRow = MarketRow & { readonly market: MarketTerms };
 
 const isValued = (row: MarketRow): row is ValuedRow => row.market !== undefined;
 
-const centreOf = ({ market }: ValuedRow) => valueCentre(market.value);
+/** The dearest first. */
+export const byValue = (a: { value: MoneyRange }, b: { value: MoneyRange }) =>
+	valueCentre(b.value) - valueCentre(a.value);
 
 /** Him among them, the dearest first; empty with nobody to compare with. */
 export function rivalsOf(
@@ -20,7 +22,7 @@ export function rivalsOf(
 	const rivals = rows
 		.filter(isValued)
 		.filter((row) => row.role === role && row.league === league)
-		.sort((a, b) => centreOf(b) - centreOf(a));
+		.sort((a, b) => byValue(a.market, b.market));
 	return rivals.some((row) => row.id !== id) ? rivals : [];
 }
 

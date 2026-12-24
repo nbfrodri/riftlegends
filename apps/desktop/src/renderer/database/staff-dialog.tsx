@@ -1,84 +1,22 @@
 import {
 	type ContentDatabase,
-	STAFF_AREAS,
-	STAFF_ATTRIBUTES,
 	STAFF_ROLES,
 	type StaffAttribute,
-	type StaffRole,
 } from "@rift-legends/contracts";
-import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { useMemo, useState } from "react";
+import type { Translate } from "@rift-legends/i18n";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AreaRadar } from "../attribute-radar";
-import { AttributeGrid } from "../draft/board/player-card";
+import { useCareerSession } from "../careers/career-session";
 import { EstimatedText } from "../estimated-mark";
-import { levelColor, levelOf } from "../level-scale";
 import { StaffValue } from "../market/value-in-card";
-import { compareItem, PersonDialog } from "./person-dialog";
-import {
-	KnownRole,
-	type Member,
-	type Staff,
-	staffRows,
-	staffSlots,
-} from "./staff-table";
+import { type Cohort, staffGroups } from "./card/card-groups";
+import { ATTRIBUTE_FLOOR, type Chart } from "./card/chart";
+import { compareItem, PersonCard, type PersonView } from "./card/person-card";
+import { LevelFigure } from "./card/portrait";
+import { Posts } from "./card/posts";
+import { VersusRow } from "./card/versus";
+import { type Member, type Staff, staffRows, staffSlots } from "./staff-table";
 
-type Area = keyof typeof STAFF_AREAS;
-const areas = Object.entries(STAFF_AREAS) as [
-	Area,
-	readonly StaffAttribute[],
-][];
-/** Which attributes count in a post, and how much. */
-export function usePostHelp(weights: Staff["weights"]) {
-	const { t, i18n } = useTranslation();
-	return (role: StaffRole) =>
-		[2, 1]
-			.map((weight) =>
-				t("staff.weight", {
-					weight,
-					list: new Intl.ListFormat(i18n.language).format(
-						STAFF_ATTRIBUTES.filter((key) => weights[role][key] === weight).map(
-							(key) => t(`staff.attr.${key}`),
-						),
-					),
-				}),
-			)
-			.join(". ");
-}
-function PostLevels({
-	member,
-	weights,
-}: {
-	member: Member;
-	weights: Staff["weights"];
-}) {
-	const { t } = useTranslation();
-	const help = usePostHelp(weights);
-	return (
-		<section className="pb-[2vh]">
-			<h3 className="mb-2 font-bold text-[clamp(14px,2.2vh,19px)]">
-				{t("staff.posts")}
-			</h3>
-			<div className="grid grid-cols-5 gap-2 border-line border-t pt-2">
-				{STAFF_ROLES.map((role) => {
-					const value = member.levels[role];
-					return (
-						<Tooltip key={role} focusable content={help(role)}>
-							<p className="whitespace-nowrap text-[clamp(13px,1.9vh,17px)] text-muted focus-visible:outline-offset-1">
-								<span>{t(`staff.role.${role}`)}</span>
-								<strong
-									className={`block font-display text-[clamp(26px,4.7vh,46px)] leading-tight tabular-nums ${levelColor[levelOf(value)]}`}
-								>
-									{value}
-								</strong>
-							</p>
-						</Tooltip>
-					);
-				})}
-			</div>
-		</section>
-	);
-}
 export function useStaffCard(data?: ContentDatabase) {
 	const members = useMemo(() => staffRows(data), [data]);
 	const [open, setOpen] = useState<{
@@ -100,6 +38,23 @@ export function useStaffCard(data?: ContentDatabase) {
 	};
 }
 
+/** The comparison value of the average of the post. */
+const AVERAGE = "average:role";
+
+/** Those of the same known post, and their average. */
+const cohortOf = (
+	{ knownRole: { role } }: Member,
+	members: readonly Member[],
+	staff: Staff,
+	t: Translate,
+): Cohort<StaffAttribute> => ({
+	who: t(`staff.role.${role}`),
+	label: t("card.mean.post"),
+	mean: staff.averages[role],
+	people: members.filter(({ knownRole }) => knownRole.role === role),
+});
+
+/** The card of someone of the staff (plan 29, #2002), as a modal. */
 export function StaffDialog({
 	member,
 	members,
@@ -114,98 +69,127 @@ export function StaffDialog({
 	onClose: () => void;
 }) {
 	const { t, i18n } = useTranslation();
-	const [compare, setCompare] = useState("");
-	const current = staffSlots(
+	const career = useCareerSession();
+	const [compareId, setCompareId] = useState("");
+	const [view, setView] = useState<PersonView>("profile");
+	const slot = staffSlots(
 		member.team === null ? undefined : staff.positions[member.team],
 		t,
-	).find(({ id }) => id === member.id)?.label;
+	).find(({ id }) => id === member.id);
 	const mean = staff.averages[member.knownRole.role];
+	const average = compareId === AVERAGE ? mean : undefined;
+	const rival = members.find(({ id }) => id === compareId);
 	const label = t("roleAverage.group");
-	const average =
-		compare === "average:role" && mean
-			? { name: label, attributes: mean }
-			: undefined;
-	const other = average
-		? { handle: label, attributes: average.attributes }
-		: members.find((p) => p.id === compare);
-	const groups = [
-		{
-			items: [
-				{ value: "", label: t("playerRadar.none") },
-				...(mean ? [{ value: "average:role", label }] : []),
-			],
-		},
-		...STAFF_ROLES.map((role) => ({
-			label: t(`staff.role.${role}`),
-			items: members
-				.filter((p) => p.id !== member.id && p.knownRole.role === role)
-				.map(compareItem),
-		})).filter((group) => group.items.length),
-	];
-	const heading = (area: Area) => t(`staff.area.${area}`);
-	const name = (key: StaffAttribute) => t(`staff.attr.${key}`);
-	const estimated = member.estimated ?? [];
-	const all = STAFF_ATTRIBUTES.every((key) => estimated.includes(key));
-	const languages = new Intl.DisplayNames(i18n.language, { type: "language" });
-	const spoken = member.languages
-		.map((code) => languages.of(code) ?? code)
-		.join(", ");
+	const compared = average
+		? { name: label }
+		: rival && {
+				name: rival.name,
+				subject: { kind: "staff", person: rival } as const,
+			};
+	const attributes: Chart = {
+		kind: "attributes",
+		floor: ATTRIBUTE_FLOOR,
+		groups: staffGroups(
+			member,
+			average ? { attributes: average } : rival,
+			cohortOf(member, members, staff, t),
+			t,
+		),
+		label: t("database.card.attributes"),
+		reading: t("playerRadar.label", {
+			handles: new Intl.ListFormat(i18n.language).format([
+				member.name,
+				...(compared ? [compared.name] : []),
+			]),
+		}),
+		against: mean && t("card.mean.post"),
+	};
+	const row = (key: string, name: string, of: (who: Member) => ReactNode) => (
+		<VersusRow
+			key={key}
+			label={name}
+			own={of(member)}
+			other={rival && of(rival)}
+		/>
+	);
 	return (
-		<PersonDialog
-			player={member}
-			name={<span className="truncate">{member.name}</span>}
+		<PersonCard
+			subject={{ kind: "staff", person: member }}
+			compared={compared}
 			label={t("staff.label", { handle: member.name })}
 			closeLabel={t("staff.close")}
 			searchLabel={t("staff.search")}
 			trigger={trigger}
 			onClose={onClose}
-			worth={<StaffValue id={member.id} />}
-			role={
-				<span>
-					<KnownRole member={member} />
-				</span>
+			options={{
+				groups: [
+					{
+						items: [
+							{ value: "", label: t("playerRadar.none") },
+							...(mean ? [{ value: AVERAGE, label }] : []),
+						],
+					},
+					...STAFF_ROLES.map((role) => ({
+						label: t(`staff.role.${role}`),
+						items: members
+							.filter((p) => p.id !== member.id && p.knownRole.role === role)
+							.map(compareItem),
+					})).filter((group) => group.items.length),
+				],
+			}}
+			compareId={compareId}
+			onCompare={setCompareId}
+			views={["profile", "attributes"]}
+			view={view}
+			onView={setView}
+			attributes={attributes}
+			worth={career && <StaffValue member={member} members={members} />}
+			facts={
+				<dl className="grid grid-cols-[160px_minmax(0,1fr)] gap-x-5 text-[16px] leading-tight">
+					<Fact name={t("card.post")}>
+						{slot?.label ?? t("staff.unassigned")}
+					</Fact>
+					<Fact name={t("card.languages")}>
+						<Languages member={member} />
+					</Fact>
+				</dl>
 			}
-			details={
-				<span>
-					{estimated.includes("languages") ? (
-						<EstimatedText>{spoken}</EstimatedText>
-					) : (
-						spoken
+			below={
+				<Posts member={member} current={slot?.role} weights={staff.weights} />
+			}
+			rows={
+				<>
+					{career &&
+						row("value", t("market.column.value"), (who) => (
+							<StaffValue member={who} members={members} plain />
+						))}
+					{STAFF_ROLES.map((role) =>
+						row(role, t(`staff.role.${role}`), (who) => (
+							<LevelFigure value={who.levels[role]} size={17} />
+						)),
 					)}
-				</span>
+				</>
 			}
-			controls={
-				<div className="flex items-center gap-6 self-center text-[clamp(13px,2vh,17px)] text-muted">
-					<span>
-						{t("staff.current", { post: current ?? t("staff.unassigned") })}
-					</span>
-					{all && <span>{t("staff.estimated")}</span>}
-				</div>
-			}
-			options={{ groups }}
-			compareId={compare}
-			setCompareId={setCompare}
-			radar={
-				<AreaRadar
-					people={other ? [member, other] : [member]}
-					areas={areas}
-					name={name}
-					heading={heading}
-				/>
-			}
-		>
-			<AttributeGrid
-				compactHeadings
-				average={average}
-				attributes={member.attributes}
-				areas={areas}
-				size="dialog"
-				estimated={all ? [] : estimated}
-				heading={heading}
-				name={name}
-				help={(key) => t(`staff.help.${key}`)}
-			/>
-			<PostLevels member={member} weights={staff.weights} />
-		</PersonDialog>
+		/>
+	);
+}
+
+const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+	<div className="grid content-start gap-1.5">
+		<dt className="text-[14px] text-muted leading-none">{name}</dt>
+		<dd className="font-semibold">{children}</dd>
+	</div>
+);
+
+function Languages({ member }: { member: Member }) {
+	const { i18n } = useTranslation();
+	const names = new Intl.DisplayNames(i18n.language, { type: "language" });
+	const spoken = member.languages
+		.map((code) => names.of(code) ?? code)
+		.join(", ");
+	return member.estimated?.includes("languages") ? (
+		<EstimatedText>{spoken}</EstimatedText>
+	) : (
+		spoken
 	);
 }

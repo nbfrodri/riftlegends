@@ -14,10 +14,21 @@ import { TeamCrest } from "../draft/team-crest";
 import { levelColor, levelOf } from "../level-scale";
 import { PlayerAge, playerAge } from "../player-age";
 import type { DatabasePlayer } from "./database-filters";
-import type { Person } from "./person-dialog";
 import { SecondaryRoleNote } from "./player-positions";
 
 // The player columns of the Database (#443) and the Market (#719).
+
+type Person = Pick<
+	DatabasePlayer,
+	| "id"
+	| "handle"
+	| "nationality"
+	| "team"
+	| "teamName"
+	| "league"
+	| "birthDate"
+	| "level"
+>;
 
 export function TeamCell({ id, name }: { id: string | null; name: string }) {
 	const { t } = useTranslation();

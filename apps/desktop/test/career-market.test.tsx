@@ -1,6 +1,7 @@
 import {
 	type MarketOverview,
 	type MarketPlayers,
+	type MoneyRange,
 	type QueryViews,
 	STAFF_ATTRIBUTES,
 	staffMember,
@@ -28,11 +29,12 @@ beforeEach(() => {
 
 const careers = careersCore();
 
-const person = (id: string, role: "headCoach" | "analyst") =>
+const STAFF_NAMES: Record<string, string> = { ana: "Ana", cy: "Cy" };
+const person = (id: string, role: "headCoach" | "analyst", team = "forge") =>
 	staffMember.parse({
 		id,
-		team: "forge",
-		name: id === "ana" ? "Ana" : "Cy",
+		team,
+		name: STAFF_NAMES[id] ?? id,
 		knownRole: { role },
 		attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 60])),
 		nationality: "ES",
@@ -48,6 +50,8 @@ interface Setup {
 	overview?: (view: MarketOverview) => MarketOverview | null;
 	/** What the market says of some players, by id. */
 	players?: Record<string, Partial<Row>>;
+	/** Head coaches of the other clubs and what each is worth. */
+	coaches?: Record<string, MoneyRange>;
 	/** Ids that the content has without a club. */
 	free?: readonly string[];
 	wagesLeft?: number;
@@ -61,13 +65,20 @@ async function open({
 	overview = (view) => view,
 	players = {},
 	free = [],
+	coaches = {},
 	wagesLeft,
 	leagueLeft,
 	appraisal,
 }: Setup = {}) {
 	careers.create({
 		name: "Forge",
-		staff: [person("ana", "headCoach"), person("cy", "analyst")],
+		staff: [
+			person("ana", "headCoach"),
+			person("cy", "analyst"),
+			...["shoal", "breakwater", "sunspoke"].flatMap((team) =>
+				team in coaches ? [person(team, "headCoach", team)] : [],
+			),
+		],
 	});
 	const apis = careers.apis();
 	if (wagesLeft !== undefined || leagueLeft !== undefined)
@@ -89,6 +100,8 @@ async function open({
 		"market.overview": (view) => view && overview(view),
 		"market.players": (rows) =>
 			rows.map((row) => ({ ...row, ...players[row.player] })),
+		"market.staff": (rows) =>
+			rows.map((row) => ({ ...row, value: coaches[row.staff] ?? row.value })),
 		"market.appraisal": (view) => appraisal ?? view,
 		"content.database": (view) => ({
 			...view,
@@ -546,30 +559,52 @@ describe("the value in the cards (U6)", () => {
 		]);
 	});
 
-	test("shows him among those of his position in his league", async () => {
-		const { user } = await open({
-			players: {
-				"forge-mid": range(1_200_000, 1_600_000),
-				"shoal-mid": range(5_000_000, 6_000_000),
-				"breakwater-mid": range(300_000, 400_000),
-				"sunspoke-mid": range(200_000, 300_000),
-			},
-		});
+	/** Each row of the ranking as it is read. */
+	const ranking = async () =>
+		within(
+			await card().findByRole("list", {
+				name: "Su valor entre los Mid de su liga",
+			}),
+		)
+			.getAllByRole("listitem")
+			.map((item) =>
+				plain(
+					[
+						item.textContent,
+						item
+							.querySelector('[role="img"][aria-label^="Valor"]')
+							?.getAttribute("aria-label"),
+					].join(" "),
+				),
+			);
+	const four = {
+		"forge-mid": range(1_200_000, 1_600_000),
+		"shoal-mid": range(5_000_000, 6_000_000),
+		"breakwater-mid": range(300_000, 400_000),
+		"sunspoke-mid": range(200_000, 300_000),
+	};
+
+	test("shows him between the next one above and the next one below", async () => {
+		const { user } = await open({ players: four });
 		await user.click(rowOf("Kilnara"));
-		const rivals = await card().findByRole("list", {
-			name: "Valor de cada Mid de su liga",
-		});
-		expect(
-			within(rivals)
-				.getAllByRole("listitem")
-				.map((item) => plain(item.getAttribute("aria-label"))),
-		).toEqual([
-			"Tidewren: entre 5 y 6 millones de dólares",
-			"Kilnara: entre 1,2 y 1,6 millones de dólares",
-			"Quaybo: entre 0,3 y 0,4 millones de dólares",
-			"Dayra: entre 0,2 y 0,3 millones de dólares",
+		const rows = await ranking();
+		expect(rows).toEqual([
+			expect.stringMatching(/^1\.º.*Tidewren.*entre 5 y 6 millones/),
+			expect.stringMatching(/^2\.º.*Kilnara.*entre 1,2 y 1,6 millones/),
+			expect.stringMatching(/^3\.º.*Quaybo.*entre 0,3 y 0,4 millones/),
 		]);
-		expect(card().getByText("2.º Mid").textContent).not.toContain("estimado");
+		expect(rows[1]).not.toContain("estimado");
+	});
+
+	test.each([
+		["Tidewren", ["Tidewren", "Kilnara", "Quaybo"]],
+		["Dayra", ["Kilnara", "Quaybo", "Dayra"]],
+	])("%s is at an end: the three of it", async (handle, names) => {
+		const { user } = await open({ players: four });
+		await user.click(rowOf(handle));
+		expect(await ranking()).toEqual(
+			names.map((name) => expect.stringContaining(name)),
+		);
 	});
 
 	test("his place is an estimate when another range touches his", async () => {
@@ -580,9 +615,9 @@ describe("the value in the cards (U6)", () => {
 			},
 		});
 		await user.click(rowOf("Kilnara"));
-		const place = await card().findByText(/^\d\.º Mid/);
-		expect(place.textContent).toContain("(estimado)");
-		const why = place.closest("[tabindex='0']");
+		const own = (await ranking()).find((row) => row.includes("Kilnara"));
+		expect(own).toContain("(estimado)");
+		const [why] = card().getAllByText(/^\d\.º/);
 		expect(why?.getAttribute("aria-description")).toBe(
 			"Su rango se cruza con el de otro, así que el puesto es aproximado",
 		);
@@ -598,8 +633,37 @@ describe("the value in the cards (U6)", () => {
 			},
 		});
 		await user.click(rowOf("Kilnara"));
-		const place = await card().findByText(/^\d\.º Mid/);
-		expect(place.textContent).toContain("(estimado)");
+		const own = (await ranking()).find((row) => row.includes("Kilnara"));
+		expect(own).toContain("(estimado)");
+	});
+
+	test("compared, each one has his own value", async () => {
+		const { user } = await open({ players: four });
+		await user.click(rowOf("Kilnara"));
+		await user.click(card().getByRole("combobox", { name: "Comparar con" }));
+		await user.click(
+			(
+				await screen.findAllByRole("option", { name: /^Tidewren/ })
+			)[0] as Element,
+		);
+		expect(
+			await card().findAllByRole("img", { name: /^Valor: / }),
+		).toHaveLength(2);
+		expect(card().queryByRole("list", { name: /^Su valor entre/ })).toBeNull();
+	});
+
+	test("the wheel beside it has a line of its own for what is lit", async () => {
+		const { user } = await open({ players: four });
+		await user.click(rowOf("Kilnara"));
+		await ranking();
+		const wedge = document.querySelector('[data-wedge="lanes"]') as Element;
+		expect(card().queryByText(/^\d+\.º de \d+ Mid$/)).toBeNull();
+		await user.hover(wedge);
+		expect(card().getByText(/^\d+\.º de \d+ Mid$/)).toBeTruthy();
+		// The value does not move.
+		expect(await ranking()).toHaveLength(3);
+		await user.unhover(wedge);
+		expect(card().queryByText(/^\d+\.º de \d+ Mid$/)).toBeNull();
 	});
 
 	test("a free agent has a value and nobody to be compared with", async () => {
@@ -609,7 +673,7 @@ describe("the value in the cards (U6)", () => {
 		});
 		await user.click(rowOf("Tidewren"));
 		await card().findByRole("img", { name: /^Valor: entre/ });
-		expect(card().queryByRole("list", { name: /^Valor de cada/ })).toBeNull();
+		expect(card().queryByRole("list", { name: /^Su valor entre/ })).toBeNull();
 	});
 
 	test("the staff's has it too, also from the Database", async () => {
@@ -622,5 +686,45 @@ describe("the value in the cards (U6)", () => {
 				name: /^Valor: entre .* dólares\. Lo estima Cy\. .*Puesto bien pagado/,
 			}),
 		).toBeTruthy();
+	});
+
+	describe("the staff's neighbours", () => {
+		/** The rows of a head coach's ranking, from the Database. */
+		const coach = async (coaches: Record<string, MoneyRange>) => {
+			const { user, sidebar } = await open({ coaches });
+			await user.click(sidebar.getByRole("button", { name: "Base de datos" }));
+			await user.click(
+				await screen.findByText("Staff", { selector: "label *" }),
+			);
+			await user.click(await screen.findByText("Ana", { selector: "td *" }));
+			const list = await card().findByRole("list", { name: /^Su valor entre/ });
+			return within(list)
+				.getAllByRole("listitem")
+				.map((item) => plain(item.textContent));
+		};
+
+		test("are those of the same post in the league, with their places", async () => {
+			expect(
+				await coach({
+					ana: { min: 400_000, max: 500_000 },
+					shoal: { min: 900_000, max: 1_100_000 },
+					breakwater: { min: 100_000, max: 200_000 },
+					sunspoke: { min: 600_000, max: 700_000 },
+				}),
+			).toEqual([
+				expect.stringMatching(/^2\.º.*sunspoke/),
+				expect.stringMatching(/^3\.ºAna/),
+				expect.stringMatching(/^4\.º.*breakwater/),
+			]);
+		});
+
+		test("ranges that only touch in euros make the place an estimate", async () => {
+			currency.set("eur");
+			const rows = await coach({
+				ana: { min: 400_000, max: 610_000 },
+				shoal: { min: 620_000, max: 900_000 },
+			});
+			expect(rows.find((row) => row.includes("Ana"))).toContain("(estimado)");
+		});
 	});
 });

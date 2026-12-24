@@ -242,7 +242,7 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 
 **Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla. Desde #2016 el mismo módulo da, aparte, la popularidad de hoy; la retirada y el streaming siguen leyendo esta.
 
-**La consulta, hecha en #1721:** `career.playerHonours` da el nivel, los puntos de cada parte, los años de titular y el mejor nivel. La palabra en la ficha, con su desglose y sus textos en ES y EN (parte de U2, #1997), llega con el rediseño de las fichas ([#2002](https://github.com/nbfrodri/riftlegends/issues/2002)). El resto de U2, con #1695.
+**La consulta, hecha en #1721:** `career.playerHonours` da el nivel, los puntos de cada parte, los años de titular y el mejor nivel. La ficha la muestra desde el rediseño ([#2002](https://github.com/nbfrodri/riftlegends/issues/2002)): palabra, cinco pasos y desglose al señalarla (parte de U2, #1997). El resto de U2, con #1695.
 
 ### Hornada de regens
 

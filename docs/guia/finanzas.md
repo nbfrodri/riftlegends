@@ -89,7 +89,7 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 | Liga | «Liga que paga bien» o «Liga que paga poco» |
 | Puesto, solo en el staff | «Puesto bien pagado» o «Puesto menos pagado» |
 
-- **Sus rivales:** la ficha de un jugador pone su foto entre las de su misma posición y liga, de menos a más valor, y dice su puesto. El asterisco avisa de que es una estimación: su rango se solapa con el de otro y el orden real puede ser distinto.
+- **Sus rivales:** la ficha pone su foto entre las de quienes valen justo más y justo menos en su misma posición y liga, y dice su puesto. El asterisco avisa de que es una estimación: su rango se solapa con el de otro y el orden real puede ser distinto.
 - **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su buyout.
 
 **Ejemplo:** «1,6–2,1 M$» y «2.º ADC*» quiere decir que vale entre 1,6 y 2,1 millones y que, por lo que se ve, solo hay un ADC más caro en su liga.
