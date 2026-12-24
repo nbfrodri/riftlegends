@@ -180,6 +180,33 @@ describe("career.playerHonours", () => {
 		expect(Object.values(squads(closed().game)).filter(Boolean)).toEqual([]);
 	});
 
+	it("answers save-failed if the disk fails that read, and the next attempt goes on (G2)", () => {
+		const game = client(host({ league: 4 }));
+		game.send("career.create", forge);
+		const play = player(forge.team, 1, 50);
+		while (play.step(game));
+		const prepare = DatabaseSync.prototype.prepare;
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(function (this: DatabaseSync, sql: string) {
+				if (!/FROM projections_rosters/.test(sql))
+					return prepare.call(this, sql);
+				throw Object.assign(new Error("disk I/O error"), {
+					code: "ERR_SQLITE_ERROR",
+					errcode: 10,
+				});
+			});
+		try {
+			expect(game.attempt("career.nextSeason", {})).toEqual({
+				ok: false,
+				error: { code: "save-failed", params: { reason: "disk-error" } },
+			});
+		} finally {
+			spy.mockRestore();
+		}
+		expect(game.attempt("career.nextSeason", {}).ok).toBe(true);
+	});
+
 	it("is null before the career exists", () => {
 		const game = client(host());
 		expect(past(game, "forge-mid")).toBeNull();

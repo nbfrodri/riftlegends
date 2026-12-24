@@ -101,6 +101,29 @@ describe("how well known a squad is", () => {
 		expect(moved(8, 12)).toEqual({ forge: 0, harbor: 6 });
 	});
 
+	it("breaks a tie in games by id, whatever the order of the rows", () => {
+		const inBothOrders = (career: Career, games: Games) => {
+			const straight = squads(career, rowsOf(games));
+			expect(squads(career, rowsOf([...games].reverse()))).toEqual(straight);
+			return straight;
+		};
+		// The fifth and the sixth played as much.
+		const six: Games = [...five, ["f", "forge", 10]];
+		expect(inBothOrders(known({ e: 1 }), six)).toEqual({ forge: 12 / 5 });
+		expect(inBothOrders(known({ f: 1 }), six)).toEqual({ forge: 0 });
+		// Half of the year in each club.
+		const split: Games = [
+			["star", "forge", 10],
+			["star", "harbor", 10],
+			["x", "forge", 30],
+			["y", "harbor", 30],
+		];
+		expect(inBothOrders(known({ star: 1 }), split)).toEqual({
+			forge: 6,
+			harbor: 0,
+		});
+	});
+
 	it("D4: a club that used fewer than five counts those it used", () => {
 		expect(squads(known({ a: 1 }), rowsOf(five.slice(0, 3)))).toEqual({
 			forge: 4,
