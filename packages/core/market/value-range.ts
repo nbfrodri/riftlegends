@@ -10,14 +10,18 @@ import { type MarketValue, times } from "./factors";
 
 const VACANT_QUALITY = 30;
 
+/** Who estimates the values for a team, if anybody. */
+export const appraiserIn = (
+	positions: StaffPositions,
+	members: readonly StaffMember[],
+) => bestAnalyst(positions, members, "talentSpotting");
+
 /** Resolve once per team. The sporting director joins the comparison in #1621. */
 export function appraiserQuality(
 	positions: StaffPositions,
 	members: readonly StaffMember[],
 ): number {
-	return (
-		bestAnalyst(positions, members, "talentSpotting")?.rating ?? VACANT_QUALITY
-	);
+	return appraiserIn(positions, members)?.rating ?? VACANT_QUALITY;
 }
 
 interface Appraisal {
@@ -47,8 +51,13 @@ function annualDraw({ careerSeed, userTeam, person, year }: Appraisal) {
 	return int(rng, 0, 1) === 0 ? -size : size;
 }
 
-/** The step the screens show: thousands, or hundreds of thousands from $1M. */
-const step = (dollars: number) => (dollars < 1_000_000 ? 1000 : 100_000);
+/**
+ * The step the screens show, so that they get nothing finer: two decimals of a
+ * million, one from $1M, or thousands. A range reads in millions once its top
+ * reaches $100,000, and its bottom is then over $40,000 at any quality.
+ */
+const step = (dollars: number) =>
+	dollars < 40_000 ? 1000 : dollars < 1_000_000 ? 10_000 : 100_000;
 
 /** Plan 30 §8.2: 10% either side plus 25 basis points per missing point.
  * The percentage applies to the centre, not to the value: a width taken from
