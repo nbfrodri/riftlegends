@@ -6,10 +6,19 @@ import teamStats from "../content/real/team-stats.json";
 import topTeams from "../content/real/teams.json";
 import { openingContracts } from "../market/opening-contracts";
 import { realOpening } from "../market/opening-contracts.fixtures";
+import { lazy } from "../test/lazy";
 import { careerCore, reread } from "./career.fixtures";
 
 // The real content's last season in a saved career's copy (plan 42, C3 and
 // H3). Loads and saves the whole real content: slow group (#1781).
+
+/** Created and read back once: the tests only look at it. */
+const career = lazy(() => {
+	const game = careerCore();
+	game.send("career.create", { team: "T1", seed: 9 });
+	const { state } = game.session();
+	return { created: state.career, read: reread(state).career };
+});
 
 describe("last season in the career copy (plan 42, C3 and H3)", () => {
 	it("keeps all real cohorts without consulting a later build", () => {
@@ -19,10 +28,7 @@ describe("last season in the career copy (plan 42, C3 and H3)", () => {
 			teams: teamStats.teams,
 		};
 		expect(loadRealContent().previousSeason).toEqual(expected);
-		const game = careerCore();
-		game.send("career.create", { team: "T1", seed: 9 });
-		const copy = reread(game.session().state).career?.content.previousSeason;
-		expect(copy).toEqual(expected);
+		expect(career().read?.content.previousSeason).toEqual(expected);
 	});
 });
 
@@ -30,10 +36,7 @@ describe("real honours in the career copy (plan 27, R1)", () => {
 	it("keeps them all, without where they come from", () => {
 		const { competitions, players } = playerHonours;
 		expect(loadRealContent().honours).toEqual({ competitions, players });
-		const game = careerCore();
-		game.send("career.create", { team: "T1", seed: 9 });
-		const copy = reread(game.session().state).career?.content.honours;
-		expect(copy).toEqual({ competitions, players });
+		expect(career().read?.content.honours).toEqual({ competitions, players });
 	});
 });
 
@@ -52,11 +55,8 @@ describe("the contracts of a real career (plan 30, C3; #1613)", () => {
 		expect(expected.players.some(({ untilSeason }) => untilSeason > 2026)).toBe(
 			true,
 		);
-		const game = careerCore();
-		game.send("career.create", { team: "T1", seed: 9 });
-		const { state } = game.session();
 		const signed = [...expected.players, ...expected.staff];
-		expect(state.career?.contracts).toEqual(signed);
-		expect(reread(state).career?.contracts).toEqual(signed);
+		expect(career().created?.contracts).toEqual(signed);
+		expect(career().read?.contracts).toEqual(signed);
 	});
 });

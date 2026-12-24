@@ -32,13 +32,21 @@ export interface PackagedContent {
 	readonly season: number;
 	readonly previousSeason: PreviousSeason;
 	readonly honours: RealHonours;
-	/** Exhibition seasons only load the draft and match data. */
-	readonly exhibitionVersion: number;
 	readonly draft: AiContent;
 	readonly match: MatchContent;
 	/** Content version of this set, as `CONTENT_VERSION` is of the fictional one. */
 	readonly version: number;
 }
+
+const source = {
+	champions,
+	matchups,
+	counters,
+	synergies,
+	players,
+	teams,
+	summoners,
+};
 
 /**
  * The real LoL content of plan 11: the Leaguepedia snapshot of the six top
@@ -58,15 +66,6 @@ function load(): PackagedContent {
 		competitions: honourCompetitions,
 		players: honourPlayers,
 	});
-	const source = {
-		champions,
-		matchups,
-		counters,
-		synergies,
-		players,
-		teams,
-		summoners,
-	};
 	const spells = championSpells();
 	const draft = aiContent.parse({
 		champions: champions.map(
@@ -117,16 +116,6 @@ function load(): PackagedContent {
 	return {
 		draft,
 		match,
-		// Starting ratings only affect career rankings, secondary positions career
-		// lineups (plan 50) and personalities career offers (plan 17), not
-		// exhibition games.
-		exhibitionVersion: contentVersionOf({
-			...source,
-			players: players.map(({ roles: _roles, ...player }) =>
-				withoutPersonality(player),
-			),
-			teams: teams.map(({ rating: _rating, ...team }) => team),
-		}),
 		// Staff (#1442) and player personality effects stay out of exhibition
 		// facts until the simulation reads them.
 		version: playerContentVersionOf({
@@ -161,11 +150,20 @@ export function loadRealCareerContent() {
 	return { content, match, version, previousSeason, honours, season };
 }
 
+let exhibitionVersion: number | undefined;
+
+/** Exhibition seasons only load the draft and match data. */
 export function loadRealExhibitionContent() {
-	const {
-		draft: content,
-		match,
-		exhibitionVersion: version,
-	} = loadRealContent();
-	return { content, match, version };
+	const { draft: content, match } = loadRealContent();
+	// Starting ratings only affect career rankings, secondary positions career
+	// lineups (plan 50) and personalities career offers (plan 17), not
+	// exhibition games.
+	exhibitionVersion ??= contentVersionOf({
+		...source,
+		players: players.map(({ roles: _roles, ...player }) =>
+			withoutPersonality(player),
+		),
+		teams: teams.map(({ rating: _rating, ...team }) => team),
+	});
+	return { content, match, version: exhibitionVersion };
 }
