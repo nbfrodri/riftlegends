@@ -10,6 +10,7 @@ import { StartupGate } from "./assets/startup-gate";
 import { CareerEntryProvider } from "./careers/career-entry";
 import { CareerHome, parseCareerSearch } from "./careers/career-home";
 import { CareerLayout } from "./careers/career-layout";
+import { FinancesScreen } from "./careers/finances-screen";
 import { LoadScreen } from "./careers/load-screen";
 import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
@@ -171,6 +172,12 @@ const careerStaffRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "staff",
 	component: StaffScreen,
+});
+
+const careerFinancesRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "finanzas",
+	component: FinancesScreen,
 });
 
 const careerTrajectoryRoute = createRoute({
@@ -356,6 +363,7 @@ const routeTree = rootRoute.addChildren([
 		careerTeamRoute,
 		careerSquadRoute,
 		careerStaffRoute,
+		careerFinancesRoute,
 		careerTrajectoryRoute,
 		careerManagerRoute,
 		careerMarketRoute,

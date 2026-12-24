@@ -28,7 +28,7 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 | --- | --- |
 | Reunión de pretemporada | Los dos números con su desglose (ingresos, recorte por objetivos) y «Pedir más» |
 | Inicio | Lo que queda del presupuesto de fichajes y el margen frente al tope de sueldos |
-| Finanzas (pantalla nueva de la carrera) | Ingresos y gastos del año por tipo, sueldos por jugador y staff con su fin de contrato, y el margen frente al tope. Solo lectura |
+| Finanzas (pantalla nueva de la carrera) | Cuánto puede gastar en fichajes y pagar en sueldos, el recorrido del dinero del año y los sueldos por jugador y staff, agrupados por el año en que acaban. Solo lectura |
 | Mercado, al hacer una oferta | Cuánto queda tras ella en cada número; si se pasa, el botón se desactiva y dice por qué |
 | Staff > Director deportivo | Quién ocupa el puesto, su nivel y sus instrucciones |
 | Guía | Una página nueva, `docs/guia/finanzas.md`, al implementar |
@@ -261,8 +261,21 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
   - **Quien llega a una carrera ya empezada** necesita su propia firma: la del primer día no se repite.
   - **Carrera anterior:** la migración no cambia el fichero. El núcleo firma al abrirla los mismos contratos que tendría una carrera nueva y los guarda con el siguiente comando, como los managers de #1758. Si va por una temporada posterior, se firman en esa: nadie empieza con el contrato acabado.
   - **Contrato acabado:** sigue en la lista y no cuenta en los sueldos. Desde #1618 los de jugadores acaban o se prorrogan al abrir la pretemporada, así que solo queda así el de staff (#1945).
-  - **Gasto en sueldos:** `career.finances` lo da en `wages`, con jugadores y staff aparte. La pantalla llega con #1622.
+  - **Gasto en sueldos:** `career.finances` lo da en `wages`, con jugadores y staff aparte. Lo muestra la [pantalla Finanzas](#pantalla-finanzas-1622).
 - **`SIM_VERSION` y goldens:** sin cambios. El dinero no toca la partida (C4).
+
+### Pantalla Finanzas (#1622)
+
+U1, U2 y U5. Quedan fuera U3 (el Mercado, con #1886) y U4 (instrucciones del director, tras #1621).
+
+| Qué | Cómo |
+| --- | --- |
+| Pantalla | `careers/finances-screen.tsx`, en `/carrera/finanzas`: las dos respuestas con su barra, el recorrido del dinero en tres pasos y los contratos por año de fin. Solo lectura |
+| Recorrido | `seasonFlow` da las cifras y `layoutFlow` la posición de cada banda, las dos puras. Todas las bandas tienen la misma escala, y una fina guarda el sitio de su etiqueta |
+| El porqué | Cada cifra abre el tooltip con su cantidad exacta, su desglose y su regla, también con el teclado; su nombre accesible dice lo mismo. Las tres columnas son listas para el lector de pantalla |
+| Margen de sueldos | El núcleo dice cuál de los dos topes cuenta, el que deja menos (`wageLimit`). Negativo, en rojo y con lo que bloquea (P6) |
+| Inicio | El panel «Finanzas» dice lo que queda de los dos límites, con las mismas barras, y abre la pantalla |
+| `career.finances` | Gana `contracts` (los que están en vigor), `moved` (ventas, traspasos, cláusulas y rescisiones), `reserved` (ofertas sin respuesta), `left` (lo que queda de cada límite), `leagueCap` (tope de la liga, si es estimado y su margen) y `wageLimit` (el tope que cuenta y su margen) |
 
 ## 4. Troceado
 

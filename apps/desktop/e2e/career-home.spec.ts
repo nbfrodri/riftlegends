@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
+import { expectToFit } from "./fit";
 import { expect, test } from "./fixtures";
 
 // Plan 14, #815, with the real core: the career's home fits 1280×720 and
@@ -99,6 +100,23 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	await appWindow.setViewportSize({ width: 1366, height: 768 });
 	await meeting.getByRole("button", { name: "Close" }).click();
 	await expect(back).toHaveCount(0);
+
+	// What the answer left is on Home, which opens Finances (plan 30, U1).
+	const finances = home.getByRole("region", { name: "Finances" });
+	await expect(finances).toContainText("For transfers");
+	const left = await finances
+		.getByRole("button")
+		.locator("b")
+		.first()
+		.innerText();
+	await finances.getByRole("button").click();
+	const contracts = home.getByRole("region", { name: "Contracts" });
+	await expect(contracts).toBeVisible();
+	await expect(
+		home.getByRole("region", { name: "Transfer budget" }),
+	).toContainText(`You can spend ${left} on transfers`);
+	await expectToFit(appWindow, contracts);
+	await sidebar.getByRole("button", { name: "Home" }).click();
 	await next(sidebar);
 	// Its pre-series opens (#816); closed, Continue says the series waits.
 	await appWindow
