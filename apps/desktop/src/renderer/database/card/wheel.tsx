@@ -50,7 +50,7 @@ const tone = (value: number) =>
 			? "color-mix(in srgb, var(--color-good) 62%, var(--color-panel))"
 			: value <= 45
 				? "var(--color-bad)"
-				: "color-mix(in srgb, var(--color-muted) 55%, var(--color-panel))";
+				: "color-mix(in srgb, var(--color-muted) 62%, var(--color-panel))";
 
 interface Spoke {
 	readonly item: CardItem;
@@ -348,7 +348,7 @@ function Wedge({
 				<path
 					d={slicePath(arc, length, { trim: TRIM })}
 					fill={versus ? "var(--color-action)" : tone(item.value)}
-					fillOpacity={versus && !on ? (strong ? 0.8 : 0.4) : 1}
+					fillOpacity={versus && !on ? (strong ? 0.8 : 0.45) : 1}
 				/>
 			)}
 			{versus && item.other != null && (
@@ -395,7 +395,7 @@ function Name({
 			data-name={item.key}
 			{...light(found, on)}
 			onPointerEnter={() => onLight({ key: item.key, by: "wheel" })}
-			className={cn("group/name data-dim:opacity-40", FADE)}
+			className={cn("group/name data-dim:opacity-50", FADE)}
 		>
 			{!versus && (
 				<path
