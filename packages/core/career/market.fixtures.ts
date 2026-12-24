@@ -9,13 +9,14 @@ import {
 import type { SeasonContent } from "../competition/handlers";
 import { packagedDraftContent } from "../content";
 import { limitsLeft } from "../finance/limits";
+import { max } from "../math/int";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
 import { clubFinances } from "./market-budget";
 import { seasonWindows } from "./market-calendar";
 import { inMarket } from "./market-commands";
-import type { MarketState } from "./market-people";
+import { contractOf, type MarketState } from "./market-people";
 import type { Round } from "./market-shortlist";
 import { type ClubOffer, sendOffer } from "./negotiation";
 import { dayOf } from "./waiting";
@@ -246,4 +247,28 @@ export function playDay(game: MarketGame): Fact[] {
 	if (pending)
 		facts.push(...game.send("season.simulateSeries", { series: pending }));
 	return facts;
+}
+
+/** The user's offer, raised to whatever he asks; the code of a refusal. */
+export function buy(game: MarketGame, id: string, how: "clause" | "price") {
+	const { team: from } = careerOf(game);
+	for (let salary = 900_000; ; ) {
+		const state = marketOf(game);
+		const buyout = contractOf(state, id)?.buyout ?? 0;
+		const done = sendOffer(state, {
+			from,
+			player: id as PlayerContract["player"],
+			fee: how === "clause" ? buyout : max(0, buyout - 1),
+			salary,
+			years: 2,
+		});
+		if (!done.ok) return done.error;
+		change(game, { ...done.career });
+		const { asks, status } =
+			done.career.market.negotiations.find(
+				(offer) => "player" in offer && offer.player === id,
+			) ?? {};
+		if (status !== "open" || asks?.by !== "player") return null;
+		salary = asks.amount;
+	}
 }

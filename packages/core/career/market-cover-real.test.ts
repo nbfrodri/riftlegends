@@ -1,8 +1,9 @@
-import { type PlayerContract, ROLES, type Role } from "@rift-legends/contracts";
+import { ROLES, type Role } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { max } from "../math/int";
 import {
+	buy,
 	careerOf,
 	change,
 	enrich,
@@ -11,38 +12,13 @@ import {
 	onDay,
 } from "./market.fixtures";
 import { seasonWindows, windowsOf } from "./market-calendar";
-import { contractOf } from "./market-people";
+import { releaseFrom } from "./market-release";
 import { playMarket } from "./market-rounds";
 import { squadsOf } from "./market-squads";
 import { playYear, realMarket, shortClubs } from "./market-years.fixtures";
-import { sendOffer } from "./negotiation";
 
 // Plan 17, N2 and W5 (#1742), in the real leagues: whatever the user buys in
 // the last days of a window, every club can go on playing.
-
-/** The user's offer, raised to whatever he asks; the code of a refusal. */
-function buy(game: MarketGame, id: string, how: "clause" | "price") {
-	const { team: from } = careerOf(game);
-	for (let salary = 900_000; ; ) {
-		const state = marketOf(game);
-		const buyout = contractOf(state, id)?.buyout ?? 0;
-		const done = sendOffer(state, {
-			from,
-			player: id as PlayerContract["player"],
-			fee: how === "clause" ? buyout : max(0, buyout - 1),
-			salary,
-			years: 2,
-		});
-		if (!done.ok) return done.error;
-		change(game, { ...done.career });
-		const { asks, status } =
-			done.career.market.negotiations.find(
-				(offer) => "player" in offer && offer.player === id,
-			) ?? {};
-		if (status !== "open" || asks?.by !== "player") return null;
-		salary = asks.amount;
-	}
-}
 
 it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 	const game = realMarket(7, "Team Liquid");
@@ -98,6 +74,46 @@ it.each([
 		expect(shortClubs(game)).toEqual([]);
 	},
 );
+
+// Released again, none of them can sign for anyone else this season, and LOUD
+// was left without a top.
+const RELEASED = [
+	"Doran~73b6bb25f732b978",
+	"Breathe",
+	"Siwoo",
+	"BrokenBlade",
+	"HOYA",
+	"PerfecT~b41c1200f21b87f0",
+	"Clear~22ecf5dcffc78610",
+	"Zika",
+	"Casting",
+	"TheShy",
+	"Burdol",
+	"Cube~ada4f730f8482807",
+	"Hery",
+	"DuDu~3c3627b36019af57",
+	"Wenbo~efb5f41efbf2c991",
+	"Flandre",
+];
+
+it("the user pays the clause of sixteen tops and releases them all", {
+	timeout: 60_000,
+}, () => {
+	const game = realMarket(42, "Gen.G");
+	enrich(game, "Gen.G");
+	let released = 0;
+	for (const id of RELEASED) {
+		if (buy(game, id, "clause")) continue;
+		const player = id as Parameters<typeof releaseFrom>[1]["player"];
+		const done = releaseFrom(marketOf(game), { team: "Gen.G", player });
+		if (!done.ok) continue;
+		change(game, done.career);
+		released++;
+	}
+	expect(released).toBeGreaterThan(10);
+	marketUntil(game, 19);
+	expect(shortClubs(game)).toEqual([]);
+});
 
 /** Purchases of one or two positions, clubs side by side, and days between. */
 const purchases = fc.record({
