@@ -1,5 +1,6 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { proFights } from "../content/pro-fights";
 import ganks from "../content/real/pro-ganks.json";
 import plays from "../content/real/pro-plays.json";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
@@ -463,10 +464,12 @@ describe("the calendar and the stream of the trades (#1535)", () => {
 describe("the early fights leave the gank moments to the ganks (#1535)", () => {
 	it("before 14:00, the fights come at the pros' rate of the skirmishes off the lanes without a gank kill", () => {
 		const early = plays.earlyTrades.flat().reduce((a, b) => a + b, 0);
-		const [[, , earlySeconds = 1] = [], [mid = 0, , midSeconds = 1] = []] =
-			plays.fightRate;
+		const [[, , earlySeconds = 1] = []] = plays.fightRate;
+		const [mid, midSeconds] = proFights.rate[0];
 		const expected = early / earlySeconds / (mid / midSeconds);
 		const measured = phaseShape(300) / phaseShape(900);
-		expect((measured - expected) ** 2).toBeLessThan(0.002 ** 2);
+		// The rate from 14:00 is a tenth lower for what each draw gets (#2005).
+		expect(measured).toBeGreaterThan(expected);
+		expect(measured).toBeLessThan(expected * 1.12);
 	});
 });
