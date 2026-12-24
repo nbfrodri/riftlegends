@@ -4,7 +4,6 @@ import { int } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
-import { markAces } from "./aces";
 import {
 	type Contest,
 	type ContestEvent,
@@ -23,22 +22,17 @@ import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { markUnderTower } from "./contests/under-tower";
-import { stampDrake } from "./drakes";
-import { markConversion } from "./early-fade";
-import { recordPlays } from "./events";
-import { earnFarm } from "./experience";
-import { recordMultikills } from "./multikills";
-import { withFirstTower } from "./objective-gold";
-import { gameSecond, timeDeaths } from "./player-state";
+import { gameSecond } from "./player-state";
 import { type Calendar, VARIABLE } from "./schedule";
 import { trackSnapshots } from "./snapshot";
+import { createMatch, type MatchSetup, type MatchState } from "./state";
 import {
-	applyEvents,
-	createMatch,
-	earnPassive,
-	type MatchSetup,
-	type MatchState,
-} from "./state";
+	closeMinute,
+	openMinute,
+	type PlayedMinute,
+	tell,
+	withoutLateKills,
+} from "./telling";
 
 export type { Contest } from "./contests/contest";
 export { LANE_CONTESTS };
@@ -94,20 +88,18 @@ const byOrder = (a: Step, b: Step) => a.second - b.second || a.id - b.id;
  * one by one in (second, id) order, each over the state the earlier ones
  * left: their deaths, objectives and gold (plan 08, #528). A fight won in
  * numbers opens a window whose attempts take their place in that order, one at
- * a time, and may go on into the next minute (#530).
+ * a time, and may go on into the next minute (#530). A kill of a fight can
+ * still come after the nexus, which falls once the fight is told:
+ * `playMinutes` takes it back (`withoutLateKills`).
  */
 export function playMinute(
 	state: MatchState,
 	contests: readonly Contest[],
-): { state: MatchState; events: MatchEvent[] } {
+): PlayedMinute {
 	const { seed, game } = state.context;
 	const minute = state.minute + 1;
 	const start = gameSecond(minute, 0);
-	const earned = {
-		blue: earnPassive(state, "blue", minute),
-		red: earnPassive(state, "red", minute),
-	};
-	let current: MatchState = { ...state, minute, ...earned };
+	let current = openMinute(state);
 	const stream = (...ids: readonly number[]) =>
 		createRng(deriveSeed(seed, SCOPES.match, game, minute, ...ids));
 	const streams = new Map<Contest, Rng>();
@@ -124,6 +116,7 @@ export function playMinute(
 				second: window ? windowSecond(draw, window) : draw,
 			};
 		});
+	const steps: MatchEvent[][] = [];
 	const events: MatchEvent[] = [];
 	/**
 	 * The next attempt of the window, if it falls in this minute: never before
@@ -159,21 +152,16 @@ export function playMinute(
 			.filter((event) => event.second < end);
 		const nexus = clipped.findIndex((e) => e.kind === "nexus");
 		if (nexus >= 0) clipped.length = nexus + 1;
-		const timed = withFirstTower(current, clipped).map((event) =>
-			stampDrake(current, timeDeaths(current, event)),
-		);
-		const recorded = recordPlays(current, timed.map(recordMultikills));
-		current = applyEvents(
-			{ ...current, plays: recorded.plays },
-			recorded.events,
-		);
-		events.push(...recorded.events);
+		const told = tell(current, clipped);
+		current = told.state;
+		steps.push(clipped);
+		events.push(...told.events);
 		if (current.winner !== null) {
-			end = recorded.events.find((e) => e.kind === "nexus")?.second ?? end;
+			end = told.events.find((e) => e.kind === "nexus")?.second ?? end;
 		}
 		if (!step.contest) current = { ...current, window };
 		// What a siege of the nexus ends in (#1951).
-		const siege = followSiege(current, recorded.events);
+		const siege = followSiege(current, told.events);
 		current = { ...current, window: siege.window };
 		if (siege.fight) {
 			const { contest, second } = siege.fight;
@@ -182,52 +170,13 @@ export function playMinute(
 		}
 		schedule();
 	}
-	// Each player farms his experience for the seconds he was up (#338).
-	const xp = earnFarm(state, current, events, minute, end);
-	current = {
-		...current,
-		blue: { ...current.blue, xp: xp.blue },
-		red: { ...current.red, xp: xp.red },
-	};
-	// A nexus at second 0 ends the game as the minute begins: nobody earned
-	// that minute's passive income, as the players' stats count it.
-	if (end === 0) current = unearned(current, state, earned);
-	// What the minute earned is now the players' to spend on items.
-	current = {
-		...current,
-		blue: { ...current.blue, banked: current.blue.paid },
-		red: { ...current.red, banked: current.red.paid },
-	};
-	current = markConversion(current);
-	// Stable: events of the same second keep the order they resolved in.
-	events.sort((a, b) => a.second - b.second);
-	return { state: current, events: markAces(state, events) };
-}
-
-/** `current` without the passive income each side earned from `before`. */
-function unearned(
-	current: MatchState,
-	before: MatchState,
-	earned: Record<"blue" | "red", MatchState["blue"]>,
-): MatchState {
-	const side = (which: "blue" | "red") => {
-		const now = current[which];
-		const was = before[which];
-		const won = earned[which];
-		return {
-			...now,
-			gold: now.gold - (won.gold - was.gold),
-			paid: now.paid.map(
-				(gold, i) => gold - ((won.paid[i] ?? 0) - (was.paid[i] ?? 0)),
-			),
-		};
-	};
-	return { ...current, blue: side("blue"), red: side("red") };
+	return { ...closeMinute(state, current, events, end), steps, end };
 }
 
 /**
  * Plays a whole game from `start`: it ends when a nexus falls, never at a set
- * minute. `watch` sees each minute with its events and the seconds played.
+ * minute. `watch` sees each minute, once the game is over, with its events and
+ * the seconds played.
  */
 function playMinutes(
 	start: MatchState,
@@ -238,21 +187,27 @@ function playMinutes(
 		elapsed: number,
 	) => void,
 ) {
+	const played: PlayedMinute[] = [];
 	let state = start;
-	const events: MatchEvent[] = [];
 	while (state.winner === null) {
 		if (state.minute >= RUNAWAY) {
 			throw new Error(`No nexus fell in ${RUNAWAY} minutes`);
 		}
 		const next = playMinute(state, contests);
-		events.push(...next.events);
+		played.push(next);
 		state = next.state;
-		const elapsed = state.winner
-			? matchDuration(next.events.at(-1))
-			: state.minute * 60;
-		watch?.(state, next.events, elapsed);
 	}
-	return { state, events };
+	const minutes = withoutLateKills(start, played);
+	for (const { state: ended, events } of minutes) {
+		const elapsed = ended.winner
+			? matchDuration(events.at(-1))
+			: ended.minute * 60;
+		watch?.(ended, events, elapsed);
+	}
+	return {
+		state: minutes.at(-1)?.state ?? start,
+		events: minutes.flatMap(({ events }) => events),
+	};
 }
 
 /**

@@ -40,6 +40,7 @@ export function ultimateProbes(games: number) {
 	const fights: number[] = [];
 	const pits: number[] = [];
 	for (let seed = 0; seed < games; seed++) {
+		// Folds the minutes itself: a kill after the nexus can stay in the last states (#1991).
 		let state = createMatch(scenario(0, seed, "real"));
 		while (state.winner === null && state.minute < 60) {
 			state = playMinute(state, MATCH_CONTESTS).state;

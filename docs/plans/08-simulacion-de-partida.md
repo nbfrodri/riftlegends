@@ -2811,6 +2811,16 @@ Paso E30 de la cadena, `SIM_VERSION` 78, migración v26. El primer inhibidor con
 
 **Fallos esperados:** el tope baja de 2 a 0. K19 y los barones por partida cumplen en los tres bloques. Ningún límite cambia.
 
+### Bajas tras el nexo (#1991)
+
+`SIM_VERSION` 80 (la 79 la usa la IA de draft de #352). Sin migración.
+
+Las bajas de una pelea o una persecución se reparten en segundos (hasta 15 s entre una y otra) y el nexo puede caer en medio. Las de después seguían contando: 51 de 8.000 partidas del pool real, a veces de una pelea del minuto anterior.
+
+- **Regla:** ninguna baja llega después del nexo, y el oro, las bajas y las rachas del final son los de los eventos.
+- **Cómo:** al caer el nexo se vuelven a contar los minutos desde esa pelea, sin las bajas tardías (`withoutLateKills`, en `telling.ts`). Las disputas y sus tiradas no se repiten, así que el ganador y el resto de los eventos no cambian. En las 8.000 partidas solo cambian esas 51.
+- **Descartado:** deshacer oro, rachas y notas una a una (repite cada regla al revés) y aplicar cada baja en su segundo (mueve todas las partidas).
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
