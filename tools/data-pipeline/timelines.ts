@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProBarons } from "@rift-legends/contracts/real-pro-barons";
 import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
@@ -23,6 +24,7 @@ import {
 import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
+import { baronTakes } from "./timeline-baron-takes.ts";
 import { baronTimings } from "./timeline-barons.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import {
@@ -1239,7 +1241,8 @@ export function serializeTimelines(
 		| RealProChampions
 		| RealProTowers
 		| RealProFights
-		| RealProBase,
+		| RealProBase
+		| RealProBarons,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1377,6 +1380,15 @@ export async function writeTimelines(
 			nexusSieges: nexusSieges(digests),
 			pits: pitsAfterFight(digests),
 			stolenBarons: stolenBarons(digests),
+		}),
+	);
+	// How they take the baron, apart for the same reason (#2005).
+	await writeFile(
+		join(options.outputDir, "pro-barons.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			...baronTakes(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

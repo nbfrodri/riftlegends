@@ -77,12 +77,13 @@ test("the 60 s after a team fight are its winner's, level again or not, if it le
 			],
 		})?.upSeconds,
 	).toBe(59);
-	// Nor does a fight won by one with two of his own down from before.
+	// Nor does a fight won by one with three of his own down from the last one,
+	// which was the rival's up to 1211.
 	expect(
 		quiet({
 			deaths: [[1190, 1], [1190, 2], [1190, 3], ...fight],
 		})?.upSeconds,
-	).toBe(59);
+	).toBe(48);
 });
 
 test("the minute after a lone kill, while its side has more players up, is apart: takes and seconds, whoever takes it (#1982)", () => {

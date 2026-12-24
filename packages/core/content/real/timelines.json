@@ -77,74 +77,9 @@
 			},
 			"baron": {
 				"perGame": [70, 1030, 516, 81, 23, 1],
-				"alone": {
-					"first": [
-						{ "taken": 283, "upSeconds": 298843, "perMinuteBp": 552 },
-						{ "taken": 178, "upSeconds": 102925, "perMinuteBp": 986 },
-						{ "taken": 64, "upSeconds": 20983, "perMinuteBp": 1672 }
-					],
-					"later": [
-						{ "taken": 0, "upSeconds": 0, "perMinuteBp": 0 },
-						{ "taken": 75, "upSeconds": 18642, "perMinuteBp": 2145 },
-						{ "taken": 315, "upSeconds": 45787, "perMinuteBp": 3382 }
-					]
-				},
-				"afterPick": {
-					"first": [
-						{ "taken": 148, "upSeconds": 53576, "perMinuteBp": 1527 },
-						{ "taken": 140, "upSeconds": 18557, "perMinuteBp": 3641 },
-						{ "taken": 42, "upSeconds": 3402, "perMinuteBp": 5232 }
-					],
-					"later": [
-						{ "taken": 0, "upSeconds": 0, "perMinuteBp": 0 },
-						{ "taken": 41, "upSeconds": 3572, "perMinuteBp": 4978 },
-						{ "taken": 122, "upSeconds": 9954, "perMinuteBp": 5207 }
-					]
-				},
 				"won": {
 					"lone": { "fights": 2414, "barons": 495, "bp": 2051 },
 					"more": { "fights": 2728, "barons": 1106, "bp": 4054 }
-				},
-				"afterFight": {
-					"first": [
-						[
-							{ "barons": 274, "takes": 838, "bp": 3270 },
-							{ "barons": 179, "takes": 400, "bp": 4475 },
-							{ "barons": 88, "takes": 320, "bp": 2750 }
-						],
-						[
-							{ "barons": 166, "takes": 314, "bp": 5287 },
-							{ "barons": 155, "takes": 234, "bp": 6624 },
-							{ "barons": 116, "takes": 305, "bp": 3803 }
-						],
-						[
-							{ "barons": 39, "takes": 70, "bp": 5571 },
-							{ "barons": 37, "takes": 63, "bp": 5873 },
-							{ "barons": 35, "takes": 121, "bp": 2893 }
-						]
-					],
-					"later": [
-						[
-							{ "barons": 0, "takes": 0, "bp": 0 },
-							{ "barons": 0, "takes": 0, "bp": 0 },
-							{ "barons": 0, "takes": 0, "bp": 0 }
-						],
-						[
-							{ "barons": 38, "takes": 56, "bp": 6786 },
-							{ "barons": 20, "takes": 33, "bp": 6061 },
-							{ "barons": 17, "takes": 79, "bp": 2152 }
-						],
-						[
-							{ "barons": 104, "takes": 167, "bp": 6228 },
-							{ "barons": 73, "takes": 171, "bp": 4269 },
-							{ "barons": 52, "takes": 446, "bp": 1166 }
-						]
-					],
-					"open": [
-						{ "barons": 38, "takes": 67, "bp": 5672 },
-						{ "barons": 8, "takes": 26, "bp": 3077 },
-						{ "barons": 4, "takes": 52, "bp": 769 }
-					]
 				}
 			}
 		},
