@@ -12,8 +12,11 @@ import {
 	marketOf,
 	negotiationOf,
 	sign,
+	spend,
 	teamOf,
 } from "./market.fixtures";
+import { offersOf } from "./market-ai";
+import { seasonWindows } from "./market-calendar";
 import { playMarket } from "./market-rounds";
 import { squadsOf, vacanciesOf } from "./market-squads";
 
@@ -141,6 +144,73 @@ it("with the switch off, no AI club moves", () => {
 	release("shoal-top", "shoal-sub", "breakwater-sub");
 	expect(market(false)).toEqual([]);
 	expect(short()).toEqual(["shoal"]);
+});
+
+describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, #1883)", () => {
+	/** Shoal without a support, with two tops to spare and `room` for wages. */
+	function broke(room: number) {
+		release("shoal-support");
+		game.move({
+			type: "market.transferred",
+			player: "breakwater-sub",
+			from: "breakwater",
+			to: "shoal",
+			fee: 0,
+		});
+		sign(game, "shoal-sub", { salary: 400_000 });
+		spend(game, "shoal", limitsOf(game, "shoal").wages - room);
+	}
+
+	it("releases a substitute on its last day, never a starter, and signs", () => {
+		broke(1_000);
+		const facts = market();
+		const released = facts.filter(({ type }) => type === "contract.released");
+		expect(released).toMatchObject([{ team: "shoal", player: "shoal-sub" }]);
+		expect(deals(facts)).toContainEqual(
+			expect.objectContaining({ to: "shoal" }),
+		);
+		expect(short()).toEqual([]);
+	});
+
+	it("releases nobody if that would not fill it", () => {
+		broke(1_000);
+		// With nothing for transfers it cannot pay what it owes him.
+		sign(game, "shoal-sub", { salary: 90_000_000 });
+		const facts = market();
+		expect(facts.filter(({ type }) => type === "contract.released")).toEqual(
+			[],
+		);
+		expect(teamOf(game, "shoal-sub")).toBe("shoal");
+	});
+
+	it("releases nobody when it can pay", () => {
+		broke(2_000_000);
+		const facts = market();
+		expect(facts.filter(({ type }) => type === "contract.released")).toEqual(
+			[],
+		);
+		expect(short()).toEqual([]);
+	});
+
+	it("puts its spare players up for sale after a round without signing", () => {
+		broke(1_000);
+		// Nobody else could sign him today, and the window closes later.
+		const { career, facts } = offersOf(careerOf(game), {
+			windows: seasonWindows(marketOf(game).season),
+			day: 4,
+			until: AFTER_CLOSE,
+		});
+		change(game, career);
+		const listed = facts.filter(({ type }) => type === "market.listed");
+		expect(listed.length).toBeGreaterThan(0);
+		for (const { player } of listed) {
+			expect(player).toMatch(/-sub$/);
+			expect(teamOf(game, String(player))).toBe("shoal");
+		}
+		expect(careerOf(game).market.listed).toEqual(
+			listed.map(({ player }) => player),
+		);
+	});
 });
 
 it("M2, F3: whoever goes, every club ends full and within its limits", () => {

@@ -18,6 +18,7 @@ const signing: fc.Arbitrary<SigningCase> = fc.record({
 	fee: money,
 	wageCap: money,
 	transferBudget: money,
+	forSale: fc.boolean(),
 });
 const totalOf = (option: SigningCase, profile: ManagerProfile = "steady") =>
 	rankOptions(
@@ -65,6 +66,16 @@ describe("the breakdown of a signing", () => {
 		);
 	});
 
+	it("wants whoever is for sale more, with any profile (plan 17, K2)", () => {
+		fc.assert(
+			fc.property(signing, anyProfile, (option, profile) => {
+				expect(totalOf({ ...option, forSale: true }, profile)).toBeGreaterThan(
+					totalOf({ ...option, forSale: false }, profile),
+				);
+			}),
+		);
+	});
+
 	const base: SigningCase = {
 		need: "vacancy",
 		level: 80,
@@ -75,6 +86,7 @@ describe("the breakdown of a signing", () => {
 		fee: 0,
 		wageCap: 1_000_000,
 		transferBudget: 1_000_000,
+		forSale: false,
 	};
 	it.each([
 		[21, 3],
