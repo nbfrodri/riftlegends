@@ -189,25 +189,23 @@ export function PlayerDialog({
 				</>
 			}
 			details={
-				<>
-					{player.team && (
-						<span className="inline-flex items-center gap-2">
-							{player.sub && (
-								<PlayerStatusIcon
-									status="substitute"
-									role={player.role}
-									size={20}
-								/>
-							)}
-							{t(
-								player.sub ? "database.status.sub" : "database.status.starter",
-							)}
-						</span>
-					)}
-					{stats?.career && (
-						<PlayerPopularity sessionId={stats.sessionId} player={player.id} />
-					)}
-				</>
+				player.team && (
+					<span className="inline-flex items-center gap-2">
+						{player.sub && (
+							<PlayerStatusIcon
+								status="substitute"
+								role={player.role}
+								size={20}
+							/>
+						)}
+						{t(player.sub ? "database.status.sub" : "database.status.starter")}
+					</span>
+				)
+			}
+			standing={
+				stats?.career && (
+					<PlayerPopularity sessionId={stats.sessionId} player={player.id} />
+				)
 			}
 			controls={
 				stats && (

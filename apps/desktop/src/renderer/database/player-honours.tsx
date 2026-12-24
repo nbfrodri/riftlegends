@@ -157,7 +157,7 @@ const PARTS = [
 	"peakLevel",
 ] as const satisfies readonly (keyof PopularityParts)[];
 
-/** «Popularity» in a word, among the player's data in a career (plan 16, U2). */
+/** «Popularity» in a word, under the player's level in a career (plan 16, U2). */
 export function PlayerPopularity(props: CareerPlayer) {
 	const { t, i18n } = useTranslation();
 	const { data } = usePlayerHonours(props);
@@ -204,10 +204,10 @@ export function PlayerPopularity(props: CareerPlayer) {
 				].join(". ")}
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard opens its breakdown.
 				tabIndex={0}
-				className="inline-flex items-baseline gap-2"
+				className="grid justify-items-center text-[clamp(13px,2vh,17px)] leading-tight"
 			>
-				<span>{title}</span>
-				<span className="font-semibold text-text">{word}</span>
+				<span className="text-muted">{title}</span>
+				<span className="font-semibold">{word}</span>
 			</span>
 		</Tooltip>
 	);

@@ -7,7 +7,7 @@ La tabla muestra la edad, el nivel y las partidas de esta temporada. El KDA mide
 En una carrera, la ficha muestra también dos cosas más:
 
 - **Palmarés:** el logo de cada competición que ha ganado y cuántas veces. Las ligas que cambiaron de nombre cuentan con el de hoy (la EU LCS, como LEC); las que ya no existen llevan un trofeo. Si ha ganado algo contigo en marcha, al lado dice cuántos títulos son «en la carrera». Pasa el ratón para ver por separado lo de antes y lo de la carrera, con sus finales perdidas y sus premios. Lo de antes es real, de Leaguepedia, desde 2011, y un título cuenta solo si el jugador jugó alguna partida de esa competición. Una carrera creada antes de esta función dice «Sin datos anteriores a la carrera».
-- **Popularidad:** una palabra que sale de sumar puntos. Pasa el ratón para ver cuántos da cada cosa.
+- **Popularidad:** debajo del nivel, una palabra que sale de sumar puntos. Pasa el ratón para ver cuántos da cada cosa.
 
 | De dónde salen | Puntos |
 | --- | --- |
