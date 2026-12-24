@@ -3,6 +3,7 @@ import type {
 	CareerOverview,
 	CareerTrajectory,
 } from "@rift-legends/contracts";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SeasonOverview } from "../competition/season";
 import { OpenOffersButton } from "./offers";
@@ -24,6 +25,7 @@ export function NoClubHome({
 	trajectory,
 	season,
 	teamName,
+	children,
 }: {
 	home: CareerOverview;
 	sacked: Sacked;
@@ -31,9 +33,11 @@ export function NoClubHome({
 	trajectory: CareerTrajectory;
 	season: SeasonOverview;
 	teamName: (id: string) => string;
+	/** The alerts, between the state of the career and its clubs. */
+	children: ReactNode;
 }) {
 	return (
-		<div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-y-[clamp(12px,2vh,24px)]">
+		<>
 			<div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,24px)]">
 				{home.ended ? (
 					<CareerOver year={home.year} trajectory={trajectory} />
@@ -47,13 +51,14 @@ export function NoClubHome({
 				)}
 				<ReputationPanel reputation={home.reputation} />
 			</div>
+			{children}
 			<TrajectoryList
 				trajectory={trajectory}
 				season={season}
 				teamName={teamName}
 				hasClub={false}
 			/>
-		</div>
+		</>
 	);
 }
 
