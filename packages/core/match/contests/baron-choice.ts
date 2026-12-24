@@ -8,6 +8,7 @@ import { pressesNumbers } from "../conversion-window";
 import { inhibitorDown, type MatchState, other } from "../state";
 import { roll } from "./contest";
 import { minuteDrawFor } from "./siege-chances";
+import { triesFor } from "./steal";
 
 // How often the pros take the baron (plan 35, #1254): by the span of the game,
 // from 20:00, 25:00 and 30:00 (`plays.baron`).
@@ -108,7 +109,7 @@ export function aimsBaron(
 	const share = inhibitorDown(state[other(side)], at)
 		? BARON_OPEN
 		: (shares[min(lead, 3) - 1] ?? 0);
-	return roll(choiceStream(state, at), share);
+	return roll(choiceStream(state, at), triesFor(share, state, side, at));
 }
 
 /** As `aimsBaron`, whether it goes for the elder that is up: nearly always, and seldom with the rival's base open (#1951). */

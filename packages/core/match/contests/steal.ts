@@ -24,7 +24,8 @@ const FEWEST = 2;
  * is that share: 698 barons of 4,000 games of the real pool out of the
  * calibration blocks (seeds 12,000 to 15,999).
  */
-const OPENING_AFTER_FIGHT = drawFor(siege.stolenBarons) + 73;
+const STOLEN = drawFor(siege.stolenBarons);
+const OPENING_AFTER_FIGHT = STOLEN + 73;
 
 /** The team that controls the pit is starting the objective. Only the rival
  * jungler comes to steal; the rest of that team is outside this contest. */
@@ -83,11 +84,32 @@ export function trySteal(
 }
 
 /**
- * The steal of the baron `winner` takes at second `at` after a won fight
- * (#1924), by a rival jungler up since it ended: one who fell in it comes from
- * his base, and none of the pros' 221 barons with him just back was lost.
+ * Whether the rival of `winner` has a jungler to steal at second `at` a baron
+ * taken after a won fight (#1924): one up since it ended. One who fell in it
+ * comes from his base, and none of the pros' 221 barons with him just back was
+ * lost.
  */
+const mayBeStolen = (state: MatchState, winner: Side, at: number) =>
+	isAlive(state, other(winner), "jungle", at) &&
+	state[other(winner)].players.jungle.respawnAt <= state.fought;
+
+/** The steal of the baron `winner` takes at second `at` after a won fight. */
 export const stealAfterFight = (state: MatchState, winner: Side, at: number) =>
-	state[other(winner)].players.jungle.respawnAt > state.fought
-		? undefined
-		: trySteal(state, winner, CONTEST_IDS.conversion, at, OPENING_AFTER_FIGHT);
+	mayBeStolen(state, winner, at)
+		? trySteal(state, winner, CONTEST_IDS.conversion, at, OPENING_AFTER_FIGHT)
+		: undefined;
+
+/**
+ * Chance, per 10,000, that `winner` goes at second `at` for the baron he takes
+ * with a chance of `share`: the pros' shares count the winner's barons, not
+ * the ones stolen from him.
+ */
+export const triesFor = (
+	share: number,
+	state: MatchState,
+	winner: Side,
+	at: number,
+) =>
+	mayBeStolen(state, winner, at)
+		? drawFor([share, SCALE], SCALE - STOLEN)
+		: share;
