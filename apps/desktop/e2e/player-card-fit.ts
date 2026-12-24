@@ -22,7 +22,7 @@ export const FITS: CardFit = {
 
 /**
  * Measures the open card in the page: as it is or, `round` the wheel, at each
- * stop of its arrow keys. In one go, because each trip to the page is slow.
+ * stop of its slider. In one go, because each trip to the page is slow.
  */
 const inPage = async (root: Element, round: boolean) => {
 	const rect = (el: Element) => el.getBoundingClientRect();
@@ -79,17 +79,27 @@ const inPage = async (root: Element, round: boolean) => {
 	const fits = [{ at: "still", fit: measure() }];
 	const slider = root.querySelector<HTMLInputElement>('input[type="range"]');
 	if (!round || !slider) return fits;
-	const press = (key: string) => {
-		slider.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+	const setValue = Object.getOwnPropertyDescriptor(
+		HTMLInputElement.prototype,
+		"value",
+	)?.set;
+	const slide = (value: number) => {
+		// React only hears of a value that its own setter did not see.
+		setValue?.call(slider, value);
+		slider.dispatchEvent(new InputEvent("input", { bubbles: true }));
 		return new Promise(requestAnimationFrame);
 	};
 	slider.focus();
-	await press("Home");
 	for (let stop = 0; stop <= Number(slider.max); stop++) {
+		// Another test's window can take the focus, which puts the wheel out:
+		// light it again until it is what gets measured.
+		do {
+			if (slider.value === `${stop}`) await slide(stop === 0 ? 1 : 0);
+			await slide(stop);
+		} while (slider.value !== `${stop}` || !root.querySelector("[data-lit]"));
 		fits.push({ at: slider.ariaValueText ?? "", fit: measure() });
-		await press("ArrowRight");
 	}
-	await press("Escape");
+	slider.blur();
 	return fits;
 };
 

@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { flagBaselineOffset } from "./flag-baseline";
-import { hoverTooltip } from "./hover";
+import { awayFromPointer, hoverTooltip } from "./hover";
 import { FITS, measureCard, misfits } from "./player-card-fit";
 
 /**
@@ -196,7 +196,9 @@ test.describe("with the fictional set (test seam)", () => {
 
 	test("#2002: the wedge under the mouse has its figure in the hub and its detail beside the wheel", async ({
 		appWindow,
+		electronApp,
 	}) => {
+		await awayFromPointer(electronApp);
 		await appWindow.setViewportSize({ width: 1280, height: 720 });
 		await appWindow
 			.getByRole("navigation", { name: "Main menu" })
@@ -295,7 +297,9 @@ test.describe("with the fictional set (test seam)", () => {
 			] as const) {
 				test(`#1039, #2002: every view of the card and every detail of its wheel fit at ${width}x${height}`, async ({
 					appWindow,
+					electronApp,
 				}) => {
+					await awayFromPointer(electronApp);
 					await appWindow.setViewportSize({ width, height });
 					await appWindow
 						.getByRole("navigation", { name: menu })
@@ -431,7 +435,9 @@ test.describe("with the real content", () => {
 	] as const)
 		test(`the card stays still while it compares at ${width}x${height}`, async ({
 			appWindow,
+			electronApp,
 		}) => {
+			await awayFromPointer(electronApp);
 			await appWindow.setViewportSize({ width, height });
 			await appWindow
 				.getByRole("button", { name: "Continue", exact: true })
@@ -460,13 +466,14 @@ test.describe("with the real content", () => {
 			await appWindow.getByRole("option").nth(1).click();
 			await expect(appWindow.getByRole("option")).toHaveCount(0);
 			// The tooltip of a champion at the foot of the card opens near its edge.
-			await card
-				.getByRole("list", { name: "Champion pool" })
-				.last()
-				.getByRole("listitem")
-				.last()
-				.hover();
-			await expect(card.locator('[data-slot="tooltip-content"]')).toBeVisible();
+			await hoverTooltip(
+				electronApp,
+				card
+					.getByRole("list", { name: "Champion pool" })
+					.last()
+					.getByRole("listitem")
+					.last(),
+			);
 			await card.getByRole("radio", { name: "Wheel" }).check({ force: true });
 			await card.locator("[data-wedge]").first().hover();
 			await expect(card.locator("[data-wedge][data-lit]")).toHaveCount(1);
@@ -477,7 +484,11 @@ test.describe("with the real content", () => {
 	for (const spanish of [false, true])
 		test.describe(spanish ? "Spanish staff" : "English staff", () => {
 			test.use({ systemLocale: spanish ? "es-ES" : "en-US" });
-			test("staff table and card fit the window", async ({ appWindow }) => {
+			test("staff table and card fit the window", async ({
+				appWindow,
+				electronApp,
+			}) => {
+				await awayFromPointer(electronApp);
 				await appWindow
 					.getByRole("button", {
 						name: spanish ? "Continuar" : "Continue",
@@ -596,7 +607,9 @@ test.describe("with the real content", () => {
 	] as const) {
 		test(`the card's stats and the leaders fit at ${width}x${height}`, async ({
 			appWindow,
+			electronApp,
 		}) => {
+			await awayFromPointer(electronApp);
 			await appWindow.setViewportSize({ width, height });
 			await appWindow
 				.getByRole("button", { name: "Continue", exact: true })
@@ -662,7 +675,11 @@ test.describe("with the real content", () => {
 	test.describe("in Spanish", () => {
 		test.use({ systemLocale: "es-ES" });
 
-		test("the card's stats fit at 1280x720", async ({ appWindow }) => {
+		test("the card's stats fit at 1280x720", async ({
+			appWindow,
+			electronApp,
+		}) => {
+			await awayFromPointer(electronApp);
 			await appWindow.setViewportSize({ width: 1280, height: 720 });
 			await appWindow
 				.getByRole("button", { name: "Continuar", exact: true })
