@@ -28,6 +28,7 @@ import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
 import { fightScores } from "./timeline-fight-scores.ts";
+import { fullTeams } from "./timeline-full-teams.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
 import { laneKills, specialKills } from "./timeline-kills.ts";
@@ -835,7 +836,8 @@ function dragonWaits(games: readonly GameDigest[]): Bands["k35"]["dragonWait"] {
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function aggregate(games: readonly GameDigest[]): {
-	bands: Bands;
+	/** Without K10, which needs the league of each game (`fullTeams`). */
+	bands: Omit<Bands, "k10">;
 	variety: RealTimelines["variety"];
 	kills: RealTimelines["kills"];
 	levelCurve: RealTimelines["levelCurve"];
@@ -1317,10 +1319,12 @@ export async function writeTimelines(
 		mobility: mobility(digests, picks),
 		melee: melee(digests, picks),
 	};
+	const total = aggregate(digests);
 	const file: RealTimelines = {
 		provenance,
 		games: counts,
-		...aggregate(digests),
+		...total,
+		bands: { k10: fullTeams(games), ...total.bands },
 		roles: roleReference(games, snapshots),
 	};
 	await mkdir(options.outputDir, { recursive: true });
