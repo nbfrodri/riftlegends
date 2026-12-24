@@ -76,7 +76,15 @@ async function cutInTable(page: Page) {
 			});
 			const positions = [
 				...el.querySelectorAll("td:nth-child(3) [data-cell-text]"),
-			].filter((word) => word.scrollWidth > word.clientWidth);
+			].filter((word) => {
+				// A fraction of a pixel is enough for the ellipsis.
+				const whole = document.createRange();
+				whole.selectNodeContents(word);
+				return (
+					whole.getBoundingClientRect().width >
+					word.getBoundingClientRect().width
+				);
+			});
 			return [...headings, ...positions].map((part) => part.textContent ?? "");
 		});
 		for (const text of found) cut.add(text);
