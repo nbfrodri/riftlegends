@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { flagBaselineOffset } from "./flag-baseline";
 import { hoverTooltip } from "./hover";
-import { measureCard } from "./player-card-fit";
+import { expectEveryDetailFits, FITS, measureCard } from "./player-card-fit";
 
 /**
  * Watches the scroll area of `card` in every frame. The returned function
@@ -81,7 +81,7 @@ test.describe("with the fictional set (test seam)", () => {
 				name: "Player card: Nocto",
 			});
 			const positions = noctoCard
-				.getByRole("region", { name: "Positions" })
+				.getByRole("list", { name: "Positions" })
 				.getByRole("listitem");
 			await expect(positions).toHaveCount(3);
 			const tops = await positions.evaluateAll((items) =>
@@ -98,13 +98,13 @@ test.describe("with the fictional set (test seam)", () => {
 			const card = appWindow.getByRole("dialog", {
 				name: "Player card: Kilnara",
 			});
-			await expect(card.getByRole("heading", { name: "Lane" })).toBeVisible();
+			await expect(
+				card.getByRole("list", { name: "Champion pool" }),
+			).toBeVisible();
 			await expect(card).toBeInViewport({ ratio: 1 });
 			// Plan 34: the 25 attributes, five per area, fit without scrolling.
-			await expect(card.getByRole("term")).toHaveCount(25);
-			expect(
-				await card.evaluate((el) => el.scrollHeight - el.clientHeight),
-			).toBe(0);
+			await expect(card.locator("[data-wedge]")).toHaveCount(25);
+			expect(await measureCard(card)).toEqual(FITS);
 			await appWindow.keyboard.press("Escape");
 			await expect(card).toBeHidden();
 			await expect(row).toBeFocused();
@@ -166,7 +166,9 @@ test.describe("with the fictional set (test seam)", () => {
 			const card = appWindow.getByRole("dialog", {
 				name: "Player card: Kilnara",
 			});
-			await expect(card.getByRole("heading", { name: "Lane" })).toBeVisible();
+			await expect(
+				card.getByRole("list", { name: "Champion pool" }),
+			).toBeVisible();
 			const box = await card.boundingBox();
 			const area = await appWindow.getByRole("main").boundingBox();
 			if (!box || !area) throw new Error("no layout");
@@ -178,10 +180,7 @@ test.describe("with the fictional set (test seam)", () => {
 			expect(box.x + box.width).toBeLessThanOrEqual(width);
 			expect(box.y + box.height).toBeLessThanOrEqual(height);
 			// #558: the whole card, pool included, fits without scrolling inside.
-			await expect(card.getByRole("list", { name: "Weak" })).toBeVisible();
-			expect(
-				await card.evaluate((el) => el.scrollHeight - el.clientHeight),
-			).toBeLessThanOrEqual(0);
+			expect(await measureCard(card)).toEqual(FITS);
 			// The page itself never scrolls.
 			expect(
 				await appWindow.evaluate(() => {
@@ -195,7 +194,39 @@ test.describe("with the fictional set (test seam)", () => {
 		});
 	}
 
-	test("#858: the card compares with another player on the radar, still without scrolling at 1280x720", async ({
+	test("#2002: the wedge under the mouse has its figure in the hub and its detail beside the wheel", async ({
+		appWindow,
+	}) => {
+		await appWindow.setViewportSize({ width: 1280, height: 720 });
+		await appWindow
+			.getByRole("navigation", { name: "Main menu" })
+			.getByRole("button", { name: "Database" })
+			.click();
+		await appWindow.getByRole("row", { name: /Kilnara/ }).click();
+		const card = appWindow.getByRole("dialog", {
+			name: "Player card: Kilnara",
+		});
+		await card
+			.getByRole("radio", { name: "Attributes" })
+			.check({ force: true });
+		const wheel = card.locator("svg:has([data-wedge])");
+		const box = await wheel.boundingBox();
+		await expect(card.getByRole("region", { name: "Above" })).toBeVisible();
+		await card.locator('[data-wedge="lanes"]').hover();
+		await expect(card.locator('[data-wedge="lanes"]')).toHaveAttribute(
+			"data-lit",
+		);
+		await expect(card.locator("[data-wedge][data-dim]")).toHaveCount(24);
+		await expect(card.getByRole("region", { name: "Laning" })).toBeVisible();
+		await expect(card.getByRole("region", { name: "Above" })).toBeHidden();
+		// Nothing pops up over the wheel and it does not move.
+		await expect(card.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
+		expect(await wheel.boundingBox()).toEqual(box);
+		await card.getByRole("heading", { level: 2 }).hover();
+		await expect(card.getByRole("region", { name: "Above" })).toBeVisible();
+	});
+
+	test("#858: the card compares with another player, on the bars and on the wheel", async ({
 		appWindow,
 		electronApp,
 	}) => {
@@ -208,10 +239,6 @@ test.describe("with the fictional set (test seam)", () => {
 		const card = appWindow.getByRole("dialog", {
 			name: "Player card: Kilnara",
 		});
-		const chart = card.locator('[data-slot="radar-chart"] svg');
-		await expect(chart).toBeVisible();
-		const size = await chart.boundingBox();
-		expect(size?.height ?? 0).toBeGreaterThanOrEqual(200);
 		await card.getByRole("combobox", { name: "Compare with" }).click();
 		// The list opens over the modal card, where it can be used.
 		await expect(
@@ -220,35 +247,26 @@ test.describe("with the fictional set (test seam)", () => {
 		await appWindow
 			.getByRole("combobox", { name: "Search player" })
 			.fill("Tide");
-		const option = appWindow.getByRole("option", { name: /^Tidewren/ });
-		await expect(option).toBeVisible();
-		await option.click();
-		// The radar draws the second player after the click; hovering before
-		// that lands on an axis label that is about to be replaced, and its
-		// tooltip closes with it (#961).
-		await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
-		await expect(chart.locator(".recharts-radar")).toHaveCount(2);
+		await appWindow.getByRole("option", { name: /^Tidewren/ }).click();
+		const bars = card.getByRole("list", { name: "Bars" });
+		await expect(bars.getByRole("listitem")).toHaveCount(5);
 		await expect(
 			appWindow.getByRole("group", { name: "Similar level" }),
 		).toBeHidden();
-		// The axis tooltip shows over the modal card too, even when the pointer
-		// gets there while the list still closes and gives focus back (#894).
-		await hoverTooltip(
-			electronApp,
-			card.locator('[data-slot="radar-axis"]').first(),
-			(tip) => expect(tip).toContainText("Average of"),
+		// The tooltip shows over the modal card too, even when the pointer gets
+		// there while the list still closes and gives focus back (#894).
+		await hoverTooltip(electronApp, bars.getByRole("listitem").first(), (tip) =>
+			expect(tip).toContainText("Laning"),
 		);
-		await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
+		expect(await measureCard(card)).toEqual(FITS);
+		await card.getByRole("radio", { name: "Wheel" }).check({ force: true });
 		await expect(
 			card.getByRole("list", { name: "Profile by area: Kilnara and Tidewren" }),
 		).toBeAttached();
-		expect(await chart.locator(".recharts-radar").count()).toBe(2);
-		expect(
-			await card.evaluate((el) => el.scrollHeight - el.clientHeight),
-		).toBeLessThanOrEqual(0);
+		expect(await measureCard(card)).toEqual(FITS);
 	});
 
-	for (const { locale, menu, database, label, compare, search, legend } of [
+	for (const { locale, menu, database, label, compare, search, views } of [
 		{
 			locale: "en-US",
 			menu: "Main menu",
@@ -256,7 +274,7 @@ test.describe("with the fictional set (test seam)", () => {
 			label: "Player card",
 			compare: "Compare with",
 			search: "Search player",
-			legend: "Legend",
+			views: { attributes: "Attributes", bars: "Bars", wheel: "Wheel" },
 		},
 		{
 			locale: "es-ES",
@@ -265,7 +283,7 @@ test.describe("with the fictional set (test seam)", () => {
 			label: "Ficha de jugador",
 			compare: "Comparar con",
 			search: "Buscar jugador",
-			legend: "Leyenda",
+			views: { attributes: "Atributos", bars: "Barras", wheel: "Rueda" },
 		},
 	])
 		test.describe(`player card in ${locale}`, () => {
@@ -275,7 +293,7 @@ test.describe("with the fictional set (test seam)", () => {
 				[1366, 768],
 				[1920, 1080],
 			] as const) {
-				test(`#1039, #1044: the card keeps each attribute on one line and the radar clear of the stats at ${width}x${height}`, async ({
+				test(`#1039, #2002: every view of the card and every detail of its wheel fit at ${width}x${height}`, async ({
 					appWindow,
 				}) => {
 					await appWindow.setViewportSize({ width, height });
@@ -287,22 +305,33 @@ test.describe("with the fictional set (test seam)", () => {
 					const card = appWindow.getByRole("dialog", {
 						name: `${label}: Kilnara`,
 					});
+					await expect(card.locator("[data-wedge]")).toHaveCount(25);
+					await appWindow.evaluate(() => document.fonts.ready);
+					const fits = (view: string) =>
+						expectEveryDetailFits(card, (fit, at) =>
+							expect.soft(fit, `${view}: ${at}`).toEqual(FITS),
+						);
+					await fits("profile");
+					await card
+						.getByRole("radio", { name: views.attributes })
+						.check({ force: true });
+					await expect(card.locator("[data-name]")).toHaveCount(25);
+					await fits("attributes");
 					await card.getByRole("combobox", { name: compare }).click();
 					await appWindow
 						.getByRole("combobox", { name: search })
 						.fill("Brinejack");
 					await appWindow.getByRole("option", { name: /^Brinejack/ }).click();
-					await expect(card.getByRole("list", { name: legend })).toBeVisible();
-					// The list is gone from the page once it has closed, so nothing
-					// paints over the legend or the radar.
 					await expect(appWindow.getByRole("option")).toHaveCount(0);
-					const fit = await measureCard(card);
-					expect(fit.brokenNames).toEqual([]);
-					expect(new Set(fit.rowHeights).size).toBe(1);
-					expect(fit.compareRowMates).toEqual([]);
-					expect(fit.labelsOutside).toEqual([]);
-					expect(fit.radarGap).toBeGreaterThanOrEqual(12);
-					expect(fit.overflow).toBeLessThanOrEqual(0);
+					await expect(
+						card.getByRole("list", { name: views.bars }),
+					).toBeVisible();
+					expect.soft(await measureCard(card), "bars").toEqual(FITS);
+					await card
+						.getByRole("radio", { name: views.wheel })
+						.check({ force: true });
+					await expect(card.locator("[data-name]")).toHaveCount(6);
+					await fits("wheel of both");
 				});
 			}
 		});
@@ -388,11 +417,7 @@ test.describe("with the fictional set (test seam)", () => {
 
 		await team.evaluate((element) => element.remove());
 		await option.click();
-		await expect(
-			card.getByRole("list", {
-				name: "Profile by area: Kilnara and Tidewren",
-			}),
-		).toBeAttached();
+		await expect(card.getByText("Tidewren", { exact: true })).toHaveCount(2);
 	});
 });
 
@@ -435,22 +460,18 @@ test.describe("with the real content", () => {
 				.getByRole("combobox", { name: "Search player" })
 				.fill("a");
 			await appWindow.getByRole("option").nth(1).click();
-			await expect(card.getByRole("list", { name: "Legend" })).toBeVisible();
 			await expect(appWindow.getByRole("option")).toHaveCount(0);
-			// The label nearest the right edge has its tooltip past the card. The
-			// radar refits its labels after the legend appears, so one can move away
-			// from under the pointer: aim again until the tooltip opens.
-			const axes = card.locator('[data-slot="radar-axis"]');
-			await expect(async () => {
-				await card.getByRole("heading", { level: 2 }).hover();
-				const rights = await axes.evaluateAll((labels) =>
-					labels.map((label) => label.getBoundingClientRect().right),
-				);
-				await axes.nth(rights.indexOf(Math.max(...rights))).hover();
-				await expect(card.locator('[data-slot="tooltip-content"]')).toBeVisible(
-					{ timeout: 1000 },
-				);
-			}).toPass();
+			// The tooltip of a champion at the foot of the card opens near its edge.
+			await card
+				.getByRole("list", { name: "Champion pool" })
+				.last()
+				.getByRole("listitem")
+				.last()
+				.hover();
+			await expect(card.locator('[data-slot="tooltip-content"]')).toBeVisible();
+			await card.getByRole("radio", { name: "Wheel" }).check({ force: true });
+			await card.locator("[data-wedge]").first().hover();
+			await expect(card.locator("[data-wedge][data-lit]")).toHaveCount(1);
 
 			expect(await recorded()).toEqual(["fits"]);
 		});
@@ -498,31 +519,18 @@ test.describe("with the real content", () => {
 					const card = appWindow.getByRole("dialog", {
 						name: spanish ? "Ficha de staff: Ryu" : "Staff card: Ryu",
 					});
-					await expect(card.getByRole("term")).toHaveCount(25);
+					await expect(card.locator("[data-wedge]")).toHaveCount(25);
 					if (!spanish && process.env.RIFT_STAFF_SHOTS)
 						await appWindow.screenshot({
 							path: `${process.env.RIFT_STAFF_SHOTS}/card-${width}x${height}.png`,
 						});
-					expect
-						.soft(
-							await card
-								.locator("section h3")
-								.evaluateAll((nodes) =>
-									nodes
-										.filter(
-											(node) =>
-												node.parentElement &&
-												node.parentElement.scrollWidth >
-													node.parentElement.clientWidth,
-										)
-										.map((node) => node.textContent),
-								),
-						)
-						.toEqual([]);
-					const fit = await measureCard(card);
-					expect.soft(fit.brokenNames).toEqual([]);
-					expect.soft(fit.labelsOutside).toEqual([]);
-					expect.soft(fit.overflow).toBe(0);
+					expect.soft(await measureCard(card)).toEqual(FITS);
+					await card
+						.getByRole("radio", { name: spanish ? "Atributos" : "Attributes" })
+						.check({ force: true });
+					await expectEveryDetailFits(card, (fit, at) =>
+						expect.soft(fit, at).toEqual(FITS),
+					);
 					await appWindow.keyboard.press("Escape");
 					await expect(row).toBeFocused();
 				}
@@ -615,12 +623,9 @@ test.describe("with the real content", () => {
 				card.getByRole("list", { name: "Percentiles: Faker" }),
 			).toBeAttached();
 			await expect(card).toBeInViewport({ ratio: 1 });
-			const fit = await measureCard(card);
-			expect(fit.brokenNames).toEqual([]);
-			expect(new Set(fit.rowHeights).size).toBe(1);
-			expect(fit.labelsOutside).toEqual([]);
-			expect(fit.radarGap).toBeGreaterThanOrEqual(12);
-			expect(fit.overflow).toBeLessThanOrEqual(0);
+			await expectEveryDetailFits(card, (fit, at) =>
+				expect.soft(fit, at).toEqual(FITS),
+			);
 			await appWindow.keyboard.press("Escape");
 
 			await appWindow
@@ -659,14 +664,11 @@ test.describe("with the real content", () => {
 		});
 	}
 
-	// The Spanish axis names are longer ("Supervivencia"): the radar shrinks so
-	// that none is cut at the smallest window.
+	// The Spanish names and formulas are longer.
 	test.describe("in Spanish", () => {
 		test.use({ systemLocale: "es-ES" });
 
-		test("the stat radar keeps its labels inside at 1280x720", async ({
-			appWindow,
-		}) => {
+		test("the card's stats fit at 1280x720", async ({ appWindow }) => {
 			await appWindow.setViewportSize({ width: 1280, height: 720 });
 			await appWindow
 				.getByRole("button", { name: "Continuar", exact: true })
@@ -687,9 +689,9 @@ test.describe("with the real content", () => {
 			await expect(
 				card.getByRole("list", { name: "Percentiles: Faker" }),
 			).toBeAttached();
-			await expect
-				.poll(async () => (await measureCard(card)).labelsOutside)
-				.toEqual([]);
+			await expectEveryDetailFits(card, (fit, at) =>
+				expect.soft(fit, at).toEqual(FITS),
+			);
 		});
 	});
 });
