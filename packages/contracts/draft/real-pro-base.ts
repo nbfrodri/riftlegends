@@ -69,6 +69,12 @@ export const realProBaseSchema = z.strictObject({
 	 * rival's base open, the elder with it open and shut.
 	 */
 	pits: z.strictObject({ baron: rate, elderOpen: rate, elderShut: rate }),
+	/**
+	 * Of the barons that fell while the winner of a fight of two or more deaths
+	 * pressed his numbers and the rival's jungler had been up since it ended,
+	 * those the rival took (#1924).
+	 */
+	stolenBarons: share,
 });
 
 export type RealProBase = z.infer<typeof realProBaseSchema>;

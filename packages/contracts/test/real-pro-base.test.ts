@@ -27,6 +27,7 @@ const file = {
 		numbers: { long: [900, 920], short: [400, 500] },
 	},
 	pits: { baron: [10, 9_000], elderOpen: [8, 3_000], elderShut: [46, 3_000] },
+	stolenBarons: [6, 240],
 };
 
 describe("realProBaseSchema (#1951)", () => {
@@ -58,7 +59,10 @@ describe("realProBaseSchema (#1951)", () => {
 		for (const bad of [
 			[0, 0],
 			[4, 3],
-		])
+		]) {
+			expect(() =>
+				realProBaseSchema.parse({ ...file, stolenBarons: bad }),
+			).toThrow();
 			for (const part of ["fights", "won", "quiet"] as const)
 				expect(() =>
 					realProBaseSchema.parse({
@@ -69,5 +73,6 @@ describe("realProBaseSchema (#1951)", () => {
 						},
 					}),
 				).toThrow();
+		}
 	});
 });

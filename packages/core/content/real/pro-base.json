@@ -61,5 +61,6 @@
 		"baron": [11, 10915],
 		"elderOpen": [8, 2994],
 		"elderShut": [46, 2987]
-	}
+	},
+	"stolenBarons": [6, 240]
 }

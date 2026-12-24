@@ -30,11 +30,11 @@ const three = <T>(make: () => T): Three<T> => [make(), make(), make()];
 
 /**
  * Who presses the numbers of the last won fight at a second, by how many
- * players, and whether that fight was a lone kill.
+ * players, whether that fight was a lone kill and the second of its last death.
  */
 type Pressing = (
 	second: number,
-) => { winner: Team; lead: number; lone: boolean } | null;
+) => { winner: Team; lead: number; lone: boolean; last: number } | null;
 
 /** The fights with a winner, in order: when each ends and whether it was a lone kill. */
 const wonFights = (game: GameDigest) =>
@@ -52,9 +52,9 @@ export function pressing(game: GameDigest): Pressing {
 	return (second) => {
 		const fight = won.filter(({ last }) => last < second).at(-1);
 		if (!fight || second > fight.last + conversionWindow) return null;
-		const { winner, lone } = fight;
+		const { winner, lone, last } = fight;
 		const lead = up(winner, second) - up(winner === 100 ? 200 : 100, second);
-		return lead > 0 ? { winner, lead, lone } : null;
+		return lead > 0 ? { winner, lead, lone, last } : null;
 	};
 }
 

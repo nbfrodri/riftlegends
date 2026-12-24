@@ -30,6 +30,7 @@ import {
 	baseWithoutReach,
 	nexusSieges,
 	pitsAfterFight,
+	stolenBarons,
 } from "./timeline-base-sieges.ts";
 import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
@@ -1375,6 +1376,7 @@ export async function writeTimelines(
 			baronSieges: baronSieges(digests),
 			nexusSieges: nexusSieges(digests),
 			pits: pitsAfterFight(digests),
+			stolenBarons: stolenBarons(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).
