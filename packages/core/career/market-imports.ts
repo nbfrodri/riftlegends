@@ -45,3 +45,21 @@ export function importRefusal(
 	const by = importsOver(state, player, club);
 	return by ? reject("league-rule", { rule: "importSlots", by }) : null;
 }
+
+/**
+ * Whether his club would start an import too many once he leaves, as only
+ * imports play his position after him.
+ */
+export function leavesTooMany(state: MarketState, player: MarketPlayer) {
+	const { id, team, role } = player;
+	const { clubs, matesOf } = squadsOf(state);
+	if (team === null || clubs.get(team)?.starters.get(role)?.id !== id)
+		return false;
+	const league = leagueOf(state, team);
+	const mates = matesOf(player);
+	return (
+		mates.length > 0 &&
+		mates.every((mate) => residencyIn(state, mate.id, league) === "import") &&
+		importsIn(state, team, role) >= leagueFinances(league).importSlots
+	);
+}

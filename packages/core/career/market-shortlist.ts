@@ -4,6 +4,7 @@ import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import { tradersOn } from "./market-calendar";
 import { type Cover, coverOf, isCovered } from "./market-cover";
+import { leavesTooMany } from "./market-imports";
 import {
 	contractOf,
 	isUsers,
@@ -88,7 +89,10 @@ function isAvailable(
 	const canWait =
 		vacancy !== "lastDay" && tradesAtStop(team) && tradesAtStop(club);
 	if (isUsers(career, team) && !canWait) return false;
-	return !cover.refusal(player, club);
+	return (
+		!cover.refusal(player, club) &&
+		(round.beyondSlots || !leavesTooMany(state, player))
+	);
 }
 
 /**
