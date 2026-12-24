@@ -2774,7 +2774,7 @@ Paso E30 de la cadena, `SIM_VERSION` 78, migración v26. El primer inhibidor con
 
 **Los dos o más barones se leen en 12.000 partidas** (decisión del usuario, 24-12; mismo límite): las que el pool real ya juega para el P90 de la ventaja (K16), así que el test no tarda más. Con 4.000 da 41,24 % (máximo 41,1); con 12.000, 40,5, y con 16.000, 40,5 ± 0,4. Con 12.000 queda a solo unos 1,3 errores típicos del máximo.
 
-**Tras la revisión.** Un asedio se para si no queda vivo nadie del equipo que asedia, y el nexo cae como pronto 10 s después de la última torre, también si esa la tomó un empuje. La tabla es anterior a este arreglo. En 4.000 partidas con las mismas semillas (12.000 a 15.999) cambian 276, con otro ganador en 4: los dos o más barones suben 0,25 ± 0,09 puntos, los barones por partida 0,005, las muertes 0,07, la duración 3,6 s y el oro total unos 200. Los tres bloques se repiten en el CI.
+**Tras la revisión.** Un asedio se para si no queda vivo nadie del equipo que asedia, y el nexo cae como pronto 10 s después de la última torre, también si esa la tomó un empuje. Queda un caso conocido, que se deja así: un empuje de calle que toma él mismo el nexo no espera esos 10 s (27 de 2.000 partidas). La tabla es anterior a este arreglo. En 4.000 partidas con las mismas semillas (12.000 a 15.999) cambian 276, con otro ganador en 4: los dos o más barones suben 0,25 ± 0,09 puntos, los barones por partida 0,005, las muertes 0,07, la duración 3,6 s y el oro total unos 200. Los tres bloques se repiten en el CI.
 
 **Fallos esperados:** el tope baja de 2 a 0. K19 y los barones por partida cumplen en los tres bloques. Ningún límite cambia.
 
