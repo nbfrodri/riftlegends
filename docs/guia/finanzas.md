@@ -92,7 +92,6 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 | Premios, solo en jugadores | «Premios recientes»: ser MVP de una liga suma un 10 % y estar en su primer equipo ideal, un 5 % |
 
 - **Títulos y premios** cuentan si son de las dos últimas temporadas o de la que está en juego, y juntos suman como mucho un 25 %. El sueldo que pide sigue al valor. Los contratos ya firmados no cambian.
-
 - **Sus rivales:** la ficha pone su foto entre las de quienes valen justo más y justo menos en su misma posición y liga, y dice su puesto. El asterisco avisa de que es una estimación: su rango se solapa con el de otro y el orden real puede ser distinto.
 - **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su buyout.
 

@@ -48,8 +48,8 @@ export interface CareerSetup {
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
 	/**
-	 * What everyone has won in the career, read when a preseason asks for it:
-	 * the projections of its file, which the state does not keep (#2017).
+	 * What everyone has won in the career, read when a preseason or a value asks
+	 * for it: the projections of its file, which the state does not keep (#2017).
 	 * Without it, the squads move no fans and nothing won in the career moves a
 	 * value. It gives the same rows until another competition ends (#2020).
 	 */
