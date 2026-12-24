@@ -1,0 +1,107 @@
+import { beforeAll, beforeEach, expect, it } from "vitest";
+import {
+	careerOf,
+	change,
+	enrich,
+	type MarketGame,
+	marketCareer,
+	marketOf,
+	negotiationOf,
+	teamOf,
+} from "./market.fixtures";
+import { importsIn } from "./market-people";
+import { playMarket } from "./market-rounds";
+import { clubOverview, quoteOf } from "./market-views.fixtures";
+
+// Plan 17, D6 and plan 52, F3 (#1619): two imports among the five starters, for
+// the user's club and the AI's. Substitutes take no slot.
+
+const tooMany = {
+	code: "league-rule",
+	params: { rule: "importSlots", by: 1 },
+};
+let game: MarketGame;
+let opened: ReturnType<MarketGame["session"]>;
+beforeAll(() => {
+	game = marketCareer({ answers: true });
+	enrich(game, "forge", "shoal", "breakwater", "sunspoke");
+	opened = game.session();
+});
+beforeEach(() => game.restore(opened));
+
+const release = (...ids: string[]) =>
+	game.move(
+		...ids.map((player) => ({
+			type: "contract.released",
+			player,
+			team: player.slice(0, player.indexOf("-")),
+		})),
+	);
+
+/** As if these players had started the career in a league that is not here. */
+function abroad(...ids: string[]) {
+	const { content } = careerOf(game);
+	const players = content.content.players.map((player) =>
+		ids.includes(player.id) ? { ...player, team: "nightjar" } : player,
+	);
+	change(game, {
+		content: { ...content, content: { ...content.content, players } },
+	});
+}
+const offerTo = (player: string) => ({
+	player,
+	fee: 0,
+	salary: 900_000,
+	years: 2,
+});
+const market = () => change(game, playMarket(careerOf(game), 5, true).career);
+
+it("a third import who would start is refused, and the quote says so", () => {
+	release("shoal-top", "forge-top", "forge-sub");
+	abroad("forge-mid", "forge-bot", "shoal-top");
+	expect(clubOverview(game).imports).toEqual({ starters: 2, max: 2 });
+	expect(quoteOf(game, offerTo("shoal-top")).refusal).toEqual(tooMany);
+	expect(game.attempt("market.offer", offerTo("shoal-top"))).toEqual({
+		ok: false,
+		error: tooMany,
+	});
+});
+
+it("none is taken by a substitute, nor another by whoever replaces an import", () => {
+	release("shoal-top");
+	abroad("forge-mid", "forge-bot", "shoal-top");
+	expect(quoteOf(game, offerTo("shoal-top")).refusal).toBeNull();
+	// Without its starter, he would play instead of Forge's substitute.
+	release("forge-top");
+	expect(quoteOf(game, offerTo("shoal-top")).refusal).toEqual(tooMany);
+	game.restore(opened);
+	release("shoal-top", "forge-top");
+	abroad("forge-mid", "forge-sub", "shoal-top");
+	expect(quoteOf(game, offerTo("shoal-top")).refusal).toBeNull();
+});
+
+it("a renewal takes no other slot", () => {
+	abroad("forge-mid", "forge-bot", "forge-support");
+	const renewal = { ...offerTo("forge-mid"), years: 3 };
+	expect(quoteOf(game, renewal).refusal).toBeNull();
+});
+
+it("a free agent does not sign once the slots are taken", () => {
+	release("shoal-top", "forge-top", "forge-sub");
+	abroad("forge-mid", "shoal-top");
+	game.send("market.offer", offerTo("shoal-top"));
+	expect(negotiationOf(game, "shoal-top")?.status).toBe("interested");
+	abroad("forge-mid", "shoal-top", "forge-bot");
+	market();
+	expect(teamOf(game, "shoal-top")).toBeNull();
+});
+
+it("F3: an AI club signs whoever takes no third slot", () => {
+	// Breakwater's is the better one, but Shoal already has two imports.
+	release("shoal-top", "shoal-sub", "breakwater-sub");
+	abroad("shoal-mid", "shoal-bot", "breakwater-sub");
+	market();
+	expect(teamOf(game, "breakwater-sub")).toBeNull();
+	expect(importsIn(marketOf(game), "shoal")).toBe(2);
+	expect(teamOf(game, "shoal-top")).toBe("shoal");
+});

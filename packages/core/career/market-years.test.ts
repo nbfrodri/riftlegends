@@ -1,5 +1,6 @@
 import { encodeFact, marketFacts } from "@rift-legends/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { leagueFinances } from "../content/league-finances";
 import { limitsLeft } from "../finance/limits";
 import { playerValueAtPeak } from "../market/value";
 import { min } from "../math/int";
@@ -13,7 +14,7 @@ import {
 } from "./market.fixtures";
 import { clubFinances } from "./market-budget";
 import { seasonWindows } from "./market-calendar";
-import { everyone } from "./market-people";
+import { everyone, importsIn, leagueOf } from "./market-people";
 import { playMarket } from "./market-rounds";
 import { squadsOf } from "./market-squads";
 import {
@@ -38,6 +39,11 @@ function expectWithinLimits(game: MarketGame) {
 		const club = clubFinances(market, team);
 		if (!club) throw new Error(`${team} has no budget`);
 		const { transfers, wages, leagueWages, rosterSpots } = limitsLeft(club);
+		const { importSlots } = leagueFinances(leagueOf(market, team));
+		expect([team, importsIn(market, team) <= importSlots]).toEqual([
+			team,
+			true,
+		]);
 		for (const left of [transfers, wages, leagueWages ?? 0, rosterSpots])
 			expect([team, left >= 0]).toEqual([team, true]);
 	}
