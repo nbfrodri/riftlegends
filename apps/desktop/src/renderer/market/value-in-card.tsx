@@ -3,6 +3,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
+import { useCareerSession } from "../careers/career-session";
 import type { DatabasePlayer } from "../database/database-filters";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { EstimatedText } from "../estimated-mark";
@@ -21,13 +22,28 @@ const Label = ({ children }: { children: ReactNode }) => (
 	</span>
 );
 
-export function PlayerValue({
-	player,
-	players,
-}: {
+/** Outside a career nobody has a value, and there may be no core to ask. */
+const InCareer = ({ children }: { children: ReactNode }) =>
+	useCareerSession() ? children : null;
+
+type PlayerProps = {
 	player: DatabasePlayer;
 	players: readonly DatabasePlayer[];
-}) {
+};
+
+export const PlayerValue = (props: PlayerProps) => (
+	<InCareer>
+		<PlayerWorth {...props} />
+	</InCareer>
+);
+
+export const StaffValue = ({ id }: { id: string }) => (
+	<InCareer>
+		<StaffWorth id={id} />
+	</InCareer>
+);
+
+function PlayerWorth({ player, players }: PlayerProps) {
 	const { t } = useTranslation();
 	const { rows } = useMarketRows(players);
 	const own = rows.find(({ id }) => id === player.id);
@@ -150,7 +166,7 @@ function Rivals({
 	);
 }
 
-export function StaffValue({ id }: { id: string }) {
+function StaffWorth({ id }: { id: string }) {
 	const { t } = useTranslation();
 	const { data } = useMarketStaff();
 	const value = data?.find(({ staff }) => staff === id)?.value;
