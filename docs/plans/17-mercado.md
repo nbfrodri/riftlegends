@@ -286,6 +286,8 @@ Todos con `type:task` y milestone «Fase 6 — Jugadores, mercado y temporadas»
 | 8 | [#1887](https://github.com/nbfrodri/riftlegends/issues/1887) `feat(desktop)`: negotiations view in the market | `area:ui` | G1, G2 | 5, 7, #1620 | No |
 | 9 | [#1888](https://github.com/nbfrodri/riftlegends/issues/1888) `feat(desktop)`: moves view in the market | `area:ui` | V1 | 5, #1716, #1763 | No |
 
+En #1886, «N jugadores» de la cabecera cuenta a los fichados y aparte a los reservados por ofertas sin respuesta; hoy `limitsLeft` los suma.
+
 A3 (ancho y capturas) entra en cada paso de interfaz. Los botones de venta y rescisión van en Plantilla ([plan 15](15-plantilla.md#4-troceado), paso 2).
 
 **Issues que ya existen y se ajustan:**
