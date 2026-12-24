@@ -96,6 +96,17 @@ describe("career.playerHonours", () => {
 			points: 0,
 			level: "unknown",
 		});
+		// Today's, apart: the same, as he won it last year, and a fifth of it (#2016).
+		const { today } = past(game, "forge-mid");
+		expect(today).toEqual({
+			points: 72_000 + ofLevel,
+			level: "popular",
+			parts: { recent: 60_000, legacy: 12_000, level: ofLevel },
+		});
+		expect(past(game, "nobody").today).toMatchObject({
+			points: 0,
+			level: "unknown",
+		});
 		// The copy answers: this host has no packaged content to load.
 		const again = client(host({ packaged: false }));
 		again.send("career.load", { id });

@@ -9,6 +9,9 @@ import {
 	type PlayerRecord,
 	popularity,
 	popularityLevel,
+	recordOf,
+	todayPopularity,
+	type WonByYear,
 } from "./popularity";
 
 const nothing: PlayerRecord = {
@@ -182,5 +185,169 @@ describe("F5: the level in words and the stream share one scale", () => {
 			popularity({ ...nothing, starterYears, peakLevel: 76 }).points;
 		expect(hostsStream(starterFor(11))).toBe(false);
 		expect(hostsStream(starterFor(12))).toBe(true);
+	});
+});
+
+const empty: WonByYear = {
+	titles: [],
+	lostFinals: [],
+	awards: [],
+	starterYears: [],
+};
+/** The season in play, after any of `past`. */
+const NOW = 2030;
+const year = fc.integer({ min: NOW - 9, max: NOW });
+const datedHonours = fc.array(
+	fc.record({ event: fc.constantFrom(...HONOUR_EVENTS), year }),
+	{ maxLength: 8 },
+);
+const past: fc.Arbitrary<WonByYear> = fc.record({
+	titles: datedHonours,
+	lostFinals: datedHonours,
+	awards: fc.array(
+		fc.record({ award: fc.constantFrom(...AWARD_KINDS), year }),
+		{ maxLength: 8 },
+	),
+	starterYears: fc.uniqueArray(year),
+});
+const levels = fc.integer({ min: 0, max: 100 });
+
+const today = (won: WonByYear, season = NOW, level = 0) =>
+	todayPopularity(won, { season, level });
+const wonWorlds = (year: number): WonByYear => ({
+	...empty,
+	titles: [{ event: "worlds", year }],
+});
+
+describe("today's popularity, apart from the legacy (plan 30, #2016)", () => {
+	it("J1: the legacy counts the same however long ago it was won", () => {
+		fc.assert(
+			fc.property(past, levels, fc.nat(20), (won, peakLevel, years) => {
+				const older = <T extends { year: number }>(rows: readonly T[]) =>
+					rows.map((row) => ({ ...row, year: row.year - years }));
+				const before: WonByYear = {
+					titles: older(won.titles),
+					lostFinals: older(won.lostFinals),
+					awards: older(won.awards),
+					starterYears: won.starterYears.map((year) => year - years),
+				};
+				expect(popularity(recordOf(before, peakLevel))).toEqual(
+					popularity(recordOf(won, peakLevel)),
+				);
+			}),
+		);
+	});
+
+	it("J2: each preseason forgets a fifth, down to a fifth of what he won", () => {
+		// Worlds is 10 points, and 2 of them stay for good.
+		const points = [0, 1, 2, 3, 4, 5, 6, 10].map(
+			(years) => today(wonWorlds(NOW), NOW + 1 + years).points / SCALE,
+		);
+		expect(points).toEqual([12, 10, 8, 6, 4, 2, 2, 2]);
+	});
+
+	it("J2: whoever does not play is never better known a year later", () => {
+		fc.assert(
+			fc.property(past, levels, fc.nat(8), (won, level, years) => {
+				const season = NOW + 1 + years;
+				const later = today(won, season + 1, level);
+				expect(later.points).toBeLessThanOrEqual(
+					today(won, season, level).points,
+				);
+				expect(later.points).toBeGreaterThanOrEqual(later.parts.legacy);
+			}),
+		);
+	});
+
+	it("J3: a title, an award and a year as a starter add as soon as they are won", () => {
+		fc.assert(
+			fc.property(
+				past,
+				levels,
+				fc.constantFrom(...HONOUR_EVENTS),
+				fc.constantFrom(...AWARD_KINDS),
+				(won, level, event, award) => {
+					const { points } = today(won, NOW, level);
+					const year = NOW;
+					const starterYears = won.starterYears.filter((own) => own !== year);
+					for (const more of [
+						{ ...won, titles: [...won.titles, { event, year }] },
+						{ ...won, lostFinals: [...won.lostFinals, { event, year }] },
+						{ ...won, awards: [...won.awards, { award, year }] },
+					])
+						expect(today(more, NOW, level).points).toBeGreaterThan(points);
+					expect(
+						today({ ...won, starterYears: [...starterYears, year] }, NOW, level)
+							.points,
+					).toBeGreaterThan(today({ ...won, starterYears }, NOW, level).points);
+				},
+			),
+		);
+		// Of the season in play and of the last one that closed, whole.
+		expect(today(wonWorlds(NOW)).points).toBe(today(wonWorlds(NOW - 1)).points);
+	});
+
+	it("his level counts while he is a starter, and the year after", () => {
+		const starter = { ...empty, starterYears: [NOW] };
+		const ofLevel = (season: number) =>
+			today(starter, season, 85).parts.level / SCALE;
+		expect([NOW, NOW + 1, NOW + 2].map(ofLevel)).toEqual([5, 5, 0]);
+		expect(today(empty, NOW, 85).points).toBe(0);
+	});
+
+	it("J4: a legend stays one after years without playing, and an MVP makes a young one popular", () => {
+		const won: WonByYear = {
+			...empty,
+			titles: Array.from({ length: 5 }, () => ({ event: "worlds", year: NOW })),
+		};
+		const legacy = popularity(recordOf(won, 0));
+		expect(legacy.level).toBe("legend");
+		expect(today(won, NOW).level).toBe("star");
+		expect(today(won, NOW + 10).level).toBe("popular");
+
+		const young: WonByYear = {
+			...empty,
+			awards: [
+				{ award: "leagueMvp", year: NOW },
+				{ award: "finalsMvp", year: NOW },
+				{ award: "allPro1", year: NOW },
+			],
+			starterYears: [NOW],
+		};
+		expect(today(young, NOW, 80).level).toBe("popular");
+		expect(popularity(recordOf(young, 80)).level).toBe("known");
+	});
+
+	test.each([
+		[3, "unknown"],
+		[4, "known"],
+		[8, "known"],
+		[9, "popular"],
+		[17, "popular"],
+		[18, "star"],
+		[500, "star"],
+	] as const)("J4: %i points today: %s", (points, level) => {
+		// Five years as a starter too long ago leave a point.
+		const won = {
+			...empty,
+			starterYears: Array.from({ length: points * 5 }, () => NOW - 9),
+		};
+		expect(today(won)).toMatchObject({ points: fromInt(points), level });
+	});
+
+	it("J5: whether he streams still follows the legacy", () => {
+		const won = wonWorlds(NOW - 10);
+		const twice = { ...won, titles: [...won.titles, ...won.titles] };
+		expect(today(twice).level).toBe("known");
+		expect(hostsStream(popularity(recordOf(twice, 0)).points)).toBe(true);
+	});
+
+	it("the breakdown adds up to the points", () => {
+		fc.assert(
+			fc.property(past, levels, (won, level) => {
+				const { points, parts } = today(won, NOW, level);
+				expect(Object.values(parts).reduce((a, b) => a + b, 0)).toBe(points);
+			}),
+		);
 	});
 });
