@@ -15,6 +15,7 @@ import {
 } from "./career";
 import { acceptOffer, declineOffer } from "./club-change";
 import { clubManager } from "./club-manager";
+import { careerTeams } from "./clubs";
 import { askMore, financesView } from "./finances";
 import {
 	afterMarket,
@@ -35,7 +36,7 @@ import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
 import { updateOffers, withClosedSeason } from "./offer-flow";
 import { offersToAnswer } from "./offers";
-import { careerOffers, careerOverview, careerTeams } from "./overview";
+import { careerOffers, careerOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { sackingReason } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
