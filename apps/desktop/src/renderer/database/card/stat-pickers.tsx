@@ -34,7 +34,7 @@ export function StatPickers({
 				previousYear={previousYear}
 				season={season}
 				onChange={(next) => onChoose({ season: next })}
-				className="min-w-0 flex-[1_1_130px]"
+				className="min-w-0 flex-[1_1_170px]"
 			/>
 			{line && lines.length > 1 && (
 				<Select
@@ -46,7 +46,7 @@ export function StatPickers({
 				>
 					<SelectTrigger
 						aria-label={t("stats.line")}
-						className="min-w-0 flex-[1_1_130px]"
+						className="min-w-0 flex-[1_1_112px]"
 					>
 						<SelectValue />
 					</SelectTrigger>
