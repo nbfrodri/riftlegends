@@ -1,6 +1,7 @@
 import {
 	type MarketNegotiation,
 	marketFacts,
+	money,
 	type PlayerContract,
 	type PlayerPersonality,
 	playerContract,
@@ -123,6 +124,26 @@ export const spend = (game: MarketGame, team: string, amount: number) => {
 	const { salary = 0 } = contractIn(game, `${team}-mid`) ?? {};
 	sign(game, `${team}-mid`, { salary: salary + amount });
 };
+
+/** Gives `teams` money for whatever they fancy this season. */
+export function enrich(game: MarketGame, ...teams: readonly string[]) {
+	const { finances } = careerOf(game);
+	if (!finances) throw new Error("no finances");
+	const plenty = money.parse(200_000_000);
+	const clubs = new Map(finances.clubs);
+	for (const team of teams) {
+		const club = clubs.get(team);
+		if (!club) throw new Error(`${team} has no budget`);
+		const { transferBudget, wageCap } = club.budget;
+		const budget = {
+			...club.budget,
+			transferBudget: { ...transferBudget, value: plenty },
+			wageCap: { ...wageCap, value: plenty },
+		};
+		clubs.set(team, { ...club, budget });
+	}
+	change(game, { finances: { ...finances, clubs } });
+}
 
 /** The career as if the season had been played up to `day`. */
 export function onDay(game: MarketGame, day: number) {

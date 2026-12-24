@@ -10,13 +10,14 @@ import { squadsOf, vacanciesOf } from "./market-squads";
 
 export const USER = "G2 Esports";
 
-/** The user's career in 2026, with the facts that open it. */
+/** The career of `team`'s manager in 2026, with the facts that open it. */
 export function realMarket(
 	seed: number,
+	team = USER,
 ): MarketGame & { readonly created: readonly Fact[] } {
 	const game = careerCore({}, { userAnswersPlayers: true });
 	const created = game.send("career.create", {
-		team: USER,
+		team,
 		content: "real",
 		seed,
 	});
@@ -31,10 +32,14 @@ export interface MarketDay {
 	readonly playing: ReadonlySet<string>;
 }
 
-/** Plays the season in play to its end; `each` looks before a day is played. */
+/**
+ * Plays the season in play to its end, or up to `last`; `each` looks before a
+ * day is played.
+ */
 export function playYear(
 	game: MarketGame,
 	each: (now: MarketDay) => void = () => {},
+	last?: number,
 ): Fact[] {
 	const facts: Fact[] = [];
 	for (;;) {
@@ -43,7 +48,7 @@ export function playYear(
 			({ status }) => status !== "played",
 		);
 		const day = left[0]?.day;
-		if (day === undefined) return facts;
+		if (day === undefined || (last !== undefined && day > last)) return facts;
 		const step = playMarket(careerOf(game), day, true);
 		change(game, step.career);
 		const told = step.facts.map((fact) => ({ ...fact }) as Fact);
