@@ -362,6 +362,14 @@ describe("asking to leave (R3)", () => {
 		expect(asked(playDay(game))).toEqual([]);
 	});
 
+	it("is met as well by putting him up for sale without answering", () => {
+		const { game } = unhappy();
+		const facts = game.send("market.setListed", { player: TOP, listed: true });
+		expect(ended(facts)).toEqual([[TOP, "leave", "accept"]]);
+		expect(met(game, TOP)).toBe(1);
+		expect(marketNow(game).listed).toEqual([TOP]);
+	});
+
 	it("stays when someone signs again as staff, not as a player (#1941)", () => {
 		const { game } = unhappy();
 		const before = careerOf(game);
@@ -449,15 +457,15 @@ describe("a request refused (R4)", () => {
 describe("whoever leaves the user's club", () => {
 	it("no longer asks, and forgets how it treated him", () => {
 		const { game } = unhappy();
+		change(game, {
+			market: { ...marketNow(game), treatment: { [TOP]: -1 }, listed: [TOP] },
+		});
 		game.move({
 			type: "market.transferred",
 			player: TOP,
 			from: "forge",
 			to: "shoal",
 			fee: 0,
-		});
-		change(game, {
-			market: { ...marketNow(game), treatment: { [TOP]: -1 }, listed: [TOP] },
 		});
 		const facts = playDay(game);
 		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
@@ -517,6 +525,7 @@ it("keeps one open request per player, whatever the user answers", () => {
 			answer: fc.constantFrom("accept", "reject"),
 		}),
 		fc.record({ renew: fc.constantFrom(TOP, SUB) }),
+		fc.record({ list: fc.constantFrom(TOP, SUB), listed: fc.boolean() }),
 	);
 	fc.assert(
 		fc.property(fc.array(step, { maxLength: 8 }), (steps) => {
@@ -525,6 +534,11 @@ it("keeps one open request per player, whatever the user answers", () => {
 				if (move === "play") playDay(game);
 				else if ("renew" in move)
 					game.attempt("market.offer", { ...low, player: move.renew });
+				else if ("list" in move)
+					game.attempt("market.setListed", {
+						player: move.list,
+						listed: move.listed,
+					});
 				else game.attempt("market.answerRequest", move);
 				const { requests, listed } = marketNow(game);
 				const open = requests.filter(({ status }) => status === "open");

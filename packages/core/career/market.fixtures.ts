@@ -183,10 +183,14 @@ export function answersIn(facts: readonly Fact[]) {
 		}));
 }
 
-/** Sends `offer` as an AI club would (#1619), and returns its facts. */
-export function offerBy(game: MarketGame, offer: ClubOffer): Fact[] {
+/** Runs a function of the market for any club, as its AI will (#1619). */
+export function actAs<P>(
+	game: MarketGame,
+	run: Parameters<typeof inMarket<P>>[0],
+	payload: P,
+): Fact[] {
 	const session = game.session();
-	const done = inMarket(sendOffer)(session.state, offer);
+	const done = inMarket(run)(session.state, payload);
 	if (!done.ok) throw new Error(JSON.stringify(done.error));
 	const facts = done.facts.map((fact, i) => ({
 		...fact,
@@ -199,6 +203,10 @@ export function offerBy(game: MarketGame, offer: ClubOffer): Fact[] {
 	});
 	return facts;
 }
+
+/** Sends `offer` as an AI club would (#1619), and returns its facts. */
+export const offerBy = (game: MarketGame, offer: ClubOffer): Fact[] =>
+	actAs(game, sendOffer, offer);
 
 /** Plays the next day, with the user's series if there is one. */
 export function playDay(game: MarketGame): Fact[] {

@@ -130,6 +130,42 @@ describe("whether both clubs can trade", () => {
 	});
 });
 
+describe("whether a club can release one of its own (K4)", () => {
+	const release = (player: string) =>
+		game.attempt("contract.release", { player });
+	const mine = () => {
+		const bench = starterOf("LEC").id;
+		game.move({
+			type: "market.transferred",
+			player: bench,
+			from: starterOf("LEC").team,
+			to: G2,
+			fee: 0,
+		});
+		return bench;
+	};
+
+	it("not with its roster locked by an international", () => {
+		const player = mine();
+		qualify(G2);
+		const start = game.session();
+		onDay(game, 67);
+		expect(release(player)).toEqual(closed);
+		game.restore(start);
+		onDay(game, 66);
+		expect(release(player)).toMatchObject({ ok: true });
+	});
+
+	it("not someone under contract as staff, whom staff.release sacks", () => {
+		const { team } = players().find(({ id }) => id === "Luuukz") ?? {};
+		change(game, { team: team as string });
+		expect(release("Luuukz")).toEqual({
+			ok: false,
+			error: { code: "invalid-command", params: { path: "player" } },
+		});
+	});
+});
+
 describe("the market's views of the whole content (#1881)", () => {
 	it("Q3: names the international that locks the user's roster", () => {
 		qualify(G2);
