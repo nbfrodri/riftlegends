@@ -7,6 +7,7 @@ import { everyone } from "./market-people";
 import { boardObjectives } from "./objectives";
 import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
+import { prestigeContent } from "./prestige";
 import { type Reputation, reputationOf } from "./reputation";
 import { boardTrust } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
@@ -134,7 +135,7 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 	const season = career?.season.season;
 	if (!career || !season) return [];
 	const { teams } = season.graph;
-	const content = { competitions: season.formats, teams: [...teams.values()] };
+	const content = prestigeContent(season, career.finances);
 	const home = teams.get(career.team)?.region ?? null;
 	return career.offers.flatMap((offer) => {
 		const club = teams.get(offer.team);

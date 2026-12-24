@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import {
 	baseTurretChain,
-	baseWithoutReach,
 	bigFightInhibitors,
 	laneTowers,
 } from "./timeline-lane-towers.ts";
@@ -136,46 +135,4 @@ test("a base turret is followed when its taker takes an inhibitor within 15 s, e
 			}),
 		]),
 	).toEqual({ afterFight: [2, 2], alone: [1, 2] });
-});
-
-test("a base turret counts the seconds it stands exposed from 20:00 while its taker lacks the reach of a push, up to that team's first inhibitor (#1848)", () => {
-	const turrets: GameDigest["turrets"] = [
-		// Blue opens red's top at 18:20, red's mid at 20:50.
-		[1100, 200, "top", 2],
-		[1250, 200, "mid", 2],
-		// Red's top base turret falls with all of red up.
-		[1300, 200, "top", 3],
-	];
-	const fell = game({ end: 1400, turrets });
-	// Top from 20:00 to 21:40 and mid from 20:51 to the end.
-	expect(baseWithoutReach([fell])).toEqual({
-		turrets: 1,
-		seconds: 1300 - 1200 + 1 + (1400 - 1251),
-	});
-	// The baron's buff is reach, and nothing counts from the first inhibitor on.
-	expect(
-		baseWithoutReach([
-			{
-				...fell,
-				objectives: [
-					[1290, "baron", 100],
-					[1310, "inhibitor", 100],
-				],
-			},
-		]),
-	).toEqual({ turrets: 0, seconds: 1290 - 1200 + (1290 - 1251) });
-});
-
-test("the baron's buff is over 180 s after the baron fell, as in the simulation (#1848)", () => {
-	const buffed = game({
-		end: 1400,
-		objectives: [[1100, "baron", 100]],
-		// Blue opens red's top before 20:00; its base turret falls at 21:20.
-		turrets: [
-			[1100, 200, "top", 2],
-			[1280, 200, "top", 3],
-		],
-	});
-	// The buff covers 21:19 and no longer 21:20.
-	expect(baseWithoutReach([buffed])).toEqual({ turrets: 1, seconds: 1 });
 });

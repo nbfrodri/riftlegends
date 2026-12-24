@@ -164,9 +164,15 @@ export function readCareer(
 	const managers =
 		savedManagers ??
 		(season.season ? initialManagers(season.season, content, career.team) : []);
+	const finances = restoreFinances(
+		season.season,
+		content.previousSeason,
+		financeFacts,
+		boardFacts,
+	);
 	const restored = restoreAiBoards(
 		season.season,
-		{ ...career, managers: withoutReplaced(managers, career) },
+		{ ...career, finances, managers: withoutReplaced(managers, career) },
 		boardFacts,
 	);
 	const read = withRosterMoves(
@@ -181,12 +187,7 @@ export function readCareer(
 			meta: patchZero(content.content.champions),
 			...restored,
 			...restoreWait(career.sacked, boardFacts),
-			finances: restoreFinances(
-				season.season,
-				content.previousSeason,
-				financeFacts,
-				boardFacts,
-			),
+			finances,
 		},
 		moves,
 	);

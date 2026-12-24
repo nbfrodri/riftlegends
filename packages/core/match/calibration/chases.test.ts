@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { MATCH_CONTESTS, playMatch } from "../loop";
-import { type Beside, chasesBeside, chasesOf, fullTeamsOf } from "./chases";
+import {
+	type Beside,
+	baronsBeside,
+	chasesBeside,
+	chasesOf,
+	fullTeamsOf,
+	wonWithBaron,
+} from "./chases";
 import { partsOf } from "./parts";
 import { FULL_TEAMS } from "./pro-bands";
 import { scenario } from "./scenarios";
 
 // What a side does with more players up, beside the pros' (plan 08): how many
-// its chases kill (#1983). 4,000 games of the real pool, each share within
-// four standard errors of the difference.
+// its chases kill (#1983) and how often a won fight turns into a baron
+// (#1982). 4,000 games of the real pool, each share within four standard
+// errors of the difference.
 
 const parts = partsOf(4000, 500, (from, to) =>
 	Array.from({ length: to - from }, (_, i) => {
@@ -18,6 +26,7 @@ const parts = partsOf(4000, 500, (from, to) =>
 		return {
 			chases: chasesOf(state, events),
 			fullTeams: fullTeamsOf(state, events),
+			won: wonWithBaron(state, events),
 		};
 	}),
 );
@@ -57,4 +66,18 @@ it("K10 · the real pool has the pros' fights of five, counting both teams (#189
 		played.reduce((sum, game) => sum + game.fullTeams, 0) / played.length;
 	expect(mean).toBeGreaterThanOrEqual(FULL_TEAMS.min);
 	expect(mean).toBeLessThanOrEqual(FULL_TEAMS.max);
+});
+
+describe("K35 · the won fights a baron follows within 60 s, as often as with the pros (#1982)", () => {
+	it.each([
+		["a lone kill", "lone"],
+		["two deaths or more", "more"],
+	] as const)("after %s", (_, which) => {
+		near(
+			baronsBeside(
+				games().flatMap(({ won }) => won),
+				which,
+			),
+		);
+	});
 });

@@ -46,7 +46,8 @@ export interface Reputation {
 	readonly parts: Record<keyof typeof WEIGHTS, Part>;
 }
 
-const placementScore = ({ placement, teams }: StartClub) =>
+/** From 0, the last of its league, to 10,000, the first. */
+export const placementScore = ({ placement, teams }: StartClub) =>
 	teams <= 1
 		? REPUTATION_MAX
 		: clamp(
@@ -105,6 +106,14 @@ export function reputation({
 	);
 	return { value, seasons: seasons.slice(-REPUTATION_SEASONS).length, parts };
 }
+
+/**
+ * A club's own reputation, whoever manages it (plan 30, D1): how high it
+ * stands in its league, which its fans say once they move, and the level of
+ * that league. Titles count through the fans.
+ */
+export const clubStanding = (score: number, level: number) =>
+	part("placements", score).points + part("level", level).points;
 
 /** What a day without a club takes off the ceiling of the offers. */
 const WAIT_DROP_PER_DAY = 50;

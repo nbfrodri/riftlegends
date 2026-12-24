@@ -123,7 +123,12 @@ describe("M3 · map rules", () => {
 		};
 		let before = 0;
 		let changed = 0;
-		games().forEach(({ events }, seed) => {
+		// A tower is rebuilt in one game out of thirty since the sieges follow
+		// the pros' pace (#1951), so this reads twice the games.
+		const more = Array.from({ length: SEEDS }, (_, i) =>
+			playMatch(matchSetup({ seed: SEEDS + i }), MATCH_CONTESTS),
+		);
+		[...games(), ...more].forEach(({ events }, seed) => {
 			const without = playMatch(
 				matchSetup({ seed, match: never }),
 				MATCH_CONTESTS,

@@ -13,6 +13,7 @@ import {
 	realNickKeys,
 } from "./managers";
 import { type OfferClub, offerClubs } from "./offers";
+import { prestigeTeams } from "./prestige";
 import { maxOfferLevel } from "./reputation";
 
 // Who takes over a club without a manager (plan 52, §4.5; #1761). The pool is
@@ -29,16 +30,17 @@ interface Succession {
 
 /** The clubs that can hire now, the strongest first: it chooses before. */
 function hiringClubs(career: Career, season: RunningSeason): OfferClub[] {
-	const { teams } = season.graph;
+	const teams = prestigeTeams(season, career.finances);
 	const held = new Set(career.managers.map(({ team }) => team));
 	if (!career.sacked) held.add(career.team);
 	// A club that waits for the user's answer hires after it (H1).
 	for (const { team } of career.offers) held.add(team);
-	const vacant = [...teams.keys()].filter((team) => !held.has(team));
+	const vacant = teams.filter(({ id }) => !held.has(id));
 	// Most commands leave every club held: they stop here.
 	if (!vacant.length) return [];
-	return offerClubs([...teams.values()])
-		.filter(({ id }) => vacant.includes(id))
+	const hiring = new Set(vacant.map(({ id }) => id));
+	return offerClubs(teams)
+		.filter(({ id }) => hiring.has(id))
 		.sort((a, b) => b.level - a.level || (a.id < b.id ? -1 : 1));
 }
 
@@ -67,7 +69,7 @@ function newcomer(career: Career, season: RunningSeason, team: string) {
 		year: season.year,
 		team,
 		index: nextManagerIndex(managers, season.year),
-		teams: [...season.graph.teams.values()],
+		teams: prestigeTeams(season, career.finances),
 		content,
 		taken: new Set([
 			...realNickKeys(content),
@@ -120,7 +122,7 @@ export function handOver(career: Career): Succession {
 	for (const club of hiringClubs(next, season)) {
 		const hired = hire(next, season, club);
 		next = hired.career;
-		aiBoards.set(club.id, startBoard(season, club.id));
+		aiBoards.set(club.id, startBoard(season, club.id, career.finances));
 		facts.push({
 			type: "career.managerHired",
 			team: club.id,

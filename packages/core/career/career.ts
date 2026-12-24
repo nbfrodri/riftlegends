@@ -243,6 +243,7 @@ export function createCareer(
 					sacked: null,
 					managers,
 					sacking,
+					finances: money.finances,
 				}),
 				finances: money.finances,
 			},

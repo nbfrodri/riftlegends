@@ -61,14 +61,6 @@ export const realProTowersSchema = z.strictObject({
 	 */
 	baseTurretChain: z.strictObject({ afterFight: chained, alone: chained }),
 	/**
-	 * The base turrets a team took from 20:00 to its first inhibitor without
-	 * the reach of a push (few defenders up or the baron's buff), and the
-	 * seconds they stood exposed to it, their inner tower down (#1848).
-	 */
-	baseWithoutReach: z
-		.strictObject({ turrets: count, seconds: count })
-		.refine(({ seconds }) => seconds > 0, "The core divides by the seconds"),
-	/**
 	 * The fights (two or more deaths) that started in the 30 s after an
 	 * inhibitor fell from 25:00 whose owner had lost at most one player in
 	 * the 40 s before, and the seconds looked in (#1848).

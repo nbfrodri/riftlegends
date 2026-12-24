@@ -18,7 +18,7 @@ export function buffedFirstInhibitors(takes: readonly Take[]) {
 			(t) =>
 				t.kind === "baron" &&
 				t.second <= first.second &&
-				first.second - t.second <= BARON_BUFF,
+				first.second - t.second < BARON_BUFF,
 		);
 		return buffed ? [first.ours - first.theirs] : [];
 	});

@@ -142,11 +142,11 @@ describe("buffedFirstInhibitors (K19, #1951)", () => {
 		theirs = 5,
 	) => ({ kind, side, second, ours, theirs });
 
-	it("keeps each side's first inhibitor when it falls within 180 s of its own baron", () => {
+	it("keeps each side's first inhibitor when it falls less than 180 s after its own baron (#1896)", () => {
 		expect(
 			buffedFirstInhibitors([
 				take("baron", "blue", 1500),
-				take("inhibitor", "blue", 1680, 5, 3),
+				take("inhibitor", "blue", 1679, 5, 3),
 				take("inhibitor", "blue", 1690, 5, 5),
 				take("baron", "red", 2000),
 				take("inhibitor", "red", 2100, 4, 5),
@@ -166,7 +166,7 @@ describe("buffedFirstInhibitors (K19, #1951)", () => {
 		expect(
 			buffedFirstInhibitors([
 				take("baron", "blue", 1500),
-				take("inhibitor", "blue", 1681),
+				take("inhibitor", "blue", 1680),
 			]),
 		).toEqual([]);
 	});
