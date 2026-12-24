@@ -61,7 +61,8 @@ function careerClub(team: string, seed: number) {
 					estimated.includes("salary"),
 				),
 				cap:
-					money.wageLimit.by === "league" && money.leagueCap?.estimated === true,
+					money.wageLimit.by === "league" &&
+					money.leagueCap?.estimated === true,
 			},
 		},
 		players: database.players

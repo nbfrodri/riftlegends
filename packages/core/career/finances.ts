@@ -5,13 +5,8 @@ import {
 	type PreviousSeason,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
-import { clubBudget, countingCap } from "../finance/budget";
-import {
-	type ClubFinances,
-	inForce,
-	limitsLeft,
-	wagesOf,
-} from "../finance/limits";
+import { clubBudget } from "../finance/budget";
+import { type ClubFinances, inForce } from "../finance/limits";
 import { answerRequest, requestedAmount } from "../finance/request";
 import {
 	foldFinances,
@@ -24,7 +19,7 @@ import { min } from "../math/int";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
-import { clubFinances } from "./market-budget";
+import { clubFinances, roomOf, seasonWages } from "./market-budget";
 import {
 	type BoardSeason,
 	boardObjectives,
@@ -55,12 +50,17 @@ interface Before {
 	readonly finances: SeasonFinances | null;
 }
 
+/** What the budgets read of the season they are for: nothing played yet. */
+interface OpeningSeason extends Pick<BoardSeason, "year" | "formats"> {
+	readonly graph: Pick<BoardSeason["graph"], "teams">;
+}
+
 type Budgets = Omit<
 	Extract<FinanceFact, { type: "finance.budgetSet" }>,
 	"type" | "position"
 >;
 
-const contentOf = (season: BoardSeason) => ({
+const contentOf = (season: OpeningSeason) => ({
 	competitions: season.formats,
 	teams: [...season.graph.teams.values()],
 });
@@ -100,7 +100,7 @@ function clubReputation(
  * What the board of each club sets for `season`. The objectives are the
  * club's, so a new manager also starts from what the last one missed.
  */
-function seasonBudgets(season: BoardSeason, before: Before): Budgets {
+function seasonBudgets(season: OpeningSeason, before: Before): Budgets {
 	const { closed, finances } = before;
 	const content = contentOf(season);
 	const closedContent = closed && contentOf(closed);
@@ -135,7 +135,7 @@ function seasonBudgets(season: BoardSeason, before: Before): Budgets {
 }
 
 /** The budgets of a new season, with the fact that tells them. */
-export function setBudgets(season: BoardSeason, before: Before) {
+export function setBudgets(season: OpeningSeason, before: Before) {
 	const budgets = seasonBudgets(season, before);
 	return {
 		finances: openFinances(budgets),
@@ -215,48 +215,11 @@ export function askMore(state: CareerState): Outcome<CareerState> {
 	};
 }
 
-/** What the user's club pays this season, players and staff (plan 30, H2). */
-function seasonWages({ contracts, season }: ClubFinances) {
-	const of = (kind: "player" | "staff") =>
-		wagesOf(
-			contracts.filter((contract) => kind in contract),
-			season,
-		);
-	const parts = { players: of("player"), staff: of("staff") };
-	return { value: parts.players + parts.staff, parts };
-}
-
 /** The season's money by kind. */
 function movedByKind(moves: ClubFinances["moves"]): CareerFinances["moved"] {
 	const moved = { sale: 0, transfer: 0, buyout: 0, release: 0 };
 	for (const { kind, amount } of moves) moved[kind] += amount;
 	return moved;
-}
-
-/** What is left of each limit, as its offers read it, and what they hold. */
-function roomOf(club: ClubFinances, league: ReturnType<typeof leagueFinances>) {
-	const { transfers, wages, leagueWages } = limitsLeft(club);
-	const free = limitsLeft({ ...club, pending: [] });
-	const leagueCap =
-		league.salaryCap === undefined || leagueWages === undefined
-			? null
-			: {
-					value: league.salaryCap,
-					estimated: league.estimated.includes("salaryCap"),
-					left: leagueWages,
-				};
-	return {
-		left: { transfers, wages },
-		reserved: {
-			transfers: free.transfers - transfers,
-			wages: free.wages - wages,
-		},
-		leagueCap,
-		wageLimit: countingCap(
-			{ cap: club.wageCap, left: wages },
-			leagueCap && { cap: leagueCap.value, left: leagueCap.left },
-		),
-	};
 }
 
 /** The `career.finances` query: the money of the user's club (B2, U1). */
