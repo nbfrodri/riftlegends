@@ -5,8 +5,13 @@ import {
 	type PreviousSeason,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
-import { clubBudget } from "../finance/budget";
-import { wagesOf } from "../finance/limits";
+import { clubBudget, countingCap } from "../finance/budget";
+import {
+	type ClubFinances,
+	inForce,
+	limitsLeft,
+	wagesOf,
+} from "../finance/limits";
 import { answerRequest, requestedAmount } from "../finance/request";
 import {
 	foldFinances,
@@ -19,7 +24,7 @@ import { min } from "../math/int";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
-import { clubContracts } from "./contracts";
+import { clubFinances } from "./market-budget";
 import {
 	type BoardSeason,
 	boardObjectives,
@@ -211,8 +216,7 @@ export function askMore(state: CareerState): Outcome<CareerState> {
 }
 
 /** What the user's club pays this season, players and staff (plan 30, H2). */
-function seasonWages(career: Career, season: number): CareerFinances["wages"] {
-	const contracts = clubContracts(career, career.team);
+function seasonWages({ contracts, season }: ClubFinances) {
 	const of = (kind: "player" | "staff") =>
 		wagesOf(
 			contracts.filter((contract) => kind in contract),
@@ -222,24 +226,63 @@ function seasonWages(career: Career, season: number): CareerFinances["wages"] {
 	return { value: parts.players + parts.staff, parts };
 }
 
-/** The `career.finances` query: the two limits of the user's club (B2). */
+/** The season's money by kind. */
+function movedByKind(moves: ClubFinances["moves"]): CareerFinances["moved"] {
+	const moved = { sale: 0, transfer: 0, buyout: 0, release: 0 };
+	for (const { kind, amount } of moves) moved[kind] += amount;
+	return moved;
+}
+
+/** What is left of each limit, as its offers read it, and what they hold. */
+function roomOf(club: ClubFinances, league: ReturnType<typeof leagueFinances>) {
+	const { transfers, wages, leagueWages } = limitsLeft(club);
+	const free = limitsLeft({ ...club, pending: [] });
+	const leagueCap =
+		league.salaryCap === undefined || leagueWages === undefined
+			? null
+			: {
+					value: league.salaryCap,
+					estimated: league.estimated.includes("salaryCap"),
+					left: leagueWages,
+				};
+	return {
+		left: { transfers, wages },
+		reserved: {
+			transfers: free.transfers - transfers,
+			wages: free.wages - wages,
+		},
+		leagueCap,
+		wageLimit: countingCap(
+			{ cap: club.wageCap, left: wages },
+			leagueCap && { cap: leagueCap.value, left: leagueCap.left },
+		),
+	};
+}
+
+/** The `career.finances` query: the money of the user's club (B2, U1). */
 export function financesView({ career }: CareerState): CareerFinances | null {
-	const club = career?.finances?.clubs.get(career.team);
-	if (!career?.finances || !club || career.sacked) return null;
+	const season = career?.season.season;
+	if (!career?.finances || !season || career.sacked) return null;
 	const { team, finances } = career;
-	const { income, transferBudget, wageCap } = club.budget;
-	const granted = grantedTo(finances, team);
+	const budget = finances.clubs.get(team)?.budget;
+	const league = season.graph.teams.get(team)?.competition;
+	const club = clubFinances({ career, season }, team);
+	if (!budget || !club || league === undefined) return null;
+	const { income, transferBudget, wageCap } = budget;
 	const base = askableBase(career);
 	return {
 		season: finances.season,
 		team,
 		income,
 		transferBudget: {
-			value: transferBudget.value + granted,
-			parts: { ...transferBudget.parts, granted },
+			value: club.transferBudget,
+			parts: { ...transferBudget.parts, granted: grantedTo(finances, team) },
 		},
 		wageCap,
-		wages: seasonWages(career, finances.season),
+		wages: seasonWages(club),
+		contracts: inForce(club.contracts, club.season),
+		moved: movedByKind(club.moves),
+		...roomOf(club, leagueFinances(league)),
 		request: finances.request,
 		canAsk: base === null ? null : requestedAmount(base),
 	};

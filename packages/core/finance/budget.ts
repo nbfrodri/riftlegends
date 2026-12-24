@@ -92,3 +92,17 @@ export function clubBudget(input: BudgetInput): ClubBudget {
 		wageCap: wageCap(income.value, input.league),
 	};
 }
+
+interface Cap {
+	readonly cap: number;
+	readonly left: number;
+}
+
+/**
+ * Both caps are hard, so the one that leaves less is the one that counts (P2).
+ * It is not always the lower: the academy only counts for the board's.
+ */
+export const countingCap = (board: Cap, league: Cap | null) =>
+	league && league.left < board.left
+		? ({ by: "league", ...league } as const)
+		: ({ by: "board", ...board } as const);

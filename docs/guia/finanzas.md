@@ -2,7 +2,7 @@
 
 Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decisions/README.md#producto-y-alcance).
 
-**En resumen:** el dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que puedes gastar en fichajes y el máximo que puedes pagar en sueldos al año. Los ves en la reunión que abre la temporada.
+**En resumen:** el dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que puedes gastar en fichajes y el máximo que puedes pagar en sueldos al año. Los ves en la reunión que abre la temporada; lo que queda de cada uno, en Inicio y en **Finanzas**.
 
 **En euros:** en **Ajustes > General > Moneda** eliges dólares (por defecto) o euros, a un cambio fijo de 1 € = 1,13 $. Solo cambia cómo se ve el dinero: la carrera es la misma y puedes cambiarlo cuando quieras. Los ejemplos de esta guía van en dólares.
 
@@ -36,7 +36,27 @@ La respuesta dice el motivo y los dos valores. Si te lo niega, no pasa nada más
 
 **Ejemplo:** con 2.431 de reputación y la confianza completa, la media es 6.215: te da la mitad, «aún te falta reputación».
 
+## La pantalla Finanzas
+
+Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. Solo informa: aquí no se cambia nada.
+
+| Parte | Qué dice |
+| --- | --- |
+| **Puedes gastar… en fichajes** | Lo que queda: el presupuesto de la directiva, más las ventas, menos lo gastado y lo reservado en ofertas sin respuesta |
+| **Puedes pagar… más en sueldos** | El margen hasta el tope. Si tu liga tiene un tope propio, cuenta el más bajo de los dos |
+| **Entra este año, Se reparte, A dónde va** | El recorrido del dinero: de dónde viene, cuánto va a fichajes, a sueldos y al club, y en qué se usa |
+| **Contratos** | Cada jugador y miembro del staff con su puesto y su sueldo al año, agrupados por el año en que acaban |
+
+- **Colores:** azul es gastado, morado es esperando respuesta, verde es libre y rojo es por encima del tope.
+- **El porqué de cada cifra** sale al pasar el ratón o al llegar a ella con el tabulador: la cantidad exacta y su desglose.
+- **Se lo queda el club:** solo un 80 % de los ingresos va a fichajes y sueldos. El resto son los gastos del club, más el recorte por objetivos no cumplidos y lo que la directiva permite en sueldos pero el tope de tu liga no.
+- **Extra de la directiva:** lo que sobró el año pasado y lo concedido al pedir más. Es solo para fichajes y se suma a los ingresos del club, igual que las ventas.
+- **Lo pone el club:** aparece si los sueldos pasan de lo que deja el dinero del año. El club paga la diferencia.
+- **Por encima del tope:** los contratos firmados se respetan, pero no puedes fichar hasta bajar de él. Solo puedes renovar a alguien si con su nuevo sueldo vuelves a estar bajo el tope.
+- **El asterisco** marca lo estimado: los contratos reales no son públicos, y el tope de la LCK tampoco.
+
+**Ejemplo:** la directiva de Gen.G permite 10.160.112 $ en sueldos, pero el tope de la LCK es de 8.500.000 $. Cuenta el de la LCK.
+
 ## En camino
 
-- Gastar ese dinero en el mercado y ver lo que queda ([plan 17](../plans/17-mercado.md)).
-- La pantalla de finanzas y el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).
+- Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).
