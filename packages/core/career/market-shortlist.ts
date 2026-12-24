@@ -2,7 +2,7 @@ import { type DecisionOption, rankOptions } from "../club-ai/decide";
 import type { TransferWindow } from "../market/windows";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
-import { tradersOn, windowsOf } from "./market-calendar";
+import { tradersOn } from "./market-calendar";
 import { isCovered, lossRefusal, playersLeft } from "./market-cover";
 import {
 	contractOf,
@@ -35,6 +35,8 @@ export interface Day extends Round {
 	readonly trades: (team: string) => boolean;
 	/** Whether a club can still sign the day after. */
 	readonly tradesNext: (team: string) => boolean;
+	/** Whether it can at the user's next stop. */
+	readonly tradesAtStop: (team: string) => boolean;
 	readonly values: Values;
 }
 
@@ -47,17 +49,9 @@ export const openDay = (
 	vacancy,
 	trades: tradersOn(state.season, "transfer", round.day),
 	tradesNext: tradersOn(state.season, "transfer", round.day + 1),
+	tradesAtStop: tradersOn(state.season, "transfer", round.until),
 	values: new Map(),
 });
-
-export const windowOn = (
-	{ season }: Pick<MarketState, "season">,
-	{ windows, day }: Round,
-	club: string,
-) =>
-	windowsOf(windows, season, club).find(
-		(window) => window.openDay <= day && day <= window.closeDay,
-	);
 
 /** The clubs still waiting for this free agent's or the user's answer. */
 export const waitingFor = ({ market }: Career, player: string) =>
@@ -85,17 +79,12 @@ function isAvailable(
 		const rivals = suitors.filter(({ from }) => !isUsers(career, from));
 		return rivals.length < MAX_RIVALS;
 	}
-	const { trades, tradesNext, until } = round;
-	if (suitors.length || !trades(team)) return false;
-	if (isUsers(career, team)) {
-		const windows = [
-			windowOn(state, round, team),
-			windowOn(state, round, club),
-		];
-		if (!windows.every((window) => window && window.closeDay >= until))
-			return false;
-	}
-	return !lossRefusal(state, player, club, { trades: tradesNext, left });
+	if (suitors.length || !round.trades(team)) return false;
+	const { tradesAtStop } = round;
+	if (isUsers(career, team) && !(tradesAtStop(team) && tradesAtStop(club)))
+		return false;
+	const tomorrow = { trades: round.tradesNext, left };
+	return !lossRefusal(state, player, club, tomorrow);
 }
 
 /**

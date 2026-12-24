@@ -1,6 +1,11 @@
-import { MAX_ROUNDS, type MarketNegotiation } from "@rift-legends/contracts";
+import {
+	MAX_ROUNDS,
+	type MarketNegotiation,
+	type PlayerContract,
+} from "@rift-legends/contracts";
 import { limitsLeft } from "../finance/limits";
 import { max, min } from "../math/int";
+import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career } from "./career";
 import {
@@ -22,6 +27,7 @@ import {
 	type MarketState,
 	playerIn,
 } from "./market-people";
+import { reasonsFor } from "./market-pursuit";
 import { askUser, type MarketOutcome, madeFact } from "./negotiation";
 
 // The user's answer to an offer for one of their players (plan 17, N2 to N4;
@@ -35,6 +41,17 @@ export type Reply =
 export const isPlayers = (
 	offer: MarketNegotiation | undefined,
 ): offer is PlayerNegotiation => offer !== undefined && "player" in offer;
+
+/** The next round of the club that wants him, with its reasons. */
+function raisedFact(
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+	contract: PlayerContract,
+): Emitted {
+	const decision = reasonsFor(state, player, offer.from, offer);
+	return { ...madeFact(offer, contract), ...(decision && { decision }) };
+}
 
 /**
  * The player decides once his club has let him go. If he asks for more, the
@@ -56,7 +73,11 @@ export function letHimDecide(
 	const second = askPlayer(state, player, raised, contract);
 	return {
 		career: second.career,
-		facts: [...first.facts, madeFact(raised, contract), ...second.facts],
+		facts: [
+			...first.facts,
+			raisedFact(state, player, raised, contract),
+			...second.facts,
+		],
 	};
 }
 
@@ -123,7 +144,7 @@ function negotiate(
 		career: answer.career,
 		facts: [
 			answered(offer, "club", "counter", { ask: asked }),
-			madeFact(next, contract),
+			raisedFact(state, player, next, contract),
 			...answer.facts,
 		],
 	};

@@ -2,7 +2,8 @@ import { z } from "zod";
 import { managerProfile } from "./managers";
 
 // What an AI club weighs in a management decision (plan 52, §4.1), as its
-// facts tell it: the lines of the breakdown the user would see.
+// facts tell it: the lines of the breakdown the user would see. A career keeps
+// hundreds a year, so each line is just its factor and its points.
 
 /** What a line of a management decision's breakdown measures. */
 export const CLUB_DECISION_FACTORS = [
@@ -24,12 +25,8 @@ export const CLUB_DECISION_FACTORS = [
 export type ClubDecisionFactor = (typeof CLUB_DECISION_FACTORS)[number];
 
 export const clubDecision = z.strictObject({
-	lines: z.array(
-		z.strictObject({
-			factor: z.enum(CLUB_DECISION_FACTORS),
-			points: z.int(),
-		}),
-	),
+	/** The points of each factor that weighs something. */
+	points: z.partialRecord(z.enum(CLUB_DECISION_FACTORS), z.int()),
 	/** What its manager's profile adds; absent if it changes nothing. */
 	profile: z
 		.strictObject({ profile: managerProfile, points: z.int() })

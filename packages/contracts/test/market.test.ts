@@ -111,7 +111,7 @@ it("contract.renewed names one person and the terms signed", () => {
 });
 
 it("an AI club's reasons are its points by factor and its manager's profile", () => {
-	const profile = { profile: "ambitious", points: -2 };
+	const profile = { profile: "saver", points: -2 };
 	const withReasons = (decision: object) => accepts({ ...made, decision });
 	expect(withReasons({ points: { need: 10, cost: -3 } })).toBe(true);
 	expect(withReasons({ points: { need: 10 }, profile })).toBe(true);

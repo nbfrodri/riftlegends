@@ -7,6 +7,7 @@ import {
 	type DecisionOption,
 	decide,
 	type Limit,
+	rankOptions,
 	type ScoredOption,
 } from "../club-ai/decide";
 import { type SigningCase, signingLines } from "../club-ai/signing";
@@ -101,9 +102,23 @@ export const optionsFor = (pursuit: Pursuit, purse: Purse) =>
 	LENGTHS.map((years) => optionFor(pursuit, purse, years));
 
 const told = ({ lines, profile }: ScoredOption): ClubDecision => ({
-	lines: [...lines],
+	points: Object.fromEntries(
+		lines.map(({ factor, points }) => [factor, points]),
+	),
 	...(profile && { profile }),
 });
+
+/** Why the club makes an offer on these terms, as its fact tells it. */
+export function reasonsOf(
+	state: MarketState,
+	pursuit: Pursuit,
+	purse: Purse,
+	{ salary, years }: { readonly salary: number; readonly years: number },
+): ClubDecision | undefined {
+	const option = optionFor(pursuit, purse, years, salary);
+	const [scored] = rankOptions([option], profileOf(state, pursuit.club));
+	return scored && told(scored);
+}
 
 const talksWith = (
 	{ career }: MarketState,

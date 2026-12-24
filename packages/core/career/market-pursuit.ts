@@ -1,3 +1,4 @@
+import type { ClubDecision, MarketTerms } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { limitsLeft } from "../finance/limits";
 import { transferTerms } from "../market/transfer";
@@ -13,8 +14,8 @@ import {
 	type MarketPlayer,
 	type MarketState,
 } from "./market-people";
-import type { Squad } from "./market-squads";
-import { type Purse, type Pursuit, purseOf } from "./market-talks";
+import { type Squad, squadsOf } from "./market-squads";
+import { type Purse, type Pursuit, purseOf, reasonsOf } from "./market-talks";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 
 // What an AI club would offer a player (plan 17, M1; #1619). It knows his value
@@ -74,4 +75,23 @@ export function purseFor(
 			others * finances.rules.minimumSalary,
 		)
 	);
+}
+
+/** Why `club` goes on with an offer of these terms once they have answered. */
+export function reasonsFor(
+	state: MarketState,
+	player: MarketPlayer,
+	club: string,
+	{ fee, salary, years }: MarketTerms,
+): ClubDecision | undefined {
+	const squad = squadsOf(state).clubs.get(club);
+	const purse = purseFor(state, club, 0);
+	if (!squad || !purse) return undefined;
+	const starter = squad.starters.get(player.role);
+	const pursuit = pursuerFor(state, squad, new Map())(
+		player,
+		starter ? "weakness" : "vacancy",
+		starter?.level ?? squad.level,
+	);
+	return reasonsOf(state, { ...pursuit, fee }, purse, { salary, years });
 }

@@ -1,7 +1,7 @@
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
-import { isMarketDay } from "./market-calendar";
+import { isMarketDay, windowsOf } from "./market-calendar";
 import { inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
 import { setListedFrom } from "./market-listing";
@@ -14,7 +14,6 @@ import {
 	type Round,
 	shortlist,
 	waitingFor,
-	windowOn,
 } from "./market-shortlist";
 import {
 	type Gap,
@@ -31,6 +30,16 @@ import { pursue } from "./market-talks";
 
 /** The players a club approaches for a position in one round. */
 const MAX_APPROACHES = 3;
+
+const windowOn = (
+	{ season }: Pick<MarketState, "season">,
+	{ windows, day }: Round,
+	club: string,
+) =>
+	windowsOf(windows, season, club).find(
+		(window) => window.openDay <= day && day <= window.closeDay,
+	);
+
 const aiClubs = (state: MarketState): Squad[] =>
 	[...squadsOf(state).clubs.values()].filter(
 		({ team }) => !isUsers(state.career, team),
