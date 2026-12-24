@@ -654,6 +654,10 @@ describe("MatchContent", () => {
 				baron: {
 					first: [300, 700, 1400],
 					later: [0, 2000, 3300],
+					afterPick: {
+						first: [1500, 3600, 5200],
+						later: [0, 4900, 5200],
+					},
 					afterFight: {
 						first: [
 							[2300, 4800, 4900],
@@ -665,7 +669,6 @@ describe("MatchContent", () => {
 							[5500, 5600, 3000],
 							[5200, 4000, 1200],
 						],
-						open: [4900, 2400, 900],
 					},
 				},
 				grub: { contest: 5000, split: 2400 },

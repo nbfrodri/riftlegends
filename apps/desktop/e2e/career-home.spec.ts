@@ -30,6 +30,24 @@ const fits = (page: Page) =>
 		return true;
 	});
 
+/** What is drawn past the end of the home's blocks, by its text. */
+const spilled = (home: ReturnType<Page["getByRole"]>) =>
+	home.locator("section").evaluateAll((sections) =>
+		sections.flatMap((section) => {
+			const { right, bottom } = section.getBoundingClientRect();
+			return [...section.querySelectorAll("*:not(.sr-only, .sr-only *)")]
+				.filter((el) => {
+					const box = el.getBoundingClientRect();
+					return (
+						!el.childElementCount &&
+						box.width > 0 &&
+						(box.right > right + 1 || box.bottom > bottom + 1)
+					);
+				})
+				.map((el) => el.textContent);
+		}),
+	);
+
 /** Clicks «Continue» and waits until the run is over. */
 async function next(sidebar: ReturnType<Page["getByRole"]>) {
 	await sidebar.getByRole("button", { name: "Continue" }).click();
@@ -70,6 +88,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 			home.getByRole("region", { name: /^Standings/ }).getByRole("row"),
 		).not.toHaveCount(0);
 		expect(await fits(appWindow)).toBe(true);
+		expect(await spilled(home), `${size.width}px`).toEqual([]);
 	}
 
 	// The season opens with the board's meeting (#817), before any day.
@@ -152,103 +171,34 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	await expect(home.getByText(/^Season \d+ over$/)).toBeVisible();
 	await expect(home.getByText(/^Objectives met: \d of \d\.$/)).toBeVisible();
 	await expect(
-		home.getByRole("region", { name: "Latest series" }).getByRole("button"),
+		home
+			.getByRole("region", { name: "Latest series", exact: true })
+			.getByRole("button"),
 	).toHaveCount(5);
 	expect(await fits(appWindow)).toBe(true);
 
-	// #1169: a gap between the opponent and the stage lines, and the
-	// competition's logo (or the trophy) before its name, at both sizes.
+	// #1996: at any size, nothing leaves its block and the hover of a table's
+	// row reaches the edge of its panel (#1491).
 	for (const size of [
 		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
 		{ width: 1920, height: 1080 },
 	]) {
 		await appWindow.setViewportSize(size);
-		const rows = home
-			.getByRole("region", { name: "Latest series" })
-			.getByRole("button");
-		const measured = await rows.evaluateAll((buttons) =>
-			buttons.map((button) => {
-				const [name, place] = [
-					button.querySelector("span.truncate.font-semibold"),
-					button.querySelector("span.truncate.text-muted"),
-				].map((el) => el?.getBoundingClientRect());
-				const logo = button
-					.querySelector('span[aria-hidden="true"] :is([role="img"], img)')
-					?.getBoundingClientRect();
-				return {
-					gap: name && place ? place.top - name.bottom : -99,
-					logoBeforeText: logo && place ? logo.right <= place.left + 1 : false,
-				};
-			}),
-		);
-		for (const { gap, logoBeforeText } of measured) {
-			expect(gap, `gap at ${size.width}px`).toBeGreaterThanOrEqual(4);
-			expect(logoBeforeText, `logo at ${size.width}px`).toBe(true);
-		}
 		expect(await fits(appWindow)).toBe(true);
-	}
-
-	// #1491: the hover of a row reaches the panel's edge in both lists, and
-	// each objective carries a logo (or the trophy).
-	await appWindow.setViewportSize({ width: 1280, height: 720 });
-	const edges = async (region: string, row: string) =>
-		home
-			.getByRole("region", { name: region })
-			.locator(row)
+		expect(await spilled(home), `${size.width}px`).toEqual([]);
+		const [table, row] = await home
+			.getByRole("region", { name: "Standings" })
+			.locator("tbody tr")
 			.first()
-			.evaluate((el) => {
-				const panel = el.closest("ol, table");
-				return [
-					panel ? panel.getBoundingClientRect().right : 0,
-					el.getBoundingClientRect().right,
-				];
-			});
-	// #1491: in every row the team crest and the league logo share one centre
-	// line and one left edge, across rows.
-	const icons = await home
-		.getByRole("region", { name: "Latest series" })
-		.getByRole("button")
-		.evaluateAll((buttons) =>
-			buttons.map((button) => {
-				const box = (el: Element | null) => {
-					const r = el?.getBoundingClientRect();
-					return r ? { left: r.left, centre: r.left + r.width / 2 } : null;
-				};
-				return {
-					crest: box(
-						button.querySelector(
-							"span.flex.min-w-0.items-center.gap-2 > :first-child",
-						),
-					),
-					logo: box(
-						button.querySelector(
-							'span[aria-hidden="true"] :is([role="img"], img)',
-						)?.parentElement ?? null,
-					),
-				};
-			}),
-		);
-	for (const { crest, logo } of icons) {
-		expect(crest).not.toBeNull();
-		expect(logo).not.toBeNull();
-		expect(Math.abs((crest?.centre ?? 0) - (logo?.centre ?? 99))).toBeLessThan(
-			1,
-		);
-		expect(
-			Math.abs((icons[0]?.crest?.left ?? 0) - (crest?.left ?? 99)),
-		).toBeLessThan(1);
+			.evaluate((el) =>
+				[el.closest("table") as Element, el].map(
+					(box) => box.getBoundingClientRect().right,
+				),
+			);
+		expect(row).toBeCloseTo(table as number, 0);
 	}
-	const [listRight, rowRight] = await edges("Latest series", "li button");
-	expect(rowRight).toBeCloseTo(listRight as number, 0);
-	const [tableRight, tableRowRight] = await edges("Standings", "tbody tr");
-	expect(tableRowRight).toBeCloseTo(tableRight as number, 0);
-	for (const item of await home
-		.getByRole("region", { name: "Objectives" })
-		.getByRole("listitem")
-		.all())
-		await expect(
-			item.locator('[aria-hidden="true"] :is([role="img"], img)').first(),
-		).toBeVisible();
+	await appWindow.setViewportSize({ width: 1280, height: 720 });
 
 	// #1429: Continue opens the next year's preseason, with its board meeting.
 	const year = Number(

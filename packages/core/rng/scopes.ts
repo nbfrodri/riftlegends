@@ -119,4 +119,8 @@ export const CONTEST_IDS = {
 	baronChoice: 60,
 	/** #1983: whether a chase that killed goes on to the next player. */
 	chase: 61,
+	/** #1951: a siege of the nexus against defenders who are up, and what it ends in. */
+	nexusSiege: 62,
+	/** #1951: the fight at the base that stops a siege of the nexus. */
+	baseFight: 63,
 } as const;

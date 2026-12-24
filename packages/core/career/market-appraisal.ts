@@ -1,7 +1,11 @@
 import type { MarketOverview, MoneyRange } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import type { limitsLeft } from "../finance/limits";
-import { appraiserQuality, valueRange } from "../market/value-range";
+import {
+	appraiserIn,
+	appraiserQuality,
+	valueRange,
+} from "../market/value-range";
 import { emptyPositions } from "../staff/positions";
 import type { CareerState } from "./career";
 import { leagueOf, type MarketState } from "./market-people";
@@ -24,6 +28,14 @@ export function clubMarket(state: CareerState): MarketState | null {
 	const market = viewedMarket(state);
 	return market?.career.sacked ? null : market;
 }
+
+/** The staff who tell the user the values; without a club there is nobody. */
+const userPositions = (career: Career) =>
+	career.sacked ? emptyPositions() : teamPositions(career, career.team);
+
+/** The analyst who tells the user the values, if any. */
+export const analystOf = ({ career, season }: MarketState) =>
+	appraiserIn(userPositions(career), season.content.match.staff ?? []);
 
 /**
  * How the analyst of `team` sees a value (plan 30, R1 to R5): the same range
@@ -50,9 +62,7 @@ export function clubAppraiser(
 
 /** How the user sees it. Without a club there is no analyst. */
 export const appraiserOf = (state: MarketState) =>
-	state.career.sacked
-		? clubAppraiser(state, state.career.team, emptyPositions())
-		: clubAppraiser(state, state.career.team);
+	clubAppraiser(state, state.career.team, userPositions(state.career));
 
 /** What the user's club has left, in the form of the views. */
 export function limitsView(

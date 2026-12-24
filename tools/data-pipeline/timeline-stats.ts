@@ -100,30 +100,28 @@ export function playersUp(game: GameDigest): PlayersUp {
 /** How long the baron's buff lasts, in seconds. */
 export const baronBuff = 180;
 
+/** Seconds since `team` took the baron whose buff it has at `second`, or none. */
+export const buffAge = (game: GameDigest, team: Team, second: number) =>
+	game.objectives
+		.filter(([, what, by]) => what === "baron" && by === team)
+		.map(([at]) => second - at)
+		.find((age) => age >= 0 && age < baronBuff);
+
 /**
- * Whether `team` has the reach of the simulation's push at `second` (E8,
- * C1): the rival with `closeWithUp` players up or fewer, one more against a
- * lead of two, or the baron's buff.
+ * Whether `team` has beaten its rival in numbers at `second`: `closeWithUp`
+ * players of it up or fewer, one more against a lead of two (E8, C1).
  */
-export function hasReach(
+export function hasNumbers(up: PlayersUp, team: Team, second: number) {
+	const { closeWithUp } = rules.conversion;
+	const defenders = up(team === 100 ? 200 : 100, second);
+	const ahead = up(team, second) - defenders >= 2;
+	return defenders <= closeWithUp || (ahead && defenders <= closeWithUp + 1);
+}
+
+/** Whether `team` has the reach of the simulation's push at `second`: the numbers or the baron's buff. */
+export const hasReach = (
 	game: GameDigest,
 	up: PlayersUp,
 	team: Team,
 	second: number,
-) {
-	const { closeWithUp } = rules.conversion;
-	const defenders = up(team === 100 ? 200 : 100, second);
-	const ahead = up(team, second) - defenders >= 2;
-	const buffed = game.objectives.some(
-		([at, what, by]) =>
-			what === "baron" &&
-			by === team &&
-			at <= second &&
-			second - at < baronBuff,
-	);
-	return (
-		defenders <= closeWithUp ||
-		(ahead && defenders <= closeWithUp + 1) ||
-		buffed
-	);
-}
+) => hasNumbers(up, team, second) || buffAge(game, team, second) !== undefined;

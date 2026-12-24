@@ -16,6 +16,7 @@ export * from "./meta/patch";
 export * from "./modules";
 export * from "./odds";
 export * from "./player-development";
+export * from "./player-honours";
 export * from "./player-level";
 export * from "./player-personalities";
 export * from "./previous-season";

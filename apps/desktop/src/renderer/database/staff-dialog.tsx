@@ -13,6 +13,7 @@ import { AreaRadar } from "../attribute-radar";
 import { AttributeGrid } from "../draft/board/player-card";
 import { EstimatedText } from "../estimated-mark";
 import { levelColor, levelOf } from "../level-scale";
+import { StaffValue } from "../market/value-in-card";
 import { compareItem, PersonDialog } from "./person-dialog";
 import {
 	KnownRole,
@@ -158,6 +159,7 @@ export function StaffDialog({
 			searchLabel={t("staff.search")}
 			trigger={trigger}
 			onClose={onClose}
+			worth={<StaffValue id={member.id} />}
 			role={
 				<span>
 					<KnownRole member={member} />

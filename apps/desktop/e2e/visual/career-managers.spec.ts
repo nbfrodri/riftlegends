@@ -52,7 +52,7 @@ test("AI managers after a change of club", async ({ playwright }, testInfo) => {
 			.click();
 
 		const news = page
-			.getByRole("list", { name: "Cambios de manager" })
+			.getByRole("list", { name: "Avisos" })
 			.getByRole("button", { name: "es el nuevo manager de Forge" });
 		await expect(news).toBeVisible();
 		await page.mouse.move(0, 0);

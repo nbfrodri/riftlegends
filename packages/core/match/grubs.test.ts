@@ -11,6 +11,9 @@ import { MATCH_CONTESTS, playMatch } from "./loop";
 import { grubChance, TODAY } from "./schedule";
 import { createMatch, GRUBS, type MatchState, other } from "./state";
 
+/** A second of minute 20: the take chance reads it for the baron's buff only. */
+const NOW = 19 * 60;
+
 const { rules } = fictionalMatchContent;
 const games = lazy(() =>
 	Array.from({ length: 120 }, (_, seed) =>
@@ -124,12 +127,12 @@ describe("void grubs (#361)", () => {
 						expect(share(state(high), side)).toBeGreaterThanOrEqual(
 							share(state(low), side),
 						);
-						expect(takeChance(state(high), side)).toBeGreaterThanOrEqual(
-							takeChance(state(low), side),
+						expect(takeChance(state(high), side, NOW)).toBeGreaterThanOrEqual(
+							takeChance(state(low), side, NOW),
 						);
 						// The rival's stacks do not change what this side takes.
-						expect(takeChance(state(low, 0), side)).toBe(
-							takeChance(state(low, GRUBS), side),
+						expect(takeChance(state(low, 0), side, NOW)).toBe(
+							takeChance(state(low, GRUBS), side, NOW),
 						);
 					}
 				},
@@ -139,7 +142,8 @@ describe("void grubs (#361)", () => {
 
 	it("raises the take chance only, with the voidmites at three stacks", () => {
 		const start = { ...createMatch(matchSetup()), minute: 20 };
-		const chance = (n: number) => takeChance(withGrubs(start, n, 0), "blue");
+		const chance = (n: number) =>
+			takeChance(withGrubs(start, n, 0), "blue", NOW);
 		expect(chance(1)).toBeGreaterThan(chance(0));
 		expect(chance(2)).toBeGreaterThan(chance(1));
 		// The third grub adds the voidmites on top of its own stack.

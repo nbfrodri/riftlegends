@@ -3,6 +3,7 @@ import { staffMember } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, openCareer, SCHEMA_VERSION } from "../index";
 import {
+	withBaronAfterPick,
 	withDrakeEffects,
 	withEarlyFade,
 	withGoldWeights,
@@ -102,13 +103,16 @@ describe("a saved career of schema v14", () => {
 		// Its content is the fictional set, which has no staff: only the early
 		// fade of v18 (#354), the plays of v19 (#1347), the drake effects of v20
 		// (#911), the objectives of v21 (#893, #1254), the lane kills of v22
-		// (#540) and the gold weights of v25 (#1926) are added to it.
+		// (#540), the gold weights of v25 (#1926) and the baron after a pick of
+		// v26 (#1982) are added to it.
 		expect(after.content).toBe(
-			withGoldWeights(
-				withLaneKills(
-					withObjectiveRules(
-						withDrakeEffects(
-							withPlayChances(withEarlyFade(String(before.content))),
+			withBaronAfterPick(
+				withGoldWeights(
+					withLaneKills(
+						withObjectiveRules(
+							withDrakeEffects(
+								withPlayChances(withEarlyFade(String(before.content))),
+							),
 						),
 					),
 				),

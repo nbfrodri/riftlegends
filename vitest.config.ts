@@ -195,6 +195,8 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-sacked.test.ts",
 		// Careers played to their next budget in SQLite, closed and not (#1612).
 		"apps/desktop/src/core-host/career-finances.test.ts",
+		// A whole season, whose champions have their titles (#1721).
+		"apps/desktop/src/core-host/career-player-honours.test.ts",
 		// A signing kept into the second season in SQLite (#1617).
 		"apps/desktop/src/core-host/career-market.test.ts",
 		"apps/desktop/src/core-host/career-staff-market.test.ts",

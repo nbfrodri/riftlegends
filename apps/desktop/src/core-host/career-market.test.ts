@@ -1,6 +1,7 @@
 import {
 	type CareerFinances,
 	contentDatabase,
+	marketAppraisal,
 	marketNegotiations,
 	marketOverview,
 	marketPlayers,
@@ -43,6 +44,9 @@ const views = (game: Client) => ({
 	overview: marketOverview.parse(game.query("market.overview", {})),
 	players: marketPlayers.parse(game.query("market.players", {})),
 	staff: marketStaff.parse(game.query("market.staff", {})),
+	appraisal: marketAppraisal.parse(
+		game.query("market.appraisal", { player: SUB }),
+	),
 	quote: marketQuote.parse(
 		game.query("market.quote", {
 			player: SUB,

@@ -38,7 +38,7 @@
 | E1 | La cabecera muestra ventana, fichajes, sueldos, plantilla e importados, y cambia al cerrar un acuerdo | Ventana cerrada: «Cerrada. Abre el 5 de marzo» |
 | E2 | Sueldos por encima del tope: lo dice con palabras y con cuánto, no solo con color | Tope que bajó en pretemporada (P6 del plan 30) |
 | J1 | La tabla de la carrera suma Valor y Contrato y lleva la bandera junto al nombre; ordenar por Valor usa el centro del rango | Agente libre: «Libre» en Equipo y sin fin de contrato |
-| J2 | Filtros nuevos: Estado (con club, libre, en venta), fin de contrato y valor; atajos «Libres», «Fin de contrato» y «En venta» | Combinados sin resultado: lo dice y ofrece «Limpiar filtros» |
+| J2 | Filtros nuevos: fin de contrato y valor; atajos «Libres», «Fin de contrato» y «En venta». Sin fila «Estado» (24-12): repetía los atajos | Combinados sin resultado: lo dice y ofrece «Limpiar filtros» |
 | J3 | Filtros, orden, búsqueda y fila se conservan al cerrar la ficha y al cambiar de vista | Se ficha al jugador de la fila: la fila cambia sin saltar arriba |
 | J4 | En el Sandbox no hay cabecera, columnas nuevas, «Contrato» ni acciones | — |
 | F1 | Ficha > Contrato: contrato con lo estimado marcado, valor, precio, buyout y personalidad | Agente libre; jugador tuyo; contrato sin buyout |
@@ -64,7 +64,7 @@ El Mercado pasa de lista de consulta a sitio donde se ficha, se renueva y se ven
 
 | Entra | Queda fuera |
 | --- | --- |
-| Cabecera, columnas y filtros de contrato, estado y valor | Reglas de decisión, dinero y ventanas (planes 17 y 30) |
+| Cabecera, columnas, filtros de contrato y valor, y atajos | Reglas de decisión, dinero y ventanas (planes 17 y 30) |
 | Ofrecer, renovar, pagar el buyout, responder ofertas, poner en venta y rescindir | «Seguir» y pedir informes: llegan con el [plan 19](19-scouting.md) (#1637, #1638, #1641) |
 | Consultas del núcleo que faltan y que la plantilla siga a los traspasos | Fichar staff (ampliación del plan 29) |
 | Paradas del mercado: qué muestran (#1743) | Pantalla Finanzas y «Pedir más» (#1622) |
@@ -99,7 +99,7 @@ Abierta hasta el 5 ene  Quedan 1,4 M$   Margen 320.000 $   7 (de 5 a 20)   1 de 
 │ Libres  En venta │  Jugador        Edad  Pos.  Equipo    Liga  Nivel  Valor       Contrato
 │ Fin de contrato  │  [foto] KR Aro   22   Mid   Libre      -     81    0,9–1,2 M$   -
 │ Jóvenes   Top    │  [foto] KR Nuri  24   Mid   Forge     LCK    84    1,6–2,1 M$   2027
-│ Estado           │  [foto] BR Teo   20   Mid   En venta  CBLOL  72    0,2–0,3 M$   2026
+│                  │  [foto] BR Teo   20   Mid   En venta  CBLOL  72    0,2–0,3 M$   2026
 │ Posición  Edad   │  ...
 │ Nivel   Valor    │
 │ Contrato   Liga  │                                                    3 de 385 jugadores
@@ -243,6 +243,16 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Rescindir:** mira, en este orden, que sea tuyo y nadie haya pagado su cláusula (N2), la ventana, la plantilla y el dinero. `roster-minimum` salta bajo el mínimo de la liga (`by`) o si nadie más juega en su posición (`role`), porque sin ella no se puede jugar el día. Quien se va por una cláusula ya pagada no cuenta como plantilla. Vender o perder por cláusula al único de una posición sigue la regla de N2 (24-12): solo con tiempo y a quién fichar. Con el contrato ya acabado no cuesta nada.
 - **Al quedar libre:** caducan las ofertas de otros clubes por él. Su club puede volver a ficharlo, con las rondas que le quedaran en esa ventana.
 
+#### Hecho en #1884 y #1677
+
+- **Diseño:** el elegido por el usuario el 24-12 ([registro](../decisions/estilo-visual.md)). Cuatro cajas sobre la tabla: ventana, para fichar, para sueldos y plantilla con importados.
+- **Fecha de cierre:** la barra lateral enseña el siguiente día que se juega. Si la ventana cierra antes, la cabecera dice «cierra al continuar» y no una fecha que ya parece pasada. Igual al abrir: «Abre al continuar».
+- **Sin fila «Estado»** en los filtros: el usuario aprobó las capturas quitándola, porque repetía «Libres» y «En venta». Esos dos atajos se sustituyen entre sí.
+- **Plantilla fija** por un internacional sustituye a «Abierto»: no se puede fichar aunque la ventana lo esté.
+- **Contrato** es el año en que acaba, en amarillo si es este. **Liga** queda en su logo y la bandera va junto al nombre. La tabla cabe en una ventana de 1280 px sin scroll horizontal.
+- **Valor en la ficha:** sale en todas las fichas de jugador y de staff de la carrera, no solo en el Mercado. Quién lo estima y por qué, con `market.appraisal` ([plan 30 §8.2](30-finanzas.md#rango-que-ve-el-usuario)).
+- **Falta:** el precio y el buyout van en la vista «Contrato» (#1885). «Cambiar de vista» de J3 se comprueba en #1887, que trae la segunda vista.
+
 ### Paridad con la IA
 
 | Acción | IA |
@@ -284,6 +294,8 @@ Todos con `type:task` y milestone «Fase 6 — Jugadores, mercado y temporadas»
 | 7 | [#1886](https://github.com/nbfrodri/riftlegends/issues/1886) `feat(desktop)`: offer, renew and buyout form with its limits | `area:ui` | O1–O6, A1, A2, A4; U3 del [plan 30](30-finanzas.md) | 6, #1616, #1617, #1620 | No |
 | 8 | [#1887](https://github.com/nbfrodri/riftlegends/issues/1887) `feat(desktop)`: negotiations view in the market | `area:ui` | G1, G2 | 5, 7, #1620 | No |
 | 9 | [#1888](https://github.com/nbfrodri/riftlegends/issues/1888) `feat(desktop)`: moves view in the market | `area:ui` | V1 | 5, #1716, #1763 | No |
+
+En #1886, «N jugadores» de la cabecera cuenta a los fichados y aparte a los reservados por ofertas sin respuesta; hoy `limitsLeft` los suma.
 
 A3 (ancho y capturas) entra en cada paso de interfaz. Los botones de venta y rescisión van en Plantilla ([plan 15](15-plantilla.md#4-troceado), paso 2).
 

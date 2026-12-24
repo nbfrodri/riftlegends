@@ -1,19 +1,20 @@
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { RealPlacing } from "@rift-legends/contracts/real-player-honours";
 import { expect, test } from "vitest";
 import { type CargoRow, Client } from "./client.ts";
 import recorded from "./fixtures/leaguepedia/player-honours.json" with {
 	type: "json",
 };
 import { acquireHonours, type HonourYear } from "./honour-queries.ts";
+import { packHonours, starterYears } from "./packed-honours.ts";
 import {
 	buildPlayerHonours,
 	honoursReport,
+	type Placing,
 	parsePlayerHonours,
 } from "./player-honours.ts";
-import { provenanceOf, serializePlayers } from "./queries.ts";
+import { provenanceOf, serializeRows } from "./queries.ts";
 
 // Leaguepedia's recorded answers, by year: README of the fixtures.
 const years: Readonly<Record<string, HonourYear>> = recorded;
@@ -22,7 +23,7 @@ const smash = "Smash~360aee8345636553";
 const ids = ["Faker", "Caps", smash, "Poby", "JunJia", knight];
 const { players, coverage } = buildPlayerHonours(Object.values(years), ids);
 const honoursOf = (id: string) => players.find((player) => player.id === id);
-const short = (entries: readonly RealPlacing[] = []) =>
+const short = (entries: readonly Placing[] = []) =>
 	entries.map(({ competition, team }) => `${competition}: ${team}`);
 
 /** A year of one league with a final between A and B, for the cases without a record. */
@@ -253,25 +254,32 @@ test("two offline runs give the same bytes, and the file reads back", async () =
 				sleep: async () => {},
 			});
 			const rows = await acquireHonours(client, 2026);
-			return serializePlayers({
+			return serializeRows({
 				provenance: provenanceOf(client.queries),
 				season: 2026,
-				players: buildPlayerHonours(rows, ids).players,
+				...packHonours(buildPlayerHonours(rows, ids), starterYears(rows, ids)),
 			});
 		};
 		const body = await build(false);
 		expect(await build(true)).toBe(body);
 		expect(await build(true)).toBe(body);
 		const file = parsePlayerHonours(body);
-		expect(file.players).toEqual(players);
+		expect(
+			file.players.map(({ titles }) =>
+				titles.map((index) => file.competitions[index]?.name),
+			),
+		).toEqual(
+			file.players.map(
+				({ player }) =>
+					honoursOf(player)?.titles.map(({ competition }) => competition) ?? [],
+			),
+		);
 		// Four queries a year since 2011, the season of the content included.
 		expect(file.provenance.queries).toHaveLength(64);
 		for (const broken of [
 			body.replace('"event":"worlds"', '"event":"cup"'),
-			body.replace(
-				'"competition":"MSI 2019"',
-				'"competition":"LEC 2019 Spring"',
-			),
+			body.replace(/"titles":\[(\d+)/, '"titles":[99'),
+			body.replace(/"titles":\[(\d+),/, '"titles":[$1,$1,'),
 		]) {
 			expect(broken).not.toBe(body);
 			expect(() => parsePlayerHonours(broken)).toThrow();
@@ -319,11 +327,10 @@ test("R1, R4: the published honours match well-known facts", async () => {
 		),
 	);
 	const titles = (id: string, event: string) =>
-		(file.players.find((player) => player.id === id)?.titles ?? [])
+		(file.players.find(({ player }) => player === id)?.titles ?? [])
+			.flatMap((index) => file.competitions[index] ?? [])
 			.filter((title) => title.event === event)
-			.map(({ year, competition }) =>
-				event === "league" ? competition : year,
-			);
+			.map(({ year, name }) => (event === "league" ? name : year));
 	expect(titles("Faker", "worlds")).toEqual([
 		2013, 2015, 2016, 2023, 2024, 2025,
 	]);

@@ -433,15 +433,15 @@ describe("«Reunión con la directiva» on Inicio while «Pedir más» is open",
 	timeout: 60_000,
 }, () => {
 	const { meeting, ask, close } = texts["es-ES"];
-	const objectives = async () =>
-		within(await screen.findByRole("region", { name: "Objetivos" }));
+	const board = async () =>
+		within(await screen.findByRole("region", { name: "La directiva" }));
 	const offered = async () =>
-		(await objectives()).queryByRole("button", { name: meeting });
+		(await board()).queryByRole("button", { name: meeting });
 
 	test("opens the meeting again, takes the focus back and goes once asked", async () => {
 		const { user, dialog, sidebar } = await meet("es-ES");
 		await user.click(within(dialog).getByRole("button", { name: close }));
-		const button = await (await objectives()).findByRole("button", {
+		const button = await (await board()).findByRole("button", {
 			name: meeting,
 		});
 
@@ -464,7 +464,7 @@ describe("«Reunión con la directiva» on Inicio while «Pedir más» is open",
 	test("goes once the season starts", async () => {
 		const { user, dialog, sidebar } = await meet("es-ES");
 		await user.click(within(dialog).getByRole("button", { name: close }));
-		await (await objectives()).findByRole("button", { name: meeting });
+		await (await board()).findByRole("button", { name: meeting });
 
 		await user.click(sidebar.getByRole("button", { name: "Continuar" }));
 		const series = await screen.findByRole(

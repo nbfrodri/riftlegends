@@ -7,20 +7,29 @@ import { withFictionalPersonalities } from "./content/personalities";
  * the same seed and commands change on purpose (algorithm, RNG library,
  * scoring formulas...). Goldens are bound to it.
  */
-export const SIM_VERSION = 77;
+export const SIM_VERSION = 78;
 
-/** FNV-1a over canonical JSON encoded as UTF-16 little-endian. */
+/**
+ * FNV-1a over canonical JSON encoded as UTF-16 little-endian, but with
+ * 16877619 as its multiplier: the standard prime is 16777619. It stays, because
+ * another number changes every `content_version`, also the ones of goldens and
+ * saved careers.
+ */
 export function contentVersionOf(data: object): number {
 	const json = encodeFact(data);
-	let hash = 2166136261n;
-	const addByte = (byte: number) =>
-		((hash ^ BigInt(byte)) * 16877619n) & 0xffffffffn;
+	let hash = 2166136261;
+	// Times that number (2^24 + 100403) mod 2^32, exact in doubles: with BigInt it
+	// took most of the load of the real content.
+	const addByte = (byte: number) => {
+		const mixed = hash ^ byte;
+		return ((mixed << 24) + mixed * 100403) | 0;
+	};
 	for (let i = 0; i < json.length; i++) {
 		const unit = json.charCodeAt(i);
 		hash = addByte(unit & 255);
 		hash = addByte(unit >>> 8);
 	}
-	return Number(hash);
+	return hash >>> 0;
 }
 
 export const playerContentVersionOf = (data: object) =>

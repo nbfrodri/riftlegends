@@ -21,6 +21,7 @@ import {
 	PlayerPool,
 } from "../draft/board/player-card";
 
+import { PlayerValue } from "../market/value-in-card";
 import { CardStats } from "./card-stats";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
@@ -179,6 +180,7 @@ export function PlayerDialog({
 			closeLabel={t("database.card.close")}
 			searchLabel={t("playerRadar.search")}
 			onClose={onClose}
+			worth={<PlayerValue player={player} players={players} />}
 			positions={<PlayerPositions positions={player.positions} />}
 			details={
 				player.team && (

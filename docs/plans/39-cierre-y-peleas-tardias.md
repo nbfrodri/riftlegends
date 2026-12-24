@@ -1,5 +1,7 @@
 # Plan 39: cierre y peleas tardías
 
+> **Corregido el 23-12 ([§10](#10-corrección-del-23-12)):** D1, R1 y R4 se sustituyen por los ritmos pro de `pro-base.json` ([#1951](https://github.com/nbfrodri/riftlegends/issues/1951)).
+>
 > **Aparcado hasta terminar la cadena (09-12):** se retoma cuando #338, #907, #350 y #1174 estén en `main`, midiendo de nuevo. Lo probado y medido, en [este comentario de #1192](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784).
 
 - **Estado:** aprobado por el usuario (09-12-2026): el plan, los tres cambios de decisión de §5 y las bandas K44–K46. Sale del diagnóstico de [#1192](https://github.com/nbfrodri/riftlegends/issues/1192).
@@ -26,7 +28,7 @@ Arreglar 1 y 2 sin 3 no sirve. Con las dos primeras juntas, K2 P95 sube a 53–5
 
 ## Cómo se le explica al jugador
 
-Las peleas tardías se parecen a las del pro. Si un equipo es claramente mejor en la pelea, gana limpio: pierde poco o nada y a veces elimina a los cinco rivales. Si las fuerzas están igualadas, la pelea se convierte en un intercambio. Romper la base lleva su tiempo: tirar las dos torres del nexo y el nexo cuesta unos 25 segundos a cualquier minuto, así que una pelea ganada por poco no siempre basta para cerrar. Con un inhibidor caído, los súbditos grandes solo hacen daño si los defensores no están: con los cinco vivos, el equipo aguanta la base y hay que ganarles una pelea.
+Las peleas tardías se parecen a las del pro. Si un equipo es claramente mejor en la pelea, gana limpio: pierde poco o nada y a veces elimina a los cinco rivales. Si las fuerzas están igualadas, la pelea se convierte en un intercambio. Romper la base lleva su tiempo: tirar las dos torres del nexo y el nexo cuesta unos 25 segundos a cualquier minuto, así que una pelea ganada por poco no siempre basta para cerrar. Con un inhibidor caído, el equipo que ataca puede asediar el nexo aunque haya defensores, pero con los cinco vivos y sin barón es muy raro: lo normal es que haya que ganarles una pelea.
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -71,7 +73,7 @@ Una pelea son las muertes separadas por 15 s como mucho (la definición de K20 y
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| D1 | **Sustituye a E9.** Con un inhibidor del rival caído y desde el minuto 21, un empuje puede tomar torres del nexo, el nexo y otro inhibidor. Su probabilidad es la de siempre multiplicada por la parte de defensores que no están vivos: (5 − vivos) / 5 | Con los cinco vivos, nada cae; con cero, la probabilidad de siempre |
+| D1 | **Sustituido por §10 (23-12).** Sustituía a E9. Con un inhibidor del rival caído y desde el minuto 21, un empuje puede tomar torres del nexo, el nexo y otro inhibidor. Su probabilidad es la de siempre multiplicada por la parte de defensores que no están vivos: (5 − vivos) / 5 | Con los cinco vivos, nada cae; con cero, la probabilidad de siempre |
 | D2 | **El primer inhibidor no cambia sin barón** (E8): solo cae cerca de cerrar, como hoy. Con barón, lo cambia R4 (§9) | Minutos 20 y 21 |
 | D3 | **Sin tiradas nuevas:** un empuje consume las mismas tiradas que hoy; solo cambia la probabilidad (E7) | Golden de la semilla 42 regenerado, mismo número de tiradas |
 
@@ -161,7 +163,7 @@ Los tres cambios, aprobados por el usuario (09-12-2026).
 | Decisión | Antes → después |
 | --- | --- |
 | Plan 38, decisión 3 (asedio por minuto) | Todo asedio se acelera con el minuto → todos menos las torres del nexo y el nexo, que tardan lo mismo a cualquier minuto (pro ≈ 25 s) |
-| Plan 38, decisión 10 (E9, súbditos grandes) | Con un inhibidor caído, un empuje toma la base con cualquier número de defensores vivos → solo en proporción a los defensores muertos; con los cinco vivos, nada |
+| Plan 38, decisión 10 (E9, súbditos grandes) | Con un inhibidor caído, un empuje toma la base con cualquier número de defensores vivos → solo en proporción a los defensores muertos; con los cinco vivos, nada. **Desde el 23-12, al ritmo pro (§10)** |
 | Plan 08, fórmula de bajas de la pelea (#366, #529) | Bajas de cada lado con tiradas fijas, independientes del margen → bajas según el margen del edge: peleas limpias y aces de cinco como en el pro, y frecuencia de peleas del pro desde el minuto 14 |
 
 Las demás se quedan: C1 (barón con cinco contra tres), E8 (primer inhibidor cerca de cerrar), E10 (la ventana sigue con la base abierta), oro por torre e inhibidor, y autor, asistentes y víctimas de cada baja.
@@ -236,10 +238,10 @@ En la rama, de los primeros inhibidores que caen con 0–1 defensores vivos, sol
 
 | # | Regla | Dato pro | Experimento (2.000 partidas, real y control) |
 | --- | --- | --- | --- |
-| R1 | **Un cierre empezado sigue.** Si la ventana ya va contra la base abierta (inhibidor caído y ventana empezada), sigue hacia el nexo contra 3 defensores vivos como mucho (`closeWithUp` + 1), no solo 2. E3 no cambia | Cierra el 77–90 % con 0–1 vivos aunque a los 22 s haya 3 vivos; el nexo cae con 3 vivos en el 13 % | Con R2: K40 92–103 s ✓, 3+ muertos 70–71 ✓, ace 73,5–75,2 (límite 73,8), K16 P90 19.100–21.400 (real ✗), K2 P95 40–45 ✓ |
+| R1 | **Un cierre empezado sigue (corregida en §10).** Si la ventana ya va contra la base abierta (inhibidor caído y ventana empezada), sigue hacia el nexo contra 3 defensores vivos como mucho (`closeWithUp` + 1), no solo 2. E3 no cambia | Cierra el 77–90 % con 0–1 vivos aunque a los 22 s haya 3 vivos; el nexo cae con 3 vivos en el 13 % | Con R2: K40 92–103 s ✓, 3+ muertos 70–71 ✓, ace 73,5–75,2 (límite 73,8), K16 P90 19.100–21.400 (real ✗), K2 P95 40–45 ✓ |
 | R2 | **Torre del nexo de 8 s**, regla nueva `cost.nexusTower`, sin el factor del minuto. `cost.tower` (11) se queda para las torres de calle | (26 − 10) / 2 = 8; dos torres y el nexo suman 2 × 8 + 9 = 25 s | Sola: K40 138–146 s; K16 P50 12.600–13.900 |
 | R3 | **Torres de calle al ritmo pro entre los minutos 16 y 25.** Se recalibra la probabilidad de toma del empuje (`TAKE`, E4 y E5) contra el agregado pro de torres por minuto, no contra K16 | Antes del minuto 25 caen 5,4 torres en el pro y 9,1 en la rama (5,7 de empujes y 3,3 de ventanas) | Sin medir. Retrasa el primer inhibidor y quita oro de torres (850 cada una): es la palanca que falta para K16 P90 |
-| R4 | **Asedio con barón.** Con el buff del barón, el empuje puede tomar el primer inhibidor y la base contra más defensores. Su probabilidad se ajusta para que «barón → inhibidor en el buff» dé el 51 % pro | 35 % de los primeros inhibidores son contra 4–5 defensores, el 82 % con barón; el 7,7 % de los nexos cae con 4–5 vivos | Sin medir. Sin R4, K46 queda en el 0,1 % (pro 7,7 %) |
+| R4 | **Asedio con barón (corregida en §10).** Con el buff del barón, el empuje puede tomar el primer inhibidor y la base contra más defensores. Su probabilidad se ajusta para que «barón → inhibidor en el buff» dé el 51 % pro | 35 % de los primeros inhibidores son contra 4–5 defensores, el 82 % con barón; el 7,7 % de los nexos cae con 4–5 vivos | Sin medir. Sin R4, K46 queda en el 0,1 % (pro 7,7 %) |
 
 Lo que **no** se propone:
 
@@ -275,3 +277,15 @@ Las constantes de las peleas (causa 3) se repasan al final. Con la base abierta,
 - **R3 toca todo el ritmo de estructuras** (K11, K19 y K39) y se mide sobre la cadena ya fusionada (#1199, #1215, #338, #907, #350 y #1174).
 - **Datos:** las torres por minuto de los minutos 14–25, el barón → inhibidor, el desglose de la línea del nexo y los defensores en el primer inhibidor del ganador están en `timelines.json` (`base`, #1220). Son referencias, sin bandas nuevas salvo que el usuario las apruebe.
 - **Orden en la rama:** R2 + R1, R3 y R4, midiendo cada paso en los bloques 0, 4.000 y 8.000 de los cuatro pools, como en §3.
+
+## 10. Corrección del 23-12
+
+Decisiones del usuario del 23-12 ([#1951](https://github.com/nbfrodri/riftlegends/issues/1951)). Medido con las timelines, el juego atacaba la base nada más matar el barón (en el 54 % de los barones caía algo en 30 s; en el pro, en el 15 %) y la rompía demasiado con los cinco defensores vivos.
+
+| Regla | Antes → después |
+| --- | --- |
+| R4, asedio con barón | Probabilidad ajustada para que el 51 % de los barones acabe en inhibidor → 30 s para volver a la base y después el ritmo pro por minuto según las calles abiertas. El 51 % deja de ser un objetivo |
+| D1, base contra defensores vivos | Proporción de defensores muertos, y con los cinco vivos nada (esa regla nunca llegó al juego) → asedios al nexo al ritmo pro según los vivos y el barón. Con los cinco y sin barón, 3,7 por cada 100 minutos con la base abierta |
+| R1, un cierre empezado sigue | Sigue contra 3 defensores como mucho → el asedio que empieza con ventaja acaba la partida tantas veces como en el pro: 98 % si la ventaja dura hasta el nexo y 77 % si no |
+
+Diseño, constantes y medidas, en el [plan 08](08-simulacion-de-partida.md#barones-inhibidores-y-nexo-al-ritmo-de-los-pros-1951-1982-1896).

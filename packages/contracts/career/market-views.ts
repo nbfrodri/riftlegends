@@ -99,6 +99,27 @@ export const marketStaff = z.array(
 );
 export type MarketStaff = z.infer<typeof marketStaff>;
 
+/** Why someone is worth what they are; a role or a title changes nothing yet. */
+const VALUE_REASONS = ["level", "age", "league", "post"] as const;
+
+/**
+ * Who estimates the user's ranges and why someone is worth theirs (plan 30,
+ * U6). No figure of money nor who is at a limit: only the range tells that.
+ */
+export const marketAppraisal = z.strictObject({
+	/** The user's best analyst; `null` with nobody to ask. */
+	by: staffId.nullable(),
+	/** What raises or lowers the value, from a little (1) to a lot (3). */
+	reasons: z.array(
+		z.strictObject({
+			part: z.enum(VALUE_REASONS),
+			effect: z.enum(["up", "down"]),
+			weight: z.int().min(1).max(3),
+		}),
+	),
+});
+export type MarketAppraisal = z.infer<typeof marketAppraisal>;
+
 /** What the offer would be, sent now. It never says what they would answer. */
 export const marketQuote = z.strictObject({
 	/** Why the command would refuse it: the same error. */
@@ -156,6 +177,11 @@ export const marketQueries = {
 	"market.players": z.strictObject({}),
 	/** The same of the staff (plan 29, hiring). */
 	"market.staff": z.strictObject({}),
+	/** Who estimates the value of somebody, and why it is that. */
+	"market.appraisal": z.union([
+		z.strictObject({ player: playerId }),
+		z.strictObject({ staff: staffId }),
+	]),
 	/** What `market.offer` or `staff.offer` would do with this payload. */
 	"market.quote": z.union([
 		marketCommands["market.offer"],
