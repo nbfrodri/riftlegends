@@ -107,14 +107,20 @@ export function endContract(
 	};
 }
 
-/** Whether `team` could still play without `player` (K4). */
+/**
+ * Whether `team` could still play without `player` (K4). Whoever leaves by a
+ * clause already paid does not count: nobody can stop it.
+ */
 function rosterRefusal(
 	state: MarketState,
 	team: string,
 	{ id, role }: MarketPlayer,
 ): Rejected | null {
 	const others = everyone(state.season).filter(
-		(other) => other.team === team && other.id !== id,
+		(other) =>
+			other.team === team &&
+			other.id !== id &&
+			!isClausePaid(state.career, other.id),
 	);
 	const { minRosterSize } = leagueFinances(leagueOf(state, team));
 	const missing = minRosterSize - others.length;

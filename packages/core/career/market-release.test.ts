@@ -98,6 +98,38 @@ describe("contract.release (K4)", () => {
 		);
 	});
 
+	it("not counting on who leaves by a clause already paid", () => {
+		const game = marketCareer();
+		sign(game, "forge-top", { buyout: 2_000 });
+		offerBy(game, {
+			from: "shoal",
+			player: "forge-top" as Id,
+			fee: 2_000,
+			salary: 20_000,
+			years: 2,
+		});
+		expect(negotiationOf(game, "forge-top", "shoal")?.status).toBe("received");
+		// Four stay for sure: not even with another top could they play.
+		expect(release(game, SUB)).toEqual(refused("roster-minimum", { by: 1 }));
+	});
+
+	it("not with the money an unanswered offer holds", () => {
+		const game = marketCareer();
+		const fee = 1_000;
+		const offer = { from: "shoal", player: SUB, fee, salary: 20_000, years: 2 };
+		offerBy(game, offer);
+		expect(negotiationOf(game, SUB, "shoal")?.status).toBe("received");
+		const { transfers } = limitsOf(game, "shoal");
+		const player = "shoal-sub" as Id;
+		sign(game, player, { salary: transfers + fee });
+		const letGo = () => actAs(game, releaseFrom, { team: "shoal", player });
+		expect(letGo).toThrow(
+			JSON.stringify({ code: "over-budget", params: { by: fee } }),
+		);
+		sign(game, player, { salary: transfers });
+		expect(letGo).not.toThrow();
+	});
+
 	it("only one's own players", () => {
 		const game = marketCareer({ free: true });
 		for (const player of ["shoal-top", "shoal-sub", "nobody"])

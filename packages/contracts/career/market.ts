@@ -250,7 +250,10 @@ export const openRequest = z.strictObject({
 const playerRequest = z.strictObject({
 	player: playerId,
 	kind: requestKind,
-	/** The last window of his league to open when he asked. */
+	/**
+	 * The last window of his league to open when he asked; of a request to leave
+	 * already met, when it was met.
+	 */
 	window: z.int().min(0),
 	/** The last season day to answer it. */
 	until: z.int(),
