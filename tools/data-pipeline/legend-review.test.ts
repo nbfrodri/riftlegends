@@ -405,10 +405,7 @@ test("generate a non-default season with an empty cache, then reproduce all byte
 			season: 2014,
 			players: [{ id: "Froggen", primeYear: 2012, status: "exception" }],
 		});
-		const careers = () => readFile(join(root, "player-careers.json"), "utf8");
-		const written = await careers();
 		expect(await build(true)).toBe(file);
-		expect(await careers()).toBe(written);
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}

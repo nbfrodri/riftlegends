@@ -2,6 +2,7 @@ import type { EstimatedTrait } from "@rift-legends/contracts";
 import type { PlayerPersonality } from "@rift-legends/contracts/player-personalities";
 import type { CareerYear } from "@rift-legends/contracts/real-player-careers";
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
+import { presentClub } from "./club-names.ts";
 import type { PlayerHistory } from "./history.ts";
 import type { Honours } from "./honours.ts";
 import { seedOf } from "./normalization.ts";
@@ -13,56 +14,10 @@ import { compare } from "./queries.ts";
 
 /** Known years in a row at one club that make a player loyal; years without data are skipped. */
 const LOYAL_YEARS = 5;
-/** Changes of club that make a mercenary. */
-const MERCENARY_MOVES = 4;
+/** Changes of club that make a mercenary, minor leagues included (decision of 2026-12-23). */
+const MERCENARY_MOVES = 6;
 /** Years competing, all of them at home, that make a homebody. */
 const HOMEBODY_YEARS = 5;
-
-/**
- * Clubs that changed their name, or whose organisation took a new one, by
- * their Leaguepedia page of then: staying there is not a change of club.
- */
-const presentName = new Map([
-	["APK Prince", "SeolHaeOne Prince"],
-	["Afreeca Freecs", "DN SOOPers"],
-	["Clutch Gaming", "Dignitas"],
-	["Cloud9 Challenger", "Cloud9"],
-	["Counter Logic Gaming", "NRG"],
-	["DAMWON Gaming", "Dplus Kia"],
-	["DRX", "Kiwoom DRX"],
-	["DWG KIA", "Dplus Kia"],
-	["DragonX", "Kiwoom DRX"],
-	["Excel Esports", "GIANTX"],
-	["Fredit BRION", "HANJIN BRION"],
-	["Incredible Miracle", "Kiwoom DRX"],
-	["KSV eSports", "Gen.G"],
-	["KT Rolster Arrows", "KT Rolster"],
-	["Kingzone DragonX", "Kiwoom DRX"],
-	["Liiv SANDBOX", "BNK FEARX"],
-	["Longzhu Gaming", "Kiwoom DRX"],
-	["MAD Lions KOI", "Movistar KOI"],
-	["MGN Vikings Esports", "MVK Esports"],
-	["NRG Esports", "NRG"],
-	["Rogue Warriors", "Anyone's Legend"],
-	["SANDBOX Gaming", "BNK FEARX"],
-	["SK Telecom T1", "T1"],
-	["SK Telecom T1 2", "T1"],
-	["SK Telecom T1 K", "T1"],
-	["Samsung Galaxy", "Gen.G"],
-	["SinoDragon Gaming", "Dominus Esports"],
-	["Snake Esports", "LNG Esports"],
-	["Splyce", "Movistar KOI"],
-	["Suning", "Weibo Gaming"],
-	["TALON (Hong Kong Team)", "PSG Talon"],
-	["Team BDS", "Shifters"],
-	["Team Dynamics", "Nongshim RedForce"],
-	["Team Whales", "Team Secret Whales"],
-	["Topsports Gaming", "Top Esports"],
-	["Vici Gaming", "Rare Atom"],
-	["Victory Five", "Ninjas in Pyjamas.CN"],
-	["eStar (Chinese Team)", "Ultra Prime"],
-]);
-const sameClub = (name: string) => presentName.get(name) ?? name;
 
 /**
  * Region a nationality belongs to. Countries whose own league closed or
@@ -125,7 +80,7 @@ function staysOf(clubsByYear: ReadonlyMap<number, ReadonlySet<string>>) {
 function clubsByYear({ career, honours }: PersonalityInput) {
 	const clubs = new Map<number, Set<string>>();
 	const add = (year: number, name: string) =>
-		clubs.set(year, (clubs.get(year) ?? new Set()).add(sameClub(name)));
+		clubs.set(year, (clubs.get(year) ?? new Set()).add(presentClub(name)));
 	for (const row of career) for (const club of row.clubs) add(row.year, club);
 	// A final also says which club the player was at.
 	for (const { year, team } of finalsOf(honours)) add(year, team);
@@ -145,7 +100,8 @@ function climbs(stays: readonly Stay[], input: PersonalityInput) {
 		.map(
 			({ club, years }) =>
 				finals.filter(
-					({ year, team }) => sameClub(team) === club && years.includes(year),
+					({ year, team }) =>
+						presentClub(team) === club && years.includes(year),
 				).length,
 		);
 	return (
@@ -212,7 +168,13 @@ export function assignPersonalities<Player extends PersonalityPlayer>(
 			regions: [
 				...new Set([...(now?.regions ?? []), leagueOf.get(team) ?? []].flat()),
 			],
-			clubs: [...new Set([...(thisSeason.get(id) ?? []), team])],
+			clubs: [
+				...new Set([
+					...(now?.clubs ?? []),
+					...(thisSeason.get(id) ?? []),
+					team,
+				]),
+			],
 		};
 		const personality = estimatePersonality({
 			id,

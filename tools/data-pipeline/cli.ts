@@ -15,6 +15,8 @@ import { writeLegends } from "./legend-content.ts";
 import { writeLogos } from "./logos.ts";
 import { nationalities } from "./nationality.ts";
 import { writePhotos } from "./photos.ts";
+import { writePlayerCareers } from "./player-careers.ts";
+import { honoursReport, writePlayerHonours } from "./player-honours.ts";
 import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
 import { secondDivisionSnapshot, snapshot } from "./snapshot.ts";
@@ -60,7 +62,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|contracts|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|contracts|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends|honours) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -110,15 +112,25 @@ try {
 				...imageOptions,
 				cacheDir: join(historyDir, "legends"),
 			});
-			const count = await writeLegends(
-				client,
-				cacheDir,
-				outputDir,
+			const season =
 				values.season === undefined
 					? await snapshotSeason(outputDir)
-					: Number(values.season),
-			);
+					: Number(values.season);
+			const count = await writeLegends(client, cacheDir, outputDir, season);
 			console.log(`${count} legends`);
+			const careers = await writePlayerCareers(
+				client.withCache(join(historyDir, "careers")),
+				outputDir,
+				season,
+			);
+			console.log(`${careers} player careers`);
+		} else if (positionals[0] === "honours") {
+			const result = await writePlayerHonours(
+				new Client({ ...imageOptions, cacheDir: join(historyDir, "honours") }),
+				outputDir,
+				await snapshotSeason(outputDir),
+			);
+			for (const line of honoursReport(result)) console.log(line);
 		} else if (positionals[0] === "photos") {
 			const result = await writePhotos(imageOptions);
 			console.log(`${result.photos} of ${result.players} player photos`);
