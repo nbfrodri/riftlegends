@@ -31,6 +31,15 @@ const PARTICIPATION: RoleShares = {
 export const COMEBACKS = { min: 7, max: 15 } as const;
 
 /**
+ * K10 (#1898; user, 23-12): the fights of a game from 14:00 with both teams
+ * full, of either one (`fullTeamsOf`), in the 1,721 timelines of
+ * `timelines.json`. From the mean of the league with the fewest (LCS, 3.38) to
+ * the one with the most (LCP, 3.88), each three standard errors further (0.10
+ * and 0.09): what one pro league differs from another.
+ */
+export const FULL_TEAMS = { pro: 3.65, min: 3.09, max: 4.14 } as const;
+
+/**
  * K74 (#1926): the team 3,000 to 5,000 of total gold ahead at minute 20, in
  * the 1,721 timelines of `timelines.json`: the share of the 418 games it wins
  * (standard error 1.8 pp) and the gold it adds by minute 25 in the 403 still

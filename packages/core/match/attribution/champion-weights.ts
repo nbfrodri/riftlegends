@@ -52,12 +52,26 @@ const MOBILITY = Object.fromEntries(
 	]),
 ) as Record<MobilityPlay, Partial<Record<Role, readonly [number, number]>>>;
 
+/** How much the gank rate goes up, per 10,000, so that `gankGoesOn` never passes 10,000. */
+export const GANK_BOOST = Object.values(MOBILITY.gank)
+	.flatMap((weights) => weights ?? [])
+	.reduce((most, weight) => (weight > most ? weight : most), ONE);
+
 const TOWER_WEIGHTS = Object.values(MOBILITY.tower).flatMap((w) => w ?? []);
 /** The largest and the smallest tower weight of any laner, per 10,000. */
 export const TOWER_MOST = TOWER_WEIGHTS.reduce((a, w) => (w > a ? w : a), ONE);
 export const TOWER_LEAST = TOWER_WEIGHTS.reduce((a, w) => (w < a ? w : a), ONE);
 
-const MELEE_SUPPORT = meleeDrawWeights(melee.picks, melee.fight);
+/**
+ * How many times as often as a ranged support a melee one dies in the draw of
+ * a fight, per 10,000. The pros' ratio (`melee.fight`, 1.381) is of the whole
+ * moment, and 11 % of a support's deaths in one are not of a fight: 6 % hunts
+ * and chases, 5 % ganks, roams, lanes, invades and dives. In those a melee one
+ * dies 0.98 times as often (seeds 12,000 to 27,999, plan 08, #1869):
+ * (1.381 − 0.11 × 0.98) / 0.89. Set from what a game plays, not from K73.
+ */
+const FIGHT_DRAW_RATIO = 14_300;
+const MELEE_SUPPORT = meleeDrawWeights(melee.picks, FIGHT_DRAW_RATIO);
 
 /**
  * Weight, per 10,000, of a laner in `role` whose champion has `mobility` to
@@ -75,9 +89,26 @@ export function mobilityWeight(
 }
 
 /**
+ * Chance, per 10,000, that a gank drawn on `victim` of `side` goes on: his
+ * gank weight over `GANK_BOOST`, so that his champion alone moves how often he
+ * dies in one, at the pros' ratio (#1577). With nobody to kill, the plain rate.
+ */
+export function gankGoesOn(
+	state: MatchState,
+	side: Side,
+	victim: Role | undefined,
+): number {
+	const weight =
+		victim === undefined
+			? ONE
+			: mobilityWeight("gank", victim, state.context[side].mobility[victim]);
+	return idiv(weight * ONE, GANK_BOOST);
+}
+
+/**
  * Weight, per 10,000, of a player in `role` to be drawn among who dies in a
- * fight: higher for a melee support, so that he dies the pros' ratio more
- * often per pick (`fight-draw.ts`). The other roles, where the pros show no
+ * fight or a hunt: higher for a melee support, so that he dies the pros' ratio
+ * more often per pick (`fight-draw.ts`). The other roles, where the pros show no
  * difference, keep 10,000.
  */
 export function meleeWeight(role: Role, isMelee: boolean): number {
@@ -85,7 +116,7 @@ export function meleeWeight(role: Role, isMelee: boolean): number {
 	return MELEE_SUPPORT[isMelee ? 1 : 0];
 }
 
-/** `weights` of `roles` of `side` in a fight's draw of who dies, each by its range. */
+/** `weights` of `roles` of `side` in the draw of who dies, each by its range. */
 export function meleeWeighted(
 	state: MatchState,
 	side: Side,
@@ -118,24 +149,6 @@ export function towerWeight(
 }
 
 /**
- * Weight, per 10,000, of a lane to hold a `play`'s death: the mean weight of
- * `laners` (side and role) by their champions' mobility; 0 without any.
- */
-export function laneMobility(
-	state: MatchState,
-	play: MobilityPlay,
-	laners: readonly (readonly [Side, Role])[],
-): number {
-	if (laners.length === 0) return 0;
-	const total = laners.reduce(
-		(sum, [side, role]) =>
-			sum + mobilityWeight(play, role, state.context[side].mobility[role]),
-		0,
-	);
-	return idiv(total, laners.length);
-}
-
-/**
  * The mark of a gank or dive kill whose victim, a laner of `side`, had a
  * champion of low mobility (0-6): a cause of no points in the breakdown, as
  * the ace, since it moved who died and not who won.
@@ -152,8 +165,8 @@ export function lowMobility(
 }
 
 /**
- * The mark of a fight where the melee support of `side`, which lost it,
- * died: a cause of no points in the breakdown, as the ace.
+ * The mark of a fight or hunt where the melee support of `side`, which lost
+ * it, died: a cause of no points in the breakdown, as the ace.
  */
 export function meleeSupport(
 	state: MatchState,

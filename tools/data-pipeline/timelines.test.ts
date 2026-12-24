@@ -20,6 +20,7 @@ import {
 } from "./player-team-content.fixtures.ts";
 import { roleReference } from "./pro-stats.ts";
 import { leagues } from "./scope.ts";
+import { fullTeams } from "./timeline-full-teams.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import { deathSeconds } from "./timeline-stats.ts";
 import {
@@ -1199,6 +1200,7 @@ test("the published JSON is deterministic, small and validates", () => {
 		},
 		games: { LCK: 1 },
 		...result,
+		bands: { k10: fullTeams([]), ...result.bands },
 		roles: roleReference([], []),
 	};
 	const a = serializeTimelines(file);
@@ -1220,6 +1222,7 @@ test("the schema rejects per-game data and unknown fields", () => {
 			},
 			games: { LCK: 1 },
 			...aggregate([]),
+			bands: { k10: fullTeams([]), ...aggregate([]).bands },
 			roles: roleReference([], []),
 		}),
 	);
@@ -1552,6 +1555,12 @@ test("the real file in the repo validates and covers the five leagues without LP
 		(sum, n) => sum + (n ?? 0),
 		0,
 	);
+	// K10: every league with timelines, and fewer than all their fights.
+	const { leagues, zones } = file.bands.k10;
+	expect(Object.keys(leagues)).toEqual(Object.keys(file.games));
+	const full = Object.values(leagues).reduce((sum, l) => sum + l.fights, 0);
+	expect(full).toBeGreaterThan(total);
+	expect(full).toBeLessThan(zones.fights);
 	expect(file.bands.k35.firstDragon.games).toBeGreaterThan(total * 0.95);
 	expect(file.bands.k35.firstBaron.games).toBeGreaterThan(total / 2);
 	expect(file.bands.k38.games).toBe(total);
