@@ -15,6 +15,31 @@ export function inList(field: string, values: readonly string[]) {
 	return `${field} IN (${values.map((value) => `'${value.replaceAll("'", "''")}'`).join(",")})`;
 }
 
+/** Where a generated file comes from: the queries answered and their dates. */
+export function provenanceOf(answered: Client["queries"]) {
+	return {
+		source: "Leaguepedia",
+		domain: "lol.fandom.com",
+		retrievedAt: [...answered.values()].sort(compare).at(-1) ?? "",
+		licence: "CC BY-SA 3.0",
+		attribution:
+			"Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
+		queries: [...answered]
+			.sort(([a], [b]) => compare(a, b))
+			.map(([url, retrievedAt]) => ({ url, retrievedAt })),
+	};
+}
+
+/** A generated file with a line for each player. */
+export function serializePlayers(file: {
+	provenance: unknown;
+	season: number;
+	players: readonly unknown[];
+}) {
+	const rows = file.players.map((row) => `\t\t${JSON.stringify(row)}`);
+	return `{\n\t"provenance": ${JSON.stringify(file.provenance)},\n\t"season": ${file.season},\n\t"players": [\n${rows.join(",\n")}\n\t]\n}\n`;
+}
+
 export function batches<T>(items: readonly T[], size: number): T[][] {
 	return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
 		items.slice(index * size, (index + 1) * size),

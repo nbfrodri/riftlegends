@@ -22,6 +22,12 @@ Consulta [LICENSE](LICENSE) para la licencia, la atribución y el alcance de los
 | [international-tournaments.json](international-tournaments.json) | Torneos de 2026 de First Stand, MSI y Worlds (24-11-2026), con las clasificatorias regionales que hay que descartar. | [Consulta](<https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=Tournaments&fields=OverviewPage%2CName%2CLeague%2CYear%2CDateStart%2CDate%2CTournamentLevel%2CIsQualifier%2CIsOfficial&where=Year%3D%272026%27+AND+League+IN+%28%27First+Stand%27%2C%27Mid-Season+Invitational%27%2C%27World+Championship%27%29&order_by=OverviewPage&limit=500&offset=0>) |
 | [international-matches.json](international-matches.json) | Las 79 series de First Stand, MSI y Worlds 2026 (24-11-2026): equipos, marcador, Bo y fecha. | [Consulta](<https://lol.fandom.com/api.php?format=json&maxlag=5&action=cargoquery&tables=MatchSchedule&fields=OverviewPage%2CMatchId%2CTab%2CRound%2CN_MatchInTab%2CN_MatchInPage%2CTeam1%2CTeam2%2CWinner%2CTeam1Score%2CTeam2Score%2CBestOf%2CDateTime_UTC&where=OverviewPage+IN+%28%272026+First+Stand%27%2C%272026+Mid-Season+Invitational%27%2C%272026+Season+World+Championship%2FMain+Event%27%2C%272026+Season+World+Championship%2FPlay-In%27%29&order_by=OverviewPage%2CDateTime_UTC%2CMatchId&limit=500&offset=0>) |
 
+## Clubes por año
+
+[player-clubs.json](player-clubs.json) guarda filas reales del 23-12-2026 de la consulta anual de [player-careers.ts](../../player-careers.ts), agrupadas por año: ShowMaker, Knight (con sus enlaces antiguos), Blaber en 2017 y Gryffinn. Los desambiguadores ya van como huella.
+
+[player-honours.json](player-honours.json) guarda filas reales del 23-12-2026 de las cuatro consultas anuales de [honour-queries.ts](../../honour-queries.ts), por año: las fases y los dos primeros puestos de unas pocas competiciones, y las partidas y premios en ellas de Faker, Caps, Canyon, Knight, Smash, Poby y JunJia. Los desambiguadores ya van como huella.
+
 ## Nacionalidades
 
 [nationalities.json](nationalities.json) usa el formato de `ScoreboardPlayers` unido a `Players` (campos `Country` y `NationalityPrimary`). Faker y Kiin son filas reales del 22-11-2026 (sin desambiguador); las filas `Synthetic …` son sintéticas.

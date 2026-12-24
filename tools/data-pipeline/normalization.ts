@@ -86,6 +86,12 @@ export const hashLink = (row: CargoRow) => ({
 	Link: row.Link ? person(row.Link).id : null,
 });
 
+/** The same for a row with the page the link leads to. */
+export const hashPlayer = (row: CargoRow) => ({
+	...hashLink(row),
+	Page: row.Page ? person(row.Page).id : null,
+});
+
 /** Maps a Leaguepedia link to a snapshot player id (exact, then ignoring case). */
 export function idResolver(ids: Iterable<string>) {
 	const exact = new Set(ids);
