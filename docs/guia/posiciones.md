@@ -6,7 +6,7 @@ Cada jugador tiene una posición principal y, a veces, otras que ya ha jugado. E
 
 | Dónde | Qué ves |
 | --- | --- |
-| Ficha del jugador, «Posiciones» | La principal primero y después las que tienen dominio 40 o más, con su icono, su valor y una barra. El tooltip explica qué cuesta jugar ahí |
+| Ficha del jugador, bajo su nombre | La principal primero y después las que tienen dominio 40 o más, con su icono y su valor. El tooltip explica qué cuesta jugar ahí |
 | Filtros de la Base de datos y del Mercado | Elige una posición y activa «Incluir posiciones secundarias»: se suma quien juega en otra pero tiene dominio 60 o más en la elegida. Su fila lleva el icono de esa posición y el dominio |
 
 **Ejemplo:** Caps juega de Mid (100) y tiene 64 de ADC, porque alternó las dos posiciones en 2020. Si filtras por ADC no sale; con las posiciones secundarias, sí.

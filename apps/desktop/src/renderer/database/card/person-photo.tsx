@@ -10,14 +10,14 @@ import type { Member } from "../staff-table";
 // The photo of a person in the cards (#2002), and what stands for it.
 
 /** Whose card it is: a player or someone of the staff. */
-type CardKind = "player" | "staff";
-type CardPerson = Pick<
+export type CardKind = "player" | "staff";
+export type CardPerson = Pick<
 	DatabasePlayer | Member,
 	"id" | "handle" | "team" | "teamName"
 >;
 
 /** The photo's source, `undefined` without one or once it has failed. */
-function usePersonPhoto(id: string) {
+export function usePersonPhoto(id: string) {
 	const photo = usePlayerPhotoSrc(id);
 	const content = useDraftContent();
 	const [failed, setFailed] = useState<string>();
@@ -61,7 +61,7 @@ export function PersonPhoto({
 }
 
 /** The crest of their club; of a free agent, one drawn from their name. */
-const PersonCrest = ({
+export const PersonCrest = ({
 	person,
 	className,
 }: {

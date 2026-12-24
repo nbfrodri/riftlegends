@@ -129,7 +129,7 @@ test("Market combines panel filters, a preset and a cell filter, sorts and opens
 	await expect(dataRows(appWindow).nth(1)).toBeFocused();
 	await appWindow.keyboard.press("Enter");
 	const card = appWindow.getByRole("dialog", { name: /^Player card: / });
-	await expect(card.getByRole("heading", { name: "Lane" })).toBeVisible();
+	await expect(card.getByRole("list", { name: "Champion pool" })).toBeVisible();
 	await expect(card).toBeInViewport({ ratio: 1 });
 	await appWindow.keyboard.press("Escape");
 	await expect(card).toBeHidden();

@@ -2,6 +2,18 @@ import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
 
 /**
+ * Moves the window off the OS pointer, which hovers it on its own under Xvfb.
+ * Nowhere else: on Windows the move itself sometimes loses the hover.
+ */
+export async function awayFromPointer(app: ElectronApplication) {
+	if (process.platform !== "linux") return;
+	await app.evaluate(({ BrowserWindow, screen }) => {
+		const { x, y } = screen.getCursorScreenPoint();
+		BrowserWindow.getAllWindows()[0]?.setPosition(x + 1, y + 1);
+	});
+}
+
+/**
  * Hovers `trigger` and waits for its tooltip. Under Xvfb the OS pointer sits
  * mid-screen, over the centred window, and Chromium keeps re-applying hover
  * from it at moments no wait can cover: after Playwright's hover it moves the
@@ -17,13 +29,7 @@ export async function hoverTooltip(
 	trigger: Locator,
 	ready?: (tooltip: Locator) => Promise<void>,
 ) {
-	// Only Xvfb needs it: on Windows the move itself sometimes loses the hover.
-	if (process.platform === "linux") {
-		await app.evaluate(({ BrowserWindow, screen }) => {
-			const { x, y } = screen.getCursorScreenPoint();
-			BrowserWindow.getAllWindows()[0]?.setPosition(x + 1, y + 1);
-		});
-	}
+	await awayFromPointer(app);
 	const tooltip = trigger.page().getByRole("tooltip");
 	// A trigger that is still being laid out or animated (a bracket card, a
 	// radar label) moves from under the pointer and never gets the hover

@@ -335,6 +335,8 @@ Fuente: [#544](https://github.com/nbfrodri/riftlegends/issues/544).
 
 ### Registro: Ficha de jugador con barras (#558)
 
+Sigue así en el panel del draft; la ficha grande cambió en [#2002](42-estadisticas-pro.md#la-ficha-desde-2002).
+
 2026-11-25. **Ficha de jugador con barras** (opción A de tres): cada área de atributos es una tarjeta sutil y cada atributo lleva, bajo su nombre y su número, una barra fina tan ancha como el valor sobre 100 y del color de su nivel (`levelFill`; gris atenuado si es estimado). El pool muestra cada grupo (principales, secundarios, débiles) con su título y, bajo cada retrato, una barra de maestría del color de su nivel y su número; nombre del campeón en el tooltip y débiles atenuados. Igual en la Base de datos y en el panel del draft; cabe sin scroll a 1280×720
 
 Fuente: [#558](https://github.com/nbfrodri/riftlegends/issues/558).

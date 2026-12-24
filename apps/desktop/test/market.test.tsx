@@ -233,7 +233,7 @@ describe("Market with the real players", () => {
 		const card = within(
 			screen.getByRole("dialog", { name: "Player card: Faker" }),
 		);
-		expect(card.getByRole("heading", { name: "Lane" })).toBeTruthy();
+		expect(card.getByRole("slider", { name: "Attributes" })).toBeTruthy();
 		await user.keyboard("{Escape}");
 		expect(
 			screen.queryByRole("dialog", { name: "Player card: Faker" }),
