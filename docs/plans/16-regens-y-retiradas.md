@@ -71,7 +71,7 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| F1 | **Monótona:** un título más, un premio más, un año más de titular o más nivel máximo nunca bajan el palmarés ni la popularidad (fast-check) | Todo a cero: «Desconocido» |
+| F1 | **Monótona:** un título más, un premio más, un año más de titular o más nivel máximo nunca bajan el palmarés ni la popularidad (fast-check) | Todo a cero: «Desconocido». Pendiente en [#1432](https://github.com/nbfrodri/riftlegends/issues/1432): el nivel máximo es hoy el mayor entre el inicial y el actual, así que con las curvas de edad quien pase por 80, 90 y 85 contaría 85, no 90 |
 | F2 | **Orden de los títulos:** a igual resto, un Worlds pesa más que un MSI o un First Stand, y estos más que una liga; una final perdida pesa la mitad que el título | Subcampeón de Worlds frente a campeón de liga |
 | F3 | Pros reales: títulos por torneo y con qué club, finales, premios y años de titular salen de Leaguepedia con la consulta de `history.json`, solo esos campos y con su atribución; dos ejecuciones sin red dan los mismos bytes | Premio que no consta: 0 y marcado como estimado |
 | F4 | En la carrera se acumulan desde las proyecciones (palmarés, plan 13) y los premios cuando existan (plan 22); el nivel máximo es el mayor tras cada pretemporada | Regen sin títulos; retirado: su popularidad queda fija |

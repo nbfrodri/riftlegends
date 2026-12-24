@@ -42,6 +42,13 @@ const honours: RealHonours = {
 			awards: [[1, "finalsMvp"]],
 			starterYears: [2015, 2027],
 		},
+		{
+			player: "smeb",
+			titles: [],
+			lostFinals: [1],
+			awards: [],
+			starterYears: [],
+		},
 	],
 };
 
@@ -132,6 +139,20 @@ describe("before the career", () => {
 				},
 			],
 			starterYears: [2015, 2027],
+		});
+	});
+
+	it("R1: a lost final carries the team that lost it, not the champion", () => {
+		expect(recordOf("smeb").real).toMatchObject({
+			titles: [],
+			lostFinals: [
+				{
+					event: "league",
+					competition: "LCK 2016 Spring",
+					team: "ROX Tigers",
+					club: "ROX Tigers",
+				},
+			],
 		});
 	});
 

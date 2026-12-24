@@ -651,14 +651,20 @@ describe("queries that read only their rows (#1166)", () => {
 				})),
 			);
 			// The champions of a player and role are added up.
-			const games = (list: readonly { player: string; games: number }[]) =>
-				list
-					.filter((row) => row.player === player)
-					.reduce((sum, row) => sum + row.games, 0);
-			expect(games(rows.players)).toBe(games(own(all.players)));
-			expect(rows.players.filter((row) => row.player === player)).toHaveLength(
-				played.size,
-			);
+			const sums = ["games", "rating", "kills", "deaths", "assists"] as const;
+			const lines = new Map<string, Record<string, unknown>>();
+			for (const row of own(all.players)) {
+				const { year, competition, player, role } = row;
+				const key = JSON.stringify([year, competition, player, role]);
+				const line = lines.get(key) ?? { year, competition, player, role };
+				for (const sum of sums)
+					line[sum] = Number(line[sum] ?? 0) + (row[sum] ?? 0);
+				lines.set(key, line);
+			}
+			expect(rows.players).toHaveLength(lines.size);
+			expect(rows.players).toEqual(expect.arrayContaining([...lines.values()]));
+			// Somebody played two champions, so adding up is not reading.
+			expect(lines.size).toBeLessThan(own(all.players).length);
 			expect(store.recordRows("nobody")).toEqual({
 				honours: [],
 				placings: [],
