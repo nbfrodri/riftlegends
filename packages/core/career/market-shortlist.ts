@@ -65,6 +65,22 @@ export const waitingFor = ({ market }: Career, player: string) =>
 	);
 
 /**
+ * Whether the user, who answers at their next stop, does it in time: before
+ * either club is locked, or the buyer has to sign someone else.
+ */
+function canWait(
+	state: MarketState,
+	{ trades, tradesAtStop, vacancy }: Day,
+	club: string,
+	{ team, role }: MarketPlayer,
+) {
+	if (vacancy === "lastDay" || team === null) return false;
+	if (!tradesAtStop(team) || !tradesAtStop(club)) return false;
+	const atStop = { trades, tradesNext: tradesAtStop };
+	return !coverOf(state, role, atStop).runsOut(club);
+}
+
+/**
  * Whether the club can go for him where he is. Nobody changes club twice in a
  * season, and the user always gets a stop to answer in.
  */
@@ -84,11 +100,8 @@ function isAvailable(
 		return rivals.length < MAX_RIVALS && !cover.refusal(player, club);
 	}
 	if (suitors.length || !round.trades(team)) return false;
-	const { tradesAtStop, vacancy } = round;
-	// The user answers tomorrow, too late for a club that needs him today.
-	const canWait =
-		vacancy !== "lastDay" && tradesAtStop(team) && tradesAtStop(club);
-	if (isUsers(career, team) && !canWait) return false;
+	if (isUsers(career, team) && !canWait(state, round, club, player))
+		return false;
 	return (
 		!cover.refusal(player, club) &&
 		(round.beyondSlots || !leavesTooMany(state, player))

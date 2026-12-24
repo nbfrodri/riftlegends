@@ -303,6 +303,9 @@ describe("on the last day to fill a vacancy", () => {
 			years: 2,
 		});
 		expect(negotiationOf(game, "forge-sub", "shoal")?.status).toBe("received");
+		// The day before it still waits, though the offer holds all its money.
+		const early = { ...lastDay(game), day: 1, until: 2 };
+		expect(completeSquads(careerOf(game), early).facts).toEqual([]);
 		expect(complete()[0]).toMatchObject({ by: "club", answer: "expired" });
 		expect(negotiationOf(game, "forge-sub", "shoal")).toBeUndefined();
 		expect(short()).toEqual([]);

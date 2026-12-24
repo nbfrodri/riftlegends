@@ -1,4 +1,8 @@
-import type { PlayerContract, Role } from "@rift-legends/contracts";
+import type {
+	MarketNegotiation,
+	PlayerContract,
+	Role,
+} from "@rift-legends/contracts";
 import { limitsLeft } from "../finance/limits";
 import { max, min } from "../math/int";
 import { reject } from "../server/reject";
@@ -6,7 +10,12 @@ import type { Career } from "./career";
 import type { Rejected } from "./market-answers";
 import { awaitsAnswer, clubFinances } from "./market-budget";
 import { tradersOn } from "./market-calendar";
-import { isUsers, type MarketPlayer, type MarketState } from "./market-people";
+import {
+	isUsers,
+	type MarketPlayer,
+	type MarketState,
+	playerIn,
+} from "./market-people";
 import { squadsOf } from "./market-squads";
 
 // Whether a club can go on playing without someone (plan 17, N2, K4 and W5;
@@ -47,8 +56,8 @@ export interface Trading {
 export interface Cover {
 	/** Why `buyer` cannot take him, from his club or free, if so. */
 	readonly refusal: (player: MarketPlayer, buyer: string) => Rejected | null;
-	/** Whether, from tomorrow, some club may find nobody left to sign. */
-	readonly runsOut: () => boolean;
+	/** Whether, from tomorrow, a club without anyone may find nobody left. */
+	readonly runsOut: (club: string) => boolean;
 }
 
 /** What a club can pay for a transfer and for a salary. */
@@ -57,8 +66,27 @@ interface Money {
 	readonly wages: number;
 }
 
-function moneyOf(state: MarketState, club: string): Money {
-	const finances = clubFinances(state, club);
+/** The unanswered offers of `club` for someone who plays `role`. */
+export const awaitedBy =
+	(state: MarketState, club: string, role: Role) =>
+	(offer: MarketNegotiation) =>
+		offer.from === club &&
+		"player" in offer &&
+		awaitsAnswer(offer) &&
+		playerIn(state, offer.player)?.role === role;
+
+/** What `club` could pay for a `role` if it waited for nobody else's answer. */
+function moneyOf(state: MarketState, club: string, role: Role): Money {
+	const { career } = state;
+	const isAwaited = awaitedBy(state, club, role);
+	const negotiations = career.market.negotiations.filter(
+		(offer) => !isAwaited(offer),
+	);
+	const market = { ...career.market, negotiations };
+	const finances = clubFinances(
+		{ ...state, career: { ...career, market } },
+		club,
+	);
 	if (!finances) return { transfers: 0, wages: 0 };
 	const { transfers, wages, leagueWages } = limitsLeft(finances);
 	return { transfers, wages: min(wages, leagueWages ?? wages) };
@@ -142,7 +170,7 @@ export function coverOf(
 	let pools: readonly Pool[] | undefined;
 	/** How many players `club` could sign and pay, without `gone`. */
 	function within(club: string, on: Traders, gone?: MarketPlayer) {
-		const own = money.get(club) ?? moneyOf(state, club);
+		const own = money.get(club) ?? moneyOf(state, club, role);
 		money.set(club, own);
 		pools ??= poolsOf(state, players);
 		return pools
@@ -167,8 +195,8 @@ export function coverOf(
 			);
 			return strands ? refused : null;
 		},
-		runsOut: () =>
-			short.some((club) => within(club, tradesNext) < short.length),
+		runsOut: (club) =>
+			short.includes(club) && within(club, tradesNext) < short.length,
 	};
 }
 

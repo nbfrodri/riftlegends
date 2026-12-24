@@ -115,6 +115,24 @@ describe("the user's only player in a position", () => {
 	});
 });
 
+it("W3: a club about to run out of players does not wait for the user", () => {
+	release("shoal-top", "shoal-sub");
+	for (const id of ["forge-top", "forge-sub"])
+		sign(game, id, { buyout: 200_000_000 });
+	expect(topsFor("shoal")).toContain("forge-top");
+	const { market } = careerOf(game);
+	const joined = Object.fromEntries(
+		CLUBS.slice(1)
+			.flatMap((team) => [`${team}-top`, `${team}-sub`])
+			.map((id) => [id, 2026]),
+	);
+	change(game, { market: { ...market, joined } });
+	expect(topsFor("shoal")).toEqual([]);
+	// Whoever has a top to play with can wait.
+	const weak = { ...known("breakwater-sub"), level: 40 };
+	expect(topsFor("breakwater", weak)).toContain("forge-top");
+});
+
 it("M2: replacing a starter takes no free agent a club without one needs", () => {
 	const gone = (player: string) => ({
 		type: "market.transferred",

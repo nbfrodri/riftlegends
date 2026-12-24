@@ -1,9 +1,8 @@
-import { ROLES } from "@rift-legends/contracts";
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import { isMarketDay, windowsOf } from "./market-calendar";
-import { coverOf } from "./market-cover";
+import { awaitedBy, coverOf } from "./market-cover";
 import { expireOffers, inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
 import { setListedFrom } from "./market-listing";
@@ -127,13 +126,7 @@ function goShopping(start: Career, round: Day, club: string): MarketStep {
 function goesFor(state: MarketState, club: string, { role }: Gap) {
 	return (
 		squadsOf(state).clubs.get(club)?.starters.has(role) ||
-		state.career.market.negotiations.some(
-			(offer) =>
-				"player" in offer &&
-				offer.from === club &&
-				awaitsAnswer(offer) &&
-				playerIn(state, offer.player)?.role === role,
-		)
+		state.career.market.negotiations.some(awaitedBy(state, club, role))
 	);
 }
 
@@ -246,15 +239,8 @@ function fillAtLast(
 	gap: Gap,
 	others: number,
 ): MarketStep {
-	const state = on(start, round.day);
-	const over = expireOffers(
-		start,
-		(offer) =>
-			"player" in offer &&
-			offer.from === club &&
-			awaitsAnswer(offer) &&
-			playerIn(state, offer.player)?.role === gap.role,
-	);
+	const isAwaited = awaitedBy(on(start, round.day), club, gap.role);
+	const over = expireOffers(start, isAwaited);
 	for (const beyondSlots of [false, true]) {
 		const day = { ...round, beyondSlots };
 		const filled = fillReleasing(over.career, day, club, gap, others);
@@ -274,13 +260,12 @@ export function completeSquads(start: Career, round: Round): MarketStep {
 	const short = aiClubs(state).filter((squad) => vacanciesOf(squad).length);
 	if (!short.length) return { career: start, facts: [] };
 	const day = openDay(state, round, "lastDay");
-	const scarce = new Set(
-		ROLES.filter((role) => coverOf(state, role, day).runsOut()),
-	);
 	const last = short.filter(({ team }) => day.trades(team)).sort(byUrgency);
 	return inTurn(start, last, (career, squad) => {
 		const gaps = vacanciesOf(squad).filter(
-			({ role }) => !day.tradesNext(squad.team) || scarce.has(role),
+			({ role }) =>
+				!day.tradesNext(squad.team) ||
+				coverOf(on(career, day.day), role, day).runsOut(squad.team),
 		);
 		return inTurn(career, gaps, (now, gap) =>
 			fillAtLast(
