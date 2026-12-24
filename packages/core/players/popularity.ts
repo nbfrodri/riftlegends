@@ -1,3 +1,10 @@
+import {
+	AWARD_KINDS,
+	type AwardKind,
+	type HONOUR_EVENTS,
+	type PopularityLevel,
+	type PopularityParts,
+} from "@rift-legends/contracts";
 import { add, type Fixed, fromInt, mul, SCALE } from "../math/fixed";
 import { max } from "../math/int";
 
@@ -5,18 +12,7 @@ import { max } from "../math/int";
 // makes him. Points are fixed point, because a lost final is half its title.
 // The figures are starting values, to calibrate in #1696 (B3, B8 and B10).
 
-/** From the most to the least important. */
-export const HONOUR_EVENTS = ["worlds", "msi", "firstStand", "league"] as const;
 export type HonourEvent = (typeof HONOUR_EVENTS)[number];
-
-export const AWARD_KINDS = [
-	"leagueMvp",
-	"finalsMvp",
-	"allPro1",
-	"allPro2",
-	"allPro3",
-] as const;
-type AwardKind = (typeof AWARD_KINDS)[number];
 
 const EVENT_POINTS: Readonly<Record<HonourEvent, number>> = {
 	worlds: 10,
@@ -36,13 +32,12 @@ const KNOWN_FROM_LEVEL = 75;
 const HALF = (SCALE / 2) as Fixed;
 
 /** Least points of each level, from the highest. */
-const POPULARITY_LEVELS = [
+const LEAST_POINTS = [
 	["legend", 50],
 	["star", 25],
 	["popular", 12],
 	["known", 4],
 ] as const;
-type PopularityLevel = (typeof POPULARITY_LEVELS)[number][0] | "unknown";
 
 export interface Honour {
 	readonly event: HonourEvent;
@@ -67,9 +62,7 @@ interface Popularity {
 	readonly points: Fixed;
 	readonly level: PopularityLevel;
 	/** They add up to `points`. */
-	readonly parts: Readonly<
-		Record<"honours" | "awards" | "starterYears" | "peakLevel", Fixed>
-	>;
+	readonly parts: Readonly<Record<keyof PopularityParts, Fixed>>;
 }
 
 const eventPoints = (honours: readonly Honour[]) =>
@@ -80,8 +73,7 @@ export const honourPoints = ({ titles, lostFinals }: Honours): Fixed =>
 	add(eventPoints(titles), mul(eventPoints(lostFinals), HALF));
 
 export const popularityLevel = (points: Fixed): PopularityLevel =>
-	POPULARITY_LEVELS.find(([, least]) => points >= fromInt(least))?.[0] ??
-	"unknown";
+	LEAST_POINTS.find(([, least]) => points >= fromInt(least))?.[0] ?? "unknown";
 
 /** Whether a free agent streams: from «popular» up (L5). */
 export const hostsStream = (points: Fixed): boolean =>

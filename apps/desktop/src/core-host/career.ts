@@ -42,6 +42,7 @@ import {
 	careerStats,
 	careerTrajectory,
 	headToHead,
+	playerHonours,
 	playerRecords,
 } from "./career-views";
 import { failureOf } from "./careers";
@@ -326,6 +327,11 @@ export function careerModule(options: CareerOptions): HostModule & {
 							return {
 								ok: true,
 								view: playerRecords(open, query.params.players),
+							};
+						case "career.playerHonours":
+							return {
+								ok: true,
+								view: playerHonours(open, query.params.player),
 							};
 						case "career.trajectory":
 							return {
