@@ -121,6 +121,9 @@ export function openingContracts(content: OpeningContent): {
 	const medians = roleMedianAges(content.players, today);
 	const playerEnd = endsIn(season, content.ends.players);
 	const staffEnd = endsIn(season, content.ends.staff);
+	// Once for everyone: building a schema costs more than reading with it.
+	const playerSigned = playerContract(season);
+	const staffSigned = staffContract(season);
 	const terms = (league: string, value: number, end: number | null) => {
 		return {
 			salary: wageOf(value, league),
@@ -149,7 +152,7 @@ export function openingContracts(content: OpeningContent): {
 			const offer = terms(league, value, playerEnd(player));
 			// The leagues set their minimum for the players only.
 			const { minimumSalary } = leagueFinances(league);
-			const contract = playerContract(season).parse({
+			const contract = playerSigned.parse({
 				player: player.id,
 				...offer,
 				salary: max(minimumSalary, offer.salary),
@@ -164,7 +167,7 @@ export function openingContracts(content: OpeningContent): {
 				league,
 				titles: NO_TITLES,
 			});
-			const contract = staffContract(season).parse({
+			const contract = staffSigned.parse({
 				staff: member.id,
 				...terms(league, value, staffEnd(member)),
 			});

@@ -22,12 +22,11 @@ import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
-import { signContracts } from "./contracts";
-import { setBudgets } from "./finances";
 import { initialManagers } from "./managers";
 import { NO_MARKET } from "./market-deals";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
+import { openingMoney } from "./opening-money";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
 import { staffPromotions } from "./staff";
@@ -201,13 +200,9 @@ export function createCareer(
 	const board = boardObjectives(payload, team);
 	const opened = created.state.season;
 	const managers = opened ? initialManagers(opened, content, team) : [];
-	const { finances, facts: budgets } = opened
-		? setBudgets(opened, {
-				closed: null,
-				content: content.previousSeason,
-				finances: null,
-			})
-		: { finances: null, facts: [] };
+	const money = opened
+		? openingMoney(opened, set)
+		: { finances: null, contracts: [], facts: [] };
 	const promotions = staffPromotions(content);
 	const versions = {
 		game: state.setup.gameVersion,
@@ -237,7 +232,7 @@ export function createCareer(
 				records: [],
 				staffPositions: {},
 				managers,
-				contracts: opened ? signContracts(opened, set) : [],
+				contracts: money.contracts,
 				tenures: tenuresOf(
 					promotions.map((fact) => ({ year: payload.year, fact })),
 				),
@@ -248,9 +243,9 @@ export function createCareer(
 					sacked: null,
 					managers,
 					sacking,
-					finances,
+					finances: money.finances,
 				}),
-				finances,
+				finances: money.finances,
 			},
 		},
 		facts: [
@@ -267,7 +262,7 @@ export function createCareer(
 				schemaVersion: versions.schema,
 			},
 			...created.facts,
-			...budgets,
+			...money.facts,
 			{ type: "career.objectivesSet", ...board },
 			...promotions,
 		],

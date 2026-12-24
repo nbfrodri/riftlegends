@@ -12,12 +12,24 @@ import type { Career } from "./career";
 // with everyone of every club, the user's and the AI's. The buyout is fixed on
 // signing, so they are saved and never worked out again.
 
+/** What the contracts read of the season they are signed in. */
+interface OpeningSeason extends Pick<RunningSeason, "year" | "content"> {
+	readonly graph: Pick<RunningSeason["graph"], "teams">;
+}
+
+/** The contracts of a career, and whoever is in each club now. */
+export interface ContractsHolder extends Pick<Career, "contracts"> {
+	readonly season: {
+		readonly season?: Pick<RunningSeason, "content"> | undefined;
+	};
+}
+
 /**
  * What everyone in a club of `season` signs on the first day of a career. One
  * saved before the contracts signs when it is read, as of its season in play.
  */
 export function signContracts(
-	{ year, graph, content }: Pick<RunningSeason, "year" | "graph" | "content">,
+	{ year, graph, content }: OpeningSeason,
 	set: ContentSet,
 ): Career["contracts"] {
 	const inSeason = ({ team }: { readonly team: string }) =>
@@ -47,7 +59,7 @@ export function signContracts(
  * leaves those out.
  */
 export function clubContracts(
-	{ contracts, season }: Pick<Career, "contracts" | "season">,
+	{ contracts, season }: ContractsHolder,
 	team: string,
 ): (PlayerContract | StaffContract)[] {
 	const copy = season.season?.content;
