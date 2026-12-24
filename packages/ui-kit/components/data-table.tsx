@@ -352,6 +352,12 @@ export function DataTable<Row extends RowData>({
 								{group.headers.map(({ column }) => {
 									const sorted = column.getIsSorted();
 									const help = helpOf.get(column.id);
+									// Beside a centred title it takes no room, or a narrow
+									// column would squash it.
+									const arrow = cn(
+										"size-3 shrink-0",
+										numeric.has(column.id) && "-ms-1 -me-3",
+									);
 									const sortButton = !sortable ? (
 										<span>{column.columnDef.header as string}</span>
 									) : (
@@ -365,10 +371,10 @@ export function DataTable<Row extends RowData>({
 										>
 											{column.columnDef.header as string}
 											{sorted === "asc" && (
-												<ArrowUp aria-hidden className="size-3" />
+												<ArrowUp aria-hidden className={arrow} />
 											)}
 											{sorted === "desc" && (
-												<ArrowDown aria-hidden className="size-3" />
+												<ArrowDown aria-hidden className={arrow} />
 											)}
 										</button>
 									);

@@ -39,6 +39,16 @@ const LeagueMark = ({ league }: { league: string }) => (
 	</Tooltip>
 );
 
+/**
+ * A row that is here for a second position says it beside the first (plan 50,
+ * U3): the icon of the first stays and its name goes, or both would not fit.
+ */
+const RoleCell = ({ children }: { children: ReactNode }) => (
+	<span className="[&>button:not(:last-child)_[data-cell-text]]:sr-only">
+		{children}
+	</span>
+);
+
 /** The club as the Database tells it, «Libre», or who is for sale. */
 function ClubCell({ row, club }: { row: MarketRow; club: ReactNode }) {
 	const { t } = useTranslation();
@@ -85,28 +95,32 @@ export function useMarketColumns(
 	return useMemo((): readonly Column[] => {
 		if (season === undefined) return columns;
 		const club = columns.find(({ id }) => id === "team")?.cell;
+		const role = columns.find(({ id }) => id === "role")?.cell;
 		// They add up to what a window of 1280 px leaves beside the panel.
 		const own: Readonly<Record<string, Partial<Column>>> = {
 			player: {
-				width: "9rem",
+				width: "8.375rem",
 				cell: (row) => (
 					<FlaggedName row={row} country={country(row.nationality)} />
 				),
 			},
-			age: { width: "3.5rem" },
-			role: { width: "5.75rem" },
+			age: { width: "3.25rem" },
+			role: {
+				width: "6.25rem",
+				cell: (row) => <RoleCell>{role?.(row)}</RoleCell>,
+			},
 			team: {
-				width: "9rem",
+				width: "8.75rem",
 				value: (row) =>
 					row.team === null ? t("market.status.free") : row.teamName,
 				cell: (row) => <ClubCell row={row} club={club?.(row)} />,
 			},
 			league: {
-				width: "3.25rem",
+				width: "4rem",
 				numeric: true,
 				cell: ({ league }) => league && <LeagueMark league={league} />,
 			},
-			rating: { width: "3.5rem", descFirst: true },
+			rating: { width: "3.75rem", descFirst: true },
 		};
 		return [
 			...columns
@@ -119,7 +133,7 @@ export function useMarketColumns(
 				cell: ({ market }) => market && <ValueText range={market.value} />,
 				numeric: true,
 				descFirst: true,
-				width: "7.5rem",
+				width: "7.25rem",
 			},
 			{
 				id: "contract",
@@ -127,7 +141,7 @@ export function useMarketColumns(
 				value: ({ market }) => market?.contract?.untilSeason ?? null,
 				cell: (row) => <ContractEnd row={row} season={season} />,
 				numeric: true,
-				width: "5rem",
+				width: "4.875rem",
 			},
 		];
 	}, [t, columns, country, season]);
