@@ -385,4 +385,4 @@ Diseño aprobado por el usuario el 24-12-2026, combinado de tres versiones.
 | J12 | Lo que se ve de un club es lo que tiene la carrera creada con él: dinero, objetivos, plantilla, niveles, puestos y ranking | Tres clubes de cada liga, con dos semillas cada uno (grupo lento) |
 | J13 | Escalera, póster y cara a cara con el ratón y con el teclado; el foco no se pierde al cambiar de vista | Último club de la liga; liga con un solo club; rival de otra liga |
 | J14 | Sin staff, sin suplentes y sin fotos la pantalla sigue completa | Contenido ficticio |
-| J15 | Mientras llegan los datos dice «Cargando los clubes» y «Siguiente» está desactivado | Error de carga: su mensaje |
+| J15 | Mientras llegan los datos dice «Cargando los clubes» y «Siguiente» está desactivado | Error de carga: su mensaje y «Reintentar» |
