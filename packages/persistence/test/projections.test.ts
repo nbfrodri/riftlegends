@@ -622,6 +622,61 @@ describe("queries that read only their rows (#1166)", () => {
 		}
 	});
 
+	it("recordRows gives every row of the competitions a player played (plan 27, H4)", () => {
+		const path = save(file(), [100]);
+		const all = folded();
+		const player = all.rosters[0]?.player ?? "";
+		const played = new Set(
+			all.rosters
+				.filter((row) => row.player === player)
+				.map(({ year, competition }) => `${year} ${competition}`),
+		);
+		const own = <T extends { year: number; competition: string }>(
+			rows: readonly T[],
+		) => rows.filter((r) => played.has(`${r.year} ${r.competition}`));
+		unconstrained(path, "projections_head_to_head");
+		unconstrained(path, "projections_trajectory");
+		const store = openCareer(path);
+		try {
+			const rows = store.recordRows(player);
+			expect(rows.honours).toEqual(own(all.honours));
+			expect(rows.placings).toEqual(own(all.placings));
+			expect(rows.rosters).toEqual(own(all.rosters));
+			expect(rows.teams).toEqual(
+				own(all.teams).map(({ year, competition, team, games }) => ({
+					year,
+					competition,
+					team,
+					games,
+				})),
+			);
+			// The champions of a player and role are added up.
+			const sums = ["games", "rating", "kills", "deaths", "assists"] as const;
+			const lines = new Map<string, Record<string, unknown>>();
+			for (const row of own(all.players)) {
+				const { year, competition, player, role } = row;
+				const key = JSON.stringify([year, competition, player, role]);
+				const line = lines.get(key) ?? { year, competition, player, role };
+				for (const sum of sums)
+					line[sum] = Number(line[sum] ?? 0) + (row[sum] ?? 0);
+				lines.set(key, line);
+			}
+			expect(rows.players).toHaveLength(lines.size);
+			expect(rows.players).toEqual(expect.arrayContaining([...lines.values()]));
+			// Somebody played two champions, so adding up is not reading.
+			expect(lines.size).toBeLessThan(own(all.players).length);
+			expect(store.recordRows("nobody")).toEqual({
+				honours: [],
+				placings: [],
+				rosters: [],
+				players: [],
+				teams: [],
+			});
+		} finally {
+			store.close();
+		}
+	});
+
 	it("trajectoryRows gives the trajectory and honours, as the full read does", () => {
 		const path = save(file(), [100]);
 		const { trajectory, honours } = folded();

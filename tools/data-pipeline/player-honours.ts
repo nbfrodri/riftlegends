@@ -1,9 +1,9 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-	honourAwards,
-	type PlayerHonours,
-	type RealAward,
+	AWARD_KINDS,
+	type AwardKind,
+	type HonourCompetition,
 	type RealPlayerHonours,
 	realPlayerHonours,
 } from "@rift-legends/contracts/real-player-honours";
@@ -15,8 +15,25 @@ import {
 	tournamentMvpNames,
 } from "./honour-queries.ts";
 import { awardKind, seasonAwardPages } from "./honours.ts";
-import { playerResolver } from "./player-careers.ts";
-import { compare, provenanceOf, serializePlayers, teamKey } from "./queries.ts";
+import { honourPlayers, packHonours, starterYears } from "./packed-honours.ts";
+import { compare, provenanceOf, serializeRows, teamKey } from "./queries.ts";
+
+interface InCompetition extends Pick<HonourCompetition, "year" | "event"> {
+	competition: string;
+}
+/** The team has its name of that time, like the clubs of the careers. */
+export interface Placing extends InCompetition {
+	team: string;
+}
+interface Award extends InCompetition {
+	award: AwardKind;
+}
+interface PlayerHonours {
+	id: string;
+	titles: Placing[];
+	lostFinals: Placing[];
+	awards: Award[];
+}
 
 type PlayerOf = (row: CargoRow) => string | undefined;
 
@@ -49,7 +66,7 @@ function awardsOf(
 	// `honours.ts` reads the page of the award as `Page`, here the player's.
 	const paged = awards.map((row) => ({ ...row, Page: row.Phase ?? null }));
 	const seasonPages = seasonAwardPages(paged);
-	const given = new Map<string, { id: string; award: RealAward }>();
+	const given = new Map<string, { id: string; award: Award }>();
 	awards.forEach((row, index) => {
 		const id = playerOf(row);
 		const kind = tournamentMvpNames.includes(row.Display ?? "")
@@ -61,8 +78,8 @@ function awardsOf(
 				award: { ...honourOf(competition), award: kind },
 			});
 	});
-	const order = ({ award }: { award: RealAward }) =>
-		honourAwards.indexOf(award.award);
+	const order = ({ award }: { award: Award }) =>
+		AWARD_KINDS.indexOf(award.award);
 	return [...given.values()].sort((a, b) => order(a) - order(b));
 }
 
@@ -111,10 +128,7 @@ export function buildPlayerHonours(
 	years: readonly HonourYear[],
 	ids: readonly string[],
 ) {
-	const playerOf = playerResolver(
-		years.flatMap(({ played, awards }) => [...played, ...awards]),
-		ids,
-	);
+	const playerOf = honourPlayers(years, ids);
 	const results = years.flatMap((rows) =>
 		competitionsOf(rows.phases, rows.places)
 			.sort((a, b) => compare(a.ends, b.ends) || compare(a.name, b.name))
@@ -159,26 +173,33 @@ export function honoursReport({
 export const parsePlayerHonours = (body: string): RealPlayerHonours =>
 	realPlayerHonours.parse(JSON.parse(body));
 
-/** Writes player-honours.json for the players of `outputDir`. */
+/** Whoever is or can be in a career: the players, the staff and the legends. */
+async function peopleOf(dir: string) {
+	const read = async (file: string) =>
+		JSON.parse(await readFile(join(dir, `${file}.json`), "utf8"));
+	const people: { id: string }[] = [
+		...(await read("players")),
+		...(await read("staff")),
+		...(await read("legends")).players,
+	];
+	return [...new Set(people.map(({ id }) => id))];
+}
+
+/** Writes player-honours.json for the people of `outputDir`. */
 export async function writePlayerHonours(
 	client: Client,
 	outputDir: string,
 	season: number,
 ) {
-	const content: { id: string }[] = JSON.parse(
-		await readFile(join(outputDir, "players.json"), "utf8"),
-	);
+	const ids = await peopleOf(outputDir);
 	const years = await acquireHonours(client, season);
-	const { players, coverage } = buildPlayerHonours(
-		years,
-		content.map(({ id }) => id),
-	);
-	const body = serializePlayers({
+	const honours = buildPlayerHonours(years, ids);
+	const body = serializeRows({
 		provenance: provenanceOf(client.queries),
 		season,
-		players,
+		...packHonours(honours, starterYears(years, ids)),
 	});
 	parsePlayerHonours(body);
 	await writeFile(join(outputDir, "player-honours.json"), body);
-	return { players, coverage };
+	return honours;
 }
