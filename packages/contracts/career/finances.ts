@@ -10,6 +10,29 @@ import { teamId } from "./schemas";
 
 const fixedShare = z.int().min(0).max(10_000);
 
+/**
+ * How the club's fans moved in the preseason, against the season before
+ * (plan 30, fans and prestige). What they bring in is `income.parts.fans`, so
+ * that minus the parts is what they brought in then.
+ */
+const clubFans = z.strictObject({
+	/** The club's place in its league by its fans, from 1: its prestige. */
+	place: z.int().min(1),
+	previousPlace: z.int().min(1),
+	/** In dollars. They add up to the change. */
+	parts: z.strictObject({
+		/** Its final place against the one its fans expect. */
+		result: z.int(),
+		titles: money,
+		/** The titles of the league, shared out: zero or negative. */
+		rivals: z.int().nonpositive(),
+		squad: z.int(),
+		/** What the yearly cap, the bounds and the fixed total take or give. */
+		balance: z.int(),
+	}),
+});
+export type ClubFans = z.infer<typeof clubFans>;
+
 /** The board's two limits for a season. The parts of each add up to it. */
 export const clubBudget = z.strictObject({
 	income: z.strictObject({
@@ -35,6 +58,8 @@ export const clubBudget = z.strictObject({
 		value: money,
 		parts: z.strictObject({ base: money, leagueMinimum: money }),
 	}),
+	/** Absent until the club's fans move for the first time. */
+	fans: clubFans.exactOptional(),
 });
 export type ClubBudget = z.infer<typeof clubBudget>;
 

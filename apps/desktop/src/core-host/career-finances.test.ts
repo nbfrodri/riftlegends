@@ -58,6 +58,9 @@ const load = (id: string) => {
 	expect(loaded.ok).toBe(true);
 	return { core, game };
 };
+const budgetsOf = (facts: readonly Fact[]) =>
+	(facts.find(({ type }) => type === "finance.budgetSet")?.clubs ??
+		[]) as object[];
 const money = (game: Client) => game.query("career.finances", {});
 
 /** Asks, plays the season and opens the next one, closing at each step or never. */
@@ -106,6 +109,10 @@ describe("the money of a career closed and reopened (H3)", () => {
 				reference.view.transferBudget as { parts: { carryover: number } }
 			).parts;
 			expect(carryover).toBeGreaterThan(0);
+			// The fans of every club moved in that preseason (#2014).
+			expect(budgetsOf(reference.facts)).toHaveLength(4);
+			for (const club of budgetsOf(reference.facts))
+				expect(club).toHaveProperty("fans.place");
 			const { state, facts } = saved(hosts.folder(), id);
 			// The copy's facts still name the career it was copied from.
 			const untouched = JSON.stringify(

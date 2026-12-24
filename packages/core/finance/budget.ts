@@ -16,6 +16,8 @@ export interface BudgetInput {
 	readonly league: League;
 	/** The club's place among the seeds of its league, from 1. */
 	readonly leagueRank: number;
+	/** What its fans bring in once they have moved (#2014); absent, its seed's. */
+	readonly fans?: Money;
 	/** Club reputation from 0 to 10,000. */
 	readonly reputation: number;
 	/** Previous year's team stats (content in year one), null without results. */
@@ -36,9 +38,23 @@ function share(amount: Money, rate: number) {
 	return roundHalfEven(amount * rate, SCALE);
 }
 
-function clubIncome({ league, leagueRank, reputation, results }: BudgetInput) {
-	const row = league.bySeed[leagueRank - 1];
+/**
+ * What its seed brings in or, once its fans have moved, what they do and the
+ * same share of the first club's sponsors.
+ */
+function tariffs({ league: { bySeed }, leagueRank, fans }: BudgetInput) {
+	const row = bySeed[fans === undefined ? leagueRank - 1 : 0];
 	if (!row) throw new RangeError(`Missing tariffs for seed ${leagueRank}`);
+	if (fans === undefined) return row;
+	return {
+		fans,
+		sponsorship: roundHalfEven(fans * row.sponsorship, max(1, row.fans)),
+	};
+}
+
+function clubIncome(input: BudgetInput) {
+	const { league, reputation, results } = input;
+	const row = tariffs(input);
 	const distribution = nonnegative(league.distribution);
 	const sponsorship = share(nonnegative(row.sponsorship), reputation);
 	const prizes =
