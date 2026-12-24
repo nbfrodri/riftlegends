@@ -464,7 +464,7 @@ valor del staff = base(nivel en su puesto) × factor del puesto × liga × (1 + 
 - **Posición:** desplazado con el ámbito nuevo `valuation` (equipo del usuario, persona, temporada) del registro del [plan 05](05-rng-determinismo.md), y recortado sin dejar fuera el valor real (R1, R4). Es el único azar, y no cambia el valor.
 - **Redondeo:** a miles por debajo de 40.000 $, a diez mil hasta 1 M$ y a cien mil por encima, siempre hacia fuera, para que el valor siga dentro. Lo hace el núcleo y es lo que se lee en dólares: la pantalla no recibe límites más precisos. En euros se vuelve a redondear, y ordenar, filtrar y comparar usan ese rango.
 - **Por qué vale eso** (`market.appraisal`, #1677): quién lo estima y, en pasos de uno a tres, qué sube o baja el valor: nivel, edad (jugadores), liga y puesto (staff). Cada paso sale de lo que el usuario ya ve de esa persona, no del valor. El ajuste a los límites no se dice, porque daría la cifra exacta. Rol, forma y títulos no salen: hoy no cambian el valor de la carrera.
-- **Puesto entre sus rivales:** los de su posición principal en su liga, ordenados por el centro del rango. Si otro rango toca el suyo, el puesto va marcado como estimado.
+- **Puesto entre sus rivales:** los de su posición principal en su liga, ordenados por el centro del rango. Si otro rango toca el suyo, el puesto va marcado como estimado. La ficha muestra a sus vecinos inmediatos (#2002).
 - **IA:** en la Fase 6 usa el valor real; el error por su analista llega con el plan 19 (I1).
 
 #### Hechos y versión

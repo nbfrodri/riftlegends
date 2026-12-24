@@ -18,7 +18,7 @@ Cómo funciona Rift Legends por dentro, para entenderlo y decidir mejor. Cada fi
 | [Posiciones](posiciones.md) | Posición principal y secundarias, el dominio y los filtros que las incluyen | [50](../plans/50-roles-del-jugador.md) |
 | [Copias y guardado](copias.md) | Guardado automático, copias, ironman, exportar e importar | [13](../plans/13-persistencia.md), [28](../plans/28-gestor-de-carreras.md) |
 | [Idioma y química](idioma-y-quimica.md) | Química por parejas, comunicación, nacionalidad e idioma de trabajo | [08](../plans/08-simulacion-de-partida.md#atributos-de-jugador), [IDEA §7](../../IDEA.md#nacionalidad-e-idioma) |
-| [Estadísticas](estadisticas.md) | Las cifras de pro play, el percentil, la temporada anterior, el radar y los líderes | [42](../plans/42-estadisticas-pro.md) |
+| [Estadísticas](estadisticas.md) | Las cifras de pro play, el percentil, la temporada anterior, la rueda de la ficha y los líderes | [42](../plans/42-estadisticas-pro.md) |
 
 ## Cómo se mantiene
 
