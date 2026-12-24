@@ -627,8 +627,8 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		);
 	};
 	/**
-	 * What the first attempt of the window takes, over the matches where the
-	 * side presses this minute (`firstInhibitorChance`) or, with `pressing`
+	 * What the first attempt of the window goes for, a baron it starts too
+	 * (#2005), over the matches where the side presses this minute (`firstInhibitorChance`) or, with `pressing`
 	 * false, cannot.
 	 */
 	const firsts = (state: MatchState, pressing = true) => {
@@ -641,9 +641,12 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		);
 		expect(matches.length).toBeGreaterThan(10);
 		return new Set(
-			matches
-				.flatMap((match, i) => stepWindow(match, createRng(i + 1)).events)
-				.map((e) => `${e.kind}${e.tier ?? ""}`),
+			matches.flatMap((match, i) => {
+				const { events, window } = stepWindow(match, createRng(i + 1));
+				return window?.pit
+					? ["baron"]
+					: events.map((e) => `${e.kind}${e.tier ?? ""}`);
+			}),
 		);
 	};
 
