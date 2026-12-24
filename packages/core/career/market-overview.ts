@@ -12,12 +12,7 @@ import {
 	seasonWindows,
 	windowsOf,
 } from "./market-calendar";
-import {
-	leagueOf,
-	type MarketState,
-	residencyIn,
-	startersOf,
-} from "./market-people";
+import { importsIn, leagueOf, type MarketState } from "./market-people";
 import { teamPositions } from "./staff";
 
 /** The window of the user's league today (W1, W2). */
@@ -36,12 +31,6 @@ function windowNow({ career, season, day }: MarketState) {
 				),
 			} as const);
 }
-
-/** How many of the five starters of `team` take an import slot (D6). */
-const importsIn = (state: MarketState, team: string) =>
-	startersOf(state, team).filter(
-		({ id }) => residencyIn(state, id, leagueOf(state, team)) === "import",
-	).length;
 
 /** The `market.overview` query: the market's header (Q3). */
 export function marketOverview(state: CareerState): MarketOverview | null {

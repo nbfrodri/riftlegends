@@ -13,14 +13,16 @@ import {
 	termsOf,
 } from "./market-answers";
 import { canTrade } from "./market-calendar";
+import { lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
 import {
 	contractFor,
+	isUsers,
 	type MarketPlayer,
 	type MarketState,
 	playerIn,
 } from "./market-people";
-import { askUser, isUsers, type MarketOutcome, madeFact } from "./negotiation";
+import { askUser, type MarketOutcome, madeFact } from "./negotiation";
 
 // The user's answer to an offer for one of their players (plan 17, N2 to N4;
 // #1617), and what the AI club that made it does next.
@@ -150,6 +152,8 @@ export function answerReceived(
 		return { ok: true, ...refuse(state, player, offer) };
 	if (!canTrade(season, offer.kind, [offer.from, career.team], day))
 		return reject("window-closed");
+	const refusal = lossRefusal(state, player, offer.from);
+	if (refusal) return refusal;
 	if (reply.answer === "sell")
 		return { ok: true, ...sell(state, player, offer) };
 	const { buyout } = termsOf(state, player);

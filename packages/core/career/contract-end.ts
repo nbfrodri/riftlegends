@@ -6,6 +6,7 @@ import { type MarketStep, signedTerms, withMarketFacts } from "./market-deals";
 import {
 	contractFor,
 	everyone,
+	isUsers,
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
@@ -14,7 +15,6 @@ import {
 import { hush } from "./market-quiet";
 import { renewSquads } from "./market-renewals";
 import { fairSalary, valueIn } from "./market-value";
-import { isUsers } from "./negotiation";
 
 // The end of the players' contracts as the preseason opens (plan 17, R5;
 // #1618). The staff's do not end yet (#1945).

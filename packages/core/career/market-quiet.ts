@@ -2,8 +2,7 @@ import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import type { MarketStep } from "./market-deals";
-import { everyone } from "./market-people";
-import { isUsers } from "./negotiation";
+import { everyone, isUsers } from "./market-people";
 
 // What the career keeps of the AI clubs' business (#1619). A negotiation in
 // which the user has no part and no rival is told only if it is signed, by its

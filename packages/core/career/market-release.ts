@@ -7,6 +7,7 @@ import type { Career } from "./career";
 import { type Rejected, refusedBy } from "./market-answers";
 import { clubFinances } from "./market-budget";
 import { canTrade } from "./market-calendar";
+import { isClausePaid } from "./market-cover";
 import {
 	expireOffers,
 	type MarketStep,
@@ -21,11 +22,7 @@ import {
 	type MarketState,
 	playerIn,
 } from "./market-people";
-import {
-	isClausePaid,
-	type MarketOutcome,
-	worksUnderContract,
-} from "./negotiation";
+import { type MarketOutcome, worksUnderContract } from "./negotiation";
 
 // How a club ends a contract before its time (plan 17, market screen, K4;
 // #1883), of a player here and of the staff in `staff-release.ts`. It is the

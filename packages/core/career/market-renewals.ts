@@ -1,9 +1,8 @@
 import { inTurn, type MarketStep } from "./market-deals";
-import type { MarketState } from "./market-people";
+import { isUsers, type MarketState } from "./market-people";
 import { purseFor, pursuerFor, type Values } from "./market-pursuit";
 import { type Squad, squadsOf } from "./market-squads";
 import { pursue } from "./market-talks";
-import { isUsers } from "./negotiation";
 
 // The AI clubs' renewals as their contracts end (plan 17, R5; plan 52, K1;
 // #1619): each one offers to its starters, by the same rounds as the user.

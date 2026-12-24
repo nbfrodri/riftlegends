@@ -1,19 +1,18 @@
-import type { Role } from "@rift-legends/contracts";
 import { type DecisionOption, rankOptions } from "../club-ai/decide";
 import type { TransferWindow } from "../market/windows";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import { tradersOn, windowsOf } from "./market-calendar";
+import { isCovered, lossRefusal, playersLeft } from "./market-cover";
 import {
 	contractOf,
+	isUsers,
 	type MarketPlayer,
 	type MarketState,
-	playerIn,
 } from "./market-people";
 import { pursuerFor, type Values } from "./market-pursuit";
 import { type Gap, profileOf, type Squad, squadsOf } from "./market-squads";
 import { optionsFor, type Purse, type Pursuit } from "./market-talks";
-import { isUsers } from "./negotiation";
 
 // Whom an AI club goes for (plan 17, M1 and M2; #1619): who can leave where he
 // is, who improves the club and who it can pay, by its manager's breakdown.
@@ -34,6 +33,8 @@ export interface Day extends Round {
 	/** What a vacancy weighs today: more on the last day to fill it. */
 	readonly vacancy: "vacancy" | "lastDay";
 	readonly trades: (team: string) => boolean;
+	/** Whether a club can still sign the day after. */
+	readonly tradesNext: (team: string) => boolean;
 	readonly values: Values;
 }
 
@@ -45,6 +46,7 @@ export const openDay = (
 	...round,
 	vacancy,
 	trades: tradersOn(state.season, "transfer", round.day),
+	tradesNext: tradersOn(state.season, "transfer", round.day + 1),
 	values: new Map(),
 });
 
@@ -65,29 +67,8 @@ export const waitingFor = ({ market }: Career, player: string) =>
 	);
 
 /**
- * The free agents of a position that nobody needs to fill a vacancy, once
- * those thinking about replacing a starter are gone.
- */
-function sparePlayers(state: MarketState, role: Role) {
-	const { clubs, spare } = squadsOf(state);
-	const leaving = new Set(
-		state.career.market.negotiations.flatMap((offer) =>
-			"player" in offer &&
-			offer.status === "interested" &&
-			clubs.get(offer.from)?.starters.has(role) &&
-			playerIn(state, offer.player)?.role === role
-				? [offer.player]
-				: [],
-		),
-	);
-	return spare(role) - leaving.size;
-}
-
-/**
- * Whether the club can take him from where he is. Nobody changes club twice in
- * a season, and no AI club loses its only player in a position unless there are
- * free agents `left` to replace him in time (M2). The user always gets a stop
- * to answer in.
+ * Whether the club can go for him where he is. Nobody changes club twice in a
+ * season, and the user always gets a stop to answer in.
  */
 function isAvailable(
 	state: MarketState,
@@ -104,19 +85,17 @@ function isAvailable(
 		const rivals = suitors.filter(({ from }) => !isUsers(career, from));
 		return rivals.length < MAX_RIVALS;
 	}
-	const window = windowOn(state, round, team);
-	if (suitors.length || !window || !round.trades(team)) return false;
-	const squads = squadsOf(state);
+	const { trades, tradesNext, until } = round;
+	if (suitors.length || !trades(team)) return false;
 	if (isUsers(career, team)) {
-		const own = windowOn(state, round, club);
-		return (
-			window.closeDay >= round.until &&
-			own !== undefined &&
-			own.closeDay >= round.until
-		);
+		const windows = [
+			windowOn(state, round, team),
+			windowOn(state, round, club),
+		];
+		if (!windows.every((window) => window && window.closeDay >= until))
+			return false;
 	}
-	if (squads.covered(player)) return true;
-	return window.closeDay > round.day && left >= 0;
+	return !lossRefusal(state, player, club, { trades: tradesNext, left });
 }
 
 /**
@@ -125,7 +104,7 @@ function isAvailable(
  */
 const wouldStrand = (state: MarketState, { player, fee }: Pursuit) =>
 	isUsers(state.career, player.team) &&
-	!squadsOf(state).covered(player) &&
+	!isCovered(state, player) &&
 	fee >= (contractOf(state, player.id)?.buyout ?? fee + 1);
 
 /** Who fills the gap: anyone in a vacancy, a better starter in a weakness. */
@@ -147,9 +126,9 @@ export function shortlist(
 	gap: Gap,
 	purse: Purse,
 ): Pursuit[] {
-	const left = sparePlayers(state, gap.role) - (gap.starter ? 1 : 0);
+	const left = playersLeft(state, gap.role, round.tradesNext);
 	// Replacing a starter takes no free agent from the clubs that have none.
-	const freeToSign = !gap.starter || left >= 0;
+	const freeToSign = !gap.starter || left > 0;
 	const pursuit = pursuerFor(state, squad, round.values);
 	const need = gap.starter ? "weakness" : round.vacancy;
 	const than = gap.starter?.level ?? squad.level;

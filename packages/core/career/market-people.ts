@@ -56,6 +56,9 @@ export const contractOf = ({ career }: MarketState, id: string) =>
 			"player" in contract && contract.player === id,
 	);
 
+export const isUsers = ({ team, sacked }: Career, club: string | null) =>
+	!sacked && team === club;
+
 /** The region where he started the career, which is his home. */
 function homeOf({ career, season }: MarketState, id: string) {
 	const { content, match } = career.content;
@@ -94,6 +97,12 @@ export function residencyIn(
 export const startersOf = ({ season }: MarketState, team: string) => [
 	...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
 ];
+
+/** How many of the five starters of `team` take an import slot (D6). */
+export const importsIn = (state: MarketState, team: string) =>
+	startersOf(state, team).filter(
+		({ id }) => residencyIn(state, id, leagueOf(state, team)) === "import",
+	).length;
 
 /** What `team` is like, whoever joins it. */
 export function prospects(

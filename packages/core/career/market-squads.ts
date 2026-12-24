@@ -29,12 +29,10 @@ export interface Squads {
 	readonly clubs: ReadonlyMap<string, Squad>;
 	/** Everyone a club can sign for a position, wherever they are. */
 	readonly byRole: ReadonlyMap<Role, readonly MarketPlayer[]>;
-	/** Free agents left in a position once every vacancy takes one. */
-	readonly spare: (role: Role) => number;
 	/** The players of a club who do not start, the weakest first. */
 	readonly sparesOf: (team: string) => readonly MarketPlayer[];
-	/** Whether his club has someone else in his position. */
-	readonly covered: (player: MarketPlayer) => boolean;
+	/** Whoever else plays his position in his club. */
+	readonly matesOf: (player: MarketPlayer) => readonly MarketPlayer[];
 	/** Whether he would start in `team`: until #1705 a club does not choose. */
 	readonly wouldStart: (player: MarketPlayer, team: string) => boolean;
 }
@@ -108,16 +106,14 @@ function readSquads({ career, season }: MarketState): Squads {
 	return {
 		clubs,
 		byRole,
-		spare: (role) =>
-			(byRole.get(role) ?? []).filter(({ team }) => team === null).length -
-			[...clubs.values()].filter(({ starters }) => !starters.has(role)).length,
 		sparesOf: (team) =>
 			ROLES.flatMap((role) =>
 				inSlot(team, role).filter(
 					({ id }) => clubs.get(team)?.starters.get(role)?.id !== id,
 				),
 			).sort((a, b) => a.level - b.level || (a.id < b.id ? -1 : 1)),
-		covered: ({ team, role }) => team !== null && inSlot(team, role).length > 1,
+		matesOf: ({ id, team, role }) =>
+			team === null ? [] : inSlot(team, role).filter((mate) => mate.id !== id),
 		wouldStart: (player, team) =>
 			starterOf([...inSlot(team, player.role), player], team, player.role) ===
 			player.id,

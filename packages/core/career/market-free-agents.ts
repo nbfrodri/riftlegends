@@ -3,6 +3,7 @@ import type { Career } from "./career";
 import { askPlayer, limitRefusal } from "./market-answers";
 import { canTrade } from "./market-calendar";
 import { answerAll } from "./market-choice";
+import { lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
 import {
 	contractFor,
@@ -33,6 +34,7 @@ export const stands = (
 		offer.to === null ? [offer.from] : [offer.from, offer.to],
 		state.day,
 	) &&
+	!lossRefusal(state, player, offer.from) &&
 	!limitRefusal(state, offer, contractFor(state, player, offer.from, offer));
 
 /** A free agent chooses among the offers that interest him (P7). */

@@ -1,11 +1,11 @@
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
-import { isMarketDay, tradersOn } from "./market-calendar";
+import { isMarketDay } from "./market-calendar";
 import { inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
 import { setListedFrom } from "./market-listing";
-import { type MarketState, playerIn } from "./market-people";
+import { isUsers, type MarketState, playerIn } from "./market-people";
 import { purseFor } from "./market-pursuit";
 import { releaseFrom } from "./market-release";
 import {
@@ -24,7 +24,6 @@ import {
 	vacanciesOf,
 } from "./market-squads";
 import { pursue } from "./market-talks";
-import { isUsers } from "./negotiation";
 
 // What the AI clubs do in a round of the market (plan 17, M1, M2, W4 and W5;
 // #1619, #1742): each one goes for the players it lacks, and the last day it
@@ -227,9 +226,8 @@ export function completeSquads(start: Career, round: Round): MarketStep {
 	const short = aiClubs(state).filter((squad) => vacanciesOf(squad).length);
 	if (!short.length) return { career: start, facts: [] };
 	const day = openDay(state, round, "lastDay");
-	const tomorrow = tradersOn(state.season, "transfer", round.day + 1);
 	const last = short
-		.filter(({ team }) => day.trades(team) && !tomorrow(team))
+		.filter(({ team }) => day.trades(team) && !day.tradesNext(team))
 		.sort(byUrgency);
 	return inTurn(start, last, (career, squad) => {
 		const gaps = vacanciesOf(squad);

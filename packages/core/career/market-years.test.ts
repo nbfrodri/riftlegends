@@ -163,7 +163,7 @@ it("W4: between two splits only the clubs without a position sign", () => {
 	const squads = squadsOf(marketOf(game));
 	const freed = ["Fnatic", "T1", "Cloud9"].flatMap((team) => {
 		const player = squads.clubs.get(team)?.starters.get("mid");
-		return player && !squads.covered(player)
+		return player && !squads.matesOf(player).length
 			? [{ type: "contract.released", player: player.id, team }]
 			: [];
 	});

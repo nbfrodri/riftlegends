@@ -20,12 +20,13 @@ import {
 	resolveOffer,
 	termsOf,
 } from "./market-answers";
-import { awaitsAnswer } from "./market-budget";
 import { canTrade, lastWindow, seasonWindows } from "./market-calendar";
+import { isClausePaid, lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
 import {
 	contractFor,
 	contractOf,
+	isUsers,
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
@@ -46,9 +47,6 @@ export interface ClubOffer extends MarketTerms {
 	/** Why an AI club makes it, which the fact tells. */
 	readonly decision?: ClubDecision;
 }
-
-export const isUsers = ({ team, sacked }: Career, club: string | null) =>
-	!sacked && team === club;
 
 /** A free agent says whether he will think about it (D2). */
 function askFreeAgent(
@@ -143,16 +141,6 @@ export const worksUnderContract = (
 			contract.untilSeason >= season.year,
 	);
 
-/** Whether a club has paid his clause and waits for his answer (N2). */
-export const isClausePaid = ({ market }: Career, player: string) =>
-	market.negotiations.some(
-		(offer) =>
-			"player" in offer &&
-			offer.player === player &&
-			offer.kind === "buyout" &&
-			awaitsAnswer(offer),
-	);
-
 /** What the rules of the market say of an offer before its money. */
 function forbidden(
 	state: MarketState,
@@ -178,7 +166,9 @@ function forbidden(
 	}
 	const action = kind;
 	const clubs = to === null ? [from] : [from, to];
-	return canTrade(season, action, clubs, day) ? null : reject("window-closed");
+	return canTrade(season, action, clubs, day)
+		? lossRefusal(state, player, from)
+		: reject("window-closed");
 }
 
 /** An offer as it would be sent now, and why it cannot be, if so. */

@@ -49,14 +49,13 @@ it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 	playYear(game, undefined, 18);
 	expect(marketOf(game).day).toBe(18);
 	enrich(game, "Team Liquid");
-	const adcs = squadsOf(marketOf(game))
-		.byRole.get("bot")
-		?.filter(({ team }) => team === "Dignitas")
-		.map(({ id }) => id);
-	expect(adcs).toHaveLength(2);
-	const [first, second] = adcs as [string, string];
-	expect(buy(game, first, "clause")).toBeNull();
-	expect(buy(game, second, "clause")).toEqual({
+	const bots = squadsOf(marketOf(game)).byRole.get("bot") ?? [];
+	const [first, second, ...others] = bots.filter(
+		({ team }) => team === "Dignitas",
+	);
+	if (!first || !second || others.length) throw new Error("not two ADCs");
+	expect(buy(game, first.id, "clause")).toBeNull();
+	expect(buy(game, second.id, "clause")).toEqual({
 		code: "roster-minimum",
 		params: { role: "bot" },
 	});

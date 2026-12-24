@@ -18,11 +18,10 @@ import {
 	type PlayerNegotiation,
 } from "./market-deals";
 import { chooseClub, on, stands } from "./market-free-agents";
-import { type MarketState, playerIn } from "./market-people";
+import { isUsers, type MarketState, playerIn } from "./market-people";
 import { hush } from "./market-quiet";
 import { deny, isPlayers, letHimDecide } from "./market-received";
 import type { Round } from "./market-shortlist";
-import { isUsers } from "./negotiation";
 import { chooseStaffClub } from "./staff-market";
 import { dayOf } from "./waiting";
 

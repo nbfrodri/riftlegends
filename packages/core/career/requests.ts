@@ -9,10 +9,10 @@ import { isListed, markListed } from "./market-listing";
 import {
 	contractOf,
 	everyone,
+	isUsers,
 	type MarketState,
 	playerIn,
 } from "./market-people";
-import { isUsers } from "./negotiation";
 import {
 	ask,
 	benchedIn,
