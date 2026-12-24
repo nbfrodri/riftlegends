@@ -1,0 +1,255 @@
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import type { ReactNode } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { TeamCrest } from "../../../draft/team-crest";
+import { ValueText } from "../../../market/value-text";
+import type { MarketTerms } from "../../../market-rows";
+import { useMoney } from "../../../money";
+import type { Club, ContractFile } from "./contract-data";
+import { Money } from "./factor-detail";
+
+// Beside the wheel with nothing lit: his contract, what he costs and what the
+// user has for it (plan 17, F1; #1885).
+
+type Contract = NonNullable<MarketTerms["contract"]>;
+
+export function ContractTerms({ file }: { file: ContractFile }) {
+	const { player, whose, club } = file;
+	const { contract, price } = player.market;
+	return (
+		<div className="grid gap-5">
+			{whose === "free" ? <Free /> : <Signed file={file} />}
+			{whose === "free" && club && (
+				<Have what="wages" amount={club.finances.wageLimit.left} usable />
+			)}
+			{contract && price && (
+				<>
+					<hr className="border-line" />
+					<Cost
+						contract={contract}
+						price={price}
+						own={whose === "own"}
+						club={club}
+					/>
+				</>
+			)}
+			{club?.outlook.importSlot && (
+				<ImportSlot club={club} own={whose === "own"} />
+			)}
+		</div>
+	);
+}
+
+const Label = ({ children }: { children: ReactNode }) => (
+	<span className="text-[14px] text-muted leading-none">{children}</span>
+);
+
+const Big = ({ children, size }: { children: ReactNode; size: number }) => (
+	<b
+		className="whitespace-nowrap font-bold font-display tabular-nums leading-none tracking-[-0.03em]"
+		style={{ fontSize: size }}
+	>
+		{children}
+	</b>
+);
+
+function Free() {
+	const { t } = useTranslation();
+	return (
+		<div className="grid gap-2">
+			<b className="font-display text-[22px] leading-none">
+				{t("contract.free.title")}
+			</b>
+			<p className="text-[15px] text-muted leading-snug">
+				{t("contract.free.text")}
+			</p>
+		</div>
+	);
+}
+
+function Signed({ file: { player, season } }: { file: ContractFile }) {
+	const { t } = useTranslation();
+	const { short } = useMoney();
+	const { contract } = player.market;
+	if (!contract || contract.untilSeason < season)
+		return <p className="text-[15px]">{t("contract.none")}</p>;
+	const { salary, untilSeason, estimated } = contract;
+	const ends = untilSeason === season;
+	return (
+		<div className="grid gap-3">
+			<div className="flex items-end justify-between gap-3">
+				<span className="grid gap-1.5">
+					<Label>{t("contract.salary")}</Label>
+					<Big size={26}>
+						<Money
+							text={short(salary)}
+							estimated={estimated.includes("salary")}
+						/>
+					</Big>
+				</span>
+				<b
+					className={cn(
+						"text-[15px] leading-none",
+						ends ? "text-warn" : "sr-only",
+					)}
+				>
+					{ends
+						? t("contract.ends")
+						: t("contract.until", { year: untilSeason })}
+				</b>
+			</div>
+			<Seasons
+				from={season}
+				until={untilSeason}
+				estimated={estimated.includes("untilSeason")}
+				crest={
+					player.team && (
+						<TeamCrest
+							id={player.team}
+							name={player.teamName}
+							className="size-5"
+						/>
+					)
+				}
+			/>
+		</div>
+	);
+}
+
+/** The fewest seasons drawn, so that a short contract looks short. */
+const DRAWN = 4;
+
+/** A block for each season, with his club's crest on the last one signed. */
+function Seasons({
+	from,
+	until,
+	estimated,
+	crest,
+}: {
+	from: number;
+	until: number;
+	estimated: boolean;
+	crest: ReactNode;
+}) {
+	const count = Math.max(DRAWN, until - from + 1);
+	const ends = until === from;
+	return (
+		<span aria-hidden="true" className="flex gap-1">
+			{Array.from({ length: count }, (_, index) => from + index).map((year) => (
+				<span
+					key={year}
+					className={cn(
+						"flex h-10 flex-1 items-center justify-center gap-1.5 font-bold text-[14px] tabular-nums",
+						year > until
+							? "bg-surface text-muted"
+							: cn("text-on-action", ends ? "bg-warn" : "bg-spent"),
+					)}
+				>
+					{year === until && crest}
+					{year === until && estimated ? `${year}*` : year}
+				</span>
+			))}
+		</span>
+	);
+}
+
+/** What his club asks and his clause, on a bar as long as the dearest. */
+function Cost({
+	contract: { buyout, estimated },
+	price,
+	own,
+	club,
+}: {
+	contract: Contract;
+	price: NonNullable<MarketTerms["price"]>;
+	own: boolean;
+	club: Club | null;
+}) {
+	const { t } = useTranslation();
+	const { short } = useMoney();
+	const most = Math.max(buyout ?? 0, price.max, 1);
+	const at = (dollars: number) =>
+		`${Math.min(100, Math.max(0, (100 * dollars) / most))}%`;
+	const have = own ? undefined : club?.overview.limits.transfers;
+	const usable = club?.overview.window.status === "open";
+	return (
+		<div className="grid gap-2">
+			<div className="flex items-end justify-between gap-3">
+				<span className="grid gap-1.5">
+					<Label>{t(own ? "contract.price.own" : "contract.price.asks")}</Label>
+					<Big size={20}>
+						<ValueText range={price} />
+					</Big>
+				</span>
+				{buyout !== null && (
+					<span className="grid justify-items-end gap-1.5">
+						<Label>{t("contract.clause")}</Label>
+						<Big size={20}>
+							<Money
+								text={short(buyout)}
+								estimated={estimated.includes("buyout")}
+							/>
+						</Big>
+					</span>
+				)}
+			</div>
+			<div aria-hidden="true" className="relative h-4 bg-surface">
+				{have !== undefined && (
+					<i
+						className={cn(
+							"absolute inset-y-0 left-0",
+							usable ? "bg-good" : "bg-line",
+						)}
+						style={{ width: at(have) }}
+					/>
+				)}
+				<i
+					className="absolute -inset-y-1 border-2 border-text"
+					style={{ left: at(price.min), width: at(price.max - price.min) }}
+				/>
+				{buyout !== null && (
+					<i className="absolute -inset-y-1 right-0 w-[3px] bg-text" />
+				)}
+			</div>
+			{have !== undefined && (
+				<Have what="transfers" amount={have} usable={usable} />
+			)}
+		</div>
+	);
+}
+
+/** Green is money to use, as in the header of the Market. */
+function Have({
+	what,
+	amount,
+	usable,
+}: {
+	what: "transfers" | "wages";
+	amount: number;
+	usable: boolean;
+}) {
+	const { short } = useMoney();
+	const left = Math.max(0, amount);
+	return (
+		<p className="text-[14px] text-muted leading-none">
+			<Trans
+				i18nKey={`contract.have.${what}`}
+				values={{ amount: short(left) }}
+				components={{
+					b: <b className={usable && left > 0 ? "text-good" : "text-text"} />,
+				}}
+			/>
+		</p>
+	);
+}
+
+function ImportSlot({ club, own }: { club: Club; own: boolean }) {
+	const { t } = useTranslation();
+	const { imports } = club.overview;
+	const isFull = !own && imports.starters >= imports.max;
+	return (
+		<p className={cn("text-[14px] leading-snug", isFull && "text-warn")}>
+			{t(own ? "contract.import.takes" : "contract.import.would", imports)}
+		</p>
+	);
+}
