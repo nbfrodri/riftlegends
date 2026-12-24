@@ -120,6 +120,41 @@ describe("what a player won lately", () => {
 		expect(recentHonours(inYear(game, YEAR + 3), STAR)).toEqual(NOTHING);
 	});
 
+	it("counts a league once a year, however many splits it had", () => {
+		const won = (year: number, names: readonly string[]) => {
+			const competitions = names.map((name) => ({
+				...event(year, "league"),
+				name,
+			}));
+			const all = names.map((_, index) => index);
+			const player = {
+				player: STAR,
+				titles: all,
+				lostFinals: [],
+				awards: all.flatMap((index): [number, "leagueMvp" | "allPro1"][] => [
+					[index, "leagueMvp"],
+					[index, "allPro1"],
+				]),
+				starterYears: [],
+			};
+			return recentHonours(
+				marketOf(starCareer({ competitions, players: [player] })),
+				STAR,
+			);
+		};
+		const times = (count: number) => ({
+			titles: { league: count, international: 0 },
+			awards: { leagueMvp: count, allPro1: count },
+		});
+		const splits = ["LEC 2025 Winter", "LEC 2025 Spring", "LEC 2025 Summer"];
+		expect(won(2025, splits)).toEqual(times(1));
+		// The LTA was one league, with a split for each half of it.
+		expect(
+			won(2025, ["LTA North 2025 Split 2", "LTA 2025 Championship"]),
+		).toEqual(times(1));
+		expect(won(2025, ["LEC 2025 Winter", "LCK 2025"])).toEqual(times(2));
+	});
+
 	it("is nothing for anyone else, or in a career without real honours", () => {
 		expect(recentHonours(marketOf(starCareer()), "forge-mid")).toEqual(NOTHING);
 		expect(recentHonours(marketOf(starCareer(null)), STAR)).toEqual(NOTHING);
@@ -181,5 +216,13 @@ describe("who reads it", () => {
 			expect.arrayContaining(["level", "titles"]),
 		);
 		expect(partsOf(plain)).not.toContain("titles");
+		const [player] = honours.players;
+		if (!player) throw new Error("no star");
+		const awarded = starCareer({
+			...honours,
+			players: [{ ...player, titles: [] }],
+		});
+		expect(partsOf(awarded)).toContain("awards");
+		expect(partsOf(awarded)).not.toContain("titles");
 	});
 });
