@@ -40,6 +40,7 @@ import type {
 import type { PayloadOf } from "./envelope";
 import type { CoreError } from "./errors";
 import type { OddsView } from "./odds";
+import type { CareerPlayerHonours } from "./player-honours";
 import type { SeasonStats, StatLeaders } from "./stats-views";
 
 type SeasonCreate = PayloadOf<
@@ -113,6 +114,8 @@ export interface QueryViews {
 	"career.headToHead": CareerHeadToHead | null;
 	/** `null` before `career.create`. */
 	"career.playerRecords": CareerPlayerRecords | null;
+	/** `null` before `career.create`. */
+	"career.playerHonours": CareerPlayerHonours | null;
 	/** `null` for a club without a manager, or one that retired. */
 	"career.manager": CareerManager | null;
 	"career.managerNews": CareerManagerNews;

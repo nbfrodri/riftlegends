@@ -1,6 +1,7 @@
 import type {
 	CareerHeadToHead,
 	CareerManagerNews,
+	CareerPlayerHonours,
 	CareerPlayerRecords,
 	CareerTrajectory,
 	SeasonStats,
@@ -8,10 +9,12 @@ import type {
 } from "@rift-legends/contracts";
 import {
 	type CareerState,
+	careerRecord,
 	type LeadersFilter,
 	managerNews,
 	managerTrajectory,
 	playerStatLines,
+	popularity,
 	previousLeaders,
 	previousStats,
 	type Session,
@@ -73,6 +76,24 @@ export function playerRecords(
 		});
 	}
 	return [...rows.values()];
+}
+
+/** `career.playerHonours` (plan 27, R1 to R3; plan 16, U2). */
+export function playerHonours(
+	{ session, store }: OpenCareer,
+	player: string,
+): CareerPlayerHonours | null {
+	const { career } = session.state;
+	if (!career || !store) return null;
+	const past = careerRecord(career, player, store.recordRows(player));
+	if (!past) return null;
+	const { real, career: won, record } = past;
+	const { starterYears, peakLevel } = record;
+	return {
+		real,
+		career: won,
+		popularity: { ...popularity(record), starterYears, peakLevel },
+	};
 }
 
 /**

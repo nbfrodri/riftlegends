@@ -1,0 +1,132 @@
+import type { CareerPlayerHonours, RealHonours } from "@rift-legends/contracts";
+import { CONTENT_VERSION, packagedDraftContent } from "@rift-legends/core";
+import { describe, expect, it } from "vitest";
+import { shortLeague } from "../../../../packages/core/career/career.fixtures";
+import {
+	careerFolder,
+	careerId,
+	client,
+	forge,
+	player,
+} from "./career.fixtures";
+
+// Plan 27, R1 to R3 (#1721): what a player won, before the career from its
+// content copy and in it from the projections.
+
+const { host } = careerFolder();
+
+const honours: RealHonours = {
+	competitions: [
+		{
+			year: 2025,
+			event: "msi",
+			name: "MSI 2025",
+			champion: { name: "Old Forge", id: "forge" },
+		},
+		// Of the career's first season, which is played: left out (D4).
+		{
+			year: 2026,
+			event: "msi",
+			name: "MSI 2026",
+			champion: { name: "Forge", id: "forge" },
+		},
+	],
+	players: [
+		{
+			player: "forge-mid",
+			titles: [0, 1],
+			lostFinals: [],
+			awards: [],
+			starterYears: [2025, 2026],
+		},
+	],
+};
+const withHonours = () => ({
+	content: packagedDraftContent,
+	match: shortLeague(4),
+	version: CONTENT_VERSION,
+	honours,
+});
+
+const past = (game: ReturnType<typeof client>, id: string) =>
+	game.query("career.playerHonours", {
+		player: id,
+	}) as unknown as CareerPlayerHonours;
+
+describe("career.playerHonours", () => {
+	it("R1: gives the real ones of the career's copy, also after reopening", () => {
+		const game = client(host({ fictional: withHonours }));
+		const id = careerId(game.send("career.create", forge));
+		const real = {
+			titles: [
+				{
+					year: 2025,
+					event: "msi",
+					tournament: "msi",
+					competition: "MSI 2025",
+					team: "Old Forge",
+					club: "forge",
+				},
+			],
+			lostFinals: [],
+			awards: [],
+			starterYears: [2025],
+		};
+		expect(past(game, "forge-mid").real).toEqual(real);
+		expect(past(game, "nobody").real?.titles).toEqual([]);
+		// An MSI and a year as a starter; the level counts from 75 (plan 16, U2).
+		const { popularity } = past(game, "forge-mid");
+		const level = packagedDraftContent.players.find(
+			({ id }) => id === "forge-mid",
+		)?.level as number;
+		const ofLevel = Math.max(0, level - 75) * 5_000;
+		expect(popularity).toEqual({
+			points: 60_000 + ofLevel,
+			level: "popular",
+			parts: {
+				honours: 50_000,
+				awards: 0,
+				starterYears: 10_000,
+				peakLevel: ofLevel,
+			},
+			starterYears: 1,
+			peakLevel: level,
+		});
+		expect(past(game, "nobody").popularity).toMatchObject({
+			points: 0,
+			level: "unknown",
+		});
+		// The copy answers: this host has no packaged content to load.
+		const again = client(host({ packaged: false }));
+		again.send("career.load", { id });
+		expect(past(again, "forge-mid").real).toEqual(real);
+	});
+
+	it("R3: a career without them has none, and tells its own titles", () => {
+		const game = client(host({ league: 4 }));
+		game.send("career.create", forge);
+		const play = player(forge.team);
+		const champions = new Map<string, string>();
+		const lines: { team: string; player: string }[] = [];
+		for (let facts = play.step(game); facts; facts = play.step(game))
+			for (const fact of facts) {
+				if (fact.type === "match.ended")
+					lines.push(...(fact.players as typeof lines));
+				const [first] = (fact.standings ?? []) as { team: string }[];
+				if (fact.type === "competition.stageFinished" && first)
+					champions.set(String(fact.competition), first.team);
+			}
+		const [[competition, team] = ["", ""]] = champions;
+		const winner = lines.find((line) => line.team === team)?.player ?? "";
+		const { real, career } = past(game, winner);
+		expect(real).toBeNull();
+		expect(career.titles).toContainEqual(
+			expect.objectContaining({ competition, team, club: team }),
+		);
+	});
+
+	it("is null before the career exists", () => {
+		const game = client(host());
+		expect(past(game, "forge-mid")).toBeNull();
+	});
+});

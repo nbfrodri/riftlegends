@@ -80,6 +80,50 @@ describe("last season in the career copy (plan 42, C3 and H3)", () => {
 	});
 });
 
+describe("real honours in the career copy (plan 27, R1 and R3)", () => {
+	const honours = {
+		competitions: [
+			{
+				year: 2025,
+				event: "msi",
+				name: "MSI 2025",
+				champion: { name: "A", id: "A" },
+			},
+		],
+		players: [
+			{
+				player: "forge-mid",
+				titles: [0],
+				lostFinals: [],
+				awards: [],
+				starterYears: [2025],
+			},
+		],
+	};
+	const checked = (copy: object) => {
+		const game = careerCore();
+		game.send("career.create", forge);
+		const { state } = game.session();
+		const content = JSON.stringify({ ...state.career?.content, ...copy });
+		return checkSavedCareer(parseCareer({ content, ...saveCareer(state) }));
+	};
+
+	it("accepts a career saved before them, and keeps the ones it has", () => {
+		expect(checked({})?.content.honours).toBeUndefined();
+		expect(checked({ honours })?.content.honours).toEqual(honours);
+	});
+
+	it("rejects an honour of a competition that is not in the list", () => {
+		const [player] = honours.players;
+		for (const wrong of [{ titles: [1] }, { titles: [], lostFinals: [0] }])
+			expect(
+				checked({
+					honours: { ...honours, players: [{ ...player, ...wrong }] },
+				}),
+			).toBeUndefined();
+	});
+});
+
 describe("a saved career (P5, P6)", () => {
 	it("fills in only missing personalities in an older content copy (plan 17 C2)", () => {
 		const game = careerCore();

@@ -150,6 +150,8 @@ export const careerSessionQueries = defineQueries({
 	"career.playerRecords": z.strictObject({
 		players: z.array(teamId).max(10),
 	}),
+	/** What `player` won before the career and in it (plan 27, R1 to R3). */
+	"career.playerHonours": z.strictObject({ player: teamId }),
 	/**
 	 * The clubs, results, titles and sackings of the user (plan 14 §6, Y1), or
 	 * of the AI manager `manager` (plan 52, V1).
