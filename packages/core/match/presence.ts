@@ -67,7 +67,7 @@ const SMALL_FIGHT = 3;
  * Second of the game (20:00) before which a fight in a jungle quadrant is
  * small too, whoever is up (decision 2 of plan 34, approved on 09-12).
  */
-const JUNGLE_UNTIL = 20 * 60;
+export const JUNGLE_SMALL_UNTIL = 20 * 60;
 
 /**
  * Whether a contest is a small fight: 3 or fewer up on the shorter side, or a
@@ -81,4 +81,4 @@ export const smallFight = (
 ) =>
 	contest === "fight" &&
 	(min(up.blue.length, up.red.length) <= SMALL_FIGHT ||
-		(zone?.startsWith("jungle-") === true && at < JUNGLE_UNTIL));
+		(zone?.startsWith("jungle-") === true && at < JUNGLE_SMALL_UNTIL));

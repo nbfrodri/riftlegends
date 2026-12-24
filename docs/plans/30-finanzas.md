@@ -257,10 +257,10 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 - Contratos en el estado de la carrera, firmados al abrir si faltan (H4). Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)). Hecho en #1613:
   - **Una lista** (`contracts`) con jugadores y staff de todos los clubes, del usuario y de la IA, tal como se firmaron. El club de cada uno sale de los hechos, no del contrato.
   - **Contratos que no caben, `career-damaged`:** una lista vacía con temporada en juego, alguien que la carrera no tiene, dos de la misma persona o un importe mayor que `MAX_CONTRACT_MONEY` (1.000 M$). Ese tope sirve también para las ofertas de #1617: el valor nunca pasa de 10 M$ y así la suma de sueldos siempre es exacta.
-  - **Ofertas (#1617):** van en `market`, dentro del estado, con su versión del esquema ([plan 17](17-decisiones-de-jugadores.md#4-troceado)). Fichar o renovar sustituye la entrada del jugador, y quedarse sin club la quita. Quién está en venta (#1882) y las peticiones (#1618) necesitan aún sus campos.
+  - **Ofertas (#1617):** van en `market`, dentro del estado, con su versión del esquema ([plan 17](17-decisiones-de-jugadores.md#4-troceado)). Fichar o renovar sustituye la entrada del jugador, y quedarse sin club la quita. Las peticiones y quién está en venta (#1618), también.
   - **Quien llega a una carrera ya empezada** necesita su propia firma: la del primer día no se repite.
   - **Carrera anterior:** la migración no cambia el fichero. El núcleo firma al abrirla los mismos contratos que tendría una carrera nueva y los guarda con el siguiente comando, como los managers de #1758. Si va por una temporada posterior, se firman en esa: nadie empieza con el contrato acabado.
-  - **Contrato acabado:** sigue en la lista y no cuenta en los sueldos. Se renueva con #1617; el agente libre llega con #1618.
+  - **Contrato acabado:** sigue en la lista y no cuenta en los sueldos. Desde #1618 los de jugadores acaban o se prorrogan al abrir la pretemporada, así que solo queda así el de staff (#1945).
   - **Gasto en sueldos:** `career.finances` lo da en `wages`, con jugadores y staff aparte. La pantalla llega con #1622.
 - **`SIM_VERSION` y goldens:** sin cambios. El dinero no toca la partida (C4).
 
@@ -364,7 +364,7 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | R2 | **Mejor tasador, rango igual o más estrecho** (fast-check sobre su calidad); con el plan 19, también más conocimiento del jugador | Calidad 0 y 100 |
 | R3 | Tasa el mejor entre el analista (Detectar talento) y el director deportivo (su nivel); con los dos puestos vacíos, el ancho base ([P9](#88-decisiones-del-usuario-16-12-2026)) | Analista y director empatados |
 | R4 | El rango no está centrado: su desplazamiento sale del ámbito `valuation` con (equipo del usuario, persona, temporada) y es estable en la temporada | Reabrir la carrera: mismo rango |
-| R5 | Las vistas de la carrera nunca devuelven el valor exacto de nadie, tampoco de los propios (todos los DTO con valor) | Draft rápido y Torneo: sin valor |
+| R5 | Las vistas de la carrera nunca devuelven el valor exacto de nadie, tampoco de los propios (todos los DTO con valor). Excepción, decisión del usuario (23-12): el buyout de un contrato se ve exacto, también el estimado al empezar, aunque con la fórmula se pueda deducir el valor | Draft rápido y Torneo: sin valor |
 
 #### Hechos, persistencia y bandas
 
@@ -447,6 +447,7 @@ valor del staff = base(nivel en su puesto) × factor del puesto × liga × (1 + 
 
 - **Tasador:** cuenta el mejor entre el analista (Detectar talento, como el scouting del plan 19) y el director deportivo (su nivel) ([P9](#88-decisiones-del-usuario-16-12-2026)). Con los dos vacíos, calidad 30.
 - **Ancho:** `±(10 % + 25 % × (100 − calidad) / 100)` del centro del rango, no del valor: si saliera del valor, bastaría conocer la calidad del tasador para calcularlo (R5); con el plan 19, más un término por el conocimiento del jugador. Con calidad 100, ±10 %; sin nadie, ±27,5 %.
+  Quien compare los rangos de dos analistas de distinta calidad puede deducir el valor con cuentas: se acepta (#1881).
 - **Posición:** desplazado con el ámbito nuevo `valuation` (equipo del usuario, persona, temporada) del registro del [plan 05](05-rng-determinismo.md), y recortado sin dejar fuera el valor real (R1, R4). Es el único azar, y no cambia el valor.
 - **Redondeo:** a miles por debajo de 1 M$ y a cien mil por encima, siempre hacia fuera, para que el valor siga dentro. Lo hace el núcleo: la pantalla no recibe límites más precisos.
 - **IA:** en la Fase 6 usa el valor real; el error por su analista llega con el plan 19 (I1).

@@ -8,7 +8,11 @@ import { lazy } from "../test/lazy";
 import { SIM_VERSION } from "../version";
 import { accepted, client, season, teams, window } from "./season.fixtures";
 import { gamesOf, seriesMatch, seriesSummary } from "./season-records";
-import { playSeasonSeries, type SeasonFixture } from "./season-series";
+import {
+	playSeasonSeries,
+	type SeasonFixture,
+	simulateSeasonSeries,
+} from "./season-series";
 
 // Plan 13, decision P3 (#726): an AI series leaves only its compact facts and
 // its timeline is played again, only with the versions it was played with.
@@ -93,6 +97,28 @@ test("D1: the summary of an AI series' compact facts is that of the whole series
 		),
 		{ numRuns: 6 },
 	);
+});
+
+test("a series simulated for its result is the one played whole, without its maps (#1751)", () => {
+	for (const [seed, bestOf] of [
+		[1, 1],
+		[2, 3],
+		[3, 5],
+	] as const) {
+		const series = [
+			loaded,
+			fixtureOf(bestOf),
+			seed,
+			"hard",
+			"regular",
+		] as const;
+		const whole = playSeasonSeries(...series);
+		const simulated = simulateSeasonSeries(...series);
+		if (!whole.ok || !simulated.ok) throw new Error("series");
+		const { state, ...result } = whole;
+		expect(state.maps.every((map) => map.length > 1)).toBe(true);
+		expect(simulated).toEqual(result);
+	}
 });
 
 test("D1: a season day emits no timeline of the AI series, and their summary is the whole series'", () => {

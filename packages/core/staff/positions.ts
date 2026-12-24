@@ -68,7 +68,11 @@ const keyOf = (post: Post): string => {
 	}
 };
 
-function holderIn(positions: StaffPositions, post: Post): StaffId | undefined {
+/** Who holds `post` in `positions`, if anyone. */
+export function holderIn(
+	positions: StaffPositions,
+	post: Post,
+): StaffId | undefined {
 	switch (post.role) {
 		case "analyst":
 			return positions.analysts[post.slot];
@@ -87,6 +91,12 @@ const holdersOf = (positions: StaffPositions): Map<string, StaffId> =>
 			return person === undefined ? [] : [[keyOf(post), person] as const];
 		}),
 	);
+
+/** How many posts a team has, and how many have someone in them. */
+export const postCount = (positions: StaffPositions) => ({
+	filled: holdersOf(positions).size,
+	total: POSTS.length,
+});
 
 /** The positions of these holders; the analysts close any gap. */
 function positionsOf(holders: ReadonlyMap<string, StaffId>): StaffPositions {
@@ -137,6 +147,28 @@ export function samePositions(a: StaffPositions, b: StaffPositions): boolean {
  */
 export const reachable = (positions: StaffPositions, post: Post): boolean =>
 	post.role !== "analyst" || post.slot <= positions.analysts.length;
+
+/** Who holds `post` in `positions`, if it is an analyst's. */
+export const analystIn = (positions: StaffPositions, post: Post) =>
+	post.role === "analyst" ? positions.analysts[post.slot] : undefined;
+
+/**
+ * The post someone offered `post` takes now. The analysts may have moved since:
+ * it is the slot of the one to replace or, without them, the next free one, if
+ * any. Nobody else loses theirs.
+ */
+export function postToTake(
+	positions: StaffPositions,
+	post: Post,
+	replaces: StaffId | undefined,
+): Post | undefined {
+	if (post.role !== "analyst") return post;
+	const taken = replaces && postOf(positions, replaces);
+	if (taken?.role === "analyst") return taken;
+	return POSTS.find(
+		(own) => own.role === "analyst" && holderIn(positions, own) === undefined,
+	);
+}
 
 /** The post `person` holds, if any. */
 export const postOf = (

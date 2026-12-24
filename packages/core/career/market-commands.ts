@@ -6,9 +6,11 @@ import { reject } from "../server/reject";
 import type { CareerState } from "./career";
 import { answered, answeredBack } from "./market-answers";
 import type { MarketState } from "./market-people";
-import { answerReceived, isPlayers } from "./market-received";
+import { answerReceived } from "./market-received";
 import { playMarket } from "./market-rounds";
 import { type MarketOutcome, sendOffer } from "./negotiation";
+import { offerStaffFrom } from "./staff-market";
+import { sackFrom } from "./staff-release";
 import { dayOf } from "./waiting";
 
 // The market's commands of the user (plan 17; #1617).
@@ -18,6 +20,8 @@ type Command<
 		| "market.offer"
 		| "market.withdraw"
 		| "market.answer"
+		| "staff.offer"
+		| "staff.release"
 		| "season.playDay",
 > = Extract<
 	ReturnType<typeof careerCommands.schema.parse>,
@@ -33,20 +37,23 @@ const midDay = (session: SeasonSession) =>
 			?.day === dayOf(session));
 
 /**
- * Runs a command of the market on the last day played. No roster changes while
- * a day, or a series of the user's, is half played.
+ * The market on the last day played. No roster changes while a day, or a
+ * series of the user's, is half played.
  */
+export function marketNow({ career }: CareerState) {
+	const session = career?.season;
+	if (!career || !session?.season || midDay(session))
+		return reject("wrong-action");
+	const { season } = session;
+	return { ok: true as const, career, season, day: dayOf(session) };
+}
+
+/** Runs a command of the market. */
 export const inMarket =
 	<P>(run: (state: MarketState, payload: P) => MarketOutcome) =>
 	(state: CareerState, payload: P): Outcome<CareerState> => {
-		const session = state.career?.season;
-		if (!state.career || !session?.season) return reject("wrong-action");
-		if (midDay(session)) return reject("wrong-action");
-		const market = {
-			career: state.career,
-			season: session.season,
-			day: dayOf(session),
-		};
+		const market = marketNow(state);
+		if (!market.ok) return market;
 		const done = run(market, payload);
 		if (!done.ok) return done;
 		const { career, facts } = done;
@@ -63,11 +70,7 @@ export const withdrawOffer = inMarket(
 		const offer = career.market.negotiations.find(
 			(other) => other.offerId === offerId,
 		);
-		if (
-			!isPlayers(offer) ||
-			offer.status !== "interested" ||
-			offer.from !== career.team
-		)
+		if (offer?.status !== "interested" || offer.from !== career.team)
 			return reject("wrong-action");
 		return {
 			ok: true,
@@ -75,6 +78,15 @@ export const withdrawOffer = inMarket(
 			facts: [answered(offer, "club", "withdrawn")],
 		};
 	},
+);
+
+export const offerStaff = inMarket((state, terms: Command<"staff.offer">) =>
+	offerStaffFrom(state, { ...terms, from: state.career.team }),
+);
+
+export const releaseStaff = inMarket(
+	(state, { staff }: Command<"staff.release">) =>
+		sackFrom(state, { staff, team: state.career.team }),
 );
 
 export const answerOffer = inMarket<Command<"market.answer">>(answerReceived);

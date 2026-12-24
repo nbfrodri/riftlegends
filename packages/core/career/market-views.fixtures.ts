@@ -1,0 +1,44 @@
+import {
+	type MarketNegotiations,
+	type MarketOverview,
+	type MarketPlayers,
+	type MarketQuote,
+	type MarketStaff,
+	marketNegotiations,
+	marketOverview,
+	marketPlayers,
+	marketQuote,
+	marketStaff,
+} from "@rift-legends/contracts";
+import type { MarketGame } from "./market.fixtures";
+
+// The market's queries, checked against their contracts (#1881): a view with
+// one key too many, such as somebody's exact value, does not parse.
+
+export const overviewOf = (game: MarketGame): MarketOverview | null =>
+	marketOverview.nullable().parse(game.query("market.overview", {}));
+
+/** The overview of a user with a club. */
+export function clubOverview(game: MarketGame): MarketOverview {
+	const view = overviewOf(game);
+	if (!view) throw new Error("no club");
+	return view;
+}
+
+export const playersOf = (game: MarketGame): MarketPlayers =>
+	marketPlayers.parse(game.query("market.players", {}));
+
+export const playerRow = (game: MarketGame, id: string) =>
+	playersOf(game).find(({ player }) => player === id);
+
+export const staffOf = (game: MarketGame): MarketStaff =>
+	marketStaff.parse(game.query("market.staff", {}));
+
+export const staffRow = (game: MarketGame, id: string) =>
+	staffOf(game).find(({ staff }) => staff === id);
+
+export const quoteOf = (game: MarketGame, offer: object): MarketQuote =>
+	marketQuote.parse(game.query("market.quote", offer));
+
+export const negotiationsOf = (game: MarketGame): MarketNegotiations =>
+	marketNegotiations.parse(game.query("market.negotiations", {}));

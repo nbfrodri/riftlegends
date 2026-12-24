@@ -65,8 +65,9 @@ export const TOWER_LEAST = TOWER_WEIGHTS.reduce((a, w) => (w < a ? w : a), ONE);
 /**
  * How many times as often as a ranged support a melee one dies in the draw of
  * a fight, per 10,000. The pros' ratio (`melee.fight`, 1.381) is of the whole
- * moment, and 11 % of a support's deaths in one come from ganks, roams, lanes
- * and dives, where a melee one dies 0.98 times as often (plan 08, #1869):
+ * moment, and 11 % of a support's deaths in one are not of a fight: 6 % hunts
+ * and chases, 5 % ganks, roams, lanes, invades and dives. In those a melee one
+ * dies 0.98 times as often (seeds 12,000 to 27,999, plan 08, #1869):
  * (1.381 − 0.11 × 0.98) / 0.89. Set from what a game plays, not from K73.
  */
 const FIGHT_DRAW_RATIO = 14_300;

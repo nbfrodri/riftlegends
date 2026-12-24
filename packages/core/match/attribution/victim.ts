@@ -99,9 +99,11 @@ export function gankVictim(
 
 /**
  * Who of `side`, which lost a hunt, dies in it, among the `alive`, by their
- * pro deaths in hunts (`HUNT_DEATHS`) and whether the support is melee: the
- * pros' die alone 1.61 times as often as the ranged (standard error 0.09,
- * #1869). None when nobody is up.
+ * pro deaths in hunts (`HUNT_DEATHS`) and whether the support is melee, with
+ * the weight of the fights (#1869). In this single draw a melee one falls 1.85
+ * times as often as a ranged one with the five up; over all the lone deaths
+ * from 14:00 it gives 1.70 (the pros' 1.61, standard error 0.09). None when
+ * nobody is up.
  */
 export function huntVictim(
 	state: MatchState,

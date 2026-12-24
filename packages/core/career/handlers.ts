@@ -20,16 +20,23 @@ import {
 	afterMarket,
 	answerOffer,
 	offerPlayer,
+	offerStaff,
+	releaseStaff,
 	withdrawOffer,
 } from "./market-commands";
+import { marketPlayers, marketStaff } from "./market-lists";
+import { marketNegotiations } from "./market-negotiations";
+import { marketOverview } from "./market-overview";
+import { marketQuote } from "./market-quote";
 import { nextSeason } from "./next-season";
 import { resolveObjectives } from "./objectives";
 import { updateOffers, withClosedSeason } from "./offer-flow";
 import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview, careerTeams } from "./overview";
+import { answerRequest, withRequests } from "./requests";
 import { sackingReason } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
-import { assignStaff } from "./staff";
+import { assignStaff, leaveStaff } from "./staff";
 import { handOver } from "./succession";
 import { dayOf, waitIsOver, withoutUser } from "./waiting";
 
@@ -152,9 +159,13 @@ function userBoard(career: Career, season: SeasonSession) {
 	const sacked = sackedBy({ ...career, ...judged });
 	if (!sacked) return { changes: judged, facts: resolved };
 	const day = dayOf(season);
+	const left = leaveStaff({ ...career, season }, day);
+	const { staffPositions, tenures } = left.career;
 	return {
 		changes: {
 			...judged,
+			staffPositions,
+			tenures,
 			season: withoutUser(season),
 			// What the club wins from here on is not the user's.
 			records: withClosedSeason(career, season.season),
@@ -166,6 +177,7 @@ function userBoard(career: Career, season: SeasonSession) {
 			{ type: "career.sacked", ...sacked },
 			{ type: "career.vacancyOpened", team: career.team },
 			{ type: "career.waitingStarted", day, until: sacked.season + 1 },
+			...left.facts,
 		],
 	};
 }
@@ -182,6 +194,10 @@ function sackedBy(career: Career): Career["sacked"] {
 /** A command of the season in play that only the user's own club takes. */
 const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
 	unlessEnded(withClub(inSeason(handler)));
+
+/** A command that can end the user's series, and its day with it. */
+const endsSeries = <P>(handler: CommandHandler<SeasonSession, P>) =>
+	unlessEnded(withClub(withRequests(inSeason(handler))));
 
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
@@ -200,25 +216,30 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.create": unlessEnded(createCareer),
 			"career.enableSacking": unlessEnded(enableSacking),
 			"career.nextSeason": unlessEnded(nextSeason),
-			"career.acceptOffer": unlessEnded(acceptOffer),
+			"career.acceptOffer": unlessEnded(withRequests(acceptOffer)),
 			"career.declineOffer": unlessEnded(declineOffer),
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
-			"market.offer": unlessEnded(withClub(offerPlayer)),
+			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
-			"market.answer": unlessEnded(withClub(answerOffer)),
-			"season.playDay": unlessEnded(
-				orWait(afterMarket(inSeason(commands["season.playDay"]))),
+			"market.answer": unlessEnded(withClub(withRequests(answerOffer))),
+			"market.answerRequest": unlessEnded(
+				withClub(withRequests(answerRequest)),
 			),
-			"season.playSeries": inClub(commands["season.playSeries"]),
-			"season.simulateSeries": inClub(commands["season.simulateSeries"]),
+			"staff.offer": unlessEnded(withClub(offerStaff)),
+			"staff.release": unlessEnded(withClub(releaseStaff)),
+			"season.playDay": unlessEnded(
+				orWait(withRequests(afterMarket(inSeason(commands["season.playDay"])))),
+			),
+			"season.playSeries": endsSeries(commands["season.playSeries"]),
+			"season.simulateSeries": endsSeries(commands["season.simulateSeries"]),
 			"side.choose": inClub(commands["side.choose"]),
 			"draft.ban": inClub(commands["draft.ban"]),
 			"draft.pick": inClub(commands["draft.pick"]),
 			"draft.timeout": inClub(commands["draft.timeout"]),
 			"draft.ai": inClub(commands["draft.ai"]),
 			"draft.roles": inClub(commands["draft.roles"]),
-			"match.play": inClub(commands["match.play"]),
+			"match.play": endsSeries(commands["match.play"]),
 		},
 		queries: {
 			"competition.standings": fromSeason(queries["competition.standings"]),
@@ -250,6 +271,11 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,
 			"career.finances": financesView,
+			"market.overview": marketOverview,
+			"market.players": marketPlayers,
+			"market.staff": marketStaff,
+			"market.quote": marketQuote,
+			"market.negotiations": marketNegotiations,
 			"career.manager": clubManager,
 			"career.teams": careerTeams,
 		},

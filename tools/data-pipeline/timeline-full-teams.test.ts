@@ -49,6 +49,8 @@ test("the fights of two or more deaths from 14:00 that start with the ten up (#1
 	expect(
 		fights(game([...pair(1500), ...pair(1530), ...pair(1700)]))?.fights,
 	).toBe(2);
+	// One player still down is enough.
+	expect(fights(game([[1500, 1], ...pair(1530)]))?.fights).toBe(0);
 });
 
 test("a fight in the jungle counts only from 20:00", () => {

@@ -5,7 +5,7 @@ import {
 	TEMPLATES,
 	withIdentities,
 } from "../fixtures/identities";
-import { MATCH_CONTESTS, playMatch } from "../loop";
+import { MATCH_CONTESTS, playEvents } from "../loop";
 import { gameSecond } from "../player-state";
 import { smallFight } from "../presence";
 import { fullTeamsOf } from "./chases";
@@ -50,9 +50,10 @@ export function median(values: readonly number[]) {
 }
 
 /**
- * Medians, but `fullTeams`, of a team of `identity` against a team without one, over `perSide`
- * games on each side: same seeds, attributes and rival for every identity, so
- * two of them differ only by their composition (K10).
+ * The median of each count of a team of `identity`, and the mean of the
+ * fights of both with the teams full (`fullTeams`), against a team without an
+ * identity over `perSide` games on each side: same seeds, attributes and rival
+ * for every identity, so two of them differ only by their composition (K10).
  */
 export function playMix(
 	identity: keyof typeof TEMPLATES,
@@ -67,7 +68,7 @@ export function playMix(
 				side === "blue"
 					? withIdentities(base, mine, TEMPLATES.none)
 					: withIdentities(base, TEMPLATES.none, mine);
-			const { state, events } = playMatch(setup, MATCH_CONTESTS);
+			const { state, events } = playEvents(setup, MATCH_CONTESTS);
 			return { side, events, fullTeams: fullTeamsOf(state, events) };
 		}),
 	);

@@ -97,7 +97,11 @@ export function core() {
 	};
 	/** The session's state, for tests that read or edit what it keeps. */
 	const state = () => session.state;
-	return { attempt, send, query, state };
+	/** Puts another state in the session, as opening an edited save would. */
+	const edit = (change: (state: SeasonSession) => SeasonSession) => {
+		session = { ...session, state: change(session.state) };
+	};
+	return { attempt, send, query, state, edit };
 }
 
 export type Core = ReturnType<typeof core>;

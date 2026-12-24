@@ -18,11 +18,20 @@ function shares(second: number) {
 }
 
 describe("where a fight is played", () => {
-	it.each([14, 19, 20, 35])(
-		"at minute %i, in the jungle as often as the pros from 14:00 and the rest at the pits (#1898)",
-		(minute) => {
+	// Before 14:00, the pros' 30.2 % of plan 45, E5.
+	const late = timelines.bands.k10.zones.bp / 100;
+	it.each([
+		[5, 30.2],
+		[13, 30.2],
+		[14, late],
+		[19, late],
+		[20, late],
+		[35, late],
+	])(
+		"at minute %i, in the jungle as often as the pros, %f percent, and the rest at the pits (#1898)",
+		(minute, jungle) => {
 			const zones = shares(minute * 60);
-			const quadrant = timelines.bands.k10.zones.bp / 100 / 4;
+			const quadrant = jungle / 4;
 			// 0.8 is over three standard errors of these draws.
 			for (const zone of ["blue-top", "blue-bot", "red-top", "red-bot"]) {
 				const share = zones.get(`jungle-${zone}`) ?? 0;

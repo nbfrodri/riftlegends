@@ -1830,7 +1830,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 | C2 | Propiedad: más oro de farmeo nunca da menos CS. | Cualquier rol y farmeo por minuto. |
 | C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol mientras está vivo, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
 | C4 | El resultado lee el CS de cada jugador del último snapshot (el segundo del nexo) y la tabla muestra CS y CS/min con una cifra decimal, en ES y EN. Sin CS, una raya. Cabe en 1280×720. | Partida de 26 min; jugador sin snapshot. |
-| C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. Una partida de antes de `SIM_VERSION` 77 conserva el CS con el que se jugó (#1869). | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
+| C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. Desde #1869 solo se recuentan las series anteriores a `SIM_VERSION` 39; las demás muestran el CS guardado, que es con el que se jugaron. | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
 | K42 | CS por minuto de cada rol. La media está anclada a la pro por construcción (≤ 5 %: solo vigila que muertes y líneas no la desplacen). Lo que de verdad mide: P10–P90 dentro del rango pro; quien gana más disputas de su línea farmea más por minuto que su rival (top, mid, ADC y support), y quien muere menos que la mediana de su rol farmea más que quien muere más. | Cuatro pools, 1.000 partidas; más de 100 pares o jugadores por grupo. |
 
 ### Diseño
@@ -2644,11 +2644,22 @@ La tercera baja no se ajusta y sirve de comprobación: 19,7 % frente a 18,8 en e
 
 ### Muertes y farmeo como en el pro (#1869, #1577, #1898, #1916)
 
-Paso E29 de la cadena, `SIM_VERSION` 77, sin migración. Seis arreglos, cada uno en su causa. Todos los números salen de las 1.721 timelines, no de una banda.
+Paso E29 de la cadena, `SIM_VERSION` 77, sin migración. Seis arreglos, cada uno en su causa. De dónde sale cada número:
 
-**Ganks (#1577).** La movilidad pesaba al elegir la línea, con la media de los dos laners, y en top y mid solo hay una víctima posible, así que casi no decidía quién moría. Ahora la línea sale al azar, se elige la víctima y el gank sigue o no según su peso de movilidad (`gankGoesOn`). La probabilidad de gank sube lo justo para que haya los mismos.
+| Número | Fuente |
+| --- | --- |
+| Zonas de las peleas y límites de K10 | Las 1.721 timelines (`timelines.json`, `k10`) |
+| Movilidad en los ganks (0,86) y support melee en las peleas (1,38) | Las timelines (`pro-champions.json`) |
+| Support melee cazado solo (1,61) y tiempo muerto por rol | Las timelines, en una medida aparte que no está publicada como agregado |
+| CS por minuto | Leaguepedia, 4.756 líneas por rol de seis ligas |
+| Fosos | Leaguepedia, la ventaja por lado que mide K43. `PIT_SIDE` se ajustó hasta igualarla en las semillas 12.000 a 27.999, fuera de los bloques de calibración |
 
-**Support melee.** La razón pro, 1,38, es de la pelea entera. Un 11 % de las muertes de un support en peleas viene de ganks, roams, líneas y dives, donde el melee no muere más (0,98). El sorteo de la pelea apunta por eso a (1,381 − 0,11 × 0,98) / 0,89 = 1,43. El mismo peso cuenta ahora en las cazadas: en el pro, un support melee muere solo 1,61 veces lo que uno ranged (± 0,09). La cazada lleva la causa «el support melee del rival», como la pelea.
+**Ganks (#1577).** La movilidad pesaba al elegir la línea, con la media de los dos laners, y en top y mid solo hay una víctima posible, así que casi no decidía quién moría. Ahora la línea sale al azar, se elige la víctima y el gank sigue o no según su peso de movilidad (`gankGoesOn`). La probabilidad de gank sube lo justo para que haya los mismos con la mezcla de movilidad de los picks pro.
+
+- El total se mueve con el draft: contra laners poco móviles hay más ganks y contra los móviles, menos. En el pool de control, que casi no tiene móviles, hay un 7,7 % más (de 1,51 a 1,62 por partida).
+- El reparto por líneas no es el del pro. La primera baja de un gank cae en bot, top y mid el 41, 30 y 28 % de las veces en el pro, y el 33, 34 y 33 % aquí. Ya era así antes de este paso; va en [#1998](https://github.com/nbfrodri/riftlegends/issues/1998).
+
+**Support melee.** La razón pro, 1,38, es de la pelea entera. Un 11 % de las muertes de un support en esos momentos no viene de una pelea: un 6 % son cazadas y persecuciones, y un 5 %, ganks, roams, líneas, invades y dives. Ahí el melee muere 0,98 veces lo que uno ranged (semillas 12.000 a 27.999, con las cazadas ya pesadas). El sorteo de la pelea apunta por eso a (1,381 − 0,11 × 0,98) / 0,89 = 1,43. Las cazadas usan ahora ese mismo peso. Como solo sortean una víctima, con los cinco vivos el melee cae 1,85 veces lo que el ranged. En las muertes en solitario desde el 14:00 sale 1,70 ± 0,03; en el pro, 1,61 ± 0,09. La cazada lleva la causa «el support melee del rival», como la pelea.
 
 **Fosos.** La ventaja del lado del mapa se ajustó con el pool de control, y en el pool real el oro y los drafts la diluyen. `PIT_SIDE` se vuelve a medir en el pool real: larvas 250, dragón 120 y heraldo 240 puntos (antes 180, 80 y 210).
 
@@ -2659,7 +2670,7 @@ Paso E29 de la cadena, `SIM_VERSION` 77, sin migración. Seis arreglos, cada uno
 | Muerto, % de la partida (pro) | 5,89 | 5,69 | 5,31 | 4,57 | 4,18 |
 | CS por minuto vivo | 9,06 | 7,46 | 9,50 | 10,43 | 1,14 |
 
-Una serie guardada conserva el CS con el que se jugó: `recountCs` recibe la versión de la simulación de la serie y usa los valores de antes si es menor que 77. Sin migración.
+Una serie guardada conserva el CS con el que se jugó, también si la actualización llega entre dos mapas: desde `SIM_VERSION` 39 el CS guardado ya es el bueno y se muestra tal cual. Solo se recuentan las series anteriores, con los valores de antes de este paso (#1174 entró sin subir la versión, así que las hay de la 38 con el CS inventado). Sin migración.
 
 **Dónde se pelea desde el 14:00 (#1898).** Las seis zonas eran igual de probables, así que dos de cada tres peleas caían en la jungla. En el pro empieza allí el 22,3 % (1.881 de 8.429 peleas de dos o más muertes; `timelines.json`, `k10.zones`). El resto va a los fosos, con la regla de las peleas tempranas: el mapa no tiene río, y las de las líneas y las bases del pro van también ahí. El registro y el minimapa leen la zona de cada pelea, así que cambian con ella.
 
@@ -2705,9 +2716,9 @@ El resto de mínimos y máximos no cambia de lado en ningún pool. De 21 filas f
 - **K74 sale en el bloque 4.000 por muestra.** En 16.000 partidas con otras semillas (12.000 a 27.999) da 88,0 ± 0,5 % (87,6 antes), dentro de la banda.
 - **K35, partidas con dos o más barones, no está arreglada.** Cumple en la muestra del test, así que deja de ser fallo esperado, pero en 16.000 partidas da 30,8 % (30,1 antes). Sigue en #1982.
 
-**Dos bandas quedan en su borde.** Cumplen en los tres bloques de 4.000, pero no en las 1.000 partidas que lee su test. Cómo se leen lo decide el usuario:
+**Dos bandas pasan a leerse en 4.000 partidas** (decisión del usuario del 23-12), con el mismo límite. Cumplen en los tres bloques de 4.000, pero no en las 1.000 que leía su test:
 
-| Medida (pp por debajo del pro) | Límite | Test (1.000) | 16.000 partidas | Antes, en las mismas |
+| Medida (pp por debajo del pro) | Límite | Con 1.000 | Con 16.000 | Antes, en las mismas 16.000 |
 | --- | ---: | ---: | ---: | ---: |
 | K6 cuota de muertes del support, control | 3,5 | **3,52** | 3,27 | 2,51 |
 | K7 cuota de oro del top P90, empaquetado | 2,0 | **2,02** | 1,95 | 1,93 |

@@ -42,7 +42,7 @@
 | F2 | Pagar un buyout solo se puede en ventana; fuera, `window-closed`. El club no puede negarse; la persona sí | Contrato sin buyout: no se puede |
 | F3 | Toda oferta lleva un puesto. **Cupo lleno:** quien lo ocupaba queda sin puesto, sigue en el club y sigue cobrando | Tres analistas: hay que elegir a cuál sustituye |
 | F4 | Contratos de uno a tres años; el buyout se fija al firmar con el valor en el puesto ofrecido | Renovación: buyout nuevo |
-| F5 | Renovar se puede siempre; ofrece el puesto que ya ocupa | Sin puesto: su rol conocido |
+| F5 | Renovar se puede siempre; ofrece el puesto que ya ocupa | Sin puesto: su rol conocido. Un contrato que acaba esta temporada se renueva al menos por una más (#1618) |
 | F6 | El fichaje cuenta desde la siguiente serie | Fichado el día de tu serie, antes de jugarla |
 | F7 | Al cerrar la ventana caducan los buyouts sin acuerdo | La persona dejó su club durante la negociación: la oferta acaba |
 
@@ -229,6 +229,26 @@ Cerrada hasta el 5 mar   Quedan 1,4 M$   Margen 320.000 $   4 de 12
 
 Los contratos no necesitan otra migración: #1613 ya guarda los del staff en la misma lista que los de los jugadores. Las ofertas de #1617 sí llevan su versión del esquema; la contratación no necesita una propia si #1617 y #1693 admiten staff desde el principio. Si alguno llega antes sin él, hará falta una, con el primer número libre. La bolsa de una carrera antigua se genera al abrirla y se guarda con el siguiente comando, como los managers de #1758.
 
+### Hecho en #1941
+
+Los comandos y hechos del usuario. Las mismas funciones (`offerStaffFrom`, en `staff-market.ts`, y `sackFrom`, en `staff-release.ts`) sirven para cualquier club; que la IA las use es #1765.
+
+- **`staff.offer { staff, post, salary, years }`:** ficha, paga el buyout o renueva, según dónde esté la persona. No lleva importe: siempre se paga la cláusula justa. Para fichar hay que decir el puesto; al renovar no se dice, porque es el que ocupa. Sin cláusula en vigor, `wrong-action`.
+- **`staff.release { staff }`:** despide. Con el contrato ya acabado no cuesta nada.
+- **`market.withdraw`** también retira una oferta a alguien libre.
+- **Alguien libre responde al momento** si la ventana del club que ofrece está cerrada y no tiene otra oferta esperando. Si no, compara todas el siguiente día de mercado.
+- **Un acuerdo por ventana,** como los jugadores, y renovar no acorta el contrato: no se puede bajar un sueldo por pasos.
+- **Tres rondas como mucho,** también si alguien libre ya está interesado: la cuarta oferta es `negotiation-over`. La regla está en `nextRound`, común a jugadores y staff.
+- **Sueldo mínimo que acepta (provisional, se calibra en #1624):** el listón sube con lo bueno que es el club, así que rebaja como mucho unos 5 puntos de dinero (un 25 % de su sueldo de referencia), más o menos el margen oculto y los años ofrecidos. Nadie trabaja gratis. Por esa rebaja, renovar justo antes de despedir abarata el despido hasta un 25 %: se mira también en #1624.
+- **Puestos:** antes de que alguien entre o salga, el club del usuario guarda los que tiene, para que nadie ascienda solo. El club que contrata, también si es de la IA, guarda los suyos con el puesto ofrecido.
+- **Plaza de analista:** las plazas se mueven mientras una oferta espera. Al firmar ocupa la de la persona a la que iba a sustituir (`replaces`, en la oferta guardada) o, si ya no es analista, la primera libre. Si no queda ninguna, entra sin puesto: nadie más pierde el suyo.
+- **Head coach de los títulos:** un club de la IA que pierde al suyo dice en un hecho quién lo sustituye, y al cambiar de club, o si te despiden, los puestos vuelven a la IA y se dice quién queda y qué puestos tenía cada uno. El palmarés y la Base de datos coinciden.
+- **Puestos ocupados y años en el club:** no se guardan. Salen de los hechos del staff al abrir la carrera, así que no hace falta otro esquema.
+- **Día:** `staff.signed`, `staff.assigned`, `staff.promoted`, `contract.renewed` y `contract.released` llevan su `day`, como `market.transferred`, porque el mercado también se mueve entre dos días con series.
+- **Quien juega y es staff a la vez:** con contrato de jugador en vigor no se le ofrece, renueva ni despide como staff (`invalid-command`, `staff`). Si se va como staff, sale también de la plantilla.
+
+Falta: la bolsa inicial (#1942), las pantallas (#1943 y #1944) y el fin de contrato (#1945).
+
 ### Orden de entrega
 
 **El fin de contrato del staff no se activa hasta que la IA renueve y contrate (#1765).** Si no, los clubes de la IA se quedarían sin staff el primer noviembre. Fichar libres, pagar buyouts, renovar y despedir pueden salir antes para el usuario.
@@ -260,7 +280,7 @@ Todos con milestone de la Fase 6.
 | 7 | [#1944](https://github.com/nbfrodri/riftlegends/issues/1944) `feat(desktop)`: Contract view in the staff card | `area:ui` | U2–U6 | 6, #1441, #1885, #1886 |
 | 8 | [#1945](https://github.com/nbfrodri/riftlegends/issues/1945) `feat(career)`: staff contracts end | `area:career` | E3 | 4, junto a #1765 |
 
-E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff se añaden a #1881.
+E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff están en #1881: `market.staff` da estado, contrato y valor, y `market.quote` y `market.negotiations` admiten staff. El nivel en cada puesto ya lo da `content.database`; el orden de la IA llega con #1765.
 
 ## 6. Riesgos
 

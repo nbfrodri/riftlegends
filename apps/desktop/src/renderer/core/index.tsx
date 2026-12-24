@@ -152,6 +152,7 @@ const seasonFact = (fact: CoreFact) =>
 	competitionFact(fact) || fact.type.startsWith("season.");
 const careerFact = (fact: CoreFact) =>
 	competitionFact(fact) || fact.type.startsWith("career.");
+const anyFact = () => true;
 const newSeason = (fact: CoreFact) => fact.type === "season.created";
 const profileFact = (fact: CoreFact) =>
 	competitionFact(fact) || newSeason(fact);
@@ -159,15 +160,23 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
 	"season.overview": seasonFact,
-	"career.overview": (fact) => newSeason(fact) || careerFact(fact),
+	"career.overview": (fact) =>
+		newSeason(fact) || careerFact(fact) || fact.type.startsWith("player."),
 	"career.offers": (fact) => newSeason(fact) || careerFact(fact),
 	"career.finances": (fact) =>
 		newSeason(fact) ||
 		careerFact(fact) ||
 		fact.type.startsWith("finance.") ||
 		fact.type === "contract.renewed" ||
-		// A free agent signs without moving money.
+		// Free people sign without moving money.
+		fact.type === "staff.signed" ||
 		rosterFact(fact),
+	// Days, deals and posts all count, and little else tells a fact.
+	"market.overview": anyFact,
+	"market.players": anyFact,
+	"market.staff": anyFact,
+	"market.quote": anyFact,
+	"market.negotiations": anyFact,
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
 	"career.managerNews": (fact) => newSeason(fact) || careerFact(fact),
 	"competition.standings": careerFact,

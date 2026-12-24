@@ -2,20 +2,16 @@ import type { MarketNegotiation } from "@rift-legends/contracts";
 import { chooseFreeAgentOffer } from "../market/decision";
 import { pendingOfferAtDayEnd, type TransferWindow } from "../market/windows";
 import type { Career } from "./career";
-import {
-	answered,
-	answeredBack,
-	askPlayer,
-	limitRefusal,
-	resolveOffer,
-} from "./market-answers";
+import { askPlayer, limitRefusal, resolveOffer } from "./market-answers";
 import { awaitsAnswer } from "./market-budget";
 import {
 	canTrade,
 	isMarketDay,
 	marketDays,
 	seasonWindows,
+	windowsOf,
 } from "./market-calendar";
+import { answerAll } from "./market-choice";
 import {
 	expireOffers,
 	inTurn,
@@ -32,6 +28,7 @@ import {
 } from "./market-people";
 import { deny, isPlayers, letHimDecide } from "./market-received";
 import { isUsers } from "./negotiation";
+import { chooseStaffClub } from "./staff-market";
 import { dayOf } from "./waiting";
 
 // The days the market moves on its own (plan 17, W4; #1617): free agents
@@ -86,23 +83,7 @@ function chooseClub(
 			offer,
 			contractFor(state, player, offer.from, offer),
 		);
-	const chosen = offers.find(({ offerId }) => offerId === choice);
-	if (!chosen) return inTurn(career, offers, ask);
-	const refused = inTurn(
-		career,
-		offers.filter((offer) => offer !== chosen),
-		(now, offer) => {
-			const own = decisions.find(({ id }) => id === offer.offerId);
-			const details =
-				own && "components" in own ? { components: own.components } : {};
-			return {
-				career: answeredBack(now, offer),
-				facts: [answered(offer, "player", "reject", details)],
-			};
-		},
-	);
-	const signed = ask(refused.career, chosen);
-	return { career: signed.career, facts: [...refused.facts, ...signed.facts] };
+	return answerAll(career, offers, { by: "player", choice, decisions, ask });
 }
 
 /** What nobody has to answer any more: a paid clause, or an AI club's offer. */
@@ -126,15 +107,12 @@ function roundOn(
 	start: Career,
 	day: number,
 ): MarketStep {
-	const { teams } = on(start, day).season.graph;
-	const windowsOf = (club: string | null) =>
-		windows.filter(
-			({ league }) => club !== null && teams.get(club)?.competition === league,
-		);
+	const { season } = on(start, day);
+	const windowsIn = (club: string | null) => windowsOf(windows, season, club);
 	const moves = ({ from }: MarketNegotiation) =>
-		windowsOf(from).some((window) => isMarketDay(window, day));
+		windowsIn(from).some((window) => isMarketDay(window, day));
 	const closes = ({ from, to }: MarketNegotiation) =>
-		[...windowsOf(from), ...windowsOf(to)].some(
+		[...windowsIn(from), ...windowsIn(to)].some(
 			(window) => pendingOfferAtDayEnd(window, day) === "expired",
 		);
 	const waiting = ({ market }: Career, status: MarketNegotiation["status"]) =>
@@ -158,11 +136,21 @@ function roundOn(
 				)
 			: { career, facts: [] };
 	});
+	const freeStaff = new Set(
+		start.market.negotiations.flatMap((offer) =>
+			"staff" in offer && offer.status === "interested" && moves(offer)
+				? [offer.staff]
+				: [],
+		),
+	);
+	const hired = inTurn(chosen.career, [...freeStaff], (career, id) =>
+		chooseStaffClub(on(career, day), id),
+	);
 	const usersTurn = ({ kind, to }: PlayerNegotiation) =>
 		kind !== "buyout" && isUsers(start, to);
 	const received = inTurn(
-		chosen.career,
-		waiting(chosen.career, "received").filter(
+		hired.career,
+		waiting(hired.career, "received").filter(
 			// Before either window closes, or a paid clause could be let expire.
 			(offer) => !usersTurn(offer) && (moves(offer) || closes(offer)),
 		),
@@ -188,7 +176,7 @@ function roundOn(
 	);
 	return {
 		career: over.career,
-		facts: [...chosen.facts, ...received.facts, ...over.facts],
+		facts: [...chosen.facts, ...hired.facts, ...received.facts, ...over.facts],
 	};
 }
 

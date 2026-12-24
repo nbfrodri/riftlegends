@@ -1,5 +1,6 @@
 import {
 	MAX_ROUNDS,
+	type MarketNegotiation,
 	type MarketOfferKind,
 	type MarketTerms,
 	type PlayerContract,
@@ -88,20 +89,44 @@ function kindOf(
 	return buyout !== null && fee >= buyout ? "buyout" : "transfer";
 }
 
-/** The offer's place among the ones of its window: its id and its round. */
-function nextRound(state: MarketState, { from, player }: ClubOffer) {
+/**
+ * The offer's place among the ones of its window: its id and its round. A
+ * person has one negotiation with a club, as a player or as staff. There is no
+ * next round while the user has to answer it, nor after a deal or the last
+ * one (P3), which can leave a free person still to choose.
+ */
+export function nextRound(state: MarketState, from: string, person: string) {
 	const { season, career, day } = state;
 	const league = leagueOf(state, from);
 	const window = lastWindow(
 		seasonWindows(season).filter((own) => own.league === league),
 		day,
 	);
-	const offerId = `market-${season.year}-${window}-${from}-${player}`;
+	const offerId = `market-${season.year}-${window}-${from}-${person}`;
 	const previous = career.market.negotiations.find(
 		(offer) => offer.offerId === offerId,
 	);
-	return { offerId, window, previous, round: (previous?.round ?? 0) + 1 };
+	const round = (previous?.round ?? 0) + 1;
+	if (previous?.status === "received") return reject("wrong-action");
+	if (previous?.status === "over" || round > MAX_ROUNDS)
+		return reject("negotiation-over");
+	return { ok: true as const, offerId, window, round };
 }
+
+/**
+ * Whether a renewal for `years` is too short, of a player or of the staff: it
+ * lasts at least what the contract has left, and one that ends this season has
+ * to go on after it (R1).
+ */
+export const isShortRenewal = (
+	{ year }: MarketState["season"],
+	years: number,
+	contract: Career["contracts"][number] | undefined,
+) => {
+	const until = year + years - 1;
+	const left = contract?.untilSeason ?? 0;
+	return until < left || (until === year && left === year);
+};
 
 /** What the rules of the market say of an offer before its money. */
 function forbidden(
@@ -123,7 +148,8 @@ function forbidden(
 	if (kind === "sign" || kind === "renew") {
 		if (fee > 0) return reject("invalid-command", { path: "fee" });
 	} else if (termsOf(state, player).price === null)
-		// Without a contract in force, his club has nothing to sell (#1618).
+		// Without a contract in force, his club has nothing to sell: only in a
+		// career from before contracts ended, until its next preseason.
 		return reject("wrong-action");
 	if (kind === "renew") {
 		const paid = career.market.negotiations.some(
@@ -135,8 +161,7 @@ function forbidden(
 		);
 		// Nor can his club dodge a clause already paid (N2).
 		if (paid) return reject("wrong-action");
-		// A renewal lasts at least what the contract has left.
-		if (contract && season.year + years - 1 < contract.untilSeason)
+		if (isShortRenewal(season, years, contract))
 			return reject("invalid-command", { path: "years" });
 	}
 	const action = kind;
@@ -144,21 +169,36 @@ function forbidden(
 	return canTrade(season, action, clubs, day) ? null : reject("window-closed");
 }
 
+/** An offer as it would be sent now, and why it cannot be, if so. */
+export interface DraftOffer<
+	N extends MarketNegotiation,
+	C extends Career["contracts"][number],
+> {
+	readonly ok: true;
+	readonly offer: N;
+	readonly contract: C;
+	readonly refusal: Rejected | null;
+}
+
 /**
- * Makes an offer of any club, or the next round of the one it had in the
- * window. A fee that reaches the clause pays exactly the clause.
+ * The offer `proposal` makes, or why there is none. The command sends it and
+ * the quote shows it, so both follow the same rules (Q6). A fee that reaches
+ * the clause pays exactly the clause.
  */
-export function sendOffer(
+export function draftOffer(
 	state: MarketState,
 	proposal: ClubOffer,
-): MarketOutcome {
+):
+	| (DraftOffer<PlayerNegotiation, PlayerContract> & {
+			readonly player: MarketPlayer;
+	  })
+	| Rejected {
 	const player = playerIn(state, proposal.player);
 	if (!player || (player.team && !state.season.graph.teams.has(player.team)))
 		return reject("wrong-action");
-	const { offerId, window, previous, round } = nextRound(state, proposal);
-	if (previous?.status === "received") return reject("wrong-action");
-	if (previous?.status === "over" || round > MAX_ROUNDS)
-		return reject("negotiation-over");
+	const next = nextRound(state, proposal.from, proposal.player);
+	if (!next.ok) return next;
+	const { offerId, window, round } = next;
 	const { buyout } = termsOf(state, player);
 	const { from, fee, salary, years } = proposal;
 	const offer: PlayerNegotiation = {
@@ -175,11 +215,24 @@ export function sendOffer(
 		window,
 		status: "open",
 	};
-	const refusal = forbidden(state, player, offer);
-	if (refusal) return refusal;
 	const contract = contractFor(state, player, from, offer);
-	const over = limitRefusal(state, offer, contract);
-	if (over) return over;
+	const refusal =
+		forbidden(state, player, offer) ?? limitRefusal(state, offer, contract);
+	return { ok: true, player, offer, contract, refusal };
+}
+
+/**
+ * Makes an offer of any club, or the next round of the one it had in the
+ * window.
+ */
+export function sendOffer(
+	state: MarketState,
+	proposal: ClubOffer,
+): MarketOutcome {
+	const draft = draftOffer(state, proposal);
+	if (!draft.ok) return draft;
+	const { player, offer, contract, refusal } = draft;
+	if (refusal) return refusal;
 	const { career, facts } = answerTo(state, player, offer, contract);
 	return { ok: true, career, facts: [madeFact(offer, contract), ...facts] };
 }
@@ -202,20 +255,22 @@ export const madeFact = (
 		offerId,
 		from,
 		to,
-		player,
 		kind,
 		round,
 		fee,
 		salary,
 		years,
-	}: PlayerNegotiation,
-	{ buyout = 0 }: PlayerContract,
+		...offer
+	}: MarketNegotiation,
+	{ buyout = 0 }: Career["contracts"][number],
 ): Emitted => ({
 	type: "market.offerMade",
 	offerId,
 	from,
 	to,
-	player,
+	...("player" in offer
+		? { player: offer.player }
+		: { staff: offer.staff, post: offer.post }),
 	kind,
 	round,
 	fee,

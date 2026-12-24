@@ -101,7 +101,7 @@ function timelineOf(state: SeasonSession, series: string) {
 	if (found instanceof QueryRejection) return found;
 	const { season, record } = found;
 	if (record.timeline)
-		return recounted(record.timeline, season.content, record.versions.sim);
+		return withPlayedCs(record.timeline, season.content, record.versions.sim);
 	if (
 		record.versions.sim !== SIM_VERSION ||
 		record.versions.content !== season.content.version
@@ -157,25 +157,35 @@ function replayed(season: RunningSeason, record: SeriesRecord) {
 }
 
 /**
- * A stored timeline with the CS of each snapshot counted again from its facts:
- * one saved before #1174 kept a cosmetic CS (plan 08). With the value of the
- * simulation it was played with (#1869).
+ * The first simulation whose every saved snapshot has the CS of the game.
+ * #1174 came without a new version, so some games of 38 still have the
+ * cosmetic one; counting again those that do not gives the same CS.
  */
-const recounted = (
+const CS_SAVED_SINCE = 39;
+
+/**
+ * A stored timeline with the CS each game was played with. Since #1174 it is
+ * the saved one, whatever version the series ended with: an update can come
+ * between two of its maps (#1869). Before, it is counted from the facts.
+ */
+function withPlayedCs(
 	timeline: SeriesTimeline,
 	content: SeasonContent,
 	sim: number,
-): SeriesTimeline => ({
-	matches: timeline.matches,
-	maps: timeline.maps.map((snapshots, game) =>
-		recountCs(
-			timeline.matches[game] ?? [],
-			snapshots,
-			content.match.rules,
-			sim,
+): SeriesTimeline {
+	if (sim >= CS_SAVED_SINCE) return timeline;
+	return {
+		matches: timeline.matches,
+		maps: timeline.maps.map((snapshots, game) =>
+			recountCs(
+				timeline.matches[game] ?? [],
+				snapshots,
+				content.match.rules,
+				sim,
+			),
 		),
-	),
-});
+	};
+}
 
 /** The summary of a played series, from its record: nothing is played again. */
 export function seriesSummary(
