@@ -8,8 +8,6 @@ import { type Found, findLit, type Lit, type OnLight } from "./lit";
 // Beside the wheel (#2002): what stands out against the average of the post,
 // until the wheel lights something, which then has its detail there.
 
-/** In each list. */
-const LISTED = 4;
 /** More known ones than this are counted, not named. */
 const NAMED = 5;
 const FADE =
@@ -23,6 +21,8 @@ interface SideProps {
 	name: string;
 	lit: Lit | null;
 	onLight: OnLight;
+	/** How many in each list. */
+	listed?: number;
 	/** Both lists side by side. */
 	wide?: boolean;
 	/** Says why when there are no lists. */
@@ -64,6 +64,7 @@ function List({
 	against,
 	onLight,
 	side,
+	listed = 4,
 }: SideProps & { side: keyof typeof SIDES }) {
 	const { t } = useTranslation();
 	const id = useId();
@@ -72,7 +73,7 @@ function List({
 		.flatMap((group) => group.items)
 		.filter((item) => sign * lead(item) > 0)
 		.sort((a, b) => sign * (lead(b) - lead(a)))
-		.slice(0, LISTED);
+		.slice(0, listed);
 	return (
 		<section aria-labelledby={id} className="grid content-start gap-3">
 			<h3

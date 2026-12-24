@@ -109,6 +109,8 @@ export function WheelView({ chart, name, hub }: ViewProps) {
 						lit={lit}
 						onLight={setLit}
 						empty={note}
+						// The names of the stats take two lines under their selects.
+						listed={chart.pickers ? 3 : 4}
 					/>
 				)}
 			</aside>

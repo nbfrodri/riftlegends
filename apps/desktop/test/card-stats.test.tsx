@@ -251,6 +251,17 @@ describe("figures and percentiles (U2)", () => {
 		expect(await listed("Below")).toHaveLength(1);
 	});
 
+	test("each list keeps to three, so two-line names fit under the selects", async () => {
+		const high = ranked(1, 90);
+		await show({
+			lines: {
+				previous: [line({ gpm: high, cspm: high, dpm: high, vspm: high })],
+			},
+		});
+		const above = await screen.findByRole("region", { name: "Above" });
+		expect(within(above).getAllByRole("listitem")).toHaveLength(3);
+	});
+
 	test("with few games there is no median and the detail says how many", async () => {
 		await show({
 			lines: {
