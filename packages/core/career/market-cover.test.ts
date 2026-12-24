@@ -7,12 +7,14 @@ import {
 	enrich,
 	type MarketGame,
 	marketCareer,
+	marketOf,
 	negotiationOf,
 	offerBy,
 	onDay,
 	sign,
 	teamOf,
 } from "./market.fixtures";
+import { playersLeft } from "./market-cover";
 import { playMarket } from "./market-rounds";
 import { quoteOf } from "./market-views.fixtures";
 
@@ -133,4 +135,24 @@ it("a clause paid in time does not take him once he is the only one left", () =>
 	const { career } = playMarket(careerOf(game), CLOSES + 1, true);
 	change(game, career);
 	expect(teamOf(game, "forge-top")).toBe("forge");
+});
+
+it("counts as left only who can still come: nobody taken, moved or missing", () => {
+	const left = () => playersLeft(marketOf(game), "top", () => true);
+	// The substitutes of the three AI clubs; the user's is not theirs to take.
+	expect(left()).toBe(3);
+	game.move({
+		type: "contract.released",
+		player: "shoal-sub",
+		team: "shoal",
+	});
+	expect(left()).toBe(3);
+	// Forge has two tops already, so whoever it signs fills no vacancy.
+	game.send("market.offer", { ...clauseOf("shoal-sub"), fee: 0 });
+	expect(negotiationOf(game, "shoal-sub")?.status).toBe("interested");
+	expect(left()).toBe(2);
+	const { market } = careerOf(game);
+	const joined = { "breakwater-top": 2026, "breakwater-sub": 2026 };
+	change(game, { market: { ...market, joined } });
+	expect(left()).toBe(1);
 });
