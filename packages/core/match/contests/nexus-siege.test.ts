@@ -443,48 +443,57 @@ describe("#1951 · what a siege of the nexus ends in", () => {
 });
 
 describe("#1951 · the fight at the base", () => {
-	const fights = lazy(() =>
+	const fought = (baron: boolean) =>
 		seeds(600).flatMap((seed) => {
-			const state = opened(seed, 5);
+			const state = opened(seed, 5, { baron });
 			return baseFight("blue")
 				.resolve(state, createRng(seed), AT % 60)
 				.map((event) => ({
 					state,
 					event: { ...event, game: 1, minute: MINUTE },
 				}));
-		}),
-	);
+		});
+	const alone = lazy(() => fought(false));
 
 	it("is always fought, at the base that is sieged, and says why", () => {
-		expect(fights()).toHaveLength(600);
-		for (const { event } of fights()) {
+		expect(alone()).toHaveLength(600);
+		for (const { event } of alone()) {
 			expect(event).toMatchObject({ kind: "fight", zone: "base-red" });
 			expect(event.kills.length).toBeGreaterThan(0);
 			expect(event.causes).toContainEqual({ key: "baseFight", points: 0 });
 		}
-		const winners = new Set(fights().map(({ event }) => event.side));
+		const winners = new Set(alone().map(({ event }) => event.side));
 		expect(winners).toEqual(new Set(["blue", "red"]));
 	});
 
-	it("won by the besieger with fewer deaths, ends in the nexus as often as the pros'; never if not", () => {
-		const [won = 0, all = 1] = siege.nexusSieges.won.alone;
-		const ends = fights().map(({ state, event }) => {
-			const red = Object.values(state.context.red.players);
-			const lost = event.kills.filter(({ victim }) => red.includes(victim));
-			return {
-				ahead: event.side === "blue" && 2 * lost.length > event.kills.length,
-				through: followSiege(state, [event]).window?.through === true,
-			};
-		});
-		const ahead = ends.filter((end) => end.ahead);
-		expect(ahead.length).toBeGreaterThan(100);
-		expectShare(
-			ahead.filter((end) => end.through).length,
-			ahead.length,
-			won / all,
-		);
-		expect(ends.some((end) => end.through && !end.ahead)).toBe(false);
-	});
+	it.each([
+		["without the baron", "alone"],
+		["with the baron", "buffed"],
+	] as const)(
+		"won by the besieger with fewer deaths, ends in the nexus as often as the pros'; never if not, %s",
+		(_, buff) => {
+			const [won = 0, all = 1] = siege.nexusSieges.won[buff];
+			const ends = (buff === "alone" ? alone() : fought(true)).map(
+				({ state, event }) => {
+					const red = Object.values(state.context.red.players);
+					const lost = event.kills.filter(({ victim }) => red.includes(victim));
+					return {
+						ahead:
+							event.side === "blue" && 2 * lost.length > event.kills.length,
+						through: followSiege(state, [event]).window?.through === true,
+					};
+				},
+			);
+			const ahead = ends.filter((end) => end.ahead);
+			expect(ahead.length).toBeGreaterThan(100);
+			expectShare(
+				ahead.filter((end) => end.through).length,
+				ahead.length,
+				won / all,
+			);
+			expect(ends.some((end) => end.through && !end.ahead)).toBe(false);
+		},
+	);
 });
 
 describe("#1951 · a siege that goes through", () => {
