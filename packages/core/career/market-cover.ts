@@ -8,7 +8,6 @@ import { awaitsAnswer, clubFinances } from "./market-budget";
 import { tradersOn } from "./market-calendar";
 import {
 	contractOf,
-	everyone,
 	isUsers,
 	type MarketPlayer,
 	type MarketState,
@@ -74,12 +73,11 @@ function moneyOf(state: MarketState, club: string, role: Role) {
  * free, or whoever another AI club has to spare.
  */
 function leavesEnough(state: MarketState, role: Role, club: string) {
-	const { season } = state;
-	const elsewhere = everyone(season).filter(
-		(player) =>
-			player.role === role && player.team !== club && playsIn(state, player),
+	const players = squadsOf(state).byRole.get(role) ?? [];
+	const elsewhere = players.filter(
+		(player) => player.team !== club && playsIn(state, player),
 	);
-	return elsewhere.length >= season.graph.teams.size;
+	return elsewhere.length >= state.season.graph.teams.size;
 }
 
 /** Why `buyer` cannot take him, from his club or free, if so. */

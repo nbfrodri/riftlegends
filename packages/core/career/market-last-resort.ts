@@ -29,16 +29,16 @@ import { madeFact, talksIn } from "./negotiation";
 // `leavesEnough` (market-cover.ts) keeps someone left for every club.
 
 /**
- * Who comes, the first the best: the free ones and, without any, the players
- * another AI club can do without. Nobody passes the import slots for a level.
+ * Who comes, the first the best: the free ones and, without any, the
+ * substitutes of another AI club. Nobody passes the import slots for a level.
  */
 function leftFor(state: MarketState, club: string, role: Role) {
-	const { matesOf, byRole } = squadsOf(state);
+	const { clubs, byRole } = squadsOf(state);
 	const canCome = (player: MarketPlayer) =>
 		player.team === null ||
 		(playsIn(state, player) &&
 			!isUsers(state.career, player.team) &&
-			matesOf(player).length > 0);
+			clubs.get(player.team)?.starters.get(role)?.id !== player.id);
 	const isHired = ({ team }: MarketPlayer) => (team === null ? 0 : 1);
 	return (byRole.get(role) ?? [])
 		.filter(canCome)

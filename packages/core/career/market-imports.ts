@@ -1,3 +1,4 @@
+import type { Role } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { max } from "../math/int";
 import { reject } from "../server/reject";
@@ -16,6 +17,19 @@ import { squadsOf } from "./market-squads";
 // to an AI club that could not play otherwise, on its last day to sign.
 
 /**
+ * How many starters over the slots of its league `club` would have with an
+ * import for `role`, unless he plays instead of another: a club already over
+ * them gets no worse.
+ */
+function overWith(state: MarketState, club: string, role: Role) {
+	const league = leagueOf(state, club);
+	const others = importsIn(state, club, role);
+	return importsIn(state, club) > others
+		? 0
+		: max(0, others + 1 - leagueFinances(league).importSlots);
+}
+
+/**
  * How many starters over the import slots `club` would have with `player`:
  * zero when he fits. Whoever renews already plays there.
  */
@@ -24,16 +38,12 @@ export function importsOver(
 	player: MarketPlayer,
 	club: string,
 ) {
-	const league = leagueOf(state, club);
-	if (
-		state.beyondSlots ||
+	return state.beyondSlots ||
 		player.team === club ||
-		residencyIn(state, player.id, league) !== "import" ||
+		residencyIn(state, player.id, leagueOf(state, club)) !== "import" ||
 		!squadsOf(state).wouldStart(player, club)
-	)
-		return 0;
-	const others = importsIn(state, club, player.role);
-	return max(0, others + 1 - leagueFinances(league).importSlots);
+		? 0
+		: overWith(state, club, player.role);
 }
 
 /** Why `club` cannot sign `player` by its league's import slots, if so. */
@@ -58,7 +68,6 @@ export function departureRefusal(
 	if (!next?.team) return null;
 	const league = leagueOf(state, next.team);
 	if (residencyIn(state, next.id, league) !== "import") return null;
-	const others = importsIn(state, next.team, next.role);
-	const by = others + 1 - leagueFinances(league).importSlots;
-	return by > 0 ? reject("league-rule", { rule: "importSlots", by }) : null;
+	const by = overWith(state, next.team, next.role);
+	return by ? reject("league-rule", { rule: "importSlots", by }) : null;
 }
