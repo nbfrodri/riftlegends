@@ -72,7 +72,11 @@ export function HeadCoach({
 }) {
 	const { t } = useTranslation();
 	return (
-		<Tooltip disabled={!person.estimated} content={t("staff.estimatedWhy")}>
+		<Tooltip
+			focusable={person.estimated}
+			disabled={!person.estimated}
+			content={t("staff.estimatedWhy")}
+		>
 			<p
 				className={cn(
 					"flex min-w-0 items-center gap-2 leading-none",

@@ -28,7 +28,7 @@ interface Purse {
 /** The two purses of any club, on the scale of `leagues`. */
 export function usePurses(leagues: readonly League[]) {
 	const { t, i18n } = useTranslation();
-	const { money } = useMoney();
+	const { money, moneyParts } = useMoney();
 	const names = new Intl.ListFormat(i18n.language).format(
 		leagues.map(({ id }) =>
 			t("newCareer.theLeague", { league: competitionName(t, id) }),
@@ -40,6 +40,15 @@ export function usePurses(leagues: readonly League[]) {
 	return ({ money: own }: Club): Purse[] => {
 		const { players, staff } = own.wages.parts;
 		const { by, cap, left } = own.wageLimit;
+		// Converted together, the cap less the wages reads as what is left.
+		const [capText = "", playersText = "", staffText = ""] = moneyParts(
+			[
+				["cap", cap],
+				["players", -players],
+				["staff", -staff],
+			],
+			"cap",
+		);
 		const guess = own.estimated.wages
 			? t(own.estimated.cap ? "newCareer.capEstimated" : "newCareer.estimated")
 			: "";
@@ -80,17 +89,17 @@ export function usePurses(leagues: readonly League[]) {
 						{
 							key: "cap",
 							label: t(`career.finances.line.${by}Cap`),
-							amount: money(cap),
+							amount: capText,
 						},
 						{
 							key: "players",
 							label: t("career.finances.line.players"),
-							amount: money(players),
+							amount: playersText,
 						},
 						{
 							key: "staff",
 							label: t("career.finances.line.staff"),
-							amount: money(staff),
+							amount: staffText,
 						},
 					],
 					note: [t("newCareer.barWages", { leagues: names }), guess]

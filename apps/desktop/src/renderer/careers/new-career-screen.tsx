@@ -20,6 +20,7 @@ import {
 	useCore,
 	useCoreQuery,
 } from "../core";
+import { StatsError } from "../database/stats-error";
 import { DraftContentProvider } from "../draft/session";
 import {
 	type CareerSettings,
@@ -76,7 +77,11 @@ function useClubs(content: ContentSet) {
 		},
 		{ affectedBy: () => false, enabled: session.isSuccess },
 	);
-	return { view: teams.data, error: session.error ?? teams.error };
+	const failed = session.error ? session : teams;
+	return {
+		view: teams.data,
+		failure: failed.error && { error: failed.error, refetch: failed.refetch },
+	};
 }
 
 const footer =
@@ -94,7 +99,8 @@ export function NewCareerScreen() {
 		sacking: true,
 	});
 	const create = useCreateCareer();
-	const { view, error: loadError } = useClubs(content);
+	const { view, failure } = useClubs(content);
+	const [retried, setRetried] = useState(false);
 	const all =
 		view?.leagues.flatMap(({ id: league, teams }) =>
 			teams.map(({ id, name }) => ({ id, name, league })),
@@ -147,9 +153,18 @@ export function NewCareerScreen() {
 						}
 					}
 					content={content}
-					loadError={loadError}
+					failure={
+						failure && {
+							...failure,
+							refetch: () => {
+								setRetried(true);
+								return failure.refetch();
+							},
+						}
+					}
 					title={
-						<StepTitle key="team" focus={moved}>
+						// The clubs take the place of the button that asked for them.
+						<StepTitle key="team" focus={moved || (retried && !!view)}>
 							{t("menu.newCareer")}
 						</StepTitle>
 					}
@@ -173,12 +188,12 @@ const shownByStep = (error: CoreError) =>
 function TeamStep({
 	clubs,
 	content,
-	loadError,
+	failure,
 	title,
 }: {
 	clubs: Omit<ComponentProps<typeof ClubStep>, "title"> | undefined;
 	content: ContentSet;
-	loadError: CoreRequestError | null;
+	failure: ComponentProps<typeof StatsError> | null;
 	title: ReactNode;
 }) {
 	const { t } = useTranslation();
@@ -191,9 +206,9 @@ function TeamStep({
 	return (
 		<>
 			{title}
-			{loadError ? (
+			{failure ? (
 				<div className="text-bad">
-					<CoreErrorMessage error={loadError} />
+					<StatsError {...failure} />
 				</div>
 			) : (
 				<p role="status" className="text-muted">
