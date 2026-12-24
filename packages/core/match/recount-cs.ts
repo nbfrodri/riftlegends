@@ -27,14 +27,16 @@ const NO_FORM = {
 /**
  * The CS of every snapshot of a stored game, counted again from its facts as
  * the game counts it (#1174). A career saved before it kept a cosmetic CS in
- * the user's series; the farm gold does not depend on the content (a minute
- * of farm is a minute of the role's pro CS), so any version reads the same.
+ * the user's series; the farm gold does not depend on the content, so any
+ * version reads the same. The CS of a minute of farm is the one of `sim`, the
+ * simulation the game was played with (#1869).
  * Snapshot players go blue top to support, then red.
  */
 export function recountCs(
 	facts: readonly Emitted[],
 	snapshots: readonly MapSnapshot[],
 	rules: MatchContent["rules"],
+	sim: number,
 ): MapSnapshot[] {
 	const first = snapshots[0];
 	if (!first) return [];
@@ -75,6 +77,7 @@ export function recountCs(
 							role,
 							farmGold,
 							stats.farmPerMinute[ROLES.indexOf(role)] ?? 0,
+							sim,
 						),
 					] as const,
 				elapsed,

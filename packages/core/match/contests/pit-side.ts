@@ -9,15 +9,17 @@ type Pit = "grub" | "dragon" | "herald" | "baron" | "elder";
  * The side whose half of the map a pit favours and its points in the pit's
  * contests (#363). From the pro of 2026 (K43): blue takes the grubs and the
  * herald far more often and red the dragons; the baron pit favours no side.
- * Balance constants, calibrated with K43 on three seed blocks.
+ * Balance constants, set for the pros' edge in 16,000 games of the real pool,
+ * where the gold and the drafts dilute them most (#1869), and checked with K43
+ * on three seed blocks.
  */
 export const PIT_SIDE: Record<
 	Pit,
 	{ readonly side: Side; readonly points: number } | undefined
 > = {
-	grub: { side: "blue", points: 1_800_000 },
-	dragon: { side: "red", points: 800_000 },
-	herald: { side: "blue", points: 2_100_000 },
+	grub: { side: "blue", points: 2_500_000 },
+	dragon: { side: "red", points: 1_200_000 },
+	herald: { side: "blue", points: 2_400_000 },
 	baron: undefined,
 	elder: undefined,
 };

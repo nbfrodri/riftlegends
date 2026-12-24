@@ -33,7 +33,7 @@ const emptyLoss = () => ({ blue: ROLES.map(() => 0), red: ROLES.map(() => 0) });
 export const ROAM_AWAY = 30;
 
 /** The roamer's time away from his lane, as a slot and `[from, to)` seconds of the game. */
-function awayOf(event: MatchEvent) {
+export function awayOf(event: MatchEvent) {
 	if (event.kind !== "roam" || event.roamer === undefined) return undefined;
 	const to = (event.minute - 1) * MINUTE + event.second;
 	const start = (event.minute - 1) * MINUTE;

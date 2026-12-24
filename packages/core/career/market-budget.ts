@@ -33,7 +33,7 @@ export const awaitsAnswer = ({ status }: MarketNegotiation) =>
 
 /** What `team` can still commit, or `null` for a club without a budget. */
 export function clubFinances(
-	{ career, season }: MarketState,
+	{ career, season }: Pick<MarketState, "career" | "season">,
 	team: string,
 ): ClubFinances | null {
 	const league = season.graph.teams.get(team)?.competition;

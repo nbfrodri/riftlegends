@@ -1,5 +1,5 @@
 import { MATCH_EVENTS, ROLES, type Role } from "@rift-legends/contracts";
-import { describe, expect, it, test } from "vitest";
+import { beforeAll, describe, expect, it, test } from "vitest";
 import { loadRealContent } from "../../content/real";
 import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
@@ -44,7 +44,7 @@ import {
 } from "./pro-bands";
 import { sample, scenario } from "./scenarios";
 import { PITS, sideEdge } from "./sides";
-import { skirmishingProbes } from "./skirmishing";
+import { skirmishingOf, skirmishingParts } from "./skirmishing";
 import { snowball } from "./snowball";
 import { soulRates } from "./souls";
 import { flashProbes, usesPer30 } from "./spells";
@@ -268,8 +268,8 @@ describe("K32 · matchup knowledge (#906)", () => {
 
 // Estimated band of plan 34 (#907): equal control teams, team a's mid with
 // lane pressure 40 against the same mid at 80, pairs of the same seed, half
-// per side. The gold and the first contest are read on 600 pairs; the wins, a
-// smaller effect, on 4,000, played in parts so that no test plays them all.
+// per side. The gold is read on 600 pairs; the wins, a smaller effect, and the
+// first contest on 4,000, played in parts so that no test plays them all.
 describe("K31 · lane pressure (#907)", () => {
 	const SIZE = 150;
 	const parts = lanePressureParts(4000, SIZE);
@@ -306,21 +306,33 @@ describe("K31 · lane pressure (#907)", () => {
 
 	// Since E6 a roam into top or bot can come before it, and the mid's lane
 	// pressure moves how often he roams (V19): the pairs with a roam before it
-	// in either game are left out (user, 13-12). Nearly all pairs remain.
+	// in either game, or one he is already away for, are left out (user, 13-12;
+	// #1916). Nearly all pairs remain.
 	it("K31 · the first mid lane contest is the same when no roam came before it", () => {
-		const { sameFirst, compared } = probes();
-		expect(compared).toBeGreaterThanOrEqual(570);
+		const { sameFirst, compared } = wins();
+		expect(compared).toBeGreaterThanOrEqual(3800);
 		expect(sameFirst).toBe(compared);
 	}, 60_000);
 });
 
 // Estimated band of plan 34 (#908): equal control teams, team a's jungler with
-// skirmishing 40 against the same jungler at 80, 600 pairs of the same seed
-// (300 per side). It also measures the share of small fights: 3 or fewer up on
-// the shorter side, or in the jungle before 20:00 (decision 2 of plan 34,
-// approved by the user on 09-12 when the first rule alone gave 2.3 %).
+// skirmishing 40 against the same jungler at 80, 2,400 pairs of the same seed,
+// half per side: between groups of 600 the gain goes from 2.2 to 5.2 pp, too
+// near the 2 of its minimum (#1916). It also measures the share of small
+// fights: 3 or fewer up on the shorter side, or in the jungle before 20:00
+// (decision 2 of plan 34, approved by the user on 09-12 when the first rule
+// alone gave 2.3 %).
 describe("K33 · skirmishing (#908)", () => {
-	const probes = lazy(() => skirmishingProbes(600));
+	const parts = skirmishingParts(2400, 150);
+	const probes = lazy(() => skirmishingOf(parts.flatMap((p) => p.pairs())));
+
+	it.each(parts)(
+		"K33 · plays the pairs from seed $from to $to",
+		({ from, to, pairs }) => {
+			expect(pairs()).toHaveLength(to - from);
+		},
+		60_000,
+	);
 
 	it("K33 · the jungler at 80 wins 2–8 pp more ganks than at 40 (estimated)", () => {
 		const { gain } = probes();
@@ -345,7 +357,14 @@ describe.each(POOLS)(
 		// K21 and K35. K18 counts a pentakill in 2 % of games (about 25 of 1,000)
 		// and K19 an inhibitor in a few hundred takes: one event moved their
 		// verdict.
-		const big = lazy(() => [...even, ...sample(3000, 0, pool, 1000)]);
+		// Played before the tests, 1,000 games a hook: the first test to read
+		// them would pay for all of them, over its 60 s on a busy machine (#1869).
+		const four = [...even];
+		for (const from of [1000, 2000, 3000])
+			beforeAll(() => {
+				four.push(...sample(1000, 0, pool, from));
+			}, 60_000);
+		const big = () => four;
 
 		it("K5 · with balanced sides, blue wins 50–54 % over 4,000 games", () => {
 			// 1,000 games leave ±1.6 pp of noise, close to half the band, so the
@@ -859,8 +878,8 @@ describe.each(POOLS)(
 				// Deaths under the own tower are judged whole and in two parts,
 				// gank kills and the rest, so a weight counted twice on one part
 				// cannot hide behind the other (user, 15-12).
-				// Two of them miss by a hundredth, `test.fails` until #1869 (user,
-				// 23-12): the mobile laners' ganks and the melee supports' fights.
+				// All hold since #1869: the ganks go on by their victim's mobility
+				// and the melee supports' weight counts their other deaths.
 				for (const ratio of K73_RATIOS) {
 					const { min, max } = K73_BANDS[ratio];
 					const name = `K73 · ${K73_LABELS[ratio]}`;
@@ -868,13 +887,13 @@ describe.each(POOLS)(
 						`${name} (at least ${min})`,
 						() => ratios()[ratio],
 						{ min },
-						ratio === "fight" ? "misses" : "holds",
+						"holds",
 					);
 					bandTest(
 						`${name} (at most ${max})`,
 						() => ratios()[ratio],
 						{ max },
-						ratio === "gank" ? "misses" : "holds",
+						"holds",
 					);
 				}
 				// K70 (E6, D1 and D2, user 13-12): every kill before 14:00 in
@@ -1135,9 +1154,9 @@ describe.each(POOLS)(
 			// 6.7037 CS/min on 1,000 games, 4.777% below 7.04 (0.223 pp inside
 			// the limit). The 4,000-game blocks give 6.70, 6.69 and 6.70.
 			// Off from E17 (#1478; 5.09 % below on 1,000 games), it holds again
-			// with the late fights of E18 (#1471; user, 20-12). Off again since E19
-			// (#1848; 5.22 % below on 1,000 games): expected to fail until #1869
-			// (user, 21-12).
+			// with the late fights of E18 (#1471; user, 20-12), off again since E19
+			// (#1848; 5.22 % below) and on since the CS counts the time down once
+			// (#1869).
 			for (const role of ROLES)
 				bandTest(
 					`${role} mean stays within 5 % of the pro one`,
@@ -1146,7 +1165,7 @@ describe.each(POOLS)(
 						return gap(mean(csm(role)), pro) / pro;
 					},
 					{ max: 0.05 },
-					pool === "real" && role === "jungle" ? "misses" : "holds",
+					"holds",
 				);
 
 			// What K42 really checks: the spread and the direction of each cause.
@@ -1285,8 +1304,10 @@ describe.each(POOLS)(
 						status,
 					);
 				}
-				// Both miss, `test.fails` until #1982 (user, 23-12): a won fight turns
-				// into a baron less often than in the pros.
+				// A won fight turns into a baron less often than in the pros: the
+				// barons per game miss until #1982 (user, 23-12). The games with two
+				// or more hold on these 4,000 since #1869 (31.4 %, at least 31.1), but
+				// not on 16,000 (30.8): #1982 has them too.
 				bandTest(
 					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
@@ -1297,7 +1318,7 @@ describe.each(POOLS)(
 					"K35 · games with two or more barons within 5 pp of the pros (pro 36.1 %)",
 					() => gap(baronsPerGame(big()).many, proBarons.many) * 100,
 					{ max: 5 },
-					"misses",
+					"holds",
 				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
@@ -1556,8 +1577,10 @@ describe.each(POOLS)(
 			for (const role of ROLES) {
 				// The control mid lands on its edge since E18 (#1471): 3.60 pp on
 				// 1,000 games, 3.0 on 4,000; measured on 4,000, approved by the
-				// user (20-12, #1825).
-				const large = pool === "control" && role === "mid";
+				// user (20-12, #1825). The control support too since #1869: 3.52 on
+				// 1,000 games, 3.2 on 4,000 (user, 23-12).
+				const large =
+					pool === "control" && (role === "mid" || role === "support");
 				bandTest(
 					`${role} death share mean is within 3.5 pp of the pros (${DEATH_SHARE[role]} %)${large ? " (4,000 games)" : ""}`,
 					() =>
@@ -1587,14 +1610,25 @@ describe.each(POOLS)(
 
 		describe("K7 · gold and damage by role", () => {
 			const teams = even.flatMap((g) => g.teams);
-			const stat = (role: Role, key: "goldShare" | "damageShare") => {
-				const list = sorted(teams.map((t) => t.line[role][key]));
+			const stat = (
+				role: Role,
+				key: "goldShare" | "damageShare",
+				from = teams,
+			) => {
+				const list = sorted(from.map((t) => t.line[role][key]));
 				const mean = list.reduce((a, b) => a + b, 0) / list.length;
 				return [mean, at(list, 0.1), at(list, 0.9)] as const;
 			};
 
 			it.each(ROLES)("%s gold share is within 1.5 pp of the pros", (role) => {
-				const got = stat(role, "goldShare");
+				// The packaged top's P90 lands on its edge since #1869: 2.02 pp on
+				// 1,000 games, 1.97 on 4,000; measured on 4,000 (user, 23-12).
+				const large = pool === "packaged" && role === "top";
+				const got = stat(
+					role,
+					"goldShare",
+					large ? big().flatMap((g) => g.teams) : teams,
+				);
 				expect(gap(got[0], GOLD_SHARE[role][0])).toBeLessThanOrEqual(1.5);
 				expect(gap(got[1], GOLD_SHARE[role][1])).toBeLessThanOrEqual(2);
 				expect(gap(got[2], GOLD_SHARE[role][2])).toBeLessThanOrEqual(2);

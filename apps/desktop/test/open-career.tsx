@@ -11,11 +11,12 @@ import { renderWithCore } from "./season-core";
 export async function openCareer(
 	careers: ReturnType<typeof careersCore>,
 	locale = "es-ES",
+	assets = fakeAssets(),
 ) {
 	const apis = careers.apis();
 	const router = createAppRouter();
 	await renderWithCore(
-		<AssetsProvider api={fakeAssets().api}>
+		<AssetsProvider api={assets.api}>
 			<RouterProvider router={router} />
 		</AssetsProvider>,
 		apis.core,
