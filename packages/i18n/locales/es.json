@@ -428,7 +428,7 @@
 	"career.offers.canIgnore": "Puedes dejarlas sin responder: caducan en su fecha.",
 	"career.offers.seriesPending": "Para cambiar de club, juega antes tu serie pendiente.",
 	"career.offers.club": "Club",
-	"career.offers.rank": "Nivel en su liga",
+	"career.offers.rank": "Prestigio en su liga",
 	"career.offers.rankOf": "{{rank}} de {{size}}",
 	"career.offers.language": "Idioma de trabajo",
 	"career.offers.newLanguage": "El de {{region}}, nuevo para ti",
