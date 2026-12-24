@@ -37,6 +37,19 @@ type Told = Words & { readonly notNow: string };
 
 type Said = Omit<ActionState, "key">;
 
+/** With the market closed, ending the day changes nothing but a renewal. */
+function closedToo(actions: Actions): Actions {
+	const refusal: Refusal = { code: "window-closed", params: {} };
+	const { offer, clause, sell, release } = actions;
+	return {
+		...actions,
+		offer: offer && { refusal },
+		clause: clause && { refusal },
+		sell: sell && { refusal },
+		release: release && { ...release, refusal },
+	};
+}
+
 /** The market of the user's club today, and until when. */
 const marketNow = ({ t, window, lockedBy }: Told): Said => ({
 	text: lockedBy
@@ -141,17 +154,15 @@ const renew = (
 /** In the order their buttons will have, the main one last. */
 export function actionStates(
 	file: ContractFile,
-	actions: Actions,
+	given: Actions,
 	texts: Words,
 ): ActionState[] {
+	const midDay = isMidDay(given, file);
+	const actions = midDay && !texts.window.open ? closedToo(given) : given;
 	const { offer, clause } = actions;
 	const words: Told = {
 		...texts,
-		notNow: texts.t(
-			isMidDay(actions, file)
-				? "contract.state.midDay"
-				: "contract.state.notNow",
-		),
+		notNow: texts.t(midDay ? "contract.state.midDay" : "contract.state.notNow"),
 	};
 	return [
 		actions.release && {

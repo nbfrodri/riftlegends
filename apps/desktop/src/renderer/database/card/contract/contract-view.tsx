@@ -128,7 +128,7 @@ function States({ file, club }: { file: ContractFile; club: Club }) {
 	return (
 		<dl
 			aria-label={t("contract.state.label")}
-			className="grid min-h-[84px] auto-cols-[calc((100%-24px)/3)] grid-flow-col justify-end gap-3 border-line border-t pt-3.5"
+			className="grid min-h-[72px] auto-cols-[calc((100%-24px)/3)] grid-flow-col justify-end gap-3 border-line border-t pt-3.5"
 		>
 			{states.map(({ key, text, note }) => (
 				<div key={key} className="grid content-start gap-1.5 leading-tight">

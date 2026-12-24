@@ -439,6 +439,18 @@ describe("what can be done (F2, F3)", () => {
 		expect(state("Rescindir")).toBe("Cuando acabes la jornadaCuesta 0,65 M$");
 	});
 
+	test("half played with the market closed too, it says when it opens", async () => {
+		const halted = refused("wrong-action");
+		const { state } = await own(
+			{ sell: halted, renew: halted, release: { ...halted, cost: 650_000 } },
+			{ overview: closed },
+		);
+		expect(state("Rescindir")).toBe("Cuesta 0,65 M$Abre el 5 de marzo");
+		expect(state("Vender")).toBe("No está en ventaAbre el 5 de marzo");
+		// Renewing needs no open market.
+		expect(state("Renovar")).toBe("Cuando acabes la jornada");
+	});
+
 	test("somebody whose clause is paid cannot be kept", async () => {
 		const { state } = await own({
 			sell: { refusal: null },
