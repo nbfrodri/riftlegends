@@ -1,4 +1,4 @@
-# sim_version=78 content_version=3578428525
+# sim_version=78 content_version=701295713
 {"competition":"CBLOL","finalMvp":{"assists":17,"champions":["Rumble","Gnar","Sion"],"deaths":9,"games":3,"kills":15,"participation":5963,"player":"Xyno","rating":706,"team":"LOUD"},"mvp":{"assists":958,"best":16,"deaths":271,"games":90,"kills":62,"place":{"from":3,"to":3},"player":"Ackerman~740f66f03aec85d8","rating":635,"team":"LØS","wins":47}}
 {"competition":"LCK","finalMvp":{"assists":22,"champions":["Zyra","Zaahen","LeeSin"],"deaths":3,"games":3,"kills":15,"participation":7625,"player":"Canyon","rating":820,"team":"Gen.G"},"mvp":{"assists":1334,"best":28,"deaths":247,"games":106,"kills":85,"place":{"from":1,"to":1},"player":"Duro","rating":735,"team":"Gen.G","wins":78}}
 {"competition":"LCP","finalMvp":{"assists":30,"champions":["MonkeyKing","Vi","Sejuani","Hecarim"],"deaths":7,"games":4,"kills":20,"participation":8073,"player":"Shad0w","rating":765,"team":"CTBC Flying Oyster"},"mvp":{"assists":1197,"best":23,"deaths":259,"games":98,"kills":62,"place":{"from":2,"to":2},"player":"Bie","rating":702,"team":"Team Secret Whales","wins":68}}

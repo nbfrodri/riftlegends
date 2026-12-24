@@ -25,6 +25,7 @@
 		"./real-staff": "./draft/real-staff.ts",
 		"./real-legends": "./draft/real-legends.ts",
 		"./real-player-careers": "./draft/real-player-careers.ts",
+		"./real-player-honours": "./draft/real-player-honours.ts",
 		"./player-personalities": "./player-personalities.ts",
 		"./region-styles": "./meta/region-styles.ts",
 		"./roles": "./roles.ts",
