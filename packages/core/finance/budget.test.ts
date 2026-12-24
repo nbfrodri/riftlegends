@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { LEAGUE_RULES } from "../content/league-rules";
 import teamStats from "../content/real/team-stats.json";
 import { SCALE } from "../math/fixed";
-import { type BudgetInput, clubBudget } from "./budget";
+import { type BudgetInput, clubBudget, countingCap } from "./budget";
 
 // Example tariffs only. Plan 30 does not set the league's income or shares.
 function league(id: string) {
@@ -217,4 +217,17 @@ it("rejects missing tariffs, fractional dollars, invalid shares and overflow", (
 		{ league: { ...opening.league, distribution: Number.MAX_SAFE_INTEGER } },
 	])
 		expect(() => clubBudget({ ...opening, ...change })).toThrow(RangeError);
+});
+
+it("P2: the cap that leaves less is the one that counts, the board's in a tie", () => {
+	const board = { cap: 500, left: 200 };
+	expect(countingCap(board, null)).toEqual({ by: "board", ...board });
+	expect(countingCap(board, { cap: 450, left: 200 }).by).toBe("board");
+	expect(countingCap(board, { cap: 450, left: 150 })).toEqual({
+		by: "league",
+		cap: 450,
+		left: 150,
+	});
+	// The academy only counts for the board's, so the higher cap may leave less.
+	expect(countingCap(board, { cap: 400, left: 250 }).by).toBe("board");
 });

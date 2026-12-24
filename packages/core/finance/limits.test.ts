@@ -5,7 +5,6 @@ import { max, min } from "../math/int";
 import {
 	type ClubFinances,
 	cancelOffer,
-	countingCap,
 	limitsLeft,
 	type MarketOffer,
 	releaseContract,
@@ -217,19 +216,6 @@ it("plan 53 §4.4: the academy counts for the board's cap, not for the league's"
 		rule: "salaryCap",
 		by: 1,
 	});
-});
-
-it("P2: the cap that leaves less is the one that counts, the board's in a tie", () => {
-	const board = { cap: 500, left: 200 };
-	expect(countingCap(board, null)).toEqual({ by: "board", ...board });
-	expect(countingCap(board, { cap: 450, left: 200 }).by).toBe("board");
-	expect(countingCap(board, { cap: 450, left: 150 })).toEqual({
-		by: "league",
-		cap: 450,
-		left: 150,
-	});
-	// The academy only counts for the board's, so the higher cap may leave less.
-	expect(countingCap(board, { cap: 400, left: 250 }).by).toBe("board");
 });
 
 it("an unanswered offer reserves its wage from both caps", () => {

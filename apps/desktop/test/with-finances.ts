@@ -1,5 +1,5 @@
 import type { CareerFinances } from "@rift-legends/contracts";
-import { countingCap } from "../../../packages/core/finance/limits";
+import { countingCap } from "../../../packages/core/finance/budget";
 import type { careersCore } from "./careers-core";
 import { withView } from "./with-view";
 
