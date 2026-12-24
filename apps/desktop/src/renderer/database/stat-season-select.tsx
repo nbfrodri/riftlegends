@@ -1,12 +1,11 @@
 import {
 	Select,
-	SelectContent,
-	SelectItem,
 	SelectTrigger,
 	SelectValue,
 } from "@rift-legends/ui-kit/components/select";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
+import { PlainOptions } from "../plain-options";
 import { type StatSeason, useStatText } from "./stat-text";
 
 // The season of the pro stats (plan 42, U1): last season's real one, and
@@ -52,13 +51,7 @@ export function StatSeasonSelect({
 			) : (
 				trigger
 			)}
-			<SelectContent>
-				{items.map(({ value, label }) => (
-					<SelectItem key={value} value={value}>
-						{label}
-					</SelectItem>
-				))}
-			</SelectContent>
+			<PlainOptions items={items} />
 		</Select>
 	);
 }

@@ -267,6 +267,7 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 ### 3.7 Pantallas (E7–E10)
 
 - **Ficha** (`database/player-dialog.tsx`):
+  - Rediseñada en #2002: [la ficha desde #2002](#la-ficha-desde-2002) sustituye a lo que sigue.
   - Control segmentado «Atributos | Estadísticas» en la cabecera.
   - En «Estadísticas», a la izquierda, el selector de temporada y tres grupos (Línea, Economía y daño, Peleas y visión), cada fila con cifra y barra de percentil con el color de `level-scale.ts`.
   - A la derecha, el radar de estadísticas con «Comparar con» y el botón «Comparar», que abre el comparador con el jugador cargado.
@@ -275,7 +276,7 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
   - Columna de etiquetas de 180 px, hasta 4 columnas de jugador de ≈ 150 px (cada una con escudo, foto y buscador, que reutiliza `compare-suggestions.ts`) y radar de ≈ 360 px. Suma ≈ 1.140 px a 1280.
   - Las filas que no caben hacen scroll en su panel (`scroll-edge`), nunca la página.
   - La temporada es común. Por defecto es la en curso si el primer jugador ya tiene el mínimo; si no, la anterior.
-- **Radar:** `attribute-radar.tsx` pasa a aceptar de 1 a 4 series (tokens de color por serie). El radar de estadísticas usa 6 ejes de percentil (P5): Línea (GD@15), Farmeo (CSPM), Daño (DPM), Participación (KP %), Supervivencia (DTH %, invertida) y Visión (VSPM). El dibujo se oculta al lector, que oye una lista, como hoy.
+- **Radar:** (retirado en #2002; el comparador de E8 usará la rueda) `attribute-radar.tsx` pasa a aceptar de 1 a 4 series (tokens de color por serie). El radar de estadísticas usa 6 ejes de percentil (P5): Línea (GD@15), Farmeo (CSPM), Daño (DPM), Participación (KP %), Supervivencia (DTH %, invertida) y Visión (VSPM). El dibujo se oculta al lector, que oye una lista, como hoy.
 - **Líderes:** pestaña de Base de datos.
   - Usa `DataTable` (TanStack Virtual, anchos fijos, columnas numéricas centradas).
   - Filtros de rol, liga y temporada.
@@ -290,9 +291,27 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 - **XPD también con signo**, como GD y CSD: las tres son diferencias con el rival de línea. Daño recibido es «DTK%».
 - **Ficha:** el radar de estadísticas tiene una columna más ancha que el de atributos y encoge si una etiqueta no cabe («Supervivencia»). «Comparar con» solo ofrece jugadores en «Estadísticas»: las medias del rol no tienen cifras. El botón «Comparar» llega con el comparador (E8).
 - **Líderes:** abre en la temporada en curso y en la liga del equipo del usuario dentro de una carrera; fuera, en la real de la LCK. Las filas empiezan por las de más partidas. Un clic abre la ficha en «Estadísticas» y en la misma temporada.
-- **Tokens nuevos:** `--color-series-3` y `--color-series-4` para la tercera y cuarta serie del radar. `DataTable` acepta tooltip en la cabecera, orden descendente primero y celdas sin cifra al final.
+- **Tokens nuevos:** `--color-series-3` y `--color-series-4` para la tercera y cuarta serie del comparador (E8). `DataTable` acepta tooltip en la cabecera, orden descendente primero y celdas sin cifra al final.
 - **«Temporada real 2026»**, aprobado por el usuario (16-12): la temporada de los datos reales se llama así, con el año de los datos, en la ficha y en Líderes, en lugar de «Temporada anterior (2026)», porque la primera temporada de la carrera puede tener el mismo año. «Sin datos de la temporada real» y «Ver la temporada real» siguen el mismo nombre.
 - **Selects dentro de la ficha:** el `Select` del ui-kit abre su lista dentro del `<dialog>` modal, como el `SearchSelect` (#858).
+
+#### La ficha desde #2002
+
+Diseño elegido por el usuario el 24-12 ([registro](../decisions/estilo-visual.md)). Código en `apps/desktop/src/renderer/database/card/`.
+
+| Pieza | Qué hace |
+| --- | --- |
+| Retrato | Foto entera a la izquierda; sin foto, silueta con el escudo. Debajo, nivel, club, datos y posiciones o puestos |
+| Perfil | Valor entre sus vecinos ([plan 17](17-mercado.md#hecho-en-1884-y-1677)), popularidad y palmarés ([plan 27](27-historial.md)), campeones y la rueda pequeña |
+| Atributos | La rueda de 25 y las listas «Por encima» y «Por debajo» de la media de su posición y liga (staff: de su rol conocido) |
+| Estadísticas | La misma rueda con el percentil de cada cifra, por grupos. Sin percentil no hay cuña, y se dice por qué |
+| Comparar | Dos retratos y, en medio, barras o rueda (`riftlegends.cardCompare`) |
+
+- **Señalar una cuña** (ratón o foco) la ilumina, pone su cifra en el centro y cambia las listas por su detalle. No hay ventana encima de la rueda. Los cambios duran 120 ms y ninguno con movimiento reducido.
+- **Escala de la rueda:** empieza en 40 para los atributos, porque casi nadie baja de ahí, y en 0 para los percentiles. La cifra siempre es la real.
+- **Teclado y lector:** la rueda es una sola parada (un `slider` nativo oculto); las flechas pasan de cuña en cuña y el lector oye nombre, cifra y detalle.
+- **Puesto en Estadísticas:** «Mejor que el 72 % de los ADC de LCK». El puesto exacto no sale del percentil si hay empates.
+- **Tamaño:** se dibuja a 1152×634 y se escala con la ventana; un E2E comprueba cada vista y cada detalle sin scroll ni textos cortados a los tres tamaños, en ES y EN.
 
 ### 3.8 Qué entra en MVP y forma
 

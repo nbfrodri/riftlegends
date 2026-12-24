@@ -61,9 +61,12 @@ function useAppraiserName(by: string | null | undefined) {
 export function ValueFigure({
 	person,
 	value,
+	className,
 }: {
 	person: QueryParams<"market.appraisal">;
 	value: MoneyRange;
+	/** Its size. */
+	className: string;
 }) {
 	const { t } = useTranslation();
 	const { short, spoken } = useMoneyRange();
@@ -92,7 +95,10 @@ export function ValueFigure({
 				aria-label={label}
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard opens its breakdown.
 				tabIndex={0}
-				className="whitespace-nowrap font-bold font-display text-[clamp(26px,4.6vh,48px)] tabular-nums leading-none tracking-[-0.03em]"
+				className={cn(
+					"w-fit whitespace-nowrap font-bold font-display tabular-nums leading-none tracking-[-0.03em]",
+					className,
+				)}
 			>
 				{short(value)}
 			</div>

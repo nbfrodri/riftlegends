@@ -8,7 +8,10 @@ import { expect, test } from "vitest";
 // no hover and the system cursor. The app uses its own components instead.
 // An exception goes in `allowed` with the issue that explains it.
 const SHARED_SEARCH = "packages/ui-kit/components/search-input.tsx";
-const allowed: Record<string, string> = {};
+const allowed: Record<string, string> = {
+	"apps/desktop/src/renderer/database/card/wheel.tsx":
+		"#2002: `sr-only`, so Chromium draws nothing; it gives the wheel its keys and its reading",
+};
 
 const nativeInput = /type=["'](number|date|time|color|file|range)["']/;
 const nativeSelect = /<select\b/;

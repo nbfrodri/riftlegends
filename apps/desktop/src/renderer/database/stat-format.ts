@@ -1,7 +1,7 @@
 import { PLAYER_STATS, type PlayerStatKey } from "@rift-legends/contracts";
 
 // How the screens show the pro stats of plan 42 (§3.4, §3.7): the groups of
-// the card and the leaders, the radar axes and each figure in its unit.
+// the card and the leaders, and each figure in its unit.
 
 export type StatGroup = "lane" | "economy" | "fights" | "vision";
 
@@ -28,19 +28,6 @@ export const STAT_GROUPS = [
 	StatGroup,
 	readonly PlayerStatKey[],
 ])[];
-
-export type RadarAxis =
-	"lane" | "farming" | "damage" | "participation" | "survival" | "vision";
-
-/** The six percentile axes of the stat radar, by the user (P5). */
-export const STAT_RADAR_AXES = [
-	["lane", "gd15"],
-	["farming", "cspm"],
-	["damage", "dpm"],
-	["participation", "killParticipation"],
-	["survival", "deathShare"],
-	["vision", "vspm"],
-] as const satisfies readonly (readonly [RadarAxis, ShownStat])[];
 
 /** The lane differences, the only figures with a sign (§3.7). */
 const SIGNED = new Set<PlayerStatKey>([
