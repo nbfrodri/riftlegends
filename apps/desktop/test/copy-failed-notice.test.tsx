@@ -50,13 +50,13 @@ describe("a monthly copy that failed (#1367)", () => {
 		[
 			"disk-full",
 			"es-ES",
-			"No se pudo hacer la copia de este mes.",
+			"No se pudo hacer la copia de este mes",
 			"El disco está lleno.",
 		],
 		[
 			"read-only",
 			"en-US",
-			"This month's copy could not be made.",
+			"This month's copy could not be made",
 			"The careers folder cannot be written.",
 		],
 	] as const)(

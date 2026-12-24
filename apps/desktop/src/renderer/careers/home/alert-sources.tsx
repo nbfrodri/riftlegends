@@ -1,0 +1,189 @@
+import {
+	type CareerManagerNews,
+	type CareerOffers,
+	type CareerOverview,
+	CONTRACT_VERSION,
+} from "@rift-legends/contracts";
+import { useNavigate } from "@tanstack/react-router";
+import { TriangleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { dayDate } from "../../competition/names";
+import { useCoreQuery } from "../../core";
+import { reasonKey } from "../../core/save-failed";
+import { PlayerPortrait } from "../../draft/board/player-card";
+import { TeamCrest } from "../../draft/team-crest";
+import { useOpenOffers } from "../offers";
+import type { HomeAlert } from "./alerts";
+
+// Where the alerts of the career's home come from, in the order they are
+// told: what waits for an answer, what went wrong and the news.
+
+type TeamName = (id: string) => string;
+
+const crest = "h-[clamp(26px,3.9vh,40px)] w-[clamp(28px,4.1vh,41px)]";
+
+const useUntil = (year: number) => {
+	const { t, i18n } = useTranslation();
+	return (day: number) =>
+		t("career.alerts.until", { date: dayDate(year, day, i18n.language) });
+};
+
+/** What the players of the user's club ask for (plan 17, R1 to R4; #1618). */
+export function useRequestAlerts({
+	requests,
+	year,
+	openSquad,
+}: {
+	requests: CareerOverview["requests"];
+	year: number;
+	openSquad: () => void;
+}): HomeAlert[] {
+	const { t } = useTranslation();
+	const until = useUntil(year);
+	return (requests ?? []).map((request) => ({
+		key: `request-${request.player}`,
+		picture: (
+			<PlayerPortrait
+				id={request.player}
+				handle={request.handle}
+				size="h-[clamp(34px,5vh,50px)] w-[clamp(28px,4.1vh,41px)]"
+			/>
+		),
+		text: t(`career.requests.${request.kind}`, { player: request.handle }),
+		until: until(request.until),
+		action: { label: t("career.alerts.squad"), run: openSquad },
+	}));
+}
+
+/** The clubs that want a user who has one (plan 14 §6, C6), in one alert. */
+function useOfferAlerts(
+	offers: CareerOffers,
+	year: number,
+	teamName: TeamName,
+): HomeAlert[] {
+	const { t } = useTranslation();
+	const until = useUntil(year);
+	const open = useOpenOffers();
+	const [first] = offers;
+	if (!first) return [];
+	const club = teamName(first.team);
+	return [
+		{
+			key: "offers",
+			picture: <TeamCrest id={first.team} name={club} className={crest} />,
+			text: t("career.offers.notice", { count: offers.length, club }),
+			until: until(Math.min(...offers.map(({ expires }) => expires))),
+			action: { label: t("career.offers.open"), run: open ?? undefined },
+		},
+	];
+}
+
+/** How often the copy is asked about while it is being written. */
+const WHILE_COPYING_MS = 1_000;
+
+/**
+ * A monthly copy that failed, with its reason in words, until a later one is
+ * made (#1367, B4). The career keeps saving meanwhile.
+ */
+export function useCopyFailedAlerts(session: number): HomeAlert[] {
+	const { t } = useTranslation();
+	const status = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.copyStatus",
+			sessionId: session,
+			params: {},
+		},
+		{
+			// Each command may reach a new month, whose copy starts after it.
+			affectedBy: () => true,
+			pollWhile: (view) => (view?.copying ? WHILE_COPYING_MS : false),
+		},
+	);
+	const failed = status.data?.failed;
+	if (!failed) return [];
+	return [
+		{
+			key: "copy",
+			picture: <TriangleAlert className="size-6 text-warn" />,
+			text: t("career.home.copyFailed"),
+			detail: `${t(reasonKey(failed))} ${t("career.home.copyFailedNext")}`,
+		},
+	];
+}
+
+/**
+ * The sackings and takeovers of the league and of the user's former clubs
+ * (plan 52, V3; #1762), until the user plays again.
+ */
+function useManagerAlerts(
+	news: CareerManagerNews,
+	teamName: TeamName,
+	openTeam: (team: string) => void,
+): HomeAlert[] {
+	const { t } = useTranslation();
+	const text = ({ team, sacked, hired }: CareerManagerNews[number]) => {
+		const club = teamName(team);
+		if (hired)
+			return t("career.managerNews.hired", { club, hired: hired.nick });
+		// One that has retired since is no longer known by name.
+		return sacked
+			? t("career.managerNews.sacked", { club, sacked: sacked.nick })
+			: t("career.managerNews.vacant", { club });
+	};
+	const detail = ({ sacked, hired, former }: CareerManagerNews[number]) => {
+		const replaced = hired && sacked?.nick;
+		if (replaced)
+			return t(
+				former
+					? "career.managerNews.replacesFormer"
+					: "career.managerNews.replaces",
+				{ sacked: replaced },
+			);
+		return former ? t("career.managerNews.former") : undefined;
+	};
+	return news.map((change) => ({
+		key: `manager-${change.team}`,
+		picture: (
+			<TeamCrest
+				id={change.team}
+				name={teamName(change.team)}
+				className={crest}
+			/>
+		),
+		text: text(change),
+		detail: detail(change),
+		open: () => openTeam(change.team),
+	}));
+}
+
+/** Everything the home tells, first what waits for an answer. */
+export function useHomeAlerts({
+	session,
+	home,
+	offers,
+	news,
+	teamName,
+}: {
+	session: number;
+	home: CareerOverview;
+	offers: CareerOffers;
+	news: CareerManagerNews;
+	teamName: TeamName;
+}): HomeAlert[] {
+	const navigate = useNavigate();
+	const requests = useRequestAlerts({
+		requests: home.requests,
+		year: home.year,
+		openSquad: () => void navigate({ to: "/carrera/plantilla" }),
+	});
+	// Without a club, the offers are the home itself (W2).
+	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
+	const copy = useCopyFailedAlerts(session);
+	const managers = useManagerAlerts(
+		news,
+		teamName,
+		(team) => void navigate({ to: "/carrera/equipo/$team", params: { team } }),
+	);
+	return [...requests, ...clubs, ...copy, ...managers];
+}

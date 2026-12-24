@@ -137,7 +137,9 @@ describe("the next series", () => {
 		const series = within(await region("Próxima serie"));
 		expect(series.getByText("Rival por decidir")).toBeTruthy();
 		expect(series.queryByRole("button")).toBeNull();
-		expect(await series.findAllByRole("list")).toHaveLength(1);
+		expect(
+			await series.findAllByRole("list", { name: /^Titulares/ }),
+		).toHaveLength(1);
 	});
 
 	test("with none left it says so and keeps the latest series", async () => {
@@ -179,21 +181,31 @@ describe("the next series", () => {
 					...profile,
 					recent: [played("forge", 9), played("forge", 2)],
 				}));
-				withView(apis, "competition.standings", (table) => ({
-					...table,
-					rows: table.rows.map((row, at) => ({
-						...row,
-						rank: row.team === rival ? 3 : at + 10,
-						seriesWins: 1,
-					})),
-				}));
-				withView(apis, "career.ranking", (ranking) => ({
-					...ranking,
-					rows: ranking.rows.map((row, at) => ({
-						...row,
-						place: row.team === rival ? 7 : at + 20,
-					})),
-				}));
+				withView(
+					apis,
+					"competition.standings",
+					(table) =>
+						table && {
+							...table,
+							rows: table.rows.map((row, at) => ({
+								...row,
+								rank: row.team === rival ? 3 : at + 10,
+								seriesWins: 1,
+							})),
+						},
+				);
+				withView(
+					apis,
+					"career.ranking",
+					(ranking) =>
+						ranking && {
+							...ranking,
+							rows: ranking.rows.map((row, at) => ({
+								...row,
+								place: row.team === rival ? 7 : at + 20,
+							})),
+						},
+				);
 			}, locale);
 			const series = within(
 				await region(locale === "es-ES" ? "Próxima serie" : "Next series"),
@@ -308,11 +320,12 @@ describe("the alerts", () => {
 
 test("without the trust the board still shows the money and the objectives", async () => {
 	careers.create({ name: "Forge" });
-	await open(({ core }) =>
-		overview((home) => {
-			delete home.board;
-			return home;
-		})({ core }),
+	await open((apis) =>
+		withView(apis, "career.overview", (home) => {
+			if (!home) return home;
+			const { board: _, ...rest } = home;
+			return rest;
+		}),
 	);
 	const board = within(await region("La directiva"));
 	expect(board.queryByRole("meter")).toBeNull();
@@ -367,11 +380,16 @@ test("an objective already under way on arrival says it does not lower the trust
 	).toHaveLength(1);
 });
 
-test("what the core cannot answer is told in its place", async () => {
+test.each<QueryKind>([
+	"career.ranking",
+	"career.finances",
+	"competition.standings",
+	"team.profile",
+])("without %s the rest of the home stands, and it says so", async (kind) => {
 	careers.create({ name: "Forge" });
-	const fails = (kind: QueryKind) => (apis: Core) => {
-		const query = apis.core.query.getMockImplementation();
-		apis.core.query.mockImplementation(async (request) =>
+	await open(({ core }) => {
+		const query = core.query.getMockImplementation();
+		core.query.mockImplementation(async (request) =>
 			request.kind === kind
 				? ({
 						ok: false,
@@ -379,12 +397,8 @@ test("what the core cannot answer is told in its place", async () => {
 					} as never)
 				: (query?.(request) as never),
 		);
-	};
-	await open(fails("career.ranking"));
-	expect(await screen.findByRole("alert")).toBeTruthy();
-	expect(await region("Próxima serie")).toBeTruthy();
-	cleanup();
-	await open(fails("career.overview"));
-	expect(await screen.findByRole("alert")).toBeTruthy();
-	expect(screen.queryByRole("region", { name: "Próxima serie" })).toBeNull();
+	});
+	expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+	for (const name of ["Próxima serie", "La directiva", "Objetivos"])
+		expect(await region(name)).toBeTruthy();
 });

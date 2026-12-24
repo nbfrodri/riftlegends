@@ -251,15 +251,15 @@ describe("V3: the managers' news on Inicio", () => {
 		[
 			"es-ES",
 			[
-				/^Lyrak es el nuevo manager de Shoal ?Sustituye a Vexel$/,
-				/^Breakwater ha despedido a su manager, Orrin$/,
+				/Lyrak es el nuevo manager de Shoal ?Sustituye a Vexel$/,
+				/Breakwater ha despedido a su manager, Orrin$/,
 			],
 		],
 		[
 			"en-US",
 			[
-				/^Lyrak is the new manager of Shoal ?Replaces Vexel$/,
-				/^Breakwater has sacked its manager, Orrin$/,
+				/Lyrak is the new manager of Shoal ?Replaces Vexel$/,
+				/Breakwater has sacked its manager, Orrin$/,
 			],
 		],
 	] as const)(

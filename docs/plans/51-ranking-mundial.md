@@ -125,7 +125,7 @@ El contexto del pliegue guarda los puntos actuales de cada equipo (unos 60 enter
 - **Ranking:** `DataTable` virtualizada, columnas numéricas centradas y anchos fijos. La fila de tu equipo lleva fondo resaltado, sin raya lateral. Orden fijo por puesto.
 - **Filtro de región:** selector con el logo de cada liga, como el de la Base de datos (#1008); filtra filas sin renumerar.
 - **Flechas:** el componente de la tier list (#1580). Si este plan llega antes, se crea en `packages/ui-kit` y la tier list lo usa.
-- **Inicio:** tarjeta con tu puesto, su flecha y el top 5 (U7), con `career.ranking { limit: 5 }`.
+- **Inicio:** tarjeta con tu puesto, su flecha y el top 5 (U7), con `career.ranking`; de ahí salen también los puestos de los dos equipos de la próxima serie.
 - **Perfil del equipo:** vista «Ranking», junto a «Plantilla» y «Staff», solo en la carrera, con la gráfica del puesto (recharts, ya en el catálogo) y sus últimas series con el desglose. Cada temporada es una línea, sin hueco por el parón. Las flechas del teclado recorren las semanas y una tabla las da al lector de pantalla.
 
 ### 3.6 Ganchos para la IA

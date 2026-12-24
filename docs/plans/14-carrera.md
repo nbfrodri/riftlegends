@@ -30,7 +30,7 @@ Eres el manager de un equipo real y juegas su temporada. Al elegir equipo ves lo
 | --- | --- |
 | Nueva carrera | Ligas, equipos y la frase de la directiva («La directiva espera llegar a la final en todos los splits y clasificarse para Worlds») |
 | Barra lateral | Escudo, fecha del juego y «Continuar» (o el motivo por el que no se puede) |
-| Inicio | Próxima serie, objetivos con su estado y puesto, últimas 5 series y la clasificación alrededor de tu puesto |
+| Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la clasificación alrededor de tu puesto |
 
 Guía: [carrera y directiva](../guia/carrera.md).
 
@@ -71,7 +71,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | I1 | `career.overview` da fecha, próxima serie del equipo (rival, competición, fase, Bo y día), objetivos con su estado y las 5 últimas series | Sin próxima serie (eliminado o fin de temporada): `next: null` |
-| I2 | Inicio lo muestra; un clic en la próxima serie abre la página del rival y uno en una serie jugada, su resultado | Sin próxima serie: lo dice en texto |
+| I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que espera respuesta, luego lo que falló y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: tres y «N avisos más», que abre la lista entera |
 | I3 | Inicio cabe en 1280×720 y 1366×768 sin scroll de página | En inglés |
 
 ### Previa de la serie
@@ -163,16 +163,21 @@ No hace falta un comando nuevo ni un hecho de «visto»: si el usuario cierra en
 
 ### Inicio
 
+El partido manda (elegido por el usuario el 24-12, [#1996](https://github.com/nbfrodri/riftlegends/issues/1996)). El teclado y el lector de pantalla siguen el mismo orden que la vista: partido, avisos, directiva, clasificación y ranking.
+
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ Próxima serie                     │ Objetivos                │
-│ [T1] contra [GEN]                 │ LCK Cup: top 4   En curso│
-│ LCK Cup, fase de grupos, Bo3      │ Clasificarse a MSI  ...  │
-│ 18 de enero                       │                          │
-├───────────────────────────────────┼──────────────────────────┤
-│ Últimas series                    │ Clasificación (tu fase)  │
-│ 2-1 contra HLE  ...               │ 3. T1  ...               │
-└──────────────────────────────────────────────────────────────┘
+│ [escudo] Gen.G              Hoy              T1 [escudo]     │
+│ 3.º en la liga  1.º mundo   5 abr   3.º mundo  4.º en la liga│
+│ [los cinco titulares]    LCK, Bo3      [los cinco titulares] │
+│ Últimas series [][][][][]        Últimas series [][][][][]   │
+├──────────────────────────────┬───────────────────────────────┤
+│ Aviso                        │ Aviso                         │
+├────────────────────────┬─────┴───────────┬───────────────────┤
+│ La directiva           │ Clasificación   │ Ranking mundial   │
+│ confianza, dinero y    │ 5 filas a tu    │ los 5 primeros    │
+│ objetivos              │ alrededor       │ y tu puesto       │
+└────────────────────────┴─────────────────┴───────────────────┘
 ```
 
 Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`. La clasificación es un recorte de la de tu fase alrededor de tu puesto.
@@ -185,7 +190,7 @@ Todo sale de `career.overview` (I1) más las consultas de temporada que ya exist
 | Sorteo en la carrera | Es una parada: la ceremonia acaba en «Cerrar» y al cerrarla el avance no sigue (en Sandbox y Torneo sí sigue, plan 33) |
 | Tu serie (A1, A3) | Con «Parar», «Continuar» para en la previa (#816) y, cerrada esta, la reabre y dice por qué espera («Tu serie contra T1 está pendiente.»). Con «Simular», también la que ya esperaba: la juega el coach y el avance sigue. Si la carrera se reabre en el día de tu serie, `season.playDay` responde `wrong-action` y la serie se toma del calendario de ese día |
 | Fin (A4) | Con la temporada acabada, Inicio muestra el resumen («Temporada 2026 terminada» y los objetivos cumplidos) y «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)). Despedido, «Continuar» queda desactivado con el motivo en su tooltip y en su descripción. Las paradas que no son un sorteo llevan a Inicio |
-| Inicio (I2, I3) | Próxima serie (un clic abre la página del rival), objetivos con su estado y su puesto, las 5 últimas series (abren su resultado) y la clasificación de la fase de tabla más reciente, recortada a 5 filas alrededor de tu puesto. Cabe en 1280×720 y 1366×768 (E2E) |
+| Inicio (I2, I3), rehecho en #1996 | `careers/home/`. **Partido** (`next-series.tsx`): los dos equipos con sus titulares, su puesto en la tabla y en el mundo y sus últimas 5 series; en el centro, «Hoy», «Mañana» o la fecha. Acabada la temporada, el resumen con el puesto en cada objetivo. **Avisos** (`alerts.tsx`): una lista con una sola forma; cada origen (`alert-sources.tsx`) solo añade los suyos. **Directiva** (`board.tsx`): confianza, lo que queda para fichar y para sueldos, y objetivos. La clasificación es la de la fase de tabla más reciente, 5 filas alrededor de tu puesto. Cabe en 1280×720 y 1366×768 (E2E) |
 | Sorteos ya vistos | En una sesión nueva, los sorteos de fases ya empezadas cuentan como vistos: reabrir la carrera no repite sus ceremonias |
 
 ### Previa
@@ -443,7 +448,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 **Hecho en #1104 (U1 a U4, T4, Y4 y la pantalla de W5):** en `renderer/careers/`.
 
-- **Inicio con club.** `board-trust.tsx`: la confianza con palabra (Alta desde el 80 %, Baja hasta el 50 %), porcentaje y lo que la movió cada temporada. En una carrera anterior a la opción, en su sitio va el control para activarla, con aviso. Con ofertas abiertas, un aviso junto al título.
+- **Inicio con club.** `board-trust.tsx`: la confianza con palabra (alta desde el 80 %, Baja hasta el 50 %), porcentaje y lo que la movió cada temporada. En una carrera anterior a la opción, en su sitio va el control para activarla, con aviso. Con ofertas abiertas, un aviso junto al título.
 - **Reunión.** Tras el veredicto, «Seguirás en el cargo.» o el despido con su motivo. La directiva de un club nuevo se presenta al llegar, también a mitad de temporada.
 - **Ofertas.** `offers.tsx`: diálogo modal con la reputación y su desglose. Aceptar y rechazar piden confirmación en el mismo diálogo, con sus consecuencias. El idioma se nombra por la región, porque el núcleo no tiene nombres de idiomas.
 - **Sin club.** `no-club-home.tsx`: la espera o el fin de la carrera, con la reputación y los clubes. «Continuar» gana las paradas `offers` y `ended`.
