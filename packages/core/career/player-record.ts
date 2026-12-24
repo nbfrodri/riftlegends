@@ -1,16 +1,20 @@
-import {
-	AWARD_KINDS,
-	type AwardKind,
-	type HonourCompetition,
-	type PastHonours,
-	type PastResult,
-	type PlayerPast,
-	type RealHonours,
+import type {
+	AwardKind,
+	HonourCompetition,
+	PastHonours,
+	PastResult,
+	PlayerPast,
+	RealHonours,
 } from "@rift-legends/contracts";
 import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { StageGraph } from "../competition/stage-model";
 import { max } from "../math/int";
-import type { HonourEvent, PlayerRecord } from "../players/popularity";
+import {
+	type HonourEvent,
+	type PlayerRecord,
+	recordOf,
+	type WonByYear,
+} from "../players/popularity";
 import { type AwardRows, yearAwards } from "./awards";
 import type { Career } from "./career";
 import { finalPlacings } from "./history";
@@ -199,26 +203,18 @@ function awardsOf(
 export function playerRecord(
 	player: string,
 	{ honours, firstSeason, graph, rows, levels }: RecordSource,
-): PlayerPast & { readonly record: PlayerRecord } {
+): PlayerPast & { readonly won: WonByYear; readonly record: PlayerRecord } {
 	const real = honours ? realPast(honours, player, firstSeason) : null;
 	const career = careerPast(player, { graph, rows });
 	const all = real ? [real, career] : [career];
-	const awards = all.flatMap((past) => past.awards);
-	const count = (kind: AwardKind) =>
-		awards.filter(({ award }) => award === kind).length;
-	return {
-		real,
-		career,
-		record: {
-			titles: all.flatMap(({ titles }) => titles),
-			lostFinals: all.flatMap(({ lostFinals }) => lostFinals),
-			awards: Object.fromEntries(
-				AWARD_KINDS.map((kind) => [kind, count(kind)]),
-			) as Record<AwardKind, number>,
-			starterYears: all.flatMap(({ starterYears }) => starterYears).length,
-			peakLevel: levels.reduce((best, level) => max(best, level), 0),
-		},
+	const won = {
+		titles: all.flatMap(({ titles }) => titles),
+		lostFinals: all.flatMap(({ lostFinals }) => lostFinals),
+		awards: all.flatMap(({ awards }) => awards),
+		starterYears: all.flatMap(({ starterYears }) => starterYears),
 	};
+	const peakLevel = levels.reduce((best, level) => max(best, level), 0);
+	return { real, career, won, record: recordOf(won, peakLevel) };
 }
 
 /**
@@ -229,14 +225,15 @@ export function playerRecord(
 export function careerRecord(career: Career, player: string, rows: CareerRows) {
 	const { season } = career.season;
 	if (!season) return null;
-	const levels = [career.content, season.content].flatMap(({ content }) =>
-		content.players.filter(({ id }) => id === player).map(({ level }) => level),
-	);
-	return playerRecord(player, {
+	const levelIn = ({ content }: Career["content"] | typeof season.content) =>
+		content.players.find(({ id }) => id === player)?.level ?? 0;
+	const level = levelIn(season.content);
+	const past = playerRecord(player, {
 		honours: career.content.honours,
 		firstSeason: career.content.season ?? FICTIONAL_YEAR,
 		graph: season.graph,
 		rows,
-		levels,
+		levels: [levelIn(career.content), level],
 	});
+	return { ...past, level, season: season.year };
 }
