@@ -132,9 +132,9 @@ it.each([
 		abroad(...imports.map((slot) => `breakwater-${slot}`));
 		abroad("sunspoke-top", "sunspoke-sub");
 		abroad("shoal-top", "shoal-sub", "shoal-mid", "shoal-bot");
-		const joined = { "breakwater-sub": 2026 };
+		// Shoal needs a local top: only Breakwater's starter can move.
+		const joined = imports.includes("sub") ? {} : { "breakwater-sub": 2026 };
 		change(game, { market: { ...careerOf(game).market, joined } });
-		// Shoal needs a local top, and only Breakwater's starter can move.
 		market();
 		expect(teamOf(game, "breakwater-top")).toBe(to);
 		expect(importsIn(marketOf(game), "breakwater")).toBeLessThan(3);
