@@ -332,10 +332,12 @@ describe("the filters (J2, J3)", () => {
 		expect(handles()).toEqual(["Tidewren"]);
 		// Nobody is both: one takes the place of the other.
 		await user.click(press("En venta"));
-		expect(press("Libres").ariaPressed).toBe("false");
+		expect(press("Libres").getAttribute("aria-pressed")).toBe("false");
 		expect(handles()).toEqual(["Brinejack"]);
 		await user.click(press("Mid"));
-		expect(handles()).toEqual([]);
+		expect(
+			screen.getByText("Ningún jugador coincide con el filtro."),
+		).toBeTruthy();
 		await user.click(press("Mid"));
 		await user.click(
 			screen.getByRole("button", { name: "Quitar filtro Estado: En venta" }),
@@ -344,7 +346,7 @@ describe("the filters (J2, J3)", () => {
 
 		await user.click(press("Libres"));
 		await user.click(press("Limpiar filtros"));
-		expect(press("Libres").ariaPressed).toBe("false");
+		expect(press("Libres").getAttribute("aria-pressed")).toBe("false");
 		expect(handles()).toEqual(all);
 	});
 
