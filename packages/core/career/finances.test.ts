@@ -401,7 +401,7 @@ describe("a career read back (H3)", { timeout: 60_000 }, () => {
 	it.each([1, 2])(
 		"saved before the budgets, in its season %i: asks, closes and carries over as if it had never closed",
 		(year) => {
-			const { game, facts: all } = year === 1 ? created() : finished(100);
+			const { game, facts: all } = year === 1 ? created() : finished(0);
 			const first = new Map(
 				budgetsIn(all).clubs.map(({ team, income }) => [team, income.parts]),
 			);
@@ -414,6 +414,7 @@ describe("a career read back (H3)", { timeout: 60_000 }, () => {
 			// second season, for the fans: such a career never moved them, so
 			// they stay at their seed's until its next preseason (#2014).
 			expect(derived?.clubs.size).toBe(live?.clubs.size);
+			const cuts = new Set<boolean>();
 			for (const [team, { budget }] of derived?.clubs ?? []) {
 				const set = live?.clubs.get(team)?.budget;
 				if (!set) throw new Error(`no budget of ${team}`);
@@ -424,6 +425,23 @@ describe("a career read back (H3)", { timeout: 60_000 }, () => {
 						...first.get(team),
 						prizes,
 					});
+					// The board cuts and allows the same shares of that income: with
+					// one objective, missing it takes half of the base.
+					const { transferBudget, wageCap, income } = budget;
+					const { base, objectives } = transferBudget.parts;
+					const cut = set.transferBudget.parts.objectives !== 0;
+					expect(base).toBe(roundHalfEven(income.value, 5));
+					expect(objectives < 0).toBe(cut);
+					cuts.add(cut);
+					if (cut) expect(-objectives).toBe(idiv(base, 2));
+					expect(transferBudget).toEqual({
+						value: base + objectives,
+						parts: { base, objectives, carryover: 0 },
+					});
+					expect(wageCap.parts.base).toBe(roundHalfEven(income.value * 3, 5));
+					expect(wageCap.value).toBe(
+						wageCap.parts.base + wageCap.parts.leagueMinimum,
+					);
 					continue;
 				}
 				const { value, parts } = set.transferBudget;
@@ -435,6 +453,8 @@ describe("a career read back (H3)", { timeout: 60_000 }, () => {
 					},
 				});
 			}
+
+			if (year === 2) expect(cuts).toEqual(new Set([true, false]));
 
 			facts.push(...game.send("finance.askMore", {}));
 			const asked = game.session();

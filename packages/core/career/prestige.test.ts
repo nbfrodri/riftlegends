@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { reviewAiBoards } from "./ai-boards";
 import {
 	careerCore,
@@ -7,6 +7,7 @@ import {
 	playToTheEnd,
 	reread,
 } from "./career.fixtures";
+import { endContracts } from "./contract-end";
 import { prospects } from "./market-people";
 import { boardObjectives } from "./objectives";
 import { offerClubs } from "./offers";
@@ -16,6 +17,12 @@ import { careerOf, change, type Game, turned } from "./prestige.fixtures";
 // Plan 30, P1 to P3 and P5 (#2015): what the board asks, what the players see, the
 // offers and the AI's managers read the club's place by its fans. The seeds
 // the competition plays with never move: `prestige-real.test.ts` (P4).
+
+// What the preseason gives it: nothing it settles today shows the places.
+vi.mock("./contract-end", async (original) => {
+	const module = await original<typeof import("./contract-end")>();
+	return { ...module, endContracts: vi.fn(module.endContracts) };
+});
 
 const start = { team: "forge", content: "fictional", seed: 7 } as const;
 
@@ -201,6 +208,20 @@ describe("the next preseason", { timeout: 60_000 }, () => {
 				)
 				.map(([id]) => id),
 		);
+	});
+
+	it("P3: the contracts that end are settled with the new places", () => {
+		const { game } = finished();
+		const closed = careerOf(game);
+		change(game, { finances: turned(closed.season, closed.finances) });
+		vi.mocked(endContracts).mockClear();
+		game.send("career.nextSeason", {});
+		const { season, finances } = careerOf(game);
+		const [state] = vi.mocked(endContracts).mock.calls[0] ?? [];
+		if (!state) throw new Error("no contracts settled");
+		const places = prestigeTeams(state.season, state.career.finances);
+		expect(places).toEqual(prestigeTeams(season, finances));
+		expect(places).not.toEqual([...season.graph.teams.values()]);
 	});
 
 	it("P5: the season that closed is judged by the places it had, also reopened", () => {
