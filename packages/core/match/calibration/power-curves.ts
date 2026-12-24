@@ -2,6 +2,8 @@ import { ROLES, type Side } from "@rift-legends/contracts";
 import { type IdentityTemplate, withIdentities } from "../fixtures/identities";
 import { MATCH_CONTESTS, matchDuration, playMinute } from "../loop";
 import { createMatch, type MatchState } from "../state";
+import { atLeast, between } from "./band-math";
+import type { BandRow } from "./bands";
 import { median } from "./play-mix";
 import { scenario } from "./scenarios";
 
@@ -45,7 +47,7 @@ const percent = (values: readonly boolean[]) =>
  * `own` had not converted at the checkpoint are played on from there twice,
  * with the fade and without it.
  */
-export function powerCurve(own: Peak, rival: Peak, perSide: number, from = 0) {
+function powerCurve(own: Peak, rival: Peak, perSide: number, from = 0) {
 	const wins: number[] = [];
 	const losses: number[] = [];
 	const faded: boolean[] = [];
@@ -80,4 +82,64 @@ export function powerCurve(own: Peak, rival: Peak, perSide: number, from = 0) {
 			unfaded: percent(unfaded),
 		},
 	};
+}
+
+export type PowerCurve = ReturnType<typeof powerCurve>;
+
+/** The limits of K15: wins of each side of a pairing in %, minutes and points of wins. */
+export const K15 = { wins: { min: 45, max: 55 }, minutes: 2, fade: 5 } as const;
+
+/** The pairings of K15, `own` against `rival`. */
+const PAIRINGS = {
+	"early against mid": ["early", "mid"],
+	"mid against late": ["mid", "late"],
+	"early against late": ["early", "late"],
+} as const satisfies Record<string, readonly [Peak, Peak]>;
+export type Pairing = keyof typeof PAIRINGS;
+
+/** The curve of a pairing: `perSide` games on each side from seed `from`. */
+export function pairingCurve(pairing: Pairing, perSide: number, from = 0) {
+	const [own, rival] = PAIRINGS[pairing];
+	return powerCurve(own, rival, perSide, from);
+}
+
+/** Minutes the median win of `rival` takes over the one of `own`. */
+export const longerWins = ({ minutes }: PowerCurve) =>
+	minutes.rival - minutes.own;
+/** Points of wins the fade takes from the games `own` had not converted. */
+export const fadeCost = ({ unconverted }: PowerCurve) =>
+	unconverted.unfaded - unconverted.faded;
+
+/** The rows of K15 in the calibration report (#2005), as its test judges them. */
+export function powerBandRows(
+	curves: Readonly<Record<Pairing, PowerCurve>>,
+): BandRow[] {
+	const wins = (pairing: Pairing) =>
+		between(
+			`K15 ${pairing}, wins of the first, %`,
+			curves[pairing].winRate,
+			K15.wins.min,
+			K15.wins.max,
+			2,
+		);
+	const fade = (pairing: Pairing) =>
+		atLeast(
+			`K15 ${pairing}, cost of the fade, pp`,
+			fadeCost(curves[pairing]),
+			K15.fade,
+			2,
+		);
+	return [
+		wins("early against mid"),
+		fade("early against mid"),
+		wins("mid against late"),
+		wins("early against late"),
+		fade("early against late"),
+		atLeast(
+			"K15 early against late, minutes between the median wins",
+			longerWins(curves["early against late"]),
+			K15.minutes,
+			2,
+		),
+	];
 }
