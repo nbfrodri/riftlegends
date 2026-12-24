@@ -5,6 +5,7 @@ import type {
 	MapSnapshot,
 	MatchContent,
 	PreviousSeason,
+	RealHonours,
 	SideChoice,
 	TeamStrategy,
 } from "@rift-legends/contracts";
@@ -56,6 +57,8 @@ export interface LoadedContent {
 	readonly match: MatchContent;
 	/** The last real season's stats (plan 42), of the real set only. */
 	readonly previousSeason?: PreviousSeason;
+	/** What the real players won before the career (plan 27), of the real set only. */
+	readonly honours?: RealHonours;
 }
 
 /** The content sets a session can play, loaded on first use. */

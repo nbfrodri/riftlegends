@@ -1,0 +1,136 @@
+import { z } from "zod";
+
+// Plan 27, R1 (#1721): what the real players won before the career, as the
+// content and the copy of each career hold it. A competition is kept once and
+// the players point at it by its place in the list.
+
+const text = z.string().min(1);
+
+/** From the most to the least important. */
+export const HONOUR_EVENTS = ["worlds", "msi", "firstStand", "league"] as const;
+export const AWARD_KINDS = [
+	"leagueMvp",
+	"finalsMvp",
+	"allPro1",
+	"allPro2",
+	"allPro3",
+] as const;
+export type AwardKind = (typeof AWARD_KINDS)[number];
+
+const finalist = z.strictObject({
+	/** Its name of that time. */
+	name: text,
+	/** The present club: the id of its team while it plays in a top league. */
+	id: text,
+});
+
+const competition = z.strictObject({
+	year: z.int().positive(),
+	event: z.enum(HONOUR_EVENTS),
+	/** Its name of that time, one for each split: `EU LCS 2018 Spring`. */
+	name: text,
+	/** Absent without a final on record; its awards still count. */
+	champion: finalist.exactOptional(),
+	runnerUp: finalist.exactOptional(),
+});
+export type HonourCompetition = z.output<typeof competition>;
+
+const index = z.int().min(0);
+const playerHonours = z
+	.strictObject({
+		player: text,
+		/** Only of the competitions the player played a game of (D1). */
+		titles: z.array(index),
+		lostFinals: z.array(index),
+		awards: z.array(z.tuple([index, z.enum(AWARD_KINDS)])),
+		/** Years with 20 or more games in main leagues. */
+		starterYears: z.array(z.int().positive()),
+	})
+	.refine(
+		({ titles, lostFinals }) =>
+			new Set([...titles, ...lostFinals]).size ===
+			titles.length + lostFinals.length,
+		{ message: "A competition is won or its final lost, once" },
+	)
+	.refine(
+		({ awards }) =>
+			new Set(awards.map((award) => award.join())).size === awards.length,
+		{ message: "An award is given once in a competition" },
+	);
+
+/** Who won nothing and was never a starter is left out. */
+export const realHonours = z
+	.strictObject({
+		competitions: z.array(competition),
+		players: z.array(playerHonours),
+	})
+	.refine(
+		({ competitions, players }) =>
+			players.every(
+				({ titles, lostFinals, awards }) =>
+					titles.every((at) => competitions[at]?.champion) &&
+					lostFinals.every((at) => competitions[at]?.runnerUp) &&
+					awards.every(([at]) => competitions[at]),
+			),
+		{ message: "An honour is of a competition of the list" },
+	);
+export type RealHonours = z.output<typeof realHonours>;
+
+/** A title or a lost final, real or of the career. */
+export interface PastResult {
+	readonly year: number;
+	readonly event: (typeof HONOUR_EVENTS)[number];
+	/** The international or the league by its id of today, whatever the year. */
+	readonly tournament: string;
+	/** A real one by its name of that time; one of the career by its id. */
+	readonly competition: string;
+	/** The team by its name of that time, and its present club by its id. */
+	readonly team: string;
+	readonly club: string;
+}
+interface PastAward extends Omit<PastResult, "tournament" | "team" | "club"> {
+	readonly award: AwardKind;
+}
+
+export interface PastHonours {
+	readonly titles: readonly PastResult[];
+	readonly lostFinals: readonly PastResult[];
+	readonly awards: readonly PastAward[];
+	/** Years with 20 or more games in main leagues. */
+	readonly starterYears: readonly number[];
+}
+
+/** What a player has won, with the real years apart (plan 27, R2). */
+export interface PlayerPast {
+	/** `null` in a career whose content copy has no real honours (R3). */
+	readonly real: PastHonours | null;
+	readonly career: PastHonours;
+}
+
+/** How well known a player is, from the least to the most (plan 16, F5). */
+export const POPULARITY_LEVELS = [
+	"unknown",
+	"known",
+	"popular",
+	"star",
+	"legend",
+] as const;
+export type PopularityLevel = (typeof POPULARITY_LEVELS)[number];
+
+/** What a popularity is worked out of, each with its points. */
+export type PopularityParts = Readonly<
+	Record<"honours" | "awards" | "starterYears" | "peakLevel", number>
+>;
+
+/** `career.playerHonours`: what a player won and how popular it makes them. */
+export interface CareerPlayerHonours extends PlayerPast {
+	/** Points and parts in fixed point, scale 10,000 (plan 16, U2). */
+	readonly popularity: {
+		readonly points: number;
+		readonly level: PopularityLevel;
+		readonly parts: PopularityParts;
+		readonly starterYears: number;
+		/** Highest level of their career, 0..100. */
+		readonly peakLevel: number;
+	};
+}

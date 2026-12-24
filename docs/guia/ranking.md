@@ -1,6 +1,6 @@
 # Ranking mundial
 
-En **Inicio** ves a los cinco primeros y tu puesto. Si ya estás entre los cinco, tu equipo aparece resaltado una sola vez. Sin club, solo ves los cinco primeros. Pulsa la tarjeta o entra en **Ranking**, debajo de **Competición**, para ver la tabla completa.
+En **Inicio** ves a los cinco primeros y tu puesto. Si ya estás entre los cinco, tu equipo aparece resaltado una sola vez. Sin club, la tarjeta no sale. Pulsa la tarjeta o entra en **Ranking**, debajo de **Competición**, para ver la tabla completa.
 
 ## Cómo leer la tabla
 
