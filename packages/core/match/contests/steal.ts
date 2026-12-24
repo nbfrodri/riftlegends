@@ -21,8 +21,8 @@ const FEWEST = 2;
  * What opens the steal of a baron taken after a won fight, per 10,000: the
  * pros' share (#1924), 6 in 240, 2.5 % ± 1.0, and the 73 that the defenders,
  * the Smites and the vision take from it on average, so that the mean chance
- * is that share: 698 barons of 4,000 games of the real pool out of the
- * calibration blocks (seeds 12,000 to 15,999).
+ * is that share: 73.6 ± 3.2 in 735 barons of 4,000 games of the real pool out
+ * of the calibration blocks (seeds 12,000 to 15,999).
  */
 const STOLEN = drawFor(siege.stolenBarons);
 const OPENING_AFTER_FIGHT = STOLEN + 73;
