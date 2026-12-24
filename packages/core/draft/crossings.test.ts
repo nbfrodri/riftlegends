@@ -122,10 +122,10 @@ describe("C9: the draft AI avoids a bad crossing by difficulty", () => {
 	});
 });
 
-describe("C9: only the 12 best options read the crossing", () => {
+describe("C9: only the options the coach chooses among read the crossing", () => {
 	/** Closes an engage team: it beats poke and is worth 4.5 points. */
 	const answer = (id: string): Shape => support(id, ["wombo", "aoe"]);
-	const others = Array.from({ length: 12 }, (_, i) =>
+	const others = Array.from({ length: 7 }, (_, i) =>
 		support(`option-${String(i).padStart(2, "0")}`),
 	);
 	const engage: Shape[] = [
@@ -146,7 +146,8 @@ describe("C9: only the 12 best options read the crossing", () => {
 	});
 
 	it("leaves out the option after them, however good its crossing is", () => {
-		// All tie before the crossing, so the last by id is the thirteenth.
+		// All tie before the crossing, and the coach reaches the seventh: the last
+		// by id is the eighth.
 		expect(seen([...others, answer("option-99")])).not.toContain("option-99");
 	});
 
