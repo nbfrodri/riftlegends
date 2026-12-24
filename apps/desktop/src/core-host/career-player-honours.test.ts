@@ -23,14 +23,21 @@ const honours: RealHonours = {
 			name: "MSI 2025",
 			champion: { name: "Old Forge", id: "forge" },
 		},
+		// Of the career's first season, which is played: left out (D4).
+		{
+			year: 2026,
+			event: "msi",
+			name: "MSI 2026",
+			champion: { name: "Forge", id: "forge" },
+		},
 	],
 	players: [
 		{
 			player: "forge-mid",
-			titles: [0],
+			titles: [0, 1],
 			lostFinals: [],
 			awards: [],
-			starterYears: [2025],
+			starterYears: [2025, 2026],
 		},
 	],
 };

@@ -114,7 +114,14 @@ const recordOf = (
 	rows = none,
 	real: RealHonours | undefined = honours,
 	levels: readonly number[] = [],
-) => playerRecord(player, { honours: real, graph, rows, levels });
+) =>
+	playerRecord(player, {
+		honours: real,
+		firstSeason: 2027,
+		graph,
+		rows,
+		levels,
+	});
 
 describe("before the career", () => {
 	it("R1: tells each honour with its competition, team of that time and club", () => {
@@ -138,8 +145,49 @@ describe("before the career", () => {
 					award: "finalsMvp",
 				},
 			],
-			starterYears: [2015, 2027],
+			starterYears: [2015],
 		});
+	});
+
+	it("D4: the real honours end the year before the career's first season", () => {
+		const club = { name: "T1", id: "T1" };
+		const ofYear = (year: number) =>
+			[
+				{ year, event: "league", name: `LCK ${year}`, champion: club },
+				{ year, event: "msi", name: `MSI ${year}`, runnerUp: club },
+			] as const;
+		const real: RealHonours = {
+			competitions: [...ofYear(2026), ...ofYear(2027)],
+			players: [
+				{
+					player: "faker",
+					titles: [0, 2],
+					lostFinals: [1, 3],
+					awards: [
+						[0, "leagueMvp"],
+						[2, "leagueMvp"],
+					],
+					starterYears: [2026, 2027],
+				},
+			],
+		};
+		const rows = played(2027, "LCK", { faker: ["T1", 20] });
+		const { real: before, career, record } = recordOf("faker", rows, real);
+		expect(before).toMatchObject({
+			titles: [{ competition: "LCK 2026" }],
+			lostFinals: [{ competition: "MSI 2026" }],
+			awards: [{ competition: "LCK 2026" }],
+			starterYears: [2026],
+		});
+		expect(before?.titles).toHaveLength(1);
+		expect(before?.lostFinals).toHaveLength(1);
+		expect(before?.awards).toHaveLength(1);
+		// The LCK won by playing is the only one of its year.
+		expect(career.titles).toMatchObject([{ year: 2027, competition: "LCK" }]);
+		expect(
+			record.titles.filter(({ event }) => event === "league"),
+		).toHaveLength(2);
+		expect(record.starterYears).toBe(2);
 	});
 
 	it("R1: a lost final carries the team that lost it, not the champion", () => {
@@ -199,6 +247,7 @@ describe("before the career", () => {
 		const rows = played(2027, "LCK", { faker: ["T1", 20] });
 		const old = playerRecord("faker", {
 			honours: undefined,
+			firstSeason: 2027,
 			graph,
 			rows,
 			levels: [],
@@ -265,7 +314,7 @@ describe("in the career", () => {
 });
 
 describe("the record of the popularity (plan 16, F4)", () => {
-	it("adds up both, and a year played in both counts once as a starter", () => {
+	it("adds up both, without the real year the career plays", () => {
 		const rows = join(
 			played(2027, "LCK", { faker: ["T1", 20] }),
 			// 20 games, but only 19 of a main league.

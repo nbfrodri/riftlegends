@@ -8,6 +8,7 @@ import { openingContracts } from "../market/opening-contracts";
 import { realOpening } from "../market/opening-contracts.fixtures";
 import { lazy } from "../test/lazy";
 import { careerCore, reread } from "./career.fixtures";
+import { careerRecord } from "./player-record";
 
 // What a real career keeps of the packaged content, in the order it happens:
 // loaded, created and read back. Each step is done once for the file, by the
@@ -66,6 +67,25 @@ describe("the career read back, without consulting a later build", () => {
 
 	it("keeps all the real honours", () => {
 		expect(readBack()?.content.honours).toEqual(honours);
+	});
+
+	it("counts the real honours up to the year before it starts (plan 27, D4)", () => {
+		const career = readBack();
+		if (!career) throw new Error("No career");
+		const rows = {
+			honours: [],
+			placings: [],
+			rosters: [],
+			players: [],
+			teams: [],
+		};
+		const real = careerRecord(career, "Faker", rows)?.real;
+		expect(real?.starterYears.at(-1)).toBe(2025);
+		expect(
+			playerHonours.players
+				.find(({ player }) => player === "Faker")
+				?.starterYears.at(-1),
+		).toBe(2026);
 	});
 
 	it("keeps the contracts", () => {
