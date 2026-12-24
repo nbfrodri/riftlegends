@@ -133,8 +133,8 @@ export const careerQueries = defineQueries({
 		z.strictObject({ manager: aiManager.shape.id }),
 	]),
 	/**
-	 * The teams of the top leagues of a content set, with what their board
-	 * would ask; it needs no career (E1).
+	 * The clubs of the top leagues of a content set as a new career has them:
+	 * squad, staff, money and what their board asks. It needs no career (E1).
 	 */
 	"career.teams": z.strictObject({ content: contentSet.default("real") }),
 });

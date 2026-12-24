@@ -60,49 +60,6 @@ export function PlayerPortrait({
 	);
 }
 
-/**
- * Type and spacing of the card's sections: `panel` for the draft's compact
- * panel, `dialog` for the large Database card, which scales with the window
- * (#544). Each area is a card and each attribute has a short bar (#558).
- */
-type CardSize = "panel" | "dialog";
-const CARD = {
-	panel: {
-		grid: "gap-2",
-		card: "px-2.5 py-2",
-		heading: "mb-1 text-[12px]",
-		rows: "text-[12px] leading-[1.35]",
-		row: "pb-[9px]",
-		bar: "bottom-[4px] h-[3px]",
-		pool: "mt-3",
-		title: "mb-2 text-[12px]",
-		groups: "gap-5",
-		label: "mb-1 text-[12px]",
-		list: "gap-2",
-		item: "w-8",
-		portrait: "ban",
-		mbar: "mt-1 h-[3px]",
-		mastery: "text-[11px]",
-	},
-	dialog: {
-		grid: "mt-[clamp(6px,1.1vh,14px)] gap-[clamp(8px,1vw,16px)]",
-		card: "px-[clamp(10px,0.8vw,14px)] py-[clamp(6px,1.1vh,14px)]",
-		heading: "mb-[clamp(2px,0.5vh,8px)] text-[clamp(14px,2.2vh,19px)]",
-		rows: "text-[clamp(13px,2vh,16px)] leading-[1.2]",
-		row: "pb-[clamp(8px,1.2vh,15px)]",
-		bar: "bottom-[clamp(3px,0.5vh,7px)] h-[clamp(3px,0.5vh,5px)]",
-		pool: "",
-		title: "mb-[clamp(4px,1vh,10px)] text-[clamp(14px,2.2vh,19px)]",
-		groups: "gap-[clamp(20px,3vw,48px)]",
-		label: "mb-[clamp(4px,0.8vh,10px)] text-[clamp(14px,2.2vh,18px)]",
-		list: "gap-[clamp(8px,1vw,14px)]",
-		item: "w-[clamp(40px,7vh,76px)]",
-		portrait: "card",
-		mbar: "mt-1 h-[clamp(3px,0.5vh,5px)]",
-		mastery: "text-[clamp(13px,2vh,17px)]",
-	},
-} as const satisfies Record<CardSize, Record<string, string>>;
-
 /** A short bar under a value, as wide as the value out of 100. */
 export function LevelBar(props: {
 	slot: "level-bar" | "mastery-bar";
@@ -224,221 +181,107 @@ function AreaAverage({ value }: { value: number }) {
 }
 
 /**
- * A thin mark across an attribute's bar at a role average (#865), in the
- * color of the radar's second shape, with the number in its tooltip.
- */
-function AverageMark({
-	label,
-	value,
-	className,
-}: {
-	label: string;
-	value: number;
-	className: string;
-}) {
-	return (
-		<span
-			aria-hidden="true"
-			className={`pointer-events-none absolute inset-x-0 ${className}`}
-		>
-			<Tooltip content={label}>
-				<span
-					data-slot="average-mark"
-					className="pointer-events-auto absolute -inset-y-[5px] w-3 -translate-x-1/2"
-					style={{ left: `${value}%` }}
-				>
-					<span className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-warn shadow-[0_0_0_1px_var(--color-canvas)]" />
-				</span>
-			</Tooltip>
-		</span>
-	);
-}
-
-/** What a player's attributes are compared with on the bars (#865). */
-export interface AttributeAverage {
-	name: string;
-	attributes: Attributes;
-}
-
-/**
- * U5: a player's attributes by area. Estimated values (not measurable with
- * stats) keep their level color and carry a small asterisk, explained in its
- * tooltip (#858); attributes that matter little for the player's role are
- * dimmed and explained. Each name explains the attribute in its tooltip. An
- * average, when given, marks each bar at its value (#865).
+ * U5: a player's attributes by area, in the compact panel of the draft.
+ * Estimated values (not measurable with stats) keep their level color and
+ * carry a small asterisk, explained in its tooltip (#858); attributes that
+ * matter little for the player's role are dimmed and explained. Each name
+ * explains the attribute in its tooltip.
  */
 export function PlayerAttributes({
 	attributes,
 	role,
 	estimated = [],
-	size = "panel",
-	average,
 }: {
 	attributes: Attributes;
 	role: Role;
 	estimated?: readonly EstimatedTrait[] | undefined;
-	size?: CardSize;
-	average?: AttributeAverage | undefined;
 }) {
 	const { t } = useTranslation();
+	const guessed = new Set<string>(estimated);
+	const minor = new Set<PlayerAttribute>(LOW_RELEVANCE[role]);
 	return (
-		<AttributeGrid
-			attributes={attributes}
-			areas={ATTRIBUTE_AREAS}
-			size={size}
-			estimated={estimated}
-			minor={new Set<PlayerAttribute>(LOW_RELEVANCE[role])}
-			average={average}
-			heading={(area) => t(`draft.board.area.${area}`)}
-			name={(attribute) => <AttributeName attribute={attribute} />}
-			help={(attribute) => attributeHelp(attribute, t)}
-		/>
-	);
-}
-export function AttributeGrid<K extends string, A extends string>({
-	attributes,
-	areas,
-	size,
-	estimated,
-	minor = new Set<K>(),
-	compactHeadings = false,
-	average,
-	heading,
-	name,
-	help,
-}: {
-	attributes: Readonly<Record<K, number>>;
-	areas: readonly (readonly [A, readonly K[]])[];
-	size: CardSize;
-	estimated: readonly string[];
-	minor?: Set<K>;
-	compactHeadings?: boolean;
-	average?:
-		| { name: string; attributes: Readonly<Record<K, number>> }
-		| undefined;
-	heading: (area: A) => string;
-	name: (attribute: K) => ReactNode;
-	help: (attribute: K) => string;
-}) {
-	const { t } = useTranslation();
-	const style = CARD[size];
-	const guessed = new Set(estimated);
-	return (
-		<>
-			{/* The player card's shares follow the longest name of each area in
-			    Spanish and English, so none reaches its value. */}
-			<div
-				className={`${style.grid} grid ${compactHeadings ? "grid-cols-5" : "grid-cols-[minmax(0,0.84fr)_minmax(0,0.95fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.1fr)]"}`}
-			>
-				{areas.map(([area, keys]) => (
-					<section
-						key={area}
-						className={`border border-line bg-surface/40 ${style.card}`}
-					>
-						<div
-							className={`${style.heading} flex items-baseline justify-between gap-2`}
-						>
-							<h3
-								className={
-									compactHeadings
-										? "font-bold text-action text-[clamp(13px,1.88vh,15px)]"
-										: "font-bold text-action uppercase tracking-wide"
-								}
-							>
-								{heading(area)}
-							</h3>
-							<AreaAverage value={areaAverage(attributes, keys)} />
-						</div>
-						<dl className={style.rows}>
-							{keys.map((key) => {
-								const value = attributes[key];
-								const level = levelOf(value);
-								return (
-									<div
-										key={key}
-										className={`relative flex justify-between gap-2 ${style.row} ${minor.has(key) ? "opacity-75" : ""}`}
+		// The shares follow the longest name of each area in Spanish and
+		// English, so none reaches its value.
+		<div className="grid grid-cols-[minmax(0,0.84fr)_minmax(0,0.95fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1.1fr)] gap-2">
+			{ATTRIBUTE_AREAS.map(([area, keys]) => (
+				<section
+					key={area}
+					className="border border-line bg-surface/40 px-2.5 py-2"
+				>
+					<div className="mb-1 flex items-baseline justify-between gap-2 text-[12px]">
+						<h3 className="font-bold text-action uppercase tracking-wide">
+							{t(`draft.board.area.${area}`)}
+						</h3>
+						<AreaAverage value={areaAverage(attributes, keys)} />
+					</div>
+					<dl className="text-[12px] leading-[1.35]">
+						{keys.map((key) => {
+							const value = attributes[key];
+							const level = levelOf(value);
+							return (
+								<div
+									key={key}
+									className={`relative flex justify-between gap-2 pb-[9px] ${minor.has(key) ? "opacity-75" : ""}`}
+								>
+									<Tooltip
+										focusable
+										heading={
+											minor.has(key) ? t("draft.board.lowRelevance") : undefined
+										}
+										content={attributeHelp(key, t)}
 									>
-										<Tooltip
-											focusable
-											heading={
-												minor.has(key)
-													? t("draft.board.lowRelevance")
-													: undefined
-											}
-											content={help(key)}
-										>
-											<dt className="min-w-0 whitespace-nowrap text-muted focus-visible:outline-offset-1">
-												{name(key)}
-											</dt>
-										</Tooltip>
-										<dd
-											className={`font-semibold tabular-nums ${levelColor[level]}`}
-										>
-											{guessed.has(key) ? (
-												<Tooltip
-													focusable
-													heading={t("draft.board.estimated")}
-													content={t("draft.board.estimatedWhy")}
-												>
-													<span className="relative focus-visible:outline-offset-1">
-														{value}
-														{/* #858: estimated values keep their level color; only this mark sets them apart. */}
-														<EstimatedMark />
-													</span>
-												</Tooltip>
-											) : (
-												value
-											)}
+										<dt className="min-w-0 whitespace-nowrap text-muted focus-visible:outline-offset-1">
+											<AttributeName attribute={key} />
+										</dt>
+									</Tooltip>
+									<dd
+										className={`font-semibold tabular-nums ${levelColor[level]}`}
+									>
+										{guessed.has(key) ? (
+											<Tooltip
+												focusable
+												heading={t("draft.board.estimated")}
+												content={t("draft.board.estimatedWhy")}
+											>
+												<span className="relative focus-visible:outline-offset-1">
+													{value}
+													{/* #858: estimated values keep their level color; only this mark sets them apart. */}
+													<EstimatedMark />
+												</span>
+											</Tooltip>
+										) : (
+											value
+										)}
+										<span className="sr-only">
+											{" "}
+											{t(`draft.board.level.${level}`)}
+										</span>
+										{guessed.has(key) && (
 											<span className="sr-only">
 												{" "}
-												{t(`draft.board.level.${level}`)}
+												{t("draft.board.estimated")}
 											</span>
-											{guessed.has(key) && (
-												<span className="sr-only">
-													{" "}
-													{t("draft.board.estimated")}
-												</span>
-											)}
-											{minor.has(key) && (
-												<span className="sr-only">
-													{" "}
-													{t("draft.board.lowRelevance")}
-												</span>
-											)}
-											{average && (
-												<span className="sr-only">
-													{" "}
-													{t("draft.board.averageValue", {
-														name: average.name,
-														value: average.attributes[key],
-													})}
-												</span>
-											)}
-											<LevelBar
-												slot="level-bar"
-												value={value}
-												fill={levelFill[level]}
-												className={`absolute inset-x-0 ${style.bar}`}
-											/>
-											{average && (
-												<AverageMark
-													label={t("draft.board.averageValue", {
-														name: average.name,
-														value: average.attributes[key],
-													})}
-													value={average.attributes[key]}
-													className={style.bar}
-												/>
-											)}
-										</dd>
-									</div>
-								);
-							})}
-						</dl>
-					</section>
-				))}
-			</div>
-		</>
+										)}
+										{minor.has(key) && (
+											<span className="sr-only">
+												{" "}
+												{t("draft.board.lowRelevance")}
+											</span>
+										)}
+										<LevelBar
+											slot="level-bar"
+											value={value}
+											fill={levelFill[level]}
+											className="absolute inset-x-0 bottom-[4px] h-[3px]"
+										/>
+									</dd>
+								</div>
+							);
+						})}
+					</dl>
+				</section>
+			))}
+		</div>
 	);
 }
 
@@ -448,43 +291,35 @@ type Pool = SeriesOptions["teams"][number]["players"][number]["pool"];
 export function PlayerPool({
 	pool,
 	names,
-	size = "panel",
 }: {
 	pool: Pool;
 	names: ReadonlyMap<string, string>;
-	size?: CardSize;
 }) {
 	const { t } = useTranslation();
 	const id = useId();
-	const style = CARD[size];
 	if (pool.length === 0) return null;
 	return (
-		<section aria-label={t("draft.board.pool.title")} className={style.pool}>
-			<h3
-				className={`${style.title} font-bold text-action uppercase tracking-wide`}
-			>
+		<section aria-label={t("draft.board.pool.title")} className="mt-3">
+			<h3 className="mb-2 font-bold text-[12px] text-action uppercase tracking-wide">
 				{t("draft.board.pool.title")}
 			</h3>
-			<div className={`flex flex-wrap ${style.groups}`}>
+			<div className="flex flex-wrap gap-5">
 				{(["main", "secondary", "weak"] as const).map((kind) => {
 					const rows = pool.filter((entry) => entry.kind === kind);
 					return (
 						rows.length > 0 && (
 							<div key={kind}>
-								<p id={`${id}-${kind}`} className={`${style.label} text-muted`}>
+								<p id={`${id}-${kind}`} className="mb-1 text-[12px] text-muted">
 									{t(`draft.board.pool.${kind}`)}
 								</p>
-								<ul
-									aria-labelledby={`${id}-${kind}`}
-									className={`flex ${style.list}`}
-								>
+								<ul aria-labelledby={`${id}-${kind}`} className="flex gap-2">
 									{rows.map(({ champion, mastery }) => {
 										const name = names.get(champion) ?? champion;
 										const level = levelOf(mastery);
 										return (
 											<li
 												key={champion}
-												className={`flex flex-col ${style.item} ${kind === "weak" ? "opacity-55" : ""}`}
+												className={`flex w-8 flex-col ${kind === "weak" ? "opacity-55" : ""}`}
 												aria-label={t("draft.board.pool.mastery", {
 													champion: name,
 													value: mastery,
@@ -492,22 +327,19 @@ export function PlayerPool({
 											>
 												<Tooltip content={name}>
 													<span className="block">
-														<ChampionPortrait
-															id={champion}
-															size={style.portrait}
-														/>
+														<ChampionPortrait id={champion} size="ban" />
 													</span>
 												</Tooltip>
 												<LevelBar
 													slot="mastery-bar"
 													value={mastery}
 													fill={levelFill[level]}
-													className={style.mbar}
+													className="mt-1 h-[3px]"
 												/>
 												<span
 													aria-hidden="true"
 													data-slot="mastery-value"
-													className={`mt-0.5 text-center font-semibold tabular-nums ${style.mastery} ${levelColor[level]}`}
+													className={`mt-0.5 text-center font-semibold text-[11px] tabular-nums ${levelColor[level]}`}
 												>
 													{mastery}
 												</span>

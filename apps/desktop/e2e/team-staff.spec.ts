@@ -59,8 +59,8 @@ test("a team's staff fits at 1280x720 and opens its cards", async ({
 		await support.click();
 		const card = page.getByRole("dialog", { name: /^Staff card: / });
 		await expect(
-			card.getByText("Current post: Position coach (Support)"),
-		).toBeVisible();
+			card.locator("dl > div", { hasText: "Current post" }).locator("dd"),
+		).toHaveText("Position coach (Support)");
 		await page.keyboard.press("Escape");
 		await expect(card).toBeHidden();
 		await expect(support).toBeFocused();

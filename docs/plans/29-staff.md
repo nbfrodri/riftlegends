@@ -29,7 +29,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 | Carrera > Staff (pantalla nueva) | Los puestos de tu equipo, cada uno con quien lo ocupa y su nivel en él, y un selector para cambiarlo; debajo, el staff sin puesto. El cambio cuenta desde la siguiente serie |
 | Selector de un puesto | Tu staff ordenado por nivel en ese puesto, con su rol conocido y su puesto actual; «Vacío» deja el puesto sin nadie |
 | Base de datos > Staff (antes «Entrenadores») | Tabla con foto, bandera, rol conocido, equipo, edad y nivel en su rol; un clic abre la ficha |
-| Ficha del staff | Rol conocido y puesto actual, las cinco áreas con barras y media, radar, nivel en cada puesto, «Comparar con» otro miembro del staff o la media de su rol, y el aviso «Atributos estimados» |
+| Ficha del staff | Rol conocido y puesto actual, la rueda con los 25 atributos en cinco áreas, nivel en cada puesto, «Comparar con» otro miembro del staff o la media de su rol, y el aviso «Atributos estimados» |
 | Tooltip de cada atributo | Qué significa y qué puesto lo usa («Lo usa el head coach en el draft») |
 | Tooltip del nivel en un puesto | Los atributos que cuentan en ese puesto y su peso |
 | Perfil de equipo | Su staff como personas: el head coach en grande y el resto a su lado, con su nivel en el puesto y las cinco áreas; un puesto vacío dice «Sin contratar» ([qué se ve](#qué-se-ve-en-el-equipo)) |
@@ -115,7 +115,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | U1 | Base de datos > Staff: tabla con foto, bandera, rol conocido, equipo, edad y nivel en su rol, con filtros por rol y liga | Coach de posición: su posición junto al rol |
-| U2 | La ficha del staff reutiliza la de jugador: áreas con barras y media, radar de cinco ejes, nivel en cada puesto y «Comparar con» | Sin foto |
+| U2 | La ficha del staff reutiliza la de jugador: la rueda de 25 atributos, nivel en cada puesto y «Comparar con» ([plan 42](42-estadisticas-pro.md#la-ficha-desde-2002)) | Sin foto |
 | U3 | Con todos los atributos estimados, un solo aviso «Atributos estimados» en la cabecera y ningún «*» por atributo | Atributo medido entre estimados: vuelve el «*» de #858 |
 | U4 | Tooltip del nivel: atributos que cuentan en el puesto y su peso; tooltip de cada atributo: qué significa y quién lo usa | ES y EN; lector de pantalla |
 | U5 | Perfil de equipo: cada persona con su puesto, su nivel en él y sus áreas, y «Sin contratar» en los vacíos; un clic abre su ficha | Equipo sin staff; alguien sin puesto; tres analistas; los cinco coaches de posición |

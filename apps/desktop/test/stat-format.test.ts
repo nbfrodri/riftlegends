@@ -1,10 +1,6 @@
 import { PLAYER_STATS, type PlayerStatKey } from "@rift-legends/contracts";
 import { describe, expect, test } from "vitest";
-import {
-	formatStat,
-	STAT_GROUPS,
-	STAT_RADAR_AXES,
-} from "../src/renderer/database/stat-format";
+import { formatStat, STAT_GROUPS } from "../src/renderer/database/stat-format";
 
 // How the screens show the pro stats of plan 42 (§3.4, §3.7).
 
@@ -52,15 +48,4 @@ describe("STAT_GROUPS", () => {
 		for (const [, stats] of STAT_GROUPS)
 			expect(stats.length).toBeLessThanOrEqual(6);
 	});
-});
-
-test("the radar has the six axes the user chose (P5)", () => {
-	expect(STAT_RADAR_AXES).toEqual([
-		["lane", "gd15"],
-		["farming", "cspm"],
-		["damage", "dpm"],
-		["participation", "killParticipation"],
-		["survival", "deathShare"],
-		["vision", "vspm"],
-	]);
 });

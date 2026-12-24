@@ -4,9 +4,16 @@ import type {
 	StaffContract,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
-import type { ClubFinances, MarketOffer } from "../finance/limits";
+import { countingCap } from "../finance/budget";
+import {
+	type ClubFinances,
+	limitsLeft,
+	type MarketOffer,
+	wagesOf,
+} from "../finance/limits";
 import { boardLimits } from "../finance/season-finances";
-import { clubContracts } from "./contracts";
+import type { Career } from "./career";
+import { type ContractsHolder, clubContracts } from "./contracts";
 import type { MarketState } from "./market-people";
 
 // What a club of a career can still offer (plan 30, D1 to D3; #1617).
@@ -31,9 +38,17 @@ function reserved(negotiation: MarketNegotiation, season: number): MarketOffer {
 export const awaitsAnswer = ({ status }: MarketNegotiation) =>
 	status === "interested" || status === "received";
 
+/** What a club's limits read of a career and of its season. */
+interface MoneyState {
+	readonly career: ContractsHolder & Pick<Career, "finances" | "market">;
+	readonly season: Pick<MarketState["season"], "year"> & {
+		readonly graph: Pick<MarketState["season"]["graph"], "teams">;
+	};
+}
+
 /** What `team` can still commit, or `null` for a club without a budget. */
 export function clubFinances(
-	{ career, season }: Pick<MarketState, "career" | "season">,
+	{ career, season }: MoneyState,
 	team: string,
 ): ClubFinances | null {
 	const league = season.graph.teams.get(team)?.competition;
@@ -49,5 +64,45 @@ export function clubFinances(
 		pending: career.market.negotiations
 			.filter((offer) => offer.from === team && awaitsAnswer(offer))
 			.map((offer) => reserved(offer, season.year)),
+	};
+}
+
+/** What a club pays this season, players and staff (plan 30, H2). */
+export function seasonWages({ contracts, season }: ClubFinances) {
+	const of = (kind: "player" | "staff") =>
+		wagesOf(
+			contracts.filter((contract) => kind in contract),
+			season,
+		);
+	const parts = { players: of("player"), staff: of("staff") };
+	return { value: parts.players + parts.staff, parts };
+}
+
+/** What is left of each limit, as its offers read it, and what they hold. */
+export function roomOf(
+	club: ClubFinances,
+	league: ReturnType<typeof leagueFinances>,
+) {
+	const { transfers, wages, leagueWages } = limitsLeft(club);
+	const free = limitsLeft({ ...club, pending: [] });
+	const leagueCap =
+		league.salaryCap === undefined || leagueWages === undefined
+			? null
+			: {
+					value: league.salaryCap,
+					estimated: league.estimated.includes("salaryCap"),
+					left: leagueWages,
+				};
+	return {
+		left: { transfers, wages },
+		reserved: {
+			transfers: free.transfers - transfers,
+			wages: free.wages - wages,
+		},
+		leagueCap,
+		wageLimit: countingCap(
+			{ cap: club.wageCap, left: wages },
+			leagueCap && { cap: leagueCap.value, left: leagueCap.left },
+		),
 	};
 }

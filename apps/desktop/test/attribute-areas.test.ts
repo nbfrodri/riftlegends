@@ -3,11 +3,7 @@ import {
 	type PlayerAttribute,
 } from "@rift-legends/contracts";
 import { describe, expect, test } from "vitest";
-import {
-	ATTRIBUTE_AREAS,
-	areaAverage,
-	areaAverages,
-} from "../src/renderer/attribute-areas";
+import { ATTRIBUTE_AREAS, areaAverage } from "../src/renderer/attribute-areas";
 
 const flat = (value: number) =>
 	Object.fromEntries(PLAYER_ATTRIBUTES.map((key) => [key, value])) as Record<
@@ -56,24 +52,5 @@ describe("attribute areas (#858)", () => {
 				expect(value).toBeGreaterThanOrEqual(low);
 				expect(value).toBeLessThanOrEqual(high);
 			}
-	});
-
-	test("gives one average per area, in the order of the card", () => {
-		const attributes = {
-			...flat(60),
-			teamfight: 80,
-			mechanics: 90,
-			skirmishing: 95,
-			workEthic: 100,
-		};
-		expect(areaAverages(attributes)).toEqual([
-			{ area: "lane", value: 60 },
-			{ area: "map", value: 60 },
-			// (80 + 90 + 60 + 60 + 95) / 5 = 77: the new attributes count (N4).
-			{ area: "fight", value: 77 },
-			{ area: "mental", value: 60 },
-			// (60 + 60 + 60 + 100 + 60) / 5 = 68
-			{ area: "team", value: 68 },
-		]);
 	});
 });
