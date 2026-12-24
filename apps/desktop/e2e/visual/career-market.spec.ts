@@ -33,7 +33,8 @@ test("the Market and the value in a card", async ({ playwright }, testInfo) => {
 		await main.getByRole("button", { name: "Valor", exact: true }).click();
 		await page.mouse.move(0, 0);
 		await captureScreen(page, "career-market.png");
-		await main.locator("tr[data-row-id]").nth(3).click();
+		// Not a click: the middle of the row is its team, which filters by it.
+		await main.locator("tr[data-row-id]").nth(3).press("Enter");
 		await expect(
 			page.getByRole("dialog").getByRole("img", { name: /^Valor: / }),
 		).toBeVisible();
