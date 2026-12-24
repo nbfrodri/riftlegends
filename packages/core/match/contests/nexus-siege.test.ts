@@ -322,28 +322,53 @@ describe("#1951 · what a siege of the nexus ends in", () => {
 		},
 	);
 
-	it("goes for the nexus 10 s after the second tower", () => {
-		const [end] = ends((seed) => opened(seed, 1, { towers: [DOWN, 0] })).filter(
-			({ window }) => through(window),
-		);
-		expect(end?.window?.at).toBe(AT + 10);
-	});
+	/** The seconds of what the window `state` has takes, in its minute and the next. */
+	const takenIn = (state: MatchState) => {
+		const taken: { kind: string; at: number }[] = [];
+		let now = state;
+		while (now.window) {
+			const { events, window } = stepWindow(now, createRng(1));
+			const minute = now.minute;
+			const told = events.map((event) => ({ ...event, game: 1, minute }));
+			for (const { kind, second } of told)
+				taken.push({ kind, at: gameSecond(minute, second) });
+			now = { ...applyEvents(now, told), window };
+			if (window && window.at >= gameSecond(minute + 1, 0))
+				now = { ...now, minute: minute + 1 };
+		}
+		return taken;
+	};
 
-	it("counts them from the last tower, when one push takes both", () => {
-		const gaps = [4, 25].flatMap((gap) => {
+	it.each([4, 25])(
+		"takes the nexus 10 s after the last tower, when one push takes both %i s apart",
+		(gap) => {
 			const both = [FELL, { ...FELL, second: FELL.second + gap }];
-			return seeds(200)
-				.map((seed) =>
-					followSiege(applyEvents(opened(seed, 1), both), [
-						{ ...FELL, side: "red", zone: "base-blue", kind: "inhibitor" },
-						...both,
-					]),
-				)
-				.filter(({ window }) => through(window))
-				.map(({ window }) => (window?.at as number) - AT - gap);
-		});
-		expect(gaps.length).toBeGreaterThan(200);
-		expect(new Set(gaps)).toEqual(new Set([10]));
+			const ended = seeds(200).flatMap((seed) => {
+				const state = applyEvents(opened(seed, 1), both);
+				const { window } = followSiege(state, both);
+				return through(window) ? [takenIn({ ...state, window })] : [];
+			});
+			expect(ended.length).toBeGreaterThan(150);
+			for (const taken of ended)
+				expect(taken).toEqual([{ kind: "nexus", at: AT + gap + 10 }]);
+		},
+	);
+
+	it("takes it 10 s after the last tower too, when a push takes that one on the way", () => {
+		// The window takes the first at 20 s and goes on; a push, the second at 23 s.
+		const window = {
+			side: "blue",
+			at: AT + 4,
+			until: AT + 64,
+			lead: 1,
+			started: true,
+			through: true,
+		} as const;
+		const state = applyEvents({ ...opened(1, 5), window }, [
+			FELL,
+			{ ...FELL, second: FELL.second + 3 },
+		]);
+		expect(takenIn(state)).toEqual([{ kind: "nexus", at: AT + 13 }]);
 	});
 
 	it.each([

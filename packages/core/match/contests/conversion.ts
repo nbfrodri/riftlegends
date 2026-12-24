@@ -7,6 +7,7 @@ import { type ConversionWindow, leadAt } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { objectiveGold } from "../objective-gold";
 import { gameSecond } from "../player-state";
+import { upAt } from "../presence";
 import {
 	inhibitorDown,
 	LANES,
@@ -21,7 +22,7 @@ import { edge, outcome } from "./edge";
 import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
-import { hasNumbers, NEXUS_LINE, type Reach, reach, siegeMarks } from "./reach";
+import { type Reach, siegeMarks, windowReach } from "./reach";
 import {
 	type Loss,
 	structureEvent,
@@ -189,23 +190,13 @@ function costOf(
 }
 
 /**
- * The reach of a window of `side` at second `now`: its own, but it goes for
- * the nexus only if the rival is still nearly beaten when it would fall
- * (#1951).
- */
-function windowReach(state: MatchState, side: Side, now: number): Reach {
-	const how = reach(state, side, now);
-	const closing = how.closing && hasNumbers(state, side, now + NEXUS_LINE);
-	return { ...how, closing };
-}
-
-/**
  * One attempt of a window at its second (plan 08, #530): the winner decides
  * whether to go at all on the first one, then takes the next thing the state
  * offers if it wins the contest with the players that are up. What the
  * attempt costs in seconds is when the next one starts, never before an event
  * of the minute that is already told (`earliest`); the window ends when the
- * rival is level, the winner fails, takes a baron (#1951) or finds nothing left.
+ * rival is level, the winner fails, has nobody up or takes a baron (#1951), or
+ * finds nothing left.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stepWindow(
@@ -224,6 +215,8 @@ export function stepWindow(
 	}
 	if (now >= start + 60) return { events: [], window: open };
 	const side = open.side;
+	// `edge` gives a side with nobody up no chance, but even with both down.
+	if (upAt(state, now)[side].length === 0) return { events: [], window: null };
 	if (open.through) return stepThrough(state, open, now);
 	// With an inhibitor down the winner always goes on: the base is open (#1133).
 	const opened = inhibitorDown(state[other(side)], now);

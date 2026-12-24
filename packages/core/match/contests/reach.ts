@@ -134,6 +134,17 @@ export function hasNumbers(state: MatchState, side: Side, at: number) {
 	);
 }
 
+/**
+ * The reach of a window of `side` at second `now`: its own, but it goes for
+ * the nexus only if the rival is still nearly beaten when it would fall
+ * (#1951).
+ */
+export function windowReach(state: MatchState, side: Side, now: number): Reach {
+	const how = reach(state, side, now);
+	const closing = how.closing && hasNumbers(state, side, now + NEXUS_LINE);
+	return { ...how, closing };
+}
+
 /** How far past the inner towers a side reaches (`reach`). */
 function reachPast(
 	state: MatchState,

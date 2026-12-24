@@ -195,12 +195,24 @@ export function followSiege(
 			window: ends ? goesThrough(fight.side, last + TOWER_GAP) : window,
 		};
 	}
-	const tower = events.find((e) => e.kind === "tower" && e.tier === 4);
-	return tower ? afterTower(state, tower) : { window };
+	const [tower, ...more] = events.filter(isNexusTower);
+	if (!tower) return { window };
+	const last = more.filter(({ side }) => side === tower.side).at(-1) ?? tower;
+	return afterTower(state, tower, gameSecond(state.minute, last.second));
 }
 
-/** What follows `tower`, a nexus tower taken at its second (`followSiege`). */
-function afterTower(state: MatchState, { side, second }: MatchEvent): Follow {
+const isNexusTower = (e: MatchEvent) => e.kind === "tower" && e.tier === 4;
+
+/**
+ * What follows `tower`, a nexus tower taken at its second (`followSiege`), if
+ * the last one the same push takes falls at second `last` of the game: the
+ * nexus waits for that one.
+ */
+function afterTower(
+	state: MatchState,
+	{ side, second }: MatchEvent,
+	last: number,
+): Follow {
 	const at = gameSecond(state.minute, second);
 	const rng = endStream(state, CONTEST_IDS.nexusSiege, at);
 	const buffed = baronPressure(state, side, at);
@@ -215,11 +227,15 @@ function afterTower(state: MatchState, { side, second }: MatchEvent): Follow {
 		? numbersEndChance(hasNumbers(state, side, at + NEXUS_LINE))
 		: quietEndChance(buffed);
 	if (!roll(rng, chance)) return { window: failed };
-	const both = nexusTowersDown(state[other(side)], at) >= 2;
-	return { window: goesThrough(side, at + (both ? NEXUS_GAP : TOWER_GAP)) };
+	const both = nexusTowersDown(state[other(side)], last) >= 2;
+	return { window: goesThrough(side, last + (both ? NEXUS_GAP : TOWER_GAP)) };
 }
 
-/** One step of a siege that goes through, at second `now` of the game: the nexus tower left or the nexus, with nobody to stop it. */
+/**
+ * One step of a siege that goes through, at second `now` of the game: the
+ * nexus tower left or the nexus, with no contest for it. `stepWindow` has
+ * ended it if the besieger has nobody up.
+ */
 export function stepThrough(
 	state: MatchState,
 	window: ConversionWindow,
