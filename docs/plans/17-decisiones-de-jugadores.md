@@ -304,8 +304,8 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Límites propios:** hasta tres jugadores por posición y ronda, dos clubes de la IA por agente libre y un cambio de club por jugador y temporada.
 - **Jugadores del usuario:** solo recibe ofertas que tendrá un día para contestar. Nadie paga la cláusula del único que tiene en una posición.
 - **Fin de contrato:** al abrir la temporada, cada club de la IA renueva a los titulares que quiere y que aceptan; el resto queda libre. Donde no hay más jugadores que clubes, el titular sigue un año.
-- **Hechos:** entre clubes de la IA solo quedan los de los fichajes hechos: unos 41 KB nuevos al año de media, con un máximo de 70 KB en 28 años medidos. Sin migración.
-- **Offseason real:** entre 27 y 41 fichajes el segundo año, nunca más de dos titulares importados por club y como mucho 1,8 s de CPU. Hasta #1741 solo se juegan las rondas desde el día −1.
+- **Hechos:** entre clubes de la IA solo quedan los de los fichajes hechos: unos 45 KB nuevos al año de media. En 28 años medidos, 8 pasan de los 50 KB del plan 52, con un máximo de 65 KB. Sin migración.
+- **Offseason real:** entre 20 y 46 fichajes el segundo año, nunca más de dos titulares importados por club y como mucho 2,4 s de CPU. Hasta #1741 solo se juegan las rondas desde el día −1.
 - **En venta y rescindir** ([plan 17, pantalla](17-mercado.md), K2 y K5): estar en venta suma 3 puntos. Un club de la IA pone en venta a sus suplentes si tras ofertar sigue con un hueco. El último día, si no puede pagar a nadie, rescinde a los suplentes necesarios, del peor al mejor, y solo si así ficha. Nunca a un titular.
 - **Queda para #1763:** contestar las peticiones, los pesos del perfil al rescindir y la frase del motivo. Una rescisión aún no lleva desglose.
 
