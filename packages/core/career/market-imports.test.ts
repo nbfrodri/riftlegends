@@ -105,3 +105,16 @@ it("F3: an AI club signs whoever takes no third slot", () => {
 	expect(importsIn(marketOf(game), "shoal")).toBe(2);
 	expect(startersOf(marketOf(game), "shoal")).toHaveLength(5);
 });
+
+it("M2: with only imports left, a club passes its slots on its last day, not before", () => {
+	release("shoal-top", "shoal-sub", "breakwater-sub");
+	abroad("shoal-mid", "shoal-bot", "shoal-top", "shoal-sub");
+	abroad("breakwater-sub", "breakwater-top", "sunspoke-sub", "sunspoke-top");
+	const before = playMarket(careerOf(game), 4, true).career;
+	const signed = () => startersOf(marketOf(game), "shoal").length;
+	change(game, before);
+	expect(signed()).toBe(4);
+	change(game, playMarket(before, 5, true).career);
+	expect(signed()).toBe(5);
+	expect(importsIn(marketOf(game), "shoal")).toBe(3);
+});
