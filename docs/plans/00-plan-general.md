@@ -81,7 +81,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
   E20 ([#1251](https://github.com/nbfrodri/riftlegends/issues/1251) y [#355](https://github.com/nbfrodri/riftlegends/issues/355), `SIM_VERSION` 68) separa las composiciones del pro y hace que cada una elija sus jugadas. K10 y el P10 del top de K6 quedan como fallo esperado ([#1898](https://github.com/nbfrodri/riftlegends/issues/1898), [#1869](https://github.com/nbfrodri/riftlegends/issues/1869)) y el tope sigue en 19.
   E21 ([#354](https://github.com/nbfrodri/riftlegends/issues/354), `SIM_VERSION` 69) hace viables las composiciones tempranas, medias y tardías y desgasta a la temprana que no convierte, con K15 en verde. Cuatro bandas salen por poco hasta #1869 y el tope sube a 22.
   E22 ([#1347](https://github.com/nbfrodri/riftlegends/issues/1347) y [#910](https://github.com/nbfrodri/riftlegends/issues/910), `SIM_VERSION` 70) corrige la probabilidad pro del dragón, pasa las de las jugadas a `rules` y da tipo a cada dragón y al alma, sin efecto todavía.
-  Queda la IA de draft ([#352](https://github.com/nbfrodri/riftlegends/issues/352)). Los dragones están hechos ([#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
+  La IA de draft ya lee los cruces de composiciones ([#352](https://github.com/nbfrodri/riftlegends/issues/352), `SIM_VERSION` 79). Los dragones están hechos ([#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
   Para cerrar la fase, todas las bandas deben pasar y el tope debe bajar a cero. Después vienen Stryker y la auditoría ([#1381](https://github.com/nbfrodri/riftlegends/issues/1381)).
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
@@ -114,7 +114,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7 | #1869 + #1577 + #1898 + #1916 | Quién muere según su campeón, el CS, el lado de los fosos y dónde se pelea, como en el pro (K73, K42, K43 y K10). Es E29 y baja el tope de fallos esperados a 2. |
 | 7, después de E29 | #1951 + #1982 + #1896 + lo que queda de #1869 | El barón, la base y el nexo al ritmo de los pros: primeros inhibidores con barón (K19), barones por partida (K35) y asedios al nexo con defensores vivos. Es E30 y deja el tope de fallos esperados en 0. |
 | 7, hecho antes de E25 | #1811 + #1255 | El grupo de control se juzga por tipo de campeón (K6 y K8; decisión del 22-12). Solo tests, sin `SIM_VERSION`. |
-| 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). |
+| 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |
 | Cierre | #1381 | Ejecutar Stryker y la auditoría rotativa. |
@@ -251,7 +251,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; troceado en #1714–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
 | 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; troceado en #1938–#1945); roles y draft delegado, en ampliaciones | 6 |
-| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623) | 6 |
+| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623); [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (aprobado, #2008; troceado en #2013–#2021) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |

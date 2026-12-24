@@ -1,0 +1,171 @@
+import type { CareerFinances, MarketOverview } from "@rift-legends/contracts";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useTranslation } from "react-i18next";
+import { useGameDate } from "../careers/career-session";
+import { Figure } from "../careers/figure";
+import {
+	type FinanceDetails,
+	useFinanceDetails,
+} from "../careers/finance-details";
+import { limitParts, seasonFlow } from "../careers/finance-flow";
+import { useFinances } from "../careers/finances";
+import { partStyle, TONES } from "../careers/limit-bar";
+import { CoreErrorMessage } from "../core";
+import { useMoney } from "../money";
+import { useMarketOverview } from "./market-data";
+import { windowText } from "./window-text";
+
+// The header of the Market (plan 17, E1 and E2): whether it is open and what
+// the user's club has left to sign with.
+
+const GRID =
+	"grid shrink-0 grid-cols-[auto_1fr_1fr_auto] gap-[clamp(10px,1vw,16px)]";
+const BOX =
+	"grid min-h-[clamp(68px,9.6vh,96px)] content-between gap-2.5 whitespace-nowrap bg-panel px-3.5 py-3 text-[15px] leading-none";
+const BAR = "flex h-3.5 gap-[2px]";
+const BIG =
+	"font-bold font-display text-[clamp(24px,2.1vw,38px)] leading-none tracking-[-0.03em] tabular-nums";
+
+/** Nothing for a user without a club, who can only look. */
+export function MarketHeader({ session }: { session: number }) {
+	const { t } = useTranslation();
+	const overview = useMarketOverview();
+	const finances = useFinances(session);
+	const error = overview.error ?? finances.error;
+	if (error) return <CoreErrorMessage error={error} />;
+	if (overview.data === undefined || finances.data === undefined)
+		return (
+			<div aria-hidden="true" className={GRID}>
+				<div className={cn(BOX, "w-[190px]")} />
+				<div className={BOX} />
+				<div className={BOX} />
+				<div className={cn(BOX, "w-[270px]")} />
+			</div>
+		);
+	if (!overview.data || !finances.data) return null;
+	return (
+		<section aria-label={t("market.header")} className={GRID}>
+			<Situation overview={overview.data} finances={finances.data} />
+		</section>
+	);
+}
+
+function Situation({
+	overview,
+	finances,
+}: {
+	overview: MarketOverview;
+	finances: CareerFinances;
+}) {
+	const { t, i18n } = useTranslation();
+	const date = useGameDate();
+	const details = useFinanceDetails(finances, seasonFlow(finances));
+	const { season } = finances;
+	const { open, word, when } = windowText(
+		overview,
+		{ season, date },
+		t,
+		i18n.language,
+	);
+	return (
+		<>
+			<div className={cn(BOX, "min-w-[190px]")}>
+				<b className={cn(BIG, open && "text-good")}>{word}</b>
+				{when && <span>{when}</span>}
+			</div>
+			{/* Outside the window that money is there, but it buys nobody. */}
+			<Limit limit="transfers" usable={open} {...{ finances, details }} />
+			{/* Renewing pays wages at any time. */}
+			<Limit limit="wages" usable {...{ finances, details }} />
+			<Squad overview={overview} />
+		</>
+	);
+}
+
+/** «3,39 M$ para fichar» over its bar. */
+function Limit({
+	limit,
+	usable,
+	finances,
+	details,
+}: {
+	limit: "transfers" | "wages";
+	usable: boolean;
+	finances: CareerFinances;
+	details: FinanceDetails;
+}) {
+	const { t } = useTranslation();
+	const { short } = useMoney();
+	const left =
+		limit === "wages" ? finances.wageLimit.left : finances.left.transfers;
+	const over = limit === "wages" && left < 0;
+	const tone = left < 0 ? "text-bad" : usable && left > 0 && "text-good";
+	return (
+		<div className={BOX}>
+			<p className="flex items-baseline gap-2">
+				<Figure detail={details.limit(limit)} className={cn(BIG, tone)}>
+					{short(Math.abs(left))}
+				</Figure>{" "}
+				{t(over ? "market.limit.wagesOver" : `market.limit.${limit}`)}
+			</p>
+			<div aria-hidden="true" className={BAR}>
+				{limitParts({ finances, limit }).map((part) => (
+					<span
+						key={part.key}
+						className={TONES[part.tone]}
+						style={partStyle(part.drawn)}
+					/>
+				))}
+			</div>
+		</div>
+	);
+}
+
+type Roster = MarketOverview["limits"]["roster"];
+
+const placeTone = (place: number, { players, min }: Roster) =>
+	place < players ? "bg-spent" : place < min ? "bg-bad" : "bg-surface";
+
+/** The players signed, one mark per place, and the imports who start. */
+function Squad({ overview }: { overview: MarketOverview }) {
+	const { t } = useTranslation();
+	const { limits, imports } = overview;
+	const { roster } = limits;
+	const missing = roster.min - roster.players;
+	return (
+		<div className={BOX}>
+			<p className="flex items-baseline gap-2">
+				<b className={cn(BIG, missing > 0 && "text-bad")}>{roster.players}</b>{" "}
+				{t("market.squad.players", { count: roster.players })}
+				{missing > 0 && (
+					<span className="-ms-2 text-bad">
+						{`, ${t("market.squad.missing", { count: missing })}`}
+					</span>
+				)}{" "}
+				<span
+					className={cn(
+						"ml-auto ps-5",
+						imports.starters > imports.max && "text-bad",
+					)}
+				>
+					{t("market.squad.imports", imports)}
+				</span>
+			</p>
+			<Figure
+				detail={{
+					label: t("market.squad.places"),
+					value: t("market.squad.range", roster),
+				}}
+				className="flex h-3.5 gap-[3px]"
+			>
+				{Array.from({ length: roster.max }, (_, place) => (
+					<span
+						// biome-ignore lint/suspicious/noArrayIndexKey: a place has no other name.
+						key={place}
+						className={cn("min-w-[3px] flex-1", placeTone(place, roster))}
+					/>
+				))}
+			</Figure>
+		</div>
+	);
+}

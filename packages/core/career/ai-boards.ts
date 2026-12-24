@@ -5,6 +5,7 @@ import {
 	boardObjectives,
 	resolveObjectives,
 } from "./objectives";
+import { prestigeContent } from "./prestige";
 import {
 	boardTrust,
 	type SackingReason,
@@ -15,7 +16,7 @@ import {
 
 export type BoardClubs = Pick<
 	Career,
-	"team" | "sacked" | "managers" | "sacking"
+	"team" | "sacked" | "managers" | "sacking" | "finances"
 >;
 
 /** The club's verdicts and the decision for its current manager, if any. */
@@ -82,11 +83,6 @@ function reviewClub(
 
 type Content = Parameters<typeof boardObjectives>[0];
 
-const contentOf = (season: BoardSeason): Content => ({
-	competitions: season.formats,
-	teams: [...season.graph.teams.values()],
-});
-
 /** The verdicts of the club's objectives so far this season. */
 function resultOf(season: BoardSeason, content: Content, team: string) {
 	const { objectives } = boardObjectives(content, team);
@@ -99,8 +95,12 @@ function resultOf(season: BoardSeason, content: Content, team: string) {
 }
 
 /** The board of a manager who takes `team` now: full trust (plan 52, §4.5). */
-export function startBoard(season: BoardSeason, team: string): AiBoard {
-	const current = resultOf(season, contentOf(season), team);
+export function startBoard(
+	season: BoardSeason,
+	team: string,
+	finances: Career["finances"],
+): AiBoard {
+	const current = resultOf(season, prestigeContent(season, finances), team);
 	const inherited = current.objectives.map(({ id }) => id);
 	return {
 		previous: undefined,
@@ -119,7 +119,7 @@ export function reviewAiBoards(
 ) {
 	const result = new Map<string, AiBoard>();
 	if (!season) return result;
-	const content = contentOf(season);
+	const content = prestigeContent(season, clubs.finances);
 	const arrivals = new Map(
 		clubs.managers.map(({ team, since }) => [team, since]),
 	);

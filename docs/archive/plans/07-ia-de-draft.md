@@ -69,16 +69,17 @@
 2. **Componentes:** cada uno da puntos enteros (punto fijo) y una etiqueta para explicarlo.
 3. **Personalidad:** multiplica cada componente por su peso.
 4. **Mirar adelante** (normal y difícil): ajusta los 5 mejores con la réplica rival probable.
-5. **Elección:** pesos enteros entre los N mejores, sacados de una tabla fija según la distancia al primero y la temperatura. Sorteo con el ámbito de RNG `ai`.
-6. **Hecho:** `ai.decided` antes del `draft.banned` o `draft.picked`.
+5. **Cruce de composiciones** (normal y difícil, #352): ajusta las opciones entre las que elige con lo que cada una cambia en el cruce ([plan 08](../../plans/08-simulacion-de-partida.md#la-ia-lee-los-cruces-352)).
+6. **Elección:** pesos enteros entre los N mejores, sacados de una tabla fija según la distancia al primero y la temperatura. Sorteo con el ámbito de RNG `ai`.
+7. **Hecho:** `ai.decided` antes del `draft.banned` o `draft.picked`.
 
 ### Dificultad
 
-| Dificultad | N picks / bans | Temperatura | Mira adelante | Lee pools rivales | Comodín |
-| --- | --- | --- | --- | --- | --- |
-| Fácil | 5 / 5 | alta | no | no | sí |
-| Normal | 3 / 3 | media | 1 réplica | sí | sí |
-| Difícil | 2 / 2 | baja | 1 réplica y la respuesta propia | sí | no |
+| Dificultad | N picks / bans | Temperatura | Mira adelante | Lee pools rivales | Lee cruces | Comodín |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fácil | 5 / 5 | alta | no | no | no | sí |
+| Normal | 3 / 3 | media | 1 réplica | sí | sí | sí |
+| Difícil | 2 / 2 | baja | 1 réplica y la respuesta propia | sí | sí | no |
 
 El **comodín** amplía el grupo a 7 con poca probabilidad: da sorpresas sin romper la lógica.
 

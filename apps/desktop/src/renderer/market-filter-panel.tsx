@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LeagueChoice, withTeamCrests } from "./database/database-filter-panel";
 import {
 	type Bounds,
+	Choices,
 	FilterChipList,
 	FilterPanel,
 	fromSlider,
@@ -24,14 +25,21 @@ import {
 	type FilterKey,
 	isPresetOn,
 	type MarketFilters,
-	PRESETS,
+	presetsFor,
 	togglePreset,
 } from "./market-filters";
+import { useMoney } from "./money";
 
 // Market filter panel (#385) on the shared panel (#662), over the players of
 // the content (#719).
 
 const ALL_TEAMS = "";
+
+/** Of the value filter, in dollars; its end is a multiple of it. */
+export const VALUE_STEP = 100_000;
+
+/** An end of a range in its chip; `undefined` is open. */
+type Shown = number | string | undefined;
 
 export function MarketFilterPanel(props: {
 	filters: MarketFilters;
@@ -42,8 +50,14 @@ export function MarketFilterPanel(props: {
 	/** Without any known age there is no age filter nor «Young». */
 	age: Bounds | null;
 	rating: Bounds;
+	/** The season a career plays; without one there is no market. */
+	season?: number | undefined;
+	/** The dearest value, in dollars, and the seasons contracts end in. */
+	worth?: number;
+	ends?: readonly number[];
 }) {
 	const { t } = useTranslation();
+	const { short } = useMoney();
 	const { filters, onChange } = props;
 	const set = <K extends FilterKey>(key: K, value: MarketFilters[K]) =>
 		onChange({ ...filters, [key]: value });
@@ -69,11 +83,13 @@ export function MarketFilterPanel(props: {
 			onClear={() => onChange(EMPTY_FILTERS)}
 		>
 			<PresetGroup
-				presets={props.age ? PRESETS : PRESETS.filter((p) => p !== "young")}
+				presets={presetsFor({ ages: props.age !== null, season: props.season })}
 				label={(preset) => t(`market.preset.${preset}`)}
 				hint={(preset) => t(`market.preset.${preset}.hint`)}
-				isOn={(preset) => isPresetOn(filters, preset)}
-				onToggle={(preset) => onChange(togglePreset(filters, preset))}
+				isOn={(preset) => isPresetOn(filters, preset, props.season)}
+				onToggle={(preset) =>
+					onChange(togglePreset(filters, preset, props.season))
+				}
 			/>
 			<RoleGroup
 				roles={filters.roles}
@@ -91,6 +107,32 @@ export function MarketFilterPanel(props: {
 				t("market.filters.ratingMin"),
 				t("market.filters.ratingMax"),
 			])}
+			{props.worth !== undefined && (
+				<RangeSlider
+					label={t("market.column.value")}
+					minLabel={t("market.filters.valueMin")}
+					maxLabel={t("market.filters.valueMax")}
+					min={0}
+					max={props.worth}
+					step={VALUE_STEP}
+					format={short}
+					value={toSlider(filters.value, [0, props.worth])}
+					onChange={(value) =>
+						set("value", fromSlider(value, [0, props.worth ?? 0]))
+					}
+				/>
+			)}
+			{props.ends && props.ends.length > 0 && (
+				<Choices
+					label={t("market.filters.until")}
+					options={props.ends.map((year) => ({
+						value: year,
+						label: String(year),
+					}))}
+					value={filters.until}
+					onChange={(year) => set("until", year)}
+				/>
+			)}
 			<LeagueChoice
 				leagues={props.leagues}
 				value={filters.league}
@@ -126,10 +168,15 @@ export function ActiveFilterChips(props: {
 	teamName: (id: string) => string;
 }) {
 	const { t } = useTranslation();
+	const { short } = useMoney();
 	const { filters } = props;
 	const active = activeFilterKeys(filters);
 	if (active.length === 0) return null;
-	const range = ({ min, max }: Range) =>
+	const moneyEnds = ({ min, max }: Range) => ({
+		min: min === undefined ? min : short(min),
+		max: max === undefined ? max : short(max),
+	});
+	const range = ({ min, max }: { min?: Shown; max?: Shown }) =>
 		min !== undefined && max !== undefined
 			? t("market.chip.between", { min, max })
 			: min !== undefined
@@ -138,6 +185,12 @@ export function ActiveFilterChips(props: {
 	const chip = (key: FilterKey) => {
 		const [label, value] = {
 			...roleChips(filters, t),
+			status: [
+				t("market.filters.status"),
+				filters.status && t(`market.status.${filters.status}`),
+			],
+			value: [t("market.column.value"), range(moneyEnds(filters.value))],
+			until: [t("market.filters.until"), filters.until],
 			age: [t("market.filters.age"), range(filters.age)],
 			rating: [t("market.filters.rating"), range(filters.rating)],
 			league: [t("database.column.league"), filters.league],

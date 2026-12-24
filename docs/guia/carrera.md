@@ -12,7 +12,7 @@ Plan: [14, carrera](../plans/14-carrera.md). Decisiones: [índice](../decisions/
 
 ## Objetivos de la directiva
 
-Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. Hay un objetivo por cada split y, para los mejores, uno de temporada.
+Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. El primer año es el de su fuerza; después, el de su [afición](finanzas.md#afición-y-prestigio), que sube o baja como mucho dos puestos al año. Hay un objetivo por cada split y, para los mejores, uno de temporada.
 
 | Puesto en su liga | En cada split | En la temporada |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
 | Fin de la carrera | El resumen y tus clubes; «Continuar» queda desactivado |
 
-En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga. Las plantillas siguen igual hasta que lleguen el mercado y la offseason. Lo jugado en la temporada anterior se conserva.
+En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga, que puede haber cambiado con sus resultados. Las plantillas siguen igual hasta que lleguen el mercado y la offseason. Lo jugado en la temporada anterior se conserva.
 
 Tu serie para el día en su sitio: las series de ese día que van detrás de la tuya no se juegan hasta que juegues la tuya o la delegues; el siguiente «Continuar» las juega.
 

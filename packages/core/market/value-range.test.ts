@@ -17,7 +17,7 @@ function estimate(value: number, quality: number, context = report) {
 	return valueRange({ ...context, quality }, { value, parts: { base: value } });
 }
 
-test("R1: the range holds the value, in steps of $1,000 or $100,000", () => {
+test("R1: the range holds the value, in the steps the screens show", () => {
 	fc.assert(
 		fc.property(seed, dollars, rating, (careerSeed, amount, quality) => {
 			for (const value of [
@@ -29,7 +29,10 @@ test("R1: the range holds the value, in steps of $1,000 or $100,000", () => {
 				expect(0 < range.min && range.min <= value).toBe(true);
 				expect(value <= range.max).toBe(true);
 				for (const bound of [range.min, range.max])
-					expect(bound % (bound < 1_000_000 ? 1000 : 100_000)).toBe(0);
+					expect(
+						bound %
+							(bound < 40_000 ? 1000 : bound < 1_000_000 ? 10_000 : 100_000),
+					).toBe(0);
 			}
 		}),
 	);
@@ -57,11 +60,13 @@ test("R2-R3: 35% either side at zero, 27.5% without staff and 10% at 100", () =>
 		[vacant, 0.275],
 		[100, 0.1],
 	] as const) {
-		// Rounding outwards by up to $1,000 a side is under 0.4 points here.
+		// Rounding outwards by up to $10,000 a side is under 2 points here.
 		const context = { ...report, careerSeed: 1 };
 		const { min, max } = estimate(600_000, quality, context);
 		expect(max).toBeLessThan(1_000_000);
-		expect((max - min) / (max + min)).toBeCloseTo(rate, 2);
+		const width = (max - min) / (max + min);
+		expect(width).toBeGreaterThanOrEqual(rate);
+		expect(width).toBeLessThan(rate + 0.02);
 	}
 });
 

@@ -161,13 +161,17 @@ const valueAs = (
 	league: string,
 ) => staffMarketValue({ member, position, league, titles: NO_TITLES }).value;
 
+/** What values them today: the post they hold, if any, and the league. */
+export const valuedAs = (state: MarketState, member: StaffPerson) => ({
+	position: heldPost(state.career, member)?.role ?? null,
+	league: leagueOf(state, member.team ?? state.career.team),
+});
+
 /** Their market value today: in their post or, without one, the known role. */
-export const staffValue = (state: MarketState, member: StaffPerson) =>
-	valueAs(
-		member,
-		heldPost(state.career, member)?.role ?? null,
-		leagueOf(state, member.team ?? state.career.team),
-	);
+export function staffValue(state: MarketState, member: StaffPerson) {
+	const { position, league } = valuedAs(state, member);
+	return valueAs(member, position, league);
+}
 
 /** What they would be worth in the post and the club of an offer. */
 export const staffValueAt = (
