@@ -708,6 +708,32 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		expect(withBaronUp(length, { second })).toEqual(new Set(["baron"]));
 	});
 
+	/**
+	 * What the first attempt takes with a baron up, two defenders up and a third
+	 * back at second `back`: he leaves five against three, too many to close.
+	 */
+	const withDefenderBack = (back: number) => {
+		const length = toEnd + 1;
+		const state = ace(length, { alive: closeWithUp, baron: true });
+		const [, , third] = ROLES;
+		const { players } = state.red;
+		return firsts({
+			...state,
+			red: {
+				...state.red,
+				players: { ...players, [third]: { ...players[third], respawnAt: back } },
+			},
+		});
+	};
+
+	it("counts each step of the way with the defenders up at its own second (#1869)", () => {
+		const nexusAt = now + toEnd - nexusSeconds;
+		expect(withDefenderBack(nexusAt + 1)).toEqual(new Set(["inhibitor"]));
+		// Back as it gets to the nexus, or before: the way does not end.
+		expect(withDefenderBack(nexusAt)).toEqual(new Set(["baron"]));
+		expect(withDefenderBack(now + 2)).toEqual(new Set(["baron"]));
+	});
+
 	it("counts each nexus tower with its own health: one rebuilt, one that never fell", () => {
 		const nexusTowers = [at(25, 0), 0] as const;
 		const rebuilt = siegeSeconds(
