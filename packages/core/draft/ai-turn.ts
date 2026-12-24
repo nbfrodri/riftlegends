@@ -15,7 +15,7 @@ import { planOf } from "../ai/components/map-side";
 import { meta } from "../ai/components/meta";
 import { pickScorer } from "../ai/components/pick";
 import { type AiContext, nonzeroComponents } from "../ai/context";
-import { CROSSING_SHORTLIST, withCrossings } from "../ai/crossings";
+import { withCrossings } from "../ai/crossings";
 import { lookahead } from "../ai/lookahead";
 import { PROFILES } from "../ai/profiles";
 import { decideSide } from "../ai/side-choice";
@@ -259,7 +259,10 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 			weights,
 		);
 	}
-	const options = topIndices(weighted, ids, CROSSING_SHORTLIST).map((i) => {
+	// Only the options the coach chooses among read the crossing: the detector
+	// is too dear for every free champion.
+	const count = rankedCount(profile, difficulty);
+	const options = topIndices(weighted, ids, count).map((i) => {
 		const champion = ids[i] as string;
 		return (
 			adjusted.get(champion) ?? { champion, components: componentsOf(champion) }
@@ -268,7 +271,7 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 	const ranked = topRanked(
 		rules.readsCrossings ? withCrossings(ctx, options) : options,
 		weights,
-		rankedCount(profile, difficulty),
+		count,
 	);
 
 	const rng = createRng(

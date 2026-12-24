@@ -27,12 +27,6 @@ import { recentValues } from "./recent";
  */
 const CROSSING_POINT = 4_000 as Fixed;
 
-/**
- * How many of the best options, ties by id, read the crossing: the detector is
- * too dear for every free champion. No coach ranks more than 8.
- */
-export const CROSSING_SHORTLIST = 12;
-
 /** A lane without a pick: no traits, and a kit nobody knows, so never blind. */
 const NO_PICK: IdentityChampion = { id: "", archetypes: [], power: "mid" };
 
