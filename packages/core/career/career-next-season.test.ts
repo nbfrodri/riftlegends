@@ -514,10 +514,17 @@ describe("five losing years with sacking off (plan 52, D3)", () => {
 		"keeps every manager and makes no offers in year %i",
 		(count) => {
 			const { session, forge, facts } = afterYears(count);
+			// Three misses in a row, when two would sack. Then its fans have left
+			// and its board stops asking for the final: all four clubs do enough (P3).
+			const asksLess = count > 3;
 			expect(forge?.current).toMatchObject({
 				season: 2025 + count,
-				objectives: [{ met: false }],
+				objectives: [{ met: asksLess }],
 			});
+			// The places the year opened with: none moved in the first one.
+			const opened = years[count - 2]?.session.state.career?.finances;
+			const { place = 1 } = opened?.clubs.get("forge")?.budget.fans ?? {};
+			expect(place > 1).toBe(asksLess);
 			expect(
 				facts.filter(({ type }) =>
 					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),

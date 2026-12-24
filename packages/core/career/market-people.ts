@@ -15,6 +15,7 @@ import type { Career } from "./career";
 import { clubContracts } from "./contracts";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 import { boardObjectives } from "./objectives";
+import { prestigeContent } from "./prestige";
 
 // What the market's decisions read of a career (plans 17 and 30; #1617): a
 // player's situation, what a club offers him and what the club can pay. They
@@ -110,7 +111,7 @@ export function prospects(
 	const { season } = state;
 	const { teams } = season.graph;
 	const { objectives } = boardObjectives(
-		{ competitions: season.formats, teams: [...teams.values()] },
+		prestigeContent(season, state.career.finances),
 		team,
 	);
 	const lineup = startersOf(state, team);

@@ -172,6 +172,39 @@ describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 		},
 	);
 
+	it("D1, A1: from the second season each club has its fans, and the sponsors follow", () => {
+		const { game, facts } = finished(100);
+		const opening = budgetsIn(facts).clubs;
+		const { bySeed } = leagueFinances("rift-league");
+		const [first] = bySeed;
+		if (!first) throw new Error("no tariffs");
+		const total = (clubs: readonly Club[]) =>
+			clubs.reduce((sum, { income }) => sum + income.parts.fans, 0);
+		for (const club of opening) expect(club).not.toHaveProperty("fans");
+		const { clubs } = budgetsIn(game.send("career.nextSeason", {}));
+		expect(total(clubs)).toBe(total(opening));
+		for (const { team, income, fans } of clubs) {
+			const before = budgetOf(facts, team).income.parts.fans;
+			const parts = Object.values(fans?.parts ?? {});
+			expect(parts).toHaveLength(5);
+			expect(parts.reduce((sum, part) => sum + part, before)).toBe(
+				income.parts.fans,
+			);
+			expect(Object.values(income.parts).reduce((a, b) => a + b)).toBe(
+				income.value,
+			);
+			// Never over what the sponsors of that many fans can pay.
+			expect(income.parts.sponsorship * first.fans).toBeLessThan(
+				income.parts.fans * first.sponsorship,
+			);
+		}
+		// Forge won everything, so its fans grow and nobody else has its place.
+		expect(budgetOf(facts).income.parts.fans).toBeLessThan(
+			clubs.find(({ team }) => team === "forge")?.income.parts.fans ?? 0,
+		);
+		expect(clubs.map(({ fans }) => fans?.place).sort()).toEqual([1, 2, 3, 4]);
+	});
+
 	it("H2: a season played to its end has no other finance fact", () => {
 		const { facts } = finished(100);
 		expect(ofFinance(facts).map(({ type }) => type)).toEqual([
@@ -368,17 +401,49 @@ describe("a career read back (H3)", { timeout: 60_000 }, () => {
 	it.each([1, 2])(
 		"saved before the budgets, in its season %i: asks, closes and carries over as if it had never closed",
 		(year) => {
-			const { game, facts: all } = year === 1 ? created() : finished(100);
+			const { game, facts: all } = year === 1 ? created() : finished(0);
+			const first = new Map(
+				budgetsIn(all).clubs.map(({ team, income }) => [team, income.parts]),
+			);
 			if (year === 2) all.push(...game.send("career.nextSeason", {}));
 			const live = finances(game);
 			const facts = all.filter(({ type }) => type !== "finance.budgetSet");
 			reopen(game, facts);
 			const derived = finances(game);
-			// What the board set, but for a carry-over nobody told.
+			// What the board set, but for a carry-over nobody told and, in the
+			// second season, for the fans: such a career never moved them, so
+			// they stay at their seed's until its next preseason (#2014).
 			expect(derived?.clubs.size).toBe(live?.clubs.size);
+			const cuts = new Set<boolean>();
 			for (const [team, { budget }] of derived?.clubs ?? []) {
 				const set = live?.clubs.get(team)?.budget;
 				if (!set) throw new Error(`no budget of ${team}`);
+				if (year === 2) {
+					const { prizes } = set.income.parts;
+					expect(budget).not.toHaveProperty("fans");
+					expect(budget.income.parts).toEqual({
+						...first.get(team),
+						prizes,
+					});
+					// The board cuts and allows the same shares of that income: with
+					// one objective, missing it takes half of the base.
+					const { transferBudget, wageCap, income } = budget;
+					const { base, objectives } = transferBudget.parts;
+					const cut = set.transferBudget.parts.objectives !== 0;
+					expect(base).toBe(roundHalfEven(income.value, 5));
+					expect(objectives < 0).toBe(cut);
+					cuts.add(cut);
+					if (cut) expect(-objectives).toBe(idiv(base, 2));
+					expect(transferBudget).toEqual({
+						value: base + objectives,
+						parts: { base, objectives, carryover: 0 },
+					});
+					expect(wageCap.parts.base).toBe(roundHalfEven(income.value * 3, 5));
+					expect(wageCap.value).toBe(
+						wageCap.parts.base + wageCap.parts.leagueMinimum,
+					);
+					continue;
+				}
 				const { value, parts } = set.transferBudget;
 				expect(budget).toEqual({
 					...set,
@@ -388,6 +453,8 @@ describe("a career read back (H3)", { timeout: 60_000 }, () => {
 					},
 				});
 			}
+
+			if (year === 2) expect(cuts).toEqual(new Set([true, false]));
 
 			facts.push(...game.send("finance.askMore", {}));
 			const asked = game.session();
