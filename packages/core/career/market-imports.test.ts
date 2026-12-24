@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
 	careerOf,
 	change,
@@ -8,6 +8,8 @@ import {
 	marketCareer,
 	marketOf,
 	negotiationOf,
+	offerBy,
+	sign,
 	teamOf,
 } from "./market.fixtures";
 import { completeSquads } from "./market-ai";
@@ -161,4 +163,42 @@ it("F3: on its last day, a club still signs whoever takes no third slot first", 
 	expect(teamOf(game, "breakwater-sub")).toBeNull();
 	expect(importsIn(marketOf(game), "shoal")).toBe(2);
 	expect(startersOf(marketOf(game), "shoal")).toHaveLength(5);
+});
+
+describe("a starter does not leave his place to a third import (D6)", () => {
+	const third = {
+		ok: false,
+		error: {
+			code: "league-rule",
+			params: { rule: "importSlots", by: 1 },
+		},
+	};
+	beforeEach(() => abroad("forge-mid", "forge-bot", "forge-sub"));
+
+	it("released", () => {
+		const release = (player: string) =>
+			game.attempt("contract.release", { player });
+		expect(release("forge-top")).toEqual(third);
+		// Whoever does not start leaves everything as it is.
+		expect(release("forge-sub")).toMatchObject({ ok: true });
+	});
+
+	it("nor sold, but a paid clause takes him", () => {
+		const offer = (fee: number) => {
+			offerBy(game, {
+				...offerTo("forge-top"),
+				player: "forge-top" as MarketPlayer["id"],
+				from: "shoal",
+				fee,
+			});
+			const offerId = negotiationOf(game, "forge-top", "shoal")?.offerId;
+			return game.attempt("market.answer", { offerId, answer: "sell" });
+		};
+		sign(game, "forge-top", { buyout: 900_000 });
+		expect(offer(500_000)).toEqual(third);
+		game.restore(opened);
+		abroad("forge-mid", "forge-bot", "forge-sub");
+		sign(game, "forge-top", { buyout: 900_000 });
+		expect(offer(900_000)).toMatchObject({ ok: true });
+	});
 });
