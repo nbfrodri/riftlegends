@@ -5,10 +5,9 @@ import {
 	type PreviousSeason,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
-import { clubBudget } from "../finance/budget";
+import { clubBudget, countingCap } from "../finance/budget";
 import {
 	type ClubFinances,
-	countingCap,
 	inForce,
 	limitsLeft,
 	wagesOf,
