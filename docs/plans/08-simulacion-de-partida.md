@@ -2752,7 +2752,7 @@ Paso E30 de la cadena, `SIM_VERSION` 78, migración v26. El primer inhibidor con
 - **Barón tras una cazada (#1982):** quien caza a un rival y queda con más vivos puede ir al barón al ritmo pro de ese minuto, 60 s como mucho. Solo al barón.
 - **Último segundo del barón (#1896):** los datos cuentan el barón con menos de 180 s, como la simulación.
 
-**De dónde sale cada constante.** Una tirada no es una toma: el empuje puede perderse y otras jugadas del minuto toman la suya. Cada probabilidad es la cuenta pro entre lo que la simulación saca de cada tirada, medido en 4.000 partidas del pool real con semillas 12.000 a 15.999, fuera de los bloques de calibración (`drawFor`). Ninguna sale de una banda. `calibration/base-turrets.test.ts` comprueba los ritmos.
+**De dónde sale cada constante.** Una tirada no es una toma: el empuje puede perderse y otras jugadas del minuto toman la suya. Cada probabilidad es la cuenta pro entre lo que la simulación saca de cada tirada, medido en 4.000 partidas del pool real con semillas 12.000 a 15.999, fuera de los bloques de calibración (`drawFor`). Ninguna sale de una banda. Las cuentas en bruto de la simulación van junto a cada constante, en `nexus-chances.ts`, `siege-chances.ts` y `baron-choice.ts`. `calibration/base-turrets.test.ts` comprueba los ritmos.
 
 **Carreras guardadas.** La migración v26 añade el ritmo del barón tras una cazada a la copia de las reglas y quita `plays.baron.afterFight.open`, que ya no se usa.
 
@@ -2770,9 +2770,11 @@ Paso E30 de la cadena, `SIM_VERSION` 78, migración v26. El primer inhibidor con
 
 - **Las cinco filas que salen cumplen en 16.000 partidas**, todas a más de un error típico de su límite: cada una sale en un solo bloque.
 - **K25 y los dos o más barones suben por este paso, no por E29.** Sin él, 1,96 shutdowns y 31 % de partidas con dos barones; con él y sin E29, 2,06 y 40 %.
-- **Barón y después inhibidor:** el 42 % de los barones acaba en un inhibidor (pro 51 %; antes se buscaba esa cifra). El asedio por minuto sí es el del pro.
+- **Barón y después inhibidor:** el 42 % de los barones acaba en un inhibidor (pro 51 %; antes se buscaba esa cifra). El asedio por minuto se acerca al del pro: 0,08, 0,26 y 0,61 con 1, 2 y 3 calles abiertas (pro 0,07, 0,23 y 0,50).
 
 **Los dos o más barones se leen en 12.000 partidas** (decisión del usuario, 24-12; mismo límite): las que el pool real ya juega para el P90 de la ventaja (K16), así que el test no tarda más. Con 4.000 da 41,24 % (máximo 41,1); con 12.000, 40,5, y con 16.000, 40,5 ± 0,4. Con 12.000 queda a solo unos 1,3 errores típicos del máximo.
+
+**Tras la revisión.** Un asedio se para si no queda vivo nadie del equipo que asedia, y el nexo cae como pronto 10 s después de la última torre, también si esa la tomó un empuje. La tabla es anterior a este arreglo. En 4.000 partidas con las mismas semillas (12.000 a 15.999) cambian 276, con otro ganador en 4: los dos o más barones suben 0,25 ± 0,09 puntos, los barones por partida 0,005, las muertes 0,07, la duración 3,6 s y el oro total unos 200. Los tres bloques se repiten en el CI.
 
 **Fallos esperados:** el tope baja de 2 a 0. K19 y los barones por partida cumplen en los tres bloques. Ningún límite cambia.
 
