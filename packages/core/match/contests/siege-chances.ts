@@ -86,6 +86,32 @@ export function baronSiegeChance(open: number, numbers: boolean): number {
 	);
 }
 
+/** Where the spans of `outerWithoutReach` start; the last one is open. */
+const OUTER_SPANS = [15 * 60, 20 * 60, 25 * 60];
+/**
+ * Outer towers taken without the numbers or the baron's buff for each minute
+ * one stands, over the pace of the pushes at it, per 10,000 (`drawFor`): how
+ * often a push is won and takes one, less than in proportion to its pace, for
+ * the ones left are the best defended.
+ *
+ * Taken with a first count of these (809, 480 and 287), 0.104, 0.107 and 0.070
+ * a minute (some 8900, 4800 and 1900 towers), which measure 802, 479 and 272.
+ * Seeds 16,000 to 19,999, which set none of them, check the result.
+ */
+const OUTER_GOT = [802, 479, 272] as const;
+
+/**
+ * Pace, per 10,000, of the pushes at an outer tower at second `at` of the game
+ * for a side without the numbers or the baron's buff (#2005): the pros' ones
+ * taken so for each minute one stands, 0.105, 0.107 and 0.074 from 15:00, 20:00
+ * and 25:00, over what the simulation gets (`OUTER_GOT`).
+ */
+export function outerPace(at: number): number {
+	const span = max(0, OUTER_SPANS.filter((from) => at >= from).length - 1);
+	const [taken = 0, seconds = 1] = siege.outerWithoutReach[span] ?? [];
+	return idiv(taken * 60 * SCALE * SCALE, seconds * (OUTER_GOT[span] ?? SCALE));
+}
+
 /** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
 const INNER_FROM = 15 * 60;
 const INNER_SPAN = 5 * 60;
@@ -93,10 +119,10 @@ const INNER_SPAN = 5 * 60;
 /**
  * Chance, per 10,000, that a side goes for a lane's inner tower in minute
  * `minute` of the game (#1478): the pros' inner towers taken per second they
- * stood exposed over their outer towers' in the same span. A push takes both
- * alike (`pushChance`), so the inner ones fall on the pros' timing: about a
- * fifth of the outer ones' pace from 15:00 to 19:59 and nearly the same from
- * 25:00. Before 15:00 the first span holds.
+ * stood exposed over their outer towers' in the same span. A push with the
+ * numbers takes both alike (`pushChance`), so the inner ones fall on the pros'
+ * timing: about a fifth of the outer ones' pace from 15:00 to 19:59 and nearly
+ * the same from 25:00. Before 15:00 the first span holds.
  */
 export function innerTowerChance(minute: number): number {
 	const { outer, inner } = towers.laneTowers;

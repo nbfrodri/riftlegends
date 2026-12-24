@@ -113,8 +113,8 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 		expect(spans).toEqual([...spans].sort((a, b) => a - b));
 		expect(new Set(spans).size).toBe(3);
 		// Each one to its last second, and the last to the end.
-		expect(share(20, 59)).toBeCloseTo(spans[0] as number, 2);
-		expect(share(25, 59)).toBeCloseTo(spans[1] as number, 2);
+		expect(share(19, 59)).toBeCloseTo(spans[0] as number, 2);
+		expect(share(24, 59)).toBeCloseTo(spans[1] as number, 2);
 		expect(share(40)).toBeCloseTo(spans[2] as number, 2);
 	});
 
@@ -146,7 +146,7 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 			chance(state, 1, at(14, 0)),
 		);
 		// The plates are gone from 15:00: its pace is one for minutes.
-		expect(chance(state, 1, at(16, 0))).toBe(chance(state, 1, at(20, 0)));
+		expect(chance(state, 1, at(16, 0))).toBe(chance(state, 1, at(19, 0)));
 	});
 
 	it("a rebuilt nexus tower falls more than a whole one", () => {

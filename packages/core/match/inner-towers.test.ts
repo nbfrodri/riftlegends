@@ -8,13 +8,14 @@ import { reach, SHORT } from "./contests/reach";
 import { innerTowerChance } from "./contests/siege-chances";
 import { type Loss, target } from "./contests/structure-fall";
 import { pushChance, STRUCTURE_CONTESTS } from "./contests/structures";
+import { defended } from "./fixtures/defended";
 import { matchSetup } from "./fixtures/setup";
 import { NO_FALL } from "./map-state";
 import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
 
-// #1478: a lane's inner tower falls on the pros' timing. A push takes it as
-// it takes the outer one, and a side goes for it in a minute as often, next
+// #1478: a lane's inner tower falls on the pros' timing. A push with the numbers
+// takes it as it takes the outer one, and a side goes for it in a minute as often, next
 // to the outer towers, as the pros take one per minute it stands exposed.
 
 const SCALE = 10_000;
@@ -86,8 +87,13 @@ describe("#1478 · inner towers on the pros' timing", () => {
 		});
 	});
 
-	it("a push takes an inner tower as it takes an outer one at the same second", () => {
-		const state = { ...base, minute: 18 };
+	// Without the numbers the outer one has a pace of its own (#2005).
+	it("a push with the numbers takes an inner tower as it takes an outer one at the same second", () => {
+		const state = defended(
+			{ ...base, minute: 18 },
+			0,
+			Number.POSITIVE_INFINITY,
+		);
 		for (const second of [gameSecond(16, 0), AT, gameSecond(28, 0)])
 			expect(
 				pushChance(

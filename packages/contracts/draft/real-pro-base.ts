@@ -36,6 +36,11 @@ export const realProBaseSchema = z.strictObject({
 	provenance: timelineProvenance,
 	games: timelineGames,
 	/**
+	 * The outer towers a team took without the numbers or the baron's buff, by
+	 * second one stood before it, from 15:00, 20:00 and 25:00 (#2005).
+	 */
+	outerWithoutReach: z.tuple([rate, rate, rate]),
+	/**
 	 * The base turrets a team took from 20:00 to its first inhibitor without
 	 * the numbers or the baron's buff, by lane second exposed, and those its
 	 * first inhibitor followed within 15 s (#1848, #1951).

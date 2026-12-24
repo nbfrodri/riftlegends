@@ -46,6 +46,7 @@ import {
 	baseTurretChain,
 	bigFightInhibitors,
 	laneTowers,
+	outerWithoutReach,
 } from "./timeline-lane-towers.ts";
 import {
 	melee,
@@ -1375,6 +1376,7 @@ export async function writeTimelines(
 		serializeTimelines({
 			provenance,
 			games: counts,
+			outerWithoutReach: outerWithoutReach(digests),
 			baseWithoutReach: baseWithoutReach(digests),
 			baronSieges: baronSieges(digests),
 			nexusSieges: nexusSieges(digests),
