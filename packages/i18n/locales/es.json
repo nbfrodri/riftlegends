@@ -1748,6 +1748,7 @@
 	"draft.aiPanel.factor.planSide": "Lado de su plan de objetivos",
 	"draft.aiPanel.factor.targetBan": "Mejores campeones del rival",
 	"draft.aiPanel.factor.threatBan": "Amenaza para el equipo",
+	"draft.aiPanel.factor.crossing": "Choque con el plan del rival",
 	"draft.aiPanel.factor.lookahead": "Efecto de la respuesta prevista",
 	"draft.personality.balanced.name": "Equilibrado",
 	"draft.personality.balanced.note": "Pondera meta, dominio y emparejamientos por igual.",

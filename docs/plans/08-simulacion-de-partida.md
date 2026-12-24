@@ -707,8 +707,41 @@ Usar escala **10.000** y redondeo mitad hacia par. Para control, restar la valor
 **Counters de línea de #321.** Aplicar `antiAp` y `antiAd` exclusivamente mediante `resistVsDamage` en el prior del matchup de línea, con un aporte de hasta 2 puntos de ventaja o desventaja. Al implementar, ajustar el aporte base de línea de 3 a 2 y retirar `resistVsDamage` de las reglas de counters de equipo.
 
 - **Contrato de #321.** Publicar en contenido real y ficticio `split`, `frontline`, los rasgos de `kit` usados en las tablas, `ccKinds` y su procedencia (los datos salen de #340, ver [Procedencia de los rasgos](#procedencia-de-los-rasgos-340)). Si faltan los datos de juego, `split` se estima como fallback con la categoría actual (tipo único, mitad física y mitad mágica para mixto, sin peso para utilidad). Si falta `frontline`, usar el mínimo de `tank` o cero. Mantener distinguible un kit desconocido de uno conocido sin un rasgo.
-- **IA de draft.** Puntuar la mejora tras un pick legal o la ventaja evitada al banear un posible pick rival. Fácil refuerza su plan con el detector y valora el perfil de daño frente a la primera línea visible. Normal usa todos los cruces y mira una réplica legal. Difícil comprueba además su respuesta. Atenuar el cruce, el perfil de daño y el control por el menor número de picks confirmados entre ambos equipos dividido por cinco. En la valoración de draft, contar cada cruce una vez y ponderar las ventanas temprana y tardía del cruce de tempo y escalado en proporción 2 a 1. Usar coherencia relativa al completar las dos alineaciones en lugar del refuerzo propio. Conservar azar y límites del [plan 07](../archive/plans/07-ia-de-draft.md#dificultad).
+- **IA de draft.** Diseño inicial; lo que se hizo y lo que quedó fuera, en [La IA lee los cruces](#la-ia-lee-los-cruces-352). Puntuar la mejora tras un pick legal o la ventaja evitada al banear un posible pick rival. Fácil refuerza su plan con el detector y valora el perfil de daño frente a la primera línea visible. Normal usa todos los cruces y mira una réplica legal. Difícil comprueba además su respuesta. Atenuar el cruce, el perfil de daño y el control por el menor número de picks confirmados entre ambos equipos dividido por cinco. En la valoración de draft, contar cada cruce una vez y ponderar las ventanas temprana y tardía del cruce de tempo y escalado en proporción 2 a 1. Usar coherencia relativa al completar las dos alineaciones en lugar del refuerzo propio. Conservar azar y límites del [plan 07](../archive/plans/07-ia-de-draft.md#dificultad).
 - **Presentación.** Publicar identidades en la vista del draft y en `match.started`, también si el cruce vale cero. Guardar en `match.event.causes` y `ai.decided` evidencia opcional de cada efecto (regla, fase, cuota de daño y valor de primera línea, según corresponda). Ejemplo de desglose «Tu equipo hace casi solo daño mágico y su línea frontal es fuerte». La ficha muestra la aportación a cada plan, el reparto de daño, la primera línea, el CC, la movilidad y la procedencia. Usar palabras e iconos accesibles, i18n ES/EN, tablas alineadas, selects Caja y campeones indisponibles en gris con raya diagonal. Los signos se reservan para el oro.
+
+#### La IA lee los cruces (#352)
+
+Hecho con `SIM_VERSION` 79. La IA suma un componente `crossing` a sus motivos, con el mismo detector y la misma tabla que la partida.
+
+- **Pick:** lo que el campeón cambia en el cruce, a favor o en contra. **Veto:** lo que ganaría el rival con él, nunca en contra.
+- **Cuánto cuenta:** los puntos del cruce en peleas y asedios, por los picks que enseña el equipo con menos (contando el que se elige) entre cinco. No cuenta hasta que el equipo que tendría enfrente a ese campeón tiene una identidad activa: dos campeones en Pick, tres en las demás.
+- **Peso:** un punto del cruce vale 0,4 escalones de tier. Es una elección, no una medida: evita cruces malos sin un coste medible en victorias. No sale de los drafts pro, así que no entra en los pesos de `pnpm calibrate`.
+- **Quién lo lee:** normal y difícil. Difícil lo evita más porque duda menos entre sus opciones. Fácil no lo lee.
+- **A qué opciones:** solo a las que el coach puede elegir (las 7 mejores tras mirar adelante, 8 con una personalidad), con los empates por id. Una opción fuera de esas no entra aunque su cruce sea bueno.
+
+**Leer los cruces no hace ganar más.** Lo que se gana son menos cruces malos (un punto o más en contra al acabar el draft). Cada ± de esta sección es un error estándar.
+
+| Escalones de tier por punto | Victorias, difícil contra fácil | Cruces malos, normal | Cruces malos, difícil |
+| --- | ---: | ---: | ---: |
+| 0 (no los lee) | referencia | 4,6 % | 4,2 % |
+| **0,4** | +0,01 ± 0,05 pp | 3,4 % (−1,16 ± 0,21 pp) | 2,9 % (−1,31 ± 0,17 pp) |
+| 0,8 | −0,10 ± 0,06 pp | 2,7 % (−1,88 ± 0,21 pp) | 2,4 % (−1,88 ± 0,19 pp) |
+| 1,6 | −0,32 ± 0,07 pp | 2,0 % (−2,57 ± 0,21 pp) | 1,6 % (−2,60 ± 0,19 pp) |
+
+- **Por qué 0,4.** Con 1,6 el coach que lee los cruces pierde más; con 0,8 el coste no es claro, pero apunta igual. Con 0,4 no se ve coste y ya se evita entre un cuarto y un tercio de los cruces malos.
+- **Lo que no se sabe.** Cuánto deja en la partida un punto del cruce, contando lo que se cede por él. Con 0,4 no se distingue de cero (−0,06 ± 0,18 pp), tampoco con 0,8 (0,01 ± 0,17), y con 1,6 apenas (0,32 ± 0,15). Ninguna medida pide 0,4 exactamente.
+- **Por qué no se gana.** El cruce suma (unos 0,66 pp por punto, [plan 41](41-escala-de-composiciones.md)), pero se ceden dominio y tier, y se eligen más composiciones de proteger al tirador, que ganan menos por sí solas ([#2022](https://github.com/nbfrodri/riftlegends/issues/2022)). Al corregir ese issue, el peso se vuelve a medir.
+
+**Cómo se midió**, con el contenido real, equipos al azar, personalidad equilibrada y el mismo draft (semilla y equipos) con cada peso. El que lee es el equipo A en los drafts pares y el B en los impares:
+
+| Cifra | Muestra | Semillas |
+| --- | --- | --- |
+| Victorias | 24.000 drafts de una IA difícil contra una fácil, en 3 bloques de 8.000 (*b* = 4, 5 y 6). 6 partidas por cada draft que cambia y las mismas 6 sin leerlos; los que no cambian cuentan 0. Leían las 12 mejores opciones; leer solo las que el coach puede elegir cambia 25 de 1.500 drafts | Draft *s* (desde 0): 90.000.000 + 10.000.000·*b* + 100·*s*; partidas, esa más 0 a 5 |
+| Cruces malos | 10.000 drafts por dificultad contra una IA fácil, con el código final | Draft *s*: 300.000.000 + *s* |
+| Lo que deja un punto | Los drafts de «Victorias» que cambian (12.624, 10.016 y 7.751). Regresión, por separado para cada peso, de la diferencia de victorias sobre la del cruce y la de los demás puntos de la IA en los picks | Las de «Victorias» |
+
+Cambia respecto al diseño inicial: fácil tampoco lee el perfil de daño; quedan fuera el perfil de daño, el control y la coherencia; y tampoco cuentan las filas de tempo y escalado ni la de pick contra un equipo sin visión, casi nulas en el plan 41. La réplica prevista del rival no mira los cruces.
 
 #### Procedencia de los rasgos (#340)
 
