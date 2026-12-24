@@ -1,20 +1,16 @@
-import {
-	type MarketOverview,
-	type MarketPlayers,
-	type MoneyRange,
-	type QueryViews,
-	STAFF_ATTRIBUTES,
-	staffMember,
-} from "@rift-legends/contracts";
+import type { MoneyRange } from "@rift-legends/contracts";
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { currency } from "../src/renderer/settings/currency";
-import type { CoreFact } from "../src/shared/bridge";
-import { careersCore } from "./careers-core";
-import { openCareer } from "./open-career";
-import { withFinances } from "./with-finances";
-import { withViews } from "./with-views";
+import {
+	openMarket as open,
+	plain,
+	range,
+	rowOf,
+	type Setup,
+	until,
+} from "./open-market";
 
 // The Market of a career (plan 17 market, E1, E2, J1 to J3; plan 30, U6 and U7;
 // #1677, #1884), with the real core and a fictional career of four clubs.
@@ -27,111 +23,8 @@ beforeEach(() => {
 	setViewportHeight(720);
 });
 
-const careers = careersCore();
-
-const STAFF_NAMES: Record<string, string> = { ana: "Ana", cy: "Cy" };
-const person = (id: string, role: "headCoach" | "analyst", team = "forge") =>
-	staffMember.parse({
-		id,
-		team,
-		name: STAFF_NAMES[id] ?? id,
-		knownRole: { role },
-		attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 60])),
-		nationality: "ES",
-		languages: ["es"],
-	});
-
-const plain = (text: string | null | undefined) =>
-	(text ?? "").replace(/\u00a0|\u202f/g, " ");
-
-type Row = MarketPlayers[number];
-interface Setup {
-	locale?: string;
-	overview?: (view: MarketOverview) => MarketOverview | null;
-	/** What the market says of some players, by id. */
-	players?: Record<string, Partial<Row>>;
-	/** Head coaches of the other clubs and what each is worth. */
-	coaches?: Record<string, MoneyRange>;
-	/** Ids that the content has without a club. */
-	free?: readonly string[];
-	wagesLeft?: number;
-	/** What is left of the league's cap, for a club in a league with one. */
-	leagueLeft?: number;
-	appraisal?: QueryViews["market.appraisal"];
-}
-
-async function open({
-	locale = "es-ES",
-	overview = (view) => view,
-	players = {},
-	free = [],
-	coaches = {},
-	wagesLeft,
-	leagueLeft,
-	appraisal,
-}: Setup = {}) {
-	careers.create({
-		name: "Forge",
-		staff: [
-			person("ana", "headCoach"),
-			person("cy", "analyst"),
-			...["shoal", "breakwater", "sunspoke"].flatMap((team) =>
-				team in coaches ? [person(team, "headCoach", team)] : [],
-			),
-		],
-	});
-	const apis = careers.apis();
-	if (wagesLeft !== undefined || leagueLeft !== undefined)
-		withFinances(apis, (view) => ({
-			...view,
-			leagueCap:
-				leagueLeft === undefined
-					? null
-					: { value: view.wageCap.value, estimated: true, left: leagueLeft },
-			left: { ...view.left, wages: wagesLeft ?? view.left.wages },
-		}));
-	const listeners = new Set<(facts: readonly CoreFact[]) => void>();
-	const { subscribe } = apis.core;
-	apis.core.subscribe = (listener) => {
-		listeners.add(listener);
-		return subscribe(listener);
-	};
-	withViews(apis, {
-		"market.overview": (view) => view && overview(view),
-		"market.players": (rows) =>
-			rows.map((row) => ({ ...row, ...players[row.player] })),
-		"market.staff": (rows) =>
-			rows.map((row) => ({ ...row, value: coaches[row.staff] ?? row.value })),
-		"market.appraisal": (view) => appraisal ?? view,
-		"content.database": (view) => ({
-			...view,
-			// The fictional clubs do not say their league.
-			teams: view.teams.map((team) => ({ ...team, league: "LCK" })),
-			players: view.players.map((player) =>
-				free.includes(player.id) ? { ...player, team: null } : player,
-			),
-		}),
-	});
-	const opened = await openCareer({ ...careers, apis: () => apis }, locale);
-	const es = locale === "es-ES";
-	await opened.user.click(
-		opened.sidebar.getByRole("button", { name: es ? "Mercado" : "Market" }),
-	);
-	await screen.findByRole("table");
-	/** As if a command of another screen had told it. */
-	const tell = (type: string) =>
-		act(async () => {
-			for (const listener of listeners) listener([{ type, position: 0 }]);
-		});
-	return { ...opened, tell };
-}
-
 const header = (name = "Ventana y límites") =>
 	screen.getByRole("region", { name });
-const rowOf = (handle: string) =>
-	within(screen.getByRole("table"))
-		.getAllByText(handle, { selector: "td *" })[0]
-		?.closest("tr") as HTMLTableRowElement;
 const headers = () =>
 	screen.getAllByRole("columnheader").map(({ textContent }) => textContent);
 const cell = (handle: string, column: string) => {
@@ -147,11 +40,6 @@ const handles = () =>
 	);
 const filters = () =>
 	within(screen.getByRole("complementary", { name: "Filtros" }));
-const range = (min: number, max: number) => ({ value: { min, max } });
-const until = (untilSeason: number): Partial<Row> => ({
-	contract: { salary: 100_000, untilSeason, buyout: null, estimated: [] },
-});
-
 describe("the header (E1, E2)", () => {
 	test("tells the window, both limits, the squad and the imports", async () => {
 		await open({

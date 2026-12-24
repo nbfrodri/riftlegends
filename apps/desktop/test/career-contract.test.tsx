@@ -1,0 +1,464 @@
+import type { QueryViews } from "@rift-legends/contracts";
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
+import { currency } from "../src/renderer/settings/currency";
+import {
+	openMarket,
+	plain,
+	range,
+	rowOf,
+	type Setup,
+	until,
+} from "./open-market";
+
+// The contract in a player's card (plan 17, F1 to F3; #1885), with the real
+// core: Kilnara is the user's, Tidewren another club's.
+
+vi.setConfig({ testTimeout: 30_000 });
+afterEach(cleanup);
+beforeEach(() => {
+	localStorage.clear();
+	currency.set("usd");
+	setViewportHeight(720);
+});
+
+type Outlook = NonNullable<QueryViews["market.outlook"]>;
+type Reason = Outlook["reasons"][number];
+const reasons =
+	(changes: Partial<Record<Reason["factor"], Partial<Reason>>>) =>
+	(view: Outlook): Outlook => ({
+		...view,
+		reasons: view.reasons.map((reason) => ({
+			...reason,
+			effect: 0,
+			weight: 1,
+			estimated: false,
+			...changes[reason.factor],
+		})),
+	});
+const actions =
+	(changes: Partial<Outlook["actions"]>) =>
+	(view: Outlook): Outlook => ({
+		...view,
+		actions: { ...view.actions, ...changes },
+	});
+const refused = (code: string, params = {}) => ({
+	refusal: { code, params } as never,
+});
+const closed: Setup["overview"] = (view) => ({
+	...view,
+	window: { status: "closed", opens: 63 },
+});
+
+async function openContract(handle: string, setup: Setup = {}) {
+	const { user } = await openMarket(setup);
+	const es = setup.locale !== "en-US";
+	await user.click(rowOf(handle));
+	const dialog = await screen.findByRole("dialog");
+	const card = within(dialog);
+	await user.click(card.getByText(es ? "Contrato" : "Contract"));
+	const view = await card.findByRole("region", {
+		name: new RegExp(es ? `^${handle}` : handle),
+	});
+	return {
+		user,
+		card,
+		view: within(view),
+		text: () => plain(view.textContent),
+		wheel: () => within(view).getByRole("slider"),
+		wedge: (factor: string) =>
+			view.querySelector(`[data-wedge="${factor}"]`) as Element,
+		hub: () => plain(view.querySelector('[data-slot="hub"]')?.textContent),
+		state: (name: string) => {
+			const term = within(view).getByText(name, { selector: "dt" });
+			return plain(term.nextElementSibling?.textContent);
+		},
+	};
+}
+
+describe("the wheel of what he minds", () => {
+	test("has the six reasons, wider the more he minds them", async () => {
+		const { wedge } = await openContract("Tidewren", {
+			outlook: reasons({ loyalty: { weight: 2, effect: -2 } }),
+		});
+		const share = (factor: string) =>
+			Number(wedge(factor).getAttribute("data-share"));
+		for (const factor of ["money", "ambition", "minutes", "home", "stability"])
+			expect(share(factor)).toBe(1);
+		expect(share("loyalty")).toBe(2);
+	});
+
+	test("in favour goes out in green and against goes in in red", async () => {
+		const { wedge } = await openContract("Tidewren", {
+			outlook: reasons({ ambition: { effect: 3 }, home: { effect: -1 } }),
+		});
+		const fill = (factor: string) =>
+			wedge(factor).querySelector("[data-effect]")?.getAttribute("fill");
+		expect(fill("ambition")).toBe("var(--color-good)");
+		expect(fill("home")).toBe("var(--color-bad)");
+		expect(fill("money")).toBeUndefined();
+	});
+
+	test("the mouse says in the hub which way and how much, and why beside it", async () => {
+		const { user, wedge, hub, view, text } = await openContract("Tidewren", {
+			outlook: (view) => ({
+				...reasons({ ambition: { effect: -2, weight: 2 } })(view),
+				here: { ...view.here, teamLevel: 74, goal: null },
+				now: view.now && { ...view.now, teamLevel: 82, goal: "title" },
+			}),
+			players: { "shoal-mid": { personality: "ambitious" } },
+		});
+		expect(hub()).toBe("Ambicioso");
+		expect(text()).toContain("Cobra al año");
+		await user.hover(wedge("ambition"));
+		expect(hub()).toBe("En contrabastante");
+		expect(view.getByRole("heading", { name: "Ganar" })).toBeTruthy();
+		expect(text()).toContain("aspira a más que");
+		expect(text()).toContain("82");
+		expect(text()).toContain("74");
+		expect(text()).toContain("Aspira al título");
+		expect(text()).toContain("Es ambicioso: esto le importa el doble.");
+		// The contract gives its place to the detail.
+		expect(text()).not.toContain("Cobra al año");
+		await user.unhover(wedge("ambition"));
+		expect(hub()).toBe("Ambicioso");
+	});
+
+	test("the arrows go round it and tell each reason whole", async () => {
+		const { user, wheel, hub } = await openContract("Tidewren", {
+			outlook: reasons({
+				money: { effect: 1, estimated: true },
+				ambition: { effect: -3 },
+			}),
+		});
+		const said = () => plain(wheel().getAttribute("aria-valuetext"));
+		wheel().focus();
+		expect(said()).toMatch(/^Dinero: a favor, un poco \(estimado\)\. /);
+		await user.keyboard("{ArrowRight}");
+		expect(said()).toMatch(/^Ganar: en contra, mucho\. /);
+		expect(hub()).toBe("En contramucho");
+		await user.keyboard("{Escape}");
+		expect(hub()).not.toContain("En contra");
+		expect(screen.getByRole("dialog")).toBeTruthy();
+	});
+
+	test("an estimate has its mark on the wheel and its reason in the detail", async () => {
+		const { user, wedge, text } = await openContract("Tidewren", {
+			outlook: reasons({ loyalty: { effect: -1, estimated: true } }),
+		});
+		expect(wedge("loyalty").textContent).toContain("Su club*");
+		expect(wedge("home").textContent).not.toContain("*");
+		await user.hover(wedge("loyalty"));
+		expect(text()).toContain("* Estimado: no sabes cómo le trata su club.");
+	});
+
+	test("the money has those who earn most like him", async () => {
+		const pay = (salary: number) => ({
+			contract: { salary, untilSeason: 2027, buyout: null, estimated: [] },
+		});
+		const { user, wedge, view } = await openContract("Tidewren", {
+			players: {
+				"forge-mid": pay(900_000),
+				"shoal-mid": pay(500_000),
+				"breakwater-mid": pay(400_000),
+				"sunspoke-mid": pay(100_000),
+			},
+		});
+		await user.hover(wedge("money"));
+		const list = view.getByRole("list", {
+			name: "Sueldos de los Mid de LCK",
+		});
+		expect(
+			within(list)
+				.getAllByRole("listitem")
+				.map((item) => plain(item.textContent)),
+		).toEqual([
+			expect.stringMatching(/^1\.º.*Kilnara.*0,90 M\$/),
+			expect.stringMatching(/^2\.º.*Tidewren.*0,50 M\$/),
+			expect.stringMatching(/^3\.º.*Quaybo.*0,40 M\$/),
+		]);
+	});
+
+	test("the only one of his position in the league has no list", async () => {
+		const free = ["forge-mid", "breakwater-mid", "sunspoke-mid"];
+		const { user, wedge, view } = await openContract("Tidewren", { free });
+		await user.hover(wedge("money"));
+		expect(view.queryByRole("list", { name: /^Sueldos/ })).toBeNull();
+	});
+});
+
+describe("the contract (F1)", () => {
+	test("another club's: wage, end, price, clause and what the user has", async () => {
+		const { text, view } = await openContract("Tidewren", {
+			overview: (view) => ({
+				...view,
+				window: { status: "open", closes: 200 },
+				limits: { ...view.limits, transfers: 3_100_000 },
+			}),
+			players: {
+				"shoal-mid": {
+					contract: {
+						salary: 1_310_000,
+						untilSeason: 2027,
+						buyout: 5_610_000,
+						estimated: ["salary"],
+					},
+					price: { min: 3_200_000, max: 4_500_000 },
+				},
+			},
+		});
+		expect(text()).toContain("1,31 M$");
+		expect(view.getByText("1,31 M$").parentElement?.textContent).toContain(
+			"(estimado)",
+		);
+		expect(text()).toContain("Su club pide");
+		expect(text()).toContain("entre 3,2 y 4,5 millones de dólares");
+		expect(text()).toContain("Cláusula");
+		expect(text()).toContain("5,61 M$");
+		expect(text()).toContain("Tienes 3,10 M$ para fichar");
+		expect(text()).not.toContain("Acaba este año");
+		expect(text()).toContain("Hasta 2027");
+	});
+
+	test("one that ends says so", async () => {
+		const { text } = await openContract("Tidewren", {
+			players: { "shoal-mid": until(2026) },
+		});
+		expect(text()).toContain("Acaba este año");
+	});
+
+	test("the user's own: what they can ask, and nothing to sign with", async () => {
+		const { text } = await openContract("Kilnara", {
+			players: { "forge-mid": { price: { min: 900_000, max: 1_400_000 } } },
+		});
+		expect(text()).toContain("Puedes pedir");
+		expect(text()).not.toContain("Su club pide");
+		expect(text()).not.toContain("para fichar");
+	});
+
+	test("without a clause there is none on screen", async () => {
+		const { view, text } = await openContract("Tidewren", {
+			players: {
+				"shoal-mid": {
+					...until(2027),
+					price: { min: 900_000, max: 1_400_000 },
+				},
+			},
+			outlook: actions({ clause: null }),
+		});
+		expect(view.queryByText("Cláusula")).toBeNull();
+		expect(text()).toContain("Su club pide");
+	});
+
+	test("a free agent has only his wage to pay", async () => {
+		const { text, view, hub, user, wedge } = await openContract("Tidewren", {
+			free: ["shoal-mid"],
+			players: {
+				"shoal-mid": {
+					status: "free",
+					contract: null,
+					price: null,
+					personality: "loyal",
+				},
+			},
+			outlook: (view) => ({
+				...reasons({ ambition: { effect: 2 } })(view),
+				now: null,
+				actions: {
+					offer: { refusal: null },
+					clause: null,
+					renew: null,
+					sell: null,
+					release: null,
+				},
+			}),
+		});
+		expect(text()).toContain("Sin traspaso");
+		expect(text()).toMatch(/Tienes \d,\d\d M\$ para sueldos/);
+		expect(view.queryByText("Cobra al año")).toBeNull();
+		expect(hub()).toBe("Leal");
+		await user.hover(wedge("money"));
+		expect(hub()).toBe("Depende");
+		expect(text()).toContain("Depende de lo que le ofrezcas.");
+	});
+
+	test("says whether he takes an import slot, and how many are left", async () => {
+		const { text } = await openContract("Tidewren", {
+			overview: (view) => ({ ...view, imports: { starters: 1, max: 2 } }),
+			outlook: (view) => ({ ...view, importSlot: true }),
+		});
+		expect(text()).toContain("Ocuparía plaza de importado: usas 1 de 2");
+	});
+
+	test("in euros and in English", async () => {
+		currency.set("eur");
+		const { text, state } = await openContract("Tidewren", {
+			locale: "en-US",
+			players: {
+				"shoal-mid": {
+					...range(1, 2),
+					contract: {
+						salary: 1_130_000,
+						untilSeason: 2027,
+						buyout: 2_260_000,
+						estimated: [],
+					},
+					price: { min: 1_130_000, max: 1_695_000 },
+				},
+			},
+			outlook: actions({ clause: refused("over-budget", { by: 1_130_000 }) }),
+		});
+		expect(text()).toContain("€1.00M");
+		expect(text()).toContain("between 1 and 1.5 million euros");
+		expect(text()).toContain("€2.00M");
+		expect(state("Buyout")).toContain("You are €1.00M short");
+	});
+});
+
+describe("what can be done (F2, F3)", () => {
+	test("is told as a state: there is no button that does nothing", async () => {
+		const { view, card } = await openContract("Tidewren");
+		expect(view.queryAllByRole("button")).toEqual([]);
+		for (const name of [/ofrecer/i, /pagar/i, /renovar/i, /rescindir/i])
+			expect(card.queryByRole("button", { name })).toBeNull();
+	});
+
+	test("another club's: signing him and his clause", async () => {
+		const { state } = await openContract("Tidewren", {
+			overview: (view) => ({
+				...view,
+				window: { status: "open", closes: 200 },
+			}),
+			outlook: actions({
+				offer: { refusal: null },
+				clause: refused("over-budget", { by: 2_510_000 }),
+			}),
+		});
+		expect(state("Fichar")).toBe("Mercado abiertohasta el 20 de julio");
+		expect(state("Cláusula")).toBe("Te faltan 2,51 M$");
+	});
+
+	test("closed, everything says when it opens", async () => {
+		const { state } = await openContract("Tidewren", {
+			overview: closed,
+			outlook: actions({
+				offer: refused("window-closed"),
+				clause: refused("window-closed"),
+			}),
+		});
+		expect(state("Fichar")).toBe("Mercado cerradoAbre el 5 de marzo");
+		expect(state("Cláusula")).toBe("Mercado cerradoAbre el 5 de marzo");
+	});
+
+	test("open for the user but not for his club", async () => {
+		const { state } = await openContract("Tidewren", {
+			overview: (view) => ({
+				...view,
+				window: { status: "open", closes: 200 },
+				lockedBy: null,
+			}),
+			outlook: actions({ offer: refused("window-closed") }),
+		});
+		expect(state("Fichar")).toBe("Su club no puede vender ahora");
+	});
+
+	test.each([
+		["over-wage-cap", { by: 9 }, "No te cabe en el tope de sueldos"],
+		["league-rule", { rule: "maxRosterSize" }, "Tu plantilla está completa"],
+		["negotiation-over", {}, "Ya no negocia hasta la próxima ventana"],
+		["invalid-command", { path: "player" }, "Trabaja en el staff de un club"],
+		["wrong-action", {}, "Ahora no se puede"],
+	])("an offer refused by %s says why", async (code, params, why) => {
+		const { state } = await openContract("Tidewren", {
+			outlook: actions({ offer: refused(code, params) }),
+		});
+		expect(state("Fichar")).toBe(why);
+	});
+
+	const own = (changes: Partial<Outlook["actions"]>, setup: Setup = {}) =>
+		openContract("Kilnara", {
+			overview: (view) => ({
+				...view,
+				window: { status: "open", closes: 200 },
+			}),
+			...setup,
+			outlook: actions(changes),
+		});
+
+	test("the user's own: releasing, selling and renewing", async () => {
+		const { state } = await own({
+			release: { refusal: null, cost: 650_000 },
+			sell: { refusal: null },
+			renew: { refusal: null },
+		});
+		expect(state("Rescindir")).toBe("Cuesta 0,65 M$");
+		expect(state("Vender")).toBe("No está en venta");
+		expect(state("Renovar")).toBe("Hasta 2028 como mucho");
+	});
+
+	test.each([
+		[{ role: "mid" }, "Es tu único Mid"],
+		[{ by: 1 }, "Te faltarían jugadores"],
+	])("he cannot be released with %o", async (params, why) => {
+		const { state } = await own({
+			release: { ...refused("roster-minimum", params), cost: 650_000 },
+		});
+		expect(state("Rescindir")).toBe(`${why}Cuesta 0,65 M$`);
+	});
+
+	test("without money to release him it says how much is missing", async () => {
+		const { state } = await own({
+			release: { ...refused("over-budget", { by: 300_000 }), cost: 650_000 },
+		});
+		expect(state("Rescindir")).toBe("Te faltan 0,30 M$Cuesta 0,65 M$");
+	});
+
+	test("for sale, and with a contract too long to renew", async () => {
+		const { state } = await own(
+			{
+				renew: refused("invalid-command", { path: "years" }),
+				sell: refused("window-closed"),
+			},
+			{
+				overview: closed,
+				players: { "forge-mid": { ...until(2029), status: "listed" } },
+			},
+		);
+		expect(state("Vender")).toBe("En ventaAbre el 5 de marzo");
+		expect(state("Renovar")).toBe("Ya firmó hasta 2029");
+	});
+});
+
+describe("around it", () => {
+	test("a user without a club only looks: no reasons and nothing to do", async () => {
+		const { view, text, wedge, user, hub } = await openContract("Tidewren", {
+			overview: () => null,
+			outlook: () => null,
+			players: { "shoal-mid": { personality: "loyal" } },
+		});
+		expect(text()).toContain("Cobra al año");
+		expect(view.queryByText("Fichar", { selector: "dt" })).toBeNull();
+		expect(text()).not.toContain("para fichar");
+		expect(wedge("loyalty").getAttribute("data-share")).toBe("2");
+		await user.hover(wedge("loyalty"));
+		expect(hub()).toBe("Leal");
+		expect(text()).toContain("Es leal: esto le importa el doble.");
+	});
+
+	test("comparing two players there is no contract, and it comes back after", async () => {
+		const { user, card } = await openContract("Tidewren");
+		await user.click(card.getByRole("combobox", { name: "Comparar con" }));
+		await user.click(
+			(
+				await screen.findAllByRole("option", { name: /^Kilnara/ })
+			)[0] as Element,
+		);
+		expect(card.queryByText("Contrato")).toBeNull();
+		await user.click(card.getByRole("combobox", { name: "Comparar con" }));
+		await user.click(
+			(await screen.findAllByRole("option", { name: /^Nadie/ }))[0] as Element,
+		);
+		expect(await card.findByText("Cobra al año")).toBeTruthy();
+	});
+});
