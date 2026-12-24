@@ -119,6 +119,34 @@ test("the four radar series are AA text on every background and differ from each
 			).toBeGreaterThanOrEqual(4.5);
 });
 
+/** ΔE from which two touching parts of a bar read as two colours. */
+const DISTINCT = 15;
+
+// Plan 30, U1 (#1622): money spent, waiting for an answer, free or over the
+// cap. The parts that touch in a bar stay apart in any colour vision.
+test("the colours of money meet AA under dark text and stay apart where they touch", () => {
+	const tokens = readTokens();
+	const colour = (name: string) => tokens[`color-${name}`] ?? "";
+	for (const name of ["spent", "series-3", "good", "bad"]) {
+		expect(
+			contrast(colour("on-action"), colour(name)),
+			name,
+		).toBeGreaterThanOrEqual(4.5);
+		expect(contrast(colour(name), colour("panel"))).toBeGreaterThanOrEqual(3);
+	}
+	for (const [one, other] of [
+		["spent", "series-3"],
+		["spent", "good"],
+		["spent", "bad"],
+		["series-3", "good"],
+	] as const)
+		for (const kind of DICHROMACIES)
+			expect(
+				simulatedDifference(colour(one), colour(other), kind),
+				`${one} and ${other}, ${kind}`,
+			).toBeGreaterThanOrEqual(DISTINCT);
+});
+
 // Plan 32, A3 and A4: Settings > Accessibility marks <html data-palette="cvd">
 // and that block swaps only the red side for an orange one.
 describe("colour-blind side palette", () => {

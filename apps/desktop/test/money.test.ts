@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { convertParts } from "../src/renderer/money";
+import { convertParts, shortMoney } from "../src/renderer/money";
 
 // #1970: money is counted in dollars and may be shown in euros, at 1 € = 1.13 $.
 // The parts of a breakdown, rounded to whole euros, still add up to its total.
@@ -72,5 +72,22 @@ describe("the parts of a breakdown in another currency", () => {
 			["prizes", 11],
 			["fans", 7],
 		]);
+	});
+});
+
+// #1622: what is read at a glance; the tooltip keeps the whole figure.
+describe("an amount in short", () => {
+	const plain = (text: string) => text.replace(/\u00a0|\u202f/g, " ");
+	test.each([
+		["es", "usd", 4_233_380, "4,23 M$"],
+		["en", "usd", 4_233_380, "$4.23M"],
+		["es", "usd", 462_000, "0,46 M$"],
+		["en", "eur", 1_130_000, "€1.00M"],
+		["es", "eur", 11_300_000, "10,00 M€"],
+		// Two decimals of a million would say nothing of these.
+		["es", "usd", 9_500, "9.500 $"],
+		["en", "usd", 0, "$0"],
+	] as const)("%s, %s: %i is %s %s", (language, shown, dollars, text) => {
+		expect(plain(shortMoney(dollars, language, shown))).toBe(text);
 	});
 });

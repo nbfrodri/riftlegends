@@ -24,6 +24,7 @@ import {
 	Trophy,
 	UserCog,
 	Users,
+	Wallet,
 } from "lucide-react";
 import { type RefObject, useEffect, useId, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,6 +41,7 @@ type SectionPath =
 	| "/carrera/plantilla"
 	| "/carrera/staff"
 	| "/carrera/mercado"
+	| "/carrera/finanzas"
 	| "/carrera/competicion"
 	| "/carrera/ranking"
 	| "/carrera/trayectoria"
@@ -53,6 +55,7 @@ interface Section {
 		| "shell.nav.roster"
 		| "shell.nav.staff"
 		| "shell.nav.market"
+		| "shell.nav.finances"
 		| "shell.nav.competition"
 		| "shell.nav.ranking"
 		| "shell.nav.trajectory"
@@ -76,6 +79,7 @@ const sections: readonly Section[] = [
 	{ label: "shell.nav.roster", icon: Users, to: "/carrera/plantilla" },
 	{ label: "shell.nav.staff", icon: UserCog, to: "/carrera/staff" },
 	{ label: "shell.nav.market", icon: ArrowLeftRight, to: "/carrera/mercado" },
+	{ label: "shell.nav.finances", icon: Wallet, to: "/carrera/finanzas" },
 	{ label: "shell.nav.competition", icon: Trophy, to: "/carrera/competicion" },
 	{
 		label: "shell.nav.ranking",
@@ -141,9 +145,9 @@ export interface CareerContinue {
 	readonly onStop: () => void;
 }
 
-// At 720 px of height the thirteen sections fit without scrolling.
+// At 720 px of height the fourteen sections fit without scrolling.
 const row =
-	"flex h-[clamp(33px,4.5vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
+	"flex h-[clamp(31px,4.4vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
 function itemAvailability(
 	onClick: (() => void) | undefined,
