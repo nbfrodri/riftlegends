@@ -1,13 +1,13 @@
 import type { Side } from "@rift-legends/contracts";
 import { idiv } from "../math/int";
-import { int, weighted } from "../rng/helpers";
+import { int, pick } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import { laneMobility } from "./attribution/champion-weights";
+import { GANK_BOOST } from "./attribution/champion-weights";
 import { roll } from "./contests/contest";
 import { plannedChance } from "./initiative";
-import { LANERS, LANES, type Lane } from "./map-state";
+import { LANES, type Lane } from "./map-state";
 import { chanceWithin } from "./minute-chance";
 import { gameSecond } from "./player-state";
 import type { MatchState } from "./state";
@@ -69,7 +69,10 @@ const drive = (state: MatchState, side: Side) => {
 	);
 };
 
-/** The chance of a gank in a minute, per 10,000, from what the teams bring. */
+/**
+ * The chance of a gank in a minute, per 10,000, from what the teams bring,
+ * raised by `GANK_BOOST`: not every one goes on (`gankGoesOn`).
+ */
 function gankChance(state: MatchState) {
 	const base = state.context.rules.plays.gank.chance;
 	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
@@ -78,24 +81,9 @@ function gankChance(state: MatchState) {
 		"gank",
 		idiv(base * (scale < 0 ? 0 : scale), 10_000),
 	);
-	return chance > 10_000 ? 10_000 : chance;
+	const raised = idiv(chance * GANK_BOOST, 10_000);
+	return raised > 10_000 ? 10_000 : raised;
 }
-
-/**
- * Weight of each lane to be ganked: the mean weight of both sides' laners in
- * it by their champions' mobility, as the pros' gank deaths per pick (#1548).
- * Only what the teams bring, never what happened.
- */
-const gankWeights = (state: MatchState) =>
-	GANK_LANES.map((lane) =>
-		laneMobility(
-			state,
-			"gank",
-			(["blue", "red"] as const).flatMap((side) =>
-				LANERS[lane].map((role) => [side, role] as const),
-			),
-		),
-	);
 
 /** The lane ganked in the current minute, or null for none. */
 export function gankLane(state: MatchState): Lane | null {
@@ -103,7 +91,7 @@ export function gankLane(state: MatchState): Lane | null {
 	if (minute < 3 || minute > 14) return null;
 	const rng = stream(state, minute, CONTEST_IDS.gankSchedule);
 	if (!roll(rng, gankChance(state))) return null;
-	return GANK_LANES[weighted(rng, gankWeights(state))] ?? null;
+	return pick(rng, GANK_LANES);
 }
 
 /**

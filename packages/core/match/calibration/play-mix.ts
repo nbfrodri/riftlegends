@@ -8,6 +8,7 @@ import {
 import { MATCH_CONTESTS, playEvents } from "../loop";
 import { gameSecond } from "../player-state";
 import { smallFight } from "../presence";
+import { fullTeamsOf } from "./chases";
 import { scenario } from "./scenarios";
 
 const SIDES = ["blue", "red"] as const;
@@ -49,15 +50,16 @@ export function median(values: readonly number[]) {
 }
 
 /**
- * Medians of a team of `identity` against a team without one, over `perSide`
- * games on each side: same seeds, attributes and rival for every identity, so
- * two of them differ only by their composition (K10).
+ * The median of each count of a team of `identity`, and the mean of the
+ * fights of both with the teams full (`fullTeams`), against a team without an
+ * identity over `perSide` games on each side: same seeds, attributes and rival
+ * for every identity, so two of them differ only by their composition (K10).
  */
 export function playMix(
 	identity: keyof typeof TEMPLATES,
 	perSide: number,
 	from = 0,
-): Record<Count, number> {
+): Record<Count | "fullTeams", number> {
 	const mine: IdentityTemplate = TEMPLATES[identity];
 	const games = SIDES.flatMap((side) =>
 		Array.from({ length: perSide }, (_, i) => {
@@ -66,7 +68,8 @@ export function playMix(
 				side === "blue"
 					? withIdentities(base, mine, TEMPLATES.none)
 					: withIdentities(base, TEMPLATES.none, mine);
-			return { side, events: playEvents(setup, MATCH_CONTESTS).events };
+			const { state, events } = playEvents(setup, MATCH_CONTESTS);
+			return { side, events, fullTeams: fullTeamsOf(state, events) };
 		}),
 	);
 	const of = (count: Count) =>
@@ -81,5 +84,8 @@ export function playMix(
 		fiveOnFive: of("fiveOnFive"),
 		sideTowers: of("sideTowers"),
 		earlyObjectives: of("earlyObjectives"),
+		/** The mean of the fights with both teams full, whoever starts them. */
+		fullTeams:
+			games.reduce((sum, game) => sum + game.fullTeams, 0) / games.length,
 	};
 }

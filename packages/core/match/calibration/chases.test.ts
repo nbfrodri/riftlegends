@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MATCH_CONTESTS, playMatch } from "../loop";
-import { type Beside, chasesBeside, chasesOf } from "./chases";
+import { type Beside, chasesBeside, chasesOf, fullTeamsOf } from "./chases";
 import { partsOf } from "./parts";
+import { FULL_TEAMS } from "./pro-bands";
 import { scenario } from "./scenarios";
 
 // What a side does with more players up, beside the pros' (plan 08): how many
@@ -16,6 +17,7 @@ const parts = partsOf(4000, 500, (from, to) =>
 		);
 		return {
 			chases: chasesOf(state, events),
+			fullTeams: fullTeamsOf(state, events),
 		};
 	}),
 );
@@ -47,4 +49,12 @@ describe("K26 · the chases that kill two or more, as often as with the pros (#1
 			),
 		);
 	});
+});
+
+it("K10 · the real pool has the pros' fights of five, counting both teams (#1898)", () => {
+	const played = games();
+	const mean =
+		played.reduce((sum, game) => sum + game.fullTeams, 0) / played.length;
+	expect(mean).toBeGreaterThanOrEqual(FULL_TEAMS.min);
+	expect(mean).toBeLessThanOrEqual(FULL_TEAMS.max);
 });

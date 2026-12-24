@@ -206,6 +206,19 @@ export const realTimelinesSchema = z
 				p90: count,
 			}),
 			/**
+			 * K10 (#1898): the fights of two or more deaths from 14:00 that
+			 * start with the ten players up, but for those in the jungle before
+			 * 20:00: added up by league, and their squares by game. `zones`: of
+			 * all from 14:00, those with their first death in a jungle quadrant.
+			 */
+			k10: z.strictObject({
+				leagues: z.record(
+					z.string(),
+					z.strictObject({ fights: count, squares: count }),
+				),
+				zones: z.strictObject({ fights: count, jungle: count, bp }),
+			}),
+			/**
 			 * K26 (#1983): the fights from 14:00 that start with their winner two
 			 * players up over the rival, and three or more, with two or more rivals
 			 * standing; `more`, those where it kills two or more.

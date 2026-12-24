@@ -121,7 +121,7 @@ export const huntContest = ({
 		const loser = other(winner);
 		const hunters = up[winner];
 		const slot = { contest: CONTEST_IDS.hunt, event: 0, kill: 0 };
-		const victim = huntVictim(state, slot, up[loser]);
+		const victim = huntVictim(state, loser, slot, up[loser]);
 		// A hunt needs someone up on each side (V12).
 		if (victim === undefined || hunters.length === 0) return [];
 		const { killer, assists } = attribute(
