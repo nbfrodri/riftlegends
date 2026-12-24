@@ -70,10 +70,13 @@ function decide(
 
 describe("C9: the draft AI avoids a bad crossing by difficulty", () => {
 	const SEEDS = Array.from({ length: 2000 }, (_, seed) => seed);
+	// Built once: it costs more than the decision itself.
+	const free = [GUARD, PLAIN];
+	const content = shapedContent([...TAKEN, ...free]);
+	const choice = (difficulty: Difficulty, seed: number) =>
+		decide(free, difficulty, seed, content);
 	const walksIn = (difficulty: Difficulty) =>
-		SEEDS.map(
-			(seed) => decide([GUARD, PLAIN], difficulty, seed).champion === GUARD.id,
-		);
+		SEEDS.map((seed) => choice(difficulty, seed).champion === GUARD.id);
 
 	it("walks into it less often the better the coach is", () => {
 		const [easy, normal, hard] = [
@@ -105,9 +108,9 @@ describe("C9: the draft AI avoids a bad crossing by difficulty", () => {
 
 	it("explains it among the reasons, which add up to the total", () => {
 		const seed = SEEDS.find(
-			(s) => decide([GUARD, PLAIN], "normal", s).champion === GUARD.id,
+			(s) => choice("normal", s).champion === GUARD.id,
 		) as number;
-		const { components, total } = decide([GUARD, PLAIN], "normal", seed);
+		const { components, total } = choice("normal", seed);
 		expect(components.find((c) => c.key === "crossing")?.points).toBeLessThan(
 			0,
 		);
@@ -116,7 +119,7 @@ describe("C9: the draft AI avoids a bad crossing by difficulty", () => {
 
 	it("does not explain what an easy coach does not read", () => {
 		for (const seed of SEEDS.slice(0, 20)) {
-			const { components } = decide([GUARD, PLAIN], "easy", seed);
+			const { components } = choice("easy", seed);
 			expect(components.map((c) => c.key)).not.toContain("crossing");
 		}
 	});
