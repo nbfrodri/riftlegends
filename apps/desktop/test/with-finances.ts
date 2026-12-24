@@ -1,6 +1,7 @@
 import type { CareerFinances } from "@rift-legends/contracts";
 import { countingCap } from "../../../packages/core/finance/budget";
 import type { careersCore } from "./careers-core";
+import { withView } from "./with-view";
 
 type Apis = ReturnType<ReturnType<typeof careersCore>["apis"]>;
 
@@ -19,19 +20,10 @@ export const recounted = (
 });
 
 /** `career.finances` answers `change` of what the core says. */
-export function withFinances(
+export const withFinances = (
 	apis: Pick<Apis, "core">,
 	change: (view: CareerFinances) => CareerFinances,
-) {
-	const query = apis.core.query.getMockImplementation();
-	if (!query) throw new Error("no query");
-	apis.core.query.mockImplementation(async (request) => {
-		const result = (await query(request)) as { ok: boolean; view?: unknown };
-		return request.kind === "career.finances" && result.ok
-			? ({
-					...result,
-					view: recounted(change(result.view as CareerFinances)),
-				} as never)
-			: (result as never);
-	});
-}
+) =>
+	withView(apis, "career.finances", (view) =>
+		recounted(change(view as CareerFinances)),
+	);

@@ -4,12 +4,30 @@ import { mvpOf, type SummaryGame } from "../draft/summary";
 import { idiv, max } from "../math/int";
 import { finalPlacings, type Roster } from "./history";
 import type { Projections } from "./projections";
-import type { PlayerStats } from "./stat-rows";
+import type { PlayerStats, TeamStats } from "./stat-rows";
 
-type AwardRows = Pick<
-	Projections,
-	"honours" | "teams" | "rosters" | "players" | "placings"
+/** What the awards read of a player's games, whatever the champions. */
+type AwardStats = Pick<
+	PlayerStats,
+	| "year"
+	| "competition"
+	| "player"
+	| "role"
+	| "games"
+	| "rating"
+	| "kills"
+	| "deaths"
+	| "assists"
 >;
+
+export interface AwardRows
+	extends Pick<Projections, "honours" | "rosters" | "placings"> {
+	readonly players: readonly AwardStats[];
+	readonly teams: readonly Pick<
+		TeamStats,
+		"year" | "competition" | "team" | "games"
+	>[];
+}
 
 /** One game uses exactly the series result's winner and tie rules (#437). */
 export function playerOfGame({ lines, winner }: SummaryGame) {
@@ -33,7 +51,7 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string) {
 type Places = ReadonlyMap<string, { from: number; to: number }>;
 interface Results {
 	rosters: readonly Roster[];
-	players: readonly PlayerStats[];
+	players: readonly AwardStats[];
 	places: Places;
 }
 

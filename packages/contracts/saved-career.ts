@@ -12,6 +12,7 @@ import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
 import { savedContracts } from "./finance";
+import { realHonours } from "./player-honours";
 import { DEFAULT_PLAYER_PERSONALITY } from "./player-personalities";
 import { previousSeason } from "./previous-season";
 import { staffPositions } from "./staff";
@@ -42,6 +43,8 @@ type SavedSeriesRecord = z.infer<typeof savedSeriesRecord>;
 const savedContent = z.strictObject({
 	season: z.int().exactOptional(),
 	previousSeason: previousSeason.exactOptional(),
+	/** A career saved before them has none and never gets them (plan 27, R3). */
+	honours: realHonours.exactOptional(),
 	content: aiContent,
 	match: matchContent,
 	version: z.int(),

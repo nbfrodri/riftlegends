@@ -11,7 +11,7 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
-import { readMoves } from "./history";
+import { readMoves, readRecordRows } from "./history";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -119,6 +119,8 @@ export interface CareerStore {
 	): Projections["headToHead"][number] | undefined;
 	/** The player projection rows of `players` only (#1166). */
 	playerStats(players: readonly string[]): Projections["players"];
+	/** The rows what `player` won in the career is told from (plan 27). */
+	recordRows(player: string): ReturnType<typeof readRecordRows>;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/** Who took and lost each AI club (#1762). */
@@ -494,6 +496,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		projections: () => readProjections(db),
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
+		recordRows: (player) => readRecordRows(db, player),
 		trajectoryRows: () => readTrajectoryRows(db),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),

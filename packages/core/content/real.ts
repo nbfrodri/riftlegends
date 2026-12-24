@@ -5,6 +5,8 @@ import {
 	matchContent,
 	type PreviousSeason,
 	previousSeason as previousSeasonSchema,
+	type RealHonours,
+	realHonours,
 } from "@rift-legends/contracts";
 import { contentVersionOf, playerContentVersionOf } from "../version";
 import { identities, rules, spellCooldowns } from "./data";
@@ -14,6 +16,10 @@ import counters from "./real/champions/counters.json";
 import matchups from "./real/champions/matchups.json";
 import provenance from "./real/champions/provenance.json";
 import synergies from "./real/champions/synergies.json";
+import {
+	competitions as honourCompetitions,
+	players as honourPlayers,
+} from "./real/player-honours.json";
 import playerStats from "./real/player-stats.json";
 import players from "./real/players.json";
 import staff from "./real/staff.json";
@@ -25,13 +31,22 @@ import { championSpells } from "./summoners";
 export interface PackagedContent {
 	readonly season: number;
 	readonly previousSeason: PreviousSeason;
-	/** Exhibition seasons only load the draft and match data. */
-	readonly exhibitionVersion: number;
+	readonly honours: RealHonours;
 	readonly draft: AiContent;
 	readonly match: MatchContent;
 	/** Content version of this set, as `CONTENT_VERSION` is of the fictional one. */
 	readonly version: number;
 }
+
+const source = {
+	champions,
+	matchups,
+	counters,
+	synergies,
+	players,
+	teams,
+	summoners,
+};
 
 /**
  * The real LoL content of plan 11: the Leaguepedia snapshot of the six top
@@ -47,15 +62,10 @@ function load(): PackagedContent {
 		players: playerStats.players,
 		teams: teamStats.teams,
 	});
-	const source = {
-		champions,
-		matchups,
-		counters,
-		synergies,
-		players,
-		teams,
-		summoners,
-	};
+	const honours = realHonours.parse({
+		competitions: honourCompetitions,
+		players: honourPlayers,
+	});
 	const spells = championSpells();
 	const draft = aiContent.parse({
 		champions: champions.map(
@@ -106,20 +116,16 @@ function load(): PackagedContent {
 	return {
 		draft,
 		match,
-		// Starting ratings only affect career rankings, secondary positions career
-		// lineups (plan 50) and personalities career offers (plan 17), not
-		// exhibition games.
-		exhibitionVersion: contentVersionOf({
-			...source,
-			players: players.map(({ roles: _roles, ...player }) =>
-				withoutPersonality(player),
-			),
-			teams: teams.map(({ rating: _rating, ...team }) => team),
-		}),
 		// Staff (#1442) and player personality effects stay out of exhibition
 		// facts until the simulation reads them.
-		version: playerContentVersionOf({ ...source, staff, previousSeason }),
+		version: playerContentVersionOf({
+			...source,
+			staff,
+			previousSeason,
+			honours,
+		}),
 		previousSeason,
+		honours,
 		season: provenance.tierSeasons.current,
 	};
 }
@@ -138,16 +144,26 @@ export function loadRealCareerContent() {
 		match,
 		version,
 		previousSeason,
+		honours,
 		season,
 	} = loadRealContent();
-	return { content, match, version, previousSeason, season };
+	return { content, match, version, previousSeason, honours, season };
 }
 
+let exhibitionVersion: number | undefined;
+
+/** Exhibition seasons only load the draft and match data. */
 export function loadRealExhibitionContent() {
-	const {
-		draft: content,
-		match,
-		exhibitionVersion: version,
-	} = loadRealContent();
-	return { content, match, version };
+	const { draft: content, match } = loadRealContent();
+	// Starting ratings only affect career rankings, secondary positions career
+	// lineups (plan 50) and personalities career offers (plan 17), not
+	// exhibition games.
+	exhibitionVersion ??= contentVersionOf({
+		...source,
+		players: players.map(({ roles: _roles, ...player }) =>
+			withoutPersonality(player),
+		),
+		teams: teams.map(({ rating: _rating, ...team }) => team),
+	});
+	return { content, match, version: exhibitionVersion };
 }

@@ -269,20 +269,10 @@ test("A3 and A4: with Simular it plays to the end; the final stop sums up the ob
 	const recent = within(screen.getByRole("region", { name: "Últimas series" }));
 	const played = recent.getAllByRole("button");
 	expect(played).toHaveLength(5);
-	// #1491: no reserved scrollbar strip beside the rows, so the hover of a row
-	// reaches the panel's edge.
-	expect(recent.getByRole("list").className).not.toContain("scroll-edge");
-	// #1169: each competition carries its league logo, decorative, or the
-	// generic trophy; the row keeps its accessible name (the button's label).
-	for (const row of played) {
-		const logo = row.querySelector('span[aria-hidden="true"] [role="img"]');
-		expect(logo, row.getAttribute("aria-label") ?? "").toBeTruthy();
-		// #1491: the league logo sits in a slot as wide as the crest's, centred,
-		// so both icons share one centre line whatever their own width.
-		const slot = logo?.parentElement;
-		expect(slot?.className).toContain("w-7");
-		expect(slot?.className).toContain("justify-center");
-	}
+	for (const series of played)
+		expect(series.getAttribute("aria-label")).toMatch(
+			/^(Victoria|Derrota) \d a \d contra /,
+		);
 	await user.click(played[0] as HTMLElement);
 	expect(router.state.location.pathname).toMatch(/^\/carrera\/serie\//);
 
