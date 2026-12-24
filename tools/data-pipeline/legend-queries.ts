@@ -4,6 +4,9 @@ import { hashLink } from "./normalization.ts";
 import { inList } from "./queries.ts";
 import { internationalLeagues } from "./scope.ts";
 
+/** Leaguepedia has no official games before it. */
+export const firstOfficialYear = 2011;
+
 async function closedYear(client: Client, year: number) {
 	const where = `T.Year='${year}' AND T.IsOfficial='1' AND T.TournamentLevel='Primary' AND ${inList("T.League", [...historical.keys(), ...internationalLeagues])}`;
 	const group = "SP.Link,T.League,SP.Role";
@@ -48,7 +51,7 @@ export async function acquireSurvey(
 	// The last two seasons only affect eligibility, never a prime.
 	const games: CargoRow[] = [],
 		finals: CargoRow[] = [];
-	for (let year = 2011; year < season - 1; year++) {
+	for (let year = firstOfficialYear; year < season - 1; year++) {
 		const closed = await closedYear(client, year);
 		games.push(...closed.games);
 		finals.push(...closed.finals);

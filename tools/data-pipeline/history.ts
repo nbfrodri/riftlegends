@@ -19,7 +19,7 @@ import {
 	roleOf,
 	teamResolver,
 } from "./normalization.ts";
-import { compare, inList, readTeams } from "./queries.ts";
+import { compare, inList, provenanceOf, readTeams } from "./queries.ts";
 import {
 	domesticLeagues,
 	historySpan,
@@ -338,19 +338,13 @@ export async function history(
 	const teams = client.withCache(options.teamsCacheDir);
 	const honours = buildHonours(data, ids, await clubResolver(teams, data));
 	const players = withHonours(buildHistory(data, ids), honours);
-	const queries = new Map([...client.queries, ...teams.queries]);
+	const answered = new Map([...client.queries, ...teams.queries]);
+	const { queries, ...origin } = provenanceOf(answered);
 	const file: HistoryFile = {
 		provenance: {
-			source: "Leaguepedia",
-			domain: "lol.fandom.com",
-			retrievedAt: [...queries.values()].sort(compare).at(-1) ?? "",
-			licence: "CC BY-SA 3.0",
-			attribution:
-				"Datos normalizados de los colaboradores de Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported.",
+			...origin,
 			window: { from: years[0] ?? season, to: years.at(-1) ?? season },
-			queries: [...queries]
-				.sort(([a], [b]) => compare(a, b))
-				.map(([url, retrievedAt]) => ({ url, retrievedAt })),
+			queries,
 		},
 		players,
 	};
@@ -358,5 +352,5 @@ export async function history(
 	const body = await preserveHistory(path, file);
 	await mkdir(dirname(path), { recursive: true });
 	await writeFile(path, body);
-	return { players: players.length, requests: queries.size, years };
+	return { players: players.length, requests: answered.size, years };
 }
