@@ -21,3 +21,18 @@ export function withView<K extends QueryKind>(
 			: (result as never);
 	});
 }
+
+/** Keeps the core's answers to `kind` waiting until the returned call. */
+export function hold(core: Apis["core"], kind: QueryKind) {
+	const query = core.query.getMockImplementation();
+	if (!query) throw new Error("no query");
+	let release = () => {};
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	core.query.mockImplementation(async (request) => {
+		if (request.kind === kind) await gate;
+		return query(request);
+	});
+	return release;
+}

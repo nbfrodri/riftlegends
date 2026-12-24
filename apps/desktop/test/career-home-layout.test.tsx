@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";
 import { openCareer } from "./open-career";
-import { withView } from "./with-view";
+import { hold, withView } from "./with-view";
 
 // Plan 14, I2 and I3 (#1996), with the real core and views changed where a
 // state is hard to reach: the match leads, then what waits for an answer, the
@@ -43,6 +43,19 @@ const request = (player: string, until: number) =>
 	({ player, handle: player, kind: "renew", until }) as NonNullable<
 		CareerOverview["requests"]
 	>[number];
+const played = (
+	opponent: string,
+	day: number,
+	score: [number, number] = [2, 0],
+) => ({
+	series: `s-${day}`,
+	competition: "rift-league",
+	stage: "regular",
+	day,
+	opponent,
+	score,
+	won: score[0] > score[1],
+});
 const news = (team: string) => ({
 	team,
 	former: false,
@@ -143,9 +156,14 @@ describe("the next series", () => {
 	});
 
 	test("with none left it says so and keeps the latest series", async () => {
-		const [id = ""] = careers.create({ name: "Forge", league: 4 });
-		careers.playSeason(id);
-		await open(overview(() => ({ day: 300, next: null })));
+		careers.create({ name: "Forge" });
+		await open(
+			overview(() => ({
+				day: 300,
+				next: null,
+				recent: [9, 8, 7, 2, 1].map((day) => played("shoal", day)),
+			})),
+		);
 		const series = within(await region("Próxima serie"));
 		expect(
 			series.getByText("No te quedan series esta temporada."),
@@ -163,23 +181,17 @@ describe("the next series", () => {
 		async (locale, league, world, latest) => {
 			careers.create({ name: "Forge" });
 			let rival = "";
-			const played = (opponent: string, day: number) => ({
-				series: `s-${day}`,
-				competition: "rift-league",
-				stage: "regular",
-				day,
-				opponent,
-				score: [2, 0] as [number, number],
-				won: true,
-			});
 			await open((apis) => {
 				overview((home) => {
 					rival = home.next?.opponent ?? "";
-					return { recent: [played(rival, 9), played(rival, 2)] };
+					return { recent: [played("shoal", 9), played("shoal", 2)] };
 				})(apis);
 				withView(apis, "team.profile", (profile) => ({
 					...profile,
-					recent: [played("forge", 9), played("forge", 2)],
+					recent: [
+						played("breakwater", 9, [1, 2]),
+						played("breakwater", 2, [1, 2]),
+					],
 				}));
 				withView(
 					apis,
@@ -196,14 +208,11 @@ describe("the next series", () => {
 				);
 				withView(
 					apis,
-					"career.ranking",
+					"career.teamRanking",
 					(ranking) =>
 						ranking && {
 							...ranking,
-							rows: ranking.rows.map((row, at) => ({
-								...row,
-								place: row.team === rival ? 7 : at + 20,
-							})),
+							weeks: [{ year: 2026, week: 1, place: 7, points: 1500 }],
 						},
 				);
 			}, locale);
@@ -222,13 +231,100 @@ describe("the next series", () => {
 			});
 			expect(both).toHaveLength(2);
 			expect(both[1]?.getAttribute("aria-label")).toContain(latest);
-			for (const block of both) {
+			expect(
+				both.map((block) =>
+					within(block)
+						.getAllByRole("button")
+						.map(({ textContent }) => textContent?.replace(/\s/g, "")),
+				),
+			).toEqual([
+				["2–0", "2–0"],
+				["1–2", "1–2"],
+			]);
+			for (const [at, block] of both.entries()) {
+				const opponent = at ? "Breakwater" : "Shoal";
+				for (const entry of within(block).getAllByRole("button"))
+					expect(entry.getAttribute("aria-label")).toContain(opponent);
 				const [first, second] = within(block).getAllByRole("button");
 				expect(first?.getAttribute("aria-label")).toMatch(/10 ene|Jan 10/);
 				expect(second?.getAttribute("aria-label")).toMatch(/3 ene|Jan 3/);
 			}
 		},
 	);
+});
+
+test("before any series is played, only the world has places", async () => {
+	careers.create({ name: "Forge" });
+	await open();
+	const series = await region("Próxima serie");
+	await waitFor(() =>
+		expect(series.textContent?.match(/del mundo/g)).toHaveLength(2),
+	);
+	expect(series.textContent).not.toContain("en la liga");
+});
+
+test("the line-ups leave the substitutes out", async () => {
+	careers.create({ name: "Forge" });
+	await open((apis) =>
+		withView(apis, "team.profile", (profile) => ({
+			...profile,
+			players: profile.players.flatMap((player) => [
+				{ ...player, id: `${player.id}-sub`, handle: "Reserva", sub: true },
+				player,
+			]),
+		})),
+	);
+	const series = within(await region("Próxima serie"));
+	for (const lineup of await series.findAllByRole("list", {
+		name: /^Titulares/,
+	}))
+		expect(within(lineup).getAllByRole("listitem")).toHaveLength(5);
+	expect(series.queryByText("Reserva")).toBeNull();
+});
+
+test("asks the ranking only for the leaders and its own club", async () => {
+	careers.create({ name: "Forge" });
+	const { core } = await open();
+	await region("Ranking mundial");
+	const asked = core.query.mock.calls
+		.map(([request]) => request)
+		.filter(({ kind }) => kind === "career.ranking")
+		.map(({ params }) => params);
+	expect(asked).not.toHaveLength(0);
+	for (const params of asked) expect(params).toEqual({ limit: 5 });
+});
+
+test.each<QueryKind>([
+	"career.ranking",
+	"career.teamRanking",
+	"career.offers",
+	"career.managerNews",
+	"career.finances",
+	"competition.standings",
+	"team.profile",
+])("the loading screen stays until %s is read", async (kind) => {
+	careers.create({ name: "Forge" });
+	let release = () => {};
+	let others = 0;
+	await open(({ core }) => {
+		release = hold(core, kind);
+		const query = core.query.getMockImplementation();
+		core.query.mockImplementation(async (request) => {
+			if (request.kind === kind) return query?.(request) as never;
+			others++;
+			const result = await query?.(request);
+			others--;
+			return result as never;
+		});
+	});
+	const loading = { name: "Cargando la carrera" };
+	await screen.findByRole("status", loading);
+	// Everything else has answered and is on the page.
+	await region("Objetivos");
+	await waitFor(() => expect(others).toBe(0));
+	expect(screen.getByRole("status", loading)).toBeTruthy();
+	release();
+	await waitFor(() => expect(screen.queryByRole("status", loading)).toBeNull());
 });
 
 describe("the alerts", () => {
@@ -286,6 +382,24 @@ describe("the alerts", () => {
 			within(list).getByRole("button", { name: /^Orbit es el nuevo manager/ }),
 		);
 		expect(router.state.location.pathname).toBe("/carrera/equipo/shoal");
+	});
+
+	test("several offers are one alert, until the first one expires", async () => {
+		careers.create({ name: "Forge" });
+		await open((apis) => {
+			four(apis);
+			withView(apis, "career.offers", ([offer]) =>
+				offer
+					? [
+							{ ...offer, offerId: "late", expires: 40 },
+							{ ...offer, offerId: "soon", team: "shoal", expires: 30 },
+						]
+					: [],
+			);
+		});
+		const list = await screen.findByRole("list", { name: "Avisos" });
+		const offers = await within(list).findByText("2 clubes quieren ficharte");
+		expect(offers.closest("li")?.textContent).toContain("Hasta el 31 ene");
 	});
 
 	test("with more, the fourth place says how many are left and opens them all", async () => {
@@ -362,7 +476,13 @@ test("the season over shows how each objective ended", async () => {
 		over.getByRole("list", { name: "Resultados" }),
 	).getAllByRole("listitem");
 	expect(first?.textContent).toContain("2.º");
-	for (const item of rest) expect(item.textContent).toContain("Fuera");
+	const colour = (item?: HTMLElement) =>
+		item?.querySelector("b")?.className.match(/text-(?:good|bad)/)?.[0];
+	expect(colour(first)).toBe("text-good");
+	for (const item of rest) {
+		expect(item.textContent).toContain("Fuera");
+		expect(colour(item)).toBe("text-bad");
+	}
 });
 
 test("an objective already under way on arrival says it does not lower the trust", async () => {
@@ -378,6 +498,7 @@ test("an objective already under way on arrival says it does not lower the trust
 			"Ya empezado a tu llegada: fallarlo no baja la confianza.",
 		),
 	).toHaveLength(1);
+	expect(objectives.getAllByText("Fallarlo no resta")).toHaveLength(1);
 });
 
 test.each<QueryKind>([

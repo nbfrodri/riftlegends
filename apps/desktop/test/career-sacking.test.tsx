@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
+import { hold } from "./with-view";
 
 // Plan 14 §6 (#1104), with the real core and a fictional career whose saved
 // state is changed: the board's trust on Inicio (T4), the offers (U2, U3), the
@@ -23,23 +24,6 @@ const offer = (team: string, day = 30) => ({
 	expires: day,
 	kind: "preseason" as const,
 });
-
-type Core = Awaited<ReturnType<typeof openCareer>>["core"];
-
-/** Keeps the core's answers to `kind` waiting until the returned call. */
-function hold(core: Core, kind: string) {
-	const query = core.query.getMockImplementation();
-	if (!query) throw new Error("no query");
-	let release = () => {};
-	const gate = new Promise<void>((resolve) => {
-		release = resolve;
-	});
-	core.query.mockImplementation(async (request) => {
-		if (request.kind === kind) await gate;
-		return query(request);
-	});
-	return release;
-}
 
 /** A saved career of Forge with `change` made to its state. */
 function saved(change: (state: SavedState) => void) {
@@ -337,6 +321,8 @@ describe("the wait after a sacking", () => {
 		expect(waiting.getByText(/te ha despedido$/)).toBeTruthy();
 		expect(waiting.getByText("Tienes 1 oferta por responder.")).toBeTruthy();
 		expect(sidebar.getByText("Sin equipo")).toBeTruthy();
+		// The offers are the home itself: no alert repeats them.
+		expect(screen.queryByRole("list", { name: "Avisos" })).toBeNull();
 		expect(screen.queryByRole("region", { name: "Próxima serie" })).toBeNull();
 		expect(await region("Tu reputación")).toBeTruthy();
 		expect(
