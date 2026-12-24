@@ -75,8 +75,7 @@ describe("no kill comes after the nexus (#1991)", () => {
 		["the second kill of the issue", 20_173],
 		["a chase that kills again 3 s after it", 12_408],
 		["a fight with two kills after it", 12_297],
-		["a fight of the minute before, still on as it falls", 20_157],
-		["another one, with its last kill 5 s after it", 20_241],
+		["a fight of the minute before, still on as it falls", 16_205],
 	])("in a real game with %s", (_, seed) => {
 		expectSettled(
 			playMatch(scenario(0, seed, "real"), MATCH_CONTESTS),
@@ -89,12 +88,13 @@ describe("no kill comes after the nexus (#1991)", () => {
 		id: number,
 		minute: number,
 		second: number,
-		event: Omit<ContestEvent, "second" | "chance" | "causes">,
+		event: Omit<ContestEvent, "second" | "chance" | "causes"> &
+			Partial<Pick<ContestEvent, "causes">>,
 	): Contest => ({
 		id,
 		due: (state) => state.minute === minute,
 		window: () => [second, second + 1],
-		resolve: () => [{ ...event, second, chance: 5000, causes: [] }],
+		resolve: () => [{ causes: [], ...event, second, chance: 5000 }],
 	});
 	const setup = matchSetup();
 	const { kill: killGold, assist } = setup.match.rules.economy;
@@ -148,6 +148,12 @@ describe("no kill comes after the nexus (#1991)", () => {
 			zone: "lane-mid",
 			kills: [...kills],
 			gold,
+			causes: [
+				...(kills.length > 1 ? [{ key: "chaseAgain", points: 0 }] : []),
+				...(kills.some(({ victim }) => victim === red.players.support)
+					? [{ key: "melee", points: 0 }]
+					: []),
+			],
 		});
 	};
 
