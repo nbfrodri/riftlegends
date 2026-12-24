@@ -99,6 +99,8 @@ const slow: Record<string, string[]> = {
 		// 80 property runs of the AI over the real content (#1304).
 		"packages/core/ai/memo.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
+		// 6,000 decisions of the draft AI, 2,000 per difficulty (#352).
+		"packages/core/draft/crossings.test.ts",
 		"packages/core/competition/season-replay.test.ts",
 		// A whole year played once (#429).
 		"packages/core/competition/season-year.test.ts",

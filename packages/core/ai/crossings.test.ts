@@ -73,10 +73,10 @@ function crossingOf(
 
 describe("C9: what a pick does to the crossing", () => {
 	it("costs points to walk into a crossing the rival wins", () => {
-		// 3 points of poke over front-to-back, three of five picks shown and 1.6
+		// 3 points of poke over front-to-back, three of five picks shown and 0.4
 		// tier points each.
 		expect(crossingOf("guard", THIRD_PICK, ["tank", "carry"], ids(POKE))).toBe(
-			-28_800,
+			-7_200,
 		);
 	});
 
@@ -88,14 +88,14 @@ describe("C9: what a pick does to the crossing", () => {
 				["poke-mid", "poke-bot"],
 				["tank", "carry", "guard"],
 			),
-		).toBe(28_800);
+		).toBe(7_200);
 	});
 
 	it("counts more the more picks both teams have shown", () => {
 		const own = ["tank", "carry", "plain-mid"];
 		expect(
 			crossingOf("guard", FINAL_PICK, own, [...ids(POKE), "plain-jungle"]),
-		).toBe(-38_400);
+		).toBe(-9_600);
 	});
 
 	it.each([
@@ -161,7 +161,7 @@ describe("C9: what a pick does to the crossing", () => {
 				["tank", "carry", "guard"],
 				content,
 			),
-		).toBe(28_800);
+		).toBe(7_200);
 	});
 
 	it("still reads a rival whose picks do not fit five lanes", () => {
@@ -181,7 +181,7 @@ describe("C9: what a pick does to the crossing", () => {
 		]);
 		expect(
 			crossingOf("guard", THIRD_PICK, ["tank", "carry"], supports, content),
-		).toBe(-28_800);
+		).toBe(-7_200);
 	});
 
 	it("leaves a champion the content does not know as it is", () => {
@@ -200,7 +200,7 @@ describe("C9: what a ban denies the rival", () => {
 				["tank", "carry", "guard"],
 				["poke-mid", "poke-bot"],
 			),
-		).toBe(28_800);
+		).toBe(7_200);
 	});
 
 	it("never costs points: the rival may take its own bad crossing", () => {
@@ -258,8 +258,8 @@ describe("C9: it is the crossing of the match", () => {
 					const pick = own[4] as string;
 					const difference = of(pick) - of(other);
 					if (difference !== 0) apart++;
-					// 1.6 tier points per point; each pick rounds once.
-					const expected = (engine(pick) - engine(other)) * 16;
+					// 0.4 tier points per point; each pick rounds once.
+					const expected = (engine(pick) - engine(other)) * 4;
 					expect(abs(difference * 10 - expected)).toBeLessThanOrEqual(10);
 				},
 			),

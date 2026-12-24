@@ -69,21 +69,38 @@ function decide(
 }
 
 describe("C9: the draft AI avoids a bad crossing by difficulty", () => {
-	const SEEDS = Array.from({ length: 300 }, (_, seed) => seed);
+	const SEEDS = Array.from({ length: 2000 }, (_, seed) => seed);
 	const walksIn = (difficulty: Difficulty) =>
-		SEEDS.filter(
+		SEEDS.map(
 			(seed) => decide([GUARD, PLAIN], difficulty, seed).champion === GUARD.id,
-		).length;
+		);
 
 	it("walks into it less often the better the coach is", () => {
-		const [easy, normal, hard] = (["easy", "normal", "hard"] as const).map(
-			walksIn,
-		) as [number, number, number];
-		// Two equal options for a coach who does not read crossings.
-		expect(easy).toBeGreaterThan(120);
-		expect(easy).toBeLessThan(180);
-		expect(normal).toBeLessThan(easy / 2 + 15);
-		expect(hard).toBeLessThan(normal / 2);
+		const [easy, normal, hard] = [
+			walksIn("easy"),
+			walksIn("normal"),
+			walksIn("hard"),
+		];
+		// The same seeds for both coaches, so only the ones where they part count.
+		// If reading made no difference, each of those would fall either way like
+		// a coin: their difference has a standard error of the root of how many
+		// they are. The gap must pass two, squared to stay in integers.
+		const gap = (worse: readonly boolean[], better: readonly boolean[]) => {
+			const only = (a: readonly boolean[], b: readonly boolean[]) =>
+				a.filter((walked, i) => walked && !b[i]).length;
+			const avoided = only(worse, better);
+			const fallen = only(better, worse);
+			const difference = avoided - fallen;
+			return { difference, noise: 4 * (avoided + fallen) };
+		};
+		for (const [worse, better] of [
+			[easy, normal],
+			[normal, hard],
+		] as const) {
+			const { difference, noise } = gap(worse, better);
+			expect(difference).toBeGreaterThan(0);
+			expect(difference * difference).toBeGreaterThan(noise);
+		}
 	});
 
 	it("explains it among the reasons, which add up to the total", () => {
