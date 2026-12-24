@@ -175,6 +175,15 @@ for (const {
 						)
 						.toEqual([]);
 					await expect.poll(() => sideways(page), `table, ${at}`).toBe(0);
+					await expect
+						.poll(
+							() =>
+								main
+									.getByRole("complementary")
+									.evaluate((el) => el.scrollHeight - el.clientHeight),
+							`filters, ${at}`,
+						)
+						.toBe(0);
 					await expect.poll(() => windowScroll(page), at).toBe(0);
 				}
 			};
