@@ -8,7 +8,7 @@ import {
 import { foldFinances } from "../finance/season-finances";
 import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
-import { movements } from "./history";
+import { type Move, movements } from "./history";
 import { awaitsAnswer } from "./market-budget";
 import type { MarketState } from "./market-people";
 import { withRosterMoves } from "./rosters";
@@ -72,6 +72,25 @@ const asFinance = (fact: Emitted): FinanceFact[] =>
 		? [financeFacts.schema.parse({ ...fact, position: 0 })]
 		: [];
 
+/** Whoever changes club is not for sale there, nor unsettled by it (K3). */
+function withoutMoved(
+	market: Career["market"],
+	moves: readonly Move[],
+): Career["market"] {
+	const gone = new Set(
+		moves.flatMap(({ kind, person, from, to }) =>
+			kind === "player" && from !== to ? [person] : [],
+		),
+	);
+	if (!gone.size) return market;
+	const stays = (id: string) => !gone.has(id);
+	return {
+		...market,
+		listed: market.listed.filter(stays),
+		unsettled: market.unsettled.filter(stays),
+	};
+}
+
 /**
  * The career once `facts` happened: who leaves a club without joining another
  * is left without a contract. Whoever signs one brings it apart.
@@ -90,11 +109,13 @@ export function withMarketFacts(
 		withRosterMoves(career, moves),
 		facts.map((fact) => ({ year: season.year, fact })),
 	);
+	const market = withoutMoved(moved.market, moves);
+	const next = market === moved.market ? moved : { ...moved, market };
 	const money = facts.flatMap(asFinance);
-	if (!freed.size && !money.length) return moved;
+	if (!freed.size && !money.length) return next;
 	return {
-		...moved,
-		contracts: moved.contracts.filter(
+		...next,
+		contracts: next.contracts.filter(
 			(contract) => !freed.has(personOf(contract)),
 		),
 		finances: foldFinances(career.finances, money),
@@ -241,13 +262,14 @@ export function closeDeal(
 		contract,
 		dealFacts(state.day, deal, contract),
 	);
-	const { unsettled, joined } = career.market;
+	const { unsettled, listed, joined } = career.market;
 	return {
 		career: {
 			...career,
 			market: {
 				...career.market,
 				unsettled: unsettled.filter((id) => id !== player),
+				listed: listed.filter((id) => id !== player),
 				joined:
 					deal.kind === "renew"
 						? joined

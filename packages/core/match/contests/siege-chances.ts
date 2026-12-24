@@ -20,13 +20,11 @@ type Counts = readonly number[];
  * Chance, per 10,000, of a draw that gives what the pros did: their share of
  * `counts`, over what the simulation gets of each draw (`got`, per 10,000).
  * A draw is not a take: its push may be lost, and other plays of the minute
- * take some without it. `got` is the rate the simulation takes at over the
- * chance of the draw, never set to a band. It was measured on a prototype of
- * #1951 and counted again on the build, in 4,000 games of the real pool out of
- * the calibration blocks (seeds 12,000 to 15,999), as the pros' are
- * (`tools/data-pipeline/timeline-base-sieges.ts`): the four that were more than
- * two standard errors from that count took it, once. The counts beside each
- * constant are those; `after` is a third count, with the four in place.
+ * take some without it. `got` is what a prototype of #1951 got of its draws,
+ * never set to a band. Beside each one, what the simulation takes with it, in
+ * 4,000 games of the real pool out of the calibration blocks (seeds 12,000 to
+ * 15,999), counted as the pros' (`tools/data-pipeline/timeline-base-sieges.ts`):
+ * that rate over the chance of the draw is the `got` they measure.
  */
 export const drawFor = ([taken = 0, of = 1]: Counts, got = SCALE) =>
 	min(SCALE, idiv(taken * SCALE * SCALE, of * got));
@@ -56,18 +54,15 @@ export function firstInhibitorChance(open: number): number {
 }
 
 /**
- * First inhibitors with the baron's buff for each minute a side goes for one,
- * per 10,000: by one, two and three lanes open against defenders who are up,
- * and with the numbers (`drawFor`).
+ * First inhibitors with the baron's buff for each minute a side goes for one, per 10,000: by one, two and three lanes open against defenders who are up, and with the numbers (`drawFor`).
  *
  * Taken: 196 in 148,671 s, 433 in 98,169 and 514 in 50,810, which measure
- * 2637 ± 188, 5656 ± 272 and 7617 ± 336; the last two were 4915 and 6324, and
- * the simulation took 0.26 and 0.61 a minute. After: 387 in 101,370 s and 468
- * in 57,650, 0.23 and 0.49 against the pros' 0.23 and 0.50. With the numbers,
- * 249 in 18,317 s with one lane open measure 12,360 ± 783; with more, every
- * minute has its draw.
+ * 2637 ± 188, 5656 ± 272 and 7617 ± 336: with two and three lanes the
+ * simulation takes 0.26 and 0.61 a minute, over the pros' 0.23 and 0.50. With
+ * the numbers, 249 in 18,317 s with one lane open measure 12,360 ± 783; with
+ * more, every minute has its draw.
  */
-const BARON_GOT = { even: [2433, 5656, 7617], numbers: 12_545 } as const;
+const BARON_GOT = { even: [2433, 4915, 6324], numbers: 12_545 } as const;
 
 /**
  * Chance, per 10,000, that a side with the baron's buff goes for its first
