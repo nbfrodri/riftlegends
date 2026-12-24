@@ -2772,6 +2772,8 @@ Paso E30 de la cadena, `SIM_VERSION` 78, migración v26. El primer inhibidor con
 - **K25 y los dos o más barones suben por este paso, no por E29.** Sin él, 1,96 shutdowns y 31 % de partidas con dos barones; con él y sin E29, 2,06 y 40 %.
 - **Barón y después inhibidor:** el 42 % de los barones acaba en un inhibidor (pro 51 %; antes se buscaba esa cifra). El asedio por minuto sí es el del pro.
 
+**Los dos o más barones se leen en 12.000 partidas** (decisión del usuario, 24-12; mismo límite): las que el pool real ya juega para el P90 de la ventaja (K16), así que el test no tarda más. Con 4.000 da 41,24 % (máximo 41,1); con 12.000, 40,5, y con 16.000, 40,5 ± 0,4. Con 12.000 queda a solo unos 1,3 errores típicos del máximo.
+
 **Fallos esperados:** el tope baja de 2 a 0. K19 y los barones por partida cumplen en los tres bloques. Ningún límite cambia.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
