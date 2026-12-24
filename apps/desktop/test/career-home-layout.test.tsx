@@ -65,9 +65,7 @@ const news = (team: string) => ({
 
 test("reads and takes the focus in the order it matters: match, alerts, board, table, ranking", async () => {
 	careers.create({ name: "Forge" });
-	const { user } = await open((apis) => {
-		overview(() => ({ requests: [request("Emberjaw", 27)] }))(apis);
-	});
+	await open(overview(() => ({ requests: [request("Emberjaw", 27)] })));
 	const main = screen.getByRole("main");
 	await region("Ranking mundial");
 	const alerts = await screen.findByRole("list", { name: "Avisos" });
@@ -84,15 +82,16 @@ test("reads and takes the focus in the order it matters: match, alerts, board, t
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
 
-	const visited: number[] = [];
-	screen.getByRole("heading", { level: 1 }).focus();
-	for (let guard = 0; guard < 60; guard++) {
-		await user.tab();
-		const focused = document.activeElement;
-		if (!focused || !main.contains(focused)) break;
-		const at = blocks.findIndex((block) => block.contains(focused));
-		if (at !== visited.at(-1)) visited.push(at);
-	}
+	// Tab follows the page, as long as nothing asks for another place.
+	const stops = [
+		...main.querySelectorAll<HTMLElement>(
+			"button, a[href], input, [tabindex]:not([tabindex='-1'])",
+		),
+	];
+	expect(stops.filter(({ tabIndex }) => tabIndex > 0)).toEqual([]);
+	const visited = stops
+		.map((stop) => blocks.findIndex((block) => block.contains(stop)))
+		.filter((at, index, all) => at !== all[index - 1]);
 	expect(visited).toEqual([0, 1, 2, 3, 4]);
 });
 
@@ -239,7 +238,7 @@ describe("the next series", () => {
 				),
 			).toEqual([
 				["2–0", "2–0"],
-				["1–2", "1–2"],
+				["B1–2", "B1–2"],
 			]);
 			for (const [at, block] of both.entries()) {
 				const opponent = at ? "Breakwater" : "Shoal";

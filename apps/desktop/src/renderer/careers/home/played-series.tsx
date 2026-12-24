@@ -45,7 +45,7 @@ export function PlayedSeries({
 	return (
 		<section
 			aria-label={label}
-			className={cn("flex min-w-0 items-center gap-3", className)}
+			className={cn("flex min-w-0 shrink-0 items-center gap-3", className)}
 		>
 			<span aria-hidden="true" className={cn("text-muted", small)}>
 				{t("career.home.recent")}

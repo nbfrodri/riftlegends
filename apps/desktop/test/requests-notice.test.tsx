@@ -21,6 +21,7 @@ const openSquad = vi.fn();
 function Alerts({ shown }: { shown: Requests }) {
 	return (
 		<AlertList
+			fallback={{ current: null }}
 			alerts={useRequestAlerts({ requests: shown, year: 2027, openSquad })}
 		/>
 	);

@@ -7,7 +7,7 @@ import { whereText } from "../../competition/team/team-text";
 import { TeamCrest } from "../../draft/team-crest";
 import { ObjectiveLogos } from "../objective-logos";
 import { objectiveScope } from "../objective-text";
-import { heroPanel } from "./next-series";
+import { type HeroSize, heroPanel } from "./next-series";
 import { PlayedSeries } from "./played-series";
 import { figure, small } from "./section";
 
@@ -17,10 +17,12 @@ type Objective = CareerOverview["objectives"][number];
 export function SeasonOver({
 	home,
 	season,
+	size,
 	teamName,
 }: {
 	home: CareerOverview;
 	season: SeasonOverview;
+	size: HeroSize;
 	teamName: (id: string) => string;
 }) {
 	const { t } = useTranslation();
@@ -29,7 +31,7 @@ export function SeasonOver({
 	return (
 		<section
 			aria-label={t("career.home.summary")}
-			className={cn(heroPanel, "grid gap-[clamp(10px,1.8vh,24px)]")}
+			className={cn(heroPanel, "grid shrink-0 gap-[clamp(10px,1.8vh,24px)]")}
 		>
 			<div className="flex items-center gap-[clamp(14px,1.8vw,36px)]">
 				<span aria-hidden="true" className="shrink-0">
@@ -56,7 +58,7 @@ export function SeasonOver({
 					className="grid auto-cols-fr grid-flow-col gap-[clamp(4px,0.5vw,10px)]"
 				>
 					{objectives.map((objective) => (
-						<Result key={objective.id} objective={objective} />
+						<Result key={objective.id} objective={objective} size={size} />
 					))}
 				</ul>
 			)}
@@ -74,7 +76,7 @@ export function SeasonOver({
 }
 
 /** The place in a competition with an objective, or whether it was reached. */
-function Result({ objective }: { objective: Objective }) {
+function Result({ objective, size }: { objective: Objective; size: HeroSize }) {
 	const { t } = useTranslation();
 	const place = () => {
 		if (objective.kind === "placement" && objective.placement)
@@ -88,16 +90,24 @@ function Result({ objective }: { objective: Objective }) {
 	};
 	return (
 		<li className="grid min-w-0 content-center justify-items-center gap-[clamp(4px,0.9vh,12px)] bg-surface px-2 py-[clamp(8px,1.6vh,22px)] text-center">
-			<ObjectiveLogos objective={objective} />
-			<b
+			{/* With alerts, the logo stands beside the place, not over it. */}
+			<div
 				className={cn(
-					"text-[clamp(20px,1.9vw,36px)]",
-					figure,
-					objective.status === "met" ? "text-good" : "text-bad",
+					"grid justify-items-center gap-[inherit]",
+					size === "tight" && "flex items-center gap-2",
 				)}
 			>
-				{place()}
-			</b>
+				<ObjectiveLogos objective={objective} />
+				<b
+					className={cn(
+						"text-[clamp(20px,1.9vw,36px)]",
+						figure,
+						objective.status === "met" ? "text-good" : "text-bad",
+					)}
+				>
+					{place()}
+				</b>
+			</div>
 			<span className={cn(small, "leading-tight")}>{where()}</span>
 		</li>
 	);

@@ -233,6 +233,7 @@
 	"career.home.status.met": "Met",
 	"career.home.status.missed": "Missed",
 	"career.home.placement": "Place {{n}}",
+	"career.home.noTrustLost": "No loss if missed",
 	"career.home.scopePlacement": "{{scope}}, place {{n}}",
 	"career.home.qualified": "Qualified for {{event}}",
 	"career.home.recent": "Latest series",

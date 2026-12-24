@@ -9,8 +9,9 @@ import { useCoreQuery } from "../../core";
 import { useFinances } from "../finances";
 import { useOffers } from "../offers";
 import { useTrajectory } from "../trajectory";
-import { useRanking } from "../world-ranking";
+import { useRanking, useTeamRanking } from "../world-ranking";
 import { useHomeStandings } from "./home-standings";
+import { TOP } from "./ranking-card";
 
 // What the career's home reads of the core (plan 14, I1).
 
@@ -64,7 +65,8 @@ export function useHomeData(session: number) {
 	const sacked = home?.sacked;
 	const club = sacked ? undefined : home;
 	const reads = {
-		ranking: useRanking(session),
+		ranking: useRanking(session, TOP),
+		rivalRanking: useTeamRanking(session, club?.next?.opponent),
 		offers: useOffers(session),
 		news: useManagerNews(session),
 		finances: useFinances(session),
@@ -73,8 +75,14 @@ export function useHomeData(session: number) {
 		rival: useTeamProfile(session, club?.next?.opponent),
 	};
 	const trajectory = useTrajectory(session, sacked !== undefined);
+	const { ranking, rivalRanking } = reads;
 	return {
 		...reads,
+		/** Where the two teams of the next series stand in the world. */
+		places: {
+			mine: ranking.data?.rows.find(({ team }) => team === home?.team)?.place,
+			rival: rivalRanking.data?.weeks.at(-1)?.place,
+		},
 		trajectory,
 		teamName,
 		season,

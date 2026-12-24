@@ -1,6 +1,6 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useModalDialog } from "../../modal-dialog";
 import { opens, small } from "./section";
@@ -31,43 +31,57 @@ const SHOWN = 4;
 const cell =
 	"flex min-w-0 items-center gap-3 bg-panel px-3 py-[clamp(6px,1vh,12px)] text-left";
 
-export function AlertList({ alerts }: { alerts: readonly HomeAlert[] }) {
+export function AlertList({
+	alerts,
+	fallback,
+}: {
+	alerts: readonly HomeAlert[];
+	/** Takes the focus when the button that opened them all is gone. */
+	fallback: RefObject<HTMLElement | null>;
+}) {
 	const { t } = useTranslation();
 	const [all, setAll] = useState(false);
-	if (!alerts.length) return null;
 	const fit = alerts.length <= SHOWN;
 	const shown = fit ? alerts : alerts.slice(0, SHOWN - 1);
 	return (
-		<div role="status" aria-atomic="false" className="shrink-0">
-			<ul
-				aria-label={t("career.alerts.title")}
-				className={cn("grid gap-[2px]", alerts.length > 1 && "grid-cols-2")}
-			>
-				{shown.map((alert) => (
-					<Alert key={alert.key} alert={alert} />
-				))}
-				{!fit && (
-					<li className="grid min-w-0">
-						<button
-							type="button"
-							onClick={() => setAll(true)}
-							className={cn(
-								cell,
-								opens,
-								"cursor-pointer justify-center font-semibold",
-							)}
-						>
-							{t("career.alerts.more", {
-								count: alerts.length - shown.length,
-							})}
-						</button>
-					</li>
-				)}
-			</ul>
-			{all && !fit && (
-				<AllAlerts alerts={alerts} onClose={() => setAll(false)} />
+		<>
+			{alerts.length > 0 && (
+				<div role="status" aria-atomic="false" className="shrink-0">
+					<ul
+						aria-label={t("career.alerts.title")}
+						className={cn("grid gap-[2px]", alerts.length > 1 && "grid-cols-2")}
+					>
+						{shown.map((alert) => (
+							<Alert key={alert.key} alert={alert} />
+						))}
+						{!fit && (
+							<li className="grid min-w-0">
+								<button
+									type="button"
+									onClick={() => setAll(true)}
+									className={cn(
+										cell,
+										opens,
+										"cursor-pointer justify-center font-semibold",
+									)}
+								>
+									{t("career.alerts.more", {
+										count: alerts.length - shown.length,
+									})}
+								</button>
+							</li>
+						)}
+					</ul>
+				</div>
 			)}
-		</div>
+			{all && (
+				<AllAlerts
+					alerts={alerts}
+					fallback={fallback}
+					onClose={() => setAll(false)}
+				/>
+			)}
+		</>
 	);
 }
 
@@ -132,15 +146,17 @@ function Alert({ alert }: { alert: HomeAlert }) {
 /** Every alert, those that did not fit too; answering one closes it. */
 function AllAlerts({
 	alerts,
+	fallback,
 	onClose,
 }: {
 	alerts: readonly HomeAlert[];
+	fallback: RefObject<HTMLElement | null>;
 	onClose: () => void;
 }) {
 	const { t } = useTranslation();
 	const dialog = useRef<HTMLDialogElement>(null);
 	const title = useId();
-	useModalDialog(dialog);
+	useModalDialog(dialog, { fallback });
 	const closing = (run: (() => void) | undefined) =>
 		run &&
 		(() => {

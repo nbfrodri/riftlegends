@@ -448,7 +448,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 **Hecho en #1104 (U1 a U4, T4, Y4 y la pantalla de W5):** en `renderer/careers/`.
 
-- **Inicio con club.** `board-trust.tsx`: la confianza con palabra (alta desde el 80 %, Baja hasta el 50 %), porcentaje y lo que la movió cada temporada. En una carrera anterior a la opción, en su sitio va el control para activarla, con aviso. Con ofertas abiertas, un aviso junto al título.
+- **Inicio con club.** `board-trust.tsx`: la confianza con palabra (alta desde el 80 %, baja hasta el 50 %), porcentaje y lo que la movió cada temporada. En una carrera anterior a la opción, en su sitio va el control para activarla, con aviso. Con ofertas abiertas, uno de los [avisos](#inicio).
 - **Reunión.** Tras el veredicto, «Seguirás en el cargo.» o el despido con su motivo. La directiva de un club nuevo se presenta al llegar, también a mitad de temporada.
 - **Ofertas.** `offers.tsx`: diálogo modal con la reputación y su desglose. Aceptar y rechazar piden confirmación en el mismo diálogo, con sus consecuencias. El idioma se nombra por la región, porque el núcleo no tiene nombres de idiomas.
 - **Sin club.** `no-club-home.tsx`: la espera o el fin de la carrera, con la reputación y los clubes. «Continuar» gana las paradas `offers` y `ended`.

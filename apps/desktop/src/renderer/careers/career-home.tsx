@@ -68,7 +68,15 @@ function Home({
 	useCareerEntered(!!error || data.ready, heading);
 	if (error) return <CoreErrorMessage error={error} />;
 	if (!season || !home) return null;
-	return <HomeOf session={session} home={home} season={season} data={data} />;
+	return (
+		<HomeOf
+			session={session}
+			home={home}
+			season={season}
+			data={data}
+			heading={heading}
+		/>
+	);
 }
 
 interface HomeProps {
@@ -78,7 +86,10 @@ interface HomeProps {
 	data: HomeData;
 }
 
-function HomeOf(props: HomeProps) {
+function HomeOf({
+	heading,
+	...props
+}: HomeProps & { heading: RefObject<HTMLHeadingElement | null> }) {
 	const { session, home, season, data } = props;
 	const { offers, news, trajectory, teamName } = data;
 	const alerts = useHomeAlerts({
@@ -88,7 +99,7 @@ function HomeOf(props: HomeProps) {
 		news: news.data ?? [],
 		teamName,
 	});
-	const list = <AlertList alerts={alerts} />;
+	const list = <AlertList alerts={alerts} fallback={heading} />;
 	if (!home.sacked)
 		return (
 			<ClubHome {...props} roomy={!alerts.length}>
@@ -126,28 +137,34 @@ function ClubHome({
 	children: ReactNode;
 }) {
 	const navigate = useNavigate();
+	const size = roomy ? "roomy" : "tight";
 	const { standings, ranking, mine, rival, teamName } = data;
 	const openTeam = (team: string) =>
 		void navigate({ to: "/carrera/equipo/$team", params: { team } });
 	return (
 		<>
 			{home.day === null ? (
-				<SeasonOver home={home} season={season} teamName={teamName} />
+				<SeasonOver
+					home={home}
+					season={season}
+					size={size}
+					teamName={teamName}
+				/>
 			) : (
 				<NextSeries
 					home={home}
 					season={season}
 					standings={standings}
-					places={ranking.data?.rows}
+					places={data.places}
 					mine={mine}
 					rival={rival}
-					size={roomy ? "roomy" : "tight"}
+					size={size}
 					teamName={teamName}
 					onOpen={openTeam}
 				/>
 			)}
 			{children}
-			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.92fr)_minmax(0,1.055fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.1vw,28px)]">
+			<div className="grid flex-[1_0_auto] grid-cols-[minmax(0,1.92fr)_minmax(0,1.055fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.1vw,28px)]">
 				<Board session={session} home={home} roomy={roomy} />
 				<Standings
 					standings={standings}

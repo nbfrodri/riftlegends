@@ -32,29 +32,38 @@ const affectedBy = (fact: CoreFact) =>
 	fact.type.startsWith("career.") ||
 	fact.type.startsWith("competition.") ||
 	fact.type === "season.created";
-export function useRanking(sessionId: number) {
+/** The whole ranking or, with `limit`, its leaders and the user's club. */
+export function useRanking(sessionId: number, limit?: number) {
 	return useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "career.ranking",
 			sessionId,
-			params: {},
+			params: limit === undefined ? {} : { limit },
 		},
 		{ affectedBy },
 	);
 }
 
 /** A club's place week by week and its last series (U4). */
-export function useTeamRanking(sessionId: number, team: string) {
-	return useCoreQuery(
+export function useTeamRanking(
+	sessionId: number,
+	team: string | null | undefined,
+) {
+	const ranking = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "career.teamRanking",
 			sessionId,
-			params: { team },
+			params: { team: team ?? "" },
 		},
-		{ affectedBy },
+		{ affectedBy, enabled: !!team },
 	);
+	return {
+		data: ranking.data,
+		error: ranking.error,
+		isPending: !!team && ranking.isPending,
+	};
 }
 
 export function RankingScreen() {

@@ -124,23 +124,28 @@ function ObjectiveTile({
 					<span>{detailOf(t, objective)}</span>
 				</p>
 			</div>
-			<p
-				className={cn(
-					small,
-					"flex items-center gap-1 whitespace-nowrap font-semibold leading-none",
-					tone,
+			<div className="grid gap-1">
+				<p
+					className={cn(
+						small,
+						"flex items-center gap-1 whitespace-nowrap font-semibold leading-none",
+						tone,
+					)}
+				>
+					<Icon
+						aria-hidden="true"
+						className="size-3.5 shrink-0"
+						strokeWidth={stroke}
+					/>
+					{t(`career.home.status.${objective.status}`)}
+				</p>
+				{inherited && (
+					<p className="text-[clamp(12px,0.88vw,15px)] text-muted leading-none">
+						<span aria-hidden="true">{t("career.home.noTrustLost")}</span>
+						<span className="sr-only">{t("career.objectives.inherited")}</span>
+					</p>
 				)}
-			>
-				<Icon
-					aria-hidden="true"
-					className="size-3.5 shrink-0"
-					strokeWidth={stroke}
-				/>
-				{t(`career.home.status.${objective.status}`)}
-			</p>
-			{inherited && (
-				<span className="sr-only">{t("career.objectives.inherited")}</span>
-			)}
+			</div>
 		</li>
 	);
 	return inherited ? (

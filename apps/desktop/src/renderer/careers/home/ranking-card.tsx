@@ -5,7 +5,7 @@ import { TeamCrest } from "../../draft/team-crest";
 import { Movement } from "../world-ranking";
 import { rowTone } from "./section";
 
-const TOP = 5;
+export const TOP = 5;
 
 /**
  * The world's top five and the place of the user's team (plan 51, U7); a

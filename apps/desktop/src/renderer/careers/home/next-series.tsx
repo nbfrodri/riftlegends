@@ -1,8 +1,4 @@
-import {
-	type CareerOverview,
-	type CareerRanking,
-	ROLES,
-} from "@rift-legends/contracts";
+import { type CareerOverview, ROLES } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,15 +39,16 @@ const SIZES = {
 		face: "h-[clamp(50px,8.4vh,98px)] w-[clamp(66px,6vw,112px)]",
 	},
 } as const;
-type HeroSize = keyof typeof SIZES;
+export type HeroSize = keyof typeof SIZES;
 
-export const heroPanel = "shrink-0 bg-panel p-[clamp(12px,2.1vh,28px)]";
+export const heroPanel = "bg-panel p-[clamp(12px,2.1vh,28px)]";
 
 interface HeroProps {
 	home: CareerOverview;
 	season: SeasonOverview;
 	standings: HomeStandings;
-	places: CareerRanking["rows"] | undefined;
+	/** Where each side stands in the world. */
+	places: { mine: number | undefined; rival: number | undefined };
 	mine: ProfileRead;
 	rival: ProfileRead;
 	size: HeroSize;
@@ -72,7 +69,8 @@ export function NextSeries(props: HeroProps) {
 			aria-labelledby={title}
 			className={cn(
 				heroPanel,
-				"grid gap-3",
+				// Its faces give up height when the board needs it (I3).
+				"grid min-h-0 grid-rows-[minmax(0,1fr)] gap-3",
 				next &&
 					"grid-cols-[minmax(0,1fr)_clamp(130px,13vw,250px)_minmax(0,1fr)]",
 			)}
@@ -205,13 +203,13 @@ function Side({
 	return (
 		<div
 			className={cn(
-				"flex min-w-0 flex-col gap-[clamp(9px,1.7vh,22px)]",
+				"flex min-h-0 min-w-0 flex-col gap-[clamp(9px,1.7vh,22px)]",
 				away && "items-end",
 			)}
 		>
 			<div
 				className={cn(
-					"relative flex max-w-full items-center gap-[clamp(12px,1.4vw,28px)]",
+					"relative flex max-w-full shrink-0 items-center gap-[clamp(12px,1.4vw,28px)]",
 					away && "flex-row-reverse text-right has-[button:hover]:bg-surface",
 				)}
 			>
@@ -245,7 +243,12 @@ function Side({
 					) : (
 						<p className={nameLines}>{name}</p>
 					)}
-					<Places id={id} standings={standings} places={places} away={away} />
+					<Places
+						id={id}
+						standings={standings}
+						world={away ? places.rival : places.mine}
+						away={away}
+					/>
 				</div>
 			</div>
 			{profile.error ? (
@@ -254,19 +257,19 @@ function Side({
 				<ul
 					aria-label={t("career.home.lineup", { team: name })}
 					className={cn(
-						"flex gap-[clamp(4px,0.5vw,10px)]",
+						"flex min-h-[46px] gap-[clamp(4px,0.5vw,10px)]",
 						away && "flex-row-reverse",
 					)}
 				>
 					{startersOf(profile).map((player) => (
 						<li
 							key={player.id}
-							className="grid min-w-0 justify-items-center gap-1"
+							className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-1"
 						>
 							<PlayerPortrait
 								id={player.id}
 								handle={player.handle}
-								size={SIZES[size].face}
+								size={`${SIZES[size].face} max-h-full`}
 							/>
 							<span className="flex max-w-full items-center gap-1 text-[clamp(12px,0.85vw,16px)] leading-none">
 								<GameRoleIcon role={player.role} size={16} />
@@ -292,17 +295,16 @@ const startersOf = ({ data }: ProfileRead) =>
 function Places({
 	id,
 	standings,
-	places,
+	world,
 	away,
 }: {
 	id: string;
 	standings: HomeStandings;
-	places: CareerRanking["rows"] | undefined;
+	world: number | undefined;
 	away: boolean;
 }) {
 	const { t } = useTranslation();
 	const row = tableOf(standings.data, id).find(({ team }) => team === id);
-	const world = places?.find(({ team }) => team === id)?.place;
 	const table = () => {
 		if (standings.data?.groups) return "group";
 		return isInternational(standings.stage?.competition ?? "")
