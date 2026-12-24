@@ -1,5 +1,10 @@
+import { createI18n } from "@rift-legends/i18n";
 import { describe, expect, test } from "vitest";
-import { rangeFigures, shortRange } from "../src/renderer/money-range";
+import {
+	rangeFigures,
+	shortRange,
+	spokenRange,
+} from "../src/renderer/money-range";
 import type { Currency } from "../src/renderer/settings/currency";
 
 // A value the player only knows as a range (plan 30, U6 and U8).
@@ -44,5 +49,35 @@ describe("shortRange", () => {
 			);
 			expect([min, max]).toEqual([`${tenths / 10}`, `${tenths / 10}`]);
 		}
+	});
+});
+
+describe("spokenRange (U6)", () => {
+	const spoken = async (
+		locale: string,
+		min: number,
+		max: number,
+		currency: Currency = "usd",
+	) => {
+		const i18n = await createI18n(locale);
+		return spokenRange({ min, max }, i18n.language, currency, i18n.t);
+	};
+
+	test("is a sentence without signs", async () => {
+		expect(await spoken("es-ES", 1_200_000, 1_600_000)).toBe(
+			"entre 1,2 y 1,6 millones de dólares",
+		);
+		expect(await spoken("en-US", 1_200_000, 1_600_000)).toBe(
+			"between 1.2 and 1.6 million dollars",
+		);
+	});
+
+	test("counts single units for the cheapest, in either currency", async () => {
+		expect(await spoken("es-ES", 20_000, 27_000)).toBe(
+			"entre 20.000 y 27.000 dólares",
+		);
+		expect(await spoken("en-US", 22_600, 28_250, "eur")).toBe(
+			"between 20,000 and 25,000 euros",
+		);
 	});
 });
