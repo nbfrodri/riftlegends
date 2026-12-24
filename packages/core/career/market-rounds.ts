@@ -157,10 +157,10 @@ export function playMarket(
 ): MarketStep {
 	const { season } = career.season;
 	if (!season) return { career, facts: [] };
+	if (!clubsTrade && !career.market.negotiations.some(awaitsAnswer))
+		return { career, facts: [] };
 	const windows = seasonWindows(season);
 	if (clubsTrade) return playWithClubs(career, windows, day);
-	if (!career.market.negotiations.some(awaitsAnswer))
-		return { career, facts: [] };
 	return inTurn(
 		career,
 		marketDays(windows, dayOf(career.season), day),
