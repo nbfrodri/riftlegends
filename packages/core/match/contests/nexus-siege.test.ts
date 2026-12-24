@@ -14,6 +14,7 @@ import { applyEvents, createMatch, type MatchState } from "../state";
 import type { Contest } from "./contest";
 import { stepWindow } from "./conversion";
 import { edge } from "./edge";
+import { baseFightChance, quietEndChance } from "./nexus-chances";
 import { baseFight, followSiege, withNexusSiege } from "./nexus-siege";
 import { STRUCTURE_CONTESTS } from "./structures";
 
@@ -160,6 +161,10 @@ describe("#1951 · a siege of the nexus against defenders who are up", () => {
 		expect(started(500, (seed) => opened(seed, 2, { baron: true }))).toEqual(
 			[],
 		);
+		// And somebody up to siege it.
+		const alone = (seed: number) =>
+			outnumbered(opened(seed, 5, { baron: true }), 5, DOWN);
+		expect(started(3000, alone).filter((e) => e.side === "blue")).toEqual([]);
 		const { nexusFrom } = rules.conversion;
 		const from = (minute: number) =>
 			started(300, (seed) => opened(seed, 3, { baron: true, minute })).length;
@@ -324,6 +329,68 @@ describe("#1951 · what a siege of the nexus ends in", () => {
 		expect(end?.window?.at).toBe(AT + 10);
 	});
 
+	it("counts them from the last tower, when one push takes both", () => {
+		const gaps = [4, 25].flatMap((gap) => {
+			const both = [FELL, { ...FELL, second: FELL.second + gap }];
+			return seeds(200)
+				.map((seed) =>
+					followSiege(applyEvents(opened(seed, 1), both), [
+						{ ...FELL, side: "red", zone: "base-blue", kind: "inhibitor" },
+						...both,
+					]),
+				)
+				.filter(({ window }) => through(window))
+				.map(({ window }) => (window?.at as number) - AT - gap);
+		});
+		expect(gaps.length).toBeGreaterThan(200);
+		expect(new Set(gaps)).toEqual(new Set([10]));
+	});
+
+	it.each([
+		["without the baron", false],
+		["with the baron", true],
+	] as const)(
+		"is played in its minute: the fight, the nexus or nothing, as often as its chances, %s",
+		(_, baron) => {
+			// A push that takes a nexus tower and nothing else.
+			const siege: Contest = {
+				...push,
+				window: () => [0, 30],
+				resolve: (_state, _rng, second) => {
+					const { game: _g, minute: _m, ...tower } = FELL;
+					return [{ ...tower, second }];
+				},
+			};
+			const minutes = seeds(2000).map((seed) => {
+				const { state, events } = playMinute(
+					opened(seed, 5, { baron, minute: MINUTE - 1 }),
+					[siege],
+				);
+				const [tower, next] = events;
+				const fight = next?.kind === "fight" ? next : undefined;
+				if (fight) {
+					expect(fight.zone).toBe("base-red");
+					expect(fight.second).toBe((tower?.second as number) + 5);
+				}
+				return {
+					fought: fight !== undefined,
+					ended: state.winner === "blue" || through(state.window),
+				};
+			});
+			const quiet = minutes.filter(({ fought }) => !fought);
+			expectShare(
+				minutes.length - quiet.length,
+				minutes.length,
+				baseFightChance(baron) / 10_000,
+			);
+			expectShare(
+				quiet.filter(({ ended }) => ended).length,
+				quiet.length,
+				quietEndChance(baron) / 10_000,
+			);
+		},
+	);
+
 	it("ends the besieger's own window, not the rival's", () => {
 		const own = { at: AT + 4, until: AT + 90, lead: 1, started: true };
 		const stopped = (side: "blue" | "red") =>
@@ -430,6 +497,37 @@ describe("#1951 · a siege that goes through", () => {
 			{ kind: "tower", at: AT + 4 },
 			{ kind: "nexus", at: AT + 14 },
 		]);
+	});
+
+	// `scenario(0, 20229, "real")`: red took the towers with one player up, he
+	// died and the nexus fell to nobody.
+	it.each([
+		["a siege that goes through", true],
+		["any other window", false],
+	])("ends with none of its side up: %s", (_, through) => {
+		const after = (alone: boolean) => {
+			const state = opened(3, 0, { towers: [DOWN, DOWN] });
+			const back = gameSecond(MINUTE + 2, 0);
+			return seeds(40).map((seed) =>
+				stepWindow(
+					{
+						...outnumbered(state, alone ? 5 : 4, back),
+						window: {
+							side: "blue",
+							at: AT,
+							until: AT + 60,
+							lead: 1,
+							started: true,
+							through,
+						},
+					},
+					createRng(seed),
+				),
+			);
+		};
+		expect(after(false).some(({ events }) => events.length > 0)).toBe(true);
+		for (const end of after(true))
+			expect(end).toEqual({ events: [], window: null });
 	});
 
 	it("ends if the inhibitor is back", () => {
