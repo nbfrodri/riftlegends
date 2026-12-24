@@ -118,3 +118,14 @@ it("M2: with only imports left, a club passes its slots on its last day, not bef
 	expect(signed()).toBe(5);
 	expect(importsIn(marketOf(game), "shoal")).toBe(3);
 });
+
+it("F3: no AI club takes a starter whose place goes to a third import", () => {
+	release("shoal-top", "shoal-sub");
+	abroad("breakwater-mid", "breakwater-bot", "breakwater-sub");
+	abroad("shoal-top", "shoal-sub", "shoal-mid", "shoal-bot");
+	abroad("sunspoke-top", "sunspoke-sub");
+	// Shoal needs a local top: Breakwater's is the only one, but he starts.
+	market();
+	expect(teamOf(game, "breakwater-top")).toBe("breakwater");
+	expect(importsIn(marketOf(game), "breakwater")).toBe(2);
+});
