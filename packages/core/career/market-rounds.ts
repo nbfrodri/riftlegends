@@ -1,5 +1,5 @@
 import type { MarketNegotiation } from "@rift-legends/contracts";
-import { chooseFreeAgentOffer } from "../market/decision";
+import { chooseFreeAgentOffer } from "../market/free-agent";
 import { pendingOfferAtDayEnd, type TransferWindow } from "../market/windows";
 import type { Career } from "./career";
 import { askPlayer, limitRefusal, resolveOffer } from "./market-answers";
