@@ -34,6 +34,8 @@ export interface Pursuit {
 	readonly salary: number;
 	readonly fee: number;
 	readonly forSale: boolean;
+	/** Whether he would be one import too many among the starters (D6). */
+	readonly overSlots: boolean;
 }
 
 /** What the club can commit to him. */
@@ -60,10 +62,11 @@ export const purseOf = (
 
 const broken = (
 	purse: Purse,
-	{ salary, fee }: { readonly salary: number; readonly fee: number },
+	{ salary, fee, overSlots }: Pick<Pursuit, "salary" | "fee" | "overSlots">,
 ): Limit[] => [
 	...(fee > purse.transfers ? (["budget"] as const) : []),
 	...(salary > purse.wages ? (["cap"] as const) : []),
+	...(overSlots ? (["slots"] as const) : []),
 	...(purse.rosterSpots < 1 ? (["squad"] as const) : []),
 ];
 
@@ -74,7 +77,7 @@ function optionFor(
 	years: number,
 	salary = pursuit.salary,
 ): DecisionOption {
-	const { player, need, than, age, fee, forSale } = pursuit;
+	const { player, need, than, age, fee, forSale, overSlots } = pursuit;
 	const { wageCap, transferBudget } = purse;
 	return {
 		id: `${player.id}/${years}`,
@@ -90,7 +93,7 @@ function optionFor(
 			transferBudget,
 			forSale,
 		}),
-		blocked: broken(purse, { salary, fee }),
+		blocked: broken(purse, { salary, fee, overSlots }),
 	};
 }
 

@@ -9,7 +9,7 @@ import {
 	negotiationOf,
 	teamOf,
 } from "./market.fixtures";
-import { importsIn } from "./market-people";
+import { importsIn, startersOf } from "./market-people";
 import { playMarket } from "./market-rounds";
 import { clubOverview, quoteOf } from "./market-views.fixtures";
 
@@ -103,5 +103,5 @@ it("F3: an AI club signs whoever takes no third slot", () => {
 	market();
 	expect(teamOf(game, "breakwater-sub")).toBeNull();
 	expect(importsIn(marketOf(game), "shoal")).toBe(2);
-	expect(teamOf(game, "shoal-top")).toBe("shoal");
+	expect(startersOf(marketOf(game), "shoal")).toHaveLength(5);
 });

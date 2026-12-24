@@ -1,4 +1,8 @@
-import type { MarketTerms, PlayerContract } from "@rift-legends/contracts";
+import type {
+	MarketTerms,
+	PlayerContract,
+	Role,
+} from "@rift-legends/contracts";
 import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { RunningSeason } from "../competition/handlers";
 import { indexContent } from "../content/content-index";
@@ -98,10 +102,15 @@ export const startersOf = ({ season }: MarketState, team: string) => [
 	...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
 ];
 
-/** How many of the five starters of `team` take an import slot (D6). */
-export const importsIn = (state: MarketState, team: string) =>
+/**
+ * How many of the five starters of `team` take an import slot (D6), leaving out
+ * whoever plays `replaced`.
+ */
+export const importsIn = (state: MarketState, team: string, replaced?: Role) =>
 	startersOf(state, team).filter(
-		({ id }) => residencyIn(state, id, leagueOf(state, team)) === "import",
+		({ id, role }) =>
+			role !== replaced &&
+			residencyIn(state, id, leagueOf(state, team)) === "import",
 	).length;
 
 /** What `team` is like, whoever joins it. */
