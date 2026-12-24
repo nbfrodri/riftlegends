@@ -1,7 +1,12 @@
 import { MARKET_VALUE, marketAppraisal } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { careerCore } from "./career.fixtures";
-import { change, type MarketGame, marketCareer } from "./market.fixtures";
+import {
+	careerOf,
+	change,
+	type MarketGame,
+	marketCareer,
+} from "./market.fixtures";
 import { playerRow } from "./market-views.fixtures";
 import { staffMarket } from "./staff-market.fixtures";
 
@@ -45,6 +50,31 @@ describe("market.appraisal", () => {
 			person: "cy",
 		});
 		expect(post()).toMatchObject({ effect: "up" });
+	});
+
+	it("a free agent's league is his home's, not the user's", () => {
+		const game = marketCareer({ free: true });
+		const league = () =>
+			appraisalOf(game, { player: "shoal-sub" })?.reasons.find(
+				({ part }) => part === "league",
+			);
+		expect(league()).toMatchObject({ effect: "up" });
+		const { season } = careerOf(game);
+		if (!season.season) throw new Error("no season");
+		const { graph } = season.season;
+		const shoal = graph.teams.get("shoal" as never);
+		if (!shoal) throw new Error("no club");
+		const teams = new Map(graph.teams).set("shoal" as never, {
+			...shoal,
+			competition: "LFL" as never,
+		});
+		change(game, {
+			season: {
+				...season,
+				season: { ...season.season, graph: { ...graph, teams } },
+			},
+		});
+		expect(league()).toMatchObject({ effect: "down", weight: 3 });
 	});
 
 	it("does not say where in the range the value is", () => {

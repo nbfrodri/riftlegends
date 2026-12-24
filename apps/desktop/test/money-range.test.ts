@@ -1,8 +1,12 @@
 import { createI18n } from "@rift-legends/i18n";
+import fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { valueRange } from "../../../packages/core/market/value-range";
+import { valueCentre } from "../src/renderer/market-rows";
 import {
 	rangeFigures,
 	shortRange,
+	shownRange,
 	spokenRange,
 } from "../src/renderer/money-range";
 import type { Currency } from "../src/renderer/settings/currency";
@@ -49,6 +53,56 @@ describe("shortRange", () => {
 			);
 			expect([min, max]).toEqual([`${tenths / 10}`, `${tenths / 10}`]);
 		}
+	});
+});
+
+describe("shownRange", () => {
+	const anyRange = fc
+		.record({
+			careerSeed: fc.integer({ min: 0, max: 0xffffffff }),
+			value: fc.integer({ min: 10_000, max: 8_000_000 }),
+			quality: fc.integer({ min: 0, max: 100 }),
+		})
+		.map(({ careerSeed, value, quality }) =>
+			valueRange(
+				{ careerSeed, userTeam: "forge", person: "mid", year: 2026, quality },
+				{ value, parts: {} },
+			),
+		);
+
+	test("in dollars the core's range has nothing the screen does not tell", () => {
+		fc.assert(
+			fc.property(anyRange, (range) => {
+				expect(shownRange(range, "usd")).toEqual(range);
+			}),
+		);
+	});
+
+	test("ranges that read the same are the same, in either currency", () => {
+		fc.assert(
+			fc.property(
+				anyRange,
+				anyRange,
+				fc.constantFrom("usd", "eur"),
+				(a, b, currency) => {
+					const [one, other] = [a, b].map((range) => ({
+						text: shortRange(range, "en", currency),
+						shown: shownRange(range, currency),
+					})) as [never, never] as [
+						{ text: string; shown: typeof a },
+						{ text: string; shown: typeof a },
+					];
+					if (one.text === other.text) expect(one.shown).toEqual(other.shown);
+					expect(shortRange(one.shown, "en", currency)).toBe(one.text);
+				},
+			),
+		);
+		// 610,000 and 620,000 dollars read the same once in euros.
+		const [low, high] = [690_000, 700_000].map((max) =>
+			shownRange({ min: 610_000, max }, "eur"),
+		) as [{ min: number; max: number }, { min: number; max: number }];
+		expect(es(610_000, 690_000, "eur")).toBe(es(610_000, 700_000, "eur"));
+		expect(valueCentre(low)).toBe(valueCentre(high));
 	});
 });
 

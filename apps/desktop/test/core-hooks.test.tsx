@@ -329,6 +329,7 @@ const snapshots = [
 	["market.overview", {}, "season.dayPlayed"],
 	["market.players", {}, "staff.assigned"],
 	["market.staff", {}, "contract.released"],
+	["market.appraisal", { player: "ana" }, "staff.released"],
 	[
 		"market.quote",
 		{ player: "ana", fee: 0, salary: 1, years: 1 },

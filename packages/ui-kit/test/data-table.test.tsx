@@ -157,6 +157,16 @@ test("filters rows by text across columns, ignoring case and accents", async () 
 	for (const row of rows()) expect(row.textContent).toMatch(/Ascua/);
 });
 
+test("does not look for the text in the numbers, shown or not", async () => {
+	const user = userEvent.setup();
+	render(<Table />);
+	await user.type(
+		screen.getByRole("searchbox", { name: "Filter players" }),
+		"17",
+	);
+	expect(screen.getByText("No player matches the filter")).toBeTruthy();
+});
+
 test("shows an empty state when nothing matches", async () => {
 	const user = userEvent.setup();
 	render(<Table />);

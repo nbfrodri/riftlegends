@@ -1,6 +1,7 @@
 import {
 	type MarketOverview,
 	type MarketPlayers,
+	type QueryViews,
 	STAFF_ATTRIBUTES,
 	staffMember,
 } from "@rift-legends/contracts";
@@ -50,6 +51,9 @@ interface Setup {
 	/** Ids that the content has without a club. */
 	free?: readonly string[];
 	wagesLeft?: number;
+	/** What is left of the league's cap, for a club in a league with one. */
+	leagueLeft?: number;
+	appraisal?: QueryViews["market.appraisal"];
 }
 
 async function open({
@@ -58,17 +62,22 @@ async function open({
 	players = {},
 	free = [],
 	wagesLeft,
+	leagueLeft,
+	appraisal,
 }: Setup = {}) {
 	careers.create({
 		name: "Forge",
 		staff: [person("ana", "headCoach"), person("cy", "analyst")],
 	});
 	const apis = careers.apis();
-	if (wagesLeft !== undefined)
+	if (wagesLeft !== undefined || leagueLeft !== undefined)
 		withFinances(apis, (view) => ({
 			...view,
-			leagueCap: null,
-			left: { ...view.left, wages: wagesLeft },
+			leagueCap:
+				leagueLeft === undefined
+					? null
+					: { value: view.wageCap.value, estimated: true, left: leagueLeft },
+			left: { ...view.left, wages: wagesLeft ?? view.left.wages },
 		}));
 	const listeners = new Set<(facts: readonly CoreFact[]) => void>();
 	const { subscribe } = apis.core;
@@ -80,6 +89,7 @@ async function open({
 		"market.overview": (view) => view && overview(view),
 		"market.players": (rows) =>
 			rows.map((row) => ({ ...row, ...players[row.player] })),
+		"market.appraisal": (view) => appraisal ?? view,
 		"content.database": (view) => ({
 			...view,
 			// The fictional clubs do not say their league.
@@ -217,6 +227,47 @@ describe("the header (E1, E2)", () => {
 		expect(plain(header().textContent)).not.toContain("Abierto");
 	});
 
+	test("green is money to use: the transfers' only with the market open", async () => {
+		const window = (status: "open" | "closed"): Setup => ({
+			overview: (view) => ({
+				...view,
+				window:
+					status === "open" ? { status, closes: 200 } : { status, opens: 200 },
+			}),
+		});
+		const green = (what: string) =>
+			within(header())
+				.getByText(what)
+				.closest("p")
+				?.querySelector(".text-good") != null;
+		await open(window("closed"));
+		expect(green("para fichar")).toBe(false);
+		expect(green("para sueldos")).toBe(true);
+		cleanup();
+		await open(window("open"));
+		expect(green("para fichar")).toBe(true);
+	});
+
+	test("imports over the limit are in red", async () => {
+		const imports = (starters: number): Setup => ({
+			overview: (view) => ({ ...view, imports: { starters, max: 2 } }),
+		});
+		await open(imports(3));
+		expect(screen.getByText("3 de 2 importados").className).toContain(
+			"text-bad",
+		);
+		cleanup();
+		await open(imports(2));
+		expect(screen.getByText("2 de 2 importados").className).not.toContain(
+			"text-bad",
+		);
+	});
+
+	test("the wages left are the league's when its cap leaves less", async () => {
+		await open({ wagesLeft: 900_000, leagueLeft: 120_000 });
+		expect(plain(header().textContent)).toMatch(/0,12 M\$ ?para sueldos/);
+	});
+
 	test("over the wage cap it says so and by how much (E2)", async () => {
 		await open({ wagesLeft: -420_000 });
 		expect(plain(header().textContent)).toContain(
@@ -292,6 +343,24 @@ describe("the table (J1, U7)", () => {
 		expect(cell("Tidewren", "Equipo").textContent).toContain("En venta");
 	});
 
+	test("the search does not look in the value", async () => {
+		const { user } = await open({
+			players: { "forge-mid": range(610_000, 830_000) },
+		});
+		await user.type(screen.getByRole("searchbox"), "720000");
+		expect(
+			screen.getByText("Ningún jugador coincide con el filtro."),
+		).toBeTruthy();
+	});
+
+	test("the country of the flag is told once", async () => {
+		await open();
+		for (const flag of within(rowOf("Kilnara")).queryAllByRole("img"))
+			expect(flag.parentElement?.parentElement?.dataset.tooltip).toBe(
+				undefined,
+			);
+	});
+
 	test("sorts by the centre of the range, the dearest first", async () => {
 		const { user } = await open({
 			players: {
@@ -360,6 +429,31 @@ describe("the filters (J2, J3)", () => {
 		expect(filters().getByRole("group", { name: "Valor" })).toBeTruthy();
 	});
 
+	test("the value goes up to a round figure, told alike in its chip", async () => {
+		currency.set("eur");
+		const cheap = Object.fromEntries(
+			["forge", "shoal", "breakwater", "sunspoke"].flatMap((team) =>
+				["top", "jungle", "mid", "bot", "support"].map((role) => [
+					`${team}-${role}`,
+					range(100_000, 730_000),
+				]),
+			),
+		);
+		const { user } = await open({ players: cheap });
+		const most = filters().getByRole("slider", { name: "Valor máximo" });
+		expect(most.getAttribute("max")).toBe("800000");
+		act(() => filters().getByRole("slider", { name: "Valor mínimo" }).focus());
+		await user.keyboard("{ArrowRight}");
+		expect(
+			plain(filters().getByRole("group", { name: "Valor" }).textContent),
+		).toContain("0,09 M€");
+		expect(
+			screen
+				.getAllByRole("button", { name: /^Quitar filtro/ })
+				.map((chip) => plain(chip.getAttribute("aria-label"))),
+		).toEqual(["Quitar filtro Valor: desde 0,09 M€"]);
+	});
+
 	test("with nobody left it says so, and clearing brings all back", async () => {
 		const { user } = await open();
 		const all = handles().length;
@@ -426,6 +520,32 @@ describe("the value in the cards (U6)", () => {
 		expect(figure.getAttribute("aria-label")).not.toMatch(/[+−]|\$/);
 	});
 
+	test("what raises it is green and what lowers it, red", async () => {
+		const { user } = await open({
+			appraisal: {
+				by: null,
+				reasons: [
+					{ part: "level", effect: "up", weight: 3 },
+					{ part: "league", effect: "down", weight: 2 },
+				],
+			},
+		});
+		await user.click(rowOf("Kilnara"));
+		await user.hover(await card().findByRole("img", { name: /^Valor: / }));
+		const reasons = await screen.findByRole("tooltip");
+		const bars = (reason: string) =>
+			[
+				...(within(reasons).getByText(reason).nextElementSibling?.children ??
+					[]),
+			].map(({ className }) => className.match(/bg-\w+/)?.[0]);
+		expect(bars("Nivel alto")).toEqual(["bg-good", "bg-good", "bg-good"]);
+		expect(bars("Liga que paga poco")).toEqual([
+			"bg-bad",
+			"bg-bad",
+			"bg-surface",
+		]);
+	});
+
 	test("shows him among those of his position in his league", async () => {
 		const { user } = await open({
 			players: {
@@ -457,6 +577,24 @@ describe("the value in the cards (U6)", () => {
 			players: {
 				"forge-mid": range(1_200_000, 1_600_000),
 				"shoal-mid": range(1_500_000, 1_900_000),
+			},
+		});
+		await user.click(rowOf("Kilnara"));
+		const place = await card().findByText(/^\d\.º Mid/);
+		expect(place.textContent).toContain("(estimado)");
+		const why = place.closest("[tabindex='0']");
+		expect(why?.getAttribute("aria-description")).toBe(
+			"Su rango se cruza con el de otro, así que el puesto es aproximado",
+		);
+	});
+
+	test("ranges that only touch once in euros also make it an estimate", async () => {
+		currency.set("eur");
+		const { user } = await open({
+			players: {
+				// 0,54 M€ is the top of one and the bottom of the other.
+				"forge-mid": range(400_000, 610_000),
+				"shoal-mid": range(620_000, 900_000),
 			},
 		});
 		await user.click(rowOf("Kilnara"));
