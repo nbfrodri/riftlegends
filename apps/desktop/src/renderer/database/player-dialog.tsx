@@ -25,7 +25,6 @@ import { CardStats } from "./card-stats";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
 import { compareItem, PersonDialog } from "./person-dialog";
-import { PlayerHonours, PlayerPopularity } from "./player-honours";
 import { PlayerPositions } from "./player-positions";
 import type { StatSeason } from "./stat-text";
 import type { StatsSource } from "./stats-queries";
@@ -180,14 +179,7 @@ export function PlayerDialog({
 			closeLabel={t("database.card.close")}
 			searchLabel={t("playerRadar.search")}
 			onClose={onClose}
-			rows={
-				<>
-					<PlayerPositions positions={player.positions} />
-					{stats?.career && (
-						<PlayerHonours sessionId={stats.sessionId} player={player.id} />
-					)}
-				</>
-			}
+			positions={<PlayerPositions positions={player.positions} />}
 			details={
 				player.team && (
 					<span className="inline-flex items-center gap-2">
@@ -200,11 +192,6 @@ export function PlayerDialog({
 						)}
 						{t(player.sub ? "database.status.sub" : "database.status.starter")}
 					</span>
-				)
-			}
-			standing={
-				stats?.career && (
-					<PlayerPopularity sessionId={stats.sessionId} player={player.id} />
 				)
 			}
 			controls={

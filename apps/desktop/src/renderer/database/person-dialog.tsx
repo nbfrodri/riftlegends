@@ -69,8 +69,7 @@ export function PersonDialog({
 	searchLabel,
 	role,
 	details,
-	rows,
-	standing,
+	positions,
 	controls,
 	options,
 	compareId,
@@ -89,10 +88,8 @@ export function PersonDialog({
 	/** What the person does, on the line of their data. */
 	role?: ReactNode;
 	details: ReactNode;
-	/** Rows of their own under the data: a player's positions (plan 50) and honours (plan 27). */
-	rows?: ReactNode;
-	/** Under their level: how popular a player is in a career (plan 16). */
-	standing?: ReactNode;
+	/** A row of its own under the data: a player's positions (plan 50). */
+	positions?: ReactNode;
 	controls?: ReactNode;
 	options: { groups: SearchSelectGroup[]; suggestions?: SearchSelectGroup[] };
 	compareId: string;
@@ -175,25 +172,19 @@ export function PersonDialog({
 							<PlayerAge birthDate={player.birthDate} withUnit />
 							{details}
 						</p>
-						{rows}
+						{positions}
 					</div>
-					<div className="grid justify-items-center gap-[clamp(4px,0.9vh,10px)] self-center">
-						<p className="text-center">
-							<span className="block text-[clamp(13px,2vh,17px)] text-muted">
-								{t("market.column.rating")}
-							</span>
-							<span
-								className={`block font-bold font-display text-[clamp(44px,9vh,96px)] leading-none tabular-nums ${levelColor[level]}`}
-							>
-								{player.level}
-							</span>
-							<span className="sr-only">
-								{" "}
-								{t(`draft.board.level.${level}`)}
-							</span>
-						</p>
-						{standing}
-					</div>
+					<p className="self-center text-center">
+						<span className="block text-[clamp(13px,2vh,17px)] text-muted">
+							{t("market.column.rating")}
+						</span>
+						<span
+							className={`block font-bold font-display text-[clamp(44px,9vh,96px)] leading-none tabular-nums ${levelColor[level]}`}
+						>
+							{player.level}
+						</span>
+						<span className="sr-only"> {t(`draft.board.level.${level}`)}</span>
+					</p>
 					<button
 						ref={close}
 						type="button"

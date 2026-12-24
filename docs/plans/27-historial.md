@@ -90,7 +90,7 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 | --- | --- | --- |
 | U1 | «Historial» activo en la barra lateral; abre el último año con alguna competición terminada | Primera temporada sin nada terminado: texto y año en juego |
 | U2 | Detalle de la competición: campeón, plantilla, coach, subcampeón, puestos y premios con desglose en el tooltip; cada nombre abre su ficha o perfil | Suplente: «Suplente» y sin título en su ficha |
-| U3 | Ficha, pestaña «Carrera»: palmarés, premios, clubes y totales; la popularidad la puso #1997 en la cabecera | Sin títulos: «Sin títulos» |
+| U3 | Ficha, pestaña «Carrera»: palmarés, premios, clubes y totales; la popularidad la pone #2002 en la cabecera | Sin títulos: «Sin títulos» |
 | U4 | Perfil del equipo, pestaña «Historial» | Equipo nuevo por ascenso (Fase 10) |
 | U5 | «Tu trayectoria» (#1104) enlaza cada trofeo con su competición en el Historial (plan 14, Y3) | Plan 27 sin hacer: sin enlaces rotos |
 | U6 | Cabe sin scroll de página a 1280×720, 1366×768 y 1920×1080; ES y EN; capturas visuales | Competición con 14 equipos |
@@ -147,7 +147,8 @@ Funciones puras en `packages/core/career/awards.ts`, que leen las filas de §3.2
 
 - **Fuente:** la ampliación de `history.json` de #1686 (títulos por torneo y club, finales y premios si constan). Este plan añade, en su propio issue sobre #1686: la **lista** de títulos (año, competición y club), no solo cuentas; **todos los años desde 2011 más la temporada del contenido** para títulos, finales y premios (la ventana de 7 años sigue solo para partidas y nivel); y quién jugó cada torneo, desde `ScoreboardPlayers`, para dar el título solo a quien jugó ([D1 y D4](#7-decisiones-del-usuario-16-12-2026)).
 - **Hecho en #1714:** `player-honours.json`, aparte de `history.json`, que no cambia. Reglas en el [pipeline](../../tools/data-pipeline/README.md#palmarés-real-desde-2011-plan-27).
-- **Hecho en #1721:** el fichero guarda cada competición una vez y suma los años de titular desde 2011, el staff que jugó y las leyendas. `careerRecord` ([player-record.ts](../../packages/core/career/player-record.ts)) da de un jugador lo real, lo de la carrera y el registro que piden la popularidad y la retirada (plan 16, F3 y F4). La consulta `career.playerHonours` y la línea «Palmarés» de la ficha adelantan R2 y R3: el logo de cada competición con su cuenta (una liga que cambió de nombre, con el de hoy; una sin logo, con el trofeo) y, en el tooltip y para el lector de pantalla, lo real y lo de la carrera por separado; la lista completa llega con la pestaña «Carrera».
+- **Hecho en #1721:** el fichero guarda cada competición una vez y suma los años de titular desde 2011, el staff que jugó y las leyendas. `careerRecord` ([player-record.ts](../../packages/core/career/player-record.ts)) da de un jugador lo real, lo de la carrera y el registro que piden la popularidad y la retirada (plan 16, F3 y F4). La consulta `career.playerHonours` da lo real y lo de la carrera por separado, cada título con su competición de hoy (la EU LCS, como LEC), y la popularidad. La ficha que lo enseña (R2 y R3) llega con [#2002](https://github.com/nbfrodri/riftlegends/issues/2002), y la lista completa, con la pestaña «Carrera».
+- **Lo que falta en Leaguepedia:** el MVP de Worlds de 2012, 2013, 2015, 2016, 2018, 2019 y 2020. No se añade a mano: esos premios cuentan 0.
 - **Reglas de la carrera:** título, para quien jugó con el campeón; final perdida, solo si la competición acaba en una final. El MVP de una liga y el de cualquier final son premios; el MVP de un internacional entero, no, porque los datos reales no lo tienen. Una temporada cuenta una sola vez como año de titular, aunque esté en los datos reales y en la carrera.
 - **Carreras anteriores:** el campo es opcional en la copia, así que no hay migración.
 - **Contenido:** `PackagedContent.honours` por jugador, en la copia de cada carrera al crearla (congelada, como `previousSeason`). Solo cambia `content_version`: los goldens reales regeneran su cabecera sin subir `SIM_VERSION` (#656).
@@ -239,7 +240,7 @@ Issues en el tablero, con el milestone de su fase.
 | 1 | [#1714](https://github.com/nbfrodri/riftlegends/issues/1714) `data`: real titles and awards since 2011 with the players who played | R1 (datos), R4 | #1686 | 6 |
 | 2 | [#1716](https://github.com/nbfrodri/riftlegends/issues/1716) `history`: placings, rosters played and moves projections | P1–P11 | — | 6 |
 | 3 | [#1720](https://github.com/nbfrodri/riftlegends/issues/1720) `history`: competition awards and the three all-pro teams | A1–A9 | 2 | 6 |
-| 4 | [#1721](https://github.com/nbfrodri/riftlegends/issues/1721) `content`: real honours in the career content copy | R1–R3 | 1 | 6 |
+| 4 | [#1721](https://github.com/nbfrodri/riftlegends/issues/1721) `content`: real honours in the career content copy | R1; R2 y R3 en la ficha, #2002 | 1 | 6 |
 | 5 | [#1722](https://github.com/nbfrodri/riftlegends/issues/1722) `history`: serve season history, player career and team history | H1–H7 | 2, 3, 4, #1595 | 6 |
 | 6 | [#1723](https://github.com/nbfrodri/riftlegends/issues/1723) `ui`: career history screen | U1, U2, U6, U7 | 5 | 6 |
 | 7 | [#1724](https://github.com/nbfrodri/riftlegends/issues/1724) `ui`: career tab in the player card and team history | U3, U4, U5 | 5, #1104, #1695 | 6 |
