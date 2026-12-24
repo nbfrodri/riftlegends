@@ -70,34 +70,11 @@ const OpenOffersContext = createContext<(() => void) | null>(null);
 export const OpenOffersProvider = OpenOffersContext.Provider;
 export const useOpenOffers = () => use(OpenOffersContext);
 
-/** «2 ofertas de otros clubes», next to the home's title, for a user with a club. */
-export function OffersNotice({ count }: { count: number }) {
-	const { t } = useTranslation();
-	return (
-		<div
-			role="status"
-			className="flex items-center gap-3 rounded-control border border-line bg-panel py-1.5 ps-3 pe-1.5 text-[14px]"
-		>
-			<span>{t("career.offers.notice", { count })}</span>
-			<OpenOffersButton variant="secondary" />
-		</div>
-	);
-}
-
-export function OpenOffersButton({
-	variant = "default",
-}: {
-	variant?: "default" | "secondary";
-}) {
+export function OpenOffersButton() {
 	const { t } = useTranslation();
 	const open = useOpenOffers();
 	return (
-		<Button
-			variant={variant}
-			disabled={!open}
-			onClick={() => open?.()}
-			className="px-3 py-1.5"
-		>
+		<Button disabled={!open} onClick={() => open?.()} className="px-3 py-1.5">
 			{t("career.offers.open")}
 		</Button>
 	);

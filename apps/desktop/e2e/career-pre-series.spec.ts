@@ -97,7 +97,9 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await button(page, "Volver").click();
 	await expect(heading(page, "Inicio")).toBeVisible();
 	await expect(
-		page.getByRole("region", { name: "Últimas series" }).getByRole("button"),
+		page
+			.getByRole("region", { name: "Últimas series", exact: true })
+			.getByRole("button"),
 	).toHaveCount(2);
 });
 

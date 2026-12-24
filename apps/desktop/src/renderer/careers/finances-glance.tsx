@@ -5,11 +5,11 @@ import { CoreErrorMessage } from "../core";
 import { useMoney } from "../money";
 import { limitParts } from "./finance-flow";
 import { useFinances } from "./finances";
+import { big, figure, opens, small } from "./home/section";
 import { partStyle, TONES } from "./limit-bar";
-import { Panel } from "./panel";
 
 /** What is left of the two limits, on Inicio; a click opens Finances (U1). */
-export function FinancesPanel({ session }: { session: number }) {
+export function FinancesGlance({ session }: { session: number }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { short } = useMoney();
@@ -32,29 +32,33 @@ export function FinancesPanel({ session }: { session: number }) {
 		},
 	] as const;
 	return (
-		<Panel
-			title={t("shell.nav.finances")}
-			className="w-[clamp(170px,13.3vw,240px)] shrink-0"
-		>
+		<section aria-label={t("shell.nav.finances")} className="grid">
 			<button
 				type="button"
 				onClick={() => void navigate({ to: "/carrera/finanzas" })}
-				className="press grid flex-1 cursor-pointer content-center gap-y-3 bg-panel px-[clamp(12px,1.8vh,18px)] py-[clamp(9px,1.5vh,14px)] text-left leading-tight outline-offset-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action"
+				className={cn(
+					opens,
+					"-m-1 grid cursor-pointer content-start gap-[clamp(8px,1.5vh,18px)] p-1 text-left",
+				)}
 			>
 				{figures.map(({ limit, label, amount }) => (
 					<span key={limit} className="grid gap-1.5">
-						<span className="flex flex-wrap items-baseline justify-between gap-x-2">
-							<span className="text-[13px] text-muted">{label}</span>{" "}
+						<span className="flex flex-wrap items-baseline justify-between gap-x-2 leading-none">
+							<span className={small}>{label}</span>{" "}
 							<b
 								className={cn(
-									"font-semibold text-[15px] tabular-nums",
+									big,
+									figure,
 									amount < 0 ? "text-bad" : "text-good",
 								)}
 							>
 								{short(Math.abs(amount))}
 							</b>{" "}
 						</span>
-						<span aria-hidden="true" className="flex h-2 gap-[2px]">
+						<span
+							aria-hidden="true"
+							className="flex h-[clamp(8px,1.3vh,14px)] gap-[2px]"
+						>
 							{limitParts({ finances: data, limit }).map((part) => (
 								<span
 									key={part.key}
@@ -66,6 +70,6 @@ export function FinancesPanel({ session }: { session: number }) {
 					</span>
 				))}
 			</button>
-		</Panel>
+		</section>
 	);
 }

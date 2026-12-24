@@ -110,7 +110,7 @@ test("each latest series on Home opens after reopening the career, also one play
 		await expect(home).toBeVisible();
 		const latest = page
 			.getByRole("main")
-			.getByRole("region", { name: "Latest series" })
+			.getByRole("region", { name: "Latest series", exact: true })
 			.getByRole("button");
 		await expect(latest).toHaveCount(5);
 		let records = 0;
