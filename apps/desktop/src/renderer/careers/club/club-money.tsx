@@ -30,7 +30,9 @@ export function usePurses(leagues: readonly League[]) {
 	const { t, i18n } = useTranslation();
 	const { money } = useMoney();
 	const names = new Intl.ListFormat(i18n.language).format(
-		leagues.map(({ id }) => competitionName(t, id)),
+		leagues.map(({ id }) =>
+			t("newCareer.theLeague", { league: competitionName(t, id) }),
+		),
 	);
 	const clubs = leagues.flatMap(({ teams }) => teams);
 	const most = Math.max(1, ...clubs.map((club) => club.money.transfers));

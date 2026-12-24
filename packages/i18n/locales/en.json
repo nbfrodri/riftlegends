@@ -154,6 +154,7 @@
 	"newCareer.pair": "{{role}}: {{player}}, {{level}}. {{other}}, {{otherLevel}}.",
 	"newCareer.noOtherStaff": "No other staff",
 	"newCareer.noStaff": "No staff",
+	"newCareer.theLeague": "the {{league}}",
 	"newCareer.richest": "Richest of {{leagues}}",
 	"newCareer.unspent": "Nothing is spent when you start.",
 	"newCareer.barTransfers": "The whole bar is the club with the most money of {{leagues}}.",
