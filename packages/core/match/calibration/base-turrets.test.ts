@@ -9,9 +9,10 @@ import { MATCH_CONTESTS, playMatch } from "../loop";
 import { LANES, other } from "../state";
 import { scenario } from "./scenarios";
 
-// How the base turrets fall next to the pros' (`pro-towers.json`, plan 45,
-// #1848): how often an inhibitor follows one, how often one falls to a team
-// without the reach of a push and how often the next inhibitor does. 600
+// How the outer and base turrets fall next to the pros' (`pro-base.json` and
+// `pro-towers.json`, plan 45, #1848): how often an outer one falls to a team
+// without the reach of a push (#2005), how often an inhibitor follows a base
+// one, how often one falls without that reach and the next inhibitor too. 600
 // games of the real pool, with the sieges of the nexus and with the baron
 // (`pro-base.json`, #1951), counted as `tools/data-pipeline` counts the pros'
 // (`timeline-lane-towers.ts`, `timeline-base-sieges.ts` and `openBase` of
@@ -155,6 +156,23 @@ function withoutReach(game: Game, side: Side) {
 	return { falls, seconds };
 }
 
+/** The seconds an outer tower stood before `side` without reach, from `from` to `to`, and those that fell to it. */
+const outerWithoutReach =
+	(from: number, to: number) => (game: Game, side: Side) => {
+		const end = second(game.events.at(-1) as MatchEvent);
+		const falls = LANES.map(
+			(lane) => taken(game, side, "tower", 1, lane)[0] ?? end + 1,
+		);
+		const rate = { falls: 0, seconds: 0 };
+		for (let at = from; at < to && at <= end; at++) {
+			const standing = falls.filter((fall) => at <= fall);
+			if (standing.length === 0 || hasReach(game, side, at - 1)) continue;
+			rate.seconds += standing.length;
+			rate.falls += standing.filter((fall) => fall === at).length;
+		}
+		return rate;
+	};
+
 /** The seconds `side` had the rival's base open, an inhibitor of it down, without reach, and the inhibitors it took in them. */
 function openBase(game: Game, side: Side) {
 	const inhibitors = taken(game, side, "inhibitor");
@@ -274,6 +292,23 @@ describe("the base turrets next to the pros' (plan 45, #1848)", () => {
 		const { inhibitors, seconds } = plays.openBase;
 		expectSameRate(total(openBase), { falls: inhibitors, seconds });
 	}, 600_000);
+
+	it.each([
+		["15:00 to 20:00", 15, 20],
+		["20:00 to 25:00", 20, 25],
+		["25:00 on", 25, 99],
+	])(
+		"an outer one falls to a team without the reach of a push as often, from %s (#2005)",
+		(_, from, to) => {
+			const span = [15, 20, 25].indexOf(from);
+			const [falls = 0, seconds = 0] = sieges.outerWithoutReach[span] ?? [];
+			expectSameRate(total(outerWithoutReach(from * 60, to * 60)), {
+				falls,
+				seconds,
+			});
+		},
+		600_000,
+	);
 
 	it.each([1, 2, 3])(
 		"with the baron and defenders up, the first inhibitor falls as often with %i lanes open (#1951)",

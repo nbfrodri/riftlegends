@@ -17,6 +17,7 @@ const file = {
 		season: 2026,
 	},
 	games: { LCK: 3 },
+	outerWithoutReach: rates,
 	baseWithoutReach: { turrets: rates, followed: [99, 227] },
 	baronSieges: { even: rates, numbers: rates },
 	nexusSieges: {
@@ -42,6 +43,7 @@ describe("realProBaseSchema (#1951)", () => {
 		["a negative count", [[-1, 900], ...rates.slice(1)]],
 	])("rejects %s", (_, bad) => {
 		for (const wrong of [
+			{ outerWithoutReach: bad },
 			{ baronSieges: { even: bad, numbers: rates } },
 			{ baronSieges: { even: rates, numbers: bad } },
 			{ baseWithoutReach: { turrets: bad, followed: [99, 227] } },
