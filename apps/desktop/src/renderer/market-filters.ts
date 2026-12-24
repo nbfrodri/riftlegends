@@ -16,8 +16,8 @@ import { playerAge } from "./player-age";
 // bring them.
 
 export type MarketFilters = RoleFilter & {
-	/** `club` is also who is up for sale. */
-	status: MarketTerms["status"] | null;
+	/** Set by the shortcuts; nobody is both. */
+	status: Exclude<MarketTerms["status"], "club"> | null;
 	/** Age on the game date; an unknown age fails it once it is in use. */
 	age: Range;
 	rating: Range;
@@ -59,11 +59,8 @@ function termsPass(
 ) {
 	if (status === null && until === null && isOpen(value)) return true;
 	if (!market) return false;
-	const own = market.status;
 	return (
-		(status === null ||
-			own === status ||
-			(status === "club" && own === "listed")) &&
+		(status === null || market.status === status) &&
 		(until === null || market.contract?.untilSeason === until) &&
 		(isOpen(value) || inRange(valueCentre(market.value), value))
 	);

@@ -14,8 +14,8 @@ const dayText = (season: number, day: number, language: string) =>
 
 /**
  * The market in two or three words and until when. `date` is the one of the
- * sidebar, the next day played: a window that closes before it closes on going
- * on, and its own day would read as already past.
+ * sidebar, the next day played: a window that opens or closes before it does so
+ * on going on, and its own day would read as already past.
  */
 export function windowText(
 	{ window, lockedBy }: Pick<MarketOverview, "window" | "lockedBy">,
@@ -32,6 +32,7 @@ export function windowText(
 			}),
 		};
 	const on = (day: number) => ({ date: dayText(season, day, language) });
+	const today = (Date.parse(date) - Date.UTC(season, 0, 1)) / DAY_MS;
 	if (window.status === "closed")
 		return {
 			open: false,
@@ -39,9 +40,10 @@ export function windowText(
 			when:
 				window.opens === null
 					? null
-					: t("market.window.opens", on(window.opens)),
+					: window.opens < today
+						? t("market.window.opensNext")
+						: t("market.window.opens", on(window.opens)),
 		};
-	const today = (Date.parse(date) - Date.UTC(season, 0, 1)) / DAY_MS;
 	return {
 		open: true,
 		word: t("market.window.open"),

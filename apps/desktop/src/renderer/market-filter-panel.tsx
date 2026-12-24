@@ -35,7 +35,6 @@ import { useMoney } from "./money";
 
 const ALL_TEAMS = "";
 
-const STATUSES = ["club", "free", "listed"] as const;
 /** Of the value filter, in dollars; its end is a multiple of it. */
 export const VALUE_STEP = 100_000;
 
@@ -92,17 +91,6 @@ export function MarketFilterPanel(props: {
 					onChange(togglePreset(filters, preset, props.season))
 				}
 			/>
-			{props.season !== undefined && (
-				<Choices
-					label={t("market.filters.status")}
-					options={STATUSES.map((status) => ({
-						value: status,
-						label: t(`market.status.${status}`),
-					}))}
-					value={filters.status}
-					onChange={(status) => set("status", status)}
-				/>
-			)}
 			<RoleGroup
 				roles={filters.roles}
 				secondaryRoles={filters.secondaryRoles}
