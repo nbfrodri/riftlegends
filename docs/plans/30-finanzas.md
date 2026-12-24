@@ -430,9 +430,9 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos + premios)
 
 Una liga sin factor es un error, y un test comprueba que lo tienen todas las del contenido empaquetado. Antes el factor salía del nivel de la liga (`0,3 + 0,7 × nivel`). No servía para M2: la LCS queda por debajo de la LCP en nivel de liga y en nivel de sus titulares, aunque paga más.
 
-**Títulos y premios recientes** (#2020): «las 2 últimas temporadas» son las dos cerradas. Lo ganado en la que está en juego cuenta desde que se guarda, como en la popularidad de hoy. Salen de la misma entrada del host (`recordRows`) y los lee una sola función, `recentHonours`. Los títulos del staff aún no cuentan: ninguna fuente dice cuáles ganó cada uno.
+**Títulos y premios recientes** (#2020): «las 2 últimas temporadas» son las dos cerradas. Lo ganado en la que está en juego cuenta desde que se guarda, como en la popularidad de hoy. Cada liga cuenta una vez al año (un título, un MVP y un primer equipo), aunque el palmarés real traiga uno por split: así vale lo mismo que en la carrera, que da uno al año. Las dos mitades de la LTA de 2025 son una sola liga. Los internacionales cuentan uno a uno. Salen de la misma entrada del host (`recordRows`) y los lee una sola función, `recentHonours`. Los títulos del staff aún no cuentan: ninguna fuente dice cuáles ganó cada uno.
 
-**Los contratos del primer día no los cuentan** (#2020): su sueldo y su cláusula se estiman sin títulos ni premios, como antes. Con ellos, cuatro clubes pasarían del 85 % de su tope: Gen.G llegaría al 99,6 % del de la LCK, Bilibili Gaming al 97,7 %, G2 Esports al 97,2 % y Movistar KOI al 88,6 % del de su directiva. Los contratos que se firman en la carrera sí los cuentan.
+**Los contratos del primer día no los cuentan** (#2020): su sueldo y su cláusula se estiman sin títulos ni premios, como antes. Con ellos, cuatro clubes pasarían del 85 % de su tope: Gen.G llegaría al 99,6 % del de la LCK, Bilibili Gaming al 97,0 %, G2 Esports al 97,2 % y Movistar KOI al 88,6 % del de su directiva. Los contratos que se firman en la carrera sí los cuentan.
 
 **Contrato fuera del valor** ([P7](#88-decisiones-del-usuario-16-12-2026)): el valor dice lo que vale la persona; los años que quedan solo cambian el precio de traspaso. Así el factor `money` del plan 17 compara sueldos con un número que no depende del club actual.
 

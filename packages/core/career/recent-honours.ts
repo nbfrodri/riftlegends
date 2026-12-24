@@ -1,6 +1,6 @@
 import type { RecentHonours } from "../market/factors";
 import type { MarketState } from "./market-people";
-import { type CareerRows, careerRecords } from "./player-record";
+import { type CareerRows, careerRecords, leagueWon } from "./player-record";
 
 // What a player has won lately, for his market value (plan 30, D6 of fans and
 // prestige; #2020): the real honours before the career and its own after.
@@ -14,6 +14,14 @@ const NO_ROWS: CareerRows = {
 	players: [],
 	teams: [],
 };
+
+/**
+ * Honours of a league, each league once a year: the real ones come one for each
+ * split, and the career gives one a year.
+ */
+const oncePerYear = (
+	honours: readonly { readonly year: number; readonly competition: string }[],
+) => new Set(honours.map((won) => `${won.year} ${leagueWon(won)}`)).size;
 
 interface Known {
 	readonly rows: CareerRows;
@@ -41,14 +49,18 @@ function readRecent(
 	return (player) => {
 		const before = read.get(player);
 		if (before) return before;
-		const { won } = recordOf(player);
-		const titles = won.titles.filter(isRecent);
-		const awards = won.awards.filter(isRecent);
-		const league = titles.filter(({ event }) => event === "league").length;
+		const { real, career: own } = recordOf(player);
+		const all = real ? [real, own] : [own];
+		const titles = all.flatMap((past) => past.titles).filter(isRecent);
+		const awards = all.flatMap((past) => past.awards).filter(isRecent);
+		const leagues = titles.filter(({ event }) => event === "league");
 		const count = (kind: (typeof awards)[number]["award"]) =>
-			awards.filter(({ award }) => award === kind).length;
+			oncePerYear(awards.filter(({ award }) => award === kind));
 		const recent = {
-			titles: { league, international: titles.length - league },
+			titles: {
+				league: oncePerYear(leagues),
+				international: titles.length - leagues.length,
+			},
 			awards: { leagueMvp: count("leagueMvp"), allPro1: count("allPro1") },
 		};
 		read.set(player, recent);
