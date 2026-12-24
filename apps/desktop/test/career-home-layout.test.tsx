@@ -66,7 +66,8 @@ const news = (team: string) => ({
 test("reads and takes the focus in the order it matters: match, alerts, board, table, ranking", async () => {
 	careers.create({ name: "Forge" });
 	await open(overview(() => ({ requests: [request("Emberjaw", 27)] })));
-	const main = screen.getByRole("main");
+	const home = screen.getByRole("heading", { level: 1 })
+		.parentElement as HTMLElement;
 	await region("Ranking mundial");
 	const alerts = await screen.findByRole("list", { name: "Avisos" });
 	const blocks = [
@@ -84,7 +85,7 @@ test("reads and takes the focus in the order it matters: match, alerts, board, t
 
 	// Tab follows the page, as long as nothing asks for another place.
 	const stops = [
-		...main.querySelectorAll<HTMLElement>(
+		...home.querySelectorAll<HTMLElement>(
 			"button, a[href], input, [tabindex]:not([tabindex='-1'])",
 		),
 	];
@@ -453,35 +454,37 @@ test("without the trust the board still shows the money and the objectives", asy
 test("the season over shows how each objective ended", async () => {
 	careers.create({ name: "Forge" });
 	await open(
-		overview(({ objectives }) => ({
+		overview(({ objectives: [first] }) => ({
 			day: null,
 			next: null,
-			objectives: objectives.map((objective, at) =>
-				objective.kind === "qualify"
-					? { ...objective, status: "missed", qualified: null }
-					: {
-							...objective,
-							status: at ? "missed" : "met",
-							...(at === 0 && { placement: 2 }),
-						},
-			),
+			objectives: first
+				? [
+						{ ...first, status: "met", placement: 2 } as typeof first,
+						{
+							id: "qualify",
+							kind: "qualify",
+							to: ["worlds"],
+							qualified: null,
+							status: "missed",
+						} as unknown as typeof first,
+					]
+				: [],
 		})),
 	);
 	const over = within(await region("Resumen"));
 	expect(
 		over.getByRole("heading", { name: "Temporada 2026 terminada" }),
 	).toBeTruthy();
-	const [first, ...rest] = within(
+	const [first, missed, ...rest] = within(
 		over.getByRole("list", { name: "Resultados" }),
 	).getAllByRole("listitem");
 	expect(first?.textContent).toContain("2.º");
 	const colour = (item?: HTMLElement) =>
 		item?.querySelector("b")?.className.match(/text-(?:good|bad)/)?.[0];
 	expect(colour(first)).toBe("text-good");
-	for (const item of rest) {
-		expect(item.textContent).toContain("Fuera");
-		expect(colour(item)).toBe("text-bad");
-	}
+	expect(rest).toEqual([]);
+	expect(missed?.textContent).toContain("Fuera");
+	expect(colour(missed)).toBe("text-bad");
 });
 
 test("an objective already under way on arrival says it does not lower the trust", async () => {
