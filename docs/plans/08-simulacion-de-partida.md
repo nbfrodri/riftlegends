@@ -720,7 +720,7 @@ Hecho con `SIM_VERSION` 79. La IA suma un componente `crossing` a sus motivos, c
 - **Quién lo lee:** normal y difícil. Difícil lo evita más porque duda menos entre sus opciones. Fácil no lo lee.
 - **A qué opciones:** solo a las que el coach puede elegir (las 7 mejores tras mirar adelante, 8 con una personalidad), con los empates por id. Una opción fuera de esas no entra aunque su cruce sea bueno.
 
-**Leer los cruces no hace ganar más.** Drafts emparejados de una IA difícil, que los lee, contra una fácil, que no: 24.000 drafts en tres bloques, 6 partidas por cada draft que cambia. Los cruces malos (un punto o más en contra al acabar el draft), de una IA normal contra una fácil en 1.200 drafts. Medido leyendo las 12 mejores opciones:
+**Leer los cruces no hace ganar más.** Drafts emparejados de una IA difícil, que los lee, contra una fácil, que no: 24.000 drafts en tres bloques, 6 partidas por cada draft que cambia. Los cruces malos (un punto o más en contra al acabar el draft), de una IA normal contra una fácil en 1.200 drafts. Medido leyendo las 12 mejores opciones; con solo las que el coach puede elegir cambia el 1,7 % de los drafts y, con 0,4, los cruces malos siguen en el 3,9 %:
 
 | Escalones de tier por punto | Victorias frente a no leerlos | Drafts con un cruce malo |
 | --- | ---: | ---: |
