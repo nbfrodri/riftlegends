@@ -80,7 +80,7 @@ export interface Weighed {
 }
 
 /** The weighted breakdown of a candidate: nonzero components, largest first. */
-export const weigh = (scored: Scored, weights: Weights): Weighed => {
+const weigh = (scored: Scored, weights: Weights): Weighed => {
 	const components = scored.components
 		.map(({ key, points }) => ({
 			key,
