@@ -37,7 +37,7 @@ import {
 import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
-import { fightScores } from "./timeline-fight-scores.ts";
+import { fightScores, fightsBySpan } from "./timeline-fight-scores.ts";
 import { fullTeams } from "./timeline-full-teams.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
@@ -1400,15 +1400,7 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			scores: fightScores(digests),
-		}),
-	);
-	// The fights' scores by phase, apart for the same reason (#1471).
-	await writeFile(
-		join(options.outputDir, "pro-fights.json"),
-		serializeTimelines({
-			provenance,
-			games: counts,
-			scores: fightScores(digests),
+			rate: fightsBySpan(digests),
 		}),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
