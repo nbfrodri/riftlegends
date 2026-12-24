@@ -33,6 +33,7 @@ import {
 	resolveObjectives,
 } from "./objectives";
 import { standingOf } from "./offer-flow";
+import { prestigeContent } from "./prestige";
 import {
 	clubStanding,
 	placementScore,
@@ -62,11 +63,6 @@ type Budgets = Omit<
 	Extract<FinanceFact, { type: "finance.budgetSet" }>,
 	"type" | "position"
 >;
-
-const contentOf = (season: BoardSeason) => ({
-	competitions: season.formats,
-	teams: [...season.graph.teams.values()],
-});
 
 /** Games won in every official competition, or `null` without results. */
 function winsOf({ closed, content }: Before, team: string) {
@@ -111,10 +107,11 @@ function clubReputation(
  */
 function seasonBudgets(season: BoardSeason, before: Before): Budgets {
 	const { closed, finances } = before;
-	const content = contentOf(season);
-	const closedContent = closed && contentOf(closed);
+	const teams = [...season.graph.teams.values()];
+	const seeds = { competitions: season.formats, teams };
+	const closedContent = closed && prestigeContent(closed, finances);
 	const moved = closed && finances && movedFans(closed, finances);
-	const clubs = content.teams.map(({ id: team, competition }) => {
+	const clubs = teams.map(({ id: team, competition }) => {
 		const league = leagueFinances(competition);
 		const { amount, fans } = moved?.get(team) ?? {};
 		return {
@@ -124,11 +121,11 @@ function seasonBudgets(season: BoardSeason, before: Before): Budgets {
 				league,
 				// An older content copy can hold more teams than its league has now.
 				leagueRank: min(
-					boardObjectives(content, team).leagueRank,
+					boardObjectives(seeds, team).leagueRank,
 					league.bySeed.length,
 				),
 				...(amount !== undefined && { fans: amount }),
-				reputation: clubReputation(content.teams, league, team, amount),
+				reputation: clubReputation(teams, league, team, amount),
 				results: winsOf(before, team),
 				verdicts:
 					closed && closedContent

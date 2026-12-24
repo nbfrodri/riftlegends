@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RunningSeason } from "../competition/handlers";
-import type { SeasonFinances } from "../finance/season-finances";
 import { reviewAiBoards } from "./ai-boards";
-import type { Career } from "./career";
 import {
 	careerCore,
 	type Fact,
@@ -13,67 +10,20 @@ import {
 import { prospects } from "./market-people";
 import { boardObjectives } from "./objectives";
 import { offerClubs } from "./offers";
-import { climb, prestigeTeams } from "./prestige";
+import { climb, prestigeContent, prestigeTeams } from "./prestige";
+import { careerOf, change, type Game, turned } from "./prestige.fixtures";
 
-// Plan 30, P1 to P5 (#2015): what the board asks, what the players see, the
+// Plan 30, P1 to P3 and P5 (#2015): what the board asks, what the players see, the
 // offers and the AI's managers read the club's place by its fans. The seeds
-// the competition plays with never move.
+// the competition plays with never move: `prestige-real.test.ts` (P4).
 
-type Game = ReturnType<typeof careerCore>;
 const start = { team: "forge", content: "fictional", seed: 7 } as const;
-
-function careerOf(game: Game) {
-	const { career } = game.session().state;
-	const season = career?.season.season;
-	if (!career?.finances || !season) throw new Error("no career");
-	return { career, season, finances: career.finances };
-}
-const change = (game: Game, patch: Partial<Career>) => {
-	const session = game.session();
-	const career = { ...careerOf(game).career, ...patch };
-	game.restore({ ...session, state: { ...session.state, career } });
-};
-
-/** `finances` with every place of each league turned around, this year. */
-function turned(season: RunningSeason, finances: SeasonFinances) {
-	const seeds = [...season.graph.teams.values()].sort(
-		(a, b) => a.rank - b.rank,
-	);
-	const parts = { result: 0, titles: 0, rivals: 0, squad: 0, balance: 0 };
-	const clubs = new Map(finances.clubs);
-	for (const league of season.graph.leagues) {
-		const own = seeds.filter(({ competition }) => competition === league);
-		const paid = own.map(
-			({ id }) => finances.clubs.get(id)?.budget.income.parts.fans ?? 0,
-		);
-		own.forEach(({ id }, index) => {
-			const club = clubs.get(id);
-			if (!club) throw new Error(`no budget of ${id}`);
-			const place = own.length - index;
-			const { income } = club.budget;
-			const fans = paid[place - 1] ?? 0;
-			clubs.set(id, {
-				...club,
-				budget: {
-					...club.budget,
-					income: { ...income, parts: { ...income.parts, fans } },
-					fans: { place, previousPlace: index + 1, parts },
-				},
-			});
-		});
-	}
-	return { ...finances, clubs };
-}
 
 function created(teams?: number) {
 	const game = careerCore(teams ? { fictional: forgeAt() } : {});
 	const facts = game.send("career.create", start);
 	return { game, facts };
 }
-const contentOf = (season: RunningSeason, finances: SeasonFinances | null) => ({
-	competitions: season.formats,
-	teams: prestigeTeams(season, finances),
-});
 
 describe("the place of a club by its fans (P1, P2)", () => {
 	const places = (order: string, fans: Record<string, number>) =>
@@ -124,9 +74,9 @@ describe("the clubs by their prestige", () => {
 			expect(ranks(teams.filter(isOwn))).toEqual(ranks(seeds.filter(isOwn)));
 		}
 		for (const { id } of teams)
-			expect(boardObjectives(contentOf(season, moved), id).leagueRank).toBe(
-				moved.clubs.get(id)?.budget.fans?.place,
-			);
+			expect(
+				boardObjectives(prestigeContent(season, moved), id).leagueRank,
+			).toBe(moved.clubs.get(id)?.budget.fans?.place);
 	});
 
 	it("P5: a season that closed keeps the places it started with", () => {
@@ -174,7 +124,7 @@ describe("who reads the place of a club (P3)", () => {
 		change(game, { offers: [offer(bottom)] });
 		const { season, finances } = careerOf(game);
 		const { leagueRank, objectives } = boardObjectives(
-			contentOf(season, finances),
+			prestigeContent(season, finances),
 			bottom,
 		);
 		expect(leagueRank).toBe(1);
@@ -223,21 +173,13 @@ function finished() {
 }
 
 describe("the next preseason", { timeout: 60_000 }, () => {
-	/** Forge won it all; with the places turned around, the last climbs. */
-	function opened(around: boolean) {
-		const { game, facts } = finished();
-		const { season, finances } = careerOf(game);
-		if (around) change(game, { finances: turned(season, finances) });
-		const closed = careerOf(game);
-		const next = game.send("career.nextSeason", {});
-		return { game, facts: [...facts, ...next], next, closed };
-	}
-	const without = ({ position: _, ...fact }: Fact) => fact;
-
 	it("P3: its boards ask for the new places, the user's and the AI's", () => {
-		const { game, next } = opened(true);
+		const { game } = finished();
+		const closed = careerOf(game);
+		change(game, { finances: turned(closed.season, closed.finances) });
+		const next = game.send("career.nextSeason", {});
 		const { career, season, finances } = careerOf(game);
-		const content = contentOf(season, finances);
+		const content = prestigeContent(season, finances);
 		const own = boardObjectives(content, "forge");
 		expect(own.leagueRank).toBe(
 			finances.clubs.get("forge")?.budget.fans?.place,
@@ -262,43 +204,30 @@ describe("the next preseason", { timeout: 60_000 }, () => {
 	});
 
 	it("P5: the season that closed is judged by the places it had, also reopened", () => {
-		const { game, facts, closed } = opened(true);
-		const { career, finances } = careerOf(game);
-		// What cut each budget: the misses of the objectives it closed with.
-		const before = reviewAiBoards(closed.season, closed.career);
-		for (const [team, { current }] of before) {
-			const missed = current.objectives.filter(({ met }) => !met).length;
-			const { parts } = finances.clubs.get(team)?.budget.transferBudget ?? {};
-			expect((parts?.objectives ?? 0) < 0).toBe(missed > 0);
-			expect(career.aiBoards.get(team)?.previous).toBeUndefined();
+		const { game, facts } = finished();
+		const { career, season, finances } = careerOf(game);
+		// Managers of earlier seasons: the one that closes counts for them.
+		change(game, {
+			finances: turned(season, finances),
+			managers: career.managers.map((row) => ({ ...row, since: 2020 })),
+		});
+		const { career: turnedCareer } = careerOf(game);
+		const judged = reviewAiBoards(season, turnedCareer);
+		expect(judged).not.toEqual(
+			reviewAiBoards(season, { ...turnedCareer, finances }),
+		);
+		change(game, { aiBoards: judged });
+		facts.push(...game.send("career.nextSeason", {}));
+		const { career: next, finances: money } = careerOf(game);
+		for (const [team, { current }] of judged) {
+			expect(next.aiBoards.get(team)?.previous).toEqual(current);
+			// What cut its budget are the same misses.
+			const { parts } = money.clubs.get(team)?.budget.transferBudget ?? {};
+			expect((parts?.objectives ?? 0) < 0).toBe(
+				current.objectives.some(({ met }) => !met),
+			);
 		}
-		const live = [...career.aiBoards];
-		expect([
-			...(reread(game.session().state, facts).career?.aiBoards ?? []),
-		]).toEqual(live);
-	});
-
-	it("P4: the draws, the tiebreaks and the calendar are the same with and without prestige", () => {
-		const season = (around: boolean) => {
-			const { game, next } = opened(around);
-			const seeds = [...careerOf(game).season.graph.teams.values()];
-			const facts = [...next, ...playToTheEnd(game, "forge")];
-			return {
-				seeds,
-				places: contentOf(careerOf(game).season, careerOf(game).finances).teams,
-				facts: facts
-					.filter(
-						({ type }) =>
-							!/^(career|finance|market|contract|staff)\./.test(type),
-					)
-					.map(without),
-			};
-		};
-		const [plain, prestige] = [season(false), season(true)];
-		// Two clubs that changed places, or there would be nothing to see.
-		expect(prestige.places).not.toEqual(plain.places);
-		expect(prestige.seeds).toEqual(plain.seeds);
-		expect(plain.facts.length).toBeGreaterThan(100);
-		expect(prestige.facts).toEqual(plain.facts);
+		const read = reread(game.session().state, facts).career?.aiBoards;
+		expect([...(read ?? [])]).toEqual([...next.aiBoards]);
 	});
 });

@@ -2,12 +2,13 @@ import type { RunningSeason } from "../competition/handlers";
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { reviewAiBoards } from "./ai-boards";
-import type { CareerState } from "./career";
+import type { Career, CareerState } from "./career";
 import {
 	boardObjectives,
 	inheritedOnArrival,
 	resolveObjectives,
 } from "./objectives";
+import { prestigeContent } from "./prestige";
 import { leaveStaff } from "./staff";
 import { handOver } from "./succession";
 import { dayOf, NOT_WAITING } from "./waiting";
@@ -21,11 +22,12 @@ import { dayOf, NOT_WAITING } from "./waiting";
  * season, but those the season has already decided. Those under way are
  * marked inherited: missed, they take no trust (decision of 16-12).
  */
-function arrivalObjectives(season: RunningSeason, team: string) {
-	const board = boardObjectives(
-		{ competitions: season.formats, teams: [...season.graph.teams.values()] },
-		team,
-	);
+function arrivalObjectives(
+	season: RunningSeason,
+	finances: Career["finances"],
+	team: string,
+) {
+	const board = boardObjectives(prestigeContent(season, finances), team);
 	const decided = new Set(
 		resolveObjectives(season, team, board.objectives, []).map(
 			({ objective }) => objective,
@@ -61,7 +63,7 @@ export function acceptOffer(
 	if (!offer) return reject("offer-expired");
 	// Pending until it is played to its end, drafted or simulated.
 	if (season.pending) return reject("wrong-action");
-	const board = arrivalObjectives(season, offer.team);
+	const board = arrivalObjectives(season, career.finances, offer.team);
 	const left = leaveStaff(career, dayOf(career.season));
 	const moved = handOver({
 		...left.career,
