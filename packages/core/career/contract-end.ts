@@ -107,7 +107,6 @@ export function endContracts(
 	});
 	if (!facts.length) return { career, facts };
 	const next = withMarketFacts(state, facts);
-	const { unsettled } = next.market;
 	return {
 		career: {
 			...next,
@@ -116,10 +115,6 @@ export function endContracts(
 					? (kept.get(contract.player) ?? contract)
 					: contract,
 			),
-			market: {
-				...next.market,
-				unsettled: unsettled.filter((id) => !leaving.has(id)),
-			},
 		},
 		facts,
 	};

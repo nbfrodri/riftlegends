@@ -232,7 +232,16 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Límites:** cuentan lo que reservan las ofertas sin responder, también en el tamaño de la plantilla.
 - **Una oferta es «acordada»** si la negociación guardada lleva `signed`, que se escribe al cerrar el trato. No hay migración: un trato cerrado antes de #1881 sale como «cerrado» hasta la ventana siguiente.
 - **Una oferta es «cerrada»** si la rechazaron sin pedir más, aunque queden rondas. La que pide más te toca mientras se pueda seguir.
-- **Falta:** ponerlo o quitarlo de la venta a mano, #1882; hoy solo está «en venta» quien pidió salir y se le aceptó. El día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
+- **Falta:** el día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
+
+#### Hecho en #1882 y #1883
+
+- **Comandos:** `market.setListed` y `contract.release`. Los botones van en Plantilla y en la ficha (#1885).
+- **Para cualquier club:** `setListedFrom` y `releaseFrom` reciben el club, así que la IA usa las mismas (K5). Que la IA oferte más por quien está en venta (K2) es de #1619.
+- **En venta:** se puede con la ventana cerrada. Se quita al vender, rescindir, acabar el contrato o renovar, sea del club que sea. La prórroga automática de un año no la quita. Si el usuario deja el club, sus jugadores siguen en venta. Poner en venta a quien pide salir atiende su petición.
+- **Promesa rota:** quitarlo de la venta en la misma ventana en que se atendió su petición cuenta como rechazarla: pierde lo ganado, se lo toma igual de mal y no vuelve a pedirlo en esa ventana. Da igual si se le puso en venta con el botón o respondiendo. No la rompen venderlo, rescindir, renovar ni quitarlo en una ventana posterior. Sin campo nuevo: la petición de salir atendida guarda la ventana en que se atendió.
+- **Rescindir:** mira, en este orden, que sea tuyo y nadie haya pagado su cláusula (N2), la ventana, la plantilla y el dinero. `roster-minimum` salta bajo el mínimo de la liga (`by`) o si nadie más juega en su posición (`role`), porque sin ella no se puede jugar el día. Quien se va por una cláusula ya pagada no cuenta como plantilla. Con el contrato ya acabado no cuesta nada.
+- **Al quedar libre:** caducan las ofertas de otros clubes por él. Su club puede volver a ficharlo, con las rondas que le quedaran en esa ventana.
 
 ### Paridad con la IA
 

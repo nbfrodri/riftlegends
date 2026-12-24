@@ -245,7 +245,10 @@ export const openRequest = z.strictObject({
 const playerRequest = z.strictObject({
 	player: playerId,
 	kind: requestKind,
-	/** The last window of his league to open when he asked. */
+	/**
+	 * The last window of his league to open when he asked; of a request to leave
+	 * already met, when it was met.
+	 */
 	window: z.int().min(0),
 	/** The last season day to answer it. */
 	until: z.int(),
@@ -312,6 +315,16 @@ export const marketCommands = {
 		player: playerId,
 		answer: z.enum(["accept", "reject"]),
 	}),
+	/** Puts one of the user's players up for sale, or takes him off it (D4). */
+	"market.setListed": z.strictObject({
+		player: playerId,
+		listed: z.boolean(),
+	}),
+	/**
+	 * Ends the contract of one of the user's players inside a window, for this
+	 * season's wage (D5). The staff's is `staff.release`.
+	 */
+	"contract.release": z.strictObject({ player: playerId }),
 	/**
 	 * Offers for a member of the staff: someone free, one of another club, whose
 	 * clause it pays, or one of the user's to renew. Hiring says the `post`;

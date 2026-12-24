@@ -265,3 +265,13 @@ it("the staff's commands never say a fee, which is always the clause", () => {
 	expect(offer.safeParse({ ...terms, years: 4 }).success).toBe(false);
 	expect(release.safeParse({ staff: "coach" }).success).toBe(true);
 });
+
+it("listing says the player and whether he is for sale; releasing, only who", () => {
+	const { "market.setListed": list, "contract.release": release } =
+		marketCommands;
+	expect(list.safeParse({ player: "p1", listed: true }).success).toBe(true);
+	expect(list.safeParse({ player: "p1" }).success).toBe(false);
+	expect(release.safeParse({ player: "p1" }).success).toBe(true);
+	expect(release.safeParse({ player: "p1", cost: 1 }).success).toBe(false);
+	expect(release.safeParse({ staff: "coach" }).success).toBe(false);
+});

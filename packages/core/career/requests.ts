@@ -5,6 +5,7 @@ import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep } from "./market-deals";
+import { isListed, markListed } from "./market-listing";
 import {
 	contractOf,
 	everyone,
@@ -42,22 +43,32 @@ const resolved = (
 function close(
 	career: Career,
 	request: PlayerRequest,
-	status: "met" | "refused",
-	treated: 1 | -1,
+	{
+		treated,
+		...end
+	}: Partial<PlayerRequest> & {
+		readonly status: "met" | "refused";
+		readonly treated: 1 | -1 | -2;
+	},
 ): Career {
 	const { requests, treatment } = career.market;
 	const { player } = request;
 	return withMarket(career, {
 		requests: requests.map((other) =>
-			other === request ? { ...request, status } : other,
+			other === request ? { ...request, ...end } : other,
 		),
 		treatment: { ...treatment, [player]: (treatment[player] ?? 0) + treated },
 	});
 }
 
-function meet(career: Career, request: PlayerRequest): MarketStep {
+/**
+ * Granted. A request to leave keeps the window it was met in, the one in
+ * which taking him off the list would break the promise.
+ */
+function meet(state: MarketState, request: PlayerRequest): MarketStep {
+	const { window } = request.kind === "leave" ? windowOf(state) : request;
 	return {
-		career: close(career, request, "met", 1),
+		career: close(state.career, request, { status: "met", window, treated: 1 }),
 		facts: [resolved(request, "accept")],
 	};
 }
@@ -68,7 +79,9 @@ function refuse(
 	request: PlayerRequest,
 	answer: "reject" | "expired",
 ): MarketStep {
-	const next = close(career, request, "refused", -1);
+	// A promise broken also loses what making it gained.
+	const treated = request.status === "met" ? -2 : -1;
+	const next = close(career, request, { status: "refused", treated });
 	const { unsettled } = next.market;
 	const { player, kind } = request;
 	const upset = kind === "leave" && !unsettled.includes(player);
@@ -80,11 +93,14 @@ function refuse(
 	};
 }
 
+const without = (career: Career, request: PlayerRequest): Career =>
+	withMarket(career, {
+		requests: career.market.requests.filter((other) => other !== request),
+	});
+
 /** Nobody has to answer any more: he left the club, or signed to stay. */
 const withdraw = (career: Career, request: PlayerRequest): MarketStep => ({
-	career: withMarket(career, {
-		requests: career.market.requests.filter((other) => other !== request),
-	}),
+	career: without(career, request),
 	facts: [resolved(request, "withdrawn")],
 });
 
@@ -100,14 +116,35 @@ function settle(
 	if (!player || !isMine(career, player)) return withdraw(career, request);
 	const { untilSeason = 0 } = contractOf(state, player.id) ?? {};
 	if (kind === "renew" && untilSeason > season.year)
-		return meet(career, request);
+		return meet(state, request);
 	if (kind === "minutes" && isStarter(state, player))
-		return meet(career, request);
+		return meet(state, request);
 	if (kind === "leave" && renewed.has(player.id))
 		return withdraw(career, request);
+	if (kind === "leave" && isListed(career, player.id))
+		return meet(state, request);
 	return until < day
 		? refuse(career, request, "expired")
 		: { career, facts: [] };
+}
+
+/**
+ * What has become of a request to leave met by putting him up for sale. If he
+ * left or signed to stay, the promise is over; if the user took him off the
+ * list in the window it was made, it was broken, which is a refusal.
+ */
+function keepPromise(
+	state: MarketState,
+	request: PlayerRequest,
+	renewed: ReadonlySet<string>,
+): MarketStep {
+	const { career } = state;
+	const { player, window } = request;
+	if (!isMine(career, playerIn(state, player)) || renewed.has(player))
+		return { career: without(career, request), facts: [] };
+	return isListed(career, player) || window !== windowOf(state).window
+		? { career, facts: [] }
+		: refuse(career, request, "reject");
 }
 
 /** Whoever signed a new contract with the user's club since `before`. */
@@ -121,22 +158,17 @@ function renewedSince(before: Career, career: Career): ReadonlySet<string> {
 	);
 }
 
-/** Only the club's own are for sale, or remember how it treated them. */
-function forgetOthers(
-	state: MarketState,
-	renewed: ReadonlySet<string>,
-): Career {
+/** Only the club's own remember how it treated them. */
+function forgetOthers(state: MarketState): Career {
 	const { career } = state;
-	const { listed, treatment } = career.market;
-	const treated = Object.entries(treatment);
-	if (!listed.length && !treated.length) return career;
+	const treated = Object.entries(career.market.treatment);
+	if (!treated.length) return career;
 	const mine = new Set<string>(
 		everyone(state.season)
 			.filter(({ team }) => isUsers(career, team))
 			.map(({ id }) => id),
 	);
 	return withMarket(career, {
-		listed: listed.filter((id) => mine.has(id) && !renewed.has(id)),
 		treatment: Object.fromEntries(treated.filter(([id]) => mine.has(id))),
 	});
 }
@@ -144,11 +176,19 @@ function forgetOthers(
 function settleAll(state: MarketState, renewed: ReadonlySet<string>) {
 	const settled = inTurn(
 		state.career,
-		state.career.market.requests.filter(({ status }) => status === "open"),
-		(career, request) => settle({ ...state, career }, request, renewed),
+		state.career.market.requests.filter(
+			({ kind, status }) =>
+				status === "open" || (status === "met" && kind === "leave"),
+		),
+		(career, request) =>
+			(request.status === "open" ? settle : keepPromise)(
+				{ ...state, career },
+				request,
+				renewed,
+			),
 	);
 	return {
-		career: forgetOthers({ ...state, career: settled.career }, renewed),
+		career: forgetOthers({ ...state, career: settled.career }),
 		facts: settled.facts,
 	};
 }
@@ -175,7 +215,7 @@ export function askInPreseason(
 	if (!season) return { career, facts: [] };
 	const state = { career, season, day: dayOf(career.season) };
 	const benched = benchedIn(closed, career.team, SEASON_OVER);
-	return ask({ ...state, career: forgetOthers(state, new Set()) }, { benched });
+	return ask({ ...state, career: forgetOthers(state) }, { benched });
 }
 
 /** The requests after a command took the career from `before` to `career`. */
@@ -226,9 +266,10 @@ export const withRequests =
 /** The user's `market.answerRequest`. */
 export const answerRequest = inMarket(
 	(
-		{ career },
+		state,
 		{ player, answer }: { player: PlayerId; answer: "accept" | "reject" },
 	) => {
+		const { career } = state;
 		const request = career.market.requests.find(
 			(other) => other.player === player && other.status === "open",
 		);
@@ -236,12 +277,12 @@ export const answerRequest = inMarket(
 		if (answer === "reject")
 			return { ok: true, ...refuse(career, request, answer) };
 		if (request.kind !== "leave") return reject("wrong-action");
-		const met = meet(career, request);
-		const { listed } = met.career.market;
+		const met = meet(state, request);
+		const sale = markListed(met.career, player, true);
 		return {
 			ok: true,
-			career: withMarket(met.career, { listed: [...listed, player] }),
-			facts: [...met.facts, { type: "market.listed", player, listed: true }],
+			career: sale.career,
+			facts: [...met.facts, ...sale.facts],
 		};
 	},
 );
