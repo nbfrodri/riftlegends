@@ -48,7 +48,7 @@ export function Trust({ board }: { board: Board }) {
 		<section aria-label={label} className="grid content-start gap-2">
 			<p className="flex items-baseline justify-between gap-2 leading-none">
 				<span className={small}>{t(`career.trust.level.${level}`)}</span>
-				<b className={cn(figure, big, levelColor[level])}>{value}</b>
+				<b className={cn(big, figure, levelColor[level])}>{value}</b>
 			</p>
 			<div className="flex">
 				<Meter
@@ -58,7 +58,7 @@ export function Trust({ board }: { board: Board }) {
 					fill={levelFill[level]}
 				/>
 			</div>
-			<ul className={cn("grid gap-0.5 leading-snug", small)}>
+			<ul className={cn(small, "grid gap-0.5 leading-snug")}>
 				{moves.map((move) => (
 					<Move key={move.season} {...move} />
 				))}

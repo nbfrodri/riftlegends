@@ -47,8 +47,8 @@ export function FinancesGlance({ session }: { session: number }) {
 							<span className={small}>{label}</span>{" "}
 							<b
 								className={cn(
-									figure,
 									big,
+									figure,
 									amount < 0 ? "text-bad" : "text-good",
 								)}
 							>

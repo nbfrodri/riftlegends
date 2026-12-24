@@ -41,10 +41,7 @@ export function AlertList({ alerts }: { alerts: readonly HomeAlert[] }) {
 		<div role="status" aria-atomic="false" className="shrink-0">
 			<ul
 				aria-label={t("career.alerts.title")}
-				className={cn(
-					"grid auto-rows-fr gap-[2px]",
-					alerts.length > 1 && "grid-cols-2",
-				)}
+				className={cn("grid gap-[2px]", alerts.length > 1 && "grid-cols-2")}
 			>
 				{shown.map((alert) => (
 					<Alert key={alert.key} alert={alert} />

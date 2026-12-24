@@ -91,14 +91,14 @@ function Result({ objective }: { objective: Objective }) {
 			<ObjectiveLogos objective={objective} />
 			<b
 				className={cn(
-					figure,
 					"text-[clamp(20px,1.9vw,36px)]",
+					figure,
 					objective.status === "met" ? "text-good" : "text-bad",
 				)}
 			>
 				{place()}
 			</b>
-			<span className={cn("leading-tight", small)}>{where()}</span>
+			<span className={cn(small, "leading-tight")}>{where()}</span>
 		</li>
 	);
 }

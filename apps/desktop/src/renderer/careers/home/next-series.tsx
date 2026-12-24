@@ -102,7 +102,7 @@ export function NextSeries(props: HeroProps) {
 							/>
 						</Side>
 					) : (
-						<p className="self-center text-balance text-right font-bold font-display text-[clamp(22px,2.1vw,42px)] text-muted leading-tight tracking-[-0.03em]">
+						<p className="max-w-[14ch] self-center justify-self-end text-balance text-right font-bold font-display text-[clamp(22px,2.1vw,42px)] text-muted leading-tight tracking-[-0.03em]">
 							{t("career.home.tbd")}
 						</p>
 					)}
@@ -145,10 +145,19 @@ function When({
 					className="size-[clamp(34px,5.6vh,60px)]"
 				/>
 			</span>
-			<b className={cn(figure, "text-[clamp(24px,2.5vw,48px)] text-action")}>
+			<b
+				className={cn(
+					// «Tomorrow» is wider than any date.
+					lead.length > 7
+						? "text-[clamp(20px,1.95vw,38px)]"
+						: "text-[clamp(24px,2.5vw,48px)]",
+					"text-action",
+					figure,
+				)}
+			>
 				{lead}
 			</b>
-			<div className={cn("grid gap-1 leading-tight", body)}>
+			<div className={cn(body, "grid gap-1 leading-tight")}>
 				<p>{detail}</p>
 				<p className="text-muted">{[name, split].filter(Boolean).join(" ")}</p>
 				<p className="text-muted">
@@ -187,11 +196,11 @@ function Side({
 	const name = teamName(id);
 	const { next } = home;
 	const nameLines = cn(
-		"line-clamp-2 text-balance font-bold font-display leading-[1.15] tracking-[-0.03em]",
 		// A long name takes two lines, never an ellipsis.
 		name.length > 12
 			? "text-[clamp(20px,1.95vw,40px)]"
 			: "text-[clamp(26px,2.7vw,54px)]",
+		"line-clamp-2 text-balance font-bold font-display leading-[1.15] tracking-[-0.03em]",
 	);
 	return (
 		<div

@@ -233,7 +233,7 @@
 	"career.home.status.met": "Cumplido",
 	"career.home.status.missed": "No cumplido",
 	"career.home.placement": "Puesto {{n}}",
-	"career.home.scopePlacement": "{{scope}}, puesto {{n}}",
+	"career.home.scopePlacement": "{{scope}}, puesto {{n}}",
 	"career.home.qualified": "Clasificado para {{event}}",
 	"career.home.recent": "Últimas series",
 	"career.home.recentOf": "Últimas series de {{team}}",

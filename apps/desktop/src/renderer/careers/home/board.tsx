@@ -22,9 +22,12 @@ type Objective = CareerOverview["objectives"][number];
 export function Board({
 	session,
 	home,
+	roomy,
 }: {
 	session: number;
 	home: CareerOverview;
+	/** Without alerts, the logos of the objectives grow. */
+	roomy: boolean;
 }) {
 	const { t } = useTranslation();
 	const { data: season } = useActiveSeason();
@@ -49,14 +52,20 @@ export function Board({
 					{standing()}
 					<FinancesGlance session={session} />
 				</div>
-				<Objectives objectives={home.objectives} />
+				<Objectives objectives={home.objectives} roomy={roomy} />
 			</div>
 		</HomeSection>
 	);
 }
 
 /** The board's objectives, each with its state in words (I1). */
-function Objectives({ objectives }: { objectives: readonly Objective[] }) {
+function Objectives({
+	objectives,
+	roomy,
+}: {
+	objectives: readonly Objective[];
+	roomy: boolean;
+}) {
 	const { t } = useTranslation();
 	return (
 		<section
@@ -66,7 +75,11 @@ function Objectives({ objectives }: { objectives: readonly Objective[] }) {
 			{objectives.length ? (
 				<ul className="grid auto-cols-fr grid-flow-col gap-[2px]">
 					{objectives.map((objective) => (
-						<ObjectiveTile key={objective.id} objective={objective} />
+						<ObjectiveTile
+							key={objective.id}
+							objective={objective}
+							roomy={roomy}
+						/>
 					))}
 				</ul>
 			) : (
@@ -82,7 +95,13 @@ const STATES = {
 	pending: { Icon: Circle, tone: "text-muted", stroke: 2 },
 } as const;
 
-function ObjectiveTile({ objective }: { objective: Objective }) {
+function ObjectiveTile({
+	objective,
+	roomy,
+}: {
+	objective: Objective;
+	roomy: boolean;
+}) {
 	const { t, i18n } = useTranslation();
 	const { Icon, tone, stroke } = STATES[objective.status];
 	const inherited = objective.inherited && objective.status !== "met";
@@ -92,15 +111,23 @@ function ObjectiveTile({ objective }: { objective: Objective }) {
 				<p className={cn("font-semibold", small)}>
 					{capitalize(objectiveGoal(t, i18n.language, objective))}
 				</p>
-				<p className="flex gap-1.5 text-[clamp(12px,0.88vw,15px)] text-muted">
-					<ObjectiveLogos objective={objective} className="size-4" />
+				<p
+					className={cn(
+						"flex gap-1.5 text-[clamp(12px,0.88vw,15px)] text-muted tall:flex-col",
+						roomy && "flex-col gap-1",
+					)}
+				>
+					<ObjectiveLogos
+						objective={objective}
+						className={cn("tall:size-14", roomy ? "size-8" : "size-4")}
+					/>
 					<span>{detailOf(t, objective)}</span>
 				</p>
 			</div>
 			<p
 				className={cn(
-					"flex items-center gap-1 whitespace-nowrap font-semibold leading-none",
 					small,
+					"flex items-center gap-1 whitespace-nowrap font-semibold leading-none",
 					tone,
 				)}
 			>

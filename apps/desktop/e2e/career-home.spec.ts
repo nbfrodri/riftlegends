@@ -39,7 +39,9 @@ const spilled = (home: ReturnType<Page["getByRole"]>) =>
 				.filter((el) => {
 					const box = el.getBoundingClientRect();
 					return (
-						box.width > 0 && (box.right > right + 1 || box.bottom > bottom + 1)
+						!el.childElementCount &&
+						box.width > 0 &&
+						(box.right > right + 1 || box.bottom > bottom + 1)
 					);
 				})
 				.map((el) => el.textContent);

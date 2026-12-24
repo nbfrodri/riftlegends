@@ -2,6 +2,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 
 // The type of the career's home (plan 14, I2): its blocks grow with the window.
+// In `cn`, a size goes before a leading: it would drop one that comes earlier.
 
 export const small = "text-[clamp(13px,0.95vw,17px)]";
 export const body = "text-[clamp(14px,1vw,18px)]";

@@ -32,6 +32,8 @@ export function RankingCard({
 				<button
 					type="button"
 					onClick={open}
+					// The label would name it with the whole table.
+					aria-label={title}
 					className="flex h-7 cursor-pointer items-center text-left font-semibold text-[clamp(15px,1.15vw,20px)] leading-none outline-none group-hover:text-action"
 				>
 					{title}

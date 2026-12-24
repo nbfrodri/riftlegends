@@ -147,8 +147,8 @@ function ClubHome({
 				/>
 			)}
 			{children}
-			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.4vw,28px)]">
-				<Board session={session} home={home} />
+			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.92fr)_minmax(0,1.055fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.1vw,28px)]">
+				<Board session={session} home={home} roomy={roomy} />
 				<Standings
 					standings={standings}
 					home={home}
