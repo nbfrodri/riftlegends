@@ -20,8 +20,11 @@ type Counts = readonly number[];
  * Chance, per 10,000, of a draw that gives what the pros did: their share of
  * `counts`, over what the simulation gets of each draw (`got`, per 10,000).
  * A draw is not a take: its push may be lost, and other plays of the minute
- * take some without it. `got` is measured over 4,000 games of the real pool
- * out of the calibration blocks, never set to a band.
+ * take some without it. `got` is what a prototype of #1951 got of its draws,
+ * never set to a band. Beside each one, what the simulation takes with it, in
+ * 4,000 games of the real pool out of the calibration blocks (seeds 12,000 to
+ * 15,999), counted as the pros' (`tools/data-pipeline/timeline-base-sieges.ts`):
+ * that rate over the chance of the draw is the `got` they measure.
  */
 export const drawFor = ([taken = 0, of = 1]: Counts, got = SCALE) =>
 	min(SCALE, idiv(taken * SCALE * SCALE, of * got));
@@ -50,7 +53,15 @@ export function firstInhibitorChance(open: number): number {
 	);
 }
 
-/** First inhibitors with the baron's buff for each minute a side goes for one, per 10,000: by one, two and three lanes open against defenders who are up, and with the numbers (`drawFor`). */
+/**
+ * First inhibitors with the baron's buff for each minute a side goes for one, per 10,000: by one, two and three lanes open against defenders who are up, and with the numbers (`drawFor`).
+ *
+ * Taken: 196 in 148,671 s, 433 in 98,169 and 514 in 50,810, which measure
+ * 2637 ± 188, 5656 ± 272 and 7617 ± 336: with two and three lanes the
+ * simulation takes 0.26 and 0.61 a minute, over the pros' 0.23 and 0.50. With
+ * the numbers, 249 in 18,317 s with one lane open measure 12,360 ± 783; with
+ * more, every minute has its draw.
+ */
 const BARON_GOT = { even: [2433, 4915, 6324], numbers: 12_545 } as const;
 
 /**
@@ -116,7 +127,13 @@ export const NEXT_CHANCE = idiv(
 	plays.openBase.seconds * NEXT_TAKEN,
 );
 
-/** Base turrets taken by lane exposed for each minute a side goes for them without reach, per 10,000, with one, two and three lanes open (`drawFor`). */
+/**
+ * Base turrets taken by lane exposed for each minute a side goes for them
+ * without reach, per 10,000, with one, two and three lanes open (`drawFor`).
+ *
+ * Taken: 112 in 727,170 s, 177 in 591,843 and 199 in 369,748, which measure
+ * 1240 ± 117, 1360 ± 102 and 1775 ± 126.
+ */
 const BASE_GOT = [1209, 1443, 1574] as const;
 
 /**

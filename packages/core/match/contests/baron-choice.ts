@@ -64,7 +64,14 @@ export function fightPresses(state: MatchState, at: number) {
 	return press !== undefined && !press.picked;
 }
 
-/** Takes of a baron and an elder for each try with those numbers, per 10,000 (`drawFor`): an attempt is not a minute. */
+/**
+ * Takes of a baron and an elder for each try with those numbers, per 10,000
+ * (`drawFor`): an attempt is not a minute.
+ *
+ * Taken: 38 barons in 30,762 s, and 18 elders in 9334 s with the base open and
+ * 168 in 10,315 with it shut, which measure 20,032 ± 3250, 6929 ± 1633 and
+ * 11,181 ± 863.
+ */
 const PIT_GOT = { baron: 16_340, elderOpen: 9600, elderShut: 10_572 } as const;
 
 /** Chance, per 10,000, that the winner of a fight goes for `pit` in an attempt of its window: the pros' takes a minute (#1951). */
