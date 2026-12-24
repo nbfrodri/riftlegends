@@ -5,6 +5,7 @@ import type { ConversionWindow } from "../conversion-window";
 import { matchSetup } from "../fixtures/setup";
 import { gameSecond, type PlayerState } from "../player-state";
 import { applyEvents, createMatch, type MatchState } from "../state";
+import { aimsBaron } from "./baron-choice";
 import { stepWindow } from "./conversion";
 import { trySteal } from "./steal";
 
@@ -131,6 +132,29 @@ describe("the baron after a won fight can be stolen (#1924)", () => {
 		expect(stolen(takes(afterFight({ red: { jungle } }))).length).toBe(
 			stolen(all).length,
 		);
+	});
+
+	// The pros' share of the baron after a fight counts only its winner's.
+	it("so its winner goes for it a little more often, and takes it as often as the pros", () => {
+		const share = 9750;
+		const goes = (state: MatchState) => {
+			const { rules } = state.context;
+			type Shares = typeof rules.plays.baron.afterFight.first;
+			const span: Shares[0] = [share, share, share];
+			const all: Shares = [span, span, span];
+			const afterFight = { first: all, later: all };
+			const baron = { ...rules.plays.baron, afterFight };
+			const plays = { ...rules.plays, baron };
+			const context = { ...state.context, rules: { ...rules, plays } };
+			return seeds.filter((seed) =>
+				aimsBaron({ ...state, context: { ...context, seed } }, "blue", 3, at),
+			).length;
+		};
+		const dead = { diedAt: ended, respawnAt: at + 1 };
+		// One in 40 is stolen.
+		expect(goes(afterFight())).toBe(seeds.length);
+		const alone = goes(afterFight({ red: { jungle: dead } }));
+		expect(alone / seeds.length).toBeCloseTo(share / 10_000, 2);
 	});
 
 	it("not so the dragon", () => {
