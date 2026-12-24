@@ -243,7 +243,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado; troceado en #1056 y #1636–#1641; hecho #1636) | 6 y 7 |
 | 20 | [Entrenamiento, maestría y scrims](20-entrenamiento-y-scrims.md) (aprobado; troceado en #1642–#1648, #1096 y #1489) | 7 |
 | 21 | [Moral, química e idioma](21-moral-y-quimica.md) (aprobado, #1055; troceado en #1649–#1655); [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (aprobado; troceado en #1770–#1780) | 7 |
-| 22 | Narrativa, noticias y premios | 8 |
+| 22 | [Noticias y rumores de fichajes](22-noticias-y-rumores.md) (propuesto, #2011) | 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
 | 25 | Empaquetado y publicación de releases | 11 |
