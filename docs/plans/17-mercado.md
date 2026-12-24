@@ -234,6 +234,15 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Una oferta es «cerrada»** si la rechazaron sin pedir más, aunque queden rondas. La que pide más te toca mientras se pueda seguir.
 - **Falta:** ponerlo o quitarlo de la venta a mano, #1882; hoy solo está «en venta» quien pidió salir y se le aceptó. El día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
 
+#### Hecho en #1884 y #1677
+
+- **Diseño:** el elegido por el usuario el 24-12 ([registro](../decisions/estilo-visual.md)). Cuatro cajas sobre la tabla: ventana, para fichar, para sueldos y plantilla con importados.
+- **Fecha de cierre:** la barra lateral enseña el siguiente día que se juega. Si la ventana cierra antes, la cabecera dice «cierra al continuar» y no una fecha que ya parece pasada.
+- **Plantilla fija** por un internacional sustituye a «Abierto»: no se puede fichar aunque la ventana lo esté.
+- **Contrato** es el año en que acaba, en amarillo si es este. **Liga** queda en su logo y la bandera va junto al nombre. La tabla cabe en una ventana de 1280 px sin scroll horizontal.
+- **Valor en la ficha:** sale en todas las fichas de jugador y de staff de la carrera, no solo en el Mercado. Quién lo estima y por qué, con `market.appraisal` ([plan 30 §8.2](30-finanzas.md#rango-que-ve-el-usuario)).
+- **Falta:** el precio y el buyout van en la vista «Contrato» (#1885). «Cambiar de vista» de J3 se comprueba cuando haya más de una (#1887 y #1888).
+
 ### Paridad con la IA
 
 | Acción | IA |
