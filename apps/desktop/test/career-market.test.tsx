@@ -546,30 +546,52 @@ describe("the value in the cards (U6)", () => {
 		]);
 	});
 
-	test("shows him among those of his position in his league", async () => {
-		const { user } = await open({
-			players: {
-				"forge-mid": range(1_200_000, 1_600_000),
-				"shoal-mid": range(5_000_000, 6_000_000),
-				"breakwater-mid": range(300_000, 400_000),
-				"sunspoke-mid": range(200_000, 300_000),
-			},
-		});
+	/** Each row of the ranking as it is read. */
+	const ranking = async () =>
+		within(
+			await card().findByRole("list", {
+				name: "Su valor entre los Mid de su liga",
+			}),
+		)
+			.getAllByRole("listitem")
+			.map((item) =>
+				plain(
+					[
+						item.textContent,
+						item
+							.querySelector('[role="img"][aria-label^="Valor"]')
+							?.getAttribute("aria-label"),
+					].join(" "),
+				),
+			);
+	const four = {
+		"forge-mid": range(1_200_000, 1_600_000),
+		"shoal-mid": range(5_000_000, 6_000_000),
+		"breakwater-mid": range(300_000, 400_000),
+		"sunspoke-mid": range(200_000, 300_000),
+	};
+
+	test("shows him between the next one above and the next one below", async () => {
+		const { user } = await open({ players: four });
 		await user.click(rowOf("Kilnara"));
-		const rivals = await card().findByRole("list", {
-			name: "Valor de cada Mid de su liga",
-		});
-		expect(
-			within(rivals)
-				.getAllByRole("listitem")
-				.map((item) => plain(item.getAttribute("aria-label"))),
-		).toEqual([
-			"Tidewren: entre 5 y 6 millones de dólares",
-			"Kilnara: entre 1,2 y 1,6 millones de dólares",
-			"Quaybo: entre 0,3 y 0,4 millones de dólares",
-			"Dayra: entre 0,2 y 0,3 millones de dólares",
+		const rows = await ranking();
+		expect(rows).toEqual([
+			expect.stringMatching(/^1\.º.*Tidewren.*entre 5 y 6 millones/),
+			expect.stringMatching(/^2\.º.*Kilnara.*entre 1,2 y 1,6 millones/),
+			expect.stringMatching(/^3\.º.*Quaybo.*entre 0,3 y 0,4 millones/),
 		]);
-		expect(card().getByText("2.º Mid").textContent).not.toContain("estimado");
+		expect(rows[1]).not.toContain("estimado");
+	});
+
+	test.each([
+		["Tidewren", ["Tidewren", "Kilnara", "Quaybo"]],
+		["Dayra", ["Kilnara", "Quaybo", "Dayra"]],
+	])("%s is at an end: the three of it", async (handle, names) => {
+		const { user } = await open({ players: four });
+		await user.click(rowOf(handle));
+		expect(await ranking()).toEqual(
+			names.map((name) => expect.stringContaining(name)),
+		);
 	});
 
 	test("his place is an estimate when another range touches his", async () => {
@@ -580,9 +602,9 @@ describe("the value in the cards (U6)", () => {
 			},
 		});
 		await user.click(rowOf("Kilnara"));
-		const place = await card().findByText(/^\d\.º Mid/);
-		expect(place.textContent).toContain("(estimado)");
-		const why = place.closest("[tabindex='0']");
+		const own = (await ranking()).find((row) => row.includes("Kilnara"));
+		expect(own).toContain("(estimado)");
+		const [why] = card().getAllByText(/^\d\.º/);
 		expect(why?.getAttribute("aria-description")).toBe(
 			"Su rango se cruza con el de otro, así que el puesto es aproximado",
 		);
@@ -598,8 +620,37 @@ describe("the value in the cards (U6)", () => {
 			},
 		});
 		await user.click(rowOf("Kilnara"));
-		const place = await card().findByText(/^\d\.º Mid/);
-		expect(place.textContent).toContain("(estimado)");
+		const own = (await ranking()).find((row) => row.includes("Kilnara"));
+		expect(own).toContain("(estimado)");
+	});
+
+	test("compared, each one has his own value", async () => {
+		const { user } = await open({ players: four });
+		await user.click(rowOf("Kilnara"));
+		await user.click(card().getByRole("combobox", { name: "Comparar con" }));
+		await user.click(
+			(
+				await screen.findAllByRole("option", { name: /^Tidewren/ })
+			)[0] as Element,
+		);
+		expect(
+			await card().findAllByRole("img", { name: /^Valor: / }),
+		).toHaveLength(2);
+		expect(card().queryByRole("list", { name: /^Su valor entre/ })).toBeNull();
+	});
+
+	test("the wheel beside it has a line of its own for what is lit", async () => {
+		const { user } = await open({ players: four });
+		await user.click(rowOf("Kilnara"));
+		await ranking();
+		const wedge = document.querySelector('[data-wedge="lanes"]') as Element;
+		expect(card().queryByText(/^\d+\.º de \d+ Mid$/)).toBeNull();
+		await user.hover(wedge);
+		expect(card().getByText(/^\d+\.º de \d+ Mid$/)).toBeTruthy();
+		// The value does not move.
+		expect(await ranking()).toHaveLength(3);
+		await user.unhover(wedge);
+		expect(card().queryByText(/^\d+\.º de \d+ Mid$/)).toBeNull();
 	});
 
 	test("a free agent has a value and nobody to be compared with", async () => {
@@ -609,7 +660,7 @@ describe("the value in the cards (U6)", () => {
 		});
 		await user.click(rowOf("Tidewren"));
 		await card().findByRole("img", { name: /^Valor: entre/ });
-		expect(card().queryByRole("list", { name: /^Valor de cada/ })).toBeNull();
+		expect(card().queryByRole("list", { name: /^Su valor entre/ })).toBeNull();
 	});
 
 	test("the staff's has it too, also from the Database", async () => {
