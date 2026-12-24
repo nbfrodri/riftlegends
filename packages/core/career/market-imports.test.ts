@@ -11,7 +11,13 @@ import {
 	teamOf,
 } from "./market.fixtures";
 import { completeSquads } from "./market-ai";
-import { importsIn, startersOf } from "./market-people";
+import { leavesTooMany } from "./market-imports";
+import {
+	importsIn,
+	type MarketPlayer,
+	playerIn,
+	startersOf,
+} from "./market-people";
 import { playMarket } from "./market-rounds";
 import { clubOverview, quoteOf } from "./market-views.fixtures";
 
@@ -121,23 +127,29 @@ it("M2: with only imports left, a club passes its slots on its last day, not bef
 	expect(importsIn(marketOf(game), "shoal")).toBe(3);
 });
 
+it("F3: no AI club takes a starter whose place goes to a third import", () => {
+	release("shoal-top", "shoal-sub");
+	abroad("breakwater-mid", "breakwater-bot", "breakwater-sub");
+	abroad("sunspoke-top", "sunspoke-sub");
+	abroad("shoal-top", "shoal-sub", "shoal-mid", "shoal-bot");
+	// Shoal needs a local top: Breakwater's is the only one, but he starts.
+	market();
+	expect(teamOf(game, "breakwater-top")).toBe("breakwater");
+	expect(importsIn(marketOf(game), "breakwater")).toBe(2);
+});
+
 it.each([
-	{ imports: ["mid", "bot", "sub"], to: "breakwater" },
-	{ imports: ["mid", "sub"], to: "shoal" },
-	{ imports: ["mid", "bot"], to: "shoal" },
+	{ abroads: ["mid", "bot", "sub"], tooMany: true },
+	{ abroads: ["mid", "sub"], tooMany: false },
+	{ abroads: ["mid", "bot"], tooMany: false },
+	{ abroads: ["mid", "bot", "jungle"], tooMany: false, role: "jungle" },
 ])(
-	"F3: with $imports from abroad, Breakwater's top plays for $to",
-	({ imports, to }) => {
-		release("shoal-top", "shoal-sub");
-		abroad(...imports.map((slot) => `breakwater-${slot}`));
-		abroad("sunspoke-top", "sunspoke-sub");
-		abroad("shoal-top", "shoal-sub", "shoal-mid", "shoal-bot");
-		// Shoal needs a local top: only Breakwater's starter can move.
-		const joined = imports.includes("sub") ? {} : { "breakwater-sub": 2026 };
-		change(game, { market: { ...careerOf(game).market, joined } });
-		market();
-		expect(teamOf(game, "breakwater-top")).toBe(to);
-		expect(importsIn(marketOf(game), "breakwater")).toBeLessThan(3);
+	"with $abroads from abroad, a starter leaves too many: $tooMany",
+	({ abroads, tooMany, role = "top" }) => {
+		abroad(...abroads.map((slot) => `breakwater-${slot}`));
+		const state = marketOf(game);
+		const player = playerIn(state, `breakwater-${role}` as MarketPlayer["id"]);
+		expect(player && leavesTooMany(state, player)).toBe(tooMany);
 	},
 );
 
