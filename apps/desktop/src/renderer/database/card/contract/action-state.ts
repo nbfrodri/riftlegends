@@ -22,10 +22,23 @@ interface Words {
 	readonly lockedBy: string | null;
 }
 
+/**
+ * Whether a day is half played, which stops everything at once: a refusal of
+ * one thing alone with that code is about him.
+ */
+const isMidDay = (actions: Actions, { player, whose }: ContractFile) =>
+	(whose !== "other" || player.market.price !== null) &&
+	Object.values(actions).every(
+		(action) => !action || action.refusal?.code === "wrong-action",
+	);
+
+/** With what to say when the core gives no reason of its own. */
+type Told = Words & { readonly notNow: string };
+
 type Said = Omit<ActionState, "key">;
 
 /** The market of the user's club today, and until when. */
-const marketNow = ({ t, window, lockedBy }: Words): Said => ({
+const marketNow = ({ t, window, lockedBy }: Told): Said => ({
 	text: lockedBy
 		? window.word
 		: t(window.open ? "contract.state.open" : "contract.state.closed"),
@@ -33,14 +46,14 @@ const marketNow = ({ t, window, lockedBy }: Words): Said => ({
 });
 
 /** What a limit of the league forbids: a place or the wage. */
-const byRule = ({ params }: Refusal, { t }: Words) =>
+const byRule = ({ params }: Refusal, { t }: Told) =>
 	t(
 		params.rule === "maxRosterSize"
 			? "contract.state.full"
 			: "contract.state.wages",
 	);
 
-const byRoster = ({ params }: Refusal, { t }: Words) => {
+const byRoster = ({ params }: Refusal, { t }: Told) => {
 	const { role } = params;
 	return typeof role === "string"
 		? t("contract.state.onlyOne", {
@@ -50,7 +63,7 @@ const byRoster = ({ params }: Refusal, { t }: Words) => {
 };
 
 /** Why the core refuses it, as it is about him and the user's club. */
-function whyNot(refusal: Refusal, words: Words): Said {
+function whyNot(refusal: Refusal, words: Told): Said {
 	const { t, short, window } = words;
 	switch (refusal.code) {
 		case "window-closed":
@@ -75,13 +88,13 @@ function whyNot(refusal: Refusal, words: Words): Said {
 		case "invalid-command":
 			return { text: t("contract.state.staff") };
 		default:
-			return { text: t("contract.state.notNow") };
+			return { text: words.notNow };
 	}
 }
 
 const release = (
 	{ refusal, cost }: NonNullable<Actions["release"]>,
-	words: Words,
+	words: Told,
 ): Said => {
 	const costs = words.t("contract.state.cost", { amount: words.short(cost) });
 	if (!refusal) return { text: costs };
@@ -93,14 +106,14 @@ const release = (
 const sell = (
 	{ refusal }: NonNullable<Actions["sell"]>,
 	{ player }: ContractFile,
-	{ t, window }: Words,
+	{ t, window, notNow }: Told,
 ): Said => ({
 	text: t(
 		player.market.status === "listed"
 			? "contract.state.listed"
 			: "contract.state.notListed",
 	),
-	note: refusal && window.when,
+	note: refusal && (refusal.code === "window-closed" ? window.when : notNow),
 });
 
 /** The longest contract there is, the season in play included. */
@@ -109,7 +122,7 @@ const MAX_YEARS = 3;
 const renew = (
 	{ refusal }: NonNullable<Actions["renew"]>,
 	{ player, season }: ContractFile,
-	words: Words,
+	words: Told,
 ): Said => {
 	const { t } = words;
 	if (!refusal)
@@ -129,9 +142,17 @@ const renew = (
 export function actionStates(
 	file: ContractFile,
 	actions: Actions,
-	words: Words,
+	texts: Words,
 ): ActionState[] {
 	const { offer, clause } = actions;
+	const words: Told = {
+		...texts,
+		notNow: texts.t(
+			isMidDay(actions, file)
+				? "contract.state.midDay"
+				: "contract.state.notNow",
+		),
+	};
 	return [
 		actions.release && {
 			key: "release" as const,

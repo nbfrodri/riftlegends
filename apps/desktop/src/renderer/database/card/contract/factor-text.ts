@@ -26,7 +26,7 @@ const money: Why = ({ effect }, { whose }, _, t) =>
 				] as const),
 			);
 
-const ambition: Why = ({ effect }, { whose, player }, { name }, t) => {
+const ambition: Why = ({ effect }, { whose, player }, { name, outlook }, t) => {
 	if (whose === "own") return t("contract.why.ambition.own");
 	if (whose === "free")
 		return t(
@@ -38,7 +38,12 @@ const ambition: Why = ({ effect }, { whose, player }, { name }, t) => {
 	if (effect === 0) return t("contract.why.ambition.even");
 	const [better, worse] =
 		effect > 0 ? [name, player.teamName] : [player.teamName, name];
-	return t("contract.why.ambition.more", { better, worse });
+	return t(
+		outlook.now?.goal === outlook.here.goal
+			? "contract.why.ambition.stronger"
+			: "contract.why.ambition.more",
+		{ better, worse },
+	);
 };
 
 /** Who is ahead of him in the user's club, if anybody is. */

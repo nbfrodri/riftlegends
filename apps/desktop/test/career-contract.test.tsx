@@ -125,6 +125,19 @@ describe("the wheel of what he minds", () => {
 		expect(hub()).toBe("Ambicioso");
 	});
 
+	test("two clubs after the same thing are told apart by their level", async () => {
+		const { user, wedge, text } = await openContract("Tidewren", {
+			outlook: (view) => ({
+				...reasons({ ambition: { effect: -1 } })(view),
+				here: { ...view.here, teamLevel: 86, goal: "title" },
+				now: view.now && { ...view.now, teamLevel: 91, goal: "title" },
+			}),
+		});
+		await user.hover(wedge("ambition"));
+		expect(text()).toContain("tiene más nivel que");
+		expect(text()).not.toContain("aspira a más que");
+	});
+
 	test("the arrows go round it and tell each reason whole", async () => {
 		const { user, wheel, hub } = await openContract("Tidewren", {
 			outlook: reasons({
@@ -368,7 +381,7 @@ describe("what can be done (F2, F3)", () => {
 		["league-rule", { rule: "maxRosterSize" }, "Tu plantilla está completa"],
 		["negotiation-over", {}, "Ya no negocia hasta la próxima ventana"],
 		["invalid-command", { path: "player" }, "Trabaja en el staff de un club"],
-		["wrong-action", {}, "Ahora no se puede"],
+		["career-ended", {}, "Ahora no se puede"],
 	])("an offer refused by %s says why", async (code, params, why) => {
 		const { state } = await openContract("Tidewren", {
 			outlook: actions({ offer: refused(code, params) }),
@@ -412,6 +425,28 @@ describe("what can be done (F2, F3)", () => {
 			release: { ...refused("over-budget", { by: 300_000 }), cost: 650_000 },
 		});
 		expect(state("Rescindir")).toBe("Te faltan 0,30 M$Cuesta 0,65 M$");
+	});
+
+	test("with the day half played, selling waits for it, not for the market", async () => {
+		const halted = refused("wrong-action");
+		const { state } = await own({
+			sell: halted,
+			renew: halted,
+			release: { ...halted, cost: 650_000 },
+		});
+		expect(state("Vender")).toBe("No está en ventaCuando acabes la jornada");
+		expect(state("Renovar")).toBe("Cuando acabes la jornada");
+		expect(state("Rescindir")).toBe("Cuando acabes la jornadaCuesta 0,65 M$");
+	});
+
+	test("somebody whose clause is paid cannot be kept", async () => {
+		const { state } = await own({
+			sell: { refusal: null },
+			renew: refused("wrong-action"),
+			release: { ...refused("wrong-action"), cost: 650_000 },
+		});
+		expect(state("Renovar")).toBe("Ahora no se puede");
+		expect(state("Rescindir")).toBe("Ahora no se puedeCuesta 0,65 M$");
 	});
 
 	test("for sale, and with a contract too long to renew", async () => {
