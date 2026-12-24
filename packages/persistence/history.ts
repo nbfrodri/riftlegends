@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { seriesSummary, staffPost } from "@rift-legends/contracts";
+import { ROLES, seriesSummary, staffPost } from "@rift-legends/contracts";
 import type { Projections } from "@rift-legends/core";
 import { z } from "zod";
 
@@ -146,18 +146,19 @@ export function addHistory(
 	}
 }
 
+function honourOf(row: unknown) {
+	const { mvp, ...fields } = honourRow.parse(row);
+	return {
+		...fields,
+		mvp: mvp === null ? null : seriesSummary.shape.mvp.parse(JSON.parse(mvp)),
+	};
+}
+
 export const readHonours = (db: DatabaseSync) =>
 	db
 		.prepare("SELECT * FROM projections_honours ORDER BY year,competition")
 		.all()
-		.map((row) => {
-			const { mvp, ...fields } = honourRow.parse(row);
-			return {
-				...fields,
-				mvp:
-					mvp === null ? null : seriesSummary.shape.mvp.parse(JSON.parse(mvp)),
-			};
-		});
+		.map(honourOf);
 
 /** The places of `teams` in every stage they finished (#1762). */
 export const readPlacings = (db: DatabaseSync, teams: readonly string[]) =>
@@ -185,6 +186,61 @@ export function readHistory(db: DatabaseSync) {
 			.all()
 			.map((r) => rosterRow.parse(r)),
 		moves: readMoves(db),
+	};
+}
+
+const recordPlayerRow = z.object({
+	year: z.int(),
+	competition: z.string(),
+	player: z.string(),
+	role: z.enum(ROLES),
+	games: z.int(),
+	rating: z.int(),
+	kills: z.int(),
+	deaths: z.int(),
+	assists: z.int(),
+});
+const recordTeamRow = z.object({ ...entry, games: z.int() });
+
+/**
+ * Every row of the competitions `player` played, which decide their titles and
+ * awards (plan 27, H4); the champions of a player and role come added up.
+ */
+export function readRecordRows(db: DatabaseSync, player: string) {
+	const select = (columns: string, table: string, order: string) =>
+		db
+			.prepare(
+				`SELECT ${columns} FROM projections_${table}
+				WHERE (year, competition) IN
+					(SELECT year, competition FROM projections_rosters WHERE player = ?)
+				${order}`,
+			)
+			.all(player);
+	return {
+		honours: select("*", "honours", "ORDER BY year, competition").map(honourOf),
+		placings: select(
+			"*",
+			"placings",
+			"ORDER BY year, competition, stage, team",
+		).map((row) => placingRow.parse(row)),
+		rosters: select(
+			"*",
+			"rosters",
+			"ORDER BY year, competition, team, player, role",
+		).map((row) => rosterRow.parse(row)),
+		players: select(
+			`year, competition, player, role, SUM(games) AS games,
+			SUM(rating) AS rating, SUM(kills) AS kills, SUM(deaths) AS deaths,
+			SUM(assists) AS assists`,
+			"players",
+			`GROUP BY year, competition, player, role
+			ORDER BY year, competition, player, role`,
+		).map((row) => recordPlayerRow.parse(row)),
+		teams: select(
+			"year, competition, team, games",
+			"teams",
+			"ORDER BY year, competition, team",
+		).map((row) => recordTeamRow.parse(row)),
 	};
 }
 

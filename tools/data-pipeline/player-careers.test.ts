@@ -14,7 +14,7 @@ import {
 	parsePlayerCareers,
 	playerCareers,
 } from "./player-careers.ts";
-import { serializePlayers } from "./queries.ts";
+import { serializeRows } from "./queries.ts";
 
 const lck = "LoL Champions Korea";
 const rows = [
@@ -119,7 +119,7 @@ test("the file reads back, and a malformed one is an error", () => {
 		season: 2026,
 		players: buildPlayerCareers(rows, ["Kiin"]),
 	};
-	const body = serializePlayers(file);
+	const body = serializeRows(file);
 	expect(parsePlayerCareers(body)).toEqual(file);
 	expect(() =>
 		parsePlayerCareers(body.replace('"year":2017', '"year":"x"')),
@@ -146,7 +146,7 @@ test("#1980: recorded rows give every year of a career its club, twice the same 
 	const cacheDir = await mkdtemp(join(tmpdir(), "player-clubs-"));
 	const ids = ["ShowMaker", "Knight~27da4f1ac070fb82", "Blaber", "Gryffinn"];
 	const build = async (offline: boolean) =>
-		serializePlayers(
+		serializeRows(
 			await playerCareers(
 				new Client({ cacheDir, offline, fetch: replay, sleep: async () => {} }),
 				2026,

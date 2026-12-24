@@ -1,7 +1,11 @@
-import { PLAYER_PERSONALITY_IDS, ROLES } from "@rift-legends/contracts";
+import {
+	HONOUR_EVENTS,
+	PLAYER_PERSONALITY_IDS,
+	ROLES,
+} from "@rift-legends/contracts";
 import fc from "fast-check";
 import { type Fixed, fromInt, SCALE } from "../math/fixed";
-import { HONOUR_EVENTS, type HonourEvent } from "./popularity";
+import type { HonourEvent } from "./popularity";
 import { type RetirementInput, retirementChance } from "./retirement";
 import type { CareerHonour } from "./retirement-honours";
 

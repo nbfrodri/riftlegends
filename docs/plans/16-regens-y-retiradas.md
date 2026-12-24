@@ -71,7 +71,7 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| F1 | **Monótona:** un título más, un premio más, un año más de titular o más nivel máximo nunca bajan el palmarés ni la popularidad (fast-check) | Todo a cero: «Desconocido» |
+| F1 | **Monótona:** un título más, un premio más, un año más de titular o más nivel máximo nunca bajan el palmarés ni la popularidad (fast-check) | Todo a cero: «Desconocido». Pendiente en [#1432](https://github.com/nbfrodri/riftlegends/issues/1432): el nivel máximo es hoy el mayor entre el inicial y el actual, así que con las curvas de edad quien pase por 80, 90 y 85 contaría 85, no 90 |
 | F2 | **Orden de los títulos:** a igual resto, un Worlds pesa más que un MSI o un First Stand, y estos más que una liga; una final perdida pesa la mitad que el título | Subcampeón de Worlds frente a campeón de liga |
 | F3 | Pros reales: títulos por torneo y con qué club, finales, premios y años de titular salen de Leaguepedia con la consulta de `history.json`, solo esos campos y con su atribución; dos ejecuciones sin red dan los mismos bytes | Premio que no consta: 0 y marcado como estimado |
 | F4 | En la carrera se acumulan desde las proyecciones (palmarés, plan 13) y los premios cuando existan (plan 22); el nivel máximo es el mayor tras cada pretemporada | Regen sin títulos; retirado: su popularidad queda fija |
@@ -240,7 +240,9 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **En palabras:** Desconocido (< 4), Conocido (4–11), Popular (12–24), Estrella (25–49), Leyenda (≥ 50).
 - **Enganches:** el valor de mercado ([plan 30 §8](30-finanzas.md)) y la afición del club ([plan 30](30-finanzas.md), ingresos) podrán leer la popularidad; sus planes deciden cómo.
 
-**Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla. Los textos en ES y EN llegan con la pantalla (#1695).
+**Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla.
+
+**La consulta, hecha en #1721:** `career.playerHonours` da el nivel, los puntos de cada parte, los años de titular y el mejor nivel. La palabra en la ficha, con su desglose y sus textos en ES y EN (parte de U2, #1997), llega con el rediseño de las fichas ([#2002](https://github.com/nbfrodri/riftlegends/issues/2002)). El resto de U2, con #1695.
 
 ### Hornada de regens
 

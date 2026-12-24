@@ -1,9 +1,8 @@
+import { AWARD_KINDS, HONOUR_EVENTS } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it, test } from "vitest";
 import { fromInt, SCALE } from "../math/fixed";
 import {
-	AWARD_KINDS,
-	HONOUR_EVENTS,
 	type HonourEvent,
 	honourPoints,
 	hostsStream,
