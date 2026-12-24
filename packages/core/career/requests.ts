@@ -5,6 +5,7 @@ import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep } from "./market-deals";
+import { isListed, markListed } from "./market-listing";
 import {
 	contractOf,
 	everyone,
@@ -105,6 +106,8 @@ function settle(
 		return meet(career, request);
 	if (kind === "leave" && renewed.has(player.id))
 		return withdraw(career, request);
+	if (kind === "leave" && isListed(career, player.id))
+		return meet(career, request);
 	return until < day
 		? refuse(career, request, "expired")
 		: { career, facts: [] };
@@ -121,22 +124,17 @@ function renewedSince(before: Career, career: Career): ReadonlySet<string> {
 	);
 }
 
-/** Only the club's own are for sale, or remember how it treated them. */
-function forgetOthers(
-	state: MarketState,
-	renewed: ReadonlySet<string>,
-): Career {
+/** Only the club's own remember how it treated them. */
+function forgetOthers(state: MarketState): Career {
 	const { career } = state;
-	const { listed, treatment } = career.market;
-	const treated = Object.entries(treatment);
-	if (!listed.length && !treated.length) return career;
+	const treated = Object.entries(career.market.treatment);
+	if (!treated.length) return career;
 	const mine = new Set<string>(
 		everyone(state.season)
 			.filter(({ team }) => isUsers(career, team))
 			.map(({ id }) => id),
 	);
 	return withMarket(career, {
-		listed: listed.filter((id) => mine.has(id) && !renewed.has(id)),
 		treatment: Object.fromEntries(treated.filter(([id]) => mine.has(id))),
 	});
 }
@@ -148,7 +146,7 @@ function settleAll(state: MarketState, renewed: ReadonlySet<string>) {
 		(career, request) => settle({ ...state, career }, request, renewed),
 	);
 	return {
-		career: forgetOthers({ ...state, career: settled.career }, renewed),
+		career: forgetOthers({ ...state, career: settled.career }),
 		facts: settled.facts,
 	};
 }
@@ -175,7 +173,7 @@ export function askInPreseason(
 	if (!season) return { career, facts: [] };
 	const state = { career, season, day: dayOf(career.season) };
 	const benched = benchedIn(closed, career.team, SEASON_OVER);
-	return ask({ ...state, career: forgetOthers(state, new Set()) }, { benched });
+	return ask({ ...state, career: forgetOthers(state) }, { benched });
 }
 
 /** The requests after a command took the career from `before` to `career`. */
@@ -237,11 +235,11 @@ export const answerRequest = inMarket(
 			return { ok: true, ...refuse(career, request, answer) };
 		if (request.kind !== "leave") return reject("wrong-action");
 		const met = meet(career, request);
-		const { listed } = met.career.market;
+		const sale = markListed(met.career, player, true);
 		return {
 			ok: true,
-			career: withMarket(met.career, { listed: [...listed, player] }),
-			facts: [...met.facts, { type: "market.listed", player, listed: true }],
+			career: sale.career,
+			facts: [...met.facts, ...sale.facts],
 		};
 	},
 );

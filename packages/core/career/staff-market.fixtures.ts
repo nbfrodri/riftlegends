@@ -13,6 +13,7 @@ import type { SeasonContent } from "../competition/handlers";
 import { careerCore, type Fact, noPackagedContent } from "./career.fixtures";
 import { moneyOf } from "./finances.fixtures";
 import {
+	actAs,
 	answersIn,
 	careerOf,
 	change,
@@ -22,7 +23,6 @@ import {
 	onDay,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
-import { inMarket } from "./market-commands";
 import { championRoster, projectFacts } from "./projections";
 import {
 	careerContent,
@@ -140,22 +140,12 @@ export function asClub(
 	run: typeof offerStaffFrom | typeof sackFrom,
 	payload: object,
 ): Fact[] {
-	const session = game.session();
-	const done = inMarket(run as typeof sackFrom)(
-		session.state,
+	const facts = actAs(
+		game,
+		run as typeof sackFrom,
 		payload as Parameters<typeof sackFrom>[1],
 	);
-	if (!done.ok) throw new Error(JSON.stringify(done.error));
-	const facts = done.facts.map((fact, i) => ({
-		...fact,
-		position: session.position + i,
-	}));
 	game.told.push(...facts);
-	game.restore({
-		...session,
-		position: session.position + facts.length,
-		state: done.state,
-	});
 	return facts;
 }
 

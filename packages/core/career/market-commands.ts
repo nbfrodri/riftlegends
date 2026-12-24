@@ -5,8 +5,10 @@ import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { CareerState } from "./career";
 import { answered, answeredBack } from "./market-answers";
+import { setListedFrom } from "./market-listing";
 import type { MarketState } from "./market-people";
 import { answerReceived } from "./market-received";
+import { releaseFrom } from "./market-release";
 import { playMarket } from "./market-rounds";
 import { type MarketOutcome, sendOffer } from "./negotiation";
 import { offerStaffFrom } from "./staff-market";
@@ -20,6 +22,8 @@ type Command<
 		| "market.offer"
 		| "market.withdraw"
 		| "market.answer"
+		| "market.setListed"
+		| "contract.release"
 		| "staff.offer"
 		| "staff.release"
 		| "season.playDay",
@@ -78,6 +82,16 @@ export const withdrawOffer = inMarket(
 			facts: [answered(offer, "club", "withdrawn")],
 		};
 	},
+);
+
+export const listPlayer = inMarket(
+	(state, terms: Command<"market.setListed">) =>
+		setListedFrom(state, { ...terms, team: state.career.team }),
+);
+
+export const releasePlayer = inMarket(
+	(state, { player }: Command<"contract.release">) =>
+		releaseFrom(state, { player, team: state.career.team }),
 );
 
 export const offerStaff = inMarket((state, terms: Command<"staff.offer">) =>

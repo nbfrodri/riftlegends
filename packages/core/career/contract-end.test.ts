@@ -142,6 +142,18 @@ describe("a contract that ends (R5)", () => {
 		expect(contractIn(game, "shoal-sub")?.salary).toBeGreaterThan(1_000);
 	});
 
+	it("leaves whoever is for sale so when it is only extended (#1882)", () => {
+		const game = atTheEnd();
+		for (const id of ["forge-mid", "forge-sub"]) {
+			sign(game, id, { untilSeason: 2026 });
+			game.send("market.setListed", { player: id, listed: true });
+		}
+		const facts = game.send("career.nextSeason", {});
+		expect(idsOf(facts, "contract.renewed")).toContain("forge-mid");
+		expect(idsOf(facts, "contract.expired")).toEqual(["forge-sub"]);
+		expect(careerOf(game).market.listed).toEqual(["forge-mid"]);
+	});
+
 	it("ends in the user's old club as in any other of the AI", () => {
 		const game = atTheEnd();
 		sign(game, "forge-sub", { untilSeason: 2026 });

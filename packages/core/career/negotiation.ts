@@ -131,6 +131,28 @@ export const isShortRenewal = (
 	return until < left || (until === year && left === year);
 };
 
+/** Whoever has a contract in force as staff does not play (plan 30, #1804). */
+export const worksUnderContract = (
+	{ career, season }: MarketState,
+	player: string,
+) =>
+	career.contracts.some(
+		(contract) =>
+			"staff" in contract &&
+			String(contract.staff) === player &&
+			contract.untilSeason >= season.year,
+	);
+
+/** Whether a club has paid his clause and waits for his answer (N2). */
+export const isClausePaid = ({ market }: Career, player: string) =>
+	market.negotiations.some(
+		(offer) =>
+			"player" in offer &&
+			offer.player === player &&
+			offer.kind === "buyout" &&
+			awaitsAnswer(offer),
+	);
+
 /** What the rules of the market say of an offer before its money. */
 function forbidden(
 	state: MarketState,
@@ -140,14 +162,8 @@ function forbidden(
 	const { career, season, day } = state;
 	const { kind, from, to, years, fee } = offer;
 	const contract = contractOf(state, player.id);
-	// Changing role under contract is #1804's (plan 30).
-	const worksAsStaff = career.contracts.some(
-		(other) =>
-			"staff" in other &&
-			String(other.staff) === player.id &&
-			other.untilSeason >= season.year,
-	);
-	if (worksAsStaff) return reject("invalid-command", { path: "player" });
+	if (worksUnderContract(state, player.id))
+		return reject("invalid-command", { path: "player" });
 	if (kind === "sign" || kind === "renew") {
 		if (fee > 0) return reject("invalid-command", { path: "fee" });
 	} else if (termsOf(state, player).price === null)
@@ -155,15 +171,8 @@ function forbidden(
 		// career from before contracts ended, until its next preseason.
 		return reject("wrong-action");
 	if (kind === "renew") {
-		const paid = career.market.negotiations.some(
-			(other) =>
-				"player" in other &&
-				other.player === player.id &&
-				other.kind === "buyout" &&
-				awaitsAnswer(other),
-		);
 		// Nor can his club dodge a clause already paid (N2).
-		if (paid) return reject("wrong-action");
+		if (isClausePaid(career, player.id)) return reject("wrong-action");
 		if (isShortRenewal(season, years, contract))
 			return reject("invalid-command", { path: "years" });
 	}
