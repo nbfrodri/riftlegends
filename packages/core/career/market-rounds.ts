@@ -18,7 +18,12 @@ import {
 	type PlayerNegotiation,
 } from "./market-deals";
 import { chooseClub, on, stands } from "./market-free-agents";
-import { isUsers, type MarketState, playerIn } from "./market-people";
+import {
+	contractFor,
+	isUsers,
+	type MarketState,
+	playerIn,
+} from "./market-people";
 import { hush } from "./market-quiet";
 import { deny, isPlayers, letHimDecide } from "./market-received";
 import type { Round } from "./market-shortlist";
@@ -40,9 +45,9 @@ function resolveReceived(
 	const waits = career.market.negotiations.includes(offer);
 	if (!player || !waits || !stands(state, player, offer))
 		return { career, facts: [] };
-	return offer.kind === "buyout"
-		? letHimDecide(state, player, offer)
-		: resolveOffer(state, player, offer);
+	if (offer.kind === "buyout") return letHimDecide(state, player, offer);
+	const contract = contractFor(state, player, offer.from, offer);
+	return resolveOffer(state, player, offer, contract);
 }
 
 /** One day of the market, in the leagues whose windows move on it. */

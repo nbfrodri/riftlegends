@@ -24,7 +24,6 @@ import {
 } from "./market-deals";
 import { importRefusal } from "./market-imports";
 import {
-	contractFor,
 	contractOf,
 	leagueOf,
 	type MarketPlayer,
@@ -267,10 +266,10 @@ export function resolveOffer(
 	state: MarketState,
 	player: MarketPlayer,
 	offer: PlayerNegotiation,
+	contract: PlayerContract,
 ): MarketStep {
 	const club = askClub(state, player, offer);
 	if (!club.sells) return club;
-	const contract = contractFor(state, player, offer.from, offer);
 	const own = askPlayer(state, player, offer, contract);
 	return { career: own.career, facts: [...club.facts, ...own.facts] };
 }

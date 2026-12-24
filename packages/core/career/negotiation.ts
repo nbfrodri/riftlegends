@@ -141,11 +141,12 @@ export const worksUnderContract = (
 			contract.untilSeason >= season.year,
 	);
 
-/** What the rules of the market say of an offer before its money. */
+/** What the rules say of an offer before its money; `price` is his club's. */
 function forbidden(
 	state: MarketState,
 	player: MarketPlayer,
 	offer: PlayerNegotiation,
+	price: number | null,
 ): Rejected | null {
 	const { career, season, day } = state;
 	const { kind, from, to, years, fee } = offer;
@@ -154,7 +155,7 @@ function forbidden(
 		return reject("invalid-command", { path: "player" });
 	if (kind === "sign" || kind === "renew") {
 		if (fee > 0) return reject("invalid-command", { path: "fee" });
-	} else if (termsOf(state, player).price === null)
+	} else if (price === null)
 		// Without a contract in force, his club has nothing to sell: only in a
 		// career from before contracts ended, until its next preseason.
 		return reject("wrong-action");
@@ -201,7 +202,7 @@ export function draftOffer(
 	const next = nextRound(state, proposal.from, proposal.player);
 	if (!next.ok) return next;
 	const { offerId, window, round } = next;
-	const { buyout } = termsOf(state, player);
+	const { buyout, price } = termsOf(state, player);
 	const { from, fee, salary, years } = proposal;
 	const offer: PlayerNegotiation = {
 		offerId,
@@ -219,7 +220,8 @@ export function draftOffer(
 	};
 	const contract = contractFor(state, player, from, offer);
 	const refusal =
-		forbidden(state, player, offer) ?? limitRefusal(state, offer, contract);
+		forbidden(state, player, offer, price) ??
+		limitRefusal(state, offer, contract);
 	return { ok: true, player, offer, contract, refusal };
 }
 
@@ -251,7 +253,7 @@ function answerTo(
 		return askFreeAgent(state, player, offer, contract);
 	if (offer.kind !== "renew" && isUsers(state.career, offer.to))
 		return askUser(state, player, offer);
-	return resolveOffer(state, player, offer);
+	return resolveOffer(state, player, offer, contract);
 }
 
 export const madeFact = (
