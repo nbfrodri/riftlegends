@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, launchApp, test } from "./fixtures";
+import { pauseOnDeath } from "./match-death";
 import { prepareDraft } from "./match-draft";
 
 declare const riftCore: CoreBridge;
@@ -740,8 +741,6 @@ test("replays a drafted game and continues to its result", async ({
 				available + 1,
 				`Visible prefix of ${handle} at 1280px`,
 			).toBeGreaterThanOrEqual(minimum);
-		const countdowns = faceToFace.locator("[data-respawn]");
-		await expect(countdowns.first()).toBeVisible();
 		await page.mouse.move(0, 0);
 		for (const size of [
 			{ width: 1280, height: 720 },
@@ -908,17 +907,7 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 			.getByRole("radio", { name: "Cara a cara" })
 			.check({ force: true });
 		const faceToFace = page.getByRole("table", { name: "Cara a cara" });
-		// ×4 keeps the sampled seconds short enough to catch a death.
-		await page.getByRole("radio", { name: "×4" }).check({ force: true });
-		const dead = faceToFace.locator("[data-lane-player][data-dead]").first();
-		// He may respawn before the pause lands: resume and wait for another death.
-		await expect(async () => {
-			const resume = page.getByRole("button", { name: "Reanudar" });
-			if (await resume.isVisible()) await resume.click();
-			await expect(dead).toBeVisible({ timeout: 30_000 });
-			await page.getByRole("button", { name: "Pausar" }).click();
-			await expect(dead).toBeVisible({ timeout: 500 });
-		}).toPass({ timeout: 120_000 });
+		const dead = await pauseOnDeath(page, faceToFace);
 		const handle = await dead
 			.locator("[data-part=name] > span")
 			.first()
@@ -943,10 +932,12 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 		expect(paint.photo).toContain("grayscale");
 		expect(paint.opacity).toBeLessThan(1);
 		expect(paint.countdown).toBe(1);
-		// Nothing moves or overflows with a dead player, at either size.
+		// Nothing moves or overflows with a dead player, at any size.
+		await page.mouse.move(0, 0);
 		for (const size of [
 			{ width: 1280, height: 720 },
 			{ width: 1366, height: 768 },
+			{ width: 1920, height: 1080 },
 		]) {
 			await page.setViewportSize(size);
 			await expect(faceToFace).toBeInViewport({ ratio: 1 });
@@ -991,6 +982,11 @@ test("#531: a dead player is greyed with a countdown in the face to face until h
 				path: testInfo.outputPath(`531-dead-${size.width}x${size.height}.png`),
 			});
 			await expectColumnsAligned(page);
+			await expectNameRoom(page);
+			await expectSpellTextAndChampionClear(page);
+			await expectPhotoVisible(page);
+			await expectPhotoMatchesSpells(page);
+			await expectRightColumnFits(page);
 		}
 		// He comes back when the clock reaches his respawn.
 		await page.getByRole("button", { name: "Reanudar" }).click();

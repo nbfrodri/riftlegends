@@ -8,7 +8,7 @@ afterEach(cleanup);
 // #1831: the marks of no points of #1573 say what weighed on who died, not on
 // who won, so they have a line of their own and stay out of the shares.
 const play = (
-	kind: "gank" | "dive" | "fight" | "kill",
+	kind: "gank" | "dive" | "fight" | "kill" | "baron" | "tower" | "nexus",
 	marks: readonly string[],
 ) => ({
 	type: "match.event",
@@ -18,6 +18,7 @@ const play = (
 	kind,
 	side: "blue",
 	...(kind === "dive" && { initiator: "blue", tier: 1 }),
+	...(kind === "tower" && { tier: 3 }),
 	zone: "lane-bot",
 	kills: [{ killer: "faker", victim: "ruler", assists: [] }],
 	gold: { blue: 300, red: 0 },
@@ -142,6 +143,104 @@ describe("the chase that went on (#1983)", () => {
 			await feed(play("kill", ["chase", "chaseAgain"]), locale);
 			expect(screen.getByText(text)).toBeTruthy();
 			expect(shares()).toEqual(once);
+		},
+	);
+});
+
+// #1982: why a team was at the baron with no team fight before it.
+describe("the baron after picking off a rival (#1982)", () => {
+	test.each([
+		["es-ES", "Fueron al barón tras cazar a un rival: iban con más vivos."],
+		[
+			"en-US",
+			"They went for the baron after picking off a rival: they had more players alive.",
+		],
+	] as const)("in %s it says so", async (locale, text) => {
+		await feed(play("baron", []), locale);
+		expect(screen.queryByText(text)).toBeNull();
+		cleanup();
+
+		await feed(play("baron", ["afterPick"]), locale);
+		expect(screen.getByText(text)).toBeTruthy();
+	});
+});
+
+// #1951: why a base falls with its defenders up.
+describe("the siege of a base with its defenders up (#1951)", () => {
+	test.each([
+		[
+			"es-ES",
+			"baronSiege",
+			"Asediaron con el barón: antes volvieron a su base.",
+		],
+		[
+			"en-US",
+			"baronSiege",
+			"They sieged with the baron, after going back to their base.",
+		],
+		["es-ES", "openLanes", "Entraron en la base por las calles abiertas."],
+		["en-US", "openLanes", "They got into the base through the open lanes."],
+	] as const)(
+		"in %s a turret marked %s says so",
+		async (locale, mark, text) => {
+			await feed(play("tower", []), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			cleanup();
+
+			await feed(play("tower", [mark]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+		},
+	);
+});
+
+// #1951: how a siege of the nexus went with its defenders up.
+describe("the siege of the nexus (#1951)", () => {
+	test.each([
+		[
+			"es-ES",
+			"tower",
+			"nexusSiege",
+			"Asediaron el nexo con los defensores vivos.",
+		],
+		[
+			"en-US",
+			"tower",
+			"nexusSiege",
+			"They sieged the nexus with its defenders alive.",
+		],
+		[
+			"es-ES",
+			"fight",
+			"baseFight",
+			"Los defensores salieron a parar el asedio de su nexo.",
+		],
+		[
+			"en-US",
+			"fight",
+			"baseFight",
+			"The defenders came out to stop the siege of their nexus.",
+		],
+		[
+			"es-ES",
+			"nexus",
+			"siegeThrough",
+			"Nadie pudo parar el asedio y siguieron hasta el nexo.",
+		],
+		[
+			"en-US",
+			"nexus",
+			"siegeThrough",
+			"Nobody could stop the siege and they went on to the nexus.",
+		],
+	] as const)(
+		"in %s a %s marked %s says so",
+		async (locale, kind, mark, text) => {
+			await feed(play(kind, []), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			cleanup();
+
+			await feed(play(kind, [mark]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
 		},
 	);
 });

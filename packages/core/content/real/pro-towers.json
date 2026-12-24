@@ -31,7 +31,6 @@
 		"afterFight": [1453, 1854],
 		"alone": [690, 1167]
 	},
-	"baseWithoutReach": { "turrets": 233, "seconds": 760080 },
 	"inhibitorFights": { "fights": 496, "seconds": 38603 },
 	"openBaseDelays": [515, 215, 124, 98, 103, 51, 38, 25, 14, 11, 9, 6]
 }

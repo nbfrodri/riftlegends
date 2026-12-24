@@ -3,23 +3,26 @@ import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, playEvents } from "../loop";
 import { type Pool, scenario } from "./scenarios";
 
-// K16's winner's lead on 12,000 games (#1548, user 15-12): only what the
-// band reads of each game, played in parts so that each part is a test of
-// its own under the default time limit, as K30's pairs (#1559).
+// K16's winner's lead (#1548, user 15-12) and K35's second barons (#1982,
+// user 24-12) on 12,000 games: only what the bands read of each game, played
+// in parts so that each part is a test of its own under the default time
+// limit, as K30's pairs (#1559).
 
-/** One game: its length in minutes and the winner's gold lead at the end. */
+/** One game: its length in minutes, the winner's gold lead at the end and the barons that fell. */
 export interface Lead {
 	readonly minutes: number;
 	readonly lead: number;
+	readonly objectives: { readonly barons: number };
 }
 
 function leadOf(pool: Pool, seed: number): Lead {
-	const { state } = playEvents(scenario(0, seed, pool), MATCH_CONTESTS);
+	const { state, events } = playEvents(scenario(0, seed, pool), MATCH_CONTESTS);
 	const winner = state.winner ?? "blue";
 	const loser = winner === "blue" ? "red" : "blue";
 	return {
 		minutes: state.minute,
 		lead: state[winner].gold - state[loser].gold,
+		objectives: { barons: events.filter((e) => e.kind === "baron").length },
 	};
 }
 

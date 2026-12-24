@@ -2727,6 +2727,57 @@ El support de control baja porque ese pool no tiene ninguno melee: lo que los me
 
 **Fallos esperados:** el tope baja de 7 a 2. Quedan los barones por partida (#1982) y el primer inhibidor con barón (#1951). Ningún límite cambia, salvo que K10 mide otra cosa.
 
+### Barones, inhibidores y nexo al ritmo de los pros (#1951, #1982, #1896)
+
+Paso E30 de la cadena, `SIM_VERSION` 78, migración v26. El primer inhibidor con el barón caía demasiado contra los cinco defensores (K19) y los barones por partida se quedaban cortos (K35). Medido con las 1.721 timelines, el fallo no estaba en una sola tirada: el juego pegaba a la base en cuanto tenía ocasión y los pros esperan.
+
+**Qué hacen los pros** (`pro-base.json`, solo agregados; «ventaja» es tener al rival con dos vivos o menos, o con tres y dos jugadores más):
+
+| Situación | Pro |
+| --- | --- |
+| Primer inhibidor con barón y sin ventaja, por minuto, con 1 / 2 / 3 calles abiertas | 0,07 / 0,23 / 0,50 |
+| Torre de base sin ventaja ni barón, por minuto y calle expuesta, con 1 / 2 / 3 calles | 0,9 / 1,9 / 2,9 % |
+| El inhibidor sigue a esa torre | 43 % |
+| Asedio al nexo por minuto de base abierta, sin barón, contra 3 / 4 / 5 vivos | 0,41 / 0,17 / 0,04 |
+| Lo mismo con barón | 0,68 / 0,62 / 0,19 |
+| Ese asedio acaba en pelea en la base, sin barón / con barón | 56 / 68 % |
+| Con ventaja, el asedio acaba la partida si la ventaja dura / no dura hasta el nexo | 98 / 77 % |
+
+**Qué cambia:**
+
+- **Vuelta a la base.** Tomar el barón cierra la ventana, y durante 30 s el equipo no asedia con él: en el pro solo el 15 % de las estructuras siguientes caen en ese tiempo.
+- **Asedio con barón según las calles abiertas** (`baronSiegeChance`), y torres de base sin ventaja, igual (`baseTurretChance`).
+- **Asedio al nexo** (`nexus-siege.ts`): con un inhibidor caído, un empuje empieza por el nexo tantas veces como los pros según los vivos y el barón. Después hay una pelea en la base, el nexo o nada. Los súbditos grandes ya no abren el nexo por sí solos contra defensores vivos, y una ventana va al nexo solo si la ventaja dura los 14 s que tarda en caer.
+- **Fosos tras una pelea ganada:** con la base abierta el ganador casi nunca va al barón (0,06 por minuto) ni al anciano (0,16); con la base cerrada, al anciano casi siempre (0,92).
+- **Barón tras una cazada (#1982):** quien caza a un rival y queda con más vivos puede ir al barón al ritmo pro de ese minuto, 60 s como mucho. Solo al barón.
+- **Último segundo del barón (#1896):** los datos cuentan el barón con menos de 180 s, como la simulación.
+
+**De dónde sale cada constante.** Una tirada no es una toma: el empuje puede perderse y otras jugadas del minuto toman la suya. Cada probabilidad es la cuenta pro entre lo que la simulación saca de cada tirada, medido en 4.000 partidas del pool real con semillas 12.000 a 15.999, fuera de los bloques de calibración (`drawFor`). Ninguna sale de una banda. Las cuentas en bruto de la simulación van junto a cada constante, en `nexus-chances.ts`, `siege-chances.ts` y `baron-choice.ts`. `calibration/base-turrets.test.ts` comprueba los ritmos.
+
+**Carreras guardadas.** La migración v26 añade el ritmo del barón tras una cazada a la copia de las reglas y quita `plays.baron.afterFight.open`, que ya no se usa.
+
+**Calibración** (E29 → E30, pool real, 4.000 partidas por bloque, bloques 0, 4.000 y 8.000; la última columna suma las semillas 12.000 a 15.999): de 9 a 5 filas fuera entre las 2.198 de los cuatro pools. En negrita, lo que está fuera:
+
+| Medida | Límite | Antes | Ahora | 16.000 partidas |
+| --- | --- | --- | --- | ---: |
+| K19 primer inhibidor con barón y los mismos vivos (%) | 4 errores típicos (pro 34,0) | **44,9**, **44,2** y **46,8** | 39,0, 37,6 y 37,5 | |
+| K35 barones por partida | 1,25 a 1,55 (pro 1,40) | **1,23**, **1,23** y **1,23** | 1,42, 1,40 y 1,41 | |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (pro 36,1) | 31,4, **30,4** y 31,3 | **41,2**, 39,5 y 40,8 | 40,5 ± 0,4 |
+| K25 shutdowns por partida | 1,33 a 2,09 (pro 1,75) | 2,01, 1,92 y 1,96 | **2,12**, 2,02 y 2,05 | 2,07 ± 0,01 |
+| K74 gana quien va 3.000 a 5.000 por delante en el 20 (%) | 78,0 a 88,9 (pro 83,5) | 86,6, **89,3** y 88,6 | 86,1, **90,0** y 88,2 | 88,2 ± 0,5 |
+| K16 oro total de 30 a 34 min, mediana | 111.023 a 135.695 | 111.308, 111.391 y 111.230 | 111.267, **110.895** y 111.280 | 111.236 ± 71 |
+| K5 victorias del azul, control (%) | 50 a 54 | 53,9, 52,8 y 53,5 | 53,7, 52,3 y **54,1** | 53,3 ± 0,4 |
+
+- **Las cinco filas que salen cumplen en 16.000 partidas**, todas a más de un error típico de su límite: cada una sale en un solo bloque.
+- **K25 y los dos o más barones suben por este paso, no por E29.** Sin él, 1,96 shutdowns y 31 % de partidas con dos barones; con él y sin E29, 2,06 y 40 %.
+- **Barón y después inhibidor:** el 42 % de los barones acaba en un inhibidor (pro 51 %; antes se buscaba esa cifra). El asedio por minuto se acerca al del pro: 0,08, 0,26 y 0,61 con 1, 2 y 3 calles abiertas (pro 0,07, 0,23 y 0,50).
+
+**Los dos o más barones se leen en 12.000 partidas** (decisión del usuario, 24-12; mismo límite): las que el pool real ya juega para el P90 de la ventaja (K16), así que el test no tarda más. Con 4.000 da 41,24 % (máximo 41,1); con 12.000, 40,5, y con 16.000, 40,5 ± 0,4. Con 12.000 queda a solo unos 1,3 errores típicos del máximo.
+
+**Tras la revisión.** Un asedio se para si no queda vivo nadie del equipo que asedia, y el nexo cae como pronto 10 s después de la última torre, también si esa la tomó un empuje. Queda un caso conocido, que se deja así: un empuje de calle que toma él mismo el nexo no espera esos 10 s (27 de 2.000 partidas). La tabla es anterior a este arreglo. En 4.000 partidas con las mismas semillas (12.000 a 15.999) cambian 276, con otro ganador en 4: los dos o más barones suben 0,25 ± 0,09 puntos, los barones por partida 0,005, las muertes 0,07, la duración 3,6 s y el oro total unos 200. Los tres bloques se repiten en el CI.
+
+**Fallos esperados:** el tope baja de 2 a 0. K19 y los barones por partida cumplen en los tres bloques. Ningún límite cambia.
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
