@@ -10,13 +10,13 @@ import {
 	type MarketGame,
 	marketCareer,
 	marketOf,
-	setLevels,
 	sign,
 } from "./market.fixtures";
 import { offersOf } from "./market-ai";
 import { clubAppraiser } from "./market-appraisal";
 import { seasonWindows } from "./market-calendar";
 import { leagueOf, type MarketPlayer, playerIn } from "./market-people";
+import { setLevels } from "./market-players.fixtures";
 import { purseFor, pursuerFor } from "./market-pursuit";
 import { openDay, type Round, shortlist } from "./market-shortlist";
 import { squadsOf } from "./market-squads";

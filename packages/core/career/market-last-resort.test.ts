@@ -19,13 +19,12 @@ import {
 	negotiationOf,
 	offerBy,
 	onDay,
-	setLevels,
 	sign,
 	spend,
-	startAbroad,
 	teamOf,
 } from "./market.fixtures";
 import { signLastResort } from "./market-last-resort";
+import { setLevels, startAbroad } from "./market-players.fixtures";
 import { playMarket } from "./market-rounds";
 import { squadsOf } from "./market-squads";
 import { shortClubs } from "./market-years.fixtures";

@@ -10,7 +10,6 @@ import {
 	negotiationOf,
 	offerBy,
 	sign,
-	startAbroad,
 	teamOf,
 } from "./market.fixtures";
 import { completeSquads } from "./market-ai";
@@ -21,6 +20,7 @@ import {
 	playerIn,
 	startersOf,
 } from "./market-people";
+import { startAbroad } from "./market-players.fixtures";
 import { playMarket } from "./market-rounds";
 import { clubOverview, quoteOf } from "./market-views.fixtures";
 
