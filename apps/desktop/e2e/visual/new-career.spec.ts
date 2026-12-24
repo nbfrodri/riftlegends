@@ -12,8 +12,9 @@ test.use({
 	seedAssetCache: true,
 });
 
-// Plan 28 §6 (#1506): the two steps of «Nueva carrera» at the minimum window,
-// with the real leagues and the largest one (LPL) chosen.
+// Plan 28 §6 (#1506, #2007): the two steps of «Nueva carrera» at the minimum
+// window, with the real leagues and the largest one (LPL) chosen; the club as
+// a poster and face to face with the next one.
 test("Nueva carrera: equipo y ajustes de la carrera", async ({ appWindow }) => {
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await appWindow.emulateMedia({ reducedMotion: "reduce" });
@@ -36,6 +37,12 @@ test("Nueva carrera: equipo y ajustes de la carrera", async ({ appWindow }) => {
 	).toHaveCount(14);
 	await appWindow.mouse.move(0, 0);
 	await captureScreen(appWindow, "new-career-team.png");
+	await appWindow.getByRole("button", { name: "Comparar" }).click();
+	await expect(
+		appWindow.getByRole("region", { name: "Cara a cara" }),
+	).toBeVisible();
+	await appWindow.mouse.move(0, 0);
+	await captureScreen(appWindow, "new-career-versus.png");
 	await appWindow.getByRole("button", { name: "Siguiente" }).click();
 	await expect(
 		appWindow.getByRole("heading", { name: "Ajustes de la carrera", level: 1 }),

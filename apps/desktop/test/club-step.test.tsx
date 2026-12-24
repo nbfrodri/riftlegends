@@ -199,7 +199,9 @@ async function open(
 ) {
 	const onPick = vi.fn();
 	const onNext = vi.fn();
-	const assets = fakeAssets();
+	const assets = fakeAssets(
+		options.photos ? { state: "ready", version: "16.23" } : undefined,
+	);
 	assets.api.playerPhotos.mockResolvedValue(options.photos ?? {});
 	await renderInLocale(
 		<AssetsProvider api={assets.api}>

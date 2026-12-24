@@ -2,7 +2,7 @@ import { loadRealContent } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
 import type { CareersApi } from "../src/shared/bridge";
@@ -16,6 +16,10 @@ import { hostCore, renderWithCore } from "./season-core";
 // created it. The content is always the real one (#989): the fictional one
 // comes only through the test seam (`?content=fictional`).
 
+// Parsing the real content is not what any test here waits for.
+beforeAll(() => {
+	loadRealContent();
+});
 afterEach(cleanup);
 
 const careers = careersCore();
