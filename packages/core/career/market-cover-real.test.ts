@@ -69,6 +69,35 @@ function marketUntil(game: MarketGame, day: number) {
 	onDay(game, day);
 }
 
+/** Everyone of a position in the rivals, club by club. */
+const rivalsOf = (game: MarketGame, role: Role) =>
+	[...(squadsOf(marketOf(game)).byRole.get(role) ?? [])]
+		.filter(({ team }) => team !== careerOf(game).team)
+		.sort((a, b) => ((a.team ?? "") < (b.team ?? "") ? -1 : 1));
+
+// Without free agents, only the few players a league can spare replace anyone:
+// the last one, or the only one a club can pay, has to be left for it.
+it.each([
+	{ seed: 7, day: 1, role: "top" },
+	{ seed: 11, day: 9, role: "jungle" },
+	{ seed: 29, day: 11, role: "mid" },
+	{ seed: 42, day: 17, role: "bot" },
+	{ seed: 42, day: 11, role: "support" },
+] as const)(
+	"the user buys every $role they can from day $day, seed $seed",
+	{
+		timeout: 60_000,
+	},
+	({ seed, day, role }) => {
+		const game = realMarket(seed, "Team Liquid");
+		enrich(game, "Team Liquid");
+		marketUntil(game, day);
+		for (; marketOf(game).day < 19; marketUntil(game, marketOf(game).day + 1))
+			for (const { id } of rivalsOf(game, role)) buy(game, id, "clause");
+		expect(shortClubs(game)).toEqual([]);
+	},
+);
+
 /** Purchases of one or two positions, clubs side by side, and days between. */
 const purchases = fc.record({
 	roles: fc.subarray([...ROLES], { minLength: 1, maxLength: 2 }),
@@ -118,13 +147,7 @@ describe.each([
 				for (const { role, pick, how, wait } of steps) {
 					const { day } = marketOf(game);
 					if (wait && day < closes) marketUntil(game, day + wait);
-					const targets = [
-						...(squadsOf(marketOf(game)).byRole.get(
-							roles[role % roles.length] as Role,
-						) ?? []),
-					]
-						.filter((player) => player.team !== team)
-						.sort((a, b) => ((a.team ?? "") < (b.team ?? "") ? -1 : 1));
+					const targets = rivalsOf(game, roles[role % roles.length] as Role);
 					const target = targets[pick % targets.length];
 					if (target && !buy(game, target.id, how)) bought++;
 				}
