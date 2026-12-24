@@ -146,7 +146,7 @@ test("README screenshots with the real content", async ({ playwright }) => {
 		});
 		const latest = page
 			.getByRole("main")
-			.getByRole("region", { name: "Últimas series" })
+			.getByRole("region", { name: "Últimas series", exact: true })
 			.getByRole("button");
 		for (let day = 0; day < 20 && (await latest.count()) < 3; day++) {
 			if (await meeting.isVisible())
