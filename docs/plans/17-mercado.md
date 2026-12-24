@@ -41,13 +41,13 @@
 | J2 | Filtros nuevos: fin de contrato y valor; atajos «Libres», «Fin de contrato» y «En venta». Sin fila «Estado» (24-12): repetía los atajos | Combinados sin resultado: lo dice y ofrece «Limpiar filtros» |
 | J3 | Filtros, orden, búsqueda y fila se conservan al cerrar la ficha y al cambiar de vista | Se ficha al jugador de la fila: la fila cambia sin saltar arriba |
 | J4 | En el Sandbox no hay cabecera, columnas nuevas, «Contrato» ni acciones | — |
-| F1 | Ficha > Contrato: contrato con lo estimado marcado, valor, precio, buyout y personalidad | Agente libre; jugador tuyo; contrato sin buyout |
+| F1 | Ficha > Contrato: contrato con lo estimado marcado, precio, cláusula, personalidad y las seis cosas que le importan, a favor o en contra. El valor sigue en Perfil | Agente libre; jugador tuyo; contrato sin cláusula |
 | F2 | Las acciones dependen de quién es: ajeno, libre, tuyo o con una oferta recibida ([tabla](#ficha--contrato)) | Despedido: solo lectura |
-| F3 | Una acción no disponible sigue visible, desactivada y con su motivo en el tooltip y para el lector | Dos motivos: el primero que da el núcleo |
-| O1 | Al cambiar una cifra se ve cómo quedan los límites y el buyout; si no se puede, «Ofrecer» se desactiva con el motivo | Respuesta de una cifra vieja que llega tarde: se descarta |
+| F3 | Una acción no disponible sigue visible con su motivo: en #1885, como texto; con sus botones (#1886), desactivada y con el motivo para el lector | Dos motivos: el primero que da el núcleo |
+| O1 | Al cambiar una cifra se ve cómo quedan los límites y la cláusula; si no se puede, «Ofrecer» se desactiva con el motivo | Respuesta de una cifra vieja que llega tarde: se descarta |
 | O2 | «Ofrecer» se envía una vez aunque se pulse dos; mientras responde, el formulario queda bloqueado | Rechazo del núcleo: el error, y las cifras siguen puestas |
 | O3 | Si piden más, la respuesta da la cifra y «Aceptar lo que pide» la ofrece; se ve la ronda («Ronda 2 de 3») | Tercera ronda: solo acepta o rechaza |
-| O4 | «Pagar el buyout» rellena el traspaso con la cláusula y avisa de que el jugador aún puede negarse (N2) | Agente libre: no sale |
+| O4 | «Pagar la cláusula» rellena el traspaso con la cláusula y avisa de que el jugador aún puede negarse (N2) | Agente libre: no sale |
 | O5 | Renovar usa el mismo formulario sin traspaso y funciona con la ventana cerrada | Sueldos por encima del tope: desactivado |
 | O6 | A un agente libre: «Le interesa» o lo que pide, y el día en que decide; se puede retirar la oferta hasta entonces | Elige a otro: club y motivo |
 | G1 | Negociaciones agrupa «Te toca responder», «Esperando respuesta» y «Cerradas en esta ventana»; la pestaña lleva el número de lo que te toca | Nada: explica cómo empezar una |
@@ -65,7 +65,7 @@ El Mercado pasa de lista de consulta a sitio donde se ficha, se renueva y se ven
 | Entra | Queda fuera |
 | --- | --- |
 | Cabecera, columnas, filtros de contrato y valor, y atajos | Reglas de decisión, dinero y ventanas (planes 17 y 30) |
-| Ofrecer, renovar, pagar el buyout, responder ofertas, poner en venta y rescindir | «Seguir» y pedir informes: llegan con el [plan 19](19-scouting.md) (#1637, #1638, #1641) |
+| Ofrecer, renovar, pagar la cláusula, responder ofertas, poner en venta y rescindir | «Seguir» y pedir informes: llegan con el [plan 19](19-scouting.md) (#1637, #1638, #1641) |
 | Consultas del núcleo que faltan y que la plantilla siga a los traspasos | Fichar staff (ampliación del plan 29) |
 | Paradas del mercado: qué muestran (#1743) | Pantalla Finanzas y «Pedir más» (#1622) |
 | | Cesiones, primas y traspasos con jugadores incluidos (planes 17 y 30) |
@@ -116,19 +116,22 @@ Abierta hasta el 5 ene  Quedan 1,4 M$   Margen 320.000 $   7 (de 5 a 20)   1 de 
 Una vista más en la ficha grande de hoy, junto a Atributos y Estadísticas ([D1](#7-decisiones-del-usuario-21-12-2026)). No abre otro diálogo: la negociación ocurre dentro.
 
 ```
-[foto] NURI  KR     Forge  LCK  Mid  24 años                                     84   [x]
-[ Atributos | Estadísticas | Contrato ]
-┌ Contrato ───────────────────────────┐ ┌ Tu oferta                      Ronda 1 de 3 ┐
-│ Sueldo      400.000 $  (estimado)   │ │ Traspaso      [ 1.800.000 $ ]               │
-│ Hasta       2027                    │ │ Sueldo anual  [   450.000 $ ]               │
-│ Valor       entre 1,6 y 2,1 M$      │ │ Contrato      [ 1 año | 2 años | 3 años ]   │
-│ Su club pide  alrededor de 1,9 M$   │ │                                             │
-│ Buyout      2,8 M$                  │ │ Fichajes: te quedarían 200.000 $            │
-│                                     │ │ Sueldos: margen de 70.000 $                 │
-│ [icono] Ambicioso                   │ │ Plantilla: 8 de 20                          │
-│ Lo que más le importa: ganar        │ │ [ Ofrecer ]   [ Pagar el buyout ]           │
-└─────────────────────────────────────┘ └─────────────────────────────────────────────┘
+[ Perfil | Atributos | Estadísticas | Contrato ]
+Chovy y T1            A favor   En contra
+┌ rueda de seis cosas ──────────────────┐   Cobra al año
+│ Dinero, Ganar, Jugar, Su región,      │   1,31 M$*
+│ Su club y Años                        │   [2026][2027][2028][2029]
+│ más ancha: le importa el doble        │   ─────────────────────────
+│ hacia fuera, en verde: a favor        │   Su club pide    Cláusula
+│ hacia dentro, en rojo: en contra      │   3,2–4,5 M$       5,61 M$*
+│ en el centro: Leal                    │   [barra con lo que tienes]
+└───────────────────────────────────────┘   Tienes 3,10 M$ para fichar
+─────────────────────────────────────────────────────────────────────
+                    Cláusula               Fichar
+                    Te faltan 2,51 M$      Mercado abierto
 ```
+
+Es la dirección «Lo que le importa», elegida por el usuario el 24-12 ([registro](../decisions/estilo-visual.md)). Al señalar una cuña, con el ratón o las flechas, el centro dice «En contra» y «bastante», y la columna derecha cambia al porqué. El formulario de la oferta (#1886) ocupa esa misma columna y los botones, la fila de abajo.
 
 Tras responder, la columna derecha muestra la respuesta (desglose de #1620):
 
@@ -144,12 +147,12 @@ Tras responder, la columna derecha muestra la respuesta (desglose de #1620):
 
 | El jugador es | Acciones |
 | --- | --- |
-| De otro club | «Ofrecer» y «Pagar el buyout» |
+| De otro club | «Ofrecer» y «Pagar la cláusula» |
 | Agente libre | «Ofrecer», sin traspaso; después, «Retirar la oferta» |
 | Tuyo | «Renovar», «Poner en venta» o «Quitar de la venta», y «Rescindir» (con confirmación que dice el coste) |
 | Tuyo, con una oferta recibida | «Rechazar», «Negociar» y «Vender», con lo que opina el jugador (plan 17, U2) |
 
-- **Precio y buyout:** antes de ofertar, el precio es aproximado, porque sale del valor real y una cifra exacta lo revelaría (R5 del plan 30). La cifra exacta la da el club al responder. El buyout es una cláusula del contrato y se ve exacto; el de un contrato nuevo se ve aproximado hasta firmar.
+- **Precio y cláusula:** antes de ofertar, el precio es aproximado, porque sale del valor real y una cifra exacta lo revelaría (R5 del plan 30). La cifra exacta la da el club al responder. La cláusula (`buyout` en el código y «Buyout» en inglés) se ve exacta; la de un contrato nuevo, aproximada hasta firmar.
 - **Valores iniciales:** sueldo, el actual (libre: el mínimo de la liga); traspaso, el centro del precio; dos años. Se ofrecen de 1 a 3 años, los que tienen múltiplo en el plan 30 §8.2.
 - **Cierre:** tras tres rondas sin acuerdo, la negociación acaba hasta que abra la siguiente ventana: el listón no cambia dentro de una (P4).
 - **Con director deportivo** (#1621), aparece «Que negocie el director»; sus instrucciones van en Staff.
@@ -168,7 +171,7 @@ Cerradas en esta ventana
 Movimientos
   Fecha   Jugador   De       A        Precio    Motivo
   18 nov  Lys       Libre    Forge    Sin coste Necesitaba un ADC; su manager es Comprador
-  17 nov  Oren      Shoal    Tide     1,3 M$    Buyout pagado
+  17 nov  Oren      Shoal    Tide     1,3 M$    Cláusula pagada
 ```
 
 ### Cuándo responden
@@ -198,7 +201,7 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | --- | --- |
 | Cargando | Título, vistas y filtros en su sitio; «Cargando» en la tabla |
 | Error de una consulta | El mensaje del núcleo en su zona, sin reintentos (#1747); el resto sigue |
-| Ventana cerrada | La lista se consulta igual; ofrecer, buyout y rescindir desactivados con la fecha de apertura; renovar y poner en venta, activos |
+| Ventana cerrada | La lista se consulta igual; ofrecer, pagar la cláusula y rescindir desactivados con la fecha de apertura; renovar y poner en venta, activos |
 | Plantilla fija por un internacional | Igual que cerrada, con el motivo: «Tu plantilla está fija hasta que acabes el MSI» |
 | Sin club | Solo lectura |
 | Serie en juego | Las secciones ya están bloqueadas (#816) |
@@ -217,6 +220,7 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | Negociaciones | `market.negotiations` | Paso 2, sobre el estado de #1617 |
 | Peticiones | `career.overview` | Existe (#1618). Salen en Inicio (#1620) |
 | Venta y rescisión | `market.setListed`, `contract.release` | Pasos 3 y 4 |
+| Lo que le importa y qué se puede hacer | `market.outlook` | Existe (#1885) |
 | Movimientos | `market.moves`, desde `projections_moves` | Proyección: #1716; motivo: #1763; consulta: paso 9 |
 
 El renderer no repite ninguna regla: los límites y sus motivos vienen del núcleo.
@@ -251,7 +255,19 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Plantilla fija** por un internacional sustituye a «Abierto»: no se puede fichar aunque la ventana lo esté.
 - **Contrato** es el año en que acaba, en amarillo si es este. **Liga** queda en su logo y la bandera va junto al nombre. La tabla cabe en una ventana de 1280 px sin scroll horizontal.
 - **Valor en la ficha:** sale en todas las fichas de jugador y de staff de la carrera, no solo en el Mercado. Quién lo estima y por qué, con `market.appraisal` ([plan 30 §8.2](30-finanzas.md#rango-que-ve-el-usuario)).
-- **Falta:** el precio y el buyout van en la vista «Contrato» (#1885). «Cambiar de vista» de J3 se comprueba en #1887, que trae la segunda vista.
+- El precio y la cláusula van en la vista «Contrato» ([#1885](#hecho-en-1885)). **Falta:** «Cambiar de vista» de J3 se comprueba en #1887, que trae la segunda vista.
+
+#### Hecho en #1885
+
+- **Consulta `market.outlook`** `{ player }`: cómo ve al club del usuario y qué se puede hacer con él. Sin hechos, sin migración y sin tocar `SIM_VERSION`. `null` sin club.
+- **Una sola fórmula:** las seis razones salen de `playerComponents`, la misma que decide una oferta. La rescisión comparte `draftRelease` con su comando, y los motivos salen de `draftOffer`.
+- **Condiciones de referencia:** su sueldo de ahora y los años que le quedan, dos como mínimo. De un agente libre, el dinero y los años dicen «Depende».
+- **Lo que no dice:** el listón, el margen, los puntos ni el total. Cada razón es un paso de tres («un poco», «bastante», «mucho»).
+- **Lo oculto, estimado (\*):** el dinero se calcula desde el rango de su valor que ya se ve. De un jugador ajeno no se cuenta cómo le trata su club.
+- **Primera temporada:** nadie lleva aún temporadas en su club dentro de la carrera, así que «Su club» sale «Igual» y crece con los años.
+- **Qué puedes hacer** va como texto con su motivo, en el sitio de los botones. No hay ninguno hasta #1886.
+- **La rueda** comparte marco, geometría y teclado con la de la ficha (#2002).
+- **Falta:** ofrecer, pagar la cláusula, renovar, vender y rescindir (#1886); la oferta recibida (#1620).
 
 ### Paridad con la IA
 
