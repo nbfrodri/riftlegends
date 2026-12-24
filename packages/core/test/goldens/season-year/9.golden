@@ -1,4 +1,4 @@
-# sim_version=79 content_version=1878146407
+# sim_version=80 content_version=1878146407
 {"day":null,"facts":3,"sha256":"c90d636e5455c2ee"}
 {"day":7,"facts":921,"sha256":"cdd94133610fc58b"}
 {"day":8,"facts":971,"sha256":"27cda6b3adf0fdbb"}
@@ -12,8 +12,8 @@
 {"day":16,"facts":1448,"sha256":"c033bffa02d7054a"}
 {"day":17,"facts":1348,"sha256":"e6c01586af76887f"}
 {"day":18,"facts":1499,"sha256":"8fa3b5ea13bcb0da"}
-{"day":19,"facts":1499,"sha256":"cd4b2fc628010027"}
-{"day":20,"facts":1093,"sha256":"9324ac6653a3cf97"}
+{"day":19,"facts":1499,"sha256":"b5c4fc2c59072f47"}
+{"day":20,"facts":1093,"sha256":"cb352f1776ccc401"}
 {"day":21,"facts":1896,"sha256":"621677261fee031e"}
 {"day":22,"facts":1285,"sha256":"e243c30229301ac9"}
 {"day":23,"facts":985,"sha256":"a28877b5ad244cc5"}
@@ -53,11 +53,11 @@
 {"day":89,"facts":1536,"sha256":"ce6e6103c169bed8"}
 {"day":90,"facts":1437,"sha256":"baaa1b618fc1d38a"}
 {"day":91,"facts":2560,"sha256":"0d82fc77ab07a88f"}
-{"day":92,"facts":2660,"sha256":"00cd70143fdfea74"}
+{"day":92,"facts":2660,"sha256":"e721e37641a236ba"}
 {"day":93,"facts":2410,"sha256":"e39cef0871e51f96"}
 {"day":94,"facts":2460,"sha256":"3137b8cd15ac83a6"}
 {"day":95,"facts":2302,"sha256":"2037fb422647bb30"}
-{"day":96,"facts":2148,"sha256":"93a593a257762541"}
+{"day":96,"facts":2148,"sha256":"a7480a856fcedd7b"}
 {"day":97,"facts":1950,"sha256":"655ddb52a97959d7"}
 {"day":98,"facts":1074,"sha256":"ef61eb011f711cc3"}
 {"day":99,"facts":1174,"sha256":"a8ee3a294906e9a0"}
@@ -68,10 +68,10 @@
 {"day":104,"facts":975,"sha256":"a814a278145af64d"}
 {"day":105,"facts":871,"sha256":"b950965d2b8a1744"}
 {"day":106,"facts":716,"sha256":"94ce15725cc4962c"}
-{"day":107,"facts":459,"sha256":"f734abb6b70fb232"}
+{"day":107,"facts":459,"sha256":"13d8fc0265e4deb5"}
 {"day":108,"facts":409,"sha256":"2481c6cfbe8e4daa"}
 {"day":109,"facts":410,"sha256":"6cafef7082379133"}
-{"day":126,"facts":506,"sha256":"0c4aa793177fbc95"}
+{"day":126,"facts":506,"sha256":"e3fc96503ad1d63b"}
 {"day":127,"facts":559,"sha256":"d46e8efd3542bf63"}
 {"day":128,"facts":356,"sha256":"29892a32f17615f7"}
 {"day":129,"facts":153,"sha256":"4146704f3b1553f6"}
@@ -84,7 +84,7 @@
 {"day":144,"facts":618,"sha256":"367ad76c4ae0918c"}
 {"day":147,"facts":912,"sha256":"a0772365098eb653"}
 {"day":148,"facts":862,"sha256":"836137a51bcd0a6c"}
-{"day":149,"facts":609,"sha256":"47b374a42b3e13da"}
+{"day":149,"facts":609,"sha256":"91f8b89a07b72ce7"}
 {"day":150,"facts":253,"sha256":"a4b480c3f2c91eb2"}
 {"day":151,"facts":153,"sha256":"c26c33c697d7e915"}
 {"day":152,"facts":206,"sha256":"695c5feb68e87d82"}
@@ -95,7 +95,7 @@
 {"day":175,"facts":456,"sha256":"ae650a6e892580c5"}
 {"day":176,"facts":406,"sha256":"2f330306aa9ed1d8"}
 {"day":177,"facts":203,"sha256":"0290915ec0908442"}
-{"day":178,"facts":155,"sha256":"40438eea1ab72244"}
+{"day":178,"facts":155,"sha256":"8f9f1c148b1a2517"}
 {"day":182,"facts":862,"sha256":"f2b6ab5dbb7013d0"}
 {"day":183,"facts":812,"sha256":"13a5b476de8464d2"}
 {"day":184,"facts":659,"sha256":"9b45b10fd8f5d1d9"}
@@ -103,7 +103,7 @@
 {"day":186,"facts":203,"sha256":"fbd19d52ef5c6de5"}
 {"day":189,"facts":204,"sha256":"733fc1874509dae4"}
 {"day":196,"facts":562,"sha256":"79c70365154a3758"}
-{"day":197,"facts":512,"sha256":"cbe1326225aa70f7"}
+{"day":197,"facts":512,"sha256":"c111c3f0afbdf8a0"}
 {"day":198,"facts":562,"sha256":"3eeddfc6bad07de2"}
 {"day":199,"facts":612,"sha256":"096cecb4c4192b15"}
 {"day":200,"facts":512,"sha256":"2679d5ee095424ab"}
@@ -112,10 +112,10 @@
 {"day":203,"facts":3073,"sha256":"502c79c8ab333b1e"}
 {"day":204,"facts":2823,"sha256":"815ecd572b978acc"}
 {"day":205,"facts":3073,"sha256":"75b0588360530dc9"}
-{"day":206,"facts":2970,"sha256":"c12bda4f90b43272"}
+{"day":206,"facts":2970,"sha256":"21426072262a8f37"}
 {"day":207,"facts":2564,"sha256":"46a86a557ad0555a"}
-{"day":208,"facts":2410,"sha256":"463b1a94bbeadc4e"}
-{"day":209,"facts":2663,"sha256":"3e67609e3d820a9f"}
+{"day":208,"facts":2410,"sha256":"e71fb4031dbcb6eb"}
+{"day":209,"facts":2663,"sha256":"3440a80921e5384b"}
 {"day":210,"facts":1330,"sha256":"99788e77557d38bb"}
 {"day":211,"facts":1280,"sha256":"93ac5e958ce27de5"}
 {"day":212,"facts":1381,"sha256":"80ede571f1e0a694"}
@@ -127,13 +127,13 @@
 {"day":226,"facts":154,"sha256":"a8f6948dd800a7e9"}
 {"day":231,"facts":560,"sha256":"a576db705244504a"}
 {"day":232,"facts":356,"sha256":"56fb6459a8a82f0f"}
-{"day":233,"facts":253,"sha256":"022d17607da592dc"}
+{"day":233,"facts":253,"sha256":"d9ef32b3d8e3e963"}
 {"day":234,"facts":257,"sha256":"2d7b3f59649b037b"}
 {"day":238,"facts":408,"sha256":"49ff6f73089acbed"}
 {"day":239,"facts":408,"sha256":"32645993b1239fb8"}
 {"day":240,"facts":862,"sha256":"944defe11cc8db41"}
-{"day":241,"facts":1471,"sha256":"15919aa49aaad81e"}
-{"day":242,"facts":1015,"sha256":"474399ee96fa9f6e"}
+{"day":241,"facts":1471,"sha256":"b7c003ffbd01560a"}
+{"day":242,"facts":1015,"sha256":"531ae48b4c0d6025"}
 {"day":243,"facts":306,"sha256":"b2adbf8d0e78b59e"}
 {"day":244,"facts":456,"sha256":"dd24895c177ec622"}
 {"day":245,"facts":1128,"sha256":"46a8a5a87c34929f"}
