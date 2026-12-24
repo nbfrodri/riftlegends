@@ -1,5 +1,5 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
-import { min, SCALE } from "../../math";
+import { max, min, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
@@ -205,8 +205,8 @@ const isNexusTower = (e: MatchEvent) => e.kind === "tower" && e.tier === 4;
 
 /**
  * What follows `tower`, a nexus tower taken at its second (`followSiege`), if
- * the last one the same push takes falls at second `last` of the game: the
- * nexus waits for that one.
+ * the last one the same push takes falls at second `last` of the game: what is
+ * left waits for that one.
  */
 function afterTower(
 	state: MatchState,
@@ -227,14 +227,14 @@ function afterTower(
 		? numbersEndChance(hasNumbers(state, side, at + NEXUS_LINE))
 		: quietEndChance(buffed);
 	if (!roll(rng, chance)) return { window: failed };
-	const both = nexusTowersDown(state[other(side)], last) >= 2;
-	return { window: goesThrough(side, last + (both ? NEXUS_GAP : TOWER_GAP)) };
+	return { window: goesThrough(side, last + TOWER_GAP) };
 }
 
 /**
  * One step of a siege that goes through, at second `now` of the game: the
- * nexus tower left or the nexus, with no contest for it. `stepWindow` has
- * ended it if the besieger has nobody up.
+ * nexus tower left or the nexus, with no contest for it. The nexus waits
+ * `NEXUS_GAP` from the last tower, whoever took it: a push of the minute takes
+ * some. `stepWindow` has ended it if the besieger has nobody up.
  */
 export function stepThrough(
 	state: MatchState,
@@ -246,8 +246,11 @@ export function stepThrough(
 	const taken = takeNexus(state, side, result, now, THROUGH);
 	if (!taken) return { events: [], window: null };
 	const { event } = taken;
-	return {
-		events: [event],
-		window: event.kind === "nexus" ? null : { ...window, at: now + NEXUS_GAP },
-	};
+	if (event.kind !== "nexus")
+		return { events: [event], window: { ...window, at: now + NEXUS_GAP } };
+	const [first, second] = state[other(side)].nexusTowerFalls;
+	const ready = max(first.second, second.second) + NEXUS_GAP;
+	return now < ready
+		? { events: [], window: { ...window, at: ready } }
+		: { events: [event], window: null };
 }
