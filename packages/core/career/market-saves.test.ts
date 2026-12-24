@@ -42,17 +42,18 @@ const signing = {
 };
 const hiring = { staff: fc.constantFrom("kit", "flo", "bo"), post, ...terms };
 const fee = fc.constantFrom(0, 300_000, 900_000);
+// Listing and releasing are rare, or they would cut the negotiations short.
 const step = fc.oneof(
 	{
-		weight: 4,
+		weight: 12,
 		arbitrary: fc.record({ do: fc.constant("sign" as const), fee, ...signing }),
 	},
 	{
-		weight: 4,
+		weight: 12,
 		arbitrary: fc.record({ do: fc.constant("hire" as const), ...hiring }),
 	},
 	{
-		weight: 3,
+		weight: 9,
 		arbitrary: fc.record({
 			do: fc.constant("rival" as const),
 			fee,
@@ -60,9 +61,12 @@ const step = fc.oneof(
 			...terms,
 		}),
 	},
-	fc.record({ do: fc.constant("poach" as const), ...hiring }),
 	{
 		weight: 3,
+		arbitrary: fc.record({ do: fc.constant("poach" as const), ...hiring }),
+	},
+	{
+		weight: 9,
 		arbitrary: fc.record({
 			do: fc.constant("answer" as const),
 			answer: fc.constantFrom("sell", "reject", "negotiate", "negotiate"),
@@ -71,18 +75,41 @@ const step = fc.oneof(
 		}),
 	},
 	{
-		weight: 3,
+		weight: 9,
 		arbitrary: fc.record({
 			do: fc.constant("request" as const),
 			player: fc.constantFrom("forge-mid", "forge-mid", "forge-sub"),
 			answer: fc.constantFrom("accept", "reject"),
 		}),
 	},
-	fc.record({
-		do: fc.constant("sack" as const),
-		staff: fc.constantFrom("kit", "bo", "cy"),
-	}),
-	fc.record({ do: fc.constantFrom("withdraw" as const, "play" as const) }),
+	{
+		weight: 1,
+		arbitrary: fc.record({
+			do: fc.constant("list" as const),
+			player: fc.constantFrom("forge-mid", "forge-sub", "shoal-sub"),
+			listed: fc.boolean(),
+		}),
+	},
+	{
+		weight: 1,
+		arbitrary: fc.record({
+			do: fc.constant("release" as const),
+			player: fc.constantFrom("forge-mid", "forge-sub", "forge-top"),
+		}),
+	},
+	{
+		weight: 3,
+		arbitrary: fc.record({
+			do: fc.constant("sack" as const),
+			staff: fc.constantFrom("kit", "bo", "cy"),
+		}),
+	},
+	{
+		weight: 3,
+		arbitrary: fc.record({
+			do: fc.constantFrom("withdraw" as const, "play" as const),
+		}),
+	},
 );
 type Step = typeof step extends fc.Arbitrary<infer S> ? S : never;
 /** Several of a kind in a row, as someone who haggles sends them. */
@@ -142,6 +169,10 @@ function run(game: StaffGame, next: Step) {
 		}
 		case "request":
 			return game.attempt("market.answerRequest", payload);
+		case "list":
+			return game.attempt("market.setListed", payload);
+		case "release":
+			return game.attempt("contract.release", payload);
 		case "sack":
 			return game.attempt("staff.release", payload);
 		case "withdraw":
@@ -192,8 +223,11 @@ it.each(SEEDS)("opens again after every command (%i)", (seed) => {
 				known(facts);
 				for (const { by, answer } of answersIn(facts))
 					seen.add(`${by} ${answer}`);
-				for (const { type, answer } of facts)
-					if (/^player\./.test(type)) seen.add(`${type} ${answer ?? ""}`);
+				for (const { type, answer, player } of facts)
+					if (type === "market.listed") seen.add(type);
+					else if (type === "contract.released" && player)
+						seen.add("player released");
+					else if (/^player\./.test(type)) seen.add(`${type} ${answer ?? ""}`);
 				for (const { round, status } of careerOf(game).market.negotiations)
 					seen.add(`${round} ${status}`);
 				const { career } = reopened(game);
@@ -215,6 +249,8 @@ it("reaches the last round of every kind of negotiation", () => {
 			"player interested",
 			"player accept",
 			"club withdrawn",
+			"market.listed",
+			"player released",
 			"player.requested ",
 			"player.requestResolved accept",
 			"player.requestResolved reject",

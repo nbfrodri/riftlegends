@@ -76,3 +76,12 @@ it("nobody asks to leave when he is denied a move he wanted", () => {
 		game.attempt("market.answerRequest", { player: TOP, answer: "reject" }),
 	).toMatchObject({ ok: false, error: { code: "wrong-action" } });
 });
+
+it("listing or releasing a player asks nothing of the user", () => {
+	const game = marketCareer();
+	const listed = game.send("market.setListed", { player: TOP, listed: true });
+	expect(told(listed)).toEqual(["market.listed"]);
+	const released = game.send("contract.release", { player: TOP });
+	expect(told(released)).toEqual(["contract.released"]);
+	nothingAsked(game);
+});

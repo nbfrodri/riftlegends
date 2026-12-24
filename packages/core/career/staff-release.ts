@@ -1,16 +1,8 @@
 import type { StaffId } from "@rift-legends/contracts";
-import { releaseContract } from "../finance/limits";
-import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
-import { refusedBy } from "./market-answers";
-import { clubFinances } from "./market-budget";
-import {
-	expireOffers,
-	type MarketStep,
-	personOf,
-	withMarketFacts,
-} from "./market-deals";
+import type { MarketStep } from "./market-deals";
 import type { MarketState } from "./market-people";
+import { endContract, owedOn, releaseRefusal } from "./market-release";
 import { isUsers, type MarketOutcome } from "./negotiation";
 import { coverHeadCoach, keepPosts, teamPositions } from "./staff";
 import {
@@ -62,40 +54,12 @@ export function sackFrom(
 	if (staffIn(start, staff)?.team !== team) return reject("wrong-action");
 	if (playsUnderContract(start, staff))
 		return reject("invalid-command", { path: "staff" });
-	const contract = staffContractOf(start, staff);
-	const owed =
-		contract && contract.untilSeason >= start.season.year ? contract : null;
-	const refusal =
-		owed &&
-		refusedBy(clubFinances(start, team), (club) => releaseContract(club, owed));
+	const owed = owedOn(start, staffContractOf(start, staff));
+	const refusal = releaseRefusal(start, team, owed);
 	if (refusal) return refusal;
 	const state = beforeLeaving(start, team);
-	const facts: Emitted[] = [
-		{ type: "contract.released", day: state.day, staff, team },
-		...(owed
-			? [
-					{
-						type: "finance.moved",
-						team,
-						kind: "release",
-						amount: owed.salary,
-						staff,
-					},
-				]
-			: []),
-		...(squadOf(state, staff) === team ? leftSquad(state, staff, team) : []),
-	];
-	// What other clubs offered was for someone under contract.
-	const others = expireOffers(
-		withMarketFacts(state, facts),
-		(offer) => personOf(offer) === staff && offer.from !== team,
-	);
-	return {
-		ok: true,
-		...afterLeaving(
-			state,
-			{ career: others.career, facts: [...facts, ...others.facts] },
-			team,
-		),
-	};
+	const also =
+		squadOf(state, staff) === team ? leftSquad(state, staff, team) : [];
+	const left = endContract(state, { team, person: { staff }, owed, also });
+	return { ok: true, ...afterLeaving(state, left, team) };
 }
