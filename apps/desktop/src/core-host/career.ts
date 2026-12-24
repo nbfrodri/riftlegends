@@ -157,11 +157,12 @@ export function careerModule(options: CareerOptions): HostModule & {
 	release(id: string): void;
 } {
 	const sessions = new Map<number, CareerSession>();
-	const setup = (): CareerSetup => ({
+	const setup = (recordRows?: CareerSetup["recordRows"]): CareerSetup => ({
 		id: randomUUID(),
 		gameVersion: options.gameVersion,
 		schemaVersion: SCHEMA_VERSION,
 		content: options.content,
+		...(recordRows && { recordRows }),
 	});
 	const careers = () => {
 		if (!options.library) throw new Error("The core has no careers folder");
@@ -169,12 +170,12 @@ export function careerModule(options: CareerOptions): HostModule & {
 	};
 
 	/**
-	 * A saved career read into session `id`, with this build's rules (P8). A
-	 * state, a series record or a row this build does not write is a damaged
-	 * career (#966, #972), refused before the core reads it.
+	 * A saved career read into a session that has none, with this build's rules
+	 * (P8). A state, a series record or a row this build does not write is a
+	 * damaged career (#966, #972), refused before the core reads it.
 	 */
 	const readSaved = (
-		id: number,
+		{ id, state: { setup } }: Pick<Session<CareerState>, "id" | "state">,
 		store: CareerStore,
 		moves: ReturnType<CareerStore["moves"]> = [],
 		staffFacts: ReturnType<CareerStore["staffFacts"]> = [],
@@ -186,7 +187,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			id,
 			position: saved.position,
 			state: readCareer(
-				setup(),
+				setup,
 				checked,
 				saved.boardFacts,
 				moves,
@@ -230,7 +231,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 			// The library stamps the career only once its rules are this build's.
 			store = careers().open(id, (opened) => {
 				loaded = readSaved(
-					open.session.id,
+					open.session,
 					opened,
 					opened.moves(),
 					opened.staffFacts(),
@@ -309,8 +310,13 @@ export function careerModule(options: CareerOptions): HostModule & {
 					queries: careerSessionQueries,
 				},
 				open: (sessionId): CareerSession => {
+					/** Of the career this session has open by then (#2017). */
+					const recordRows = () => {
+						if (!open.store) throw new Error("The career has no file yet");
+						return open.store.recordRows();
+					};
 					const open: CareerSession = {
-						session: openSession(sessionId, careerStateWith(setup())),
+						session: openSession(sessionId, careerStateWith(setup(recordRows))),
 						odds: sessionOdds(() => open.session.state, options.report),
 					};
 					return open;
@@ -381,7 +387,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		release,
 		readable: (id, store) => {
 			try {
-				readSaved(0, store);
+				readSaved({ id: 0, state: careerStateWith(setup()) }, store);
 			} catch (error) {
 				throw readFailure(id, error);
 			}

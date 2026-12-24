@@ -127,7 +127,8 @@ describe("how well known a squad is", () => {
 			],
 		};
 		expect(squads(known({}), won)).toEqual({ forge: 0 });
-		// A year later: the title and the year as a starter, and a fifth of them.
+		// A year later: the title and the year as a starter of each, the three
+		// all-pro teams of one role, and a fifth of it all.
 		const next: Career = {
 			...known({}),
 			season: { ...created.season, season: { ...season, year: YEAR + 1 } },
@@ -135,6 +136,6 @@ describe("how well known a squad is", () => {
 		const later = rowsOf(five, YEAR + 1);
 		expect(
 			squads(next, { ...won, rosters: [...won.rosters, ...later.rosters] }),
-		).toEqual({ forge: (3 + 1) * 1.2 });
+		).toEqual({ forge: ((5 * (3 + 1) + 3) * 1.2) / 5 });
 	});
 });

@@ -1,5 +1,4 @@
 import type {
-	AwardKind,
 	HonourCompetition,
 	PastHonours,
 	PastResult,
@@ -15,7 +14,7 @@ import {
 	recordOf,
 	type WonByYear,
 } from "../players/popularity";
-import { type AwardRows, yearAwards } from "./awards";
+import { type AwardRows, groupBy, yearAwards } from "./awards";
 import type { Career } from "./career";
 import { finalPlacings } from "./history";
 
@@ -55,7 +54,7 @@ function tournamentOf({ event, name }: HonourCompetition): string {
 
 const ALL_PRO = ["allPro1", "allPro2", "allPro3"] as const;
 
-/** The projection rows of every competition the player played (#731). */
+/** The projection rows of every competition the players asked about played (#731). */
 export type CareerRows = AwardRows;
 
 interface RecordSource {
@@ -65,8 +64,6 @@ interface RecordSource {
 	readonly firstSeason: number;
 	readonly graph: StageGraph;
 	readonly rows: CareerRows;
-	/** The levels known of the player: when the career started and now. */
-	readonly levels: readonly number[];
 }
 
 /**
@@ -119,20 +116,59 @@ function realPast(
 	};
 }
 
+interface Final {
+	readonly year: number;
+	readonly competition: string;
+	readonly event: HonourEvent;
+	readonly champion: string;
+	/** Who lost the final; without an MVP of it a table decided: nobody did. */
+	readonly second: string | undefined;
+}
+type GivenAward = PastHonours["awards"][number];
+
+/** What the rows tell of everyone, worked out once however many are asked. */
+function careerIndex({ graph, rows }: Pick<RecordSource, "graph" | "rows">) {
+	const finals = rows.honours.flatMap((row): Final[] => {
+		const { year, competition, team: champion, mvp } = row;
+		const event = honourEvent(graph, competition);
+		if (!event) return [];
+		const [, second] = mvp
+			? finalPlacings(graph, rows.placings, year, competition)
+			: [];
+		return [{ year, competition, event, champion, second: second?.team }];
+	});
+	const years = [...new Set(finals.map(({ year }) => year))].sort(
+		(a, b) => a - b,
+	);
+	const awards = years.flatMap((year) =>
+		awardsOf(yearAwards(graph, rows, year)).flatMap(
+			({ player, competition, award }) => {
+				const event = honourEvent(graph, competition);
+				const given = event && { year, event, competition, award };
+				return given ? [{ player, given }] : [];
+			},
+		),
+	);
+	return {
+		graph,
+		finals,
+		awards: groupBy(awards, ({ player }) => player),
+		games: groupBy(
+			rows.rosters.filter(({ games }) => games > 0),
+			({ player }) => player,
+		),
+	};
+}
+
 /** What a player won in the career's finished competitions (F4). */
 function careerPast(
 	player: string,
-	{ graph, rows }: Pick<RecordSource, "graph" | "rows">,
+	index: ReturnType<typeof careerIndex>,
 ): PastHonours {
-	const eventOf = (competition: string) => honourEvent(graph, competition);
-	const games = rows.rosters.filter(
-		(row) => row.player === player && row.games > 0,
-	);
+	const games = index.games.get(player) ?? [];
 	const titles: PastResult[] = [];
 	const lostFinals: PastResult[] = [];
-	for (const { year, competition, team: champion, mvp } of rows.honours) {
-		const event = eventOf(competition);
-		if (!event) continue;
+	for (const { year, competition, event, champion, second } of index.finals) {
 		const teams = new Set(
 			games
 				.filter((row) => row.year === year && row.competition === competition)
@@ -146,14 +182,9 @@ function careerPast(
 			team,
 			club: team,
 		});
-		if (teams.has(champion)) {
-			titles.push(result(champion));
-			continue;
-		}
-		// Without an MVP of the final there was none: a table decided it.
-		if (!mvp) continue;
-		const [, second] = finalPlacings(graph, rows.placings, year, competition);
-		if (second && teams.has(second.team)) lostFinals.push(result(second.team));
+		if (teams.has(champion)) titles.push(result(champion));
+		else if (second !== undefined && teams.has(second))
+			lostFinals.push(result(second));
 	}
 	const years = [...new Set(games.map(({ year }) => year))].sort(
 		(a, b) => a - b,
@@ -161,79 +192,97 @@ function careerPast(
 	return {
 		titles,
 		lostFinals,
-		awards: years.flatMap((year) =>
-			awardsOf(player, yearAwards(graph, rows, year)).flatMap(
-				({ competition, award }) => {
-					const event = eventOf(competition);
-					return event ? [{ year, event, competition, award }] : [];
-				},
-			),
-		),
+		awards: (index.awards.get(player) ?? []).map(({ given }) => given),
 		starterYears: years.filter(
 			(year) =>
 				games
 					.filter((row) => row.year === year)
-					.filter(({ competition }) => graph.leagues.has(competition))
+					.filter(({ competition }) => index.graph.leagues.has(competition))
 					.reduce((sum, row) => sum + row.games, 0) >= STARTER_GAMES,
 		),
 	};
 }
 
 /** The MVP of an international is no award of its own: only its final's is. */
-function awardsOf(
-	player: string,
-	{ competitions, leagues }: ReturnType<typeof yearAwards>,
-) {
+function awardsOf({ competitions, leagues }: ReturnType<typeof yearAwards>) {
 	const isLeague = new Set(leagues.map(({ league }) => league));
-	const given: { competition: string; award: AwardKind }[] = [];
+	const given: (Pick<GivenAward, "competition" | "award"> & {
+		readonly player: string;
+	})[] = [];
 	for (const { competition, mvp, finalMvp } of competitions) {
-		if (isLeague.has(competition) && mvp?.player === player)
-			given.push({ competition, award: "leagueMvp" });
-		if (finalMvp?.player === player)
-			given.push({ competition, award: "finalsMvp" });
+		if (isLeague.has(competition) && mvp)
+			given.push({ player: mvp.player, competition, award: "leagueMvp" });
+		if (finalMvp)
+			given.push({ player: finalMvp.player, competition, award: "finalsMvp" });
 	}
 	for (const { league, teams } of leagues)
 		for (const [index, award] of ALL_PRO.entries())
-			if (teams[index]?.some((line) => line.player === player))
-				given.push({ competition: league, award });
+			for (const { player } of teams[index] ?? [])
+				given.push({ player, competition: league, award });
 	return given;
 }
 
-/** What `careerRecord` gives, from its sources one by one. */
-export function playerRecord(
-	player: string,
-	{ honours, firstSeason, graph, rows, levels }: RecordSource,
-): PlayerPast & { readonly won: WonByYear; readonly record: PlayerRecord } {
-	const real = honours ? realPast(honours, player, firstSeason) : null;
-	const career = careerPast(player, { graph, rows });
-	const all = real ? [real, career] : [career];
-	const won = {
-		titles: all.flatMap(({ titles }) => titles),
-		lostFinals: all.flatMap(({ lostFinals }) => lostFinals),
-		awards: all.flatMap(({ awards }) => awards),
-		starterYears: all.flatMap(({ starterYears }) => starterYears),
+/** What `careerRecords` gives, from its sources one by one. */
+export function playerRecords({
+	honours,
+	firstSeason,
+	...career
+}: RecordSource) {
+	const index = careerIndex(career);
+	/** `levels` are those known of the player: when the career started and now. */
+	return (
+		player: string,
+		levels: readonly number[],
+	): PlayerPast & {
+		readonly won: WonByYear;
+		readonly record: PlayerRecord;
+	} => {
+		const real = honours ? realPast(honours, player, firstSeason) : null;
+		const career = careerPast(player, index);
+		const all = real ? [real, career] : [career];
+		const won = {
+			titles: all.flatMap(({ titles }) => titles),
+			lostFinals: all.flatMap(({ lostFinals }) => lostFinals),
+			awards: all.flatMap(({ awards }) => awards),
+			starterYears: all.flatMap(({ starterYears }) => starterYears),
+		};
+		const peakLevel = levels.reduce((best, level) => max(best, level), 0);
+		return { real, career, won, record: recordOf(won, peakLevel) };
 	};
-	const peakLevel = levels.reduce((best, level) => max(best, level), 0);
-	return { real, career, won, record: recordOf(won, peakLevel) };
 }
 
 /**
- * Everything of a player's career, for their card, popularity and retirement;
- * `null` before the first season. No level is kept between the one the career
+ * Everything of the career of whichever player is asked about, for their card,
+ * popularity and retirement; `null` before the first season. `rows` are those
+ * of the competitions they played. No level is kept between the one the career
  * started with and the present one, so the highest of the two is their peak.
  */
-export function careerRecord(career: Career, player: string, rows: CareerRows) {
+export function careerRecords(career: Career, rows: CareerRows) {
 	const { season } = career.season;
 	if (!season) return null;
-	const levelIn = ({ content }: Career["content"] | typeof season.content) =>
-		content.players.find(({ id }) => id === player)?.level ?? 0;
-	const level = levelIn(season.content);
-	const past = playerRecord(player, {
+	const of = playerRecords({
 		honours: career.content.honours,
 		firstSeason: career.content.season ?? FICTIONAL_YEAR,
 		graph: season.graph,
 		rows,
-		levels: [levelIn(career.content), level],
 	});
-	return { ...past, level, season: season.year };
+	const levelsOf = ({ content }: Career["content"] | typeof season.content) =>
+		new Map(content.players.map(({ id, level }) => [id, level]));
+	const opening = levelsOf(career.content);
+	const present = levelsOf(season.content);
+	return (player: string) => {
+		const level = present.get(player) ?? 0;
+		return {
+			...of(player, [opening.get(player) ?? 0, level]),
+			level,
+			season: season.year,
+		};
+	};
 }
+
+/** `careerRecords` of one player. */
+export const careerRecord = (
+	career: Career,
+	player: string,
+	rows: CareerRows,
+) => careerRecords(career, rows)?.(player) ?? null;

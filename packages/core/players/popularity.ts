@@ -146,18 +146,22 @@ export const recordOf = (won: WonByYear, peakLevel: number): PlayerRecord => ({
 	peakLevel,
 });
 
-/** The points of what he won in the years that `counts` takes. */
-function wonIn(won: WonByYear, counts: (year: number) => boolean) {
+/** What he won in the years that `counts` takes. */
+export function wonIn(
+	{ titles, lostFinals, awards, starterYears }: WonByYear,
+	counts: (year: number) => boolean,
+): WonByYear {
 	const of = <T extends { readonly year: number }>(rows: readonly T[]) =>
 		rows.filter(({ year }) => counts(year));
-	const taken = {
-		titles: of(won.titles),
-		lostFinals: of(won.lostFinals),
-		awards: of(won.awards),
-		starterYears: won.starterYears.filter(counts),
+	return {
+		titles: of(titles),
+		lostFinals: of(lostFinals),
+		awards: of(awards),
+		starterYears: starterYears.filter(counts),
 	};
-	return popularity(recordOf(taken, 0)).points;
 }
+
+const pointsOf = (won: WonByYear) => popularity(recordOf(won, 0)).points;
 
 /** Points are whole halves, so no share of one in per cent is rounded. */
 const share = (points: Fixed, percent: number) =>
@@ -177,14 +181,11 @@ export function todayPopularity(
 	const parts = {
 		recent: MEMORY.map((percent, ago) =>
 			share(
-				wonIn(won, (year) => max(0, closed - year) === ago),
+				pointsOf(wonIn(won, (year) => max(0, closed - year) === ago)),
 				percent,
 			),
 		).reduce(add),
-		legacy: share(
-			wonIn(won, () => true),
-			LEGACY_SHARE,
-		),
+		legacy: share(pointsOf(won), LEGACY_SHARE),
 		level: plays ? levelPoints(level) : fromInt(0),
 	};
 	const points = Object.values(parts).reduce(add);

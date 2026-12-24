@@ -25,7 +25,7 @@ import { clamp, idiv, max, min } from "../math/int";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
-import { movedFans } from "./club-fans";
+import type { movedFans } from "./club-fans";
 import { clubFinances } from "./market-budget";
 import {
 	type BoardSeason,
@@ -57,6 +57,8 @@ interface Before {
 	readonly content: PreviousSeason | undefined;
 	/** Its money, `null` when nobody set a budget then. */
 	readonly finances: SeasonFinances | null;
+	/** The fans it moved, if any: a club's own are its seed's until then. */
+	readonly fans?: ReturnType<typeof movedFans> | null;
 }
 
 type Budgets = Omit<
@@ -110,10 +112,9 @@ function seasonBudgets(season: BoardSeason, before: Before): Budgets {
 	const teams = [...season.graph.teams.values()];
 	const seeds = { competitions: season.formats, teams };
 	const closedContent = closed && prestigeContent(closed, finances);
-	const moved = closed && finances && movedFans(closed, finances);
 	const clubs = teams.map(({ id: team, competition }) => {
 		const league = leagueFinances(competition);
-		const { amount, fans } = moved?.get(team) ?? {};
+		const { amount, fans } = before.fans?.get(team) ?? {};
 		return {
 			team,
 			...(fans && { fans }),

@@ -2,7 +2,7 @@ import type { ClubFans, Money } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { yearlyFans } from "../finance/fans";
 import type { SeasonFinances } from "../finance/season-finances";
-import { fromInt } from "../math/fixed";
+import { type Fixed, fromInt } from "../math/fixed";
 import { type Honour, honourPoints } from "../players/popularity";
 import type { BoardSeason } from "./objectives";
 import { seasonInput } from "./offer-flow";
@@ -49,11 +49,13 @@ function honoursOf({ formats, graph }: BoardSeason, finished: Finished) {
 /**
  * The fans of each club after the season `closed`, whose money `finances`
  * tells what they were. Only of the leagues that finished and whose places do
- * not all bring in the same (A8).
+ * not all bring in the same (A8). `squads` tells how well known each one is;
+ * whoever it leaves out, nobody knows.
  */
 export function movedFans(
 	closed: BoardSeason,
 	finances: SeasonFinances,
+	squads: ReadonlyMap<string, Fixed> = new Map(),
 ): ReadonlyMap<string, MovedFans> {
 	const season = seasonInput(closed);
 	const honours = honoursOf(closed, season.finished);
@@ -75,8 +77,7 @@ export function movedFans(
 				// One that played no stage of its league counts as the last.
 				placement: records[index]?.placement ?? rivals.length,
 				honours: honours(team),
-				// The squads count from #2017 on.
-				squad: fromInt(0),
+				squad: squads.get(team) ?? fromInt(0),
 				seed: index + 1,
 				previousPlace: budget?.fans?.place ?? index + 1,
 			};
