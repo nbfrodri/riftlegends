@@ -6,12 +6,14 @@ import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
 import { aiManager } from "./managers";
 import { marketCommands } from "./market";
+import { marketQueries } from "./market-views";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./facts";
 export * from "./finances";
 export * from "./managers";
 export * from "./market";
+export * from "./market-views";
 export * from "./ranking";
 export {
 	type BoardObjective,
@@ -123,6 +125,7 @@ export const careerQueries = defineQueries({
 	"career.offers": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
+	...marketQueries,
 	/** Who manages `team`, or the AI manager of an id (plan 52, V1). */
 	"career.manager": z.union([
 		z.strictObject({ team: teamId }),

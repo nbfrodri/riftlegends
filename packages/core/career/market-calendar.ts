@@ -1,4 +1,4 @@
-import { stageDays } from "../competition/calendar-windows";
+import { daysInYear, stageDays } from "../competition/calendar-windows";
 import type { RunningSeason } from "../competition/handlers";
 import type { StageProgress } from "../competition/season-stages";
 import {
@@ -55,6 +55,30 @@ export function seasonWindows(season: Season): readonly TransferWindow[] {
 				rosterLockDays: leagueFinances(league.id).rosterLockDays,
 			}),
 		);
+}
+
+/** Those of `windows` in the league `club` plays in; none without a club. */
+export const windowsOf = (
+	windows: readonly TransferWindow[],
+	{ graph }: Pick<Season, "graph">,
+	club: string | null,
+) =>
+	windows.filter(
+		({ league }) =>
+			club !== null && graph.teams.get(club)?.competition === league,
+	);
+
+/**
+ * The first day after `day` a window of `league` opens. After the last of the
+ * season it is the next offseason's, in days of this season.
+ */
+export function nextOpening(season: Season, league: string, day: number) {
+	const own = (windows: readonly TransferWindow[]) =>
+		windows.filter((window) => window.league === league);
+	const next = own(seasonWindows(season)).find(({ openDay }) => openDay > day);
+	if (next) return next.openDay;
+	const [offseason] = own(seasonWindows({ ...season, year: season.year + 1 }));
+	return offseason ? offseason.openDay + daysInYear(season.year) : null;
 }
 
 /** Whether the window of `league` is open on `day`, whoever is locked. */

@@ -169,14 +169,30 @@ function forbidden(
 	return canTrade(season, action, clubs, day) ? null : reject("window-closed");
 }
 
+/** An offer as it would be sent now, and why it cannot be, if so. */
+export interface DraftOffer<
+	N extends MarketNegotiation,
+	C extends Career["contracts"][number],
+> {
+	readonly ok: true;
+	readonly offer: N;
+	readonly contract: C;
+	readonly refusal: Rejected | null;
+}
+
 /**
- * Makes an offer of any club, or the next round of the one it had in the
- * window. A fee that reaches the clause pays exactly the clause.
+ * The offer `proposal` makes, or why there is none. The command sends it and
+ * the quote shows it, so both follow the same rules (Q6). A fee that reaches
+ * the clause pays exactly the clause.
  */
-export function sendOffer(
+export function draftOffer(
 	state: MarketState,
 	proposal: ClubOffer,
-): MarketOutcome {
+):
+	| (DraftOffer<PlayerNegotiation, PlayerContract> & {
+			readonly player: MarketPlayer;
+	  })
+	| Rejected {
 	const player = playerIn(state, proposal.player);
 	if (!player || (player.team && !state.season.graph.teams.has(player.team)))
 		return reject("wrong-action");
@@ -199,11 +215,24 @@ export function sendOffer(
 		window,
 		status: "open",
 	};
-	const refusal = forbidden(state, player, offer);
-	if (refusal) return refusal;
 	const contract = contractFor(state, player, from, offer);
-	const over = limitRefusal(state, offer, contract);
-	if (over) return over;
+	const refusal =
+		forbidden(state, player, offer) ?? limitRefusal(state, offer, contract);
+	return { ok: true, player, offer, contract, refusal };
+}
+
+/**
+ * Makes an offer of any club, or the next round of the one it had in the
+ * window.
+ */
+export function sendOffer(
+	state: MarketState,
+	proposal: ClubOffer,
+): MarketOutcome {
+	const draft = draftOffer(state, proposal);
+	if (!draft.ok) return draft;
+	const { player, offer, contract, refusal } = draft;
+	if (refusal) return refusal;
 	const { career, facts } = answerTo(state, player, offer, contract);
 	return { ok: true, career, facts: [madeFact(offer, contract), ...facts] };
 }

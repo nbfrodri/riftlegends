@@ -49,6 +49,25 @@ it.each([
 	).toEqual(counts);
 });
 
+// #1983: a chase kills several too, each at its second.
+it("records the streak of a chase, and none without the seconds of its kills", () => {
+	const chase = (kills: ContestEvent["kills"]): ContestEvent => ({
+		...fight([]),
+		kind: "kill",
+		zone: "lane-mid",
+		kills,
+	});
+	const [timed] = resolve(chase(killsAt([0, 4, 9])));
+	expect(timed?.kills.map((k) => k.multikill)).toEqual([
+		undefined,
+		undefined,
+		3,
+	]);
+	const untimed = killsAt([0, 4]).map(({ fightSecond: _, ...kill }) => kill);
+	const [event] = resolve(chase(untimed));
+	expect(event?.kills.some((k) => k.multikill)).toBe(false);
+});
+
 it("requires the same author and fight, and awards the tier on its finishing kill", () => {
 	const [first, second, third] = killsAt([0, 4, 10]);
 	if (!first || !second || !third) throw new Error("missing fixture kills");
@@ -108,7 +127,7 @@ it("R2: every streak in a played game obeys the windows, victims and deaths", ()
 					const count = kill.multikill;
 					if (!count) return;
 					streaks++;
-					expect(event.kind).toBe("fight");
+					expect(event.kills.length).toBeGreaterThan(1);
 					const own = event.kills.slice(0, index + 1);
 					const mine = own.filter((k) => k.killer === kill.killer);
 					const chain = mine.slice(-count);

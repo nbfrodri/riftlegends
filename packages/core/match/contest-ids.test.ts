@@ -46,6 +46,7 @@ describe("CONTEST_IDS", () => {
 			innerTower: 58,
 			baseTurret: 59,
 			baronChoice: 60,
+			chase: 61,
 		});
 	});
 
@@ -67,6 +68,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.innerTower,
 			CONTEST_IDS.baseTurret,
 			CONTEST_IDS.baronChoice,
+			CONTEST_IDS.chase,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(

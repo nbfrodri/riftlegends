@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import {
 	type ClubFinances,
+	limitsAfter,
 	type MarketOffer,
 	reserveOffer,
 } from "../finance/limits";
@@ -29,8 +30,8 @@ import {
 	type MarketState,
 	offerFrom,
 	situationOf,
-	valueIn,
 } from "./market-people";
+import { valueIn } from "./market-value";
 
 // Who answers an offer for a player, and what (plan 17, N1, N2 and N5; #1617):
 // the limits of the club that makes it, the AI club that has him and then he.
@@ -137,6 +138,16 @@ export function limitRefusal(
 	return refusedBy(clubWithout(state, offer), (club) =>
 		reserveOffer(club, limitOffer(state, offer, contract)),
 	);
+}
+
+/** What the club that makes `offer` would have left once it is signed. */
+export function limitsWith(
+	state: MarketState,
+	offer: MarketNegotiation,
+	contract: Contract,
+) {
+	const club = clubWithout(state, offer);
+	return club && limitsAfter(club, limitOffer(state, offer, contract));
 }
 
 /** The limit of `club` that `operation` breaks, as a command refuses it. */

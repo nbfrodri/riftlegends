@@ -12,6 +12,11 @@ import type {
 	CareerTeamRanking,
 	CareerTeams,
 	CareerTrajectory,
+	MarketNegotiations,
+	MarketOverview,
+	MarketPlayers,
+	MarketQuote,
+	MarketStaff,
 } from "./career/index";
 import type {
 	BracketView,
@@ -96,6 +101,14 @@ export interface QueryViews {
 	"career.offers": CareerOffers;
 	/** `null` before `career.create` and for a user without a club. */
 	"career.finances": CareerFinances | null;
+	/** `null` before `career.create` and for a user without a club. */
+	"market.overview": MarketOverview | null;
+	/** Empty before `career.create`. */
+	"market.players": MarketPlayers;
+	"market.staff": MarketStaff;
+	"market.quote": MarketQuote;
+	/** `null` before `career.create` and for a user without a club. */
+	"market.negotiations": MarketNegotiations | null;
 	"career.teams": CareerTeams;
 	/** `null` before `career.create`. */
 	"career.headToHead": CareerHeadToHead | null;
