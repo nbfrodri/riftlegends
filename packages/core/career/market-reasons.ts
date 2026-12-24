@@ -1,5 +1,6 @@
 import type { MarketAppraisal, marketQueries } from "@rift-legends/contracts";
 import type { z } from "zod";
+import { honoursBonus } from "../market/factors";
 import { playerReasons, staffReasons } from "../market/value-reasons";
 import { positionLevel } from "../staff/level";
 import type { CareerState } from "./career";
@@ -11,6 +12,7 @@ import {
 	playsIn,
 } from "./market-people";
 import { valuationIn } from "./market-value";
+import { recentHonours } from "./recent-honours";
 import { staffIn, valuedAs } from "./staff-people";
 
 // The `market.appraisal` query (plan 30, U6; #1677).
@@ -33,7 +35,9 @@ function reasonsOf(state: MarketState, person: Person) {
 	if (!player || !playsIn(state, player)) return null;
 	const league = leagueValuing(state, player, state.career.team);
 	const { parts } = valuationIn(state, player, league);
-	return playerReasons({ ...parts, level: player.level, league });
+	const { base, age } = parts;
+	const won = honoursBonus(recentHonours(state, player.id));
+	return playerReasons({ base, age, ...won, level: player.level, league });
 }
 
 export function marketAppraisal(

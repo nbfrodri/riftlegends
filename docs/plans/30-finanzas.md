@@ -352,7 +352,7 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | V3 | **Monótono en la liga, la forma y los títulos:** una liga que paga más, mejor forma o más títulos nunca bajan el valor (fast-check) | La liga que menos paga; sin series en la temporada; una liga sin factor es un error, nunca 1,0 |
 | V4 | **Edad frente a su curva:** a igual nivel, quien según el plan 16 va a subir vale lo mismo o más que quien va a bajar; más ética de trabajo nunca baja el valor (fast-check) | 17 años con ética 100; 32 años con ética 0 |
 | V5 | **El pico oculto cuenta:** el mismo jugador vale distinto en dos carreras solo si su pico propio o sus hechos cambian; el pico sale de `agePeak` y no de un flujo nuevo | Pico −2 y +2 con el mismo nivel |
-| V6 | **El desglose suma el valor:** base, edad, liga, rol, forma, títulos y el ajuste a los límites suman exactamente el valor | Todo en el mínimo |
+| V6 | **El desglose suma el valor:** base, edad, liga, rol, forma, títulos, premios y el ajuste a los límites suman exactamente el valor | Todo en el mínimo |
 | V7 | **Límites:** el valor está entre el mínimo y el máximo de §8.2; con las entradas máximas no hay desbordamiento (enteros seguros) | Nivel 100, la liga que más paga, forma y títulos al tope |
 | V8 | Rol: con los factores por rol iguales, dos jugadores iguales salvo el rol valen lo mismo | Factores como datos en `contracts` |
 | V9 | **Rendimiento:** valorar todo el contenido (≈ 1.500 jugadores) cuenta una pasada por jugador y dos años proyectados, sin repetir la proyección | Medido por conteo, no por reloj |
@@ -385,7 +385,7 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | --- | --- | --- |
 | H5 | El valor no se guarda: sale del estado y los hechos; el buyout se guarda en el contrato al firmar y el `fee` en `market.transferred` | Abrir, jugar y reabrir da lo mismo |
 | H6 | Las carreras guardadas reciben el buyout de sus contratos con la regla de T5 al migrar (H4 de este plan), sin tocar sus hechos | Carrera del esquema v2 |
-| M2 | **Bandas de la escala (grupo lento), al empezar una carrera real:** valor que abre el 1 % más alto de LCK y LPL juntas entre 3 y 8 M$; el mejor de cada rol entre LEC y LCS juntas, de 1 a 3 M$; mediana de los titulares de LCK, LPL, LEC y LCS juntas entre 0,3 y 1 M$; medianas de cada liga en el orden LCK y LPL ≥ LEC y LCS ≥ LCP ≥ CBLOL. Se cumple con cada una de 20 semillas de carrera, sin forma ni títulos ([medidas](#medidas-de-m2-1678)) | Contenido ficticio: tiene una sola liga, así que su orden no comprueba nada |
+| M2 | **Bandas de la escala (grupo lento), al empezar una carrera real:** valor que abre el 1 % más alto de LCK y LPL juntas entre 3 y 8 M$; el mejor de cada rol entre LEC y LCS juntas, de 1 a 3 M$; mediana de los titulares de LCK, LPL, LEC y LCS juntas entre 0,3 y 1 M$; medianas de cada liga en el orden LCK y LPL ≥ LEC y LCS ≥ LCP ≥ CBLOL. Se cumple con cada una de 20 semillas de carrera, sin forma y con los títulos y premios reales de 2024 y 2025 ([medidas](#medidas-de-m2-1678)) | Contenido ficticio: tiene una sola liga, así que su orden no comprueba nada |
 | M3 | **Bandas de 10 temporadas IA contra IA** con varias semillas: la mediana del valor de cada liga no se aleja más de un 30 % de la inicial, y los traspasos pagados en cada ventana (mediana y P99) quedan en la banda de M2 | Ventana sin traspasos |
 
 #### UI (`apps/desktop`)
@@ -404,7 +404,7 @@ Todo en punto fijo (escala 10.000) con redondeo mitad hacia par ([plan 05](05-rn
 
 ```
 nivel esperado = media(nivel hoy, nivel en 1 año, nivel en 2 años)   (proyección del plan 16)
-valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
+valor = base(nivel esperado) × liga × rol × (1 + forma + títulos + premios)
 ```
 
 | Parte | Regla (valores de partida, a calibrar con M2 y M3) |
@@ -414,7 +414,8 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | **Liga** | Factor fijo por liga según lo que paga ([tabla](#factor-de-la-liga), [P12](#88-decisiones-del-usuario-16-12-2026)). No cambia si la liga se hace más fuerte o más débil durante la carrera |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
 | **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
-| **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones. Con #2020 suman también los premios recientes, dentro del mismo tope ([D6](30-aficion-y-prestigio.md#8-decisiones-del-usuario-24-12-2026)) |
+| **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Cuentan los reales hasta el año anterior a la carrera y los ganados en ella |
+| **Premios** | De las 2 últimas temporadas: MVP de una liga, +10 %; primer equipo ideal, +5 %. Solo suman lo que los títulos dejan del tope de +25 % ([D6](30-aficion-y-prestigio.md#8-decisiones-del-usuario-24-12-2026), #2020) |
 | **Límites** | Mínimo 20.000 $; máximo 10 M$ |
 
 ##### Factor de la liga
@@ -429,9 +430,13 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 
 Una liga sin factor es un error, y un test comprueba que lo tienen todas las del contenido empaquetado. Antes el factor salía del nivel de la liga (`0,3 + 0,7 × nivel`). No servía para M2: la LCS queda por debajo de la LCP en nivel de liga y en nivel de sus titulares, aunque paga más.
 
+**Títulos y premios recientes** (#2020): «las 2 últimas temporadas» son las dos cerradas. Lo ganado en la que está en juego cuenta desde que se guarda, como en la popularidad de hoy. Salen de la misma entrada del host (`recordRows`) y los lee una sola función, `recentHonours`. Los títulos del staff aún no cuentan: ninguna fuente dice cuáles ganó cada uno.
+
+**Los contratos del primer día no los cuentan** (#2020): su sueldo y su cláusula se estiman sin títulos ni premios, como antes. Con ellos, cuatro clubes pasarían del 85 % de su tope: Gen.G llegaría al 99,6 % del de la LCK, Bilibili Gaming al 97,7 %, G2 Esports al 97,2 % y Movistar KOI al 88,6 % del de su directiva. Los contratos que se firman en la carrera sí los cuentan.
+
 **Contrato fuera del valor** ([P7](#88-decisiones-del-usuario-16-12-2026)): el valor dice lo que vale la persona; los años que quedan solo cambian el precio de traspaso. Así el factor `money` del plan 17 compara sueldos con un número que no depende del club actual.
 
-**Desglose:** cada parte en dólares, como diferencia sobre la anterior (base, edad, liga, rol, forma y títulos), más el ajuste a los límites si lo hay, así que suman el valor (V6). La vista lo dice en palabras: «Nivel alto», «Aún mejorando», «Liga top», «En forma», «Campeón de liga».
+**Desglose:** cada parte en dólares, como diferencia sobre la anterior (base, edad, liga, rol, forma, títulos y premios), más el ajuste a los límites si lo hay, así que suman el valor (V6). La vista lo dice en palabras: «Nivel alto», «Aún mejorando», «Liga top», «En forma», «Campeón de liga».
 
 #### Precio de traspaso y buyout
 
@@ -463,7 +468,7 @@ valor del staff = base(nivel en su puesto) × factor del puesto × liga × (1 + 
   Quien compare los rangos de dos analistas de distinta calidad puede deducir el valor con cuentas: se acepta (#1881).
 - **Posición:** desplazado con el ámbito nuevo `valuation` (equipo del usuario, persona, temporada) del registro del [plan 05](05-rng-determinismo.md), y recortado sin dejar fuera el valor real (R1, R4). Es el único azar, y no cambia el valor.
 - **Redondeo:** a miles por debajo de 40.000 $, a diez mil hasta 1 M$ y a cien mil por encima, siempre hacia fuera, para que el valor siga dentro. Lo hace el núcleo y es lo que se lee en dólares: la pantalla no recibe límites más precisos. En euros se vuelve a redondear, y ordenar, filtrar y comparar usan ese rango.
-- **Por qué vale eso** (`market.appraisal`, #1677): quién lo estima y, en pasos de uno a tres, qué sube o baja el valor: nivel, edad (jugadores), liga y puesto (staff). Cada paso sale de lo que el usuario ya ve de esa persona, no del valor. El ajuste a los límites no se dice, porque daría la cifra exacta. Rol, forma y títulos no salen: hoy no cambian el valor de la carrera.
+- **Por qué vale eso** (`market.appraisal`, #1677): quién lo estima y, en pasos de uno a tres, qué sube o baja el valor: nivel, edad (jugadores), liga, puesto (staff) y títulos y premios recientes (jugadores). Cada paso sale de lo que el usuario ya ve de esa persona, no del valor. El ajuste a los límites no se dice, porque daría la cifra exacta. Rol y forma no salen: hoy no cambian el valor de la carrera.
 - **Puesto entre sus rivales:** los de su posición principal en su liga, ordenados por el centro del rango. Si otro rango toca el suyo, el puesto va marcado como estimado. La ficha muestra a sus vecinos inmediatos (#2002).
 - **IA:** en la Fase 6 usa el valor real; el error por su analista llega con el plan 19 (I1).
 
@@ -520,7 +525,19 @@ Al empezar una carrera real (contenido del 22-12-2026), del menor al mayor de 20
 
 En el orden de las ligas, el paso más justo es LCS sobre LCP: un 27 % en la peor semilla.
 
-- **Hay que medir M2 otra vez** cuando [#1721](https://github.com/nbfrodri/riftlegends/issues/1721) lleve los títulos reales a la carrera: suben hasta un 25 % el valor de quien los ganó.
+**Con títulos y premios (#2020).** Medido otra vez con las mismas 20 semillas; las bandas no cambian.
+
+| Cifra | Con títulos y premios | Margen |
+| --- | --- | --- |
+| 1 % más alto de LCK y LPL | 4,40–4,68 M$ | 42 % |
+| Mejor top de LEC y LCS | 1,81–1,94 M$ | 35 % |
+| Mejor jungla | 1,92–2,14 M$ | 29 % |
+| Mejor mid | 2,52–2,60 M$ | 13 % |
+| Mejor ADC | 1,81–1,92 M$ | 36 % |
+| Mejor support | 1,41–1,51 M$ | 41 % |
+| Mediana de titulares de las cuatro ligas | 875.000–902.000 $ | 10 % |
+
+El paso más justo del orden de las ligas sigue siendo LCS sobre LCP: un 34 % en la peor semilla.
 
 ### 8.5 Riesgos
 

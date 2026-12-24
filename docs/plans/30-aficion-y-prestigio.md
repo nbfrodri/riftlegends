@@ -219,12 +219,12 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 - **Carreras anteriores:** sin el campo, el club tiene la parte y el puesto de su sembrado. Empieza a moverse en su siguiente pretemporada. Una anterior a #1612 que ya va por la segunda temporada o más se reabre con el patrocinio de su sembrado, no con el de sus últimos resultados.
 - **Una versión anterior de la app** no abriría una carrera con ese campo. Pasó igual al añadir estos hechos en #1612.
 - **Prestigio:** una sola función da los clubes ordenados por prestigio. Dentro de cada liga se reparten los mismos puestos mundiales de hoy, así que el nivel de la liga no cambia. Es `prestigeTeams` y la leen los objetivos, sus veredictos, los presupuestos, la ambición que ven los jugadores, las ofertas y los relevos. El sembrado de `next-season.ts` se copia como ahora.
-- **Popularidad:** se deduce, no se guarda. El núcleo no ve los premios y títulos de la carrera, que están en SQLite: los da el host por `CareerSetup.recordRows`, que la pretemporada lee una vez para todos los jugadores (una lectura por tabla). Es la misma entrada que necesitan #1693 y #2020.
+- **Popularidad:** se deduce, no se guarda. El núcleo no ve los premios y títulos de la carrera, que están en SQLite: los da el host por `CareerSetup.recordRows`, que la pretemporada lee una vez para todos los jugadores (una lectura por tabla). El valor de mercado usa la misma (#2020), y el host la guarda hasta que acaba otra competición. También la necesita #1693.
 - **Coste:** unos 6 KB por temporada en el fichero (estimado) y una consulta al año. Con 20 temporadas simuladas de 58 clubes, las cuentas de la plantilla tardan unos 0,25 s.
 
 ## 7. Troceado
 
-En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016 y #2017, sin nada nuevo en pantalla: la consulta `career.playerHonours` ya da la popularidad de hoy en `today`, aparte de la de siempre.
+En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #2017 y #2020. Los cinco primeros, sin nada nuevo en pantalla: la consulta `career.playerHonours` ya da la popularidad de hoy en `today`, aparte de la de siempre. #2020 añade dos motivos al tooltip del valor ([plan 30 §8.2](30-finanzas.md#valor-de-mercado)).
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |

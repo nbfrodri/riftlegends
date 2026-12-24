@@ -13,6 +13,18 @@ export interface Titles {
 	readonly international: number;
 }
 
+/** Awards of the last two seasons: MVP of a league and its first all-pro team. */
+export interface Awards {
+	readonly leagueMvp: number;
+	readonly allPro1: number;
+}
+
+/** What a player won lately, whichever his team was. */
+export interface RecentHonours {
+	readonly titles: Titles;
+	readonly awards: Awards;
+}
+
 /** The value in whole dollars and what each part adds to it (V6). */
 export interface MarketValue<Part extends string> {
 	readonly value: number;
@@ -45,17 +57,36 @@ export function leagueFactor(league: string): number {
 	return row.factor;
 }
 
-export function titlesBonus({ league, international }: Titles): number {
-	for (const count of [league, international]) {
+function checkCounts(honours: Titles | Awards) {
+	for (const count of Object.values(honours)) {
 		if (!Number.isSafeInteger(count) || count < 0) {
-			throw new RangeError(`Titles must be whole and not negative: ${count}`);
+			throw new RangeError(`Honours must be whole and not negative: ${count}`);
 		}
 	}
+}
+
+export function titlesBonus(won: Titles): number {
+	checkCounts(won);
+	const { league, international } = won;
 	const { titles } = MARKET_VALUE;
 	return min(
 		league * titles.league + international * titles.international,
 		titles.max,
 	);
+}
+
+/** What each kind adds, as a share: the awards, what the titles leave of the cap. */
+export function honoursBonus({ titles, awards }: RecentHonours) {
+	checkCounts(awards);
+	const ofTitles = titlesBonus(titles);
+	const { leagueMvp, allPro1 } = MARKET_VALUE.awards;
+	return {
+		titles: ofTitles,
+		awards: min(
+			awards.leagueMvp * leagueMvp + awards.allPro1 * allPro1,
+			MARKET_VALUE.titles.max - ofTitles,
+		),
+	};
 }
 
 /** Dollars times a fixed-point factor, rounded half to even. */

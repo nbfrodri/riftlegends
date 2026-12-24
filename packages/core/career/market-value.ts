@@ -6,9 +6,8 @@ import { playerValueAtPeak } from "../market/value";
 import { max } from "../math/int";
 import { developmentAge, roleMedianAges } from "../players/age";
 import type { MarketPlayer, MarketState } from "./market-people";
+import { recentHonours } from "./recent-honours";
 
-/** The career has no titles nor form of its players in its state. */
-export const NO_TITLES = { league: 0, international: 0 };
 /** The own peak is hidden: a club that names its price must not reveal it. */
 const NEUTRAL_PEAK = 0;
 
@@ -54,8 +53,9 @@ export function valuationIn(
 			remainders: {},
 			age: ageOf(state, player),
 			league,
+			// The career has no form of its players in its state.
 			form: null,
-			titles: NO_TITLES,
+			...recentHonours(state, player.id),
 		},
 		NEUTRAL_PEAK,
 	);

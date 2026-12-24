@@ -188,6 +188,7 @@ export function readCareer(
 			...restored,
 			...restoreWait(career.sacked, boardFacts),
 			finances,
+			recordRows: setup.recordRows,
 		},
 		moves,
 	);

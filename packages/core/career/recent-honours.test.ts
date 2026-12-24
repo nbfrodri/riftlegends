@@ -159,7 +159,7 @@ describe("who reads it", () => {
 		const terms = { salary: 1000, years: 1 };
 		expect(
 			contractFor(marketOf(famous), star(famous), "forge", terms).buyout,
-		).toBe((value * 5) / 4);
+		).toBe(Math.round((value * 5) / 4));
 	});
 
 	it("leaves the contracts already signed as they were", () => {
