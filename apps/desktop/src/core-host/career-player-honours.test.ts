@@ -1,4 +1,4 @@
-import type { PlayerPast, RealHonours } from "@rift-legends/contracts";
+import type { CareerPlayerHonours, RealHonours } from "@rift-legends/contracts";
 import { CONTENT_VERSION, packagedDraftContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { shortLeague } from "../../../../packages/core/career/career.fixtures";
@@ -42,7 +42,7 @@ const withHonours = () => ({
 });
 
 const past = (game: ReturnType<typeof client>, id: string) =>
-	game.query("career.playerHonours", { player: id }) as unknown as PlayerPast;
+	game.query("career.playerHonours", { player: id }) as unknown as CareerPlayerHonours;
 
 describe("career.playerHonours", () => {
 	it("R1: gives the real ones of the career's copy, also after reopening", () => {
@@ -53,6 +53,7 @@ describe("career.playerHonours", () => {
 				{
 					year: 2025,
 					event: "msi",
+					tournament: "msi",
 					competition: "MSI 2025",
 					team: "Old Forge",
 					club: "forge",
@@ -64,6 +65,28 @@ describe("career.playerHonours", () => {
 		};
 		expect(past(game, "forge-mid").real).toEqual(real);
 		expect(past(game, "nobody").real?.titles).toEqual([]);
+		// An MSI and a year as a starter; the level counts from 75 (plan 16, U2).
+		const { popularity } = past(game, "forge-mid");
+		const level = packagedDraftContent.players.find(
+			({ id }) => id === "forge-mid",
+		)?.level as number;
+		const ofLevel = Math.max(0, level - 75) * 5_000;
+		expect(popularity).toEqual({
+			points: 60_000 + ofLevel,
+			level: "known",
+			parts: {
+				honours: 50_000,
+				awards: 0,
+				starterYears: 10_000,
+				peakLevel: ofLevel,
+			},
+			starterYears: 1,
+			peakLevel: level,
+		});
+		expect(past(game, "nobody").popularity).toMatchObject({
+			points: 0,
+			level: "unknown",
+		});
 		// The copy answers: this host has no packaged content to load.
 		const again = client(host({ packaged: false }));
 		again.send("career.load", { id });

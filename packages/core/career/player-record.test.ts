@@ -116,6 +116,7 @@ describe("before the career", () => {
 				{
 					year: 2015,
 					event: "worlds",
+					tournament: "worlds",
 					competition: "Worlds 2015",
 					team: "SK Telecom T1",
 					club: "T1",
@@ -132,6 +133,36 @@ describe("before the career", () => {
 			],
 			starterYears: [2015, 2027],
 		});
+	});
+
+	it.each([
+		["LCK 2015 Spring", "LCK"],
+		["Champions 2014 Winter", "LCK"],
+		["EU LCS 2018 Spring", "LEC"],
+		["NA LCS 2017 Summer", "LCS"],
+		["LTA North 2025 Split 2", "LCS"],
+		["LTA South 2025 Split 2", "CBLOL"],
+		["LTA 2025 Split 1", "LTA"],
+		["LMS 2016 Summer", "LMS"],
+	])("%s is a title of the %s of today", (name, tournament) => {
+		const club = { name: "T1", id: "T1" };
+		const real: RealHonours = {
+			competitions: [
+				{ year: 2015, event: "league", name, champion: club, runnerUp: club },
+			],
+			players: [
+				{
+					player: "faker",
+					titles: [0],
+					lostFinals: [],
+					awards: [],
+					starterYears: [],
+				},
+			],
+		};
+		expect(recordOf("faker", none, real).real?.titles).toMatchObject([
+			{ tournament, competition: name },
+		]);
 	});
 
 	it("R1: a player without any, or a regen, has empty lists", () => {
@@ -164,7 +195,12 @@ describe("in the career", () => {
 			chovy: ["Gen.G", 1],
 			canyon: ["KT", 5],
 		});
-		const title = { year: 2027, event: "worlds", competition: "worlds" };
+		const title = {
+			year: 2027,
+			event: "worlds",
+			tournament: "worlds",
+			competition: "worlds",
+		};
 		expect(recordOf("faker", rows).career.titles).toEqual([
 			{ ...title, team: "T1", club: "T1" },
 		]);
