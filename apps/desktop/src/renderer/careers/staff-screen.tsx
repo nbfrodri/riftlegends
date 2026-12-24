@@ -13,7 +13,8 @@ import type { CoreFact } from "../../shared/bridge";
 import { useActiveSeason } from "../competition/active-season";
 import { type SeasonHandle, useContentDatabase } from "../competition/season";
 import { CoreErrorMessage } from "../core";
-import { usePostHelp, useStaffCard } from "../database/staff-dialog";
+import { usePostHelp } from "../database/card/posts";
+import { useStaffCard } from "../database/staff-dialog";
 import {
 	Level,
 	levelIn,

@@ -2,6 +2,7 @@ import type { ElectronApplication, Page } from "@playwright/test";
 import type { CareerFinances, MarketOverview } from "@rift-legends/contracts";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
+import { FITS, measureCard } from "./player-card-fit";
 import { careerWithStaff, misfits, windowScroll } from "./team-staff-flow";
 
 declare const riftCore: { query(body: string): Promise<unknown> };
@@ -215,15 +216,8 @@ for (const {
 			] as const) {
 				await page.setViewportSize({ width, height });
 				await expect
-					.poll(
-						() =>
-							dialog.evaluate((el) => [
-								el.scrollWidth - el.clientWidth,
-								el.scrollHeight - el.clientHeight,
-							]),
-						`card at ${width}x${height}`,
-					)
-					.toEqual([0, 0]);
+					.poll(() => measureCard(dialog), `card at ${width}x${height}`)
+					.toEqual(FITS);
 			}
 			await page.keyboard.press("Escape");
 			await expect(dialog).toBeHidden();
