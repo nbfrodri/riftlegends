@@ -1,0 +1,390 @@
+import type { CareerOverview, QueryKind } from "@rift-legends/contracts";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { mySeries } from "../src/renderer/settings/my-series";
+import { careersCore } from "./careers-core";
+import { openCareer } from "./open-career";
+import { withView } from "./with-view";
+
+// Plan 14, I2 and I3 (#1996), with the real core and views changed where a
+// state is hard to reach: the match leads, then what waits for an answer, the
+// board, the table and the world ranking.
+
+afterEach(cleanup);
+beforeEach(() => {
+	localStorage.clear();
+	mySeries.set("stop");
+});
+
+const careers = careersCore();
+type Core = Pick<ReturnType<typeof careers.apis>, "core">;
+
+/** Forge's career on Inicio, its core changed before it opens. */
+async function open(change: (apis: Core) => void = () => {}, locale = "es-ES") {
+	const apis = careers.apis();
+	change(apis);
+	return openCareer({ ...careers, apis: () => apis }, locale);
+}
+
+const overview =
+	(change: (home: CareerOverview) => Partial<CareerOverview>) => (apis: Core) =>
+		withView(apis, "career.overview", (home) =>
+			home ? { ...home, ...change(home) } : home,
+		);
+
+/** Days until the next series, whatever the calendar says. */
+const inDays = (days: number) =>
+	overview(({ day, next }) => ({
+		next: next && { ...next, day: (day ?? 0) + days },
+	}));
+
+const region = (name: string | RegExp) => screen.findByRole("region", { name });
+const request = (player: string, until: number) =>
+	({ player, handle: player, kind: "renew", until }) as NonNullable<
+		CareerOverview["requests"]
+	>[number];
+const news = (team: string) => ({
+	team,
+	former: false,
+	sacked: { id: `${team}-old`, nick: "Kestrel" },
+	hired: { id: `${team}-new`, nick: "Orbit" },
+});
+
+test("reads and takes the focus in the order it matters: match, alerts, board, table, ranking", async () => {
+	careers.create({ name: "Forge" });
+	const { user } = await open((apis) => {
+		overview(() => ({ requests: [request("Emberjaw", 27)] }))(apis);
+	});
+	const main = screen.getByRole("main");
+	await region("Ranking mundial");
+	const alerts = await screen.findByRole("list", { name: "Avisos" });
+	const blocks = [
+		await region("Próxima serie"),
+		alerts,
+		await region("La directiva"),
+		await region(/^Clasificación/),
+		await region("Ranking mundial"),
+	];
+	for (const [index, block] of blocks.slice(1).entries())
+		expect(
+			(blocks[index] as HTMLElement).compareDocumentPosition(block) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+
+	const visited: number[] = [];
+	screen.getByRole("heading", { level: 1 }).focus();
+	for (let guard = 0; guard < 60; guard++) {
+		await user.tab();
+		const focused = document.activeElement;
+		if (!focused || !main.contains(focused)) break;
+		const at = blocks.findIndex((block) => block.contains(focused));
+		if (at !== visited.at(-1)) visited.push(at);
+	}
+	expect(visited).toEqual([0, 1, 2, 3, 4]);
+});
+
+describe("the next series", () => {
+	test.each([
+		["es-ES", "Próxima serie", 0, "Hoy"],
+		["es-ES", "Próxima serie", 1, "Mañana"],
+		["en-US", "Next series", 0, "Today"],
+		["en-US", "Next series", 1, "Tomorrow"],
+	])("in %s, %s in %i days says %s", async (locale, name, days, text) => {
+		careers.create({ name: "Forge" });
+		await open(inDays(days), locale);
+		expect(within(await region(name)).getByText(text)).toBeTruthy();
+	});
+
+	test.each([
+		["es-ES", "Próxima serie", "13 ene", "Dentro de 12 días"],
+		["en-US", "Next series", "Jan 13", "In 12 days"],
+	])(
+		"in %s, a later one leads with its date",
+		async (locale, name, date, left) => {
+			careers.create({ name: "Forge" });
+			await open(
+				overview(({ next }) => ({
+					day: 0,
+					next: next && { ...next, day: 12 },
+				})),
+				locale,
+			);
+			const series = within(await region(name));
+			expect(series.getByText(date)).toBeTruthy();
+			expect(series.getByText(left)).toBeTruthy();
+		},
+	);
+
+	test("shows the five of each side, from Top to Support", async () => {
+		careers.create({ name: "Forge" });
+		await open();
+		const series = within(await region("Próxima serie"));
+		const lineups = await series.findAllByRole("list", { name: /^Titulares/ });
+		expect(lineups).toHaveLength(2);
+		for (const lineup of lineups)
+			expect(within(lineup).getAllByRole("listitem")).toHaveLength(5);
+		// The fictional players have no photo: a silhouette takes its place.
+		expect(series.getAllByRole("img", { name: /^Retrato de / })).toHaveLength(
+			10,
+		);
+	});
+
+	test("without a rival yet it says so and offers nobody to open", async () => {
+		careers.create({ name: "Forge" });
+		await open(
+			overview(({ next }) => ({ next: next && { ...next, opponent: null } })),
+		);
+		const series = within(await region("Próxima serie"));
+		expect(series.getByText("Rival por decidir")).toBeTruthy();
+		expect(series.queryByRole("button")).toBeNull();
+		expect(await series.findAllByRole("list")).toHaveLength(1);
+	});
+
+	test("with none left it says so and keeps the latest series", async () => {
+		const [id = ""] = careers.create({ name: "Forge", league: 4 });
+		careers.playSeason(id);
+		await open(overview(() => ({ day: 300, next: null })));
+		const series = within(await region("Próxima serie"));
+		expect(
+			series.getByText("No te quedan series esta temporada."),
+		).toBeTruthy();
+		expect(
+			within(await region("Últimas series")).getAllByRole("button"),
+		).toHaveLength(5);
+	});
+
+	test.each([
+		["es-ES", /^3\.º en la liga$/, /^7\.º del mundo$/, "Últimas series de"],
+		["en-US", /^#3 in the league$/, /^#7 in the world$/, "Latest series of"],
+	])(
+		"in %s, says where both stand and what they come from",
+		async (locale, league, world, latest) => {
+			careers.create({ name: "Forge" });
+			let rival = "";
+			const played = (opponent: string, day: number) => ({
+				series: `s-${day}`,
+				competition: "rift-league",
+				stage: "regular",
+				day,
+				opponent,
+				score: [2, 0] as [number, number],
+				won: true,
+			});
+			await open((apis) => {
+				overview((home) => {
+					rival = home.next?.opponent ?? "";
+					return { recent: [played(rival, 9), played(rival, 2)] };
+				})(apis);
+				withView(apis, "team.profile", (profile) => ({
+					...profile,
+					recent: [played("forge", 9), played("forge", 2)],
+				}));
+				withView(apis, "competition.standings", (table) => ({
+					...table,
+					rows: table.rows.map((row, at) => ({
+						...row,
+						rank: row.team === rival ? 3 : at + 10,
+						seriesWins: 1,
+					})),
+				}));
+				withView(apis, "career.ranking", (ranking) => ({
+					...ranking,
+					rows: ranking.rows.map((row, at) => ({
+						...row,
+						place: row.team === rival ? 7 : at + 20,
+					})),
+				}));
+			}, locale);
+			const series = within(
+				await region(locale === "es-ES" ? "Próxima serie" : "Next series"),
+			);
+			const reads = (text: RegExp) =>
+				series.getByText((_, node) => text.test(node?.textContent ?? ""), {
+					selector: "li",
+				});
+			expect(reads(league)).toBeTruthy();
+			expect(reads(world)).toBeTruthy();
+			// Both read the same way: the latest first, next to its label.
+			const both = series.getAllByRole("region", {
+				name: new RegExp(latest.replace(/ (de|of)$/, "")),
+			});
+			expect(both).toHaveLength(2);
+			expect(both[1]?.getAttribute("aria-label")).toContain(latest);
+			for (const block of both) {
+				const [first, second] = within(block).getAllByRole("button");
+				expect(first?.getAttribute("aria-label")).toMatch(/10 ene|Jan 10/);
+				expect(second?.getAttribute("aria-label")).toMatch(/3 ene|Jan 3/);
+			}
+		},
+	);
+});
+
+describe("the alerts", () => {
+	test("there is no list without any", async () => {
+		careers.create({ name: "Forge" });
+		await open();
+		await region("Ranking mundial");
+		expect(screen.queryByRole("list", { name: "Avisos" })).toBeNull();
+		expect(screen.queryByRole("status")).toBeNull();
+	});
+
+	const four = (apis: Core) => {
+		overview(() => ({ requests: [request("Emberjaw", 27)] }))(apis);
+		withView(apis, "career.managerNews", () => [news("shoal")] as never);
+		withView(apis, "career.copyStatus", () => ({
+			copying: false,
+			failed: "disk-full",
+		}));
+		withView(
+			apis,
+			"career.offers",
+			() =>
+				[
+					{
+						offerId: "x",
+						team: "breakwater",
+						expires: 30,
+						kind: "vacancy",
+						competition: "rift-league",
+						leagueRank: 2,
+						leagueSize: 8,
+						region: "LCK",
+						language: "ko",
+						languagePenalty: false,
+					},
+				] as never,
+		);
+	};
+
+	test("four fit: first what waits for an answer, then the warning, then the news", async () => {
+		careers.create({ name: "Forge" });
+		const { user, router } = await open(four);
+		const list = await screen.findByRole("list", { name: "Avisos" });
+		await waitFor(() =>
+			expect(within(list).getAllByRole("listitem")).toHaveLength(4),
+		);
+		const texts = within(list)
+			.getAllByRole("listitem")
+			.map(({ textContent }) => textContent ?? "");
+		expect(texts[0]).toMatch(/^Emberjaw quiere renovar.*Hasta el 28 ene/);
+		expect(texts[1]).toMatch(/^\w+ quiere ficharte.*Hasta el 31 ene/);
+		expect(texts[2]).toMatch(/^No se pudo hacer la copia/);
+		expect(texts[3]).toMatch(/^Orbit es el nuevo manager.*Sustituye a Kestrel/);
+		await user.click(
+			within(list).getByRole("button", { name: /^Orbit es el nuevo manager/ }),
+		);
+		expect(router.state.location.pathname).toBe("/carrera/equipo/shoal");
+	});
+
+	test("with more, the fourth place says how many are left and opens them all", async () => {
+		careers.create({ name: "Forge" });
+		const { user, router } = await open((apis) => {
+			four(apis);
+			overview(() => ({
+				requests: ["Emberjaw", "Kilnara", "Ruvo"].map((name) =>
+					request(name, 27),
+				),
+			}))(apis);
+		});
+		const list = await screen.findByRole("list", { name: "Avisos" });
+		const more = await within(list).findByRole("button", {
+			name: "3 avisos más",
+		});
+		expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+		await user.click(more);
+		const all = within(await screen.findByRole("dialog", { name: "Avisos" }));
+		expect(all.getAllByRole("listitem")).toHaveLength(6);
+		await user.click(all.getByRole("button", { name: "Cerrar" }));
+		expect(screen.queryByRole("dialog")).toBeNull();
+		await user.click(more);
+		await user.click(
+			within(screen.getByRole("dialog")).getAllByRole("button", {
+				name: "Ver plantilla",
+			})[0] as HTMLElement,
+		);
+		expect(router.state.location.pathname).toBe("/carrera/plantilla");
+	});
+});
+
+test("without the trust the board still shows the money and the objectives", async () => {
+	careers.create({ name: "Forge" });
+	await open(({ core }) =>
+		overview((home) => {
+			delete home.board;
+			return home;
+		})({ core }),
+	);
+	const board = within(await region("La directiva"));
+	expect(board.queryByRole("meter")).toBeNull();
+	expect(board.getByRole("region", { name: "Finanzas" })).toBeTruthy();
+	expect(
+		within(board.getByRole("region", { name: "Objetivos" })).getAllByRole(
+			"listitem",
+		).length,
+	).toBeGreaterThan(0);
+});
+
+test("the season over shows how each objective ended", async () => {
+	careers.create({ name: "Forge" });
+	await open(
+		overview(({ objectives }) => ({
+			day: null,
+			next: null,
+			objectives: objectives.map((objective, at) =>
+				objective.kind === "qualify"
+					? { ...objective, status: "missed", qualified: null }
+					: {
+							...objective,
+							status: at ? "missed" : "met",
+							...(at === 0 && { placement: 2 }),
+						},
+			),
+		})),
+	);
+	const over = within(await region("Resumen"));
+	expect(
+		over.getByRole("heading", { name: "Temporada 2026 terminada" }),
+	).toBeTruthy();
+	const [first, ...rest] = within(
+		over.getByRole("list", { name: "Resultados" }),
+	).getAllByRole("listitem");
+	expect(first?.textContent).toContain("2.º");
+	for (const item of rest) expect(item.textContent).toContain("Fuera");
+});
+
+test("an objective already under way on arrival says it does not lower the trust", async () => {
+	careers.create({ name: "Forge" });
+	await open(
+		overview(({ objectives: [first, ...rest] }) => ({
+			objectives: first ? [{ ...first, inherited: true }, ...rest] : [],
+		})),
+	);
+	const objectives = within(await region("Objetivos"));
+	expect(
+		objectives.getAllByText(
+			"Ya empezado a tu llegada: fallarlo no baja la confianza.",
+		),
+	).toHaveLength(1);
+});
+
+test("what the core cannot answer is told in its place", async () => {
+	careers.create({ name: "Forge" });
+	const fails = (kind: QueryKind) => (apis: Core) => {
+		const query = apis.core.query.getMockImplementation();
+		apis.core.query.mockImplementation(async (request) =>
+			request.kind === kind
+				? ({
+						ok: false,
+						error: { code: "internal-error", params: {} },
+					} as never)
+				: (query?.(request) as never),
+		);
+	};
+	await open(fails("career.ranking"));
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(await region("Próxima serie")).toBeTruthy();
+	cleanup();
+	await open(fails("career.overview"));
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(screen.queryByRole("region", { name: "Próxima serie" })).toBeNull();
+});

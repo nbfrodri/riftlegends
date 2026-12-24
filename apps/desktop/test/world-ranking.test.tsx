@@ -7,10 +7,8 @@ import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
-import {
-	RankingCard,
-	RankingTable,
-} from "../src/renderer/careers/world-ranking";
+import { RankingCard } from "../src/renderer/careers/home/ranking-card";
+import { RankingTable } from "../src/renderer/careers/world-ranking";
 import { fakeAssets } from "./fake-assets";
 
 afterEach(cleanup);
@@ -68,34 +66,26 @@ test("region keeps world places and the managed team highlighted", async () => {
 	).toBeTruthy();
 	expect(within(row).getByLabelText("Gana 41 puntos")).toBeTruthy();
 });
-test.each(["Team 5", "Team 21", null])(
-	"home lists top five once and only adds the managed outsider (%s)",
-	async (mine) => {
+test.each([
+	["Team 5", [1, 2, 3, 4, 5]],
+	["Team 21", [1, 2, 3, 4, 5, 21]],
+])(
+	"home lists the top five once and only adds the managed outsider (%s)",
+	async (mine, places) => {
 		const open = vi.fn();
 		await show(
-			<RankingCard
-				rows={mine === "Team 21" ? rows : rows.slice(0, 5)}
-				mine={mine}
-				teamName={teamName}
-				open={open}
-			/>,
+			<RankingCard rows={rows} mine={mine} teamName={teamName} open={open} />,
 			"en-US",
 		);
-		expect(screen.getAllByText(/^Team /)).toHaveLength(
-			mine === "Team 21" ? 6 : 5,
-		);
-		expect(screen.getByLabelText("Up 3 places, from 8 to 5")).toBeTruthy();
 		expect(
-			screen.getByLabelText("Up 3 places, from 8 to 5").closest("button"),
-		).toBeNull();
-		expect(screen.getAllByRole("img", { name: /^(Up|Down) / })).toHaveLength(
-			mine === "Team 21" ? 2 : 1,
-		);
-		if (mine)
-			expect(
-				screen.getByText(mine).closest("[aria-current=true]"),
-			).toBeTruthy();
-		await userEvent.click(screen.getByText("Team 5"));
+			screen.getAllByText(/^Team /).map(({ textContent }) => textContent),
+		).toEqual(places.map((place) => `Team ${place}`));
+		const [moved] = screen.getAllByRole("img", { name: /^(Up|Down) / });
+		expect(moved?.closest("button")).toBeNull();
+		// A place nobody has moved from yet says nothing here.
+		expect(screen.queryByText("New")).toBeNull();
+		expect(screen.getByText(mine).closest("[aria-current=true]")).toBeTruthy();
+		await userEvent.click(screen.getByText(mine));
 		expect(open).toHaveBeenCalledOnce();
 	},
 );

@@ -218,9 +218,7 @@ describe("V3: the managers' news on Inicio", () => {
 	test("nothing to tell shows nothing", async () => {
 		saved();
 		await openCareer(careers);
-		expect(
-			screen.queryByRole("list", { name: "Cambios de manager" }),
-		).toBeNull();
+		expect(screen.queryByRole("list", { name: "Avisos" })).toBeNull();
 	});
 
 	test("leaving a club tells who took it, and leads to their page", async () => {
@@ -237,13 +235,11 @@ describe("V3: the managers' news on Inicio", () => {
 		await user.click(screen.getByRole("button", { name: "Aceptar oferta" }));
 		await user.click(await screen.findByRole("button", { name: "Cerrar" }));
 
-		const news = within(
-			await screen.findByRole("list", { name: "Cambios de manager" }),
-		);
+		const news = within(await screen.findByRole("list", { name: "Avisos" }));
 		const [row] = news.getAllByRole("button");
 		expect(news.getAllByRole("button")).toHaveLength(1);
 		expect(row?.textContent).toMatch(
-			/^\w+ es el nuevo manager de Forge\.? ?Tu antiguo club/,
+			/^\w+ es el nuevo manager de Forge ?Tu antiguo club/,
 		);
 		const nick = row?.textContent?.split(" ")[0] as string;
 		await user.click(row as HTMLElement);
@@ -255,15 +251,15 @@ describe("V3: the managers' news on Inicio", () => {
 		[
 			"es-ES",
 			[
-				"Shoal ha despedido a su manager, Vexel, y ha contratado a Lyrak",
-				"Breakwater ha despedido a su manager, Orrin",
+				/^Lyrak es el nuevo manager de Shoal ?Sustituye a Vexel$/,
+				/^Breakwater ha despedido a su manager, Orrin$/,
 			],
 		],
 		[
 			"en-US",
 			[
-				"Shoal has sacked its manager, Vexel, and hired Lyrak",
-				"Breakwater has sacked its manager, Orrin",
+				/^Lyrak is the new manager of Shoal ?Replaces Vexel$/,
+				/^Breakwater has sacked its manager, Orrin$/,
 			],
 		],
 	] as const)(
@@ -281,7 +277,7 @@ describe("V3: the managers' news on Inicio", () => {
 			]);
 			await openCareer(careers, locale);
 			const list = await screen.findByRole("list", {
-				name: locale === "es-ES" ? "Cambios de manager" : "Manager changes",
+				name: locale === "es-ES" ? "Avisos" : "Alerts",
 			});
 			await waitFor(() =>
 				expect(within(list).getAllByRole("button")).toHaveLength(2),
@@ -290,7 +286,7 @@ describe("V3: the managers' news on Inicio", () => {
 			within(list)
 				.getAllByRole("button")
 				.forEach((row, index) => {
-					expect(row.textContent).toContain(texts[index]);
+					expect(row.textContent).toMatch(texts[index] as RegExp);
 					expect(row.textContent).not.toMatch(/antiguo|former/i);
 				});
 		},

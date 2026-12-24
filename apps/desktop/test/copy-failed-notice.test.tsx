@@ -2,7 +2,8 @@ import type { CareerCopyStatus } from "@rift-legends/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { CopyFailedNotice } from "../src/renderer/careers/copy-failed-notice";
+import { useCopyFailedAlerts } from "../src/renderer/careers/home/alert-sources";
+import { AlertList } from "../src/renderer/careers/home/alerts";
 import { CoreProvider } from "../src/renderer/core";
 import type { CoreApi } from "../src/shared/bridge";
 import { renderInLocale } from "./render-in-locale";
@@ -31,12 +32,14 @@ const answering = (...answers: CareerCopyStatus[]) => {
 	return { api, query };
 };
 
+const Alerts = () => <AlertList alerts={useCopyFailedAlerts(1)} />;
+
 const show = (api: CoreApi, locale = "es-ES") =>
 	renderInLocale(
 		<QueryClientProvider client={new QueryClient()}>
 			<CoreProvider api={api}>
 				<p>Inicio</p>
-				<CopyFailedNotice session={1} />
+				<Alerts />
 			</CoreProvider>
 		</QueryClientProvider>,
 		locale,

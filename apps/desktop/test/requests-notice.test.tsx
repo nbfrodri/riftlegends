@@ -1,9 +1,10 @@
 import type { CareerOverview } from "@rift-legends/contracts";
-import { createI18n } from "@rift-legends/i18n";
-import { cleanup, render, screen } from "@testing-library/react";
-import { I18nextProvider } from "react-i18next";
-import { afterEach, expect, test } from "vitest";
-import { RequestsNotice } from "../src/renderer/careers/requests-notice";
+import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import { useRequestAlerts } from "../src/renderer/careers/home/alert-sources";
+import { AlertList } from "../src/renderer/careers/home/alerts";
+import { renderInLocale } from "./render-in-locale";
 
 // Plan 17, R1 to R4 (#1618): Inicio says what the players ask for, and until when.
 
@@ -16,13 +17,17 @@ const requests = [
 	{ player: "c", handle: "Ruvo", kind: "leave", until: 90 },
 ] as Requests;
 
-async function show(locale: string, shown: Requests) {
-	const i18n = await createI18n(locale);
-	render(
-		<I18nextProvider i18n={i18n}>
-			<RequestsNotice requests={shown} year={2027} />
-		</I18nextProvider>,
+const openSquad = vi.fn();
+function Alerts({ shown }: { shown: Requests }) {
+	return (
+		<AlertList
+			alerts={useRequestAlerts({ requests: shown, year: 2027, openSquad })}
+		/>
 	);
+}
+
+async function show(locale: string, shown: Requests) {
+	await renderInLocale(<Alerts shown={shown} />, locale);
 	return screen
 		.queryAllByRole("listitem")
 		.map(({ textContent }) => textContent);
@@ -31,26 +36,34 @@ async function show(locale: string, shown: Requests) {
 test.each([
 	[
 		"es-ES",
-		"Peticiones de tus jugadores",
+		"Avisos",
+		"Ver plantilla",
 		[
-			"Emberjaw quiere renovar su contrato Plazo: 28 ene",
-			"Kilnara quiere jugar más Plazo: 28 ene",
-			"Ruvo quiere irse del club Plazo: 1 abr",
+			"Emberjaw quiere renovar su contrato Hasta el 28 ene",
+			"Kilnara quiere jugar más Hasta el 28 ene",
+			"Ruvo quiere irse del club Hasta el 1 abr",
 		],
 	],
 	[
 		"en-US",
-		"Requests from your players",
+		"Alerts",
+		"View roster",
 		[
-			"Emberjaw wants to renew their contract Deadline: Jan 28",
-			"Kilnara wants to play more Deadline: Jan 28",
-			"Ruvo wants to leave the club Deadline: Apr 1",
+			"Emberjaw wants to renew their contract Until Jan 28",
+			"Kilnara wants to play more Until Jan 28",
+			"Ruvo wants to leave the club Until Apr 1",
 		],
 	],
-])("in %s, one line per request", async (locale, title, lines) => {
-	expect(await show(locale, requests)).toEqual(lines);
+])("in %s, one line per request", async (locale, title, action, lines) => {
+	expect(await show(locale, requests)).toEqual(
+		lines.map((line) => `${line}${action}`),
+	);
 	expect(screen.getByRole("status")).toBeDefined();
 	expect(screen.getByRole("list", { name: title })).toBeDefined();
+	await userEvent.click(
+		screen.getAllByRole("button", { name: action })[0] as HTMLElement,
+	);
+	expect(openSquad).toHaveBeenCalled();
 });
 
 test("nothing without requests", async () => {
