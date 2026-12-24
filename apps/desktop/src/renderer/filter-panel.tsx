@@ -58,7 +58,7 @@ export function FilterPanel(props: {
 	return (
 		<aside
 			aria-labelledby={headingId}
-			className="flex w-[264px] shrink-0 flex-col gap-3 scroll-edge bg-panel py-3 pr-1.5 pl-3.5 text-table"
+			className="flex w-[264px] shrink-0 flex-col gap-[clamp(7px,calc(2.2vh-9px),12px)] scroll-edge bg-panel py-3 pr-1.5 pl-3.5 text-table"
 		>
 			<h2
 				id={headingId}
