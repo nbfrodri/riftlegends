@@ -25,13 +25,18 @@ interface SideProps {
 	onLight: OnLight;
 	/** Both lists side by side. */
 	wide?: boolean;
+	/** Says why when there are no lists. */
+	empty?: string | undefined;
 }
 
-export function Side({ wide = false, ...props }: SideProps) {
+export function Side({ wide = false, empty, ...props }: SideProps) {
 	const found = findLit(props.groups, props.lit);
 	if (found && props.lit?.by === "wheel")
 		return <Detail {...props} found={found} />;
-	if (!props.against) return null;
+	if (!props.against)
+		return empty ? (
+			<p className="text-[14px] text-muted leading-snug">{empty}</p>
+		) : null;
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4">
 			<div className={cn("grid gap-x-6 gap-y-5", wide && "grid-cols-2")}>

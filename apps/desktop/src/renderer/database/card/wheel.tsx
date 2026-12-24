@@ -25,7 +25,7 @@ import {
 // never over the wheel.
 
 /** `plain`: the groups' names; `named`: every name; `versus`: the widest gaps. */
-export type WheelMode = "plain" | "named" | "versus";
+type WheelMode = "plain" | "named" | "versus";
 
 const BOX: Record<WheelMode, string> = {
 	plain: "-210 -210 420 420",
@@ -239,8 +239,8 @@ function Drawing(props: WheelProps & { found: Found | undefined }) {
 					/>
 				))}
 				{mode !== "plain" &&
-					placeLabels(named, NAMES[mode].line, NAMES[mode].end).map((label) => (
-						<Name key={label.item.key} {...props} mode={mode} label={label} />
+					placeLabels(named, NAMES[mode].line, NAMES[mode].end).map((spot) => (
+						<Name key={spot.item.key} {...props} mode={mode} spot={spot} />
 					))}
 				<foreignObject x={-HUB} y={-HUB} width={2 * HUB} height={2 * HUB}>
 					<div
@@ -377,18 +377,18 @@ function Wedge({
 }
 
 function Name({
-	label,
+	spot,
 	mode,
 	floor,
 	found,
 	onLight,
 }: PartProps & {
 	mode: "named" | "versus";
-	label: Spoke & { x: number; y: number; right: boolean };
+	spot: Spoke & { x: number; y: number; right: boolean };
 }) {
-	const { item, x, y, right } = label;
+	const { item, x, y, right } = spot;
 	const versus = mode === "versus";
-	const on = isLit(found, label);
+	const on = isLit(found, spot);
 	const edge = x + (right ? 1 : -1) * (versus ? 12 : 5);
 	return (
 		<g
@@ -399,7 +399,7 @@ function Name({
 		>
 			{!versus && (
 				<path
-					d={leaderPath(label)}
+					d={leaderPath(spot)}
 					strokeWidth={1.5}
 					className="stroke-line group-data-lit/name:stroke-action"
 				/>
