@@ -23,7 +23,7 @@ const LEVELS: Steps = [
 	[80, up(2)],
 	[75, up(1)],
 	[70, down(1)],
-	[60, down(2)],
+	[46, down(2)],
 ];
 /** By the factor of the league, and by the one of the post. */
 const LEAGUES: Steps = [

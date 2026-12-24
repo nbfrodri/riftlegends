@@ -17,7 +17,8 @@ describe("playerReasons", () => {
 		[75, "up", 1],
 		[74, "down", 1],
 		[65, "down", 2],
-		[50, "down", 3],
+		[46, "down", 2],
+		[45, "down", 3],
 	] as const)("level %i goes %s by %i", (level, effect, weight) => {
 		expect(reason(playerReasons({ ...player, level }), "level")).toEqual({
 			part: "level",
