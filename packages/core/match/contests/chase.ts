@@ -156,7 +156,8 @@ export function caught(
 	up: Readonly<Record<Side, readonly Role[]>>,
 	one: Catch,
 ): Caught {
-	if (chase?.side !== winner) return { ...one, marks: [] };
+	const melee = meleeSupport(state, other(winner), [one.first]);
+	if (chase?.side !== winner) return { ...one, marks: melee };
 	const more = chaseCasualties(state, chase, second, up);
-	return more ?? { ...one, marks: [CHASED] };
+	return more ?? { ...one, marks: [CHASED, ...melee] };
 }
