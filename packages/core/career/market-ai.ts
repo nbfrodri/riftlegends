@@ -188,7 +188,7 @@ function fill(
 
 /**
  * Fills a vacancy and, if the club can pay nobody, releases substitutes, the
- * weakest first, until it can (plan 52, K2). It releases nobody in vain.
+ * weakest first, until it can (plan 52, K2). If it still cannot, none leaves.
  */
 function fillReleasing(
 	start: Career,
