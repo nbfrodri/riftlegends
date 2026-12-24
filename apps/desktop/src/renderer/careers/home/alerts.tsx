@@ -51,7 +51,11 @@ export function AlertList({ alerts }: { alerts: readonly HomeAlert[] }) {
 						<button
 							type="button"
 							onClick={() => setAll(true)}
-							className={cn(cell, opens, "justify-center font-semibold")}
+							className={cn(
+								cell,
+								opens,
+								"cursor-pointer justify-center font-semibold",
+							)}
 						>
 							{t("career.alerts.more", {
 								count: alerts.length - shown.length,
@@ -99,7 +103,11 @@ function Alert({ alert }: { alert: HomeAlert }) {
 	return (
 		<li className="grid min-w-0">
 			{open ? (
-				<button type="button" onClick={open} className={cn(cell, opens)}>
+				<button
+					type="button"
+					onClick={open}
+					className={cn(cell, opens, "cursor-pointer")}
+				>
 					{content}
 				</button>
 			) : (

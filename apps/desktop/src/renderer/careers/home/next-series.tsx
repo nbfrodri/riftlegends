@@ -102,7 +102,7 @@ export function NextSeries(props: HeroProps) {
 							/>
 						</Side>
 					) : (
-						<p className="max-w-[14ch] self-center justify-self-end text-balance text-right font-bold font-display text-[clamp(22px,2.1vw,42px)] text-muted leading-tight tracking-[-0.03em]">
+						<p className="max-w-[14ch] self-center justify-self-end text-right font-bold font-display text-[clamp(22px,2.1vw,42px)] text-muted leading-tight tracking-[-0.03em]">
 							{t("career.home.tbd")}
 						</p>
 					)}
@@ -200,7 +200,7 @@ function Side({
 		name.length > 12
 			? "text-[clamp(20px,1.95vw,40px)]"
 			: "text-[clamp(26px,2.7vw,54px)]",
-		"line-clamp-2 text-balance font-bold font-display leading-[1.15] tracking-[-0.03em]",
+		"line-clamp-2 font-bold font-display leading-[1.15] tracking-[-0.03em]",
 	);
 	return (
 		<div
@@ -237,7 +237,7 @@ function Side({
 							onClick={() => onOpen(id)}
 							className={cn(
 								opens,
-								"text-right outline-none after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action focus-visible:after:outline-offset-2",
+								"cursor-pointer text-right outline-none after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action focus-visible:after:outline-offset-2",
 							)}
 						>
 							<span className={nameLines}>{name}</span>

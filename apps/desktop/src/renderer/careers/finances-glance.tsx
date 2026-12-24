@@ -38,7 +38,7 @@ export function FinancesGlance({ session }: { session: number }) {
 				onClick={() => void navigate({ to: "/carrera/finanzas" })}
 				className={cn(
 					opens,
-					"-m-1 grid content-start gap-[clamp(8px,1.5vh,18px)] p-1 text-left",
+					"-m-1 grid cursor-pointer content-start gap-[clamp(8px,1.5vh,18px)] p-1 text-left",
 				)}
 			>
 				{figures.map(({ limit, label, amount }) => (

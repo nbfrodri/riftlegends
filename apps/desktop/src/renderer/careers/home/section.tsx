@@ -11,9 +11,12 @@ export const big = "text-[clamp(16px,1.4vw,26px)]";
 export const figure =
 	"font-bold font-display leading-none tracking-[-0.03em] whitespace-nowrap";
 
-/** Something on the home that opens what it tells about. */
+/**
+ * Something on the home that opens what it tells about. Each button adds its
+ * own `cursor-pointer`, where the guard of the hand cursor looks for it.
+ */
 export const opens =
-	"press cursor-pointer outline-offset-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action";
+	"press outline-offset-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-action";
 
 /** A block of the home's lower row, named by its heading. */
 export function HomeSection({
