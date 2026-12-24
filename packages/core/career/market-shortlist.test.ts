@@ -5,12 +5,12 @@ import { playerValueAtPeak } from "../market/value";
 import { idiv } from "../math/int";
 import {
 	careerOf,
-	change,
 	contractIn,
 	enrich,
 	type MarketGame,
 	marketCareer,
 	marketOf,
+	setLevels,
 	sign,
 } from "./market.fixtures";
 import { offersOf } from "./market-ai";
@@ -58,21 +58,6 @@ function known(id: string): MarketPlayer {
 	const player = playerIn(marketOf(game), id as MarketPlayer["id"]);
 	if (!player) throw new Error(`no ${id}`);
 	return player;
-}
-
-/** Changes the level of some players. */
-function levels(changed: Readonly<Record<string, number>>) {
-	const { season } = careerOf(game);
-	const roster = season.season?.content.roster;
-	if (!season.season || !roster) throw new Error("no roster");
-	const players = (roster.players ?? []).map((player) => ({
-		...player,
-		level: changed[player.id] ?? player.level,
-	}));
-	const content = { ...season.season.content, roster: { ...roster, players } };
-	change(game, {
-		season: { ...season, season: { ...season.season, content } },
-	});
 }
 
 /** Whom `team` would go for as its top, instead of `starter`. */
@@ -161,7 +146,7 @@ describe("the most urgent club offers first (M1)", () => {
 		] as const) {
 			game.restore(opened);
 			release("forge-top", "shoal-top");
-			levels({ [`${weakest}-top`]: 30, [`${other}-top`]: 40 });
+			setLevels(game, { [`${weakest}-top`]: 30, [`${other}-top`]: 40 });
 			const clubs = offersToday().map(({ from }) => from);
 			expect(clubs.filter((from) => from !== "shoal")[0]).toBe(weakest);
 			expect(clubs).toContain(other);

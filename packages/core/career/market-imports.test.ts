@@ -10,6 +10,7 @@ import {
 	negotiationOf,
 	offerBy,
 	sign,
+	startAbroad,
 	teamOf,
 } from "./market.fixtures";
 import { completeSquads } from "./market-ai";
@@ -48,16 +49,7 @@ const release = (...ids: string[]) =>
 		})),
 	);
 
-/** As if these players had started the career in a league that is not here. */
-function abroad(...ids: string[]) {
-	const { content } = careerOf(game);
-	const players = content.content.players.map((player) =>
-		ids.includes(player.id) ? { ...player, team: "nightjar" } : player,
-	);
-	change(game, {
-		content: { ...content, content: { ...content.content, players } },
-	});
-}
+const abroad = (...ids: string[]) => startAbroad(game, ...ids);
 const offerTo = (player: string) => ({
 	player,
 	fee: 0,
@@ -200,5 +192,25 @@ describe("a starter does not leave his place to a third import (D6)", () => {
 		abroad("forge-mid", "forge-bot", "forge-sub");
 		sign(game, "forge-top", { buyout: 900_000 });
 		expect(offer(900_000)).toMatchObject({ ok: true });
+	});
+});
+
+describe("a club already over its slots", () => {
+	// As a paid clause can leave the user's: three imports start.
+	const over = () =>
+		abroad("forge-mid", "forge-bot", "forge-top", "forge-sub", "shoal-top");
+
+	it("lets an import go whose substitute is another", () => {
+		over();
+		expect(
+			game.attempt("contract.release", { player: "forge-top" }),
+		).toMatchObject({ ok: true });
+	});
+
+	it("signs an import who starts instead of another", () => {
+		release("shoal-top", "forge-top");
+		over();
+		expect(importsIn(marketOf(game), "forge")).toBe(3);
+		expect(quoteOf(game, offerTo("shoal-top")).refusal).toBeNull();
 	});
 });

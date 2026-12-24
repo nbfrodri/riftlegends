@@ -1,4 +1,8 @@
-import { marketFacts, type PlayerContract } from "@rift-legends/contracts";
+import {
+	marketFacts,
+	type PlayerContract,
+	staffId,
+} from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type Fact, reread } from "./career.fixtures";
@@ -15,10 +19,13 @@ import {
 	negotiationOf,
 	offerBy,
 	onDay,
+	setLevels,
 	sign,
 	spend,
+	startAbroad,
 	teamOf,
 } from "./market.fixtures";
+import { signLastResort } from "./market-last-resort";
 import { playMarket } from "./market-rounds";
 import { squadsOf } from "./market-squads";
 import { shortClubs } from "./market-years.fixtures";
@@ -148,6 +155,54 @@ describe("a club without anyone left who would come", () => {
 		release("shoal-top", "shoal-sub");
 		marketThrough(CLOSES + 1);
 		expect(shortClubs(game)).toEqual([]);
+	});
+});
+
+describe("whoever is left comes in this order", () => {
+	const signed = () => {
+		const { career } = signLastResort(marketOf(game), "shoal", "top");
+		change(game, career);
+		return TOPS.filter((id) => teamOf(game, id) === "shoal");
+	};
+
+	it("a substitute, however good the starter of his club is", () => {
+		leave("shoal-top", "shoal-sub");
+		setLevels(game, { "breakwater-top": 95, "sunspoke-top": 94 });
+		expect(signed()).toEqual(["breakwater-sub"]);
+	});
+
+	it("a free player before a better substitute", () => {
+		leave("shoal-top");
+		release("shoal-sub");
+		setLevels(game, { "shoal-sub": 40 });
+		expect(signed()).toEqual(["shoal-sub"]);
+	});
+
+	it("whoever takes no import slot too many before a better one", () => {
+		release("shoal-top", "shoal-sub", "breakwater-sub");
+		startAbroad(game, "shoal-mid", "shoal-bot", "breakwater-sub", "shoal-top");
+		setLevels(game, { "shoal-sub": 40 });
+		expect(signed()).toEqual(["shoal-sub"]);
+	});
+});
+
+it("whoever works as staff does not count as someone left", () => {
+	leave("shoal-top", "shoal-sub");
+	for (const id of TOPS) sign(game, id, { buyout: 1_000 });
+	release("sunspoke-sub");
+	const { contracts } = careerOf(game);
+	const hired: (typeof contracts)[number] = {
+		staff: staffId.parse("sunspoke-sub"),
+		salary: 20_000,
+		untilSeason: 2027,
+		estimated: [],
+	};
+	change(game, { contracts: [...contracts, hired] });
+	// The clubs read who can play anew.
+	onDay(game, 0);
+	expect(buy(game, "breakwater-sub", "clause")).toEqual({
+		code: "roster-minimum",
+		params: { role: "top" },
 	});
 });
 
