@@ -53,6 +53,52 @@ const sideways = (page: Page) =>
 			return region ? region.scrollWidth - region.clientWidth : Number.NaN;
 		});
 
+/** Headings and arrows, whichever sorts, and positions their column cuts. */
+async function cutInTable(page: Page) {
+	const table = page.getByRole("main").getByRole("table");
+	const cut = new Set<string>();
+	for (const header of await table.getByRole("columnheader").all()) {
+		await header.getByRole("button").click();
+		await expect(header).toHaveAttribute("aria-sort", /ending$/);
+		const found = await table.evaluate((el) => {
+			// The arrow's drawing leaves some air inside its own box.
+			const air = 3;
+			const headings = [...el.querySelectorAll("th")].filter((th) => {
+				const box = th.getBoundingClientRect();
+				const words = document.createRange();
+				words.selectNodeContents(th.querySelector("button") ?? th);
+				const arrow = th.querySelector("svg")?.getBoundingClientRect();
+				return (
+					words.getBoundingClientRect().right > box.right + air ||
+					words.getBoundingClientRect().left < box.left ||
+					(arrow && arrow.width < 12)
+				);
+			});
+			const positions = [
+				...el.querySelectorAll("td:nth-child(3) [data-cell-text]"),
+			].filter((word) => word.scrollWidth > word.clientWidth);
+			return [...headings, ...positions].map((part) => part.textContent ?? "");
+		});
+		for (const text of found) cut.add(text);
+	}
+	return [...cut];
+}
+
+/** How far the last thing in a position cell goes past its column. */
+const pastPosition = (page: Page) =>
+	page
+		.getByRole("main")
+		.locator("td:nth-child(3)")
+		.evaluateAll((cells) =>
+			Math.max(
+				...cells.map(
+					(cell) =>
+						(cell.lastElementChild?.getBoundingClientRect().right ?? 0) -
+						cell.getBoundingClientRect().right,
+				),
+			),
+		);
+
 for (const {
 	systemLocale,
 	currency,
@@ -63,6 +109,7 @@ for (const {
 	career,
 	next,
 	card,
+	secondary,
 } of [
 	{
 		systemLocale: "es-ES",
@@ -74,6 +121,7 @@ for (const {
 		career: "Carrera",
 		next: "Continuar",
 		card: "Ficha de jugador",
+		secondary: "Incluir posiciones secundarias",
 	},
 	{
 		systemLocale: "en-US",
@@ -85,6 +133,7 @@ for (const {
 		career: "Career",
 		next: "Continue",
 		card: "Player card",
+		secondary: "Include secondary positions",
 	},
 ])
 	test(`the Market fits from 1280x720 up in ${systemLocale}`, async ({
@@ -124,6 +173,18 @@ for (const {
 			await sidebar.getByRole("button", { name: market }).click();
 			await expect(main.getByRole("region", { name: header })).toBeVisible();
 			await fits("as the career starts");
+			await page.setViewportSize({ width: 1280, height: 720 });
+			expect(await cutInTable(page)).toEqual([]);
+			// Who only plays it as a second position says how well (plan 50, U3).
+			const filters = main.getByRole("complementary");
+			await filters.getByRole("button", { name: "Top", exact: true }).click();
+			await filters.getByRole("button", { name: secondary }).click();
+			await expect(
+				main.locator("td", { hasText: /también Top|also Top/ }).first(),
+			).toBeVisible();
+			expect(await pastPosition(page)).toBeLessThanOrEqual(0);
+			await filters.getByRole("button", { name: secondary }).click();
+			await filters.getByRole("button", { name: "Top", exact: true }).click();
 
 			await main.getByRole("columnheader", { name: value }).click();
 			await main.locator("tr[data-row-id]").first().click();
