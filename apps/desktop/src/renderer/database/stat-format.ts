@@ -29,19 +29,6 @@ export const STAT_GROUPS = [
 	readonly PlayerStatKey[],
 ])[];
 
-export type RadarAxis =
-	"lane" | "farming" | "damage" | "participation" | "survival" | "vision";
-
-/** The six percentile axes of the stat radar, by the user (P5). */
-export const STAT_RADAR_AXES = [
-	["lane", "gd15"],
-	["farming", "cspm"],
-	["damage", "dpm"],
-	["participation", "killParticipation"],
-	["survival", "deathShare"],
-	["vision", "vspm"],
-] as const satisfies readonly (readonly [RadarAxis, ShownStat])[];
-
 /** The lane differences, the only figures with a sign (§3.7). */
 const SIGNED = new Set<PlayerStatKey>([
 	"gd10",
