@@ -5,7 +5,6 @@ import type { Rng } from "../../rng/streams";
 import { withMarks } from "../attribution/champion-weights";
 import { type ConversionWindow, leadAt } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
-import { objectiveGold } from "../objective-gold";
 import { gameSecond } from "../player-state";
 import { upAt } from "../presence";
 import {
@@ -22,7 +21,9 @@ import { edge, outcome } from "./edge";
 import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
+import { pitTake } from "./pit-take";
 import { type Reach, siegeMarks, windowReach } from "./reach";
+import { stealAfterFight } from "./steal";
 import {
 	type Loss,
 	structureEvent,
@@ -248,39 +249,35 @@ export function stepWindow(
 	if ((roll(rng, result.blue) ? "blue" : "red") !== side) {
 		return { events: [], window: null };
 	}
-	const marks =
-		aim.kind === "structure" ? siegeMarks(state, side, aim.next, now) : [];
-	const base = {
-		side,
-		second: now - start,
-		kills: [],
-		...withMarks(outcome(result, side), marks),
-	};
-	const { economy } = state.context.rules;
+	const second = now - start;
 	const event: ContestEvent =
 		aim.kind === "objective"
-			? {
-					...base,
-					kind: aim.objective,
-					zone:
-						aim.objective === "dragon" || aim.objective === "elder"
-							? "dragon-pit"
-							: "baron-pit",
-					...objectiveGold(
-						state,
-						aim.objective,
-						{ blue: 0, red: 0, [side]: 1 },
-						now,
-					),
-				}
+			? pitTake(
+					state,
+					aim.objective,
+					second,
+					result,
+					side,
+					aim.objective === "baron"
+						? stealAfterFight(state, side, now)
+						: undefined,
+				)
 			: structureEvent(
 					aim.next,
 					aim.lane,
 					side,
 					state[other(side)],
 					state.minute,
-					economy,
-					base,
+					state.context.rules.economy,
+					{
+						side,
+						second,
+						kills: [],
+						...withMarks(
+							outcome(result, side),
+							siegeMarks(state, side, aim.next, now),
+						),
+					},
 				).event;
 	const next = now + takes;
 	return {
