@@ -350,7 +350,7 @@ Recomendaciones aprobadas por el usuario, salvo P3, que se simplifica, y dos pet
 | D9 | ¿Cómo se ve el potencial? | **Como rango según el ojeo** («Potencial: 78–88») (U2) |
 | D10 | ¿Se avisa de una retirada propia? | **Sí:** «Se plantea retirarse» en su último año de contrato, con el motivo (R8) |
 | D11 | Petición del usuario | **El palmarés cambia la retirada según la personalidad**, cada vez que se mira al jugador: Competidor y Ambicioso siguen; Leal, por los títulos con su club; Equilibrado y Casero pueden retirarse en lo más alto tras un título grande; al Mercenario le cuenta la popularidad (§4, R9–R13, B10) |
-| D12 | Petición del usuario | **Popularidad completa:** títulos por importancia (Worlds > MSI y First Stand > liga; finales a la mitad), premios, años de titular y nivel máximo; real desde Leaguepedia y acumulada en la carrera; visible en la ficha y usada por el umbral del streaming (§5, F1–F5) |
+| D12 | Petición del usuario | **Popularidad completa:** títulos por importancia (Worlds > MSI y First Stand > liga; finales a la mitad), premios, años de titular y nivel máximo; real desde Leaguepedia y acumulada en la carrera; visible en la ficha y usada por el umbral del streaming (§5, F1–F5). Con #2016 esta cuenta pasa a ser el **legado**, y la popularidad de hoy, que también baja, va aparte ([plan 30](30-aficion-y-prestigio.md#5-popularidad-de-hoy-y-legado)) |
 
 ## 10. Troceado
 

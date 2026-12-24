@@ -251,7 +251,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; troceado en #1714–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
 | 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; troceado en #1436–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; troceado en #1625 y #1626, tras #1276); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; troceado en #1938–#1945); roles y draft delegado, en ampliaciones | 6 |
-| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623); [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (propuesto, #2008) | 6 |
+| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; troceado en #1608–#1613 y #1621–#1623); [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (aprobado, #2008; troceado en #2013–#2021) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |

@@ -1,6 +1,6 @@
 # Plan 30: finanzas sencillas que lleva la directiva
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670), aprobada el 16-12, troceada en [§8.7](#87-troceado). Otra, en su fichero y propuesta: [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (#2008).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670), aprobada el 16-12, troceada en [§8.7](#87-troceado). Otra, aprobada el 24-12 y en su fichero: [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (#2008).
 - **Fase:** 6.
 - **Depende de:** carrera y directiva ([plan 14](14-carrera.md): reuniones, veredictos, confianza y reputación), staff ([plan 29](29-staff.md): puestos), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): aceptar o no una oferta), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y la segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 - **Ya decidido y no se reabre:** finanzas con sueldos, traspasos y reglas salariales por liga (22-11); la directiva fija el presupuesto de cada temporada ([IDEA §7](../../IDEA.md#finanzas)); dinero en enteros y como hechos append-only (IDEA §7); con contrato en vigor se negocia con el club, y pagar el buyout fuerza la salida (IDEA §7); el despido sale de la confianza, y el presupuesto es otra consecuencia aparte ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)); lo no medido se estima y se marca (22-11). Petición del usuario del 04-12: que sea simple.
@@ -118,7 +118,7 @@ tope      = ingresos × parte de sueldos de su liga        (nunca por debajo del
 fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 ```
 
-- **Tamaño del club:** su sembrado en la liga, como ya usan los objetivos y la reputación ([plan 14](14-carrera.md#directiva)).
+- **Tamaño del club:** su sembrado en la liga, como ya usan los objetivos y la reputación ([plan 14](14-carrera.md#directiva)). Con #2014 pasa a ser su parte de la afición, que cambia cada año, y el patrocinio la sigue en vez de leer solo la última temporada ([ampliación](30-aficion-y-prestigio.md#del-reparto-al-dinero)).
 - **Recorte:** sale de los veredictos de la temporada anterior, como la confianza ([plan 14 §6](14-carrera.md#63-diseño)): ninguno incumplido, sin recorte; todos, el máximo. Valor inicial a calibrar: hasta un 50 %.
 - **Staff:** sus sueldos cuentan en el tope, como los de los jugadores.
 - **Saldo:** pasa la mitad del presupuesto de fichajes no gastado, con un tope (valor inicial a calibrar: un presupuesto anual) ([P1](#7-decisiones-del-usuario-16-12-2026)). Lo comprueba M1.
@@ -414,7 +414,7 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | **Liga** | Factor fijo por liga según lo que paga ([tabla](#factor-de-la-liga), [P12](#88-decisiones-del-usuario-16-12-2026)). No cambia si la liga se hace más fuerte o más débil durante la carrera |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
 | **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
-| **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones |
+| **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones. Con #2020 suman también los premios recientes, dentro del mismo tope ([D6](30-aficion-y-prestigio.md#8-decisiones-del-usuario-24-12-2026)) |
 | **Límites** | Mínimo 20.000 $; máximo 10 M$ |
 
 ##### Factor de la liga

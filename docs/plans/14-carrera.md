@@ -221,6 +221,7 @@ Submódulo puro `career/objectives.ts`, sin RNG. Los objetivos dependen del pues
 | Resto, con `rank` ≤ plazas de la última fase del split | Llegar a playoffs (`playoffs`) | Ninguno |
 | Resto | No acabar último (`notLast`) | Ninguno |
 
+- Con #2015, el puesto en su liga deja de ser siempre el sembrado y cambia cada año con su [prestigio](30-aficion-y-prestigio.md). El primer año es el mismo.
 - El objetivo de temporada solo nombra los internacionales a los que la liga tiene plaza; si no queda ninguno, no hay objetivo de temporada.
 - **Puesto en el split:** quien llegó a una fase posterior del split va delante; dentro de la misma fase, su puesto en ella. Empatados, el mejor puesto. Se resuelve cuando todas las fases del split están terminadas, desempates incluidos.
 - **Clasificación:** cumplido en cuanto el equipo tiene plaza en uno de sus internacionales; incumplido cuando su liga ha repartido todas sus plazas a ellos, o ha terminado.

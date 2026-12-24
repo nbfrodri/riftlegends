@@ -1,6 +1,6 @@
 # Plan 30, ampliación: afición, prestigio y popularidad que suben y bajan
 
-- **Estado:** propuesto (24-12-2026), pendiente de las [decisiones de §8](#8-decisiones-para-el-usuario). Issue [#2008](https://github.com/nbfrodri/riftlegends/issues/2008).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-24-12-2026); troceado en [§7](#7-troceado). Issue [#2008](https://github.com/nbfrodri/riftlegends/issues/2008).
 - **Fase:** 6. Amplía el [plan 30](30-finanzas.md) y cambia una regla del [plan 16](16-regens-y-retiradas.md#palmarés-y-popularidad-d11-d12) (D12).
 - **Depende de:** ingresos ([plan 30 §3](30-finanzas.md#ingresos-y-los-dos-números)), objetivos ([plan 14](14-carrera.md#directiva)), palmarés real (#1721) y mercado de la IA (#1619, para la calibración final).
 - **Ya decidido por el usuario (24-12) y no se reabre:** la afición cambia una vez al año, en pretemporada, poco a poco y con el motivo en Finanzas; el sitio del club en su liga también cambia, como mucho unos dos puestos al año; la popularidad de un jugador también baja y su legado se guarda aparte.
@@ -117,7 +117,7 @@ El primer año da lo mismo que hoy. Después, el patrocinio deja de pagar el tí
 
 Los tres llevan al mismo sitio; cambia lo que tardan.
 
-| | Lento | **Medio (recomendado)** | Rápido |
+| | Lento | **Medio (elegido)** | Rápido |
 | --- | --- | --- | --- |
 | R, resultado | 8 % | 15 % | 25 % |
 | T, por punto de palmarés | 0,16 | 0,30 | 0,50 |
@@ -205,7 +205,7 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 | Afición del club | Popularidad de hoy |
 | Ficha del jugador | Las dos |
 | Retirada y streaming ([plan 16](16-regens-y-retiradas.md)) | Palmarés y legado, como hoy. No se recalibra nada |
-| Valor de mercado y sueldo | Ninguna de las dos. Solo los premios recientes, si se aprueba [D6](#8-decisiones-para-el-usuario) |
+| Valor de mercado y sueldo | Ninguna de las dos. Solo los premios recientes ([D6](#8-decisiones-del-usuario-24-12-2026)) |
 
 ## 6. Dónde vive
 
@@ -222,30 +222,32 @@ En orden; cada uno cierra con sus tests.
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| 1 | `feat(core): yearly share of the league's fans` (regla pura, plantilla a cero) | A1–A6, A8 | — |
-| 2 | `feat(career): club income follows its fans` (hecho, patrocinio, reabrir) | D1–D3 | 1 |
-| 3 | `feat(career): objectives, ambition and offers follow the club's prestige` | P1–P5 | 2 |
-| 4 | `feat(core): today's popularity apart from the legacy` (cálculo y consulta) | J1–J5 | — |
-| 5 | `feat(career): the squad's popularity moves the club's fans` (entrada compartida con #1693) | A7, D4 | 2 y 4 |
-| 6 | `feat(desktop): fans and prestige in finances, club card, meeting and home` | U1, U2 | 3 y 5 |
-| 7 | `feat(desktop): today's popularity and legend badge in the player card` | J4 en pantalla | 4, #2002 |
-| 8 | `feat(core): recent awards in the market value` (solo si se aprueba D6) | V6 y M2 del plan 30 en verde; el tope no se pasa (fast-check) | — |
-| 9 | `test(calibration): fans and prestige over ten seasons` | B1–B4 | 5, #1619 |
+| 1 | [#2013](https://github.com/nbfrodri/riftlegends/issues/2013) `feat(core): yearly share of the league's fans` (regla pura, plantilla a cero) | A1–A6, A8 | — |
+| 2 | [#2014](https://github.com/nbfrodri/riftlegends/issues/2014) `feat(career): club income follows its fans` (hecho, patrocinio, reabrir) | D1–D3 | #2013 |
+| 3 | [#2015](https://github.com/nbfrodri/riftlegends/issues/2015) `feat(career): objectives, ambition and offers follow the club's prestige` | P1–P5 | #2014 |
+| 4 | [#2016](https://github.com/nbfrodri/riftlegends/issues/2016) `feat(core): today's popularity apart from the legacy` (cálculo y consulta) | J1–J5 | — |
+| 5 | [#2017](https://github.com/nbfrodri/riftlegends/issues/2017) `feat(career): the squad's popularity moves the club's fans` (entrada compartida con #1693) | A7, D4 | #2014 y #2016 |
+| 6 | [#2018](https://github.com/nbfrodri/riftlegends/issues/2018) `feat(desktop): fans and prestige in finances, club card, meeting and home` | U1, U2 | #2015 y #2017 |
+| 7 | [#2019](https://github.com/nbfrodri/riftlegends/issues/2019) `feat(desktop): today's popularity and legend badge in the player card` | J4 en pantalla | #2016, #2002 |
+| 8 | [#2020](https://github.com/nbfrodri/riftlegends/issues/2020) `feat(core): recent awards in the market value` (D6) | V6 y M2 del plan 30 en verde; el tope no se pasa (fast-check) | #2017 |
+| 9 | [#2021](https://github.com/nbfrodri/riftlegends/issues/2021) `test(calibration): fans and prestige over ten seasons` | B1–B4 | #2017, #1619 |
 
-Los issues 2, 3, 6 y 7 actualizan la [guía](../guia/finanzas.md) en su PR.
+#2014, #2015, #2018 y #2019 actualizan la [guía](../guia/finanzas.md) en su PR.
 
 **Qué cambia en otros planes al implementarlo:** plan 30 §3 (tamaño y patrocinio), plan 14 (los objetivos leen el puesto nuevo), plan 16 §5 y D12 (popularidad que baja) y plan 51 §3.6 (los objetivos, la ambición y el patrocinio ya no esperan al ranking mundial).
 
 **Riesgos.** El rico se hace más rico: lo frenan el reparto fijo, el tope y la vuelta a la normalidad, y lo vigila B1. Caer de puesto y de ingresos a la vez es duro, pero también baja lo que pide la directiva.
 
-## 8. Decisiones para el usuario
+## 8. Decisiones del usuario (24-12-2026)
 
-| # | Pregunta | Recomendación |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
 | --- | --- | --- |
-| D1 | ¿Prestigio y afición, uno o dos números? | **Uno:** la parte de la afición, y su puesto es el prestigio. Con dos, el jugador tendría que entender dos reglas que casi siempre dicen lo mismo |
+| D1 | ¿Prestigio y afición, uno o dos números? | **Uno:** la parte de la afición, y su puesto es el prestigio |
 | D2 | ¿Qué ritmo? | **Medio** ([§3](#3-qué-ritmo)) |
-| D3 | ¿El patrocinio deja de leer solo la última temporada? Cambia el plan 30 | **Sí.** Si no, un título lo sube dos veces y los ingresos de un club llegan a variar un +95 % o un −46 % en un año |
+| D3 | ¿El patrocinio deja de leer solo la última temporada? | **Sí:** sigue a la afición. Si no, un título lo sube dos veces y los ingresos de un club llegan a variar un +95 % o un −46 % en un año |
 | D4 | ¿Cómo baja la popularidad? | **Cinco años de memoria y un 20 % de legado para siempre** ([§5](#5-popularidad-de-hoy-y-legado)). «Leyenda» no se pierde |
 | D5 | ¿Fichar a una leyenda sube la afición en el acto? | **No:** se nota en la pretemporada siguiente. Si no, saldría a cuenta ficharla unos días |
-| D6 | ¿Los premios suben el valor y el sueldo que pide? Cambia el plan 30 §8 | **Sí, poco:** +10 % por un MVP y +5 % por el primer equipo ideal de las dos últimas temporadas, dentro del tope de +25 % que ya comparten los títulos. El sueldo sigue al valor. Frena al que gana: su plantilla se encarece. Hoy la carrera aún no aplica ni los títulos al valor; entrarían juntos |
+| D6 | ¿Los premios suben el valor y el sueldo que pide? | **Sí, poco:** +10 % por un MVP y +5 % por el primer equipo ideal de las dos últimas temporadas, dentro del tope de +25 % que ya comparten los títulos. El sueldo sigue al valor. La carrera aún no aplica los títulos al valor: entran juntos |
 | D7 | ¿Se enseña el porcentaje? | **Solo en el tooltip**, como estimación del juego. A la vista, el puesto y la flecha |
