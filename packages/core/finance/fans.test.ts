@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
 import type { Fixed } from "../math/fixed";
 import { SCALE } from "../math/fixed";
-import { abs, idiv } from "../math/int";
+import { abs, idiv, max } from "../math/int";
 import { type FansClub, yearlyFans } from "./fans";
 
 // Plan 30, fans and prestige (#2013): once a year each club of a league gains
@@ -174,7 +174,7 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 					const better = changed(
 						at,
 						{
-							placement: Math.max(1, own.placement - more.placement),
+							placement: max(1, own.placement - more.placement),
 							honours: (own.honours + more.honours) as Fixed,
 							squad: (own.squad + more.squad) as Fixed,
 						},
