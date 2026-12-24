@@ -85,9 +85,9 @@ function PlayerWorth({ player, players, plain }: PlayerProps & Plain) {
 
 function StaffWorth({ member, members, plain }: StaffProps & Plain) {
 	const { t } = useTranslation();
-	const { data } = useMarketStaff();
+	const terms = useMarketStaff();
 	const { role } = member.knownRole;
-	const values = new Map(data?.map(({ staff, value }) => [staff, value]));
+	const values = new Map(terms.map(({ staff, value }) => [staff, value]));
 	const value = values.get(member.id);
 	if (!value) return null;
 	const rivals = members

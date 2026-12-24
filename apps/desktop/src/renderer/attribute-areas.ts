@@ -18,10 +18,6 @@ export const ATTRIBUTE_AREAS = [
 	],
 ] as const satisfies readonly (readonly [string, readonly PlayerAttribute[]])[];
 
-export type AttributeArea = (typeof ATTRIBUTE_AREAS)[number][0];
-
-type Attributes = Readonly<Record<PlayerAttribute, number>>;
-
 /**
  * The mean of whole numbers as a whole number, rounded half up in integer
  * arithmetic: floor((2 * sum + n) / (2 * n)).
@@ -32,16 +28,6 @@ export function areaAverage<K extends string>(
 ): number {
 	const sum = keys.reduce((total, key) => total + attributes[key], 0);
 	return Math.floor((2 * sum + keys.length) / (2 * keys.length));
-}
-
-/** One average per area, in the order of the card. */
-export function areaAverages(
-	attributes: Attributes,
-): { area: AttributeArea; value: number }[] {
-	return ATTRIBUTE_AREAS.map(([area, keys]) => ({
-		area,
-		value: areaAverage(attributes, keys),
-	}));
 }
 
 /**

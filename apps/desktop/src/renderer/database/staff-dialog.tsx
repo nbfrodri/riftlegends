@@ -91,7 +91,7 @@ export function StaffDialog({
 		floor: ATTRIBUTE_FLOOR,
 		groups: staffGroups(
 			member,
-			average ?? rival?.attributes,
+			average ? { attributes: average } : rival,
 			cohortOf(member, members, staff, t),
 			t,
 		),

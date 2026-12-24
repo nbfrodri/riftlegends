@@ -6,8 +6,9 @@ import { storedSetting } from "../../settings/stored-setting";
 import type { CardGroup, CardItem } from "./card-groups";
 import type { Chart } from "./chart";
 import type { Lit } from "./lit";
-import { WheelLine } from "./side";
+import { WheelLine } from "./notes";
 import { Wheel } from "./wheel";
+import { WheelReading } from "./wheel-reading";
 
 // What goes between the two portraits (#2002): bars or the wheel, as the user
 // likes, and everything else of both, side by side.
@@ -52,7 +53,10 @@ export function Versus({ chart, middle, names, hub }: VersusProps) {
 					/>
 				</div>
 			) : (
-				<Bars groups={groups} names={names} stats={kind === "stats"} />
+				<>
+					<Bars groups={groups} names={names} stats={kind === "stats"} />
+					<WheelReading {...chart} names={names} />
+				</>
 			)}
 			{(wheel || pickers || note) && (
 				<div className="flex h-[34px] shrink-0 items-center gap-4">
@@ -63,7 +67,7 @@ export function Versus({ chart, middle, names, hub }: VersusProps) {
 					)}
 					<div className="min-w-0 flex-1">
 						{wheel && (lit || !note) ? (
-							<WheelLine groups={groups} lit={lit} full />
+							<WheelLine groups={groups} names={names} lit={lit} full />
 						) : (
 							<p className="text-[13px] text-muted leading-[17px]">{note}</p>
 						)}
@@ -214,21 +218,32 @@ const Figure = ({
 );
 
 /** The attributes of an area, both figures of each. */
-const Behind = ({ items }: { items: readonly CardItem[] }) => (
-	<span className="mt-1 grid grid-cols-[auto_auto_auto] gap-x-4 gap-y-1">
-		{items.map(({ key, full, value, other, figure, otherFigure }) => (
-			<span key={key} className="contents">
-				<span className={cn((value ?? 0) > (other ?? 0) && "font-bold")}>
-					{figure}
-				</span>
-				<span>{full}</span>
-				<span className={cn((other ?? 0) > (value ?? 0) && "font-bold")}>
-					{otherFigure}
-				</span>
+function Behind({ items }: { items: readonly CardItem[] }) {
+	const { t } = useTranslation();
+	const guesses = items.some((item) => item.estimated ?? item.otherEstimated);
+	return (
+		<>
+			<span className="mt-1 grid grid-cols-[auto_auto_auto] gap-x-4 gap-y-1">
+				{items.map(({ value, other, ...item }) => (
+					<span key={item.key} className="contents">
+						<span className={cn((value ?? 0) > (other ?? 0) && "font-bold")}>
+							{item.figure}
+							{item.estimated && "*"}
+						</span>
+						<span>{item.full}</span>
+						<span className={cn((other ?? 0) > (value ?? 0) && "font-bold")}>
+							{item.otherFigure}
+							{item.otherEstimated && "*"}
+						</span>
+					</span>
+				))}
 			</span>
-		))}
-	</span>
-);
+			{guesses && (
+				<span className="mt-1.5 block">* {t("draft.board.estimated")}</span>
+			)}
+		</>
+	);
+}
 
 /** Something of both, with its name between them. */
 export const VersusRow = ({

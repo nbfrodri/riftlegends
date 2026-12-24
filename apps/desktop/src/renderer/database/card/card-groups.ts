@@ -1,5 +1,4 @@
 import {
-	type EstimatedTrait,
 	LOW_RELEVANCE,
 	type PlayerAttribute,
 	type PlayerStatLine,
@@ -46,6 +45,8 @@ export interface CardItem {
 	readonly notes: readonly string[];
 	/** Why it is an estimate. */
 	readonly estimated?: string | undefined;
+	/** The same, of the other's figure. */
+	readonly otherEstimated?: string | undefined;
 }
 
 export interface CardGroup {
@@ -81,12 +82,15 @@ interface Words<K extends string, A extends string> {
 	readonly notes: (key: K) => readonly string[];
 }
 
+/** Somebody's attributes, or an average, which has no estimates. */
+interface Rated<K extends string> {
+	readonly attributes: Values<K>;
+	readonly estimated?: readonly string[] | undefined;
+}
+
 function attributeGroups<K extends string, A extends string>(
-	person: {
-		readonly attributes: Values<K>;
-		readonly estimated?: readonly string[] | undefined;
-	},
-	other: Values<K> | undefined,
+	person: Rated<K>,
+	other: Rated<K> | undefined,
 	cohort: Cohort<K>,
 	areas: readonly (readonly [A, readonly K[]])[],
 	words: Words<K, A>,
@@ -103,6 +107,8 @@ function attributeGroups<K extends string, A extends string>(
 			who,
 		});
 	};
+	const whyOf = (who: Rated<K> | undefined, key: K) =>
+		who?.estimated?.includes(key) ? words.estimated : undefined;
 	const item = (key: K): CardItem => ({
 		key,
 		name: words.short(key),
@@ -110,11 +116,15 @@ function attributeGroups<K extends string, A extends string>(
 		what: words.what(key),
 		value: person.attributes[key],
 		figure: String(person.attributes[key]),
-		...(other && { other: other[key], otherFigure: String(other[key]) }),
+		...(other && {
+			other: other.attributes[key],
+			otherFigure: String(other.attributes[key]),
+			otherEstimated: whyOf(other, key),
+		}),
 		...(mean && { mean: mean[key], meanFigure: String(mean[key]) }),
 		place: placeBy((attributes) => attributes[key]),
 		notes: words.notes(key),
-		estimated: person.estimated?.includes(key) ? words.estimated : undefined,
+		estimated: whyOf(person, key),
 	});
 	return areas.map(([area, keys]) => {
 		const average = (attributes: Values<K>) => areaAverage(attributes, keys);
@@ -122,7 +132,7 @@ function attributeGroups<K extends string, A extends string>(
 			key: area,
 			name: words.area(area),
 			average: average(person.attributes),
-			otherAverage: other && average(other),
+			otherAverage: other && average(other.attributes),
 			mean: mean && average(mean),
 			place: placeBy(average),
 			items: keys.map(item),
@@ -137,14 +147,14 @@ const isShort = (
 
 export function playerGroups(
 	player: DatabasePlayer,
-	other: DatabasePlayer["attributes"] | undefined,
+	other: Rated<PlayerAttribute> | undefined,
 	cohort: Cohort<PlayerAttribute>,
 	t: Translate,
 ) {
 	const minor = new Set<PlayerAttribute>(LOW_RELEVANCE[player.role]);
 	const full = (key: PlayerAttribute) => t(`draft.board.attr.${key}`);
 	return attributeGroups(
-		player as typeof player & { estimated?: readonly EstimatedTrait[] },
+		player,
 		other,
 		cohort,
 		ATTRIBUTE_AREAS,
@@ -168,7 +178,7 @@ const STAFF_AREA_LIST = Object.entries(STAFF_AREAS) as [
 
 export function staffGroups(
 	member: Member,
-	other: Member["attributes"] | undefined,
+	other: Rated<StaffAttribute> | undefined,
 	cohort: Cohort<StaffAttribute>,
 	t: Translate,
 ) {
@@ -203,7 +213,10 @@ export function statGroups(
 ): CardGroup[] {
 	const item = (stat: ShownStat): CardItem => {
 		const figure = line.stats[stat];
-		const estimated = season !== "previous" && ESTIMATED_IN_CAREER.has(stat);
+		const estimated =
+			season !== "previous" && ESTIMATED_IN_CAREER.has(stat)
+				? t("stats.estimatedWhy")
+				: undefined;
 		const theirs = other?.stats[stat];
 		return {
 			key: stat,
@@ -215,6 +228,7 @@ export function statGroups(
 			...(theirs && {
 				other: theirs.percentile,
 				otherFigure: text.format(stat, theirs.value),
+				otherEstimated: estimated,
 			}),
 			...(figure.percentile !== null && { mean: MEDIAN }),
 			place: text.rank(stat, figure, line) ?? undefined,
@@ -231,7 +245,7 @@ export function statGroups(
 					: []),
 				text.sample(figure.sample),
 			],
-			estimated: estimated ? t("stats.estimatedWhy") : undefined,
+			estimated,
 		};
 	};
 	return STAT_GROUPS.map(([group, stats]) => ({

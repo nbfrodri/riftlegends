@@ -2,7 +2,8 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useState } from "react";
 import type { Chart } from "./chart";
 import type { Lit } from "./lit";
-import { GuessNote, Side, WheelLine } from "./side";
+import { GuessNote, WheelLine } from "./notes";
+import { Side } from "./side";
 import { Wheel } from "./wheel";
 
 // The views of one person's card (#2002).

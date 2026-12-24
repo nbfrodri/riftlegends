@@ -10,7 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vitest";
 import { contrast } from "../../../packages/ui-kit/test/colour-vision";
-import { areaAverages } from "../src/renderer/attribute-areas";
+import { ATTRIBUTE_AREAS, areaAverage } from "../src/renderer/attribute-areas";
 import { DraftScreen } from "../src/renderer/draft/draft-screen";
 import { toBoard } from "./draft-board-kit";
 import { renderWithDraftCore } from "./draft-core";
@@ -187,7 +187,8 @@ describe("player card (U5)", () => {
 		};
 		const word = (value: number) =>
 			value >= 75 ? "High" : value <= 45 ? "Low" : "Medium";
-		for (const { area, value } of areaAverages(attributes)) {
+		for (const [area, keys] of ATTRIBUTE_AREAS) {
+			const value = areaAverage(attributes, keys);
 			const section = within(card)
 				.getByRole("heading", { name: titles[area] })
 				.closest("section") as HTMLElement;

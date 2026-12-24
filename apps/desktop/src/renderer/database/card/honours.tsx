@@ -74,7 +74,9 @@ export function Honours(props: CareerPlayer) {
 	const { data, error, refetch } = usePast(props);
 	return (
 		<Block title={t("player.honours.title")} bare={props.bare}>
-			{error && !props.bare && <StatsError error={error} refetch={refetch} />}
+			{error && (
+				<StatsError error={error} refetch={refetch} inline={props.bare} />
+			)}
 			{data === undefined && !error && (
 				<span className="text-[14px] text-muted">{t("draft.loading")}</span>
 			)}
@@ -184,8 +186,12 @@ const PARTS = [
 /** A word and its step out of five; what adds it up, in the tooltip. */
 export function Popularity(props: CareerPlayer) {
 	const { t, i18n } = useTranslation();
-	const { data } = usePast(props);
-	if (!data) return null;
+	const { data, error, refetch } = usePast(props);
+	// Beside the honours, their error is of both.
+	if (!data)
+		return error && props.bare ? (
+			<StatsError error={error} refetch={refetch} inline />
+		) : null;
 	const { points, level, parts, starterYears, peakLevel } = data.popularity;
 	const number = new Intl.NumberFormat(i18n.language);
 	const title = t("player.popularity.title");

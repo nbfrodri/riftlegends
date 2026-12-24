@@ -96,7 +96,7 @@ export function StatsChart({
 			reason: text.reason("kda", of.stats.kda, of) ?? t("stats.reason.no-data"),
 		});
 	};
-	const theirs = rival && missing(otherLine);
+	const theirs = rival && !stats.awaitsOther && missing(otherLine);
 	const summary = t("stats.summary", {
 		count: line.games,
 		wins: t("draft.roles.record.wins", { count: line.wins }),

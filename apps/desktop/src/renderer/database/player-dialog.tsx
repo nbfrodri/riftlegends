@@ -192,7 +192,7 @@ export function PlayerDialog({
 		return {
 			kind: "attributes",
 			floor: ATTRIBUTE_FLOOR,
-			groups: playerGroups(player, (average ?? rival)?.attributes, cohort, t),
+			groups: playerGroups(player, average ?? rival, cohort, t),
 			label: t("database.card.attributes"),
 			reading: t("playerRadar.label", {
 				handles: new Intl.ListFormat(i18n.language).format(handles),
@@ -222,10 +222,7 @@ export function PlayerDialog({
 				stats ? ["profile", "attributes", "stats"] : ["profile", "attributes"]
 			}
 			view={view}
-			onView={(next) => {
-				if (next === "stats" && average) setCompareId("");
-				setView(next);
-			}}
+			onView={setView}
 			attributes={attributes}
 			{...(stats && {
 				stats: (draw: (chart: Chart) => ReactNode) => (

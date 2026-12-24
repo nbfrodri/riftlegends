@@ -1,7 +1,8 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { GuessNote, Side } from "../src/renderer/database/card/side";
+import { GuessNote } from "../src/renderer/database/card/notes";
+import { Side } from "../src/renderer/database/card/side";
 import { cardGroup, cardItem } from "./card-kit";
 import { renderInLocale } from "./render-in-locale";
 

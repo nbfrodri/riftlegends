@@ -8,8 +8,6 @@ import { type Found, findLit, type Lit, type OnLight } from "./lit";
 // Beside the wheel (#2002): what stands out against the average of the post,
 // until the wheel lights something, which then has its detail there.
 
-/** More known ones than this are counted, not named. */
-const NAMED = 5;
 const FADE =
 	"transition-opacity duration-[120ms] ease-out starting:opacity-40 motion-reduce:transition-none";
 
@@ -145,11 +143,11 @@ function Row({
 				</span>
 			</span>
 			<Bar value={item.value} mean={item.mean} fill={fill} />
-			{against && item.mean !== undefined && (
+			{against && item.meanFigure !== undefined && (
 				<span className="sr-only">
 					{t("draft.board.averageValue", {
 						name: against,
-						value: item.meanFigure ?? item.mean,
+						value: item.meanFigure,
 					})}
 				</span>
 			)}
@@ -316,70 +314,3 @@ function Notes({ item: { notes, estimated } }: { item: CardItem }) {
 		</div>
 	);
 }
-
-/** One note for the whole wheel instead of an asterisk on every wedge. */
-export function GuessNote({
-	groups,
-	brief = false,
-}: {
-	groups: readonly CardGroup[];
-	/** Never names them. */
-	brief?: boolean;
-}) {
-	const { t, i18n } = useTranslation();
-	const items = groups.flatMap((group) => group.items);
-	const known = items.filter(({ estimated }) => !estimated);
-	const guessed = items.length - known.length;
-	if (guessed === 0) return null;
-	const words = () => {
-		if (known.length === 0) return t("card.estimated.all");
-		if (brief || known.length > NAMED || guessed < known.length)
-			return t("card.estimated.some", { guessed, total: items.length });
-		return t("card.estimated.except", {
-			list: new Intl.ListFormat(i18n.language).format(
-				known.map(({ name }) => name),
-			),
-		});
-	};
-	return <>* {words()}</>;
-}
-
-/**
- * Where there is no column for the detail: a line under the wheel that keeps
- * its room, with what is lit in it and otherwise the note of the estimates.
- */
-export function WheelLine({
-	groups,
-	lit,
-	full = false,
-}: {
-	groups: readonly CardGroup[];
-	lit: Lit | null;
-	/** With what it does too, in two lines. */
-	full?: boolean;
-}) {
-	const found = findLit(groups, lit);
-	const { name, detail } = found ? lineOf(found, full) : {};
-	return (
-		<p
-			className={cn(
-				"overflow-hidden text-[13px] text-muted leading-[17px]",
-				full ? "h-[34px]" : "h-[17px] text-center",
-			)}
-		>
-			{found ? (
-				<span key={name} className={FADE}>
-					<strong className="mr-2 text-text">{name}</strong>
-					{detail}
-				</span>
-			) : (
-				<GuessNote groups={groups} brief={!full} />
-			)}
-		</p>
-	);
-}
-
-const lineOf = ({ group, item }: Found, full: boolean) => ({
-	name: item?.full ?? group.name,
-	detail: full && item ? item.what : (item ?? group).place,
-});
