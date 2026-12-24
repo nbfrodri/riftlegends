@@ -188,7 +188,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 «Nueva carrera» (#806, ruta `/nueva-carrera`):
 
-- `TeamPicker` del plan 14; nombre, «Ironman» y «Despido y cambios de club» (No o Sí, como los ajustes de dos opciones) con su línea van en el paso «Ajustes de la carrera» (§6, #1506). Cada paso cabe en 1280×720 con la LPL.
+- El paso del club (§6.6); nombre, «Ironman» y «Despido y cambios de club» (No o Sí, como los ajustes de dos opciones) con su línea van en el paso «Ajustes de la carrera» (§6, #1506). Cada paso cabe en 1280×720 con la LPL.
 - **Sin elegir contenido** (#989, decisión del usuario del 03-12): la carrera usa el de la app, que para el jugador es siempre el real. El ficticio solo llega por la costura de test (`?content=fictional`, que main añade con `RIFT_E2E_CONTENT`), así que los E2E siguen creando carreras ficticias.
 - `career.teams` se pide en una sesión `career` propia. «Empezar» abre otra, manda `career.create` con semilla aleatoria y pasa la sesión a `/carrera` (`search.session`), como «Abrir».
 - Nombre vacío: «Equipo Año», con el año de `career.teams` (`year`, el de la primera temporada); el campo lo muestra como texto de ejemplo. El campo no deja pasar de 60 caracteres; si el host rechaza el nombre (`invalid-command` en `payload.name`), el aviso sale bajo el campo.
