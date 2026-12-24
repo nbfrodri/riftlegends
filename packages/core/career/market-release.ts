@@ -130,28 +130,48 @@ function rosterRefusal(
 		: reject("roster-minimum", { role });
 }
 
+type Release = {
+	readonly team: string;
+	readonly player: PlayerContract["player"];
+};
+
+/**
+ * What releasing a player of `team` costs, and why it cannot, if so. The
+ * command and the view of his contract follow the same rules (#1885).
+ */
+export function draftRelease(
+	state: MarketState,
+	{ team, player: id }: Release,
+): {
+	readonly owed: PlayerContract | null;
+	readonly refusal: Rejected | null;
+} {
+	const player = playerIn(state, id);
+	const owed = owedOn(state, contractOf(state, id));
+	const refused = (): Rejected | null => {
+		// Nor can a club dodge a clause already paid (N2).
+		if (player?.team !== team || isClausePaid(state.career, id))
+			return reject("wrong-action");
+		if (worksUnderContract(state, id))
+			return reject("invalid-command", { path: "player" });
+		if (!canTrade(state.season, "release", [team], state.day))
+			return reject("window-closed");
+		return (
+			rosterRefusal(state, team, player) ?? releaseRefusal(state, team, owed)
+		);
+	};
+	return { owed, refusal: refused() };
+}
+
 /** Releases a player of `team` for this season's wage, inside a window. */
 export function releaseFrom(
 	state: MarketState,
-	{
-		team,
-		player: id,
-	}: { readonly team: string; readonly player: PlayerContract["player"] },
+	{ team, player }: Release,
 ): MarketOutcome {
-	const player = playerIn(state, id);
-	// Nor can a club dodge a clause already paid (N2).
-	if (player?.team !== team || isClausePaid(state.career, id))
-		return reject("wrong-action");
-	if (worksUnderContract(state, id))
-		return reject("invalid-command", { path: "player" });
-	if (!canTrade(state.season, "release", [team], state.day))
-		return reject("window-closed");
-	const owed = owedOn(state, contractOf(state, id));
-	const refusal =
-		rosterRefusal(state, team, player) ?? releaseRefusal(state, team, owed);
+	const { owed, refusal } = draftRelease(state, { team, player });
 	if (refusal) return refusal;
 	return {
 		ok: true,
-		...endContract(state, { team, person: { player: id }, owed }),
+		...endContract(state, { team, person: { player }, owed }),
 	};
 }

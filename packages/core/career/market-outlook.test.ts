@@ -1,5 +1,6 @@
 import { type MarketOutlook, marketOutlook } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { idiv } from "../math/int";
 import { careerCore } from "./career.fixtures";
 import {
 	careerOf,
@@ -7,9 +8,12 @@ import {
 	contractIn,
 	type MarketGame,
 	marketCareer,
+	marketOf,
 	offerBy,
 	sign,
 } from "./market.fixtures";
+import { leagueOf } from "./market-people";
+import { fairSalary } from "./market-value";
 import { clubOverview, playerRow } from "./market-views.fixtures";
 import { closeWindows, signStaff, staffMarket } from "./staff-market.fixtures";
 
@@ -32,6 +36,7 @@ const reasonOf = (
 	player: string,
 	factor: MarketOutlook["reasons"][number]["factor"],
 ) => outlookOf(game, player).reasons.find((reason) => reason.factor === factor);
+const signOf = (points: number) => (points < 0 ? -1 : points > 0 ? 1 : 0);
 const effects = (view: MarketOutlook) =>
 	Object.fromEntries(
 		view.reasons.map(({ factor, effect }) => [factor, effect]),
@@ -77,9 +82,9 @@ describe("the six reasons", () => {
 			const told = components.find((one) => one.factor === factor);
 			expect(told?.weight).toBe(weight);
 			if (!estimated)
-				expect([factor, Math.sign(told?.points ?? 0)]).toEqual([
+				expect([factor, signOf(told?.points ?? 0)]).toEqual([
 					factor,
-					Math.sign(effect),
+					signOf(effect),
 				]);
 		}
 	});
@@ -147,21 +152,22 @@ describe("what it must not tell", () => {
 	});
 
 	it("the money comes from the range on screen, not from his value", () => {
-		// The same player with another seed: his range moves and his value does not.
-		const seen = Array.from({ length: 12 }, (_, seed) => {
+		const centres = Array.from({ length: 12 }, (_, seed) => {
 			const game = marketCareer({ seed: seed + 1 });
-			const { value } = playerRow(game, SUB) ?? {};
-			if (!value) throw new Error("no value");
-			// The least and the most he could earn by what the user sees.
-			sign(game, SUB, { salary: Math.round(value.min * 0.02) });
-			const low = reasonOf(game, SUB, "money");
-			sign(game, SUB, { salary: value.max * 2 });
-			const high = reasonOf(game, SUB, "money");
-			expect(low).toMatchObject({ effect: -3, estimated: true });
-			expect(high).toMatchObject({ effect: 3, estimated: true });
-			return value.min;
+			const { min = 0, max = 0 } = playerRow(game, SUB)?.value ?? {};
+			const centre = idiv(min + max, 2);
+			const league = leagueOf(marketOf(game), "shoal");
+			const effectAt = (salary: number) => {
+				sign(game, SUB, { salary, untilSeason: 2027 });
+				return reasonOf(game, SUB, "money");
+			};
+			const fair = fairSalary(centre, league);
+			expect(effectAt(fair)).toMatchObject({ effect: 0, estimated: true });
+			expect(effectAt(3 * fair)?.effect).toBe(3);
+			expect(effectAt(1)?.effect).toBe(-3);
+			return centre;
 		});
-		expect(new Set(seen).size).toBeGreaterThan(1);
+		expect(new Set(centres).size).toBeGreaterThan(1);
 	});
 
 	it("does not move with the hidden margin of each window", () => {
@@ -289,6 +295,21 @@ describe("what can be done (F2, F3)", () => {
 		expect(outlookOf(game, SUB).actions).toMatchObject({
 			offer: closed,
 			clause: closed,
+		});
+	});
+
+	it("nothing while a day is half played, as the commands say", () => {
+		const game = marketCareer();
+		for (let day = 0; !game.season()?.season?.pending && day < 60; day++)
+			game.send("season.playDay", {
+				day: Number(game.query("season.overview", {}).day),
+			});
+		expect(game.season()?.season?.pending).toBeTruthy();
+		const halted = { refusal: refusal("wrong-action") };
+		expect(outlookOf(game, OWN).actions).toMatchObject({
+			renew: halted,
+			sell: halted,
+			release: halted,
 		});
 	});
 

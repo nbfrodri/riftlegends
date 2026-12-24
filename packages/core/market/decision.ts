@@ -24,7 +24,7 @@ export interface Prospects {
 }
 
 /** The player's prospects at a club. */
-interface Club extends Prospects {
+export interface Club extends Prospects {
 	/** Best other player at the position, or null for a vacancy. */
 	readonly rivalLevel: number | null;
 	readonly residency: "local" | "resident" | "import";
@@ -148,9 +148,12 @@ function salaryScale(fairSalary: Money, current: Employment | null) {
 	};
 }
 
+/** Whether someone of `age` likes a longer contract; younger, a shorter one. */
+export const prefersLong = (age: number) => age >= 25;
+
 /** Points of each factor before the salary; `own` is what each kind adds. */
 export function factors(
-	situation: Situation,
+	situation: Pick<Situation, "season" | "age">,
 	offer: Prospects & Terms,
 	current: (Prospects & Employment) | null,
 	own: Readonly<Record<"minutes" | "home" | "loyalty", number>>,
@@ -164,7 +167,7 @@ export function factors(
 		minutes: own.minutes,
 		home: home(offer) - (current ? home(current) : 0) + own.home,
 		loyalty: current?.team === offer.team ? attachment : -attachment,
-		stability: extraYears * (situation.age >= 25 ? 4 : -4),
+		stability: extraYears * (prefersLong(situation.age) ? 4 : -4),
 	};
 }
 
@@ -182,27 +185,25 @@ function response(
 	return { answer: "counter", ask: scale.minimum(target) } as const;
 }
 
-/**
- * The answer to a legal offer, the same for players and staff (plan 29, R4).
- * The threshold is internal to the core; the visible explanation is the
- * weighted components.
- */
-export function answerOffer(input: {
-	readonly situation: Situation;
-	readonly person: string;
-	readonly team: string;
+/** What weighs in an answer: its explanation, without what it has to reach. */
+interface Weighed {
 	readonly salary: Money;
 	readonly fairSalary: Money;
 	readonly current: Employment | null;
 	/** From `factors`, before the salary. */
 	readonly scores: Readonly<Record<DecisionFactor, number>>;
 	readonly weights: Readonly<Record<DecisionFactor, number>>;
-	/** The highest salary the league allows. */
-	readonly ceiling: Money;
-}) {
-	const { scores, weights, salary } = input;
-	const scale = salaryScale(input.fairSalary, input.current);
-	const components = DECISION_FACTORS.map((factor) => {
+}
+
+function componentsOf({
+	salary,
+	fairSalary,
+	current,
+	scores,
+	weights,
+}: Weighed) {
+	const scale = salaryScale(fairSalary, current);
+	return DECISION_FACTORS.map((factor) => {
 		const score =
 			scores[factor] + (factor === "money" ? scale.points(salary) : 0);
 		return {
@@ -212,6 +213,23 @@ export function answerOffer(input: {
 			points: score === 0 ? 0 : score * weights[factor],
 		};
 	});
+}
+
+/**
+ * The answer to a legal offer, the same for players and staff (plan 29, R4).
+ * The threshold is internal to the core; the visible explanation is the
+ * weighted components.
+ */
+export function answerOffer(
+	input: Weighed & {
+		readonly situation: Situation;
+		readonly person: string;
+		readonly team: string;
+		/** The highest salary the league allows. */
+		readonly ceiling: Money;
+	},
+) {
+	const components = componentsOf(input);
 	const utility = components.reduce((sum, c) => sum + c.points, 0);
 	const threshold = thresholdFor(input.situation, input.person, input.team);
 	return {
@@ -220,20 +238,44 @@ export function answerOffer(input: {
 		threshold,
 		...response(
 			threshold - utility,
-			weights.money,
-			scale,
-			salary,
+			input.weights.money,
+			salaryScale(input.fairSalary, input.current),
+			input.salary,
 			input.ceiling,
 		),
 	};
 }
+
+/** What `offer` has for and against for him, whatever the league allows. */
+function weighedBy(
+	{ level, fairSalary, personality, ...situation }: PlayerSituation,
+	offer: Club & Terms,
+): Weighed {
+	const { current } = situation;
+	return {
+		salary: offer.salary,
+		fairSalary,
+		current,
+		scores: factors(situation, offer, current, {
+			minutes: minutes(level, offer) - (current ? minutes(level, current) : 0),
+			home: importCost(offer) - (current ? importCost(current) : 0),
+			loyalty: current?.requestsMet ?? 0,
+		}),
+		weights: PLAYER_PERSONALITIES[personality].weights,
+	};
+}
+
+/** The components of his answer to `offer`, without the answer (#1885). */
+export const playerComponents = (
+	situation: PlayerSituation,
+	offer: Club & Terms,
+) => componentsOf(weighedBy(situation, offer));
 
 /** Plan 17 P1–P6. Only legal offers reach the player. */
 export function decidePlayerOffer(
 	situation: PlayerSituation,
 	offer: PlayerOffer,
 ) {
-	const { current, level, fairSalary } = situation;
 	const { rules } = offer;
 	const ceiling = capRoom(rules.salaryCap, offer.payroll);
 	// The roster minimum applies at the window close, while vacancies can
@@ -246,18 +288,10 @@ export function decidePlayerOffer(
 		return { answer: "league-rule" } as const;
 
 	return answerOffer({
+		...weighedBy(situation, offer),
 		situation,
 		person: situation.player,
 		team: offer.team,
-		salary: offer.salary,
-		fairSalary,
-		current,
-		scores: factors(situation, offer, current, {
-			minutes: minutes(level, offer) - (current ? minutes(level, current) : 0),
-			home: importCost(offer) - (current ? importCost(current) : 0),
-			loyalty: current?.requestsMet ?? 0,
-		}),
-		weights: PLAYER_PERSONALITIES[situation.personality].weights,
 		ceiling,
 	});
 }
