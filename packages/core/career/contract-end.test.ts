@@ -104,9 +104,7 @@ describe("a contract that ends (R5)", () => {
 		expect(renewal).toMatchObject({
 			day: -1,
 			player: "shoal-top",
-			decision: {
-				lines: expect.arrayContaining([{ factor: "need", points: 10 }]),
-			},
+			decision: { points: expect.objectContaining({ need: 10 }) },
 		});
 		expect(contractIn(game, "shoal-top")?.untilSeason).toBeGreaterThan(2026);
 		// It loses the substitute, who can sign for anyone.

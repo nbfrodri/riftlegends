@@ -68,9 +68,7 @@ describe("a club that lacks a position (M1, W5)", () => {
 		expect(facts[0]).toMatchObject({
 			type: "market.offerMade",
 			from: "shoal",
-			decision: {
-				lines: expect.arrayContaining([{ factor: "need", points: 30 }]),
-			},
+			decision: { points: expect.objectContaining({ need: 30 }) },
 		});
 		// And why he said yes.
 		expect(facts[1]).toMatchObject({
