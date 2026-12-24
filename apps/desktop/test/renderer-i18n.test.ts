@@ -1,11 +1,7 @@
 import { globSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-	type Node,
-	type SourceFile,
-	SyntaxKind,
-} from "typescript/unstable/ast";
+import { type Node, type SourceFile, SyntaxKind } from "typescript/ast";
 import {
 	isBinaryExpression,
 	isCallExpression,
@@ -18,8 +14,8 @@ import {
 	isObjectLiteralExpression,
 	isParenthesizedExpression,
 	isStringLiteral,
-} from "typescript/unstable/ast/is";
-import { API } from "typescript/unstable/sync";
+} from "typescript/ast/is";
+import { API } from "typescript/sync";
 import { beforeAll, expect, test } from "vitest";
 import en from "../../../packages/i18n/locales/en.json" with { type: "json" };
 import es from "../../../packages/i18n/locales/es.json" with { type: "json" };
@@ -127,8 +123,8 @@ beforeAll(() => {
 	const config = join(root, "tsconfig.json");
 	const api = new API({ cwd: root });
 	try {
-		using snapshot = api.updateSnapshot({ openProjects: [config] });
-		const program = snapshot.getProject(config)?.program;
+		using snapshot = api.createSnapshot({ openProjects: [config] });
+		const program = snapshot.getConfiguredProject(config)?.program;
 		const files = globSync("apps/desktop/src/renderer/**/*.{ts,tsx}", {
 			cwd: root,
 		}).sort();
