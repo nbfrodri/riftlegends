@@ -233,7 +233,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
-| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho) | 4 |
+| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho); [plazas extra de Worlds ganadas en el MSI](12-plazas-extra-de-worlds.md) (propuesto, #2009) | 4 y 6 |
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | [Plantilla](15-plantilla.md) (aprobado; hecho #1889, sigue #1890) | 6 |
