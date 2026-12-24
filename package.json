@@ -21,6 +21,7 @@
 		"data:summoners": "node tools/data-pipeline/cli.ts summoners",
 		"data:items": "node tools/data-pipeline/cli.ts items",
 		"data:legends": "node tools/data-pipeline/cli.ts legends",
+		"data:honours": "node tools/data-pipeline/cli.ts honours",
 		"e2e": "pnpm --filter @rift-legends/desktop build && pnpm --filter @rift-legends/desktop e2e",
 		"readme:shots": "pnpm --filter @rift-legends/desktop build && pnpm --filter @rift-legends/desktop readme:shots",
 		"e2e:visual": "pnpm --filter @rift-legends/desktop build && pnpm --filter @rift-legends/desktop e2e:visual",

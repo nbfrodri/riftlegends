@@ -39,22 +39,26 @@ test("C3: a club that only changes its name is the same club", () => {
 	expect(estimatePersonality(korean(career))).toBe("loyal");
 });
 
+test("#1980: a spell in the club's own academy is not a change of club", () => {
+	const career = clubs("T1", "T1 Challengers", "T1", "T1", "T1");
+	expect(estimatePersonality(korean(career))).toBe("loyal");
+});
+
 test("C3: two stays in the same club do not add up", () => {
 	const career = clubs("A", "A", "A", "B", "A", "A");
 	expect(noSignal).toContain(estimatePersonality(korean(career)));
 });
 
-test("C3: four changes of club make a mercenary, three do not", () => {
-	expect(estimatePersonality(korean(clubs("A", "B", "C", "D", "E")))).toBe(
-		"mercenary",
-	);
-	expect(noSignal).toContain(
-		estimatePersonality(korean(clubs("A", "B", "C", "D"))),
-	);
+test("#1980: six changes of club make a mercenary, five do not", () => {
+	const moves = clubs("A", "B", "C", "D", "E", "F", "G");
+	expect(estimatePersonality(korean(moves))).toBe("mercenary");
+	expect(noSignal).toContain(estimatePersonality(korean(moves.slice(1))));
 });
 
 test("C3: a move in the middle of a year is one change", () => {
 	const career: Career = [
+		{ year: 2021, regions: ["LPL"], clubs: ["F"] },
+		{ year: 2022, regions: ["LPL"], clubs: ["E"] },
 		{ year: 2023, regions: ["LPL"], clubs: ["B"] },
 		{ year: 2024, regions: ["LPL"], clubs: ["A", "B"] },
 		{ year: 2025, regions: ["LPL"], clubs: ["C", "A"] },
