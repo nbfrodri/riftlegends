@@ -63,7 +63,7 @@ test("the user changes club and sees who manages the old one", async ({
 			.click();
 
 		const row = page
-			.getByRole("list", { name: "Manager changes" })
+			.getByRole("list", { name: "Alerts" })
 			.getByRole("button", { name: "is the new manager of Forge" });
 		await expect(row).toContainText("Your former club");
 		news = (await row.textContent()) ?? "";
@@ -93,7 +93,7 @@ test("the user changes club and sees who manages the old one", async ({
 		const page = await openCareer(app);
 		await expect(
 			page
-				.getByRole("list", { name: "Manager changes" })
+				.getByRole("list", { name: "Alerts" })
 				.getByRole("button", { name: "Forge" }),
 		).toHaveText(news);
 	} finally {
