@@ -9,54 +9,67 @@ import { realOpening } from "../market/opening-contracts.fixtures";
 import { lazy } from "../test/lazy";
 import { careerCore, reread } from "./career.fixtures";
 
-// The real content's last season in a saved career's copy (plan 42, C3 and
-// H3). Loads and saves the whole real content: slow group (#1781).
+// What a real career keeps of the packaged content, in the order it happens:
+// loaded, created and read back. Each step is done once for the file, by the
+// first test that asks for it. Loads and saves the whole real content: slow
+// group (#1781).
 
-/** Created and read back once: the tests only look at it. */
-const career = lazy(() => {
+const created = lazy(() => {
 	const game = careerCore();
 	game.send("career.create", { team: "T1", seed: 9 });
-	const { state } = game.session();
-	return { created: state.career, read: reread(state).career };
+	return game.session().state;
 });
+const readBack = lazy(() => reread(created()).career);
 
-describe("last season in the career copy (plan 42, C3 and H3)", () => {
-	it("keeps all real cohorts without consulting a later build", () => {
-		const expected = {
-			year: playerStats.provenance.season,
-			players: playerStats.players,
-			teams: teamStats.teams,
-		};
-		expect(loadRealContent().previousSeason).toEqual(expected);
-		expect(career().read?.content.previousSeason).toEqual(expected);
+/** Plan 42, C3 and H3. */
+const previousSeason = {
+	year: playerStats.provenance.season,
+	players: playerStats.players,
+	teams: teamStats.teams,
+};
+/** Plan 27, R1: without where they come from. */
+const honours = {
+	competitions: playerHonours.competitions,
+	players: playerHonours.players,
+};
+/** Plan 30, C3 (#1613): the opening ones of its six leagues. */
+const contracts = lazy(() => {
+	const opening = realOpening();
+	const teams = new Set(topTeams.map(({ id }) => id));
+	const inLeagues = ({ team }: { team: string }) => teams.has(team);
+	return openingContracts({
+		...opening,
+		players: opening.players.filter(inLeagues),
+		staff: opening.staff.filter(inLeagues),
+		teams: topTeams,
 	});
 });
 
-describe("real honours in the career copy (plan 27, R1)", () => {
-	it("keeps them all, without where they come from", () => {
-		const { competitions, players } = playerHonours;
-		expect(loadRealContent().honours).toEqual({ competitions, players });
-		expect(career().read?.content.honours).toEqual({ competitions, players });
-	});
+it("the packaged content has the whole last season and the real honours", () => {
+	const content = loadRealContent();
+	expect(content.previousSeason).toEqual(previousSeason);
+	expect(content.honours).toEqual(honours);
 });
 
-describe("the contracts of a real career (plan 30, C3; #1613)", () => {
-	it("are the opening ones of its six leagues, kept as they were signed", () => {
-		const opening = realOpening();
-		const teams = new Set(topTeams.map(({ id }) => id));
-		const inLeagues = ({ team }: { team: string }) => teams.has(team);
-		const expected = openingContracts({
-			...opening,
-			players: opening.players.filter(inLeagues),
-			staff: opening.staff.filter(inLeagues),
-			teams: topTeams,
-		});
-		// Leaguepedia knows when most of them end.
-		expect(expected.players.some(({ untilSeason }) => untilSeason > 2026)).toBe(
-			true,
-		);
-		const signed = [...expected.players, ...expected.staff];
-		expect(career().created?.contracts).toEqual(signed);
-		expect(career().read?.contracts).toEqual(signed);
+it("a career starts with the opening contracts, as they were signed", () => {
+	const { players, staff } = contracts();
+	// Leaguepedia knows when most of them end.
+	expect(players.some(({ untilSeason }) => untilSeason > 2026)).toBe(true);
+	expect(created().career?.contracts).toEqual([...players, ...staff]);
+});
+
+// `reread` has no packaged content: only the career's copy can answer.
+describe("the career read back, without consulting a later build", () => {
+	it("keeps the whole last season", () => {
+		expect(readBack()?.content.previousSeason).toEqual(previousSeason);
+	});
+
+	it("keeps all the real honours", () => {
+		expect(readBack()?.content.honours).toEqual(honours);
+	});
+
+	it("keeps the contracts", () => {
+		const { players, staff } = contracts();
+		expect(readBack()?.contracts).toEqual([...players, ...staff]);
 	});
 });
