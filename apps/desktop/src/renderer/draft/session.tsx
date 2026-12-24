@@ -166,6 +166,15 @@ export function useSeriesOptions(): SeriesOptions {
 	return options;
 }
 
+/** The content set of a screen without a session, so its people have photos. */
+export const DraftContentProvider = ({
+	content,
+	children,
+}: {
+	content: ContentSet;
+	children: ReactNode;
+}) => <ContentContext value={content}>{children}</ContentContext>;
+
 /** The session's content set; fictional outside a session (e.g. a lone board column). */
 export function useDraftContent(): ContentSet {
 	return use(ContentContext) ?? "fictional";

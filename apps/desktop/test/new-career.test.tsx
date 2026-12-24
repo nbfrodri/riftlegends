@@ -2,7 +2,7 @@ import { loadRealContent } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
 import type { CareersApi } from "../src/shared/bridge";
@@ -16,6 +16,10 @@ import { hostCore, renderWithCore } from "./season-core";
 // created it. The content is always the real one (#989): the fictional one
 // comes only through the test seam (`?content=fictional`).
 
+// Parsing the real content is not what any test here waits for.
+beforeAll(() => {
+	loadRealContent();
+});
 afterEach(cleanup);
 
 const careers = careersCore();
@@ -151,6 +155,48 @@ describe("J1: the team step", () => {
 	});
 });
 
+test("says that the clubs are loading, with no way on, until they arrive", async () => {
+	const core = hostCore();
+	let arrive = () => {};
+	const arrived = new Promise<void>((resolve) => {
+		arrive = resolve;
+	});
+	const query = core.query.getMockImplementation();
+	core.query.mockImplementation(async (request) => {
+		await arrived;
+		return query?.(request) as never;
+	});
+	await openScreen("es-ES", { core, careers: careers.apis().careers });
+	expect((await screen.findByRole("status")).textContent).toBe(
+		"Cargando los clubes",
+	);
+	expect((await next()).hasAttribute("disabled")).toBe(true);
+	arrive();
+	expect(await chosenTeam()).toBe("forge");
+	expect(screen.queryByText("Cargando los clubes")).toBeNull();
+});
+
+test.each(["open", "query"] as const)(
+	"offers to try again when the clubs cannot be loaded (%s)",
+	async (failing) => {
+		const core = hostCore();
+		core[failing].mockImplementationOnce(
+			async () => ({ ok: false, error: { code: "internal-error" } }) as never,
+		);
+		const { user } = await openScreen("es-ES", {
+			core,
+			careers: careers.apis().careers,
+		});
+		await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+		expect(await chosenTeam()).toBe("forge");
+		expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+		// The pressed button is gone: the title takes the focus.
+		expect(document.activeElement).toBe(
+			screen.getByRole("heading", { name: "Nueva carrera", level: 1 }),
+		);
+	},
+);
+
 describe("J2: the settings step", () => {
 	test.each([
 		[
@@ -206,9 +252,7 @@ describe("J2: the settings step", () => {
 		const { user } = await openScreen();
 		await chosenTeam();
 		const checked = (await teamRadios()).find((radio) => radio.checked);
-		const teamName = checked
-			?.closest("label")
-			?.textContent?.replace(/^\d+/, "");
+		const teamName = checked?.getAttribute("aria-label")?.split(",")[0];
 		if (!teamName) throw new Error("no team is chosen");
 		await toSettings(user);
 		expect(

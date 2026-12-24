@@ -6,7 +6,7 @@ Plan: [14, carrera](../plans/14-carrera.md). Decisiones: [índice](../decisions/
 
 ## Empezar
 
-1. **Menú principal > Carrera > Nueva:** eliges el equipo y ves lo que espera su directiva. Cuanto mejor es el equipo, más exige. «Siguiente» pasa a los ajustes.
+1. **Menú principal > Carrera > Nueva:** eliges el club. Arriba está su liga en escalera, con el puesto de cada club en el mundo y lo que pide su directiva: cuanto mejor es el club, más exige. Debajo ves el club elegido: sus cinco titulares con su nivel, los suplentes, el staff y el dinero que tendrás para fichar y para sueldos el primer día. «Comparar» lo pone cara a cara con otro, también de otra liga, y «Elegir este club» te cambia a ese. Lo marcado con * es una estimación. «Siguiente» pasa a los ajustes.
 2. **Ajustes de la carrera:** el nombre (si lo dejas vacío, «Equipo Año»), **Ironman** (No por defecto; ver [copias](copias.md#ironman)) y **Despido y cambios de club** (Sí por defecto; ver [abajo](#despido-y-ofertas)). Quedan fijos durante toda la carrera. «Volver» lleva al equipo sin perder lo elegido y «Empezar» crea la carrera.
 3. No hay dificultad que elegir: la IA de cada rival sale de su coach (ver [draft](draft.md#cómo-piensa-la-ia)).
 
@@ -21,7 +21,7 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. El pr
 | Resto, con plaza de playoffs | Llegar a los playoffs | Ninguno |
 | Resto | No acabar último | Ninguno |
 
-**Ejemplo:** en la LCK (10 equipos), del 1.º al 3.º están en el primer cuarto y el 4.º y el 5.º, en el segundo. Con un equipo del primer cuarto la directiva dice: «La directiva espera llegar a la final en todos los splits y clasificarse para Worlds».
+**Ejemplo:** en la LCK (10 equipos), del 1.º al 3.º están en el primer cuarto y el 4.º y el 5.º, en el segundo. Con un equipo del primer cuarto, la directiva pide la final en los 3 splits y clasificarse para Worlds.
 
 - **Puesto en el split:** va delante quien llegó más lejos; en la misma fase, su puesto en ella.
 - **Clasificación:** cumplido al conseguir plaza; no cumplido cuando tu liga ya repartió todas las plazas.

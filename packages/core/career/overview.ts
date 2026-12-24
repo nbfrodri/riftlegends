@@ -1,10 +1,4 @@
-import type {
-	CareerOffers,
-	CareerOverview,
-	CareerTeams,
-	ContentSet,
-} from "@rift-legends/contracts";
-import { seasonBody } from "../competition/exhibition";
+import type { CareerOffers, CareerOverview } from "@rift-legends/contracts";
 import { seasonOverview } from "../competition/season-overview";
 import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
@@ -18,8 +12,7 @@ import { type Reputation, reputationOf } from "./reputation";
 import { boardTrust } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
 
-// The career's own queries (plan 14): its home, and the teams to pick from
-// before it exists.
+// The career's own queries (plan 14): its home and the offers it gets.
 
 /** The team's next series to play, or `null` (I1). */
 function nextSeries(
@@ -160,37 +153,4 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 			},
 		];
 	});
-}
-
-/**
- * The `career.teams` query (E1): the leagues of a packaged content set that
- * have teams, each team with what its board would ask. It needs no career.
- */
-export function careerTeams(
-	{ setup }: CareerState,
-	{ content }: { content: ContentSet },
-): CareerTeams {
-	const loaded = setup.content[content]();
-	const body = seasonBody(content, loaded);
-	const info = new Map(loaded.match.teams.map((team) => [team.id, team]));
-	return {
-		year: body.year,
-		leagues: body.competitions.flatMap((league) => {
-			const teams = body.teams
-				.filter(({ competition }) => competition === league.id)
-				.map(({ id }) => {
-					const { name = id, short } = info.get(id) ?? {};
-					return {
-						id,
-						name,
-						...(short && { short }),
-						...boardObjectives(body, id),
-					};
-				})
-				.sort((a, b) => a.leagueRank - b.leagueRank);
-			return league.kind === "league" && teams.length
-				? [{ id: league.id, teams }]
-				: [];
-		}),
-	};
 }

@@ -188,7 +188,7 @@ Las dos caben en 1280×720 sin scroll de página, con los textos en ES y EN. Los
 
 «Nueva carrera» (#806, ruta `/nueva-carrera`):
 
-- `TeamPicker` del plan 14; nombre, «Ironman» y «Despido y cambios de club» (No o Sí, como los ajustes de dos opciones) con su línea van en el paso «Ajustes de la carrera» (§6, #1506). Cada paso cabe en 1280×720 con la LPL.
+- El paso del club (§6.6); nombre, «Ironman» y «Despido y cambios de club» (No o Sí, como los ajustes de dos opciones) con su línea van en el paso «Ajustes de la carrera» (§6, #1506). Cada paso cabe en 1280×720 con la LPL.
 - **Sin elegir contenido** (#989, decisión del usuario del 03-12): la carrera usa el de la app, que para el jugador es siempre el real. El ficticio solo llega por la costura de test (`?content=fictional`, que main añade con `RIFT_E2E_CONTENT`), así que los E2E siguen creando carreras ficticias.
 - `career.teams` se pide en una sesión `career` propia. «Empezar» abre otra, manda `career.create` con semilla aleatoria y pasa la sesión a `/carrera` (`search.session`), como «Abrir».
 - Nombre vacío: «Equipo Año», con el año de `career.teams` (`year`, el de la primera temporada); el campo lo muestra como texto de ejemplo. El campo no deja pasar de 60 caracteres; si el host rechaza el nombre (`invalid-command` en `payload.name`), el aviso sale bajo el campo.
@@ -326,7 +326,7 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 
 | Dónde | Qué ve |
 | --- | --- |
-| Nueva carrera, paso 1 | Ligas y equipos con lo que espera su directiva; «Siguiente» |
+| Nueva carrera, paso 1 | La liga en escalera con lo que pide cada directiva; el club elegido con sus titulares, su staff y su dinero; «Comparar» y «Siguiente» (§6.6) |
 | Nueva carrera, paso 2 «Ajustes de la carrera» | Escudo y nombre del equipo elegido, nombre de la carrera, Ironman (No) y Despido y cambios de club (Sí), cada uno con su línea; «Volver» y «Empezar» |
 
 ### 6.3 Lista de tests
@@ -341,7 +341,7 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 | J6 | Teclado completo: tabulador en orden, flechas dentro de cada control de dos opciones, Intro en los botones; el lector oye el nombre de cada ajuste y su línea | Foco al título del paso al cambiar de paso |
 | J7 | Integración en el host con SQLite real: una carrera creada con `sacking: false` reabre con `sacking = false` y sin `board` en `career.overview`; con ironman, `meta` lo conserva | `sacking` ausente en el comando: `true` (D1) |
 | J8 | E2E `_electron` (contenido ficticio): crear una carrera con Ironman «Sí» y Despido «No», salir al menú y reabrirla desde «Cargar»: la fila dice «Ironman» y «Copias» no aparece | 1280×720 |
-| J9 | Captura visual de los dos pasos en `e2e/visual/new-career.spec.ts`, a 1280×720 con la LPL | — |
+| J9 | Captura visual de los dos pasos en `e2e/visual/new-career.spec.ts`, a 1280×720 con la LPL; el club, como póster y cara a cara (#2007) | — |
 | J10 | *(Con su issue)* Ascensos y descensos: una fila por liga de la carrera, «Franquicias» por defecto, y el valor llega a `career.create` | Liga sin segunda división: sin fila |
 | J11 | *(Con su issue)* «Editar formatos» abre el editor por competición; al volver, los cambios siguen y llegan a `career.create` | Volver sin cambios: formatos reales |
 
@@ -349,8 +349,8 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 
 | Tema | Diseño |
 | --- | --- |
-| Pasos | Misma ruta `/nueva-carrera`, con el paso en el estado local de la pantalla (app de escritorio, sin rutas nuevas). El estado de los dos pasos vive en `NewCareerScreen`, que pinta el paso 1 (`TeamPicker`); el paso 2 es `careers/career-settings-step.tsx`. El título de cada paso recibe el foco al cambiar de paso |
-| Paso 1 | Título «Nueva carrera», `TeamPicker` y «Siguiente» al pie. El nombre y el Ironman salen de aquí |
+| Pasos | Misma ruta `/nueva-carrera`, con el paso en el estado local de la pantalla (app de escritorio, sin rutas nuevas). El estado de los dos pasos vive en `NewCareerScreen`, que pinta el paso 1 (`careers/club/club-step.tsx`, §6.6); el paso 2 es `careers/career-settings-step.tsx`. El título de cada paso recibe el foco al cambiar de paso |
+| Paso 1 | Título «Nueva carrera», el club (§6.6) y «Siguiente». El nombre y el Ironman salen de aquí |
 | Paso 2 | Título «Ajustes de la carrera». Arriba, escudo, nombre y liga del equipo elegido. Debajo, columna «Carrera»: nombre (con «Equipo Año» como ejemplo), Ironman y Despido y cambios de club, cada uno con su `SegmentedControl` No/Sí y su línea. Pie: «Volver» (secundario) y «Empezar» |
 | Sitio para lo que llegue | Columna derecha «Competiciones» para ascensos por liga y «Editar formatos». No se dibuja hasta que llegue su primer ajuste: sin columnas vacías |
 | Contrato | Sin cambios: `career.create` ya acepta `sacking`. El renderer lo manda siempre |
@@ -365,3 +365,24 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 | #1506 (se reduce) | `ui: career settings step when creating a career`: los dos pasos, Ironman y Despido y cambios de club; guía del jugador actualizada | J1 a J9 | — |
 | #1517, Fase 10 | `ui: promotion and relegation per league in the career settings step` | J10 | Plan 24 y su lógica |
 | #1518, Fase 6 | `ui: open the formats editor from the career settings step` | J11 | #1429 y el plan del editor de formatos |
+
+### 6.6 Paso 1: el club (#2007)
+
+Diseño aprobado por el usuario el 24-12-2026, combinado de tres versiones.
+
+**Cómo se le explica al jugador.** Cada club está en un escalón según su puesto en el mundo, encima de lo que pide su directiva. El que eliges se abre como un póster: sus cinco titulares con su nivel, los suplentes, el staff y lo que podrás gastar en fichajes y en sueldos el primer día. Con «Comparar» lo ves cara a cara con otro club, puesto por puesto.
+
+| Tema | Diseño |
+| --- | --- |
+| Datos | `career.teams` da de cada club `worldPlace`, `starters`, `substitutes`, `staff` (con su puesto y el nivel en él) y `money` (fichajes, sueldos con sus partes y el tope que cuenta). Salen de las funciones de la carrera (`openingMoney`, `clubFinances`, `aiPositions`, `lineupsOf`, `openingRanking`), sin crear una. Ninguna cifra depende de la semilla |
+| Escalera | Radios nativos en un grupo. Alto del escalón, del último al primero de la liga en el mundo. Los clubes a los que se pide lo mismo comparten la franja; la frase entera va en el tooltip |
+| Póster | Retrato o silueta con el escudo, nivel, staff que hay (los puestos vacíos no se dibujan) y dos barras, a escala del club más rico de la liga |
+| Comparar | Empieza con el siguiente club de la liga. La escalera y las ligas eligen entonces el rival; «Elegir este club» los intercambia. Entre ligas, las barras usan la escala de las dos |
+| Estimado | Un * en los niveles del staff y en los sueldos; el tooltip dice por qué |
+
+| ID | Comportamiento | Caso límite |
+| --- | --- | --- |
+| J12 | Lo que se ve de un club es lo que tiene la carrera creada con él: dinero, objetivos, plantilla, niveles, puestos y ranking | Tres clubes de cada liga, con dos semillas cada uno (grupo lento) |
+| J13 | Escalera, póster y cara a cara con el ratón y con el teclado; el foco no se pierde al cambiar de vista | Último club de la liga; liga con un solo club; rival de otra liga |
+| J14 | Sin staff, sin suplentes y sin fotos la pantalla sigue completa | Contenido ficticio |
+| J15 | Mientras llegan los datos dice «Cargando los clubes» y «Siguiente» está desactivado | Error de carga: su mensaje y «Reintentar» |
