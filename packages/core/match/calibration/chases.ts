@@ -1,15 +1,19 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { FIGHT_GAP } from "../conversion-window";
-import { killSecond } from "../player-state";
+import { gameSecond, killSecond } from "../player-state";
 import { JUNGLE_SMALL_UNTIL } from "../presence";
 import { type MatchState, other } from "../state";
 
-// The deaths of a game as the pro digest counts them (`timeline-chases.ts`):
-// the chases that kill two or more (K26, #1983) and the fights with both
-// teams full (`timeline-full-teams.ts`; K10, #1898).
+// The deaths of a game as the pro digest counts them (`timeline-chases.ts`,
+// `timeline-barons.ts`): the chases that kill two or more (K26, #1983), the
+// won fights a baron follows (K35, #1982) and the fights with both teams full
+// (`timeline-full-teams.ts`; K10, #1898).
 
 const LATE = 14 * 60;
+/** Seconds after a won fight in which its winner takes the baron. */
+const CONVERTED = 60;
+
 interface Death {
 	readonly at: number;
 	readonly back: number;
@@ -85,6 +89,34 @@ export function fullTeamsOf(state: MatchState, events: readonly MatchEvent[]) {
 	}).length;
 }
 
+/** The fights won with the baron up, and whether their winner took it within 60 s: each baron once. */
+export function wonWithBaron(state: MatchState, events: readonly MatchEvent[]) {
+	const { first, respawn } = state.context.rules.objectives.baron;
+	const barons = events
+		.filter((e) => e.kind === "baron")
+		.map((e) => ({ at: gameSecond(e.minute, e.second), side: e.side }));
+	const isUp = (second: number) => {
+		const last = barons.filter(({ at }) => at <= second).at(-1);
+		return second >= (last ? last.at + respawn : first);
+	};
+	const won = fightsOf(state, events).fights.flatMap((fight) => {
+		const winner = winnerOf(fight);
+		const last = (fight.at(-1) as Death).at;
+		return winner && isUp(last)
+			? [{ last, winner, lone: fight.length === 1, baron: false }]
+			: [];
+	});
+	for (const { at, side } of barons) {
+		const fight = won
+			.filter(
+				(f) => f.winner === side && f.last <= at && at <= f.last + CONVERTED,
+			)
+			.at(-1);
+		if (fight) fight.baron = true;
+	}
+	return won.map(({ lone, baron }) => ({ lone, baron }));
+}
+
 /** A share of the sample beside the pros', and the variance of their difference. */
 export interface Beside {
 	readonly mine: number;
@@ -111,4 +143,15 @@ export function chasesBeside(
 	const pro = timelines.bands.k26.chases[lead];
 	const more = own.filter(({ kills }) => kills >= 2).length;
 	return beside(more, own.length, pro.more, pro.fights);
+}
+
+/** The won fights a baron follows, beside the pros': the lone kills, or the rest. */
+export function baronsBeside(
+	won: readonly ReturnType<typeof wonWithBaron>[number][],
+	which: "lone" | "more",
+): Beside {
+	const own = won.filter(({ lone }) => lone === (which === "lone"));
+	const pro = timelines.bands.k35.baron.won[which];
+	const taken = own.filter(({ baron }) => baron).length;
+	return beside(taken, own.length, pro.barons, pro.fights);
 }

@@ -102,6 +102,60 @@ test("while the winner of the last fight has more players up, for 60 s at most, 
 	).toMatchObject({ taken: 1, upSeconds: 50 });
 });
 
+test("the minute after a lone kill, while its side has more players up, is apart: takes and seconds, whoever takes it (#1982)", () => {
+	const first = (own: Partial<GameDigest>) =>
+		baronTimings([game({ end: 1300, levels: late, ...own })]).afterPick
+			.first[0];
+	const lone: GameDigest["deaths"] = [[1220, 6]];
+	expect(first({ deaths: lone, objectives: [[1250, "baron", 100]] })).toEqual({
+		taken: 1,
+		upSeconds: 30,
+		perMinuteBp: 8647,
+	});
+	expect(
+		first({ deaths: lone, objectives: [[1250, "baron", 200]] }),
+	).toMatchObject({ taken: 1 });
+	// Two deaths are a fight; 60 s is the most.
+	expect(
+		first({
+			deaths: [...lone, [1221, 7]],
+			objectives: [[1250, "baron", 100]],
+		}),
+	).toEqual(idle);
+	expect(first({ deaths: lone, end: 1400 })?.upSeconds).toBeLessThanOrEqual(60);
+});
+
+test("the fights won with the baron up and the barons their winner takes within 60 s, each once, for the last of them (#1982)", () => {
+	const { won } = baronTimings([
+		game({
+			levels: late,
+			deaths: [
+				// Before the baron.
+				[1100, 6],
+				// Won by two, then a lone kill: the baron is of the lone kill.
+				[1300, 6],
+				[1301, 7],
+				[1330, 8],
+				// With the baron down.
+				[1500, 6],
+				// Even.
+				[1800, 6],
+				[1801, 1],
+				// Won by blue; the rival takes it.
+				[2000, 6],
+			],
+			objectives: [
+				[1340, "baron", 100],
+				[2020, "baron", 200],
+			],
+		}),
+	]);
+	expect(won).toEqual({
+		lone: { fights: 2, barons: 1, bp: 5000 },
+		more: { fights: 1, barons: 0, bp: 0 },
+	});
+});
+
 test("what the winner of a fight takes with the baron up: the baron's share by span and players up over the rival, the first apart from the rest", () => {
 	const { afterFight } = baronTimings([
 		game({

@@ -1,0 +1,162 @@
+import siege from "../../content/real/pro-base.json";
+import plays from "../../content/real/pro-plays.json";
+import towers from "../../content/real/pro-towers.json";
+import { max, min } from "../../math";
+import { idiv } from "../../math/int";
+import { gameSecond } from "../player-state";
+import { LANES } from "../state";
+
+// How often a side goes for each structure of a siege in a minute, from the
+// pros' timelines. `reach` draws them.
+
+const SCALE = 10_000;
+/** The tier of the base turret, the one before the inhibitor. */
+export const BASE_TIER = 3;
+
+/** Something the pros did and the seconds, or the times, they could. */
+type Counts = readonly number[];
+
+/**
+ * Chance, per 10,000, of a draw that gives what the pros did: their share of
+ * `counts`, over what the simulation gets of each draw (`got`, per 10,000).
+ * A draw is not a take: its push may be lost, and other plays of the minute
+ * take some without it. `got` is what a prototype of #1951 got of its draws,
+ * never set to a band. Beside each one, what the simulation takes with it, in
+ * 4,000 games of the real pool out of the calibration blocks (seeds 12,000 to
+ * 15,999), counted as the pros' (`tools/data-pipeline/timeline-base-sieges.ts`):
+ * that rate over the chance of the draw is the `got` they measure.
+ */
+export const drawFor = ([taken = 0, of = 1]: Counts, got = SCALE) =>
+	min(SCALE, idiv(taken * SCALE * SCALE, of * got));
+
+/** As `drawFor`, once a minute for something counted by second. */
+export const minuteDrawFor = ([taken = 0, seconds = 1]: Counts, got = SCALE) =>
+	drawFor([taken * 60, seconds], got);
+
+/**
+ * Chance, per 10,000, that a side goes for its first inhibitor with `open`
+ * of the rival's lanes opened, their inner tower down (#1848): the share of
+ * the pros' big fights (three or more rivals dead) from 20:00 that ended in
+ * their first inhibitor within 60 s with that many lanes open, over the share
+ * with three (`pro-towers.json`, `bigFights`). With one lane open they went
+ * in after 30 % of them, with three after 79 %. With none open no base
+ * turret is in reach.
+ */
+export function firstInhibitorChance(open: number): number {
+	if (open <= 0) return 0;
+	const { fights, inhibitors } = towers.bigFights;
+	const last = LANES.length - 1;
+	const index = min(open, LANES.length) - 1;
+	return idiv(
+		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
+		(fights[index] as number) * (inhibitors[last] as number),
+	);
+}
+
+/**
+ * First inhibitors with the baron's buff for each minute a side goes for one, per 10,000: by one, two and three lanes open against defenders who are up, and with the numbers (`drawFor`).
+ *
+ * Taken: 196 in 148,671 s, 433 in 98,169 and 514 in 50,810, which measure
+ * 2637 ± 188, 5656 ± 272 and 7617 ± 336: with two and three lanes the
+ * simulation takes 0.26 and 0.61 a minute, over the pros' 0.23 and 0.50. With
+ * the numbers, 249 in 18,317 s with one lane open measure 12,360 ± 783; with
+ * more, every minute has its draw.
+ */
+const BARON_GOT = { even: [2433, 4915, 6324], numbers: 12_545 } as const;
+
+/**
+ * Chance, per 10,000, that a side with the baron's buff goes for its first
+ * inhibitor with `open` of the rival's lanes opened (#1951): the pros' first
+ * inhibitors per minute with it, from 30 s after the baron, apart with the
+ * `numbers` (`hasNumbers`). Against defenders who are up they take 0.07,
+ * 0.23 and 0.50 a minute with one, two and three lanes open.
+ */
+export function baronSiegeChance(open: number, numbers: boolean): number {
+	if (open <= 0) return 0;
+	const index = min(open, LANES.length) - 1;
+	const counts = siege.baronSieges[numbers ? "numbers" : "even"][index] ?? [];
+	return minuteDrawFor(
+		counts,
+		numbers ? BARON_GOT.numbers : BARON_GOT.even[index],
+	);
+}
+
+/** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
+const INNER_FROM = 15 * 60;
+const INNER_SPAN = 5 * 60;
+
+/**
+ * Chance, per 10,000, that a side goes for a lane's inner tower in minute
+ * `minute` of the game (#1478): the pros' inner towers taken per second they
+ * stood exposed over their outer towers' in the same span. A push takes both
+ * alike (`pushChance`), so the inner ones fall on the pros' timing: about a
+ * fifth of the outer ones' pace from 15:00 to 19:59 and nearly the same from
+ * 25:00. Before 15:00 the first span holds.
+ */
+export function innerTowerChance(minute: number): number {
+	const { outer, inner } = towers.laneTowers;
+	const span = min(
+		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
+		outer.length - 1,
+	);
+	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
+	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
+	return min(
+		SCALE,
+		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
+	);
+}
+
+/**
+ * Share, per 10,000, of the minutes a side goes for its next inhibitor
+ * without the reach of a push in which it takes one (#1848): 950 in some
+ * 4,228 over 8,000 games of the real pool (seeds 0 to 7,999), 22.5 %. The
+ * rest are lost to the push's own rolls or find no inhibitor in reach.
+ * Measured, not set to a band: `calibration/base-turrets.test.ts` checks the
+ * rate it gives.
+ */
+export const NEXT_TAKEN = 2247;
+
+/**
+ * Chance, per 10,000, that a side without the reach of a push goes for its
+ * next inhibitor this minute: the pros' ones per minute of open base, 0.11
+ * (#1474), over the share of the tries that take one (#1848).
+ */
+export const NEXT_CHANCE = idiv(
+	plays.openBase.inhibitors * 60 * SCALE * SCALE,
+	plays.openBase.seconds * NEXT_TAKEN,
+);
+
+/**
+ * Base turrets taken by lane exposed for each minute a side goes for them
+ * without reach, per 10,000, with one, two and three lanes open (`drawFor`).
+ *
+ * Taken: 112 in 727,170 s, 177 in 591,843 and 199 in 369,748, which measure
+ * 1240 ± 117, 1360 ± 102 and 1775 ± 126.
+ */
+const BASE_GOT = [1209, 1443, 1574] as const;
+
+/**
+ * Chance, per 10,000, that a side without the reach of a push goes for the
+ * base turrets this minute with `open` of the rival's lanes opened (#1848,
+ * #1951): the pros' ones taken so per minute a lane stood exposed, 0.9 % with
+ * one lane open, 1.9 % with two and 2.9 % with three.
+ */
+export function baseTurretChance(open: number): number {
+	if (open <= 0) return 0;
+	const index = min(open, LANES.length) - 1;
+	return minuteDrawFor(
+		siege.baseWithoutReach.turrets[index] ?? [],
+		BASE_GOT[index],
+	);
+}
+
+/**
+ * Chance, per 10,000, that a push that takes a base turret goes on to its
+ * inhibitor: with no fight won in the 60 s before, an inhibitor of the pros
+ * followed 59 % of their base turrets within 15 s, of any lane (#1848).
+ */
+export const CHAIN = drawFor(towers.baseTurretChain.alone);
+
+/** As `CHAIN`, for a side without the reach of a push: 43 % (#1951). */
+export const CHAIN_WITHOUT_REACH = drawFor(siege.baseWithoutReach.followed);

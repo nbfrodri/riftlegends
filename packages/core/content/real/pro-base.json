@@ -1,0 +1,65 @@
+{
+	"provenance": {
+		"source": "Leaguepedia",
+		"domain": "lol.fandom.com",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		"season": 2026
+	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"baseWithoutReach": {
+		"turrets": [
+			[42, 279694],
+			[76, 239467],
+			[115, 240919]
+		],
+		"followed": [100, 233]
+	},
+	"baronSieges": {
+		"even": [
+			[71, 58356],
+			[204, 53213],
+			[281, 33451]
+		],
+		"numbers": [
+			[103, 7465],
+			[210, 6831],
+			[164, 4126]
+		]
+	},
+	"nexusSieges": {
+		"starts": {
+			"alone": [
+				[34, 5018],
+				[57, 20411],
+				[53, 84828]
+			],
+			"buffed": [
+				[38, 3374],
+				[109, 10633],
+				[103, 31759]
+			]
+		},
+		"fights": {
+			"alone": [81, 144],
+			"buffed": [170, 250]
+		},
+		"won": {
+			"alone": [53, 60],
+			"buffed": [138, 140]
+		},
+		"quiet": {
+			"alone": [21, 63],
+			"buffed": [46, 80]
+		},
+		"numbers": {
+			"long": [1278, 1301],
+			"short": [137, 177]
+		}
+	},
+	"pits": {
+		"baron": [11, 10915],
+		"elderOpen": [8, 2994],
+		"elderShut": [46, 2987]
+	}
+}
