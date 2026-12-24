@@ -1,11 +1,11 @@
 import { chmodSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
+import { expectToFit } from "./fit";
 import { expect, test } from "./fixtures";
 
-// #1367: the warning of a failed monthly copy sits next to Home's title. In
-// Spanish it wraps onto two or three lines, and Home must still fit 1280×720
+// #1367: the warning of a failed monthly copy is one of Home's alerts. In
+// Spanish it takes three lines, and Home must still fit the smallest windows
 // without page scroll. The copy fails for real: the career's backups folder
 // is read-only, so its reason is the disk's (`read-only`). Windows does not
 // make a folder read-only with its mode, and root writes anyway.
@@ -16,24 +16,7 @@ test.skip(
 	"A folder's mode keeps no writer out here",
 );
 
-/** No page scroll, as in `career-home.spec.ts`: only boxes that can scroll. */
-const fits = (page: Page) =>
-	page.getByRole("heading", { name: "Inicio", level: 1 }).evaluate((h) => {
-		const scrolls = (el: Element) => {
-			if (el === document.scrollingElement) return true;
-			const { overflowX, overflowY } = getComputedStyle(el);
-			return ![overflowX, overflowY].every((o) => o === "visible");
-		};
-		for (let el = h.parentElement; el; el = el.parentElement)
-			if (
-				scrolls(el) &&
-				(el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
-			)
-				return false;
-		return true;
-	});
-
-test("Home fits 1280×720 with the warning of a failed monthly copy, in Spanish", async ({
+test("Home fits with the warning of a failed monthly copy, in Spanish", async ({
 	appWindow,
 	electronApp,
 }, testInfo) => {
@@ -84,7 +67,7 @@ test("Home fits 1280×720 with the warning of a failed monthly copy, in Spanish"
 		const home = appWindow.getByRole("main");
 		const warning = home
 			.getByRole("status")
-			.filter({ hasText: "No se pudo hacer la copia de este mes." });
+			.filter({ hasText: "No se pudo hacer la copia de este mes" });
 		const dialogs = appWindow.getByRole("dialog");
 		for (;;) {
 			for (const dialog of await dialogs.all())
@@ -108,7 +91,10 @@ test("Home fits 1280×720 with the warning of a failed monthly copy, in Spanish"
 			home.getByRole("region", { name: /^Clasificación/ }).getByRole("row"),
 		).not.toHaveCount(0);
 
-		expect(await fits(appWindow)).toBe(true);
+		await expectToFit(
+			appWindow,
+			appWindow.getByRole("heading", { name: "Inicio", level: 1 }),
+		);
 		const shot = process.env.RIFT_COPY_FAILED_SHOT;
 		if (shot) await appWindow.screenshot({ path: shot });
 	} finally {

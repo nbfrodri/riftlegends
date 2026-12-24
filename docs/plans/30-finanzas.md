@@ -203,7 +203,7 @@ Los mínimos de la LCS (75.000 $, de 2019) y de la LPL (20.000 ¥ al mes) salen 
 | `cancelOffer` | Acaba una oferta sin acuerdo (rechazada, retirada o caducada) y libera solo su reserva |
 | `settleOffer` | Cierra un traspaso, buyout, fichaje o renovación en el club que se queda a la persona |
 | `sellContract` | El club que vende o pierde a alguien por su buyout: cobra y libera sueldo y plaza al momento (L4) |
-| `releaseContract` | Rescinde o despide y cobra el sueldo de esta temporada (D5); si no cabe, `over-budget`. La ventana y el mínimo de plantilla los comprueba #1883 |
+| `releaseContract` | Rescinde o despide y cobra el sueldo de esta temporada (D5); si no cabe, `over-budget`. La ventana y el mínimo de plantilla los comprueba `releaseFrom` ([plan 17](17-mercado.md#hecho-en-1882-y-1883)) |
 
 Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rompe varios, da el primero de esta lista:
 

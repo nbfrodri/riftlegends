@@ -20,43 +20,50 @@ import { TeamCrest } from "../draft/team-crest";
 import { useCareerSession } from "./career-session";
 
 type Row = CareerRanking["rows"][number];
-interface RankingProps {
+interface Details {
 	rows: CareerRanking["rows"];
 	mine: string | null;
 	teamName: (team: string) => string;
-}
-type Details = RankingProps & {
 	where: (series: Row["series"][number]) => string;
 	/** Opens the club of a row. */
 	onOpen: (team: string) => void;
-};
+}
 const affectedBy = (fact: CoreFact) =>
 	fact.type.startsWith("career.") ||
 	fact.type.startsWith("competition.") ||
 	fact.type === "season.created";
+/** The whole ranking or, with `limit`, its leaders and the user's club. */
 export function useRanking(sessionId: number, limit?: number) {
 	return useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "career.ranking",
 			sessionId,
-			params: limit ? { limit } : {},
+			params: limit === undefined ? {} : { limit },
 		},
 		{ affectedBy },
 	);
 }
 
 /** A club's place week by week and its last series (U4). */
-export function useTeamRanking(sessionId: number, team: string) {
-	return useCoreQuery(
+export function useTeamRanking(
+	sessionId: number,
+	team: string | null | undefined,
+) {
+	const ranking = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "career.teamRanking",
 			sessionId,
-			params: { team },
+			params: { team: team ?? "" },
 		},
-		{ affectedBy },
+		{ affectedBy, enabled: !!team },
 	);
+	return {
+		data: ranking.data,
+		error: ranking.error,
+		isPending: !!team && ranking.isPending,
+	};
 }
 
 export function RankingScreen() {
@@ -120,7 +127,7 @@ export function PointsMove({ direction, value }: Row["pointsChange"]) {
 	);
 }
 
-function Movement({ row }: { row: Row }) {
+export function Movement({ row }: { row: Row }) {
 	const { t } = useTranslation();
 	const { direction, value } = row.placeChange;
 	if (direction === "new")
@@ -305,46 +312,5 @@ export function RankingTable({ rows, mine, teamName, where, onOpen }: Details) {
 				className="min-h-0 flex-1 bg-panel"
 			/>
 		</section>
-	);
-}
-
-export function RankingCard({
-	rows,
-	mine,
-	teamName,
-	open,
-}: RankingProps & { open: () => void }) {
-	const { t } = useTranslation();
-	return (
-		<label className="press flex min-w-0 cursor-pointer flex-col gap-1.5 self-start outline-offset-2 hover:text-action has-focus-visible:outline-2 has-focus-visible:outline-action">
-			<button
-				type="button"
-				onClick={open}
-				aria-label={t("ranking.title")}
-				className="cursor-pointer font-semibold text-left text-[13px] text-muted uppercase tracking-[0.055em] outline-none"
-			>
-				{t("ranking.title")}
-			</button>
-			<span className="w-full bg-panel text-[14px] tabular-nums">
-				{rows.map((row) => (
-					<span
-						key={row.team}
-						aria-current={row.team === mine || undefined}
-						className="flex items-center gap-2 border-canvas border-b px-3 py-[clamp(6px,1.1vh,10px)] last:border-b-0 aria-current:bg-action/15 aria-current:font-semibold"
-					>
-						<span className="w-6 shrink-0 text-center">{row.place}</span>
-						<TeamCrest
-							id={row.team}
-							name={teamName(row.team)}
-							className="size-5 shrink-0"
-						/>
-						<span className="min-w-0 flex-1 truncate">
-							{teamName(row.team)}
-						</span>
-						<Movement row={row} />
-					</span>
-				))}
-			</span>
-		</label>
 	);
 }
