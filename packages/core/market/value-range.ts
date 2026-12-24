@@ -10,14 +10,18 @@ import { type MarketValue, times } from "./factors";
 
 const VACANT_QUALITY = 30;
 
+/** Who estimates the values for a team, if anybody. */
+export const appraiserIn = (
+	positions: StaffPositions,
+	members: readonly StaffMember[],
+) => bestAnalyst(positions, members, "talentSpotting");
+
 /** Resolve once per team. The sporting director joins the comparison in #1621. */
 export function appraiserQuality(
 	positions: StaffPositions,
 	members: readonly StaffMember[],
 ): number {
-	return (
-		bestAnalyst(positions, members, "talentSpotting")?.rating ?? VACANT_QUALITY
-	);
+	return appraiserIn(positions, members)?.rating ?? VACANT_QUALITY;
 }
 
 interface Appraisal {

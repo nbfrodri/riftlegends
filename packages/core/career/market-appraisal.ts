@@ -1,7 +1,11 @@
 import type { MarketOverview, MoneyRange } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import type { limitsLeft } from "../finance/limits";
-import { appraiserQuality, valueRange } from "../market/value-range";
+import {
+	appraiserIn,
+	appraiserQuality,
+	valueRange,
+} from "../market/value-range";
 import { emptyPositions } from "../staff/positions";
 import type { CareerState } from "./career";
 import { leagueOf, type MarketState } from "./market-people";
@@ -25,15 +29,24 @@ export function clubMarket(state: CareerState): MarketState | null {
 	return market?.career.sacked ? null : market;
 }
 
-/**
- * How the user's analyst sees a value (plan 30, R1 to R5): the same range all
- * season for the same person and value. Without a club there is no analyst.
- */
-export function appraiserOf({ career, season }: MarketState) {
-	const quality = appraiserQuality(
+/** Whom the user can ask for a value; without a club there is nobody. */
+const appraisers = ({ career, season }: MarketState) =>
+	[
 		career.sacked ? emptyPositions() : teamPositions(career, career.team),
 		season.content.match.staff ?? [],
-	);
+	] as const;
+
+/** The analyst who tells the user the values, if any. */
+export const analystOf = (state: MarketState) =>
+	appraiserIn(...appraisers(state));
+
+/**
+ * How the user's analyst sees a value (plan 30, R1 to R5): the same range all
+ * season for the same person and value.
+ */
+export function appraiserOf(state: MarketState) {
+	const { career, season } = state;
+	const quality = appraiserQuality(...appraisers(state));
 	return (person: string, value: number): MoneyRange =>
 		valueRange(
 			{
