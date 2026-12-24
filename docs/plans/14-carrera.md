@@ -28,7 +28,7 @@ Eres el manager de un equipo real y juegas su temporada. Al elegir equipo ves lo
 
 | Dónde | Qué ve |
 | --- | --- |
-| Nueva carrera | Ligas, equipos y la frase de la directiva («La directiva espera llegar a la final en todos los splits y clasificarse para Worlds») |
+| Nueva carrera | Ligas, clubes y lo que pide cada directiva, con plantilla, staff y dinero ([plan 28 §6](28-gestor-de-carreras.md#66-paso-1-el-club-2007)) |
 | Barra lateral | Escudo, fecha del juego y «Continuar» (o el motivo por el que no se puede) |
 | Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la clasificación alrededor de tu puesto |
 
@@ -146,7 +146,7 @@ Pantalla completa con el estilo Caja. Cuatro entradas grandes (Carrera, Draft r�
 
 `career.teams { content }` es una consulta del módulo `career` que responde sin carrera creada, con el contenido empaquetado. Devuelve las ligas top con sus equipos y, de cada uno, los objetivos que le pondría la directiva (la misma función que O1). Forma (#801): `{ year, leagues: [{ id, teams: [{ id, name, short?, leagueRank, leagueSize, objectives }] }] }`, con `year` el año de la primera temporada (#806), ligas en el orden de los formatos y equipos por `leagueRank`; las internacionales y las ligas sin equipos no salen. El selector (liga con logo y lista de equipos) es un componente que usa la pantalla «Nueva carrera» del plan 28.
 
-**Hecho en #803:** `TeamPicker` (`renderer/career/team-picker.tsx`) recibe las ligas de `career.teams`, el equipo elegido y el error de `career.create`. Ligas en un control segmentado con su logo; equipos de la liga en dos columnas por `leagueRank`, con escudo; debajo, el equipo elegido y la frase de su directiva («La directiva espera llegar a la final en todos los splits y clasificarse para Worlds»; los splits con otro objetivo se nombran). Al cambiar de liga se elige su primer equipo (usuario, 02-12). Radios nativos, así que las flechas mueven dentro de cada grupo. `invalid-format` sale bajo los equipos, enlazado con `aria-describedby`. Abrir la sesión `career`, pedir `career.teams` y mandar `career.create` es de #806. La LPL (14 equipos) cabe en 1280×720 con sitio de sobra.
+**Pantalla:** el paso del club de «Nueva carrera» ([plan 28 §6.6](28-gestor-de-carreras.md#66-paso-1-el-club-2007), #2007) sustituye a `TeamPicker` (#803) y añade a `career.teams` la plantilla, el staff, el dinero y el puesto en el mundo de cada club. Al cambiar de liga se elige su primer club (usuario, 02-12).
 
 ### Avance: «Continuar» y sus paradas
 
