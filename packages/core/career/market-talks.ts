@@ -1,0 +1,187 @@
+import {
+	type ClubDecision,
+	MAX_ROUNDS,
+	type MarketNegotiation,
+} from "@rift-legends/contracts";
+import {
+	type DecisionOption,
+	decide,
+	type Limit,
+	type ScoredOption,
+} from "../club-ai/decide";
+import { type SigningCase, signingLines } from "../club-ai/signing";
+import type { limitsLeft } from "../finance/limits";
+import { min } from "../math/int";
+import type { MarketStep } from "./market-deals";
+import type { MarketPlayer, MarketState } from "./market-people";
+import { profileOf } from "./market-squads";
+import { sendOffer } from "./negotiation";
+
+// How an AI club negotiates with one player (plan 17, N1; plan 52, §4.1;
+// #1619): the same offers and rounds as the user, and in each one it decides
+// with what it has been told, never with what the player hides.
+
+/** The years an offer can last. */
+const LENGTHS = [1, 2, 3] as const;
+
+/** What the club would pay for him before anyone has answered. */
+export interface Pursuit {
+	readonly club: string;
+	readonly player: MarketPlayer;
+	readonly need: SigningCase["need"];
+	readonly than: number;
+	readonly age: number;
+	readonly salary: number;
+	readonly fee: number;
+}
+
+/** What the club can commit to him. */
+export interface Purse {
+	readonly transfers: number;
+	readonly wages: number;
+	readonly rosterSpots: number;
+	readonly wageCap: number;
+	readonly transferBudget: number;
+}
+
+/** The part of a club's limits left for one player, keeping `reserve`. */
+export const purseOf = (
+	left: ReturnType<typeof limitsLeft>,
+	board: { readonly wageCap: number; readonly transferBudget: number },
+	reserve: number,
+): Purse => ({
+	transfers: left.transfers,
+	wages: min(left.wages, left.leagueWages ?? left.wages) - reserve,
+	rosterSpots: left.rosterSpots,
+	wageCap: board.wageCap,
+	transferBudget: board.transferBudget,
+});
+
+const broken = (
+	purse: Purse,
+	{ salary, fee }: { readonly salary: number; readonly fee: number },
+): Limit[] => [
+	...(fee > purse.transfers ? (["budget"] as const) : []),
+	...(salary > purse.wages ? (["cap"] as const) : []),
+	...(purse.rosterSpots < 1 ? (["squad"] as const) : []),
+];
+
+/** Signing him for `years`, with its breakdown and the limits it breaks. */
+function optionFor(
+	pursuit: Pursuit,
+	purse: Purse,
+	years: number,
+	salary = pursuit.salary,
+): DecisionOption {
+	const { player, need, than, age, fee } = pursuit;
+	const { wageCap, transferBudget } = purse;
+	return {
+		id: `${player.id}/${years}`,
+		lines: signingLines({
+			need,
+			level: player.level,
+			than,
+			age,
+			years,
+			salary,
+			fee,
+			wageCap,
+			transferBudget,
+		}),
+		blocked: broken(purse, { salary, fee }),
+	};
+}
+
+export const optionsFor = (pursuit: Pursuit, purse: Purse) =>
+	LENGTHS.map((years) => optionFor(pursuit, purse, years));
+
+const told = ({ lines, profile }: ScoredOption): ClubDecision => ({
+	lines: [...lines],
+	...(profile && { profile }),
+});
+
+const talksWith = (
+	{ career }: MarketState,
+	{ club, player }: Pursuit,
+): MarketNegotiation | undefined =>
+	career.market.negotiations.find(
+		(offer) =>
+			"player" in offer && offer.player === player.id && offer.from === club,
+	);
+
+/** What the answers so far leave on the table. */
+interface Table {
+	readonly fee: number;
+	/** The salary he asked for in an offer of so many years. */
+	readonly asked: ReadonlyMap<number, number>;
+	/** The lengths he turned down at any price. */
+	readonly refused: ReadonlySet<number>;
+}
+
+function heard(table: Table, years: number, offer: MarketNegotiation): Table {
+	const { asks } = offer;
+	if (asks?.by === "club") return { ...table, fee: asks.amount };
+	if (asks)
+		return { ...table, asked: new Map(table.asked).set(years, asks.amount) };
+	return { ...table, refused: new Set(table.refused).add(years) };
+}
+
+/** Whether nothing more depends on the club that offers. */
+const isSettled = (offer: MarketNegotiation | undefined) =>
+	offer?.status !== "open";
+
+/**
+ * Negotiates with him until he signs, somebody else has to answer, or it is no
+ * longer worth it. `won` says whether the club got a yes, or the free agent's
+ * interest.
+ */
+export function pursue(
+	start: MarketState,
+	pursuit: Pursuit,
+	purse: Purse,
+): MarketStep & { readonly won: boolean } {
+	const { club, player } = pursuit;
+	const profile = profileOf(start, club);
+	let state = start;
+	let table: Table = {
+		fee: pursuit.fee,
+		asked: new Map(),
+		refused: new Set(),
+	};
+	const facts: MarketStep["facts"][number][] = [];
+	for (let round = 1; round <= MAX_ROUNDS; round++) {
+		const { fee, asked, refused } = table;
+		const options = LENGTHS.filter((years) => !refused.has(years)).map(
+			(years) => ({
+				years,
+				salary: asked.get(years) ?? pursuit.salary,
+				option: optionFor({ ...pursuit, fee }, purse, years, asked.get(years)),
+			}),
+		);
+		const best = decide(
+			options.map(({ option }) => option),
+			profile,
+		);
+		const terms = options.find(({ option }) => option.id === best?.id);
+		if (!best || !terms || best.total <= 0) break;
+		const { years, salary } = terms;
+		const sent = sendOffer(state, {
+			from: club,
+			player: player.id,
+			fee,
+			salary,
+			years,
+			decision: told(best),
+		});
+		if (!sent.ok) break;
+		facts.push(...sent.facts);
+		state = { ...state, career: sent.career };
+		const offer = talksWith(state, pursuit);
+		if (!offer || isSettled(offer)) {
+			const won = offer?.signed === true || offer?.status === "interested";
+			return { career: state.career, facts, won };
+		}
+		table = heard(table, years, offer);
+	}
+	return { career: state.career, facts, won: false };
+}

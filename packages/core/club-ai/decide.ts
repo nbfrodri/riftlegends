@@ -1,4 +1,7 @@
-import type { ManagerProfile } from "@rift-legends/contracts";
+import type {
+	ClubDecisionFactor,
+	ManagerProfile,
+} from "@rift-legends/contracts";
 import { roundHalfEven } from "../math/int";
 import { weightOf } from "./profiles";
 
@@ -7,32 +10,15 @@ import { weightOf } from "./profiles";
 // and a club of the AI takes the one with most points once its manager's
 // profile weighs them. Nothing here knows which club is the user's (F2).
 
-/** What a line of a management decision's breakdown measures. */
-export const DECISION_FACTORS = [
-	/** A gap of the squad or the staff that the option fills. */
-	"need",
-	/** The current level it brings. */
-	"level",
-	/** Room to grow: youth, regens. */
-	"potential",
-	/** Veterans and their years. */
-	"experience",
-	/** The money it spends, in negative points. */
-	"cost",
-	/** How long it binds the club. */
-	"contract",
-] as const;
-export type DecisionFactor = (typeof DECISION_FACTORS)[number];
-
 /**
  * The limits that rule an option out for anyone (plan 52, F3): the transfer
  * budget, the salary cap, the import slots, the squad size and the window.
  */
 export const LIMITS = ["budget", "cap", "slots", "squad", "window"] as const;
-type Limit = (typeof LIMITS)[number];
+export type Limit = (typeof LIMITS)[number];
 
-interface BreakdownLine {
-	readonly factor: DecisionFactor;
+export interface BreakdownLine {
+	readonly factor: ClubDecisionFactor;
 	/** Integer points, negative against the option. */
 	readonly points: number;
 }

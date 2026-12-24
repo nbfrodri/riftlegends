@@ -229,7 +229,7 @@ La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas s
 **Hecho en #1762** (punto 6), sin migración.
 
 - **Ficha del club:** una franja con el manager (`career.manager`), en Plantilla y Staff y solo en una carrera. En tu club sales tú. Un club sin manager dice si busca uno o espera tu respuesta.
-- **Perfil, solo el nombre** (decisión del usuario, 22-12): la IA aún no actúa según su perfil. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
+- **Perfil, solo el nombre** (decisión del usuario, 22-12): con el mercado de la IA apagado en la app (#1886), el perfil aún no se nota. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
 - **Trayectoria:** la misma página que la tuya, sin objetivos, porque los veredictos de la IA no dejan hechos. Sale de `career.managerHired` y `career.managerLeft`, guardados en la caché `projections_managers` (`PROJECTIONS_VERSION` 7), con los puestos y títulos de sus clubes mientras los dirigía. En una carrera anterior a #1758 empieza en la temporada en que se generaron los managers.
 - **Avisos de Inicio** (`career.managerNews`): uno solo junto al título, con una línea por club de tu liga o que hayas dirigido. Dura hasta tu siguiente serie o hasta el cambio de temporada, lo que llegue antes. Si te despidieron, desde ese día hasta el cambio de temporada. No avisa del manager al que tú sustituyes.
 
@@ -273,7 +273,7 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 - **Estado:** `managers`, con el contrato `aiManager`: id `manager-<n>`, nick, nacionalidad, perfil, club, temporada en que lo cogió, club de partida (su reputación sin temporadas, R2) y sus 3 últimas temporadas cerradas, que `career.nextSeason` suma. `managerReputation` es `reputation` sobre ellas (G4).
 - **Generación:** flujo `managers` (ámbito 16) por semilla y año de la temporada, índice y club; perfil sin señal, nacionalidad de los jugadores de la liga del club y nick de `core/identity` (N1, N2), que reutilizarán los regens ([#1690](https://github.com/nbfrodri/riftlegends/issues/1690)). Hasta que #1690 fije el reparto local, la nacionalidad incluye a los importados de la liga.
 - **Migración:** el fichero solo sube de esquema; el núcleo genera los managers al abrir una carrera sin ellos, con la semilla de su temporada en curso, y los guarda con el siguiente comando. Los hechos no cambian.
-- **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Aún no lo usa ninguna decisión: llegan con #1763 y #1765.
+- **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Lo usan los fichajes y las renovaciones de #1619, con su propio desglose (`club-ai/signing`); el resto llega con #1763 y #1765.
 **Hecho en #1604.** El manager despedido queda en el catálogo con `team: null`. El esquema v16 ya admite managers sin club y ofertas de vacantes. No hace falta migración.
 
 ## 5. Troceado

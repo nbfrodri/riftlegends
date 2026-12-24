@@ -264,14 +264,14 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 **Hecho en #1617.** Ofertar, renovar, retirar y responder (`market.offer`, `market.withdraw`, `market.answer`), en `packages/core/career/`. Aún no hay pantalla que los use.
 
-- **Oferta:** la misma función para cualquier club (`sendOffer` en `negotiation.ts`); la usará la IA (#1619). Comprueba la ventana de los dos clubes (W2, W3) y los límites del comprador (N5) antes de crear ningún hecho.
+- **Oferta:** la misma función para cualquier club (`sendOffer` en `negotiation.ts`), también para los de la IA (#1619). Comprueba la ventana de los dos clubes (W2, W3) y los límites del comprador (N5) antes de crear ningún hecho.
 - **Rondas:** tres por club, jugador y ventana, entre el club y el jugador. Retirar una oferta gasta su ronda. Un acuerdo cierra la negociación: ese club no vuelve a negociar con él, ni para renovarle, hasta su próxima ventana.
 - **Renovar:** el contrato nuevo dura al menos lo que le queda al actual y, si acaba esta temporada, al menos una más (#1618). Es la misma regla para el staff y para la IA (`isShortRenewal`). A quien tiene contrato en vigor como staff no se le ofrece jugar ([plan 30](30-finanzas.md)).
 - **Agente libre:** elige el siguiente día de mercado, antes de jugar el día (`market-rounds.ts`). Ese día compara todas las ofertas que le interesan, también las de ligas cuyo mercado no se mueve ese día. Usa el sueldo justo de la liga donde empezó la carrera, igual para todas sus ofertas.
 - **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor; si no le llega el presupuesto, vuelve con todo lo que tiene. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado o, si llega antes, el día en que cierra la ventana de uno de los dos clubes.
 - **N4:** el jugador al que le niegas una salida que quería, o cuya oferta dejas caducar, pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
-- **Pendiente:** un club puede quedarse sin una posición durante la ventana; hasta #1742 y #1743, el día no se puede jugar así. El formulario (#1886) no debe salir antes que #1742.
+- **Pendiente:** el club del usuario puede quedarse sin una posición durante la ventana; hasta #1743, el día no se puede jugar así. Los de la IA se completan solos (#1742).
 
 **Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`).
 
@@ -284,10 +284,25 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Atender (`market.answerRequest`):** solo la de salir se acepta con el comando, y pone al jugador en venta. La de renovar se cumple al renovar y la de jugar más, al ser titular, así que no se puede prometer y no cumplir. La alineación llega con #1705.
 - **Rechazar o no responder:** resta 1 a su apego (atender suma 1); si pedía salir, queda además a disgusto. Al terminar la temporada, lo que siga abierto cuenta como rechazado. Si cambia de club, o el usuario deja el suyo, la petición se retira sin castigo. Si le despiden, en el acto, también a mitad de un día.
 - **Orden en `career.nextSeason`:** caducan ofertas y peticiones, acaban los contratos, el usuario oferta en la pretemporada y los libres eligen el primer día de mercado.
-- **Prórrogas, provisional:** los clubes de la IA aún no renuevan ni fichan, así que prorrogan un año todos los contratos que acaban (`contract.renewed`, con el mayor entre su sueldo y el justo). En el club del usuario queda libre quien tiene relevo con contrato en su posición; si la dejaría vacía, sigue un año más. Se quita con #1619, #1742 y #1743, y cuando se pueda renovar en pantalla (#1886).
+- **Prórrogas, provisional:** con la opción apagada, todos los clubes prorrogan un año los contratos que acaban (`contract.renewed`, con el mayor entre su sueldo y el justo). Encendida, los de la IA renuevan o los pierden (#1619). En el club del usuario queda libre quien tiene relevo con contrato en su posición; si la dejaría vacía, sigue un año más, hasta #1743.
 - **Carreras de #1613** con contratos acabados: la misma regla en su siguiente pretemporada.
 - **Estado:** `requests`, `askedWindow`, `listed` y `treatment` dentro de `market`, en el mismo esquema v24. Un fichero v24 sin ellos abre igual.
 - **Staff:** sus contratos no acaban hasta #1945.
+
+**Hecho en #1619 y #1742.** El mercado de los clubes de la IA, en `market-ai.ts`, `market-shortlist.ts`, `market-talks.ts`, `market-squads.ts` y `market-renewals.ts` (`packages/core/career/`), con el desglose en `club-ai/signing.ts`.
+
+- **Apagado en la app**, con la misma opción que #1618 (`userAnswersPlayers`). Lo que sigue vale con ella encendida.
+- **Orden de cada día de mercado:** ofertan los clubes de la IA, del que más lo necesita al que menos; después contestan los agentes libres y los jugadores con cláusula pagada; al final, quien no puede fichar mañana completa su plantilla. Sin azar: a igualdad, por nivel y nombre. Todo sale del estado, así que cerrar la app no cambia nada.
+- **A por quién va (M1):** primero, un hueco. Sin huecos y solo en la offseason, un titular 5 puntos o más por debajo del nivel del equipo, si llega alguien mejor por más de 2 que sería titular. Entre splits solo mueve un hueco (W4).
+- **Desglose:** necesidad, nivel, potencial por edad, experiencia, coste y años de contrato, con los pesos del perfil de su manager. Va en el hecho, en `decision` (`market.offerMade` y `contract.renewed`).
+- **Lo que sabe la IA:** valora a los jugadores de otros por el centro del rango que da su analista. Nunca por el valor exacto.
+- **Plantilla mínima (M2, W5):** ningún club de la IA vende al único de una posición si no quedan libres para sustituirle a tiempo. El último día en que puede fichar, por cierre o por un internacional, ficha al mejor que pueda pagar.
+- **Límites propios:** hasta tres jugadores por posición y ronda, dos clubes de la IA por agente libre y un cambio de club por jugador y temporada.
+- **Jugadores del usuario:** solo recibe ofertas que tendrá un día para contestar. Nadie paga la cláusula del único que tiene en una posición.
+- **Fin de contrato:** al abrir la temporada, cada club de la IA renueva a los titulares que quiere y que aceptan; el resto queda libre. Donde no hay más jugadores que clubes, el titular sigue un año.
+- **Hechos:** entre clubes de la IA solo quedan los de los fichajes hechos. Sin migración.
+- **Offseason real:** entre 14 y 39 fichajes el segundo año y menos de 1,4 s de CPU. Hasta #1741 solo se juegan las rondas desde el día −1.
+- **Queda para #1763:** rescindir o vender si un club no puede pagar a nadie (el sitio es `completeSquads`), contestar peticiones y la frase del motivo.
 
 ## 5. Riesgos
 

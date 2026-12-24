@@ -26,19 +26,20 @@ export function clubMarket(state: CareerState): MarketState | null {
 }
 
 /**
- * How the user's analyst sees a value (plan 30, R1 to R5): the same range all
- * season for the same person and value. Without a club there is no analyst.
+ * How the analyst of `team` sees a value (plan 30, R1 to R5): the same range
+ * all season for the same person and value, whoever manages the club.
  */
-export function appraiserOf({ career, season }: MarketState) {
-	const quality = appraiserQuality(
-		career.sacked ? emptyPositions() : teamPositions(career, career.team),
-		season.content.match.staff ?? [],
-	);
+export function clubAppraiser(
+	{ career, season }: MarketState,
+	team: string,
+	positions = teamPositions(career, team),
+) {
+	const quality = appraiserQuality(positions, season.content.match.staff ?? []);
 	return (person: string, value: number): MoneyRange =>
 		valueRange(
 			{
 				careerSeed: season.seed,
-				userTeam: career.team,
+				userTeam: team,
 				person,
 				year: season.year,
 				quality,
@@ -46,6 +47,12 @@ export function appraiserOf({ career, season }: MarketState) {
 			{ value, parts: {} },
 		);
 }
+
+/** How the user sees it. Without a club there is no analyst. */
+export const appraiserOf = (state: MarketState) =>
+	state.career.sacked
+		? clubAppraiser(state, state.career.team, emptyPositions())
+		: clubAppraiser(state, state.career.team);
 
 /** What the user's club has left, in the form of the views. */
 export function limitsView(

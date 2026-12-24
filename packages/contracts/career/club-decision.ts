@@ -1,0 +1,36 @@
+import { z } from "zod";
+import { managerProfile } from "./managers";
+
+// What an AI club weighs in a management decision (plan 52, §4.1), as its
+// facts tell it: the lines of the breakdown the user would see.
+
+/** What a line of a management decision's breakdown measures. */
+export const CLUB_DECISION_FACTORS = [
+	/** A gap of the squad or the staff that the option fills. */
+	"need",
+	/** The current level it brings. */
+	"level",
+	/** Room to grow: youth, regens. */
+	"potential",
+	/** Veterans and their years. */
+	"experience",
+	/** The money it spends, in negative points. */
+	"cost",
+	/** How long it binds the club. */
+	"contract",
+] as const;
+export type ClubDecisionFactor = (typeof CLUB_DECISION_FACTORS)[number];
+
+export const clubDecision = z.strictObject({
+	lines: z.array(
+		z.strictObject({
+			factor: z.enum(CLUB_DECISION_FACTORS),
+			points: z.int(),
+		}),
+	),
+	/** What its manager's profile adds; absent if it changes nothing. */
+	profile: z
+		.strictObject({ profile: managerProfile, points: z.int() })
+		.exactOptional(),
+});
+export type ClubDecision = z.infer<typeof clubDecision>;

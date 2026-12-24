@@ -4,6 +4,7 @@ import { contractMoney, money, signedContract } from "../finance";
 import { playerId, staffId } from "../ids";
 import { DECISION_FACTORS } from "../player-personalities";
 import { staffPost } from "../staff";
+import { clubDecision } from "./club-decision";
 import { teamId } from "./schemas";
 
 // The market of a career (plan 17, N1 to N6; #1617): what its commands take,
@@ -60,6 +61,8 @@ const marketCatalog = defineFacts({
 		...marketTerms.shape,
 		/** The clause the contract would have. */
 		buyout: contractMoney,
+		/** Why an AI club makes it; the user's club gives no reasons. */
+		decision: clubDecision.exactOptional(),
 	},
 	/**
 	 * An answer with what weighed in it; a club's has no factors. A free agent
@@ -99,6 +102,8 @@ const marketCatalog = defineFacts({
 		staff: staffId.exactOptional(),
 		team: teamId,
 		contract: signedContract,
+		/** Why an AI club renews him, as in its offers. */
+		decision: clubDecision.exactOptional(),
 	},
 	/** Nobody renewed them: they leave `team` for no club (R5). */
 	"contract.expired": {

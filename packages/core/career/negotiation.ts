@@ -1,4 +1,5 @@
 import {
+	type ClubDecision,
 	MAX_ROUNDS,
 	type MarketNegotiation,
 	type MarketOfferKind,
@@ -42,6 +43,8 @@ export type MarketOutcome = ({ readonly ok: true } & MarketStep) | Rejected;
 export interface ClubOffer extends MarketTerms {
 	readonly from: string;
 	readonly player: PlayerContract["player"];
+	/** Why an AI club makes it, which the fact tells. */
+	readonly decision?: ClubDecision;
 }
 
 export const isUsers = ({ team, sacked }: Career, club: string | null) =>
@@ -234,7 +237,9 @@ export function sendOffer(
 	const { player, offer, contract, refusal } = draft;
 	if (refusal) return refusal;
 	const { career, facts } = answerTo(state, player, offer, contract);
-	return { ok: true, career, facts: [madeFact(offer, contract), ...facts] };
+	const { decision } = proposal;
+	const made = { ...madeFact(offer, contract), ...(decision && { decision }) };
+	return { ok: true, career, facts: [made, ...facts] };
 }
 
 function answerTo(
