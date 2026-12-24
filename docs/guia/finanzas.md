@@ -10,7 +10,7 @@ Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decision
 
 | Número | Qué lo forma |
 | --- | --- |
-| **Ingresos del club** | Reparto de la liga, patrocinio (según la reputación del club), premios (por cada partida ganada la temporada anterior) y afición |
+| **Ingresos del club** | Reparto de la liga, patrocinio, premios (por cada partida ganada la temporada anterior) y [afición](#afición-y-prestigio) |
 | **Fichajes** | El 20 % de los ingresos, menos el recorte por objetivos no cumplidos, más la mitad de lo que sobró el año pasado |
 | **Tope de sueldos** | El 60 % de los ingresos, y nunca menos de lo que cuesta una plantilla con el sueldo mínimo de la liga |
 
@@ -19,6 +19,23 @@ Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decision
 - Los demás clubes siguen las mismas reglas.
 
 **Ejemplo:** Gen.G empieza 2026 con 16.933.520 $ de ingresos. Son 3.386.704 $ para fichajes y 10.160.112 $ de tope de sueldos.
+
+## Afición y prestigio
+
+Cada club tiene una parte de la afición de su liga, y su puesto en ese reparto es su **prestigio**. El primer año va por la fuerza de los equipos: en la LCK, el primero ingresa por afición el doble que el último. Después cambia un poco cada pretemporada, para ti y para los demás clubes con la misma regla:
+
+| Qué cuenta | Efecto |
+| --- | --- |
+| **Tu puesto final en la liga** | Te acerca a la afición que tiene un club de ese puesto. Acabar siempre quinto te deja con la de un quinto |
+| **Tus títulos** | Suman: Worlds lo que más, después MSI y First Stand, y después tu liga. Una final perdida, la mitad |
+| **Los títulos de tus rivales** | Restan un poco a todos: la afición de la liga es siempre la misma |
+
+- **Poco a poco:** en un año, un club gana o pierde como mucho el 8 % de la afición con la que empezó el primero, y dos puestos.
+- **El dinero la sigue:** más afición es más dinero de afición y de patrocinio. El patrocinio cuenta además el nivel de tu liga.
+- **La directiva también:** con más prestigio [pide más](carrera.md#objetivos-de-la-directiva), y los jugadores ven a un club con más ambición.
+- Las segundas divisiones se la reparten a partes iguales y no cambia.
+
+**Ejemplo:** el décimo de la LCK gana la liga y Worlds. Sube lo máximo en un año: ingresa un 16 % más por afición y pasa a noveno. Si sigue ganándolo todo, es el primero en unos siete años.
 
 ## Pedir más
 
@@ -59,4 +76,5 @@ Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. S
 
 ## En camino
 
+- Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018), y que cuente la popularidad de tu plantilla (#2017).
 - Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).

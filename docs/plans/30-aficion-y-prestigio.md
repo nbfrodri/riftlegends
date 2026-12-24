@@ -209,16 +209,16 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 
 ## 6. Dónde vive
 
-- **Hecho, no estado.** `finance.budgetSet`, que ya se escribe una vez al año para todos los clubes, gana un campo opcional `fans`: puntos, puesto, puesto anterior y motivos. Se escribe desde la segunda temporada. **Sin migración ni esquema nuevo.**
+- **Hecho, no estado.** `finance.budgetSet`, que ya se escribe una vez al año para todos los clubes, gana un campo opcional `fans`: puesto, puesto anterior y motivos en dólares. La parte no se repite: es el ingreso de afición, en dólares enteros, así que el total de la liga no cambia ni al redondear. Se escribe desde la segunda temporada, y solo en las ligas que reparten. **Sin migración ni esquema nuevo.**
 - **Carreras anteriores:** sin el campo, el club tiene la parte y el puesto de su sembrado. Empieza a moverse en su siguiente pretemporada.
 - **Una versión anterior de la app** no abriría una carrera con ese campo. Pasó igual al añadir estos hechos en #1612.
-- **Prestigio:** una sola función da los clubes ordenados por prestigio. Dentro de cada liga se reparten los mismos puestos mundiales de hoy, así que el nivel de la liga no cambia. La leen `objectives`, `finances`, `market-people`, `offers` y `succession`. El sembrado de `next-season.ts` se copia como ahora.
+- **Prestigio:** una sola función da los clubes ordenados por prestigio. Dentro de cada liga se reparten los mismos puestos mundiales de hoy, así que el nivel de la liga no cambia. Es `prestigeTeams` y la leen los objetivos, sus veredictos, los presupuestos, la ambición que ven los jugadores, las ofertas y los relevos. El sembrado de `next-season.ts` se copia como ahora.
 - **Popularidad:** se deduce, no se guarda. El núcleo no ve los premios y títulos de la carrera, que están en SQLite: hace falta una entrada desde el host, la misma que necesita #1693 para retirar jugadores.
 - **Coste estimado:** unos 6 KB por temporada en el fichero y una consulta al año.
 
 ## 7. Troceado
 
-En orden; cada uno cierra con sus tests.
+En orden; cada uno cierra con sus tests. Hechos: #2013, #2014 y #2015, sin nada nuevo en pantalla y con la línea de plantilla a cero hasta #2017.
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |

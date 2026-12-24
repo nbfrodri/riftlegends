@@ -130,7 +130,7 @@ El contexto del pliegue guarda los puntos actuales de cada equipo (unos 60 enter
 
 ### 3.6 Ganchos para la IA
 
-Ninguno se conecta aquí. Todos leerían una sola función, `rankingAt(año, semana)`. Los tres primeros ya no esperan al ranking: los cubre el prestigio del club, con #2014 y #2015 ([plan 30](30-aficion-y-prestigio.md)).
+Ninguno se conecta aquí. Todos leerían una sola función, `rankingAt(año, semana)`. Los tres primeros ya no esperan al ranking: los cubre el prestigio del club (#2014 y #2015) ([plan 30](30-aficion-y-prestigio.md)).
 
 | Uso futuro | Plan | Qué leería |
 | --- | --- | --- |

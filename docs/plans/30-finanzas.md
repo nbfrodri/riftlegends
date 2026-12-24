@@ -113,12 +113,12 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 ### Ingresos y los dos números
 
 ```
-ingresos  = reparto de la liga + patrocinio(tamaño, reputación del club) + premios(temporada anterior) + afición(tamaño)
+ingresos  = reparto de la liga + patrocinio(afición, prestigio) + premios(temporada anterior) + afición
 tope      = ingresos × parte de sueldos de su liga        (nunca por debajo del mínimo de la liga × plantilla)
 fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 ```
 
-- **Tamaño del club:** su sembrado en la liga, como ya usan los objetivos y la reputación ([plan 14](14-carrera.md#directiva)). Con #2014 pasa a ser su parte de la afición, que cambia cada año, y el patrocinio la sigue en vez de leer solo la última temporada ([ampliación](30-aficion-y-prestigio.md#del-reparto-al-dinero)).
+- **Afición y prestigio:** el primer año salen del sembrado en la liga. Después, de la parte de la afición que tiene el club, que cambia cada pretemporada (#2014). El patrocinio la sigue; ya no lee los resultados de la última temporada ([ampliación](30-aficion-y-prestigio.md#del-reparto-al-dinero)).
 - **Recorte:** sale de los veredictos de la temporada anterior, como la confianza ([plan 14 §6](14-carrera.md#63-diseño)): ninguno incumplido, sin recorte; todos, el máximo. Valor inicial a calibrar: hasta un 50 %.
 - **Staff:** sus sueldos cuentan en el tope, como los de los jugadores.
 - **Saldo:** pasa la mitad del presupuesto de fichajes no gastado, con un tope (valor inicial a calibrar: un presupuesto anual) ([P1](#7-decisiones-del-usuario-16-12-2026)). Lo comprueba M1.
@@ -150,7 +150,7 @@ Datos en [`league-rules.ts`](../../packages/core/content/league-rules.ts) y [`le
 **Regla de los ingresos**, igual para todas:
 
 1. **Dinero de la liga** por club = 1,37 M$ (lo que repartió la LCK en 2024) × el [factor de la liga](#factor-de-la-liga). El 65 % es reparto fijo y el 35 %, premios por victoria.
-2. **Ingresos comerciales**, 60 % patrocinio (depende de la reputación) y 40 % afición (no depende):
+2. **Ingresos comerciales**, 60 % patrocinio (depende del prestigio del club) y 40 % afición (no depende):
    - **Ligas top:** lo que necesita el club más justo de cada una para que sus sueldos, con staff y academia, ocupen como mucho el 85 % de su tope, redondeado hacia arriba. El último sembrado tiene la mitad que el primero.
    - **Segundas divisiones:** una base común de 6,5 M$ × el factor de la liga, igual para todos los sembrados porque aún no se juegan. Así un club con una plantilla enorme no hace rica a toda su liga.
 3. **Gasto:** 60 % de los ingresos para sueldos, 20 % para fichajes y el resto, para el funcionamiento del club.
