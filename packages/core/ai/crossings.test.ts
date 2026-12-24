@@ -10,6 +10,7 @@ import {
 	crossingSide,
 } from "../match/composition/crossings";
 import { SCALE } from "../math";
+import { abs } from "../math/int";
 import type { Scored } from "./choose";
 import { withCrossings } from "./crossings";
 import { type Shape, shapedContent } from "./fixtures/crossings";
@@ -131,6 +132,58 @@ describe("C9: what a pick does to the crossing", () => {
 		expect(crossingOf("plain-mid", FINAL_PICK, own, ids(POKE))).toBe(0);
 	});
 
+	it("puts a flex pick in the lane the other picks leave free", () => {
+		// 1-3-1 needs both side lanes: the duelist is a mid, so the pusher that
+		// plays mid or top goes top.
+		const content = shapedContent([
+			TANK,
+			CARRY,
+			GUARD,
+			{
+				id: "pusher",
+				role: "mid",
+				flex: "top",
+				archetypes: ["splitpush"],
+			},
+			{ id: "duelist", role: "mid", archetypes: ["utility"], kit: ["duel"] },
+			{
+				id: "holder",
+				role: "support",
+				archetypes: ["utility"],
+				kit: ["siege"],
+			},
+		]);
+		expect(
+			crossingOf(
+				"holder",
+				THIRD_PICK,
+				["pusher", "duelist"],
+				["tank", "carry", "guard"],
+				content,
+			),
+		).toBe(28_800);
+	});
+
+	it("still reads a rival whose picks do not fit five lanes", () => {
+		const supports = ["poke-support", "poke-support-2", "poke-support-3"];
+		const content = shapedContent([
+			TANK,
+			CARRY,
+			GUARD,
+			...supports.map(
+				(id): Shape => ({
+					id,
+					role: "support",
+					archetypes: ["poke"],
+					kit: ["siege"],
+				}),
+			),
+		]);
+		expect(
+			crossingOf("guard", THIRD_PICK, ["tank", "carry"], supports, content),
+		).toBe(-28_800);
+	});
+
 	it("leaves a champion the content does not know as it is", () => {
 		expect(crossingOf("nobody", THIRD_PICK, ["tank", "carry"], ids(POKE))).toBe(
 			0,
@@ -206,8 +259,8 @@ describe("C9: it is the crossing of the match", () => {
 					const difference = of(pick) - of(other);
 					if (difference !== 0) apart++;
 					// 1.6 tier points per point; each pick rounds once.
-					const expected = (engine(pick) - engine(other)) * 1.6;
-					expect(Math.abs(difference - expected)).toBeLessThanOrEqual(1);
+					const expected = (engine(pick) - engine(other)) * 16;
+					expect(abs(difference * 10 - expected)).toBeLessThanOrEqual(10);
 				},
 			),
 			{ seed: 352, numRuns: 300 },

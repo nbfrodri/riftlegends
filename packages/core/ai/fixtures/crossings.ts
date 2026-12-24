@@ -7,21 +7,25 @@ type Champion = AiContent["champions"][number];
 export interface Shape {
 	readonly id: string;
 	readonly role: Role;
+	/** Another lane it plays. */
+	readonly flex?: Role;
 	readonly archetypes: Champion["archetypes"];
 	readonly kit?: Champion["kit"];
 }
 
 /**
  * Content where only the identities tell the champions apart: same tier and
- * damage, one lane each, and no matchups, synergies or player pools.
+ * damage, a lane or two each, and no matchups, synergies or player pools.
  */
 export function shapedContent(shapes: readonly Shape[]): AiContent {
 	return {
 		...fictionalContent,
-		champions: shapes.map(({ id, role, archetypes, kit = [] }) => ({
+		champions: shapes.map(({ id, role, flex, archetypes, kit = [] }) => ({
 			id,
 			name: id,
-			positions: [{ role, tier: "A" }],
+			positions: [role, flex]
+				.filter((lane) => lane !== undefined)
+				.map((lane) => ({ role: lane, tier: "A" })),
 			damage: "utility",
 			archetypes,
 			kit,

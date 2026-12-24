@@ -35,6 +35,7 @@ export const DIFFICULTY = {
 		wildcard: 500,
 		lookahead: 0,
 		readsRival: false,
+		readsCrossings: false,
 	},
 	normal: {
 		pool: 3,
@@ -42,6 +43,7 @@ export const DIFFICULTY = {
 		wildcard: 500,
 		lookahead: 1,
 		readsRival: true,
+		readsCrossings: true,
 	},
 	hard: {
 		pool: 2,
@@ -49,6 +51,7 @@ export const DIFFICULTY = {
 		wildcard: 0,
 		lookahead: 2,
 		readsRival: true,
+		readsCrossings: true,
 	},
 } as const satisfies Record<Difficulty, unknown>;
 

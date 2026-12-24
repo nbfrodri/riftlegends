@@ -6,7 +6,7 @@ import {
 	rankedCount,
 	type Scored,
 	topIndices,
-	weigh,
+	topRanked,
 	weightedTotal,
 } from "../ai/choose";
 import { banScores } from "../ai/components/ban";
@@ -15,6 +15,7 @@ import { planOf } from "../ai/components/map-side";
 import { meta } from "../ai/components/meta";
 import { pickScorer } from "../ai/components/pick";
 import { type AiContext, nonzeroComponents } from "../ai/context";
+import { CROSSING_SHORTLIST, withCrossings } from "../ai/crossings";
 import { lookahead } from "../ai/lookahead";
 import { PROFILES } from "../ai/profiles";
 import { decideSide } from "../ai/side-choice";
@@ -258,20 +259,17 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 			weights,
 		);
 	}
-	const ranked = topIndices(
-		weighted,
-		ids,
-		rankedCount(profile, difficulty),
-	).map((i) => {
+	const options = topIndices(weighted, ids, CROSSING_SHORTLIST).map((i) => {
 		const champion = ids[i] as string;
-		return weigh(
-			adjusted.get(champion) ?? {
-				champion,
-				components: componentsOf(champion),
-			},
-			weights,
+		return (
+			adjusted.get(champion) ?? { champion, components: componentsOf(champion) }
 		);
 	});
+	const ranked = topRanked(
+		rules.readsCrossings ? withCrossings(ctx, options) : options,
+		weights,
+		rankedCount(profile, difficulty),
+	);
 
 	const rng = createRng(
 		deriveSeed(config.seed, SCOPES.ai, state.game, draft.step),
