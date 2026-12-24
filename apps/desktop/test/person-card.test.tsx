@@ -203,6 +203,35 @@ describe("two people", () => {
 		);
 	});
 
+	test("the bars tell each attribute behind them, and which are estimates", async () => {
+		const shown = await show();
+		await compare(shown, "Chovy");
+		const { user, card } = shown;
+		const [faker, chovy] = [byHandle("Faker"), byHandle("Chovy")].map(
+			({ attributes }) => attributes,
+		);
+		const [lane] = within(
+			card.getByRole("list", { name: "Bars" }),
+		).getAllByRole("listitem");
+		await user.hover(lane as Element);
+		const tooltip = await screen.findByRole("tooltip");
+		expect(tooltip.textContent).toContain(
+			`${faker?.lanes}*Laning${chovy?.lanes}*`,
+		);
+		expect(tooltip.textContent).toContain(
+			`${faker?.farming}Farming${chovy?.farming}`,
+		);
+		expect(tooltip.textContent).toContain("* Estimated");
+		// All 25 for the screen reader, as with the wheel.
+		const read = within(
+			card.getByRole("list", { name: "Profile by area: Faker and Chovy" }),
+		).getAllByRole("listitem");
+		expect(read).toHaveLength(5);
+		expect(read[0]?.textContent).toContain(
+			`Laning ${faker?.lanes} (estimated) / ${chovy?.lanes} (estimated)`,
+		);
+	});
+
 	test("the wheel is remembered for the next card", async () => {
 		const shown = await show();
 		await compare(shown, "Chovy");
@@ -227,8 +256,8 @@ describe("two people", () => {
 			({ attributes }) => attributes.lanes,
 		);
 		expect(dialog.querySelector('[data-slot="hub"]')?.textContent).toBe(
-			// Faker's is an estimate.
-			lanes.join("*"),
+			// Both are estimates.
+			lanes.map((value) => `${value}*`).join(""),
 		);
 		expect(card.getByText("Laning", { selector: "strong" })).toBeTruthy();
 	});

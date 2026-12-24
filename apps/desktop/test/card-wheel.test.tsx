@@ -37,6 +37,7 @@ const RIVAL = GROUPS.map((group) => ({
 		...item,
 		other: 50,
 		otherFigure: "50",
+		...(item.key === "cs" && { otherEstimated: "Nobody measures it" }),
 	})),
 }));
 
@@ -142,7 +143,10 @@ describe("with the mouse", () => {
 	test("comparing, the hub shows both figures", async () => {
 		const { user, find, hub } = await show(RIVAL, "versus");
 		await user.hover(find("wedge", "cs"));
-		expect(hub()).toBe("8050");
+		// Only the rival's is an estimate.
+		expect(hub()).toBe("8050*");
+		await user.hover(find("wedge", "vision"));
+		expect(hub()).toBe("65*50");
 		await user.hover(find("group", "lane"));
 		expect(hub()).toBe("7055");
 	});
@@ -176,6 +180,22 @@ describe("with the keyboard", () => {
 		expect(lights("wedge")).toEqual([]);
 	});
 
+	test("the place is kept after the mouse, Escape and leaving it", async () => {
+		const { user, find, lights } = await show();
+		await user.tab();
+		await user.keyboard("{ArrowRight}");
+		await user.hover(find("wedge", "macro"));
+		await user.hover(screen.getByRole("status"));
+		expect(lights("wedge")).toEqual([]);
+		await user.keyboard("{ArrowRight}");
+		expect(lights("wedge")).toEqual(["vision"]);
+		await user.keyboard("{Escape}{ArrowRight}");
+		expect(lights("wedge")).toEqual(["macro"]);
+		await user.tab();
+		await user.tab({ shift: true });
+		expect(lights("wedge")).toEqual(["macro"]);
+	});
+
 	test("Escape puts it out, and only the next one is for the card", async () => {
 		const { user, lights, onEscape } = await show();
 		await user.tab();
@@ -199,7 +219,7 @@ describe("with the keyboard", () => {
 		const { user } = await show(RIVAL, "versus");
 		await user.tab();
 		expect(wheel().getAttribute("aria-valuetext")).toMatch(
-			/^Full cs\. Faker: 80\. Chovy: 50\./,
+			/^Full cs\. Faker: 80\. Chovy: 50 \(estimated\)\..* Estimated: Nobody measures it\.$/,
 		);
 	});
 });
@@ -214,6 +234,18 @@ test("all of it can be read without moving along the wheel", async () => {
 	).toEqual([
 		"lane 70: Full cs 80, Full trades 40",
 		"map 70: Full vision 65 (estimated), Full macro —",
+	]);
+});
+
+test("comparing, each figure says whether it is an estimate", async () => {
+	await show(RIVAL, "versus");
+	expect(
+		within(screen.getByRole("list", { name: "Profile: Faker" }))
+			.getAllByRole("listitem")
+			.map((item) => item.textContent),
+	).toEqual([
+		"lane 70 / 55: Full cs 80 / 50 (estimated), Full trades 40 / 50",
+		"map 70 / 55: Full vision 65 (estimated) / 50, Full macro — / 50",
 	]);
 });
 

@@ -53,6 +53,16 @@ describe("the lists", () => {
 		]);
 	});
 
+	test("a median has no figure to say, only a mark on the bar", async () => {
+		await renderInLocale(
+			<Side
+				{...props}
+				groups={[cardGroup("x", [cardItem("cs", 90, { mean: 50 })])]}
+			/>,
+		);
+		expect(rows("Above")).toEqual(["Full cs90"]);
+	});
+
 	test("four of each at most, and a word when there are none", async () => {
 		const many = ["a", "b", "c", "d", "e"].map((key) => against(key, 80, 60));
 		await renderInLocale(<Side {...props} groups={[cardGroup("x", many)]} />);
@@ -169,6 +179,41 @@ describe("the note of the estimates", () => {
 		expect(
 			await note([cardGroup("x", [guess("a"), cardItem("b", 1)])], true),
 		).toBe("* 1 de 2 estimados");
+	});
+	describe("comparing", () => {
+		const both = (key: string, own: boolean, other: boolean) =>
+			cardItem(key, 50, {
+				other: 60,
+				otherFigure: "60",
+				...(own && { estimated: "why" }),
+				...(other && { otherEstimated: "why" }),
+			});
+		const versus = async (...items: ReturnType<typeof both>[]) => {
+			const { container } = await renderInLocale(
+				<GuessNote groups={[cardGroup("x", items)]} names={["Faker", "Ana"]} />,
+				"es-ES",
+			);
+			return container.textContent;
+		};
+		test("the same ones are told once", async () => {
+			expect(
+				await versus(
+					both("a", true, true),
+					both("b", true, true),
+					both("c", false, false),
+				),
+			).toBe("* Estimado, salvo c");
+		});
+		test("different ones, of each", async () => {
+			expect(await versus(both("a", true, true), both("b", false, true))).toBe(
+				"* Faker: 1 de 2 estimados. Ana: Todo estimado.",
+			);
+		});
+		test("only the other's, with his name", async () => {
+			expect(
+				await versus(both("a", false, true), both("b", false, false)),
+			).toBe("* Ana: 1 de 2 estimados.");
+		});
 	});
 	test("says when all are", async () => {
 		expect(await note([cardGroup("x", [guess("a")])])).toBe("* Todo estimado");

@@ -1,6 +1,7 @@
 import {
 	type MarketOverview,
 	type MarketPlayers,
+	type MoneyRange,
 	type QueryViews,
 	STAFF_ATTRIBUTES,
 	staffMember,
@@ -28,11 +29,12 @@ beforeEach(() => {
 
 const careers = careersCore();
 
-const person = (id: string, role: "headCoach" | "analyst") =>
+const STAFF_NAMES: Record<string, string> = { ana: "Ana", cy: "Cy" };
+const person = (id: string, role: "headCoach" | "analyst", team = "forge") =>
 	staffMember.parse({
 		id,
-		team: "forge",
-		name: id === "ana" ? "Ana" : "Cy",
+		team,
+		name: STAFF_NAMES[id] ?? id,
 		knownRole: { role },
 		attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 60])),
 		nationality: "ES",
@@ -48,6 +50,8 @@ interface Setup {
 	overview?: (view: MarketOverview) => MarketOverview | null;
 	/** What the market says of some players, by id. */
 	players?: Record<string, Partial<Row>>;
+	/** Head coaches of the other clubs and what each is worth. */
+	coaches?: Record<string, MoneyRange>;
 	/** Ids that the content has without a club. */
 	free?: readonly string[];
 	wagesLeft?: number;
@@ -61,13 +65,20 @@ async function open({
 	overview = (view) => view,
 	players = {},
 	free = [],
+	coaches = {},
 	wagesLeft,
 	leagueLeft,
 	appraisal,
 }: Setup = {}) {
 	careers.create({
 		name: "Forge",
-		staff: [person("ana", "headCoach"), person("cy", "analyst")],
+		staff: [
+			person("ana", "headCoach"),
+			person("cy", "analyst"),
+			...["shoal", "breakwater", "sunspoke"].flatMap((team) =>
+				team in coaches ? [person(team, "headCoach", team)] : [],
+			),
+		],
 	});
 	const apis = careers.apis();
 	if (wagesLeft !== undefined || leagueLeft !== undefined)
@@ -89,6 +100,8 @@ async function open({
 		"market.overview": (view) => view && overview(view),
 		"market.players": (rows) =>
 			rows.map((row) => ({ ...row, ...players[row.player] })),
+		"market.staff": (rows) =>
+			rows.map((row) => ({ ...row, value: coaches[row.staff] ?? row.value })),
 		"market.appraisal": (view) => appraisal ?? view,
 		"content.database": (view) => ({
 			...view,
@@ -673,5 +686,45 @@ describe("the value in the cards (U6)", () => {
 				name: /^Valor: entre .* dólares\. Lo estima Cy\. .*Puesto bien pagado/,
 			}),
 		).toBeTruthy();
+	});
+
+	describe("the staff's neighbours", () => {
+		/** The rows of a head coach's ranking, from the Database. */
+		const coach = async (coaches: Record<string, MoneyRange>) => {
+			const { user, sidebar } = await open({ coaches });
+			await user.click(sidebar.getByRole("button", { name: "Base de datos" }));
+			await user.click(
+				await screen.findByText("Staff", { selector: "label *" }),
+			);
+			await user.click(await screen.findByText("Ana", { selector: "td *" }));
+			const list = await card().findByRole("list", { name: /^Su valor entre/ });
+			return within(list)
+				.getAllByRole("listitem")
+				.map((item) => plain(item.textContent));
+		};
+
+		test("are those of the same post in the league, with their places", async () => {
+			expect(
+				await coach({
+					ana: { min: 400_000, max: 500_000 },
+					shoal: { min: 900_000, max: 1_100_000 },
+					breakwater: { min: 100_000, max: 200_000 },
+					sunspoke: { min: 600_000, max: 700_000 },
+				}),
+			).toEqual([
+				expect.stringMatching(/^2\.º.*sunspoke/),
+				expect.stringMatching(/^3\.ºAna/),
+				expect.stringMatching(/^4\.º.*breakwater/),
+			]);
+		});
+
+		test("ranges that only touch in euros make the place an estimate", async () => {
+			currency.set("eur");
+			const rows = await coach({
+				ana: { min: 400_000, max: 610_000 },
+				shoal: { min: 620_000, max: 900_000 },
+			});
+			expect(rows.find((row) => row.includes("Ana"))).toContain("(estimado)");
+		});
 	});
 });

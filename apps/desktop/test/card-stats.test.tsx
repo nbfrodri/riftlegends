@@ -10,6 +10,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, test } from "vitest";
 import { StatsChart } from "../src/renderer/database/card/chart";
 import type { StatChoice } from "../src/renderer/database/card/use-card-stats";
+import { type Middle, Versus } from "../src/renderer/database/card/versus";
 import { WheelView } from "../src/renderer/database/card/views";
 import { databasePlayers } from "../src/renderer/database/database-filters";
 import type { StatSeason } from "../src/renderer/database/stat-text";
@@ -50,8 +51,13 @@ function line(
 	};
 }
 
-const found = databasePlayers(realDatabase()).find(({ id }) => id === "Ruler");
-if (!found) throw new Error("no Ruler");
+const adcs = databasePlayers(realDatabase()).filter(
+	({ role }) => role === "bot",
+);
+const found = adcs.find(({ id }) => id === "Ruler");
+const rivals = adcs.filter((one) => one !== found).slice(0, 2);
+const [first, second] = rivals;
+if (!found || !first || !second) throw new Error("no players");
 const ruler = found;
 
 interface Answers {
@@ -62,6 +68,10 @@ interface Answers {
 	/** By season; any other has none. */
 	lines?: Partial<Record<StatSeason, readonly PlayerStatLine[]>>;
 	choice?: StatChoice;
+	/** Between two players. */
+	middle?: Middle;
+	/** What the lines of a season and some players wait for. */
+	wait?: (season: StatSeason, players: readonly string[]) => Promise<void>;
 }
 
 /** The core with the seasons and the lines of a test. */
@@ -70,16 +80,23 @@ const statsCore = ({
 	years = [],
 	previousYear = 2026,
 	lines = { previous: [line()] },
+	wait = async () => {},
 }: Answers): CoreApi => ({
 	...hostCore(),
 	query: async (request) => {
-		const answer = (season: StatSeason) => ({
-			ok: true as const,
-			view: {
-				year: season === "previous" ? previousYear : season,
-				lines: lines[season] ?? [],
-			},
-		});
+		const answer = async (season: StatSeason) => {
+			const { players } = request.params as { players: string[] };
+			await wait(season, players);
+			return {
+				ok: true as const,
+				view: {
+					year: season === "previous" ? previousYear : season,
+					lines: (lines[season] ?? []).filter(({ player }) =>
+						players.includes(player),
+					),
+				},
+			};
+		};
 		if (request.kind === "season.overview")
 			return { ok: true, view: { year, competitions: [] } };
 		if (request.kind === "career.trajectory")
@@ -96,27 +113,52 @@ const statsCore = ({
 function Card({
 	career,
 	choice: first,
+	middle,
 }: {
 	career: boolean;
 	choice: StatChoice;
+	middle: Middle;
 }) {
 	const [choice, setChoice] = useState(first);
+	const [rival, setRival] = useState<(typeof rivals)[number]>();
 	return (
-		<StatsChart
-			source={{ sessionId: 1, career }}
-			player={ruler}
-			rival={undefined}
-			choice={choice}
-			onChoose={setChoice}
-		>
-			{(chart) => <WheelView chart={chart} name="Ruler" hub={null} />}
-		</StatsChart>
+		<>
+			{rivals.map((one) => (
+				<button key={one.id} type="button" onClick={() => setRival(one)}>
+					{`Against ${one.handle}`}
+				</button>
+			))}
+			<StatsChart
+				source={{ sessionId: 1, career }}
+				player={ruler}
+				rival={rival}
+				choice={choice}
+				onChoose={setChoice}
+			>
+				{(chart) =>
+					rival ? (
+						<Versus
+							chart={chart}
+							middle={middle}
+							names={["Ruler", rival.handle]}
+							hub={null}
+						/>
+					) : (
+						<WheelView chart={chart} name="Ruler" hub={null} />
+					)
+				}
+			</StatsChart>
+		</>
 	);
 }
 
 async function show(answers: Answers = {}, locale = "en-US") {
 	await renderWithCore(
-		<Card career={answers.year !== undefined} choice={answers.choice ?? {}} />,
+		<Card
+			career={answers.year !== undefined}
+			choice={answers.choice ?? {}}
+			middle={answers.middle ?? "bars"}
+		/>,
 		statsCore(answers),
 		locale,
 	);
@@ -398,4 +440,138 @@ test("U9: the abbreviations are the same in Spanish, with the full name in Spani
 		expect(
 			document.querySelector(`[data-name="${stat}"]`)?.textContent,
 		).toContain(name);
+});
+
+describe("two players", () => {
+	const against = (user: ReturnType<typeof userEvent.setup>, who = first) =>
+		user.click(screen.getByRole("button", { name: `Against ${who.handle}` }));
+	const bars = () =>
+		within(screen.getByRole("list", { name: "Bars" }))
+			.getAllByRole("listitem")
+			.map((bar) => bar.getAttribute("aria-label"));
+	const theirs = (stats: Parameters<typeof line>[0], who = first) =>
+		line(stats, { player: who.id });
+
+	test("the bars are the six stats that tell the most, with both figures", async () => {
+		const user = await show({
+			lines: {
+				previous: [
+					line({ gd15: ranked(312, 72) }),
+					theirs({ gd15: ranked(-90, 30) }),
+				],
+			},
+		});
+		await against(user);
+		await waitFor(() => expect(bars()[0]).toMatch(/: Ruler \+312, .* -90$/));
+		expect(bars().map((bar) => bar?.replace(/: Ruler.*/, ""))).toEqual([
+			"Gold difference at 15 min",
+			"CS per minute",
+			"Damage to champions per minute",
+			"KDA",
+			"Kill participation",
+			"Vision score per minute",
+		]);
+	});
+
+	test("the line with the most games of the rival is the one compared", async () => {
+		const user = await show({
+			lines: {
+				previous: [
+					line(),
+					line({ gd15: ranked(5, 50) }, { player: first.id, games: 9 }),
+					line({ gd15: ranked(77, 60) }, { player: first.id, games: 30 }),
+				],
+			},
+		});
+		await against(user);
+		await waitFor(() => expect(bars()[0]).toMatch(/\+77$/));
+	});
+
+	test("a rival without games says so, by name", async () => {
+		const user = await show();
+		await against(user);
+		expect(
+			await screen.findByText(`${first.handle}: No data for the real season`),
+		).toBeTruthy();
+	});
+
+	test("on the wheel, the estimates of both have their mark", async () => {
+		const user = await show({
+			year: 2027,
+			lines: { 2027: [line(), theirs({ wpm: ranked(200, 60) })] },
+			middle: "wheel",
+		});
+		await against(user);
+		await waitFor(() =>
+			expect(
+				screen.getByRole("list", { name: /^Percentiles: Ruler and/ })
+					.textContent,
+			).toMatch(/\(estimated\) \/ [\d.]+ \(estimated\)/),
+		);
+		await user.hover(await wedge("wpm"));
+		expect(document.querySelector('[data-slot="hub"]')?.textContent).toMatch(
+			/^[\d.]+\*[\d.]+\*$/,
+		);
+	});
+
+	describe("while the core answers", () => {
+		const held = () => {
+			let release = () => {};
+			const gate = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			return { gate, release: () => release() };
+		};
+
+		test("another season: the one there was stays whole, under its own name", async () => {
+			const { gate, release } = held();
+			const user = await show({
+				year: 2028,
+				years: [2027, 2028],
+				lines: {
+					2028: [line({}, { games: 9 })],
+					2027: [line({}, { games: 31 })],
+				},
+				wait: async (asked) => {
+					if (asked === 2027) await gate;
+				},
+			});
+			await screen.findByText(/^9 games/);
+			await user.click(screen.getByRole("combobox", { name: "Season" }));
+			await user.click(screen.getByRole("option", { name: "2027 season" }));
+			expect(screen.getByText(/^9 games/)).toBeTruthy();
+			expect(screen.getByRole("slider")).toBeTruthy();
+			expect(season()).toContain("2028 season");
+			release();
+			expect(await screen.findByText(/^31 games/)).toBeTruthy();
+			expect(season()).toContain("2027 season");
+		});
+
+		test("another rival: his own figures stay, and nobody else's take the new name", async () => {
+			const { gate, release } = held();
+			const user = await show({
+				lines: {
+					previous: [
+						line({ gd15: ranked(312, 72) }),
+						theirs({ gd15: ranked(11, 50) }),
+						theirs({ gd15: ranked(22, 55) }, second),
+					],
+				},
+				wait: async (_, players) => {
+					if (players.includes(second.id)) await gate;
+				},
+			});
+			await against(user);
+			await waitFor(() => expect(bars()[0]).toMatch(/\+11$/));
+			await against(user, second);
+			expect(bars()[0]).toBe(
+				`Gold difference at 15 min: Ruler +312, ${second.handle} —`,
+			);
+			expect(season()).toContain("Real season 2026");
+			// Not known yet is not the same as none.
+			expect(screen.queryByText(/No data/)).toBeNull();
+			release();
+			await waitFor(() => expect(bars()[0]).toMatch(/\+22$/));
+		});
+	});
 });

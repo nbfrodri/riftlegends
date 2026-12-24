@@ -135,6 +135,30 @@ test("R3: without real honours the card says so, and the career's are the same",
 	expect(region.getByText("Sin datos anteriores a la carrera")).toBeTruthy();
 });
 
+test("between two people, a failure says so in its cell and can be retried", async () => {
+	let fails = true;
+	const core: CoreApi = {
+		...hostCore(),
+		query: async () =>
+			fails
+				? { ok: false, error: { code: "internal-error", params: {} } }
+				: { ok: true, view: won },
+	};
+	await renderWithCore(
+		<AssetsProvider api={fakeAssets().api}>
+			<Popularity sessionId={1} player="Faker" bare />
+			<Honours sessionId={1} player="Faker" bare />
+		</AssetsProvider>,
+		core,
+	);
+	const cells = await screen.findAllByRole("button", { name: "Retry" });
+	expect(cells).toHaveLength(2);
+	fails = false;
+	await userEvent.setup().click(cells[0] as Element);
+	expect(await screen.findByText("Legend")).toBeTruthy();
+	expect(await screen.findByRole("img", { name: /^2 Worlds/ })).toBeTruthy();
+});
+
 test("a player who won nothing, in English", async () => {
 	const region = await show(nothing, "en-US");
 	expect(await region.findByText("No titles")).toBeTruthy();
