@@ -177,8 +177,8 @@ export function PersonDialog({
 						</p>
 						{rows}
 					</div>
-					<div className="grid justify-items-center gap-[clamp(4px,0.9vh,10px)] self-center text-center">
-						<p>
+					<div className="grid justify-items-center gap-[clamp(4px,0.9vh,10px)] self-center">
+						<p className="text-center">
 							<span className="block text-[clamp(13px,2vh,17px)] text-muted">
 								{t("market.column.rating")}
 							</span>

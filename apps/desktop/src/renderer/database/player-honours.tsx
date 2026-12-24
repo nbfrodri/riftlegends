@@ -187,7 +187,7 @@ export function PlayerPopularity(props: CareerPlayer) {
 					{rows.map(({ part, name, value }) => (
 						<span key={part} className="contents">
 							<span>{name}</span>
-							<span className="text-end font-semibold tabular-nums">
+							<span className="text-right font-semibold tabular-nums">
 								{value}
 							</span>
 						</span>
