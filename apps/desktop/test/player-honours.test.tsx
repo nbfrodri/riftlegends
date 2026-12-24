@@ -38,6 +38,11 @@ const popularity: CareerPlayerHonours["popularity"] = {
 	starterYears: 1,
 	peakLevel: 90,
 };
+const today: CareerPlayerHonours["today"] = {
+	points: 0,
+	level: "unknown",
+	parts: { recent: 0, legacy: 0, level: 0 },
+};
 const won: CareerPlayerHonours = {
 	real: {
 		titles: [
@@ -56,11 +61,13 @@ const won: CareerPlayerHonours = {
 		starterYears: [2013],
 	},
 	career: { ...none, titles: [result("league", 2027, "LCK")] },
+	today,
 	popularity,
 };
 const nothing: CareerPlayerHonours = {
 	real: none,
 	career: none,
+	today,
 	popularity: {
 		points: 0,
 		level: "unknown",
