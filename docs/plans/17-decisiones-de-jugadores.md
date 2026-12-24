@@ -296,7 +296,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Apagado en la app**, con la misma opción que #1618 (`userAnswersPlayers`). Lo que sigue vale con ella encendida.
 - **Orden de cada día de mercado:** ofertan los clubes de la IA, del que más lo necesita al que menos; después contestan los agentes libres y los jugadores con cláusula pagada; al final, quien no puede fichar mañana completa su plantilla. Sin azar: a igualdad, por nivel y nombre. Todo sale del estado, así que cerrar la app no cambia nada.
 - **A por quién va (M1):** primero, un hueco. Sin huecos y solo en la offseason, un titular 5 puntos o más por debajo del nivel del equipo, si llega alguien mejor por más de 2 que sería titular. Entre splits solo mueve un hueco (W4).
-- **Desglose:** necesidad, nivel, potencial por edad, experiencia, coste y años de contrato, con los pesos del perfil de su manager. Va en el hecho, en `decision` (`market.offerMade` y `contract.renewed`).
+- **Desglose:** necesidad, nivel, potencial por edad, experiencia, coste, si está en venta y años de contrato, con los pesos del perfil de su manager. Va en el hecho, en `decision` (`market.offerMade` y `contract.renewed`).
 - **Lo que sabe la IA:** valora a los jugadores de otros por el centro del rango que da su analista. Nunca por el valor exacto.
 - **Plantilla mínima (M2, W5):** ningún club de la IA vende al único de una posición si no quedan libres para sustituirle a tiempo. El último día en que puede fichar, por cierre o por un internacional, ficha al mejor que pueda pagar.
 - **Límites propios:** hasta tres jugadores por posición y ronda, dos clubes de la IA por agente libre y un cambio de club por jugador y temporada.
@@ -304,7 +304,8 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Fin de contrato:** al abrir la temporada, cada club de la IA renueva a los titulares que quiere y que aceptan; el resto queda libre. Donde no hay más jugadores que clubes, el titular sigue un año.
 - **Hechos:** entre clubes de la IA solo quedan los de los fichajes hechos. Sin migración.
 - **Offseason real:** entre 14 y 39 fichajes el segundo año y menos de 1,4 s de CPU. Hasta #1741 solo se juegan las rondas desde el día −1.
-- **Queda para #1763:** rescindir o vender si un club no puede pagar a nadie (el sitio es `completeSquads`), contestar peticiones y la frase del motivo.
+- **En venta y rescindir** ([plan 17, pantalla](17-mercado.md), K2 y K5): estar en venta suma 3 puntos. Un club de la IA pone en venta a sus suplentes si tras ofertar sigue con un hueco. El último día, si no puede pagar a nadie, rescinde a los suplentes necesarios, del peor al mejor, y solo si así ficha. Nunca a un titular.
+- **Queda para #1763:** contestar las peticiones, los pesos del perfil al rescindir y la frase del motivo. Una rescisión aún no lleva desglose.
 
 ## 5. Riesgos
 

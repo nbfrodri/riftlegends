@@ -148,7 +148,7 @@ it("with the switch off, no AI club moves", () => {
 
 describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, #1883)", () => {
 	/** Shoal without a support, with two tops to spare and `room` for wages. */
-	function broke(room: number) {
+	function broke(room = limitsOf(game, "shoal").wages) {
 		release("shoal-support");
 		game.move({
 			type: "market.transferred",
@@ -158,7 +158,8 @@ describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, 
 			fee: 0,
 		});
 		sign(game, "shoal-sub", { salary: 400_000 });
-		spend(game, "shoal", limitsOf(game, "shoal").wages - room);
+		const spare = limitsOf(game, "shoal").wages - room;
+		if (spare > 0) spend(game, "shoal", spare);
 	}
 
 	it("releases a substitute on its last day, never a starter, and signs", () => {
@@ -184,7 +185,7 @@ describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, 
 	});
 
 	it("releases nobody when it can pay", () => {
-		broke(2_000_000);
+		broke();
 		const facts = market();
 		expect(facts.filter(({ type }) => type === "contract.released")).toEqual(
 			[],

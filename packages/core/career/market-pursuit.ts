@@ -4,6 +4,7 @@ import { transferTerms } from "../market/transfer";
 import { idiv, max } from "../math/int";
 import { clubAppraiser } from "./market-appraisal";
 import { clubFinances } from "./market-budget";
+import { isListed } from "./market-listing";
 import {
 	contractOf,
 	leagueOf,
@@ -51,6 +52,7 @@ export function pursuerFor(state: MarketState, squad: Squad, values: Values) {
 			age: ageOf(state, player),
 			salary: max(minimumSalary, fairSalary(value, league)),
 			fee: player.team === club ? 0 : (price ?? 0),
+			forSale: isListed(state.career, player.id),
 		};
 	};
 }

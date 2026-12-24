@@ -36,7 +36,12 @@ export interface SigningCase {
 	/** What the board allows for wages and for transfers in the season. */
 	readonly wageCap: number;
 	readonly transferBudget: number;
+	/** Whether his club has put him up for sale. */
+	readonly forSale: boolean;
 }
+
+/** Between two alike, the one whose club is ready to sell. */
+const FOR_SALE_POINTS = 3;
 
 /** What `amount` is of `limit`, up to all of it, in `points`. */
 const share = (amount: number, limit: number, points: number) =>
@@ -64,6 +69,7 @@ export function signingLines(option: SigningCase): BreakdownLine[] {
 				share(option.fee, option.transferBudget, 10)
 			),
 		},
+		{ factor: "forSale", points: option.forSale ? FOR_SALE_POINTS : 0 },
 		{ factor: "contract", points: lengthPoints(age, years) },
 	];
 	return lines.filter(({ points }) => points !== 0);

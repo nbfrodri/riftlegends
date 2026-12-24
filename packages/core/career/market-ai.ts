@@ -4,8 +4,10 @@ import { awaitsAnswer } from "./market-budget";
 import { isMarketDay, tradersOn } from "./market-calendar";
 import { inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
+import { setListedFrom } from "./market-listing";
 import { type MarketState, playerIn } from "./market-people";
 import { purseFor } from "./market-pursuit";
+import { releaseFrom } from "./market-release";
 import {
 	type Day,
 	openDay,
@@ -94,7 +96,7 @@ function goShopping(start: Career, round: Day, club: string): MarketStep {
 		),
 	);
 	const open = gaps.filter(({ role }) => !awaited.has(role));
-	return inTurn(start, open, (career, gap) =>
+	const offers = inTurn(start, open, (career, gap) =>
 		approach(
 			on(career, round.day),
 			round,
@@ -103,7 +105,37 @@ function goShopping(start: Career, round: Day, club: string): MarketStep {
 			vacancies.filter((other) => other !== gap).length,
 		),
 	);
+	const unmet = open.some(
+		(gap) => !gap.starter && !goesFor(on(offers.career, round.day), club, gap),
+	);
+	if (!unmet) return offers;
+	const sale = sellSpares(on(offers.career, round.day), club);
+	return { career: sale.career, facts: [...offers.facts, ...sale.facts] };
 }
+
+/** Whether the club has signed someone for the gap or waits for his answer. */
+function goesFor(state: MarketState, club: string, { role }: Gap) {
+	return (
+		squadsOf(state).clubs.get(club)?.starters.has(role) ||
+		state.career.market.negotiations.some(
+			(offer) =>
+				"player" in offer &&
+				offer.from === club &&
+				awaitsAnswer(offer) &&
+				playerIn(state, offer.player)?.role === role,
+		)
+	);
+}
+
+/** Puts up for sale whoever the club does not need, to pay for what it lacks. */
+const sellSpares = (state: MarketState, team: string): MarketStep =>
+	inTurn(state.career, squadsOf(state).sparesOf(team), (career, { id }) => {
+		const listed = setListedFrom(
+			{ ...state, career },
+			{ team, player: id, listed: true },
+		);
+		return listed.ok ? listed : { career, facts: [] };
+	});
 
 /** The offers of every AI club whose league has a round today. */
 export function offersOf(start: Career, round: Round): MarketStep {
@@ -155,10 +187,40 @@ function fill(
 }
 
 /**
+ * Fills a vacancy and, if the club can pay nobody, releases substitutes, the
+ * weakest first, until it can (plan 52, K2). It releases nobody in vain.
+ */
+function fillReleasing(
+	start: Career,
+	round: Day,
+	club: string,
+	gap: Gap,
+	others: number,
+): MarketStep {
+	const isFilled = (career: Career) =>
+		squadsOf(on(career, round.day)).clubs.get(club)?.starters.has(gap.role);
+	const paid = fill(start, round, club, gap, others);
+	if (isFilled(paid.career)) return paid;
+	let career = start;
+	const facts = [];
+	for (const { id } of squadsOf(on(start, round.day)).sparesOf(club)) {
+		const released = releaseFrom(on(career, round.day), {
+			team: club,
+			player: id,
+		});
+		if (!released.ok) continue;
+		career = released.career;
+		facts.push(...released.facts);
+		const signed = fill(career, round, club, gap, others);
+		if (isFilled(signed.career))
+			return { career: signed.career, facts: [...facts, ...signed.facts] };
+	}
+	return paid;
+}
+
+/**
  * Completes the squads of the clubs that can sign today and not tomorrow: as
- * their window closes or an international locks them (W3, W5). A club that can
- * pay nobody would first release or sell a substitute here (#1763, with #1882
- * and #1883).
+ * their window closes or an international locks them (W3, W5).
  */
 export function completeSquads(start: Career, round: Round): MarketStep {
 	const state = on(start, round.day);
@@ -172,7 +234,13 @@ export function completeSquads(start: Career, round: Round): MarketStep {
 	return inTurn(start, last, (career, squad) => {
 		const gaps = vacanciesOf(squad);
 		return inTurn(career, gaps, (now, gap) =>
-			fill(now, day, squad.team, gap, gaps.length - 1 - gaps.indexOf(gap)),
+			fillReleasing(
+				now,
+				day,
+				squad.team,
+				gap,
+				gaps.length - 1 - gaps.indexOf(gap),
+			),
 		);
 	});
 }

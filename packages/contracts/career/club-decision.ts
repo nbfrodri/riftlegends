@@ -16,6 +16,8 @@ export const CLUB_DECISION_FACTORS = [
 	"experience",
 	/** The money it spends, in negative points. */
 	"cost",
+	/** His club has him up for sale. */
+	"forSale",
 	/** How long it binds the club. */
 	"contract",
 ] as const;

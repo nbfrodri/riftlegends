@@ -33,6 +33,7 @@ export interface Pursuit {
 	readonly age: number;
 	readonly salary: number;
 	readonly fee: number;
+	readonly forSale: boolean;
 }
 
 /** What the club can commit to him. */
@@ -73,7 +74,7 @@ function optionFor(
 	years: number,
 	salary = pursuit.salary,
 ): DecisionOption {
-	const { player, need, than, age, fee } = pursuit;
+	const { player, need, than, age, fee, forSale } = pursuit;
 	const { wageCap, transferBudget } = purse;
 	return {
 		id: `${player.id}/${years}`,
@@ -87,6 +88,7 @@ function optionFor(
 			fee,
 			wageCap,
 			transferBudget,
+			forSale,
 		}),
 		blocked: broken(purse, { salary, fee }),
 	};
