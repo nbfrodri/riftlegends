@@ -7,7 +7,7 @@ import {
 	valueRange,
 } from "../market/value-range";
 import { emptyPositions } from "../staff/positions";
-import type { CareerState } from "./career";
+import type { Career, CareerState } from "./career";
 import { leagueOf, type MarketState } from "./market-people";
 import { teamPositions } from "./staff";
 import { dayOf } from "./waiting";
