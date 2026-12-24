@@ -158,6 +158,16 @@ describe("M2: a club without a top keeps someone to sign", () => {
 		expect(pay("breakwater-sub")).toEqual(refused("top"));
 	});
 
+	it("nor one of the few left for more clubs than players", () => {
+		// Sunspoke has nobody either: only Breakwater's substitute is left.
+		for (const player of ["sunspoke-top", "sunspoke-sub"])
+			game.move({ ...gone(player), from: "sunspoke" });
+		expect(pay("breakwater-sub")).toEqual(refused("top"));
+		const bid = { ...clauseOf("breakwater-sub"), from: "shoal" };
+		offerBy(game, { ...bid, player: "breakwater-sub" as Id });
+		expect(teamOf(game, "breakwater-sub")).toBe("shoal");
+	});
+
 	it("nor the only one whose salary it can pay", () => {
 		const { wages } = limitsOf(game, "shoal");
 		for (const id of ["sunspoke-top", "sunspoke-sub"])
