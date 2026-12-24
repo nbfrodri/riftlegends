@@ -13,7 +13,7 @@ import {
 } from "./market-people";
 import { pursuerFor, type Values } from "./market-pursuit";
 import { type Gap, profileOf, type Squad, squadsOf } from "./market-squads";
-import { isWorth, optionsFor, type Purse, type Pursuit } from "./market-talks";
+import { optionsFor, type Purse, type Pursuit } from "./market-talks";
 
 // Whom an AI club goes for (plan 17, M1 and M2; #1619): who can leave where he
 // is, who improves the club and who it can pay, by its manager's breakdown.
@@ -143,7 +143,7 @@ export function shortlist(
 		}
 	}
 	const ranked = rankOptions(options, profileOf(state, squad.team))
-		.filter((option) => !option.blocked.length && isWorth({ need }, option))
+		.filter(({ blocked, total }) => !blocked.length && total > 0)
 		.flatMap(({ id }) => wanted.get(id) ?? []);
 	return [...new Set(ranked)];
 }

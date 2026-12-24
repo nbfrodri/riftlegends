@@ -5,6 +5,7 @@ import {
 	change,
 	contractIn,
 	enrich,
+	limitsOf,
 	type MarketGame,
 	marketCareer,
 	negotiationOf,
@@ -154,6 +155,13 @@ describe("M2: a club without a top keeps someone to sign", () => {
 	it("nor the only one it can pay", () => {
 		for (const id of ["sunspoke-top", "sunspoke-sub"])
 			sign(game, id, { buyout: 900_000_000 });
+		expect(pay("breakwater-sub")).toEqual(refused("top"));
+	});
+
+	it("nor the only one whose salary it can pay", () => {
+		const { wages } = limitsOf(game, "shoal");
+		for (const id of ["sunspoke-top", "sunspoke-sub"])
+			sign(game, id, { buyout: 1_000, salary: wages + 1 });
 		expect(pay("breakwater-sub")).toEqual(refused("top"));
 	});
 

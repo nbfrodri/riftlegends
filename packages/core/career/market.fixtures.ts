@@ -13,8 +13,10 @@ import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
 import { clubFinances } from "./market-budget";
+import { seasonWindows } from "./market-calendar";
 import { inMarket } from "./market-commands";
 import type { MarketState } from "./market-people";
+import type { Round } from "./market-shortlist";
 import { type ClubOffer, sendOffer } from "./negotiation";
 import { dayOf } from "./waiting";
 
@@ -111,6 +113,13 @@ export function marketOf(game: MarketGame): MarketState {
 	if (!season) throw new Error("no season");
 	return { career, season, day: dayOf(career.season) };
 }
+
+/** The round of the last day of this league's window. */
+export const lastDay = (game: MarketGame): Round => ({
+	windows: seasonWindows(marketOf(game).season),
+	day: 4,
+	until: 5,
+});
 
 /** What `team` can still commit, without what its unanswered offers hold. */
 export function limitsOf(game: MarketGame, team: string) {

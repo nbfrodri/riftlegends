@@ -51,12 +51,10 @@ export function importRefusal(
  * imports play his position after him.
  */
 export function leavesTooMany(state: MarketState, player: MarketPlayer) {
-	const { id, team, role } = player;
-	const { clubs, matesOf } = squadsOf(state);
-	if (team === null || clubs.get(team)?.starters.get(role)?.id !== id)
-		return false;
+	const { team, role } = player;
+	if (team === null) return false;
 	const league = leagueOf(state, team);
-	const mates = matesOf(player);
+	const mates = squadsOf(state).matesOf(player);
 	return (
 		mates.length > 0 &&
 		mates.every((mate) => residencyIn(state, mate.id, league) === "import") &&

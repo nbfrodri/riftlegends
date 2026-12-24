@@ -174,15 +174,6 @@ const isSettled = (offer: MarketNegotiation | undefined) =>
 	offer?.status !== "open";
 
 /**
- * Whether signing him is worth it for the club. The last day it can, anyone is
- * better than not playing (W5).
- */
-export const isWorth = (
-	{ need }: Pick<Pursuit, "need">,
-	{ total }: Pick<ScoredOption, "total">,
-) => need === "lastDay" || total > 0;
-
-/**
  * Negotiates with him until he signs, somebody else has to answer, or it is no
  * longer worth it. `won` says whether the club got a yes, or the free agent's
  * interest.
@@ -209,7 +200,7 @@ export function pursue(
 			profile,
 		);
 		const terms = options.find(({ option }) => option.id === best?.id);
-		if (!best || !terms || !isWorth(pursuit, best)) break;
+		if (!best || !terms || best.total <= 0) break;
 		const { years, salary } = terms;
 		const sent = sendOffer(state, {
 			from: club,

@@ -1,3 +1,4 @@
+import type { PlayerContract } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { max } from "../math/int";
@@ -6,16 +7,19 @@ import {
 	careerOf,
 	change,
 	contractIn,
+	enrich,
+	lastDay,
 	limitsOf,
 	type MarketGame,
 	marketCareer,
 	marketOf,
 	negotiationOf,
+	offerBy,
 	sign,
 	spend,
 	teamOf,
 } from "./market.fixtures";
-import { offersOf } from "./market-ai";
+import { completeSquads, offersOf } from "./market-ai";
 import { seasonWindows } from "./market-calendar";
 import { playMarket } from "./market-rounds";
 import { squadsOf, vacanciesOf } from "./market-squads";
@@ -244,4 +248,63 @@ it("M2, F3: whoever goes, every club ends full and within its limits", () => {
 		),
 		{ numRuns: 100 },
 	);
+});
+
+describe("on the last day to fill a vacancy", () => {
+	const complete = () => {
+		const done = completeSquads(careerOf(game), lastDay(game));
+		change(game, done.career);
+		return done.facts;
+	};
+	beforeEach(() => {
+		enrich(game, "shoal");
+		release("shoal-top", "shoal-sub");
+	});
+
+	it("goes on from what the player asked for another day", () => {
+		const { market } = careerOf(game);
+		const tops = ["shoal", "breakwater", "sunspoke"].flatMap((team) => [
+			`${team}-top`,
+			`${team}-sub`,
+		]);
+		// Nobody else can move this season.
+		const joined = Object.fromEntries(
+			tops.filter((id) => id !== "breakwater-sub").map((id) => [id, 2026]),
+		);
+		change(game, { market: { ...market, joined } });
+		sign(game, "breakwater-sub", { buyout: 1_000 });
+		const player = "breakwater-sub" as PlayerContract["player"];
+		const terms = { player, fee: 1_000, salary: 75_000, years: 2 };
+		for (const _ of [1, 2]) offerBy(game, { from: "shoal", ...terms });
+		// One round is left: the club pays what he asks, and no more.
+		const talks = negotiationOf(game, player, "shoal");
+		expect(talks).toMatchObject({ status: "open", round: 2 });
+		complete();
+		expect(teamOf(game, player)).toBe("shoal");
+		expect(contractIn(game, player)?.salary).toBe(talks?.asks?.amount);
+	});
+
+	it("waits no longer for the user, nor keeps the money for them", () => {
+		const { transfers } = limitsOf(game, "shoal");
+		sign(game, "forge-sub", { buyout: transfers + 1 });
+		for (const id of ["shoal-top", "shoal-sub"])
+			game.move({
+				type: "market.transferred",
+				player: id,
+				from: null,
+				to: "nightjar",
+				fee: 0,
+			});
+		offerBy(game, {
+			from: "shoal",
+			player: "forge-sub" as PlayerContract["player"],
+			fee: transfers,
+			salary: 900_000,
+			years: 2,
+		});
+		expect(negotiationOf(game, "forge-sub", "shoal")?.status).toBe("received");
+		expect(complete()[0]).toMatchObject({ by: "club", answer: "expired" });
+		expect(negotiationOf(game, "forge-sub", "shoal")).toBeUndefined();
+		expect(short()).toEqual([]);
+	});
 });

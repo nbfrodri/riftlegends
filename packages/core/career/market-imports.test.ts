@@ -3,12 +3,14 @@ import {
 	careerOf,
 	change,
 	enrich,
+	lastDay,
 	type MarketGame,
 	marketCareer,
 	marketOf,
 	negotiationOf,
 	teamOf,
 } from "./market.fixtures";
+import { completeSquads } from "./market-ai";
 import { importsIn, startersOf } from "./market-people";
 import { playMarket } from "./market-rounds";
 import { clubOverview, quoteOf } from "./market-views.fixtures";
@@ -119,13 +121,32 @@ it("M2: with only imports left, a club passes its slots on its last day, not bef
 	expect(importsIn(marketOf(game), "shoal")).toBe(3);
 });
 
-it("F3: no AI club takes a starter whose place goes to a third import", () => {
-	release("shoal-top", "shoal-sub");
-	abroad("breakwater-mid", "breakwater-bot", "breakwater-sub");
-	abroad("shoal-top", "shoal-sub", "shoal-mid", "shoal-bot");
-	abroad("sunspoke-top", "sunspoke-sub");
-	// Shoal needs a local top: Breakwater's is the only one, but he starts.
-	market();
-	expect(teamOf(game, "breakwater-top")).toBe("breakwater");
-	expect(importsIn(marketOf(game), "breakwater")).toBe(2);
+it.each([
+	{ imports: ["mid", "bot", "sub"], to: "breakwater" },
+	{ imports: ["mid", "sub"], to: "shoal" },
+	{ imports: ["mid", "bot"], to: "shoal" },
+])(
+	"F3: with $imports from abroad, Breakwater's top plays for $to",
+	({ imports, to }) => {
+		release("shoal-top", "shoal-sub");
+		abroad(...imports.map((slot) => `breakwater-${slot}`));
+		abroad("sunspoke-top", "sunspoke-sub");
+		abroad("shoal-top", "shoal-sub", "shoal-mid", "shoal-bot");
+		const joined = { "breakwater-sub": 2026 };
+		change(game, { market: { ...careerOf(game).market, joined } });
+		// Shoal needs a local top, and only Breakwater's starter can move.
+		market();
+		expect(teamOf(game, "breakwater-top")).toBe(to);
+		expect(importsIn(marketOf(game), "breakwater")).toBeLessThan(3);
+	},
+);
+
+it("F3: on its last day, a club still signs whoever takes no third slot first", () => {
+	release("shoal-top", "shoal-sub", "breakwater-sub");
+	abroad("shoal-mid", "shoal-bot", "breakwater-sub");
+	const { career } = completeSquads(careerOf(game), lastDay(game));
+	change(game, career);
+	expect(teamOf(game, "breakwater-sub")).toBeNull();
+	expect(importsIn(marketOf(game), "shoal")).toBe(2);
+	expect(startersOf(marketOf(game), "shoal")).toHaveLength(5);
 });
