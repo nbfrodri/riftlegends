@@ -120,7 +120,7 @@ export function guessText({ factor, estimated }: Reason, t: Translate) {
 }
 
 /** With nothing on the table, the money and the years are still to be said. */
-export const isOpen = ({ factor }: Reason, { whose, club }: ContractFile) =>
+const isOpen = ({ factor }: Reason, { whose, club }: ContractFile) =>
 	club !== null &&
 	whose === "free" &&
 	(factor === "money" || factor === "stability");
