@@ -135,6 +135,10 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/career-waiting.test.ts",
 		// Seasons played to their end for their budgets, and the real content (#1612).
 		"packages/core/career/finances.test.ts",
+		// A season played to its end, and the real content for two years without
+		// their games (#2015).
+		"packages/core/career/prestige.test.ts",
+		"packages/core/career/prestige-real.test.ts",
 		// A change of club in the middle of a season played to its end (#1101).
 		"packages/core/career/career-club-change.test.ts",
 		// A season with two internationals played to its end, and a hundred random
@@ -195,6 +199,8 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-sacked.test.ts",
 		// Careers played to their next budget in SQLite, closed and not (#1612).
 		"apps/desktop/src/core-host/career-finances.test.ts",
+		// The rest of a season for the career of each schema (#2014).
+		"apps/desktop/src/core-host/career-frozen-seasons.test.ts",
 		// A whole season, whose champions have their titles (#1721).
 		"apps/desktop/src/core-host/career-player-honours.test.ts",
 		// A signing kept into the second season in SQLite (#1617).

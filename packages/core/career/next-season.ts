@@ -12,6 +12,7 @@ import { expireOffers } from "./market-deals";
 import { boardObjectives } from "./objectives";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { offersToAnswer, receivedFact } from "./offers";
+import { prestigeContent } from "./prestige";
 import { askInPreseason, closeRequests } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
@@ -90,15 +91,18 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (!created.ok) return created;
 	const opened = created.state.season;
 	if (!opened) return damaged;
-	const board = career.sacked ? null : boardObjectives(payload, career.team);
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career, closed);
-	const offers = preseasonDraw({ ...career, records }, opened);
 	const money = setBudgets(opened, {
 		closed,
 		content: undefined,
 		finances: career.finances,
 	});
+	const { finances } = money;
+	const board = career.sacked
+		? null
+		: boardObjectives(prestigeContent(opened, finances), career.team);
+	const offers = preseasonDraw({ ...career, records, finances }, opened);
 	// No negotiation goes on in another season (plan 17, #1617).
 	const market = expireOffers(career, () => true);
 	const requests = closeRequests(market.career, closed);
@@ -106,11 +110,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const settle = userAnswersPlayers ? settleContracts : extendContracts;
 	const contracts = settle({
 		// The clubs renew with the money of the season that opens.
-		career: {
-			...requests.career,
-			season: created.state,
-			finances: money.finances,
-		},
+		career: { ...requests.career, season: created.state, finances },
 		season: opened,
 		day: dayOf(created.state),
 	});
@@ -122,7 +122,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		offers,
 		records,
 		managers: closeManagerSeasons(career.managers, closed),
-		aiBoards: reviewAiBoards(opened, career, career.aiBoards),
+		aiBoards: reviewAiBoards(opened, { ...career, finances }, career.aiBoards),
 	});
 	const retired = retireIdle(hired.career);
 	const asked = userAnswersPlayers

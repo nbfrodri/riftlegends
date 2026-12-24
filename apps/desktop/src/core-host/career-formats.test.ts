@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
@@ -10,37 +10,16 @@ import {
 	forge,
 	player,
 } from "./career.fixtures";
+import { frozen, placeFrozen } from "./frozen.fixtures";
 
 // #968: the career file of every schema a release wrote, kept frozen in
 // `packages/persistence/test/fixtures`, is opened by this build, which
 // migrates it, plays on from where it was, saves, and opens it again as it
 // was left. v1 is a toy file with no season, so it is not played.
 
-const fixtures = join(
-	import.meta.dirname,
-	"../../../../packages/persistence/test/fixtures",
-);
-const frozen = readdirSync(fixtures)
-	.filter((name) => /^schema-v([2-9]|\d{2,})\.sql$/.test(name))
-	.sort();
-
 const { folder, host } = careerFolder();
 
-/** Writes the frozen career to the folder, as the release that saved it did. */
-function place(name: string) {
-	const loose = new DatabaseSync(join(folder(), "loose.sqlite"));
-	loose.exec("PRAGMA synchronous = OFF");
-	loose.exec(readSql(name));
-	const { state } = loose.prepare("SELECT state FROM state").get() as {
-		state: string;
-	};
-	loose.close();
-	const { id } = JSON.parse(state) as { id: string };
-	copyFileSync(join(folder(), "loose.sqlite"), join(folder(), `${id}.sqlite`));
-	return id;
-}
-
-const readSql = (name: string) => readFileSync(join(fixtures, name), "utf8");
+const place = (name: string) => placeFrozen(folder(), name);
 
 const rows = (id: string, sql: string) => {
 	const db = new DatabaseSync(join(folder(), `${id}.sqlite`), {

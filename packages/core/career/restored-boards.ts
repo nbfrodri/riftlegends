@@ -107,11 +107,12 @@ function restoreStarts(
 	managers: Career["managers"],
 	current: readonly Emitted[],
 	boards: ReadonlyMap<string, AiBoard> | undefined,
+	finances: Career["finances"],
 ) {
 	const started = new Map(boards);
 	const start = (team: string, n: number) => {
 		const before = resultsAt(season, season.year, current.slice(0, n));
-		started.set(team, startBoard(before, team));
+		started.set(team, startBoard(before, team, finances));
 	};
 	const facts = current.map((row) => careerFacts.schema.safeParse(row).data);
 	facts.forEach((fact, n) => {
@@ -161,7 +162,7 @@ export function restoreAiBoards(
 	const aiBoards = reviewAiBoards(
 		season,
 		active,
-		restoreStarts(season, managers, current, boards),
+		restoreStarts(season, managers, current, boards, clubs.finances),
 	);
 	return { managers, aiBoards: restoreDismissals(aiBoards, managers, facts) };
 }
