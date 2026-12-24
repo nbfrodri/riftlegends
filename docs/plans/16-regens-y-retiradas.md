@@ -240,7 +240,7 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **En palabras:** Desconocido (< 4), Conocido (4–11), Popular (12–24), Estrella (25–49), Leyenda (≥ 50).
 - **Enganches:** el valor de mercado ([plan 30 §8](30-finanzas.md)) y la afición del club ([plan 30](30-finanzas.md), ingresos) podrán leer la popularidad; sus planes deciden cómo.
 
-**Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla.
+**Hecho en #1687** (`players/popularity.ts`, puro): puntos en punto fijo con su desglose, y el umbral del streaming es el nivel «Popular» de la misma tabla. Desde #2016 el mismo módulo da, aparte, la popularidad de hoy; la retirada y el streaming siguen leyendo esta.
 
 **La consulta, hecha en #1721:** `career.playerHonours` da el nivel, los puntos de cada parte, los años de titular y el mejor nivel. La palabra en la ficha, con su desglose y sus textos en ES y EN (parte de U2, #1997), llega con el rediseño de las fichas ([#2002](https://github.com/nbfrodri/riftlegends/issues/2002)). El resto de U2, con #1695.
 

@@ -95,7 +95,7 @@ plantilla = P × (popularidad de tus cinco más usados − media de la liga)
 ```
 
 - **Resultado** es también la vuelta a la normalidad: quien acaba siempre quinto termina con la afición de un quinto.
-- **Plantilla:** cada jugador cuenta como mucho 40 puntos, y con la popularidad que tenía al empezar la temporada. Así un título no entra dos veces el mismo año.
+- **Plantilla:** cada jugador cuenta como mucho 40 puntos, y con la popularidad que tenía al empezar la temporada. Así un título no entra dos veces el mismo año. Quien cambió de club cuenta donde más jugó, y si un club usó a menos de cinco, cuentan los que usó.
 - **Fichar o vender a una leyenda** no mueve nada en el acto: se nota en la pretemporada siguiente, con su nombre en el tooltip.
 - **Límites:** de 40 a 150 puntos. Lo que recortan el tope y los límites se reparte a partes iguales entre los clubes con margen.
 - **Puesto:** se ordena por puntos, pero cada club adelanta o cede dos puestos al año como mucho.
@@ -198,6 +198,12 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 | Faker | 162, Leyenda | 78, Estrella | 49, Estrella |
 | Pyosik | 22 | 15, Popular | 5, Conocido |
 
+**Cómo se cuenta** (`todayPopularity`):
+
+- El 100 % es del último año cerrado. Lo que gana en el año en juego también cuenta entero, desde que lo gana.
+- El 20 % del legado sale de títulos, premios y años de titular. El nivel no entra ahí: solo cuenta, con el valor que tiene hoy, si fue titular el último año o lo es en este.
+- «Leyenda» no es una palabra de hoy: se lee del legado.
+
 **Quién lee qué:**
 
 | Sistema | Lee |
@@ -213,12 +219,12 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 - **Carreras anteriores:** sin el campo, el club tiene la parte y el puesto de su sembrado. Empieza a moverse en su siguiente pretemporada. Una anterior a #1612 que ya va por la segunda temporada o más se reabre con el patrocinio de su sembrado, no con el de sus últimos resultados.
 - **Una versión anterior de la app** no abriría una carrera con ese campo. Pasó igual al añadir estos hechos en #1612.
 - **Prestigio:** una sola función da los clubes ordenados por prestigio. Dentro de cada liga se reparten los mismos puestos mundiales de hoy, así que el nivel de la liga no cambia. Es `prestigeTeams` y la leen los objetivos, sus veredictos, los presupuestos, la ambición que ven los jugadores, las ofertas y los relevos. El sembrado de `next-season.ts` se copia como ahora.
-- **Popularidad:** se deduce, no se guarda. El núcleo no ve los premios y títulos de la carrera, que están en SQLite: hace falta una entrada desde el host, la misma que necesita #1693 para retirar jugadores.
-- **Coste estimado:** unos 6 KB por temporada en el fichero y una consulta al año.
+- **Popularidad:** se deduce, no se guarda. El núcleo no ve los premios y títulos de la carrera, que están en SQLite: los da el host por `CareerSetup.recordRows`, que la pretemporada lee una vez para todos los jugadores (una lectura por tabla). Es la misma entrada que necesitan #1693 y #2020.
+- **Coste:** unos 6 KB por temporada en el fichero (estimado) y una consulta al año. Con 20 temporadas simuladas de 58 clubes, las cuentas de la plantilla tardan unos 0,25 s.
 
 ## 7. Troceado
 
-En orden; cada uno cierra con sus tests. Hechos: #2013, #2014 y #2015, sin nada nuevo en pantalla y con la línea de plantilla a cero hasta #2017.
+En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016 y #2017, sin nada nuevo en pantalla: la consulta `career.playerHonours` ya da la popularidad de hoy en `today`, aparte de la de siempre.
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
