@@ -19,11 +19,13 @@ import { lanesOf } from "./positions";
 import { recentValues } from "./recent";
 
 /**
- * What a point of the crossing is worth in tier points, from what each one
- * wins in the match: 0.66 pp of games (plan 41) against the 0.41 of a tier
- * step (#352). It is not in the profiles: the pro drafts cannot tell it.
+ * What a point of the crossing is worth in tier points: what it nets in the
+ * match, 0.18 ± 0.11 pp of games with all that is given up for it, against
+ * the 0.41 ± 0.06 pp of a point of the AI (plan 08, #352). The 1.6 of the
+ * crossing alone made the better coach win 0.32 ± 0.07 pp less. It is not in
+ * the profiles: the pro drafts cannot tell it.
  */
-const CROSSING_POINT = 16_000 as Fixed;
+const CROSSING_POINT = 4_000 as Fixed;
 
 /**
  * How many of the best options, ties by id, read the crossing: the detector is
@@ -34,46 +36,44 @@ export const CROSSING_SHORTLIST = 12;
 /** A lane without a pick: no traits, and a kit nobody knows, so never blind. */
 const NO_PICK: IdentityChampion = { id: "", archetypes: [], power: "mid" };
 
-/** What the match reads of a team that may still lack picks. */
-function read(picks: readonly Champion[]): CrossingSide {
-	const lanes = lanesOf(picks);
-	const inRole = (role: Role): IdentityChampion => {
-		const pick = lanes.get(role);
-		// The lane is known, so the detector needs no positions.
-		return pick ? { ...pick, positions: undefined } : NO_PICK;
-	};
-	return crossingSide({
-		top: inRole("top"),
-		jungle: inRole("jungle"),
-		mid: inRole("mid"),
-		bot: inRole("bot"),
-		support: inRole("support"),
-	});
-}
-
 type Index = ReturnType<typeof indexContent>;
 
-/**
- * Recent teams: the bans of a phase weigh the same rivals, and the rival then
- * picks among them.
- */
-const recent = new WeakMap<
-	Index,
-	(key: string, make: () => CrossingSide) => CrossingSide
->();
+/** What the match reads of a team that may still lack picks. */
+type SideOf = (picks: readonly Champion[]) => CrossingSide;
 
-function sidesIn(index: Index) {
-	let sides = recent.get(index);
-	if (!sides) {
-		sides = recentValues(256);
-		recent.set(index, sides);
-	}
-	const known = sides;
-	/** The same picks in any order are the same team. */
-	return (picks: readonly Champion[]) => {
+const readers = new WeakMap<Index, SideOf>();
+
+/** Reads the teams of a content, and keeps the recent ones: the rival picks among what the bans weighed. */
+function sidesIn(index: Index): SideOf {
+	const known = readers.get(index);
+	if (known) return known;
+	// The lane is known, so the detector needs no positions.
+	const champions = new Map(
+		[...index.champions.values()].map(
+			(champion): [string, IdentityChampion] => [
+				champion.id,
+				{ ...champion, positions: undefined },
+			],
+		),
+	);
+	const recent = recentValues<CrossingSide>(256);
+	const sideOf: SideOf = (picks) => {
 		const team = [...picks].sort((a, b) => (a.id < b.id ? -1 : 1));
-		return known(JSON.stringify(team.map((pick) => pick.id)), () => read(team));
+		return recent(team.map((pick) => pick.id).join(), () => {
+			const lanes = lanesOf(team);
+			const inRole = (role: Role) =>
+				champions.get(lanes.get(role)?.id ?? "") ?? NO_PICK;
+			return crossingSide({
+				top: inRole("top"),
+				jungle: inRole("jungle"),
+				mid: inRole("mid"),
+				bot: inRole("bot"),
+				support: inRole("support"),
+			});
+		});
 	};
+	readers.set(index, sideOf);
+	return sideOf;
 }
 
 /**
