@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { stageKey } from "../competition/stage-model";
 import { leagueFinances } from "../content/league-finances";
 import { openFinances, type SeasonFinances } from "../finance/season-finances";
+import { fromInt } from "../math/fixed";
 import { careerCore } from "./career.fixtures";
 import { movedFans } from "./club-fans";
 import type { BoardSeason } from "./objectives";
@@ -82,7 +83,7 @@ describe("the fans after a season (#2014)", () => {
 		});
 	});
 
-	it("counts the league won and its lost final, and no squad yet", () => {
+	it("counts the league won and its lost final, and no squad nobody told of", () => {
 		const moved = movedFans(closedWith(bySeed), finances);
 		const [first = 0] = tariffs;
 		// 3 points for the title and half of them for the final, 0.3 each.
@@ -91,6 +92,24 @@ describe("the fans after a season (#2014)", () => {
 		expect(parts(firstClub)?.titles).toBe((first * 9) / 1000);
 		expect(parts(secondClub)?.titles).toBe((first * 45) / 10_000);
 		for (const team of bySeed.slice(2)) expect(parts(team)?.titles).toBe(0);
+	});
+
+	it("a squad better known than the league's mean wins fans over the rest (#2017)", () => {
+		const parts = (squads?: Parameters<typeof movedFans>[2]) => {
+			const moved = movedFans(closedWith(bySeed), finances, squads);
+			return bySeed.map((team) => moved.get(team)?.fans.parts.squad);
+		};
+		const [first = 0] = tariffs;
+		const others = bySeed.length - 1;
+		// 0.05 of the first club's fans for each point over the mean.
+		const [own = 0, ...rest] = parts(
+			new Map([[firstClub, fromInt(bySeed.length)]]),
+		);
+		expect(own).toBe((first * others * 5) / 10_000);
+		for (const squad of rest) expect(squad).toBe(0 - (first * 5) / 10_000);
+		// Everyone as well known is as if nobody were.
+		const same = new Map(bySeed.map((team) => [team, fromInt(12)]));
+		expect(parts(same)).toEqual(parts());
 	});
 
 	it("goes on year after year from where each club was", () => {

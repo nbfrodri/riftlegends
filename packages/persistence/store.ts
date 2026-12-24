@@ -119,8 +119,8 @@ export interface CareerStore {
 	): Projections["headToHead"][number] | undefined;
 	/** The player projection rows of `players` only (#1166). */
 	playerStats(players: readonly string[]): Projections["players"];
-	/** The rows what `player` won in the career is told from (plan 27). */
-	recordRows(player: string): ReturnType<typeof readRecordRows>;
+	/** The rows what `player`, or everyone, won in the career is told from (plan 27). */
+	recordRows(player?: string): ReturnType<typeof readRecordRows>;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/** Who took and lost each AI club (#1762). */

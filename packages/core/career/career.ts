@@ -27,6 +27,7 @@ import { NO_MARKET } from "./market-deals";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import { openingMoney } from "./opening-money";
+import type { CareerRows } from "./player-record";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
 import { staffPromotions } from "./staff";
@@ -46,6 +47,12 @@ export interface CareerSetup {
 	readonly schemaVersion: number;
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
+	/**
+	 * What everyone has won in the career, read when a preseason asks for it:
+	 * the projections of its file, which the state does not keep (#2017).
+	 * Without it, the squads move no fans.
+	 */
+	readonly recordRows?: () => CareerRows;
 	/**
 	 * The user answers what their players ask for, and loses whoever they do
 	 * not renew (plan 17, R1 to R5). The app leaves it off until it has the

@@ -122,8 +122,22 @@ export type PopularityParts = Readonly<
 	Record<"honours" | "awards" | "starterYears" | "peakLevel", number>
 >;
 
+/** The words of today's popularity: «legend» is only of the legacy. */
+export type TodayLevel = Exclude<PopularityLevel, "legend">;
+
 /** `career.playerHonours`: what a player won and how popular it makes them. */
 export interface CareerPlayerHonours extends PlayerPast {
+	/**
+	 * How popular the player is today, which rises and falls, as `popularity`
+	 * does not: that is their legacy (plan 30, fans and prestige, §5). Fixed
+	 * point too; the parts are what they won in the last years, the share of all
+	 * they won that is never forgotten and their level while a starter.
+	 */
+	readonly today: {
+		readonly points: number;
+		readonly level: TodayLevel;
+		readonly parts: Readonly<Record<"recent" | "legacy" | "level", number>>;
+	};
 	/** Points and parts in fixed point, scale 10,000 (plan 16, U2). */
 	readonly popularity: {
 		readonly points: number;

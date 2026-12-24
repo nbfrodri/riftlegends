@@ -1,6 +1,7 @@
+import { DatabaseSync } from "node:sqlite";
 import type { CareerPlayerHonours, RealHonours } from "@rift-legends/contracts";
 import { CONTENT_VERSION, packagedDraftContent } from "@rift-legends/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { shortLeague } from "../../../../packages/core/career/career.fixtures";
 import {
 	careerFolder,
@@ -96,6 +97,17 @@ describe("career.playerHonours", () => {
 			points: 0,
 			level: "unknown",
 		});
+		// Today's, apart: the same, as he won it last year, and a fifth of it (#2016).
+		const { today } = past(game, "forge-mid");
+		expect(today).toEqual({
+			points: 72_000 + ofLevel,
+			level: "popular",
+			parts: { recent: 60_000, legacy: 12_000, level: ofLevel },
+		});
+		expect(past(game, "nobody").today).toMatchObject({
+			points: 0,
+			level: "unknown",
+		});
 		// The copy answers: this host has no packaged content to load.
 		const again = client(host({ packaged: false }));
 		again.send("career.load", { id });
@@ -123,6 +135,76 @@ describe("career.playerHonours", () => {
 		expect(career.titles).toContainEqual(
 			expect.objectContaining({ competition, team, club: team }),
 		);
+	});
+
+	it("moves the fans of his club, with one read of the career for every squad (plan 30, D4)", () => {
+		const closed = (fictional?: typeof withHonours) => {
+			const game = client(host(fictional ? { fictional } : { league: 4 }));
+			const id = careerId(game.send("career.create", forge));
+			const play = player(forge.team, 1, 50);
+			while (play.step(game));
+			return { game, id };
+		};
+		const squads = (game: ReturnType<typeof client>) => {
+			const set = game
+				.send("career.nextSeason", {})
+				.find(({ type }) => type === "finance.budgetSet");
+			const clubs = set?.clubs as {
+				team: string;
+				fans: { parts: { squad: number } };
+			}[];
+			return Object.fromEntries(
+				clubs.map(({ team, fans }) => [team, fans.parts.squad]),
+			);
+		};
+		const { id } = closed(withHonours);
+		// The career is read from its file: another host closes the season.
+		const again = client(host({ packaged: false }));
+		again.send("career.load", { id });
+		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+		const { [forge.team]: own = 0, ...others } = squads(again);
+		const reads = prepare.mock.calls
+			.map(([sql]) => /^SELECT[^;]*projections_(\w+)/.exec(sql)?.[1])
+			.filter((table) => table && table !== "meta");
+		prepare.mockRestore();
+		expect(reads.sort()).toEqual([
+			"honours",
+			"placings",
+			"players",
+			"rosters",
+			"teams",
+		]);
+		expect(own).toBeGreaterThan(0);
+		for (const squad of Object.values(others)) expect(squad).toBeLessThan(0);
+		// Where nobody was known, no squad moves anything.
+		expect(Object.values(squads(closed().game)).filter(Boolean)).toEqual([]);
+	});
+
+	it("answers save-failed if the disk fails that read, and the next attempt goes on (G2)", () => {
+		const game = client(host({ league: 4 }));
+		game.send("career.create", forge);
+		const play = player(forge.team, 1, 50);
+		while (play.step(game));
+		const prepare = DatabaseSync.prototype.prepare;
+		const spy = vi
+			.spyOn(DatabaseSync.prototype, "prepare")
+			.mockImplementation(function (this: DatabaseSync, sql: string) {
+				if (!/FROM projections_rosters/.test(sql))
+					return prepare.call(this, sql);
+				throw Object.assign(new Error("disk I/O error"), {
+					code: "ERR_SQLITE_ERROR",
+					errcode: 10,
+				});
+			});
+		try {
+			expect(game.attempt("career.nextSeason", {})).toEqual({
+				ok: false,
+				error: { code: "save-failed", params: { reason: "disk-error" } },
+			});
+		} finally {
+			spy.mockRestore();
+		}
+		expect(game.attempt("career.nextSeason", {}).ok).toBe(true);
 	});
 
 	it("is null before the career exists", () => {
