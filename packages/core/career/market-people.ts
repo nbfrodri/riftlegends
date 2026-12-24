@@ -29,6 +29,8 @@ export interface MarketState {
 	readonly career: Career;
 	readonly season: RunningSeason;
 	readonly day: number;
+	/** An AI club may pass its import slots: it has nobody else to play with. */
+	readonly beyondSlots?: boolean;
 }
 
 /** Staying as he is scores zero, so that is what an offer has to reach. */

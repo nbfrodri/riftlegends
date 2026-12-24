@@ -168,17 +168,21 @@ function fill(
 	gap: Gap,
 	others: number,
 ): MarketStep {
-	const state = on(start, round.day);
+	const at = (career: Career): MarketState => ({
+		...on(career, round.day),
+		beyondSlots: round.beyondSlots,
+	});
+	const state = at(start);
 	const squad = squadsOf(state).clubs.get(club);
 	const purse = purseFor(state, club, others);
 	if (!squad || !purse) return { career: start, facts: [] };
 	let career = start;
 	const facts = [];
 	for (const target of shortlist(state, round, squad, gap, purse)) {
-		const talks = pursue(on(career, round.day), target, purse);
+		const talks = pursue(at(career), target, purse);
 		career = talks.career;
 		facts.push(...talks.facts);
-		const now = on(career, round.day);
+		const now = at(career);
 		const player = playerIn(now, target.player.id);
 		if (player?.team === null && talks.won) {
 			const chosen = chooseClub(
@@ -189,10 +193,13 @@ function fill(
 			career = chosen.career;
 			facts.push(...chosen.facts);
 		}
-		if (playerIn(on(career, round.day), target.player.id)?.team === club) break;
+		if (playerIn(at(career), target.player.id)?.team === club) break;
 	}
 	return { career, facts };
 }
+
+const hasSomeone = (career: Career, { day }: Day, club: string, gap: Gap) =>
+	squadsOf(on(career, day)).clubs.get(club)?.starters.has(gap.role) === true;
 
 /**
  * Fills a vacancy and, if the club can pay nobody, releases substitutes, the
@@ -205,8 +212,7 @@ function fillReleasing(
 	gap: Gap,
 	others: number,
 ): MarketStep {
-	const isFilled = (career: Career) =>
-		squadsOf(on(career, round.day)).clubs.get(club)?.starters.has(gap.role);
+	const isFilled = (career: Career) => hasSomeone(career, round, club, gap);
 	const paid = fill(start, round, club, gap, others);
 	if (isFilled(paid.career)) return paid;
 	let career = start;
@@ -226,6 +232,20 @@ function fillReleasing(
 	return paid;
 }
 
+/** Fills a vacancy, with one import too many if nobody else will come (M2). */
+function fillAtLast(
+	start: Career,
+	round: Day,
+	club: string,
+	gap: Gap,
+	others: number,
+): MarketStep {
+	const within = fillReleasing(start, round, club, gap, others);
+	return hasSomeone(within.career, round, club, gap)
+		? within
+		: fillReleasing(start, { ...round, beyondSlots: true }, club, gap, others);
+}
+
 /**
  * Completes the squads of the clubs that can sign today and not tomorrow: as
  * their window closes or an international locks them (W3, W5).
@@ -241,7 +261,7 @@ export function completeSquads(start: Career, round: Round): MarketStep {
 	return inTurn(start, last, (career, squad) => {
 		const gaps = vacanciesOf(squad);
 		return inTurn(career, gaps, (now, gap) =>
-			fillReleasing(
+			fillAtLast(
 				now,
 				day,
 				squad.team,

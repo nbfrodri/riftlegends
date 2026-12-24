@@ -32,6 +32,8 @@ export interface Round {
 export interface Day extends Round {
 	/** What a vacancy weighs today: more on the last day to fill it. */
 	readonly vacancy: "vacancy" | "lastDay";
+	/** Whether imports can pass the slots: the last way to complete a squad. */
+	readonly beyondSlots: boolean;
 	readonly trades: (team: string) => boolean;
 	/** Whether a club can still sign the day after. */
 	readonly tradesNext: (team: string) => boolean;
@@ -47,6 +49,7 @@ export const openDay = (
 ): Day => ({
 	...round,
 	vacancy,
+	beyondSlots: false,
 	trades: tradersOn(state.season, "transfer", round.day),
 	tradesNext: tradersOn(state.season, "transfer", round.day + 1),
 	tradesAtStop: tradersOn(state.season, "transfer", round.until),

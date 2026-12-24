@@ -12,7 +12,8 @@ import {
 import { squadsOf } from "./market-squads";
 
 // The import slots of a league (plan 17, D6; plan 52, F3; #1619): they count
-// the five starters, so whoever would not start takes none.
+// the five starters, so whoever would not start takes none. They give way only
+// to an AI club that could not play otherwise, on its last day to sign.
 
 /**
  * How many starters over the import slots `club` would have with `player`:
@@ -25,6 +26,7 @@ export function importsOver(
 ) {
 	const league = leagueOf(state, club);
 	if (
+		state.beyondSlots ||
 		player.team === club ||
 		residencyIn(state, player.id, league) !== "import" ||
 		!squadsOf(state).wouldStart(player, club)
