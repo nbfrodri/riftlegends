@@ -131,6 +131,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/career-waiting.test.ts",
 		// Seasons played to their end for their budgets, and the real content (#1612).
 		"packages/core/career/finances.test.ts",
+		// Two seasons played to their end, with and without prestige (#2015).
+		"packages/core/career/prestige.test.ts",
 		// A change of club in the middle of a season played to its end (#1101).
 		"packages/core/career/career-club-change.test.ts",
 		// A season with two internationals played to its end, and a hundred random

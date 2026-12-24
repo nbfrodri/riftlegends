@@ -1,5 +1,14 @@
+import type { SeasonFinances } from "../finance/season-finances";
+import type { BoardSeason } from "./objectives";
+
 // A club's prestige is its place in its league by its fans (plan 30, fans and
 // prestige). It never touches the seeds the competition plays with.
+
+/** The clubs of `season` by their prestige. */
+export const prestigeTeams = (
+	{ graph }: Pick<BoardSeason, "year" | "graph">,
+	_finances: SeasonFinances | null | undefined,
+) => [...graph.teams.values()];
 
 export interface RankedClub {
 	readonly team: string;

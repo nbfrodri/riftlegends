@@ -5,7 +5,6 @@ import { openFinances, type SeasonFinances } from "../finance/season-finances";
 import { careerCore } from "./career.fixtures";
 import { movedFans } from "./club-fans";
 import type { BoardSeason } from "./objectives";
-import { climb } from "./prestige";
 
 // Plan 30, fans and prestige (#2014): what the fans read of the season that
 // closes, and how a club's place among its league follows them.
@@ -120,32 +119,5 @@ describe("the fans after a season (#2014)", () => {
 
 	it("A8: a league nobody finished says nothing", () => {
 		expect(movedFans({ ...season, stages: new Map() }, finances).size).toBe(0);
-	});
-});
-
-describe("the place of a club by its fans (P1, P2)", () => {
-	const places = (order: string, fans: Record<string, number>) =>
-		climb(
-			[...order].map((team, index) => ({
-				team,
-				fans: fans[team] ?? 0,
-				seed: index,
-			})),
-		).join("");
-
-	it("P1: a club that passes four gets there in two years, two at a time", () => {
-		const fans = { a: 50, b: 40, c: 30, d: 20, e: 60 };
-		const once = places("abcde", fans);
-		expect(once).toBe("abecd");
-		expect(places(once, fans)).toBe("eabcd");
-	});
-
-	it("P2: with the same fans the seed decides", () => {
-		const row = (team: string, seed: number) => ({ team, seed, fans: 7 });
-		expect(climb([row("b", 2), row("a", 1), row("c", 3)])).toEqual([
-			"a",
-			"b",
-			"c",
-		]);
 	});
 });
