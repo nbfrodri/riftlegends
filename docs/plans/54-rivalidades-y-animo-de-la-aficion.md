@@ -1,6 +1,6 @@
 # Plan 54: rivalidades entre clubes y ánimo de la afición
 
-- **Estado:** propuesto (24-12-2026); espera el visto bueno del usuario. Issue [#2010](https://github.com/nbfrodri/riftlegends/issues/2010).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§4](#4-troceado). Issue [#2010](https://github.com/nbfrodri/riftlegends/issues/2010).
 - **Fase:** 7, con el [plan 21](21-moral-y-quimica.md).
 - **Espera a:** #1649 (motor de la moral), solo para el efecto; #2017 y #2018 (popularidad de la plantilla y afición en pantalla). No necesita #1728: la rivalidad guarda sus propios motivos y el historial de cruces de la Fase 8 solo lo enlazará.
 - **Ya decidido:** rivalidad solo entre clubes; la afición se queja del club, nunca de una persona; efecto pequeño y con tope sobre la moral; aviso solo cuando cambia la palabra. El **tamaño** de la afición es del [plan 30](30-aficion-y-prestigio.md), cambia una vez al año y este plan no lo toca.
@@ -30,7 +30,7 @@ Las finales, las eliminatorias y los fichajes directos entre dos clubes crean un
 | R2 | Es la misma para los dos clubes, entre 0 y 100, y una temporada suma como mucho 35 (fast-check) | Cuatro finales el mismo año |
 | R3 | Cada pretemporada baja un 30 %; sin cruces, desaparece | De 100 a nada: cinco años |
 | R4 | La palabra y los motivos guardados explican de dónde viene | Rivalidad que baja de 20: sale de la lista |
-| R5 | Una carrera nueva empieza con las finales reales ([D1](#5-decisiones-que-faltan)) | Club sin finales: sin rivales |
+| R5 | Una carrera nueva empieza con las finales reales ([D1](#5-decisiones-del-usuario-24-12-2026)) | Club sin finales: sin rivales |
 
 ### Ánimo (`packages/core/career/fans-mood.ts`, puro)
 
@@ -91,18 +91,20 @@ Valores de partida; los fija la calibración (C3).
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| 1 | `feat(core): club rivalries from finals, playoffs and direct transfers` | R1–R5, C1 y C2 en su parte | — |
-| 2 | `feat(core): weekly mood of the fans with its reasons` | A1–A5, A7, C1, C2 | 1, #2017 |
-| 3 | `morale: the fans as a weekly reason` | A6 | 2, #1649 |
-| 4 | `feat(desktop): rivals in the preview and club card, fans' mood in Home` | U1 | 2, #2018 |
-| 5 | `test(calibration): rivalries and mood over ten seasons` | C3 | 3, #1619 |
+| 1 | [#2036](https://github.com/nbfrodri/riftlegends/issues/2036) `feat(core): club rivalries from finals, playoffs and direct transfers` | R1–R5, C1 y C2 en su parte | — |
+| 2 | [#2037](https://github.com/nbfrodri/riftlegends/issues/2037) `feat(core): weekly mood of the fans with its reasons` | A1–A5, A7, C1, C2 | #2036, #2017 |
+| 3 | [#2038](https://github.com/nbfrodri/riftlegends/issues/2038) `morale: the fans' mood as a weekly reason` | A6 | #2037, #1649 |
+| 4 | [#2039](https://github.com/nbfrodri/riftlegends/issues/2039) `feat(desktop): rivals in the preview and club card, fans' mood in Home` | U1 | #2037, #2018 |
+| 5 | [#2040](https://github.com/nbfrodri/riftlegends/issues/2040) `test(calibration): rivalries and mood over ten seasons` | C3 | #2038, #1619 |
 
-Los pasos 3 y 4 actualizan la guía ([idioma y química](../guia/idioma-y-quimica.md) y [carrera](../guia/carrera.md)).
+#2038 y #2039 actualizan la guía ([idioma y química](../guia/idioma-y-quimica.md) y [carrera](../guia/carrera.md)).
 
-## 5. Decisiones que faltan
+## 5. Decisiones del usuario (24-12-2026)
 
-| # | Pregunta | Opciones | Por qué |
-| --- | --- | --- | --- |
-| D1 | ¿Con qué rivalidades empieza una carrera nueva? | **A (recomendada):** las de las finales reales hasta el año anterior. **B:** ninguna | El dato ya está en el juego y el mundo se siente real desde el primer día |
-| D2 | ¿Cuánto tarda en enfriarse la mayor rivalidad sin cruces? | **A (recomendada):** cinco años. **B:** tres. **C:** diez | Se nota en una carrera normal sin que un mal año la borre |
-| D3 | ¿Cuánto pesa la afición en la moral? | **A (recomendada):** un poco, arriba y abajo. **B:** solo cuando está eufórica o enfadada. **C:** nada, solo se ve | Toda mecánica visible debería servir de algo, pero los resultados ya mueven la moral |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Con qué rivalidades empieza una carrera nueva? | **Con las de las finales reales** hasta el año anterior |
+| D2 | ¿Cuánto tarda en enfriarse la mayor rivalidad sin cruces? | **Unos cinco años** |
+| D3 | ¿Cuánto pesa la afición en la moral? | **Un poco,** hacia arriba y hacia abajo |

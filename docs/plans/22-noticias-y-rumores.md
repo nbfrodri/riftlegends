@@ -1,7 +1,7 @@
 # Plan 22: noticias y rumores de fichajes
 
-- **Estado:** propuesto (24-12-2026); espera el visto bueno del usuario. Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
-- **Fase:** 8, según el [plan general](00-plan-general.md#fase-8--narrativa-e-historial); los rumores pueden adelantarse ([D1](#5-decisiones-que-faltan)).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
+- **Fase:** 8, según el [plan general](00-plan-general.md#fase-8--narrativa-e-historial). Todo, también los rumores ([D1](#5-decisiones-del-usuario-24-12-2026)).
 - **Espera a:** #1619 (mercado de la IA, PR [#2030](https://github.com/nbfrodri/riftlegends/pull/2030)) y #1763 (la IA usa el perfil de su manager). Las noticias de rivalidad, al [plan 54](54-rivalidades-y-animo-de-la-aficion.md).
 - **Ya decidido:** las historias salen solo de hechos de la carrera; los rumores, solo del interés real de un club de la IA; como mucho un aviso por semana; de personas reales, solo hechos deportivos, sin citas ni motivos personales. Los fichajes ya tienen su lista en Mercado > Movimientos (#1888): aquí se cuentan, no se duplica la tabla.
 
@@ -14,11 +14,11 @@ Cada lunes lees lo que ha pasado en tu liga y en el mundo: fichajes, títulos, p
 | Dónde | Qué ve |
 | --- | --- |
 | Noticias | La semana elegida: una destacada, el resto en lista y los rumores aparte. Filtros: mi club, mi liga, todo |
-| Rumor | Club, jugador, posición que busca y fiabilidad en palabras, con un enlace a la ficha para renovar u ofertar |
+| Rumor | Jugador, club (en uno dudoso, solo su liga: [D2](#5-decisiones-del-usuario-24-12-2026)), posición que busca y fiabilidad en palabras, con un enlace a la ficha para renovar u ofertar |
 | Tooltip de la fiabilidad | Por qué: «Es su primera opción desde hace dos semanas y puede pagarlo» |
 | Rumor pasado | Cómo acabó: «Fichó», «Ofertó sin acuerdo», «Fichó a otro» o «No se movió» |
 | Ficha del jugador, vista «Contrato» | El rumor vigente sobre él |
-| Inicio | Un aviso por semana como mucho, y solo si te toca ([D3](#5-decisiones-que-faltan)) |
+| Inicio | Un aviso por semana como mucho, y solo si te toca ([D3](#5-decisiones-del-usuario-24-12-2026)) |
 
 ## 1. Lista de tests
 
@@ -96,25 +96,27 @@ La pantalla dice «Noticias de esta carrera», para que nadie las tome por reale
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| 1 | `feat(core): weekly transfer rumours from the AI's shortlists` | R1, R3–R7, C1, C2 | #1619, #1763 |
-| 2 | `test(calibration): how often each rumour comes true` | R2 | 1 |
-| 3 | `feat(career): weekly news from the career's facts` | N1–N5, C1, C2 | #1763 |
-| 4 | `feat(desktop): news screen and the weekly notice` | U1, U2 | 1, 3 |
+| 1 | [#2041](https://github.com/nbfrodri/riftlegends/issues/2041) `feat(core): weekly transfer rumours from the AI's shortlists` | R1, R3–R7, C1, C2 | #1619, #1763 |
+| 2 | [#2042](https://github.com/nbfrodri/riftlegends/issues/2042) `test(calibration): how often each rumour comes true` | R2 | #2041 |
+| 3 | [#2043](https://github.com/nbfrodri/riftlegends/issues/2043) `feat(career): weekly news from the career's facts` | N1–N5, C1, C2 | #1763 |
+| 4 | [#2044](https://github.com/nbfrodri/riftlegends/issues/2044) `feat(desktop): news screen and the weekly notice` | U1, U2 | #2041, #2043 |
 
-El paso 4 crea la página `docs/guia/noticias.md`. El diseño de la pantalla se elige con capturas.
+#2044 crea la página `docs/guia/noticias.md`. El diseño de la pantalla se elige con capturas.
 
 ## 4. Riesgos
 
 | Riesgo | Mitigación |
 | --- | --- |
 | Noticias que se repiten o aburren | Tope semanal, orden por importancia y una sola por suceso |
-| El rumor da demasiada ventaja | Da nombre y posición, no la cifra; el rival también puede ofertar antes |
+| El rumor da demasiada ventaja | Da nombre y posición, no la cifra, y el dudoso calla el club; el rival también puede ofertar antes |
 | Rumores que casi nunca se cumplen | R2 mide cada palabra; si «Firme» no pasa de la mitad, se cambia la regla, no el texto |
 
-## 5. Decisiones que faltan
+## 5. Decisiones del usuario (24-12-2026)
 
-| # | Pregunta | Opciones | Por qué |
-| --- | --- | --- | --- |
-| D1 | ¿Cuándo se hace? | **A (recomendada):** todo en la Fase 8. **B:** rumores y su aviso al final de la Fase 6; noticias en la 8 | La Fase 6 ya es la más cargada; B solo compensa si quieres rumores en cuanto la IA fiche |
-| D2 | ¿Qué enseña un rumor dudoso? | **A (recomendada):** el jugador, pero no el club («un club de la LCK»). **B:** siempre los dos. **C:** nada, solo probables y firmes | Da emoción y deja algo por saber hasta que el interés sea serio |
-| D3 | ¿Qué avisa en Inicio? | **A (recomendada):** solo lo tuyo: tu club, tus jugadores o alguien por quien negocias. **B:** cada lunes, la noticia de la semana. **C:** nunca | Un aviso semanal fijo acaba siendo ruido |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Cuándo se hace? | **Todo en la Fase 8** |
+| D2 | ¿Qué enseña un rumor dudoso? | **El jugador, pero no el club** («un club de la LCK») |
+| D3 | ¿Qué avisa en Inicio? | **Solo lo tuyo:** tu club, tus jugadores o alguien por quien negocias |

@@ -1,6 +1,6 @@
 # Plan 12, ampliación: las plazas extra de Worlds se ganan en el MSI
 
-- **Estado:** propuesto (24-12-2026); espera el visto bueno del usuario. Issue [#2009](https://github.com/nbfrodri/riftlegends/issues/2009).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§4](#4-troceado). Issue [#2009](https://github.com/nbfrodri/riftlegends/issues/2009).
 - **Fase:** 6. Amplía el [plan 12](12-formatos-de-competicion.md), que hoy fija la cuarta plaza de la LCK y la LPL.
 - **Ya decidido:** solo en carreras nuevas (24-12). Las empezadas siguen con los formatos que guardaron.
 - **No espera a ningún PR.** No toca `core/match` ni `SIM_VERSION`.
@@ -15,7 +15,7 @@ El MSI vale dos plazas de Worlds. El campeón se clasifica y su liga lleva un eq
 | --- | --- |
 | Clasificación, «Destino» | Antes del MSI, en el puesto en juego: «Worlds, si la liga gana plaza en el MSI». Después: «Worlds» o el destino normal |
 | Tooltip de ese puesto | «Plaza ganada por Hanwha Life Esports, campeón del MSI» o «Plaza de la segunda mejor región» |
-| Tras el MSI | Las dos ligas que ganan plaza y con qué equipo ([D1](#5-decisiones-que-faltan)) |
+| Tras el MSI | Las dos ligas que ganan plaza y con qué equipo ([D1](#5-decisiones-del-usuario-24-12-2026)) |
 | Equipos de Worlds | Por qué vía entró cada uno, como hoy, con la vía nueva «Campeón del MSI» |
 
 ## 1. La regla real
@@ -64,16 +64,18 @@ El MSI vale dos plazas de Worlds. El campeón se clasifica y su liga lleva un eq
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| 1 | `feat(core): extra Worlds slots from the MSI result` | W1–W6, W10–W12 | — |
-| 2 | `feat(career): objectives and calendar count the MSI slots` | W8, W9 | 1 |
-| 3 | `feat(desktop): Worlds slots at stake in the standings and after MSI` | W7, captura | 2 |
-| 4 | Si se aprueba D2: `feat(core): MSI byes follow First Stand` | El mismo tipo de tests, con First Stand | 1 |
+| 1 | [#2032](https://github.com/nbfrodri/riftlegends/issues/2032) `feat(core): extra Worlds slots from the MSI result` | W1–W6, W10–W12 | — |
+| 2 | [#2033](https://github.com/nbfrodri/riftlegends/issues/2033) `feat(career): objectives and calendar count the MSI slots` | W8, W9 | #2032 |
+| 3 | [#2034](https://github.com/nbfrodri/riftlegends/issues/2034) `feat(desktop): Worlds slots at stake in the standings and after MSI` | W7, captura | #2033 |
+| 4 | [#2035](https://github.com/nbfrodri/riftlegends/issues/2035) `feat(core): MSI byes follow First Stand` | Pase directo para la región que gana First Stand; con la LPL, igual que hoy | #2032 |
 
-Cada uno actualiza la [guía de competición](../guia/competicion.md) en su PR si cambia lo que ve el jugador. Los pasos 1 y 2 entran en `main` seguidos: con solo el 1, la directiva podría dar por fallado el objetivo de un cuarto que sí va a Worlds.
+Cada uno actualiza la [guía de competición](../guia/competicion.md) en su PR si cambia lo que ve el jugador. #2032 y #2033 entran en `main` seguidos: con solo el primero, la directiva podría dar por fallado el objetivo de un cuarto que sí va a Worlds.
 
-## 5. Decisiones que faltan
+## 5. Decisiones del usuario (24-12-2026)
 
-| # | Pregunta | Opciones | Por qué |
-| --- | --- | --- | --- |
-| D1 | ¿Cómo te enteras tras el MSI? | **A (recomendada):** «Continuar» para si tu liga gana una plaza; si no, solo un aviso en Inicio. **B:** para siempre. **C:** nunca para, solo aviso | Es una parada que cambia lo que te juegas; cuando no te toca, sobra |
-| D2 | ¿Aplicamos lo mismo al pase directo del MSI? En la realidad, el segundo de la región que gana First Stand se salta el play-in; hoy es siempre el de la LPL | **A (recomendada):** sí, en su propio issue. **B:** dejarlo fijo | Es el mismo mecanismo y hoy First Stand no cambia nada después |
+Todas las recomendaciones, aprobadas por el usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Cómo te enteras tras el MSI? | **«Continuar» para solo si tu liga gana una plaza;** si no, un aviso en Inicio |
+| D2 | ¿El pase directo del MSI sigue a First Stand? | **Sí,** en su propio issue (#2035): el segundo de la región que gana First Stand se salta el play-in. Hoy es siempre el de la LPL |

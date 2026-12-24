@@ -1,11 +1,11 @@
 # Planes 52 y 17, ampliación: managers en peligro y residencia
 
-- **Estado:** propuesto (24-12-2026); espera el visto bueno del usuario. Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones del final](#decisiones-del-usuario-24-12-2026), salvo D1, que es una propuesta comunicada; [troceado](#troceado). Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
 - **Fase:** 6. Amplía el [plan 52](52-ia-de-los-clubes.md) (parte A) y el [plan 17](17-mercado.md) (parte B). Son independientes.
 - **Espera a:** la parte A, a nada. La parte B, a #1619 (PR [#2030](https://github.com/nbfrodri/riftlegends/pull/2030)), que toca el mismo código; el límite de titulares lo aplica #1705.
 - **Ya decidido:** la directiva de la IA usa la misma confianza que la tuya (16-12); las plazas de importado cuentan a los cinco titulares y quien empieza la carrera en una liga es residente en ella (21-12, D6).
 
-**Conclusión.** La parte A enseña algo que el juego ya calcula. La parte B hace que un importado deje de serlo tras varios años en una región. **Aviso sobre la B:** en la realidad los años solos ya no bastan desde 2016 ([regla real](#regla-real)); aquí serían una estimación del juego.
+**Conclusión.** La parte A enseña algo que el juego ya calcula. La parte B hace que un importado deje de serlo tras varios años en una región. **Aviso sobre la B:** en la realidad los años solos ya no bastan desde 2016 ([regla real](#regla-real)); aquí son una estimación del juego, elegida por el usuario.
 
 ## Cómo se le explica al jugador
 
@@ -29,7 +29,7 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 | M3 | Sin manager, recién llegado o con la opción de despido apagada, no sale la palabra | Relevo a mitad de temporada: no hereda los fallos |
 | M4 | La consulta solo lee: no cambia hechos ni despidos | Reabrir da lo mismo |
 | M5 | La oferta muestra la confianza del club que la hace | Vacante: «Despidió a su manager» |
-| M6 | Si se aprueba [D1](#decisiones-que-faltan): en pretemporada, un club con confianza baja cuenta el doble en el sorteo de ofertas; sin ninguno, sale lo mismo que hoy | Todos con la misma confianza |
+| M6 | [D1](#decisiones-del-usuario-24-12-2026): en pretemporada, un club con confianza baja cuenta el doble en el sorteo de ofertas; sin ninguno, sale lo mismo que hoy | Todos con la misma confianza |
 
 **Diseño.** `career/ai-boards.ts` ya tiene la confianza y los veredictos de cada club, y se rehacen al abrir. Basta con añadirlos a `career.manager` y a las ofertas. El corte del 50 % coincide con M2: una temporada mala quita al menos la mitad y dos seguidas, todo. **Sin migración ni hechos nuevos.** Los managers de la IA son personas inventadas.
 
@@ -55,7 +55,7 @@ La política global vigente no se pudo leer: el reglamento de la LEC solo remite
 | S3 | Una temporada cuenta si empieza y acaba en la región | Llega entre splits: cuenta desde la siguiente |
 | S4 | Irse a otra región, o pasar una temporada entera sin club, pone la cuenta a cero y quita la residencia ganada | Vuelve al año siguiente: empieza de nuevo |
 | S5 | Quien era local o residente al empezar la carrera lo sigue siendo siempre ahí | D6 no cambia |
-| S6 | Si se aprueba [D4](#decisiones-que-faltan): es local en la región de su nacionalidad | Nacionalidad sin dato: como hoy |
+| S6 | [D4](#decisiones-del-usuario-24-12-2026): es local en la región de su nacionalidad | Nacionalidad sin dato: como hoy |
 | S7 | Los límites, la decisión del jugador y la IA leen el mismo dato (`residencyIn`) | El que se hace residente libera la plaza ese día |
 | S8 | Una carrera anterior empieza a contar en la temporada en que cada uno llegó a su club actual | Sin ese dato: desde la temporada en juego |
 | S9 | Bandas, 10 temporadas: importados titulares por liga antes y después | La LCK no se llena de residentes nuevos |
@@ -68,18 +68,20 @@ La política global vigente no se pudo leer: el reglamento de la LEC solo remite
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| 1 | `feat(career): how patient each AI board is, in the club card and offers` | M1–M6 | — |
-| 2 | `feat(core): residency after years in a region` | S1–S8 | #1619 |
-| 3 | `feat(desktop): residency in the player card, market header and Home` | La tabla de arriba, captura | 2, #1885 |
-| 4 | `test(calibration): imports per league over ten seasons` | S9 | 2, #1705 |
+| 1 | [#2045](https://github.com/nbfrodri/riftlegends/issues/2045) `feat(career): how patient each AI board is, in the club card and offers` | M1–M6 | — |
+| 2 | [#2046](https://github.com/nbfrodri/riftlegends/issues/2046) `feat(core): residency after years in a region` | S1–S8 | #1619 |
+| 3 | [#2047](https://github.com/nbfrodri/riftlegends/issues/2047) `feat(desktop): residency in the player card, market header and Home` | La tabla de arriba, captura | #2046, #1885 |
+| 4 | [#2048](https://github.com/nbfrodri/riftlegends/issues/2048) `test(calibration): imports per league over ten seasons` | S9 | #2046, #1705 |
 
-El 1 actualiza la guía de [carrera](../guia/carrera.md) y el 3, la de [mercado](../guia/mercado.md).
+#2045 actualiza la guía de [carrera](../guia/carrera.md) y #2047, la de [mercado](../guia/mercado.md).
 
-## Decisiones que faltan
+## Decisiones del usuario (24-12-2026)
 
-| # | Pregunta | Opciones | Por qué |
-| --- | --- | --- | --- |
-| D1 | ¿Un club que pierde la paciencia te busca más? | **A (recomendada):** sí, cuenta el doble en las ofertas de pretemporada. **B:** no, solo se ve | Que lo que ves sirva para anticipar ofertas; hoy te llama igual un club contento |
-| D2 | ¿Cuántas temporadas hacen falta para ser residente? | **A (recomendada):** cuatro. **B:** tres. **C:** ninguna: como en la realidad, los años no bastan | Es la cifra que usó Riot (8 splits) y deja la recompensa para un proyecto largo |
-| D3 | ¿Se pierde al irse a otra región? | **A (recomendada):** sí. **B:** no, es para siempre | Si no, un veterano acaba siendo residente en todas partes |
-| D4 | ¿Quien vuelve a su país es local allí? | **A (recomendada):** sí. **B:** no, como hoy | Es la regla real y evita que un coreano sea importado en la LCK |
+D2, D3 y D4, aprobadas por el usuario. D1 es una propuesta: se le ha comunicado al usuario.
+
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Un club que pierde la paciencia te busca más? | **Propuesta; se le ha comunicado al usuario:** sí, cuenta el doble en las ofertas de pretemporada |
+| D2 | ¿Cuántas temporadas hacen falta para ser residente? | **Cuatro seguidas.** Es la cifra que usó Riot (8 splits); en la realidad, desde 2016 los años ya no bastan |
+| D3 | ¿Se pierde al irse a otra región? | **Sí** |
+| D4 | ¿Quien vuelve a su país es local allí? | **Sí,** como en la regla real |
