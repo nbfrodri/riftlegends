@@ -176,6 +176,27 @@ test("says that the clubs are loading, with no way on, until they arrive", async
 	expect(screen.queryByText("Cargando los clubes")).toBeNull();
 });
 
+test.each(["open", "query"] as const)(
+	"offers to try again when the clubs cannot be loaded (%s)",
+	async (failing) => {
+		const core = hostCore();
+		core[failing].mockImplementationOnce(
+			async () => ({ ok: false, error: { code: "internal-error" } }) as never,
+		);
+		const { user } = await openScreen("es-ES", {
+			core,
+			careers: careers.apis().careers,
+		});
+		await user.click(await screen.findByRole("button", { name: "Reintentar" }));
+		expect(await chosenTeam()).toBe("forge");
+		expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+		// The pressed button is gone: the title takes the focus.
+		expect(document.activeElement).toBe(
+			screen.getByRole("heading", { name: "Nueva carrera", level: 1 }),
+		);
+	},
+);
+
 describe("J2: the settings step", () => {
 	test.each([
 		[

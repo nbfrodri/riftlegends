@@ -13,6 +13,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
 import { ClubStep } from "../src/renderer/careers/club/club-step";
 import { DraftContentProvider } from "../src/renderer/draft/session";
+import { currency } from "../src/renderer/settings/currency";
 import { fakeAssets } from "./fake-assets";
 import { renderInLocale } from "./render-in-locale";
 
@@ -20,7 +21,10 @@ import { renderInLocale } from "./render-in-locale";
 // staircase over what each board asks, the chosen club as a poster and, on
 // demand, face to face with another one.
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	currency.set("usd");
+});
 
 type League = CareerTeams["leagues"][number];
 type Club = League["teams"][number];
@@ -400,6 +404,48 @@ describe("the poster", () => {
 		expect((await screen.findByRole("tooltip")).textContent).toContain(
 			"Tope de la liga",
 		);
+	});
+
+	test("in euros the wages add up to what is left", async () => {
+		currency.set("eur");
+		const [alpha, ...others] = lck.teams;
+		if (!alpha) throw new Error("the league has no club");
+		await open({
+			leagues: [
+				{
+					...lck,
+					teams: [
+						{
+							...alpha,
+							money: {
+								...alpha.money,
+								wages: {
+									value: 5_000_004,
+									parts: { players: 4_500_004, staff: 500_000 },
+								},
+								wageLimit: { by: "board", cap: 6_000_000, left: 999_996 },
+							},
+						},
+						...others,
+					],
+				},
+			],
+		});
+		const [left = 0, cap = 0, players = 0, staff = 0] = (
+			screen
+				.getByRole("img", { name: /^Para sueldos/ })
+				.getAttribute("aria-label") ?? ""
+		)
+			.split(". ")
+			.map((line) => Number(line.replace(/\D/g, "")));
+		expect(left).toBe(Math.round(999_996 / 1.13));
+		expect(cap - players - staff).toBe(left);
+	});
+
+	test("the keyboard reaches why the head coach's level is estimated", async () => {
+		await open();
+		const coach = screen.getByText("Alpha coach").closest("p");
+		expect(coach?.tabIndex).toBe(0);
 	});
 
 	test("goes on with Siguiente", async () => {
