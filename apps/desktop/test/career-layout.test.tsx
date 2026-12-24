@@ -36,6 +36,7 @@ const sections = {
 		"Plantilla",
 		"Staff",
 		"Mercado",
+		"Finanzas",
 		"Competición",
 		"Ranking",
 		"Campeones",
@@ -53,6 +54,7 @@ const sections = {
 		"Roster",
 		"Staff",
 		"Market",
+		"Finances",
 		"Competition",
 		"Ranking",
 		"Champions",
@@ -128,7 +130,7 @@ test.each([
 		const disabled = buttons
 			.filter((b) => b.getAttribute("aria-disabled") === "true")
 			.map((b) => b.getAttribute("aria-label"));
-		expect(disabled).toEqual([names[10], names[11], names[12]]);
+		expect(disabled).toEqual([names[11], names[12], names[13]]);
 		for (const name of disabled)
 			expect(
 				sidebar.getByRole("button", {
@@ -390,6 +392,7 @@ test("#1492: every sidebar entry fills the sidebar edge to edge, with no gap abo
 		"Competición",
 		"Ranking",
 		"Mercado",
+		"Finanzas",
 		"Ajustes",
 		"Menú principal",
 	];

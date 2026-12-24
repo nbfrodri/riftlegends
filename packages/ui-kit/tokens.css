@@ -22,6 +22,8 @@
 	/* The third and fourth series of a radar (plan 42); action and warn are the first two. */
 	--color-series-3: #c9a5ff;
 	--color-series-4: #ff9ad5;
+	/* Money already spent or signed (plan 30, #1622). */
+	--color-spent: #4f83cc;
 
 	--font-display: "Unbounded Variable", sans-serif;
 	--font-sans: "Archivo Variable", sans-serif;

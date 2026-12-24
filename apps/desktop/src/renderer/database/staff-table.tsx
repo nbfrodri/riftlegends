@@ -35,7 +35,7 @@ export function staffRows(data?: ContentDatabase) {
 	});
 }
 export type Member = ReturnType<typeof staffRows>[number];
-function knownRole(
+export function knownRole(
 	{ knownRole: post }: Pick<StaffMember, "knownRole">,
 	t: Translate,
 ) {

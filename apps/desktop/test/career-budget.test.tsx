@@ -5,6 +5,7 @@ import { currency } from "../src/renderer/settings/currency";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";
 import { openCareer } from "./open-career";
+import { withFinances } from "./with-finances";
 
 // Plan 30, U2 (#1612), with the real core and a fictional career: the meeting
 // that opens the season tells the two limits of the board, what they are made
@@ -65,26 +66,6 @@ const texts = {
 } as const;
 type Locale = keyof typeof texts;
 const locales = Object.keys(texts) as Locale[];
-
-type Apis = ReturnType<typeof careers.apis>;
-
-/** `career.finances` answers `change` of what the core says. */
-function withFinances(
-	apis: Pick<Apis, "core">,
-	change: (view: CareerFinances) => CareerFinances,
-) {
-	const query = apis.core.query.getMockImplementation();
-	if (!query) throw new Error("no query");
-	apis.core.query.mockImplementation(async (request) => {
-		const result = (await query(request)) as { ok: boolean; view?: unknown };
-		return request.kind === "career.finances" && result.ok
-			? ({
-					...result,
-					view: change(result.view as CareerFinances),
-				} as never)
-			: (result as never);
-	});
-}
 
 /** Opens the meeting that starts the season and gives its budget. */
 async function meet(

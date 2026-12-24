@@ -19,9 +19,10 @@ import { competitionName } from "../competition/names";
 import type { SeasonHandle, SeasonOverview } from "../competition/season";
 import { CoreRequestError, queryKeyOf, useCore } from "../core";
 import { useModalDialog } from "../modal-dialog";
+import { financesQuery } from "./finances";
 import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
-import { financesQuery, SeasonBudget } from "./season-budget";
+import { SeasonBudget } from "./season-budget";
 import { useSeasonCommand } from "./season-command";
 
 // The board meeting (plan 14, O6): «Continuar» stops at it when the season

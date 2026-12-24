@@ -94,7 +94,13 @@ export function Level({
 }
 
 /** The name is next to it, so assistive tech skips the portrait. */
-export function Photo({ person, size }: { person: Member; size: string }) {
+export function Photo({
+	person,
+	size,
+}: {
+	person: { id: string; name: string };
+	size: string;
+}) {
 	return (
 		<span aria-hidden="true" className="block shrink-0">
 			<PlayerPortrait id={person.id} handle={person.name} size={size} />
