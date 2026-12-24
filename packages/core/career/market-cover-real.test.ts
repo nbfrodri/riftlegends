@@ -78,11 +78,12 @@ const rivalsOf = (game: MarketGame, role: Role) =>
 // Without free agents, only the few players a league can spare replace anyone:
 // the last one, or the only one a club can pay, has to be left for it.
 it.each([
-	{ seed: 7, day: 1, role: "top" },
+	{ seed: 7, day: 17, role: "top" },
 	{ seed: 11, day: 9, role: "jungle" },
-	{ seed: 29, day: 11, role: "mid" },
-	{ seed: 42, day: 17, role: "bot" },
-	{ seed: 42, day: 11, role: "support" },
+	{ seed: 42, day: 11, role: "top" },
+	{ seed: 29, day: 1, role: "mid" },
+	{ seed: 7, day: 1, role: "bot" },
+	{ seed: 42, day: 9, role: "support" },
 ] as const)(
 	"the user buys every $role they can from day $day, seed $seed",
 	{
@@ -109,7 +110,7 @@ const purchases = fc.record({
 			how: fc.constantFrom("clause" as const, "price" as const),
 			wait: fc.constantFrom(0, 0, 0, 1),
 		}),
-		{ minLength: 1, maxLength: 8 },
+		{ minLength: 1, maxLength: 40 },
 	),
 });
 
