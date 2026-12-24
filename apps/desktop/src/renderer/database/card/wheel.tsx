@@ -30,7 +30,7 @@ type WheelMode = "plain" | "named" | "versus";
 const BOX: Record<WheelMode, string> = {
 	plain: "-210 -210 420 420",
 	named: "-334 -236 668 472",
-	versus: "-310 -212 656 424",
+	versus: "-356 -212 728 424",
 };
 /** Names of two lines when comparing; how far up and down they go. */
 const NAMES = {

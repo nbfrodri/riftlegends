@@ -81,11 +81,11 @@ function Champion({
 				<span
 					className={cn(
 						"grid overflow-hidden",
-						few ? "h-[38px]" : "min-h-0 flex-1",
+						!few && "min-h-0 flex-1",
 						kind === "weak" && "opacity-60 grayscale",
 					)}
 				>
-					<ChampionPortrait id={champion} size="tile" />
+					<ChampionPortrait id={champion} size={few ? "chip" : "tile"} />
 				</span>
 				<span
 					className={

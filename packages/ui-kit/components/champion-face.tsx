@@ -7,6 +7,8 @@ const sizes = {
 	/** On a line of 14 px text, as tall as its role icon (#1270). */
 	line: "size-5 shrink-0 text-[9px]",
 	ban: "size-8 shrink-0 text-[12px]",
+	/** In a row of a person's best ones (#2002). */
+	chip: "size-[38px] shrink-0 text-[14px]",
 	card: "size-[clamp(40px,7vh,76px)] shrink-0 text-[clamp(13px,2vh,20px)]",
 	tile: "size-full text-[clamp(23px,2.2vw,38px)]",
 };
