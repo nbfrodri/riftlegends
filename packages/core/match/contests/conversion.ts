@@ -5,7 +5,7 @@ import type { Rng } from "../../rng/streams";
 import { withMarks } from "../attribution/champion-weights";
 import { type ConversionWindow, leadAt } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
-import { gameSecond } from "../player-state";
+import { gameSecond, minuteOfSecond } from "../player-state";
 import { upAt } from "../presence";
 import {
 	inhibitorDown,
@@ -82,23 +82,24 @@ type Goal =
  * structure and the second it ends, or none if `side` cannot take it all or
  * is still at it at `until`. Each step is the one the attempt at its second
  * would find (`target`) and costs what it would (`costOf`), with the ones
- * before it down. The reach is that of second `at`: a defender who comes back
- * on the way is not foreseen, and the attempt after that finds its own (#1869).
+ * before it down and the reach of that second: a defender who comes back on
+ * the way counts from then on (#1869).
  */
 function wayToNexus(
 	state: MatchState,
 	side: Side,
 	lane: Lane,
-	how: Reach,
 	at: number,
 	until: number,
 ): { first: Goal; end: number } | null {
 	const { rules } = state.context;
-	let loser: Loss = state[other(side)];
+	const rival = other(side);
+	let loser: MatchState["blue"] = state[rival];
 	let first: Goal | null = null;
 	let second = at;
 	while (second < until) {
-		const next = target(loser, lane, second, how);
+		const then = { ...state, minute: minuteOfSecond(second), [rival]: loser };
+		const next = target(loser, lane, second, windowReach(then, side, second));
 		if (!next) return null;
 		const step: Goal = { kind: "structure", lane, next };
 		first ??= step;
@@ -119,14 +120,13 @@ function wayToNexus(
 function finish(
 	state: MatchState,
 	side: Side,
-	how: Reach,
 	at: number,
 	until: number,
 ): Goal | null {
 	let quickest = until;
 	let first: Goal | null = null;
 	for (const lane of LANES) {
-		const way = wayToNexus(state, side, lane, how, at, quickest);
+		const way = wayToNexus(state, side, lane, at, quickest);
 		if (!way || way.end >= quickest) continue;
 		quickest = way.end;
 		first = way.first;
@@ -152,7 +152,7 @@ function goal(
 	at: number,
 	until: number,
 ): Goal | null {
-	const end = finish(state, side, how, at, until);
+	const end = finish(state, side, at, until);
 	if (end) return end;
 	const found = structure(state[other(side)], at, how);
 	if (found && progress(found.next) >= NEXUS_TOWER)

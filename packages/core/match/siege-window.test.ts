@@ -721,7 +721,10 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 			...state,
 			red: {
 				...state.red,
-				players: { ...players, [third]: { ...players[third], respawnAt: back } },
+				players: {
+					...players,
+					[third]: { ...players[third], respawnAt: back },
+				},
 			},
 		});
 	};
