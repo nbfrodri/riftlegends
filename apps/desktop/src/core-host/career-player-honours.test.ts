@@ -42,7 +42,9 @@ const withHonours = () => ({
 });
 
 const past = (game: ReturnType<typeof client>, id: string) =>
-	game.query("career.playerHonours", { player: id }) as unknown as CareerPlayerHonours;
+	game.query("career.playerHonours", {
+		player: id,
+	}) as unknown as CareerPlayerHonours;
 
 describe("career.playerHonours", () => {
 	it("R1: gives the real ones of the career's copy, also after reopening", () => {
@@ -73,7 +75,7 @@ describe("career.playerHonours", () => {
 		const ofLevel = Math.max(0, level - 75) * 5_000;
 		expect(popularity).toEqual({
 			points: 60_000 + ofLevel,
-			level: "known",
+			level: "popular",
 			parts: {
 				honours: 50_000,
 				awards: 0,

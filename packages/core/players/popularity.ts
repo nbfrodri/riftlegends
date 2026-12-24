@@ -2,6 +2,8 @@ import {
 	AWARD_KINDS,
 	type AwardKind,
 	type HONOUR_EVENTS,
+	type PopularityLevel,
+	type PopularityParts,
 } from "@rift-legends/contracts";
 import { add, type Fixed, fromInt, mul, SCALE } from "../math/fixed";
 import { max } from "../math/int";
@@ -30,13 +32,12 @@ const KNOWN_FROM_LEVEL = 75;
 const HALF = (SCALE / 2) as Fixed;
 
 /** Least points of each level, from the highest. */
-const POPULARITY_LEVELS = [
+const LEAST_POINTS = [
 	["legend", 50],
 	["star", 25],
 	["popular", 12],
 	["known", 4],
 ] as const;
-type PopularityLevel = (typeof POPULARITY_LEVELS)[number][0] | "unknown";
 
 export interface Honour {
 	readonly event: HonourEvent;
@@ -61,9 +62,7 @@ interface Popularity {
 	readonly points: Fixed;
 	readonly level: PopularityLevel;
 	/** They add up to `points`. */
-	readonly parts: Readonly<
-		Record<"honours" | "awards" | "starterYears" | "peakLevel", Fixed>
-	>;
+	readonly parts: Readonly<Record<keyof PopularityParts, Fixed>>;
 }
 
 const eventPoints = (honours: readonly Honour[]) =>
@@ -74,8 +73,7 @@ export const honourPoints = ({ titles, lostFinals }: Honours): Fixed =>
 	add(eventPoints(titles), mul(eventPoints(lostFinals), HALF));
 
 export const popularityLevel = (points: Fixed): PopularityLevel =>
-	POPULARITY_LEVELS.find(([, least]) => points >= fromInt(least))?.[0] ??
-	"unknown";
+	LEAST_POINTS.find(([, least]) => points >= fromInt(least))?.[0] ?? "unknown";
 
 /** Whether a free agent streams: from «popular» up (L5). */
 export const hostsStream = (points: Fixed): boolean =>

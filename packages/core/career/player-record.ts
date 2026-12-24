@@ -25,6 +25,22 @@ const INTERNATIONALS: Readonly<Record<string, HonourEvent>> = {
 	msi: "msi",
 	"first-stand": "firstStand",
 };
+/** Leagues that go on today under another name. */
+const RENAMED: Readonly<Record<string, string>> = {
+	Champions: "LCK",
+	"EU LCS": "LEC",
+	"NA LCS": "LCS",
+	"LTA North": "LCS",
+	"LTA South": "CBLOL",
+};
+/** «LCK», of «LCK 2015 Spring» or of the «Champions 2014 Winter» it was. */
+function tournamentOf({ event, name }: HonourCompetition): string {
+	if (event === "firstStand") return "first-stand";
+	if (event !== "league") return event;
+	const league = name.replace(/ \d{4}\b.*$/, "");
+	return RENAMED[league] ?? league;
+}
+
 const ALL_PRO = ["allPro1", "allPro2", "allPro3"] as const;
 
 /** The projection rows of every competition the player played (#731). */
@@ -62,7 +78,12 @@ function realPast(
 		indexes.map((index): PastResult => {
 			const competition = of(index);
 			const { name: team = "", id: club = "" } = competition[finalist] ?? {};
-			return { ...heading(competition), team, club };
+			return {
+				...heading(competition),
+				tournament: tournamentOf(competition),
+				team,
+				club,
+			};
 		});
 	return {
 		titles: results(own?.titles, "champion"),
@@ -98,6 +119,7 @@ function careerPast(
 		const result = (team: string) => ({
 			year,
 			event,
+			tournament: competition,
 			competition,
 			team,
 			club: team,

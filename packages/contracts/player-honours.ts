@@ -80,13 +80,15 @@ export type RealHonours = z.output<typeof realHonours>;
 export interface PastResult {
 	readonly year: number;
 	readonly event: (typeof HONOUR_EVENTS)[number];
+	/** The international or the league by its id of today, whatever the year. */
+	readonly tournament: string;
 	/** A real one by its name of that time; one of the career by its id. */
 	readonly competition: string;
 	/** The team by its name of that time, and its present club by its id. */
 	readonly team: string;
 	readonly club: string;
 }
-interface PastAward extends Omit<PastResult, "team" | "club"> {
+interface PastAward extends Omit<PastResult, "tournament" | "team" | "club"> {
 	readonly award: AwardKind;
 }
 
@@ -103,4 +105,32 @@ export interface PlayerPast {
 	/** `null` in a career whose content copy has no real honours (R3). */
 	readonly real: PastHonours | null;
 	readonly career: PastHonours;
+}
+
+/** How well known a player is, from the least to the most (plan 16, F5). */
+export const POPULARITY_LEVELS = [
+	"unknown",
+	"known",
+	"popular",
+	"star",
+	"legend",
+] as const;
+export type PopularityLevel = (typeof POPULARITY_LEVELS)[number];
+
+/** What a popularity is worked out of, each with its points. */
+export type PopularityParts = Readonly<
+	Record<"honours" | "awards" | "starterYears" | "peakLevel", number>
+>;
+
+/** `career.playerHonours`: what a player won and how popular it makes them. */
+export interface CareerPlayerHonours extends PlayerPast {
+	/** Points and parts in fixed point, scale 10,000 (plan 16, U2). */
+	readonly popularity: {
+		readonly points: number;
+		readonly level: PopularityLevel;
+		readonly parts: PopularityParts;
+		readonly starterYears: number;
+		/** Highest level of their career, 0..100. */
+		readonly peakLevel: number;
+	};
 }

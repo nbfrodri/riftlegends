@@ -25,7 +25,7 @@ import { CardStats } from "./card-stats";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
 import { compareItem, PersonDialog } from "./person-dialog";
-import { PlayerHonours } from "./player-honours";
+import { PlayerHonours, PlayerPopularity } from "./player-honours";
 import { PlayerPositions } from "./player-positions";
 import type { StatSeason } from "./stat-text";
 import type { StatsSource } from "./stats-queries";
@@ -189,18 +189,25 @@ export function PlayerDialog({
 				</>
 			}
 			details={
-				player.team && (
-					<span className="inline-flex items-center gap-2">
-						{player.sub && (
-							<PlayerStatusIcon
-								status="substitute"
-								role={player.role}
-								size={20}
-							/>
-						)}
-						{t(player.sub ? "database.status.sub" : "database.status.starter")}
-					</span>
-				)
+				<>
+					{player.team && (
+						<span className="inline-flex items-center gap-2">
+							{player.sub && (
+								<PlayerStatusIcon
+									status="substitute"
+									role={player.role}
+									size={20}
+								/>
+							)}
+							{t(
+								player.sub ? "database.status.sub" : "database.status.starter",
+							)}
+						</span>
+					)}
+					{stats?.career && (
+						<PlayerPopularity sessionId={stats.sessionId} player={player.id} />
+					)}
+				</>
 			}
 			controls={
 				stats && (
