@@ -5,12 +5,12 @@
 		"rng/2.golden": "1d6c57d32ee69bd23fd51773fe023a0dfc300bd7b221fd4d9bef569e5275a9bd",
 		"rng/4294967295.golden": "a6ebb6cdbb5f700ea9cb6b158d3a6cb7eb0c7bf4c94ed79267e6a5b6d16a6dd0",
 		"draft/2026.golden": "790aa316ddeaec9767cebd5e6c46ecb0e5ff272cd93a196a345bfb1173616848",
-		"draft-ai/7.golden": "582beb1b8cfcf04499f4842220999366c71ffac07c5dfd2ac6f844be24e72f53",
+		"draft-ai/7.golden": "6893e9d031751af25a08d5a3433a5ccfed64c1fb35dcf096e57634e883b2b02b",
 		"match/42.golden": "c192662a83b3ed6676a4cecad10442e0f7f5ca453eb31c3c1ec0d7145eb03f1d",
-		"season/9.golden": "650386fc64b7e42a57ad6ca020922bc6b44bcbea87c2aa84ac3169d6ecac79a6",
-		"season-year/9.golden": "23f95f4d1402c1f93417492b348e85bf934ab67affa0a661738c9ffd314d2757",
-		"ranking/9.golden": "a58d800adbf5aa2556568b940d3b1da2306d1f2c17cc569ba2ad45cfe817a9cf",
-		"awards/9.golden": "9add89ba4f47a3129977779a744d613337772e4b5f111b85a880bcfcc38820e4",
+		"season/9.golden": "43422c506d5ff5612ebd3e62ba214e132d32387e87e095b67007fd659f718252",
+		"season-year/9.golden": "3b5e21fc080550f57ca4e5b4b3aae6df07e4a36dfb3934b5fe73a4c90d46ffc5",
+		"ranking/9.golden": "8248f692f624e12d120f91a1a48717ed28b7109ead07ae3db74ee9f28bcffb87",
+		"awards/9.golden": "82f0105b81b181e3fd41c47f1acefe3dca3739908628c75a3374d95b27d77fa7",
 		"pro-crossings/2026.golden": "b5f61bace07aa09fa882f355437af04f97f12831b13a1841ed1c2b1901d94e3f"
 	}
 }
