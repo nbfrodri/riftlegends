@@ -17,16 +17,10 @@ import { ValueText } from "./value-text";
 
 type Column = DataTableColumn<MarketRow>;
 
-const FlaggedName = ({ row, country }: { row: MarketRow; country: string }) => (
+const FlaggedName = ({ row }: { row: MarketRow }) => (
 	<span className="inline-flex max-w-full items-center gap-2 align-middle font-semibold">
 		<PlayerPortrait id={row.id} handle={row.handle} size="h-[22px] w-[18px]" />
-		{row.nationality && (
-			<Tooltip content={country}>
-				<span className="inline-flex shrink-0">
-					<CountryFlag country={row.nationality} />
-				</span>
-			</Tooltip>
-		)}
+		<CountryFlag country={row.nationality} />
 		<CellText>{row.handle}</CellText>
 	</span>
 );
@@ -91,7 +85,7 @@ export function useMarketColumns(
 	onFilter: (key: CellFilterKey, player: MarketRow) => void,
 ) {
 	const { t } = useTranslation();
-	const { columns, country } = usePlayerColumns(onFilter);
+	const { columns } = usePlayerColumns(onFilter);
 	return useMemo((): readonly Column[] => {
 		if (season === undefined) return columns;
 		const club = columns.find(({ id }) => id === "team")?.cell;
@@ -100,9 +94,7 @@ export function useMarketColumns(
 		const own: Readonly<Record<string, Partial<Column>>> = {
 			player: {
 				width: "8.375rem",
-				cell: (row) => (
-					<FlaggedName row={row} country={country(row.nationality)} />
-				),
+				cell: (row) => <FlaggedName row={row} />,
 			},
 			age: { width: "3.25rem" },
 			role: {
@@ -144,5 +136,5 @@ export function useMarketColumns(
 				width: "4.875rem",
 			},
 		];
-	}, [t, columns, country, season]);
+	}, [t, columns, season]);
 }

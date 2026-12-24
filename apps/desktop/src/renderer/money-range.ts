@@ -12,6 +12,32 @@ const IN_MILLIONS = 100_000;
 /** Two decimals of a million below it and one above. */
 const millionStep = (amount: number) => (amount < MILLION ? 10_000 : 100_000);
 
+/** Both ends in units of `shown`, rounded to what is told of them. */
+function endsIn(range: MoneyRange, shown: Currency) {
+	const [low, high] = [range.min, range.max].map(
+		// To the cent, or the noise of the division would round up to one more.
+		(dollars) => Math.round((100 * dollars) / DOLLARS_PER_UNIT[shown]) / 100,
+	) as [number, number];
+	const millions = high >= IN_MILLIONS;
+	const end = (amount: number, round: (steps: number) => number) => {
+		const step = millions ? millionStep(amount) : 1000;
+		return round(amount / step) * step;
+	};
+	return { millions, min: end(low, Math.floor), max: end(high, Math.ceil) };
+}
+
+/**
+ * The range as it reads, in dollars: what sorts, filters or compares values
+ * must not know more than the screen says. In dollars it is the core's own.
+ */
+export function shownRange(range: MoneyRange, shown: Currency): MoneyRange {
+	const { min, max } = endsIn(range, shown);
+	return {
+		min: min * DOLLARS_PER_UNIT[shown],
+		max: max * DOLLARS_PER_UNIT[shown],
+	};
+}
+
 /**
  * Both ends without their unit. They round outwards, as the core does: the
  * value stays inside in every currency.
@@ -21,21 +47,13 @@ export function rangeFigures(
 	language: string,
 	shown: Currency,
 ) {
-	const [low, high] = [range.min, range.max].map(
-		// To the cent, or the noise of the division would round up to one more.
-		(dollars) => Math.round((100 * dollars) / DOLLARS_PER_UNIT[shown]) / 100,
-	) as [number, number];
-	const millions = high >= IN_MILLIONS;
-	const unit = millions ? MILLION : 1;
-	const format = new Intl.NumberFormat(language, {
+	const { millions, min, max } = endsIn(range, shown);
+	const { format } = new Intl.NumberFormat(language, {
 		maximumFractionDigits: 2,
 		useGrouping: true,
 	});
-	const end = (amount: number, round: (steps: number) => number) => {
-		const step = millions ? millionStep(amount) : 1000;
-		return format.format((round(amount / step) * step) / unit);
-	};
-	return { millions, min: end(low, Math.floor), max: end(high, Math.ceil) };
+	const unit = millions ? MILLION : 1;
+	return { millions, min: format(min / unit), max: format(max / unit) };
 }
 
 /** «1,6–2,1 M$» or «$1.6–2.1M»: the unit once, where the language puts it. */

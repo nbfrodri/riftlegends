@@ -93,7 +93,11 @@ function Place({
 	});
 	return (
 		<span className="inline-flex items-center gap-2 whitespace-nowrap text-[clamp(13px,2vh,17px)]">
-			{sure ? <span>{text}</span> : <EstimatedText>{text}</EstimatedText>}
+			{sure ? (
+				<span>{text}</span>
+			) : (
+				<EstimatedText why={t("market.rivals.tied")}>{text}</EstimatedText>
+			)}
 			<span className="inline-flex items-center gap-1.5 text-muted">
 				<span aria-hidden="true" className="inline-flex">
 					<LeagueLogo

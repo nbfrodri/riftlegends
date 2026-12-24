@@ -765,6 +765,7 @@
 	"market.weight.down.3": "takes off a lot",
 	"market.rivals.label": "Value of each {{role}} in the league",
 	"market.rivals.place": "#{{place}} {{role}}",
+	"market.rivals.tied": "Their range overlaps another one, so this place is approximate",
 	"market.filters.any": "Any",
 	"market.filters.teamSearch": "Search team",
 	"market.filters.teamEmpty": "No team matches.",

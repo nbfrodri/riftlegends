@@ -168,13 +168,13 @@ export function ActiveFilterChips(props: {
 	teamName: (id: string) => string;
 }) {
 	const { t } = useTranslation();
-	const { money } = useMoney();
+	const { short } = useMoney();
 	const { filters } = props;
 	const active = activeFilterKeys(filters);
 	if (active.length === 0) return null;
 	const moneyEnds = ({ min, max }: Range) => ({
-		min: min === undefined ? min : money(min),
-		max: max === undefined ? max : money(max),
+		min: min === undefined ? min : short(min),
+		max: max === undefined ? max : short(max),
 	});
 	const range = ({ min, max }: { min?: Shown; max?: Shown }) =>
 		min !== undefined && max !== undefined

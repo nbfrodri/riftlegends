@@ -765,6 +765,7 @@
 	"market.weight.down.3": "resta mucho",
 	"market.rivals.label": "Valor de cada {{role}} de su liga",
 	"market.rivals.place": "{{place}}.º {{role}}",
+	"market.rivals.tied": "Su rango se cruza con el de otro, así que el puesto es aproximado",
 	"market.filters.any": "Cualquiera",
 	"market.filters.teamSearch": "Buscar equipo",
 	"market.filters.teamEmpty": "Ningún equipo coincide.",
