@@ -1,5 +1,6 @@
 import {
 	CONTRACT_VERSION,
+	type MoneyRange,
 	type QueryKind,
 	type QueryParams,
 } from "@rift-legends/contracts";
@@ -29,27 +30,37 @@ function useMarketQuery<K extends Extract<QueryKind, `market.${string}`>>(
 }
 
 export const useMarketOverview = () => useMarketQuery("market.overview", {});
-export const useMarketStaff = () => useMarketQuery("market.staff", {});
 export const useAppraisal = (person: QueryParams<"market.appraisal">) =>
 	useMarketQuery("market.appraisal", person);
 
 /**
- * The players with what the market says of each, once it answers. Their values
- * are the ones on screen, in the currency chosen.
+ * The terms with their values as they are on screen, in the currency chosen:
+ * what compares two of them must not know more.
+ */
+function useShownValues<T extends { readonly value: MoneyRange }>(
+	terms: readonly T[] | undefined,
+) {
+	const shown = useSyncExternalStore(currency.subscribe, currency.get);
+	return useMemo(
+		() =>
+			(terms ?? []).map((one) => ({
+				...one,
+				value: shownRange(one.value, shown),
+			})),
+		[terms, shown],
+	);
+}
+
+/** What each one of the staff is worth. */
+export const useMarketStaff = () =>
+	useShownValues(useMarketQuery("market.staff", {}).data);
+
+/**
+ * The players with what the market says of each, once it answers.
  */
 export function useMarketRows(players: readonly DatabasePlayer[]) {
 	const { data, error } = useMarketQuery("market.players", {});
-	const shown = useSyncExternalStore(currency.subscribe, currency.get);
-	const rows = useMemo(
-		() =>
-			marketRows(
-				players,
-				(data ?? []).map((terms) => ({
-					...terms,
-					value: shownRange(terms.value, shown),
-				})),
-			),
-		[players, data, shown],
-	);
+	const terms = useShownValues(data);
+	const rows = useMemo(() => marketRows(players, terms), [players, terms]);
 	return { rows, ready: data !== undefined, error };
 }

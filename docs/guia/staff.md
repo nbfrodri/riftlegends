@@ -6,7 +6,7 @@ En la pestaña **Staff** de un equipo, el head coach sale en grande y los demás
 
 Pulsa un nombre para abrir la ficha. El puesto actual puede ser distinto del rol conocido. Pasa el ratón por el nivel de un puesto para ver qué atributos cuentan. Los de peso 2 cuentan el doble que los de peso 1.
 
-Las barras muestran los 25 atributos y el radar compara las medias de las cinco áreas. En **Comparar con**, elige a otra persona o la media de quienes tienen el mismo rol conocido. Si todos los atributos son estimados, la ficha lo indica una sola vez. Si solo lo son algunos, llevan un asterisco.
+La vista **Atributos** muestra los 25 en [la rueda](estadisticas.md#la-rueda), y al lado, en qué destaca y en qué flojea frente a los de su mismo rol conocido. En **Comparar con**, elige a otra persona o la media de ese rol. Si todos los atributos son estimados, la ficha lo indica una sola vez. Si solo lo son algunos, llevan un asterisco.
 
 ## Quién ocupa cada puesto
 

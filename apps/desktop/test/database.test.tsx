@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { AssetsProvider } from "../src/renderer/assets";
 import { CareerSessionProvider } from "../src/renderer/careers/career-session";
-import { CardStats } from "../src/renderer/database/card-stats";
+import { StatsChart } from "../src/renderer/database/card/chart";
+import { middleSetting } from "../src/renderer/database/card/versus";
 import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
 import {
 	type DatabasePlayer,
@@ -38,6 +39,8 @@ beforeEach(() => setViewportHeight(720));
 
 afterEach(() => {
 	cleanup();
+	// What goes between two people is remembered.
+	middleSetting.set("bars");
 	window.history.replaceState(null, "", "/");
 });
 
@@ -101,10 +104,19 @@ it.each([
 ] as const)("recovers the card after %s fails", async (kind) => {
 	let attempts = 0;
 	await renderWithCore(
-		<CardStats
+		<StatsChart
 			source={{ sessionId: 1, career: kind !== "content.previousStats" }}
-			player={{ id: "Keine", handle: "Keine" }}
-		/>,
+			player={
+				databasePlayers(realDatabase()).find(
+					({ id }) => id === "Keine",
+				) as DatabasePlayer
+			}
+			rival={undefined}
+			choice={{}}
+			onChoose={() => {}}
+		>
+			{({ instead }) => instead}
+		</StatsChart>,
 		{
 			...databaseCore,
 			query: async (request) => {
@@ -316,8 +328,8 @@ it("opens the player card from a row and returns focus on Escape", async () => {
 	const card = within(
 		screen.getByRole("dialog", { name: "Player card: Faker" }),
 	);
-	expect(card.getByRole("heading", { name: "Lane" })).toBeTruthy();
-	expect(card.getByRole("region", { name: "Champion pool" })).toBeTruthy();
+	expect(card.getByRole("slider", { name: "Attributes" })).toBeTruthy();
+	expect(card.getByRole("list", { name: "Champion pool" })).toBeTruthy();
 	expect(card.getByText("T1")).toBeTruthy();
 	// #680: the scale out of 100 is evident.
 	expect(card.queryByText("Attributes out of 100")).toBeNull();
@@ -328,7 +340,7 @@ it("opens the player card from a row and returns focus on Escape", async () => {
 	expect(document.activeElement).toBe(row);
 });
 
-it("#858: the player card shows the attribute radar and compares with another player", async () => {
+it("#858: the player card shows the wheel by area and compares with another player", async () => {
 	const user = await open();
 	await user.click(rowOf("Faker"));
 	const dialog = screen.getByRole("dialog", { name: "Player card: Faker" });
@@ -336,7 +348,6 @@ it("#858: the player card shows the attribute radar and compares with another pl
 	expect(
 		card.getByRole("list", { name: "Profile by area: Faker" }),
 	).toBeTruthy();
-	expect(card.queryByRole("list", { name: "Legend" })).toBeNull();
 	const compare = card.getByRole("combobox", { name: "Compare with" });
 	expect(compare.textContent).toContain("No one");
 	await user.click(compare);
@@ -373,15 +384,12 @@ it("#858: the player card shows the attribute radar and compares with another pl
 	);
 	expect(screen.queryByRole("group", { name: "Similar level" })).toBeNull();
 	await user.click(await screen.findByRole("option", { name: /^Chovy/ }));
+	await user.click(card.getByRole("radio", { name: "Wheel" }));
 	const list = card.getByRole("list", {
 		name: "Profile by area: Faker and Chovy",
 	});
 	expect(within(list).getAllByRole("listitem")).toHaveLength(5);
-	expect(
-		within(card.getByRole("list", { name: "Legend" }))
-			.getAllByRole("listitem")
-			.map((item) => item.textContent),
-	).toEqual(["Faker", "Chovy"]);
+	expect(card.getByRole("img", { name: "Portrait of Chovy" })).toBeTruthy();
 	await user.click(compare);
 	await user.click(await screen.findByRole("option", { name: "No one" }));
 	expect(
@@ -433,15 +441,21 @@ it("#865: compares the player with the averages of their role", async () => {
 	]);
 	await user.click(screen.getByRole("option", { name: /^LCK average/ }));
 	expect(compare.textContent).toContain("LCK average");
-	expect(
-		within(card.getByRole("list", { name: "Legend" }))
-			.getAllByRole("listitem")
-			.map((item) => item.textContent),
-	).toEqual(["Faker", "LCK average"]);
+	// An average has a name, the attributes and no stats.
+	expect(card.queryByRole("radio", { name: "Stats" })).toBeNull();
+	await user.click(card.getByRole("radio", { name: "Wheel" }));
 	expect(
 		card.getByRole("list", { name: "Profile by area: Faker and LCK average" }),
 	).toBeTruthy();
-	// The LCK mids' mean of each attribute, marked on its bar and read after it.
+});
+
+it("#865: each attribute has the average of its role and league, and his place in it", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const card = within(
+		screen.getByRole("dialog", { name: "Player card: Faker" }),
+	);
+	await user.click(card.getByRole("radio", { name: "Attributes" }));
 	const leagueOf = new Map(teams.map((team) => [team.id, team.league]));
 	const lckMids = players.filter(
 		(p) => p.role === "mid" && leagueOf.get(p.team) === "LCK",
@@ -450,38 +464,20 @@ it("#865: compares the player with the averages of their role", async () => {
 		real.match.players.map((p) => [p.id, p.attributes]),
 	);
 	const lanes = lckMids.map((p) => attributes.get(p.id)?.lanes ?? 0);
-	const sum = lanes.reduce((a, b) => a + b, 0);
-	// Rounded half to even, as the core does.
-	const floor = Math.floor(sum / lanes.length);
-	const twice = 2 * (sum - floor * lanes.length);
-	const mean =
-		twice > lanes.length || (twice === lanes.length && floor % 2 === 1)
-			? floor + 1
-			: floor;
-	// One mark per attribute: twenty-five since #900.
-	expect(dialog.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
-		25,
-	);
-	expect(card.getByText("Laning").nextElementSibling?.textContent).toMatch(
-		new RegExp(`LCK average: ${mean}$`),
-	);
-	// The world average marks the bars too; a player marks none.
-	await user.click(compare);
-	await user.click(
-		await screen.findByRole("option", { name: /^World average/ }),
-	);
-	expect(card.getByText("Laning").nextElementSibling?.textContent).toMatch(
-		/World average: \d+$/,
-	);
-	await user.click(compare);
-	await user.type(
-		screen.getByRole("combobox", { name: "Search player" }),
-		"Chov",
-	);
-	await user.click(await screen.findByRole("option", { name: /^Chovy/ }));
-	expect(document.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
-		0,
-	);
+	const own = attributes.get("Faker")?.lanes ?? 0;
+	const mean = realDatabase().averages.find(
+		(average) =>
+			average.role === "mid" &&
+			average.reference === "league" &&
+			average.group === "LCK",
+	)?.attributes.lanes;
+	const place = 1 + lanes.filter((value) => value > own).length;
+	card.getByRole("slider", { name: "Attributes" }).focus();
+	await user.keyboard("{Home}");
+	const detail = card.getByRole("region", { name: "Laning" }).textContent;
+	expect(detail).toContain(`Faker${own}`);
+	expect(detail).toContain(`LCK Mid average${mean}`);
+	expect(detail).toContain(`#${place} of ${lanes.length} Mid`);
 });
 
 it("#858: Escape in the comparison list closes the list, not the card", async () => {
@@ -519,7 +515,7 @@ it("plan 50, U1: the player card lists the positions with their mastery", async 
 	);
 	const positions = within(
 		screen.getByRole("dialog", { name: "Player card: Caps" }),
-	).getByRole("region", { name: "Positions" });
+	).getByRole("list", { name: "Positions" });
 	expect(
 		within(positions)
 			.getAllByRole("listitem")
@@ -548,19 +544,6 @@ it("plan 50, U3: the role filter can include secondary positions and says why ea
 		chips.getByRole("button", { name: /^Remove filter Secondary/ }),
 	);
 	expect(screen.queryByText("Fudge")).toBeNull();
-});
-
-it("centres the Rating label over its number in the player card", async () => {
-	const user = await open();
-	const row = rowOf("Faker");
-	await user.click(row);
-	const card = within(
-		screen.getByRole("dialog", { name: "Player card: Faker" }),
-	);
-	const label = card.getByText("Rating");
-	const block = label.parentElement as HTMLElement;
-	expect(block.className).toMatch(/\btext-center\b/);
-	expect(block.className).not.toMatch(/\btext-right\b/);
 });
 
 it("keeps the coach line without staff and omits the empty list", async () => {
@@ -637,32 +620,35 @@ it("U1-U4: filters staff, opens a card and compares two profiles", async () => {
 	await user.click(table.getByText("Ryu"));
 	const dialog = screen.getByRole("dialog", { name: "Staff card: Ryu" });
 	const card = within(dialog);
-	expect(card.getAllByRole("term")).toHaveLength(25);
-	expect(dialog.querySelectorAll('[data-slot="area-average"]')).toHaveLength(5);
-	expect(dialog.querySelectorAll('[data-slot="level-bar"]')).toHaveLength(25);
-	expect(card.getByText("Estimated attributes")).toBeTruthy();
-	expect(dialog.querySelector('[data-slot="estimated-mark"]')).toBeNull();
-	expect(card.getByRole("list", { name: "Profile by area: Ryu" })).toBeTruthy();
+	const areas = within(
+		card.getByRole("list", { name: "Profile by area: Ryu" }),
+	).getAllByRole("listitem");
+	expect(areas).toHaveLength(5);
+	expect(areas[0]?.textContent?.match(/\(estimated\)/g)).toHaveLength(5);
+	expect(card.getByText(/All estimated/)).toBeTruthy();
 	const ryu = staffRows(realDatabase()).find((m) => m.name === "Ryu");
-	for (const [post, level] of [
-		["Head coach", ryu?.levels.headCoach],
-		["Psychologist", ryu?.levels.psychologist],
-	] as const)
-		expect(
-			card.getByText(post, { selector: "section p > span" }).nextElementSibling
-				?.textContent,
-		).toBe(String(level));
-	expect(card.getByText("Current post: Head coach")).toBeTruthy();
+	const posts = within(card.getByRole("region", { name: "Rating by post" }))
+		.getAllByRole("listitem")
+		.map((item) => item.textContent);
+	expect(posts[0]).toContain(`Head coachRating ${ryu?.levels.headCoach}`);
+	expect(posts.at(-1)).toContain(
+		`PsychologistRating ${ryu?.levels.psychologist}`,
+	);
+	expect(card.getByText("Current post").nextElementSibling?.textContent).toBe(
+		"Head coach",
+	);
 	await user.click(card.getByRole("combobox", { name: "Compare with" }));
 	await user.click(await screen.findByRole("option", { name: /Lyn/ }));
+	expect(card.getByRole("img", { name: "Portrait of Lyn" })).toBeTruthy();
+	await user.click(card.getByRole("radio", { name: "Wheel" }));
 	expect(
 		card.getByRole("list", { name: /Profile by area: Ryu and Lyn/ }),
 	).toBeTruthy();
 	await user.click(card.getByRole("combobox", { name: "Compare with" }));
 	await user.click(await screen.findByRole("option", { name: "Role average" }));
-	expect(dialog.querySelectorAll('[data-slot="average-mark"]')).toHaveLength(
-		25,
-	);
+	expect(
+		card.getByRole("list", { name: "Profile by area: Ryu and Role average" }),
+	).toBeTruthy();
 });
 
 it("a club without staff keeps its coach's name while others have staff (#1440)", async () => {
@@ -785,20 +771,21 @@ it("U3-U4: mixed estimates and post weights are accessible in Spanish", async ()
 	);
 	expect(screen.getByText(/Coach de posición \(/)).toBeTruthy();
 	expect(screen.getByText(/Puesto actual/)).toBeTruthy();
-	expect(screen.queryByText("Atributos estimados")).toBeNull();
-	expect(
-		document.querySelectorAll('[data-slot="estimated-mark"]'),
-	).toHaveLength(24);
+	expect(screen.getByText(/24 de 25 estimados/)).toBeTruthy();
 	expect(
 		screen
 			.getByText("Psicólogo")
-			.parentElement?.getAttribute("aria-description"),
+			.closest("li")
+			?.getAttribute("aria-description"),
 	).toContain("Peso 2");
-	const analysis = screen.getByText("Análisis");
-	expect(analysis.getAttribute("data-tooltip")).toContain("Analista");
-	expect(analysis.getAttribute("aria-description")).toBe(
-		analysis.getAttribute("data-tooltip"),
-	);
+	const user = userEvent.setup();
+	await user.click(screen.getByRole("radio", { name: "Atributos" }));
+	expect(screen.getByText("* Estimado, salvo Análisis")).toBeTruthy();
+	const wedge = document.querySelector('[data-wedge="analysis"]');
+	await user.hover(wedge as Element);
+	expect(
+		screen.getByRole("region", { name: "Análisis" }).textContent,
+	).toContain("Analista");
 });
 
 it("shows the official photos in the rows and the card, a silhouette without one", async () => {
@@ -909,9 +896,8 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		expect(screen.getAllByRole("option")).toHaveLength(1);
 		await user.keyboard("{Escape}");
 		const value = faker?.stats.kda.value ?? 0;
-		const term = card.getByText("KDA", { selector: "dt, dt *" }).closest("dt");
-		expect(term?.nextElementSibling?.textContent).toContain(
-			kda.format(value / 10),
+		expect(dialog.querySelector('[data-name="kda"]')?.textContent).toBe(
+			`KDA${kda.format(value / 10)}`,
 		);
 		expect(card.getByRole("list", { name: "Percentiles: Faker" })).toBeTruthy();
 		// The attributes are back with their tab.
@@ -920,7 +906,7 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 				"Attributes",
 			),
 		);
-		expect(card.getByRole("region", { name: "Champion pool" })).toBeTruthy();
+		expect(card.getByRole("region", { name: "Above" })).toBeTruthy();
 	});
 
 	it("opens Keine on the LCP Mid line even with more games in CBLOL", async () => {
@@ -936,8 +922,8 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		);
 		expect(await card.findByText(/^15 games,/)).toBeTruthy();
 		expect(
-			card.getByRole("radio", { name: "LCP, Mid", checked: true }),
-		).toBeTruthy();
+			card.getByRole("combobox", { name: "League and role" }).textContent,
+		).toContain("LCP, Mid");
 	});
 
 	it.each(["content.previousStats", "content.previousLeaders"] as const)(

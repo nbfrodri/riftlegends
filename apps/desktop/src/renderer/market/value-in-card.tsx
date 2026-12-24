@@ -1,184 +1,266 @@
 import type { MoneyRange } from "@rift-legends/contracts";
-import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import type { ReactNode } from "react";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { useCareerSession } from "../careers/career-session";
+import {
+	type CardKind,
+	type CardPerson,
+	PersonCrest,
+	PersonPhoto,
+	usePersonPhoto,
+} from "../database/card/person-photo";
 import type { DatabasePlayer } from "../database/database-filters";
-import { PlayerPortrait } from "../draft/board/player-card";
+import type { Member } from "../database/staff-table";
 import { EstimatedText } from "../estimated-mark";
-import { valueCentre } from "../market-rows";
 import { useMarketRows, useMarketStaff } from "./market-data";
-import { placeAmong, rivalsOf, type ValuedRow } from "./rivals";
+import { byValue, placeAmong, rivalsOf } from "./rivals";
 import { ValueFigure } from "./value-figure";
 import { useMoneyRange } from "./value-text";
 
-// The value in the card of a player or of someone of the staff (plan 30, U6):
-// only in a career, wherever the card opens from.
+// The value in the card of a player or of someone of the staff (plan 30, U6),
+// between those next to him in value (#2002): only in a career, wherever the
+// card opens from. Every value is a range, and so are the places.
 
-const Label = ({ children }: { children: ReactNode }) => (
-	<span className="text-[clamp(13px,2vh,17px)] text-muted leading-none">
-		{children}
-	</span>
-);
+interface Valued {
+	readonly person: CardPerson;
+	readonly value: MoneyRange;
+}
 
-/** Outside a career nobody has a value, and there may be no core to ask. */
-const InCareer = ({ children }: { children: ReactNode }) =>
-	useCareerSession() ? children : null;
+/** Of a person, their value and those they are measured with, dearest first. */
+interface Worth {
+	readonly kind: CardKind;
+	readonly own: Valued;
+	/** Him among them; empty with nobody else. */
+	readonly rivals: readonly Valued[];
+	/** What they all do. */
+	readonly what: string;
+	readonly league: string | undefined;
+}
 
 type PlayerProps = {
 	player: DatabasePlayer;
 	players: readonly DatabasePlayer[];
 };
+type StaffProps = { member: Member; members: readonly Member[] };
+/** Only his own figure, when two people are compared. */
+type Plain = { plain?: boolean };
 
-export const PlayerValue = (props: PlayerProps) => (
+/** Outside a career nobody has a value, and there may be no core to ask. */
+const InCareer = ({ children }: { children: ReactNode }) =>
+	useCareerSession() ? children : null;
+
+export const PlayerValue = (props: PlayerProps & Plain) => (
 	<InCareer>
 		<PlayerWorth {...props} />
 	</InCareer>
 );
 
-export const StaffValue = ({ id }: { id: string }) => (
+export const StaffValue = (props: StaffProps & Plain) => (
 	<InCareer>
-		<StaffWorth id={id} />
+		<StaffWorth {...props} />
 	</InCareer>
 );
 
-function PlayerWorth({ player, players }: PlayerProps) {
+function PlayerWorth({ player, players, plain }: PlayerProps & Plain) {
 	const { t } = useTranslation();
 	const { rows } = useMarketRows(players);
 	const own = rows.find(({ id }) => id === player.id);
 	if (!own?.market) return null;
-	const { value } = own.market;
-	const rivals = rivalsOf(own, rows);
-	const figure = <ValueFigure person={{ player: player.id }} value={value} />;
-	const label = <Label>{t("market.column.value")}</Label>;
-	if (rivals.length === 0)
-		return (
-			<div className="grid justify-items-center gap-[clamp(6px,1.2vh,12px)] self-center">
-				{label}
-				{figure}
-			</div>
-		);
 	return (
-		<div className="grid w-[clamp(300px,27vw,460px)] shrink-0 gap-[clamp(6px,1.2vh,12px)] self-center">
-			{label}
-			<div className="flex items-baseline justify-between gap-3">
-				{figure}
-				<Place own={own} value={value} rivals={rivals} />
-			</div>
-			<Rivals own={own} value={value} rivals={rivals} />
-		</div>
+		<WorthOf
+			plain={plain}
+			kind="player"
+			own={{ person: own, value: own.market.value }}
+			rivals={rivalsOf(own, rows).map((row) => ({
+				person: row,
+				value: row.market.value,
+			}))}
+			what={t(`market.role.${own.role}`)}
+			league={own.league}
+		/>
 	);
 }
 
-/** «2.º ADC» of his league, marked when the ranges leave it open. */
-function Place({
+function StaffWorth({ member, members, plain }: StaffProps & Plain) {
+	const { t } = useTranslation();
+	const terms = useMarketStaff();
+	const { role } = member.knownRole;
+	const values = new Map(terms.map(({ staff, value }) => [staff, value]));
+	const value = values.get(member.id);
+	if (!value) return null;
+	const rivals = members
+		.filter(
+			(other) =>
+				member.league !== undefined &&
+				other.league === member.league &&
+				other.knownRole.role === role,
+		)
+		.flatMap((person) => {
+			const theirs = values.get(person.id);
+			return theirs ? [{ person, value: theirs }] : [];
+		})
+		.sort(byValue);
+	return (
+		<WorthOf
+			plain={plain}
+			kind="staff"
+			own={{ person: member, value }}
+			rivals={rivals.length > 1 ? rivals : []}
+			what={t(`staff.role.${role}`)}
+			league={member.league}
+		/>
+	);
+}
+
+function WorthOf({ plain, ...worth }: Worth & { plain: boolean | undefined }) {
+	const { t } = useTranslation();
+	const { kind, own, rivals, what, league } = worth;
+	const id = useId();
+	const figure = (className: string) => (
+		<ValueFigure
+			person={
+				kind === "player" ? { player: own.person.id } : { staff: own.person.id }
+			}
+			value={own.value}
+			className={className}
+		/>
+	);
+	if (plain) return figure("text-[20px]");
+	const alone = rivals.length === 0;
+	return (
+		<section aria-labelledby={id} className="grid gap-3">
+			<div className="flex items-center justify-between text-[14px] text-muted leading-none">
+				<h3 id={id}>{t("market.column.value")}</h3>
+				{!alone && league && (
+					<span className="inline-flex items-center gap-1.5">
+						{what}
+						<span aria-hidden="true" className="inline-flex">
+							<LeagueLogo id={league} name={league} className="size-[18px]" />
+						</span>
+						{league}
+					</span>
+				)}
+			</div>
+			{alone ? (
+				figure("text-[34px]")
+			) : (
+				<Ranking {...worth}>{figure("text-[26px]")}</Ranking>
+			)}
+		</section>
+	);
+}
+
+/** The next one above, him and the next one below; at an end, three of it. */
+const SHOWN = 3;
+
+function Ranking({
 	own,
-	value,
 	rivals,
+	kind,
+	what,
+	children,
+}: Worth & { children: ReactNode }) {
+	const { t } = useTranslation();
+	const { short, spoken } = useMoneyRange();
+	const index = rivals.findIndex(({ person }) => person.id === own.person.id);
+	const from = Math.max(0, Math.min(index - 1, rivals.length - SHOWN));
+	return (
+		<ol
+			aria-label={t("market.rivals.label", { role: what })}
+			className="grid gap-1.5"
+		>
+			{rivals.slice(from, from + SHOWN).map((row) => {
+				const { person, value } = row;
+				const isOwn = person.id === own.person.id;
+				return (
+					<li
+						key={person.id}
+						data-own={isOwn || undefined}
+						className="grid h-[58px] grid-cols-[54px_74px_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden border border-transparent bg-surface/50 pr-3 data-own:h-[82px] data-own:grid-cols-[54px_74px_minmax(0,1fr)] data-own:border-action data-own:bg-surface"
+					>
+						<Place row={row} rivals={rivals} own={isOwn} />
+						<span
+							aria-hidden="true"
+							className="relative grid h-full place-items-center overflow-hidden"
+						>
+							<Face person={person} kind={kind} />
+						</span>
+						{isOwn ? (
+							<>
+								<span className="sr-only">{person.handle}</span>
+								{children}
+							</>
+						) : (
+							<>
+								<Name person={person} />
+								<span className="whitespace-nowrap text-[15px] text-muted">
+									<span aria-hidden="true">{short(value)}</span>
+									<span className="sr-only">{spoken(value)}</span>
+								</span>
+							</>
+						)}
+					</li>
+				);
+			})}
+		</ol>
+	);
+}
+
+/** «2.º», marked when the ranges leave it open. */
+function Place({
+	row,
+	rivals,
+	own,
 }: {
-	own: DatabasePlayer;
-	value: MoneyRange;
-	rivals: readonly ValuedRow[];
+	row: Valued;
+	rivals: readonly Valued[];
+	own: boolean;
 }) {
 	const { t } = useTranslation();
-	if (!own.league) return null;
 	const { place, sure } = placeAmong(
-		value,
-		rivals.filter(({ id }) => id !== own.id).map(({ market }) => market.value),
+		row.value,
+		rivals.filter((other) => other !== row).map(({ value }) => value),
 	);
-	const text = t("market.rivals.place", {
-		place,
-		role: t(`market.role.${own.role}`),
-	});
+	const text = t("market.rivals.place", { place });
 	return (
-		<span className="inline-flex items-center gap-2 whitespace-nowrap text-[clamp(13px,2vh,17px)]">
+		<span
+			className={cn(
+				"whitespace-nowrap pl-3 font-bold font-display leading-none",
+				own ? "text-[20px]" : "text-[15px] text-muted",
+			)}
+		>
 			{sure ? (
-				<span>{text}</span>
+				text
 			) : (
 				<EstimatedText why={t("market.rivals.tied")}>{text}</EstimatedText>
 			)}
-			<span className="inline-flex items-center gap-1.5 text-muted">
-				<span aria-hidden="true" className="inline-flex">
-					<LeagueLogo
-						id={own.league}
-						name={own.league}
-						className="size-[1.25em]"
-					/>
-				</span>
-				{own.league}
-			</span>
 		</span>
 	);
 }
 
-/** Everybody's photo where their value is, from nothing to the dearest. */
-function Rivals({
-	own,
-	value,
-	rivals,
-}: {
-	own: DatabasePlayer;
-	value: MoneyRange;
-	rivals: readonly ValuedRow[];
-}) {
-	const { t } = useTranslation();
-	const { short, spoken } = useMoneyRange();
-	const top = Math.max(...rivals.map(({ market }) => market.value.max));
-	const at = (dollars: number) => `${(100 * dollars) / top}%`;
-	return (
-		<div className="relative h-[clamp(34px,5.6vh,54px)] border-line border-b">
-			<i
-				aria-hidden="true"
-				className="absolute inset-y-0 bg-action/25"
-				style={{ left: at(value.min), width: at(value.max - value.min) }}
-			/>
-			<ul
-				aria-label={t("market.rivals.label", {
-					role: t(`market.role.${own.role}`),
-				})}
-			>
-				{rivals.map((rival) => {
-					const { id, handle, market } = rival;
-					const isOwn = id === own.id;
-					return (
-						<li
-							key={id}
-							aria-label={`${handle}: ${spoken(market.value)}`}
-							className="absolute bottom-1 -translate-x-1/2 hover:z-20 data-own:z-10"
-							data-own={isOwn || undefined}
-							style={{ left: at(valueCentre(market.value)) }}
-						>
-							<Tooltip focusable heading={handle} content={short(market.value)}>
-								<span className="block">
-									<PlayerPortrait
-										id={id}
-										handle={handle}
-										size={
-											isOwn
-												? "h-[clamp(29px,4.8vh,46px)] w-[clamp(24px,3.9vh,37px)] outline-2 outline-action"
-												: "h-[clamp(22px,3.6vh,34px)] w-[clamp(18px,2.9vh,28px)]"
-										}
-									/>
-								</span>
-							</Tooltip>
-						</li>
-					);
-				})}
-			</ul>
-		</div>
+/** His face, or his club's crest in a box too small for a figure. */
+function Face({ person, kind }: { person: CardPerson; kind: CardKind }) {
+	const { src } = usePersonPhoto(person.id);
+	return src ? (
+		<PersonPhoto
+			person={person}
+			kind={kind}
+			className="absolute inset-x-0 top-[-11%] h-[168%] w-full"
+		/>
+	) : (
+		<PersonCrest person={person} className="h-[62%] w-[72%]" />
 	);
 }
 
-function StaffWorth({ id }: { id: string }) {
-	const { t } = useTranslation();
-	const { data } = useMarketStaff();
-	const value = data?.find(({ staff }) => staff === id)?.value;
-	if (!value) return null;
+function Name({ person }: { person: CardPerson }) {
+	const { src } = usePersonPhoto(person.id);
 	return (
-		<div className="grid justify-items-center gap-[clamp(6px,1.2vh,12px)] self-center">
-			<Label>{t("market.column.value")}</Label>
-			<ValueFigure person={{ staff: id }} value={value} />
-		</div>
+		<span className="flex min-w-0 items-center gap-2 text-[15px]">
+			{/* Without a photo the crest is already there, in big. */}
+			{src && <PersonCrest person={person} className="size-5 shrink-0" />}
+			<span className="truncate">{person.handle}</span>
+		</span>
 	);
 }
