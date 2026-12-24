@@ -90,15 +90,15 @@ interface Rule {
 
 /** True when every slot can be filled by a different champion. */
 function fillsDistinct(team: readonly Member[], slots: readonly Slot[]) {
-	const fill = (index: number, used: ReadonlySet<number>): boolean =>
+	const fill = (index: number, used: readonly number[]): boolean =>
 		index === slots.length ||
 		team.some(
 			(member, i) =>
-				!used.has(i) &&
+				!used.includes(i) &&
 				(slots[index] as Slot)(member.traits) &&
-				fill(index + 1, new Set([...used, i])),
+				fill(index + 1, [...used, i]),
 		);
-	return fill(0, new Set());
+	return fill(0, []);
 }
 const distinct = (key: string, ...slots: Slot[]) => ({
 	key,
@@ -191,7 +191,7 @@ const RULES: readonly Rule[] = [
 		id: "sidelanes",
 		threshold: 3,
 		signal: has("splitpush", "duel", "siege", "disengage"),
-		requirements: [], // Needs roles: see `sidelanesMet`.
+		requirements: [{ key: "sideLanes", met: sidelanesMet }],
 	},
 	{
 		id: "siege",
@@ -204,13 +204,21 @@ const RULES: readonly Rule[] = [
 	},
 ];
 
+/** The traits of each champion, which only depend on it. */
+const known = new WeakMap<IdentityChampion, Traits>();
+
 function traitsOf({ champion }: IdentityPick): Traits {
-	return new Set([
-		...champion.archetypes,
-		...(champion.kit ?? []),
-		...(champion.ccKinds ?? []).map((k) => `cc:${k}`),
-		`power:${champion.power}`,
-	]);
+	let traits = known.get(champion);
+	if (!traits) {
+		traits = new Set([
+			...champion.archetypes,
+			...(champion.kit ?? []),
+			...(champion.ccKinds ?? []).map((k) => `cc:${k}`),
+			`power:${champion.power}`,
+		]);
+		known.set(champion, traits);
+	}
+	return traits;
 }
 
 /**
@@ -274,31 +282,60 @@ function sidelanesMet(team: readonly Member[]) {
 	);
 }
 
+const membersOf = (
+	picks: readonly IdentityPick[],
+	roles: ReadonlyMap<string, Role>,
+) =>
+	picks.map(
+		(pick): Member => ({
+			id: pick.champion.id,
+			traits: traitsOf(pick),
+			role: roles.get(pick.champion.id),
+		}),
+	);
+
+/** Plans rank by how far they exceed the threshold, then by contributors, then by id. */
+function rankPlans(team: readonly Member[]) {
+	const active: { id: IdentityId; count: number; over: number }[] = [];
+	for (const { id, threshold, signal, requirements } of RULES) {
+		const count = team.filter((m) => signal(m.traits)).length;
+		if (count >= threshold && requirements.every(({ met }) => met(team)))
+			active.push({ id, count, over: count - threshold });
+	}
+	active.sort(
+		(a, b) => b.over - a.over || b.count - a.count || (a.id < b.id ? -1 : 1),
+	);
+	return { primary: active[0]?.id ?? null, secondary: active[1]?.id ?? null };
+}
+
+/**
+ * The primary and secondary identity of a team, without the evidence of
+ * `detectIdentities`: the draft AI reads dozens of teams per draft (#352).
+ */
+export const leadingPlans = (
+	picks: readonly IdentityPick[],
+): Pick<Identities, "primary" | "secondary" | "complete"> => ({
+	...rankPlans(membersOf(picks, assignRoles(picks))),
+	complete: picks.length === ROLES.length,
+});
+
 /**
  * Detects the primary and secondary identity of a team from its confirmed
  * picks (plan 08, C8). The same detector serves the draft AI and the match.
- *
- * Plans rank by how far their count exceeds the threshold, then by number of
- * contributors, then by id. No active plan means no identity.
+ * No active plan means no identity.
  */
 export function detectIdentities(picks: readonly IdentityPick[]): Identities {
 	const roles = assignRoles(picks);
-	const team: Member[] = picks.map((pick) => ({
-		id: pick.champion.id,
-		traits: traitsOf(pick),
-		role: roles.get(pick.champion.id),
-	}));
+	const team = membersOf(picks, roles);
 	const plans = RULES.map((rule): IdentityPlan => {
 		const contributors = team
 			.filter((m) => rule.signal(m.traits))
 			.map((m) => m.id)
 			.sort();
-		const requirements = [
-			...rule.requirements.map(({ key, met }) => ({ key, met: met(team) })),
-			...(rule.id === "sidelanes"
-				? [{ key: "sideLanes", met: sidelanesMet(team) }]
-				: []),
-		];
+		const requirements = rule.requirements.map(({ key, met }) => ({
+			key,
+			met: met(team),
+		}));
 		return {
 			id: rule.id,
 			threshold: rule.threshold,
@@ -310,17 +347,8 @@ export function detectIdentities(picks: readonly IdentityPick[]): Identities {
 				requirements.every((r) => r.met),
 		};
 	});
-	const ranked = plans
-		.filter((p) => p.active)
-		.sort(
-			(a, b) =>
-				b.count - b.threshold - (a.count - a.threshold) ||
-				b.count - a.count ||
-				(a.id < b.id ? -1 : 1),
-		);
 	return {
-		primary: ranked[0]?.id ?? null,
-		secondary: ranked[1]?.id ?? null,
+		...rankPlans(team),
 		plans,
 		assignments: Object.fromEntries([...roles].map(([id, role]) => [role, id])),
 		complete: picks.length === ROLES.length,

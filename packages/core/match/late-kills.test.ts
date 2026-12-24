@@ -69,10 +69,9 @@ function expectSettled({ state, events, snapshots }: Game, label: string) {
 }
 
 describe("no kill comes after the nexus (#1991)", () => {
-	// The first two are those of the issue, whose games have moved since.
 	it.each([
-		["the chase of the issue", 20_066],
-		["the second kill of the issue", 20_173],
+		["a chase that aces the rival 3 s after it", 30_201],
+		["a fight that aces the rival 3 s after it", 30_910],
 		["a chase that kills again 3 s after it", 12_408],
 		["a fight with two kills after it", 12_297],
 		["a fight of the minute before, still on as it falls", 16_205],
@@ -114,8 +113,8 @@ describe("no kill comes after the nexus (#1991)", () => {
 	const rivals = (side: Side) => players.filter((p) => p.side !== side);
 
 	/**
-	 * The kills of two fights: who falls, to which rival and the seconds since
-	 * the last one. Nobody falls in both.
+	 * The kills of two fights: who falls, to which rival, which of its four
+	 * teammates assist and the seconds since the last one. Nobody falls in both.
 	 */
 	const twoFights = fc
 		.tuple(
@@ -123,15 +122,25 @@ describe("no kill comes after the nexus (#1991)", () => {
 			fc.nat(8),
 			fc.array(fc.nat(15), { minLength: 10, maxLength: 10 }),
 			fc.array(fc.nat(4), { minLength: 10, maxLength: 10 }),
+			fc.array(fc.subarray([0, 1, 2, 3]), { minLength: 10, maxLength: 10 }),
 		)
-		.map(([victims, cut, gaps, picks]) => {
+		.map(([victims, cut, gaps, picks, helpers]) => {
 			const split = 1 + (cut % (victims.length - 1));
 			const kills = (from: number, to: number) => {
 				let at = 0;
 				return victims.slice(from, to).map(({ id, side }, i): Kill => {
 					if (i > 0) at += gaps[from + i] as number;
-					const killer = rivals(side)[picks[from + i] as number]?.id as string;
-					return { killer, victim: id, assists: [], fightSecond: at };
+					const foes = rivals(side).map((rival) => rival.id);
+					const [killer] = foes.splice(picks[from + i] as number, 1);
+					const assists = foes.filter((_, helper) =>
+						helpers[from + i]?.includes(helper),
+					);
+					return {
+						killer: killer as string,
+						victim: id,
+						assists,
+						fightSecond: at,
+					};
 				});
 			};
 			return [kills(0, split), kills(split, victims.length)] as const;

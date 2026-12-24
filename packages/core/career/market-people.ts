@@ -15,6 +15,7 @@ import type { Career } from "./career";
 import { clubContracts } from "./contracts";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 import { boardObjectives } from "./objectives";
+import { prestigeContent } from "./prestige";
 
 // What the market's decisions read of a career (plans 17 and 30; #1617): a
 // player's situation, what a club offers him and what the club can pay. They
@@ -55,6 +56,12 @@ export const contractOf = ({ career }: MarketState, id: string) =>
 		(contract): contract is PlayerContract =>
 			"player" in contract && contract.player === id,
 	);
+
+/** A club the season does not play has no league to value its people by. */
+export const playsIn = (
+	{ season }: MarketState,
+	{ team }: { readonly team: string | null },
+) => team === null || season.graph.teams.has(team);
 
 /** The region where he started the career, which is his home. */
 function homeOf({ career, season }: MarketState, id: string) {
@@ -104,7 +111,7 @@ export function prospects(
 	const { season } = state;
 	const { teams } = season.graph;
 	const { objectives } = boardObjectives(
-		{ competitions: season.formats, teams: [...teams.values()] },
+		prestigeContent(season, state.career.finances),
 		team,
 	);
 	const lineup = startersOf(state, team);

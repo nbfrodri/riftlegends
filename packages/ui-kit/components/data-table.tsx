@@ -43,7 +43,8 @@ export type DataTableColumn<Row extends RowData> = {
 	headerHelp?: { heading: string; content?: string };
 	/**
 	 * Raw value: what sorting and the text filter read. `null` has no value:
-	 * it sorts last both ways and the filter skips it.
+	 * it sorts last both ways and the filter skips it. The filter also skips
+	 * numbers, which may tell more than the cell shows.
 	 */
 	value: (row: Row) => string | number | null;
 	/** What the cell shows; defaults to the raw value. */
@@ -203,8 +204,7 @@ export function DataTable<Row extends RowData>({
 		globalFilterFn: (row, columnId, filter) => {
 			const value = row.getValue(columnId);
 			return (
-				value !== undefined &&
-				fold(String(value)).includes(fold(String(filter)))
+				typeof value === "string" && fold(value).includes(fold(String(filter)))
 			);
 		},
 	});
@@ -352,6 +352,12 @@ export function DataTable<Row extends RowData>({
 								{group.headers.map(({ column }) => {
 									const sorted = column.getIsSorted();
 									const help = helpOf.get(column.id);
+									// Beside a centred title it takes no room, or a narrow
+									// column would squash it.
+									const arrow = cn(
+										"size-3 shrink-0",
+										numeric.has(column.id) && "-ms-1 -me-3",
+									);
 									const sortButton = !sortable ? (
 										<span>{column.columnDef.header as string}</span>
 									) : (
@@ -365,10 +371,10 @@ export function DataTable<Row extends RowData>({
 										>
 											{column.columnDef.header as string}
 											{sorted === "asc" && (
-												<ArrowUp aria-hidden className="size-3" />
+												<ArrowUp aria-hidden className={arrow} />
 											)}
 											{sorted === "desc" && (
-												<ArrowDown aria-hidden className="size-3" />
+												<ArrowDown aria-hidden className={arrow} />
 											)}
 										</button>
 									);

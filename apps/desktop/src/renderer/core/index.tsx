@@ -177,6 +177,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.overview": anyFact,
 	"market.players": anyFact,
 	"market.staff": anyFact,
+	"market.appraisal": anyFact,
 	"market.quote": anyFact,
 	"market.negotiations": anyFact,
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
@@ -195,6 +196,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 		fact.type === "career.offerAccepted" ||
 		fact.type === "competition.seriesRecorded",
 	"career.trajectory": (fact) => newSeason(fact) || careerFact(fact),
+	// Each series can make a year one as a starter, which counts too.
+	"career.playerHonours": profileFact,
 };
 
 export const rosterFact = (fact: CoreFact) =>

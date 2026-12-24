@@ -12,6 +12,7 @@ import {
 	receivedFact,
 	vacancyOffers,
 } from "./offers";
+import { prestigeTeams } from "./prestige";
 import {
 	includingSeason,
 	REPUTATION_SEASONS,
@@ -79,7 +80,7 @@ function lapseOffers(
 /** What the offers read of a career. */
 type OfferCareer = Pick<
 	Career,
-	"sacking" | "records" | "team" | "sacked" | "waitingSince"
+	"sacking" | "records" | "team" | "sacked" | "waitingSince" | "finances"
 >;
 
 /**
@@ -103,7 +104,6 @@ function offerContext(
 	day: number,
 	open: readonly OpenOffer[],
 ): OfferContext {
-	const teams = [...season.graph.teams.values()];
 	return {
 		seed: season.seed,
 		season: season.year,
@@ -111,7 +111,7 @@ function offerContext(
 		enabled: career.sacking,
 		reputation: standingOf(career, season).value,
 		waitedDays: waitedDays(career, season.year, day),
-		clubs: offerClubs(teams),
+		clubs: offerClubs(prestigeTeams(season, career.finances)),
 		current: career.sacked ? null : career.team,
 		previous: career.sacked ? career.team : null,
 		region: season.graph.teams.get(career.team)?.region ?? null,

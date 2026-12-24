@@ -10,7 +10,7 @@ Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decision
 
 | Número | Qué lo forma |
 | --- | --- |
-| **Ingresos del club** | Reparto de la liga, patrocinio (según la reputación del club), premios (por cada partida ganada la temporada anterior) y afición |
+| **Ingresos del club** | Reparto de la liga, patrocinio, premios (por cada partida ganada la temporada anterior) y [afición](#afición-y-prestigio) |
 | **Fichajes** | El 20 % de los ingresos, menos el recorte por objetivos no cumplidos, más la mitad de lo que sobró el año pasado |
 | **Tope de sueldos** | El 60 % de los ingresos, y nunca menos de lo que cuesta una plantilla con el sueldo mínimo de la liga |
 
@@ -19,6 +19,23 @@ Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decision
 - Los demás clubes siguen las mismas reglas.
 
 **Ejemplo:** Gen.G empieza 2026 con 16.933.520 $ de ingresos. Son 3.386.704 $ para fichajes y 10.160.112 $ de tope de sueldos.
+
+## Afición y prestigio
+
+Cada club tiene una parte de la afición de su liga, y su puesto en ese reparto es su **prestigio**. El primer año va por la fuerza de los equipos: en la LCK, el primero ingresa por afición el doble que el último. Después cambia un poco cada pretemporada, para ti y para los demás clubes con la misma regla:
+
+| Qué cuenta | Efecto |
+| --- | --- |
+| **Tu puesto final en la liga** | Te acerca a la afición que tiene un club de ese puesto. Acabar siempre quinto te deja con la de un quinto |
+| **Tus títulos** | Suman: Worlds lo que más, después MSI y First Stand, y después tu liga. Una final perdida, la mitad |
+| **Los títulos de tus rivales** | Restan un poco a todos: la afición de la liga es siempre la misma |
+
+- **Poco a poco:** en un año, un club gana o pierde como mucho el 8 % de la afición con la que empezó el primero, y dos puestos.
+- **El dinero la sigue:** más afición es más dinero de afición y de patrocinio. El patrocinio cuenta además el nivel de tu liga.
+- **La directiva también:** con más prestigio [pide más](carrera.md#objetivos-de-la-directiva), y los jugadores ven a un club con más ambición.
+- Las segundas divisiones se la reparten a partes iguales y no cambia.
+
+**Ejemplo:** el décimo de la LCK gana la liga y Worlds. Sube lo máximo en un año: ingresa un 16 % más por afición y pasa a noveno. Si sigue ganándolo todo, es el primero en unos siete años.
 
 ## Pedir más
 
@@ -57,6 +74,26 @@ Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. S
 
 **Ejemplo:** la directiva de Gen.G permite 10.160.112 $ en sueldos, pero el tope de la LCK es de 8.500.000 $. Cuenta el de la LCK.
 
+## Valor y traspasos
+
+El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha y, los jugadores, también en el [Mercado](mercado.md).
+
+- **Es un rango** porque lo estima tu mejor analista (Detectar talento). Cuanto mejor es, más estrecho; sin analista, es el más ancho. La cifra real siempre está dentro, pero no tiene por qué estar en el centro.
+- **Por qué vale eso** sale al pasar el ratón por el valor: quién lo estima y qué sube o baja la cifra, cada cosa con una barra de una a tres partes.
+
+| Qué cuenta | Qué se lee |
+| --- | --- |
+| Nivel | «Nivel alto», «Nivel medio» o «Nivel bajo» |
+| Edad, solo en jugadores | «Aún mejora» o «Va a menos», según lo que se espera de los dos próximos años |
+| Liga | «Liga que paga bien» o «Liga que paga poco» |
+| Puesto, solo en el staff | «Puesto bien pagado» o «Puesto menos pagado» |
+
+- **Sus rivales:** la ficha pone su foto entre las de quienes valen justo más y justo menos en su misma posición y liga, y dice su puesto. El asterisco avisa de que es una estimación: su rango se solapa con el de otro y el orden real puede ser distinto.
+- **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su buyout.
+
+**Ejemplo:** «1,6–2,1 M$» y «2.º ADC*» quiere decir que vale entre 1,6 y 2,1 millones y que, por lo que se ve, solo hay un ADC más caro en su liga.
+
 ## En camino
 
+- Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018), y que cuente la popularidad de tu plantilla (#2017).
 - Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).

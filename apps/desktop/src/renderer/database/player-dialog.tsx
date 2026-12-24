@@ -1,5 +1,6 @@
 import {
 	type ContentDatabase,
+	type PlayerAttribute,
 	type PlayerStatLine,
 	ROLES,
 } from "@rift-legends/contracts";
@@ -8,36 +9,29 @@ import type {
 	SearchSelectGroup,
 	SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
-import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
-
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
-import { PlayerStatusIcon } from "../assets/status-icon";
-import { AttributeRadar, type RadarPlayer } from "../attribute-radar";
-import {
-	type AttributeAverage,
-	PlayerAttributes,
-	PlayerPool,
-} from "../draft/board/player-card";
-
-import { CardStats } from "./card-stats";
+import { useCareerSession } from "../careers/career-session";
+import { PlayerValue } from "../market/value-in-card";
+import { type Cohort, playerGroups } from "./card/card-groups";
+import { Champions } from "./card/champions";
+import { ATTRIBUTE_FLOOR, type Chart, StatsChart } from "./card/chart";
+import { Honours, Popularity } from "./card/honours";
+import { compareItem, PersonCard, type PersonView } from "./card/person-card";
+import type { StatChoice } from "./card/use-card-stats";
+import { VersusRow } from "./card/versus";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
-import { compareItem, PersonDialog } from "./person-dialog";
-import { PlayerPositions } from "./player-positions";
 import type { StatSeason } from "./stat-text";
 import type { StatsSource } from "./stats-queries";
-
-/** What the card shows beside the radar (plan 42, E7). */
-export type CardView = "attributes" | "stats";
 
 export interface OpenPlayer {
 	player: DatabasePlayer;
 	/** Gets the focus back when the card closes. */
 	trigger: HTMLElement | null;
 	/** The view to open on, and its season: the leaders open the stats. */
-	view?: CardView;
+	view?: PersonView;
 	season?: StatSeason;
 	line?: PlayerStatLine;
 }
@@ -77,7 +71,7 @@ const averageItem = (average: RoleAverage, t: Translate): SearchSelectItem => ({
 });
 
 /**
- * Who the radar can compare the player with (#858). Before typing, "no one",
+ * Who the card can compare the player with (#858). Before typing, "no one",
  * the averages of their role (#865) and the suggested players; typing
  * searches everyone, own role first.
  */
@@ -114,14 +108,33 @@ function compareOptions(
 	};
 }
 
-/**
- * The player card (U5) as a modal: who the player is, then the attributes by
- * area and the champion pool, with the attribute radar beside them (#858),
- * which compares with another player or an average of the role (#865).
- * Escape or a click outside closes it. It takes
- * most of the window and its type scales with it (#544); it scrolls inside
- * only when the content does not fit.
- */
+/** Those of the role the card measures the player against (#865). */
+function cohortOf(
+	player: DatabasePlayer,
+	reference: RoleAverage | undefined,
+	players: readonly DatabasePlayer[],
+	t: Translate,
+): Cohort<PlayerAttribute> {
+	const who = t(`market.role.${player.role}`);
+	const scope = reference?.reference;
+	return {
+		who,
+		label: !reference
+			? ""
+			: scope === "league"
+				? t("card.mean.league", { who, league: reference.group })
+				: averageName(reference, t),
+		mean: reference?.attributes,
+		people: players.filter(
+			(other) =>
+				other.role === player.role &&
+				(scope !== "league" || other.league === player.league) &&
+				(scope !== "region" || other.region === player.region),
+		),
+	};
+}
+
+/** The card of a player (U5, #2002), as a modal. */
 export function PlayerDialog({
 	open,
 	players,
@@ -133,19 +146,24 @@ export function PlayerDialog({
 	open: OpenPlayer;
 	/** Where the stats view reads; without it the card has only attributes. */
 	stats?: StatsSource | undefined;
-	/** Who the radar can compare the player with. */
+	/** Who the player can be compared with. */
 	players: readonly DatabasePlayer[];
 	/** The averages of every role, from `content.database` (#865). */
 	averages: readonly RoleAverage[];
 	championNames: ReadonlyMap<string, string>;
 	onClose: () => void;
 }) {
-	const { t } = useTranslation();
-	const [compareId, setCompareId] = useState("");
-	const [view, setView] = useState<CardView>(
-		stats ? (open.view ?? "attributes") : "attributes",
-	);
+	const { t, i18n } = useTranslation();
+	const career = useCareerSession();
 	const { player, trigger } = open;
+	const [compareId, setCompareId] = useState("");
+	const [view, setView] = useState<PersonView>(
+		stats ? (open.view ?? "profile") : "profile",
+	);
+	const [choice, setChoice] = useState<StatChoice>({
+		season: open.season,
+		line: open.line,
+	});
 	const references = useMemo(
 		() => roleReferences(player, averages, players),
 		[player, averages, players],
@@ -156,84 +174,101 @@ export function PlayerDialog({
 			compareOptions(player, players, view === "stats" ? [] : references, t),
 		[player, players, references, view, t],
 	);
-	const reference = references.find(
-		(average) => averageValue(average.reference) === compareId,
+	const average = references.find(
+		({ reference }) => averageValue(reference) === compareId,
 	);
-	const average: AttributeAverage | undefined = reference && {
-		name: averageName(reference, t),
-		attributes: reference.attributes,
-	};
-	const comparedPlayer = players.find((other) => other.id === compareId);
-	const compared: RadarPlayer | undefined = average
-		? { handle: average.name, attributes: average.attributes }
-		: comparedPlayer;
-	const changeView = (next: CardView) => {
-		if (next === "stats" && reference) setCompareId("");
-		setView(next);
-	};
+	const rival = players.find((other) => other.id === compareId);
+	const compared = average
+		? { name: averageName(average, t) }
+		: rival && {
+				name: rival.handle,
+				subject: { kind: "player", person: rival } as const,
+			};
+	const against = compared?.name;
+	const attributes = useMemo((): Chart => {
+		const [reference] = references;
+		const cohort = cohortOf(player, reference, players, t);
+		const handles = [player.handle, ...(against ? [against] : [])];
+		return {
+			kind: "attributes",
+			floor: ATTRIBUTE_FLOOR,
+			groups: playerGroups(player, average ?? rival, cohort, t),
+			label: t("database.card.attributes"),
+			reading: t("playerRadar.label", {
+				handles: new Intl.ListFormat(i18n.language).format(handles),
+			}),
+			against: reference && cohort.label,
+		};
+	}, [player, references, players, average, rival, against, t, i18n.language]);
+	const row = (
+		label: string,
+		of: (who: DatabasePlayer) => ReactNode,
+	): ReactNode => (
+		<VersusRow label={label} own={of(player)} other={rival && of(rival)} />
+	);
 	return (
-		<PersonDialog
-			player={player}
-			trigger={trigger}
+		<PersonCard
+			subject={{ kind: "player", person: player }}
+			compared={compared}
 			label={t("database.card.label", { handle: player.handle })}
 			closeLabel={t("database.card.close")}
 			searchLabel={t("playerRadar.search")}
+			trigger={trigger}
 			onClose={onClose}
-			positions={<PlayerPositions positions={player.positions} />}
-			details={
-				player.team && (
-					<span className="inline-flex items-center gap-2">
-						{player.sub && (
-							<PlayerStatusIcon
-								status="substitute"
-								role={player.role}
-								size={20}
-							/>
-						)}
-						{t(player.sub ? "database.status.sub" : "database.status.starter")}
-					</span>
-				)
-			}
-			controls={
-				stats && (
-					<SegmentedControl
-						label={t("database.card.view")}
-						value={view}
-						onChange={changeView}
-						options={[
-							{ value: "attributes", label: t("database.card.attributes") },
-							{ value: "stats", label: t("database.card.stats") },
-						]}
-						className="self-center text-[clamp(13px,2vh,17px)]"
-					/>
-				)
-			}
 			options={options}
 			compareId={compareId}
-			setCompareId={setCompareId}
-			stats={
-				stats && view === "stats" ? (
-					<CardStats
+			onCompare={setCompareId}
+			views={
+				stats ? ["profile", "attributes", "stats"] : ["profile", "attributes"]
+			}
+			view={view}
+			onView={setView}
+			attributes={attributes}
+			{...(stats && {
+				stats: (draw: (chart: Chart) => ReactNode) => (
+					<StatsChart
 						source={stats}
 						player={player}
-						compare={comparedPlayer}
-						initialSeason={open.season}
-						initialLine={open.line}
-					/>
-				) : null
+						rival={rival}
+						choice={choice}
+						onChoose={setChoice}
+					>
+						{draw}
+					</StatsChart>
+				),
+			})}
+			worth={
+				career && (
+					<>
+						<PlayerValue player={player} players={players} />
+						<div className="grid grid-cols-[160px_minmax(0,1fr)] items-start gap-5">
+							<Popularity sessionId={career.session} player={player.id} />
+							<Honours sessionId={career.session} player={player.id} />
+						</div>
+					</>
+				)
 			}
-			radar={
-				<AttributeRadar players={compared ? [player, compared] : [player]} />
+			below={<Champions player={player} names={championNames} />}
+			rows={
+				<>
+					{career && (
+						<>
+							{row(t("market.column.value"), (who) => (
+								<PlayerValue player={who} players={players} plain />
+							))}
+							{row(t("player.popularity.title"), (who) => (
+								<Popularity sessionId={career.session} player={who.id} bare />
+							))}
+							{row(t("player.honours.title"), (who) => (
+								<Honours sessionId={career.session} player={who.id} bare />
+							))}
+						</>
+					)}
+					{row(t("draft.board.pool.title"), (who) => (
+						<Champions player={who} names={championNames} few />
+					))}
+				</>
 			}
-		>
-			<PlayerAttributes
-				attributes={player.attributes}
-				role={player.role}
-				estimated={player.estimated}
-				size="dialog"
-				average={average}
-			/>
-			<PlayerPool pool={player.pool} names={championNames} size="dialog" />
-		</PersonDialog>
+		/>
 	);
 }

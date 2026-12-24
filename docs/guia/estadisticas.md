@@ -6,7 +6,7 @@ Cada jugador tiene las estadísticas que se usan en las retransmisiones: ventaja
 
 | Dónde | Qué ves |
 | --- | --- |
-| Ficha del jugador, «Estadísticas» | Selector de temporada, partidas y victorias, cuatro grupos con la cifra y la barra de percentil, y el radar de percentiles a la derecha |
+| Ficha del jugador, «Estadísticas» | Selector de temporada, partidas y victorias, y la rueda con sus percentiles en cuatro grupos. Al lado, lo que hace mejor y peor que los de su posición y liga |
 | Base de datos, «Líderes» | Los jugadores con 8 partidas o más de una liga, por temporada y rol, en una tabla que se ordena por cualquier columna. Un clic abre la ficha en esa temporada |
 
 Fuera de una carrera solo está la **temporada real**, la de los datos de Leaguepedia. Dentro, también cada temporada de la carrera.
@@ -38,13 +38,13 @@ Fuera de una carrera solo está la **temporada real**, la de los datos de League
 | Visión | WPM, WCPM, CWPM | Guardianes puestos, quitados y de control por minuto |
 
 - Solo las diferencias de línea llevan signo (+137 o -89).
-- El tooltip de cada sigla da su nombre, la fórmula, la muestra y dónde queda: «Mejor que el 72 % de los ADC de LCK (12 con 8 partidas o más)».
+- Pasa el ratón por una cuña y verás su nombre completo, la fórmula, la muestra y dónde queda: «Mejor que el 72 % de los ADC de LCK (12 con 8 partidas o más)».
 - En las temporadas de la carrera, DTK%, WPM, WCPM y CWPM llevan «*»: la simulación los estima, como el daño.
-- En la LPL, Leaguepedia no tiene las timelines de las partidas: las cifras de línea, DTK%, SOLO, FB% y las de guardianes se ven como «—», con el motivo en el tooltip.
+- En la LPL, Leaguepedia no tiene las timelines de las partidas: las cifras de línea, DTK%, SOLO, FB% y las de guardianes se ven como «—», con el motivo al señalarlas.
 
 ## El percentil
 
-La barra bajo cada cifra dice qué parte de los jugadores de **su rol y su liga** hace menos, entre los que llevan 8 partidas o más; con un color de rojo (abajo) a verde (arriba). DTH% va al revés: menos muertes, barra más llena. Sin barra cuando:
+El largo de cada cuña dice qué parte de los jugadores de **su rol y su liga** hace menos, entre los que llevan 8 partidas o más; con un color de rojo (abajo) a verde (arriba). DTH% va al revés: menos muertes, cuña más larga. Sin cuña cuando:
 
 | Motivo | Cuándo |
 | --- | --- |
@@ -53,9 +53,16 @@ La barra bajo cada cifra dice qué parte de los jugadores de **su rol y su liga*
 | Internacionales | En un internacional no hay cohorte común |
 | Sin partidas con este dato | Ninguna de sus partidas tiene esa cifra |
 
-## El radar
+## La rueda
 
-Seis ejes de percentil: Línea (GD@15), Farmeo (CSPM), Daño (DPM), Participación (KP%), Supervivencia (DTH%, al revés) y Visión (VSPM). «Comparar con» superpone a otro jugador, en el mismo color que su nombre en la leyenda; las medias del rol solo se comparan en «Atributos». Si un jugador no tiene percentiles, la leyenda dice por qué.
+Está en la ficha de cada jugador y de cada miembro del staff: una cuña por atributo o por estadística, más larga cuanto mejor.
+
+- **Señala una cuña** y se ilumina: el centro da su cifra y la columna de al lado dice qué es, para qué sirve, cuánto tiene de media su posición en su liga y qué puesto ocupa («7.º de 11 Mid»). Al salir vuelven las listas.
+- **«Por encima» y «Por debajo»** son lo que más se aleja de esa media. Señalar una fila ilumina su cuña, y el anillo de un área, las cinco suyas.
+- **Con teclado:** el tabulador entra en la rueda, las flechas pasan de cuña en cuña y Escape sale.
+- El asterisco marca una cifra estimada; al señalarla, dice por qué.
+
+**Comparar con** pone los dos retratos en grande. En medio eliges **Barras** (área por área, y cada atributo al pasar el ratón) o **Rueda** (los dos perfiles superpuestos); el juego recuerda tu elección. En «Estadísticas» solo se compara con jugadores, porque las medias de una posición no tienen cifras.
 
 ## Líderes
 

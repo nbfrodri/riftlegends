@@ -313,6 +313,10 @@ const snapshots = [
 	["career.headToHead", { opponent: "rival" }, "career.offerAccepted"],
 	["team.profile", { team: "rival" }, "season.created"],
 	["career.trajectory", {}, "season.created"],
+	// The years as a starter grow with each series, not only with each title.
+	["career.playerHonours", { player: "a" }, "competition.seriesRecorded"],
+	["career.playerHonours", { player: "a" }, "competition.stageFinished"],
+	["career.playerHonours", { player: "a" }, "season.created"],
 	["career.overview", {}, "season.created"],
 	["career.overview", {}, "player.requested"],
 	["career.overview", {}, "player.requestResolved"],
@@ -332,6 +336,7 @@ const snapshots = [
 	["market.players", {}, "market.listed"],
 	["market.players", {}, "staff.assigned"],
 	["market.staff", {}, "contract.released"],
+	["market.appraisal", { player: "ana" }, "staff.released"],
 	[
 		"market.quote",
 		{ player: "ana", fee: 0, salary: 1, years: 1 },

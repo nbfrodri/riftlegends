@@ -26,6 +26,13 @@ const INTERNATIONALS: Readonly<Record<string, HonourEvent>> = {
 	msi: "msi",
 	"first-stand": "firstStand",
 };
+/** What a competition of the career counts as; `undefined`, nothing. */
+export const honourEvent = (
+	{ leagues }: Pick<StageGraph, "leagues">,
+	competition: string,
+): HonourEvent | undefined =>
+	leagues.has(competition) ? "league" : INTERNATIONALS[competition];
+
 /** Leagues that go on today under another name. */
 const RENAMED: Readonly<Record<string, string>> = {
 	Champions: "LCK",
@@ -113,8 +120,7 @@ function careerPast(
 	player: string,
 	{ graph, rows }: Pick<RecordSource, "graph" | "rows">,
 ): PastHonours {
-	const eventOf = (competition: string): HonourEvent | undefined =>
-		graph.leagues.has(competition) ? "league" : INTERNATIONALS[competition];
+	const eventOf = (competition: string) => honourEvent(graph, competition);
 	const games = rows.rosters.filter(
 		(row) => row.player === player && row.games > 0,
 	);

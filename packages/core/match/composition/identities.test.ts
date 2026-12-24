@@ -2,11 +2,16 @@ import type { AiContent, Role } from "@rift-legends/contracts";
 import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { loadRealContent } from "../../content/real";
 import {
 	detectIdentities,
 	type IdentityChampion,
 	type IdentityPick,
+	leadingPlans,
 } from "./identities";
+
+// Parsed once, when the file loads, so no test pays for it within its limit.
+const REAL = loadRealContent().draft.champions;
 
 type Archetype = AiContent["champions"][number]["archetypes"][number];
 
@@ -424,6 +429,66 @@ describe("detectIdentities (C8)", () => {
 							expect(after.plans.find((q) => q.id === p.id)?.active).toBe(true);
 				}),
 			);
+		});
+
+		/** The two plans the evidence of the detector backs, read from it alone. */
+		const fromEvidence = (picks: readonly IdentityPick[]) => {
+			const [first, second] = detectIdentities(picks)
+				.plans.filter((p) => p.active)
+				.sort(
+					(a, b) =>
+						b.count - b.threshold - (a.count - a.threshold) ||
+						b.count - a.count ||
+						(a.id < b.id ? -1 : 1),
+				);
+			return {
+				primary: first?.id ?? null,
+				secondary: second?.id ?? null,
+				complete: picks.length === ROLES.length,
+			};
+		};
+
+		it("gives the leading plans that the evidence of any team backs", () => {
+			fc.assert(
+				fc.property(team, (picks) => {
+					expect(leadingPlans(picks)).toEqual(fromEvidence(picks));
+				}),
+				{ numRuns: 500 },
+			);
+		});
+
+		it("gives the leading plans of the evidence for real line-ups, flex picks too", () => {
+			const real = fc.record({
+				champion: fc.constantFrom(
+					...REAL.map(
+						(c): IdentityChampion => ({
+							...c,
+							positions: c.positions.map(({ role }) => role),
+						}),
+					),
+				),
+				flex: fc.boolean(),
+			});
+			let planned = 0;
+			fc.assert(
+				fc.property(
+					fc.uniqueArray(real, {
+						maxLength: 5,
+						size: "max",
+						selector: ({ champion }) => champion.id,
+					}),
+					(list) => {
+						const picks = list.map(({ champion, flex }, i) =>
+							flex ? { champion } : at(ROLES[i] as Role, champion),
+						);
+						const leading = leadingPlans(picks);
+						expect(leading).toEqual(fromEvidence(picks));
+						if (leading.secondary !== null) planned++;
+					},
+				),
+				{ numRuns: 1000 },
+			);
+			expect(planned).toBeGreaterThan(50);
 		});
 	});
 });

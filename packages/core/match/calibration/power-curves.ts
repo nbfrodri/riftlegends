@@ -14,6 +14,7 @@ const peaking = (power: Peak): IdentityTemplate =>
 
 /** Plays on until a nexus falls: who won and how long the game was. */
 function finish(start: MatchState): { winner: Side; seconds: number } {
+	// Folds the minutes itself: a kill after the nexus stays, winner and length are the same (#1991).
 	let state = start;
 	let seconds = 0;
 	while (state.winner === null) {

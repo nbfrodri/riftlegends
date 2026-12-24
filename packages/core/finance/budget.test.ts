@@ -58,6 +58,17 @@ it("B1: uses the content's wins in year one and the club's seed and reputation",
 	});
 });
 
+it("D1: once the fans have moved, the sponsorship follows them (#2014)", () => {
+	const { parts, value } = clubBudget({ ...opening, fans: 240_000 }).income;
+	// 80 % of the first club's fans: 80 % of its sponsors, at half reputation.
+	expect(parts).toMatchObject({ fans: 240_000, sponsorship: 320_000 });
+	expect(value).toBe(1_560_000);
+	// At its opening share, a first club has what its seed has.
+	expect(
+		clubBudget({ ...opening, leagueRank: 1, fans: 300_000 }).income,
+	).toEqual(clubBudget({ ...opening, leagueRank: 1 }).income);
+});
+
 it("B2: with no history the board funds both shares without a cut", () => {
 	const result = clubBudget(opening);
 	expect(result.income.value).toBe(1_500_000);

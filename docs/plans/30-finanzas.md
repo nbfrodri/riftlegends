@@ -1,6 +1,6 @@
 # Plan 30: finanzas sencillas que lleva la directiva
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670), aprobada el 16-12, troceada en [§8.7](#87-troceado).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670), aprobada el 16-12, troceada en [§8.7](#87-troceado). Otra, aprobada el 24-12 y en su fichero: [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (#2008).
 - **Fase:** 6.
 - **Depende de:** carrera y directiva ([plan 14](14-carrera.md): reuniones, veredictos, confianza y reputación), staff ([plan 29](29-staff.md): puestos), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): aceptar o no una oferta), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y la segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 - **Ya decidido y no se reabre:** finanzas con sueldos, traspasos y reglas salariales por liga (22-11); la directiva fija el presupuesto de cada temporada ([IDEA §7](../../IDEA.md#finanzas)); dinero en enteros y como hechos append-only (IDEA §7); con contrato en vigor se negocia con el club, y pagar el buyout fuerza la salida (IDEA §7); el despido sale de la confianza, y el presupuesto es otra consecuencia aparte ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)); lo no medido se estima y se marca (22-11). Petición del usuario del 04-12: que sea simple.
@@ -113,12 +113,12 @@ El dinero lo lleva la directiva. En cada pretemporada te da dos números: lo que
 ### Ingresos y los dos números
 
 ```
-ingresos  = reparto de la liga + patrocinio(tamaño, reputación del club) + premios(temporada anterior) + afición(tamaño)
+ingresos  = reparto de la liga + patrocinio(afición, prestigio) + premios(temporada anterior) + afición
 tope      = ingresos × parte de sueldos de su liga        (nunca por debajo del mínimo de la liga × plantilla)
 fichajes  = ingresos × parte de fichajes × (1 − recorte por objetivos)
 ```
 
-- **Tamaño del club:** su sembrado en la liga, como ya usan los objetivos y la reputación ([plan 14](14-carrera.md#directiva)).
+- **Afición y prestigio:** el primer año salen del sembrado en la liga. Después, de la parte de la afición que tiene el club, que cambia cada pretemporada (#2014). El patrocinio la sigue; ya no lee los resultados de la última temporada ([ampliación](30-aficion-y-prestigio.md#del-reparto-al-dinero)).
 - **Recorte:** sale de los veredictos de la temporada anterior, como la confianza ([plan 14 §6](14-carrera.md#63-diseño)): ninguno incumplido, sin recorte; todos, el máximo. Valor inicial a calibrar: hasta un 50 %.
 - **Staff:** sus sueldos cuentan en el tope, como los de los jugadores.
 - **Saldo:** pasa la mitad del presupuesto de fichajes no gastado, con un tope (valor inicial a calibrar: un presupuesto anual) ([P1](#7-decisiones-del-usuario-16-12-2026)). Lo comprueba M1.
@@ -150,7 +150,7 @@ Datos en [`league-rules.ts`](../../packages/core/content/league-rules.ts) y [`le
 **Regla de los ingresos**, igual para todas:
 
 1. **Dinero de la liga** por club = 1,37 M$ (lo que repartió la LCK en 2024) × el [factor de la liga](#factor-de-la-liga). El 65 % es reparto fijo y el 35 %, premios por victoria.
-2. **Ingresos comerciales**, 60 % patrocinio (depende de la reputación) y 40 % afición (no depende):
+2. **Ingresos comerciales**, 60 % patrocinio (depende del prestigio del club) y 40 % afición (no depende):
    - **Ligas top:** lo que necesita el club más justo de cada una para que sus sueldos, con staff y academia, ocupen como mucho el 85 % de su tope, redondeado hacia arriba. El último sembrado tiene la mitad que el primero.
    - **Segundas divisiones:** una base común de 6,5 M$ × el factor de la liga, igual para todos los sembrados porque aún no se juegan. Así un club con una plantilla enorme no hace rica a toda su liga.
 3. **Gasto:** 60 % de los ingresos para sueldos, 20 % para fichajes y el resto, para el funcionamiento del club.
@@ -414,7 +414,7 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos)
 | **Liga** | Factor fijo por liga según lo que paga ([tabla](#factor-de-la-liga), [P12](#88-decisiones-del-usuario-16-12-2026)). No cambia si la liga se hace más fuerte o más débil durante la carrera |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
 | **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
-| **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones |
+| **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Salen del palmarés de las proyecciones. Con #2020 suman también los premios recientes, dentro del mismo tope ([D6](30-aficion-y-prestigio.md#8-decisiones-del-usuario-24-12-2026)) |
 | **Límites** | Mínimo 20.000 $; máximo 10 M$ |
 
 ##### Factor de la liga
@@ -462,7 +462,9 @@ valor del staff = base(nivel en su puesto) × factor del puesto × liga × (1 + 
 - **Ancho:** `±(10 % + 25 % × (100 − calidad) / 100)` del centro del rango, no del valor: si saliera del valor, bastaría conocer la calidad del tasador para calcularlo (R5); con el plan 19, más un término por el conocimiento del jugador. Con calidad 100, ±10 %; sin nadie, ±27,5 %.
   Quien compare los rangos de dos analistas de distinta calidad puede deducir el valor con cuentas: se acepta (#1881).
 - **Posición:** desplazado con el ámbito nuevo `valuation` (equipo del usuario, persona, temporada) del registro del [plan 05](05-rng-determinismo.md), y recortado sin dejar fuera el valor real (R1, R4). Es el único azar, y no cambia el valor.
-- **Redondeo:** a miles por debajo de 1 M$ y a cien mil por encima, siempre hacia fuera, para que el valor siga dentro. Lo hace el núcleo: la pantalla no recibe límites más precisos.
+- **Redondeo:** a miles por debajo de 40.000 $, a diez mil hasta 1 M$ y a cien mil por encima, siempre hacia fuera, para que el valor siga dentro. Lo hace el núcleo y es lo que se lee en dólares: la pantalla no recibe límites más precisos. En euros se vuelve a redondear, y ordenar, filtrar y comparar usan ese rango.
+- **Por qué vale eso** (`market.appraisal`, #1677): quién lo estima y, en pasos de uno a tres, qué sube o baja el valor: nivel, edad (jugadores), liga y puesto (staff). Cada paso sale de lo que el usuario ya ve de esa persona, no del valor. El ajuste a los límites no se dice, porque daría la cifra exacta. Rol, forma y títulos no salen: hoy no cambian el valor de la carrera.
+- **Puesto entre sus rivales:** los de su posición principal en su liga, ordenados por el centro del rango. Si otro rango toca el suyo, el puesto va marcado como estimado. La ficha muestra a sus vecinos inmediatos (#2002).
 - **IA:** en la Fase 6 usa el valor real; el error por su analista llega con el plan 19 (I1).
 
 #### Hechos y versión

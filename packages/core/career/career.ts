@@ -201,7 +201,7 @@ export function createCareer(
 	const board = boardObjectives(payload, team);
 	const opened = created.state.season;
 	const managers = opened ? initialManagers(opened, content, team) : [];
-	const money = opened
+	const { finances, facts: budgets } = opened
 		? setBudgets(opened, {
 				closed: null,
 				content: content.previousSeason,
@@ -248,8 +248,9 @@ export function createCareer(
 					sacked: null,
 					managers,
 					sacking,
+					finances,
 				}),
-				finances: money.finances,
+				finances,
 			},
 		},
 		facts: [
@@ -266,7 +267,7 @@ export function createCareer(
 				schemaVersion: versions.schema,
 			},
 			...created.facts,
-			...money.facts,
+			...budgets,
 			{ type: "career.objectivesSet", ...board },
 			...promotions,
 		],
