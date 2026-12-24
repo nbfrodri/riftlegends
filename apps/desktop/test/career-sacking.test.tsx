@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
+import { hold } from "./with-view";
 
 // Plan 14 §6 (#1104), with the real core and a fictional career whose saved
 // state is changed: the board's trust on Inicio (T4), the offers (U2, U3), the
@@ -23,23 +24,6 @@ const offer = (team: string, day = 30) => ({
 	expires: day,
 	kind: "preseason" as const,
 });
-
-type Core = Awaited<ReturnType<typeof openCareer>>["core"];
-
-/** Keeps the core's answers to `kind` waiting until the returned call. */
-function hold(core: Core, kind: string) {
-	const query = core.query.getMockImplementation();
-	if (!query) throw new Error("no query");
-	let release = () => {};
-	const gate = new Promise<void>((resolve) => {
-		release = resolve;
-	});
-	core.query.mockImplementation(async (request) => {
-		if (request.kind === kind) await gate;
-		return query(request);
-	});
-	return release;
-}
 
 /** A saved career of Forge with `change` made to its state. */
 function saved(change: (state: SavedState) => void) {
@@ -75,12 +59,11 @@ describe("T4: the board's trust on Inicio", () => {
 		const meter = trust.getByRole("meter", {
 			name: "Confianza de la directiva",
 		});
-		expect(meter.getAttribute("aria-valuetext")).toBe("Baja, 37 %");
-		expect(trust.getByText("Baja, 37 %")).toBeTruthy();
-		expect(
-			trust.getByText("Temporada 2025: 1 de 3 objetivos cumplidos"),
-		).toBeTruthy();
-		expect(trust.getByText("Pierde 63 puntos")).toBeTruthy();
+		expect(meter.getAttribute("aria-valuetext")).toBe("Confianza baja, 37 %");
+		expect(trust.getByText("Confianza baja")).toBeTruthy();
+		expect(trust.getByText("37 %")).toBeTruthy();
+		expect(trust.getByText("2025: 1 de 3 objetivos")).toBeTruthy();
+		expect(trust.getByRole("img", { name: "Pierde 63 puntos" })).toBeTruthy();
 		expect(trust.queryByText(/primer año/)).toBeNull();
 	});
 
@@ -99,8 +82,8 @@ describe("T4: the board's trust on Inicio", () => {
 	});
 
 	test.each([
-		["es-ES", "Confianza de la directiva", "1 de 1 objetivo cumplido"],
-		["en-US", "Board trust", "1 of 1 objective met"],
+		["es-ES", "Confianza de la directiva", "2025: 1 de 1 objetivo"],
+		["en-US", "Board trust", "2025: 1 of 1 objective"],
 	])(
 		"counts a single objective in the singular (%s)",
 		async (locale, name, text) => {
@@ -111,7 +94,7 @@ describe("T4: the board's trust on Inicio", () => {
 			});
 			await openCareer(careers, locale);
 			const trust = within(await region(name));
-			expect(trust.getByText(new RegExp(`${text}$`))).toBeTruthy();
+			expect(trust.getByText(text)).toBeTruthy();
 		},
 	);
 
@@ -119,12 +102,9 @@ describe("T4: the board's trust on Inicio", () => {
 		saved(() => {});
 		await openCareer(careers);
 		const trust = within(await region("Confianza de la directiva"));
-		expect(trust.getByText("Alta, 100 %")).toBeTruthy();
-		expect(
-			trust.getByText(
-				"Es tu primer año en el club: la directiva no puede despedirte.",
-			),
-		).toBeTruthy();
+		expect(trust.getByText("Confianza alta")).toBeTruthy();
+		expect(trust.getByText("100 %")).toBeTruthy();
+		expect(trust.getByText("Primer año: no pueden despedirte")).toBeTruthy();
 	});
 
 	test("with the option off there is no meter nor a way to turn it on", async () => {
@@ -167,9 +147,7 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal"), offer("breakwater")];
 		});
 		const { user, sidebar } = await openCareer(careers);
-		expect(
-			await screen.findByText("Tienes 2 ofertas de otros clubes"),
-		).toBeTruthy();
+		expect(await screen.findByText("2 clubes quieren ficharte")).toBeTruthy();
 		await user.click(button("Ver ofertas"));
 		const offers = within(await dialog("Ofertas de otros clubes"));
 		expect(offers.getAllByRole("row")).toHaveLength(3);
@@ -200,7 +178,7 @@ describe("U2: offers with a club", () => {
 		expect(within(meeting).getAllByRole("listitem").length).toBeGreaterThan(0);
 		await user.click(button("Cerrar", within(meeting)));
 		expect(await sidebar.findByText(club)).toBeTruthy();
-		expect(screen.queryByText(/^Tienes .* ofertas/)).toBeNull();
+		expect(screen.queryByText(/quieren? ficharte$/)).toBeNull();
 	});
 
 	test("C6: Continuar does not stop at them", async () => {
@@ -208,7 +186,7 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal", 300)];
 		});
 		const { user, core, next } = await openCareer(careers);
-		await screen.findByText("Tienes 1 oferta de otro club");
+		await screen.findByText(/ quiere ficharte$/);
 		await next();
 		const meeting = await dialog("Reunión con la directiva");
 		await user.click(button("Cerrar", within(meeting)));
@@ -219,7 +197,7 @@ describe("U2: offers with a club", () => {
 			core.send.mock.calls.some(([{ kind }]) => kind === "season.playDay"),
 		).toBe(true);
 		expect(screen.queryByRole("dialog", { name: /^Ofertas/ })).toBeNull();
-		expect(screen.getByText("Tienes 1 oferta de otro club")).toBeTruthy();
+		expect(screen.getByText(/ quiere ficharte$/)).toBeTruthy();
 	});
 
 	test("declining the last one keeps the club and moves the focus to Continuar", async () => {
@@ -343,6 +321,8 @@ describe("the wait after a sacking", () => {
 		expect(waiting.getByText(/te ha despedido$/)).toBeTruthy();
 		expect(waiting.getByText("Tienes 1 oferta por responder.")).toBeTruthy();
 		expect(sidebar.getByText("Sin equipo")).toBeTruthy();
+		// The offers are the home itself: no alert repeats them.
+		expect(screen.queryByRole("list", { name: "Avisos" })).toBeNull();
 		expect(screen.queryByRole("region", { name: "Próxima serie" })).toBeNull();
 		expect(await region("Tu reputación")).toBeTruthy();
 		expect(

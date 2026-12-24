@@ -6,7 +6,7 @@ import {
 	EMPTY_DATABASE_FILTERS,
 	filterDatabasePlayers,
 } from "../src/renderer/database/database-filters";
-import { filterPlayers } from "../src/renderer/market-filters";
+import { EMPTY_FILTERS, filterPlayers } from "../src/renderer/market-filters";
 import { realDatabase } from "./real-database";
 
 // Filtering and sorting the players fits in a frame (spike S2). A time budget
@@ -56,6 +56,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		const ms = cpuMs(() =>
 			[
 				...filterPlayers(many, {
+					...EMPTY_FILTERS,
 					roles: ["mid", "jungle"],
 					secondaryRoles: true,
 					age: { min: 18, max: 30 },

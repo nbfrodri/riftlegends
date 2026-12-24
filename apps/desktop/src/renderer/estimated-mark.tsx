@@ -21,13 +21,19 @@ export const EstimatedMark = () => (
 export function EstimatedText({
 	children,
 	hanging = false,
+	why,
 }: {
 	children: ReactNode;
 	hanging?: boolean;
+	/** Another reason than the source, which the keyboard can also reach. */
+	why?: string;
 }) {
 	const { t } = useTranslation();
 	return (
-		<Tooltip content={t("staff.estimatedWhy")}>
+		<Tooltip
+			content={why ?? t("staff.estimatedWhy")}
+			focusable={why !== undefined}
+		>
 			<span className={cn("relative inline-block", !hanging && "mr-2")}>
 				{children}
 				<EstimatedMark />

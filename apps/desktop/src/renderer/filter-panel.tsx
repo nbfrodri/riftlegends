@@ -58,7 +58,7 @@ export function FilterPanel(props: {
 	return (
 		<aside
 			aria-labelledby={headingId}
-			className="flex w-[264px] shrink-0 flex-col gap-3 scroll-edge bg-panel py-3 pr-1.5 pl-3.5 text-table"
+			className="flex w-[264px] shrink-0 flex-col gap-[clamp(7px,calc(2.2vh-9px),12px)] scroll-edge bg-panel py-3 pr-1.5 pl-3.5 text-table"
 		>
 			<h2
 				id={headingId}
@@ -108,6 +108,37 @@ export function PresetGroup<Preset extends string>(props: {
 				</Tooltip>
 			))}
 		</div>
+	);
+}
+
+/** One of a few options at most; choosing it again takes the filter off. */
+export function Choices<Value extends string | number>(props: {
+	label: string;
+	options: readonly { value: Value; label: string }[];
+	value: Value | null;
+	onChange: (value: Value | null) => void;
+}) {
+	return (
+		<Section label={props.label}>
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset adds its own border and padding rules. */}
+			<div
+				role="group"
+				aria-label={props.label}
+				className="flex flex-wrap gap-1.5"
+			>
+				{props.options.map(({ value, label }) => (
+					<button
+						key={value}
+						type="button"
+						aria-pressed={value === props.value}
+						onClick={() => props.onChange(value === props.value ? null : value)}
+						className={toggleClass}
+					>
+						{label}
+					</button>
+				))}
+			</div>
+		</Section>
 	);
 }
 
