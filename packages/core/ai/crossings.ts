@@ -19,11 +19,11 @@ import { lanesOf } from "./positions";
 import { recentValues } from "./recent";
 
 /**
- * What a point of the crossing is worth in tier points: what it nets in the
- * match, 0.18 ± 0.11 pp of games with all that is given up for it, against
- * the 0.41 ± 0.06 pp of a point of the AI (plan 08, #352). The 1.6 of the
- * crossing alone made the better coach win 0.32 ± 0.07 pp less. It is not in
- * the profiles: the pro drafts cannot tell it.
+ * What a point of the crossing is worth in tier points. Chosen, not derived:
+ * it leaves fewer bad crossings at no measurable cost in games won, where 1.6
+ * did lose games (plan 08, #352). What a point nets in the match cannot be
+ * told from zero at this weight, so no measure asks for this very figure. It
+ * is not in the profiles: the pro drafts cannot tell it either.
  */
 const CROSSING_POINT = 4_000 as Fixed;
 
@@ -84,7 +84,8 @@ const crossing = (own: CrossingSide, rival: CrossingSide) =>
  * Adds to each candidate what it does to the crossing of both compositions
  * (plan 08, C9): a pick, how much it improves or worsens the team's; a ban,
  * what the rival would gain with it. It counts by the picks the team with
- * fewer has shown, out of five, so nothing counts before both have some.
+ * fewer has shown, out of five, and only once the team facing the champion
+ * has an identity: two picks of ambush, three of any other.
  */
 export function withCrossings(
 	ctx: AiContext,

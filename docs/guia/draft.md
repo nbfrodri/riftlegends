@@ -82,7 +82,7 @@ La IA de cada equipo sale de su **coach**: su personalidad decide qué valora y 
 | Objetivos de su lado del mapa | El plan de objetivos que favorece su lado: en rojo, dragones (inicio fuerte, engage o dive); en azul, larvas y heraldo, con el plan de barón (fase media, poke o splitpush). No cuenta si su coach tiene el otro plan |
 | Mejores campeones del rival / Amenaza para el equipo | En los vetos: el comfort de un rival fuerte o lo que castiga su composición |
 | Efecto de la respuesta prevista | Si tu respuesta probable castiga ese pick |
-| Choque con el plan del rival | Si ese pick mejora o empeora el [cruce de composiciones](composiciones.md) con lo que ya has elegido. En los vetos, lo que ganaría tu composición con ese campeón. Pesa más cuantos más picks se ven y no cuenta hasta que los dos equipos tienen alguno |
+| Choque con el plan del rival | Si ese pick mejora o empeora el [cruce de composiciones](composiciones.md) con lo que ya has elegido. En los vetos, lo que ganaría tu composición con ese campeón. Pesa más cuantos más picks se ven y no cuenta hasta que el equipo que tendría enfrente a ese campeón ya tiene un [plan activo](composiciones.md#las-ocho-identidades): dos campeones en el de pick, tres en los demás |
 
 ### Dificultad según el nivel del coach
 
