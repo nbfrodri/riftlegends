@@ -20,7 +20,7 @@ export function OpenMeetingButton({ session }: { session: number }) {
 			variant="secondary"
 			disabled={!open}
 			onClick={() => open?.()}
-			className="self-start px-3 py-1.5"
+			className="px-2.5 py-0.5 text-[13px]"
 		>
 			{t("career.meeting.title")}
 		</Button>

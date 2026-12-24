@@ -1,0 +1,103 @@
+import { type CareerOverview, CONTRACT_VERSION } from "@rift-legends/contracts";
+import type { CoreFact } from "../../../shared/bridge";
+import {
+	useContentDatabase,
+	useSeasonOverview,
+	useTeamNames,
+} from "../../competition/season";
+import { useCoreQuery } from "../../core";
+import { useFinances } from "../finances";
+import { useOffers } from "../offers";
+import { useTrajectory } from "../trajectory";
+import { useRanking, useTeamRanking } from "../world-ranking";
+import { useHomeStandings } from "./home-standings";
+import { TOP } from "./ranking-card";
+
+// What the career's home reads of the core (plan 14, I1).
+
+const careerFact = (fact: CoreFact) =>
+	fact.type.startsWith("career.") || fact.type.startsWith("competition.");
+
+const useCareerOverview = (session: number) =>
+	useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.overview",
+			sessionId: session,
+			params: {},
+		},
+		{ affectedBy: careerFact },
+	);
+
+const useManagerNews = (sessionId: number) =>
+	useCoreQuery(
+		{ v: CONTRACT_VERSION, kind: "career.managerNews", sessionId, params: {} },
+		{ affectedBy: () => false },
+	);
+
+/** The players and the latest series of a team, if there is one to read. */
+const useTeamProfile = (sessionId: number, team: string | null | undefined) => {
+	const profile = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "team.profile",
+			sessionId,
+			params: { team: team ?? "" },
+		},
+		{ affectedBy: careerFact, enabled: !!team },
+	);
+	return {
+		data: profile.data,
+		error: profile.error,
+		isPending: !!team && profile.isPending,
+	};
+};
+
+export type ProfileRead = ReturnType<typeof useTeamProfile>;
+
+export function useHomeData(session: number) {
+	const teamName = useTeamNames(session);
+	const names = useContentDatabase(session);
+	const overview = useSeasonOverview(session);
+	const career = useCareerOverview(session);
+	const season = overview.data;
+	const home: CareerOverview | undefined = career.data ?? undefined;
+	const sacked = home?.sacked;
+	const club = sacked ? undefined : home;
+	const reads = {
+		ranking: useRanking(session, TOP),
+		rivalRanking: useTeamRanking(session, club?.next?.opponent),
+		offers: useOffers(session),
+		news: useManagerNews(session),
+		finances: useFinances(session),
+		standings: useHomeStandings(session, club, season),
+		mine: useTeamProfile(session, club?.team),
+		rival: useTeamProfile(session, club?.next?.opponent),
+	};
+	const trajectory = useTrajectory(session, sacked !== undefined);
+	const { ranking, rivalRanking } = reads;
+	return {
+		...reads,
+		/** Where the two teams of the next series stand in the world. */
+		places: {
+			mine: ranking.data?.rows.find(({ team }) => team === home?.team)?.place,
+			rival: rivalRanking.data?.weeks.at(-1)?.place,
+		},
+		trajectory,
+		teamName,
+		season,
+		home,
+		/** What leaves the home without anything to show. */
+		error:
+			career.error ?? overview.error ?? reads.offers.error ?? trajectory.error,
+		/** Everything the home paints has arrived. */
+		ready:
+			!!season &&
+			!!home &&
+			!names.isPending &&
+			!(sacked && trajectory.isPending) &&
+			Object.values(reads).every(({ isPending }) => !isPending),
+	};
+}
+
+export type HomeData = ReturnType<typeof useHomeData>;

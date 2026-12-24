@@ -6,13 +6,14 @@ import {
 	AlertDialogContent,
 	AlertDialogTrigger,
 } from "@rift-legends/ui-kit/components/alert-dialog";
+import { ChangeArrow } from "@rift-legends/ui-kit/components/change-arrow";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import type { SeasonHandle } from "../competition/season";
 import { CoreErrorMessage } from "../core";
 import { type Level, levelColor, levelFill } from "../level-scale";
+import { big, figure, small } from "./home/section";
 import { Meter } from "./meter";
-import { box, Panel } from "./panel";
 import { useSeasonCommand } from "./season-command";
 
 // The board's trust on Inicio (plan 14 §6, T4): its value, and how each
@@ -37,68 +38,68 @@ const movesOf = ({ steps }: Board) =>
 		moved: percent(trust) - percent(steps[index - 1]?.trust ?? FULL),
 	}));
 
-export function TrustPanel({ board }: { board: Board }) {
+export function Trust({ board }: { board: Board }) {
 	const { t } = useTranslation();
 	const level = trustLevel(board.trust);
 	const label = t("career.trust.title");
-	const text = t("career.trust.value", {
-		level: t(`career.trust.level.${level}`),
-		percent: percent(board.trust),
-	});
+	const value = t("career.trust.percent", { percent: percent(board.trust) });
 	const moves = movesOf(board);
 	return (
-		<Panel title={label}>
-			<div className={cn(box, "grid gap-2")}>
-				<div className="flex items-center gap-3">
-					<b
-						className={cn(
-							"font-bold font-display text-[clamp(16px,1.4vw,22px)] leading-none tracking-[-0.03em]",
-							levelColor[level],
-						)}
-					>
-						{text}
-					</b>
-					<Meter
-						label={label}
-						value={board.trust}
-						text={text}
-						fill={levelFill[level]}
-					/>
-				</div>
-				<ul className="grid gap-0.5 text-[13px] leading-snug">
-					{moves.map(({ season, met, total, moved }) => (
-						<li key={season} className="flex justify-between gap-3">
-							<span>
-								{total
-									? t("career.trust.season", { season, met, count: total })
-									: t("career.trust.inherited", { season })}
-							</span>
-							<span
-								className={cn(
-									"shrink-0 font-semibold",
-									moved > 0 && "text-good",
-									moved < 0 && "text-bad",
-									moved === 0 && "text-muted",
-								)}
-							>
-								{moved === 0
-									? t("career.trust.same")
-									: t(moved > 0 ? "career.trust.up" : "career.trust.down", {
-											count: Math.abs(moved),
-										})}
-							</span>
-						</li>
-					))}
-					{board.protected ? (
-						<li className="text-muted">{t("career.trust.protected")}</li>
-					) : (
-						!moves.length && (
-							<li className="text-muted">{t("career.trust.none")}</li>
-						)
-					)}
-				</ul>
+		<section aria-label={label} className="grid content-start gap-2">
+			<p className="flex items-baseline justify-between gap-2 leading-none">
+				<span className={small}>{t(`career.trust.level.${level}`)}</span>
+				<b className={cn(big, figure, levelColor[level])}>{value}</b>
+			</p>
+			<div className="flex">
+				<Meter
+					label={label}
+					value={board.trust}
+					text={`${t(`career.trust.level.${level}`)}, ${value}`}
+					fill={levelFill[level]}
+				/>
 			</div>
-		</Panel>
+			<ul className={cn(small, "grid gap-0.5 leading-snug")}>
+				{moves.map((move) => (
+					<Move key={move.season} {...move} />
+				))}
+				{board.protected ? (
+					<li className="text-muted">{t("career.trust.protected")}</li>
+				) : (
+					!moves.length && (
+						<li className="text-muted">{t("career.trust.none")}</li>
+					)
+				)}
+			</ul>
+		</section>
+	);
+}
+
+/** A season that counts: its objectives and the trust they gave or took. */
+function Move({
+	season,
+	met,
+	total,
+	moved,
+}: ReturnType<typeof movesOf>[number]) {
+	const { t } = useTranslation();
+	return (
+		<li className="flex justify-between gap-2">
+			<span>
+				{total
+					? t("career.trust.season", { season, met, count: total })
+					: t("career.trust.inherited", { season })}
+			</span>
+			{moved === 0 ? (
+				<span className="shrink-0 text-muted">{t("career.trust.same")}</span>
+			) : (
+				<ChangeArrow
+					delta={moved}
+					label={t(moved > 0 ? "career.trust.up" : "career.trust.down", {
+						count: Math.abs(moved),
+					})}
+				/>
+			)}
+		</li>
 	);
 }
 
@@ -114,33 +115,32 @@ export function EnableSacking({
 	const { t } = useTranslation();
 	const { send, sending, error } = useSeasonCommand(season);
 	return (
-		<Panel title={t("newCareer.sacking")}>
-			<div className={cn(box, "grid gap-2.5")}>
-				<div className="flex items-center justify-between gap-4">
-					<p className="text-[14px]">{t("newCareer.sackingNote")}</p>
-					<AlertDialog>
-						<AlertDialogTrigger disabled={busy || sending}>
-							{t("career.enableSacking.open")}
-						</AlertDialogTrigger>
-						<AlertDialogContent
-							title={t("career.enableSacking.title")}
-							description={t("career.enableSacking.description")}
-						>
-							<AlertDialogCancel>
-								{t("career.enableSacking.cancel")}
-							</AlertDialogCancel>
-							<AlertDialogAction
-								onClick={() =>
-									void send({ kind: "career.enableSacking", payload: {} })
-								}
-							>
-								{t("career.enableSacking.confirm")}
-							</AlertDialogAction>
-						</AlertDialogContent>
-					</AlertDialog>
-				</div>
-				{error && <CoreErrorMessage error={error} />}
-			</div>
-		</Panel>
+		<section
+			aria-label={t("newCareer.sacking")}
+			className={cn("grid content-start justify-items-start gap-2", small)}
+		>
+			<p className="leading-snug">{t("newCareer.sackingNote")}</p>
+			<AlertDialog>
+				<AlertDialogTrigger disabled={busy || sending}>
+					{t("career.enableSacking.open")}
+				</AlertDialogTrigger>
+				<AlertDialogContent
+					title={t("career.enableSacking.title")}
+					description={t("career.enableSacking.description")}
+				>
+					<AlertDialogCancel>
+						{t("career.enableSacking.cancel")}
+					</AlertDialogCancel>
+					<AlertDialogAction
+						onClick={() =>
+							void send({ kind: "career.enableSacking", payload: {} })
+						}
+					>
+						{t("career.enableSacking.confirm")}
+					</AlertDialogAction>
+				</AlertDialogContent>
+			</AlertDialog>
+			{error && <CoreErrorMessage error={error} />}
+		</section>
 	);
 }

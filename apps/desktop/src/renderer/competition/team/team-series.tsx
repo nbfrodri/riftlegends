@@ -9,33 +9,24 @@ import { competitionLogoId, dayDate } from "../names";
 import { spokenResult, type TeamSeries } from "./team-text";
 
 // Every series of the season, newest first. Each one opens the read-only
-// series view (U5). The career's home lists its latest ones (plan 14, I2).
+// series view (U5).
 
 export function TeamSeriesList({
-	label: title,
 	series,
 	year,
 	where,
 	onOpen,
-	reserveBar = true,
 }: {
-	/** Its heading; «Series» by default. */
-	label?: string;
 	series: readonly TeamSeries[];
 	year: number;
 	/** Competition and stage of a series, in words. */
 	where: (series: TeamSeries) => string;
 	onOpen: (series: string) => void;
-	/**
-	 * Keeps the scrollbar's strip beside the rows (#471). A short list turns it
-	 * off: its rows, and their hover, then reach the panel's edge (#1491).
-	 */
-	reserveBar?: boolean;
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
 	const name = (id: string) => teamName(options, id);
-	const label = title ?? t("competition.standings.column.series");
+	const label = t("competition.standings.column.series");
 	const id = useId();
 	return (
 		<section aria-labelledby={id} className="flex min-h-0 flex-col gap-1.5">
@@ -47,10 +38,7 @@ export function TeamSeriesList({
 			</h2>
 			<ol
 				aria-label={label}
-				className={cn(
-					"grid min-h-0 flex-1 content-start overflow-y-auto bg-panel",
-					reserveBar && "scroll-edge",
-				)}
+				className="scroll-edge grid min-h-0 flex-1 content-start overflow-y-auto bg-panel"
 			>
 				{series.map((entry) => {
 					const date = dayDate(year, entry.day, i18n.language);
