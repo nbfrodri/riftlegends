@@ -172,6 +172,39 @@ describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 		},
 	);
 
+	it("D1, A1: from the second season each club has its fans, and the sponsors follow", () => {
+		const { game, facts } = finished(100);
+		const opening = budgetsIn(facts).clubs;
+		const { bySeed } = leagueFinances("rift-league");
+		const [first] = bySeed;
+		if (!first) throw new Error("no tariffs");
+		const total = (clubs: readonly Club[]) =>
+			clubs.reduce((sum, { income }) => sum + income.parts.fans, 0);
+		for (const club of opening) expect(club).not.toHaveProperty("fans");
+		const { clubs } = budgetsIn(game.send("career.nextSeason", {}));
+		expect(total(clubs)).toBe(total(opening));
+		for (const { team, income, fans } of clubs) {
+			const before = budgetOf(facts, team).income.parts.fans;
+			const parts = Object.values(fans?.parts ?? {});
+			expect(parts).toHaveLength(5);
+			expect(parts.reduce((sum, part) => sum + part, before)).toBe(
+				income.parts.fans,
+			);
+			expect(Object.values(income.parts).reduce((a, b) => a + b)).toBe(
+				income.value,
+			);
+			// Never over what the sponsors of that many fans can pay.
+			expect(income.parts.sponsorship * first.fans).toBeLessThan(
+				income.parts.fans * first.sponsorship,
+			);
+		}
+		// Forge won everything, so its fans grow and nobody else has its place.
+		expect(budgetOf(facts).income.parts.fans).toBeLessThan(
+			clubs.find(({ team }) => team === "forge")?.income.parts.fans ?? 0,
+		);
+		expect(clubs.map(({ fans }) => fans?.place).sort()).toEqual([1, 2, 3, 4]);
+	});
+
 	it("H2: a season played to its end has no other finance fact", () => {
 		const { facts } = finished(100);
 		expect(ofFinance(facts).map(({ type }) => type)).toEqual([

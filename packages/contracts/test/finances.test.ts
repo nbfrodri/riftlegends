@@ -44,6 +44,22 @@ describe("the finance facts (plan 30, H1)", () => {
 		expect(decodeFact(financeFacts, encodeFact(placed))).toEqual(placed);
 	});
 
+	it("tells how the fans of a club moved, once they do (#2014)", () => {
+		const parts = { result: -5, titles: 3, rivals: -2, squad: 0, balance: 1 };
+		const fans = { place: 2, previousPlace: 1, parts };
+		const told = (moved: object) => ({
+			type: "finance.budgetSet",
+			season: 2027,
+			clubs: [{ ...club, fans: moved }],
+		});
+		const placed = { position: 3, ...told(fans) };
+		expect(decodeFact(financeFacts, encodeFact(placed))).toEqual(placed);
+		expect(accepts(told({ ...fans, place: 0 }))).toBe(false);
+		expect(accepts(told({ ...fans, parts: { ...parts, rivals: 1 } }))).toBe(
+			false,
+		);
+	});
+
 	it("holds whole dollars only", () => {
 		expect(accepts({ ...sale, amount: 0.5 })).toBe(false);
 		expect(accepts({ ...sale, amount: -1 })).toBe(false);

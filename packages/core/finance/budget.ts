@@ -16,6 +16,8 @@ export interface BudgetInput {
 	readonly league: League;
 	/** The club's place among the seeds of its league, from 1. */
 	readonly leagueRank: number;
+	/** What its fans bring in once they have moved (#2014); absent, its seed's. */
+	readonly fans?: Money;
 	/** Club reputation from 0 to 10,000. */
 	readonly reputation: number;
 	/** Previous year's team stats (content in year one), null without results. */
