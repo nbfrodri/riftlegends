@@ -8,7 +8,7 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 
 | Parte | Qué dice |
 | --- | --- |
-| **Abierto o Cerrado** | Si se puede fichar ahora, y hasta qué día o desde cuál. «Cierra al continuar» avisa de que la ventana acaba antes del siguiente día que se juega |
+| **Abierto o Cerrado** | Si se puede fichar ahora, y hasta qué día o desde cuál. «Cierra al continuar» avisa de que la ventana acaba antes del siguiente día que se juega, y «Abre al continuar», de que empieza antes |
 | **Para fichar** | Lo que queda del presupuesto de fichajes. En blanco con el mercado cerrado: el dinero está, pero no se puede usar |
 | **Para sueldos** | El margen hasta el tope. Si lo pasas, dice por cuánto y sale en rojo |
 | **Jugadores** | Los que tienes, con una marca por plaza, y cuántos de tus titulares son importados |
@@ -21,7 +21,7 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 - **Valor:** un rango, porque nadie sabe la cifra exacta. Ordena por su centro. Más en [Valor y traspasos](finanzas.md#valor-y-traspasos).
 - **Contrato:** el año en que acaba; en amarillo si es este.
 - **Libre** en verde, en lugar del equipo, es quien no tiene club. **En venta** marca a quien su club quiere vender.
-- **Atajos:** «Libres», «Fin de contrato» y «En venta» ponen los filtros por ti. También puedes filtrar por valor y por el año en que acaba el contrato.
+- **Atajos:** «Libres», «Fin de contrato» y «En venta» filtran con un clic. También puedes filtrar por valor y por el año en que acaba el contrato.
 
 ## En camino
 
