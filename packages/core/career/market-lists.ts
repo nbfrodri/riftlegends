@@ -11,6 +11,7 @@ import {
 	everyone,
 	leagueValuing,
 	type MarketState,
+	playsIn,
 } from "./market-people";
 import { valueIn } from "./market-value";
 import { everyStaff, staffContractOf, staffValue } from "./staff-people";
@@ -54,19 +55,13 @@ function standing(
 	};
 }
 
-/** A club the season does not play has no league to value its people by. */
-const plays =
-	({ season }: MarketState) =>
-	({ team }: { readonly team: string | null }) =>
-		team === null || season.graph.teams.has(team);
-
 /** The `market.players` query. */
 export const marketPlayers = perState((state): MarketPlayers => {
 	const { career, season } = state;
 	const appraise = appraiserOf(state);
 	const listed = new Set<string>(career.market.listed);
 	return everyone(season)
-		.filter(plays(state))
+		.filter((person) => playsIn(state, person))
 		.map((person) => {
 			const player = { ...person, id: playerId.parse(person.id) };
 			const contract = contractOf(state, player.id);
@@ -91,7 +86,7 @@ export const marketPlayers = perState((state): MarketPlayers => {
 export const marketStaff = perState((state): MarketStaff => {
 	const appraise = appraiserOf(state);
 	return everyStaff(state)
-		.filter(plays(state))
+		.filter((member) => playsIn(state, member))
 		.map((member) => ({
 			staff: member.id,
 			...standing(member.team, staffContractOf(state, member.id)),

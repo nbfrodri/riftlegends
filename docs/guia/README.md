@@ -13,6 +13,7 @@ Cómo funciona Rift Legends por dentro, para entenderlo y decidir mejor. Cada fi
 | [Ranking mundial](ranking.md) | Puntos, cambios semanales, forma, mejor puesto y la gráfica de cada equipo | [51](../plans/51-ranking-mundial.md) |
 | [Carrera y directiva](carrera.md) | Elegir equipo, objetivos, «Continuar» y la previa de cada serie | [14](../plans/14-carrera.md) |
 | [Finanzas](finanzas.md) | El presupuesto de fichajes, el tope de sueldos, pedir más a la directiva y la pantalla Finanzas | [30](../plans/30-finanzas.md) |
+| [Mercado](mercado.md) | Si puedes fichar y con qué, el valor y el contrato de cada jugador, y los filtros | [17](../plans/17-mercado.md) |
 | [Plantilla](plantilla.md) | Consultar titulares, suplentes y estadísticas de la temporada | [15](../plans/15-plantilla.md) |
 | [Posiciones](posiciones.md) | Posición principal y secundarias, el dominio y los filtros que las incluyen | [50](../plans/50-roles-del-jugador.md) |
 | [Copias y guardado](copias.md) | Guardado automático, copias, ironman, exportar e importar | [13](../plans/13-persistencia.md), [28](../plans/28-gestor-de-carreras.md) |
