@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { flagBaselineOffset } from "./flag-baseline";
 import { hoverTooltip } from "./hover";
-import { expectEveryDetailFits, FITS, measureCard } from "./player-card-fit";
+import { FITS, measureCard, misfits } from "./player-card-fit";
 
 /**
  * Watches the scroll area of `card` in every frame. The returned function
@@ -307,10 +307,8 @@ test.describe("with the fictional set (test seam)", () => {
 					});
 					await expect(card.locator("[data-wedge]")).toHaveCount(25);
 					await appWindow.evaluate(() => document.fonts.ready);
-					const fits = (view: string) =>
-						expectEveryDetailFits(card, (fit, at) =>
-							expect.soft(fit, `${view}: ${at}`).toEqual(FITS),
-						);
+					const fits = async (view: string) =>
+						expect.soft(await misfits(card), view).toEqual([]);
 					await fits("profile");
 					await card
 						.getByRole("radio", { name: views.attributes })
@@ -528,9 +526,7 @@ test.describe("with the real content", () => {
 					await card
 						.getByRole("radio", { name: spanish ? "Atributos" : "Attributes" })
 						.check({ force: true });
-					await expectEveryDetailFits(card, (fit, at) =>
-						expect.soft(fit, at).toEqual(FITS),
-					);
+					expect.soft(await misfits(card)).toEqual([]);
 					await appWindow.keyboard.press("Escape");
 					await expect(row).toBeFocused();
 				}
@@ -623,9 +619,7 @@ test.describe("with the real content", () => {
 				card.getByRole("list", { name: "Percentiles: Faker" }),
 			).toBeAttached();
 			await expect(card).toBeInViewport({ ratio: 1 });
-			await expectEveryDetailFits(card, (fit, at) =>
-				expect.soft(fit, at).toEqual(FITS),
-			);
+			expect.soft(await misfits(card)).toEqual([]);
 			await appWindow.keyboard.press("Escape");
 
 			await appWindow
@@ -689,9 +683,7 @@ test.describe("with the real content", () => {
 			await expect(
 				card.getByRole("list", { name: "Percentiles: Faker" }),
 			).toBeAttached();
-			await expectEveryDetailFits(card, (fit, at) =>
-				expect.soft(fit, at).toEqual(FITS),
-			);
+			expect.soft(await misfits(card)).toEqual([]);
 		});
 	});
 });
