@@ -105,6 +105,7 @@ export const K9_ROWS: readonly {
 const RUNAWAY = 120;
 
 function winnerOf(start: MatchState): Side {
+	// Folds the minutes itself: a kill after the nexus stays, the winner is the same (#1991).
 	let state = start;
 	while (state.winner === null) {
 		if (state.minute >= RUNAWAY)

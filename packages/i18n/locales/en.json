@@ -1752,6 +1752,7 @@
 	"draft.aiPanel.factor.planSide": "Side of its objective plan",
 	"draft.aiPanel.factor.targetBan": "Rival player’s best champions",
 	"draft.aiPanel.factor.threatBan": "Threat to the team",
+	"draft.aiPanel.factor.crossing": "Clash with the rival’s game plan",
 	"draft.aiPanel.factor.lookahead": "Impact of the expected reply",
 	"draft.personality.balanced.name": "Balanced",
 	"draft.personality.balanced.note": "Weighs meta, mastery and matchups evenly.",
