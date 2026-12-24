@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { realProBaseSchema } from "@rift-legends/contracts/real-pro-base";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
 import { realProFightsSchema } from "@rift-legends/contracts/real-pro-fights";
 import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
@@ -1332,6 +1333,21 @@ test("each team's first inhibitor by players up, with and without the baron's bu
 	});
 });
 
+test("a first inhibitor 179 s after its team's baron has the buff, and one at 180 s no longer (K19, #1896)", () => {
+	const at = (second: number) =>
+		proPlays([
+			game({
+				end: 2100,
+				objectives: [
+					[1700, "baron", 100],
+					[second, "inhibitor", 100],
+				],
+			}),
+		]).firstInhibitors;
+	expect(at(1879)).toEqual({ baron: [0, 1, 0], other: [0, 0, 0] });
+	expect(at(1880)).toEqual({ baron: [0, 0, 0], other: [0, 1, 0] });
+});
+
 test("each team's first inhibitor by minute from 20:00 to 29:59, and the seconds played in each (K19)", () => {
 	const plays = proPlays([
 		game({
@@ -1899,6 +1915,30 @@ test("the real pro towers file validates, comes from the same games as timelines
 	expect(falls(file.laneTowers.inner)).toBeLessThan(
 		falls(file.laneTowers.outer),
 	);
+});
+
+test("the real pro base file validates, comes from the same games as timelines.json and stays small (#1951)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-base.json");
+	const file = realProBaseSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	expect(text.length).toBeLessThan(2_000);
+	// A fight or none: the sieges without the numbers add up.
+	const { fights, quiet, starts } = file.nexusSieges;
+	for (const buff of ["alone", "buffed"] as const) {
+		const [fought, all] = fights[buff];
+		expect(quiet[buff][1]).toBe(all - fought);
+		const started = starts[buff].reduce((sum, [n]) => sum + n, 0);
+		expect(started).toBeLessThanOrEqual(all);
+	}
 });
 
 test("the real pro fights file validates, comes from the same games as timelines.json and adds up to their fights of two or more deaths from 14:00 (#1471)", async () => {

@@ -1,7 +1,8 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { SHORT } from "./contests/reach";
-import { type Loss, pushChance, target } from "./contests/structures";
+import { type Loss, target } from "./contests/structure-fall";
+import { pushChance } from "./contests/structures";
 import { matchSetup } from "./fixtures/setup";
 import {
 	felledNexusTower,

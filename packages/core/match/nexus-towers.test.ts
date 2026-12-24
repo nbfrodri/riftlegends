@@ -2,7 +2,7 @@ import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
-import { target } from "./contests/structures";
+import { target } from "./contests/structure-fall";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { trackSnapshots } from "./snapshot";

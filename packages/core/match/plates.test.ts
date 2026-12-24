@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { structureEvent } from "./contests/structures";
+import { structureEvent } from "./contests/structure-fall";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";

@@ -2,10 +2,12 @@ import type { MatchContent, Side } from "@rift-legends/contracts";
 import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
+import { withMarks } from "../attribution/champion-weights";
 import { type ConversionWindow, leadAt } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { objectiveGold } from "../objective-gold";
 import { gameSecond } from "../player-state";
+import { upAt } from "../presence";
 import {
 	inhibitorDown,
 	LANES,
@@ -14,13 +16,19 @@ import {
 	other,
 } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
-import { aimsBaron } from "./baron-choice";
+import { aimsBaron, aimsElder } from "./baron-choice";
 import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
+import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
-import { type Reach, reach } from "./reach";
-import { type Loss, structureEvent, type Target, target } from "./structures";
+import { type Reach, siegeMarks, windowReach } from "./reach";
+import {
+	type Loss,
+	structureEvent,
+	type Target,
+	target,
+} from "./structure-fall";
 
 type Conversion = MatchContent["rules"]["conversion"];
 
@@ -127,9 +135,9 @@ function finish(
 
 /**
  * What the winner goes for at second `at` of the game: the end, if it has
- * the time for it before `until` (`finish`), the nexus and its
- * towers, then a baron, as often as the pros do (#1254), or an elder, then
- * the rest. The draw that leaves the baron stands with nothing else to take:
+ * the time for it before `until` (`finish`), the nexus and its towers, then a
+ * baron or an elder, as often as the pros do (#1254, #1951), then the rest.
+ * The draw that leaves the baron stands with nothing else to take:
  * the pros take nothing after 30 % of the fights won by two with the first one
  * up, and going for it then left 45.8 % of the games with two barons or more
  * against their 36.1 %. With the base open the pros end it: they take 0.10
@@ -149,11 +157,13 @@ function goal(
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
 	const players = { blue: state.blue.players, red: state.red.players };
+	const aims = (kind: Objective) => {
+		if (kind === "elder") return aimsElder(state, side, at);
+		if (kind !== "baron") return true;
+		return aimsBaron(state, side, leadAt(players, side, at), at);
+	};
 	const objective = OBJECTIVES.find(
-		(kind) =>
-			objectiveUp(state, kind, at) &&
-			(kind !== "baron" ||
-				aimsBaron(state, side, leadAt(players, side, at), at)),
+		(kind) => objectiveUp(state, kind, at) && aims(kind),
 	);
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
@@ -183,9 +193,10 @@ function costOf(
  * One attempt of a window at its second (plan 08, #530): the winner decides
  * whether to go at all on the first one, then takes the next thing the state
  * offers if it wins the contest with the players that are up. What the
- * attempt costs in seconds is when the next one starts, and it never starts
- * before an event of the minute that is already told (`earliest`); the window ends when
- * the rival is level, the winner fails or nothing is left to take.
+ * attempt costs in seconds is when the next one starts, never before an event
+ * of the minute that is already told (`earliest`); the window ends when the
+ * rival is level, the winner fails, has nobody up or takes a baron (#1951), or
+ * finds nothing left.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stepWindow(
@@ -204,6 +215,9 @@ export function stepWindow(
 	}
 	if (now >= start + 60) return { events: [], window: open };
 	const side = open.side;
+	// `edge` gives a side with nobody up no chance, but even with both down.
+	if (upAt(state, now)[side].length === 0) return { events: [], window: null };
+	if (open.through) return stepThrough(state, open, now);
 	// With an inhibitor down the winner always goes on: the base is open (#1133).
 	const opened = inhibitorDown(state[other(side)], now);
 	if (
@@ -213,7 +227,7 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, reach(state, side, now), now, open.until);
+	const aim = goal(state, side, windowReach(state, side, now), now, open.until);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.
@@ -234,11 +248,13 @@ export function stepWindow(
 	if ((roll(rng, result.blue) ? "blue" : "red") !== side) {
 		return { events: [], window: null };
 	}
+	const marks =
+		aim.kind === "structure" ? siegeMarks(state, side, aim.next, now) : [];
 	const base = {
 		side,
 		second: now - start,
 		kills: [],
-		...outcome(result, side),
+		...withMarks(outcome(result, side), marks),
 	};
 	const { economy } = state.context.rules;
 	const event: ContestEvent =
@@ -270,7 +286,8 @@ export function stepWindow(
 	return {
 		events: [event],
 		window:
-			event.kind === "nexus" || next >= open.until
+			// After a baron the team goes back to its base (#1951).
+			event.kind === "nexus" || event.kind === "baron" || next >= open.until
 				? null
 				: { ...open, at: next, started: true },
 	};

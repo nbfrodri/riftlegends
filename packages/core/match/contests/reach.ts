@@ -1,11 +1,8 @@
 import type { Side } from "@rift-legends/contracts";
-import plays from "../../content/real/pro-plays.json";
-import towers from "../../content/real/pro-towers.json";
-import { max, min } from "../../math";
-import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
+import type { MatchCause } from "../cause-keys";
 import { inhibitorDownIn, towersDownAt } from "../map-state";
 import { BUFF_MINUTES } from "../objective-state";
 import { gameSecond } from "../player-state";
@@ -17,8 +14,15 @@ import {
 	type MatchState,
 	other,
 } from "../state";
-import { TAKE, towerChance } from "../turrets";
 import { roll } from "./contest";
+import {
+	BASE_TIER,
+	baronSiegeChance,
+	baseTurretChance,
+	firstInhibitorChance,
+	innerTowerChance,
+	NEXT_CHANCE,
+} from "./siege-chances";
 
 /**
  * How far a push or a window of `side` can go at a second of the game,
@@ -38,9 +42,6 @@ export interface Reach {
 /** Towers down in a lane once its inner one has fallen: the lane is open. */
 const INNER_DOWN = 2;
 
-/** The tier of the base turret, the one before the inhibitor. */
-export const BASE_TIER = 3;
-
 /** A reach that stops at the base turrets. */
 export const SHORT: Reach = {
 	closing: false,
@@ -50,7 +51,7 @@ export const SHORT: Reach = {
 };
 
 /** A reach with nothing left to stop it. */
-const OPEN: Reach = {
+export const OPEN: Reach = {
 	closing: true,
 	pressing: true,
 	base: true,
@@ -64,24 +65,35 @@ const OPEN: Reach = {
 const LEAD = 2;
 
 /**
- * The reach of `side` at second `at`: from the 21st minute on, it closes
- * against `closeWithUp` defenders up. A first inhibitor falls against one
+ * Seconds after a baron in which its side is back at its base and does not
+ * siege with the buff (#1951): only 15 % of the pros' next structures fall in
+ * them.
+ */
+const BARON_RESET = 30;
+
+/** Seconds from the first nexus tower to the nexus, the pros' median (#1951). */
+export const NEXUS_LINE = 14;
+
+/**
+ * The reach of `side` at second `at`, from the 21st minute on. Against
+ * `closeWithUp` defenders up it closes. Its first inhibitor falls against one
  * more, and so does the nexus with the baron's buff (C1), but only to a side
- * that has a lead of two players: five against three. With the baron's buff
- * a first inhibitor falls against any number: the pros take a third of those
- * five against five (K19). A side goes for its first one as often as the
- * pros do with as many of the rival's lanes open (`firstInhibitorChance`,
- * #1848). With one inhibitor down
+ * that has a lead of two players: five against three (`hasNumbers`). With the
+ * buff the first one falls against any number: the pros take a third of those
+ * five against five (K19). A side goes for its first one as often as the pros
+ * do with as many of the rival's lanes open (`firstInhibitorChance`, #1848;
+ * `baronSiegeChance` with the buff, #1951). With one inhibitor down
  * already, the base is open: with that reach the next ones fall as they
  * come; without it, a side goes for one often enough to take them as the
  * pros do in a minute of open base without reach (`NEXT_CHANCE`, #1474). Without that
  * reach, before the first one, a side still takes a base turret alone as
- * often as the pros do (`BASE_CHANCE`, #1848).
+ * often as the pros do with as many lanes open (`baseTurretChance`, #1848).
  * A tower of the nexus, in three minutes back, and an inhibitor, in five,
  * are worth nothing to a team that cannot press on.
  *
- * Baron helps press the base for its full duration (#1478). To close, it
- * counts only before its last minute and with a lead (K21, K40, #1133).
+ * Baron helps press the base from 30 s after it to the end of its buff
+ * (#1478, #1951). To close, it counts only before its last minute and with a
+ * lead (K21, K40, #1133).
  */
 export function reach(state: MatchState, side: Side, at: number): Reach {
 	const inner = goes(
@@ -96,16 +108,41 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 }
 
 /**
- * Whether `side` has Baron's buff at second `at`: from the second it fell to
- * three minutes later. The buff counter names only the minute of expiry; the
- * respawn keeps the second at which Baron fell, so a mid-minute take gets all
- * three minutes and none before it.
+ * Whether `side` sieges with Baron's buff at second `at`: from 30 s after it
+ * fell, back from its base (#1951), to three minutes after it. The buff counter
+ * names only the minute of expiry; the respawn keeps the second at which Baron
+ * fell, so a mid-minute take gets its own seconds and none before it.
  */
-function baronPressure(state: MatchState, side: Side, at: number) {
+export function baronPressure(state: MatchState, side: Side, at: number) {
 	if (state[side].buffs.baron < state.minute) return false;
 	const taken =
 		state.objectives.baron - state.context.rules.objectives.baron.respawn;
-	return taken <= at && at < taken + BUFF_MINUTES.baron * 60;
+	return taken + BARON_RESET <= at && at < taken + BUFF_MINUTES.baron * 60;
+}
+
+/**
+ * Whether the rival of `side` is nearly beaten at second `at`: `closeWithUp`
+ * defenders up at most, or one more against a lead of two players.
+ */
+export function hasNumbers(state: MatchState, side: Side, at: number) {
+	const up = upAt(state, at);
+	const defenders = up[other(side)].length;
+	const { closeWithUp } = state.context.rules.conversion;
+	return (
+		defenders <= closeWithUp ||
+		(defenders <= closeWithUp + 1 && up[side].length - defenders >= LEAD)
+	);
+}
+
+/**
+ * The reach of a window of `side` at second `now`: its own, but it goes for
+ * the nexus only if the rival is still nearly beaten when it would fall
+ * (#1951).
+ */
+export function windowReach(state: MatchState, side: Side, now: number): Reach {
+	const how = reach(state, side, now);
+	const closing = how.closing && hasNumbers(state, side, now + NEXUS_LINE);
+	return { ...how, closing };
 }
 
 /** How far past the inner towers a side reaches (`reach`). */
@@ -121,10 +158,7 @@ function reachPast(
 	const { closeWithUp } = state.context.rules.conversion;
 	const buffed = state[side].buffs.baron > state.minute + 1;
 	const closes = closeWithUp + (buffed && ahead ? 1 : 0);
-	const first =
-		defenders <= closes ||
-		(ahead && defenders <= closeWithUp + 1) ||
-		baronPressure(state, side, at);
+	const first = hasNumbers(state, side, at) || baronPressure(state, side, at);
 	const opened = inhibitorDown(state[rival], at);
 	const pressing = opened
 		? first || goes(state, side, CONTEST_IDS.nextInhibitor, NEXT_CHANCE)
@@ -136,56 +170,13 @@ function reachPast(
 			pressing ||
 			(!opened &&
 				!first &&
-				goes(state, side, CONTEST_IDS.baseTurret, BASE_CHANCE)),
+				goes(
+					state,
+					side,
+					CONTEST_IDS.baseTurret,
+					baseTurretChance(openLanes(state, side, at)),
+				)),
 	};
-}
-
-const SCALE = 10_000;
-
-/**
- * Chance, per 10,000, that a side goes for its first inhibitor with `open`
- * of the rival's lanes opened, their inner tower down (#1848): the share of
- * the pros' big fights (three or more rivals dead) from 20:00 that ended in
- * their first inhibitor within 60 s with that many lanes open, over the share
- * with three (`pro-towers.json`, `bigFights`). With one lane open they went
- * in after 30 % of them, with three after 79 %. With none open no base
- * turret is in reach.
- */
-export function firstInhibitorChance(open: number): number {
-	if (open <= 0) return 0;
-	const { fights, inhibitors } = towers.bigFights;
-	const last = LANES.length - 1;
-	const index = min(open, LANES.length) - 1;
-	return idiv(
-		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
-		(fights[index] as number) * (inhibitors[last] as number),
-	);
-}
-
-/** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
-const INNER_FROM = 15 * 60;
-const INNER_SPAN = 5 * 60;
-
-/**
- * Chance, per 10,000, that a side goes for a lane's inner tower in minute
- * `minute` of the game (#1478): the pros' inner towers taken per second they
- * stood exposed over their outer towers' in the same span. A push takes both
- * alike (`pushChance`), so the inner ones fall on the pros' timing: about a
- * fifth of the outer ones' pace from 15:00 to 19:59 and nearly the same from
- * 25:00. Before 15:00 the first span holds.
- */
-export function innerTowerChance(minute: number): number {
-	const { outer, inner } = towers.laneTowers;
-	const span = min(
-		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
-		outer.length - 1,
-	);
-	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
-	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
-	return min(
-		SCALE,
-		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
-	);
 }
 
 /** Whether `side` goes for something this minute with `chance`: one draw per side and minute, of its own `id`. */
@@ -204,55 +195,52 @@ function goes(
 	return roll(rng, chance);
 }
 
-/**
- * Share, per 10,000, of the minutes a side goes for its next inhibitor
- * without the reach of a push in which it takes one (#1848): 950 in some
- * 4,228 over 8,000 games of the real pool (seeds 0 to 7,999), 22.5 %. The
- * rest are lost to the push's own rolls or find no inhibitor in reach.
- * Measured, not set to a band: `calibration/base-turrets.test.ts` checks the
- * rate it gives.
- */
-export const NEXT_TAKEN = 2247;
-
-/**
- * Chance, per 10,000, that a side without the reach of a push goes for its
- * next inhibitor this minute: the pros' ones per minute of open base, 0.11
- * (#1474), over the share of the tries that take one (#1848).
- */
-const NEXT_CHANCE = idiv(
-	plays.openBase.inhibitors * 60 * SCALE * SCALE,
-	plays.openBase.seconds * NEXT_TAKEN,
-);
-
-/**
- * Chance, per 10,000, that a side without the reach of a push goes for the
- * base turrets this minute (#1848): the pros' ones taken so per minute a lane
- * stood exposed, 1.8 %, over the chance that an even push takes one: the side
- * wins half of the pushes, and those take it by its health.
- */
-const BASE_CHANCE = idiv(
-	towers.baseWithoutReach.turrets * 60 * 2 * SCALE * SCALE,
-	towers.baseWithoutReach.seconds * towerChance(TAKE, BASE_TIER, 0),
-);
+/** The rival's lanes `side` has open at second `at`: their inner tower down. */
+const openLanes = (state: MatchState, side: Side, at: number) =>
+	LANES.filter(
+		(lane) => towersDownAt(state[other(side)], lane, at) >= INNER_DOWN,
+	).length;
 
 /**
  * Whether `side` goes for its first inhibitor this minute, with the rival's
- * lanes open at second `at` (#1848).
+ * lanes open at second `at` (#1848), at its own pace with the baron (#1951).
  */
 function goesForInhibitor(state: MatchState, side: Side, at: number) {
-	const rival = state[other(side)];
-	const open = LANES.filter(
-		(lane) => towersDownAt(rival, lane, at) >= INNER_DOWN,
-	).length;
-	const chance = firstInhibitorChance(open);
+	const open = openLanes(state, side, at);
+	const chance = baronPressure(state, side, at)
+		? baronSiegeChance(open, hasNumbers(state, side, at))
+		: firstInhibitorChance(open);
 	return goes(state, side, CONTEST_IDS.firstInhibitor, chance);
+}
+
+/** The marks of a siege against defenders who are up: with the baron, or with only the lanes open. */
+const BARON_SIEGE: MatchCause = { key: "baronSiege", points: 0 };
+const OPEN_LANES: MatchCause = { key: "openLanes", points: 0 };
+
+/**
+ * Why `side` takes its first structures of the base at second `at` from a
+ * rival who is not beaten in numbers (#1951): marks of no points, which moved
+ * no chance of the event.
+ */
+export function siegeMarks(
+	state: MatchState,
+	side: Side,
+	next: { readonly kind: string; readonly tier?: number },
+	at: number,
+): readonly MatchCause[] {
+	const inBase = next.kind === "inhibitor" || next.tier === BASE_TIER;
+	if (!inBase || inhibitorDown(state[other(side)], at)) return [];
+	if (hasNumbers(state, side, at)) return [];
+	return [baronPressure(state, side, at) ? BARON_SIEGE : OPEN_LANES];
 }
 
 /**
  * The reach of a push of `side` in `lane` at second `at` against `loser`, as
  * the minute's pushes have left it: with the rival's inhibitor of that lane
- * down, its super minions are at the walls of the base and nobody who
- * defends it stops them (E9, #1133). Elsewhere it is the side's own reach,
+ * down, its super minions are at the walls of the base (E9, #1133), and it
+ * closes with the numbers (`hasNumbers`); against defenders who are up only a
+ * siege of the nexus does (`nexusSiege`, #1951). Elsewhere it is the side's
+ * own reach,
  * and the team presses one inhibitor a minute: with one of the rival's
  * already down this minute, it is there and presses no other (#1474).
  */
@@ -265,7 +253,8 @@ export function pushReach(
 ): Reach {
 	const own = reach(state, side, at);
 	const late = state.minute >= state.context.rules.conversion.nexusFrom;
-	if (late && inhibitorDownIn(loser, lane, at)) return OPEN;
+	if (late && inhibitorDownIn(loser, lane, at))
+		return { ...OPEN, closing: hasNumbers(state, side, at) };
 	const start = gameSecond(state.minute, 0);
 	const pressed = LANES.some((each) => {
 		const fell = loser.inhibitorFalls[each].second;

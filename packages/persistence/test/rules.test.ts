@@ -5,6 +5,7 @@ import { packagedMatchContent } from "@rift-legends/core";
 import { describe, expect, it } from "vitest";
 import { openCareer } from "../index";
 import {
+	withBaronAfterPick,
 	withDrakeEffects,
 	withEarlyFade,
 	withElderAfterSoul,
@@ -491,7 +492,9 @@ describe("the content copy with the objectives of #893 and #1254", () => {
 	it("takes the gold and the baron of this build and keeps the rest, its own values included", () => {
 		const { economy, plays } = packagedMatchContent.rules;
 		expect(economy).toMatchObject(GOLD);
-		expect(plays.baron).toEqual(BARON);
+		// The share with the base open went with v26 (#1951).
+		const { open: _, ...afterFight } = BARON.afterFight;
+		expect(plays.baron).toMatchObject({ ...BARON, afterFight });
 		expect(rulesOf(withObjectiveRules(copy(before)))).toEqual({
 			...before,
 			economy: { passive: 7, ...GOLD },
@@ -577,7 +580,38 @@ describe("the content copy with the gold weights of #1926", () => {
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22, 23, 24])(
+describe("the baron after a pick and with the base open of schema v26 (#1982, #1951)", () => {
+	const afterPick = { first: [1527, 3641, 5232], later: [0, 4978, 5207] };
+
+	it("takes the chances of this build and keeps the other plays", () => {
+		expect(packagedMatchContent.rules.plays.baron.afterPick).toEqual(afterPick);
+		const baron = {
+			first: [1, 2, 3],
+			afterPick: { first: [9, 9, 9] },
+			afterFight: { first: [[4, 5, 6]], open: [7, 8, 9] },
+		};
+		const custom = { ...V4_RULES, plays: { soloKill: 7, baron } };
+		expect(rulesOf(withBaronAfterPick(copy(custom)))).toEqual({
+			...custom,
+			plays: {
+				soloKill: 7,
+				baron: { ...baron, afterPick, afterFight: { first: [[4, 5, 6]] } },
+			},
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withBaronAfterPick(copy(V4_RULES));
+		expect(withBaronAfterPick(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withBaronAfterPick(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -608,6 +642,7 @@ describe.each([
 	["schema-v22.sql", "v22"],
 	["schema-v23.sql", "v23"],
 	["schema-v24.sql", "v24"],
+	["schema-v25.sql", "v25"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

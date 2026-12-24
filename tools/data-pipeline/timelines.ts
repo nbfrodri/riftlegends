@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
@@ -24,6 +25,12 @@ import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baronTimings } from "./timeline-barons.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
+import {
+	baronSieges,
+	baseWithoutReach,
+	nexusSieges,
+	pitsAfterFight,
+} from "./timeline-base-sieges.ts";
 import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
@@ -34,7 +41,6 @@ import { invades } from "./timeline-invades.ts";
 import { laneKills, specialKills } from "./timeline-kills.ts";
 import {
 	baseTurretChain,
-	baseWithoutReach,
 	bigFightInhibitors,
 	laneTowers,
 } from "./timeline-lane-towers.ts";
@@ -59,8 +65,8 @@ import {
 import { sieges } from "./timeline-sieges.ts";
 import {
 	absences,
-	baronBuff,
 	bp,
+	buffAge,
 	conversionWindow,
 	fightGap,
 	fightsOf,
@@ -591,13 +597,7 @@ function firstInhibitors(
 		for (const [second, kind, team] of game.objectives) {
 			if (kind !== "inhibitor" || seen.has(team)) continue;
 			seen.add(team);
-			const buffed = game.objectives.some(
-				([at, what, by]) =>
-					what === "baron" &&
-					by === team &&
-					at <= second &&
-					second - at <= baronBuff,
-			);
+			const buffed = buffAge(game, team, second) !== undefined;
 			const lead = up(team, second) - up(other(team), second);
 			const row = buffed ? counts.baron : counts.other;
 			const at = lead > 0 ? 0 : lead === 0 ? 1 : 2;
@@ -1237,7 +1237,8 @@ export function serializeTimelines(
 		| RealProGanks
 		| RealProChampions
 		| RealProTowers
-		| RealProFights,
+		| RealProFights
+		| RealProBase,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1351,7 +1352,7 @@ export async function writeTimelines(
 	);
 	// The lane towers' falls by exposed minute, apart for the same reason
 	// (#1478), the first inhibitors after a big fight by the lanes open, the
-	// base turrets an inhibitor follows and those taken without reach (#1848).
+	// base turrets an inhibitor follows (#1848).
 	await writeFile(
 		join(options.outputDir, "pro-towers.json"),
 		serializeTimelines({
@@ -1360,9 +1361,20 @@ export async function writeTimelines(
 			laneTowers: laneTowers(digests),
 			bigFights: bigFightInhibitors(digests),
 			baseTurretChain: baseTurretChain(digests),
-			baseWithoutReach: baseWithoutReach(digests),
 			inhibitorFights: inhibitorFights(digests),
 			openBaseDelays: openBaseDelays(digests),
+		}),
+	);
+	// How they siege the base, apart for the same reason (#1951).
+	await writeFile(
+		join(options.outputDir, "pro-base.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			baseWithoutReach: baseWithoutReach(digests),
+			baronSieges: baronSieges(digests),
+			nexusSieges: nexusSieges(digests),
+			pits: pitsAfterFight(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

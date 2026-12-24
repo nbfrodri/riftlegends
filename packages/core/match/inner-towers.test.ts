@@ -4,13 +4,10 @@ import { abs, min } from "../math";
 import { idiv } from "../math/int";
 import { createRng } from "../rng/streams";
 import { stepWindow } from "./contests/conversion";
-import { innerTowerChance, reach, SHORT } from "./contests/reach";
-import {
-	type Loss,
-	pushChance,
-	STRUCTURE_CONTESTS,
-	target,
-} from "./contests/structures";
+import { reach, SHORT } from "./contests/reach";
+import { innerTowerChance } from "./contests/siege-chances";
+import { type Loss, target } from "./contests/structure-fall";
+import { pushChance, STRUCTURE_CONTESTS } from "./contests/structures";
 import { matchSetup } from "./fixtures/setup";
 import { NO_FALL } from "./map-state";
 import { gameSecond } from "./player-state";

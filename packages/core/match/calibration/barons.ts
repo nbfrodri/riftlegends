@@ -7,8 +7,9 @@ const shape = (barons: readonly number[]) => ({
 	many: barons.filter((n) => n >= 2).length / barons.length,
 });
 
-export const baronsPerGame = (games: readonly Game[]) =>
-	shape(games.map((g) => g.objectives.barons));
+export const baronsPerGame = (
+	games: readonly { readonly objectives: Pick<Game["objectives"], "barons"> }[],
+) => shape(games.map((g) => g.objectives.barons));
 
 /** The pros' own; a game with more than five counts as five. */
 export const proBarons = shape(
