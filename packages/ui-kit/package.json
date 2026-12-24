@@ -9,14 +9,14 @@
 		"./styles.css": "./styles.css"
 	},
 	"dependencies": {
-		"@base-ui/react": "1.9.0",
+		"@base-ui/react": "1.10.0",
 		"@fontsource-variable/archivo": "5.3.1",
 		"@fontsource-variable/unbounded": "5.3.1",
-		"@tanstack/react-table": "9.3.1",
-		"@tanstack/react-virtual": "3.15.0",
+		"@tanstack/react-table": "9.3.4",
+		"@tanstack/react-virtual": "3.15.4",
 		"clsx": "2.1.1",
-		"lucide-react": "1.91.0",
-		"motion": "15.0.2",
+		"lucide-react": "1.94.0",
+		"motion": "15.0.3",
 		"tailwind-merge": "3.7.3",
 		"tailwindcss": "4.3.5"
 	},
