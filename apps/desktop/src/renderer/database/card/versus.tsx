@@ -56,7 +56,11 @@ export function Versus({ chart, middle, names, hub }: VersusProps) {
 			)}
 			{(wheel || pickers || note) && (
 				<div className="flex h-[34px] shrink-0 items-center gap-4">
-					{pickers && <div className="w-[190px] shrink-0">{pickers}</div>}
+					{pickers && (
+						<div className="min-w-[190px] max-w-[290px] shrink-0 *:flex-nowrap">
+							{pickers}
+						</div>
+					)}
 					<div className="min-w-0 flex-1">
 						{wheel && (lit || !note) ? (
 							<WheelLine groups={groups} lit={lit} full />

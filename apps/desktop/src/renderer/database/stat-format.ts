@@ -1,7 +1,7 @@
 import { PLAYER_STATS, type PlayerStatKey } from "@rift-legends/contracts";
 
 // How the screens show the pro stats of plan 42 (§3.4, §3.7): the groups of
-// the card and the leaders, the radar axes and each figure in its unit.
+// the card and the leaders, and each figure in its unit.
 
 export type StatGroup = "lane" | "economy" | "fights" | "vision";
 

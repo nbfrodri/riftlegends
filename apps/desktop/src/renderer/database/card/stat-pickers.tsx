@@ -3,7 +3,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@rift-legends/ui-kit/components/select";
-import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { PlainOptions } from "../../plain-options";
 import { StatSeasonSelect } from "../stat-season-select";
@@ -14,11 +13,9 @@ import type { CardStats, StatChoice } from "./use-card-stats";
 export function StatPickers({
 	stats: { seasons, previousYear, season, lines, line },
 	onChoose,
-	className,
 }: {
 	stats: CardStats;
 	onChoose: (choice: StatChoice) => void;
-	className?: string;
 }) {
 	const { t } = useTranslation();
 	const text = useStatText(season);
@@ -30,13 +27,14 @@ export function StatPickers({
 		}),
 	}));
 	return (
-		<div className={cn("flex gap-2 text-[14px]", className)}>
+		// One over the other in the column; Versus keeps them on one line.
+		<div className="flex flex-wrap gap-2 text-[14px]">
 			<StatSeasonSelect
 				seasons={seasons}
 				previousYear={previousYear}
 				season={season}
 				onChange={(next) => onChoose({ season: next })}
-				className="min-w-0 flex-1"
+				className="min-w-0 flex-[1_1_130px]"
 			/>
 			{line && lines.length > 1 && (
 				<Select
@@ -48,7 +46,7 @@ export function StatPickers({
 				>
 					<SelectTrigger
 						aria-label={t("stats.line")}
-						className="min-w-0 flex-1"
+						className="min-w-0 flex-[1_1_130px]"
 					>
 						<SelectValue />
 					</SelectTrigger>

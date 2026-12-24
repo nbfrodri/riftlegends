@@ -71,7 +71,7 @@ const averageItem = (average: RoleAverage, t: Translate): SearchSelectItem => ({
 });
 
 /**
- * Who the radar can compare the player with (#858). Before typing, "no one",
+ * Who the card can compare the player with (#858). Before typing, "no one",
  * the averages of their role (#865) and the suggested players; typing
  * searches everyone, own role first.
  */

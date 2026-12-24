@@ -1,7 +1,7 @@
 import type { PlayerAttribute } from "@rift-legends/contracts";
 
 // The 25 attributes by area, five each, in the order of plan 34.
-// The player card, its area averages and the radar (#858) all read this list,
+// The player card, its area averages and the wheel (#2002) all read this list,
 // so an attribute added to an area shows up in all three.
 
 export const ATTRIBUTE_AREAS = [
