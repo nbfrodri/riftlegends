@@ -1,4 +1,5 @@
 import type { MoneyRange } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { currencyFormat, DOLLARS_PER_UNIT } from "./money";
 import type { Currency } from "./settings/currency";
 
@@ -21,7 +22,8 @@ export function rangeFigures(
 	shown: Currency,
 ) {
 	const [low, high] = [range.min, range.max].map(
-		(dollars) => dollars / DOLLARS_PER_UNIT[shown],
+		// To the cent, or the noise of the division would round up to one more.
+		(dollars) => Math.round((100 * dollars) / DOLLARS_PER_UNIT[shown]) / 100,
 	) as [number, number];
 	const millions = high >= IN_MILLIONS;
 	const unit = millions ? MILLION : 1;
@@ -49,4 +51,18 @@ export function shortRange(
 	return parts.at(-1)?.type === "currency"
 		? `${min}–${max}\u00a0${mark}${symbol}`
 		: `${symbol}${min}–${max}${mark}`;
+}
+
+/** «entre 1,6 y 2,1 millones de dólares», for a screen reader (U6). */
+export function spokenRange(
+	range: MoneyRange,
+	language: string,
+	shown: Currency,
+	t: Translate,
+): string {
+	const { millions, min, max } = rangeFigures(range, language, shown);
+	return t(`market.range.${millions ? "millions" : "units"}.${shown}`, {
+		min,
+		max,
+	});
 }

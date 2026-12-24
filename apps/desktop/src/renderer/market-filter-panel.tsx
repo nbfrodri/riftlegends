@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LeagueChoice, withTeamCrests } from "./database/database-filter-panel";
 import {
 	type Bounds,
+	Choices,
 	FilterChipList,
 	FilterPanel,
 	fromSlider,
@@ -34,6 +35,10 @@ import { useMoney } from "./money";
 
 const ALL_TEAMS = "";
 
+const STATUSES = ["club", "free", "listed"] as const;
+/** Of the value filter, in dollars; its end is a multiple of it. */
+export const VALUE_STEP = 100_000;
+
 /** An end of a range in its chip; `undefined` is open. */
 type Shown = number | string | undefined;
 
@@ -48,8 +53,12 @@ export function MarketFilterPanel(props: {
 	rating: Bounds;
 	/** The season a career plays; without one there is no market. */
 	season?: number | undefined;
+	/** The dearest value, in dollars, and the seasons contracts end in. */
+	worth?: number;
+	ends?: readonly number[];
 }) {
 	const { t } = useTranslation();
+	const { short } = useMoney();
 	const { filters, onChange } = props;
 	const set = <K extends FilterKey>(key: K, value: MarketFilters[K]) =>
 		onChange({ ...filters, [key]: value });
@@ -83,6 +92,17 @@ export function MarketFilterPanel(props: {
 					onChange(togglePreset(filters, preset, props.season))
 				}
 			/>
+			{props.season !== undefined && (
+				<Choices
+					label={t("market.filters.status")}
+					options={STATUSES.map((status) => ({
+						value: status,
+						label: t(`market.status.${status}`),
+					}))}
+					value={filters.status}
+					onChange={(status) => set("status", status)}
+				/>
+			)}
 			<RoleGroup
 				roles={filters.roles}
 				secondaryRoles={filters.secondaryRoles}
@@ -99,6 +119,32 @@ export function MarketFilterPanel(props: {
 				t("market.filters.ratingMin"),
 				t("market.filters.ratingMax"),
 			])}
+			{props.worth !== undefined && (
+				<RangeSlider
+					label={t("market.column.value")}
+					minLabel={t("market.filters.valueMin")}
+					maxLabel={t("market.filters.valueMax")}
+					min={0}
+					max={props.worth}
+					step={VALUE_STEP}
+					format={short}
+					value={toSlider(filters.value, [0, props.worth])}
+					onChange={(value) =>
+						set("value", fromSlider(value, [0, props.worth ?? 0]))
+					}
+				/>
+			)}
+			{props.ends && props.ends.length > 0 && (
+				<Choices
+					label={t("market.filters.until")}
+					options={props.ends.map((year) => ({
+						value: year,
+						label: String(year),
+					}))}
+					value={filters.until}
+					onChange={(year) => set("until", year)}
+				/>
+			)}
 			<LeagueChoice
 				leagues={props.leagues}
 				value={filters.league}

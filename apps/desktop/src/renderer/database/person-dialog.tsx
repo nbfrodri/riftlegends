@@ -71,6 +71,7 @@ export function PersonDialog({
 	details,
 	positions,
 	controls,
+	worth,
 	options,
 	compareId,
 	setCompareId,
@@ -91,6 +92,8 @@ export function PersonDialog({
 	/** A row of its own under the data: a player's positions (plan 50). */
 	positions?: ReactNode;
 	controls?: ReactNode;
+	/** What they are worth in the career, before their level (plan 30, U6). */
+	worth?: ReactNode;
 	options: { groups: SearchSelectGroup[]; suggestions?: SearchSelectGroup[] };
 	compareId: string;
 	setCompareId: (value: string) => void;
@@ -174,6 +177,7 @@ export function PersonDialog({
 						</p>
 						{positions}
 					</div>
+					{worth}
 					<p className="self-center text-center">
 						<span className="block text-[clamp(13px,2vh,17px)] text-muted">
 							{t("market.column.rating")}
