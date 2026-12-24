@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { competitionViews } from "../competition/views";
 import { contentSet } from "../draft/index";
+import { money } from "../finance";
+import { playerId, staffId } from "../ids";
+import { ROLES } from "../roles";
+import { staffPost } from "../staff";
+import { careerFinances } from "./finances";
 import { aiManager } from "./managers";
 import { openRequest } from "./market";
 import {
@@ -28,6 +33,25 @@ const reputation = z.strictObject({
 });
 const managerName = aiManager.pick({ id: true, nick: true });
 const status = z.enum(["pending", "met", "missed"]);
+const level = z.int().min(0).max(100);
+const nationality = z.string().optional();
+const clubPlayer = z.strictObject({
+	id: playerId,
+	handle: z.string(),
+	role: z.enum(ROLES),
+	level,
+	nationality,
+});
+const clubStaff = z.strictObject({
+	id: staffId,
+	name: z.string(),
+	post: staffPost,
+	/** In that post. */
+	level,
+	/** Whether some of the attributes behind the level are estimated. */
+	estimated: z.boolean(),
+	nationality,
+});
 const scheduleSlot = competitionViews.schedule.element.shape;
 
 /** What `career.overview` and `career.teams` answer (plan 14, I1 and E1). */
@@ -220,6 +244,23 @@ export const careerViews = {
 						leagueRank: z.int().min(1),
 						leagueSize: z.int().min(1),
 						objectives: z.array(boardObjective),
+						/** Its place in the first world ranking. */
+						worldPlace: z.int().min(1),
+						/** Who plays, in role order, and the rest of the squad. */
+						starters: z.array(clubPlayer),
+						substitutes: z.array(clubPlayer),
+						/** Whoever holds a post, in post order: open ones are not listed. */
+						staff: z.array(clubStaff),
+						/** What it can spend on the first day. */
+						money: z.strictObject({
+							transfers: money,
+							wages: careerFinances.shape.wages,
+							wageLimit: careerFinances.shape.wageLimit,
+							estimated: z.strictObject({
+								wages: z.boolean(),
+								cap: z.boolean(),
+							}),
+						}),
 					}),
 				),
 			}),

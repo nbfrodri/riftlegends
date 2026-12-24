@@ -83,13 +83,17 @@ export function holderIn(
 	}
 }
 
+/** The posts somebody holds, in post order. */
+export const heldPosts = (positions: StaffPositions) =>
+	POSTS.flatMap((post) => {
+		const person = holderIn(positions, post);
+		return person === undefined ? [] : [{ post, person }];
+	});
+
 /** Who holds each post, by its key. */
 const holdersOf = (positions: StaffPositions): Map<string, StaffId> =>
 	new Map(
-		POSTS.flatMap((post) => {
-			const person = holderIn(positions, post);
-			return person === undefined ? [] : [[keyOf(post), person] as const];
-		}),
+		heldPosts(positions).map(({ post, person }) => [keyOf(post), person]),
 	);
 
 /** How many posts a team has, and how many have someone in them. */
