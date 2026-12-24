@@ -69,7 +69,7 @@
 2. **Componentes:** cada uno da puntos enteros (punto fijo) y una etiqueta para explicarlo.
 3. **Personalidad:** multiplica cada componente por su peso.
 4. **Mirar adelante** (normal y difícil): ajusta los 5 mejores con la réplica rival probable.
-5. **Cruce de composiciones** (normal y difícil, #352): ajusta los 12 mejores con lo que cada uno cambia en el cruce ([plan 08](../../plans/08-simulacion-de-partida.md#la-ia-lee-los-cruces-352)).
+5. **Cruce de composiciones** (normal y difícil, #352): ajusta las opciones entre las que elige con lo que cada una cambia en el cruce ([plan 08](../../plans/08-simulacion-de-partida.md#la-ia-lee-los-cruces-352)).
 6. **Elección:** pesos enteros entre los N mejores, sacados de una tabla fija según la distancia al primero y la temperatura. Sorteo con el ámbito de RNG `ai`.
 7. **Hecho:** `ai.decided` antes del `draft.banned` o `draft.picked`.
 

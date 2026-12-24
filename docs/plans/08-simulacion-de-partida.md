@@ -716,9 +716,20 @@ Hecho con `SIM_VERSION` 79. La IA suma un componente `crossing` a sus motivos, c
 
 - **Pick:** lo que el campeón cambia en el cruce, a favor o en contra. **Veto:** lo que ganaría el rival con él, nunca en contra.
 - **Cuánto cuenta:** los puntos del cruce en peleas y asedios, por los picks que enseña el equipo con menos (contando el que se elige) entre cinco. Sin picks en alguno de los dos equipos no cuenta.
-- **Peso:** un punto del cruce vale 1,6 escalones de tier. Sale de lo que mueve cada uno en la partida (0,66 pp según el [plan 41](41-escala-de-composiciones.md) y 0,41 pp medidos en #352), no de los drafts pro, así que no entra en los pesos de `pnpm calibrate`.
+- **Peso:** un punto del cruce vale 0,4 escalones de tier. Es lo que deja en la partida, contando lo que se cede por él: 0,18 ± 0,11 pp de victoria por punto del cruce, frente a 0,41 ± 0,06 pp por punto de la nota de la IA. No sale de los drafts pro, así que no entra en los pesos de `pnpm calibrate`.
 - **Quién lo lee:** normal y difícil. Difícil lo evita más porque duda menos entre sus opciones. Fácil no lo lee.
-- **A qué opciones:** a las 12 mejores tras mirar adelante, con los empates por id. Una opción fuera de esas 12 no entra aunque su cruce sea bueno; ningún coach elige entre más de 8.
+- **A qué opciones:** solo a las que el coach puede elegir (las 7 mejores tras mirar adelante, 8 con una personalidad), con los empates por id. Una opción fuera de esas no entra aunque su cruce sea bueno.
+
+**Leer los cruces no hace ganar más.** Drafts emparejados de una IA difícil, que los lee, contra una fácil, que no: 24.000 drafts en tres bloques, 6 partidas por cada draft que cambia. Los cruces malos (un punto o más en contra al acabar el draft), de una IA normal contra una fácil en 1.200 drafts. Medido leyendo las 12 mejores opciones:
+
+| Escalones de tier por punto | Victorias frente a no leerlos | Drafts con un cruce malo |
+| --- | ---: | ---: |
+| 0 (no los lee) | referencia | 5,2 % |
+| **0,4** | +0,01 ± 0,06 pp | 3,9 % |
+| 0,8 | −0,10 ± 0,06 pp | 2,6 % |
+| 1,6 | −0,32 ± 0,07 pp | 2,2 % |
+
+Con 0,4 el efecto en las victorias no se distingue de cero; lo que se gana son menos cruces malos. El primer peso, 1,6, se descartó porque hacía perder al mejor coach. Contaba solo lo que da el cruce (0,66 pp por punto, [plan 41](41-escala-de-composiciones.md)), no lo que lo acompaña: el dominio y el tier que se ceden, y composiciones de proteger al tirador que ganan menos por sí solas ([#2022](https://github.com/nbfrodri/riftlegends/issues/2022)). Al corregir ese issue, el peso se vuelve a medir.
 
 Cambia respecto al diseño inicial: fácil tampoco lee el perfil de daño; quedan fuera el perfil de daño, el control y la coherencia; y tampoco cuentan las filas de tempo y escalado ni la de pick contra un equipo sin visión, casi nulas en el plan 41. La réplica prevista del rival no mira los cruces.
 
