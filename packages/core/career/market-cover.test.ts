@@ -7,14 +7,12 @@ import {
 	enrich,
 	type MarketGame,
 	marketCareer,
-	marketOf,
 	negotiationOf,
 	offerBy,
 	onDay,
 	sign,
 	teamOf,
 } from "./market.fixtures";
-import { playersLeft } from "./market-cover";
 import { playMarket } from "./market-rounds";
 import { quoteOf } from "./market-views.fixtures";
 
@@ -137,22 +135,54 @@ it("a clause paid in time does not take him once he is the only one left", () =>
 	expect(teamOf(game, "forge-top")).toBe("forge");
 });
 
-it("counts as left only who can still come: nobody taken, moved or missing", () => {
-	const left = () => playersLeft(marketOf(game), "top", () => true);
-	// The substitutes of the three AI clubs; the user's is not theirs to take.
-	expect(left()).toBe(3);
-	game.move({
-		type: "contract.released",
-		player: "shoal-sub",
-		team: "shoal",
+describe("M2: a club without a top keeps someone to sign", () => {
+	const gone = (player: string) => ({
+		type: "market.transferred",
+		player,
+		from: "shoal",
+		to: "nightjar",
+		fee: 0,
 	});
-	expect(left()).toBe(3);
-	// Forge has two tops already, so whoever it signs fills no vacancy.
-	game.send("market.offer", { ...clauseOf("shoal-sub"), fee: 0 });
-	expect(negotiationOf(game, "shoal-sub")?.status).toBe("interested");
-	expect(left()).toBe(2);
-	const { market } = careerOf(game);
-	const joined = { "breakwater-top": 2026, "breakwater-sub": 2026 };
-	change(game, { market: { ...market, joined } });
-	expect(left()).toBe(1);
+	// Shoal has nobody; Breakwater and Sunspoke have a top each to spare.
+	beforeEach(() => game.move(gone("shoal-top"), gone("shoal-sub")));
+
+	it("nobody takes the last one", () => {
+		expect(pay("breakwater-sub")).toMatchObject({ ok: true });
+		expect(pay("sunspoke-sub")).toEqual(refused("top"));
+	});
+
+	it("nor the only one it can pay", () => {
+		for (const id of ["sunspoke-top", "sunspoke-sub"])
+			sign(game, id, { buyout: 900_000_000 });
+		expect(pay("breakwater-sub")).toEqual(refused("top"));
+	});
+
+	it("nor the only one who has not moved this season", () => {
+		const { market } = careerOf(game);
+		const joined = { "sunspoke-top": 2026, "sunspoke-sub": 2026 };
+		change(game, { market: { ...market, joined } });
+		expect(pay("breakwater-sub")).toEqual(refused("top"));
+	});
+
+	it("nor the last free agent", () => {
+		const free = (id: string) => ({ ...clauseOf(id), fee: 0 });
+		const offer = (id: string) => game.attempt("market.offer", free(id));
+		const release = (player: string, team: string) =>
+			game.move({ type: "contract.released", player, team });
+		release("breakwater-sub", "breakwater");
+		expect(offer("breakwater-sub")).toMatchObject({ ok: true });
+		game.move({
+			type: "market.transferred",
+			player: "sunspoke-sub",
+			from: "sunspoke",
+			to: "nightjar",
+			fee: 0,
+		});
+		release("forge-sub", "forge");
+		expect(offer("forge-sub")).toMatchObject({ ok: true });
+		game.move({ ...gone("forge-sub"), from: null });
+		expect(quoteOf(game, free("breakwater-sub")).refusal).toEqual(
+			refused("top").error,
+		);
+	});
 });

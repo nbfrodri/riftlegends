@@ -3,7 +3,7 @@ import type { TransferWindow } from "../market/windows";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import { tradersOn } from "./market-calendar";
-import { isCovered, lossRefusal, playersLeft } from "./market-cover";
+import { type Cover, coverOf, isCovered } from "./market-cover";
 import {
 	contractOf,
 	isUsers,
@@ -12,7 +12,7 @@ import {
 } from "./market-people";
 import { pursuerFor, type Values } from "./market-pursuit";
 import { type Gap, profileOf, type Squad, squadsOf } from "./market-squads";
-import { optionsFor, type Purse, type Pursuit } from "./market-talks";
+import { isWorth, optionsFor, type Purse, type Pursuit } from "./market-talks";
 
 // Whom an AI club goes for (plan 17, M1 and M2; #1619): who can leave where he
 // is, who improves the club and who it can pay, by its manager's breakdown.
@@ -72,7 +72,7 @@ function isAvailable(
 	round: Day,
 	club: string,
 	player: MarketPlayer,
-	left: number,
+	cover: Cover,
 ) {
 	const { career, season } = state;
 	const { id, team } = player;
@@ -80,14 +80,15 @@ function isAvailable(
 	const suitors = waitingFor(career, id);
 	if (team === null) {
 		const rivals = suitors.filter(({ from }) => !isUsers(career, from));
-		return rivals.length < MAX_RIVALS;
+		return rivals.length < MAX_RIVALS && !cover.refusal(player, club);
 	}
 	if (suitors.length || !round.trades(team)) return false;
-	const { tradesAtStop } = round;
-	if (isUsers(career, team) && !(tradesAtStop(team) && tradesAtStop(club)))
-		return false;
-	const tomorrow = { trades: round.tradesNext, left };
-	return !lossRefusal(state, player, club, tomorrow);
+	const { tradesAtStop, vacancy } = round;
+	// The user answers tomorrow, too late for a club that needs him today.
+	const canWait =
+		vacancy !== "lastDay" && tradesAtStop(team) && tradesAtStop(club);
+	if (isUsers(career, team) && !canWait) return false;
+	return !cover.refusal(player, club);
 }
 
 /**
@@ -118,9 +119,7 @@ export function shortlist(
 	gap: Gap,
 	purse: Purse,
 ): Pursuit[] {
-	const left = playersLeft(state, gap.role, round.tradesNext);
-	// Replacing a starter takes no free agent from the clubs that have none.
-	const freeToSign = !gap.starter || left > 0;
+	const cover = coverOf(state, gap.role, round);
 	const pursuit = pursuerFor(state, squad, round.values);
 	const need = gap.starter ? "weakness" : round.vacancy;
 	const than = gap.starter?.level ?? squad.level;
@@ -128,9 +127,8 @@ export function shortlist(
 	const options: DecisionOption[] = [];
 	for (const player of squadsOf(state).byRole.get(gap.role) ?? []) {
 		if (
-			(player.team === null && !freeToSign) ||
 			!fits(state, squad, gap, player) ||
-			!isAvailable(state, round, squad.team, player, left)
+			!isAvailable(state, round, squad.team, player, cover)
 		)
 			continue;
 		const own = pursuit(player, need, than);
@@ -141,7 +139,7 @@ export function shortlist(
 		}
 	}
 	const ranked = rankOptions(options, profileOf(state, squad.team))
-		.filter(({ blocked, total }) => !blocked.length && total > 0)
+		.filter((option) => !option.blocked.length && isWorth({ need }, option))
 		.flatMap(({ id }) => wanted.get(id) ?? []);
 	return [...new Set(ranked)];
 }

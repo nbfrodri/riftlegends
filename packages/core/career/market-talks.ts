@@ -146,9 +146,41 @@ function heard(table: Table, years: number, offer: MarketNegotiation): Table {
 	return { ...table, refused: new Set(table.refused).add(years) };
 }
 
+/**
+ * The lengths the club may offer next. Without anyone in the position it does
+ * not try another once he has asked for a salary: it pays that or leaves him.
+ */
+function lengthsLeft({ need }: Pursuit, { asked, refused }: Table) {
+	const left = LENGTHS.filter((years) => !refused.has(years));
+	const answered = left.filter((years) => asked.has(years));
+	return need !== "weakness" && answered.length ? answered : left;
+}
+
+/** Where the talks start: from what is still open since another day. */
+function openTable(state: MarketState, pursuit: Pursuit): Table {
+	const table = {
+		fee: pursuit.fee,
+		asked: new Map<number, number>(),
+		refused: new Set<number>(),
+	};
+	const offer = talksWith(state, pursuit);
+	return offer?.status === "open" && offer.asks
+		? heard(table, offer.years, offer)
+		: table;
+}
+
 /** Whether nothing more depends on the club that offers. */
 const isSettled = (offer: MarketNegotiation | undefined) =>
 	offer?.status !== "open";
+
+/**
+ * Whether signing him is worth it for the club. The last day it can, anyone is
+ * better than not playing (W5).
+ */
+export const isWorth = (
+	{ need }: Pick<Pursuit, "need">,
+	{ total }: Pick<ScoredOption, "total">,
+) => need === "lastDay" || total > 0;
 
 /**
  * Negotiates with him until he signs, somebody else has to answer, or it is no
@@ -163,27 +195,21 @@ export function pursue(
 	const { club, player } = pursuit;
 	const profile = profileOf(start, club);
 	let state = start;
-	let table: Table = {
-		fee: pursuit.fee,
-		asked: new Map(),
-		refused: new Set(),
-	};
+	let table = openTable(start, pursuit);
 	const facts: MarketStep["facts"][number][] = [];
 	for (let round = 1; round <= MAX_ROUNDS; round++) {
-		const { fee, asked, refused } = table;
-		const options = LENGTHS.filter((years) => !refused.has(years)).map(
-			(years) => ({
-				years,
-				salary: asked.get(years) ?? pursuit.salary,
-				option: optionFor({ ...pursuit, fee }, purse, years, asked.get(years)),
-			}),
-		);
+		const { fee, asked } = table;
+		const options = lengthsLeft(pursuit, table).map((years) => ({
+			years,
+			salary: asked.get(years) ?? pursuit.salary,
+			option: optionFor({ ...pursuit, fee }, purse, years, asked.get(years)),
+		}));
 		const best = decide(
 			options.map(({ option }) => option),
 			profile,
 		);
 		const terms = options.find(({ option }) => option.id === best?.id);
-		if (!best || !terms || best.total <= 0) break;
+		if (!best || !terms || !isWorth(pursuit, best)) break;
 		const { years, salary } = terms;
 		const sent = sendOffer(state, {
 			from: club,

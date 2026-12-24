@@ -1,8 +1,10 @@
+import { ROLES } from "@rift-legends/contracts";
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import { isMarketDay, windowsOf } from "./market-calendar";
-import { inTurn, type MarketStep } from "./market-deals";
+import { coverOf } from "./market-cover";
+import { expireOffers, inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
 import { setListedFrom } from "./market-listing";
 import { isUsers, type MarketState, playerIn } from "./market-people";
@@ -232,7 +234,11 @@ function fillReleasing(
 	return paid;
 }
 
-/** Fills a vacancy, with one import too many if nobody else will come (M2). */
+/**
+ * Fills a vacancy today, whatever it takes (M2). The club waits no longer for
+ * whoever has not answered it, which leaves it that money, and signs one import
+ * too many if nobody else will come.
+ */
 function fillAtLast(
 	start: Career,
 	round: Day,
@@ -240,26 +246,42 @@ function fillAtLast(
 	gap: Gap,
 	others: number,
 ): MarketStep {
-	const within = fillReleasing(start, round, club, gap, others);
-	return hasSomeone(within.career, round, club, gap)
-		? within
-		: fillReleasing(start, { ...round, beyondSlots: true }, club, gap, others);
+	const state = on(start, round.day);
+	const over = expireOffers(
+		start,
+		(offer) =>
+			"player" in offer &&
+			offer.from === club &&
+			awaitsAnswer(offer) &&
+			playerIn(state, offer.player)?.role === gap.role,
+	);
+	for (const beyondSlots of [false, true]) {
+		const day = { ...round, beyondSlots };
+		const filled = fillReleasing(over.career, day, club, gap, others);
+		if (hasSomeone(filled.career, round, club, gap))
+			return { ...filled, facts: [...over.facts, ...filled.facts] };
+	}
+	return { career: start, facts: [] };
 }
 
 /**
- * Completes the squads of the clubs that can sign today and not tomorrow: as
- * their window closes or an international locks them (W3, W5).
+ * Completes the squads of the clubs that can sign today and not tomorrow, as
+ * their window closes or an international locks them (W3, W5), or that may find
+ * nobody tomorrow, as another league's closes.
  */
 export function completeSquads(start: Career, round: Round): MarketStep {
 	const state = on(start, round.day);
 	const short = aiClubs(state).filter((squad) => vacanciesOf(squad).length);
 	if (!short.length) return { career: start, facts: [] };
 	const day = openDay(state, round, "lastDay");
-	const last = short
-		.filter(({ team }) => day.trades(team) && !day.tradesNext(team))
-		.sort(byUrgency);
+	const scarce = new Set(
+		ROLES.filter((role) => coverOf(state, role, day).runsOut()),
+	);
+	const last = short.filter(({ team }) => day.trades(team)).sort(byUrgency);
 	return inTurn(start, last, (career, squad) => {
-		const gaps = vacanciesOf(squad);
+		const gaps = vacanciesOf(squad).filter(
+			({ role }) => !day.tradesNext(squad.team) || scarce.has(role),
+		);
 		return inTurn(career, gaps, (now, gap) =>
 			fillAtLast(
 				now,
