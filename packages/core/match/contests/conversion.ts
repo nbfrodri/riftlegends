@@ -3,7 +3,7 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import { withMarks } from "../attribution/champion-weights";
-import { type ConversionWindow, leadAt } from "../conversion-window";
+import type { ConversionWindow } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { gameSecond, minuteOfSecond } from "../player-state";
 import { upAt } from "../presence";
@@ -76,6 +76,7 @@ function structure(loser: Loss, at: number, how: Reach) {
 type Goal =
 	| { kind: "objective"; objective: Objective }
 	| { kind: "structure"; lane: Lane; next: Target };
+const BARON: Goal = { kind: "objective", objective: "baron" };
 
 /**
  * The way of `side` to the nexus through `lane` from second `at`: its first
@@ -135,7 +136,8 @@ function finish(
 }
 
 /**
- * What the winner goes for at second `at` of the game: the end, if it has
+ * What the winner goes for at second `at` of the game: the baron he is already
+ * at, if nobody took it meanwhile (`pit`), or else the end, if it has
  * the time for it before `until` (`finish`), the nexus and its towers, then a
  * baron or an elder, as often as the pros do (#1254, #1951), then the rest.
  * The draw that leaves the baron stands with nothing else to take:
@@ -147,25 +149,23 @@ function finish(
  */
 function goal(
 	state: MatchState,
-	side: Side,
-	how: Reach,
+	{ side, until, pit }: ConversionWindow,
 	at: number,
-	until: number,
 ): Goal | null {
+	if (pit) return objectiveUp(state, "baron", at) ? BARON : null;
 	const end = finish(state, side, at, until);
 	if (end) return end;
-	const found = structure(state[other(side)], at, how);
+	const found = structure(state[other(side)], at, windowReach(state, side, at));
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
-	const players = { blue: state.blue.players, red: state.red.players };
 	const aims = (kind: Objective) => {
 		if (kind === "elder") return aimsElder(state, side, at);
-		if (kind !== "baron") return true;
-		return aimsBaron(state, side, leadAt(players, side, at), at);
+		return kind !== "baron" || aimsBaron(state, side, at);
 	};
 	const objective = OBJECTIVES.find(
 		(kind) => objectiveUp(state, kind, at) && aims(kind),
 	);
+	if (objective === "baron") return BARON;
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
 }
@@ -195,8 +195,9 @@ function costOf(
  * whether to go at all on the first one, then takes the next thing the state
  * offers if it wins the contest with the players that are up. What the
  * attempt costs in seconds is when the next one starts, never before an event
- * of the minute that is already told (`earliest`); the window ends when the
- * rival is level, the winner fails, has nobody up or takes a baron (#1951), or
+ * of the minute that is already told (`earliest`), but the baron falls at the
+ * end of its time, level again by then or not (#2005); the window ends when
+ * the rival is level, the winner fails, has nobody up or takes a baron (#1951), or
  * finds nothing left.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -211,7 +212,7 @@ export function stepWindow(
 	if (!open) return { events: [], window: null };
 	const start = gameSecond(state.minute, 0);
 	const now = max(open.at, start + earliest);
-	if (state.winner !== null || now >= open.until) {
+	if (state.winner !== null || (now >= open.until && !open.pit)) {
 		return { events: [], window: null };
 	}
 	if (now >= start + 60) return { events: [], window: open };
@@ -228,13 +229,19 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, windowReach(state, side, now), now, open.until);
+	const aim = goal(state, open, now);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.
 	const takes = costOf(rules.cost, aim, state[other(side)], now);
 	if (aim.kind === "structure" && now + takes >= open.until) {
 		return { events: [], window: null };
+	}
+	// The baron falls at the end of its time (#2005): the pros' median is 34 s
+	// after the last death.
+	if (aim === BARON && !open.pit) {
+		const pit = { ...open, at: now + takes, started: true, pit: true };
+		return { events: [], window: pit };
 	}
 	// One draw is kept apart: the contest below starts at the next one.
 	rng.next();

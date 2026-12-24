@@ -413,3 +413,13 @@ export const withBaronAfterPick = (json: string): string =>
 			},
 		};
 	});
+
+// The v27 migration (plan 35, #2005): how often the baron is taken is the
+// simulation's own, from the pros' counts, and no longer a rule.
+
+/** The content copy without the chances of the baron, whatever they were. */
+export const withoutBaronPlays = (json: string): string =>
+	withRules(json, ({ plays }) => {
+		const { baron: _, ...others } = own.parse(plays) ?? {};
+		return { plays: others };
+	});

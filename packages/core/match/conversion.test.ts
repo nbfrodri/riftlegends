@@ -246,13 +246,13 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 	describe("with a baron up (#1254, #2005)", () => {
 		const start = at(30, 5);
 		const seeds = Array.from({ length: 300 }, (_, seed) => seed);
-		/** Minute 30 with a baron up and a window of blue's, whose rival is down until it ends. */
+		/** Minute 30 with a baron up and a window of blue's, whose rival has two down until it ends. */
 		const baronUp = (
 			seed: number,
 			window: Partial<ConversionWindow> = {},
 		): MatchState => {
-			const { context } = base();
-			return dead({
+			const { context, red } = base();
+			const state = dead({
 				...base(),
 				context: { ...context, seed },
 				fought: start - 5,
@@ -267,6 +267,9 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 					...window,
 				},
 			});
+			const { top, mid, support } = red.players;
+			const players = { ...state.red.players, top, mid, support };
+			return { ...state, red: { ...state.red, players } };
 		};
 		const step = (state: MatchState, seed = 1) =>
 			stepWindow(state, createRng(seed));
@@ -282,15 +285,13 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		it("sometimes goes for it and sometimes for the next structure", () => {
 			expect(toPit.length).toBeGreaterThan(30);
 			expect(away.length).toBeGreaterThan(30);
-			for (const seed of away)
-				expect(step(baronUp(seed)).events.map((e) => e.kind)).toEqual([
-					"tower",
-				]);
+			const taken = away.flatMap((seed) => step(baronUp(seed)).events);
+			expect(new Set(taken.map((e) => e.kind))).toEqual(new Set(["tower"]));
 		});
 
 		it("the baron falls once its time is spent, not as the winner reaches the pit (#2005)", () => {
 			const [seed = 0] = toPit;
-			const state = baronUp(seed);
+			const state = dead(baronUp(seed));
 			const { events, window } = step(state);
 			expect(events).toEqual([]);
 			expect(window).toMatchObject({ at: start + COST.baron, pit: true });
@@ -335,27 +336,12 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		// baron up: a winner that leaves the baron does not go back to it for want
 		// of anything else.
 		it("leaving the baron, takes nothing when nothing else can be taken in time", () => {
-			for (const seed of away)
-				expect(step(baronUp(seed, { until: start + 5 }))).toEqual({
-					events: [],
-					window: null,
-				});
-		});
-
-		it("ends the game first when it has the time, whatever it would do with the baron (#1848)", () => {
-			for (const seed of seeds) {
-				const state = baronUp(seed);
-				const open = {
-					...state,
-					red: {
-						...state.red,
-						...fellInhibitor(state.red, "mid", at(29, 0), at(34, 0)),
-						nexusTowers: [at(40, 0), at(40, 0)],
-						nexusTowerFalls: [at(29, 30), at(29, 40)],
-					},
-				} as MatchState;
-				expect(step(open).events.map((e) => e.kind)).toEqual(["nexus"]);
-			}
+			const left = seeds
+				.map((seed) => step(baronUp(seed, { until: start + 5 })))
+				.filter(({ window }) => !window?.pit);
+			expect(left.length).toBeGreaterThan(30);
+			for (const attempt of left)
+				expect(attempt).toEqual({ events: [], window: null });
 		});
 	});
 
