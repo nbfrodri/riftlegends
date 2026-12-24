@@ -9,8 +9,8 @@ import {
 	withGoldWeights,
 	withLaneKills,
 	withObjectiveRules,
-	withoutBaronPlays,
 	withPlayChances,
+	withSideAndNoBaronPlays,
 } from "../rules";
 import { withStaff } from "../staff";
 import frozen from "../staff-v15.json";
@@ -108,7 +108,7 @@ describe("a saved career of schema v14", () => {
 		// baron after a pick of v26 (#1982) goes with the rest of its chances in
 		// v27 (#2005).
 		expect(after.content).toBe(
-			withoutBaronPlays(
+			withSideAndNoBaronPlays(
 				withBaronAfterPick(
 					withGoldWeights(
 						withLaneKills(

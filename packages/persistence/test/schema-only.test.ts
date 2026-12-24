@@ -8,8 +8,8 @@ import {
 	withGoldWeights,
 	withLaneKills,
 	withObjectiveRules,
-	withoutBaronPlays,
 	withPlayChances,
+	withSideAndNoBaronPlays,
 } from "../rules";
 import { peek, tempDir, writeFrozen } from "./toy";
 
@@ -51,7 +51,7 @@ it.each([15, 16])(
 		expect(SCHEMA_VERSION).toBeGreaterThan(version);
 		expect(read(path)).toEqual({
 			...before,
-			content: withoutBaronPlays(
+			content: withSideAndNoBaronPlays(
 				withBaronAfterPick(
 					withGoldWeights(
 						withLaneKills(

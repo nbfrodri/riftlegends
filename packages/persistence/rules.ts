@@ -414,12 +414,15 @@ export const withBaronAfterPick = (json: string): string =>
 		};
 	});
 
-// The v27 migration (plan 35, #2005): how often the baron is taken is the
-// simulation's own, from the pros' counts, and no longer a rule.
+// The v27 migration (plans 35 and 08, #2005): how often the baron is taken is
+// the simulation's own, from the pros' counts, and no longer a rule. The blue
+// side is refitted with the power phases. Frozen like the migration.
 
-/** The content copy without the chances of the baron, whatever they were. */
-export const withoutBaronPlays = (json: string): string =>
+const BLUE_SIDE = 20_000;
+
+/** The content copy with the blue side of #2005 and without the chances of the baron, whatever it had. */
+export const withSideAndNoBaronPlays = (json: string): string =>
 	withRules(json, ({ plays }) => {
 		const { baron: _, ...others } = own.parse(plays) ?? {};
-		return { plays: others };
+		return { blueSide: BLUE_SIDE, plays: others };
 	});

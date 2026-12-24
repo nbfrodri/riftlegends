@@ -10,9 +10,9 @@ import {
 	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
-	withoutBaronPlays,
 	withPlayChances,
 	withRebuildingNexusTowers,
+	withSideAndNoBaronPlays,
 	withStructurePace,
 } from "./rules";
 import { withBoardHistory, withOffers, withSackingOption } from "./sacking";
@@ -180,8 +180,9 @@ UPDATE meta SET
 	// the rival's base open, always.
 	{ content: withBaronAfterPick },
 	// v27 (plan 35, #2005): the rules of the content copy no longer say how often
-	// the baron is taken, which the simulation reads from the pros' counts, always.
-	{ content: withoutBaronPlays },
+	// the baron is taken, which the simulation reads from the pros' counts, and
+	// have the blue side refitted with the power phases, always.
+	{ content: withSideAndNoBaronPlays },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

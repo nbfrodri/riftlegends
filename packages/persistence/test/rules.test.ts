@@ -14,9 +14,9 @@ import {
 	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
-	withoutBaronPlays,
 	withPlayChances,
 	withRebuildingNexusTowers,
+	withSideAndNoBaronPlays,
 	withStructurePace,
 } from "../rules";
 import { tempDir, writeFrozen } from "./toy";
@@ -558,7 +558,9 @@ describe("the content copy with the gold weights of #1926", () => {
 	};
 
 	it("takes the weights of this build and keeps the rest, its own values included", () => {
-		expect(packagedMatchContent.rules).toMatchObject(GOLD);
+		// The blue side was refitted later (v27, #2005).
+		const { blueSide: _, ...weights } = GOLD;
+		expect(packagedMatchContent.rules).toMatchObject(weights);
 		const custom = { ...V4_RULES, goldLeadPoints: 1, goldMaxPoints: 2 };
 		expect(rulesOf(withGoldWeights(copy(custom)))).toEqual({
 			...custom,
@@ -607,27 +609,28 @@ describe("the baron after a pick and with the base open of schema v26 (#1982, #1
 	});
 });
 
-describe("the rules without how often the baron is taken of schema v27 (#2005)", () => {
-	it("loses the baron and keeps the other plays", () => {
+describe("the rules of schema v27, with the new blue side and without the baron (#2005)", () => {
+	it("takes the blue side of this build, loses the baron and keeps the other plays", () => {
 		expect(packagedMatchContent.rules.plays).not.toHaveProperty("baron");
 		const custom = {
 			...V4_RULES,
 			plays: { soloKill: 7, baron: { first: [1, 2, 3] } },
 		};
-		expect(rulesOf(withoutBaronPlays(copy(custom)))).toEqual({
+		expect(rulesOf(withSideAndNoBaronPlays(copy(custom)))).toEqual({
 			...custom,
+			blueSide: packagedMatchContent.rules.blueSide,
 			plays: { soloKill: 7 },
 		});
 	});
 
 	it("does the same twice (P2)", () => {
-		const once = withoutBaronPlays(copy(V4_RULES));
-		expect(withoutBaronPlays(once)).toBe(once);
+		const once = withSideAndNoBaronPlays(copy(V4_RULES));
+		expect(withSideAndNoBaronPlays(once)).toBe(once);
 	});
 
 	it("leaves a copy without rules as it is", () => {
 		const json = JSON.stringify({ content: { players: [] } });
-		expect(withoutBaronPlays(json)).toBe(json);
+		expect(withSideAndNoBaronPlays(json)).toBe(json);
 	});
 });
 
