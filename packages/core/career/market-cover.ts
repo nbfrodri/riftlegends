@@ -69,17 +69,15 @@ function moneyOf(state: MarketState, club: string, role: Role) {
 }
 
 /**
- * Whether the user's club, with one more, would still leave a player for each
- * of the others. Only the user can keep so many: whoever the AI clubs have to
- * spare or let go is there for one of them that has nobody.
+ * Whether `club`, with one more, would still leave a player for each of the
+ * others. Then there is always someone for a club that has nobody: whoever is
+ * free, or whoever another AI club has to spare.
  */
-function leavesEnough(state: MarketState, role: Role) {
-	const { career, season } = state;
+function leavesEnough(state: MarketState, role: Role, club: string) {
+	const { season } = state;
 	const elsewhere = everyone(season).filter(
 		(player) =>
-			player.role === role &&
-			!isUsers(career, player.team) &&
-			playsIn(state, player),
+			player.role === role && player.team !== club && playsIn(state, player),
 	);
 	return elsewhere.length >= season.graph.teams.size;
 }
@@ -126,15 +124,16 @@ export function coverOf(
 		if (team === buyer) return null;
 		const loses = team !== null && !isCovered(state, player);
 		const strands = loses && !(tradesNext(team) && findsSomeone(team));
-		const hoards = isUsers(career, buyer) && !leavesEnough(state, role);
-		return strands || hoards ? reject("roster-minimum", { role }) : null;
+		return strands || !leavesEnough(state, role, buyer)
+			? reject("roster-minimum", { role })
+			: null;
 	};
 }
 
 /**
  * Why `buyer` cannot take `player` today, if so: his club would have nobody in
- * his position, nor the time or anyone to replace him, or the user would leave
- * too few for the other clubs.
+ * his position, nor the time or anyone to replace him, or the buyer would
+ * leave too few for the others.
  */
 export const lossRefusal = (
 	state: MarketState,
