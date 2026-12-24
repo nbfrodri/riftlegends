@@ -1,12 +1,10 @@
 import type { Role, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import pros from "../../content/real/pro-barons.json";
 import siege from "../../content/real/pro-base.json";
-import timelines from "../../content/real/timelines.json";
-import { min } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { createRng } from "../../rng/streams";
 import { gap } from "../calibration/band-math";
-import { fictionalMatchContent } from "../fixtures/content";
 import { matchSetup } from "../fixtures/setup";
 import { fellInhibitor } from "../map-state";
 import { chanceWithin } from "../minute-chance";
@@ -16,8 +14,6 @@ import { createMatch, type MatchState } from "../state";
 import { aimsBaron, aimsElder } from "./baron-choice";
 import { baronChance, elderChance, objectiveContests } from "./objectives";
 
-const { rules } = fictionalMatchContent;
-const { baron: pro } = timelines.bands.k35;
 const minute = (at: number, taken = 0): MatchState => {
 	const state = createMatch(matchSetup());
 	return {
@@ -28,100 +24,112 @@ const minute = (at: number, taken = 0): MatchState => {
 	};
 };
 
+/** Minute 28 with those players down: side, role, second of the death and of the return. */
+type Death = readonly [Side, Role, number, number];
+const fallen = (
+	deaths: readonly Death[],
+	over: Partial<MatchState> = {},
+): MatchState => {
+	const state = { ...minute(28), ...over };
+	const players = {
+		blue: { ...state.blue.players },
+		red: { ...state.red.players },
+	};
+	for (const [side, role, diedAt, respawnAt] of deaths)
+		players[side][role] = { ...players[side][role], diedAt, respawnAt };
+	return {
+		...state,
+		blue: { ...state.blue, players: players.blue },
+		red: { ...state.red, players: players.red },
+	};
+};
+
 describe("how often a baron is taken without a won fight (#1254)", () => {
-	it("O19 · the rules are the pro ones, by span of the game", () => {
-		const { baron } = rules.plays;
-		for (const kind of ["first", "later"] as const)
-			expect(baron[kind]).toEqual(pro.alone[kind].map((s) => s.perMinuteBp));
-		for (const kind of ["first", "later"] as const)
-			expect(baron.afterPick[kind]).toEqual(
-				pro.afterPick[kind].map((s) => s.perMinuteBp),
-			);
-		const shares = (cells: readonly { bp: number }[]) =>
-			cells.map(({ bp }) => bp);
-		expect(baron.afterFight).toEqual({
-			first: pro.afterFight.first.map(shares),
-			later: pro.afterFight.later.map(shares),
-		});
+	const chance = (at: number, taken = 0) =>
+		baronChance(minute(at, taken), gameSecond(at, 0));
+
+	it("O19 · the first more and more often as its spans go by, the rest twice as often, near the pros' (#2005)", () => {
+		const first = [21, 22, 25, 26, 31].map((at) => chance(at));
+		expect(first).toEqual([...first].sort((a, b) => a - b));
+		expect(new Set(first).size).toBe(5);
+		const later = [28, 31].map((at) => chance(at, 1));
+		for (const [own, rate] of [
+			...first.map((own, i) => [own, pros.quiet.first[i]] as const),
+			...later.map((own, i) => [own, pros.quiet.later[i]] as const),
+		]) {
+			const pro = rate?.perMinuteBp ?? 0;
+			// What the simulation gets of each draw is close to one take.
+			expect(own / pro).toBeGreaterThan(0.75);
+			expect(own / pro).toBeLessThan(1.1);
+		}
 	});
 
-	it.each([
-		[21, 0],
-		[25, 0],
-		[26, 1],
-		[30, 1],
-		[31, 2],
-		[45, 2],
-	])("in minute %i the first and the rest read span %i", (at, span) => {
-		const second = gameSecond(at, 0);
-		const { first, later } = rules.plays.baron;
-		expect(baronChance(minute(at), second)).toBe(first[span]);
-		expect(baronChance(minute(at, 1), second)).toBe(later[span]);
+	it("each span holds until the next one starts", () => {
+		// Minute 22 is the one from 21:00.
+		expect(chance(24)).toBe(chance(22));
+		expect(chance(30)).toBe(chance(26));
+		expect(chance(45)).toBe(chance(31));
+		expect(chance(30, 1)).toBe(chance(26, 1));
 	});
 
 	describe("while the winner of the last fight has more players up, for 60 s at most", () => {
 		const died = gameSecond(28, 0);
-		const chance = rules.plays.baron.first[1];
-		const picked = rules.plays.baron.afterPick.first[1];
-		type Death = readonly [Side, Role, number, number];
-		const fallen = (
-			deaths: readonly Death[],
-			over: Partial<MatchState> = {},
-		): MatchState => {
-			const state = minute(28);
-			const players = {
-				blue: { ...state.blue.players },
-				red: { ...state.red.players },
-			};
-			for (const [side, role, diedAt, respawnAt] of deaths)
-				players[side][role] = { ...players[side][role], diedAt, respawnAt };
-			return {
-				...state,
-				blue: { ...state.blue, players: players.blue },
-				red: { ...state.red, players: players.red },
-				...over,
-			};
-		};
+		const usual = baronChance(minute(28), died);
+		const picked = baronChance(
+			fallen([["red", "top", died, died + 40]]),
+			died + 1,
+		);
 		const one: Death = ["red", "top", died, died + 40];
 
-		// The pro chance leaves those seconds out, and the pro share of the baron
-		// after a fight counts every take in them. The winner may have failed or
-		// declined: no window needs to be open.
-		it("after a team fight only its window takes it", () => {
+		// The pros' counts leave those seconds out: the winner has chosen at the
+		// end of the fight, and no window needs to be open.
+		it("for a minute after a team fight that left its winner with more up only he takes it, level again or not (#2005)", () => {
 			const fought = { fought: died };
-			expect(baronChance(fallen([one], fought), died + 39)).toBe(0);
-			expect(baronChance(fallen([one], fought), died + 40)).toBe(chance);
-			// A kill right after it is still the same fight.
+			for (const after of [1, 39, 40, 60])
+				expect(baronChance(fallen([one], fought), died + after)).toBe(0);
+			expect(baronChance(fallen([one], fought), died + 61)).toBe(usual);
+			// A kill right after it is still the same fight, and its minute goes on.
 			const next: Death = ["red", "mid", died + 10, died + 60];
-			expect(baronChance(fallen([one, next], fought), died + 20)).toBe(0);
+			expect(baronChance(fallen([one, next], fought), died + 70)).toBe(0);
+			expect(baronChance(fallen([one, next], fought), died + 71)).toBe(usual);
+		});
+
+		it("a fight won with nobody more up at its end leaves the baron as any other minute", () => {
+			const before: Death[] = [
+				["blue", "mid", died - 30, died + 60],
+				["blue", "bot", died - 30, died + 60],
+			];
+			expect(
+				baronChance(fallen([...before, one], { fought: died }), died + 20),
+			).toBe(usual);
 		});
 
 		it("nor does anyone contest the elder out of that window (#1951)", () => {
 			const fought = { fought: died };
-			const usual = elderChance(minute(28), died + 39);
-			expect(usual).toBeGreaterThan(0);
+			const any = elderChance(minute(28), died + 39);
+			expect(any).toBeGreaterThan(0);
 			expect(elderChance(fallen([one], fought), died + 39)).toBe(0);
-			expect(elderChance(fallen([one], fought), died + 40)).toBe(usual);
+			expect(elderChance(fallen([one], fought), died + 40)).toBe(any);
 			// A pick leaves it as any other minute.
-			expect(elderChance(fallen([one]), died + 39)).toBe(usual);
+			expect(elderChance(fallen([one]), died + 39)).toBe(any);
 		});
 
 		it("after a kill out of one it is contested at the pros' rate of that minute (#1982)", () => {
-			expect(picked).toBeGreaterThan(chance);
+			expect(picked).toBeGreaterThan(usual);
 			expect(baronChance(fallen([one]), died + 39)).toBe(picked);
-			expect(baronChance(fallen([one]), died + 40)).toBe(chance);
+			expect(baronChance(fallen([one]), died + 40)).toBe(usual);
 			// Before it, and an even trade.
-			expect(baronChance(fallen([one]), died)).toBe(chance);
+			expect(baronChance(fallen([one]), died)).toBe(usual);
 			const even: Death = ["blue", "mid", died + 15, died + 60];
-			expect(baronChance(fallen([one, even]), died + 20)).toBe(chance);
+			expect(baronChance(fallen([one, even]), died + 20)).toBe(usual);
 			// 16 s later it is another kill, red's: level until red's own is back.
 			const later: Death = ["blue", "mid", died + 16, died + 70];
-			expect(baronChance(fallen([one, later]), died + 20)).toBe(chance);
+			expect(baronChance(fallen([one, later]), died + 20)).toBe(usual);
 			expect(baronChance(fallen([one, later]), died + 41)).toBe(picked);
 			// A long death: 60 s after it the minute is any other.
 			const long: Death = ["red", "top", died, died + 90];
 			expect(baronChance(fallen([long]), died + 60)).toBe(picked);
-			expect(baronChance(fallen([long]), died + 61)).toBe(chance);
+			expect(baronChance(fallen([long]), died + 61)).toBe(usual);
 			// The fight before it is over and its window spent.
 			expect(baronChance(fallen([one], { fought: died - 16 }), died + 5)).toBe(
 				picked,
@@ -175,17 +183,24 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 			objectives: { ...state.objectives, baron: gameSecond(28, 40) },
 		};
 		expect(baronChance(late, gameSecond(28, 45))).toBe(
-			chanceWithin(rules.plays.baron.first[1], 20),
+			chanceWithin(baronChance(state, gameSecond(28, 45)), 20),
 		);
 	});
 });
 
 describe("whether the winner of a fight goes for the baron (#1254)", () => {
+	const ended = gameSecond(28, 0);
 	const at = gameSecond(28, 10);
-	const { first, later } = rules.plays.baron.afterFight;
+	/** A fight blue won at 28:00 with `lead` more players up and red's back at `back`. */
+	const won = (lead: number, over: Partial<MatchState> = {}, back = at + 60) =>
+		fallen(
+			(["top", "mid", "bot", "support", "jungle"] as const)
+				.slice(0, lead)
+				.map((role) => ["red", role, ended, back] as const),
+			{ fought: ended, ...over },
+		);
 	const closed = minute(28);
-	const opened: MatchState = {
-		...closed,
+	const inhibitor = {
 		red: {
 			...closed.red,
 			...fellInhibitor(
@@ -198,59 +213,89 @@ describe("whether the winner of a fight goes for the baron (#1254)", () => {
 	};
 	const seeds = Array.from({ length: 4000 }, (_, seed) => seed);
 
-	it.each([
-		["the first", closed, first[1]],
-		["a later one", minute(28, 1), later[1]],
-	])("draws the pro share of its margin for %s", (_, state, shares) => {
-		for (const lead of [1, 2, 3, 5]) {
-			const went = seeds.filter((seed) =>
-				aimsBaron(
-					{ ...state, context: { ...state.context, seed } },
-					"blue",
-					lead,
-					at,
-				),
-			).length;
-			const share = shares[min(lead, 3) - 1] as number;
-			expect(gap(went / seeds.length, share / 10_000)).toBeLessThan(0.03);
-		}
-	});
-
-	/** The share of the matches in which blue, with `lead` more players up, goes for it. */
-	const goes = (aims: typeof aimsBaron, state: MatchState, lead = 2) =>
+	/** The share of the matches in which blue goes for it. */
+	const goes = (aims: typeof aimsBaron, state: MatchState, second = at) =>
 		seeds.filter((seed) =>
-			aims({ ...state, context: { ...state.context, seed } }, "blue", lead, at),
+			aims({ ...state, context: { ...state.context, seed } }, "blue", second),
 		).length / seeds.length;
 	/** The pros' takes a minute with the numbers of a won fight. */
 	const aMinute = ([taken = 0, seconds = 1]: readonly number[]) =>
 		(taken * 60) / seconds;
 
+	it.each([
+		["the first", {}, pros.fights.first[3]],
+		["a later one", { blue: minute(28, 1).blue }, pros.fights.later],
+	])(
+		"more often the more players it left up, for %s, and more than the pros take it: a try is not a take (#2005)",
+		(_, over, cells) => {
+			const shares = [1, 2, 3, 5].map((lead) =>
+				goes(aimsBaron, won(lead, over)),
+			);
+			const [one = 0, two = 0, three = 0, five = 0] = shares;
+			expect(one).toBeLessThan(two);
+			expect(two).toBeLessThan(three);
+			expect(gap(three, five)).toBeLessThan(0.03);
+			for (const [i, share] of [one, two, three].entries()) {
+				const [taken = 0, fights = 1] = cells?.[i] ?? [];
+				expect(share).toBeGreaterThan(taken / fights - 0.03);
+			}
+		},
+	);
+
+	it("chooses once per fight, by the players up as it ended: neither the wait nor a rival back changes it (#2005)", () => {
+		const back = won(2, {}, ended + 20);
+		const answers = seeds
+			.slice(0, 200)
+			.map((seed) =>
+				[5, 15, 25, 59].map((after) =>
+					aimsBaron(
+						{ ...back, context: { ...back.context, seed } },
+						"blue",
+						ended + after,
+					),
+				),
+			);
+		for (const answer of answers) expect(new Set(answer).size).toBe(1);
+		expect(new Set(answers.flat())).toEqual(new Set([true, false]));
+	});
+
+	it("in the next minute it is still the same choice, and another fight is another", () => {
+		const chosen = (seed: number, over: Partial<MatchState>) => {
+			const state = won(2, over);
+			return aimsBaron(
+				{ ...state, context: { ...state.context, seed } },
+				"blue",
+				at,
+			);
+		};
+		const some = seeds.slice(0, 200);
+		const first = some.map((seed) => chosen(seed, {}));
+		expect(some.map((seed) => chosen(seed, { minute: 29 }))).toEqual(first);
+		expect(some.map((seed) => chosen(seed, { fought: ended + 1 }))).not.toEqual(
+			first,
+		);
+	});
+
 	it("with the rival's base open, hardly ever goes for a baron, whatever its margin (#1951)", () => {
-		const shares = [1, 2, 3, 5].map((lead) => goes(aimsBaron, opened, lead));
+		const shares = [1, 2, 3, 5].map((lead) => {
+			const state = won(lead);
+			return goes(aimsBaron, {
+				...state,
+				red: { ...inhibitor.red, players: state.red.players },
+			});
+		});
 		expect(new Set(shares).size).toBe(1);
 		expect(shares[0]).toBeGreaterThan(0);
 		// A window tries more than once a minute.
 		expect(shares[0]).toBeLessThan(aMinute(siege.pits.baron));
-		expect(first[1]?.every((share) => share / 10_000 > 0.3)).toBe(true);
 	});
 
 	it("goes for an elder nearly always with the base shut, and seldom with it open (#1951)", () => {
 		const { elderOpen, elderShut } = siege.pits;
-		const elder: typeof aimsBaron = (state, side, _, second) =>
-			aimsElder(state, side, second);
-		const [shut, open] = [closed, opened].map((state) => goes(elder, state));
+		const [shut, open] = [closed, { ...closed, ...inhibitor }].map((state) =>
+			goes(aimsElder, state),
+		);
 		expect(gap(shut as number, aMinute(elderShut))).toBeLessThan(0.1);
 		expect(gap(open as number, aMinute(elderOpen))).toBeLessThan(0.03);
-	});
-
-	it("each second of the minute draws its own answer, and always the same", () => {
-		const start = gameSecond(28, 0);
-		const answers = () =>
-			Array.from({ length: 60 }, (_, second) =>
-				aimsBaron(closed, "blue", 1, start + second),
-			);
-		const first = answers();
-		expect(new Set(first)).toEqual(new Set([true, false]));
-		expect(answers()).toEqual(first);
 	});
 });

@@ -5,9 +5,8 @@ import type { ConversionWindow } from "../conversion-window";
 import { matchSetup } from "../fixtures/setup";
 import { gameSecond, type PlayerState } from "../player-state";
 import { applyEvents, createMatch, type MatchState } from "../state";
-import { aimsBaron } from "./baron-choice";
 import { stepWindow } from "./conversion";
-import { trySteal } from "./steal";
+import { triesFor, trySteal } from "./steal";
 
 // A baron taken after a won fight can be stolen too (#1924): by a rival
 // jungler who lived through it.
@@ -22,8 +21,8 @@ const seeds = Array.from({ length: 4000 }, (_, seed) => seed);
 const created = createMatch(matchSetup());
 
 /**
- * Minute 28 with a fight blue won, its window at `at` with the baron up, and
- * red's laners down until after it. `changed` changes the players of a side.
+ * Minute 28 with a fight blue won, its window at `at` with the objective up, at
+ * the pit already if it is the baron, and red's laners down until after it. `changed` changes the players of a side.
  */
 function afterFight(
 	changed: {
@@ -39,6 +38,7 @@ function afterFight(
 		until: at + 60,
 		lead: 3,
 		started: true,
+		...(objective === "baron" ? { pit: true } : {}),
 	};
 	const players = (side: "blue" | "red") =>
 		Object.fromEntries(
@@ -136,25 +136,13 @@ describe("the baron after a won fight can be stolen (#1924)", () => {
 
 	// The pros' share of the baron after a fight counts only its winner's.
 	it("so its winner goes for it a little more often, and takes it as often as the pros", () => {
-		const share = 9750;
-		const goes = (state: MatchState) => {
-			const { rules } = state.context;
-			type Shares = typeof rules.plays.baron.afterFight.first;
-			const span: Shares[0] = [share, share, share];
-			const all: Shares = [span, span, span];
-			const afterFight = { first: all, later: all };
-			const baron = { ...rules.plays.baron, afterFight };
-			const plays = { ...rules.plays, baron };
-			const context = { ...state.context, rules: { ...rules, plays } };
-			return seeds.filter((seed) =>
-				aimsBaron({ ...state, context: { ...context, seed } }, "blue", 3, at),
-			).length;
-		};
+		const share = 5000;
 		const dead = { diedAt: ended, respawnAt: at + 1 };
+		const alone = afterFight({ red: { jungle: dead } });
+		expect(triesFor(share, alone, "blue", at)).toBe(share);
 		// One in 40 is stolen.
-		expect(goes(afterFight())).toBe(seeds.length);
-		const alone = goes(afterFight({ red: { jungle: dead } }));
-		expect(alone / seeds.length).toBeCloseTo(share / 10_000, 2);
+		const watched = triesFor(share, afterFight(), "blue", at);
+		expect(watched * (1 - 6 / 240)).toBeCloseTo(share, -1);
 	});
 
 	it("not so the dragon", () => {
