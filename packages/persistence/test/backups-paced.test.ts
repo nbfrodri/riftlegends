@@ -350,6 +350,8 @@ describe("the monthly copy on the disk (#1200)", () => {
 		disk.snapshotRead = snapshot;
 		const next = save(store, session, gameDate);
 		await snapshot.promise;
+		// Its promise would keep the bytes in memory.
+		disk.snapshotRead = undefined;
 		return next;
 	};
 
@@ -393,6 +395,36 @@ describe("the monthly copy on the disk (#1200)", () => {
 		]);
 		expect(storedFacts(copyOf("2026-01"))).toHaveLength(january.position);
 		expect(storedFacts(copyOf("2026-05"))).toHaveLength(next.position);
+	}, 60_000);
+
+	// The copy of a closed session goes on, and the next one's waits for it.
+	it("keeps one snapshot waiting across sessions, and none once closed", async () => {
+		const { careers, store, session } = bigCareer();
+		const { reached, release } = holdTheDisk(0);
+		let next = await crossed(store, session, "2026-02-01");
+		await untilHeld(reached, store.backedUp());
+		next = await crossed(store, next, "2026-03-01");
+		const held = (snapshots: number) =>
+			vi.waitFor(() => expect(heldSnapshots()).toBe(snapshots), {
+				timeout: HANG_GUARD,
+			});
+		try {
+			store.close();
+			await held(1);
+			const reopened = careers.open("c1");
+			for (const month of ["04", "05", "06"])
+				next = await crossed(reopened, next, `2026-${month}-01`);
+			await held(2);
+			reopened.close();
+			await held(1);
+			expect(disk.snapshots).toHaveLength(5);
+		} finally {
+			release();
+			await careers.settled();
+		}
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+			"month-2026-02.sqlite",
+		]);
 	}, 60_000);
 
 	it("tells why the last month's copy failed after others were skipped (#1367)", async () => {
