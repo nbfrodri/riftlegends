@@ -1104,7 +1104,7 @@ Cada tipo de disputa tiene un **peso por rol** (enteros que suman 10.000, en `ru
 
 `presencia(lado) = Σ peso de los roles vivos` (0 a 10.000). En `edge`:
 
-- **Causa `numbers`:** `NUMBERS_POINTS[disputa] × (presencia azul − presencia roja) / 10.000`. Monótona por construcción (D5). Es la causa que se ve en el desglose: «Pelearon 4 contra 5: su jungla estaba muerto».
+- **Causa `numbers`:** `NUMBERS_POINTS[disputa] × (presencia azul − presencia roja) / 10.000`. Monótona por construcción (D5). Es la causa que se ve en el desglose: «Pelearon 4 contra 5: su jungla estaba muerto». `down` junta a los muertos con los que siguen ocupados en otra pelea; la pantalla los distingue por las muertes del registro y de los segundos dice «no estaba disponible» (#2023).
 - **Atributos de los vivos:** los factores que salen de atributos de jugador (líneas, peleas, mecánicas, maestría…) pasan de media del equipo a **suma ponderada por presencia** de los vivos: con los cinco vivos equivale a la media actual; un muerto aporta 0. Los valores de atributo son siempre ≥ 0, así que un muerto nunca suma.
 - **Factores de draft** (composición, sinergias, meta, cruces): no cambian. Describen las composiciones, que siguen ahí al reaparecer; escalarlos con signo rompería la monotonía.
 - **Sin vivos** en un lado: la disputa no se tira y la gana el otro (si tiene alguien vivo). La tirada se consume igual para no mover el flujo.
