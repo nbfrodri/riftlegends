@@ -1,6 +1,12 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import { type Fact, type Projections, projectFacts } from "@rift-legends/core";
+import { DatabaseSync, StatementSync } from "node:sqlite";
+import {
+	type Fact,
+	PROJECTED_FACTS,
+	type Projections,
+	projectFacts,
+} from "@rift-legends/core";
 import fc from "fast-check";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -18,6 +24,7 @@ import {
 	createCareer,
 	openCareer,
 } from "../index";
+import { syncProjections } from "../projections";
 import {
 	content,
 	label,
@@ -383,6 +390,69 @@ describe("projection tables apart from the facts (R2)", () => {
 			UPDATE projections_players SET games = 0;`,
 		);
 		expect(projections(path)).toEqual(folded());
+	});
+
+	// #1837: a rebuild read every fact of the career at once. It folds them a
+	// batch at a time, all in one transaction, and gives the same tables.
+	it("rebuilds them reading a batch of facts at a time, with the same rows", () => {
+		const path = save(file(), []);
+		const tables = () =>
+			peek(path, (db) =>
+				projectionTables(db).map((name) => ({
+					name,
+					rows: db.prepare(`SELECT * FROM ${name}`).all(),
+				})),
+			);
+		const whole = tables();
+		const projected = new Set<string>(PROJECTED_FACTS);
+		const total = log.filter(({ type }) => projected.has(type)).length;
+		const { all } = StatementSync.prototype;
+		const read: number[] = [];
+		vi.spyOn(StatementSync.prototype, "all").mockImplementation(function (
+			this: StatementSync,
+			...args: Parameters<typeof all>
+		) {
+			const rows = all.apply(this, args);
+			if (this.sourceSQL.includes("FROM facts")) read.push(rows.length);
+			return rows;
+		});
+		try {
+			fc.assert(
+				fc.property(fc.integer({ min: 1, max: total + 1 }), (batch) => {
+					edit(path, "UPDATE projections_meta SET version = 0");
+					read.length = 0;
+					const db = new DatabaseSync(path);
+					try {
+						syncProjections(db, batch);
+					} finally {
+						db.close();
+					}
+					expect(Math.max(...read)).toBeLessThanOrEqual(batch);
+					expect(read.reduce((sum, rows) => sum + rows, 0)).toBe(total);
+					expect(tables()).toEqual(whole);
+				}),
+				{ numRuns: 10, examples: [[total], [total + 1], [7]] },
+			);
+		} finally {
+			vi.restoreAllMocks();
+		}
+	}, 60_000);
+
+	it("leaves the old tables if a rebuild fails after its first batch", () => {
+		const path = save(file(), []);
+		edit(path, "UPDATE projections_meta SET version = 0");
+		const before = readFileSync(path);
+		const last = log.findLastIndex(({ type }) => type === "match.ended");
+		edit(path, `UPDATE facts SET fact = '{' WHERE position = ${last}`);
+		const broken = readFileSync(path);
+		expect(broken.equals(before)).toBe(false);
+		const db = new DatabaseSync(path);
+		try {
+			expect(() => syncProjections(db, 10)).toThrow(SyntaxError);
+		} finally {
+			db.close();
+		}
+		expect(readFileSync(path).equals(broken)).toBe(true);
 	});
 
 	// J5: the tables of version 3 had no competition, role or team rows.
