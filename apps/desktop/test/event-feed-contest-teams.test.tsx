@@ -42,7 +42,7 @@ const side = (marker: HTMLElement, team: string) =>
 test("#1273: a contest shows each team's logo by its players and marks the one outnumbered", async () => {
 	await feed(dragon({ blue: ["top", "jungle"], red: [] }));
 	const marker = within(screen.getByRole("listitem")).getByRole("img", {
-		name: "Disputaron 3 contra 5: su top y su jungla estaban muertos. Forge estaba en inferioridad.",
+		name: "Disputaron 3 contra 5: su top y su jungla no estaban disponibles. Forge estaba en inferioridad.",
 	});
 	const blue = side(marker, "blue");
 	const red = side(marker, "red");
