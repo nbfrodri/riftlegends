@@ -309,7 +309,7 @@ async function play(root: string, ops: readonly Op[]) {
 				want.career = [session.position];
 			} else if (want.exported && want.imported === undefined) {
 				want.imported = want.exported;
-				library.import("c2", exportFile);
+				await library.import("c2", exportFile);
 				want.importDone = true;
 			}
 		}

@@ -181,7 +181,8 @@ type SavedCareerState = z.infer<typeof savedCareerState>;
 export interface ParsedCareer {
 	readonly content: unknown;
 	readonly state: unknown;
-	readonly records: ReadonlyMap<string, unknown>;
+	/** Each row and its record; the check goes through them once, one by one. */
+	readonly records: Iterable<readonly [row: string, record: unknown]>;
 	/** The year of its first season, which only the facts tell. */
 	readonly firstSeason?: number | undefined;
 	/**
