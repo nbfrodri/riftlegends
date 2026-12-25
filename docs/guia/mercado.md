@@ -50,8 +50,8 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 | --- | --- |
 | **Local** | Es de un país de tu región o empezó la carrera en tu liga. No ocupa plaza |
 | **Residente** | Empezó la carrera en otra liga de tu región. No ocupa plaza |
-| **Residente desde 2030** | Se lo ganó con cuatro temporadas completas seguidas en tu región. Lo pierde si se va a otra |
-| **Importado: le faltan 2 temporadas** | Ocupa plaza si es titular. Si se va a otra región, vuelve a empezar |
+| **Residente desde 2030** | Se lo ganó con cuatro temporadas completas seguidas en tu región. Lo pierde si se va a otra o pasa una temporada entera sin club |
+| **Importado: le faltan 2 temporadas** | Ocupa plaza si es titular. Si se va a otra región o pasa una temporada entera sin club, vuelve a empezar |
 
 Los años son una estimación del juego, por eso llevan asterisco: en la realidad hace falta un permiso que nadie publica. Cuando un jugador tuyo se hace residente, **Inicio** lo avisa hasta tu primera serie de la temporada.
 

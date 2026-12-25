@@ -504,7 +504,7 @@ describe("the contract (F1)", () => {
 			"es-ES",
 			{ status: "resident", since: 2029 },
 			"Residente desde 2029*",
-			/Lo pierde si se va a otra región\. Es una estimación/,
+			/Lo pierde si se va a otra región o pasa una temporada entera sin club\. Es una estimación/,
 		],
 		[
 			"es-ES",

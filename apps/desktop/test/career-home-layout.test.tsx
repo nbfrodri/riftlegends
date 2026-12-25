@@ -389,13 +389,13 @@ describe("the alerts", () => {
 			"es-ES",
 			"Avisos",
 			"Contrato",
-			/^Kilnara ya es residente Ya no ocupa plaza de importado$/,
+			/^Kilnara ya es residente No ocupa plaza de importado$/,
 		],
 		[
 			"en-US",
 			"Alerts",
 			"Contract",
-			/^Kilnara is now a resident No longer takes an import slot$/,
+			/^Kilnara is now a resident Takes no import slot$/,
 		],
 	])(
 		"in %s, a player who became a resident, before the news of the managers",

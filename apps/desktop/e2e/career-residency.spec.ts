@@ -82,7 +82,7 @@ for (const text of [
 		market: "Mercado",
 		header: "Ventana y límites",
 		imports: /^Titulares importados: 2 de 2 plazas\./,
-		frees: `${IMPORTS[0]} dejará libre su plaza al completar una temporada más.`,
+		frees: `${IMPORTS[0]} dejará libre su plaza al completar otra temporada entera.`,
 	},
 	{
 		systemLocale: "en-US",

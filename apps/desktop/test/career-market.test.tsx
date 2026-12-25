@@ -187,7 +187,7 @@ describe("the header (E1, E2)", () => {
 				["Kilnara", 1],
 				["Ruvo", 3],
 			],
-			"Titulares importados: 2 de 2 plazas. Kilnara: le falta 1 temporada. Ruvo: le faltan 3 temporadas. Kilnara dejará libre su plaza al completar una temporada más.",
+			"Titulares importados: 2 de 2 plazas. Kilnara: le falta 1 temporada. Ruvo: le faltan 3 temporadas. Kilnara dejará libre su plaza al completar otra temporada entera.",
 		],
 		[
 			"es-ES",
@@ -195,7 +195,7 @@ describe("the header (E1, E2)", () => {
 				["Kilnara", 1],
 				["Ruvo", 1],
 			],
-			"Titulares importados: 2 de 2 plazas. Kilnara: le falta 1 temporada. Ruvo: le falta 1 temporada. Kilnara y Ruvo dejarán libres sus plazas al completar una temporada más.",
+			"Titulares importados: 2 de 2 plazas. Kilnara: le falta 1 temporada. Ruvo: le falta 1 temporada. Kilnara y Ruvo dejarán libres sus plazas al completar otra temporada entera.",
 		],
 		[
 			"en-US",
