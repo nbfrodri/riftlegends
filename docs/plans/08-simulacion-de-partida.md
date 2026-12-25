@@ -2872,7 +2872,7 @@ El ganador de una pelea inicia el barón y el jungla rival se lo puede quitar.
 | Peleas ganadas a las que sigue un barón del ganador (%) | 40,5 | 39,2 |
 | Muertes por partida (4.000 partidas) | 28,3 | 29,0 |
 
-**Tras caer un inhibidor se pelea de más.** En los 30 s siguientes, desde el 25:00, la simulación pelea 0,87 ± 0,02 veces por minuto (8.000 partidas, semillas 50.000 a 57.999) y los pros, 0,77. Antes de #2005 ya daba 0,87 ± 0,03. `LATE_GOT` corrige el ritmo normal y no el de después de un inhibidor (`INHIBITOR_SHAPE`). Queda en [#2027](https://github.com/nbfrodri/riftlegends/issues/2027).
+**Tras caer un inhibidor se pelea de más.** En los 30 s siguientes, desde el 25:00, la simulación pelea 0,87 ± 0,02 veces por minuto (8.000 partidas, semillas 50.000 a 57.999) y los pros, 0,77. Antes de #2005 ya daba 0,87 ± 0,03. `LATE_GOT` corrige el ritmo normal y no el de después de un inhibidor (`INHIBITOR_SHAPE`). Lo corrige [#2027](#torres-interiores-con-el-barón-2027-1848).
 
 **Cómo se eligieron los tramos de las peleas.** El orden importa, así que va tal cual:
 
@@ -2946,7 +2946,41 @@ Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es 
 
 **Carreras guardadas.** La migración v27 quita `plays.baron` de la copia de las reglas, que ya no se usa, y pone `blueSide` en 20.000.
 
-**Queda fuera** ([#2027](https://github.com/nbfrodri/riftlegends/issues/2027)): el segundo barón es del mismo equipo en el 63 % de los casos (pro 73 %) y un 6–7 % de las partidas acaba sin barón (pro 4 %). Quien gana una pelea con la base rival cerrada acaba la partida menos que en el pro, y las torres interiores caen de más sin ventaja. Al igualar solo las interiores, las partidas con dos barones suben al 44–48 %.
+**Quedó fuera:** las torres interiores con el barón entran en [#2027](#torres-interiores-con-el-barón-2027-1848). El segundo barón es del mismo equipo en el 64 % de los casos (pro 73 %) y un 6–7 % de las partidas acaba sin barón (pro 4 %): [#2069](https://github.com/nbfrodri/riftlegends/issues/2069). Las interiores sin barón y cerrar con la base rival cerrada: [#2073](https://github.com/nbfrodri/riftlegends/issues/2073).
+
+### Torres interiores con el barón (#2027, #1848)
+
+`SIM_VERSION` 82, sin cambio de esquema. Con el barón, las torres interiores caen al ritmo de los pros. Los conteos salen de 1.721 timelines (`baronTowers` en `pro-base.json`), desde 30 s después del barón hasta que acaba.
+
+- **Empujes:** con el barón y sin ventaja, el ritmo por interior expuesta es el pro según las calles abiertas: 0,23, 0,42 y 0,48 por minuto con ninguna, una y dos. Lo que rinde cada empuje (`BARON_INNER_GOT`) se mide por calles y por tramo.
+- **Quien gana una pelea** decide una vez si va a por una interior: le sigue una en 60 s en el 79, el 52 y el 18 % de las peleas de los pros. Si abre una calle, decide otra vez si va a por la siguiente (41 y 17 %). Antes sorteaba cada minuto y las tiraba seguidas.
+- **Exteriores:** con el barón y sin ventaja, un empuje ganado siempre tira la exterior.
+- **Peleas tras un inhibidor:** su ritmo se divide por `LATE_GOT`, como el normal. Antes se quedaba sin esa corrección.
+- **Informe:** fila nueva K19, torres de base por partida (#1848).
+
+**Confirmación** (una sola vez, semillas 70.000 a 85.999, que nadie había usado; lista de aceptación escrita antes). «Antes» es `SIM_VERSION` 81 en las mismas partidas del pool real:
+
+| Medida | Límite (pro) | Antes | Ahora |
+| --- | --- | --- | --- |
+| Interiores con barón y sin ventaja, por minuto, 20–25 | 0,237 a 0,334 (0,286) | 0,196, fuera | 0,300 |
+| Las mismas, 25–30 | 0,304 a 0,395 (0,350) | 0,365 | 0,339 |
+| Las mismas, 30+ | 0,299 a 0,414 (0,356) | 0,343 | 0,361 |
+| Interiores con barón y ventaja, 20–25 | 0,323 a 0,723 (0,523) | 0,285, fuera | 0,517 |
+| Las mismas, 25–30 | 0,387 a 0,701 (0,544) | 0,662 | 0,489 |
+| Las mismas, 30+ | 0,274 a 0,609 (0,441) | 0,733, fuera | 0,409 |
+| Exteriores con barón y sin ventaja, por minuto | (0,60) | 0,39 | 0,58 |
+| Peleas por minuto tras un inhibidor | (0,77) | 0,86 | 0,82 |
+| K19 torres de base por partida | 1,68 a 1,84 (1,76) | 1,76 | 1,75 |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (36,1) | 39,4 | 37,5 |
+| Calles abiertas al primer inhibidor, 1 / 2 / 3 (%) | (17 / 38 / 44) | 20,5 / 39,0 / 40,5 | 20,6 / 41,0 / 38,4 |
+
+- **Bandas** en cuatro bloques de los pools real, empaquetado y control: sale **una fila que antes cumplía**, K5 del empaquetado en el bloque 82.000 (54,2 %, antes 53,9; máximo 54). En las 16.000 partidas no se mueve (52,58 y 52,56). Entra K19 del primer inhibidor con barón en el 78.000. K73 del support melee sigue fuera en el 74.000 (1,31), como antes.
+- **Calles abiertas:** #1848 partía de 31 / 44 / 25 %. Este paso no las acerca más: las tres calles bajan 2 puntos.
+
+**Descartado:**
+
+- **Corregir también las interiores sin barón.** Se abren menos calles, las partidas se alargan y K35 sale (42,0 y 41,5 % en dos bloques; máximo 41,1). Los pros lo compensan porque quien toma el primer barón gana más (85,5 %; aquí, 80 %). Va en #2073, después de #2069.
+- **Rendimiento solo por calles abiertas.** Los empujes rinden menos según avanza la partida: del 20:00 al 25:00 caían 0,365 por minuto, fuera (máximo 0,334).
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
