@@ -1,7 +1,7 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { max, min } from "../math";
 import type { Slot } from "./economy";
-import { killSecond } from "./player-state";
+import { killSecond, minuteOfSecond } from "./player-state";
 
 const MINUTE = 60;
 
@@ -44,10 +44,6 @@ export function awayOf(event: MatchEvent) {
 		to,
 	};
 }
-
-/** The minute (counted from 1) of a second of the game. */
-const minuteOfSecond = (second: number) =>
-	(second - (second % MINUTE)) / MINUTE + 1;
 
 /**
  * What the kills of an event take at once: the seconds each victim is down in

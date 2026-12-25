@@ -42,7 +42,7 @@ Cómo la usa un agente en un PR `sim:` (o en cualquiera que mueva bandas):
 
 El script resuelve las dos referencias en GitHub, reutiliza los artefactos `calibration-<sha>` mientras estén vigentes y lanza y espera las calibraciones que falten. Escribe la comparación en Markdown. Requiere `gh` autenticado, `jq` y Node.js.
 
-El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool y 300 pares por lado para cada cruce de K9. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
+El workflow manual acepta `ref` y `blocks`. Los bloques por defecto son `0,4000,8000`, con 4.000 partidas por bloque y pool y 300 pares por lado para cada cruce de K9. Las curvas de poder (K15) van en esa misma tabla, con 1.000 partidas por lado. Cada bloque deja el JSON de las bandas y el job final publica la tabla en su resumen y como artefacto. Para comparar un subconjunto, pasa `CALIBRATION_BLOCKS=0` al script. Los subconjuntos tienen su propio artefacto.
 
 K18 (quién hace los pentakills) se juzga con los bloques juntos (12.000 partidas por pool): cada bloque cuenta los pentakills del ADC y del apoyo, y el resumen y el script añaden la tabla «K18 pentakills by role» con la suma. No está en los tests de cada PR (#1378); un informe de antes de #1378 sale con «—».
 

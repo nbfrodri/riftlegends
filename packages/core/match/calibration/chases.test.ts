@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { MATCH_CONTESTS, playMatch } from "../loop";
 import {
 	type Beside,
+	baronChoicesBeside,
+	baronChoicesOf,
 	baronsBeside,
 	chasesBeside,
 	chasesOf,
@@ -14,7 +16,7 @@ import { scenario } from "./scenarios";
 
 // What a side does with more players up, beside the pros' (plan 08): how many
 // its chases kill (#1983) and how often a won fight turns into a baron
-// (#1982). 4,000 games of the real pool, each share within four standard
+// (#1982, #2005). 4,000 games of the real pool, each share within four standard
 // errors of the difference.
 
 const parts = partsOf(4000, 500, (from, to) =>
@@ -27,6 +29,7 @@ const parts = partsOf(4000, 500, (from, to) =>
 			chases: chasesOf(state, events),
 			fullTeams: fullTeamsOf(state, events),
 			won: wonWithBaron(state, events),
+			choices: baronChoicesOf(state, events),
 		};
 	}),
 );
@@ -77,6 +80,25 @@ describe("K35 · the won fights a baron follows within 60 s, as often as with th
 			baronsBeside(
 				games().flatMap(({ won }) => won),
 				which,
+			),
+		);
+	});
+});
+
+describe("K35 · the team fights with the baron up whose winner takes it, as often as with the pros (#2005)", () => {
+	it.each([
+		["the first, with one more player up", "first", 1],
+		["the first, with two", "first", 2],
+		["the first, with three or more", "first", 3],
+		["a later one, with one", "later", 1],
+		["a later one, with two", "later", 2],
+		["a later one, with three or more", "later", 3],
+	] as const)("%s", (_, order, lead) => {
+		near(
+			baronChoicesBeside(
+				games().flatMap(({ choices }) => choices),
+				order,
+				lead,
 			),
 		);
 	});

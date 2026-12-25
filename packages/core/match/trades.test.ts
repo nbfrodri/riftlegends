@@ -11,14 +11,39 @@ type Fights = ReturnType<typeof fightEvents>;
 // The samples several tests read, drawn once for the file (#1950).
 /** 12,000 fights at 30:00 between two teams at the centre. */
 const late = lazy(() => fightEvents(styled(CENTRE, CENTRE, 30), 12_000));
-/** 4,000 fights at 20:00: both teams at the centre, more aggressive and better positioned. */
-const centred = lazy(() => scores(fightEvents(styled(CENTRE, CENTRE), 4_000)));
-const aggressive = lazy(() =>
-	scores(fightEvents(styled(CENTRE + 10, CENTRE), 4_000)),
-);
-const positioned = lazy(() =>
-	scores(fightEvents(styled(CENTRE, CENTRE + 10), 4_000)),
-);
+/**
+ * The fights at 20:00 of 40,000 games, about 8,500, in blocks: both teams at
+ * the centre, more aggressive and better positioned. Since #2005 fewer minutes
+ * have a fight at 20:00: in 4,000 games the small tilt of the trades was lost
+ * in the noise, and in these it is four standard errors.
+ */
+const tilted = (aggression: number, positioning: number) =>
+	Array.from({ length: 4 }, (_, block) =>
+		lazy(() =>
+			scores(
+				fightEvents(styled(aggression, positioning), 10_000, block * 10_000),
+			),
+		),
+	);
+const centred = tilted(CENTRE, CENTRE);
+const aggressive = tilted(CENTRE + 10, CENTRE);
+const positioned = tilted(CENTRE, CENTRE + 10);
+
+// Played before the tests that read them, so none pays for them all.
+it.each(
+	Object.entries({ centred, aggressive, positioned }).flatMap(
+		([name, blocks]) =>
+			blocks.map((fights, block) => [name, block, fights] as const),
+	),
+)("plays the %s fights, block %i", (_, __, fights) => {
+	expect(fights().length).toBeGreaterThan(1_000);
+});
+
+/** Mean of the loser's or the winner's deaths over the blocks. */
+function mean(blocks: typeof centred, deaths: "lost" | "traded") {
+	const drawn = blocks.flatMap((fights) => fights());
+	return drawn.reduce((sum, f) => sum + f[deaths], 0) / drawn.length;
+}
 
 /** Each fight as the loser's and the winner's deaths. */
 function scores(fights: Fights) {
@@ -100,19 +125,15 @@ it("an ace from 14:00 is one player's pentakill as often as the pros' aces (#147
 });
 
 it("aggressive teams lose more players in a fight, a well positioned loser fewer (#1471)", () => {
-	const mean = (drawn: ReturnType<typeof scores>) =>
-		drawn.reduce((sum, f) => sum + f.lost, 0) / drawn.length;
-	const centre = mean(centred());
-	expect(mean(aggressive())).toBeGreaterThan(centre);
-	expect(mean(positioned())).toBeLessThan(centre);
+	const centre = mean(centred, "lost");
+	expect(mean(aggressive, "lost")).toBeGreaterThan(centre);
+	expect(mean(positioned, "lost")).toBeLessThan(centre);
 });
 
 it("aggressive teams trade more, a well positioned winner less: a small tilt over the pro table (#1396)", () => {
-	const mean = (drawn: ReturnType<typeof scores>) =>
-		drawn.reduce((sum, f) => sum + f.traded, 0) / drawn.length;
-	const centre = mean(centred());
-	expect(mean(aggressive())).toBeGreaterThan(centre);
-	expect(mean(positioned())).toBeLessThan(centre);
+	const centre = mean(centred, "traded");
+	expect(mean(aggressive, "traded")).toBeGreaterThan(centre);
+	expect(mean(positioned, "traded")).toBeLessThan(centre);
 });
 
 it("the most passive teams against the best positioned winner trade nothing, without a negative chance", () => {
