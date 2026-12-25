@@ -20,6 +20,7 @@ import { clubContracts } from "./contracts";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 import { boardObjectives } from "./objectives";
 import { prestigeContent } from "./prestige";
+import { homeOf, residencyIn } from "./residency";
 
 // What the market's decisions read of a career (plans 17 and 30; #1617): a
 // player's situation, what a club offers him and what the club can pay. They
@@ -72,15 +73,6 @@ export const playsIn = (
 	{ team }: { readonly team: string | null },
 ) => team === null || season.graph.teams.has(team);
 
-/** The region where he started the career, which is his home. */
-function homeOf({ career, season }: MarketState, id: string) {
-	const { content, match } = career.content;
-	const start = [...content.players, ...(match.staff ?? [])].find(
-		(person) => person.id === id,
-	);
-	return start && season.graph.teams.get(start.team);
-}
-
 /**
  * The league whose money values him: his club's or, for a free agent, his
  * home's, whoever offers. Without either, the one of `buyer`.
@@ -93,18 +85,6 @@ export const leagueValuing = (
 	player.team
 		? leagueOf(state, player.team)
 		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
-
-/** What someone who started at `home` is in `league` (D6). */
-export function residencyIn(
-	state: MarketState,
-	id: string,
-	league: string,
-): PlayerOffer["residency"] {
-	const home = homeOf(state, id)?.competition;
-	if (home === league) return "local";
-	const { residentFrom } = leagueFinances(league);
-	return residentFrom.some((from) => from === home) ? "resident" : "import";
-}
 
 /** Who plays for `team`, one per role. */
 export const startersOf = ({ season }: MarketState, team: string) => [
