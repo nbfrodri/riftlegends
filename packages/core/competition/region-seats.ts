@@ -11,9 +11,10 @@ import {
 import type { Standings } from "./standings";
 
 // The seats of an event that follow the final table of an earlier one (plan
-// 12, extra Worlds places from the MSI). The format names every seat with the
-// leagues in a reference order; the result puts the best leagues first, and
-// each one takes the seats of the league it replaces.
+// 12: extra Worlds places from the MSI, the MSI's bye from First Stand). The
+// format names every seat with the leagues in a reference order; the result
+// puts the best leagues first, and each one takes the seats of the league it
+// replaces.
 
 /** Final tables by stage: the season's outcomes, or what the facts tell. */
 type Results = ReadonlyMap<
@@ -74,17 +75,24 @@ export function referenceSeats(
 	};
 }
 
+const sizeOf = (places: readonly IncomingPlace[], league: string) =>
+	places.filter((entry) => entry.league === league).length;
+
 /**
  * The leagues the result puts first: that of the best team, then that of the
- * best team of another league, and so on. Undefined until the stage ends.
+ * best team of another league, and so on. When the result gives no place more,
+ * a league with fewer teams than a leading seat asks for leaves it to the next
+ * one. Undefined until the stage ends.
  */
-function leadersOf(
-	{ leagues, leaders, ...result }: NonNullable<Competition["seating"]>,
-	teams: StageGraph["teams"],
+function leadersAt(
+	{ seatings, awards, teams }: StageGraph,
+	event: string,
 	results: Results,
 ): Leader[] | undefined {
-	const table = results.get(stageKey(result))?.standings;
+	const seating = seatings?.get(event);
+	const table = seating && results.get(stageKey(seating))?.standings;
 	if (!table) return undefined;
+	const { leagues, leaders, extraPlace } = seating;
 	const found = new Map<string, Leader>();
 	for (const { team, rank } of [...table.rows].sort(
 		(a, b) => a.rank - b.rank,
@@ -96,13 +104,14 @@ function leadersOf(
 	// Without enough leagues in the table, the reference order goes on.
 	for (const league of leagues)
 		if (!found.has(league)) found.set(league, { league });
-	return [...found.values()].slice(0, leaders);
+	const places = placesOf(awards.get(event));
+	const fills = ({ league }: Leader) =>
+		extraPlace ||
+		leagues
+			.slice(0, leaders)
+			.every((seat) => sizeOf(places, league) >= sizeOf(places, seat));
+	return [...found.values()].filter(fills).slice(0, leaders);
 }
-
-const leadersAt = (graph: StageGraph, event: string, results: Results) => {
-	const seating = graph.seatings?.get(event);
-	return seating && leadersOf(seating, graph.teams, results);
-};
 
 /** The rules that give the places of `league` at `event`, with its extra one once won. */
 export function leagueRules(
@@ -138,15 +147,13 @@ export function eventPlaces(
 	event: string,
 	results: Results,
 ): { readonly places: readonly IncomingPlace[]; readonly decided: boolean } {
-	const seating = graph.seatings?.get(event);
-	if (!seating)
+	if (!graph.seatings?.get(event)?.extraPlace)
 		return { places: graph.incoming.get(event) ?? [], decided: true };
 	const leaders = leadersAt(graph, event, results);
-	const extra = seating.extraPlace ? (leaders ?? []) : [];
 	return {
 		places: placesOf(
 			graph.awards.get(event),
-			extra.map(({ league }) => league),
+			leaders?.map(({ league }) => league),
 		),
 		decided: leaders !== undefined,
 	};
@@ -166,8 +173,6 @@ function seatMap(
 	seats: readonly IncomingPlace[],
 	places: readonly IncomingPlace[],
 ) {
-	const sizeOf = (list: readonly IncomingPlace[], league: string) =>
-		list.filter((entry) => entry.league === league).length;
 	const taken = new Map<string, IncomingPlace>();
 	const empty: IncomingPlace[] = [];
 	const spare: IncomingPlace[] = [];
