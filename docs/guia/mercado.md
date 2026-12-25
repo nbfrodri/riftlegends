@@ -70,13 +70,14 @@ Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden sa
 | Botón | Qué pasa |
 | --- | --- |
 | **Rechazar** | Sigue contigo. Si quería irse, se enfada; el botón lo avisa antes |
-| **Pedir más** | Eliges la cifra. **Si pueden pagarla, se vende en el acto**; si no, vuelven con lo máximo que pagan. Hay tres rondas |
+| **Pedir más** | Eliges la cifra. **Si pueden pagarla, aceptan en el acto** y contesta él; si no, vuelven con lo máximo que pagan. Hay tres rondas. El botón avisa antes de lo que pasará: si se vende hoy, si además tienen que pagarle lo que pide, si él dirá que no o si es la última ronda y ya no podrá pedir más |
 | **Vender** | Falta su sí: si el club puede pagarle el sueldo que pide, se va hoy |
 
 - **Cláusula pagada:** no puedes rechazar ni pedir más. Decide él.
+- **Con una jornada a medias** no se contesta nada, tampoco lo que te piden, hasta que acabe.
 - **Si no puedes vender**, el botón dice por qué, como «Es tu único Mid».
 
-**Contesta a una oferta tuya.** Ves lo que pide, lo que le ofreciste y lo que cobra ahora, con todas las cifras, y lo que te quedaría para fichar y para sueldos. «Darle 273.216 $» acepta su cifra y firma hoy. Si es su club quien pide más, «Pagar» acepta la suya y después decide él.
+**Contesta a una oferta tuya.** Ves lo que pide, lo que le ofreciste y lo que cobra ahora, con todas las cifras, y lo que te quedaría para fichar y para sueldos. Son las cifras **de hoy**: si su club se refuerza mientras lo piensas, puede pedir más o dejar de querer venir, y entonces el aviso desaparece. «Darle 273.216 $» acepta su cifra y firma hoy; si es agente libre, elige el próximo día de mercado. Si es su club quien pide más, «Pagar» acepta la suya y después decide él.
 
 **Te pide algo.** Dice hasta cuándo espera y cómo se cumple:
 
@@ -84,7 +85,7 @@ Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden sa
 | --- | --- | --- |
 | **Renovar** | Si le renuevas antes | Lo recuerda al negociar |
 | **Jugar más** | Si pasa a ser titular antes | Lo recuerda al negociar |
-| **Irse** | Si lo pones en venta, desde ahí mismo | Se enfada |
+| **Irse** | Si lo pones en venta, desde ahí mismo | Se enfada, si no lo estaba ya |
 
 **Ejemplo:** CTBC Flying Oyster ofrece 0,61 M$ por Vladi, más de lo normal (0,34 a 0,49 M$) y menos que su cláusula (0,85 M$). Se iría por 359.824 $ al año. Si lo vendes, te quedas sin Mid.
 

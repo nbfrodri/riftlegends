@@ -257,7 +257,7 @@ const negotiationView = z.strictObject({
 	kind: offerKind,
 	round: z.int().min(1).max(MAX_ROUNDS),
 	...marketTerms.shape,
-	/** The figure asked for in the last answer. */
+	/** The figure asked for, as it is today; `null` if none would do. */
 	asks: offerAsk.nullable(),
 	/**
 	 * `your-turn`: the user answers an offer or goes on with theirs. `waiting`:
@@ -301,6 +301,12 @@ export const marketOpinions = z.strictObject({
 			club: clubOutlook,
 			/** Whether a no unsettles him (N4); `null` if a clause is paid. */
 			upsets: z.boolean().nullable(),
+			/**
+			 * What asking for more leads to if they pay it: he goes, he goes if they
+			 * also pay the salary he asks for, he says no because he could not ask
+			 * for it any more, or he says no anyway. `null` if no more can be asked.
+			 */
+			raise: z.enum(["sells", "ifPaid", "lastRound", "refuses"]).nullable(),
 			sale: action.extend({
 				/** What the user's club would have left without him. */
 				limits: clubLimits,
@@ -312,12 +318,26 @@ export const marketOpinions = z.strictObject({
 	 * opinion, his club said no and nobody asked him.
 	 */
 	own: z
-		.strictObject({ offerId: marketOfferId, opinion: opinion.nullable() })
+		.strictObject({
+			offerId: marketOfferId,
+			opinion: opinion.nullable(),
+			/**
+			 * What giving the figure asked for leads to: he signs, a free agent
+			 * chooses on the next market day, or his club agrees and he is asked.
+			 */
+			met: z.enum(["signs", "chooses", "asksHim"]).nullable(),
+		})
 		.nullable(),
 	/** What he asks for, with how he sees his club. */
 	request: openRequest
 		.pick({ kind: true, until: true })
-		.extend({ reasons })
+		.extend({
+			/** Why nothing can be answered now, such as a day half played. */
+			refusal: coreErrorSchema.nullable(),
+			/** Whether a no unsettles him. */
+			upsets: z.boolean(),
+			reasons,
+		})
 		.nullable(),
 });
 export type MarketOpinions = z.infer<typeof marketOpinions>;

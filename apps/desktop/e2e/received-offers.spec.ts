@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, PlaywrightWorkerArgs } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { measureCard, misfits } from "./player-card-fit";
 import { editedCareer } from "./team-staff-flow";
@@ -15,12 +15,12 @@ type Contract = {
 	buyout: number;
 };
 
-/** Three players of Gen.G's with an offer, a clause and a request, and T1's mid. */
+/** Three players of Gen.G's with an offer, a clause and a request, and one of T1's. */
 const WHO = {
 	sold: "Kiin",
 	paid: "Ruler",
 	leaves: "Canyon",
-	wanted: "Faker",
+	wanted: "Painter",
 };
 const BUYER = "Hanwha Life Esports";
 
@@ -68,10 +68,12 @@ function seedOffers(file: string) {
 			}),
 			offer("Gen.G", WHO.wanted, {
 				to: "T1",
-				fee: Math.round(wanted.buyout / 2),
+				// More than its price: what is left is what he asks for today.
+				fee: Math.round(wanted.buyout * 0.9),
+				salary: Math.round(wanted.salary * 0.6),
 				round: 2,
 				status: "open",
-				asks: { by: "player", amount: Math.round(wanted.salary * 1.2) },
+				asks: { by: "player", amount: wanted.salary },
 			}),
 		];
 		state.market.requests = [
@@ -135,35 +137,48 @@ async function fits(page: Page, dialog: Locator) {
 	}
 }
 
-for (const [systemLocale, text] of Object.entries(words))
-	test(`offers are answered from the home in ${systemLocale}`, async ({
-		playwright,
-	}, testInfo) => {
-		const { app, page } = await editedCareer(
+type Words = (typeof words)[keyof typeof words];
+
+/** The home of the career, and what each test does in it. */
+function homeOf(page: Page, text: Words) {
+	const alerts = page.getByRole("list", { name: text.alerts });
+	const dialog = page.getByRole("dialog");
+	const button = (name: string | RegExp) =>
+		dialog.getByRole("button", { name, exact: true });
+	const open = async (player: string) => {
+		const notice = alerts.getByRole("button", { name: player });
+		// The whole notice is the button, with the keyboard too.
+		await notice.focus();
+		await page.keyboard.press("Enter");
+		await expect(
+			dialog.getByRole("radio", { name: text.contract }),
+		).toBeChecked();
+		await expect(dialog.getByRole("region").first()).toBeVisible();
+		return notice;
+	};
+	return { alerts, dialog, button, open };
+}
+
+for (const [systemLocale, text] of Object.entries(words)) {
+	const career = (
+		playwright: PlaywrightWorkerArgs["playwright"],
+		profileDir: string,
+	) =>
+		editedCareer(
 			playwright,
-			{
-				profileDir: testInfo.outputPath("profile"),
-				systemLocale,
-				currency: text.currency,
-			},
+			{ profileDir, systemLocale, currency: text.currency },
 			seedOffers,
 		);
+
+	test(`offers and requests fit and return to their notice in ${systemLocale}`, async ({
+		playwright,
+	}, testInfo) => {
+		const { app, page } = await career(
+			playwright,
+			testInfo.outputPath("profile"),
+		);
 		try {
-			const alerts = page.getByRole("list", { name: text.alerts });
-			const dialog = page.getByRole("dialog");
-			const button = (name: string | RegExp) =>
-				dialog.getByRole("button", { name, exact: true });
-			const open = async (player: string) => {
-				const notice = alerts.getByRole("button", { name: player });
-				// The whole notice is the button, with the keyboard too.
-				await notice.focus();
-				await page.keyboard.press("Enter");
-				await expect(
-					dialog.getByRole("radio", { name: text.contract }),
-				).toBeChecked();
-				await expect(dialog.getByRole("region").first()).toBeVisible();
-				return notice;
-			};
+			const { dialog, open } = homeOf(page, text);
 			for (const player of Object.values(WHO)) {
 				const notice = await open(player);
 				await fits(page, dialog);
@@ -171,7 +186,20 @@ for (const [systemLocale, text] of Object.entries(words))
 				await expect(dialog).toBeHidden();
 				await expect(notice).toBeFocused();
 			}
+		} finally {
+			await app.close();
+		}
+	});
 
+	test(`offers are answered from the home in ${systemLocale}`, async ({
+		playwright,
+	}, testInfo) => {
+		const { app, page } = await career(
+			playwright,
+			testInfo.outputPath("profile"),
+		);
+		try {
+			const { alerts, dialog, button, open } = homeOf(page, text);
 			// A paid clause leaves nothing to refuse.
 			await open(WHO.paid);
 			await expect(button(text.refuse)).toBeDisabled();
@@ -183,6 +211,11 @@ for (const [systemLocale, text] of Object.entries(words))
 			await button(text.askMore).focus();
 			await page.keyboard.press("Enter");
 			await page.keyboard.press("End");
+			// The keyboard is seen on the thumb, which holds the focused input.
+			await expect(dialog.locator(":has(> input[type=range]:focus)")).toHaveCSS(
+				"outline-style",
+				"solid",
+			);
 			await expect(button(text.ask)).toBeVisible();
 			await expect
 				.poll(() => measureCard(dialog))
@@ -217,3 +250,4 @@ for (const [systemLocale, text] of Object.entries(words))
 			await app.close();
 		}
 	});
+}

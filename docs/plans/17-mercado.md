@@ -278,11 +278,12 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Consulta `market.opinions`** `{ player }`: qué contesta a cada oferta recibida y a la última tuya, con sus seis razones en pasos, y por qué pide algo. Dice también si un no le enfadaría y si se le puede vender. Usa las mismas funciones que responden a los comandos. Sin hechos, sin migración y sin tocar `SIM_VERSION`.
 - **No enseña** los puntos, el listón ni lo máximo que pagaría el comprador.
 - **«Contrato»** pasa a ser de lo que espera respuesta: oferta recibida, respuesta a la tuya o petición. Los sueldos van con todas las cifras; los traspasos, en M$.
-- **«Pedir más»** avisa antes de enviar de que, si pueden pagarlo, la venta se cierra en el acto. Con la cláusula pagada, «Rechazar» y «Pedir más» quedan desactivados con el motivo.
+- **«Pedir más»** avisa antes de enviar de lo que pasa si pueden pagarlo: se vende hoy, se va si también le pagan lo que pide, ya no podría pedir más o dirá que no. Lo decide la consulta (`raise`), con su respuesta en la ronda siguiente. Con la cláusula pagada, «Rechazar» y «Pedir más» quedan desactivados con el motivo.
+- **La cifra que piden es la de hoy.** Se calcula otra vez en cada consulta, también en `market.negotiations`: su club ficha mientras el usuario lo piensa y la del día de la respuesta puede no bastar. Si ya no vendría, no hay cifra ni aviso. La del staff sigue siendo la guardada. `met` dice si con ella firma, elige más tarde (agente libre) o falta preguntarle.
 - **Inicio:** ofertas, respuestas y peticiones van en la lista de avisos, por fecha límite. El aviso entero es el botón, abre la ficha en «Contrato» y recupera el foco al cerrarla; si ya no está, lo recibe el título.
 - **Afición:** solo la popularidad del jugador. Ninguna consulta estima lo que perdería el club.
 - **Interruptor:** `userAnswersPlayers` sigue apagado (lo enciende #1886), así que en la app no llega ninguna oferta. Los tests ponen las ofertas en la carrera guardada.
-- **Límite:** en la tercera ronda, el no de su club se deduce de su precio de hoy, porque el estado no guarda la respuesta.
+- **Límite:** en la tercera ronda, el no de su club se deduce de su precio de hoy, porque el estado no guarda la respuesta. Si ya no está en ese club, no se dice nada de él.
 - **Falta:** «Cambiar la oferta» y renovar tras una petición (#1886) y parar «Continuar» por una oferta recibida (#1743).
 
 ### Paridad con la IA
