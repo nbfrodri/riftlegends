@@ -28,6 +28,7 @@ const received = {
 		seasons: 0,
 	},
 	upsets: false,
+	raise: "sells",
 	sale: { refusal: null, limits },
 };
 const empty = { received: [], own: null, request: null };
@@ -39,8 +40,16 @@ describe("market.opinions", () => {
 		{},
 		{ received: [received] },
 		{ received: [{ ...received, upsets: null }] },
-		{ own: { offerId: received.offerId, opinion } },
-		{ request: { kind: "leave", until: 28, reasons } },
+		{ own: { offerId: received.offerId, opinion, met: "signs" } },
+		{
+			request: {
+				kind: "leave",
+				until: 28,
+				refusal: null,
+				upsets: true,
+				reasons,
+			},
+		},
 	])("reads %o", (change) => {
 		expect(accepts(change)).toBe(true);
 	});
@@ -52,10 +61,20 @@ describe("market.opinions", () => {
 			request: {
 				kind: "leave",
 				until: 28,
+				refusal: null,
+				upsets: true,
 				reasons: reasons.map((reason) => ({ ...reason, points: -8 })),
 			},
 		},
-		{ request: { kind: "leave", until: 28, reasons: reasons.slice(1) } },
+		{
+			request: {
+				kind: "leave",
+				until: 28,
+				refusal: null,
+				upsets: true,
+				reasons: reasons.slice(1),
+			},
+		},
 	])("has no place for %o", (change) => {
 		expect(accepts(change)).toBe(false);
 	});
