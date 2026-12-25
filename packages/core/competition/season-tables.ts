@@ -5,6 +5,7 @@ import {
 	type PlaceKey,
 	type StageOutcomes,
 } from "./qualification";
+import { leagueRules } from "./region-seats";
 import type { SeasonFixture } from "./season-series";
 import {
 	type StageGraph,
@@ -39,6 +40,7 @@ interface ShownTables {
 function cutsFor(
 	graph: StageGraph,
 	node: StageNode,
+	outcomes: StageOutcomes,
 	group?: "winner" | "loser",
 ) {
 	const cuts = new Set<number>();
@@ -55,8 +57,9 @@ function cutsFor(
 		}
 	}
 	if (!group) {
-		for (const leagues of graph.awards.values()) {
-			for (const rule of leagues.get(node.ref.competition) ?? []) {
+		const { competition } = node.ref;
+		for (const event of graph.awards.keys()) {
+			for (const rule of leagueRules(graph, event, competition, outcomes)) {
 				if (rule.stage.stage === node.ref.stage && rule.slot.rule !== "points")
 					cuts.add(rule.slot.count);
 			}
@@ -89,7 +92,7 @@ export function stageTables(
 			.map(({ result }) => result),
 		rootSeed,
 		season,
-		cuts: final && !bracket ? cutsFor(graph, node) : [],
+		cuts: final && !bracket ? cutsFor(graph, node, outcomes) : [],
 	};
 	let standings = computeStageStandings(node, outcomes, {
 		...input,
@@ -146,8 +149,8 @@ export function stageTables(
 					groups: [left, right],
 					kept: shown?.groups,
 					cuts: {
-						winner: final ? cutsFor(graph, node, "winner") : [],
-						loser: final ? cutsFor(graph, node, "loser") : [],
+						winner: final ? cutsFor(graph, node, outcomes, "winner") : [],
+						loser: final ? cutsFor(graph, node, outcomes, "loser") : [],
 					},
 					criteria: node.tiebreak,
 					scope: {
