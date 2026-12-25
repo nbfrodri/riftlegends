@@ -87,7 +87,7 @@ export async function launchApp(
 			},
 		}),
 	);
-	await ignoreOsPointer(app);
+	if (!process.env.PROBE_RAW) await ignoreOsPointer(app);
 	return app;
 }
 
