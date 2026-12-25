@@ -109,7 +109,7 @@ describe("the profile", () => {
 		);
 	});
 
-	test("there is no view of the contract yet, not even disabled", async () => {
+	test("outside a career there is no view of the contract, not even disabled (J4)", async () => {
 		const { card } = await show();
 		expect(
 			card

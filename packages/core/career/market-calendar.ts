@@ -1,9 +1,9 @@
 import { daysInYear, stageDays } from "../competition/calendar-windows";
 import type { RunningSeason } from "../competition/handlers";
+import { enteringPlaces, eventPlaces } from "../competition/region-seats";
 import type { StageProgress } from "../competition/season-stages";
 import {
 	type StageNode,
-	selectedPlaces,
 	sourcesOf,
 	stageKey,
 } from "../competition/stage-model";
@@ -157,7 +157,10 @@ function isOut(
 	return !awaitsNext || !staysIn(own, progress, team);
 }
 
-/** The first day of the stage that takes `place` of `league`. */
+/**
+ * The first day of the stage that takes `place` of `league`: the first of the
+ * event while a result still decides who takes each one.
+ */
 function entryDay(
 	season: Season,
 	nodes: readonly StageNode[],
@@ -165,13 +168,14 @@ function entryDay(
 	place: number,
 ) {
 	const entry = nodes.find((node) =>
-		sourcesOf(node.stage).some(
-			(source) =>
-				(source.kind === "qualified" || source.kind === "pots") &&
-				selectedPlaces(season.graph, node, source)?.some(
-					(own) => own.league === league && own.place === place,
-				),
-		),
+		sourcesOf(node.stage).some((source) => {
+			if (source.kind !== "qualified" && source.kind !== "pots") return false;
+			const taken = enteringPlaces(season.graph, node, source, season.outcomes);
+			return (
+				"pending" in taken ||
+				taken.places.some((own) => own.league === league && own.place === place)
+			);
+		}),
 	);
 	return entry && stageDays(entry.stage.window, season.year).startDay;
 }
@@ -210,26 +214,29 @@ export function internationalsOf(season: Season) {
 			const nodes = [...season.graph.nodes.values()].filter(
 				({ ref }) => ref.competition === competition,
 			);
-			return (season.graph.incoming.get(competition) ?? []).flatMap(
-				({ league, place }) => {
-					const key = JSON.stringify([competition, league, place]);
-					const team = season.qualifications.get(key)?.team;
-					if (typeof team !== "string") return [];
-					const firstSeriesDay =
-						firstKnownDay(season, nodes, team) ??
-						entryDay(season, nodes, league, place);
-					return firstSeriesDay === undefined
-						? []
-						: [
-								{
-									competition,
-									team,
-									firstSeriesDay,
-									eliminated: isOut(season, nodes, team),
-								},
-							];
-				},
+			const { places } = eventPlaces(
+				season.graph,
+				competition,
+				season.outcomes,
 			);
+			return places.flatMap(({ league, place }) => {
+				const key = JSON.stringify([competition, league, place]);
+				const team = season.qualifications.get(key)?.team;
+				if (typeof team !== "string") return [];
+				const firstSeriesDay =
+					firstKnownDay(season, nodes, team) ??
+					entryDay(season, nodes, league, place);
+				return firstSeriesDay === undefined
+					? []
+					: [
+							{
+								competition,
+								team,
+								firstSeriesDay,
+								eliminated: isOut(season, nodes, team),
+							},
+						];
+			});
 		});
 }
 

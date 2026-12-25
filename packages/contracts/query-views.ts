@@ -14,6 +14,7 @@ import type {
 	CareerTrajectory,
 	MarketAppraisal,
 	MarketNegotiations,
+	MarketOutlook,
 	MarketOverview,
 	MarketPlayers,
 	MarketQuote,
@@ -109,6 +110,8 @@ export interface QueryViews {
 	"market.staff": MarketStaff;
 	/** `null` before `career.create` and for someone the season does not play. */
 	"market.appraisal": MarketAppraisal | null;
+	/** `null` for the same, and for a user without a club. */
+	"market.outlook": MarketOutlook | null;
 	"market.quote": MarketQuote;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.negotiations": MarketNegotiations | null;

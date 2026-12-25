@@ -72,14 +72,14 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 	expect(sections(tip)).toEqual({
 		// Each weight is its share of everything that decided the event.
 		"Le ayudó": [
-			"Los jugadores vivos59\u00a0%",
+			"Los jugadores disponibles59\u00a0%",
 			"Las peleas de equipo18\u00a0%",
 			"La visión7\u00a0%",
 			"El oro del equipo4\u00a0%",
 		],
 		"Le frenó": ["Las estructuras enemigas destruidas12\u00a0%"],
 		Disputa: [
-			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top.",
+			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC no estaban disponibles. Los rivales tampoco tenían a su top.",
 			"Shoal disputó el objetivo sin la ulti de su support. Forge disputó el objetivo sin la ulti de su jungla.",
 			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla.",
 		],
@@ -160,7 +160,7 @@ test("#1050: the event's accessible name keeps the whole sentence", async () => 
 	await openTooltip("es-ES", nexus);
 	expect(
 		screen.getByRole("img", {
-			name: "Ventaja por los jugadores vivos, las peleas de equipo, la visión y el oro del equipo. Desventaja por las estructuras enemigas destruidas.",
+			name: "Ventaja por los jugadores disponibles, las peleas de equipo, la visión y el oro del equipo. Desventaja por las estructuras enemigas destruidas.",
 		}),
 	).toBeTruthy();
 });
@@ -195,7 +195,10 @@ test("#1050: a cause under 1 % of the total reads as less than 1 %", async () =>
 			{ key: "vision", points: 1 },
 		],
 	});
-	expect(sections(tip).Helped).toEqual(["The players alive100%", "Vision<1%"]);
+	expect(sections(tip).Helped).toEqual([
+		"The players available100%",
+		"Vision<1%",
+	]);
 });
 
 test("#1839 I8: short cause lists expose weights on keyboard focus", async () => {

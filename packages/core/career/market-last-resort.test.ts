@@ -289,7 +289,18 @@ it("W5: whatever the user signs, lists and releases, every day can be played", {
 				expect(playNext()).toMatchObject({ ok: true });
 			},
 		),
-		{ numRuns: 60 },
+		{
+			numRuns: 60,
+			// Shoal without a top and nobody willing to move: always a last resort,
+			// which the random ones miss in 3 of every 200 runs.
+			examples: [
+				[
+					["shoal-top", "shoal-sub"],
+					TOPS.slice(2),
+					[{ do: "list", pick: 0, wait: 0 }],
+				],
+			],
+		},
 	);
 	for (const times of Object.values(done)) expect(times).toBeGreaterThan(0);
 });
