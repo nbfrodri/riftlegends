@@ -21,6 +21,12 @@ realFormats.sort(
 		Number(a.kind === "international") - Number(b.kind === "international"),
 );
 
+/** The formats of a career from before First Stand gave the MSI's bye (#2035). */
+export const fixedByeFormats = realFormats.map((format) => {
+	const { seating: _, ...rest } = format;
+	return (format.id === "msi" ? rest : format) as Competition;
+});
+
 /** The formats of a career from before the MSI gave places (#2032). */
 export const earlierFormats = realFormats.map((format) => {
 	const { seating: _, ...rest } = format;
@@ -52,6 +58,20 @@ export const clubs = new Map(
 		.map((format) => [format.id, teamsOf(format)]),
 );
 
+/** The team of `league` with this seed. */
+export const team = (league: string, place: number) => {
+	const id = clubs.get(league)?.[place - 1];
+	if (!id) throw new Error(`${league} has no team ${place}`);
+	return id;
+};
+
+/** `LCK1` for the best seed of the LCK. */
+export const named = (id: string) => {
+	for (const [league, ids] of clubs)
+		if (ids.includes(id)) return `${league}${ids.indexOf(id) + 1}`;
+	return id;
+};
+
 const teams = [...clubs].flatMap(([competition, ids]) =>
 	ids.map((id, index) => ({
 		id,
@@ -71,7 +91,7 @@ export function seasonGraph(formats: readonly unknown[] = realFormats) {
 }
 
 /** A finished stage with `ids` in this order. */
-const finished = (ids: readonly string[]) => ({
+export const finished = (ids: readonly string[]) => ({
 	done: true,
 	standings: {
 		pending: [],
@@ -89,10 +109,10 @@ const finished = (ids: readonly string[]) => ({
 
 export const MSI_FINAL = stageKey({ competition: "msi", stage: "bracket" });
 
-/** The stage of `league` that gives its places at Worlds. */
-export function lastStage(graph: StageGraph, league: string) {
-	const rule = graph.awards.get("worlds")?.get(league)?.at(-1);
-	if (!rule) throw new Error(`${league} has no place at Worlds`);
+/** The stage of `league` that gives its places at `event`. */
+export function lastStage(graph: StageGraph, league: string, event = "worlds") {
+	const rule = graph.awards.get(event)?.get(league)?.at(-1);
+	if (!rule) throw new Error(`${league} has no place at ${event}`);
 	return stageKey(rule.stage);
 }
 
