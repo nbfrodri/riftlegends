@@ -23,6 +23,7 @@ import { type SeasonHandle, useTeamNames } from "../competition/season";
 import { CoreErrorMessage, queryKeyOf, useCoreQuery } from "../core";
 import { TeamCrest } from "../draft/team-crest";
 import { useModalDialog } from "../modal-dialog";
+import { ClubTrust } from "./club-trust";
 import { ReputationPanel } from "./reputation-panel";
 import { useSeasonCommand } from "./season-command";
 
@@ -243,6 +244,9 @@ function OfferTable({
 						{t("career.offers.rank")}
 					</th>
 					<th scope="col" className="px-3 pb-1.5 font-semibold">
+						{t("career.offers.manager")}
+					</th>
+					<th scope="col" className="px-3 pb-1.5 font-semibold">
 						{t("career.offers.language")}
 					</th>
 					<th scope="col" className="px-3 pb-1.5 font-semibold">
@@ -289,6 +293,11 @@ function OfferTable({
 									rank: offer.leagueRank,
 									size: offer.leagueSize,
 								})}
+							</td>
+							<td className="px-3 py-2">
+								{offer.managerSacked
+									? t("career.offers.managerSacked")
+									: offer.board && <ClubTrust board={offer.board} />}
 							</td>
 							<td className="px-3 py-2">
 								{offer.languagePenalty
