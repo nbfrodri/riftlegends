@@ -149,7 +149,7 @@ test("R2: the words of the logos tell the real titles and those of the career ap
 	expect(label).toContain(before);
 	expect(label).toContain(during);
 	const user = userEvent.setup();
-	for (let i = 0; i < 3; i++) await user.tab();
+	for (let i = 0; i < 2; i++) await user.tab();
 	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip.textContent).toContain(before);
 	expect(tooltip.textContent).toContain(during);
@@ -273,8 +273,7 @@ test("the tooltip opens from the keyboard with what adds up today", async () => 
 	await show(faker);
 	await chartOf();
 	const user = userEvent.setup();
-	await user.tab();
-	await user.tab();
+	for (let i = 0; i < 3; i++) await user.tab();
 	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip.textContent).toContain("Su legado32,1");
 	expect(tooltip.textContent).toContain("Margen antes de bajar a Popular29,4");

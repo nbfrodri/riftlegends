@@ -61,18 +61,21 @@ function honoursTitle(
 	return counts.length ? list(counts) : t("career.fans.reason.titles");
 }
 
+/** At either end of the league its place alone says nothing of the change. */
+function resultNote(amount: number, { clubs, moved }: CareerClubFans) {
+	if (amount > 0) return moved?.placement === clubs.length ? "last" : "up";
+	return moved?.placement === 1 ? "top" : "down";
+}
+
 /** Why it counted, to who manages the club. */
-function noteOf(
-	t: Translate,
-	{ key, amount }: Reason,
-	placement: number | null | undefined,
-) {
-	if (key === "titles" || key === "rivals") return t(`career.fans.note.${key}`);
+function noteOf(t: Translate, { key, amount }: Reason, fans: CareerClubFans) {
 	if (key === "balance") return undefined;
-	const way = amount > 0 ? "up" : "down";
-	return key === "result" && way === "down" && placement === 1
-		? t("career.fans.note.result.top")
-		: t(`career.fans.note.${key}.${way}`);
+	if (key === "rivals") return t("career.fans.note.rivals");
+	if (key === "titles")
+		return t(`career.fans.note.${fans.moved?.titles.length ? key : "finals"}`);
+	if (key === "result")
+		return t(`career.fans.note.result.${resultNote(amount, fans)}`);
+	return t(`career.fans.note.squad.${amount > 0 ? "up" : "down"}`);
 }
 
 const wonAndLost = (
@@ -129,7 +132,12 @@ export const NO_FANS: CareerClubFans = {
 	moved: null,
 };
 
-export function useFansText(session: number, fans: CareerClubFans) {
+/** `card`: of any club, so it never speaks to who manages it. */
+export function useFansText(
+	session: number,
+	fans: CareerClubFans,
+	{ card = false } = {},
+) {
 	const { t, i18n } = useTranslation();
 	const { money, short, moneyParts } = useMoney();
 	const { data: database } = useContentDatabase(session);
@@ -155,6 +163,8 @@ export function useFansText(session: number, fans: CareerClubFans) {
 		if (reason.key === "titles") return honoursTitle(t, list, moved);
 		if (reason.key === "result" && finish)
 			return t("career.fans.reason.result", { place: finish });
+		if (reason.key === "rivals" && card)
+			return t("career.fans.reason.itsRivals");
 		return plainTitle(t, reason);
 	};
 	/** Who is behind it. */
@@ -187,10 +197,14 @@ export function useFansText(session: number, fans: CareerClubFans) {
 	const changeLines = () => {
 		if (!moved) return [];
 		const { fans, sponsorship } = moved.change;
-		const [ofFans = "", ofSponsors = ""] = moneyParts([
-			["fans", fans],
-			["sponsorship", sponsorship],
-		]);
+		// The reasons of the fans add up to theirs, so it is the one to keep.
+		const [ofFans = "", ofSponsors = ""] = moneyParts(
+			[
+				["fans", fans],
+				["sponsorship", sponsorship],
+			],
+			"fans",
+		);
 		return [
 			{
 				key: "fans",
@@ -217,8 +231,7 @@ export function useFansText(session: number, fans: CareerClubFans) {
 			maximumFractionDigits: 1,
 		}).format(fans.share / 10_000),
 	});
-	const says = (lines: ReturnType<typeof reasonLines>) =>
-		lines.map(({ label, text }) => `${label}: ${text}`);
+	const lines = { reasonLines: reasonLines(), changeLines: changeLines() };
 	return {
 		league,
 		big: t("career.fans.big", { count: fans.place, ordinal: true }),
@@ -239,10 +252,9 @@ export function useFansText(session: number, fans: CareerClubFans) {
 		clubName,
 		playersOf,
 		titleOf,
-		noteOf: (reason: Reason) => noteOf(t, reason, moved?.placement),
+		noteOf: (reason: Reason) => noteOf(t, reason, fans),
 		whoOf,
-		reasonLines,
-		changeLines,
+		...lines,
 		asked: askedOf(t, moved),
 		exact: (amount: number) => withSign(amount, money(Math.abs(amount))),
 		signed: (amount: number) => withSign(amount, short(Math.abs(amount))),
@@ -251,8 +263,9 @@ export function useFansText(session: number, fans: CareerClubFans) {
 			placeInLeague,
 			...(change ? [change.spoken] : []),
 			share,
-			...says(reasonLines()),
-			...says(changeLines()),
+			...[...lines.reasonLines, ...lines.changeLines].map(
+				({ label, text }) => `${label}: ${text}`,
+			),
 		].join(". "),
 	};
 }

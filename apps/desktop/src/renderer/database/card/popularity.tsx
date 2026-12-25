@@ -7,7 +7,7 @@ import type {
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Crown } from "lucide-react";
-import { type ReactElement, useId } from "react";
+import { type ReactElement, type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import { competitionLogoId } from "../../competition/names";
@@ -175,33 +175,28 @@ function Reads({
 	);
 }
 
-/** The curve of his years with his honours; `bare`, only today's word. */
+/** Today's word, between two people. */
 export function Popularity(props: CareerPlayer) {
 	const { t } = useTranslation();
 	const { data, error, refetch } = usePast(props);
 	if (data)
-		return props.bare ? (
-			<Block title={t("player.popularity.title")} bare>
+		return (
+			<Block title={t("player.popularity.title")}>
 				<Word past={data} />
 			</Block>
-		) : (
-			<Course past={data} />
 		);
-	// Beside the honours, their error is of both.
-	return error && props.bare ? (
-		<StatsError error={error} refetch={refetch} inline />
-	) : null;
+	return error ? <StatsError error={error} refetch={refetch} inline /> : null;
 }
 
-/** What a player won beside how popular it makes him today. */
-export const PopularityAndHonours = (props: CareerPlayer) => (
-	<div className="relative">
-		<Popularity {...props} />
-		<div className="absolute top-0 right-0 flex h-[25px] items-center [&_h3]:sr-only [&_section]:gap-0">
-			<Honours {...props} />
-		</div>
-	</div>
-);
+/** The curve of his years with what he won, which comes from the same answer. */
+export function PopularityAndHonours(props: CareerPlayer) {
+	const { t } = useTranslation();
+	const { data, error, refetch } = usePast(props);
+	if (data)
+		return <Course past={data} honours={<Honours {...props} beside />} />;
+	if (error) return <StatsError error={error} refetch={refetch} />;
+	return <span className="text-[14px] text-muted">{t("draft.loading")}</span>;
+}
 
 /** Today's word and its step out of four, between two people. */
 function Word({ past }: { past: CareerPlayerHonours }) {
@@ -255,7 +250,13 @@ const HEIGHT = LEVELS.length * FLOOR;
 const EDGE = 7;
 const CUP = 15;
 
-function Course({ past }: { past: CareerPlayerHonours }) {
+function Course({
+	past,
+	honours,
+}: {
+	past: CareerPlayerHonours;
+	honours: ReactNode;
+}) {
 	const { t } = useTranslation();
 	const title = useId();
 	const reading = useReading(past);
@@ -265,13 +266,14 @@ function Course({ past }: { past: CareerPlayerHonours }) {
 	return (
 		<section aria-labelledby={title} className="grid gap-3">
 			<div className="flex min-h-[25px] items-center gap-2 leading-none">
-				<h3 id={title} className="text-[14px] text-muted">
+				<h3 id={title} className="shrink-0 text-[14px] text-muted">
 					{t("player.popularity.title")}
 				</h3>
 				<b className="font-bold font-display text-[17px] tracking-[-0.03em]">
 					{reading.name(today.level)}
 				</b>
 				<Arrow course={course} size={19} />
+				<div className="ml-auto min-w-0">{honours}</div>
 			</div>
 			<Reads reading={reading}>
 				<div

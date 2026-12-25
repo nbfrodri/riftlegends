@@ -2,6 +2,7 @@ import type { CareerClubFans } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useTranslation } from "react-i18next";
 import { useFinances } from "../careers/finances";
+import { CoreErrorMessage } from "../core";
 import { TeamCrest } from "../draft/team-crest";
 import { useClubFans, useFansText } from "./club-fans";
 import { FansChange } from "./fans-marks";
@@ -10,10 +11,24 @@ import { Stand } from "./stand";
 /** The fans of the club over the preseason meeting (plan 30, U1; #2018). */
 export function MeetingFans({ session }: { session: number }) {
 	const finances = useFinances(session);
-	const { data } = useClubFans(session, finances.data?.team);
+	const fans = useClubFans(session, finances.data?.team);
+	const { t } = useTranslation();
+	if (fans.data) return <Band session={session} fans={fans.data} />;
+	const error = finances.error ?? fans.error;
+	if (error)
+		return (
+			<div className="flex h-[92px] items-center bg-surface px-4">
+				<CoreErrorMessage error={error} />
+			</div>
+		);
+	// A club without a budget has no fans to tell.
+	if (finances.data === null || fans.data === null) return null;
 	// The meeting has its height from the start: it does not jump.
-	if (!data) return <div className="h-[92px] bg-surface" />;
-	return <Band session={session} fans={data} />;
+	return (
+		<div role="status" className="h-[92px] bg-surface">
+			<span className="sr-only">{t("draft.loading")}</span>
+		</div>
+	);
 }
 
 function Band({ session, fans }: { session: number; fans: CareerClubFans }) {

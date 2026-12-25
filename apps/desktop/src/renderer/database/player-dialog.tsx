@@ -258,10 +258,10 @@ export function PlayerDialog({
 								<PlayerValue player={who} players={players} plain />
 							))}
 							{row(t("player.popularity.title"), (who) => (
-								<Popularity sessionId={career.session} player={who.id} bare />
+								<Popularity sessionId={career.session} player={who.id} />
 							))}
 							{row(t("player.honours.title"), (who) => (
-								<Honours sessionId={career.session} player={who.id} bare />
+								<Honours sessionId={career.session} player={who.id} />
 							))}
 						</>
 					)}

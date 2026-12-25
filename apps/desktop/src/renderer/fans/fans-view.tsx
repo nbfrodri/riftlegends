@@ -18,7 +18,7 @@ import {
 	useClubFans,
 	useFansText,
 } from "./club-fans";
-import { AmountLines, FansChange } from "./fans-marks";
+import { FansChange, MoneyLines } from "./fans-marks";
 import { FanMark, Stand, StandCrests } from "./stand";
 
 // Carrera > Finanzas > Afición (plan 30, U1; #2018): the stand of the league
@@ -111,7 +111,6 @@ function Reasons({
 	const { t } = useTranslation();
 	const { short } = useMoney();
 	const total = moved.change.fans + moved.change.sponsorship;
-	const lines = text.changeLines();
 	return (
 		<ul
 			aria-label={t("career.fans.title")}
@@ -133,13 +132,15 @@ function Reasons({
 				<Tooltip
 					heading={t("career.fans.income")}
 					content={text.exact(total)}
-					extra={<AmountLines lines={lines} />}
+					extra={<MoneyLines text={text} />}
 				>
 					<div
 						role="img"
 						aria-label={[
 							`${t("career.fans.income")}: ${text.exact(total)}`,
-							...lines.map(({ label, text }) => `${label}: ${text}`),
+							...[...text.reasonLines, ...text.changeLines].map(
+								({ label, text }) => `${label}: ${text}`,
+							),
 						].join(". ")}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard opens its breakdown.
 						tabIndex={0}

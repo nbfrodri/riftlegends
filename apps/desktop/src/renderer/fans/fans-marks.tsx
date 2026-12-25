@@ -52,10 +52,10 @@ export function FansChange({
 	);
 }
 
-type Line = ReturnType<FansText["changeLines"]>[number];
+type Line = FansText["changeLines"][number];
 
 /** Signed amounts, one on each line. */
-export const AmountLines = ({ lines }: { lines: readonly Line[] }) => (
+const AmountLines = ({ lines }: { lines: readonly Line[] }) => (
 	<span className="mt-1.5 grid grid-cols-[1fr_auto] gap-x-5 gap-y-1">
 		{lines.map(({ key, label, amount, text }) => (
 			<span key={key} className="contents">
@@ -71,6 +71,16 @@ export const AmountLines = ({ lines }: { lines: readonly Line[] }) => (
 			</span>
 		))}
 	</span>
+);
+
+/** Every reason, which adds up to what the fans changed, and the sponsors. */
+export const MoneyLines = ({ text }: { text: FansText }) => (
+	<>
+		<AmountLines lines={text.reasonLines} />
+		<span className="mt-1.5 block border-line border-t">
+			<AmountLines lines={text.changeLines} />
+		</span>
+	</>
 );
 
 /** Its share, which is the game's estimate, and every reason in money. */
@@ -90,16 +100,7 @@ function FansTooltip({
 			content={text.share}
 			side="bottom"
 			extra={
-				fans.moved ? (
-					<>
-						<AmountLines lines={text.reasonLines()} />
-						<span className="mt-1.5 block border-line border-t">
-							<AmountLines lines={text.changeLines()} />
-						</span>
-					</>
-				) : (
-					t("career.fans.firstMeeting")
-				)
+				fans.moved ? <MoneyLines text={text} /> : t("career.fans.firstCard")
 			}
 		>
 			<div
@@ -107,7 +108,7 @@ function FansTooltip({
 				aria-label={
 					fans.moved
 						? text.spoken
-						: `${text.spoken}. ${t("career.fans.firstMeeting")}`
+						: `${text.spoken}. ${t("career.fans.firstCard")}`
 				}
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard opens its breakdown.
 				tabIndex={0}

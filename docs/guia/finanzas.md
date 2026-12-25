@@ -50,6 +50,7 @@ Cada club tiene una parte de la afición de su liga, y su puesto en ese reparto 
 | **Ficha de cualquier club** | Su puesto por afición y su flecha, con los motivos en el tooltip |
 
 - **La flecha** dice cuántos puestos sube o baja. Si no cambia de puesto, pone «Crece», «Estable» o «Baja».
+- **El tooltip del dinero** suma todos los motivos. «Reparto de la liga» es lo que se ajusta para que nadie pase del máximo de un año y la afición de la liga siga siendo la misma.
 - **El porcentaje** solo sale en el tooltip y es una estimación del juego, no seguidores reales.
 - **El primer año** aún no hay flecha ni motivos: la grada se mueve en la pretemporada siguiente.
 

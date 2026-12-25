@@ -171,7 +171,9 @@ function Standing({
 	const { t } = useTranslation();
 	const inCareer = useCareerSession() !== null;
 	const fans = useClubFans(sessionId, team.id, inCareer);
-	const text = useFansText(sessionId, fans.data ?? NO_FANS);
+	const text = useFansText(sessionId, fans.data ?? NO_FANS, {
+		card: true,
+	});
 	if (inCareer && fans.isPending) return <span className="min-h-lh" />;
 	if (fans.data) return <FansLine fans={fans.data} text={text} />;
 	return team.league
