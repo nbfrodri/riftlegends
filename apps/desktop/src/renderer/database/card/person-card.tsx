@@ -5,7 +5,7 @@ import {
 } from "@rift-legends/ui-kit/components/search-select";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { levelColor, levelOf } from "../../level-scale";
@@ -36,6 +36,8 @@ interface PersonCardProps {
 	closeLabel: string;
 	searchLabel: string;
 	trigger: HTMLElement | null;
+	/** Gets the focus back when the trigger is gone. */
+	fallback?: RefObject<HTMLElement | null> | undefined;
 	onClose: () => void;
 	options: {
 		groups: SearchSelectGroup[];
@@ -82,7 +84,8 @@ export const compareItem = (other: Subject["person"]): SearchSelectItem => ({
 });
 
 export function PersonCard(props: PersonCardProps) {
-	const { subject, compared, label, closeLabel, trigger, onClose } = props;
+	const { subject, compared, label, closeLabel, trigger, fallback, onClose } =
+		props;
 	const middle = useSyncExternalStore(middleSetting.subscribe, () =>
 		middleSetting.get(),
 	);
@@ -92,6 +95,7 @@ export function PersonCard(props: PersonCardProps) {
 			label={label}
 			closeLabel={closeLabel}
 			trigger={trigger}
+			fallback={fallback}
 			onClose={onClose}
 		>
 			{(close) => (

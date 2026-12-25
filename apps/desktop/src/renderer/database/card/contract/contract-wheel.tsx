@@ -14,6 +14,7 @@ import {
 	Swords,
 	Trophy,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { sentences } from "../card-groups";
 import { FADE, RingBand, WheelFrame } from "../wheel-frame";
@@ -65,10 +66,12 @@ interface ContractWheelProps {
 	reasons: readonly Reason[];
 	lit: Factor | null;
 	onLight: (factor: Factor | null) => void;
+	/** In the middle with nothing lit, instead of what kind of person he is. */
+	children?: ReactNode;
 }
 
 export function ContractWheel(props: ContractWheelProps) {
-	const { file, reasons, lit, onLight } = props;
+	const { file, reasons, lit, onLight, children } = props;
 	const { t } = useTranslation();
 	const read = useReading(file);
 	const arcs = spread(reasons.map(({ weight }) => weight));
@@ -91,7 +94,11 @@ export function ContractWheel(props: ContractWheelProps) {
 			<WheelFrame
 				box="-210 -210 420 420"
 				hubRadius={HUB}
-				hub={<Hub file={file} reason={found} />}
+				hub={
+					<Hub file={file} reason={found}>
+						{children}
+					</Hub>
+				}
 				onLeave={() => onLight(null)}
 			>
 				{reasons.map((reason, index) => {
@@ -227,9 +234,11 @@ function Effect({ effect, arc }: { effect: number; arc: GroupArc }) {
 function Hub({
 	file,
 	reason,
+	children,
 }: {
 	file: ContractFile;
 	reason: Reason | undefined;
+	children: ReactNode;
 }) {
 	const { t } = useTranslation();
 	const words = reason && effectWords(reason, file, t);
@@ -250,6 +259,7 @@ function Hub({
 				)}
 			</span>
 		);
+	if (children) return children;
 	const { personality } = file.player.market;
 	const Icon = PEOPLE[personality];
 	const word = t(`player.personality.${personality}`);
