@@ -183,7 +183,7 @@ describe("publishing a file with a rename (#1365)", () => {
 		refusal.code = "EINVAL";
 
 		const careers = careerLibrary(join(dir, "careers"));
-		expect(() => careers.import("n1", from)).not.toThrow();
+		await careers.import("n1", from);
 		expect(careers.list()).toEqual([
 			expect.objectContaining({ id: "n1", status: "ok" }),
 		]);

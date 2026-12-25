@@ -10,6 +10,7 @@ const club = {
 	rival: "rookie",
 	place: "home",
 	seasons: 0,
+	countedSeasons: 0,
 };
 const outlook = {
 	reasons: DECISION_FACTORS.map((factor) => ({

@@ -203,6 +203,26 @@ describe("the wheel of what he minds", () => {
 		expect(text()).toContain("* Estimado: no sabes cómo le trata su club.");
 	});
 
+	test.each([
+		["es-ES", 13, 5, "Lleva 13 temporadas en Shoal. Para su apego cuentan 5."],
+		["es-ES", 4, 4, "Lleva 4 temporadas en Shoal."],
+		["en-US", 13, 5, "13 seasons at Shoal. 5 count for the attachment."],
+	] as const)(
+		"%s: his seasons at the club are all told, and how many count (%i)",
+		async (locale, seasons, countedSeasons, why) => {
+			const { user, wedge, view, text } = await openContract("Tidewren", {
+				locale,
+				outlook: (view) => ({
+					...reasons({ loyalty: { effect: -2 } })(view),
+					now: view.now && { ...view.now, seasons, countedSeasons },
+				}),
+			});
+			await user.hover(wedge("loyalty"));
+			expect(view.getByText(why)).toBeTruthy();
+			expect(/cuentan|count for/.test(text())).toBe(seasons > countedSeasons);
+		},
+	);
+
 	test("without a contract, what is not on record is only his age", async () => {
 		const { user, wedge, text } = await openContract("Tidewren", {
 			free: ["shoal-mid"],

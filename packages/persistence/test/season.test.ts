@@ -334,8 +334,8 @@ describe("a copy of a season's career file", () => {
 		await snapshotTo(file(), copy);
 		const store = openCareer(copy);
 		const loaded = store.load();
-		store.close();
 		expect(loaded).toEqual(game.store.load());
+		store.close();
 		const read = readSeason(loaded, content);
 		expect(saveSeason(read).state).toBe(saveSeason(game.state()).state);
 		game.store.close();
