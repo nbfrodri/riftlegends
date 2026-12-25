@@ -31,7 +31,7 @@ export function ReceivedOffer(props: TalkProps<Received>) {
 				titleId={titleId}
 				hub={<Says talk={talk} />}
 			>
-				<Terms {...props}>
+				<Terms {...props} fee={asked === null ? fee : asks.amountOf(asked)}>
 					{asked === null ? (
 						<FeeLane
 							fee={fee}
@@ -100,8 +100,13 @@ function Terms({
 	file,
 	own,
 	session,
+	fee,
 	children,
-}: TalkProps<Received> & { children: ReactNode }) {
+}: TalkProps<Received> & {
+	/** What he would be sold for: theirs, or the one being asked for. */
+	fee: number;
+	children: ReactNode;
+}) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
 	return (
@@ -134,7 +139,7 @@ function Terms({
 				<MoneyAfter
 					what="transfers"
 					now={own.club.overview.limits.transfers}
-					then={said.sale.limits.transfers}
+					then={said.sale.limits.transfers + fee - offer.fee}
 				/>
 			)}
 		</div>

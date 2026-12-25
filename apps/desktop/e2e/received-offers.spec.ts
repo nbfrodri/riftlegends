@@ -210,9 +210,10 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			await page.keyboard.press("Enter");
 			await page.keyboard.press("End");
 			// The keyboard is seen on the thumb, which holds the focused input.
-			await expect(
-				dialog.locator(":has(> input[type=range]:focus)"),
-			).toHaveCSS("outline-style", "solid");
+			await expect(dialog.locator(":has(> input[type=range]:focus)")).toHaveCSS(
+				"outline-style",
+				"solid",
+			);
 			await expect(button(text.ask)).toBeVisible();
 			await expect
 				.poll(() => measureCard(dialog))
