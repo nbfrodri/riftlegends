@@ -121,7 +121,7 @@ Cada factor puntúa la oferta frente a seguir como está (su contrato y club act
 | `ambition` | Nivel del equipo y sus opciones de títulos e internacionales | «A favor: equipo candidato a Worlds» |
 | `minutes` | Titular o suplente en su posición, por el nivel de quien ya está | «En contra: sería suplente» |
 | `home` | Región, idioma de trabajo e importado o no | «A favor: su misma región» |
-| `loyalty` | Años en su club actual y trato recibido (peticiones atendidas) | «En contra: lleva cinco años en su club» |
+| `loyalty` | Años en su club actual, también los reales de antes de la carrera, con un tope ([#2052](#4-troceado)), y trato recibido (peticiones atendidas) | «En contra: lleva cinco años en su club» |
 | `stability` | Años de contrato según su edad: el veterano quiere más, el joven menos | «A favor: contrato largo» |
 
 ### Personalidades
@@ -310,6 +310,37 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Offseason real:** entre 21 y 42 fichajes el segundo año, nunca más de dos titulares importados por club y como mucho 1,2 s de CPU. Hasta #1741 solo se juegan las rondas desde el día −1.
 - **En venta y rescindir** ([plan 17, pantalla](17-mercado.md), K2 y K5): estar en venta suma 3 puntos. Un club de la IA pone en venta a sus suplentes si tras ofertar sigue con un hueco. El último día, si no puede pagar a nadie, rescinde a los suplentes necesarios, del peor al mejor, y solo si así ficha. Nunca a un titular.
 - **Queda para #1763:** contestar las peticiones, los pesos del perfil al rescindir y la frase del motivo. Una rescisión aún no lleva desglose.
+
+**Hecho en #2052.** El apego cuenta los años reales de un jugador en su club, no solo los de la carrera (decisión del usuario, 24-12). En `club-years.ts` (`packages/core/career/`).
+
+- **Dato:** `club-years.json`, que `data:content` saca sin red de `player-careers.json`: una fila por cada club en el que jugó la última temporada, con el año desde el que está en él sin interrupción. Solo cuenta la de su club actual. Un cambio de nombre o un paso por su academia no cortan la cuenta, igual que en #1615. Un año sin partidas o sin club conocido sí.
+- **Cuánto cuenta:** hasta 5 años reales, con el mismo peso que antes. Las temporadas de la carrera se suman aparte y sin tope, como hasta ahora. Al cambiar de club empieza de cero.
+- **Sin dato, como antes:** a los 14 jugadores sin partidas en 2025 no se les inventa una cifra.
+- **Los clubes de la IA** leen el mismo valor, porque deciden con la misma función.
+- **Por qué 5:** medido con el contenido real, semillas 7, 11 y 23, tres temporadas.
+
+| Tope | Fichajes el segundo año | Lo que piden los veteranos, sobre su sueldo justo (mediana) | Caps |
+| --- | --- | --- | --- |
+| Sin contar los años reales | 29–35 | 1,00 | 1,00 |
+| 3 | 25–31 | 1,07 | 1,17 |
+| **5** | 25–31 | 1,15 | 1,35 |
+| 8 o sin tope | 25–31 | 1,17 | 1,53 |
+
+  Los veteranos son los 42 con 3 años o más en su club, con la mejor oferta de otro club a dos años y sin límites de dinero. Repetidos los fichajes con el código final, ya con #2063: 25–33 con el tope de 5 y 29–37 sin contar los años.
+- **A quién se deja de poder fichar el primer día**, con ofertas de uno a tres años, sin límites de dinero y con la semilla 7: con el tope de 5, a Faker. Sin contar los años aceptaría tres años en Gen.G y BNK FEARX (1,71 veces su sueldo justo) o en DN SOOPers (1,80); desde un tope de 2 rechaza a todos, también con las semillas 11 y 23. El usuario lo aceptó el 25-12 y mantuvo el tope de 5. Otros tres pierden una duración, pero se les puede fichar con otra: Yeon la de un año, y Pop9 y Kakkun la de tres.
+- **Faker no queda cerrado para siempre.** Clubes que lo ficharían, de 57, con las semillas 7, 11 y 23:
+
+| Situación | Clubes |
+| --- | --- |
+| Primer día, con contrato en T1 hasta 2029 | 0, 0 y 0 |
+| Último año de ese contrato, ya con 8 años contados | 2, 3 y 4, solo por tres años y desde 1,76 veces su sueldo justo |
+| Sin equipo | 57 en las tres, por su sueldo justo |
+| Suplente en T1, con 5 años contados | 21, 18 y 19 por tres años |
+| T1 deja de aspirar al título y a un internacional | 3, 3 y 5, solo por tres años |
+
+  En cualquier otro club que lo fiche, algún otro lo ficharía después. Negarle peticiones pesa poco: hacen falta cinco.
+- **R3:** los años reales no hacen que nadie pida salir: solo suben el apego. Mirando los clubes uno a uno el primer día, querría irse una sola persona, un suplente, y le pasa igual sin contarlos. Solo piden los jugadores del usuario; los de la IA no hacen peticiones.
+- **Carreras guardadas:** sin migración, porque no se guarda nada nuevo. Al abrir una anterior, quien no ha cambiado de club en la carrera (sin entrada en `market.joined`) gana sus años reales hasta la temporada anterior a la primera. Los hechos ya guardados no cambian; las respuestas siguientes sí los cuentan. El dato es el de la versión instalada: si una futura ya no tiene al jugador en ese club, vuelve a contar solo las temporadas de la carrera.
 
 ## 5. Riesgos
 
