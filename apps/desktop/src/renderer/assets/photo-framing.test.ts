@@ -109,15 +109,18 @@ function pixels(length: unknown, [width, height]: Slot): number {
 }
 
 /** Where the photo and its head end up, from the slot's top left corner. */
-function place({ image, box }: PhotoHead, slot: Slot) {
-	const style = framing({ image, box });
+function place(measured: PhotoHead, slot: Slot) {
+	const { image, box, end } = measured;
+	const style = framing(measured);
 	const scale = pixels(style.height, slot) / image[1];
 	const left = pixels(style.left, slot);
 	const bottom = slot[1] - pixels(style.bottom, slot);
 	const top = bottom - image[1] * scale;
 	const [x, y, width, height] = box;
 	return {
-		photo: { left, top, bottom, right: left + image[0] * scale },
+		/** Where the person ends: under it the photo is empty. */
+		end: top + end * scale,
+		top,
 		head: {
 			left: left + x * scale,
 			top: top + y * scale,
@@ -134,13 +137,13 @@ const NEAR = 0.05;
 
 function expectWellFramed(measured: PhotoHead, slot: Slot) {
 	const [width, height] = slot;
-	const { head, photo } = place(measured, slot);
+	const { head, end } = place(measured, slot);
 	expect(head.left).toBeGreaterThan(0);
 	expect(head.right).toBeLessThan(width);
 	expect(head.top).toBeGreaterThanOrEqual(-NEAR);
 	expect(head.bottom).toBeLessThanOrEqual(height + NEAR);
 	expect(Math.abs((head.left + head.right) / 2 - width / 2)).toBeLessThan(NEAR);
-	expect(photo.bottom).toBeGreaterThan(height - NEAR);
+	expect(end).toBeGreaterThan(height - NEAR);
 	return head;
 }
 
@@ -171,21 +174,24 @@ describe("any photo", () => {
 			width: fc.integer({ min: 40, max: 4000 }),
 			height: fc.integer({ min: 40, max: 4000 }),
 			parts: fc.tuple(
-				...[0, 1, 2, 3].map(() => fc.double({ min: 0, max: 1, noNaN: true })),
+				...[0, 1, 2, 3, 4].map(() =>
+					fc.double({ min: 0, max: 1, noNaN: true }),
+				),
 			),
 		})
 		.map(
-			({ width, height, parts: [x = 0, y = 0, w = 0, h = 0] }): PhotoHead => {
+			({
+				width,
+				height,
+				parts: [x = 0, y = 0, w = 0, h = 0, e = 0],
+			}): PhotoHead => {
 				const left = Math.floor(x * width * 0.8);
 				const top = Math.floor(y * height * 0.8);
+				const tall = Math.max(1, Math.floor(h * (height - top)));
 				return {
 					image: [width, height],
-					box: [
-						left,
-						top,
-						Math.max(1, Math.floor(w * (width - left))),
-						Math.max(1, Math.floor(h * (height - top))),
-					],
+					box: [left, top, Math.max(1, Math.floor(w * (width - left))), tall],
+					end: top + tall + Math.floor(e * (height - top - tall)),
 				};
 			},
 		)
@@ -204,8 +210,12 @@ describe("any photo", () => {
 	});
 
 	test("already cut at the top of the photo touches the top, without air", () => {
-		const cut: PhotoHead = { image: [784, 621], box: [200, 0, 380, 440] };
-		expect(Math.abs(place(cut, [64, 80]).photo.top)).toBeLessThan(NEAR);
+		const cut: PhotoHead = {
+			image: [784, 621],
+			box: [200, 0, 380, 440],
+			end: 621,
+		};
+		expect(Math.abs(place(cut, [64, 80]).top)).toBeLessThan(NEAR);
 	});
 });
 

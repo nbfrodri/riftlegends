@@ -13,7 +13,11 @@ afterEach(cleanup);
 const url = "rift-asset://photos/players/faker.png";
 
 test("a measured photo is framed on the head inside its slot", () => {
-	const head: PhotoHead = { image: [784, 621], box: [200, 20, 380, 440] };
+	const head: PhotoHead = {
+		image: [784, 621],
+		box: [200, 20, 380, 440],
+		end: 621,
+	};
 	// As text: happy-dom drops a length with `min()`.
 	const html = renderToStaticMarkup(
 		<FramedPhoto

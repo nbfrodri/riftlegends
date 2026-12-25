@@ -109,6 +109,15 @@ describe("the head of a silhouette", () => {
 		expect(box.right).toBeGreaterThanOrEqual(146);
 	});
 
+	test("comes with where the person ends, if the photo goes on", () => {
+		const cut = draw(...person(FRONT));
+		expect(headOf(cut)?.end).toBe(HEIGHT);
+		cut.mask.fill(0, (HEIGHT - 12) * WIDTH);
+		// A speck under the shirt is not the person.
+		cut.mask.fill(1, (HEIGHT - 3) * WIDTH, (HEIGHT - 3) * WIDTH + 4);
+		expect(headOf(cut)?.end).toBe(HEIGHT - 12);
+	});
+
 	test("of two people is the box of both", () => {
 		const one = { cx: 60, top: 10, rx: 22, ry: 30, lean: 0 };
 		const other = { cx: 140, top: 24, rx: 20, ry: 28, lean: 0 };
@@ -177,10 +186,15 @@ describe("the head of a file", () => {
 
 	test("is read off its transparency", () => {
 		const { box } = headOf(draw(...person(FRONT))) ?? {};
-		expect(measureHead(png(cutOut))).toEqual({ image: [WIDTH, HEIGHT], box });
+		expect(measureHead(png(cutOut))).toEqual({
+			image: [WIDTH, HEIGHT],
+			box,
+			end: HEIGHT,
+		});
 		expect(measureHead(png(cutOut, 2048))).toEqual({
 			image: [2048, HEIGHT],
 			box,
+			end: HEIGHT,
 		});
 	});
 

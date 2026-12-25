@@ -159,12 +159,12 @@ test("accepts a 1 MB photo, which is over the team logo limit", async () => {
 });
 
 test("sends where the head is with the photo it was measured on", async () => {
-	const head = { image: [784, 621], box: [200, 20, 380, 440] };
+	const head = { image: [784, 621], box: [200, 20, 380, 440], end: 610 };
 	const transport = vi.fn<AssetTransport>(async () => response(png));
 	const photos = [{ ...source("portrait"), head }];
 	const cache = createAssetCache(root, { transport, photos });
 	await cache.syncPlayerPhotos();
-	const framed = `${local}#xywh=200,20,380,440&size=784,621`;
+	const framed = `${local}#xywh=200,20,380,440&size=784,621&end=610`;
 	await expect(cache.getPlayerPhotos()).resolves.toEqual({ portrait: framed });
 	const image = await serveAsset(root, { url: framed, method: "GET" });
 	expect(image.status).toBe(200);
