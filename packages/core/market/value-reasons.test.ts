@@ -4,10 +4,17 @@ import { playerReasons, staffReasons } from "./value-reasons";
 
 // Plan 30, U6 (#1677): why someone is worth what they are, in coarse steps.
 
-const player = { level: 82, league: "LCK", base: 1_000_000, age: 0 };
+const player = {
+	level: 82,
+	league: "LCK",
+	base: 1_000_000,
+	age: 0,
+	titles: 0,
+	awards: 0,
+};
 const reason = (
 	reasons: ReturnType<typeof playerReasons>,
-	part: "level" | "age" | "league" | "post",
+	part: ReturnType<typeof playerReasons>[number]["part"],
 ) => reasons.find((one) => one.part === part);
 
 describe("playerReasons", () => {
@@ -59,6 +66,27 @@ describe("playerReasons", () => {
 			effect,
 			weight,
 		});
+	});
+
+	it.each([
+		[500, 1],
+		[1000, 2],
+		[2500, 2],
+	] as const)(
+		"titles or awards that add %i go up by %i (#2020)",
+		(share, weight) => {
+			for (const part of ["titles", "awards"] as const)
+				expect(
+					reason(playerReasons({ ...player, [part]: share }), part),
+				).toEqual({ part, effect: "up", weight });
+		},
+	);
+
+	it("says nothing of titles nor awards without them", () => {
+		expect(playerReasons(player).map(({ part }) => part)).toEqual([
+			"level",
+			"league",
+		]);
 	});
 
 	it("only looks at how much the age adds for the level, not at the dollars", () => {

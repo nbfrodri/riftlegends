@@ -60,18 +60,28 @@ const leagueReason = (league: string): Reason => ({
 	...stepOf(LEAGUES, leagueFactor(league)),
 });
 
-/** Of a player: `base` and `age` are parts of his value. */
+/**
+ * Of a player: `base` and `age` are parts of his value; `titles` and `awards`,
+ * the shares of it that what he won lately adds.
+ */
 export function playerReasons(player: {
 	readonly level: number;
 	readonly league: string;
 	readonly base: number;
 	readonly age: number;
+	readonly titles: number;
+	readonly awards: number;
 }): readonly Reason[] {
-	const age = shareStep(roundHalfEven(player.age * SCALE, player.base));
+	const reasonOf = (part: Reason["part"], share: number): Reason[] => {
+		const step = shareStep(share);
+		return step ? [{ part, ...step }] : [];
+	};
 	return [
 		levelReason(player.level),
-		...(age ? [{ part: "age" as const, ...age }] : []),
+		...reasonOf("age", roundHalfEven(player.age * SCALE, player.base)),
 		leagueReason(player.league),
+		...reasonOf("titles", player.titles),
+		...reasonOf("awards", player.awards),
 	];
 }
 

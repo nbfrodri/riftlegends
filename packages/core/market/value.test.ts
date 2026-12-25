@@ -36,6 +36,7 @@ function still(overrides: Partial<PlayerValueInput> = {}): PlayerValueInput {
 		league: "LCK",
 		form: null,
 		titles: { league: 0, international: 0 },
+		awards: { leagueMvp: 0, allPro1: 0 },
 		...overrides,
 	};
 }
@@ -108,6 +109,10 @@ const inputArb: fc.Arbitrary<PlayerValueInput> = fc.record({
 		league: fc.integer({ min: 0, max: 4 }),
 		international: fc.integer({ min: 0, max: 4 }),
 	}),
+	awards: fc.record({
+		leagueMvp: fc.integer({ min: 0, max: 4 }),
+		allPro1: fc.integer({ min: 0, max: 4 }),
+	}),
 });
 const seedArb = fc.integer({ min: 0, max: 0xffff_ffff });
 
@@ -133,6 +138,7 @@ describe("V1: pure and deterministic, in whole dollars", () => {
 				role: 0,
 				form: 49_500,
 				titles: 99_000,
+				awards: 0,
 				limit: 0,
 			},
 		});
@@ -198,6 +204,13 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 							titles: { league: won, international: international + 1 },
 						}),
 					).toBeGreaterThanOrEqual(now);
+					const { leagueMvp, allPro1 } = input.awards;
+					expect(
+						value({ awards: { leagueMvp: leagueMvp + 1, allPro1 } }),
+					).toBeGreaterThanOrEqual(now);
+					expect(
+						value({ awards: { leagueMvp, allPro1: allPro1 + 1 } }),
+					).toBeGreaterThanOrEqual(now);
 				},
 			),
 		);
@@ -219,6 +232,38 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 		);
 		expect(capped.parts.form).toBe(247_500);
 		expect(capped.parts.titles).toBe(412_500);
+	});
+
+	test("an MVP adds 10 % and a first all-pro team 5 % (#2020)", () => {
+		const parts = (changes: Partial<PlayerValueInput>) =>
+			playerMarketValue(still(changes), 1).parts;
+		expect(parts({ awards: { leagueMvp: 1, allPro1: 0 } }).awards).toBe(
+			165_000,
+		);
+		expect(parts({ awards: { leagueMvp: 0, allPro1: 1 } }).awards).toBe(82_500);
+		// The titles come first; the awards add what the cap leaves.
+		expect(
+			parts({
+				titles: { league: 2, international: 0 },
+				awards: { leagueMvp: 1, allPro1: 1 },
+			}),
+		).toMatchObject({ titles: 330_000, awards: 82_500 });
+	});
+
+	test("titles and awards together never pass 25 % (#2020)", () => {
+		fc.assert(
+			fc.property(inputArb, seedArb, (input, seed) => {
+				const { base, age, league, role, titles, awards } = playerMarketValue(
+					input,
+					seed,
+				).parts;
+				const before = base + age + league + role;
+				expect(titles).toBeGreaterThanOrEqual(0);
+				expect(awards).toBeGreaterThanOrEqual(0);
+				// Each of the steps rounds to whole dollars.
+				expect(titles + awards).toBeLessThanOrEqual(before / 4 + 1);
+			}),
+		);
 	});
 });
 
@@ -283,6 +328,7 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 					league: "VCS",
 					form: { rating: 8029, median: 9987 },
 					titles: { league: 2, international: 3 },
+					awards: { leagueMvp: 0, allPro1: 0 },
 					remainders: {
 						lanes: -6,
 						farming: 6,
@@ -384,6 +430,7 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 				role: 0,
 				form: 0,
 				titles: 0,
+				awards: 0,
 				limit: 16_700,
 			},
 		});
@@ -408,12 +455,15 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 		expect(top.value).toBe(9_240_000);
 	});
 
-	test("V7: rejects a league without a factor and negative titles", () => {
+	test("V7: rejects a league without a factor, and titles or awards that are no count", () => {
 		expect(() => playerMarketValue(still({ league: "LDL" }), 1)).toThrow(
 			RangeError,
 		);
 		expect(() =>
 			playerMarketValue(still({ titles: { league: -1, international: 0 } }), 1),
+		).toThrow(RangeError);
+		expect(() =>
+			playerMarketValue(still({ awards: { leagueMvp: 0.5, allPro1: 0 } }), 1),
 		).toThrow(RangeError);
 	});
 

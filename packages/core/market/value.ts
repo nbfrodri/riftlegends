@@ -17,12 +17,12 @@ import {
 import { levelAfter } from "../players/level";
 import {
 	baseValue,
+	honoursBonus,
 	leagueFactor,
 	limited,
 	type MarketValue,
-	type Titles,
+	type RecentHonours,
 	times,
-	titlesBonus,
 } from "./factors";
 
 // Plan 30 §8 (V1–V10): what a player is worth today, in whole dollars. Pure
@@ -30,7 +30,7 @@ import {
 // expects over the next two preseasons, own hidden peak included, so a young
 // player who still improves is worth more than his level of today.
 
-export interface PlayerValueInput {
+export interface PlayerValueInput extends RecentHonours {
 	readonly id: string;
 	readonly role: Role;
 	/** Whole years today (`developmentAge`). */
@@ -45,11 +45,10 @@ export interface PlayerValueInput {
 	 * role and league, in hundredths of a point (#348); null without series.
 	 */
 	readonly form: { readonly rating: number; readonly median: number } | null;
-	readonly titles: Titles;
 }
 
 export type PlayerValuePart =
-	"base" | "age" | "league" | "role" | "form" | "titles" | "limit";
+	"base" | "age" | "league" | "role" | "form" | "titles" | "awards" | "limit";
 
 const PROJECTED_LEVELS = 3;
 
@@ -103,8 +102,8 @@ const formShare = (form: PlayerValueInput["form"]) =>
 		: 0;
 
 /**
- * `base(expected level) × league × role × (1 + form + titles)`, with the
- * breakdown as the difference each step makes, so the parts add up to the
+ * `base(expected level) × league × role × (1 + form + titles + awards)`, with
+ * the breakdown as the difference each step makes, so the parts add up to the
  * value (V6). The contract years do not count (P7).
  */
 export function playerValueAtPeak(
@@ -112,15 +111,16 @@ export function playerValueAtPeak(
 	peak: number,
 ): MarketValue<PlayerValuePart> {
 	const league = leagueFactor(input.league);
-	const bonus = titlesBonus(input.titles);
+	const bonus = honoursBonus(input);
 	const form = formShare(input.form);
 	const today = baseValue(input.level * SCALE);
 	const expected = baseValue(expectedLevel(input, peak));
 	const inLeague = times(expected, league);
 	const inRole = times(inLeague, MARKET_VALUE.role[input.role]);
 	const inForm = times(inRole, SCALE + form);
-	const withTitles = times(inRole, SCALE + form + bonus);
-	const { value, limit } = limited(withTitles);
+	const withTitles = times(inRole, SCALE + form + bonus.titles);
+	const withAwards = times(inRole, SCALE + form + bonus.titles + bonus.awards);
+	const { value, limit } = limited(withAwards);
 	return {
 		value,
 		parts: {
@@ -130,6 +130,7 @@ export function playerValueAtPeak(
 			role: inRole - inLeague,
 			form: inForm - inRole,
 			titles: withTitles - inForm,
+			awards: withAwards - withTitles,
 			limit,
 		},
 	};
