@@ -68,7 +68,7 @@ export function Portrait({
 				<PersonPhoto
 					person={person}
 					kind={kind}
-					className="absolute inset-0 size-full pt-1"
+					className="absolute inset-0 size-full"
 				/>
 				{/* On the shoulder: at the top it would be on somebody's hair. */}
 				<span

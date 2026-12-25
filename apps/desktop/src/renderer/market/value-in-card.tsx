@@ -247,7 +247,7 @@ function Face({ person, kind }: { person: CardPerson; kind: CardKind }) {
 		<PersonPhoto
 			person={person}
 			kind={kind}
-			className="absolute inset-x-0 top-[-11%] h-[168%] w-full"
+			className="absolute inset-0 size-full"
 		/>
 	) : (
 		<PersonCrest person={person} className="h-[62%] w-[72%]" />

@@ -120,7 +120,7 @@ function Pair({
 						<Face
 							person={{ id: player.id, name: player.handle }}
 							club={club}
-							className="absolute top-2 -left-[35%] h-full w-[170%] max-w-none"
+							className="absolute inset-0 size-full"
 						/>
 					</div>
 				))}

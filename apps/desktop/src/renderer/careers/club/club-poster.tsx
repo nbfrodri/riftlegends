@@ -136,7 +136,7 @@ function Starter({
 				<Face
 					person={{ id: player.id, name: player.handle }}
 					club={club}
-					className="absolute top-2 -left-[15%] h-[108%] w-[130%] max-w-none"
+					className="absolute inset-0 size-full"
 				/>
 				<span className="absolute bottom-0 left-0 bg-panel px-2.5 pt-2 pb-1">
 					<Level
