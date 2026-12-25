@@ -6,119 +6,34 @@ import {
 } from "@rift-legends/contracts";
 import type { z } from "zod";
 import { leagueFinances } from "../content/league-finances";
-import {
-	type Club,
-	type PlayerSituation,
-	playerComponents,
-	prefersLong,
-} from "../market/decision";
-import { idiv, max } from "../math/int";
+import { type Club, prefersLong } from "../market/decision";
 import { reject } from "../server/reject";
 import type { CareerState } from "./career";
 import { clubSeasons, countedSeasons } from "./club-years";
 import { type Rejected, termsOf } from "./market-answers";
-import { appraiserOf, clubMarket } from "./market-appraisal";
+import { clubMarket } from "./market-appraisal";
 import { canTrade, tradersOn } from "./market-calendar";
 import { coverOf } from "./market-cover";
 import { departureRefusal, importSlotOf } from "./market-imports";
 import {
-	contractOf,
 	leagueOf,
-	leagueValuing,
 	type MarketPlayer,
 	type MarketState,
 	offerFrom,
 	playerIn,
 	playsIn,
 	rivalIn,
-	situationOf,
 } from "./market-people";
 import { openMarket } from "./market-quote";
 import { draftRelease } from "./market-release";
-import { agingOf, fairSalary, valueIn } from "./market-value";
+import { reasonsNow, seenBy } from "./market-seen";
 import { draftOffer } from "./negotiation";
 
 // The `market.outlook` query (plan 17, F1 to F3; #1885): what a player minds of
 // the user's club and what can be done with him. It weighs the same factors as
 // his answer to an offer, with what the user can see of him and nothing else.
 
-type Reason = MarketOutlook["reasons"][number];
 type Actions = MarketOutlook["actions"];
-
-/** A contract that ends this season only goes on with one more. */
-const LEAST_YEARS = 2;
-
-/** From each amount of points on, its step. */
-const STEPS = [
-	[9, 3],
-	[4, 2],
-	[1, 1],
-] as const;
-
-export function effectOf(points: number) {
-	const size = points < 0 ? -points : points;
-	const step = STEPS.find(([from]) => size >= from)?.[1] ?? 0;
-	return points < 0 ? -step : step;
-}
-
-/**
- * His situation as the user knows it: his wage by the range of his value on
- * screen, and of another club, nothing of how it has treated him.
- */
-function seenBy(state: MarketState, player: MarketPlayer): PlayerSituation {
-	const { team } = state.career;
-	const { current, ...situation } = situationOf(state, player, team, 0);
-	const league = leagueValuing(state, player, team);
-	const { min, max: most } = appraiserOf(state)(
-		player.id,
-		valueIn(state, player, league),
-	);
-	return {
-		...situation,
-		fairSalary: fairSalary(idiv(min + most, 2), league),
-		current:
-			current && player.team !== team
-				? { ...current, requestsMet: 0 }
-				: current,
-	};
-}
-
-function reasonsOf(
-	state: MarketState,
-	player: MarketPlayer,
-	situation: PlayerSituation,
-	here: Club,
-): Reason[] {
-	const { current, season } = situation;
-	const terms = contractOf(state, player.id)?.estimated ?? [];
-	const estimated: Partial<Record<Reason["factor"], boolean>> = current
-		? {
-				money: true,
-				loyalty: player.team !== state.career.team,
-				stability:
-					terms.includes("untilSeason") || agingOf(state, player).estimated,
-			}
-		: { stability: agingOf(state, player).estimated };
-	const remaining = current ? current.untilSeason - season + 1 : 1;
-	const seenAt = (years: number) =>
-		playerComponents(situation, {
-			...here,
-			// Without a contract, whatever he gets depends on the offer.
-			salary: current?.salary ?? situation.fairSalary,
-			years,
-		});
-	// The year more of a contract that ends is no part of what he earns.
-	const wage = seenAt(remaining).filter(({ factor }) => factor === "money");
-	const rest = seenAt(current ? max(LEAST_YEARS, remaining) : remaining).filter(
-		({ factor }) => factor !== "money",
-	);
-	return [...wage, ...rest].map(({ factor, weight, points }) => ({
-		factor,
-		weight,
-		effect: effectOf(points),
-		estimated: estimated[factor] ?? false,
-	}));
-}
 
 const goalOf = (club: Club) =>
 	club.titleContender
@@ -238,7 +153,7 @@ export function marketOutlook(
 	const here = offerFrom(state, player, team, { id, salary: 0, years: 1 });
 	const open = openMarket(career);
 	return {
-		reasons: reasonsOf(state, player, situation, here),
+		reasons: reasonsNow(state, player, situation, here),
 		here: clubView(state, player, here),
 		now: current && clubView(state, player, current),
 		prefers: prefersLong(situation.age) ? "long" : "short",

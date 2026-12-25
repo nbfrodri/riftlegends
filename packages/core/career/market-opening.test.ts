@@ -97,14 +97,14 @@ it("what he usually earns comes from his value on screen", () => {
 
 describe("the next round", () => {
 	it("starts on what he asked for", () => {
-		const { usualSalary, terms } = opened(FREE);
-		game.send("market.offer", { player: FREE, ...terms, years: 1 });
-		const { asks } = negotiationOf(game, FREE) ?? {};
+		const { usualSalary, terms } = opened(OWN);
+		game.send("market.offer", { player: OWN, ...terms, salary: 20_000 });
+		const { asks } = negotiationOf(game, OWN) ?? {};
 		expect(asks).toMatchObject({ by: "player" });
-		expect(opened(FREE)).toMatchObject({
+		expect(opened(OWN)).toMatchObject({
 			round: 2,
 			usualSalary,
-			terms: { fee: 0, salary: asks?.amount, years: 1 },
+			terms: { fee: 0, salary: asks?.amount, years: terms.years },
 		});
 	});
 

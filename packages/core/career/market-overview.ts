@@ -1,6 +1,5 @@
 import type { MarketOverview } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
-import { limitsLeft } from "../finance/limits";
 import { rosterLock } from "../market/windows";
 import { postCount } from "../staff/positions";
 import type { CareerState } from "./career";
@@ -49,7 +48,7 @@ export function marketOverview(state: CareerState): MarketOverview | null {
 	return {
 		window: windowNow(market),
 		lockedBy: lock?.competition ?? null,
-		limits: limitsView(market, limitsLeft(club)),
+		limits: limitsView(market, club),
 		imports: { starters: importsIn(market, team), max: rules.importSlots },
 		posts: postCount(teamPositions(career, team)),
 	};
