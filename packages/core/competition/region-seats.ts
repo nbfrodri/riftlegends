@@ -11,9 +11,10 @@ import {
 import type { Standings } from "./standings";
 
 // The seats of an event that follow the final table of an earlier one (plan
-// 12: extra Worlds places from the MSI, the MSI's bye from First Stand). The format names every seat with the
-// leagues in a reference order; the result puts the best leagues first, and
-// each one takes the seats of the league it replaces.
+// 12: extra Worlds places from the MSI, the MSI's bye from First Stand). The
+// format names every seat with the leagues in a reference order; the result
+// puts the best leagues first, and each one takes the seats of the league it
+// replaces.
 
 /** Final tables by stage: the season's outcomes, or what the facts tell. */
 type Results = ReadonlyMap<

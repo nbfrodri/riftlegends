@@ -14,6 +14,7 @@ import {
 	team,
 } from "./region-seats.fixtures";
 import { stageEntries } from "./season";
+import { stageDestinations } from "./stage-destinations";
 import { type StageGraph, stageKey } from "./stage-model";
 
 // Plan 12, step 4 (#2035): the second team of the region that wins First Stand
@@ -160,6 +161,30 @@ describe("the MSI bye", () => {
 });
 
 describe("what else reads the places of the MSI", () => {
+	it("leads to the MSI from the same places of each league («Destino»)", () => {
+		const ref = (graph: StageGraph, league: string) => {
+			const rule = graph.awards.get("msi")?.get(league)?.at(-1);
+			if (!rule) throw new Error(`${league} has no place at the MSI`);
+			return rule.stage;
+		};
+		for (const firstStand of [undefined, [team("LCK", 1)]])
+			for (const league of LEAGUES) {
+				const [now, before] = [realFormats, fixedByeFormats].map((formats) => {
+					const graph = seasonGraph(formats);
+					const outcomes = resultsOf(graph, firstStand);
+					const stage = ref(graph, league);
+					const { rows } = finished(clubs.get(league) ?? []).standings;
+					return stageDestinations({ graph, outcomes }, stage, rows).filter(
+						({ competition }) => competition === "msi",
+					);
+				});
+				expect(now).toEqual(before);
+				expect(now).toEqual([
+					{ from: 1, to: league === "CBLOL" ? 1 : 2, competition: "msi" },
+				]);
+			}
+	});
+
 	it("knows them before First Stand ends: only the seats wait", () => {
 		const graph = seasonGraph();
 		const before = eventPlaces(graph, "msi", resultsOf(graph));
