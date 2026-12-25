@@ -25,7 +25,7 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 
 ## El contrato de un jugador
 
-En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de tu club, qué contrato tiene y qué costaría. Todavía no se puede ofrecer nada desde ahí.
+En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de tu club, qué contrato tiene y qué costaría. Si hay una oferta o una petición suya pendiente, la vista es de eso ([abajo](#ofertas-y-peticiones)). Todavía no puedes hacer tú la primera oferta.
 
 **La rueda** tiene seis cosas:
 
@@ -48,6 +48,35 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 
 **Ejemplo:** Chovy es leal, así que «Su club» le importa el doble. Con T1, «Ganar» está en contra porque Gen.G tiene más nivel. Su cláusula es de 5,61 M$ y T1 tiene 3,10 M$: le faltan 2,51 M$.
 
+## Ofertas y peticiones
+
+Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en los **avisos de Inicio**, primero lo que caduca antes. Pulsa el aviso y se abre su ficha en «Contrato». Si hay varias cosas con el mismo jugador, eliges cuál arriba.
+
+**Te ofrecen por un jugador tuyo.** La rueda es la del club que lo quiere: verde es lo que le atrae de irse. En el centro, si se iría o por cuánto al año. Al lado, lo que pagan frente a lo normal y a su cláusula, quién te queda en su posición, su popularidad y lo que tendrías para fichar.
+
+| Botón | Qué pasa |
+| --- | --- |
+| **Rechazar** | Sigue contigo. Si quería irse, se enfada; el botón lo avisa antes |
+| **Pedir más** | Eliges la cifra. **Si pueden pagarla, se vende en el acto**; si no, vuelven con lo máximo que pagan. Hay tres rondas |
+| **Vender** | Falta su sí: si el club puede pagarle el sueldo que pide, se va hoy |
+
+- **Cláusula pagada:** no puedes rechazar ni pedir más. Decide él.
+- **Si no puedes vender**, el botón dice por qué, como «Es tu único Mid».
+
+**Contesta a una oferta tuya.** Ves lo que pide, lo que le ofreciste y lo que cobra ahora, con todas las cifras, y lo que te quedaría para fichar y para sueldos. «Darle 273.216 $» acepta su cifra y firma hoy. Si es su club quien pide más, «Pagar» acepta la suya y después decide él.
+
+**Te pide algo.** Dice hasta cuándo espera y cómo se cumple:
+
+| Pide | Se cumple | Si te niegas |
+| --- | --- | --- |
+| **Renovar** | Si le renuevas antes | Lo recuerda al negociar |
+| **Jugar más** | Si pasa a ser titular antes | Lo recuerda al negociar |
+| **Irse** | Si lo pones en venta, desde ahí mismo | Se enfada |
+
+**Ejemplo:** CTBC Flying Oyster ofrece 0,61 M$ por Vladi, más de lo normal (0,34 a 0,49 M$) y menos que su cláusula (0,85 M$). Se iría por 359.824 $ al año. Si lo vendes, te quedas sin Mid.
+
 ## En camino
 
-- Hacer ofertas, renovar y vender desde la ficha, y ver tus negociaciones y los fichajes de los demás ([plan 17](../plans/17-mercado.md#4-troceado)).
+- Las ofertas y las peticiones de este apartado llegarán a tu carrera cuando puedas hacer las tuyas ([#1886](https://github.com/nbfrodri/riftlegends/issues/1886)).
+
+- Hacer ofertas, renovar y poner en venta desde la ficha, y ver tus negociaciones y los fichajes de los demás ([plan 17](../plans/17-mercado.md#4-troceado)).

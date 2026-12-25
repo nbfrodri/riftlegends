@@ -10,10 +10,7 @@ import type { ContractFile, Matter, Reason } from "./contract-data";
 // offers other clubs make for him, the user's own and what he asks for.
 
 type PlayerId = ReturnType<typeof playerId.parse>;
-export type Offer = Extract<
-	MarketNegotiations[number],
-	{ readonly player: string }
->;
+type Offer = Extract<MarketNegotiations[number], { readonly player: string }>;
 type Said = MarketOpinions["received"][number];
 type Own = NonNullable<MarketOpinions["own"]>;
 

@@ -44,21 +44,14 @@ export function FeeLane({
 					style={{ left: at(clause) }}
 				/>
 			</div>
-			<div className="flex justify-between gap-2 whitespace-nowrap text-[13px] text-muted leading-none">
-				<span>
-					{t("contract.answer.normal")}{" "}
-					<b className="text-text tabular-nums">
-						{t("contract.answer.range", {
-							min: short(price.min),
-							max: short(price.max),
-						})}
-					</b>
-				</span>
-				<span>
-					{t("contract.clause")}{" "}
-					<b className="text-text tabular-nums">{short(clause)}</b>
-				</span>
-			</div>
+			<Ends
+				label={t("contract.answer.normal")}
+				figure={t("contract.answer.range", {
+					min: short(price.min),
+					max: short(price.max),
+				})}
+				clause={clause}
+			/>
 		</div>
 	);
 }
@@ -133,16 +126,36 @@ export function AskMore({
 					/>
 				</span>
 			</div>
-			<div className="flex justify-between gap-2 whitespace-nowrap text-[13px] text-muted leading-none">
-				<span>
-					{t("contract.answer.theyOfferFee")}{" "}
-					<b className="text-text tabular-nums">{short(fee)}</b>
-				</span>
-				<span>
-					{t("contract.clause")}{" "}
-					<b className="text-text tabular-nums">{short(clause)}</b>
-				</span>
-			</div>
+			<Ends
+				label={t("contract.answer.theyOfferFee")}
+				figure={short(fee)}
+				clause={clause}
+			/>
+		</div>
+	);
+}
+
+/** Under a bar: what is at its left, and the clause at its end. */
+function Ends({
+	label,
+	figure,
+	clause,
+}: {
+	label: string;
+	figure: string;
+	clause: number;
+}) {
+	const { t } = useTranslation();
+	const { short } = useMoney();
+	return (
+		<div className="flex justify-between gap-2 whitespace-nowrap text-[13px] text-muted leading-none">
+			<span>
+				{label} <b className="text-text tabular-nums">{figure}</b>
+			</span>
+			<span>
+				{t("contract.clause")}{" "}
+				<b className="text-text tabular-nums">{short(clause)}</b>
+			</span>
 		</div>
 	);
 }

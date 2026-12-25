@@ -221,6 +221,7 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | Peticiones | `career.overview` | Existe (#1618). Salen en Inicio (#1620) |
 | Venta y rescisión | `market.setListed`, `contract.release` | Pasos 3 y 4 |
 | Lo que le importa y qué se puede hacer | `market.outlook` | Existe (#1885) |
+| Lo que opina de las ofertas en curso y de lo que pide | `market.opinions` | Existe (#1620) |
 | Movimientos | `market.moves`, desde `projections_moves` | Proyección: #1716; motivo: #1763; consulta: paso 9 |
 
 El renderer no repite ninguna regla: los límites y sus motivos vienen del núcleo.
@@ -270,7 +271,19 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Primera temporada:** nadie lleva aún temporadas en su club dentro de la carrera, así que «Su club» sale «Igual» y crece con los años. Contar sus años reales es de [#2052](https://github.com/nbfrodri/riftlegends/issues/2052).
 - **Qué puedes hacer** va como texto con su motivo, en el sitio de los botones. No hay ninguno hasta #1886.
 - **La rueda** comparte marco, geometría y teclado con la de la ficha (#2002).
-- **Falta:** ofrecer, pagar la cláusula, renovar, vender y rescindir (#1886); la oferta recibida (#1620).
+- **Falta:** ofrecer, pagar la cláusula, renovar, vender y rescindir (#1886). La oferta recibida, en [#1620](#hecho-en-1620).
+
+#### Hecho en #1620
+
+- **Consulta `market.opinions`** `{ player }`: qué contesta a cada oferta recibida y a la última tuya, con sus seis razones en pasos, y por qué pide algo. Dice también si un no le enfadaría y si se le puede vender. Usa las mismas funciones que responden a los comandos. Sin hechos, sin migración y sin tocar `SIM_VERSION`.
+- **No enseña** los puntos, el listón ni lo máximo que pagaría el comprador.
+- **«Contrato»** pasa a ser de lo que espera respuesta: oferta recibida, respuesta a la tuya o petición. Los sueldos van con todas las cifras; los traspasos, en M$.
+- **«Pedir más»** avisa antes de enviar de que, si pueden pagarlo, la venta se cierra en el acto. Con la cláusula pagada, «Rechazar» y «Pedir más» quedan desactivados con el motivo.
+- **Inicio:** ofertas, respuestas y peticiones van en la lista de avisos, por fecha límite. El aviso entero es el botón, abre la ficha en «Contrato» y recupera el foco al cerrarla; si ya no está, lo recibe el título.
+- **Afición:** solo la popularidad del jugador. Ninguna consulta estima lo que perdería el club.
+- **Interruptor:** `userAnswersPlayers` sigue apagado (lo enciende #1886), así que en la app no llega ninguna oferta. Los tests ponen las ofertas en la carrera guardada.
+- **Límite:** en la tercera ronda, el no de su club se deduce de su precio de hoy, porque el estado no guarda la respuesta.
+- **Falta:** «Cambiar la oferta» y renovar tras una petición (#1886) y parar «Continuar» por una oferta recibida (#1743).
 
 ### Paridad con la IA
 
