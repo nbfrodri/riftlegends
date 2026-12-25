@@ -259,11 +259,12 @@ Las pruebas reales de K9 y K15 quedan como `todo` hasta #320, y K12 y K13 hasta 
 | --- | --- |
 | Pipeline con una respuesta de `getTeams` de prueba | Empareja por equipo y alias de jugador sin distinguir mayúsculas. Omite coincidencias ambiguas, imágenes genéricas conocidas y entradas sin imagen. |
 | Caché y protocolo | Rechazan hosts o rutas ajenas, tamaños y formatos inválidos, bytes o SHA-256 incorrectos y redirecciones. Solo sirven archivos verificados y presentes en el manifiesto. |
-| Ficha de jugador | Recorta la foto en un marco Caja con nombre accesible. Muestra una silueta si la foto falta o falla, también para regens y jugadores ficticios. |
+| Ficha de jugador | Encuadra la foto por la cabeza en un marco Caja con nombre accesible. Muestra una silueta si la foto falta o falla, también para regens y jugadores ficticios. |
 
-- El pipeline lee `teams.json` y `players.json`, reutiliza el emparejamiento de equipos y la caché de `getTeams` de los logos, y escribe `photos.json` con procedencia, id del jugador, URL, SHA-256, tamaño y tipo. [Comando y opciones](../../tools/data-pipeline/README.md#fotos-de-jugadores).
+- El pipeline lee `teams.json` y `players.json`, reutiliza el emparejamiento de equipos y la caché de `getTeams` de los logos, y escribe `photos.json` con procedencia, id del jugador, URL, SHA-256, tamaño, tipo y dónde está la cabeza. [Comando y opciones](../../tools/data-pipeline/README.md#fotos-de-jugadores).
 - Se aplican los mismos límites que a los logos, salvo el tamaño: las fotos admiten hasta 2 MB (`maxPlayerPhotoBytes`) y los logos 512 KB. Las rutas remotas permitidas son `static.lolesports.com/players/<archivo>` y `lolstatic-a.akamaihd.net/esports-assets/production/player/<archivo>`. [Contrato](../../packages/contracts/draft/real-photos.ts).
 - Al entrar en el modo real, main sincroniza `userData/assets/photos/` en segundo plano. El renderer recibe un mapa de id de jugador a URL local mediante `window.riftlegends.assets.playerPhotos()`. El protocolo sirve las imágenes verificadas en `rift-asset://photos/players/<slug>.<png|jpg|webp>`.
+- **Encuadre (#2066):** `FramedPhoto` es el único sitio que decide qué se ve de la foto de una persona; las pantallas solo le dan un hueco. La cabeza entera, con aire, va centrada y a un tamaño parecido en todos, y la foto llega hasta abajo. En un hueco estrecho la foto se hace más pequeña. La caja de la cabeza se mide al actualizar los datos, porque la app solo enseña fotos cuyo SHA-256 está en `photos.json`: así no hay cálculo ni saltos en pantalla. Main la añade a la URL (`#xywh=…&size=…`) según el SHA-256 del archivo verificado. Una foto sin medida se ve entera, sin recortar. Un test comprueba todas las fotos en todos los huecos y otro prohíbe los recortes propios.
 
 ## Titulares oficiales de lolesports (#568)
 
