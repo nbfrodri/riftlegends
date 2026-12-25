@@ -1,8 +1,10 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { stageKey } from "../competition/stage-model";
 import { leagueFinances } from "../content/league-finances";
 import { openFinances, type SeasonFinances } from "../finance/season-finances";
 import { fromInt } from "../math/fixed";
+import { abs } from "../math/int";
 import { careerCore } from "./career.fixtures";
 import { movedFans } from "./club-fans";
 import type { BoardSeason } from "./objectives";
@@ -134,6 +136,44 @@ describe("the fans after a season (#2014)", () => {
 		}
 		expect(before.clubs.get(bySeed.at(-1) ?? "")?.budget.fans?.place).toBe(1);
 		expect(before.clubs.get(firstClub)?.budget.fans?.place).toBe(bySeed.length);
+	});
+
+	it("A9: no champion loses fans, whatever the seasons and the squads (#2059)", () => {
+		const anySeason = fc.record({
+			order: fc.shuffledSubarray(bySeed, { minLength: bySeed.length }),
+			known: fc.array(fc.nat(40), {
+				minLength: bySeed.length,
+				maxLength: bySeed.length,
+			}),
+		});
+		fc.assert(
+			fc.property(
+				fc.array(anySeason, { minLength: 1, maxLength: 12 }),
+				(seasons) => {
+					let before = finances;
+					for (const { order, known } of seasons) {
+						const squads = new Map(
+							bySeed.map((team, index) => [team, fromInt(known[index] ?? 0)]),
+						);
+						const moved = movedFans(closedWith(order), before, squads);
+						const [champion = ""] = order;
+						const own = moved.get(champion);
+						expect(own?.amount).toBeGreaterThanOrEqual(
+							before.clubs.get(champion)?.budget.income.parts.fans ??
+								Number.NaN,
+						);
+						expect(sum([...moved.values()].map(({ amount }) => amount))).toBe(
+							sum(tariffs),
+						);
+						for (const { fans } of moved.values())
+							expect(abs(fans.place - fans.previousPlace)).toBeLessThanOrEqual(
+								2,
+							);
+						before = after(moved, before);
+					}
+				},
+			),
+		);
 	});
 
 	it("A8: a league nobody finished says nothing", () => {
