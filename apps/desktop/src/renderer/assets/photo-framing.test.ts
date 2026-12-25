@@ -95,6 +95,10 @@ const SLOTS: Record<string, readonly Slot[]> = {
 		[307, 540],
 		[340, 709],
 	],
+	"what the player weighs in a contract": [
+		[36, 36],
+		[48, 46],
+	],
 	"market value": [
 		[74, 56],
 		[79, 60],
