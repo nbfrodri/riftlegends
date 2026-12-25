@@ -170,6 +170,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/staff-leagues.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",
+		"packages/core/career/club-years-real.test.ts",
 		// Values the whole real content with 20 career seeds (plan 30, M2; #1678).
 		"packages/core/market/value-bands.test.ts",
 		// About 1,200 whole games of sampled series (plan 37, #1656).
