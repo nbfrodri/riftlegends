@@ -97,7 +97,11 @@ export function benchedIn(season: RunningSeason, team: string, day: number) {
  * How he sees his club: its place and his salary as if he were free to choose
  * them, plus what ties him to it. Below his threshold, he wants out (R3).
  */
-function outlook(state: MarketState, player: MarketPlayer, window: number) {
+export function outlook(
+	state: MarketState,
+	player: MarketPlayer,
+	window: number,
+) {
 	const { team } = state.career;
 	const situation = situationOf(state, player, team, window);
 	const { current } = situation;

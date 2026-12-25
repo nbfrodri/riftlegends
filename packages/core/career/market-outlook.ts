@@ -54,7 +54,7 @@ const STEPS = [
 	[1, 1],
 ] as const;
 
-function effectOf(points: number) {
+export function effectOf(points: number) {
 	const size = points < 0 ? -points : points;
 	const step = STEPS.find(([from]) => size >= from)?.[1] ?? 0;
 	return points < 0 ? -step : step;
@@ -129,7 +129,7 @@ const goalOf = (club: Club) =>
 const placeOf = (club: Club) =>
 	club.sameRegion ? "home" : club.speaksLanguage ? "language" : "away";
 
-const clubView = (
+export const clubView = (
 	state: MarketState,
 	player: MarketPlayer,
 	club: Club,

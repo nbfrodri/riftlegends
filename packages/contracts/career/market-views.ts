@@ -14,6 +14,7 @@ import {
 	marketTerms,
 	offerAsk,
 	offerKind,
+	openRequest,
 } from "./market";
 import { competitionId, teamId } from "./schemas";
 
@@ -143,6 +144,16 @@ const clubOutlook = z.strictObject({
 	/** Seasons he has been there. */
 	seasons: z.int().nonnegative(),
 });
+/** How much a factor of his decision counts, in steps: never its points. */
+const reason = z.strictObject({
+	factor: z.enum(DECISION_FACTORS),
+	/** How much he minds it: 2 is twice as much. */
+	weight: z.int().min(1).max(2),
+	/** From a lot against (-3) to a lot in favour (3). */
+	effect: z.int().min(-3).max(3),
+});
+/** In the order of `DECISION_FACTORS`. */
+const reasons = z.array(reason).length(DECISION_FACTORS.length);
 const action = z.strictObject({
 	/** Why the command would refuse it, whatever its figures: the same error. */
 	refusal: coreErrorSchema.nullable(),
@@ -158,12 +169,7 @@ export const marketOutlook = z.strictObject({
 	/** In the order of `DECISION_FACTORS`. */
 	reasons: z
 		.array(
-			z.strictObject({
-				factor: z.enum(DECISION_FACTORS),
-				/** How much he minds it: 2 is twice as much. */
-				weight: z.int().min(1).max(2),
-				/** From a lot against (-3) to a lot in favour (3). */
-				effect: z.int().min(-3).max(3),
+			reason.extend({
 				/** Something in it is only estimated, or the user cannot see it. */
 				estimated: z.boolean(),
 			}),
@@ -243,6 +249,51 @@ export const marketNegotiations = z.array(
 );
 export type MarketNegotiations = z.infer<typeof marketNegotiations>;
 
+/** What he says of an offer, with what weighs in it. */
+const opinion = z.strictObject({
+	/** `interested`: a free agent who chooses later. */
+	answer: z.enum(["accept", "counter", "interested", "reject"]),
+	/** The salary he asks for in a `counter`. */
+	ask: contractMoney.nullable(),
+	reasons,
+});
+
+/**
+ * What a player says of the offers for him under way and of what he asks for
+ * (plan 17, U1 to U4; #1620). As in `market.outlook`, neither the points nor
+ * the bar are here; nor how much more the club that offers could pay.
+ */
+export const marketOpinions = z.strictObject({
+	/** The offers of other clubs that wait for the user. */
+	received: z.array(
+		z.strictObject({
+			offerId: marketOfferId,
+			opinion,
+			/** The club that offers. */
+			club: clubOutlook,
+			/** Whether a no unsettles him (N4); `null` if a clause is paid. */
+			upsets: z.boolean().nullable(),
+			sale: action.extend({
+				/** What the user's club would have left without him. */
+				limits: clubLimits,
+			}),
+		}),
+	),
+	/**
+	 * The user's last offer in this window, until it is signed. Without an
+	 * opinion, his club said no and nobody asked him.
+	 */
+	own: z
+		.strictObject({ offerId: marketOfferId, opinion: opinion.nullable() })
+		.nullable(),
+	/** What he asks for, with how he sees his club. */
+	request: openRequest
+		.pick({ kind: true, until: true })
+		.extend({ reasons })
+		.nullable(),
+});
+export type MarketOpinions = z.infer<typeof marketOpinions>;
+
 export const marketQueries = {
 	/** The market's header: the window and what the user's club has left. */
 	"market.overview": z.strictObject({}),
@@ -257,6 +308,8 @@ export const marketQueries = {
 	]),
 	/** How a player sees the user's club, and what can be done with him. */
 	"market.outlook": z.strictObject({ player: playerId }),
+	/** What a player says of the offers for him, and why he asks for something. */
+	"market.opinions": z.strictObject({ player: playerId }),
 	/** What `market.offer` or `staff.offer` would do with this payload. */
 	"market.quote": z.union([
 		marketCommands["market.offer"],

@@ -48,7 +48,7 @@ const componentsIn = (facts: readonly Fact[], by = "player") =>
 	facts.find((fact) => fact.by === by)?.components as unknown as Component[];
 /** The step of a component as the contract tab tells it (#1885). */
 const stepOf = (points: number) => {
-	const size = Math.abs(points);
+	const size = points < 0 ? -points : points;
 	const step = size >= 9 ? 3 : size >= 4 ? 2 : size >= 1 ? 1 : 0;
 	return points < 0 ? -step : step;
 };
@@ -242,8 +242,7 @@ describe("the user's last offer", () => {
 
 	it("a free agent is interested, also once the offer is taken back", () => {
 		const game = marketCareer({ free: true });
-		const salary = answersIn(send(game, {})).at(-1)?.ask;
-		const facts = send(game, { salary });
+		const facts = send(game, {});
 		expect(answersIn(facts)).toEqual([{ by: "player", answer: "interested" }]);
 		const interested = {
 			answer: "interested",

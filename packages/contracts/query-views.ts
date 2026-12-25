@@ -14,6 +14,7 @@ import type {
 	CareerTrajectory,
 	MarketAppraisal,
 	MarketNegotiations,
+	MarketOpinions,
 	MarketOutlook,
 	MarketOverview,
 	MarketPlayers,
@@ -112,6 +113,8 @@ export interface QueryViews {
 	"market.appraisal": MarketAppraisal | null;
 	/** `null` for the same, and for a user without a club. */
 	"market.outlook": MarketOutlook | null;
+	/** `null` for the same as `market.outlook`. */
+	"market.opinions": MarketOpinions | null;
 	"market.quote": MarketQuote;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.negotiations": MarketNegotiations | null;

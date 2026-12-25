@@ -85,7 +85,10 @@ function answerDay(state: MarketState, offer: MarketNegotiation) {
 }
 
 /** Whether it belongs to the last window of the club that offers to open. */
-const isCurrent = ({ season, day }: MarketState, offer: MarketNegotiation) =>
+export const isCurrent = (
+	{ season, day }: MarketState,
+	offer: MarketNegotiation,
+) =>
 	offer.window ===
 	lastWindow(windowsOf(seasonWindows(season), season, offer.from), day);
 

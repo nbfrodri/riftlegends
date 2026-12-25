@@ -15,6 +15,7 @@ import {
 	decide,
 	keepNegotiation,
 	limitRefusal,
+	type Rejected,
 	termsOf,
 } from "./market-answers";
 import { canTrade } from "./market-calendar";
@@ -94,6 +95,16 @@ function sell(
 	return { career, facts: [...agreed, ...facts] };
 }
 
+/** Whether denying him the offer unsettles him: he wanted it (N4). */
+export const wouldUpset = (
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+) =>
+	player.personality !== "loyal" &&
+	!state.career.market.unsettled.includes(player.id) &&
+	decide(state, player, offer)?.answer === "accept";
+
 /** Denying him an offer he wanted unsettles him, unless he is loyal (N4). */
 export function deny(
 	state: MarketState,
@@ -101,12 +112,8 @@ export function deny(
 	offer: PlayerNegotiation,
 ): Career {
 	const { career } = state;
+	if (!wouldUpset(state, player, offer)) return career;
 	const { market } = career;
-	const calm =
-		player.personality === "loyal" ||
-		market.unsettled.includes(player.id) ||
-		decide(state, player, offer)?.answer !== "accept";
-	if (calm) return career;
 	const unsettled = [...market.unsettled, player.id];
 	return { ...career, market: { ...market, unsettled } };
 }
@@ -151,12 +158,28 @@ function negotiate(
 	};
 }
 
+/** Why his club could not let him go with the offer today, if so. */
+export function sellRefusal(
+	state: MarketState,
+	player: MarketPlayer,
+	{ kind, from, to }: PlayerNegotiation,
+): Rejected | null {
+	const clubs = to === null ? [from] : [from, to];
+	if (!canTrade(state.season, kind, clubs, state.day))
+		return reject("window-closed");
+	return (
+		lossRefusal(state, player, from) ??
+		// Nobody asks the club about a clause.
+		(kind === "buyout" ? null : departureRefusal(state, player))
+	);
+}
+
 /** The user answers an offer that waits for them. */
 export function answerReceived(
 	state: MarketState,
 	{ offerId, ...reply }: Reply & { readonly offerId: string },
 ): MarketOutcome {
-	const { career, season, day } = state;
+	const { career } = state;
 	const offer = career.market.negotiations.find(
 		(other) => other.offerId === offerId,
 	);
@@ -172,12 +195,7 @@ export function answerReceived(
 		return reject("wrong-action");
 	if (reply.answer === "reject")
 		return { ok: true, ...refuse(state, player, offer) };
-	if (!canTrade(season, offer.kind, [offer.from, career.team], day))
-		return reject("window-closed");
-	const refusal =
-		lossRefusal(state, player, offer.from) ??
-		// Nobody asks the club about a clause.
-		(offer.kind === "buyout" ? null : departureRefusal(state, player));
+	const refusal = sellRefusal(state, player, offer);
 	if (refusal) return refusal;
 	if (reply.answer === "sell")
 		return { ok: true, ...sell(state, player, offer) };
