@@ -43,18 +43,23 @@ const monthOf = (gameDate: string) =>
  * a disk that has not caught up, a new month takes the place of the one that
  * waits, which gets no copy (#1837). A copy that fails goes to `onError`; if
  * the disk is to blame, `status` says why until a later one is written. The
- * saved command stays. Closing drops queued writes. A write already running
- * can finish.
+ * saved command stays. Closing drops queued writes and their bytes. A write
+ * already running can finish, and the next session's copies wait for it.
  */
 export function monthlyCopies(
 	dir: string,
 	pin: () => Pinned,
 	gameDate: string,
 	onError: (error: unknown) => void,
-	previous = Promise.resolve(),
+	previous?: Promise<void>,
 ) {
 	let month = monthOf(gameDate);
-	let copying = previous;
+	let copying = previous ?? Promise.resolve();
+	/** Whether the copies of the session before this one are still going. */
+	let blocked = previous !== undefined;
+	previous?.then(() => {
+		blocked = false;
+	});
 	let beforeSave: (() => void) | undefined;
 	const readers = new Set<Pinned>();
 	let publishing: Pinned | undefined;
@@ -86,6 +91,12 @@ export function monthlyCopies(
 		const next = waiting;
 		waiting = undefined;
 		return next;
+	};
+
+	/** `settled` waits for the reader of a month with no copy, not its bytes. */
+	const drop = ({ result }: Waiting) => {
+		const done = result.then(() => {});
+		copying = copying.then(() => done);
 	};
 
 	const publish = async ({ reached, pinned, result }: Waiting) => {
@@ -123,14 +134,12 @@ export function monthlyCopies(
 			const skipped = waiting;
 			waiting = read(reached);
 			if (skipped) {
-				// Its turn is this month's now (#1837). Its bytes go with it, but its
-				// worker may still have the career open: `settled` waits for it.
-				const done = skipped.result.then(() => {});
-				copying = copying.then(() => done);
+				// Its turn is this month's now (#1837).
+				drop(skipped);
 				return;
 			}
 			// With no copy under way it is this month's turn: none can skip it.
-			const first = pending++ === 0 ? takeWaiting() : undefined;
+			const first = pending++ === 0 && !blocked ? takeWaiting() : undefined;
 			copying = copying
 				.then(() => {
 					const next = first ?? takeWaiting();
@@ -154,6 +163,8 @@ export function monthlyCopies(
 		close: () => {
 			closed = true;
 			for (const reader of readers) reader.close(reader === publishing);
+			const queued = takeWaiting();
+			if (queued) drop(queued);
 		},
 	};
 }
