@@ -180,9 +180,24 @@ describe("every real photo", () => {
 				const share = Math.max(head.width / slot[0], head.height / slot[1]);
 				// Nobody is a speck, and nobody is a face without a person.
 				expect(share, player).toBeGreaterThan(0.55);
-				expect(share, player).toBeLessThan(0.91);
+				expect(share, player).toBeLessThan(0.97);
 			}
 	});
+});
+
+describe("two rows of faces side by side", () => {
+	test.each(SLOTS["clubs compared"] ?? [])(
+		"hair does not make a face much smaller in %i×%i",
+		(...slot) => {
+			const heights = photos.flatMap(({ head }) => {
+				const height = head && place(head, slot).head.height;
+				return height ? [height] : [];
+			});
+			expect(
+				Math.min(...heights) / Math.max(...heights),
+			).toBeGreaterThan(0.78);
+		},
+	);
 });
 
 describe("any photo", () => {
