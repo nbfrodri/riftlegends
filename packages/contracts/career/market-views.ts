@@ -81,6 +81,28 @@ const listed = {
 	value: moneyRange,
 };
 
+/** Full seasons in a row in a region that make an import a resident (plan 52, S1). */
+export const SEASONS_TO_RESIDE = 4;
+
+/**
+ * What a player is in the user's league; only an import takes a slot. The
+ * years are an estimate of the game: nobody publishes who has a permit.
+ */
+const residency = z.discriminatedUnion("status", [
+	z.strictObject({ status: z.literal("local") }),
+	/** `since`: the season it was earned; `null`, before the career. */
+	z.strictObject({
+		status: z.literal("resident"),
+		since: z.int().nullable(),
+	}),
+	/** Full seasons in a row he still has to play in the region. */
+	z.strictObject({
+		status: z.literal("import"),
+		seasonsLeft: z.int().min(1).max(SEASONS_TO_RESIDE),
+	}),
+]);
+export type Residency = z.infer<typeof residency>;
+
 /** Every player of the season, in the order of `content.database`. */
 export const marketPlayers = z.array(
 	z.strictObject({
@@ -89,6 +111,7 @@ export const marketPlayers = z.array(
 		/** About what their club asks for them; `null` with nothing to sell. */
 		price: moneyRange.nullable(),
 		personality: z.enum(PLAYER_PERSONALITY_IDS),
+		residency,
 	}),
 );
 export type MarketPlayers = z.infer<typeof marketPlayers>;

@@ -57,12 +57,18 @@ La política global vigente no se pudo leer: el reglamento de la LEC solo remite
 | S5 | Quien era local o residente al empezar la carrera lo sigue siendo siempre ahí | D6 no cambia |
 | S6 | [D4](#decisiones-del-usuario-24-12-2026): es local en la región de su nacionalidad | Nacionalidad sin dato: como hoy |
 | S7 | Los límites, la decisión del jugador y la IA leen el mismo dato (`residencyIn`) | El que se hace residente libera la plaza ese día |
-| S8 | Una carrera anterior empieza a contar en la temporada en que cada uno llegó a su club actual | Sin ese dato: desde la temporada en juego |
+| S8 | Una carrera anterior cuenta desde sus propios hechos: los fichajes que ya tenía | Sin fichajes: donde empezó la carrera |
 | S9 | Bandas, 10 temporadas: importados titulares por liga antes y después | La LCK no se llena de residentes nuevos |
 
-**Diseño.** Hoy `residencyIn` solo mira en qué liga empezó cada uno la carrera. Se añade un campo opcional al mercado guardado: por jugador, la región y las temporadas seguidas en ella. Se actualiza al abrir la pretemporada. **Sin migración:** así entraron los campos de #1618; una versión anterior de la app no abre la carrera. No toca la partida.
+**Diseño.** Hoy `residencyIn` solo mira en qué liga empezó cada uno la carrera. Las temporadas en la región **no se guardan**: salen de los hechos de los fichajes, que la carrera ya lee al abrirse para rehacer las plantillas. Sin campo nuevo ni migración, y una carrera anterior cuenta bien también a quien cambió de club dentro de la región. No toca la partida.
 
-**Un fallo de hoy que resuelve S6.** Un coreano que empieza la carrera en la LCS cuenta como importado si vuelve a la LCK, porque solo se mira su liga inicial. S6 necesita una tabla de países por región, que servirá también a los regens ([plan 16](16-regens-y-retiradas.md), N4).
+**Hecho en #2046** (`career/residency.ts`, la única cuenta; países en `content/region-countries.ts`):
+
+- **Cuenta** la temporada en que está en un club de la región desde el primer día de su liga y también al final. Una a medias no suma, pero tampoco rompe la racha; la rompen otra región o una temporada entera sin club.
+- **Para #2047:** `market.players` da `residency` en la liga del usuario: `local`, `resident` con `since` (`null` si ya lo era al empezar) o `import` con `seasonsLeft`. El aviso de Inicio es un jugador suyo con `since` igual a la temporada en juego.
+- **País sin región conocida:** cuenta solo dónde empezó, como antes.
+
+**Un fallo de hoy que resuelve S6.** Un coreano que empieza la carrera en la LCS cuenta como importado si vuelve a la LCK, porque solo se mira su liga inicial. S6 usa una tabla de países por región, que servirá también a los regens ([plan 16](16-regens-y-retiradas.md), N4).
 
 ## Troceado
 
