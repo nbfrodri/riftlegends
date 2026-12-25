@@ -15,12 +15,12 @@ type Contract = {
 	buyout: number;
 };
 
-/** Three players of Gen.G's with an offer, a clause and a request, and T1's mid. */
+/** Three players of Gen.G's with an offer, a clause and a request, and one of T1's. */
 const WHO = {
 	sold: "Kiin",
 	paid: "Ruler",
 	leaves: "Canyon",
-	wanted: "Faker",
+	wanted: "Painter",
 };
 const BUYER = "Hanwha Life Esports";
 
@@ -68,10 +68,12 @@ function seedOffers(file: string) {
 			}),
 			offer("Gen.G", WHO.wanted, {
 				to: "T1",
-				fee: Math.round(wanted.buyout / 2),
+				// More than its price: what is left is what he asks for today.
+				fee: Math.round(wanted.buyout * 0.9),
+				salary: Math.round(wanted.salary * 0.6),
 				round: 2,
 				status: "open",
-				asks: { by: "player", amount: Math.round(wanted.salary * 1.2) },
+				asks: { by: "player", amount: wanted.salary },
 			}),
 		];
 		state.market.requests = [
