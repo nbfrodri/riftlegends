@@ -37,6 +37,7 @@ const event = (
 	minute,
 	second,
 	kind,
+	...(kind === "tower" ? { tier: 1 } : {}),
 	side,
 	zone: "lane-mid",
 	kills: [...kills],

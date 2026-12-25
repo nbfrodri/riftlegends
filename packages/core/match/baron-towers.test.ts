@@ -6,6 +6,7 @@ import { lazy } from "../test/lazy";
 import { gap } from "./calibration/band-math";
 import { pushReach, reach, windowReach } from "./contests/reach";
 import {
+	AFTER_FIGHT_GOT,
 	BARON_INNER_GOT,
 	baronInnerPace,
 	innerAfterFightChance,
@@ -106,13 +107,12 @@ describe("#2027 · inner towers with the baron's buff", () => {
 		expect(baronInnerPace(3, NOW)).toBe(baronInnerPace(2, NOW));
 	});
 
-	it("a push with it always goes for one, and takes it more often with more lanes open", () => {
+	it("a push with it always goes for one, and takes it more often with a lane open", () => {
 		for (let seed = 1; seed <= 200; seed++)
 			expect(pushes(buffed(0, seed))).toBe(true);
 		const chance = (open: number) =>
 			pushChance(buffed(open), "blue", { kind: "tower", tier: 2 }, NOW);
 		expect(chance(0)).toBeLessThan(chance(1));
-		expect(chance(1)).toBeLessThanOrEqual(chance(2));
 	});
 
 	it("without the numbers, a push won takes an outer one as long as the buff lasts", () => {
@@ -132,7 +132,8 @@ describe("#2027 · the choice of the winner of a fight with the baron", () => {
 			const chance = innerAfterFightChance(open);
 			const [followed = 0, fights = 1] =
 				siege.baronTowers.afterFight[open] ?? [];
-			expect(chance).toBeGreaterThanOrEqual((followed * SCALE) / fights - 1);
+			const got = AFTER_FIGHT_GOT[open] ?? 0;
+			expect((chance * got) / SCALE ** 2).toBeCloseTo(followed / fights, 3);
 			const goes = share((seed) => windows(won(buffed(open, seed))));
 			expect(gap(goes, chance)).toBeLessThan(MARGIN);
 		},

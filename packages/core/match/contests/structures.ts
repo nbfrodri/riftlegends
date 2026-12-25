@@ -14,12 +14,14 @@ import { edge, outcome } from "./edge";
 import {
 	baronPressure,
 	hasNumbers,
+	openLanes,
 	pushReach,
 	type Reach,
 	siegeMarks,
 } from "./reach";
 import {
 	BASE_TIER,
+	baronInnerPace,
 	CHAIN,
 	CHAIN_WITHOUT_REACH,
 	outerPace,
@@ -76,7 +78,9 @@ export function takeChance(state: MatchState, winner: Side, at: number) {
  * Chance, per 10,000, that a push won by `winner` takes `next` at second `at`
  * of the game from `loser`, as the push has left it: a tower's goes with the
  * inverse of its effective health (E5), an inner tower's as the outer one's
- * (#1478) before its pace (`outerPace`, #2005), and none goes over 10,000.
+ * (#1478) before the pace of each (`paced`), and none goes over 10,000. With
+ * the baron's buff and without the numbers every push won takes an outer tower:
+ * even so they fall 0.57 times a minute each, and to the pros 0.60 (#2027).
  */
 export function pushChance(
 	state: MatchState,
@@ -93,8 +97,9 @@ export function pushChance(
 		// An inner tower falls as the outer one: how often a side goes for it
 		// is the pros' (`innerTowerChance`, #1478).
 		const tier = next.tier === 2 ? 1 : next.tier;
+		if (next.tier === 1 && baronOnly(state, winner, at)) return SCALE;
 		return towerChance(
-			next.tier === 1 ? outerChance(state, winner, at, chance) : chance,
+			paced(state, winner, next.tier, at, chance),
 			tier,
 			at,
 			rebuilt,
@@ -105,16 +110,27 @@ export function pushChance(
 	return (chance * (NEXUS_PERCENT + NEXUS_RAMP * late)) / 100;
 }
 
-/** `chance` of a push of `side` at an outer tower at second `at`: without the numbers or the baron's buff, at the pros' pace (#2005). */
-const outerChance = (
+/** Whether `side` sieges with the baron's buff at second `at` and without the numbers. */
+const baronOnly = (state: MatchState, side: Side, at: number) =>
+	baronPressure(state, side, at) && !hasNumbers(state, side, at);
+
+/**
+ * `chance` of a push of `side` at a tower of `tier` at second `at`, at the pros'
+ * pace without the numbers: an outer one without the baron's buff (`outerPace`,
+ * #2005) and an inner one with it (`baronInnerPace`, #2027).
+ */
+function paced(
 	state: MatchState,
 	side: Side,
+	tier: number,
 	at: number,
 	chance: number,
-) =>
-	hasNumbers(state, side, at) || baronPressure(state, side, at)
-		? chance
-		: idiv(chance * outerPace(at), SCALE);
+) {
+	if (tier === 1 && !hasNumbers(state, side, at))
+		return idiv(chance * outerPace(at), SCALE);
+	if (tier !== 2 || !baronOnly(state, side, at)) return chance;
+	return idiv(chance * baronInnerPace(openLanes(state, side, at), at), SCALE);
+}
 
 /**
  * What a push of reach `how` takes one after the other, with the chance of

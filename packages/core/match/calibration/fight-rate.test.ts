@@ -5,6 +5,7 @@ import plays from "../../content/real/pro-plays.json";
 import { max, min } from "../../math";
 import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, playMatch } from "../loop";
+import { histogram, tally } from "./band-math";
 import { scenario } from "./scenarios";
 
 // The pro rhythm of the fights and the base, against `pro-plays.json` (plan 45,
@@ -66,22 +67,6 @@ const games = lazy(() =>
 		};
 	}),
 );
-
-/** Mean and variance of a histogram: `counts[n]` games with `n`. */
-function histogram(counts: readonly number[]) {
-	const games = counts.reduce((all, n) => all + n, 0);
-	const mean = counts.reduce((all, n, value) => all + n * value, 0) / games;
-	const variance =
-		counts.reduce((all, n, value) => all + n * (value - mean) ** 2, 0) / games;
-	return { games, mean, variance };
-}
-
-/** Mean and variance of the sim's values, one per game. */
-function sample(values: readonly number[]) {
-	const counts: number[] = [];
-	for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
-	return histogram(Array.from(counts, (n) => n ?? 0));
-}
 
 /** Fights that start from second `from` to `until`, within four standard errors of the pros' (`fought` in `played` seconds). */
 function expectProRate(
@@ -156,7 +141,7 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 	] as const)(
 		"%s per game come as often as with the pros (#1474)",
 		(key, pro) => {
-			const mine = sample(games().map((game) => game[key]));
+			const mine = tally(games().map((game) => game[key]));
 			const theirs = histogram(plays.inhibitors[pro]);
 			const variance =
 				mine.variance / mine.games + theirs.variance / theirs.games;
@@ -173,7 +158,7 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 	// E18 (#1471) left them at 1.47 a game against 1.76, and E19 (#1848) brings
 	// them back.
 	it("base turrets per game fall as often as with the pros (#1474)", () => {
-		const mine = sample(games().map((game) => game.baseTurrets.length));
+		const mine = tally(games().map((game) => game.baseTurrets.length));
 		const theirs = histogram(plays.baseTurrets.all);
 		const variance =
 			mine.variance / mine.games + theirs.variance / theirs.games;
