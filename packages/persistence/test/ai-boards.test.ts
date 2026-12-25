@@ -42,8 +42,9 @@ function reopen({ saved }: Played, facts: Played["facts"]) {
 	}).close();
 	const store = openCareer(path);
 	const loaded = store.load();
+	const series = [...loaded.closedSeries, ...loaded.series];
 	store.close();
-	const checked = checkSavedCareer(parseCareer(loaded));
+	const checked = checkSavedCareer(parseCareer({ ...loaded, series }));
 	if (!checked) throw new Error("invalid career");
 	return { checked, boardFacts: loaded.boardFacts };
 }

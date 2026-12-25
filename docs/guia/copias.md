@@ -25,7 +25,7 @@ Planes: [13, persistencia](../plans/13-persistencia.md) y [28, gestor de carrera
 | Mensual | Al empezar cada mes del juego | Las 3 últimas |
 | De seguridad | Antes de actualizar la carrera a una versión nueva o de restaurar una copia | La última |
 
-Si la copia del mes no se puede hacer (disco lleno, carpeta sin permiso o fallo del disco), **Inicio lo avisa** con el motivo. La carrera se sigue guardando y el mes siguiente lo vuelve a intentar; el aviso se quita cuando una copia sale bien.
+Si la copia del mes no se puede hacer (disco lleno, carpeta sin permiso o fallo del disco), **Inicio lo avisa** con el motivo. La carrera se sigue guardando y el mes siguiente lo vuelve a intentar; el aviso se quita cuando una copia sale bien. Si se juntan varios meses antes de que acabe una copia, solo se guarda la del último. Pasa con un disco lento y, en carreras muy largas, también al final de una temporada.
 
 **Restaurar** reemplaza la carrera y la abre. En una carrera de muchas temporadas tarda unos segundos: la pantalla de carga dice «Restaurando la copia» y después «Abriendo la carrera». Si no se puede restaurar, vuelves a «Copias» con el motivo. Si la carrera actual está sana, se guarda una copia para deshacer la restauración. Si está dañada, no se guarda y no se puede deshacer; conservas la copia de seguridad anterior. Cuenta como dañada también si aún se abre pero su copia no se podría restaurar. Si es de una versión más nueva del juego, se guarda, pero solo podrás volver a ella cuando actualices. La confirmación te dice cuál es tu caso: el juego lee la carrera entera al abrir «Copias» y, mientras tanto, pone «Cargando» y no deja restaurar.
 

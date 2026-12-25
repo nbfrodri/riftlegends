@@ -6,20 +6,27 @@ import { readSeason, saveSeason } from "../career/saved-season";
 import { lazy } from "../test/lazy";
 import type { RunningSeason } from "./handlers";
 import { quickDay, quickYear } from "./quick-season.fixtures";
-import { earlierFormats, MSI_FINAL } from "./region-seats.fixtures";
+import {
+	earlierFormats,
+	fixedByeFormats,
+	MSI_FINAL,
+} from "./region-seats.fixtures";
 import { standingsView } from "./season-views";
 import { stageKey } from "./stage-model";
 
 // Plan 12, extra Worlds places from the MSI (#2032, #2033), over whole real
-// years without their games: the results change from one year to another.
+// years without their games: the results change from one year to another. The
+// winner of First Stand gives the MSI's bye (#2035): the LCK, the CBLOL in the
+// fourth year, the LEC in the fifth and the LPL in the sixth.
 
 const SEED = 42;
 const years = lazy(() =>
-	[0, 1, 2, 3].map((results) => quickYear(SEED, results)),
+	[0, 1, 2, 3, 4, 5].map((results) => quickYear(SEED, results)),
 );
 
-const worldsOf = (season: RunningSeason) =>
-	[...season.qualifications.values()].filter(({ to }) => to === "worlds");
+const goingTo = (season: RunningSeason, event: string) =>
+	[...season.qualifications.values()].filter(({ to }) => to === event);
+const worldsOf = (season: RunningSeason) => goingTo(season, "worlds");
 const placesOf = (season: RunningSeason) => {
 	const count: Record<string, number> = {};
 	for (const { from } of worldsOf(season))
@@ -89,30 +96,33 @@ describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 		expect(seen.size).toBeGreaterThan(2);
 	});
 
-	it("W8: a club asked for Worlds is told no only when no place can come, and never wrongly", () => {
-		const objective = [
-			{ id: "qualify", kind: "qualify" as const, to: ["worlds"] },
-		];
-		for (const days of years()) {
-			const end = last(days);
-			const going = new Set(worldsOf(end).map(({ team }) => team));
-			for (const league of MSI_LEAGUES)
-				for (const { id, competition } of end.graph.teams.values()) {
-					if (competition !== league) continue;
-					const told = days
-						.map((season) => resolveObjectives(season, id, objective, [])[0])
-						.find((verdict) => verdict);
-					expect([id, told]).toEqual([
-						id,
-						{
-							objective: "qualify",
-							met: going.has(id),
-							qualified: going.has(id) ? "worlds" : null,
-						},
-					]);
-				}
-		}
-	});
+	it.each(["worlds", "msi"])(
+		"W8: a club asked for %s is told no only when no place can come, and never wrongly",
+		(event) => {
+			const objective = [
+				{ id: "qualify", kind: "qualify" as const, to: [event] },
+			];
+			for (const days of years()) {
+				const end = last(days);
+				const going = new Set(goingTo(end, event).map(({ team }) => team));
+				for (const league of MSI_LEAGUES)
+					for (const { id, competition } of end.graph.teams.values()) {
+						if (competition !== league) continue;
+						const told = days
+							.map((season) => resolveObjectives(season, id, objective, [])[0])
+							.find((verdict) => verdict);
+						expect([id, told]).toEqual([
+							id,
+							{
+								objective: "qualify",
+								met: going.has(id),
+								qualified: going.has(id) ? event : null,
+							},
+						]);
+					}
+			}
+		},
+	);
 
 	it("W8: waits for the MSI when the league ended before it", () => {
 		const end = last(years()[0] as RunningSeason[]);
@@ -137,20 +147,26 @@ describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 		expect(resolveObjectives(waiting, fifth, objective, [])).toEqual([]);
 	});
 
-	it("W9: locks the squad of every team that goes, and only of those", () => {
-		for (const days of years()) {
-			const season = last(days);
-			const locked = internationalsOf(season)
-				.filter(({ competition }) => competition === "worlds")
-				.map(({ team }) => team);
-			expect(locked).toHaveLength(19);
-			expect([...locked].sort()).toEqual(
-				worldsOf(season)
-					.map(({ team }) => team)
-					.sort(),
-			);
-		}
-	});
+	it.each([
+		["worlds", 19],
+		["msi", 11],
+	])(
+		"W9: locks the squad of every team that goes to %s, and only of those",
+		(event, size) => {
+			for (const days of years()) {
+				const season = last(days);
+				const locked = internationalsOf(season)
+					.filter(({ competition }) => competition === event)
+					.map(({ team }) => team);
+				expect(locked).toHaveLength(size);
+				expect([...locked].sort()).toEqual(
+					goingTo(season, event)
+						.map(({ team }) => team)
+						.sort(),
+				);
+			}
+		},
+	);
 
 	it("names in the table of each league the teams that go to Worlds", () => {
 		let below = 0;
@@ -212,6 +228,73 @@ describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 		for (let next = quickDay(season, 1); next; next = quickDay(season, 1))
 			season = next.season;
 		expect(season.qualifications).toEqual(last(days).qualifications);
+	});
+});
+
+const FIRST_STAND_FINAL = stageKey({
+	competition: "first-stand",
+	stage: "knockout",
+});
+const teamsIn = (season: RunningSeason, stage: string) =>
+	(
+		season.stages.get(stageKey({ competition: "msi", stage }))?.standings
+			.rows ?? []
+	).map(({ team }) => team);
+/** The league with two teams at the MSI and none of them in the play-in. */
+const byeOf = (season: RunningSeason) => {
+	const leagueOf = (team: string) => season.graph.teams.get(team)?.competition;
+	const playin = teamsIn(season, "playin").map(leagueOf);
+	return MSI_LEAGUES.filter(
+		(league) => league !== "CBLOL" && !playin.includes(league),
+	);
+};
+/** The best league of First Stand that sends two teams to the MSI. */
+const bestOfFirstStand = (season: RunningSeason) =>
+	[...(season.stages.get(FIRST_STAND_FINAL)?.standings.rows ?? [])]
+		.sort((a, b) => a.rank - b.rank)
+		.map(({ team }) => season.graph.teams.get(team)?.competition)
+		.find((league) => league !== "CBLOL");
+
+describe("a year with the MSI's bye (#2035)", { timeout: 120_000 }, () => {
+	it("gives it to the best region of First Stand, with 11 teams that play once", () => {
+		const byes = years().map((days) => {
+			const season = last(days);
+			const playin = teamsIn(season, "playin");
+			const bracket = teamsIn(season, "bracket");
+			expect([playin.length, bracket.length]).toEqual([4, 8]);
+			// The winner of the play-in is in both.
+			const field = new Set([...playin, ...bracket]);
+			expect([...field].sort()).toEqual(
+				goingTo(season, "msi")
+					.map(({ team }) => String(team))
+					.sort(),
+			);
+			expect(field.size).toBe(11);
+			expect(byeOf(season)).toEqual([bestOfFirstStand(season)]);
+			return byeOf(season)[0];
+		});
+		expect(byes).toEqual(["LCK", "LCK", "LCK", "LCK", "LEC", "LPL"]);
+	});
+
+	it("gives the same when saved and reopened after First Stand", () => {
+		const days = years()[4] as RunningSeason[];
+		const open = days.find((season) =>
+			season.outcomes.has(FIRST_STAND_FINAL),
+		) as RunningSeason;
+		let season = readSeason(saveSeason({ season: open }), open.content)
+			.season as RunningSeason;
+		for (let next = quickDay(season, 4); next; next = quickDay(season, 4))
+			season = next.season;
+		expect(byeOf(season)).toEqual(["LEC"]);
+		expect(teamsIn(season, "playin")).toEqual(teamsIn(last(days), "playin"));
+	});
+
+	it("stays with the LPL in a career with the earlier format", () => {
+		for (const competitions of [fixedByeFormats, earlierFormats]) {
+			const season = last(quickYear(SEED, 4, { competitions }));
+			expect(bestOfFirstStand(season)).toBe("LEC");
+			expect(byeOf(season)).toEqual(["LPL"]);
+		}
 	});
 });
 

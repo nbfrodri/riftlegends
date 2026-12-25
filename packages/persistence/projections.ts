@@ -7,6 +7,7 @@ import {
 	projectFacts,
 	savedDayReached,
 } from "@rift-legends/core";
+import { z } from "zod";
 import { addHistory, HISTORY_TABLES } from "./history";
 import { contextOf, metaRow } from "./projection-rows";
 import { addRanking, RANKING_TABLES, savedRatings } from "./ranking";
@@ -228,13 +229,51 @@ function rebuildDay(db: DatabaseSync, reached: unknown) {
 	return typeof json === "string" ? savedDayReached(json) : undefined;
 }
 
+/** The facts a rebuild has in memory at a time: a season projects some 3,500. */
+const FOLD_BATCH = 1_000;
+
+const factRow = z.object({ position: z.int(), fact: z.string() });
+
+/**
+ * Projects every fact the tables have not seen, up to `end`, reading `batch`
+ * at a time: a long career is never whole in memory (#1837). The context goes
+ * on from one batch to the next as it does between commands.
+ */
+function foldFacts(
+	db: DatabaseSync,
+	end: number,
+	reached: number | undefined,
+	batch: number,
+) {
+	const types = PROJECTED_FACTS.map(() => "?").join(", ");
+	const read = db.prepare(
+		`SELECT position, fact FROM facts WHERE position >= ? AND type IN (${types})
+		ORDER BY position LIMIT ?`,
+	);
+	let { position: from } = position.parse(
+		db.prepare("SELECT position FROM projections_meta").get(),
+	);
+	for (;;) {
+		const rows = read
+			.all(from, ...PROJECTED_FACTS, batch)
+			.map((row) => factRow.parse(row));
+		const facts = rows.map(({ fact }) => factOf(fact));
+		const last = rows.at(-1);
+		// Only after the last fact is the career at the day it has reached.
+		if (!last || rows.length < batch)
+			return project(db, from, facts, end, reached);
+		project(db, from, facts, last.position + 1);
+		from = last.position + 1;
+	}
+}
+
 /**
  * Makes the tables of an opened career current: with one missing, or of
  * another version, they are dropped and every fact is folded again, up to
  * the day reached in the saved career. Then it projects any fact
  * they have not seen yet.
  */
-export function syncProjections(db: DatabaseSync) {
+export function syncProjections(db: DatabaseSync, batch = FOLD_BATCH) {
 	const tables = new Set(projectionTables(db));
 	const meta = tables.has("projections_meta")
 		? db.prepare("SELECT * FROM projections_meta").get()
@@ -252,17 +291,7 @@ export function syncProjections(db: DatabaseSync) {
 			dropProjections(db);
 			createProjections(db);
 		}
-		const { position: from } = position.parse(
-			db.prepare("SELECT position FROM projections_meta").get(),
-		);
-		const types = PROJECTED_FACTS.map(() => "?").join(", ");
-		const facts = db
-			.prepare(
-				`SELECT fact FROM facts WHERE position >= ? AND type IN (${types}) ORDER BY position`,
-			)
-			.all(from, ...PROJECTED_FACTS)
-			.map((row) => factOf(row.fact));
-		project(db, from, facts, end, rebuildDay(db, meta?.reached));
+		foldFacts(db, end, rebuildDay(db, meta?.reached), batch);
 		db.exec("COMMIT");
 	} catch (error) {
 		if (db.isTransaction) db.exec("ROLLBACK");

@@ -131,14 +131,14 @@ export const careerFiles = (
 			}
 		},
 		/** `{ op: "import", path }`: the file at `path` as a new career. */
-		import: (
+		import: async (
 			message: Record<string, unknown>,
-		): { ok: true; id: string } | Failure => {
+		): Promise<{ ok: true; id: string } | Failure> => {
 			const { path } = message;
 			if (!isPath(path)) return invalid("path");
 			const id = randomUUID();
 			try {
-				careers().import(id, path, {
+				await careers().import(id, path, {
 					accept: (store) => readable(id, store),
 				});
 				return { ok: true, id };
