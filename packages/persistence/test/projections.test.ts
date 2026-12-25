@@ -633,7 +633,7 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	}
 	const file = join(dir(), "two.rlcareer");
 	await careers.export("first", file);
-	careers.import("copy", file);
+	await careers.import("copy", file);
 	const copy = careers.open("copy");
 	try {
 		expect(copy.projections()).toEqual(rows);

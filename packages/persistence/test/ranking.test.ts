@@ -292,7 +292,7 @@ it("P2/P4 keeps the closed week on Monday immediately after export and import", 
 	const { careers, rows } = pausedOnMonday();
 	const file = join(dir(), "monday.rlcareer");
 	await careers.export("first", file);
-	careers.import("copy", file);
+	await careers.import("copy", file);
 	const copy = careers.open("copy");
 	try {
 		expect(copy.projections()).toEqual(rows);
