@@ -15,6 +15,9 @@ const AIR = 0.05;
 const CUT = 0.004;
 /** Hides that straight edge where a narrow slot leaves it in sight. */
 const FADE = "linear-gradient(transparent, black 5%)";
+/** The same for the shoulders, which every photo cuts, in a wide slot. */
+const SIDES =
+	"linear-gradient(to right, transparent, black 4%, black 96%, transparent)";
 
 const round = (value: number) => Number(value.toFixed(4));
 
@@ -38,14 +41,17 @@ export function framing({ image, box, end }: PhotoHead): CSSProperties {
 	const tall = Math.max(HEAD_HEIGHT / height, (1 - air) / (feet - y));
 	/** And by its width: as much as the head fits, wide hair included. */
 	const wide = Math.min(HEAD_TALL / height, HEAD_WIDTH / width);
+	/** Where the photo goes on, the last row of the person is a faint one. */
+	const faint = end < image[1] ? " - 1px" : "";
 	const size = (part: number) =>
 		`min(${round(part * tall * 100)}cqh, ${round(part * wide * 100)}cqw)`;
 	return {
 		height: size(1),
 		left: `calc(50cqw - ${size(x + width / 2)})`,
 		// Under the slot's edge what does not fit of the person; never over it.
-		bottom: `calc(min(0px, ${round((1 - air) * 100)}cqh - ${size(feet - y)}) - ${size(1 - feet)})`,
-		...(cut && { maskImage: FADE }),
+		bottom: `calc(min(0px, ${round((1 - air) * 100)}cqh - ${size(feet - y)}) - ${size(1 - feet)}${faint})`,
+		maskImage: cut ? `${FADE}, ${SIDES}` : SIDES,
+		maskComposite: "intersect",
 	};
 }
 

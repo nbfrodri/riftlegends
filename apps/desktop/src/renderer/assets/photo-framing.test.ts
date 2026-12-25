@@ -117,7 +117,7 @@ function pixels(length: unknown, [width, height]: Slot): number {
 	const plain = String(length)
 		.replace(/(-?[\d.]+)cqh/g, (_, n) => String((n * height) / 100))
 		.replace(/(-?[\d.]+)cqw/g, (_, n) => String((n * width) / 100))
-		.replaceAll("0px", "0")
+		.replace(/(\d)px/g, "$1")
 		.replaceAll("calc", "");
 	const terms = plain.replace(/(min|max)\(/g, "Math.$1(");
 	if (!/^(?:Math\.(?:min|max)|[\d\s.,()*-])+$/.test(terms))
