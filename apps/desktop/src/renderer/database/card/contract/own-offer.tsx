@@ -196,6 +196,13 @@ function Seller({ talk: { offer }, file }: { talk: Own; file: ContractFile }) {
 	);
 }
 
+/** What giving it leads to. */
+const MET = {
+	signs: "contract.answer.signsToday",
+	chooses: "contract.answer.choosesLater",
+	asksHim: "contract.answer.thenHim",
+} as const;
+
 /** Gives what is asked for, if the club can. */
 function Give({ talk, words, stateWords, off, answer }: TalkProps<Own>) {
 	const { t } = useTranslation();
@@ -215,11 +222,7 @@ function Give({ talk, words, stateWords, off, answer }: TalkProps<Own>) {
 				note={
 					refusal
 						? whyNotSigned(refusal, stateWords)
-						: t(
-								isClub
-									? "contract.answer.thenHim"
-									: "contract.answer.signsToday",
-							)
+						: talk.met && t(MET[talk.met])
 				}
 				onClick={() =>
 					answer({ kind: "market.offer", payload: met }, (facts) =>

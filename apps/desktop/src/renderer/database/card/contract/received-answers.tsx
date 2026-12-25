@@ -126,20 +126,30 @@ function LastWord({ talk: { said }, words: { club } }: Props) {
 	);
 }
 
+/** What asking for more leads to, if they pay it. */
+const RAISE = {
+	sells: { key: "contract.answer.closes", isCost: false },
+	ifPaid: { key: "contract.answer.closesIfPaid", isCost: false },
+	lastRound: { key: "contract.answer.lastAsk", isCost: true },
+	refuses: { key: "contract.answer.closesNot", isCost: true },
+} as const;
+
 export function Asking(
 	props: Props & { /** What to ask for. */ fee: number; onBack: () => void },
 ) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
-	const { words, off, fee, onBack } = props;
+	const { talk, words, off, fee, onBack } = props;
 	const reply = useReply(props);
+	const raise = talk.said.raise && RAISE[talk.said.raise];
 	return (
 		<Acts>
 			<Act onClick={onBack}>{t("contract.answer.back")}</Act>
 			<Act
 				main
 				off={off}
-				note={t("contract.answer.closes")}
+				warn={raise?.isCost === true}
+				note={raise && t(raise.key)}
 				onClick={() =>
 					reply({ answer: "negotiate", fee }, (facts) => soldText(facts, words))
 				}

@@ -27,6 +27,7 @@ export type Received = Talk<"received"> & {
 export type OwnOffer = Talk<"own"> & {
 	readonly offer: Offer;
 	readonly opinion: Own["opinion"];
+	readonly met: Own["met"];
 };
 export type Asked = Talk<"request"> & {
 	readonly player: PlayerId;
@@ -55,9 +56,9 @@ function talksOf(
 			const found = talk("received", said.offerId);
 			return found ? [{ ...found, said }] : [];
 		}),
-		...(own ? [own] : []).flatMap(({ offerId, opinion }) => {
+		...(own ? [own] : []).flatMap(({ offerId, opinion, met }) => {
 			const found = talk("own", offerId);
-			return found ? [{ ...found, opinion }] : [];
+			return found ? [{ ...found, opinion, met }] : [];
 		}),
 		...(request
 			? [

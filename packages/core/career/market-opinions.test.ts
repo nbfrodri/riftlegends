@@ -279,7 +279,8 @@ describe("the user's last offer", () => {
 			years: 2,
 			...terms,
 		});
-	const own = (game: MarketGame, player: string = SUB) => opinionsOf(game, player).own;
+	const own = (game: MarketGame, player: string = SUB) =>
+		opinionsOf(game, player).own;
 
 	it("says nothing of him while his club has not agreed", () => {
 		const game = marketCareer();
@@ -341,6 +342,17 @@ describe("the user's last offer", () => {
 			opinion: { answer: "reject", ask: null },
 			met: null,
 		});
+		expect(negotiationsOf(game)).toMatchObject([
+			{ asks: null, status: "closed" },
+		]);
+	});
+
+	it("who left the club that was asked asks for nothing", () => {
+		const game = marketCareer();
+		const fee = answersIn(send(game, {})).at(-1)?.ask ?? 0;
+		send(game, { fee });
+		game.move({ type: "contract.released", player: SUB, team: "shoal" });
+		expect(own(game)).toMatchObject({ opinion: null, met: null });
 		expect(negotiationsOf(game)).toMatchObject([
 			{ asks: null, status: "closed" },
 		]);

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { dayDate } from "../../../competition/names";
+import { whyNotSold } from "./action-state";
 import { Act, Acts } from "./acts";
 import { Signed } from "./contract-terms";
 import { HubSays, Scene } from "./scene";
@@ -15,11 +16,14 @@ export function PlayerRequest({
 	own,
 	titleId,
 	words: { handle },
+	stateWords,
 	off,
 	answer,
 }: TalkProps<Asked>) {
 	const { t, i18n } = useTranslation();
-	const { kind, until } = request;
+	const { kind, until, upsets, refusal } = request;
+	// Nothing at all can be answered: it is not about him.
+	const halted = refusal && whyNotSold(refusal, stateWords);
 	const reply = (yes: boolean) =>
 		answer(
 			{
@@ -62,13 +66,12 @@ export function PlayerRequest({
 			</Scene>
 			<Acts>
 				<Act
-					off={off}
-					warn={kind === "leave"}
-					note={t(
-						kind === "leave"
-							? "contract.request.upsets"
-							: "contract.request.remembers",
-					)}
+					off={off || !!halted}
+					warn={upsets && !halted}
+					note={
+						halted ??
+						t(upsets ? "contract.request.upsets" : "contract.request.remembers")
+					}
 					onClick={() => reply(false)}
 				>
 					{t("contract.request.deny")}
@@ -76,8 +79,8 @@ export function PlayerRequest({
 				{kind === "leave" && (
 					<Act
 						main
-						off={off}
-						note={t("contract.request.sellNote")}
+						off={off || !!halted}
+						note={halted ?? t("contract.request.sellNote")}
 						onClick={() => reply(true)}
 					>
 						{t("contract.request.sell")}
