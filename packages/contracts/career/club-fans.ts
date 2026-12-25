@@ -23,6 +23,8 @@ export const careerClubFans = z.strictObject({
 	/** The season in play. */
 	season: z.int(),
 	team: teamId,
+	/** No day of the season has been played: its news is still news. */
+	preseason: z.boolean(),
 	league: competitionId,
 	/** Its place in the league by its fans, from 1. */
 	place: z.int().min(1),
@@ -43,7 +45,7 @@ export const careerClubFans = z.strictObject({
 			reasons: z.array(reason),
 			/** The one that tells the change best. */
 			main: reason.nullable(),
-			/** Where it finished its league; `null` if it did not play it. */
+			/** Where it finished its league; `null` if nobody kept it. */
 			placement: z.int().min(1).nullable(),
 			/** What it won in the season that closed, Worlds first, and lost finals. */
 			titles: z.array(competitionId),

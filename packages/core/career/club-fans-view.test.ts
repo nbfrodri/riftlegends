@@ -115,6 +115,7 @@ describe("the fans of a club in its first season", () => {
 			team: seed3,
 			league: LEAGUE,
 			place: 3,
+			preseason: true,
 			moved: null,
 		});
 		expect(view.clubs.map(({ team }) => team)).toEqual(bySeed);

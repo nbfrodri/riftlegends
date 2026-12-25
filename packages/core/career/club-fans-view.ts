@@ -16,6 +16,7 @@ import { type CareerRows, careerFinals } from "./player-record";
 import { prestigeTeams } from "./prestige";
 import { type StageFinished, seasonRecord } from "./reputation";
 import { knownSquads } from "./squad-popularity";
+import { dayOf } from "./waiting";
 
 // The `career.clubFans` query (plan 30, fans and prestige, U1; #2018): the
 // fans of a club against its league's and why they moved, with who is behind
@@ -164,7 +165,7 @@ function closedYear(
 					finished: finishedIn(season, rows, year),
 				},
 				team,
-			)?.placement ?? null,
+			)?.placement ?? rivals.length,
 		titles: finals
 			.filter(({ champion }) => champion === team)
 			.map(({ competition }) => competition),
@@ -254,6 +255,7 @@ export function clubFansView(
 	return {
 		season: season.year,
 		team,
+		preseason: dayOf(season) < 0,
 		league: own.competition,
 		place: clubs.findIndex((club) => club.team === team) + 1,
 		share: roundHalfEven(fans * SCALE, all),
