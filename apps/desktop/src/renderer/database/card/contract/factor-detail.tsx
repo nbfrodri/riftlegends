@@ -26,7 +26,7 @@ export function FactorDetail({
 	const id = useId();
 	const Compared = file.club && COMPARED[reason.factor];
 	const double = doubleText(reason, file, t);
-	const guess = guessText(reason, t);
+	const guess = guessText(reason, file, t);
 	return (
 		<section
 			key={reason.factor}

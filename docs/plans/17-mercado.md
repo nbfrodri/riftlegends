@@ -261,10 +261,10 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 
 - **Consulta `market.outlook`** `{ player }`: cómo ve al club del usuario y qué se puede hacer con él. Sin hechos, sin migración y sin tocar `SIM_VERSION`. `null` sin club.
 - **Una sola fórmula:** las seis razones salen de `playerComponents`, la misma que decide una oferta. La rescisión comparte `draftRelease` con su comando, y los motivos salen de `draftOffer`.
-- **Condiciones de referencia:** su sueldo de ahora y los años que le quedan, dos como mínimo. De un agente libre, el dinero y los años dicen «Depende».
+- **Condiciones de referencia:** su sueldo de ahora y los años que le quedan, dos como mínimo. El año de más no cuenta en «Dinero», que solo mira el sueldo. De un agente libre, el dinero y los años dicen «Depende».
 - **Lo que no dice:** el listón, el margen, los puntos ni el total. Cada razón es un paso de tres («un poco», «bastante», «mucho»).
 - **Lo oculto, estimado (\*):** el dinero se calcula desde el rango de su valor que ya se ve. De un jugador ajeno no se cuenta cómo le trata su club.
-- **Primera temporada:** nadie lleva aún temporadas en su club dentro de la carrera, así que «Su club» sale «Igual» y crece con los años.
+- **Primera temporada:** nadie lleva aún temporadas en su club dentro de la carrera, así que «Su club» sale «Igual» y crece con los años. Contar sus años reales es de [#2052](https://github.com/nbfrodri/riftlegends/issues/2052).
 - **Qué puedes hacer** va como texto con su motivo, en el sitio de los botones. No hay ninguno hasta #1886.
 - **La rueda** comparte marco, geometría y teclado con la de la ficha (#2002).
 - **Falta:** ofrecer, pagar la cláusula, renovar, vender y rescindir (#1886); la oferta recibida (#1620).

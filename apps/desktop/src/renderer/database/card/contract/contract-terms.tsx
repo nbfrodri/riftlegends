@@ -1,3 +1,4 @@
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -75,6 +76,7 @@ function Signed({ file: { player, season } }: { file: ContractFile }) {
 		return <p className="text-[15px]">{t("contract.none")}</p>;
 	const { salary, untilSeason, estimated } = contract;
 	const ends = untilSeason === season;
+	const isGuess = estimated.includes("untilSeason");
 	return (
 		<div className="grid gap-3">
 			<div className="flex items-end justify-between gap-3">
@@ -96,12 +98,15 @@ function Signed({ file: { player, season } }: { file: ContractFile }) {
 					{ends
 						? t("contract.ends")
 						: t("contract.until", { year: untilSeason })}
+					{isGuess && (
+						<span className="sr-only"> ({t("staff.estimatedText")})</span>
+					)}
 				</b>
 			</div>
 			<Seasons
 				from={season}
 				until={untilSeason}
-				estimated={estimated.includes("untilSeason")}
+				estimated={isGuess}
 				crest={
 					player.team && (
 						<TeamCrest
@@ -133,6 +138,7 @@ function Seasons({
 }) {
 	const count = Math.max(DRAWN, until - from + 1);
 	const ends = until === from;
+	const { t } = useTranslation();
 	return (
 		<span aria-hidden="true" className="flex gap-1">
 			{Array.from({ length: count }, (_, index) => from + index).map((year) => (
@@ -146,7 +152,13 @@ function Seasons({
 					)}
 				>
 					{year === until && crest}
-					{year === until && estimated ? `${year}*` : year}
+					{year === until && estimated ? (
+						<Tooltip content={t("staff.estimatedWhy")}>
+							<span>{year}*</span>
+						</Tooltip>
+					) : (
+						year
+					)}
 				</span>
 			))}
 		</span>
@@ -171,7 +183,9 @@ function Cost({
 	const at = (dollars: number) =>
 		`${Math.min(100, Math.max(0, (100 * dollars) / most))}%`;
 	const have = own ? undefined : club?.overview.limits.transfers;
-	const usable = club?.overview.window.status === "open";
+	// Neither closed nor stopped by a tournament, as in the header of the Market.
+	const usable =
+		club?.overview.window.status === "open" && club.overview.lockedBy === null;
 	return (
 		<div className="grid gap-2">
 			<div className="flex items-end justify-between gap-3">

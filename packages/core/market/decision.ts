@@ -2,6 +2,7 @@ import {
 	DECISION_FACTORS,
 	type DecisionFactor,
 	type LeagueRules,
+	MAX_CONTRACT_YEARS,
 	type Money,
 	PLAYER_PERSONALITIES,
 	type PlayerContract,
@@ -95,9 +96,6 @@ function thresholdFor(situation: Situation, person: string, team: string) {
 	return situation.baseThreshold + int(createRng(seed), -3, 3);
 }
 
-/** Offers last from one to three years (plan 17, market extension). */
-const MAX_YEARS = 3;
-
 /** What is left under the league's cap for one salary. */
 export const capRoom = (salaryCap: Money | undefined, payroll: Money) =>
 	salaryCap === undefined ? Number.MAX_SAFE_INTEGER : salaryCap - payroll;
@@ -109,7 +107,7 @@ export const legalTerms = (
 ) =>
 	Number.isSafeInteger(years) &&
 	years > 0 &&
-	years <= MAX_YEARS &&
+	years <= MAX_CONTRACT_YEARS &&
 	Number.isSafeInteger(salary) &&
 	salary >= minimum &&
 	salary <= ceiling;

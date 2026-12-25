@@ -138,22 +138,18 @@ describe("the six reasons", () => {
 			const { season } = careerOf(game);
 			if (!season.season) throw new Error("no season");
 			const { content } = season.season;
-			const players = content.content.players.map(
+			if (!content.roster) throw new Error("nobody has moved");
+			const players = content.roster.players.map(
 				({ birthDate: _, ...player }) => ({
 					...player,
 					...(birthDate && { birthDate }),
 				}),
 			);
+			const roster = { ...content.roster, players };
 			change(game, {
 				season: {
 					...season,
-					season: {
-						...season.season,
-						content: {
-							...content,
-							content: { ...content.content, players },
-						},
-					},
+					season: { ...season.season, content: { ...content, roster } },
 				},
 			});
 			return reasonOf(game, SUB, "stability")?.estimated;

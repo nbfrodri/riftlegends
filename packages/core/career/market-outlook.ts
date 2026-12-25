@@ -1,4 +1,5 @@
 import {
+	MAX_CONTRACT_YEARS,
 	type MarketOutlook,
 	type marketQueries,
 	playerId,
@@ -28,6 +29,7 @@ import {
 	playsIn,
 	rivalIn,
 	situationOf,
+	startersOf,
 } from "./market-people";
 import { openMarket } from "./market-quote";
 import { draftRelease } from "./market-release";
@@ -43,8 +45,6 @@ type Actions = MarketOutlook["actions"];
 
 /** A contract that ends this season only goes on with one more. */
 const LEAST_YEARS = 2;
-/** The longest contract there is: the one with fewest reasons to be refused. */
-const MOST_YEARS = 3;
 
 /** From each amount of points on, its step. */
 const STEPS = [
@@ -96,15 +96,21 @@ function reasonsOf(
 				stability:
 					terms.includes("untilSeason") || agingOf(state, player).estimated,
 			}
-		: {};
+		: { stability: agingOf(state, player).estimated };
 	const remaining = current ? current.untilSeason - season + 1 : 1;
-	const components = playerComponents(situation, {
-		...here,
-		// Without a contract, whatever he gets depends on the offer.
-		salary: current?.salary ?? situation.fairSalary,
-		years: current ? max(LEAST_YEARS, remaining) : remaining,
-	});
-	return components.map(({ factor, weight, points }) => ({
+	const seenAt = (years: number) =>
+		playerComponents(situation, {
+			...here,
+			// Without a contract, whatever he gets depends on the offer.
+			salary: current?.salary ?? situation.fairSalary,
+			years,
+		});
+	// The year more of a contract that ends is no part of what he earns.
+	const wage = seenAt(remaining).filter(({ factor }) => factor === "money");
+	const rest = seenAt(current ? max(LEAST_YEARS, remaining) : remaining).filter(
+		({ factor }) => factor !== "money",
+	);
+	return [...wage, ...rest].map(({ factor, weight, points }) => ({
 		factor,
 		weight,
 		effect: effectOf(points),
@@ -166,25 +172,26 @@ function actionsOf(
 			from: team,
 			fee,
 			salary: leagueFinances(leagueOf(state, team)).minimumSalary,
-			years: MOST_YEARS,
+			years: MAX_CONTRACT_YEARS,
 		});
 		return because(halted ?? (draft.ok ? draft.refusal : draft));
 	};
 	if (player.team === null) return { ...NONE, offer: offering(0) };
-	if (player.team !== team) {
-		const { buyout } = termsOf(state, player);
+	const { price, buyout } = termsOf(state, player);
+	if (player.team !== team)
 		return {
 			...NONE,
 			offer: offering(0),
 			clause: buyout === null ? null : offering(buyout),
 		};
-	}
 	const { owed, refusal } = draftRelease(state, { team, player: player.id });
 	return {
 		...NONE,
 		renew: offering(0),
 		sell: because(
 			halted ??
+				// Without a contract in force there is nothing to sell.
+				(price === null ? reject("wrong-action") : null) ??
 				(canTrade(season, "transfer", [team], day)
 					? null
 					: reject("window-closed")),
@@ -205,6 +212,10 @@ export function marketOutlook(
 	const { current } = situation;
 	const here = offerFrom(state, player, team, { id, salary: 0, years: 1 });
 	const open = openMarket(career);
+	// On the user's own bench he takes none (D6).
+	const wouldStart =
+		player.team !== team ||
+		startersOf(state, team).some((starter) => starter.id === id);
 	return {
 		reasons: reasonsOf(state, player, situation, here),
 		here: clubView(
@@ -215,7 +226,7 @@ export function marketOutlook(
 		),
 		now: current && clubView(state, player, current, current.yearsAtClub),
 		prefers: prefersLong(situation.age) ? "long" : "short",
-		importSlot: here.residency === "import",
+		importSlot: here.residency === "import" && wouldStart,
 		actions: actionsOf(state, player, open.ok ? null : open),
 	};
 }

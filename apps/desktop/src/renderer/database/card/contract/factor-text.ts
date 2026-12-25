@@ -26,6 +26,9 @@ const money: Why = ({ effect }, { whose }, _, t) =>
 				] as const),
 			);
 
+/** What a club plays for, from the least to the most. */
+const GOALS = [null, "international", "title"] as const;
+
 const ambition: Why = ({ effect }, { whose, player }, { name, outlook }, t) => {
 	if (whose === "own") return t("contract.why.ambition.own");
 	if (whose === "free")
@@ -35,13 +38,21 @@ const ambition: Why = ({ effect }, { whose, player }, { name, outlook }, t) => {
 				: "contract.why.ambition.freeUp",
 			{ club: name },
 		);
-	if (effect === 0) return t("contract.why.ambition.even");
+	const aim = (club: typeof outlook.now) => GOALS.indexOf(club?.goal ?? null);
+	const further = aim(outlook.here) - aim(outlook.now);
+	if (effect === 0)
+		return t(
+			further === 0
+				? "contract.why.ambition.even"
+				: "contract.why.ambition.balanced",
+		);
 	const [better, worse] =
 		effect > 0 ? [name, player.teamName] : [player.teamName, name];
+	// The one he likes more can play for less and still be the stronger.
 	return t(
-		outlook.now?.goal === outlook.here.goal
-			? "contract.why.ambition.stronger"
-			: "contract.why.ambition.more",
+		effect * further > 0
+			? "contract.why.ambition.more"
+			: "contract.why.ambition.stronger",
 		{ better, worse },
 	);
 };
@@ -110,12 +121,16 @@ export const whyText = (reason: Reason, file: ContractFile, t: Translate) =>
 		: t("contract.why.noClub");
 
 /** What in it is a guess; only these can be. */
-export function guessText({ factor, estimated }: Reason, t: Translate) {
+export function guessText(
+	{ factor, estimated }: Reason,
+	{ whose }: ContractFile,
+	t: Translate,
+) {
 	if (!estimated) return null;
 	const why =
 		factor === "money" || factor === "loyalty"
 			? t(`contract.guess.${factor}`)
-			: t("contract.guess.stability");
+			: t(whose === "free" ? "contract.guess.age" : "contract.guess.stability");
 	return `* ${t("draft.board.estimated")}: ${why}`;
 }
 

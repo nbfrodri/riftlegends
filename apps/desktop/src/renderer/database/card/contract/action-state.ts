@@ -1,4 +1,7 @@
-import type { MarketOutlook } from "@rift-legends/contracts";
+import {
+	MAX_CONTRACT_YEARS,
+	type MarketOutlook,
+} from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import type { windowText } from "../../../market/window-text";
 import type { ContractFile } from "./contract-data";
@@ -129,9 +132,6 @@ const sell = (
 	note: refusal && (refusal.code === "window-closed" ? window.when : notNow),
 });
 
-/** The longest contract there is, the season in play included. */
-const MAX_YEARS = 3;
-
 const renew = (
 	{ refusal }: NonNullable<Actions["renew"]>,
 	{ player, season }: ContractFile,
@@ -140,7 +140,9 @@ const renew = (
 	const { t } = words;
 	if (!refusal)
 		return {
-			text: t("contract.state.renewUntil", { year: season + MAX_YEARS - 1 }),
+			text: t("contract.state.renewUntil", {
+				year: season + MAX_CONTRACT_YEARS - 1,
+			}),
 		};
 	return refusal.code === "invalid-command" && refusal.params.path === "years"
 		? {

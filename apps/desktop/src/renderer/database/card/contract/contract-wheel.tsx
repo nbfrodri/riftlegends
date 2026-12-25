@@ -1,4 +1,5 @@
 import type { PlayerPersonality } from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import {
 	CalendarDays,
@@ -108,6 +109,14 @@ export function ContractWheel(props: ContractWheelProps) {
 					);
 				})}
 			</WheelFrame>
+			<p className="sr-only">
+				{t("contract.personality", {
+					personality: t(
+						`player.personality.${file.player.market.personality}`,
+					),
+				})}
+				{isGuessed(file) && ` (${t("staff.estimatedText")})`}
+			</p>
 			<ul aria-label={label} className="sr-only">
 				{reasons.map((reason) => (
 					<li key={reason.factor}>{read(reason)}</li>
@@ -211,6 +220,9 @@ function Effect({ effect, arc }: { effect: number; arc: GroupArc }) {
 	);
 }
 
+const isGuessed = ({ player }: ContractFile) =>
+	player.estimated?.includes("personality") ?? false;
+
 /** What kind of person he is or, with something lit, which way it goes. */
 function Hub({
 	file,
@@ -245,7 +257,13 @@ function Hub({
 		<span className="grid justify-items-center gap-1.5 text-[15px] leading-none">
 			<Icon size={34} className="text-action" />
 			<b>
-				{file.player.estimated?.includes("personality") ? `${word}*` : word}
+				{isGuessed(file) ? (
+					<Tooltip content={t("staff.estimatedWhy")}>
+						<span>{word}*</span>
+					</Tooltip>
+				) : (
+					word
+				)}
 			</b>
 		</span>
 	);

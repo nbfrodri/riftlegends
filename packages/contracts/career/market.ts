@@ -12,6 +12,8 @@ import { teamId } from "./schemas";
 
 /** The most rounds a club and a person negotiate in one window (P3). */
 export const MAX_ROUNDS = 3;
+/** The longest contract there is, the season in play included. */
+export const MAX_CONTRACT_YEARS = 3;
 
 /** `market-<year>-<window>-<club>-<person>`: up to two ids and a little more. */
 export const marketOfferId = z.string().min(1).max(192);
@@ -21,7 +23,7 @@ export const marketTerms = z.strictObject({
 	fee: contractMoney,
 	salary: contractMoney,
 	/** Seasons of contract, the one in play included. */
-	years: z.int().min(1).max(3),
+	years: z.int().min(1).max(MAX_CONTRACT_YEARS),
 });
 export type MarketTerms = z.infer<typeof marketTerms>;
 
