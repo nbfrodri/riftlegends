@@ -1,21 +1,19 @@
-import {
-	type BoardObjective,
-	type CareerClubFans,
-	type ClubFans,
-	HONOUR_EVENTS,
-	type Money,
+import type {
+	BoardObjective,
+	CareerClubFans,
+	ClubFans,
+	Money,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import type { SeasonFinances } from "../finance/season-finances";
 import { SCALE } from "../math/fixed";
 import { abs, idiv, roundHalfEven } from "../math/int";
 import type { Career, CareerState } from "./career";
+import { closedYear } from "./closed-year";
 import { sponsorshipOf } from "./finances";
 import { type BoardSeason, boardObjectives } from "./objectives";
-import { type CareerRows, careerFinals } from "./player-record";
+import type { CareerRows } from "./player-record";
 import { prestigeTeams } from "./prestige";
-import { type StageFinished, seasonRecord } from "./reputation";
-import { knownSquads } from "./squad-popularity";
 import { dayOf } from "./waiting";
 
 // The `career.clubFans` query (plan 30, fans and prestige, U1; #2018): the
@@ -85,18 +83,9 @@ function sponsorsChange(league: League, team: string) {
 	);
 }
 
-function reasonsOf(
-	parts: ClubFans["parts"],
-	first: Money,
-	ownTitlesOnly: boolean,
-): Reason[] {
-	const { rivals, titles, ...others } = parts;
-	// What the league takes back for the titles it won itself is of its titles.
-	const told = ownTitlesOnly
-		? { ...others, titles: titles + rivals }
-		: { ...others, titles, rivals };
+function reasonsOf(parts: ClubFans["parts"], first: Money): Reason[] {
 	const cap = idiv(first * MOST_A_YEAR, SCALE);
-	return Object.entries(told)
+	return Object.entries(parts)
 		.filter(([, amount]) => amount)
 		.map(([part, amount]) => {
 			const key = part as keyof typeof parts;
@@ -112,71 +101,6 @@ function reasonsOf(
 				Number(a.key === "balance") - Number(b.key === "balance") ||
 				abs(b.amount) - abs(a.amount),
 		);
-}
-
-/** The stages of a closed season, in their order, as its rule read them. */
-const finishedIn = (
-	{ formats }: BoardSeason,
-	{ placings }: CareerRows,
-	closed: number,
-): StageFinished[] =>
-	formats.flatMap(({ id: competition, stages }) =>
-		stages.flatMap(({ id: stage }) => {
-			const standings = placings.filter(
-				(row) =>
-					row.year === closed &&
-					row.competition === competition &&
-					row.stage === stage,
-			);
-			return standings.length ? [{ competition, stage, standings }] : [];
-		}),
-	);
-
-/** What the clubs of the league did in the season that closed. */
-function closedYear(
-	career: Career,
-	{ season, rivals }: League,
-	team: string,
-	rows: CareerRows | undefined,
-) {
-	const year = season.year - 1;
-	if (!rows)
-		return {
-			placement: null,
-			titles: [],
-			lostFinals: [],
-			rivals: [],
-			squad: [],
-		};
-	const { graph } = season;
-	const finals = careerFinals({ graph, rows })
-		.filter((final) => final.year === year)
-		.sort(
-			(a, b) => HONOUR_EVENTS.indexOf(a.event) - HONOUR_EVENTS.indexOf(b.event),
-		);
-	const squad = knownSquads(career, rows, year).get(team) ?? [];
-	return {
-		placement:
-			seasonRecord(
-				{
-					year,
-					competitions: season.formats,
-					teams: [...graph.teams.values()],
-					finished: finishedIn(season, rows, year),
-				},
-				team,
-			)?.placement ?? rivals.length,
-		titles: finals
-			.filter(({ champion }) => champion === team)
-			.map(({ competition }) => competition),
-		lostFinals: finals
-			.filter(({ second }) => second === team)
-			.map(({ competition }) => competition),
-		rivals: finals
-			.filter(({ champion }) => champion !== team && rivals.includes(champion))
-			.map(({ competition, champion }) => ({ competition, team: champion })),
-		squad: [...squad].sort((a, b) => b.points - a.points).map(({ id }) => id),
-	};
 }
 
 const splitTarget = (objectives: readonly BoardObjective[]) =>
@@ -208,13 +132,8 @@ function movedOf(
 ): Moved {
 	const [first = 0] = league.tariffs;
 	const { previousPlace, place, parts } = fans;
-	const closed = closedYear(career, league, team, rows);
 	const change = total(Object.values(parts));
-	const reasons = reasonsOf(
-		parts,
-		first,
-		closed.titles.length > 0 && !closed.rivals.length,
-	);
+	const reasons = reasonsOf(parts, first);
 	const counted = reasons.filter(({ weight }) => weight > 0);
 	const way = sign(previousPlace - place || change);
 	const notable = idiv(idiv(first * MOST_A_YEAR, SCALE) * NOTABLE, SCALE);
@@ -227,7 +146,7 @@ function movedOf(
 		reasons,
 		main:
 			counted.find(({ amount }) => sign(amount) === way) ?? counted[0] ?? null,
-		...closed,
+		...closedYear(career, league, team, rows),
 		asked: askedOf(league, team),
 	};
 }

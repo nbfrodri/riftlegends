@@ -9,7 +9,11 @@ import { boardObjective, competitionId, teamId } from "./schemas";
 /** What the board asks of each split, which follows the club's place. */
 const target = boardObjective.options[0].shape.target;
 
-const honour = z.strictObject({ competition: competitionId, team: teamId });
+/** Worlds first. */
+const results = {
+	titles: z.array(competitionId),
+	lostFinals: z.array(competitionId),
+};
 
 const reason = z.strictObject({
 	key: clubFans.shape.parts.keyof(),
@@ -47,11 +51,10 @@ export const careerClubFans = z.strictObject({
 			main: reason.nullable(),
 			/** Where it finished its league; `null` if nobody kept it. */
 			placement: z.int().min(1).nullable(),
-			/** What it won in the season that closed, Worlds first, and lost finals. */
-			titles: z.array(competitionId),
-			lostFinals: z.array(competitionId),
-			/** What the other clubs of its league won. */
-			rivals: z.array(honour),
+			/** What it won in the season that closed, and the finals it lost. */
+			...results,
+			/** The same of the other clubs of its league; who won most, first. */
+			rivals: z.array(z.strictObject({ team: teamId, ...results })),
 			/** Its most used players, from the best known. */
 			squad: z.array(z.string().min(1)),
 			/** What the board asks of each split now and in the place it had. */

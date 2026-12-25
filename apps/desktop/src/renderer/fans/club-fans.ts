@@ -78,31 +78,13 @@ function noteOf(
 const wonAndLost = (
 	t: Translate,
 	events: Join,
-	{ titles, lostFinals }: Moved,
+	{ titles, lostFinals }: Pick<Moved, "titles" | "lostFinals">,
 ) => [
 	...(titles.length ? [t("career.fans.won", { list: events(titles) })] : []),
 	...(lostFinals.length
 		? [t("career.fans.lost", { list: events(lostFinals) })]
 		: []),
 ];
-
-/** What each rival won, one line for each. */
-const rivalsWon = (
-	t: Translate,
-	events: Join,
-	clubName: (id: string) => string,
-	{ rivals }: Moved,
-) =>
-	[...new Set(rivals.map(({ team }) => team))].map((club) =>
-		t("career.fans.wonBy", {
-			club: clubName(club),
-			list: events(
-				rivals
-					.filter(({ team }) => team === club)
-					.map(({ competition }) => competition),
-			),
-		}),
-	);
 
 /** The places won or lost, or how the fans go if none; `null` before both. */
 function changeOf(t: Translate, place: number, moved: CareerClubFans["moved"]) {
@@ -179,7 +161,10 @@ export function useFansText(session: number, fans: CareerClubFans) {
 	const whoOf = ({ key }: Reason): string[] => {
 		if (!moved) return [];
 		if (key === "titles") return wonAndLost(t, events, moved);
-		if (key === "rivals") return rivalsWon(t, events, clubName, moved);
+		if (key === "rivals")
+			return moved.rivals.map((rival) =>
+				[clubName(rival.team), ...wonAndLost(t, events, rival)].join(". "),
+			);
 		const players =
 			key === "squad" ? playersOf(moved.squad).map(({ handle }) => handle) : [];
 		return players.length ? [list(players)] : [];
