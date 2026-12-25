@@ -42,6 +42,8 @@ const seasonOverview = z.strictObject({
 			extraPlaces: z
 				.strictObject({
 					by: id,
+					/** The day the last series of `by` was played. */
+					day: count,
 					leagues: z.array(
 						z.strictObject({
 							league: id,
@@ -339,11 +341,17 @@ const standings = z.strictObject({
 			/**
 			 * An extra place of the league, which the event `by` gives: at stake
 			 * without `won`. Its team is the champion or the best of its league.
+			 * `open` while a champion that ends below the place can still take it.
 			 */
 			extra: z
 				.strictObject({
 					by: id,
-					won: z.strictObject(extraWinner).optional(),
+					won: z
+						.strictObject({
+							...extraWinner,
+							open: z.literal(true).optional(),
+						})
+						.optional(),
 				})
 				.optional(),
 		}),

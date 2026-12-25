@@ -159,9 +159,8 @@ function Career({
 	const continueButton = useRef<HTMLButtonElement>(null);
 	const { open: openMeeting } = board;
 	useEffect(() => {
-		if (!owed || !home) return;
-		setOwed(false);
-		void openMeeting();
+		// Owed until it is known: nothing opens before it (`placeShown`).
+		if (owed && home) void openMeeting().finally(() => setOwed(false));
 	}, [owed, home, openMeeting]);
 	const leave = useLeaveCareer(session);
 	const date = overview.data && careerDate(overview.data);
@@ -262,7 +261,7 @@ function Career({
 
 	// After the draw and the meeting of the same day, before the pre-series.
 	const placeShown =
-		home && !playingDays && !inPlay && !advance.draw && !board.meeting
+		home && !owed && !playingDays && !inPlay && !advance.draw && !board.meeting
 			? place.won
 			: undefined;
 

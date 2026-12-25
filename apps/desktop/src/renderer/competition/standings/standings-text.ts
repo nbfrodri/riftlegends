@@ -35,12 +35,14 @@ export function extraText(
 ) {
 	const event = competitionName(t, by);
 	if (!won) return t("competition.standings.extra.openWhy", { by: event });
-	return won.champion && won.team
-		? t("competition.standings.extra.champion", {
-				team: teamName(won.team),
-				by: event,
-			})
-		: t("competition.standings.extra.second");
+	if (!won.champion || !won.team)
+		return t("competition.standings.extra.second");
+	return t(
+		won.open
+			? "competition.standings.extra.mayMoveWhy"
+			: "competition.standings.extra.champion",
+		{ team: teamName(won.team), by: event },
+	);
 }
 
 /**
@@ -53,15 +55,21 @@ export function destinationText(
 	destinations: readonly Destination[],
 	rank: number,
 	stageOf: (competition: string, stage: string) => string,
+	teamName: (id: string) => string,
 ) {
 	const names = destinationsAt(destinations, rank).map(
 		({ competition, stage, extra }) => {
 			if (stage) return stageOf(competition, stage);
 			const event = competitionName(t, competition);
-			return extra && !extra.won
-				? t("competition.standings.extra.open", {
+			if (extra && !extra.won)
+				return t("competition.standings.extra.open", {
+					event,
+					by: competitionName(t, extra.by),
+				});
+			return extra?.won?.open && extra.won.team
+				? t("competition.standings.extra.mayMove", {
 						event,
-						by: competitionName(t, extra.by),
+						team: teamName(extra.won.team),
 					})
 				: event;
 		},

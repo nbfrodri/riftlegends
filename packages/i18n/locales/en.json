@@ -2446,6 +2446,8 @@
 	"competition.standings.extra.open": "{{event}}, if the league wins a place at {{by}}",
 	"competition.standings.extra.openWhy": "One place goes to the league of the {{by}} champion and another to the second-best region",
 	"competition.standings.extra.champion": "Place won by {{team}}, the {{by}} champion",
+	"competition.standings.extra.mayMove": "{{event}}, unless {{team}} finish lower",
+	"competition.standings.extra.mayMoveWhy": "Place won by {{team}}, the {{by}} champion. If they finish below this place, it is theirs",
 	"competition.standings.extra.second": "Place of the second-best region",
 	"competition.standings.group.winner": "Winning group",
 	"competition.standings.group.loser": "Losing group",

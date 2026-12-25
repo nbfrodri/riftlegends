@@ -75,6 +75,9 @@ function eventRanges(season: Season, event: string, ref: StageRef, rows: Rows) {
 	const own = ranksBy(fixed);
 	const extra = extraPlaceOf(graph, event, league, outcomes);
 	if (!extra) return rangesOf(own);
+	// The champion keeps its place wherever it ends, which no table tells yet.
+	const open = extra.won?.champion && !rows.length;
+	const told = open ? { ...extra, won: { ...extra.won, open } } : extra;
 	const all = ranksBy(
 		extra.won
 			? leagueRules(graph, event, league, outcomes)
@@ -84,7 +87,7 @@ function eventRanges(season: Season, event: string, ref: StageRef, rows: Rows) {
 		...rangesOf(own),
 		...rangesOf(all.filter((rank) => !own.includes(rank))).map((range) => ({
 			...range,
-			extra,
+			extra: told,
 		})),
 	];
 }

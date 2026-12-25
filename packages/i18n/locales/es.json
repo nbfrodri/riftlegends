@@ -2446,6 +2446,8 @@
 	"competition.standings.extra.open": "{{event}}, si la liga gana plaza en el {{by}}",
 	"competition.standings.extra.openWhy": "Una plaza es para la liga del campeón del {{by}} y otra para la segunda mejor región",
 	"competition.standings.extra.champion": "Plaza ganada por {{team}}, campeón del {{by}}",
+	"competition.standings.extra.mayMove": "{{event}}, salvo que {{team}} acabe más abajo",
+	"competition.standings.extra.mayMoveWhy": "Plaza ganada por {{team}}, campeón del {{by}}. Si acaba por debajo de este puesto, la plaza es suya",
 	"competition.standings.extra.second": "Plaza de la segunda mejor región",
 	"competition.standings.group.winner": "Grupo ganador",
 	"competition.standings.group.loser": "Grupo perdedor",

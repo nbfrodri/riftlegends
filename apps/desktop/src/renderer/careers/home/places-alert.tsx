@@ -19,14 +19,9 @@ export function usePlacesAlerts(
 	const season = useSeasonOverview(session).data;
 	const places = season && wonPlaces(season);
 	if (!places || places.mine || sacked) return [];
-	const { event, by, leagues } = places;
-	const ended = Math.max(
-		...season.competitions
-			.filter(({ id }) => id === by)
-			.flatMap(({ stages }) => stages.map(({ endDay }) => endDay)),
-	);
+	const { event, day, leagues } = places;
 	const [latest] = recent;
-	if (latest && latest.day > ended) return [];
+	if (latest && latest.day > day) return [];
 	const list = new Intl.ListFormat(i18n.language, { type: "conjunction" });
 	const teams = leagues.flatMap(({ team }) => (team ? [teamName(team)] : []));
 	return [

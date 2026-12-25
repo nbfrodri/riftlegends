@@ -173,11 +173,25 @@ function StandingsTable({
 				id: "destination",
 				header: t("competition.standings.column.destination"),
 				value: (row) =>
-					destinationText(t, language, destinations, row.rank, stageOf),
+					destinationText(
+						t,
+						language,
+						destinations,
+						row.rank,
+						stageOf,
+						teamName,
+					),
 				cell: (row) => (
 					<Leads
 						destinations={destinationsAt(destinations, row.rank)}
-						text={destinationText(t, language, destinations, row.rank, stageOf)}
+						text={destinationText(
+							t,
+							language,
+							destinations,
+							row.rank,
+							stageOf,
+							teamName,
+						)}
 						teamName={teamName}
 					/>
 				),
@@ -229,7 +243,7 @@ export function PlacesTable({
 		rank: index + 1,
 	}));
 	const textOf = ({ rank }: PlaceRow) =>
-		destinationText(t, language, destinations, rank, stageOf);
+		destinationText(t, language, destinations, rank, stageOf, teamName);
 	const columns: DataTableColumn<PlaceRow>[] = [
 		{ id: "rank", header: "#", value: ({ rank }) => rank, width: "3.5rem" },
 		{
@@ -295,7 +309,7 @@ function Leads({
 	const why = extraText(t, extra, teamName);
 	return (
 		<Tooltip content={why}>
-			<span className={cn(cell, !extra.won && "text-warn")}>
+			<span className={cn(cell, (!extra.won || extra.won.open) && "text-warn")}>
 				{content}
 				<Info aria-hidden className="size-3 shrink-0 text-muted" />
 				<span className="sr-only">{why}</span>

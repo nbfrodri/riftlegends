@@ -68,10 +68,11 @@ Cada liga reparte sus plazas por sus reglas: ganador de una fase, puesto en una 
 | Cuándo | Qué dice el puesto |
 | --- | --- |
 | Antes de que acabe el MSI | «Worlds, si la liga gana plaza en el MSI» |
+| Después, si la ganó el campeón y la fase no ha empezado | «Worlds, salvo que Hanwha Life Esports acabe más abajo»: si acaba por debajo de ese puesto, la plaza es suya |
 | Después, si la ganó | «Worlds», con «Plaza ganada por Hanwha Life Esports, campeón del MSI» o «Plaza de la segunda mejor región» |
 | Después, si no la ganó | Solo quedan las plazas fijas |
 
-Al acabar el MSI, si tu liga gana una plaza, «Continuar» para y te dice qué dos ligas la ganan, con qué equipo y cuántos llevan. Si no la gana, sale un aviso en Inicio hasta que vuelvas a jugar.
+Al acabar el MSI, si tu liga gana una plaza, «Continuar» para y te dice qué dos ligas la ganan, con qué equipo y cuántos llevan. Si no la gana, sale un aviso en Inicio hasta que vuelvas a jugar. Si cierras el juego antes de ver la parada, no se repite, pero «Destino» lo sigue diciendo.
 
 **Prioridad del game 1:** en eliminatorias, el mejor sembrado; en liga y Swiss, sorteo. Después, el perdedor del mapa anterior (ver [draft](draft.md#antes-del-draft-lado-y-orden)).
 
