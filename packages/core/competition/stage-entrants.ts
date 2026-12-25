@@ -61,6 +61,18 @@ function collectStanding(
 	}
 }
 
+/** Any league can take any seat that follows a result: the stage waits for all. */
+function addSeating({ graph, node, add }: Entrants): boolean {
+	const event = node.ref.competition;
+	const seating = graph.seatings?.get(event);
+	if (!seating) return true;
+	const { competition, stage } = seating;
+	const rules = [...(graph.awards.get(event)?.values() ?? [])].flat();
+	return [{ competition, stage }, ...rules.map((rule) => rule.stage)].every(
+		add,
+	);
+}
+
 function collectPlaces(
 	field: Entrants,
 	source: Extract<Source, { kind: "qualified" | "pots" }>,
@@ -70,6 +82,7 @@ function collectPlaces(
 	const places = selectedPlaces(graph, node, source);
 	if (!places) return stageError(node, "slots-mismatch");
 	const awards = graph.awards.get(node.ref.competition);
+	if (!addSeating(field)) return stageError(node, "invalid-stage-ref");
 	for (const place of places) {
 		if (ownPlaces.has(place)) return stageError(node, "slots-mismatch");
 		if (field.ownsGroup) ownPlaces.add(place);
