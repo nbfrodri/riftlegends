@@ -3,7 +3,6 @@ import type {
 	PlayerContract,
 	Role,
 } from "@rift-legends/contracts";
-import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { RunningSeason } from "../competition/handlers";
 import { indexContent } from "../content/content-index";
 import { leagueFinances } from "../content/league-finances";
@@ -16,6 +15,7 @@ import type {
 import { withSigningBuyout } from "../market/transfer";
 import { max, roundHalfEven } from "../math/int";
 import type { Career } from "./career";
+import { clubSeasons, countedSeasons } from "./club-years";
 import { clubContracts } from "./contracts";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 import { boardObjectives } from "./objectives";
@@ -167,13 +167,12 @@ export function situationOf(
 	window: number,
 ): PlayerSituation {
 	const { career, season } = state;
-	const { market, content } = career;
+	const { market } = career;
 	const contract = contractOf(state, player.id);
 	// A free agent compares every offer with the same salary: his home's.
 	const league = leagueValuing(state, player, buyer);
 	const unsettled =
 		player.team === buyer && market.unsettled.includes(player.id);
-	const joined = market.joined[player.id] ?? content.season ?? FICTIONAL_YEAR;
 	return {
 		seed: season.seed,
 		season: season.year,
@@ -192,7 +191,7 @@ export function situationOf(
 						salary: contract.salary,
 						// Whoever plays on without one could leave this season.
 						untilSeason: max(contract.untilSeason, season.year),
-						yearsAtClub: max(0, season.year - joined),
+						yearsAtClub: countedSeasons(clubSeasons(state, player)),
 						requestsMet: market.treatment[player.id] ?? 0,
 					},
 	};

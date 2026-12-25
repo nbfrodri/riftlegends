@@ -8,6 +8,7 @@ import {
 import { staffMember } from "@rift-legends/contracts/staff";
 import { academies } from "./academies.ts";
 import { parseBirthDates } from "./birthdate.ts";
+import { buildClubYears } from "./club-years.ts";
 import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
 import { parseNationalities } from "./nationality.ts";
@@ -105,6 +106,7 @@ export async function buildContent(inputDir = dir) {
 	);
 	// Written by `pnpm data:legends`: without it only finals and this season count.
 	const careerData = await readOptional(join(inputDir, "player-careers.json"));
+	const clubCareers = careerData ? parsePlayerCareers(careerData).players : [];
 	const withNatures = assignNatures(players, traits, measured);
 	const withPersonalities =
 		season === undefined
@@ -112,11 +114,7 @@ export async function buildContent(inputDir = dir) {
 			: assignPersonalities(withNatures, {
 					season,
 					snapshots,
-					careers: new Map(
-						(careerData ? parsePlayerCareers(careerData).players : []).map(
-							({ id, years }) => [id, years],
-						),
-					),
+					careers: new Map(clubCareers.map(({ id, years }) => [id, years])),
 					histories,
 				});
 	// Written by `pnpm data:staff` (plan 29): without it the content has no staff.
@@ -133,6 +131,16 @@ export async function buildContent(inputDir = dir) {
 		"players.json": serializeRows(withPersonalities),
 		"teams.json": serializeRows(teams),
 		"staff.json": serializeRows(staff),
+		// Read apart from the content (#2052), so it is no part of its version.
+		"club-years.json": serializeRows(
+			season === undefined
+				? []
+				: buildClubYears(
+						clubCareers,
+						teams.map(({ id }) => id),
+						season,
+					),
+		),
 		"provenance.json": `${JSON.stringify(provenance, null, "\t")}\n`,
 		...(await secondDivisionContent(
 			inputDir,
