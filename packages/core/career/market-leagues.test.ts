@@ -281,7 +281,7 @@ describe("the market's views of the whole content (#1881)", () => {
 		expect(clubOverview(game).imports.max).toBe(2);
 	});
 
-	it("F1: only a starter of the user's takes one of its import slots", () => {
+	it("F1: only whoever starts for the user takes one of its import slots", () => {
 		const takesSlot = (player: string) =>
 			marketOutlook.parse(game.query("market.outlook", { player })).importSlot;
 		const { role, id, team } =
@@ -289,7 +289,7 @@ describe("the market's views of the whole content (#1881)", () => {
 				(player) => player.sub && clubsOf("LPL").includes(player.team),
 			) ?? {};
 		if (!id) throw new Error("nobody to sign");
-		expect(takesSlot(id)).toBe(true);
+		expect(takesSlot(id)).toBe(false);
 		game.move({
 			type: "market.transferred",
 			player: id,

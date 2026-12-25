@@ -492,6 +492,12 @@ describe("what can be done (F2, F3)", () => {
 	test.each([
 		["over-wage-cap", { by: 9 }, "No te cabe en el tope de sueldos"],
 		["league-rule", { rule: "maxRosterSize" }, "Tu plantilla está completa"],
+		[
+			"league-rule",
+			{ rule: "importSlots" },
+			"No te quedan plazas de importado",
+		],
+		["roster-minimum", { role: "mid" }, "Otro equipo se quedaría sin Mid"],
 		["negotiation-over", {}, "Ya no negocia hasta la próxima ventana"],
 		["invalid-command", { path: "player" }, "Trabaja en el staff de un club"],
 		["career-ended", {}, "Ahora no se puede"],
@@ -526,12 +532,22 @@ describe("what can be done (F2, F3)", () => {
 	test.each([
 		[{ role: "mid" }, "Es tu único Mid"],
 		[{ by: 1 }, "Te faltarían jugadores"],
-	])("he cannot be released with %o", async (params, why) => {
-		const { state } = await own({
-			release: { ...refused("roster-minimum", params), cost: 650_000 },
-		});
-		expect(state("Rescindir")).toBe(`${why}Cuesta 0,65 M$`);
-	});
+		[
+			{ rule: "importSlots" },
+			"Su sustituto no tiene plaza de importado",
+			"league-rule",
+		],
+	])(
+		"he cannot be let go with %o",
+		async (params, why, code = "roster-minimum") => {
+			const { state } = await own({
+				release: { ...refused(code, params), cost: 650_000 },
+				sell: refused(code, params),
+			});
+			expect(state("Rescindir")).toBe(`${why}Cuesta 0,65 M$`);
+			expect(state("Vender")).toBe(`No está en venta${why}`);
+		},
+	);
 
 	test("without money to release him it says how much is missing", async () => {
 		const { state } = await own({
