@@ -32,10 +32,9 @@ test("Main menu", async ({ appWindow }) => {
 	await captureScreen(appWindow, "main-menu.png");
 });
 
-test("Main menu with a Caja tooltip", async ({ appWindow, electronApp }) => {
+test("Main menu with a Caja tooltip", async ({ appWindow }) => {
 	await appWindow.emulateMedia({ reducedMotion: "reduce" });
 	await captureHovered(
-		electronApp,
 		"main-menu-tooltip.png",
 		appWindow.getByRole("button", { name: "Cerrar" }),
 	);
