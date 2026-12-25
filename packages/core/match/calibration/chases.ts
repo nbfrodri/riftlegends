@@ -91,7 +91,11 @@ export function fullTeamsOf(state: MatchState, events: readonly MatchEvent[]) {
 	}).length;
 }
 
-/** The fights won with the baron up, in order, and whether their winner took it within 60 s: each baron once, for the last of them. */
+/**
+ * The fights won with the baron up, in order, and whether their winner took it
+ * within 60 s, each baron once: `baron` for the last of the ones its side won,
+ * and `chosen` for the last of either side, if it was that side's.
+ */
 function fightsWithBaron(state: MatchState, events: readonly MatchEvent[]) {
 	const { first, respawn } = state.context.rules.objectives.baron;
 	const barons = events
@@ -117,16 +121,16 @@ function fightsWithBaron(state: MatchState, events: readonly MatchEvent[]) {
 				up: isUp(last),
 				first: !before(last),
 				baron: false,
+				chosen: false,
 			},
 		];
 	});
 	for (const { at, side } of barons) {
-		const fight = won
-			.filter(
-				(f) => f.winner === side && f.last <= at && at <= f.last + CONVERTED,
-			)
-			.at(-1);
-		if (fight) fight.baron = true;
+		const recent = won.filter((f) => f.last <= at && at <= f.last + CONVERTED);
+		const own = recent.filter(({ winner }) => winner === side).at(-1);
+		if (own) own.baron = true;
+		const last = recent.filter((f) => f.last < at).at(-1);
+		if (last?.winner === side) last.chosen = true;
 	}
 	return won.filter((fight) => fight.up);
 }
@@ -151,14 +155,14 @@ export function baronChoicesOf(
 	const inhibitors = events.filter((e) => e.kind === "inhibitor");
 	const nexus = events.find((e) => e.kind === "nexus");
 	return fightsWithBaron(state, events).flatMap(
-		({ lone, lead, last, winner, first, baron }) => {
+		({ lone, lead, last, winner, first, chosen }) => {
 			const open = inhibitors.some(
 				(e) =>
 					e.side === winner && at(e) <= last && last < at(e) + inhibitorRespawn,
 			);
 			const ended = nexus?.side === winner && at(nexus) <= last + CONVERTED;
-			if (lone || lead <= 0 || open || (ended && !baron)) return [];
-			return [{ first, lead: min(lead, 3), baron }];
+			if (lone || lead <= 0 || open || (ended && !chosen)) return [];
+			return [{ first, lead: min(lead, 3), baron: chosen }];
 		},
 	);
 }
