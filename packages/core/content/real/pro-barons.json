@@ -1,0 +1,70 @@
+{
+	"provenance": {
+		"source": "Leaguepedia",
+		"domain": "lol.fandom.com",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		"season": 2026
+	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"quiet": {
+		"first": [
+			{ "taken": 22, "upSeconds": 71202, "perMinuteBp": 184 },
+			{ "taken": 109, "upSeconds": 172285, "perMinuteBp": 372 },
+			{ "taken": 44, "upSeconds": 40127, "perMinuteBp": 637 },
+			{ "taken": 139, "upSeconds": 99024, "perMinuteBp": 808 },
+			{ "taken": 53, "upSeconds": 20473, "perMinuteBp": 1439 }
+		],
+		"later": [
+			{ "taken": 67, "upSeconds": 18149, "perMinuteBp": 1987 },
+			{ "taken": 306, "upSeconds": 44906, "perMinuteBp": 3356 }
+		]
+	},
+	"picked": {
+		"first": [
+			{ "taken": 19, "upSeconds": 14077, "perMinuteBp": 778 },
+			{ "taken": 91, "upSeconds": 32184, "perMinuteBp": 1560 },
+			{ "taken": 38, "upSeconds": 7315, "perMinuteBp": 2678 },
+			{ "taken": 140, "upSeconds": 18557, "perMinuteBp": 3641 },
+			{ "taken": 42, "upSeconds": 3402, "perMinuteBp": 5232 }
+		],
+		"later": [
+			{ "taken": 41, "upSeconds": 3572, "perMinuteBp": 4978 },
+			{ "taken": 122, "upSeconds": 9954, "perMinuteBp": 5207 }
+		]
+	},
+	"fights": {
+		"first": [
+			[
+				[6, 53],
+				[30, 121],
+				[53, 93]
+			],
+			[
+				[16, 152],
+				[127, 328],
+				[205, 327]
+			],
+			[
+				[5, 42],
+				[36, 75],
+				[68, 96]
+			],
+			[
+				[13, 106],
+				[100, 210],
+				[194, 241]
+			],
+			[
+				[4, 18],
+				[26, 44],
+				[32, 48]
+			]
+		],
+		"later": [
+			[18, 60],
+			[65, 109],
+			[82, 116]
+		]
+	}
+}

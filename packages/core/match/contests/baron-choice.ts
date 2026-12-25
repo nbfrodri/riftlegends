@@ -1,24 +1,35 @@
 import type { Side } from "@rift-legends/contracts";
+import pros from "../../content/real/pro-barons.json";
 import siege from "../../content/real/pro-base.json";
-import { min } from "../../math";
+import { max, min, SCALE } from "../../math";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
-import { pressesNumbers } from "../conversion-window";
+import { leadAt, pressesNumbers, wonFight } from "../conversion-window";
+import { minuteOfSecond } from "../player-state";
 import { inhibitorDown, type MatchState, other } from "../state";
 import { roll } from "./contest";
-import { minuteDrawFor } from "./siege-chances";
+import { drawFor, minuteDrawFor } from "./siege-chances";
+import { triesFor } from "./steal";
 
-// How often the pros take the baron (plan 35, #1254): by the span of the game,
-// from 20:00, 25:00 and 30:00 (`plays.baron`).
+// How often the pros take the baron (plan 35, #1254, #2005), from
+// `pro-barons.json`: the winner of a team fight chooses once whether he goes for
+// it, and away from the minute after one it falls at a rate.
 
-const MID = 25 * 60;
-const LATE = 30 * 60;
+/** Where the spans of the first baron start after 20:00, and the one of the later. */
+const FIRST_SPANS = [21 * 60, 24 * 60, 25 * 60, 30 * 60];
+const LATER_SPANS = [30 * 60];
 
-const spanOf = (at: number) => (at < MID ? 0 : at < LATE ? 1 : 2);
+const spanOf = (starts: readonly number[], at: number) =>
+	starts.filter((from) => at >= from).length;
 
 const firstUp = (state: MatchState) =>
 	state.blue.barons + state.red.barons === 0;
+
+const playersOf = (state: MatchState) => ({
+	blue: state.blue.players,
+	red: state.red.players,
+});
 
 /**
  * The side that presses its numbers at `at` (`pressesNumbers`), and whether it
@@ -26,10 +37,7 @@ const firstUp = (state: MatchState) =>
  * its own, so neither its minute nor one with a window open is a pick's.
  */
 function pressing(state: MatchState, at: number) {
-	const press = pressesNumbers(
-		{ blue: state.blue.players, red: state.red.players },
-		at,
-	);
+	const press = pressesNumbers(playersOf(state), at);
 	if (!press) return undefined;
 	return {
 		side: press.side,
@@ -44,18 +52,45 @@ export function pickedOff(state: MatchState, at: number): Side | undefined {
 }
 
 /**
+ * Barons taken away from a team fight for each draw with that chance, per
+ * 10,000 (`drawFor`): over one, for the ultimates ready raise it (`pitChance`).
+ *
+ * Counted in 4,000 games of the real pool (seeds 12,000 to 15,999) as the pros'
+ * (`tools/data-pipeline/timeline-baron-takes.ts`). Taken: 736 and 861 quiet
+ * ones, which measure 11,119 ± 410 and 10,346 ± 353, and 862 and 431 after a
+ * pick, 13,155 ± 448 and 10,885 ± 524.
+ */
+export const RATE_GOT = {
+	quiet: { first: 11_119, later: 10_346 },
+	picked: { first: 13_155, later: 10_885 },
+} as const;
+
+/** Whether the last team fight ended in the minute before `at` with more of its winner's players up: he chose then. */
+function chosen(state: MatchState, at: number) {
+	const players = playersOf(state);
+	const won = wonFight(players, at);
+	return (
+		won !== null &&
+		state.fought >= won.since &&
+		leadAt(players, won.side, won.last) > 0
+	);
+}
+
+/**
  * Chance, per 10,000, that the baron is contested at `at` in a whole minute out
  * of the window of a team fight: the pros' with nobody pressing his numbers, or
- * after picking off a rival. While the winner of a team fight has more players
- * up only its window takes it, open or not: the pro share of the baron after a
- * fight counts every take in those seconds.
+ * after picking off a rival. In the minute after a team fight only the window
+ * of its winner takes it, open or not and level again or not: the pros' share
+ * of the baron after a fight counts every take in it (#2005).
  */
 export function baronAlone(state: MatchState, at: number): number {
-	const { baron } = state.context.rules.plays;
 	const press = pressing(state, at);
-	if (press && !press.picked) return 0;
-	const { first, later } = press ? baron.afterPick : baron;
-	return (firstUp(state) ? first : later)[spanOf(at)];
+	if (chosen(state, at) || press?.picked === false) return 0;
+	const kind = press ? "picked" : "quiet";
+	const order = firstUp(state) ? "first" : "later";
+	const span = spanOf(order === "first" ? FIRST_SPANS : LATER_SPANS, at);
+	const chance = pros[kind][order][span]?.perMinuteBp ?? 0;
+	return drawFor([chance, SCALE], RATE_GOT[kind][order]);
 }
 
 /** Whether the winner of a team fight has more players up at `at`: only its window takes a pit then. */
@@ -81,10 +116,42 @@ const BARON_OPEN = pitTry("baron");
 const ELDER_OPEN = pitTry("elderOpen");
 const ELDER_SHUT = pitTry("elderShut");
 
-/** The stream of a pit's choice at the second `at` of the attempt; the elder's is apart. */
+/**
+ * Barons taken for each fight whose winner goes for one, per 10,000, with one,
+ * two and three or more players up (`drawFor`): he may press nothing, end the
+ * game first or lose the pit.
+ *
+ * Counted as `RATE_GOT`. Taken: 131, 742 and 1541, which measure 4199 ± 367,
+ * 5824 ± 214 and 7053 ± 180.
+ */
+const FIGHT_GOT = [4199, 5824, 7053] as const;
+
+/** The barons and fights of `lead` among the first ones, every span together. */
+const allSpans = (lead: number) =>
+	[0, 1].map((i) =>
+		pros.fights.first.reduce((sum, cells) => sum + (cells[lead]?.[i] ?? 0), 0),
+	);
+/** The first barons by the players up; with one, 4 to 53 fights won a span but for the longest one, and 8 to 22 % in each: they go together, 44 in 371. */
+const FIRST_FIGHTS = pros.fights.first.map(([, two, three]) => [
+	allSpans(0),
+	two,
+	three,
+]);
+
+/** Chance, per 10,000, that `side` goes for the baron after the team fight it has just won, the rival's base shut: the pros' share, by the players it left up. */
+function afterFight(state: MatchState, side: Side) {
+	const cells = firstUp(state)
+		? FIRST_FIGHTS[spanOf(FIRST_SPANS, state.fought)]
+		: pros.fights.later;
+	const lead = leadAt(playersOf(state), side, state.fought);
+	const index = max(1, min(lead, 3)) - 1;
+	return drawFor(cells?.[index] ?? [], FIGHT_GOT[index]);
+}
+
+/** The stream of a pit's choice at second `at` of the game; the elder's is apart. */
 function choiceStream(state: MatchState, at: number, elder: readonly 1[] = []) {
 	const { seed, game } = state.context;
-	const { minute } = state;
+	const minute = minuteOfSecond(at);
 	const id = CONTEST_IDS.baronChoice;
 	return createRng(
 		deriveSeed(seed, SCOPES.match, game, minute, id, at, ...elder),
@@ -92,23 +159,19 @@ function choiceStream(state: MatchState, at: number, elder: readonly 1[] = []) {
 }
 
 /**
- * Whether `side`, the winner of a fight with `lead` more players up at `at`,
- * goes for the baron that is up or for what comes after it: with the rival's
- * base open the pros nearly always end the game instead (#1951). It draws on
- * its own stream, by the second of the attempt.
+ * Whether `side`, the winner of a fight, goes at `at` for the baron that is up
+ * or for what comes after it. It chooses once per fight, on a stream of its own
+ * by the second the fight ended (#2005): the wait before each attempt is not
+ * another chance. With the rival's base open the pros nearly always end the
+ * game instead, and each attempt draws (#1951).
  */
-export function aimsBaron(
-	state: MatchState,
-	side: Side,
-	lead: number,
-	at: number,
-) {
-	const { first, later } = state.context.rules.plays.baron.afterFight;
-	const shares = (firstUp(state) ? first : later)[spanOf(at)];
-	const share = inhibitorDown(state[other(side)], at)
-		? BARON_OPEN
-		: (shares[min(lead, 3) - 1] ?? 0);
-	return roll(choiceStream(state, at), share);
+export function aimsBaron(state: MatchState, side: Side, at: number) {
+	const open = inhibitorDown(state[other(side)], at);
+	const share = open ? BARON_OPEN : afterFight(state, side);
+	return roll(
+		choiceStream(state, open ? at : state.fought),
+		triesFor(share, state, side, at),
+	);
 }
 
 /** As `aimsBaron`, whether it goes for the elder that is up: nearly always, and seldom with the rival's base open (#1951). */

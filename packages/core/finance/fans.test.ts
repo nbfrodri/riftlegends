@@ -137,6 +137,47 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 		);
 	});
 
+	it("A9: whoever wins the league never loses fans, and the total holds (#2059)", async () => {
+		await fc.assert(
+			fc.property(anyLeague, fc.nat(), ({ tariffs, clubs }, pick) => {
+				const winner = pick % clubs.length;
+				const played = clubs.map((club, index) => ({
+					...club,
+					placement: index === winner ? 1 : max(2, club.placement),
+				}));
+				const moved = yearlyFans(tariffs, played).map(({ fans }) => fans);
+				expect(moved[winner]).toBeGreaterThanOrEqual(
+					clubs[winner]?.fans ?? Number.NaN,
+				);
+				expect(sum(moved)).toBe(sum(clubs.map(({ fans }) => fans)));
+			}),
+			{ numRuns: 2000 },
+		);
+	});
+
+	it("A9: the reasons of a champion with more fans than a first place add up to none lost", () => {
+		// 130 % of the opening ones: the place alone would take 4.5 % away, and
+		// the title gives 0.9 %. The eighth club won Worlds.
+		const rich = changed(0, { fans: hundredths(130), honours: points(3) });
+		const clubs = changed(7, { honours: points(10) }, rich);
+		const { by, parts } = change(clubs, "t0");
+		expect(by).toBe(0);
+		const { result, titles, rivals, balance } = parts;
+		expect(titles).toBe(idiv(first * 9, 1000));
+		expect(rivals).toBe(-idiv(first * 3, 900));
+		// Its place takes back what the year gave it and nothing else.
+		expect(result).toBe(-titles - rivals);
+		expect(balance).toBe(0);
+	});
+
+	it("A9: the same club loses fans if it does not win", () => {
+		const rich = changed(0, { fans: hundredths(130) });
+		const second = changed(0, { placement: 2 }, rich);
+		expect(change(changed(1, { placement: 1 }, second), "t0").by).toBeLessThan(
+			0,
+		);
+	});
+
 	it("A5: the tenth that wins everything gains exactly the cap", () => {
 		const clubs = changed(9, { placement: 1, honours: points(23) });
 		expect(change(clubs, "t9").by).toBe(hundredths(8));
@@ -194,16 +235,17 @@ describe("how much each reason weighs (medium pace, D2)", () => {
 		expect(parts.result).toBe(idiv((first - last) * 15, 100));
 	});
 
-	it("each point of honours gives 0.3, and the league's mean comes off everyone", () => {
-		const clubs = changed(4, { honours: points(13) });
-		const each = idiv(first * 39, 1000);
+	it("each point of honours gives 0.3, and comes off the rivals in equal parts (#2059)", () => {
+		const clubs = changed(4, { honours: points(15) });
+		const each = idiv(first * 45, 1000);
+		// Nobody else won anything: its own titles take nothing from it.
 		expect(change(clubs, "t4").parts).toMatchObject({
 			titles: each,
-			rivals: -idiv(each, 10),
+			rivals: 0,
 		});
 		expect(change(clubs, "t5").parts).toMatchObject({
 			titles: 0,
-			rivals: -idiv(each, 10),
+			rivals: -idiv(each, 9),
 		});
 	});
 

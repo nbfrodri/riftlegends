@@ -768,13 +768,13 @@ Ningún rasgo se cura a mano. Salen de los **datos de juego** (issue #340), con 
 
 Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (150.000) viven en `rules.json`; las carreras guardadas las reciben con el esquema v18. La causa `earlyFade` aparece en el desglose.
 
-**Puntos de cada campeón según su pico** ([reajustados en #1926](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926); en #354 eran 70 y 40, 45 y 32):
+**Puntos de cada campeón según su pico** ([reajustados en #2005](#barones-torres-exteriores-y-peleas-2005); en #1926 eran 20 y 20, 25 y 50, y en #354, 70 y 40, 45 y 32):
 
 | Pico | Fase temprana (antes de 14:00) | Media (de 14:00 a 26:00) | Tardía (desde 26:00) |
 | --- | ---: | ---: | ---: |
-| Temprano | 20 | 20 | 0 |
-| Medio | 0 | 25 | 0 |
-| Tardío | 0 | 0 | 50 |
+| Temprano | 20 | 25 | 0 |
+| Medio | 0 | 30 | 0 |
+| Tardío | 0 | 0 | 45 |
 
 **Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
 
@@ -948,7 +948,7 @@ Cada pelea registra segundos relativos a su primera baja mediante el flujo `matc
 | Primera sangre | La primera baja paga 100 de oro extra al autor y una bolsa extra de 50 si hubo asistentes. Se reparte con la bolsa habitual. |
 | Racha sin morir | Se anuncia al alcanzar cada nivel de 3 a 8 bajas. Los participantes en racha pesan más en las disputas y el riesgo de ceder su recompensa reduce esa ventaja. La muerte corta la racha y paga 150, 300, 400, 500, 600 o 700 de oro extra al autor, según el nivel. |
 | Exterminio | Los segundos de una pelea permiten identificar la baja que deja a los cinco rivales caídos a la vez. Solo añade un aviso y su explicación. La ventana posterior queda en #530. |
-| Robo | El equipo que gana el control del foso inicia dragón, heraldo o barón. El jungla rival puede robárselo. Influyen sus mecánicas, el control de objetivos, la visión de jungla y apoyo, y la presencia de defensores y de su jungla. El ámbito `matchSteal` sortea esa resolución. El oro y la mejora son para el equipo que se lleva el objetivo. |
+| Robo | El equipo que gana el control del foso inicia dragón, heraldo o barón. El jungla rival puede robárselo. Influyen sus mecánicas, el control de objetivos, la visión de jungla y apoyo, y la presencia de defensores y de su jungla. El ámbito `matchSteal` sortea esa resolución. El oro y la mejora son para el equipo que se lleva el objetivo. Desde #1924 también se puede robar [el barón que llega tras una pelea](#robar-el-barón-tras-una-pelea-1924). |
 | Baja en solitario | El duelo de top o mid paga 50 de oro extra y suma 60 de experiencia a la ventaja de esa línea. Cada punto de experiencia modifica en 20 unidades de punto fijo las disputas posteriores de la misma línea. |
 
 El registro usa variantes de texto en español e inglés. Los hechos anteriores se pueden seguir leyendo. `SIM_VERSION` 15.
@@ -964,7 +964,7 @@ El registro usa variantes de texto en español e inglés. Los hechos anteriores 
 | K26 · exterminios por partida / partidas con alguno | 0,94 / 68 % | 0,08 / 8 % | falla |
 | K27 · racha máxima ≥ 5 / ≥ 7 | 84 % / 43 % | 37 % / 9 % | falla |
 
-Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Desde #1927, K26 y K27 también salen de las 1.721 timelines ([referencia nueva](#aces-y-rachas-contra-las-1721-timelines-1927)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia.
+Las bandas son el valor pro más o menos el ruido de la muestra y están como `test.fails` en la calibración: **el simulador no se ha tocado**. Desde #540, K24 y K25 se miden de otra forma ([E25](#primera-sangre-bajas-en-solitario-shutdowns-aces-y-rachas-540-1672)). Desde #1927, K26 y K27 también salen de las 1.721 timelines ([referencia nueva](#aces-y-rachas-contra-las-1721-timelines-1927)). Las bajas por partida son 29,0 en el pro y 23,7 en el sim, lo que explica parte de K25 y K27. **Robos de objetivo: no hay dato.** Riot no marca el robo en la timeline y Leaguepedia tampoco; el sim da 0,12 por partida, sin referencia. Para el barón tras una pelea sí hay una medida indirecta, desde [#1924](#robar-el-barón-tras-una-pelea-1924).
 
 ### Troceado propuesto · Fase 3 — Pipeline de contenido real
 
@@ -1104,7 +1104,7 @@ Cada tipo de disputa tiene un **peso por rol** (enteros que suman 10.000, en `ru
 
 `presencia(lado) = Σ peso de los roles vivos` (0 a 10.000). En `edge`:
 
-- **Causa `numbers`:** `NUMBERS_POINTS[disputa] × (presencia azul − presencia roja) / 10.000`. Monótona por construcción (D5). Es la causa que se ve en el desglose: «Pelearon 4 contra 5: su jungla estaba muerto».
+- **Causa `numbers`:** `NUMBERS_POINTS[disputa] × (presencia azul − presencia roja) / 10.000`. Monótona por construcción (D5). Es la causa que se ve en el desglose: «Pelearon 4 contra 5: su jungla estaba muerto». `down` junta a los muertos con los que siguen ocupados en otra pelea; la pantalla los distingue por las muertes del registro y de los segundos dice «no estaba disponible» (#2023).
 - **Atributos de los vivos:** los factores que salen de atributos de jugador (líneas, peleas, mecánicas, maestría…) pasan de media del equipo a **suma ponderada por presencia** de los vivos: con los cinco vivos equivale a la media actual; un muerto aporta 0. Los valores de atributo son siempre ≥ 0, así que un muerto nunca suma.
 - **Factores de draft** (composición, sinergias, meta, cruces): no cambian. Describen las composiciones, que siguen ahí al reaparecer; escalarlos con signo rompería la monotonía.
 - **Sin vivos** en un lado: la disputa no se tira y la gana el otro (si tiene alguien vivo). La tirada se consume igual para no mover el flujo.
@@ -1310,7 +1310,7 @@ Cabe en 1280×720 con las columnas de #502 y #548. Los textos nuevos no llevan f
 | Hechos | `spent` (rol, recurso, `readyAt`) y `onCooldown` en `match.event`; `ultReadyAt` en el snapshot. Causa `ultimates`; nota «Pelearon sin la ulti de su jungla» en el registro. |
 | K12 | Pelea con una definitiva lista frente a la misma en recarga (pool real, 200 partidas): **+1,3 pp**, clave **+2,4 pp**. |
 | K13 | Con el rival recién gastado: peleas **+4,7 pp**, foso **+3,75 pp**. |
-| K5 | La varianza de las definitivas diluye la ventaja del lado azul (4.000 partidas, pool real: 51,9 % a 51,1 %). `blueSide` pasa de 45.000 a **80.000**: 52,1–53,0 % en los cuatro pools. En #1926 baja a 30.000 con el oro por disputa. K5 se mide ahora sobre **4.000 partidas** (antes 1.000): con 1.000 el ruido es de ±1,6 pp, casi la mitad de la banda, y las 1.000 primeras semillas del pool real quedan 2,8 pp por debajo de la media. La banda no cambia. |
+| K5 | La varianza de las definitivas diluye la ventaja del lado azul (4.000 partidas, pool real: 51,9 % a 51,1 %). `blueSide` pasa de 45.000 a **80.000**: 52,1–53,0 % en los cuatro pools. En #1926 baja a 30.000 con el oro por disputa y en #2005, a 20.000. K5 se mide ahora sobre **4.000 partidas** (antes 1.000): con 1.000 el ruido es de ±1,6 pp, casi la mitad de la banda, y las 1.000 primeras semillas del pool real quedan 2,8 pp por debajo de la media. La banda no cambia. |
 | K6 | La participación del top ya era la cifra de K6 más lejos del pro (media +5,5 pp, P10 +8 pp sobre 27,3 %) y con las definitivas pasaba el límite. `ASSIST_BASE` del top baja de 12 a 8: media 57,1 % (pro 51,8 %). |
 | K16 | La mediana de la ventaja del ganador ya estaba arriba (12,5 k en 4.000 partidas, pro 10,6 k; banda hasta 13 k) y la muestra fija la pasaba. El oro de la torre baja de 1.600 a **1.500**: 12,0 k. |
 | C1 | Con los puntos y la ventana a 0, la partida de la semilla 42 es la de antes de #339 byte a byte, con el único otro cambio de código (el peso de asistencia del top) aplicado; el oro de la torre es regla y el test lo devuelve a 1.600 (`test/fixtures/neutral-42.golden`). |
@@ -2317,7 +2317,7 @@ En los cuatro pools y los tres bloques, las celdas fuera de su banda bajan de 11
 
 **Lo que empeora:** pool de control, P90 de la cuota de bajas del jungla en el bloque 8.000 (7,1 → 7,6; máximo 7,5; ya fallaba en los otros dos), y la parte de los pentakills que hace el ADC (50,8 → 49,8 % de unos 260; mínimo 50, error típico de 3).
 
-**Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). Poder robar también el barón que llega tras una pelea va en [#1924](https://github.com/nbfrodri/riftlegends/issues/1924) (decisión del usuario del 22-12).
+**Robos de barón:** bajan de 37 a 14 en 2.000 partidas del pool real. Solo se roba un barón que se disputa sin pelea, y ahora es el 47 % de los que caen (pro 38 %). No hay dato pro de robos; los de dragón y heraldo no cambian (135 y 136). El barón que llega tras una pelea también se puede robar desde [#1924](#robar-el-barón-tras-una-pelea-1924) (decisión del usuario del 22-12).
 
 **Fallos esperados:** el tope baja de 22 a 16 y, con los datos reales del 22-12 (#1871), queda en 18: en el pool real se salen por poco el máximo de K4 (30,3 %, #1672), la distancia entre notas de K8 (5,14, #1869) y K27 de rachas de 5 o más (74,5 %, #540, que ya contaba por otros pools). Lo decidió el usuario el 22-12. El P90 de la cuota de bajas del mid en control cumple en el test (6,3 pp; máximo 6,5). El P90 de la cuota de bajas del jungla con campeones reales se mide en 4.000 partidas: en 1.000 daba 7,86 pp y en los tres bloques, 7,1, 7,1 y 7,6, igual que en E23 (máximo 7,5). Decisión del usuario del 22-12.
 
@@ -2577,7 +2577,7 @@ Entre 4 y 7, el hueco con el pro baja de 7 pp a unos 2. El peso de quien remata 
 2. Se hizo una primera pasada en semillas desde la 12.000, y con ella a la vista se escribió la regla de abajo.
 3. Se eligió en las semillas del ajuste (12.000, 16.000 y 20.000) y se midió en los bloques. Los bloques ya se habían visto con la primera opción, así que no son una muestra sin estrenar.
 
-- **`POWER`:** `early` 20 y 20, `mid` 25, `late` 50. La regla: múltiplos de 5, los tres cruces a menos de 2 puntos del 50 %, 2,5 min o más entre las victorias tempranas y las tardías y un desgaste de 5,5 pp o más. Entre los que cumplen, el que da menos puntos tempranos.
+- **`POWER`:** `early` 20 y 20, `mid` 25, `late` 50. La regla: múltiplos de 5, los tres cruces a menos de 2 puntos del 50 %, 2,5 min o más entre las victorias tempranas y las tardías y un desgaste de 5,5 pp o más. Entre los que cumplen, el que da menos puntos tempranos. Si empatan, el que deja su peor cruce más cerca del 50 % (añadido en #2005).
   - Se probó `early` de 20 a 40, así que 20 y 20 es el borde de lo probado. Por debajo también hay valores que cumplen: 15 y 20, 20 y 40 dan 50,3, 49,0 y 51,3 %, 2,63 min y 7,2 pp en las semillas desde la 12.000.
   - Lo elegido cumple en la media de las tres tandas del ajuste, no en cada una: se quedan cortos los minutos en la 16.000 (2,06), y el desgaste (4,9) y el cruce entre media y tardía (46,7) en la 20.000.
 - **`blueSide`:** de 80.000 a 30.000. La regla: el mayor múltiplo de 10.000 que deja el pool más alto en 53,2 % o menos, un error típico por debajo del máximo de K5. Con 40.000 el control sale en 53,21 en las 12.000 partidas del ajuste, así que tocaban 30.000. Por error se tomó 40.000, y se corrigió después de ver los bloques: con 40.000, K5 se pasaba en el bloque 0 (54,1 y 54,2 %). No se movió nada más y los bloques se repitieron una vez.
@@ -2820,6 +2820,133 @@ Las bajas de una pelea o una persecución se reparten en segundos (hasta 15 s en
 - **Regla:** ninguna baja llega después del nexo, y el oro, las bajas y las rachas del final son los de los eventos.
 - **Cómo:** al caer el nexo se vuelven a contar los minutos desde esa pelea, sin las bajas tardías (`withoutLateKills`, en `telling.ts`). Las disputas y sus tiradas no se repiten, así que el ganador y el resto de los eventos no cambian. En las 8.000 partidas solo cambian esas 51.
 - **Descartado:** deshacer oro, rachas y notas una a una (repite cada regla al revés) y aplicar cada baja en su segundo (mueve todas las partidas).
+
+### Robar el barón tras una pelea (#1924)
+
+El ganador de una pelea inicia el barón y el jungla rival se lo puede quitar.
+
+| | Pro (1.721 timelines) |
+| --- | --- |
+| Barones con ventaja tras una pelea de dos o más muertes, con el jungla rival vivo desde que acabó | 240 |
+| Se los lleva el rival | 6 (2,5 ± 1,0 %) |
+| Con el jungla que murió en la pelea y ya ha vuelto | 0 de 221 |
+| Con el jungla muerto | 3 de 533 (sin Castigo: tomas, no robos) |
+
+- **De dónde sale:** Riot no marca los robos. En inferioridad y recién perdida la pelea, que el rival se lleve el barón se cuenta como un robo (`stolenBarons`, en `pro-base.json`).
+- **Quién puede:** el jungla rival vivo desde que acabó la pelea. Muerto, o de vuelta de su muerte en ella, nunca.
+- **Probabilidad:** la pro como media, 2,5 %. Los términos del robo de siempre (Castigo, visión, defensores y Castigo rival) la mueven en cada caso. Restan 73,6 ± 3,2 puntos básicos de media en 735 barones (4.000 partidas, semillas 12.000 a 15.999, medido con #2005), así que la base es 250 + 73.
+- **Defensores:** ahora solo defienden el foso los que están vivos, también en los robos de dragón, heraldo y barón sin pelea. Un jungla muerto ya no aporta su Castigo.
+- **Dónde lo ve el jugador:** como los demás robos, en el registro con su desglose, en el gráfico de oro y en el resultado.
+- **El ganador va al barón un poco más a menudo** (`triesFor`): la cuota pro de barones tras una pelea solo cuenta los del ganador, así que se reparte entre los que no le roban.
+
+**La fila que quedaba al borde** (peleas ganadas con dos muertes o más a las que sigue un barón del ganador) cumple desde [#2005](#barones-torres-exteriores-y-peleas-2005).
+
+### Barones, torres exteriores y peleas (#2005)
+
+`SIM_VERSION` 81, migración v27. Demasiadas partidas tenían dos o más barones (K35) y el primero caía algo pronto. Subir los asedios a su ritmo pro lo empeoraba, así que se buscó la causa.
+
+**Causas**, con la misma cuenta en los dos lados (1.721 timelines; 4.000 partidas del pool real, semillas 12.000 a 15.999):
+
+1. **Se sorteaba por intento, no por pelea.** Tras ganar una pelea con la base rival cerrada, los pros se llevan el primer barón en el 12, 41 y 69 % de los casos con 1, 2 y 3 o más vivos de ventaja. La simulación volvía a sortear en cada intento de la ventana.
+2. **El barón caía al empezarlo.** Sus 14 s no contaban: del final de la pelea al barón pasaban 23 s de mediana (pro 34).
+3. **Fuera de las peleas, un solo ritmo del 20:00 al 25:00.** En el pro sube de tramo en tramo.
+4. **Las torres exteriores caían tarde.** Sin ventaja ni barón, los pros toman 0,105, 0,107 y 0,074 por minuto en pie desde el 15:00, el 20:00 y el 25:00; la simulación, 0,081, 0,051 y 0,036. Con las calles cerradas, quien ganaba una pelea no podía acabar la partida y volvía al barón.
+5. **Las peleas llevaban un ritmo plano** del 14:00 al 25:00 y desde ahí. Los pros pelean 0,19, 0,28 y 0,35 veces por minuto desde el 14:00, el 22:00 y el 28:00. La simulación, 0,24 del 14:00 al 22:00 y 0,35 del 25:00 al 28:00. De ahí salían los shutdowns de más (K25). El paso de #1951 no los creó: solo alargó las partidas hasta los minutos que juegan los pros.
+
+**Qué cambia:**
+
+- **Una decisión por pelea** (`baron-choice.ts`). El ganador decide una vez si va al barón, con la cuota pro según sus vivos, si es el primero y el momento. En el minuto siguiente a la pelea solo lo toma su ventana.
+- **El barón cae al acabar sus 14 s**, aunque para entonces los rivales hayan vuelto: en el pro, 9 de cada 100 partidas tienen un barón así.
+- **Sin pelea y tras una cazada**, el ritmo pro por tramos (`pro-barons.json`).
+- **Asedios:** las cuatro cuentas que quedaron fuera de #1951.
+- **Torres exteriores** (`outerPace`): desde el 15:00, sin ventaja ni barón, al ritmo pro de cada tramo. Antes del 15:00 no se toca nada ([#2028](https://github.com/nbfrodri/riftlegends/issues/2028)).
+- **Peleas** (`fight-rate.ts`): tres tramos en vez de dos.
+- **Camino al nexo (#1869):** cada paso cuenta a los defensores vivos en su segundo. Si uno vuelve a mitad de camino, el equipo ya no va directo al nexo. Cambia 421 de 4.000 partidas.
+
+**De dónde sale cada constante.** Como en #1951: la cuenta pro entre lo que la simulación saca de cada tirada, en 4.000 partidas con semillas 12.000 a 15.999. Las cuentas van junto a cada constante. Las exteriores y las peleas necesitan una segunda pasada: se midió con el ritmo pro puesto y se corrigió una vez contra el ritmo pro, nunca contra una banda. Las semillas 50.000 a 57.999, que no fijan nada, dan con la versión final:
+
+| Medida (8.000 partidas) | Pro | Sim |
+| --- | --- | --- |
+| Exteriores sin ventaja ni barón, por minuto en pie, desde el 15:00 / 20:00 / 25:00 | 0,105 / 0,107 / 0,074 | 0,105 / 0,109 / 0,075 |
+| Peleas de dos o más muertes por minuto, desde el 14:00 / 22:00 / 28:00 | 0,194 / 0,277 / 0,350 | 0,194 / 0,281 / 0,354 |
+| Peleas ganadas a las que sigue un barón del ganador (%) | 40,5 | 39,2 |
+| Muertes por partida (4.000 partidas) | 28,3 | 29,0 |
+
+**Tras caer un inhibidor se pelea de más.** En los 30 s siguientes, desde el 25:00, la simulación pelea 0,87 ± 0,02 veces por minuto (8.000 partidas, semillas 50.000 a 57.999) y los pros, 0,77. Antes de #2005 ya daba 0,87 ± 0,03. `LATE_GOT` corrige el ritmo normal y no el de después de un inhibidor (`INHIBITOR_SHAPE`). Queda en [#2027](https://github.com/nbfrodri/riftlegends/issues/2027).
+
+**Cómo se eligieron los tramos de las peleas.** El orden importa, así que va tal cual:
+
+1. El primer corte (14:00, 22:00 y 28:00) salió de mirar la cuenta pro por tramos de 2 a 5 minutos, antes de medir ninguna banda con él.
+2. Después se probaron tramos de 5 minutos, como los de otras tablas: 41,3 % de partidas con dos o más barones, fuera (máximo 41,1). Y celdas de 2 minutos, sin elegir cortes: 40,9 %.
+3. La regla que decide se aplicó al final, ya vistas esas cifras, y solo mira la cuenta pro: dentro de un tramo, el ritmo de cada 2 minutos no debe variar más que por azar. El primer corte la cumple (chi cuadrado 6,6, 3,4 y 4,3 con 3, 2 y 4 grados de libertad). Los de 5 minutos, no (46,5 del 20:00 al 25:00 y 22,1 del 25:00 al 30:00, los dos con 2).
+
+Las cifras de estos pasos (41,3 y 40,9 %) son de las semillas 0 a 11.999, los bloques del CI. El corte elegido da ahí 39,9 % y ya estaba medido antes de probar los otros. Por eso los bloques del CI no son una muestra nueva para esta elección. La confirmación en las semillas 50.000 a 65.999 sí lo es.
+
+Como la regla llegó después, la prueba de verdad son semillas que nadie había usado. En las 30.000 a 45.999 cumplió todo el pool real (39,0 % con dos o más barones y 1,96 shutdowns). Luego hizo falta el reajuste de abajo, así que las cifras que valen son las de la confirmación.
+
+**`POWER` y `blueSide`, reajustados** (decisión del usuario del 24-12). K15 no salía en el informe de calibración y se vio tarde: las composiciones tempranas y las medias ganaban a las tardías el 44,4 % (mínimo 45). Ya sale. Lo que mueve cada paso, en 8.000 partidas por cruce (± 0,56):
+
+| Gana la primera (%) | Antes | + #1869 | + barón y asedios | + exteriores | + peleas |
+| --- | --- | --- | --- | --- | --- |
+| Temprana contra media | 50,1 | 50,0 | 49,3 | 49,2 | 49,0 |
+| Media contra tardía | 46,4 | 46,3 | 45,0 | 44,8 | **44,4** |
+| Temprana contra tardía | 46,0 | 45,9 | 44,7 | 45,1 | **44,4** |
+
+Casi todo entra con el barón y los asedios, y el resto con las peleas. Encaja con que las dos cosas pasan más tarde que antes, cuando pesan las tardías, pero eso no se midió por separado.
+
+Se aplicó la [regla de #1926](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926) sin cambios, escrita antes de medir junto con la rejilla (`early` desde 20 y 20), en las semillas 12.000, 16.000 y 20.000 (1.000 partidas por lado en cada una). La regla no decía qué hacer si empatan los puntos tempranos. Se añadió, también antes de medir, **el desempate: gana el que deja su peor cruce más cerca del 50 %**. Queda en la regla para la próxima vez.
+
+Con 20 y 20 no pasa ninguno de los 20 probados: los cruces se equilibran, pero las victorias tempranas y las tardías se separan menos de 2,5 min. Con 45 puntos tempranos pasan dos:
+
+| `early` | `mid` | `late` | Temprana–media | Media–tardía | Temprana–tardía | Minutos | Desgaste (pp) | Pasa |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20 y 20 (de antes) | 25 | 50 | 48,7 | 44,0 | 44,7 | 2,54 | 7,1 | No |
+| 20 y 20 | 25 | 35 | 48,7 | 50,0 | 50,8 | 2,19 | 6,8 | No, minutos |
+| 20 y 20 | 25 | 40 | 48,7 | 48,0 | 48,8 | 2,29 | 6,9 | No, minutos |
+| 25 y 20 | 25 | 45 | 50,9 | 45,7 | 49,1 | 2,51 | 6,6 | No, media–tardía |
+| 25 y 20 | 30 | 45 | 47,6 | 48,7 | 49,1 | 2,51 | 6,6 | No, temprana–media |
+| 20 y 25 | 30 | 40 | 48,7 | 50,8 | 51,6 | 2,68 | 6,8 | Sí |
+| **20 y 25** | **30** | **45** | **48,7** | **48,7** | **49,8** | **2,71** | **6,2** | **Sí, elegido** |
+
+`blueSide` pasa de 30.000 a **20.000**: con 30.000 el pool más alto (control) da 53,44 % y con 20.000, 53,12 (la regla pide 53,2 o menos). No se reajustó nada más.
+
+**Confirmación** (una sola vez, semillas 50.000 a 65.999, que nadie había usado; cuatro bloques de 4.000). «Antes» es la rama con #1991 y #1924, en las mismas semillas del pool real:
+
+| Medida | Límite | Antes | Ahora |
+| --- | --- | --- | --- |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (pro 36,1) | 40,4 ± 0,4 (un bloque fuera) | 39,1 ± 0,4 (38,2 a 40,3) |
+| K35 barones por partida | 1,25 a 1,55 (pro 1,40) | 1,41 | 1,39 |
+| K35 primer barón, mediana (min) | pro 24,9 ± 1 | 24,1 a 24,4 | 24,6 a 24,8 |
+| K25 shutdowns por partida | 1,33 a 2,09 (pro 1,75) | 2,10 ± 0,01 (un bloque fuera) | 1,99 ± 0,01 (1,97 a 2,01) |
+| K19 torres tomadas con más vivos (%) | pro 44,9 ± 10 | 53,1 a 53,4 | 46,4 a 46,6 |
+| K74 gana quien va 3.000 a 5.000 por delante en el 20 (%) | 78,0 a 88,9 (pro 83,5) | 88,0 | 86,8 |
+| K4 remontadas desde 3.000 abajo en el 20 (%) | 7 a 15 (pro 10,1) | 9,2 a 10,9 | 10,5 a 11,5 |
+| K16 oro total de 30 a 34 min, mediana | 111.023 a 135.695 | 111.252 a 111.615 | 111.501 a 112.189 |
+| K2 duración, mediana (min) | 28 a 34 | 32 | 32 a 33 |
+| K5 victorias del azul (%), los cuatro pools | 50 a 54 | 51,0 a 51,7 (solo el real) | 50,0 a 53,7 |
+| K15 temprana–media, media–tardía y temprana–tardía (%), 8.000 partidas | 45 a 55 | | 49,3, 48,6 y 49,0 |
+| K15 minutos entre victorias / desgaste (pp) | 2 / 5 o más | | 2,7 (2,2 a 2,9) / 6,9 a 9,2 |
+
+En los cuatro pools solo sale **una fila en un bloque**: K73, muertes en ganks bajo la torre propia de los laners móviles frente a los inmóviles, 0,78 en el bloque 62.000 (0,81 a 1,01). Antes de este cambio daba lo mismo, 0,78, en esas partidas. En total, las filas fuera del pool real pasan de 6 a 1.
+
+**Bloques del CI (0, 4.000 y 8.000).** Entran cinco filas que estaban fuera: del pool real, K25 y K35 (dos o más barones) en el bloque 0 y K16 y K74 en el 4.000; del control, K5 en el 8.000. Salen por poco dos del bloque 4.000 que antes cumplían (el usuario decidió el 24-12 seguir y anotarlas):
+
+| Fila | Antes | Ahora |
+| --- | --- | --- |
+| K5 azul, control (50 a 54 %) | 53,7, 52,3 y **54,05** | 53,2, **54,2** y 53,8 |
+| K73 muertes en peleas, support melee frente a ranged, real (1,32 a 1,45) | 1,34, 1,34 y 1,35 | 1,34, **1,32** (justo por debajo) y 1,35 |
+
+También cambia de signo en el bloque 4.000 K9 «pick over a blind team» (0,33 → −0,33 pp en 600 pares, dos partidas netas). Ningún test la juzga, porque su efecto es menor que lo que K9 distingue. Con 4.000 pares sube de 0,33 a 0,40.
+
+Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es una lectura, no una prueba. En 16.000 partidas con las mismas semillas, el control se mueve 0,14 ± 0,33 puntos (en el bloque 4.000, 1,95 ± 0,67) y K73 pasa de 1,343 a 1,338. En las semillas de la confirmación cumplen las dos, y K73 mejora (1,318 a 1,330).
+
+**Acabar sin defensores no empeora.** Con la base abierta, nadie vivo y dos atacantes o más, la partida acaba en 60 s el 89 % de las veces, como antes (pro 96 %).
+
+**Dónde lo ve el jugador.** El registro cuenta qué tomó el ganador tras cada pelea, y cada barón y cada torre llevan su desglose: la ventaja de vivos, el foso, la visión y, si sale de una cazada, su frase. Una exterior tomada sin ventaja lleva las mismas causas que cualquier empuje.
+
+**Carreras guardadas.** La migración v27 quita `plays.baron` de la copia de las reglas, que ya no se usa, y pone `blueSide` en 20.000.
+
+**Queda fuera** ([#2027](https://github.com/nbfrodri/riftlegends/issues/2027)): el segundo barón es del mismo equipo en el 63 % de los casos (pro 73 %) y un 6–7 % de las partidas acaba sin barón (pro 4 %). Quien gana una pelea con la base rival cerrada acaba la partida menos que en el pro, y las torres interiores caen de más sin ventaja. Al igualar solo las interiores, las partidas con dos barones suben al 44–48 %.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

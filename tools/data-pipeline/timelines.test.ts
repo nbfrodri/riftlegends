@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { realProBaronsSchema } from "@rift-legends/contracts/real-pro-barons";
 import { realProBaseSchema } from "@rift-legends/contracts/real-pro-base";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
 import { realProFightsSchema } from "@rift-legends/contracts/real-pro-fights";
@@ -1939,6 +1940,35 @@ test("the real pro base file validates, comes from the same games as timelines.j
 		const started = starts[buff].reduce((sum, [n]) => sum + n, 0);
 		expect(started).toBeLessThanOrEqual(all);
 	}
+});
+
+test("the real pro barons file validates, comes from the same games as timelines.json and stays small (#2005)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-barons.json");
+	const file = realProBaronsSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	expect(text.length).toBeLessThan(2_000);
+	// The takes of each part are other ones: they cannot add up to more barons.
+	const { quiet, picked, fights } = file;
+	const taken =
+		[quiet, picked]
+			.flatMap(({ first, later }) => [...first, ...later])
+			.reduce((sum, span) => sum + span.taken, 0) +
+		[...fights.first.flat(), ...fights.later].reduce((sum, [n]) => sum + n, 0);
+	const { perGame } = timelines.bands.k35.baron;
+	expect(taken).toBeLessThanOrEqual(
+		perGame.reduce((sum, games, barons) => sum + games * barons, 0) +
+			// The last bucket is five or more.
+			(perGame.at(-1) ?? 0) * 5,
+	);
 });
 
 test("the real pro fights file validates, comes from the same games as timelines.json and adds up to their fights of two or more deaths from 14:00 (#1471)", async () => {

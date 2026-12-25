@@ -94,9 +94,9 @@ Cada campeón tiene un pico (temprano, medio o tardío) y da fuerza a su equipo 
 
 | Pico | Hasta el minuto 14 | Del 14 al 26 | Desde el 26 |
 | --- | ---: | ---: | ---: |
-| Temprano | +20 | +20 | 0 |
-| Medio | 0 | +25 | 0 |
-| Tardío | 0 | 0 | +50 |
+| Temprano | +20 | +25 | 0 |
+| Medio | 0 | +30 | 0 |
+| Tardío | 0 | 0 | +45 |
 
 Son puntos internos. Los del final pesan más porque deciden la partida, así que las tres curvas ganan más o menos lo mismo: entre 45 y 55 de cada 100, a igualdad de jugadores.
 
@@ -104,7 +104,7 @@ Son puntos internos. Los del final pesan más porque deciden la partida, así qu
 
 **Ejemplo:** tienes tres campeones tempranos y en el minuto 20 vais 35.000 a 34.000 de oro: un 1,4 % de ventaja, no llega. En el minuto 25 tu equipo resta 22,5 puntos en cada pelea, objetivo y asedio, y 45 desde el 30. Con 36.500 a 33.000 (un 5 %) no restaría nada.
 
-**Ejemplo de duración:** con cinco campeones tempranos contra cinco tardíos, las victorias tempranas duran unos 30 minutos y las tardías, unos 33.
+**Ejemplo de duración:** con cinco campeones tempranos contra cinco tardíos, las victorias tempranas duran unos 31 minutos y las tardías, unos 34.
 
 ## Cuánto pesa (no se ve en pantalla)
 

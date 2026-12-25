@@ -60,7 +60,10 @@ export interface StageGraph {
 		string,
 		ReadonlyMap<string, readonly AwardRule[]>
 	>;
+	/** Every seat of each event, as its format names them. */
 	readonly incoming: ReadonlyMap<string, readonly IncomingPlace[]>;
+	/** Events whose seats follow a result; a career saved before them has none. */
+	readonly seatings?: ReadonlyMap<string, NonNullable<Competition["seating"]>>;
 }
 
 export const sourcesOf = (stage: Stage): Source[] =>

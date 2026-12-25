@@ -12,6 +12,7 @@ import {
 	withObjectiveRules,
 	withPlayChances,
 	withRebuildingNexusTowers,
+	withSideAndNoBaronPlays,
 	withStructurePace,
 } from "./rules";
 import { withBoardHistory, withOffers, withSackingOption } from "./sacking";
@@ -178,6 +179,10 @@ UPDATE meta SET
 	// off a rival in the rules of the content copy, and without its share with
 	// the rival's base open, always.
 	{ content: withBaronAfterPick },
+	// v27 (plan 35, #2005): the rules of the content copy no longer say how often
+	// the baron is taken, which the simulation reads from the pros' counts, and
+	// have the blue side refitted with the power phases, always.
+	{ content: withSideAndNoBaronPlays },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

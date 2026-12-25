@@ -282,13 +282,13 @@ test("solo kills pay extra lane gold and give experience pressure only in the wi
 
 /**
  * The seeds a property of 100 runs draws, each once: fast-check repeats some.
- * Stolen barons are rare: a baron after a won fight has no steal, and since
- * #1254 most come from one. Seeds 117 and 334 have theirs.
+ * Stolen barons are rare: since #1254 most come from a won fight, where few
+ * are stolen (#1924). Seeds 116 and 152 have theirs.
  */
 const stealSeeds = [
 	...new Set([
-		117,
-		334,
+		116,
+		152,
 		...(await fc.sample(fc.integer({ min: 0, max: 5000 }), {
 			numRuns: 98,
 			seed: 508,

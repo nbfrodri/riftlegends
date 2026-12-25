@@ -9,7 +9,7 @@
 
 ## Cómo se le explica al jugador
 
-Tu club tiene una parte de la afición de su liga, y su puesto en ese reparto es su prestigio. Cada pretemporada esa parte sube o baja un poco: cuenta en qué puesto acabaste, qué títulos ganaste y lo populares que son tus jugadores. Con más afición ganas más dinero y atraes a mejores jugadores, pero la directiva también te pide más. Un año malo se nota poco; varios seguidos te bajan de sitio.
+Tu club tiene una parte de la afición de su liga, y su puesto en ese reparto es su prestigio. Cada pretemporada esa parte sube o baja un poco: cuenta en qué puesto acabaste, qué títulos ganaste y lo populares que son tus jugadores. Con más afición ganas más dinero y atraes a mejores jugadores, pero la directiva también te pide más. Un año malo se nota poco; varios seguidos te bajan de sitio. Si ganas tu liga, esa pretemporada nunca pierdes afición.
 
 | Dónde | Qué ve | En el tooltip |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ La cifra es del juego. No se muestran seguidores reales ni se da a entender que 
 | A6 | Los motivos suman exactamente el cambio, en puntos y en dólares | Todo recortado por el tope |
 | A7 | Lo que ganó un jugador esta temporada no cuenta en la línea de plantilla hasta la siguiente | Fichado a mitad de año: cuenta donde más jugó |
 | A8 | Una liga sin partidos jugados no cambia | Segundas divisiones hasta el [plan 53](53-segundas-divisiones-y-leyendas.md) |
+| A9 | Quien gana su liga nunca pierde afición, y la suma de la liga no cambia (fast-check, #2059) | Campeón con más afición que un primero; ganar solo un split anterior no protege |
 
 ### Prestigio (`packages/core/career`)
 
@@ -90,11 +91,14 @@ cambio = resultado + títulos − títulos de los rivales + plantilla     (con t
 
 resultado = R × (puntos que tocan al puesto en que acabaste − tus puntos)
 títulos   = T × puntos de palmarés (Worlds 10, MSI y First Stand 5, liga 3; final perdida, la mitad)
-rivales   = media de «títulos» de la liga
+rivales   = «títulos» de los demás clubes de la liga, repartidos entre todos menos quien los ganó
 plantilla = P × (popularidad de tus cinco más usados − media de la liga)
 ```
 
 - **Resultado** es también la vuelta a la normalidad: quien acaba siempre quinto termina con la afición de un quinto.
+- **El campeón nunca pierde** (#2059): si a quien gana su liga le tocara bajar, se queda como estaba y la diferencia sale del reparto entre los demás. Sus motivos siguen sumando el cambio: «resultado» le quita como mucho lo que ganó ese año por lo demás.
+- **Ganar la liga** es ganar la última final del año, la misma que da el título en el palmarés y el primer puesto en la reputación. Ganar solo un split anterior, como la LCK Cup, no protege.
+- **Rivales:** a nadie le restan sus propios títulos. Si ningún otro club de la liga ganó ni jugó una final, es cero.
 - **Plantilla:** cada jugador cuenta como mucho 40 puntos, y con la popularidad que tenía al empezar la temporada. Así un título no entra dos veces el mismo año. Quien cambió de club cuenta donde más jugó, y si un club usó a menos de cinco, cuentan los que usó.
 - **Fichar o vender a una leyenda** no mueve nada en el acto: se nota en la pretemporada siguiente, con su nombre en el tooltip.
 - **Límites:** de 40 a 150 puntos. Lo que recortan el tope y los límites se reparte a partes iguales entre los clubes con margen.
@@ -180,6 +184,20 @@ Sí paga más que hoy, pero repartido: a KT le da un 15 % más el primer año y 
 | Sueldos ya firmados | De 58 clubes, 1,4 al año tienen un tope menor que los sueldos con los que empezaron (hoy, 1,4). Los contratos se respetan (P6) |
 | Dinero total de cada liga | Entre un 1 y un 2 % menos que al empezar |
 
+**El campeón nunca pierde (#2059), antes y después.** 20 semillas × 10 temporadas con el mercado de la IA y resultados inventados según el nivel de cada plantilla, sin jugar las partidas. En el escenario realista el campeón repite el 50 % de las veces (en las carreras reales de la IA, el 45 %); en el extremo, el 64 %.
+
+| | Realista | Extremo |
+| --- | --- | --- |
+| Campeones que perdían afición | 18 de 1.200, hasta 1,7 puntos; ahora ninguno | 21 de 1.200, hasta 1,9; ahora ninguno |
+| B1, mediana de la LCK en todos los años y en el último | 2,84 → 2,89 y 2,96 → 3,09 | 2,95 → 3,05 y **3,27 → 3,38** |
+| B1, peor año de cualquier liga | 3,47 → 3,52 | 3,53 → 3,65 |
+| B2, tope de sueldos más bajo entre la plantilla más barata de 2026 | 2,05 → 2,04 | **1,93 → 1,93** |
+| B3, clubes que conservan su puesto | 76,2 % → 76,2 % | 78,2 % → 78,3 % |
+| B4, temporadas que acabarían en despido (aproximado; por sembrado, 22,2 y 24,4 %) | 19,6 % → 19,5 % | 21,4 % → 21,3 % |
+| Club con más afición, en puntos (el límite es 150) | 132 → 135 | 137 → 141 |
+
+En negrita, lo que pasa de su banda: ya pasaba antes de esta regla. Lo decide #2021 con partidas jugadas.
+
 **Sin comprobar:** las bandas B1–B4 con el mercado de la IA, la edad y las retiradas, que aún no están en `main`. Es el riesgo principal y lo cierra el último issue.
 
 ## 5. Popularidad de hoy y legado
@@ -224,7 +242,7 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 
 ## 7. Troceado
 
-En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #2017 y #2020. Los cinco primeros, sin nada nuevo en pantalla: la consulta `career.playerHonours` ya da la popularidad de hoy en `today`, aparte de la de siempre. #2020 añade dos motivos al tooltip del valor ([plan 30 §8.2](30-finanzas.md#valor-de-mercado)).
+En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #2017, #2020 y #2059. Los cinco primeros, sin nada nuevo en pantalla: la consulta `career.playerHonours` ya da la popularidad de hoy en `today`, aparte de la de siempre. #2020 añade dos motivos al tooltip del valor ([plan 30 §8.2](30-finanzas.md#valor-de-mercado)).
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
@@ -236,7 +254,8 @@ En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #20
 | 6 | [#2018](https://github.com/nbfrodri/riftlegends/issues/2018) `feat(desktop): fans and prestige in finances, club card, meeting and home` | U1, U2 | #2015 y #2017 |
 | 7 | [#2019](https://github.com/nbfrodri/riftlegends/issues/2019) `feat(desktop): today's popularity and legend badge in the player card` | J4 en pantalla | #2016, #2002 |
 | 8 | [#2020](https://github.com/nbfrodri/riftlegends/issues/2020) `feat(core): recent awards in the market value` (D6) | V6 y M2 del plan 30 en verde; el tope no se pasa (fast-check) | #2017 |
-| 9 | [#2021](https://github.com/nbfrodri/riftlegends/issues/2021) `test(calibration): fans and prestige over ten seasons` | B1–B4 | #2017, #1619 |
+| 9 | [#2059](https://github.com/nbfrodri/riftlegends/issues/2059) `feat(core): winning the league never costs a club its fans` (D8) | A9 | #2017 |
+| 10 | [#2021](https://github.com/nbfrodri/riftlegends/issues/2021) `test(calibration): fans and prestige over ten seasons` | B1–B4 | #2017, #1619 |
 
 #2014, #2015, #2018 y #2019 actualizan la [guía](../guia/finanzas.md) en su PR.
 
@@ -246,7 +265,7 @@ En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #20
 
 ## 8. Decisiones del usuario (24-12-2026)
 
-Todas las recomendaciones, aprobadas por el usuario.
+Todas las recomendaciones, aprobadas por el usuario. D8 es del 25-12.
 
 | # | Pregunta | Decisión |
 | --- | --- | --- |
@@ -257,3 +276,4 @@ Todas las recomendaciones, aprobadas por el usuario.
 | D5 | ¿Fichar a una leyenda sube la afición en el acto? | **No:** se nota en la pretemporada siguiente. Si no, saldría a cuenta ficharla unos días |
 | D6 | ¿Los premios suben el valor y el sueldo que pide? | **Sí, poco:** +10 % por un MVP y +5 % por el primer equipo ideal de las dos últimas temporadas, dentro del tope de +25 % que ya comparten los títulos. El sueldo sigue al valor. La carrera aún no aplica los títulos al valor: entran juntos |
 | D7 | ¿Se enseña el porcentaje? | **Solo en el tooltip**, como estimación del juego. A la vista, el puesto y la flecha |
+| D8 | ¿Puede bajar quien gana su liga? | **No:** el campeón mantiene o sube su parte esa pretemporada, y el resto de la liga reparte la diferencia ([§2](#2-la-regla), #2059) |

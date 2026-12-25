@@ -20,6 +20,11 @@ const file = {
 	},
 	games: { LCK: 3 },
 	scores: [table(4), table(7)],
+	rate: [
+		[4, 600],
+		[5, 500],
+		[6, 400],
+	],
 };
 
 describe("realProFightsSchema", () => {
@@ -43,5 +48,15 @@ describe("realProFightsSchema", () => {
 		expect(() =>
 			realProFightsSchema.parse({ ...file, scores: [single, table(4)] }),
 		).toThrow();
+	});
+
+	it("counts the fights and the seconds of three spans, each with some of both (#2005)", () => {
+		for (const rate of [
+			file.rate.slice(1),
+			file.rate.map(([fights]) => [fights]),
+			file.rate.map(([fights]) => [fights, 0]),
+			file.rate.map(([, seconds]) => [0, seconds]),
+		])
+			expect(() => realProFightsSchema.parse({ ...file, rate })).toThrow();
 	});
 });

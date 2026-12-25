@@ -9,7 +9,7 @@ import { expect, test } from "vitest";
 // An exception goes in `allowed` with the issue that explains it.
 const SHARED_SEARCH = "packages/ui-kit/components/search-input.tsx";
 const allowed: Record<string, string> = {
-	"apps/desktop/src/renderer/database/card/wheel.tsx":
+	"apps/desktop/src/renderer/database/card/wheel-slider.tsx":
 		"#2002: `sr-only`, so Chromium draws nothing; it gives the wheel its keys and its reading",
 };
 

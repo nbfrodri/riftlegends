@@ -192,11 +192,13 @@ describe("season calendar", () => {
 					},
 				],
 			}));
+			// With fixed places: these leagues have no MSI for Worlds to follow.
+			const fixed = { ...format, seating: undefined };
 			const event = internationals.events.find(({ id }) => id === format.id);
 			expect(event?.matches[0]?.date).toBe(firstDate);
 
 			const stages = scheduled(
-				buildCalendar(graph([...domestic, format], teams), options),
+				buildCalendar(graph([...domestic, fixed], teams), options),
 			).filter(({ ref }) => ref.competition === format.id);
 			expect(stages).toHaveLength(realStarts.length);
 			for (const [index, stage] of stages.entries()) {

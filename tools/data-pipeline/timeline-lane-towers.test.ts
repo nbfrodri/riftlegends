@@ -3,6 +3,7 @@ import {
 	baseTurretChain,
 	bigFightInhibitors,
 	laneTowers,
+	outerWithoutReach,
 } from "./timeline-lane-towers.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest } from "./timelines.ts";
@@ -135,4 +136,33 @@ test("a base turret is followed when its taker takes an inhibitor within 15 s, e
 			}),
 		]),
 	).toEqual({ afterFight: [2, 2], alone: [1, 2] });
+});
+
+test("an outer tower counts from 15:00, by span, the seconds it stands before a rival without the numbers or the baron's buff, and its fall (#2005)", () => {
+	const count = (fields: Partial<GameDigest>) =>
+		outerWithoutReach([game({ end: 1600, ...fields })]);
+	// The six of them, to the end: from 15:00, from 20:00 and from 25:00.
+	expect(count({})).toEqual([
+		[0, 6 * 300],
+		[0, 6 * 300],
+		[0, 6 * 101],
+	]);
+	// Red's top falls at 21:40 and no longer stands.
+	const turrets: GameDigest["turrets"] = [[1300, 200, "top", 1]];
+	expect(count({ turrets })).toEqual([
+		[0, 6 * 300],
+		[1, 5 * 300 + 101],
+		[0, 5 * 101],
+	]);
+	// With the baron's buff its taker has reach: it counts neither.
+	const objectives: GameDigest["objectives"] = [[1250, "baron", 100]];
+	expect(count({ turrets, objectives })).toEqual([
+		[0, 6 * 300],
+		[0, 3 * 300 + 3 * 51 + 2 * 69],
+		[0, 5 * 101],
+	]);
+	// With red's five down at the fall, so has it; their last second up counts.
+	const deaths = [6, 7, 8, 9, 10].map((pid): [number, number] => [1290, pid]);
+	const late = Array.from({ length: 10 }, () => Array(17).fill(60) as number[]);
+	expect(count({ turrets, deaths, levels: late })[1]?.[0]).toBe(0);
 });
