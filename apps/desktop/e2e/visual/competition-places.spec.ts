@@ -28,7 +28,7 @@ test("LCK: the Worlds place at stake in the MSI", async ({
 		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("button", { name: "Sandbox" })
 		.click();
-	await page.getByRole("button", { name: /^LCK/ }).click();
+	await page.getByRole("button", { name: "Abrir LCK", exact: true }).click();
 	await page.getByRole("combobox", { name: "Fase" }).click();
 	await page.getByRole("option").last().click();
 	const places = page.getByRole("table", { name: /^Clasificación/ });
