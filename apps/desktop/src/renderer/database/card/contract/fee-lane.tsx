@@ -1,5 +1,6 @@
+import { Slider } from "@rift-legends/ui-kit/components/slider";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { MarketTerms } from "../../../market-rows";
 import { DOLLARS_PER_UNIT, useMoney } from "../../../money";
@@ -90,41 +91,28 @@ export function AskMore({
 }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
-	const id = useId();
-	const input = useRef<HTMLInputElement>(null);
-	useEffect(() => input.current?.focus({ preventScroll: true }), []);
-	const at = `${last > first ? (100 * (value - first)) / (last - first) : 100}%`;
+	const slider = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		slider.current?.querySelector("input")?.focus({ preventScroll: true });
+	}, []);
 	return (
 		<div className="grid gap-3">
 			<div className="flex items-end justify-between gap-3">
-				<label htmlFor={id} className="grid gap-1.5">
-					<Label>{t("contract.answer.youAsk")}</Label>
-				</label>
+				<Label>{t("contract.answer.youAsk")}</Label>
 				<Rounds now={round} />
 			</div>
 			<Big size={28}>{short(amountOf(value))}</Big>
-			<div className="relative h-8">
-				<input
-					ref={input}
-					id={id}
-					type="range"
-					min={first}
+			<div ref={slider}>
+				<Slider
+					label={t("contract.answer.youAsk")}
+					// With only the clause left to ask for, it stays at its end.
+					min={last > first ? first : first - 1}
 					max={last}
 					value={value}
-					onChange={(event) => onChange(event.target.valueAsNumber)}
-					aria-valuetext={short(amountOf(value))}
-					className="peer absolute inset-0 z-10 w-full cursor-pointer opacity-0"
+					onChange={(next) => onChange(Math.max(first, next))}
+					format={(next) => short(amountOf(next))}
+					className="h-6"
 				/>
-				<span
-					aria-hidden="true"
-					className="absolute inset-x-0 top-3 h-2 bg-line outline-offset-8 peer-focus-visible:outline-2 peer-focus-visible:outline-action"
-				>
-					<i className="block h-full bg-action" style={{ width: at }} />
-					<i
-						className="absolute -top-2 h-6 w-4 -translate-x-1/2 border-2 border-action bg-text"
-						style={{ left: at }}
-					/>
-				</span>
 			</div>
 			<Ends
 				label={t("contract.answer.theyOfferFee")}
