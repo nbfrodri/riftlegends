@@ -1,6 +1,8 @@
 import { cpSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import type { Session } from "@rift-legends/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CareerFile, careerLibrary, persistCommand } from "../index";
@@ -52,6 +54,8 @@ const disk = vi.hoisted(() => ({
 	workerStarted: false,
 	workerExit: Promise.resolve(),
 	snapshotTaken: false,
+	/** The bytes each worker gave, held weakly: what is let go is collected. */
+	snapshots: [] as WeakRef<Uint8Array>[],
 	reader: new Int32Array(new SharedArrayBuffer(4)),
 }));
 
@@ -96,6 +100,10 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 		}
 		if (!error) {
 			const worker = new threads.Worker(...args);
+			worker.once("message", (bytes: unknown) => {
+				if (bytes instanceof Uint8Array)
+					disk.snapshots.push(new WeakRef(bytes));
+			});
 			const read = disk.snapshotRead;
 			if (read) {
 				disk.snapshotStarted = true;
@@ -152,8 +160,18 @@ afterEach(() => {
 	disk.workerStarted = false;
 	disk.workerExit = Promise.resolve();
 	disk.snapshotTaken = false;
+	disk.snapshots = [];
 	Atomics.store(disk.reader, 0, 0);
 });
+
+setFlagsFromString("--expose-gc");
+const gc: () => void = runInNewContext("gc");
+
+/** How many of the snapshots the workers gave are still in memory. */
+const heldSnapshots = () => {
+	gc();
+	return disk.snapshots.filter((bytes) => bytes.deref() !== undefined).length;
+};
 
 const MB = 1024 * 1024;
 const root = tempDir();
@@ -320,6 +338,141 @@ describe("the monthly copy on the disk (#1200)", () => {
 			store.close();
 		}
 		expect(storedFacts(copyOf("2026-03"))).toHaveLength(march.position);
+	});
+
+	/** Crosses a month and waits until the copy's worker gives its bytes. */
+	const crossed = async (
+		store: CareerFile,
+		session: Session<Toy>,
+		gameDate: string,
+	) => {
+		const snapshot = deferred();
+		disk.snapshotRead = snapshot;
+		const next = save(store, session, gameDate);
+		await snapshot.promise;
+		// Its promise would keep the bytes in memory.
+		disk.snapshotRead = undefined;
+		return next;
+	};
+
+	// #1837: with a disk that never catches up, each month left one more whole
+	// career in memory. Besides the copy being written, only the last month's
+	// waits: it takes the place of the one before it.
+	it("keeps one snapshot waiting, the last month's, while the disk holds a copy", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		let next = session;
+		for (const month of ["2025-11", "2025-12"]) {
+			next = await crossed(store, next, `${month}-01`);
+			await store.backedUp();
+		}
+		disk.snapshots = [];
+		disk.calls = [];
+		const { reached, release } = holdTheDisk(0);
+		const january = await crossed(store, next, "2026-01-01");
+		await untilHeld(reached, store.backedUp());
+		next = january;
+		for (const month of ["02", "03", "04", "05"])
+			next = await crossed(store, next, `2026-${month}-01`);
+		try {
+			expect(disk.snapshots).toHaveLength(5);
+			// The one being written and the one that waits.
+			await vi.waitFor(() => expect(heldSnapshots()).toBe(2), {
+				timeout: HANG_GUARD,
+			});
+			expect(store.copyStatus()).toEqual({ copying: true, failed: null });
+		} finally {
+			release();
+			await store.backedUp();
+			store.close();
+		}
+		expect(errors).toEqual([]);
+		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
+		expect(readdirSync(join(folder(), "backups", "c1")).sort()).toEqual([
+			"month-2025-12.sqlite",
+			"month-2026-01.sqlite",
+			"month-2026-05.sqlite",
+		]);
+		expect(storedFacts(copyOf("2026-01"))).toHaveLength(january.position);
+		expect(storedFacts(copyOf("2026-05"))).toHaveLength(next.position);
+	}, 60_000);
+
+	// The copy of a closed session goes on, and the next one's waits for it.
+	it("keeps one snapshot waiting across sessions, and none once closed", async () => {
+		const { careers, store, session } = bigCareer();
+		const { reached, release } = holdTheDisk(0);
+		let next = await crossed(store, session, "2026-02-01");
+		await untilHeld(reached, store.backedUp());
+		next = await crossed(store, next, "2026-03-01");
+		const held = (snapshots: number) =>
+			vi.waitFor(() => expect(heldSnapshots()).toBe(snapshots), {
+				timeout: HANG_GUARD,
+			});
+		try {
+			store.close();
+			await held(1);
+			const reopened = careers.open("c1");
+			for (const month of ["04", "05", "06"])
+				next = await crossed(reopened, next, `2026-${month}-01`);
+			await held(2);
+			reopened.close();
+			await held(1);
+			expect(disk.snapshots).toHaveLength(5);
+		} finally {
+			release();
+			await careers.settled();
+		}
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+			"month-2026-02.sqlite",
+		]);
+	}, 60_000);
+
+	it("tells why the last month's copy failed after others were skipped (#1367)", async () => {
+		const errors: unknown[] = [];
+		const { store, session } = bigCareer((error) => errors.push(error));
+		const { reached, release } = holdTheDisk(0);
+		const january = await crossed(store, session, "2026-02-01");
+		await untilHeld(reached, store.backedUp());
+		const march = await crossed(store, january, "2026-03-01");
+		const full = Object.assign(new Error("disk full"), { code: "ENOSPC" });
+		disk.snapshotFails = full;
+		save(store, march, "2026-04-01");
+		release();
+		await store.backedUp();
+		expect(errors).toEqual([full]);
+		expect(store.copyStatus()).toEqual({ copying: false, failed: "disk-full" });
+		store.close();
+		expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+			"month-2026-02.sqlite",
+		]);
+	});
+
+	// Windows cannot delete a career a worker still reads.
+	it("settles only once the worker of a skipped month has let go of the career", async () => {
+		const { store, session } = bigCareer();
+		const { reached, release } = holdTheDisk(0);
+		const february = await crossed(store, session, "2026-02-01");
+		await untilHeld(reached, store.backedUp());
+		// March's worker reads the career and stays there.
+		Atomics.store(disk.reader, 0, 1);
+		const march = save(store, february, "2026-03-01");
+		Atomics.wait(disk.reader, 0, 1, HANG_GUARD);
+		const april = save(store, march, "2026-04-01");
+		let settled = false;
+		release();
+		const waiting = store.backedUp().then(() => {
+			settled = true;
+		});
+		await vi.waitFor(() => expect(existsSync(copyOf("2026-04"))).toBe(true), {
+			timeout: HANG_GUARD,
+		});
+		expect(settled).toBe(false);
+		Atomics.store(disk.reader, 0, 3);
+		Atomics.notify(disk.reader, 0);
+		await waiting;
+		store.close();
+		expect(existsSync(copyOf("2026-03"))).toBe(false);
+		expect(storedFacts(copyOf("2026-04"))).toHaveLength(april.position);
 	});
 
 	it("continues the next save and drops the copy when waiting for the pin times out", async () => {

@@ -83,11 +83,15 @@ interface LoadedCareer {
 	readonly content: string;
 	readonly position: number;
 	readonly state: string;
-	/**
-	 * The series rows the host has to check: those of closed seasons too
-	 * (`<year>:<id>`, #1429), except the ones of `checkedSeasons`.
-	 */
+	/** The series rows of the season in play. */
 	readonly series: readonly SeriesRow[];
+	/**
+	 * The rows of closed seasons (`<year>:<id>`, #1429) the host has to check:
+	 * all but those of `checkedSeasons`. Each is read from the file when it is
+	 * asked for, so a long career is never whole in memory (#1837): go through
+	 * them once, before the store writes or closes.
+	 */
+	readonly closedSeries: Iterable<SeriesRow>;
 	/** The closed seasons whose rows are the same it checked before (#1966). */
 	readonly checkedSeasons: ReadonlySet<number>;
 	/** The year of the first season, so the host can tell a closed one is lost. */
@@ -357,14 +361,24 @@ const firstSeason = (db: DatabaseSync) => {
 	return row && z.int().parse(factOf(row.fact).year);
 };
 
-/** The series rows in the order they were saved, without those of `closed`. */
-function* seriesRows(db: DatabaseSync, closed: ReadonlySet<number>) {
+/** The series rows of the season in play, in the order they were saved. */
+const seriesInPlay = (db: DatabaseSync) =>
+	db
+		.prepare(
+			`SELECT id, record FROM series WHERE ${IN_PLAY_SERIES} ORDER BY rowid`,
+		)
+		.all()
+		.map((row) => seriesRow.parse(row));
+
+/** The rows of every closed season but those of `checked`, one at a time. */
+function* closedSeries(db: DatabaseSync, checked: ReadonlySet<number>) {
 	const rows = db.prepare(
-		`SELECT id, record FROM series
-		WHERE substr(id, 1, 5) NOT IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
+		`SELECT id, record FROM series WHERE id GLOB '[0-9]*:*'
+		AND substr(id, 1, 5) NOT IN (SELECT value FROM json_each(?)) ORDER BY rowid`,
 	);
-	const years = JSON.stringify(Array.from(closed, (year) => `${year}:`));
-	for (const row of rows.iterate(years)) yield seriesRow.parse(row);
+	const years = JSON.stringify(Array.from(checked, (year) => `${year}:`));
+	for (const row of rows.iterate(years))
+		yield readSaved(() => seriesRow.parse(row));
 }
 
 const load = (
@@ -401,7 +415,6 @@ const load = (
 		});
 	const closed = closedSeasonDigests(db);
 	const checkedSeasons = readChecked(db, closed);
-	const series = [...seriesRows(db, checkedSeasons)];
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -415,7 +428,8 @@ const load = (
 		boardFacts: closed.size ? boardFacts(db) : [],
 		financeFacts: financeFacts(db),
 		state: state.state,
-		series,
+		series: seriesInPlay(db),
+		closedSeries: closedSeries(db, checkedSeasons),
 		checkedSeasons,
 		closed,
 		firstSeason: firstSeason(db),

@@ -74,7 +74,7 @@ it("keeps squads and past AI games after reopening and an export/import round tr
 	const library = careerLibrary(folder());
 	const file = join(exported.folder(), "squads.rlcareer");
 	await library.export(id, file);
-	library.import("rebuilt", file);
+	await library.import("rebuilt", file);
 	const imported = client(host({ packaged: false }));
 	imported.send("career.load", { id: "rebuilt" });
 	expect(imported.query("content.database", {}).players).toEqual(squads);

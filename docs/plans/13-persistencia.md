@@ -212,7 +212,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 - `projectFacts` (`core/career/projections.ts`) pliega solo `season.created`, `match.ended`, `competition.seriesRecorded` y `competition.stageFinished`. Da, por temporada: el **palmarés** (campeón de cada competición: el primero de su última fase), las **estadísticas** por jugador y campeón (partidas, victorias, K/D/A, oro, daño, participación, visión, nota y segundos, como sumas) y el **head-to-head** por pareja de equipos (series y games). Una serie sin temporada (draft rápido) no cuenta.
 - Tablas `projections_honours`, `projections_players` y `projections_head_to_head`, más `projections_meta` con la versión del pliegue, la posición y el contexto (año y última fase de cada competición). Cada guardado suma las filas de sus hechos en su misma transacción. `store.projections()` las lee; las consultas de las pantallas llegan con quien las use (#816, #764).
-- **Fuera de las migraciones:** son una caché de los hechos. Al abrir, si faltan (un fichero de #729) o su versión no es la del código, se borran y se rehacen desde `facts`. Cambiar el pliegue es subir `PROJECTIONS_VERSION`, sin migración.
+- **Fuera de las migraciones:** son una caché de los hechos. Al abrir, si faltan (un fichero de #729) o su versión no es la del código, se borran y se rehacen desde `facts`, de 1.000 en 1.000 hechos y en una sola transacción (#1837). Cambiar el pliegue es subir `PROJECTIONS_VERSION`, sin migración.
 - **Copias, exportar e importar:** la copia mensual y la exportación las llevan tal cual. Al importar no se comparan con el esquema ni se fían: se borran en la copia ya comprobada y se rehacen al abrirla.
 - Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
 - **Lecturas selectivas (#1166):** `career.headToHead`, `career.playerRecords` y `career.trajectory` leen solo sus filas (`store.headToHead`, `store.playerStats`, `store.trajectoryRows`), con `WHERE` por año y equipos o por jugador. Índice `projections_players_by_player` (la caché, sin migración: `PROJECTIONS_VERSION` pasa a 3 y se rehacen al abrir). Antes cada consulta leía y validaba las cuatro tablas enteras.
@@ -492,3 +492,43 @@ Antes y después, medianas de seis pasadas alternas, en milisegundos:
 - **Probado y descartado:** cotejar la posición con un solo operador JSON ahorra cerca del 5 %, dentro del ruido.
 - **Presupuesto (`long-career.bench`):** restaurar una copia recién hecha de una carrera de diez temporadas cuesta menos de 20 s, un tercio de los 60 s que main espera antes de dar el núcleo por colgado. Fijado antes de medir el código final. Dio 9,0 s con una copia recién hecha, que ya trae sus huellas; una copia sin proyecciones ni huellas tardó 12,0 s. Las dos cumplen.
 - **Tests en cada PR:** la copia se valida una vez y abrirla después no lee ningún registro de las temporadas cerradas (`careers.test.ts`); una ironman dañada hace dos `quick_check`, no tres (`restore.test.ts`).
+
+### Guardar a mitad de un Bo5 del usuario (#1824)
+
+Medido el 25-12 con `season-size.bench` (T1, semilla 9), en el portátil cargado. **No cumple con margen:** cada game terminado añade unos 0,25 a 0,3 MB por comando y unos 5 a 9 ms, casi todo serializar. A partir del segundo, el p95 pasó del límite de 50 ms en alguna pasada. Falta medirlo en reposo: lo imprime `bench.yml` cada semana.
+
+La ejecución 1 es de antes de traer la simulación de #2065 (carga 12 a 20); la 2, de después (carga 7 a 15). En la 2 ningún Bo5 del usuario llega a cuatro games terminados.
+
+| Games terminados | Escrito por comando (mediana) | Mediana | p95 por pasada, ejecución 1 | p95 por pasada, ejecución 2 | Juzgado (1 y 2) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,40 y 1,19 MB | 12,6 y 13,1 ms | 47,4, 23,6, 20,8 | 20,9, 16,9, 66,1 | 23,6 y 20,9 ms |
+| 2 | 1,67 y 1,45 MB | 18,4 y 17,7 ms | 34,7, 30,2, 36,9 | 51,5, 18,8, 57,6 | 34,7 y 51,5 ms |
+| 3 | 2,00 y 1,75 MB | 30,5 y 21,5 ms | 67,8, 48,9, 59,3 | 20,9, 34,4, 85,6 | 59,3 y 34,4 ms |
+| 4 | 2,10 MB | 34,7 ms | 50,4, 93,6, 30,7 | sin datos | 50,4 ms |
+
+Con cuatro games solo hay 25 comandos por pasada, así que su p95 es casi el peor. El bench imprime estas cifras sin juzgarlas: esos comandos ya cuentan en «cada comando del draft», que dio 41,9 y 26,4 ms.
+
+### Memoria con una carrera larga (#1837)
+
+Medido el 25-12 con la misma carrera de T1 (semilla 9), jugada diez temporadas. **Lo que se tiene en memoria a la vez ya no crece con las temporadas** al comprobar las series cerradas, rehacer las proyecciones o importar.
+
+Lo que se lee de una vez del fichero, antes y después:
+
+| | 1 temporada (85 MB) | 5 (378 MB) | 10 (759 MB) |
+| --- | --- | --- | --- |
+| Registros de las series cerradas, al abrir por primera vez, importar o restaurar | 0 | 71,4 → 1,1 MB | 164,8 → 1,1 MB |
+| Hechos al rehacer las proyecciones | 7,2 → 2,0 MB | 35,9 → 2,0 MB | 71,7 → 2,0 MB |
+
+Cuánto sube la memoria del proceso (pico del kernel, una pasada; con una temporada, dos o tres). Incluye la basura que V8 aún no ha recogido, así que sigue subiendo algo con el tamaño:
+
+| | 1 temporada | 5 | 10 |
+| --- | --- | --- | --- |
+| Importar | 181–194 → 88–180 MB | 803 → 215 MB | 1.622 → 338 MB |
+| Abrir por primera vez | 109–112 → 109–110 MB | 298 → 182 MB | 541 → 341 MB |
+| Abrir otra vez | 29–31 → 29–31 MB | 26 → 16 MB | 11 → 19 MB |
+| Abrir y rehacer las proyecciones | 47–48 → 55–56 MB | 100 → 63 MB | 124 → 142 MB |
+
+- **Abrir otra vez ya estaba acotado** desde #1966: no lee las series cerradas ya comprobadas.
+- **Rehacer las proyecciones** lee menos de una vez, pero el pico del proceso no baja de forma clara: lo tapa la basura.
+- **Los tiempos no valen:** la máquina estaba muy cargada (carga 13 a 29).
+- **Tests en cada PR:** cuentan registros y hechos leídos a la vez, bytes de la importación en curso e instantáneas mensuales retenidas; ninguno mide el tiempo ni la memoria del proceso.

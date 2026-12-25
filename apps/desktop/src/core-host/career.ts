@@ -19,6 +19,7 @@ import {
 	openSession,
 	parseCareer,
 	readCareer,
+	readRecords,
 	type Session,
 	saveCareer,
 	upgradeCareer,
@@ -113,16 +114,36 @@ const coreCommand = (
 };
 
 /**
- * The JSON of a saved career. All it reads comes from the file, so any
- * failure, as malformed JSON or a broken `$map` tag, is a damaged career
- * (#966, #1549).
+ * What `parse` gives from the JSON of a saved career. All of it comes from the
+ * file, so any failure, as malformed JSON or a broken `$map` tag, is a damaged
+ * career (#966, #1549).
  */
-const parsed = (saved: Parameters<typeof parseCareer>[0]) => {
+const parsed = <T>(parse: () => T): T => {
 	try {
-		return parseCareer(saved);
+		return parse();
 	} catch (error) {
 		throw new CareerUnreadable(error);
 	}
+};
+
+type Loaded = ReturnType<CareerStore["load"]>;
+
+/**
+ * The records of a saved career: those of closed seasons are read and parsed
+ * one by one, as the check asks for them and lets them go (#1837). A row the
+ * disk fails to read throws as it is: it says nothing of the career.
+ */
+function* recordsOf(
+	inPlay: ReadonlyMap<string, unknown>,
+	closed: Loaded["closedSeries"],
+) {
+	yield* inPlay;
+	for (const row of closed) yield* parsed(() => readRecords([row]));
+}
+
+const parseSaved = (saved: Loaded) => {
+	const career = parsed(() => parseCareer(saved));
+	return { ...career, records: recordsOf(career.records, saved.closedSeries) };
 };
 
 /**
@@ -181,7 +202,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		staffFacts: ReturnType<CareerStore["staffFacts"]> = [],
 	) => {
 		const saved = store.load();
-		const checked = checkSavedCareer(parsed(saved));
+		const checked = checkSavedCareer(parseSaved(saved));
 		if (!checked) throw new CareerUnreadable("Invalid saved career");
 		const read: Session<CareerState> = {
 			id,

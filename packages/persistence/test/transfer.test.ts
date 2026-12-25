@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
 	chmodSync,
 	copyFileSync,
@@ -26,13 +27,17 @@ import {
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
-import { checkImport, copyImport } from "../transfer";
+import { checkImport, IMPORT_CHUNK, stageImport } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
 
 const disk = vi.hoisted(() => ({
 	writeLimit: Infinity,
 	/** Reads of a file by chunks that work before the disk fails. */
 	reads: Infinity,
+	/** Writes by chunks that work before the disk fails. */
+	writes: Infinity,
+	/** Set by a test: told the bytes each read adds and each write takes. */
+	moved: undefined as ((bytes: number) => void) | undefined,
 	/** The call that fails on the file of an import, and with what. */
 	failing: undefined as { call: string; path: string } | undefined,
 }));
@@ -49,12 +54,20 @@ vi.mock("node:fs", async (importOriginal) => {
 		...fs,
 		statSync: on("statSync", fs.statSync as (...args: unknown[]) => unknown),
 		openSync: on("openSync", fs.openSync),
-		writeSync: (fd: number, bytes: Buffer, offset: number, length: number) =>
-			fs.writeSync(fd, bytes, offset, Math.min(length, disk.writeLimit)),
+		writeSync: (fd: number, bytes: Buffer, offset: number, length: number) => {
+			if (disk.writes-- <= 0)
+				throw Object.assign(new Error("disk"), { code: "EIO" });
+			const limited = Math.min(length, disk.writeLimit);
+			const written = fs.writeSync(fd, bytes, offset, limited);
+			disk.moved?.(-written);
+			return written;
+		},
 		readSync: (...args: Parameters<typeof fs.readSync>) => {
 			if (disk.reads-- <= 0)
 				throw Object.assign(new Error("disk"), { code: "EIO" });
-			return fs.readSync(...args);
+			const read = fs.readSync(...args);
+			disk.moved?.(read);
+			return read;
 		},
 	};
 });
@@ -248,7 +261,7 @@ describe("exporting a career (X1)", () => {
 		});
 		expect(readFileSync(to)).toEqual(original);
 		await careers.export("c1", to, { maxBytes });
-		careers.import("n1", to, { maxBytes });
+		await careers.import("n1", to, { maxBytes });
 		expect(contents(file("n1"))).toEqual(contents(file("c1")));
 	});
 
@@ -584,23 +597,92 @@ describe("leftovers of an import the app did not finish", () => {
 });
 
 describe("importing a career (X2, X3)", () => {
-	it("copies every byte across partial writes", () => {
+	it("copies every byte across partial writes", async () => {
 		saved();
 		const to = join(outside(), "copy.sqlite");
 		disk.writeLimit = 4093;
 		try {
-			expect(copyImport(file("c1"), to, statSync(file("c1")).size)).toBe(true);
+			expect(await stageImport(file("c1"), to, statSync(file("c1")).size)).toBe(
+				true,
+			);
 		} finally {
 			disk.writeLimit = Infinity;
 		}
 		expect(readFileSync(to).equals(readFileSync(file("c1")))).toBe(true);
 	});
 
-	it("reports a disk error when a write returns zero bytes", () => {
+	// #1837: the file was read whole and unpacked in memory, up to 1 GB each.
+	it.each([
+		["a compressed file", gzipSync],
+		["a plain file", (bytes: Buffer) => bytes],
+	])("holds only a few chunks of %s at a time", async (_case, pack) => {
+		// Random bytes do not shrink: what is read and not yet written is held.
+		const bytes = randomBytes(24 * IMPORT_CHUNK + 5);
+		const from = join(outside(), "long.rlcareer");
+		writeFileSync(from, pack(bytes));
+		const to = join(outside(), "long.sqlite");
+		let [held, most, written] = [0, 0, 0];
+		disk.moved = (count) => {
+			held += count;
+			most = Math.max(most, held);
+			if (count < 0) written -= count;
+		};
+		try {
+			expect(await stageImport(from, to, 2 * bytes.length)).toBe(true);
+		} finally {
+			disk.moved = undefined;
+		}
+		expect(readFileSync(to).equals(bytes)).toBe(true);
+		// Every byte went through the counted writes, none by another way.
+		expect(written).toBe(bytes.length);
+		expect(most).toBeLessThanOrEqual(5 * IMPORT_CHUNK);
+	});
+
+	// The number of a closed file may already be another file's.
+	it("reads nothing more of a compressed file once it refuses it", async () => {
+		const max = 8 * IMPORT_CHUNK;
+		const from = join(outside(), "long.rlcareer");
+		writeFileSync(
+			from,
+			gzipSync(Buffer.concat([Buffer.alloc(max), randomBytes(max / 2)])),
+		);
+		expect(await stageImport(from, join(outside(), "x"), max)).toBe(false);
+		disk.reads = 0;
+		// What the streams had under way ends in the next turns of the loop.
+		for (let turn = 0; turn < 10; turn++)
+			await new Promise((done) => setImmediate(done));
+		const { reads } = disk;
+		disk.reads = Infinity;
+		// Each read, which fails, would take one more.
+		expect(reads).toBe(0);
+	});
+
+	it.each([
+		["a write of the unpacked career", "writes"],
+		["a read of the compressed file", "reads"],
+	] as const)(
+		"leaves nothing when the disk fails halfway through %s",
+		async (_case, failing) => {
+			const careers = saved();
+			const from = join(outside(), "long.rlcareer");
+			writeFileSync(from, gzipSync(randomBytes(8 * IMPORT_CHUNK)));
+			disk[failing] = 4;
+			try {
+				await expect(careers.import("n1", from)).rejects.toThrowError(
+					expect.objectContaining({ code: "EIO" }),
+				);
+			} finally {
+				disk[failing] = Infinity;
+			}
+			expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
+		},
+	);
+
+	it("reports a disk error when a write returns zero bytes", async () => {
 		const careers = saved();
 		disk.writeLimit = 0;
 		try {
-			expect(() => careers.import("n1", file("c1"))).toThrowError(
+			await expect(careers.import("n1", file("c1"))).rejects.toThrowError(
 				expect.objectContaining({ code: "EIO" }),
 			);
 		} finally {
@@ -617,7 +699,7 @@ describe("importing a career (X2, X3)", () => {
 			const from = await legacy(careers);
 			disk.failing = { call, path: from };
 			try {
-				expect(() => careers.import("n1", from)).toThrowError(
+				await expect(careers.import("n1", from)).rejects.toThrowError(
 					expect.objectContaining({ code: "EIO" }),
 				);
 			} finally {
@@ -632,7 +714,7 @@ describe("importing a career (X2, X3)", () => {
 		const from = await legacy(careers);
 		disk.reads = 1;
 		try {
-			expect(() => careers.import("n1", from)).toThrowError(
+			await expect(careers.import("n1", from)).rejects.toThrowError(
 				expect.objectContaining({ code: "EIO" }),
 			);
 		} finally {
@@ -650,7 +732,7 @@ describe("importing a career (X2, X3)", () => {
 		async (end, length) => {
 			const prefix = "x".repeat(length);
 			const careers = saved({ name: `${prefix}${end}` });
-			careers.import("n1", await exported(careers));
+			await careers.import("n1", await exported(careers));
 			expect(metaOf(file("n1")).name).toBe(`${prefix} (2)`);
 		},
 	);
@@ -660,7 +742,7 @@ describe("importing a career (X2, X3)", () => {
 		const from = await exported(careers);
 		const before = readFileSync(from);
 
-		careers.import("n1", from);
+		await careers.import("n1", from);
 
 		expect(readFileSync(from)).toEqual(before);
 		expect(contents(file("n1"))).toEqual(contents(file("c1")));
@@ -683,7 +765,7 @@ describe("importing a career (X2, X3)", () => {
 		const careers = saved({ name: "Única" });
 		const from = await exported(careers);
 		await careers.remove("c1");
-		careers.import("n1", from);
+		await careers.import("n1", from);
 		expect(metaOf(file("n1"))).toEqual(
 			expect.objectContaining({
 				name: "Única",
@@ -696,8 +778,8 @@ describe("importing a career (X2, X3)", () => {
 	it("imports the same file twice as two careers with numbered names", async () => {
 		const careers = saved({ name: "Forge" });
 		const from = await exported(careers);
-		careers.import("n1", from);
-		careers.import("n2", from);
+		await careers.import("n1", from);
+		await careers.import("n2", from);
 		expect(
 			careers
 				.list()
@@ -709,7 +791,7 @@ describe("importing a career (X2, X3)", () => {
 	it("keeps a numbered name within 60 characters", async () => {
 		const name = "x".repeat(60);
 		const careers = saved({ name });
-		careers.import("n1", await exported(careers));
+		await careers.import("n1", await exported(careers));
 		expect(metaOf(file("n1")).name).toBe(`${"x".repeat(56)} (2)`);
 	});
 
@@ -719,7 +801,7 @@ describe("importing a career (X2, X3)", () => {
 		mkdirSync(dir, { recursive: true });
 		const from = join(dir, "c1.sqlite");
 		await careers.export("c1", from);
-		careers.import("n1", from);
+		await careers.import("n1", from);
 		expect(readdirSync(folder()).sort()).toEqual(["c1.sqlite", "n1.sqlite"]);
 	});
 
@@ -730,7 +812,7 @@ describe("importing a career (X2, X3)", () => {
 			const from = await exported(careers);
 			const link = join(outside(), "link.rlcareer");
 			symlinkSync(from, link);
-			careers.import("n1", link);
+			await careers.import("n1", link);
 			expect(contents(file("n1"))).toEqual(contents(file("c1")));
 		},
 	);
@@ -748,7 +830,7 @@ describe("importing a career (X2, X3)", () => {
 		db.close();
 		const before = readFileSync(v1);
 
-		careers.import("n1", v1);
+		await careers.import("n1", v1);
 
 		expect(readFileSync(v1)).toEqual(before);
 		expect(metaOf(file("n1")).schema_version).toBe(SCHEMA_VERSION);
@@ -757,7 +839,7 @@ describe("importing a career (X2, X3)", () => {
 		]);
 	});
 
-	it("rewrites the content copy of an older career as opening it does (N22)", () => {
+	it("rewrites the content copy of an older career as opening it does (N22)", async () => {
 		const careers = library();
 		const v2 = join(outside(), "v2.rlcareer");
 		const db = new DatabaseSync(v2);
@@ -769,7 +851,7 @@ describe("importing a career (X2, X3)", () => {
 		);
 		db.close();
 
-		careers.import("n1", v2);
+		await careers.import("n1", v2);
 
 		const { json } = peek(file("n1"), (copy) =>
 			copy.prepare("SELECT json FROM content").get(),
@@ -800,14 +882,14 @@ describe("importing a career (X2, X3)", () => {
 		);
 		db.close();
 
-		careers.import("n1", from);
+		await careers.import("n1", from);
 
 		expect(projections(file("n1"))).toEqual(projections(file("c1")));
 	});
 
 	it("imports the compressed export without projections as the same career", async () => {
 		const careers = saved();
-		careers.import("n1", await exported(careers));
+		await careers.import("n1", await exported(careers));
 		expect(contents(file("n1"))).toEqual(contents(file("c1")));
 		expect(projections(file("n1"))).toEqual(projections(file("c1")));
 		const [imported, original] = [careers.open("n1"), careers.open("c1")];
@@ -822,7 +904,7 @@ describe("importing a career (X2, X3)", () => {
 		expect(readFileSync(from).subarray(0, 16).toString()).toBe(
 			"SQLite format 3\0",
 		);
-		careers.import("n1", from);
+		await careers.import("n1", from);
 		expect(contents(file("n1"))).toEqual(contents(file("c1")));
 		expect(projections(file("n1"))).toEqual(projections(file("c1")));
 		const [imported, original] = [careers.open("n1"), careers.open("c1")];
@@ -845,7 +927,7 @@ describe("importing a career (X2, X3)", () => {
 			db.exec(`DROP TABLE IF EXISTS projections_${name}`);
 		db.close();
 
-		careers.import("n1", from);
+		await careers.import("n1", from);
 
 		expect(contents(file("n1"))).toEqual(contents(file("c1")));
 		expect(projections(file("n1"))).toEqual(projections(file("c1")));
@@ -855,14 +937,14 @@ describe("importing a career (X2, X3)", () => {
 		const careers = saved();
 		const from = await exported(careers);
 		const refused = new Error("refused");
-		expect(() =>
+		await expect(
 			careers.import("n1", from, {
 				accept: (store) => {
 					expect(store.load().position).toBe(6);
 					throw refused;
 				},
 			}),
-		).toThrow(refused);
+		).rejects.toThrow(refused);
 		expect(readdirSync(folder())).toEqual(["c1.sqlite"]);
 	});
 
@@ -870,7 +952,7 @@ describe("importing a career (X2, X3)", () => {
 		const careers = saved();
 		const from = await exported(careers);
 		const before = readFileSync(file("c1"));
-		expect(() => careers.import("c1", from)).toThrow(/already/);
+		await expect(careers.import("c1", from)).rejects.toThrow(/already/);
 		expect(readFileSync(file("c1"))).toEqual(before);
 	});
 });
@@ -1082,7 +1164,7 @@ describe("export then import (X4)", () => {
 					const path = join(outside(), `${from}.rlcareer`);
 					await careers.export(from, path);
 					store.close();
-					careers.import(to, path);
+					await careers.import(to, path);
 					const [imported, original] = [careers.open(to), careers.open(from)];
 					expect(imported.load()).toEqual(original.load());
 					imported.close();
