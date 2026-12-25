@@ -6,6 +6,7 @@ import {
 	readFileSync,
 	rmSync,
 	writeFileSync,
+	writeSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -27,7 +28,7 @@ import {
 
 vi.mock("node:fs", async (importOriginal) => {
 	const fs = await importOriginal<typeof import("node:fs")>();
-	return { ...fs, writeFileSync: vi.fn(fs.writeFileSync) };
+	return { ...fs, writeSync: vi.fn(fs.writeSync) };
 });
 
 const { folder, host } = careerFolder();
@@ -89,7 +90,7 @@ describe("exporting and importing through the host (X1 to X4)", () => {
 		const path = join(outside(), "forge.rlcareer");
 		expect(await exportCareer(core, id, path)).toEqual({ ok: true });
 		const before = readdirSync(folder()).sort();
-		vi.mocked(writeFileSync).mockImplementationOnce(() => {
+		vi.mocked(writeSync).mockImplementationOnce(() => {
 			throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
 		});
 		expect(await importCareer(core, path)).toEqual({

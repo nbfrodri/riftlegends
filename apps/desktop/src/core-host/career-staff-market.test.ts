@@ -154,7 +154,7 @@ it("remembers years and renewals into the next season, reopened or imported", as
 	const library = careerLibrary(folder());
 	const file = join(exports.folder(), "staff.rlcareer");
 	await library.export(id, file);
-	library.import("imported", file);
+	await library.import("imported", file);
 	for (const copy of [id, "imported"]) {
 		const { core: again, game: back } = reopen(copy);
 		expect({ flo: answer(back, "flo"), bo: answer(back, "bo") }).toEqual(

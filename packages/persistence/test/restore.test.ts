@@ -12,7 +12,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, StatementSync } from "node:sqlite";
 import { type Session, SIM_VERSION } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -741,6 +741,48 @@ describe("how a restore finds the career (#1948)", () => {
 			expect(gameDateOf(copyFile(id, "safety"))).toBe("2026-03-01");
 		},
 	);
+
+	// #1837: those rows are read when they are asked for, after the load.
+	it("reads the rows of closed seasons too, to tell a damaged one", async () => {
+		const { careers, id } = await withCopies();
+		run(
+			file(id),
+			`DROP TABLE series; CREATE TABLE series (id TEXT PRIMARY KEY, record);
+			INSERT INTO series VALUES ('2025:day-1', x'00')`,
+		);
+		expect(careers.check(id)).toBe("damaged");
+		expect(careers.list()[0]?.status).toBe("damaged");
+	});
+
+	// In a real file the schema refuses such a row first. Only the read of the
+	// rows as text is broken here: `load` already digests them as bytes.
+	it("reads the closed seasons of a career of newer rules too", async () => {
+		const { careers, id } = await withCopies();
+		run(
+			file(id),
+			`UPDATE meta SET sim_version = ${SIM_VERSION + 1};
+			INSERT INTO series VALUES ('2025:day-1', '{}')`,
+		);
+		expect(careers.check(id)).toBe("too-new");
+		const { iterate } = StatementSync.prototype;
+		const spy = vi
+			.spyOn(StatementSync.prototype, "iterate")
+			.mockImplementation(function* (
+				this: StatementSync,
+				...args: Parameters<typeof iterate>
+			) {
+				for (const row of iterate.apply(this, args))
+					yield row.id === "2025:day-1" && typeof row.record === "string"
+						? { ...row, record: null }
+						: row;
+				return undefined;
+			});
+		try {
+			expect(careers.check(id)).toBe("damaged");
+		} finally {
+			spy.mockRestore();
+		}
+	});
 
 	it("scans the career's file once", async () => {
 		const { careers, id } = await withCopies();

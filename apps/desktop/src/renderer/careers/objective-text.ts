@@ -4,6 +4,12 @@ import { competitionName } from "../competition/names";
 
 // The board's objectives in words, for Inicio and the board meeting (plan 14).
 
+type Placement = Extract<BoardObjective, { kind: "placement" }>;
+
+/** «llegar a la final». */
+export const objectiveTarget = (t: Translate, target: Placement["target"]) =>
+	t(`career.picker.target.${target}`);
+
 /** «llegar a la final», «clasificarse para MSI o Worlds». */
 export function objectiveGoal(
 	t: Translate,
@@ -11,7 +17,7 @@ export function objectiveGoal(
 	objective: BoardObjective,
 ): string {
 	if (objective.kind === "placement")
-		return t(`career.picker.target.${objective.target}`);
+		return objectiveTarget(t, objective.target);
 	const events = new Intl.ListFormat(language, {
 		type: "disjunction",
 	}).format(objective.to.map((id) => competitionName(t, id)));
@@ -19,10 +25,7 @@ export function objectiveGoal(
 }
 
 /** The competition and split of a placement goal, «LCK Winter Split». */
-export const objectiveScope = (
-	t: Translate,
-	objective: Extract<BoardObjective, { kind: "placement" }>,
-) =>
+export const objectiveScope = (t: Translate, objective: Placement) =>
 	[
 		competitionName(t, objective.competition),
 		objective.split && t(`competition.split.${objective.split}`),

@@ -189,7 +189,7 @@ const createHost = (
 		return library(raw);
 	};
 
-	/** Waits for an export, which copies a few pages at a time, or a library request. */
+	/** Waits for an export or an import, which go in parts, or a library request. */
 	const handleOne = async (message: unknown): Promise<HostReply> => {
 		if (isRecord(message) && isSafeInteger(message.id)) {
 			const { id } = message;
@@ -197,7 +197,8 @@ const createHost = (
 				return { id, result: await fromLibrary(message.body) };
 			if (message.op === "export")
 				return { id, result: await files.export(message) };
-			if (message.op === "import") return { id, result: files.import(message) };
+			if (message.op === "import")
+				return { id, result: await files.import(message) };
 		}
 		return receive(message);
 	};

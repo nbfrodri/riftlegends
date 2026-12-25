@@ -96,19 +96,21 @@ function inspect(file: SourceFile) {
 				key &&
 				(isStringLiteral(key) || isNoSubstitutionTemplateLiteral(key))
 			) {
-				const plural =
+				const has = (name: string) =>
 					options &&
 					isObjectLiteralExpression(options) &&
 					options.properties.some(
 						(property) =>
-							"name" in property && property.name?.getText() === "count",
+							"name" in property && property.name?.getText() === name,
 					);
+				const plural = has("count");
+				const forms = has("ordinal") ? `${key.text}_ordinal` : key.text;
 				for (const [locale, catalog] of Object.entries({ en, es })) {
 					const exists =
 						Object.hasOwn(catalog, key.text) ||
 						(plural &&
-							Object.hasOwn(catalog, `${key.text}_one`) &&
-							Object.hasOwn(catalog, `${key.text}_other`));
+							Object.hasOwn(catalog, `${forms}_one`) &&
+							Object.hasOwn(catalog, `${forms}_other`));
 					if (!exists)
 						missingKeys.push(`${location(key)} ${locale}: ${key.text}`);
 				}
