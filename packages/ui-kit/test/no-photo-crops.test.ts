@@ -41,9 +41,15 @@ test("the guard sees a crop, and lets a slot be", () => {
 		"absolute -left-4 size-full",
 		"size-full object-cover object-top",
 		"size-full scale-150",
+		"size-[150%]",
+		"size-full mt-[-10px]",
+		"h-3/2 w-full",
 	])
 		expect(crops(photo(classes)), classes).toHaveLength(1);
+	const withHandler = `<PersonPhoto onError={() => fail(id)} className="scale-150" />`;
+	expect(crops(withHandler)).toHaveLength(1);
 	expect(crops(photo("absolute inset-0 size-full"))).toEqual([]);
+	expect(crops(photo("h-2/3 w-full mt-[10px]"))).toEqual([]);
 	expect(crops(photo("h-[88px] w-[62%] min-h-0"))).toEqual([]);
 });
 

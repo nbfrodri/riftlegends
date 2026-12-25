@@ -151,6 +151,8 @@ function place(measured: PhotoHead, slot: Slot) {
 
 /** Rounded lengths leave the edges a hair away. */
 const NEAR = 0.05;
+/** Under someone who ends before the photo does, their faint last row. */
+const FAINT = 1;
 
 function expectWellFramed(measured: PhotoHead, slot: Slot) {
 	const [width, height] = slot;
@@ -158,9 +160,10 @@ function expectWellFramed(measured: PhotoHead, slot: Slot) {
 	expect(head.left).toBeGreaterThan(0);
 	expect(head.right).toBeLessThan(width);
 	expect(head.top).toBeGreaterThanOrEqual(-NEAR);
-	expect(head.bottom).toBeLessThanOrEqual(height + NEAR);
+	const under = measured.end < measured.image[1] ? FAINT : 0;
+	expect(head.bottom).toBeLessThanOrEqual(height + under + NEAR);
 	expect(Math.abs((head.left + head.right) / 2 - width / 2)).toBeLessThan(NEAR);
-	expect(end).toBeGreaterThan(height - NEAR);
+	expect(end).toBeGreaterThan(height + under - NEAR);
 	return head;
 }
 
@@ -177,6 +180,9 @@ describe("every real photo", () => {
 			for (const { player, head: measured } of photos) {
 				if (!measured) continue;
 				const head = expectWellFramed(measured, slot);
+				// Air over the hair, unless the photo itself cuts it.
+				if (measured.box[1] > 2)
+					expect(head.top, player).toBeGreaterThan(0.04 * slot[1]);
 				const share = Math.max(head.width / slot[0], head.height / slot[1]);
 				// Nobody is a speck, and nobody is a face without a person.
 				expect(share, player).toBeGreaterThan(0.55);
@@ -239,6 +245,16 @@ describe("any photo", () => {
 		);
 	});
 
+	test("of a whole body is enlarged until its head is most of the slot", () => {
+		const body: PhotoHead = {
+			image: [600, 1200],
+			box: [250, 40, 100, 140],
+			end: 1200,
+		};
+		const { height } = place(body, [300, 300]).head;
+		expect(height / 300).toBeCloseTo(0.6);
+	});
+
 	test("already cut at the top of the photo touches the top, without air", () => {
 		const cut: PhotoHead = {
 			image: [784, 621],
@@ -247,9 +263,16 @@ describe("any photo", () => {
 		};
 		expect(Math.abs(place(cut, [64, 80]).top)).toBeLessThan(NEAR);
 		// In a narrow slot that edge is in sight: it fades out.
-		expect(framing(cut).maskImage).toContain("transparent");
+		expect(framing(cut).maskImage).toContain("(transparent");
 		const whole: PhotoHead = { ...cut, box: [200, 20, 380, 420] };
-		expect(framing(whole).maskImage).toBeUndefined();
+		expect(framing(whole).maskImage).not.toContain("(transparent");
+	});
+
+	test("fades out at its sides, in sight in a wide slot", () => {
+		for (const { head } of photos)
+			expect(head && framing(head).maskImage).toContain(
+				"linear-gradient(to right, transparent, black 4%, black 96%, transparent)",
+			);
 	});
 });
 

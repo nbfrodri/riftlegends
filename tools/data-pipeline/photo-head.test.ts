@@ -109,6 +109,31 @@ describe("the head of a silhouette", () => {
 		expect(box.right).toBeGreaterThanOrEqual(146);
 	});
 
+	test("goes on under a bun, which narrows before the head does", () => {
+		const box = boxOf(
+			...person({ ...FRONT, top: 30 }),
+			ellipse(100, 26, 14, 14),
+		);
+		expect(box.top).toBeLessThanOrEqual(13);
+		expect(box.left).toBeLessThanOrEqual(71);
+		expect(box.right).toBeGreaterThanOrEqual(130);
+	});
+
+	test("has the chin in, a little under the narrowest row", () => {
+		const box = boxOf(
+			rect(70, 10, 130, 80),
+			rect(84, 80, 116, 95),
+			rect(30, 95, 170, HEIGHT),
+		);
+		expect(box.bottom).toBeGreaterThanOrEqual(85);
+		expect(box.bottom).toBeLessThan(95);
+	});
+
+	test("does not take in a fist that touches the neck", () => {
+		const fist = [ellipse(134, 82, 12, 10), rect(114, 90, 146, 94)];
+		expectHead(boxOf(...person(FRONT), ...fist), FRONT);
+	});
+
 	test("comes with where the person ends, if the photo goes on", () => {
 		const cut = draw(...person(FRONT));
 		expect(headOf(cut)?.end).toBe(HEIGHT);

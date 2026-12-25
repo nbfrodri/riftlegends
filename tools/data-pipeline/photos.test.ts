@@ -4,10 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { encodePng } from "../../apps/desktop/src/main/assets/png.ts";
-import { realPhotosSchema } from "../../packages/contracts/draft/real-photos.ts";
+import {
+	type PhotoHead,
+	realPhotosSchema,
+} from "../../packages/contracts/draft/real-photos.ts";
 import { cacheFile, StaleCache } from "./client.ts";
 import fixture from "./fixtures/lolesports/player-photos.json";
 import { teamsUrl } from "./logos.ts";
+import { headVersion } from "./photo-head.ts";
 import { correctedHeads } from "./photo-heads.ts";
 import { writePhotos } from "./photos.ts";
 
@@ -50,6 +54,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+	vi.restoreAllMocks();
 	await rm(root, { recursive: true, force: true });
 });
 
@@ -107,6 +112,7 @@ test("uses cached getTeams, team and case-insensitive handle, writing only sorte
 	expect(await readFile(file, "utf8")).toBe(text);
 });
 
+const folder = "https://static.lolesports.com/players/";
 const body = (teams: unknown[]) => ({ data: { teams } });
 const apiTeam = (
 	slug: string,
@@ -121,7 +127,7 @@ const apiTeam = (
 	homeLeague: { name: "LCS" },
 	players: players.map((summonerName) => ({
 		summonerName,
-		image: `https://static.lolesports.com/players/${summonerName.replace(/\W/g, "")}.png`,
+		image: `${folder}${summonerName.replace(/\W/g, "")}.png`,
 	})),
 });
 
@@ -249,9 +255,45 @@ test("names the photos where no head was found, and keeps them", async () => {
 	expect(photo).not.toHaveProperty("head");
 });
 
-test("a photo cached before it was measured is read again", async () => {
-	const url = "https://static.lolesports.com/players/Ace.png";
-	const old = { sha256: "a".repeat(64), size: 8, mime: "image/png" };
+test("a head corrected by hand goes before the one measured", async () => {
+	const head: PhotoHead = { image: [100, 80], box: [30, 5, 40, 45], end: 80 };
+	const signed = createHash("sha256").update(portrait()).digest("hex");
+	vi.spyOn(correctedHeads, "get").mockImplementation((sha256) =>
+		sha256 === signed ? head : undefined,
+	);
+	await run([one], [["One", "Ace"]], () => new Response(portrait()));
+	expect((await readPhotos())[0].head).toEqual(head);
+});
+
+test("a failed download keeps the photo there was (#2066)", async () => {
+	await run([one], [["One", "Ace"]], () => new Response(portrait()));
+	const before = await readPhotos();
+	await rm(cacheFile(root, `${folder}Ace.png`));
+	const down = await run([one], [["One", "Ace"]], () => {
+		throw new TypeError("fetch failed");
+	});
+	expect(await readPhotos()).toEqual(before);
+	expect(down.photos).toBe(1);
+	expect(down.unmatched).toEqual([]);
+	expect(down.kept).toEqual([
+		{ player: "One-Ace", reason: expect.stringContaining("fetch failed") },
+	]);
+	// What does come, and is not a photo, takes its place away.
+	const page = await run([one], [["One", "Ace"]], () => new Response("<html>"));
+	expect(page).toMatchObject({ photos: 0, kept: [] });
+});
+
+test.each([
+	["before it was measured", {}],
+	["by another version", { measured: headVersion - 1 }],
+])("a photo cached %s is read again", async (_, version) => {
+	const url = `${folder}Ace.png`;
+	const old = {
+		sha256: "a".repeat(64),
+		size: 8,
+		mime: "image/png",
+		...version,
+	};
 	const stale = () =>
 		writeFile(cacheFile(root, url), JSON.stringify({ retrievedAt, body: old }));
 	await stale();

@@ -38,6 +38,7 @@ test("a photo nobody measured shows whole, so its head is never cut", () => {
 	render(<FramedPhoto src={url} label="New" onError={vi.fn()} />);
 	const photo = screen.getByRole<HTMLImageElement>("img", { name: "New" });
 	expect(photo.className).toContain("object-contain");
+	expect(photo.className).toContain("object-bottom");
 	expect(photo.getAttribute("style")).toBeNull();
 });
 
