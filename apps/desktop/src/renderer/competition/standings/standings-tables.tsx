@@ -5,13 +5,18 @@ import {
 	type DataTableColumn,
 } from "@rift-legends/ui-kit/components/data-table";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Info } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { LeagueLogo } from "../../assets/league-logo";
 import { TeamCrest } from "../../draft/team-crest";
+import { competitionLogoId } from "../names";
 import {
+	destinationsAt,
 	destinationsOf,
 	destinationText,
+	extraText,
 	type Group,
 	signed,
 	tieText,
@@ -169,7 +174,14 @@ function StandingsTable({
 				header: t("competition.standings.column.destination"),
 				value: (row) =>
 					destinationText(t, language, destinations, row.rank, stageOf),
-				width: "clamp(10rem, 22vw, 22rem)",
+				cell: (row) => (
+					<Leads
+						destinations={destinationsAt(destinations, row.rank)}
+						text={destinationText(t, language, destinations, row.rank, stageOf)}
+						teamName={teamName}
+					/>
+				),
+				width: "clamp(10rem, 27vw, 26rem)",
 			},
 		];
 		return showDestination ? all : all.slice(0, -1);
@@ -190,6 +202,105 @@ function StandingsTable({
 					t("competition.open", { name: teamName(row.team) }),
 			})}
 		/>
+	);
+}
+
+type PlaceRow = { readonly rank: number };
+
+/**
+ * Where each place of a stage leads before its teams are known: only those
+ * its destinations name.
+ */
+export function PlacesTable({
+	label,
+	destinations,
+	stageOf,
+	teamName,
+}: {
+	label: string;
+	destinations: readonly Destination[];
+	stageOf: StageOf;
+	teamName: (id: string) => string;
+}) {
+	const { t, i18n } = useTranslation();
+	const language = i18n.language;
+	const last = Math.max(0, ...destinations.map(({ to }) => to));
+	const rows = Array.from({ length: last }, (_, index) => ({
+		rank: index + 1,
+	}));
+	const textOf = ({ rank }: PlaceRow) =>
+		destinationText(t, language, destinations, rank, stageOf);
+	const columns: DataTableColumn<PlaceRow>[] = [
+		{ id: "rank", header: "#", value: ({ rank }) => rank, width: "3.5rem" },
+		{
+			id: "destination",
+			header: t("competition.standings.column.destination"),
+			value: textOf,
+			cell: (row) => (
+				<Leads
+					destinations={destinationsAt(destinations, row.rank)}
+					text={textOf(row)}
+					teamName={teamName}
+				/>
+			),
+		},
+	];
+	return (
+		<DataTable
+			className="min-h-0 max-w-[34rem] flex-1"
+			label={label}
+			data={rows}
+			columns={columns}
+			getRowId={({ rank }) => String(rank)}
+			filterable={false}
+			emptyText={t("competition.standings.empty")}
+			locale={language}
+		/>
+	);
+}
+
+/**
+ * Where a place leads, with the logo of its event; the extra one of the
+ * league says why in the tooltip and for screen readers.
+ */
+function Leads({
+	destinations,
+	text,
+	teamName,
+}: {
+	destinations: readonly Destination[];
+	text: string;
+	teamName: (id: string) => string;
+}) {
+	const { t } = useTranslation();
+	const extra = destinations.find((destination) => destination.extra)?.extra;
+	const content = (
+		<>
+			{destinations
+				.filter(({ stage }) => !stage)
+				.map(({ competition }) => (
+					<span key={competition} aria-hidden="true" className="shrink-0">
+						<LeagueLogo
+							id={competitionLogoId(competition)}
+							name=""
+							className="size-5"
+						/>
+					</span>
+				))}
+			<CellText>{text}</CellText>
+		</>
+	);
+	const cell = "inline-flex max-w-full items-center gap-2 align-middle";
+	if (!extra) return <span className={cell}>{content}</span>;
+	const why = extraText(t, extra, teamName);
+	return (
+		<Tooltip content={why}>
+			<span className={cn(cell, !extra.won && "text-warn")}>
+				{content}
+				<Info aria-hidden className="size-3 shrink-0 text-muted" />
+				<span className="sr-only">{why}</span>
+			</span>
+		</Tooltip>
 	);
 }
 

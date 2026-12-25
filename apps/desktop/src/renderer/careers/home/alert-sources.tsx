@@ -14,6 +14,7 @@ import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
 import { useOpenOffers } from "../offers";
 import type { HomeAlert } from "./alerts";
+import { usePlacesAlerts } from "./places-alert";
 
 // Where the alerts of the career's home come from, in the order they are
 // told: what waits for an answer, what went wrong and the news.
@@ -180,10 +181,11 @@ export function useHomeAlerts({
 	// Without a club, the offers are the home itself (W2).
 	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
 	const copy = useCopyFailedAlerts(session);
+	const places = usePlacesAlerts(session, home, teamName);
 	const managers = useManagerAlerts(
 		news,
 		teamName,
 		(team) => void navigate({ to: "/carrera/equipo/$team", params: { team } }),
 	);
-	return [...requests, ...clubs, ...copy, ...managers];
+	return [...requests, ...clubs, ...copy, ...places, ...managers];
 }

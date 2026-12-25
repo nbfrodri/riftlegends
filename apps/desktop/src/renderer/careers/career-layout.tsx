@@ -46,12 +46,14 @@ import { OpenMeetingProvider } from "./meeting-button";
 import { OffersDialog, OpenOffersProvider, useOffers } from "./offers";
 import { PreSeries } from "./pre-series";
 import { useSeasonCommand } from "./season-command";
+import { useWonPlace, WonPlaceDialog } from "./won-place";
 
 // The `/carrera` layout (plan 14, #813): the career's sidebar and, below it,
 // its screens, which read the season of the session «Abrir», «Continuar» or
 // «Empezar» loaded (K1) and count ages from the career's date (K3).
 // «Continuar» in the sidebar plays the career to its next stop (#815): a
-// draw, then a board meeting (#817), then the user's series.
+// draw, then a board meeting (#817), a place won at Worlds (#2034), then the
+// user's series.
 
 /** The board's facts and the season's results change the career's home. */
 const careerFact = (fact: CoreFact) =>
@@ -140,6 +142,7 @@ function Career({
 		{ affectedBy: rosterFact },
 	);
 	const board = useBoardMeeting(session, career.data, overview.data);
+	const place = useWonPlace(session, overview.data);
 	const offers = useOffers(session);
 	const [offersOpen, setOffersOpen] = useState(false);
 	// The user's series was just played, with the draft or by the coach: back
@@ -257,13 +260,21 @@ function Career({
 		if (stops.includes("offers")) setOffersOpen(true);
 	}
 
+	// After the draw and the meeting of the same day, before the pre-series.
+	const placeShown =
+		home && !playingDays && !inPlay && !advance.draw && !board.meeting
+			? place.won
+			: undefined;
+
 	/** One «Continuar» or «Un día» at a time. */
 	async function proceed(mode?: "step") {
 		if (going.current) return;
 		going.current = true;
 		setContinuing(true);
 		try {
-			await onContinue(mode);
+			// Won in the user's own series, whose result is still on screen.
+			if (place.won) await navigate({ to: "/carrera" });
+			else await onContinue(mode);
 		} finally {
 			going.current = false;
 			setContinuing(false);
@@ -377,7 +388,7 @@ function Career({
 						content={career.data.content}
 					>
 						<SeasonScopeProvider scope={scope}>
-							{/* One dialog at a time: draw, meeting, pre-series (A1). */}
+							{/* One dialog at a time: draw, meeting, place, pre-series (A1). */}
 							{board.meeting && !advance.draw && (
 								<BoardMeeting
 									meeting={board.meeting}
@@ -387,7 +398,16 @@ function Career({
 									onClose={board.close}
 								/>
 							)}
+							{placeShown && (
+								<WonPlaceDialog
+									places={placeShown}
+									teamName={teamName}
+									fallback={continueButton}
+									onClose={place.close}
+								/>
+							)}
 							{preSeries &&
+								!place.won &&
 								advance.pending &&
 								teamId &&
 								!advance.draw &&
