@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { CareerYear } from "@rift-legends/contracts/real-player-careers";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { buildClubYears } from "./club-years.ts";
 import { parsePlayerCareers } from "./player-careers.ts";
@@ -56,9 +56,9 @@ test("#2052: who changed club during the last season has a row for each", () => 
 	expect(yearsOf({ 2025: ["T1", "Someone else"] })).toEqual([one("T1", 2025)]);
 });
 
-test("#2052: he was at the club every year since, and not the one before", () => {
+test("#2052: he was at the club every year since, and not the one before", async () => {
 	const clubs = fc.uniqueArray(fc.constantFrom<string>("T1", "Gen.G"));
-	fc.assert(
+	await fc.assert(
 		fc.property(fc.array(clubs, { minLength: 1, maxLength: 8 }), (byYear) => {
 			const first = SEASON - byYear.length;
 			const rows = yearsOf(
