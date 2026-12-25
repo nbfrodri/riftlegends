@@ -184,6 +184,20 @@ Sí paga más que hoy, pero repartido: a KT le da un 15 % más el primer año y 
 | Sueldos ya firmados | De 58 clubes, 1,4 al año tienen un tope menor que los sueldos con los que empezaron (hoy, 1,4). Los contratos se respetan (P6) |
 | Dinero total de cada liga | Entre un 1 y un 2 % menos que al empezar |
 
+**El campeón nunca pierde (#2059), antes y después.** 20 semillas × 10 temporadas con el mercado de la IA y resultados inventados según el nivel de cada plantilla, sin jugar las partidas. En el escenario realista el campeón repite el 50 % de las veces (en las carreras reales de la IA, el 45 %); en el extremo, el 64 %.
+
+| | Realista | Extremo |
+| --- | --- | --- |
+| Campeones que perdían afición | 18 de 1.200, hasta 1,7 puntos; ahora ninguno | 21 de 1.200, hasta 1,9; ahora ninguno |
+| B1, mediana de la LCK en todos los años y en el último | 2,84 → 2,89 y 2,96 → 3,09 | 2,95 → 3,05 y **3,27 → 3,38** |
+| B1, peor año de cualquier liga | 3,47 → 3,52 | 3,53 → 3,65 |
+| B2, tope de sueldos más bajo entre la plantilla más barata de 2026 | 2,05 → 2,04 | **1,93 → 1,93** |
+| B3, clubes que conservan su puesto | 76,2 % → 76,2 % | 78,2 % → 78,3 % |
+| B4, temporadas que acabarían en despido (aproximado; por sembrado, 22,2 y 24,4 %) | 19,6 % → 19,5 % | 21,4 % → 21,3 % |
+| Club con más afición, en puntos (el límite es 150) | 132 → 135 | 137 → 141 |
+
+En negrita, lo que pasa de su banda: ya pasaba antes de esta regla. Lo decide #2021 con partidas jugadas.
+
 **Sin comprobar:** las bandas B1–B4 con el mercado de la IA, la edad y las retiradas, que aún no están en `main`. Es el riesgo principal y lo cierra el último issue.
 
 ## 5. Popularidad de hoy y legado
