@@ -7,6 +7,11 @@
 		"season": 2026
 	},
 	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"outerWithoutReach": [
+		[3861, 2208403],
+		[1975, 1110656],
+		[822, 665243]
+	],
 	"baseWithoutReach": {
 		"turrets": [
 			[42, 279694],
@@ -61,5 +66,6 @@
 		"baron": [11, 10915],
 		"elderOpen": [8, 2994],
 		"elderShut": [46, 2987]
-	}
+	},
+	"stolenBarons": [6, 240]
 }

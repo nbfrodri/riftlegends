@@ -16,6 +16,30 @@ export const vacancies = ["vacancy", "open vacancy"] as const;
 /** The user leaves Forge after its first split, already resolved (#1761). */
 export const departure = "departure";
 
+/**
+ * Gives `team` more fans than any season takes away, so it stays first in its
+ * league and its board goes on asking for the final.
+ */
+export function keepFans(game: ReturnType<typeof careerCore>, team: string) {
+	const session = game.session();
+	const { career } = session.state;
+	const own = career?.finances?.clubs.get(team);
+	if (!career?.finances || !own) throw new Error(`${team} has no money`);
+	const { income } = own.budget;
+	const parts = { ...income.parts, fans: income.parts.fans * 10 };
+	const clubs = new Map(career.finances.clubs).set(team, {
+		...own,
+		budget: { ...own.budget, income: { ...income, parts } },
+	});
+	game.restore({
+		...session,
+		state: {
+			...session.state,
+			career: { ...career, finances: { ...career.finances, clubs } },
+		},
+	});
+}
+
 /** A career of Shoal's, its facts and the series rows of its closed seasons. */
 function openCareer() {
 	const game = careerCore({ fictional: forgeAt(0) });
@@ -126,7 +150,11 @@ export function boardCareer(
 		change({ season: { ...club().season, season: { ...season, formats } } });
 	}
 	play(scenario === departure);
-	if (!twoSplits) close();
+	if (!twoSplits) {
+		// Else a second bad year may cost it the place its final is asked for.
+		keepFans(game, "forge");
+		close();
+	}
 	if (moves) move("breakwater");
 	else if (!club().sacking) send("career.enableSacking", {});
 	const { state } = game.session();

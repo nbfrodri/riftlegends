@@ -1,5 +1,10 @@
 import { test } from "vitest";
 import { crossingGain, K9_ROWS } from "../match/calibration/crossings";
+import {
+	type Pairing,
+	pairingCurve,
+	powerBandRows,
+} from "../match/calibration/power-curves";
 import { formatPaceReport } from "../match/calibration/report";
 import { sample } from "../match/calibration/scenarios";
 
@@ -29,12 +34,24 @@ test("report the match calibration bands and the pace against the pro", {
 		const holds = gain >= 0 && gain <= 10 ? "yes" : "NO";
 		return `| K9 ${entry.name} | ${gain.toFixed(2)} | 0 to 10 pp | ${holds} |`;
 	});
+	// Same as the K15 test: 1,000 games per side, here from the block's seed.
+	const curve = (pairing: Pairing) => pairingCurve(pairing, 1000, FROM);
+	const curves = powerBandRows({
+		"early against mid": curve("early against mid"),
+		"mid against late": curve("mid against late"),
+		"early against late": curve("early against late"),
+	}).map(
+		(r) =>
+			`| ${r.band} | ${r.measured} | ${r.limit} | ${r.holds ? "yes" : "NO"} |`,
+	);
 	process.stdout.write(
 		[
 			`\n## K9 identity crossings (${pairs} pairs per side)\n`,
 			"| Band | Measured | Limit | Holds |",
 			"| --- | --- | --- | --- |",
 			...rows,
+			// Same section: the workflow of the calibration reads its rows (#2005).
+			...curves,
 			"",
 		].join("\n"),
 	);

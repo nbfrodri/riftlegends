@@ -243,74 +243,106 @@ describe("D7 · the window after a fight won in numbers (#530)", () => {
 		});
 	});
 
-	/** Minute 30 with a baron up, a window of blue's and a share of the baron by lead. */
-	const baronUp = (
-		shares: [number, number, number],
-		window: Partial<ConversionWindow> = {},
-	): MatchState => {
-		const { context } = base();
-		const { plays } = context.rules;
-		const baron = {
-			...plays.baron,
-			afterFight: {
-				first: [shares, shares, shares] as [
-					typeof shares,
-					typeof shares,
-					typeof shares,
-				],
-				later: plays.baron.afterFight.later,
-			},
+	describe("with a baron up (#1254, #2005)", () => {
+		const start = at(30, 5);
+		const seeds = Array.from({ length: 300 }, (_, seed) => seed);
+		/** Minute 30 with a baron up and a window of blue's, whose rival has two down until it ends. */
+		const baronUp = (
+			seed: number,
+			window: Partial<ConversionWindow> = {},
+		): MatchState => {
+			const { context, red } = base();
+			const state = dead({
+				...base(),
+				context: { ...context, seed },
+				fought: start - 5,
+				minute: 30,
+				objectives: { ...NEVER, baron: at(21, 0) },
+				window: {
+					side: "blue",
+					at: start,
+					until: start + 400,
+					lead: 5,
+					started: true,
+					...window,
+				},
+			});
+			const { top, mid, support } = red.players;
+			const players = { ...state.red.players, top, mid, support };
+			return { ...state, red: { ...state.red, players } };
 		};
-		return {
-			...base(),
-			context: {
-				...context,
-				rules: { ...context.rules, plays: { ...plays, baron } },
-			},
-			minute: 30,
-			objectives: { ...NEVER, baron: at(21, 0) },
-			window: {
-				side: "blue",
-				at: at(30, 5),
-				until: at(30, 5) + 400,
-				lead: 5,
-				started: true,
-				...window,
-			},
-		};
-	};
-	const takes = (state: MatchState) =>
-		stepWindow(state, createRng(1)).events.map((e) => e.kind);
+		const step = (state: MatchState, seed = 1) =>
+			stepWindow(state, createRng(seed));
+		/** The matches in which the winner goes to the pit, and the rest. */
+		const [toPit, away] = [true, false].map((pit) =>
+			seeds.filter(
+				(seed) => (step(baronUp(seed)).window?.pit ?? false) === pit,
+			),
+		) as [number[], number[]];
 
-	// #1254: after a won fight the pros take the baron only sometimes, and the
-	// sim almost always did.
-	it.each([
-		[10_000, "baron"],
-		[0, "tower"],
-	])(
-		"with a share of %i for the baron that is up, takes the %s",
-		(share, kind) => {
-			expect(takes(dead(baronUp([share, share, share])))).toEqual([kind]);
-		},
-	);
+		// After a won fight the pros take the baron only sometimes, and the sim
+		// almost always did.
+		it("sometimes goes for it and sometimes for the next structure", () => {
+			expect(toPit.length).toBeGreaterThan(30);
+			expect(away.length).toBeGreaterThan(30);
+			const taken = away.flatMap((seed) => step(baronUp(seed)).events);
+			expect(new Set(taken.map((e) => e.kind))).toEqual(new Set(["tower"]));
+		});
 
-	it("the share is that of the players up over the rival at the attempt, not as the window opened", () => {
-		// The window opened by one, and now the five are down.
-		expect(takes(dead(baronUp([0, 0, 10_000], { lead: 1 })))).toEqual([
-			"baron",
-		]);
-		expect(takes(dead(baronUp([10_000, 10_000, 0], { lead: 1 })))).toEqual([
-			"tower",
-		]);
-	});
+		it("the baron falls once its time is spent, not as the winner reaches the pit (#2005)", () => {
+			const [seed = 0] = toPit;
+			const state = dead(baronUp(seed));
+			const { events, window } = step(state);
+			expect(events).toEqual([]);
+			expect(window).toMatchObject({ at: start + COST.baron, pit: true });
+			const next = step({ ...state, window });
+			expect(next.events).toMatchObject([
+				{ kind: "baron", side: "blue", second: 5 + COST.baron },
+			]);
+			// Back to its base after it (#1951).
+			expect(next.window).toBeNull();
+		});
 
-	// The pros take nothing after 30 % of the fights won by two with the first
-	// baron up: a winner that leaves the baron does not go back to it for want of
-	// anything else.
-	it("leaving the baron, takes nothing when nothing else can be taken in time", () => {
-		const short = { until: at(30, 5) + 5 };
-		expect(takes(dead(baronUp([0, 0, 0], short)))).toEqual([]);
-		expect(takes(dead(baronUp([0, 0, 10_000], short)))).toEqual(["baron"]);
+		it("falls though the rival is level again by then: he had started it (#2005)", () => {
+			for (const seed of toPit.slice(0, 20)) {
+				const state = baronUp(seed, { until: start + 5 });
+				const { window } = step(state);
+				expect(window?.pit).toBe(true);
+				const back = {
+					...state,
+					window,
+					red: base().red,
+				};
+				const taken = seeds
+					.slice(0, 50)
+					.flatMap((draw) => step(back, draw).events);
+				expect(taken.length).toBeGreaterThan(0);
+				expect(new Set(taken.map((e) => e.kind))).toEqual(new Set(["baron"]));
+			}
+		});
+
+		it("someone else took it meanwhile: there is none left", () => {
+			const [seed = 0] = toPit;
+			const state = baronUp(seed);
+			const gone = {
+				...state,
+				window: step(state).window,
+				objectives: NEVER,
+			};
+			expect(step(gone)).toEqual({ events: [], window: null });
+		});
+
+		// The pros take nothing after 30 % of the fights won by two with the first
+		// baron up: a winner that leaves the baron does not go back to it for want
+		// of anything else.
+		it("leaving the baron, takes nothing when nothing else can be taken in time", () => {
+			const left = seeds
+				.map((seed) => step(baronUp(seed, { until: start + 5 })))
+				.filter(({ window }) => !window?.pit);
+			expect(left.length).toBeGreaterThan(30);
+			for (const attempt of left)
+				expect(attempt).toEqual({ events: [], window: null });
+		});
 	});
 
 	// Finding of the E23 review (#911): an attempt due before a fact already told

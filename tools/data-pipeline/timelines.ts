@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { RealProBarons } from "@rift-legends/contracts/real-pro-barons";
 import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
@@ -23,6 +24,7 @@ import {
 import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
+import { baronTakes } from "./timeline-baron-takes.ts";
 import { baronTimings } from "./timeline-barons.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import {
@@ -30,11 +32,12 @@ import {
 	baseWithoutReach,
 	nexusSieges,
 	pitsAfterFight,
+	stolenBarons,
 } from "./timeline-base-sieges.ts";
 import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
-import { fightScores } from "./timeline-fight-scores.ts";
+import { fightScores, fightsBySpan } from "./timeline-fight-scores.ts";
 import { fullTeams } from "./timeline-full-teams.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
 import { invades } from "./timeline-invades.ts";
@@ -43,6 +46,7 @@ import {
 	baseTurretChain,
 	bigFightInhibitors,
 	laneTowers,
+	outerWithoutReach,
 } from "./timeline-lane-towers.ts";
 import {
 	melee,
@@ -1238,7 +1242,8 @@ export function serializeTimelines(
 		| RealProChampions
 		| RealProTowers
 		| RealProFights
-		| RealProBase,
+		| RealProBase
+		| RealProBarons,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1371,10 +1376,21 @@ export async function writeTimelines(
 		serializeTimelines({
 			provenance,
 			games: counts,
+			outerWithoutReach: outerWithoutReach(digests),
 			baseWithoutReach: baseWithoutReach(digests),
 			baronSieges: baronSieges(digests),
 			nexusSieges: nexusSieges(digests),
 			pits: pitsAfterFight(digests),
+			stolenBarons: stolenBarons(digests),
+		}),
+	);
+	// How they take the baron, apart for the same reason (#2005).
+	await writeFile(
+		join(options.outputDir, "pro-barons.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			...baronTakes(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).
@@ -1384,15 +1400,7 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			scores: fightScores(digests),
-		}),
-	);
-	// The fights' scores by phase, apart for the same reason (#1471).
-	await writeFile(
-		join(options.outputDir, "pro-fights.json"),
-		serializeTimelines({
-			provenance,
-			games: counts,
-			scores: fightScores(digests),
+			rate: fightsBySpan(digests),
 		}),
 	);
 	// Only each player's lane pressure percentile (#903), never a game.
