@@ -329,6 +329,9 @@ describe.each([
 		openWhy:
 			"Una plaza es para la liga del campeón del MSI y otra para la segunda mejor región",
 		champion: "Plaza ganada por Forge, campeón del MSI",
+		mayMove: "Worlds, salvo que Forge acabe más abajo",
+		mayMoveWhy:
+			"Plaza ganada por Forge, campeón del MSI. Si acaba por debajo de este puesto, la plaza es suya",
 		second: "Plaza de la segunda mejor región",
 	},
 	{
@@ -338,6 +341,9 @@ describe.each([
 		openWhy:
 			"One place goes to the league of the MSI champion and another to the second-best region",
 		champion: "Place won by Forge, the MSI champion",
+		mayMove: "Worlds, unless Forge finish lower",
+		mayMoveWhy:
+			"Place won by Forge, the MSI champion. If they finish below this place, it is theirs",
 		second: "Place of the second-best region",
 	},
 ])("the Worlds place the MSI gives, in $locale (W7)", (text) => {
@@ -355,9 +361,15 @@ describe.each([
 		won: { team: "forge", champion },
 	});
 
-	test.each([
+	test.each<[string, Extra, string, string]>([
 		["at stake", { by: "msi" }, text.open, text.openWhy],
 		["won by the champion", won(true), "Worlds", text.champion],
+		[
+			"won by a champion who can still end below it",
+			{ by: "msi", won: { team: "forge", champion: true, open: true } },
+			text.mayMove,
+			text.mayMoveWhy,
+		],
 		["won by the second region", won(false), "Worlds", text.second],
 	])("%s: what the place says and why", async (_, extra, says, why) => {
 		await show({ ...league, destinations: worlds(extra) }, text.locale);

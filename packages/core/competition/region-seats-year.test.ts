@@ -129,7 +129,11 @@ describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 									...extra,
 									extra: {
 										by: "msi",
-										won: { team: best, champion: best === champion },
+										won: {
+											team: best,
+											champion: best === champion,
+											...(best === champion && { open: true }),
+										},
 									},
 								},
 							]
@@ -153,7 +157,21 @@ describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 		const { team, league } = championOf(decided);
 		const [found, ...others] = extraOf(decided, team);
 		expect(others).toEqual([]);
-		expect(found).toMatchObject({ id: "worlds", by: "msi" });
+		// The day of its last series, inside the window of its last stage.
+		const played = days.filter(({ playedDays }, at) =>
+			[...playedDays.keys()].some(
+				(id) => id.includes('"msi"') && !days[at - 1]?.playedDays.has(id),
+			),
+		);
+		expect(played.at(-1)).toBe(decided);
+		const [day = Infinity] = [...decided.playedDays].flatMap(([id, on]) =>
+			before.playedDays.has(id) ? [] : [on],
+		);
+		const window = decided.calendar.find(
+			({ ref }) => stageKey(ref) === MSI_FINAL,
+		);
+		expect(window?.endDay).toBeGreaterThan(day);
+		expect(found).toMatchObject({ id: "worlds", by: "msi", day });
 		expect(found?.leagues.map((entry) => entry.league)).toEqual(
 			winnersOf(decided),
 		);

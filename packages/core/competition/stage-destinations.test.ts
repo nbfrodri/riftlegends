@@ -54,9 +54,12 @@ describe.each([
 	});
 
 	it("tells the place the champion won, and the one of the second region", () => {
+		// Without its table, the champion can still end below and take it.
+		const { won, ...by } = byChampion;
+		const open = { ...by, won: { ...won, open: true } };
 		expect(destinations("LCK", table(LCK), MSI)).toEqual([
 			worlds(1, 3),
-			{ ...worlds(4), extra: byChampion },
+			{ ...worlds(4), extra: table(LCK).length ? byChampion : open },
 		]);
 		expect(destinations("LPL", table(LPL), MSI)).toEqual([
 			worlds(1, 3),
