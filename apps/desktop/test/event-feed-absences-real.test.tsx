@@ -43,7 +43,6 @@ test("#2023: the nexus gives nobody as dead without a death in the log", async (
 			facts={
 				events.map((event) => ({
 					type: "match.event",
-					game: 1,
 					...event,
 				})) as MatchView["facts"]
 			}
