@@ -1,8 +1,11 @@
 import type { CareerBoard } from "@rift-legends/contracts";
 import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { ClubTrust } from "../src/renderer/careers/club-trust";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
+import { renderInLocale } from "./render-in-locale";
 import { withView } from "./with-view";
 
 // Plan 52, part A (#2045): the board's trust in the strip of a club's manager
@@ -73,52 +76,60 @@ async function strip(
 	return within(await screen.findByRole("region", { name: "Manager" }));
 }
 
-describe("the strip of a club's manager", () => {
+describe("the trust of a board", () => {
+	const show = (shown: CareerBoard, locale = "es-ES") =>
+		renderInLocale(<ClubTrust board={shown} />, locale);
+
 	test.each([
 		[
 			"es-ES",
-			"Directiva",
 			"Confianza baja",
 			"En peligro",
 			"Confianza baja, 37 %. En peligro. Otra temporada con más de la mitad de los objetivos sin cumplir supone el despido. Liga Rift Winter Split 2025: Cumplido. Liga Rift Spring Split 2025: No cumplido. Plaza internacional 2025: No cumplido.",
 		],
 		[
 			"en-US",
-			"Board",
 			"Low trust",
 			"In danger",
 			"Low trust, 37%. In danger. Another season with more than half of the objectives missed means the sack. Rift League Winter Split 2025: Met. Rift League Spring Split 2025: Missed. International place 2025: Missed.",
 		],
 	])(
 		"says who is in danger, and why to the keyboard and the reader (%s)",
-		async (locale, label, word, danger, spoken) => {
-			const app = await open(inDanger, locale);
-			const box = await strip(app);
-			expect(box.getByText(label)).toBeTruthy();
-			expect(box.getByText(word)).toBeTruthy();
-			expect(box.getByText(danger)).toBeTruthy();
-			const trust = box.getByRole("img", { name: spoken });
-			expect(trust.tabIndex).toBe(0);
-			for (let n = 0; n < 40 && document.activeElement !== trust; n++)
-				await app.user.tab();
+		async (locale, word, danger, spoken) => {
+			await show(inDanger, locale);
+			expect(screen.getByText(word)).toBeTruthy();
+			expect(screen.getByText(danger)).toBeTruthy();
+			const trust = screen.getByRole("img", { name: spoken });
+			await userEvent.setup().tab();
 			expect(document.activeElement).toBe(trust);
 			const tooltip = within(await screen.findByRole("tooltip"));
-			expect(tooltip.getAllByText(/ 2025$/)).toHaveLength(3);
+			expect(tooltip.getByText("2025")).toBeTruthy();
+			expect(tooltip.getAllByText(/Split$/)).toHaveLength(2);
 		},
 	);
 
 	test("a calm board says its trust alone", async () => {
-		const calm = board({ steps: [step(2025, 10_000, true, true)] });
-		const box = await strip(await open(calm));
-		expect(box.getByText("Confianza alta")).toBeTruthy();
-		expect(box.queryByText("En peligro")).toBeNull();
-		expect(box.queryByText("Primer año")).toBeNull();
+		await show(board({ steps: [step(2025, 10_000, true, true)] }));
+		expect(screen.getByText("Confianza alta")).toBeTruthy();
+		expect(screen.queryByText("En peligro")).toBeNull();
+		expect(screen.queryByText("Primer año")).toBeNull();
 	});
 
 	test("a low trust with the year on track is not in danger", async () => {
-		const box = await strip(await open(board({ trust: 4668 })));
-		expect(box.getByText("Confianza baja")).toBeTruthy();
-		expect(box.queryByText("En peligro")).toBeNull();
+		await show(board({ trust: 4668 }));
+		expect(screen.getByText("Confianza baja")).toBeTruthy();
+		expect(screen.queryByText("En peligro")).toBeNull();
+		expect(
+			screen.getByRole("img", { name: /aún no supone el despido/ }),
+		).toBeTruthy();
+	});
+});
+
+describe("the strip of a club's manager", () => {
+	test("says when its board has them in danger", async () => {
+		const box = await strip(await open(inDanger));
+		expect(box.getByText("Directiva")).toBeTruthy();
+		expect(box.getByText("En peligro")).toBeTruthy();
 	});
 
 	test("a newcomer is safe this year, as the core says of a new career", async () => {

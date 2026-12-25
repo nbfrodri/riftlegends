@@ -297,7 +297,12 @@ function OfferTable({
 							<td className="px-3 py-2">
 								{offer.managerSacked
 									? t("career.offers.managerSacked")
-									: offer.board && <ClubTrust board={offer.board} />}
+									: offer.board && (
+											<ClubTrust
+												board={offer.board}
+												className="w-44 flex-wrap gap-y-1.5"
+											/>
+										)}
 							</td>
 							<td className="px-3 py-2">
 								{offer.languagePenalty

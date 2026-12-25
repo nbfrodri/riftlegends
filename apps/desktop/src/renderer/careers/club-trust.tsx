@@ -12,19 +12,21 @@ import { verdictName } from "./objective-text";
 // How much a board trusts its manager, in one line (plan 52, part A): on the
 // club's page and in its offers. The verdicts that count go in the tooltip.
 
-/** The verdicts that count, oldest first. */
-const verdictsOf = (t: Translate, { steps }: CareerBoard) =>
+/** The verdicts that count, in words, oldest first. */
+const spokenVerdicts = (t: Translate, { steps }: CareerBoard) =>
 	steps.flatMap(({ season, objectives }) =>
-		objectives.map(({ id, met }) => ({
-			key: `${season} ${id}`,
-			name: `${verdictName(t, id)} ${season}`,
-			met,
-			status: t(`career.home.status.${met ? "met" : "missed"}`),
-		})),
+		objectives.map(
+			({ id, met }) =>
+				`${verdictName(t, id)} ${season}: ${t(`career.home.status.${met ? "met" : "missed"}`)}`,
+		),
 	);
 
 /** What the board may do next, if the trust alone does not say it. */
-function warningOf(t: Translate, board: CareerBoard, mine: boolean) {
+function warningOf(
+	t: Translate,
+	board: CareerBoard,
+	mine: boolean,
+): { mark?: string; why: string } | null {
 	if (board.protected)
 		return {
 			mark: t("career.clubTrust.newcomer"),
@@ -32,34 +34,38 @@ function warningOf(t: Translate, board: CareerBoard, mine: boolean) {
 				? t("career.trust.protected")
 				: t("career.clubTrust.newcomerWhy"),
 		};
-	return board.inDanger
-		? {
-				mark: t("career.clubTrust.danger"),
-				why: t("career.clubTrust.dangerWhy"),
-			}
+	if (board.inDanger)
+		return {
+			mark: t("career.clubTrust.danger"),
+			why: t("career.clubTrust.dangerWhy"),
+		};
+	return trustLevel(board.trust) === "low"
+		? { why: t("career.clubTrust.lowWhy") }
 		: null;
 }
 
 export function ClubTrust({
 	board,
 	mine = false,
+	className,
 }: {
 	board: CareerBoard;
 	/** The user's own board. */
 	mine?: boolean;
+	className?: string;
 }) {
 	const { t } = useTranslation();
 	const level = trustLevel(board.trust);
 	const word = t(`career.trust.level.${level}`);
 	const value = t("career.trust.percent", { percent: percent(board.trust) });
-	const verdicts = verdictsOf(t, board);
+	const verdicts = spokenVerdicts(t, board);
 	const warning = warningOf(t, board, mine);
 	const none = verdicts.length === 0 && !warning && t("career.trust.none");
 	const spoken = [
 		`${word}, ${value}`,
 		warning?.mark,
 		warning?.why,
-		...verdicts.map(({ name, status }) => `${name}: ${status}`),
+		...verdicts,
 		none,
 	]
 		.filter((text) => !!text)
@@ -70,14 +76,17 @@ export function ClubTrust({
 			heading={`${word}, ${value}`}
 			content={warning?.why ?? (none || undefined)}
 			side="bottom"
-			extra={verdicts.length > 0 && <Verdicts verdicts={verdicts} />}
+			extra={verdicts.length > 0 && <Verdicts steps={board.steps} />}
 		>
 			<div
 				role="img"
 				aria-label={spoken}
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard opens its breakdown.
 				tabIndex={0}
-				className="inline-flex items-center gap-2.5 whitespace-nowrap outline-offset-4 focus-visible:outline-2 focus-visible:outline-action"
+				className={cn(
+					"inline-flex items-center gap-2.5 whitespace-nowrap outline-offset-4 focus-visible:outline-2 focus-visible:outline-action",
+					className,
+				)}
 			>
 				<span className="flex w-16 shrink-0">
 					<Meter
@@ -88,7 +97,7 @@ export function ClubTrust({
 					/>
 				</span>
 				<span className={cn("font-semibold", levelColor[level])}>{word}</span>
-				{warning &&
+				{warning?.mark &&
 					(board.inDanger ? (
 						<span className="inline-flex items-center gap-1.5 border border-bad px-1.5 py-0.5 font-bold text-[13px] text-bad leading-none">
 							<TriangleAlert aria-hidden="true" className="size-3.5" />
@@ -102,28 +111,50 @@ export function ClubTrust({
 	);
 }
 
-const Verdicts = ({
-	verdicts,
-}: {
-	verdicts: ReturnType<typeof verdictsOf>;
-}) => (
-	<span className="mt-1.5 grid grid-cols-[1fr_auto] gap-x-5 gap-y-1">
-		{verdicts.map(({ key, name, met, status }) => {
-			const Icon = met ? Check : X;
-			return (
-				<span key={key} className="contents">
-					<span>{name}</span>
-					<span
-						className={cn(
-							"flex items-center gap-1 font-semibold",
-							met ? "text-good" : "text-bad",
-						)}
-					>
-						<Icon aria-hidden="true" className="size-3.5" strokeWidth={3} />
-						{status}
-					</span>
+/** A row per objective and a column per season, each with its mark. */
+function Verdicts({ steps }: Pick<CareerBoard, "steps">) {
+	const { t } = useTranslation();
+	const ids = new Set(
+		steps.flatMap(({ objectives }) => objectives.map(({ id }) => id)),
+	);
+	return (
+		<span
+			className="mt-1.5 grid items-center gap-x-4 gap-y-1"
+			style={{ gridTemplateColumns: `1fr repeat(${steps.length}, auto)` }}
+		>
+			<span />
+			{steps.map(({ season }) => (
+				<span key={season} className="font-semibold text-muted tabular-nums">
+					{season}
 				</span>
-			);
-		})}
-	</span>
-);
+			))}
+			{[...ids].map((id) => (
+				<span key={id} className="contents">
+					<span>{verdictName(t, id)}</span>
+					{steps.map(({ season, objectives }) => (
+						<Mark
+							key={season}
+							met={objectives.find((objective) => objective.id === id)?.met}
+						/>
+					))}
+				</span>
+			))}
+		</span>
+	);
+}
+
+/** Nothing for an objective the season does not have, or not yet. */
+function Mark({ met }: { met: boolean | undefined }) {
+	if (met === undefined) return <span />;
+	const Icon = met ? Check : X;
+	return (
+		<Icon
+			aria-hidden="true"
+			className={cn(
+				"size-4 justify-self-center",
+				met ? "text-good" : "text-bad",
+			)}
+			strokeWidth={3}
+		/>
+	);
+}
