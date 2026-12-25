@@ -72,18 +72,19 @@ const SLOTS: Record<string, readonly Slot[]> = {
 		[66, 66],
 	],
 	"club poster": [
-		[202, 276],
-		[216, 312],
-		[304, 527],
+		[202, 284],
+		[216, 320],
+		[304, 535],
 	],
 	"club coach and substitutes": [
 		[76, 88],
 		[40, 44],
 	],
 	"clubs compared": [
-		[120, 176],
-		[129, 239],
-		[183, 450],
+		[120, 184],
+		[120, 211],
+		[129, 247],
+		[183, 458],
 	],
 	"player card": [
 		[357, 479],
@@ -98,6 +99,8 @@ const SLOTS: Record<string, readonly Slot[]> = {
 	"what the player weighs in a contract": [
 		[36, 36],
 		[48, 46],
+		[43, 43],
+		[57, 55],
 	],
 	"market value": [
 		[74, 56],
