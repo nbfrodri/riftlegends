@@ -262,6 +262,8 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Consulta `market.outlook`** `{ player }`: cómo ve al club del usuario y qué se puede hacer con él. Sin hechos, sin migración y sin tocar `SIM_VERSION`. `null` sin club.
 - **Una sola fórmula:** las seis razones salen de `playerComponents`, la misma que decide una oferta. La rescisión comparte `draftRelease` con su comando, y los motivos salen de `draftOffer`.
 - **Condiciones de referencia:** su sueldo de ahora y los años que le quedan, dos como mínimo. El año de más no cuenta en «Dinero», que solo mira el sueldo. De un agente libre, el dinero y los años dicen «Depende».
+- **Reglas del mercado con la IA (#1619, #1742):** los motivos incluyen dejar a un club sin nadie en una posición y las plazas de importado. «Vender» dice si algún club podría comprarle hoy.
+- **Plaza de importado:** solo se avisa si sería titular, como en la oferta y en la cabecera.
 - **Lo que no dice:** el listón, el margen, los puntos ni el total. Cada razón es un paso de tres («un poco», «bastante», «mucho»).
 - **Lo oculto, estimado (\*):** el dinero se calcula desde el rango de su valor que ya se ve. De un jugador ajeno no se cuenta cómo le trata su club.
 - **Primera temporada:** nadie lleva aún temporadas en su club dentro de la carrera, así que «Su club» sale «Igual» y crece con los años. Contar sus años reales es de [#2052](https://github.com/nbfrodri/riftlegends/issues/2052).

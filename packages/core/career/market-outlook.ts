@@ -17,7 +17,9 @@ import { reject } from "../server/reject";
 import type { CareerState } from "./career";
 import { type Rejected, termsOf } from "./market-answers";
 import { appraiserOf, clubMarket } from "./market-appraisal";
-import { canTrade } from "./market-calendar";
+import { canTrade, tradersOn } from "./market-calendar";
+import { coverOf } from "./market-cover";
+import { departureRefusal } from "./market-imports";
 import {
 	contractOf,
 	leagueOf,
@@ -29,10 +31,10 @@ import {
 	playsIn,
 	rivalIn,
 	situationOf,
-	startersOf,
 } from "./market-people";
 import { openMarket } from "./market-quote";
 import { draftRelease } from "./market-release";
+import { squadsOf } from "./market-squads";
 import { agingOf, fairSalary, valueIn } from "./market-value";
 import { draftOffer } from "./negotiation";
 
@@ -156,6 +158,33 @@ const NONE: Actions = {
 	release: null,
 };
 
+/**
+ * Why no club could buy a player of the user's today, if so: the window, or
+ * whom his own would be left with.
+ */
+function saleRefusal(
+	state: MarketState,
+	player: MarketPlayer,
+	price: number | null,
+): Rejected | null {
+	const { career, season, day } = state;
+	// Without a contract in force there is nothing to sell.
+	if (price === null) return reject("wrong-action");
+	if (!canTrade(season, "transfer", [career.team], day))
+		return reject("window-closed");
+	const refusalBy = coverOf(
+		state,
+		player.role,
+		tradersOn(season, "transfer", day + 1),
+	);
+	const buyers = [...season.graph.teams.keys()].filter(
+		(team) => team !== career.team,
+	);
+	const refusals = buyers.map((buyer) => refusalBy(player, buyer));
+	const covered = refusals.includes(null) ? null : (refusals[0] ?? null);
+	return covered ?? departureRefusal(state, player);
+}
+
 /** What the rules say of each thing the user could do with him (F2, F3). */
 function actionsOf(
 	state: MarketState,
@@ -163,8 +192,7 @@ function actionsOf(
 	/** Why nothing at all can be done now, such as a day half played. */
 	halted: Rejected | null,
 ): Actions {
-	const { career, season, day } = state;
-	const { team } = career;
+	const { team } = state.career;
 	/** With the terms easiest to accept by the rules. */
 	const offering = (fee: number) => {
 		const draft = draftOffer(state, {
@@ -188,14 +216,7 @@ function actionsOf(
 	return {
 		...NONE,
 		renew: offering(0),
-		sell: because(
-			halted ??
-				// Without a contract in force there is nothing to sell.
-				(price === null ? reject("wrong-action") : null) ??
-				(canTrade(season, "transfer", [team], day)
-					? null
-					: reject("window-closed")),
-		),
+		sell: because(halted ?? saleRefusal(state, player, price)),
 		release: { ...because(halted ?? refusal), cost: owed?.salary ?? 0 },
 	};
 }
@@ -212,10 +233,6 @@ export function marketOutlook(
 	const { current } = situation;
 	const here = offerFrom(state, player, team, { id, salary: 0, years: 1 });
 	const open = openMarket(career);
-	// On the user's own bench he takes none (D6).
-	const wouldStart =
-		player.team !== team ||
-		startersOf(state, team).some((starter) => starter.id === id);
 	return {
 		reasons: reasonsOf(state, player, situation, here),
 		here: clubView(
@@ -226,7 +243,9 @@ export function marketOutlook(
 		),
 		now: current && clubView(state, player, current, current.yearsAtClub),
 		prefers: prefersLong(situation.age) ? "long" : "short",
-		importSlot: here.residency === "import" && wouldStart,
+		// On the bench he takes none (D6).
+		importSlot:
+			here.residency === "import" && squadsOf(state).wouldStart(player, team),
 		actions: actionsOf(state, player, open.ok ? null : open),
 	};
 }

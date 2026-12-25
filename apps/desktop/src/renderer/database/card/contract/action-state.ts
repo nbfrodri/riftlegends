@@ -36,7 +36,10 @@ const isMidDay = (actions: Actions, { player, whose }: ContractFile) =>
 	);
 
 /** With what to say when the core gives no reason of its own. */
-type Told = Words & { readonly notNow: string };
+type Told = Words & {
+	readonly notNow: string;
+	readonly isOwn: boolean;
+};
 
 type Said = Omit<ActionState, "key">;
 
@@ -61,18 +64,17 @@ const marketNow = ({ t, window, lockedBy }: Told): Said => ({
 	note: window.when,
 });
 
-/** What a limit of the league forbids: a place or the wage. */
-const byRule = ({ params }: Refusal, { t }: Told) =>
-	t(
-		params.rule === "maxRosterSize"
-			? "contract.state.full"
-			: "contract.state.wages",
-	);
+/** What a limit of the league forbids: a place, an import or the wage. */
+function byRule({ params }: Refusal, { t, isOwn }: Told) {
+	if (params.rule === "maxRosterSize") return t("contract.state.full");
+	if (params.rule !== "importSlots") return t("contract.state.wages");
+	return t(isOwn ? "contract.state.importNext" : "contract.state.noSlots");
+}
 
-const byRoster = ({ params }: Refusal, { t }: Told) => {
+const byRoster = ({ params }: Refusal, { t, isOwn }: Told) => {
 	const { role } = params;
 	return typeof role === "string"
-		? t("contract.state.onlyOne", {
+		? t(isOwn ? "contract.state.onlyOne" : "contract.state.leftWithout", {
 				role: t(`market.role.${role}` as "market.role.top"),
 			})
 		: t("contract.state.tooFew");
@@ -122,14 +124,18 @@ const release = (
 const sell = (
 	{ refusal }: NonNullable<Actions["sell"]>,
 	{ player }: ContractFile,
-	{ t, window, notNow }: Told,
+	words: Told,
 ): Said => ({
-	text: t(
+	text: words.t(
 		player.market.status === "listed"
 			? "contract.state.listed"
 			: "contract.state.notListed",
 	),
-	note: refusal && (refusal.code === "window-closed" ? window.when : notNow),
+	note:
+		refusal &&
+		(refusal.code === "window-closed"
+			? words.window.when
+			: whyNot(refusal, words).text),
 });
 
 const renew = (
@@ -164,6 +170,7 @@ export function actionStates(
 	const { offer, clause } = actions;
 	const words: Told = {
 		...texts,
+		isOwn: file.whose === "own",
 		notNow: texts.t(midDay ? "contract.state.midDay" : "contract.state.notNow"),
 	};
 	return [
