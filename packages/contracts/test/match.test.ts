@@ -651,26 +651,6 @@ describe("MatchContent", () => {
 			earlyFadePoints: 5000,
 			plays: {
 				dragon: { first: 2500, later: 5600 },
-				baron: {
-					first: [300, 700, 1400],
-					later: [0, 2000, 3300],
-					afterPick: {
-						first: [1500, 3600, 5200],
-						later: [0, 4900, 5200],
-					},
-					afterFight: {
-						first: [
-							[2300, 4800, 4900],
-							[4800, 6400, 4900],
-							[5100, 4700, 1800],
-						],
-						later: [
-							[0, 0, 0],
-							[5500, 5600, 3000],
-							[5200, 4000, 1200],
-						],
-					},
-				},
 				grub: { contest: 5000, split: 2400 },
 				gank: {
 					chance: 1100,
@@ -1088,10 +1068,8 @@ describe("MatchContent", () => {
 		["a chance above 10,000", { dragon: { first: 10_001, later: 5600 } }],
 		["a negative chance", { soloKill: -1 }],
 		["a dragon without its later chance", { dragon: { first: 2500 } }],
-		[
-			"a baron without its last span",
-			{ baron: { first: [1, 2], later: [1, 2, 3], afterFight: {} } },
-		],
+		// The simulation reads it from the pros' counts (#2005).
+		["how often the baron is taken", { baron: { first: [1, 2, 3] } }],
 		["an unknown play", { elder: 2500 }],
 		["points too large for exact arithmetic", { diveTurret: 1e15 }],
 	])("rejects plays with %s (#1347)", (_, change) => {

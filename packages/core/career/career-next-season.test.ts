@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
+import { keepFans } from "./ai-boards.fixtures";
 import type { CareerState } from "./career";
 import {
 	careerCore,
@@ -514,17 +515,19 @@ describe("five losing years with sacking off (plan 52, D3)", () => {
 		"keeps every manager and makes no offers in year %i",
 		(count) => {
 			const { session, forge, facts } = afterYears(count);
-			// Three misses in a row, when two would sack. Then its fans have left
-			// and its board stops asking for the final: all four clubs do enough (P3).
-			const asksLess = count > 3;
+			// The places the year opened with: none moved in the first one.
+			const opened = years[count - 2]?.session.state.career?.finances;
+			const { place = 1 } = opened?.clubs.get("forge")?.budget.fans ?? {};
+			// Once its fans leave, its board stops asking for the final: all four
+			// clubs do enough (P3). The dice say after which year.
+			const asksLess = place > 1;
 			expect(forge?.current).toMatchObject({
 				season: 2025 + count,
 				objectives: [{ met: asksLess }],
 			});
-			// The places the year opened with: none moved in the first one.
-			const opened = years[count - 2]?.session.state.career?.finances;
-			const { place = 1 } = opened?.clubs.get("forge")?.budget.fans ?? {};
-			expect(place > 1).toBe(asksLess);
+			// Two misses in a row, which would sack, and in the end fewer fans.
+			if (count <= 2) expect(asksLess).toBe(false);
+			if (count === 5) expect(asksLess).toBe(true);
 			expect(
 				facts.filter(({ type }) =>
 					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),
@@ -680,6 +683,7 @@ describe("the board at each split (plan 14 §6, plan 52)", () => {
 		expect(
 			playToTheEnd(game, "forge").some(({ type }) => type === "career.sacked"),
 		).toBe(false);
+		keepFans(game, "forge");
 		game.send("career.nextSeason", {});
 		const facts: Fact[] = playToTheEnd(game, "forge");
 		expect(facts.filter(({ type }) => type === "career.sacked")).toMatchObject([

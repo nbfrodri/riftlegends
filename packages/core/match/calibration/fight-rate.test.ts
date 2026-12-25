@@ -1,5 +1,6 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { proFights } from "../../content/pro-fights";
 import plays from "../../content/real/pro-plays.json";
 import { max, min } from "../../math";
 import { lazy } from "../../test/lazy";
@@ -15,6 +16,8 @@ const GAMES = 600;
 const FIGHT_GAP = 15;
 /** Where the phases start: 2:00, 14:00 and 25:00. */
 const PHASES = [120, 840, 1500] as const;
+/** The spans of the pros' late rate: from 14:00, 22:00 and 28:00 (#2005). */
+const LATE_SPANS = [840, 1320, 1680] as const;
 
 const second = (e: MatchEvent, extra = 0) =>
 	(e.minute - 1) * 60 + e.second + extra;
@@ -80,32 +83,50 @@ function sample(values: readonly number[]) {
 	return histogram(Array.from(counts, (n) => n ?? 0));
 }
 
+/** Fights that start from second `from` to `until`, within four standard errors of the pros' (`fought` in `played` seconds). */
+function expectProRate(
+	[fought, played]: readonly [number, number],
+	from: number,
+	until?: number,
+) {
+	let fights = 0;
+	let seconds = 0;
+	for (const game of games()) {
+		const to = min(until ?? game.end, game.end);
+		seconds += max(0, to - from);
+		fights += game.starts.filter((s) => s >= from && s < to).length;
+	}
+	// Fights per 10 minutes, each count a Poisson one.
+	const mine = (fights * 600) / seconds;
+	const pro = (fought * 600) / played;
+	const variance =
+		(fights * 600 * 600) / (seconds * seconds) +
+		(fought * 600 * 600) / (played * played);
+	expect(
+		(mine - pro) ** 2,
+		`from ${from}: ${mine} against ${pro}`,
+	).toBeLessThanOrEqual(16 * variance);
+}
+
 describe("the pro rhythm of the fights (plan 45)", () => {
 	// Before 14:00 it missed with the roams of E6 (1.47 against 1.18 per 10
 	// minutes) and holds again since the gank trades of #1535 leave no trade
 	// after a gank on a jungler (user, 14-12).
 	const names = ["before 14:00", "from 14:00 to 25:00", "from 25:00"];
-	plays.fightRate.forEach(([proFights, , proSeconds], phase) => {
+	plays.fightRate.forEach(([fought, , played], phase) => {
 		it(`fights of two or more deaths come as often as with the pros, ${names[phase]} (#1465)`, () => {
-			const from = PHASES[phase] as number;
-			let fights = 0;
-			let seconds = 0;
-			for (const game of games()) {
-				const to = min(PHASES[phase + 1] ?? game.end, game.end);
-				seconds += max(0, to - from);
-				fights += game.starts.filter((s) => s >= from && s < to).length;
-			}
-			// Fights per 10 minutes, each count a Poisson one.
-			const mine = (fights * 600) / seconds;
-			const pro = ((proFights as number) * 600) / (proSeconds as number);
-			const variance =
-				(fights * 600 * 600) / (seconds * seconds) +
-				((proFights as number) * 600 * 600) /
-					((proSeconds as number) * (proSeconds as number));
-			expect(
-				(mine - pro) ** 2,
-				`phase ${phase}: ${mine} against ${pro}`,
-			).toBeLessThanOrEqual(16 * variance);
+			expectProRate(
+				[fought as number, played as number],
+				PHASES[phase] as number,
+				PHASES[phase + 1],
+			);
+		}, 600_000);
+	});
+
+	proFights.rate.forEach((rate, span) => {
+		const from = LATE_SPANS[span] as number;
+		it(`fights of two or more deaths come as often as with the pros in the span from ${from / 60}:00 (#2005)`, () => {
+			expectProRate(rate, from, LATE_SPANS[span + 1]);
 		}, 600_000);
 	});
 

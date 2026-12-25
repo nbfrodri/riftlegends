@@ -1,8 +1,11 @@
+import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
 import {
 	conversionWindow,
 	fightsOf,
 	fightWinner,
+	hasReach,
+	playersUp,
 	teamOf,
 } from "./timeline-stats.ts";
 import type { GameDigest, Lane, Team } from "./timelines.ts";
@@ -64,6 +67,41 @@ export function laneTowers(
 				);
 			}
 	return { outer: outer as Spans, inner: inner as Spans };
+}
+
+/** Where the spans of `outerWithoutReach` start; the last one is open. */
+const paceStarts = [15, 20, 25].map((minute) => minute * 60);
+
+/**
+ * The outer towers that fell to a team without the numbers or the baron's buff
+ * and the seconds they stood before one, by span (#2005). The players up are
+ * those of the second before, so the deaths of a take do not count for it.
+ */
+export function outerWithoutReach(
+	games: readonly GameDigest[],
+): RealProBase["outerWithoutReach"] {
+	const spans = paceStarts.map((): [number, number] => [0, 0]);
+	for (const game of games) {
+		const up = playersUp(game);
+		for (const team of teams) {
+			const falls = lanes.map(
+				(lane) =>
+					game.turrets.find(
+						([, owner, where, tier]) =>
+							owner !== team && where === lane && tier === outerTier,
+					)?.[0] ?? Number.POSITIVE_INFINITY,
+			);
+			for (let second = paceStarts[0] ?? 0; second <= game.end; second++) {
+				const standing = falls.filter((fall) => second <= fall);
+				if (!standing.length || hasReach(game, up, team, second - 1)) continue;
+				const span = paceStarts.filter((from) => second >= from).length - 1;
+				const rate = spans[span] as [number, number];
+				rate[0] += standing.filter((fall) => fall === second).length;
+				rate[1] += standing.length;
+			}
+		}
+	}
+	return spans as RealProBase["outerWithoutReach"];
 }
 
 /** Where a team's first inhibitor counts from: 20:00, as `firstInhibitorMinutes`. */
