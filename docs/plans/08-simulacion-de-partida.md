@@ -2976,12 +2976,14 @@ Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es 
 | Calles abiertas al primer inhibidor, 1 / 2 / 3 (%) | (17 / 38 / 44) | 20,5 / 39,0 / 40,5 | 20,6 / 41,0 / 38,4 |
 
 - **Bandas** en cuatro bloques de los pools real, empaquetado y control: sale **una fila que antes cumplía**, K5 del empaquetado en el bloque 82.000 (54,2 %, antes 53,9; máximo 54). En las 16.000 partidas no se mueve (52,58 y 52,56). Entra K19 del primer inhibidor con barón en el 78.000. K73 del support melee sigue fuera en el 74.000 (1,31), como antes.
-- **Calles abiertas:** #1848 partía de 31 / 44 / 25 %. Este paso no las acerca más: las tres calles bajan 2 puntos.
+- **Calles abiertas:** #1848 partía de 31 / 44 / 25 %. Este paso no las acerca más: las tres calles bajan 2 puntos. Lo que falta (17 / 38 / 44) va en #2073.
 
 **Bloques del CI (0, 4.000 y 8.000)** ([antes](https://github.com/nbfrodri/riftlegends/actions/runs/51857403772), [ahora](https://github.com/nbfrodri/riftlegends/actions/runs/51858204683)). Entran tres filas del bloque 4.000: K5 del control (54,2 → 53,7), K73 de las muertes en pelea del support melee (1,32 → 1,33) y K9 frente al equipo a ciegas (−0,33 → 0,17). Salen dos:
 
 - **K47, mediana del top** (campeones reales, bloque 0): 562 → 560, a un 5,1 % del pro (máximo 5). Se corrige aparte, en la misma rama.
 - **K9 frente al equipo a ciegas** (cruces, bloque 8.000): 0,00 → −0,17. En los otros dos bloques sube (0,67 → 0,83 y −0,33 → 0,17).
+
+Esta fila y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas por el usuario el 25-12.
 
 **Descartado:**
 
