@@ -1,4 +1,4 @@
-import { MAX_CONTRACT_MONEY } from "@rift-legends/contracts";
+import { type ClubLimits, MAX_CONTRACT_MONEY } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { max } from "../math/int";
@@ -164,6 +164,16 @@ function turn(game: MarketGame, next: Exclude<Step, Offer>) {
 	}
 }
 
+/**
+ * What is left, and how many players and wages it takes: an offer that waits
+ * holds what a signed one spends.
+ */
+function committed({ limits }: { limits: ClubLimits | undefined }) {
+	if (!limits) throw new Error("no limits");
+	const { reserved, roster, ...left } = limits;
+	return { ...left, players: roster.players + reserved.players };
+}
+
 let game: ReturnType<typeof staffMarket>;
 let opened: ReturnType<MarketGame["session"]>;
 const seen = new Set<string>();
@@ -217,7 +227,9 @@ it.each([1881, 1882, 1883, 1884])(
 					const last = answersIn(facts).at(-1)?.answer;
 					if (last !== "accept" && last !== "interested") continue;
 					seen.add(String(last));
-					expect(clubOverview(game).limits).toEqual(offer?.limits);
+					expect(committed(clubOverview(game))).toEqual(
+						committed({ limits: offer?.limits }),
+					);
 				}
 			}),
 			{ numRuns: 60, seed },

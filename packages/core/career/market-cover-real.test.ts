@@ -33,7 +33,7 @@ it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 	expect(buy(game, first.id, "clause")).toBeNull();
 	expect(buy(game, second.id, "clause")).toEqual({
 		code: "roster-minimum",
-		params: { role: "bot" },
+		params: { role: "bot", team: "Dignitas" },
 	});
 	playYear(game, undefined, 21);
 	expect(marketOf(game).day).toBe(21);

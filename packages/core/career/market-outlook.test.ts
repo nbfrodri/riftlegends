@@ -14,7 +14,7 @@ import {
 } from "./market.fixtures";
 import { leagueOf } from "./market-people";
 import { fairSalary } from "./market-value";
-import { clubOverview, playerRow } from "./market-views.fixtures";
+import { clubOverview, outlookOf, playerRow } from "./market-views.fixtures";
 import { closeWindows, signStaff, staffMarket } from "./staff-market.fixtures";
 
 // Plan 17, F1 to F3 (#1885): what a player minds of the user's club, with the
@@ -26,11 +26,6 @@ const refusal = (code: string, params = {}) => ({ code, params });
 
 const askFor = (game: MarketGame, player: string) =>
 	marketOutlook.nullable().parse(game.query("market.outlook", { player }));
-function outlookOf(game: MarketGame, player: string): MarketOutlook {
-	const view = askFor(game, player);
-	if (!view) throw new Error(`nothing of ${player}`);
-	return view;
-}
 const reasonOf = (
 	game: MarketGame,
 	player: string,
