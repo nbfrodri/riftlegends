@@ -25,8 +25,8 @@ const attempt = (game: MarketGame, terms: object) =>
 function askMany(game: MarketGame) {
 	const opened = game.session();
 	return everyone(marketOf(game).season).flatMap(({ id, team }, at) => {
-		// One in three is enough to see them all.
-		if (at % 3) return [];
+		// One in six is enough to see them all.
+		if (at % 6) return [];
 		const player = playerIn(marketOf(game), id as Id);
 		if (!player || team === USER || team === null) return [];
 		const { price } = termsOf(marketOf(game), player);

@@ -29,11 +29,11 @@ import { ask } from "./request-wishes";
 // Plan 17, U1 to U4 (#1620): what a player says of the offers under way and
 // of what he asks for. Each answer is checked against what its command does.
 
-const SUB = "shoal-sub";
+const SUB = "shoal-sub" as PlayerRequest["player"];
 type Offer = Parameters<typeof offerBy>[1];
 const low: Offer = {
 	from: "forge",
-	player: SUB as Offer["player"],
+	player: SUB,
 	fee: 0,
 	salary: 20_000,
 	years: 2,
@@ -279,7 +279,7 @@ describe("the user's last offer", () => {
 			years: 2,
 			...terms,
 		});
-	const own = (game: MarketGame, player = SUB) => opinionsOf(game, player).own;
+	const own = (game: MarketGame, player: string = SUB) => opinionsOf(game, player).own;
 
 	it("says nothing of him while his club has not agreed", () => {
 		const game = marketCareer();
@@ -302,7 +302,7 @@ describe("the user's last offer", () => {
 		const fee = answersIn(send(game, {})).at(-1)?.ask ?? 0;
 		const first = answersIn(send(game, { fee })).at(-1)?.ask ?? 0;
 		expect(own(game)?.met).toBe("signs");
-		joined(game, 2022);
+		joined(game, 2024);
 		const now = own(game)?.opinion?.ask ?? 0;
 		expect(now).toBeGreaterThan(first);
 		expect(negotiationsOf(game)).toMatchObject([
@@ -319,17 +319,16 @@ describe("the user's last offer", () => {
 	it("who would take the last offer now asks for no more than that", () => {
 		const game = marketCareer();
 		const fee = answersIn(send(game, {})).at(-1)?.ask ?? 0;
-		send(game, { fee });
+		send(game, { fee, salary: 150_000 });
 		sign(game, SUB, { salary: 20_000 });
-		joined(game, 2026);
 		change(game, {
 			market: { ...careerOf(game).market, treatment: { [SUB]: -9 } },
 		});
 		expect(own(game)).toMatchObject({
-			opinion: { answer: "counter", ask: 20_000 },
+			opinion: { answer: "counter", ask: 150_000 },
 			met: "signs",
 		});
-		send(game, { fee });
+		send(game, { fee, salary: 150_000 });
 		expect(teamOf(game, SUB)).toBe("forge");
 	});
 
@@ -364,18 +363,12 @@ describe("the user's last offer", () => {
 	});
 
 	it("a free agent given what he asks for still chooses", () => {
-		const game = marketCareer({ free: true });
-		const ask = [20_000, 60_000, 100_000]
-			.map((salary) => {
-				const before = game.session();
-				const amount = answersIn(send(game, { salary, years: 3 })).at(-1)?.ask;
-				if (!amount) game.restore(before);
-				return amount;
-			})
-			.find((amount) => amount);
+		const game = marketCareer({ free: true, personality: "mercenary" });
+		const terms = { years: 3, salary: 20_000 };
+		const ask = answersIn(send(game, terms)).at(-1)?.ask;
 		expect(ask).toBeTruthy();
 		expect(own(game)?.met).toBe("chooses");
-		expect(answersIn(send(game, { salary: ask, years: 3 }))).toEqual([
+		expect(answersIn(send(game, { ...terms, salary: ask }))).toEqual([
 			{ by: "player", answer: "interested" },
 		]);
 		expect(own(game)?.met).toBeNull();

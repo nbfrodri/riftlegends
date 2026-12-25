@@ -174,6 +174,24 @@ export function sellRefusal(
 	);
 }
 
+/**
+ * What asking for more leads to if the club that offers pays it: he answers in
+ * the next round, and in the last one he can no longer ask for more himself.
+ */
+export function raiseLeadsTo(
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+): "sells" | "ifPaid" | "lastRound" | "refuses" | null {
+	if (offer.kind === "buyout" || offer.round === MAX_ROUNDS) return null;
+	const answerIn = (round: number) =>
+		decide(state, player, { ...offer, round })?.answer;
+	const next = answerIn(offer.round + 1);
+	if (next === "accept") return "sells";
+	if (next === "counter") return "ifPaid";
+	return answerIn(offer.round) === "counter" ? "lastRound" : "refuses";
+}
+
 /** The user answers an offer that waits for them. */
 export function answerReceived(
 	state: MarketState,

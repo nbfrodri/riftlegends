@@ -9,6 +9,7 @@ import { playerComponents } from "../market/decision";
 import type { CareerState } from "./career";
 import { decide, type Rejected, termsOf } from "./market-answers";
 import { clubMarket, limitsView } from "./market-appraisal";
+import { asksToday, isStillThere, metBy } from "./market-asks";
 import { awaitsAnswer, clubFinances } from "./market-budget";
 import type { PlayerNegotiation } from "./market-deals";
 import { isCurrent } from "./market-negotiations";
@@ -23,8 +24,13 @@ import {
 	situationOf,
 } from "./market-people";
 import { openMarket } from "./market-quote";
-import { isPlayers, sellRefusal, wouldUpset } from "./market-received";
-import { outlook, windowOf } from "./request-wishes";
+import {
+	isPlayers,
+	raiseLeadsTo,
+	sellRefusal,
+	wouldUpset,
+} from "./market-received";
+import { outlook, refusalUpsets, windowOf } from "./request-wishes";
 
 // The `market.opinions` query (plan 17, U1 to U4; #1620): what a player says of
 // the offers under way and of what he asks for. It asks the same functions that
@@ -77,6 +83,7 @@ function receivedView(
 			reasons,
 		},
 		club: clubView(state, player, club, 0),
+		raise: raiseLeadsTo(state, player, offer),
 		upsets: offer.kind === "buyout" ? null : wouldUpset(state, player, offer),
 		sale: {
 			refusal: refusal?.error ?? null,
@@ -88,29 +95,32 @@ function receivedView(
 	};
 }
 
-/** Whether his club turned the offer down, so nobody asked him. */
-function clubRefused(
+/** Whether he was not asked, or left the club that was. */
+function wasNotAsked(
 	state: MarketState,
 	player: MarketPlayer,
-	{ kind, asks, round, fee }: PlayerNegotiation,
+	offer: PlayerNegotiation,
+	asks: PlayerNegotiation["asks"] | null,
 ) {
-	if (asks) return asks.by === "club";
-	// In the last round it says no without a figure (P3).
-	const { price } = termsOf(state, player);
+	if (!isStillThere(state, player, offer) || asks?.by === "club") return true;
+	// In the last round his club says no without a figure (P3).
 	return (
-		kind === "transfer" && round === MAX_ROUNDS && price !== null && fee < price
+		offer.kind === "transfer" &&
+		offer.round === MAX_ROUNDS &&
+		offer.fee < (termsOf(state, player).price ?? 0)
 	);
 }
 
-/** What he said of the user's offer; it keeps the figure he asked for. */
+/** What he says of the user's offer, with the figure he asks for today. */
 function ownOpinion(
 	state: MarketState,
 	player: MarketPlayer,
 	offer: PlayerNegotiation,
 ): Opinion | null {
-	if (clubRefused(state, player, offer)) return null;
+	const asks = asksToday(state, offer);
+	if (wasNotAsked(state, player, offer, asks)) return null;
 	const { reasons } = weighed(state, player, offer);
-	if (offer.asks) return { answer: "counter", ask: offer.asks.amount, reasons };
+	if (asks) return { answer: "counter", ask: asks.amount, reasons };
 	// A free agent's yes only waits, even if the offer was taken back since.
 	const likes =
 		offer.kind === "sign" &&
@@ -122,6 +132,7 @@ function ownOpinion(
 function requestView(
 	state: MarketState,
 	player: MarketPlayer,
+	halted: Rejected | null,
 ): MarketOpinions["request"] {
 	const request = state.career.market.requests.find(
 		(other) => other.player === player.id && other.status === "open",
@@ -129,7 +140,13 @@ function requestView(
 	const view = request && outlook(state, player, windowOf(state).window);
 	if (!view) return null;
 	const { kind, until } = request;
-	return { kind, until, reasons: reasonsOf(view.components) };
+	return {
+		kind,
+		until,
+		refusal: halted?.error ?? null,
+		upsets: refusalUpsets(state.career, request),
+		reasons: reasonsOf(view.components),
+	};
 }
 
 export function marketOpinions(
@@ -159,8 +176,12 @@ export function marketOpinions(
 			.map((offer) => receivedView(state, player, offer, halted))
 			.filter((view) => view !== null),
 		own: own
-			? { offerId: own.offerId, opinion: ownOpinion(state, player, own) }
+			? {
+					offerId: own.offerId,
+					opinion: ownOpinion(state, player, own),
+					met: metBy(state, own),
+				}
 			: null,
-		request: requestView(state, player),
+		request: requestView(state, player, halted),
 	};
 }

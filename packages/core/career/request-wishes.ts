@@ -41,6 +41,12 @@ export const withMarket = (
 	market: { ...career.market, ...market },
 });
 
+/** Whether a no to a request unsettles him: he wants to leave (R3). */
+export const refusalUpsets = (
+	{ market }: Career,
+	{ kind, player }: PlayerRequest,
+) => kind === "leave" && !market.unsettled.includes(player);
+
 export const isMine = (career: Career, player: MarketPlayer | undefined) =>
 	player !== undefined && isUsers(career, player.team);
 
