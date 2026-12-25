@@ -138,7 +138,8 @@ const withoutReplaced = (
  * state and records are the ones `checkSavedCareer` accepted (#966). The save
  * does not keep what its facts tell: the last two seasons' for the boards and
  * the wait (`boardFacts`), this season's for the money (`financeFacts`)
- * and every one of the staff (`staffFacts`).
+ * and every one of the staff (`staffFacts`). `moves` are the whole career's:
+ * they also tell the seasons of each player in a region (#2046).
  */
 export function readCareer(
 	setup: CareerSetup,
@@ -183,6 +184,7 @@ export function readCareer(
 			season: career.sacked ? withoutUser(season) : season,
 			contracts: contracts ?? [],
 			tenures: tenuresOf(staffFacts),
+			clubMoves: new Map(),
 			market: readMarket(market),
 			meta: patchZero(content.content.champions),
 			...restored,

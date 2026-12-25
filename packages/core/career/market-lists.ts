@@ -9,11 +9,13 @@ import { appraiserOf, viewedMarket } from "./market-appraisal";
 import {
 	contractOf,
 	everyone,
+	leagueOf,
 	leagueValuing,
 	type MarketState,
 	playsIn,
 } from "./market-people";
 import { valueIn } from "./market-value";
+import { residencyOf } from "./residency";
 import { everyStaff, staffContractOf, staffValue } from "./staff-people";
 
 // The people of the market (plan 17, market screen, Q4 and Q5; #1881): what
@@ -60,6 +62,7 @@ export const marketPlayers = perState((state): MarketPlayers => {
 	const { career, season } = state;
 	const appraise = appraiserOf(state);
 	const listed = new Set<string>(career.market.listed);
+	const ownLeague = leagueOf(state, career.team);
 	return everyone(season)
 		.filter((person) => playsIn(state, person))
 		.map((person) => {
@@ -78,6 +81,7 @@ export const marketPlayers = perState((state): MarketPlayers => {
 				value,
 				price: min === null || max === null ? null : { min, max },
 				personality: player.personality,
+				residency: residencyOf(state, player.id, ownLeague),
 			};
 		});
 });
