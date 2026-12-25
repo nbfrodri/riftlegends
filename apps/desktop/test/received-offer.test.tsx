@@ -129,6 +129,22 @@ describe("Inicio", () => {
 		]);
 	});
 
+	test("tells whose contract got a season by itself, and opens his card (#1886)", async () => {
+		const { user } = await open(() => ({
+			extended: [PLAYER] as unknown as NonNullable<SavedMarket["extended"]>,
+		}));
+		const told = await notice(/^forge sub sigue un año más/);
+		expect(plain(told.textContent)).toContain(
+			"Nadie más juega en su posición. Cobra lo mismo.",
+		);
+		await user.click(told);
+		expect(
+			await within(await screen.findByRole("dialog")).findByText(
+				/era tu único Top/,
+			),
+		).toBeTruthy();
+	});
+
 	test("opens the card on «Contrato» and gets the focus back", async () => {
 		const { user, dialog, trigger, view } = await openCard(offers({}));
 		expect(
