@@ -184,7 +184,7 @@ const copyCareer = (path: string, to: string) => {
 };
 
 /** Copies the closed career before replacing it. */
-export function safetyCopy(
+function safetyCopy(
 	path: string,
 	dir: string,
 	beforePublish?: () => void,
