@@ -1,6 +1,6 @@
 import { type Fixed, fromInt } from "../math/fixed";
 import { min, roundHalfEven } from "../math/int";
-import { todayPopularity, wonIn } from "../players/popularity";
+import { popularityAt } from "../players/popularity-course";
 import { byId, groupBy } from "./awards";
 import type { Career } from "./career";
 import { type CareerRows, careerRecords } from "./player-record";
@@ -34,28 +34,37 @@ function mostUsed(rosters: CareerRows["rosters"]) {
 }
 
 /**
- * How well known the squad of each club is, on average, in the season that
- * closes: with the popularity each player had when it started, so what he won
- * in it does not count until the next one (A7).
+ * The most used players of each club in the season `year` with the popularity
+ * each had when it started, so what he won in it does not count until the next
+ * one (A7).
  */
+export function knownSquads(career: Career, rows: CareerRows, year: number) {
+	const recordOf = careerRecords(career, rows);
+	if (!recordOf) return new Map<string, never>();
+	return new Map(
+		mostUsed(rows.rosters.filter((row) => row.year === year)).map(
+			([team, players]) => [
+				team,
+				players.map(({ id }) => ({
+					id,
+					points: min(MOST, popularityAt(recordOf(id), year).points),
+				})),
+			],
+		),
+	);
+}
+
+/** How well known the squad of each club is, on average, as the season closes. */
 export function squadPopularity(
 	career: Career,
 	rows: CareerRows,
 ): ReadonlyMap<string, Fixed> {
-	const recordOf = careerRecords(career, rows);
-	if (!recordOf) return new Map();
-	const known = (player: string) => {
-		const { won, level, season } = recordOf(player);
-		const before = wonIn(won, (year) => year < season);
-		return min(MOST, todayPopularity(before, { season, level }).points);
-	};
 	const closing = career.season.season?.year;
+	if (closing === undefined) return new Map();
 	return new Map(
-		mostUsed(rows.rosters.filter(({ year }) => year === closing)).map(
-			([team, players]) => {
-				const points = players.reduce((sum, { id }) => sum + known(id), 0);
-				return [team, roundHalfEven(points, players.length) as Fixed];
-			},
-		),
+		[...knownSquads(career, rows, closing)].map(([team, players]) => {
+			const sum = players.reduce((all, { points }) => all + points, 0);
+			return [team, roundHalfEven(sum, players.length) as Fixed];
+		}),
 	);
 }

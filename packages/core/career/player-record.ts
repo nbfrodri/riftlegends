@@ -12,8 +12,8 @@ import {
 	type HonourEvent,
 	type PlayerRecord,
 	recordOf,
-	type WonByYear,
 } from "../players/popularity";
+import type { KnownPlayer } from "../players/popularity-course";
 import { type AwardRows, groupBy, yearAwards } from "./awards";
 import type { Career } from "./career";
 import { finalPlacings } from "./history";
@@ -129,9 +129,12 @@ interface Final {
 }
 type GivenAward = PastHonours["awards"][number];
 
-/** What the rows tell of everyone, worked out once however many are asked. */
-function careerIndex({ graph, rows }: Pick<RecordSource, "graph" | "rows">) {
-	const finals = rows.honours.flatMap((row): Final[] => {
+/** Who won each competition that finished, and who lost its final. */
+export const careerFinals = ({
+	graph,
+	rows,
+}: Pick<RecordSource, "graph" | "rows">): Final[] =>
+	rows.honours.flatMap((row) => {
 		const { year, competition, team: champion, mvp } = row;
 		const event = honourEvent(graph, competition);
 		if (!event) return [];
@@ -140,6 +143,10 @@ function careerIndex({ graph, rows }: Pick<RecordSource, "graph" | "rows">) {
 			: [];
 		return [{ year, competition, event, champion, second: second?.team }];
 	});
+
+/** What the rows tell of everyone, worked out once however many are asked. */
+function careerIndex({ graph, rows }: Pick<RecordSource, "graph" | "rows">) {
+	const finals = careerFinals({ graph, rows });
 	const years = [...new Set(finals.map(({ year }) => year))].sort(
 		(a, b) => a - b,
 	);
@@ -237,7 +244,7 @@ export function playerRecords({
 		player: string,
 		levels: readonly number[],
 	): PlayerPast & {
-		readonly won: WonByYear;
+		readonly won: KnownPlayer["won"];
 		readonly record: PlayerRecord;
 	} => {
 		const real = honours ? realPast(honours, player, firstSeason) : null;
@@ -263,9 +270,10 @@ export function playerRecords({
 export function careerRecords(career: Career, rows: CareerRows) {
 	const { season } = career.season;
 	if (!season) return null;
+	const firstSeason = career.content.season ?? FICTIONAL_YEAR;
 	const of = playerRecords({
 		honours: career.content.honours,
-		firstSeason: career.content.season ?? FICTIONAL_YEAR,
+		firstSeason,
 		graph: season.graph,
 		rows,
 	});
@@ -274,10 +282,13 @@ export function careerRecords(career: Career, rows: CareerRows) {
 	const opening = levelsOf(career.content);
 	const present = levelsOf(season.content);
 	return (player: string) => {
+		const openingLevel = opening.get(player) ?? 0;
 		const level = present.get(player) ?? 0;
 		return {
-			...of(player, [opening.get(player) ?? 0, level]),
+			...of(player, [openingLevel, level]),
+			openingLevel,
 			level,
+			firstSeason,
 			season: season.year,
 		};
 	};

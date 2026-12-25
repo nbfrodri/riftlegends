@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { money } from "../finance";
-import { playerId } from "../ids";
 import { clubFans } from "./finances";
 import { boardObjective, competitionId, teamId } from "./schemas";
 
@@ -46,13 +45,13 @@ export const careerClubFans = z.strictObject({
 			main: reason.nullable(),
 			/** Where it finished its league; `null` if it did not play it. */
 			placement: z.int().min(1).nullable(),
-			/** What it won in the season that closed, and the finals it lost. */
+			/** What it won in the season that closed, Worlds first, and lost finals. */
 			titles: z.array(competitionId),
 			lostFinals: z.array(competitionId),
 			/** What the other clubs of its league won. */
 			rivals: z.array(honour),
 			/** Its most used players, from the best known. */
-			squad: z.array(playerId),
+			squad: z.array(z.string().min(1)),
 			/** What the board asks of each split now and in the place it had. */
 			asked: z.strictObject({ now: target, before: target }).nullable(),
 		})

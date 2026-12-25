@@ -84,15 +84,20 @@ const leagueWonBy = (teams: readonly string[]): CareerRows => ({
 			mvp: { player: "x" } as CareerRows["honours"][number]["mvp"],
 		},
 	],
-	placings: teams.map((team, index) => ({
-		year: YEAR,
-		competition: LEAGUE,
-		stage:
-			season.formats.find(({ id }) => id === LEAGUE)?.stages.at(-1)?.id ?? "",
-		team,
-		rank: index + 1,
-		position: 9,
-	})),
+	// By the names of their stages, as they are saved: the playoffs go first,
+	// and the regular season, which this one turns around, counts less.
+	placings: ["playoffs", "regular"].flatMap((stage) =>
+		(stage === "playoffs" ? teams : [...teams].reverse()).map(
+			(team, index) => ({
+				year: YEAR,
+				competition: LEAGUE,
+				stage,
+				team,
+				rank: index + 1,
+				position: 9,
+			}),
+		),
+	),
 	rosters: [],
 	players: [],
 	teams: [],
@@ -133,9 +138,10 @@ describe("the fans of a club in its first season", () => {
 describe("why the fans of a club moved", () => {
 	it("U1: every reason in dollars adds up to the change, the first counts most", () => {
 		const parts = { result: 30_000, rivals: -9_000, squad: 2_000, balance: 1 };
-		const { moved, place } = nextYear({ [seed3]: { ...parts, place: 2 } })(
-			seed3,
-		);
+		const { moved, place } = nextYear({
+			[seed2]: { place: 3 },
+			[seed3]: { ...parts, place: 2 },
+		})(seed3);
 		expect(place).toBe(2);
 		expect(moved?.previousPlace).toBe(3);
 		expect(moved?.reasons.map(({ key }) => key)).toEqual([
@@ -170,9 +176,9 @@ describe("why the fans of a club moved", () => {
 
 	it("tells the change by the reason that goes its way, not by the largest", () => {
 		const { moved } = nextYear({
-			[seed3]: { result: -50_000, squad: 40_000, titles: 30_000 },
+			[seed3]: { result: -50_000, squad: 45_000, titles: 45_000 + 1 },
 		})(seed3);
-		expect(moved?.main?.key).toBe("squad");
+		expect(moved?.main?.key).toBe("titles");
 		expect(moved?.trend).toBe("grows");
 		const falls = nextYear({ [seed3]: { result: -50_000 } })(seed3).moved;
 		expect(falls?.trend).toBe("falls");

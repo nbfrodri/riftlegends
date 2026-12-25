@@ -43,6 +43,19 @@ const today: CareerPlayerHonours["today"] = {
 	level: "unknown",
 	parts: { recent: 0, legacy: 0, level: 0 },
 };
+const course: CareerPlayerHonours["course"] = {
+	direction: "steady",
+	years: [2026, 2027].map((year) => ({
+		year,
+		points: 0,
+		height: 0,
+		cup: null,
+		estimated: false,
+	})),
+	forgotten: 0,
+	next: { level: "known", missing: 40_000 },
+	below: null,
+};
 const won: CareerPlayerHonours = {
 	real: {
 		titles: [
@@ -62,12 +75,14 @@ const won: CareerPlayerHonours = {
 	},
 	career: { ...none, titles: [result("league", 2027, "LCK")] },
 	today,
+	course,
 	popularity,
 };
 const nothing: CareerPlayerHonours = {
 	real: none,
 	career: none,
 	today,
+	course,
 	popularity: {
 		points: 0,
 		level: "unknown",
