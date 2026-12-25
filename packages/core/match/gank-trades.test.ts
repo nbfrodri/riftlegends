@@ -1,5 +1,6 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { proFights } from "../content/pro-fights";
 import ganks from "../content/real/pro-ganks.json";
 import plays from "../content/real/pro-plays.json";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
@@ -7,7 +8,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { meleeWeighted } from "./attribution/champion-weights";
 import type { Contest, ContestEvent } from "./contests/contest";
-import { phaseShape } from "./contests/fight-rate";
+import { LATE_GOT, phaseShape } from "./contests/fight-rate";
 import { withGankTrades } from "./contests/gank-trades";
 import { kill, laneContests } from "./contests/lane";
 import { matchSetup } from "./fixtures/setup";
@@ -463,10 +464,13 @@ describe("the calendar and the stream of the trades (#1535)", () => {
 describe("the early fights leave the gank moments to the ganks (#1535)", () => {
 	it("before 14:00, the fights come at the pros' rate of the skirmishes off the lanes without a gank kill", () => {
 		const early = plays.earlyTrades.flat().reduce((a, b) => a + b, 0);
-		const [[, , earlySeconds = 1] = [], [mid = 0, , midSeconds = 1] = []] =
-			plays.fightRate;
+		const [[, , earlySeconds = 1] = []] = plays.fightRate;
+		const [mid, midSeconds] = proFights.rate[0];
 		const expected = early / earlySeconds / (mid / midSeconds);
 		const measured = phaseShape(300) / phaseShape(900);
-		expect((measured - expected) ** 2).toBeLessThan(0.002 ** 2);
+		// Only the rate from 14:00 is over what the simulation gets of each draw (#2005).
+		expect((measured - (expected * LATE_GOT[0]) / 10_000) ** 2).toBeLessThan(
+			0.002 ** 2,
+		);
 	});
 });

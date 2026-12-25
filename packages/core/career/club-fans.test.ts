@@ -1,8 +1,10 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { stageKey } from "../competition/stage-model";
 import { leagueFinances } from "../content/league-finances";
 import { openFinances, type SeasonFinances } from "../finance/season-finances";
 import { fromInt } from "../math/fixed";
+import { abs, idiv } from "../math/int";
 import { careerCore } from "./career.fixtures";
 import { movedFans } from "./club-fans";
 import type { BoardSeason } from "./objectives";
@@ -29,16 +31,28 @@ const [firstClub = "", secondClub = ""] = bySeed;
 
 const fromLast = [...bySeed].reverse();
 
-/** `season` as it ends with the teams of every stage in this `order`. */
-function closedWith(order: readonly string[]): BoardSeason {
-	const rows = order.map((team, index) => ({ team, rank: index + 1 }));
+/**
+ * `season` as it ends with the teams of every stage in this `order`, or in the
+ * one of `elsewhere` out of the league.
+ */
+function closedWith(
+	order: readonly string[],
+	elsewhere: readonly string[] = order,
+): BoardSeason {
+	const rowsOf = (teams: readonly string[]) =>
+		teams.map((team, index) => ({ team, rank: index + 1 }));
 	return {
 		...season,
 		stages: new Map(
 			season.formats.flatMap(({ id: competition, stages }) =>
 				stages.map(({ id: stage }) => [
 					stageKey({ competition, stage }),
-					{ done: true, standings: { rows } },
+					{
+						done: true,
+						standings: {
+							rows: rowsOf(competition === LEAGUE ? order : elsewhere),
+						},
+					},
 				]),
 			),
 		),
@@ -134,6 +148,75 @@ describe("the fans after a season (#2014)", () => {
 		}
 		expect(before.clubs.get(bySeed.at(-1) ?? "")?.budget.fans?.place).toBe(1);
 		expect(before.clubs.get(firstClub)?.budget.fans?.place).toBe(bySeed.length);
+	});
+
+	it("A9: a champion with 140 % of what the first opens with keeps them, winning only its league (#2059)", () => {
+		const [first = 0] = tariffs;
+		const extra = idiv(first * 4, 10);
+		const each = idiv(extra, bySeed.length - 1);
+		const amounts = new Map(
+			bySeed.map((team, index) => [
+				team,
+				index ? (tariffs[index] ?? 0) - each : first + extra,
+			]),
+		);
+		const clubs = new Map(
+			[...finances.clubs].map(([team, club]) => {
+				const { budget } = club;
+				const { income } = budget;
+				const parts = { ...income.parts, fans: amounts.get(team) ?? 0 };
+				return [
+					team,
+					{ ...club, budget: { ...budget, income: { ...income, parts } } },
+				];
+			}),
+		);
+		const amountAfter = (order: readonly string[]) =>
+			movedFans(closedWith(order, fromLast), { ...finances, clubs }).get(
+				firstClub,
+			)?.amount;
+		expect(amountAfter(bySeed)).toBe(first + extra);
+		// Without the title, it does lose some.
+		const second = [secondClub, firstClub, ...bySeed.slice(2)];
+		expect(amountAfter(second)).toBeLessThan(first + extra);
+	});
+
+	it("A9: no champion loses fans, whatever the seasons and the squads (#2059)", () => {
+		const anySeason = fc.record({
+			order: fc.shuffledSubarray(bySeed, { minLength: bySeed.length }),
+			known: fc.array(fc.nat(40), {
+				minLength: bySeed.length,
+				maxLength: bySeed.length,
+			}),
+		});
+		fc.assert(
+			fc.property(
+				fc.array(anySeason, { minLength: 1, maxLength: 12 }),
+				(seasons) => {
+					let before = finances;
+					for (const { order, known } of seasons) {
+						const squads = new Map(
+							bySeed.map((team, index) => [team, fromInt(known[index] ?? 0)]),
+						);
+						const moved = movedFans(closedWith(order), before, squads);
+						const [champion = ""] = order;
+						const own = moved.get(champion);
+						expect(own?.amount).toBeGreaterThanOrEqual(
+							before.clubs.get(champion)?.budget.income.parts.fans ??
+								Number.NaN,
+						);
+						expect(sum([...moved.values()].map(({ amount }) => amount))).toBe(
+							sum(tariffs),
+						);
+						for (const { fans } of moved.values())
+							expect(abs(fans.place - fans.previousPlace)).toBeLessThanOrEqual(
+								2,
+							);
+						before = after(moved, before);
+					}
+				},
+			),
+		);
 	});
 
 	it("A8: a league nobody finished says nothing", () => {
