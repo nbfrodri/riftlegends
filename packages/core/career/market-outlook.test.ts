@@ -140,12 +140,10 @@ describe("the six reasons", () => {
 			const { content } = season.season;
 			const { roster } = content;
 			if (!roster?.players) throw new Error("nobody has moved");
-			const players = roster.players.map(
-				({ birthDate: _, ...player }) => ({
-					...player,
-					...(birthDate && { birthDate }),
-				}),
-			);
+			const players = roster.players.map(({ birthDate: _, ...player }) => ({
+				...player,
+				...(birthDate && { birthDate }),
+			}));
 			change(game, {
 				season: {
 					...season,
