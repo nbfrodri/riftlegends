@@ -26,11 +26,11 @@ export function styled(
 	};
 }
 
-/** The fights at `state`'s minute of `seeds` games, with the players of the side that lost. */
-export function fightEvents(state: MatchState, seeds: number) {
+/** The fights at `state`'s minute of `seeds` games from seed `from`, with the players of the side that lost. */
+export function fightEvents(state: MatchState, seeds: number, from = 0) {
 	const players = (s: Side) => new Set(Object.values(state.context[s].players));
 	const out: { event: ContestEvent; losers: Set<string> }[] = [];
-	for (let seed = 0; seed < seeds; seed++) {
+	for (let seed = from; seed < from + seeds; seed++) {
 		const game = { ...state, context: { ...state.context, seed } };
 		const rng = createRng(
 			deriveSeed(seed, SCOPES.match, 1, state.minute, FIGHT_CONTEST.id),

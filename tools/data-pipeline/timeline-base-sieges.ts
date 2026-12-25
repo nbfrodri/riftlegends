@@ -3,19 +3,22 @@ import { coreRules as rules } from "../../packages/core/pipeline.ts";
 import { baronsUp, pressing } from "./timeline-barons.ts";
 import { baseOpen } from "./timeline-closing.ts";
 import {
+	absences,
 	baronBuff,
 	buffAge,
 	hasNumbers,
 	hasReach,
 	type PlayersUp,
 	playersUp,
+	roleOf,
 	teamOf,
 } from "./timeline-stats.ts";
 import type { GameDigest, Lane, Team } from "./timelines.ts";
 
 // How the pros siege the base (#1951): the base turrets taken without the
 // reach of a push, the first inhibitors with the baron's buff, the sieges of
-// the nexus against defenders who are up, and the pits after a won fight. The
+// the nexus against defenders who are up, and the pits after a won fight, with
+// the barons stolen there. The
 // players up at a second are those of the one before, so the deaths of a take
 // do not count for it.
 
@@ -261,4 +264,29 @@ export function pitsAfterFight(
 			}
 	}
 	return pits;
+}
+
+/**
+ * The barons the rival of the winner of a fight, not of a lone kill, takes
+ * while he presses his numbers, of those that fall then with the rival's
+ * jungler up since that fight ended (#1924). Riot does not mark the steals:
+ * outnumbered, right after losing the fight, a take is as good as one.
+ */
+export function stolenBarons(games: readonly GameDigest[]): Rate {
+	const stolen = none();
+	for (const game of games) {
+		const press = pressing(game);
+		const away = absences(game);
+		for (const [at, kind, team] of game.objectives) {
+			if (kind !== "baron") continue;
+			const now = press(at);
+			if (!now || now.lone) continue;
+			const jungler = away.filter(
+				({ pid }) => teamOf(pid) !== now.winner && roleOf(pid) === "jungle",
+			);
+			if (jungler.some(({ from, to }) => from <= at && now.last < to)) continue;
+			count(stolen, team !== now.winner);
+		}
+	}
+	return stolen;
 }

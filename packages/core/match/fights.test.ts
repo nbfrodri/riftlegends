@@ -1,11 +1,12 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
-import plays from "../content/real/pro-plays.json";
+import { proFights } from "../content/pro-fights";
 import towers from "../content/real/pro-towers.json";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { edge } from "./contests/edge";
+import { LATE_GOT } from "./contests/fight-rate";
 import { FIGHT_CONTEST, fightChance } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
@@ -185,9 +186,34 @@ it("a team short of players never loses fewer than the winner, also before 14:00
 	expect(fights).toBeGreaterThan(50);
 });
 
+// #2005: within each phase the pros fight more as the game goes, from 1.9
+// fights each 10 minutes at 14:00 to 3.5 from 28:00.
+it("from 14:00, fights start more often from 22:00 and from 28:00, as with the pros (#2005)", () => {
+	const chance = (minute: number) =>
+		fightChance(
+			{ ...createMatch(matchSetup({ seed: 1 })), minute: minute + 1 },
+			gameSecond(minute + 1, 30),
+		);
+	const starts = [14, 22, 28];
+	starts.forEach((start, span) => {
+		const next = starts[span + 1];
+		// The same through the span, and more in the next.
+		expect(chance((next ?? 40) - 1)).toBe(chance(start));
+		if (next === undefined) return;
+		const pro = (i: number) => {
+			const [fights, seconds] = proFights.rate[i] ?? [0, 1];
+			return fights / seconds;
+		};
+		const got = (LATE_GOT[span] ?? 1) / (LATE_GOT[span + 1] ?? 1);
+		const rise = chance(next) / chance(start);
+		expect(rise).toBeGreaterThan(1);
+		expect(rise).toBeCloseTo((pro(span + 1) / pro(span)) * got, 2);
+	});
+});
+
 // #1848: in the 30 s after an inhibitor falls with its defenders up, the
-// pros fight 2.4 times as often as in the rest of the late game
-// (`pro-towers.json`, `inhibitorFights`, over `pro-plays.json`, `fightRate`).
+// pros fight 2.2 times as often as in the rest from 28:00
+// (`pro-towers.json`, `inhibitorFights`, over `pro-fights.json`, `rate`).
 it("from 25:00, fights come at the pros' rate after an inhibitor for 30 s after one falls (#1848)", () => {
 	const state = { ...createMatch(matchSetup({ seed: 1 })), minute: 30 };
 	const now = gameSecond(30, 20);
@@ -196,10 +222,14 @@ it("from 25:00, fights come at the pros' rate after an inhibitor for 30 s after 
 		red: fellInhibitor(state.red, "top", second, second + 300),
 	});
 	const { fights, seconds } = towers.inhibitorFights;
-	const [late = 0, , lateSeconds = 1] = plays.fightRate[2] ?? [];
+	const [late, lateSeconds] = proFights.rate[2];
 	const ratio = fights / seconds / (late / lateSeconds);
 	const plain = fightChance(state, now);
-	expect(fightChance(fell(now - 10), now) / plain).toBeCloseTo(ratio, 2);
+	// Only the plain rate is over what the simulation gets of each draw (#2005).
+	expect(fightChance(fell(now - 10), now) / plain).toBeCloseTo(
+		(ratio * LATE_GOT[2]) / 10_000,
+		2,
+	);
 	expect(fightChance(fell(now - 30), now)).toBe(plain);
 	// Before 25:00 the phase's rate holds.
 	const early = { ...state, minute: 24 };

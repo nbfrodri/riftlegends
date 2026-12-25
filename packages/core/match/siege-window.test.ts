@@ -627,8 +627,8 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		);
 	};
 	/**
-	 * What the first attempt of the window takes, over the matches where the
-	 * side presses this minute (`firstInhibitorChance`) or, with `pressing`
+	 * What the first attempt of the window goes for, a baron it starts too
+	 * (#2005), over the matches where the side presses this minute (`firstInhibitorChance`) or, with `pressing`
 	 * false, cannot.
 	 */
 	const firsts = (state: MatchState, pressing = true) => {
@@ -641,9 +641,12 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		);
 		expect(matches.length).toBeGreaterThan(10);
 		return new Set(
-			matches
-				.flatMap((match, i) => stepWindow(match, createRng(i + 1)).events)
-				.map((e) => `${e.kind}${e.tier ?? ""}`),
+			matches.flatMap((match, i) => {
+				const { events, window } = stepWindow(match, createRng(i + 1));
+				return window?.pit
+					? ["baron"]
+					: events.map((e) => `${e.kind}${e.tier ?? ""}`);
+			}),
 		);
 	};
 
@@ -706,6 +709,35 @@ describe("#1848 · a window that has time to end the game goes for the end", () 
 		);
 		expect(withBaronUp(length + 1, { second })).toEqual(new Set(["inhibitor"]));
 		expect(withBaronUp(length, { second })).toEqual(new Set(["baron"]));
+	});
+
+	/**
+	 * What the first attempt takes with a baron up, two defenders up and a third
+	 * back at second `back`: he leaves five against three, too many to close.
+	 */
+	const withDefenderBack = (back: number) => {
+		const length = toEnd + 1;
+		const state = ace(length, { alive: closeWithUp, baron: true });
+		const [, , third] = ROLES;
+		const { players } = state.red;
+		return firsts({
+			...state,
+			red: {
+				...state.red,
+				players: {
+					...players,
+					[third]: { ...players[third], respawnAt: back },
+				},
+			},
+		});
+	};
+
+	it("counts each step of the way with the defenders up at its own second (#1869)", () => {
+		const nexusAt = now + toEnd - nexusSeconds;
+		expect(withDefenderBack(nexusAt + 1)).toEqual(new Set(["inhibitor"]));
+		// Back as it gets to the nexus, or before: the way does not end.
+		expect(withDefenderBack(nexusAt)).toEqual(new Set(["baron"]));
+		expect(withDefenderBack(now + 2)).toEqual(new Set(["baron"]));
 	});
 
 	it("counts each nexus tower with its own health: one rebuilt, one that never fell", () => {

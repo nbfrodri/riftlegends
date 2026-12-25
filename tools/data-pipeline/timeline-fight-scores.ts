@@ -28,6 +28,10 @@ function scoreOf(deaths: GameDigest["deaths"]) {
 	};
 }
 
+/** The deaths of each fight of two or more. */
+const fightsIn = (game: GameDigest) =>
+	fightsOf(game.deaths).filter((deaths) => deaths.length >= 2);
+
 /**
  * The fights of two or more deaths from 14:00 to 25:00 and from 25:00, by
  * the second of their first death: by how many the side that lost more lost
@@ -38,10 +42,7 @@ export function fightScores(
 	games: readonly GameDigest[],
 ): RealProFights["scores"] {
 	const phases: [Scores, Scores] = [emptyScores(), emptyScores()];
-	const fights = games
-		.flatMap((game) => fightsOf(game.deaths))
-		.filter((deaths) => deaths.length >= 2);
-	for (const deaths of fights) {
+	for (const deaths of games.flatMap(fightsIn)) {
 		const first = deaths[0]?.[0] ?? 0;
 		if (first < phaseStarts[0]) continue;
 		const { most, least } = scoreOf(deaths);
@@ -50,4 +51,33 @@ export function fightScores(
 		if (row) row[least] = (row[least] ?? 0) + 1;
 	}
 	return phases;
+}
+
+/**
+ * Where the spans of the rate start: 14:00, 22:00 and 28:00. The pros' rate by
+ * two minutes holds within each and jumps between them, 0.19, 0.28 and 0.35
+ * fights a minute; it does not within spans of five minutes.
+ */
+const spanStarts = [phaseStarts[0], 22 * 60, 28 * 60];
+
+/**
+ * The fights of two or more deaths that start in each span, by the second of
+ * their first death, and the seconds played in it (#2005).
+ */
+export function fightsBySpan(
+	games: readonly GameDigest[],
+): RealProFights["rate"] {
+	const starts = games.flatMap(fightsIn).map(([first]) => first?.[0] ?? 0);
+	const rate = (span: number): [number, number] => {
+		const from = spanStarts[span] ?? 0;
+		const to = spanStarts[span + 1] ?? Number.POSITIVE_INFINITY;
+		const played = games.map(({ end }) =>
+			Math.max(0, Math.min(to, end) - from),
+		);
+		return [
+			starts.filter((second) => second >= from && second < to).length,
+			played.reduce((sum, seconds) => sum + seconds, 0),
+		];
+	};
+	return [rate(0), rate(1), rate(2)];
 }
