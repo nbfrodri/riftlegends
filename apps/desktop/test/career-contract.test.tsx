@@ -125,17 +125,54 @@ describe("the wheel of what he minds", () => {
 		expect(hub()).toBe("Ambicioso");
 	});
 
-	test("two clubs after the same thing are told apart by their level", async () => {
-		const { user, wedge, text } = await openContract("Tidewren", {
-			outlook: (view) => ({
-				...reasons({ ambition: { effect: -1 } })(view),
-				here: { ...view.here, teamLevel: 86, goal: "title" },
-				now: view.now && { ...view.now, teamLevel: 91, goal: "title" },
-			}),
+	type Goal = Outlook["here"]["goal"];
+	const clubs =
+		(effect: number, here: [number, Goal], now: [number, Goal]) =>
+		(view: Outlook): Outlook => ({
+			...reasons({ ambition: { effect } })(view),
+			here: { ...view.here, teamLevel: here[0], goal: here[1] },
+			now: view.now && { ...view.now, teamLevel: now[0], goal: now[1] },
 		});
+	test.each([
+		[
+			"after the same",
+			clubs(-1, [86, "title"], [91, "title"]),
+			"Shoal tiene más nivel que Forge.",
+		],
+		[
+			"his after more",
+			clubs(-2, [80, "international"], [82, "title"]),
+			"Shoal aspira a más que Forge.",
+		],
+		[
+			"the user's after more",
+			clubs(1, [82, "international"], [82, null]),
+			"Forge aspira a más que Shoal.",
+		],
+		[
+			"the better after less",
+			clubs(1, [90, null], [82, "international"]),
+			"Forge tiene más nivel que Shoal.",
+		],
+		[
+			"the better, his, after less",
+			clubs(-1, [82, "title"], [91, "international"]),
+			"Shoal tiene más nivel que Forge.",
+		],
+		[
+			"as good, after different things",
+			clubs(0, [87, null], [82, "international"]),
+			"En conjunto, los dos equipos le atraen igual.",
+		],
+		[
+			"just the same",
+			clubs(0, [82, "title"], [82, "title"]),
+			"Los dos equipos aspiran a lo mismo.",
+		],
+	])("winning with two clubs: %s", async (_, outlook, why) => {
+		const { user, wedge, text } = await openContract("Tidewren", { outlook });
 		await user.hover(wedge("ambition"));
-		expect(text()).toContain("tiene más nivel que");
-		expect(text()).not.toContain("aspira a más que");
+		expect(text()).toContain(why);
 	});
 
 	test("the arrows go round it and tell each reason whole", async () => {
@@ -164,6 +201,36 @@ describe("the wheel of what he minds", () => {
 		expect(wedge("home").textContent).not.toContain("*");
 		await user.hover(wedge("loyalty"));
 		expect(text()).toContain("* Estimado: no sabes cómo le trata su club.");
+	});
+
+	test("without a contract, what is not on record is only his age", async () => {
+		const { user, wedge, text } = await openContract("Tidewren", {
+			free: ["shoal-mid"],
+			players: { "shoal-mid": { status: "free", contract: null, price: null } },
+			outlook: (view) => ({
+				...reasons({ stability: { estimated: true } })(view),
+				now: null,
+			}),
+		});
+		await user.hover(wedge("stability"));
+		expect(text()).toContain("* Estimado: su edad no consta.");
+	});
+
+	test("what kind of person he is, is said too, and when it is a guess", async () => {
+		const loyal = { "shoal-mid": { personality: "loyal" as const } };
+		const known = await openContract("Tidewren", { players: loyal });
+		expect(known.view.getByText("Personalidad: Leal")).toBeTruthy();
+		expect(known.hub()).toBe("Leal");
+		cleanup();
+		const guess = await openContract("Tidewren", {
+			players: loyal,
+			guessed: ["shoal-mid"],
+		});
+		expect(guess.view.getByText("Personalidad: Leal (estimado)")).toBeTruthy();
+		await guess.user.hover(guess.view.getByText("Leal*"));
+		expect((await screen.findByRole("tooltip")).textContent).toBe(
+			"No consta en la fuente, es una estimación",
+		);
 	});
 
 	test("the money has those who earn most like him", async () => {
@@ -240,6 +307,52 @@ describe("the contract (F1)", () => {
 		});
 		expect(text()).toContain("Acaba este año");
 	});
+
+	test.each([
+		[2027, "Hasta 2027 (estimado)"],
+		[2026, "Acaba este año (estimado)"],
+	])(
+		"an end in %i that nobody published is said and explained",
+		async (year, said) => {
+			const { user, view, text } = await openContract("Tidewren", {
+				players: {
+					"shoal-mid": {
+						contract: {
+							salary: 100_000,
+							untilSeason: year,
+							buyout: null,
+							estimated: ["untilSeason"],
+						},
+					},
+				},
+			});
+			expect(text()).toContain(said);
+			await user.hover(view.getByText(`${year}*`));
+			expect((await screen.findByRole("tooltip")).textContent).toBe(
+				"No consta en la fuente, es una estimación",
+			);
+		},
+	);
+
+	test.each([
+		["open", { status: "open", closes: 200 }, null, true],
+		["closed", { status: "closed", opens: 63 }, null, false],
+		["locked by a tournament", { status: "open", closes: 200 }, "msi", false],
+	] as const)(
+		"the money is green only if it buys: %s",
+		async (_, window, lockedBy, green) => {
+			const { view } = await openContract("Tidewren", {
+				overview: (view) => ({
+					...view,
+					window,
+					lockedBy: lockedBy as typeof view.lockedBy,
+					limits: { ...view.limits, transfers: 3_100_000 },
+				}),
+			});
+			const amount = view.getByText((text) => plain(text) === "3,10 M$");
+			expect(amount.classList.contains("text-good")).toBe(green);
+		},
+	);
 
 	test("the user's own: what they can ask, and nothing to sign with", async () => {
 		const { text } = await openContract("Kilnara", {
@@ -461,6 +574,19 @@ describe("what can be done (F2, F3)", () => {
 		expect(state("Rescindir")).toBe("Ahora no se puedeCuesta 0,65 M$");
 	});
 
+	test("nobody can buy whose contract is over", async () => {
+		const { state } = await own(
+			{
+				sell: refused("wrong-action"),
+				renew: { refusal: null },
+				release: { refusal: null, cost: 0 },
+			},
+			{ players: { "forge-mid": { ...until(2025), price: null } } },
+		);
+		expect(state("Vender")).toBe("No está en ventaAhora no se puede");
+		expect(state("Renovar")).toBe("Hasta 2028 como mucho");
+	});
+
 	test("for sale, and with a contract too long to renew", async () => {
 		const { state } = await own(
 			{
@@ -478,6 +604,17 @@ describe("what can be done (F2, F3)", () => {
 });
 
 describe("around it", () => {
+	test("if the core fails, it says so instead of the contract", async () => {
+		const { user } = await openMarket({ failing: "market.outlook" });
+		await user.click(rowOf("Tidewren"));
+		const card = within(await screen.findByRole("dialog"));
+		await user.click(card.getByText("Contrato"));
+		expect((await card.findByRole("alert")).textContent).toContain(
+			"El núcleo falló al atender la orden.",
+		);
+		expect(card.queryByText("Cobra al año")).toBeNull();
+	});
+
 	test("a user without a club only looks: no reasons and nothing to do", async () => {
 		const { view, text, wedge, user, hub } = await openContract("Tidewren", {
 			overview: () => null,

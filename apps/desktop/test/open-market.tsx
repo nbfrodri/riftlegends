@@ -2,6 +2,7 @@ import {
 	type MarketOverview,
 	type MarketPlayers,
 	type MoneyRange,
+	type QueryKind,
 	type QueryViews,
 	STAFF_ATTRIBUTES,
 	staffMember,
@@ -43,6 +44,10 @@ export interface Setup {
 	coaches?: Record<string, MoneyRange>;
 	/** Ids that the content has without a club. */
 	free?: readonly string[];
+	/** Ids whose personality nobody published. */
+	guessed?: readonly string[];
+	/** The query that the core fails to answer. */
+	failing?: QueryKind;
 	wagesLeft?: number;
 	/** What is left of the league's cap, for a club in a league with one. */
 	leagueLeft?: number;
@@ -56,6 +61,8 @@ export async function openMarket({
 	overview = (view) => view,
 	players = {},
 	free = [],
+	guessed = [],
+	failing,
 	coaches = {},
 	wagesLeft,
 	leagueLeft,
@@ -100,11 +107,23 @@ export async function openMarket({
 			...view,
 			// The fictional clubs do not say their league.
 			teams: view.teams.map((team) => ({ ...team, league: "LCK" })),
-			players: view.players.map((player) =>
-				free.includes(player.id) ? { ...player, team: null } : player,
-			),
+			players: view.players.map((player) => ({
+				...player,
+				...(free.includes(player.id) && { team: null }),
+				...(guessed.includes(player.id) && {
+					estimated: ["personality" as const],
+				}),
+			})),
 		}),
 	});
+	const query = apis.core.query.getMockImplementation();
+	if (failing && query)
+		apis.core.query.mockImplementation(
+			async (request) =>
+				(request.kind === failing
+					? { ok: false, error: { code: "internal-error", params: {} } }
+					: await query(request)) as never,
+		);
 	const opened = await openCareer({ ...careers, apis: () => apis }, locale);
 	const es = locale === "es-ES";
 	await opened.user.click(

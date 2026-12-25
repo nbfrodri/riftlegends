@@ -1,4 +1,4 @@
-import type { PlayerContract } from "@rift-legends/contracts";
+import { marketOutlook, type PlayerContract } from "@rift-legends/contracts";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { staffMarketValue } from "../market/staff-value";
 import { withSigningBuyout } from "../market/transfer";
@@ -203,6 +203,32 @@ describe("the market's views of the whole content (#1881)", () => {
 		arrives(false);
 		expect(starters()).toBe(1);
 		expect(clubOverview(game).imports.max).toBe(2);
+	});
+
+	it("F1: only a starter of the user's takes one of its import slots", () => {
+		const takesSlot = (player: string) =>
+			marketOutlook.parse(game.query("market.outlook", { player })).importSlot;
+		const { role, id, team } =
+			players().find(
+				(player) => player.sub && clubsOf("LPL").includes(player.team),
+			) ?? {};
+		if (!id) throw new Error("nobody to sign");
+		expect(takesSlot(id)).toBe(true);
+		game.move({
+			type: "market.transferred",
+			player: id,
+			from: team,
+			to: G2,
+			fee: 0,
+		});
+		expect(clubOverview(game).imports.starters).toBe(0);
+		expect(takesSlot(id)).toBe(false);
+		const holder = players().find(
+			(own) => own.team === G2 && own.role === role && !own.sub,
+		);
+		game.move({ type: "contract.released", player: holder?.id, team: G2 });
+		expect(clubOverview(game).imports.starters).toBe(1);
+		expect(takesSlot(id)).toBe(true);
 	});
 
 	it("shows an offer only while its window is the last to open", () => {

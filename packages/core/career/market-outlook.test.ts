@@ -118,6 +118,50 @@ describe("the six reasons", () => {
 		);
 	});
 
+	it("the year more of a contract that ends is no more money", () => {
+		const game = marketCareer();
+		const { min = 0, max = 0 } = playerRow(game, SUB)?.value ?? {};
+		const league = leagueOf(marketOf(game), "shoal");
+		const salary = fairSalary(idiv(min + max, 2), league);
+		for (const untilSeason of [2025, 2026, 2027, 2028]) {
+			sign(game, SUB, { salary, untilSeason });
+			expect([untilSeason, reasonOf(game, SUB, "money")?.effect]).toEqual([
+				untilSeason,
+				0,
+			]);
+		}
+	});
+
+	it("a free agent whose age is not on record is an estimate", () => {
+		const estimatedIf = (birthDate: string | undefined) => {
+			const game = marketCareer({ free: true });
+			const { season } = careerOf(game);
+			if (!season.season) throw new Error("no season");
+			const { content } = season.season;
+			const players = content.content.players.map(
+				({ birthDate: _, ...player }) => ({
+					...player,
+					...(birthDate && { birthDate }),
+				}),
+			);
+			change(game, {
+				season: {
+					...season,
+					season: {
+						...season.season,
+						content: {
+							...content,
+							content: { ...content.content, players },
+						},
+					},
+				},
+			});
+			return reasonOf(game, SUB, "stability")?.estimated;
+		};
+		expect(estimatedIf("2003-05-01")).toBe(false);
+		expect(estimatedIf(undefined)).toBe(true);
+	});
+
 	it("a free agent has no terms to compare, nor a club to leave", () => {
 		const view = outlookOf(marketCareer({ free: true }), SUB);
 		expect(view.now).toBeNull();
@@ -281,6 +325,19 @@ describe("what can be done (F2, F3)", () => {
 			"released",
 			"wrong-action",
 		]);
+	});
+
+	it("nobody can buy the user's own whose contract is over", () => {
+		const game = marketCareer();
+		sign(game, OWN, { untilSeason: 2025 });
+		const over = { refusal: refusal("wrong-action") };
+		expect(outlookOf(game, OWN).actions).toMatchObject({
+			sell: over,
+			renew: { refusal: null },
+		});
+		// As another club finds on offering for him.
+		closeWindows(game);
+		expect(outlookOf(game, OWN).actions.sell).toEqual(over);
 	});
 
 	it("with the market closed nobody buys, and a renewal still goes on", () => {
