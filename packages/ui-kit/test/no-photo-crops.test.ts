@@ -18,10 +18,10 @@ const READERS = [
 ];
 
 const photoTag =
-	/<(?:FramedPhoto|PersonPhoto|PersonFace|PlayerPortrait|StaffPortrait)\b[^>]*?\/>/gs;
-// Bigger than its place, moved out of it, or with a fit of its own.
+	/<(?:FramedPhoto|PersonPhoto|PersonFace|Face|PlayerPortrait)\b[^>]*?\/>/gs;
+// Bigger than its place, moved out of it, or with a fit or a gap of its own.
 const crop =
-	/object-[a-z]|scale-|translate-|(?<![\w-])-(?:top|left|right|bottom|inset|m[trblxy]?)-|(?:top|left|right|bottom|inset(?:-[xy])?)-\[-|[hw]-\[(?:1\d\d|[2-9]\d\d)(?:\.\d+)?%\]/;
+	/object-[a-z]|scale-|translate-|(?<![\w-])-(?:top|left|right|bottom|inset|m[trblxy]?)-|(?:top|left|right|bottom|inset(?:-[xy])?)-\[-|(?<![\w-])p[trblxy]?-|[hw]-\[(?:1\d\d|[2-9]\d\d)(?:\.\d+)?%\]/;
 
 const files = globSync("**/*.{ts,tsx}", { cwd: root })
 	.map((path) => path.replaceAll("\\", "/"))
