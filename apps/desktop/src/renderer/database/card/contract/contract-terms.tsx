@@ -54,9 +54,16 @@ function Free() {
 	);
 }
 
-export function Signed({ file: { player, season } }: { file: ContractFile }) {
+export function Signed({
+	file: { player, season },
+	whole = false,
+}: {
+	file: ContractFile;
+	/** The salary with every figure, as beside an offer. */
+	whole?: boolean;
+}) {
 	const { t } = useTranslation();
-	const { short } = useMoney();
+	const { short, money } = useMoney();
 	const { contract } = player.market;
 	if (!contract || contract.untilSeason < season)
 		return <p className="text-[15px]">{t("contract.none")}</p>;
@@ -70,7 +77,7 @@ export function Signed({ file: { player, season } }: { file: ContractFile }) {
 					<Label>{t("contract.salary")}</Label>
 					<Big size={26}>
 						<Money
-							text={short(salary)}
+							text={whole ? money(salary) : short(salary)}
 							estimated={estimated.includes("salary")}
 						/>
 					</Big>

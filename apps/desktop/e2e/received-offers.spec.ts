@@ -11,10 +11,8 @@ import { editedCareer } from "./team-staff-flow";
 
 type Contract = {
 	player?: string;
-	team: string;
 	salary: number;
 	buyout: number;
-	untilSeason: number;
 };
 
 /** Three players of Gen.G's with an offer, a clause and a request, and T1's mid. */
@@ -40,11 +38,11 @@ function seedOffers(file: string) {
 			return found;
 		};
 		const offer = (from: string, player: string, terms: object) => {
-			const { team, salary } = contractOf(player);
+			const { salary } = contractOf(player);
 			return {
 				offerId: `market-2026-0-${from}-${player}`,
 				from,
-				to: team,
+				to: "Gen.G",
 				player,
 				kind: "transfer",
 				round: 1,
@@ -69,6 +67,7 @@ function seedOffers(file: string) {
 				fee: contractOf(WHO.paid).buyout,
 			}),
 			offer("Gen.G", WHO.wanted, {
+				to: "T1",
 				fee: Math.round(wanted.buyout / 2),
 				round: 2,
 				status: "open",
@@ -142,15 +141,14 @@ for (const [systemLocale, text] of Object.entries(words))
 	}, testInfo) => {
 		const { app, page } = await editedCareer(
 			playwright,
-			{ profileDir: testInfo.outputPath("profile"), systemLocale },
+			{
+				profileDir: testInfo.outputPath("profile"),
+				systemLocale,
+				currency: text.currency,
+			},
 			seedOffers,
 		);
 		try {
-			// The renderer hears of a currency that changes in its own settings.
-			await page.evaluate(
-				(chosen) => localStorage.setItem("riftlegends.currency", chosen),
-				text.currency,
-			);
 			const alerts = page.getByRole("list", { name: text.alerts });
 			const dialog = page.getByRole("dialog");
 			const button = (name: string | RegExp) =>

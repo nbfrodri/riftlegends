@@ -105,16 +105,13 @@ const metOf = ({ offer }: Own) => {
 
 function OnTheTable({ talk, own }: TalkProps<Own>) {
 	const { offer } = talk;
-	const { asks, salary, fee, round } = offer;
+	const { asks, salary, fee } = offer;
 	const quote = useQuote(metOf(talk)).data?.offer;
 	const now = own.player.market.contract?.salary;
 	const limits = own.club?.overview.limits;
 	return (
 		<div className="grid gap-5">
-			<div className="flex items-center justify-between gap-2">
-				<Seller talk={talk} file={own} />
-				<Rounds now={round} />
-			</div>
+			<Seller talk={talk} file={own} />
 			<hr className="border-line" />
 			<Amounts
 				lines={[
@@ -146,37 +143,39 @@ function OnTheTable({ talk, own }: TalkProps<Own>) {
 	);
 }
 
-/** What his club says, or until when he would sign without one to ask. */
+/** What his club says, or until when he would sign without one to ask, and the round. */
 function Seller({ talk: { offer }, file }: { talk: Own; file: ContractFile }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
-	const { to, kind, years, fee, asks } = offer;
+	const { to, kind, years, fee, asks, round } = offer;
 	if (to === null || kind === "renew")
 		return (
-			<b className="text-[15px] leading-tight">
-				{t(
-					kind === "renew"
-						? "contract.answer.renewal"
-						: "contract.answer.signing",
-					{ year: file.season + years - 1 },
-				)}
-			</b>
+			<div className="flex items-center justify-between gap-2">
+				<b className="text-[15px] leading-tight">
+					{t(
+						kind === "renew"
+							? "contract.answer.renewal"
+							: "contract.answer.signing",
+						{ year: file.season + years - 1 },
+					)}
+				</b>
+				<Rounds now={round} />
+			</div>
 		);
 	const club = file.teamName(to);
-	const asksFee = asks?.by === "club";
 	return (
-		<span className="flex min-w-0 items-center gap-2.5">
-			<TeamCrest id={to} name={club} className="size-9" />
-			<span className="grid min-w-0 gap-1.5 leading-tight">
-				{asksFee ? (
-					<b className="text-[15px] text-warn">
+		<div className="grid gap-2.5 leading-tight">
+			<div className="flex items-center gap-2.5">
+				<TeamCrest id={to} name={club} className="size-9" />
+				{asks?.by === "club" ? (
+					<b className="min-w-0 text-[15px] text-warn">
 						{t("contract.told.clubAsks", {
 							club,
 							amount: short(asks.amount),
 						})}
 					</b>
 				) : (
-					<b className="inline-flex items-center gap-1 text-[15px] text-good">
+					<b className="flex min-w-0 items-center gap-1 text-[15px] text-good">
 						<Check
 							size={16}
 							strokeWidth={3}
@@ -186,11 +185,14 @@ function Seller({ talk: { offer }, file }: { talk: Own; file: ContractFile }) {
 						{t("contract.answer.sells", { club })}
 					</b>
 				)}
+			</div>
+			<div className="flex items-center justify-between gap-2">
 				<span className="text-[13px] text-muted tabular-nums">
 					{t("contract.answer.yourFee", { amount: short(fee) })}
 				</span>
-			</span>
-		</span>
+				<Rounds now={round} />
+			</div>
+		</div>
 	);
 }
 

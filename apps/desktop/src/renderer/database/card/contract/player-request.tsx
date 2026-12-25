@@ -57,7 +57,7 @@ export function PlayerRequest({
 						</p>
 					</div>
 					<hr className="border-line" />
-					<Signed file={own} />
+					<Signed file={own} whole />
 				</div>
 			</Scene>
 			<Acts>
