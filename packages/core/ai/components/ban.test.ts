@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { SCALE } from "../../math";
 import type { AiContext } from "../context";
@@ -24,9 +24,9 @@ it("A3 credits a ban for breaking a rival combo, with no credit for a banned par
 	expect(ban("synergy", "suncord", { bans: [null, "shellward"] })).toBe(0);
 });
 
-it("B1 targets rival comfort in proportion to player level, only with scouting", () => {
+it("B1 targets rival comfort in proportion to player level, only with scouting", async () => {
 	const { content } = scenario();
-	fc.assert(
+	await fc.assert(
 		fc.property(fc.integer({ min: 1, max: 100 }), (level) => {
 			const players = content.players.map((p) =>
 				p.team === "shoal" && p.role === "bot" ? { ...p, level } : p,

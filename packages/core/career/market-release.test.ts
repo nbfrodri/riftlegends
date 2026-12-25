@@ -1,5 +1,5 @@
 import type { PlayerContract } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	actAs,
@@ -202,10 +202,10 @@ describe("whoever is released", () => {
 	});
 });
 
-it("K5: any club releases by the same rules, and pays only what it has", () => {
+it("K5: any club releases by the same rules, and pays only what it has", async () => {
 	const game = marketCareer();
 	const start = game.session();
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.constantFrom("forge", "shoal", "breakwater", "sunspoke"),
 			fc.constantFrom("top", "sub", "mid"),

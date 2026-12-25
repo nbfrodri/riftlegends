@@ -5,7 +5,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { min, SCALE } from "../math";
@@ -152,10 +152,10 @@ describe("N6 · an even matchup changes nothing", () => {
 		},
 	);
 
-	it("with a laner of the bot lane down on one side, it is still no cause", () => {
+	it("with a laner of the bot lane down on one side, it is still no cause", async () => {
 		// A player who is down has no matchup to know: he counts as 50, so an
 		// even matchup adds nothing whoever is up (the `numbers` cause says it).
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(fc.integer({ min: 0, max: 100 }), {
 					minLength: 4,
@@ -260,8 +260,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 			},
 		]);
 
-	it("more knowledge for a living player never lowers his side's chance", () => {
-		fc.assert(
+	it("more knowledge for a living player never lowers his side's chance", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(value, { minLength: 5, maxLength: 5 }),
 				fc.constantFrom(...ROLES),
@@ -300,8 +300,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 		);
 	});
 
-	it("swapping the two laners' knowledge turns the cause around", () => {
-		fc.assert(
+	it("swapping the two laners' knowledge turns the cause around", async () => {
+		await fc.assert(
 			fc.property(value, value, matchup, (a, b, mid) => {
 				const draft = draftWith(mid, 0);
 				const ab = stateOf(knowing({ "forge-mid": a, "shoal-mid": b }), draft);

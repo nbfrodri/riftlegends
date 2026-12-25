@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
 import { edge } from "./contests/edge";
@@ -122,8 +122,8 @@ describe("U1 · rank and cooldown of an ultimate (#339)", () => {
 
 describe("U2 · more ultimates ready never lower a side's chance (#339)", () => {
 	const roles = fc.subarray([...ROLES]);
-	it("holds for every contest, cooldowns and deaths", () => {
-		fc.assert(
+	it("holds for every contest, cooldowns and deaths", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...CONTESTS),
 				roles,

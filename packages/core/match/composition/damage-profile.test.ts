@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs, min } from "../../math";
 import {
@@ -141,8 +141,8 @@ const team = fc.record(
 );
 
 describe("C8 · monotony, mirror and cap of the damage profile (#350)", () => {
-	it("concentrating physical or magic damage never helps the attacker", () => {
-		fc.assert(
+	it("concentrating physical or magic damage never helps the attacker", async () => {
+		await fc.assert(
 			fc.property(
 				team,
 				team,
@@ -173,8 +173,8 @@ describe("C8 · monotony, mirror and cap of the damage profile (#350)", () => {
 		);
 	});
 
-	it("a stronger rival frontline never helps the attacker", () => {
-		fc.assert(
+	it("a stronger rival frontline never helps the attacker", async () => {
+		await fc.assert(
 			fc.property(
 				team,
 				team,
@@ -198,10 +198,10 @@ describe("C8 · monotony, mirror and cap of the damage profile (#350)", () => {
 		);
 	});
 
-	it("a rival tank never lowers the attacker's penalty", () => {
+	it("a rival tank never lowers the attacker's penalty", async () => {
 		// A tank also deals less damage than its role's mean (#326), which moves
 		// the rival's own profile: only the attacker's penalty is at equal rest.
-		fc.assert(
+		await fc.assert(
 			fc.property(team, team, fc.constantFrom(...ROLES), (blue, red, role) => {
 				const theirs = red[role];
 				if (!theirs || theirs.archetypes.includes("tank")) return;
@@ -217,8 +217,8 @@ describe("C8 · monotony, mirror and cap of the damage profile (#350)", () => {
 		);
 	});
 
-	it("swapping sides swaps the points, which never pass 3", () => {
-		fc.assert(
+	it("swapping sides swaps the points, which never pass 3", async () => {
+		await fc.assert(
 			fc.property(team, team, (blue, red) => {
 				const points = compDamageProfile(blue, red).points;
 				expect(compDamageProfile(red, blue).points).toBe(-points || 0);

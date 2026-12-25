@@ -1,5 +1,5 @@
 import { careerFacts, checkSavedCareer } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Career } from "./career";
 import { careerCore, type Fact, forgeAt, reread } from "./career.fixtures";
@@ -361,11 +361,11 @@ describe("D1 the same takeovers, closing the app or not", () => {
 		expect(hires(playDay(game))).toMatchObject([{ team: "forge" }]);
 	});
 
-	it("one manager per free club, none in two, and nothing left to do", () => {
+	it("one manager per free club, none in two, and nothing left to do", async () => {
 		const base = careerOf(newCareer());
 		const clubs = [...(base.season.season?.graph.teams.keys() ?? [])];
 		const club = fc.constantFrom(...clubs);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				club,
 				fc.boolean(),

@@ -3,7 +3,7 @@ import {
 	type PreviousSeason,
 	type StatSums,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { derivePlayerStats, deriveTeamStats } from "./derive";
 import {
@@ -182,9 +182,9 @@ describe("player stat lines (plan 42, E6)", () => {
 		});
 	});
 
-	it("do not depend on the order of the rows", () => {
+	it("do not depend on the order of the rows", async () => {
 		const all = [...mids, ...others];
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.shuffledSubarray(all, { minLength: all.length }),
 				(rows) => {

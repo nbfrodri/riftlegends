@@ -4,7 +4,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { type Fixed, SCALE } from "../math/fixed";
 import { max as maxOf, min as minOf } from "../math/int";
@@ -142,8 +142,8 @@ describe("cost of a position with little mastery (R3, R4)", () => {
 		expect([cost(1), cost(3)]).toEqual([0, 2]);
 	});
 
-	test("more mastery or more Versatility never costs more", () => {
-		fc.assert(
+	test("more mastery or more Versatility never costs more", async () => {
+		await fc.assert(
 			fc.property(
 				fc.tuple(percent, percent),
 				fc.tuple(percent, percent),
@@ -165,8 +165,8 @@ describe("cost of a position with little mastery (R3, R4)", () => {
 		);
 	});
 
-	test("the causes add up to a cost between 0 and the maximum", () => {
-		fc.assert(
+	test("the causes add up to a cost between 0 and the maximum", async () => {
+		await fc.assert(
 			fc.property(percent, percent, share, (mastery, versatility, max) => {
 				const { cost, causes } = offRoleCost({ mastery, versatility, max });
 				expect(causes.mastery + causes.versatility).toBe(cost);
@@ -201,8 +201,8 @@ describe("together with an off-position champion (R5)", () => {
 		).toEqual({ factor: SCALE, causes: { position: 0, champion: 0 } });
 	});
 
-	test("adding either cost never improves, and the causes explain the factor", () => {
-		fc.assert(
+	test("adding either cost never improves, and the causes explain the factor", async () => {
+		await fc.assert(
 			fc.property(share, share, (position, champion) => {
 				const none = fixed(0);
 				const both = combineOffRoleCosts({ position, champion });
@@ -245,8 +245,8 @@ describe("main position in the preseason (R6)", () => {
 		).toBe("jungle");
 	});
 
-	test("a player as created keeps the main position", () => {
-		fc.assert(
+	test("a player as created keeps the main position", async () => {
+		await fc.assert(
 			fc.property(fc.constantFrom(...ROLES), (role) => {
 				expect(preseasonMainRole(role, roleMastery({ role }))).toBe(role);
 			}),

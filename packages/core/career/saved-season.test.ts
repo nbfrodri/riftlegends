@@ -1,5 +1,5 @@
 import { ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import type { SeasonSession } from "../competition/handlers";
 import { type Core, core, season } from "../competition/season-human.fixtures";
@@ -206,9 +206,11 @@ function playWalk([human, steps]: Walk) {
 // The walks are played and read back when the file loads, like the
 // calibration samples, not inside the test: under load they took over the 5 s
 // of a test (#1423). The walks are random on every run.
-const walks = fc
-	.sample(walk, 8)
-	.map((sample) => ({ sample, failure: playWalk(sample) }));
+const walks = (
+	await fc.sample(walk, {
+		numRuns: 8,
+	})
+).map((sample) => ({ sample, failure: playWalk(sample) }));
 
 describe("saved season", () => {
 	it("reuses unchanged stage and series JSON without changing the saved bytes", () => {

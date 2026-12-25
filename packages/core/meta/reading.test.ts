@@ -1,6 +1,6 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import { regionStylesSchema } from "@rift-legends/contracts/region-styles";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { loadRealContent } from "../content";
 import regionStyles from "../content/real/region-styles.json";
@@ -175,8 +175,8 @@ describe("the staff's error (M19, M21)", () => {
 		}
 	});
 
-	it("never grows with better analysis, champion by champion", () => {
-		fc.assert(
+	it("never grows with better analysis, champion by champion", async () => {
+		await fc.assert(
 			fc.property(seed, rating, rating, (careerSeed, a, b) => {
 				const errors = (analysis: number) =>
 					entries(read({ careerSeed, analysis })).map(({ error }) => error);
@@ -275,9 +275,9 @@ describe("progress through a patch (M20)", () => {
 		expect(readingProgress(100, 5 * STEP)).toBe(STEP);
 	});
 
-	it("grows with practice, faster with better analysis, and stops at 1", () => {
+	it("grows with practice, faster with better analysis, and stops at 1", async () => {
 		const practice = fc.integer({ min: 0, max: 40 * STEP });
-		fc.assert(
+		await fc.assert(
 			fc.property(rating, rating, practice, practice, (a, b, done, more) => {
 				const [low, high] = [min(a, b), max(a, b)];
 				const progress = readingProgress(low, done);

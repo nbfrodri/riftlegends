@@ -4,7 +4,7 @@ import {
 	MAX_CONTRACT_MONEY,
 	staffContract,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
 import { careerCore, reread } from "./career.fixtures";
@@ -416,7 +416,7 @@ describe("the career read back (N6)", () => {
 	});
 });
 
-it("no offer of the catalog's reaches a RangeError or breaks a limit", () => {
+it("no offer of the catalog's reaches a RangeError or breaks a limit", async () => {
 	const start = marketCareer();
 	start.move({ type: "contract.released", player: "sunspoke-sub", team: "x" });
 	const opened = start.session();
@@ -430,7 +430,7 @@ it("no offer of the catalog's reaches a RangeError or breaks a limit", () => {
 		salary: money,
 		years: fc.constantFrom(1, 2, 3),
 	});
-	fc.assert(
+	await fc.assert(
 		fc.property(fc.array(offer, { minLength: 1, maxLength: 5 }), (offers) => {
 			start.restore(opened);
 			for (const terms of offers) {

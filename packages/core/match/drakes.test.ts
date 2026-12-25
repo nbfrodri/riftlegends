@@ -1,5 +1,5 @@
 import { DRAKES, type Drake, type MatchEvent } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { drakeOrder, stampDrake } from "./drakes";
 import { matchSetup } from "./fixtures/setup";
@@ -91,8 +91,8 @@ function playWith(
 }
 
 describe("the elemental order of the map (#910)", () => {
-	it("O7 · the first, the second and the map's dragon are of three elements", () => {
-		fc.assert(
+	it("O7 · the first, the second and the map's dragon are of three elements", async () => {
+		await fc.assert(
 			fc.property(seeds, games, (seed, game) => {
 				const order = drakeOrder(seed, game);
 				expect(new Set(order).size).toBe(3);
@@ -101,10 +101,10 @@ describe("the elemental order of the map (#910)", () => {
 		);
 	});
 
-	it("O7 · from the third on every dragon is the map's, whoever takes them", () => {
+	it("O7 · from the third on every dragon is the map's, whoever takes them", async () => {
 		const start = createMatch(matchSetup());
 		const [first, second, map] = start.context.drakeOrder;
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(fc.constantFrom("blue" as const, "red" as const), {
 					maxLength: 6,

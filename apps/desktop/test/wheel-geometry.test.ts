@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
 	LABEL_RADIUS,
@@ -20,8 +20,8 @@ describe("spread", () => {
 		expect(first?.from).toBeCloseTo(-(first?.to ?? 0));
 	});
 
-	test("every wedge follows the last one and they never overlap", () => {
-		fc.assert(
+	test("every wedge follows the last one and they never overlap", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(fc.integer({ min: 1, max: 8 }), {
 					minLength: 2,
@@ -50,9 +50,9 @@ describe("reach", () => {
 		expect(reach(10, 40)).toBe(reach(40, 40));
 	});
 
-	test("more is never shorter", () => {
+	test("more is never shorter", async () => {
 		const value = fc.integer({ min: 0, max: 100 });
-		fc.assert(
+		await fc.assert(
 			fc.property(value, value, (a, b) => {
 				const [low, high] = a < b ? [a, b] : [b, a];
 				expect(reach(high, 40)).toBeGreaterThanOrEqual(reach(low, 40));
@@ -67,8 +67,8 @@ describe("placeLabels", () => {
 			.flatMap((arc) => arc.wedges)
 			.map((wedge, index) => ({ ...wedge, index }));
 
-	test("names never touch each other nor the ring", () => {
-		fc.assert(
+	test("names never touch each other nor the ring", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(fc.integer({ min: 1, max: 6 }), {
 					minLength: 3,

@@ -3,7 +3,7 @@ import {
 	ROLES,
 	type TeamStrategy,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import {
@@ -389,7 +389,7 @@ describe("a game", () => {
 		);
 	}, 60_000);
 
-	test("W3: a better team is never clearly worse", () => {
+	test("W3: a better team is never clearly worse", async () => {
 		const samples = 40;
 		const wins = (points: number, series: string) => {
 			const state = drafted(
@@ -398,7 +398,7 @@ describe("a game", () => {
 			);
 			return after(samples, gameOdds(state, series, "afterDraft")).game[0];
 		};
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: -40, max: 20 }),
 				fc.integer({ min: 5, max: 40 }),

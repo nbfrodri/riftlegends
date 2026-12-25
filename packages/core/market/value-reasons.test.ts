@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { playerReasons, staffReasons } from "./value-reasons";
 
@@ -61,8 +61,8 @@ describe("playerReasons", () => {
 		});
 	});
 
-	it("only looks at how much the age adds for the level, not at the dollars", () => {
-		fc.assert(
+	it("only looks at how much the age adds for the level, not at the dollars", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 1, max: 1000 }),
 				fc.integer({ min: -90, max: 200 }),

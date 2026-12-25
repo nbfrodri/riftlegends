@@ -1,5 +1,5 @@
 import { careerFacts, encodeFact, ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRealContent, packagedDraftContent } from "../content";
 import { abs, clamp, idiv } from "../math/int";
@@ -45,9 +45,9 @@ describe("a patch (M4, M7)", () => {
 		expect(tiers(7)).not.toEqual(tiers(8));
 	});
 
-	it("changes from 8 to 14 champions, once each and within its size", () => {
+	it("changes from 8 to 14 champions, once each and within its size", async () => {
 		const sizes = new Set<number>();
-		fc.assert(
+		await fc.assert(
 			fc.property(seed, (careerSeed) => {
 				const { changes } = patchOf(careerSeed).fact;
 				sizes.add(changes.length);
@@ -86,8 +86,8 @@ describe("a patch (M4, M7)", () => {
 		}
 	});
 
-	it("moves who it changes, and keeps the order of everyone else", () => {
-		fc.assert(
+	it("moves who it changes, and keeps the order of everyone else", async () => {
+		await fc.assert(
 			fc.property(seed, (careerSeed) => {
 				const { meta, fact } = patchOf(careerSeed);
 				expect(meta.patch).toBe(1);
@@ -117,27 +117,30 @@ describe("a patch (M4, M7)", () => {
 	it.each([
 		["real", real],
 		["fictional", packagedDraftContent.champions],
-	])("moves each champion of its fact by its step (%s)", (_, champions) => {
-		const seen = champions === real ? stats : NO_GAMES;
-		const meta = patchZero(champions);
-		fc.assert(
-			fc.property(seed, (careerSeed) => {
-				const next = applyPatch(
-					{ careerSeed, day: 40, meta, stats: seen },
-					champions,
-				);
-				expect(next.fact.changes.length).toBeGreaterThanOrEqual(8);
-				for (const { champion, role, step } of next.fact.changes) {
-					const counts = tierCountsIn(champions, role);
-					const [from, to] = [meta, next.meta].map(
-						({ power }) => tierSteps(power[role], counts).get(champion) ?? 0,
-					) as [number, number];
-					expect(clamp(to - from, -15000, 15000)).toBe(step);
-				}
-			}),
-			{ numRuns: 40 },
-		);
-	});
+	])(
+		"moves each champion of its fact by its step (%s)",
+		async (_, champions) => {
+			const seen = champions === real ? stats : NO_GAMES;
+			const meta = patchZero(champions);
+			await fc.assert(
+				fc.property(seed, (careerSeed) => {
+					const next = applyPatch(
+						{ careerSeed, day: 40, meta, stats: seen },
+						champions,
+					);
+					expect(next.fact.changes.length).toBeGreaterThanOrEqual(8);
+					for (const { champion, role, step } of next.fact.changes) {
+						const counts = tierCountsIn(champions, role);
+						const [from, to] = [meta, next.meta].map(
+							({ power }) => tierSteps(power[role], counts).get(champion) ?? 0,
+						) as [number, number];
+						expect(clamp(to - from, -15000, 15000)).toBe(step);
+					}
+				}),
+				{ numRuns: 40 },
+			);
+		},
+	);
 
 	it("takes another champion when one has nobody left to pass", () => {
 		// All in one role, and without games they all go up: often the best of
@@ -213,11 +216,11 @@ describe("a patch (M4, M7)", () => {
 });
 
 describe("who a patch changes (M5, M6)", () => {
-	it("only nerfs who dominates and never lowers who was not picked", () => {
+	it("only nerfs who dominates and never lowers who was not picked", async () => {
 		const picked = new Set(
 			ROLES.flatMap((role) => [...stats.picks[role].keys()]),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(seed, (careerSeed) => {
 				for (const { champion, step, reason, presence } of patchOf(careerSeed)
 					.fact.changes) {

@@ -5,7 +5,7 @@ import {
 	parseCommand,
 	parseQuery,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { loadRealContent } from "../content/real";
@@ -532,8 +532,8 @@ describe("competition.draw of a Swiss by pots", () => {
 		expect(view.steps).toHaveLength(8);
 	});
 
-	it("SV2: the last step leaves the round-1 pairs of competition.paired, before and after round 1 is played", () => {
-		fc.assert(
+	it("SV2: the last step leaves the round-1 pairs of competition.paired, before and after round 1 is played", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 2 ** 32 - 1 }),
 				fc.boolean(),

@@ -1,5 +1,5 @@
 import { ROLES as ALL, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
 	type Champion,
@@ -62,13 +62,13 @@ function flex(
 
 // One decision reads the pools of the roster once (#584) and gives every
 // candidate the points `flex` gives it alone.
-it("gives every candidate of a decision the points of flex", () => {
+it("gives every candidate of a decision the points of flex", async () => {
 	const content = realContent.draft;
 	const index = indexContent(content);
 	const ids = content.champions.map((c) => c.id);
 	const teams = [...index.rosters.keys()];
 	const id = fc.constantFrom(...ids);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.constantFrom(...teams),
 			fc.uniqueArray(id, { maxLength: 4 }),

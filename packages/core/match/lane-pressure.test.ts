@@ -5,7 +5,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
 import { createRng } from "../rng/streams";
@@ -283,8 +283,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 		"siege",
 	);
 
-	it("more pressure for a living player never lowers his side's chance", () => {
-		fc.assert(
+	it("more pressure for a living player never lowers his side's chance", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(value, { minLength: 5, maxLength: 5 }),
 				fc.constantFrom(...ROLES),
@@ -322,8 +322,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 		);
 	});
 
-	it("the same priority on the other side turns the cause around", () => {
-		fc.assert(
+	it("the same priority on the other side turns the cause around", async () => {
+		await fc.assert(
 			fc.property(
 				value,
 				fc.constantFrom(...LANES),

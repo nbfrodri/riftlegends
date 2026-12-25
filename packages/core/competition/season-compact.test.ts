@@ -1,5 +1,5 @@
 import { encodeFact } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { summarizeGames, summarizeSeries } from "../draft/summary";
@@ -73,8 +73,8 @@ const fixtureOf = (bestOf: 1 | 3 | 5): SeasonFixture => ({
 	priority: "forge",
 });
 
-test("D1: the summary of an AI series' compact facts is that of the whole series", () => {
-	fc.assert(
+test("D1: the summary of an AI series' compact facts is that of the whole series", async () => {
+	await fc.assert(
 		fc.property(
 			fc.integer({ min: 0, max: 0xffffffff }),
 			fc.constantFrom<1 | 3 | 5>(1, 3, 5),

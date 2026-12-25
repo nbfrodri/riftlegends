@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { LEAGUE_RULES } from "../content/league-rules";
 import teamStats from "../content/real/team-stats.json";
@@ -171,8 +171,8 @@ const inputs = fc.record({
 	unspent: dollars,
 });
 
-it("B1-B5: identical inputs give identical whole dollars and every breakdown sums exactly", () => {
-	fc.assert(
+it("B1-B5: identical inputs give identical whole dollars and every breakdown sums exactly", async () => {
+	await fc.assert(
 		fc.property(inputs, (input) => {
 			const result = clubBudget(input);
 			expect(clubBudget(structuredClone(input))).toEqual(result);
@@ -192,8 +192,8 @@ it("B1-B5: identical inputs give identical whole dollars and every breakdown sum
 	);
 });
 
-it("B3: more income or one more met objective never lowers either limit", () => {
-	fc.assert(
+it("B3: more income or one more met objective never lowers either limit", async () => {
+	await fc.assert(
 		fc.property(inputs, dollars, (input, extra) => {
 			const verdicts = [...input.verdicts, missed];
 			const before = clubBudget({ ...input, verdicts });

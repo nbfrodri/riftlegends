@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { lazy } from "../test/lazy";
 import { drawGame1Priority, roundRobin } from "./round-robin";
@@ -11,8 +11,8 @@ const sizeAndRounds = fc.record({
 });
 
 describe("roundRobin", () => {
-	test("RR1: every pair meets exactly N times", () => {
-		fc.assert(
+	test("RR1: every pair meets exactly N times", async () => {
+		await fc.assert(
 			fc.property(sizeAndRounds, ({ n, rounds }) => {
 				const teams = teamsOf(n);
 				const meetings = new Map<string, number>();
@@ -37,8 +37,8 @@ describe("roundRobin", () => {
 		expect(fourteen.flatMap((day) => day.fixtures)).toHaveLength(182);
 	});
 
-	test("RR2: nobody plays twice on the same day", () => {
-		fc.assert(
+	test("RR2: nobody plays twice on the same day", async () => {
+		await fc.assert(
 			fc.property(sizeAndRounds, ({ n, rounds }) => {
 				for (const day of roundRobin(teamsOf(n), rounds)) {
 					const seen = [
@@ -52,8 +52,8 @@ describe("roundRobin", () => {
 		);
 	});
 
-	test("RR3: with an odd count one team rests each day and all rest the same", () => {
-		fc.assert(
+	test("RR3: with an odd count one team rests each day and all rest the same", async () => {
+		await fc.assert(
 			fc.property(
 				fc.record({
 					n: fc.constantFrom(3, 5, 7, 9, 13),

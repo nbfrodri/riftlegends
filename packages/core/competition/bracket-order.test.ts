@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	type BestOf,
@@ -161,8 +161,8 @@ describe("bracketOrder", () => {
 		return () => flags[i++ % flags.length] as boolean;
 	};
 
-	it("property: single elim ties within a round always resolve by seed", () => {
-		fc.assert(
+	it("property: single elim ties within a round always resolve by seed", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 2, max: 32 }), results, (size, flags) => {
 				const teams = teamsOf(size);
 				const state = play(single(size), teams, picker(flags));
@@ -171,8 +171,8 @@ describe("bracketOrder", () => {
 		);
 	});
 
-	it("property: double elim and GSL ties within a round always resolve by seed", () => {
-		fc.assert(
+	it("property: double elim and GSL ties within a round always resolve by seed", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...DOUBLE_CASES),
 				fc.constantFrom<5 | null>(5, null),

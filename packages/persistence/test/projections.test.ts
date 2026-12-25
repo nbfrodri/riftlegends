@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { type Fact, type Projections, projectFacts } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	careerCore,
@@ -210,14 +210,14 @@ const edit = (path: string, sql: string) => {
 };
 
 describe("projections saved with each command (R1)", () => {
-	it("add up to one fold of every fact, whatever the commands and reopens", () => {
+	it("add up to one fold of every fact, whatever the commands and reopens", async () => {
 		const expected = folded();
 		expect(expected.honours.length).toBeGreaterThan(0);
 		expect(expected.players.length).toBeGreaterThan(0);
 		expect(expected.teams.length).toBeGreaterThan(0);
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 }), {
 					maxLength: 40,

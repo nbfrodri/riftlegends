@@ -4,7 +4,7 @@ import {
 	type PlayerPersonality,
 	type PlayerRequest,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	type Fact,
@@ -515,7 +515,7 @@ it("gives the same facts and state after closing and opening the career", () => 
 	expect(play()).toEqual(live);
 });
 
-it("keeps one open request per player, whatever the user answers", () => {
+it("keeps one open request per player, whatever the user answers", async () => {
 	const { game } = unhappy();
 	const start = game.session();
 	const step = fc.oneof(
@@ -527,7 +527,7 @@ it("keeps one open request per player, whatever the user answers", () => {
 		fc.record({ renew: fc.constantFrom(TOP, SUB) }),
 		fc.record({ list: fc.constantFrom(TOP, SUB), listed: fc.boolean() }),
 	);
-	fc.assert(
+	await fc.assert(
 		fc.property(fc.array(step, { maxLength: 8 }), (steps) => {
 			game.restore(start);
 			for (const move of steps) {

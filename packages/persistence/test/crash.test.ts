@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync } from "node:zlib";
 import { openSession, type Session } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { lazy } from "../../core/test/lazy";
 import {
@@ -326,24 +326,21 @@ describe("a career killed at any write (#975)", () => {
 	it("is whole, or absent, wherever the process dies", async () => {
 		let points = 0;
 		await fc.assert(
-			fc.asyncProperty(
-				fc.array(op, { minLength: 1, maxLength: 8 }),
-				async (ops) => {
-					const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
-					let into: string | undefined;
-					try {
-						const played = await play(root, ops);
-						into = played.into;
-						for (const image of distinct(played.images)) checkImage(image);
-						points += played.images.length;
-						expect(played.images.length).toBeGreaterThan(0);
-					} finally {
-						await rm(root, { recursive: true, force: true, maxRetries: 10 });
-						if (into)
-							await rm(into, { recursive: true, force: true, maxRetries: 10 });
-					}
-				},
-			),
+			fc.property(fc.array(op, { minLength: 1, maxLength: 8 }), async (ops) => {
+				const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
+				let into: string | undefined;
+				try {
+					const played = await play(root, ops);
+					into = played.into;
+					for (const image of distinct(played.images)) checkImage(image);
+					points += played.images.length;
+					expect(played.images.length).toBeGreaterThan(0);
+				} finally {
+					await rm(root, { recursive: true, force: true, maxRetries: 10 });
+					if (into)
+						await rm(into, { recursive: true, force: true, maxRetries: 10 });
+				}
+			}),
 			{ numRuns: 6 },
 		);
 		expect(points).toBeGreaterThan(100);

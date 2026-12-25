@@ -6,7 +6,7 @@ import {
 	staffMember,
 	staffPositions,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math/int";
 import { metaAnalysis } from "./analysis";
@@ -74,9 +74,9 @@ describe("metaAnalysis", () => {
 		expect(metaAnalysis(held, [reader("hc", 10)]).quality).toBe(10);
 	});
 
-	it("never falls when an attribute rises (S1)", () => {
+	it("never falls when an attribute rises (S1)", async () => {
 		const rating = fc.integer({ min: 0, max: 100 });
-		fc.assert(
+		await fc.assert(
 			fc.property(rating, rating, rating, rating, (meta, data, rise, other) => {
 				const held = positions({ headCoach: "hc", analysts: ["ana"] });
 				const quality = (raised: number) =>

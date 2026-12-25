@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { ContestEvent } from "./contests/contest";
 import { matchSetup } from "./fixtures/setup";
@@ -108,14 +108,16 @@ it("does not extend a chain through its author's death", () => {
 // 200 whole games, played when the file loads like the calibration samples,
 // not inside the test: under load they took over the 5 s of a test (#1423).
 // The seeds are random on every run.
-const games = fc
-	.sample(fc.integer({ min: 0, max: 0xffffffff }), 200)
-	.map((seed) => {
-		const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
-		// Only the events R2 reads: those with a streak.
-		const streaky = events.filter((e) => e.kills.some((k) => k.multikill));
-		return { seed, events: streaky };
-	});
+const games = (
+	await fc.sample(fc.integer({ min: 0, max: 0xffffffff }), {
+		numRuns: 200,
+	})
+).map((seed) => {
+	const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
+	// Only the events R2 reads: those with a streak.
+	const streaky = events.filter((e) => e.kills.some((k) => k.multikill));
+	return { seed, events: streaky };
+});
 
 it("R2: every streak in a played game obeys the windows, victims and deaths", () => {
 	expect(games).toHaveLength(200);

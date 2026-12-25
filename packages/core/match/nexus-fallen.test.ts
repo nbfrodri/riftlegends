@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
@@ -10,8 +10,8 @@ import { other } from "./state";
 // the small cases of nexus-towers.test.ts. They are played when the file
 // loads, like the calibration samples, not inside the test: under load they
 // took over the 5 s of a test (#1404). The seeds are random on every run.
-describe("nothing rebuilds once the nexus has fallen (#1073)", () => {
-	const games = fc.sample(fc.nat(1_000_000), 150).map((seed) => {
+const games = (await fc.sample(fc.nat(1_000_000), { numRuns: 150 })).map(
+	(seed) => {
 		const { events, state, snapshots } = playMatch(
 			matchSetup({ seed }),
 			MATCH_CONTESTS,
@@ -23,8 +23,10 @@ describe("nothing rebuilds once the nexus has fallen (#1073)", () => {
 			last: snapshots.at(-1),
 			state,
 		};
-	});
+	},
+);
 
+describe("nothing rebuilds once the nexus has fallen (#1073)", () => {
 	it("the last snapshot is the map at the second the nexus falls", () => {
 		expect(games).toHaveLength(150);
 		for (const { seed, nexus, last, state } of games) {

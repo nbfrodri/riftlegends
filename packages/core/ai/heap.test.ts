@@ -1,9 +1,9 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { highestFirst } from "./heap";
 
-it("gives the indices from the highest key down", () => {
-	fc.assert(
+it("gives the indices from the highest key down", async () => {
+	await fc.assert(
 		fc.property(fc.array(fc.integer({ min: -50, max: 50 })), (keys) => {
 			const next = highestFirst(keys);
 			const taken: number[] = [];

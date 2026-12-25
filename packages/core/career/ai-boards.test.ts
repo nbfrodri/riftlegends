@@ -1,5 +1,5 @@
 import { checkSavedCareer } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { applyAiVerdicts } from "./ai-boards";
 import { boardCareer, departure, scenarios } from "./ai-boards.fixtures";
@@ -38,7 +38,7 @@ describe.each(scenarios)("after %s", (scenario) => {
 	);
 });
 
-it("waits for a new club verdict after activation, even across other board reviews", () => {
+it("waits for a new club verdict after activation, even across other board reviews", async () => {
 	const { game, facts, saved } = boardCareer("late activation");
 	const { setup } = game.session().state;
 	const checked = checkSavedCareer(parseCareer(saved));
@@ -54,7 +54,7 @@ it("waits for a new club verdict after activation, even across other board revie
 				fact.type === "competition.stageFinished",
 		);
 	expect(season).toHaveLength(3);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.integer({ min: 0, max: 2 }),
 			fc.nat(10),

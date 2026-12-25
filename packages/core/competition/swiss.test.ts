@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { drawGame1Priority } from "./round-robin";
 import {
@@ -194,8 +194,8 @@ describe("pairSwissRound later rounds", () => {
 		expect(t1Rivals.size).toBeGreaterThan(2);
 	});
 
-	test("S2: never a rematch when a pairing without one exists", () => {
-		fc.assert(
+	test("S2: never a rematch when a pairing without one exists", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(fc.integer({ min: 0, max: 1 }), {
 					minLength: 80,
@@ -353,8 +353,8 @@ describe("whole Swiss stage", () => {
 		maxLength: 80,
 	});
 
-	test("S5: 16 teams at 3-3 always send exactly 8 in at most 5 rounds, never crossing records", () => {
-		fc.assert(
+	test("S5: 16 teams at 3-3 always send exactly 8 in at most 5 rounds, never crossing records", async () => {
+		await fc.assert(
 			fc.property(results, fc.integer({ min: 0, max: 1000 }), (bits, seed) => {
 				const { rounds, rows } = play(
 					teamsOf(16),
@@ -378,14 +378,14 @@ describe("whole Swiss stage", () => {
 		);
 	});
 
-	test("S7: any result sequence pairs and finishes, for 8 and 16 teams and any regions", () => {
+	test("S7: any result sequence pairs and finishes, for 8 and 16 teams and any regions", async () => {
 		const shapes = [
 			{ n: 16, rules: RULES },
 			{ n: 8, rules: RULES },
 			{ n: 8, rules: { ...RULES, wins: 2, losses: 2 } },
 		];
 		for (const { n, rules } of shapes) {
-			fc.assert(
+			await fc.assert(
 				fc.property(results, fc.boolean(), (bits, oneRegion) => {
 					const teams = teamsOf(n, oneRegion ? () => "LCK" : undefined);
 					const { rounds, rows } = play(

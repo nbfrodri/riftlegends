@@ -1,6 +1,6 @@
 import type { MatchContent, PlayerAttribute } from "@rift-legends/contracts";
 import { PLAYER_ATTRIBUTES, ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -237,8 +237,8 @@ describe("mentalEdge", () => {
 		it("does not change the points", () => {
 			expect(edge({}, tuned("consistency", 10)).general.total).toBe(0);
 		});
-		it("falls or holds as consistency rises", () => {
-			fc.assert(
+		it("falls or holds as consistency rises", async () => {
+			await fc.assert(
 				fc.property(
 					fc.integer({ min: 0, max: 100 }),
 					fc.integer({ min: 0, max: 100 }),

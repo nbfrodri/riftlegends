@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SCALE } from "../../math";
 import { chance, SPREAD } from "./chance";
@@ -8,8 +8,8 @@ describe("chance", () => {
 		expect(chance(0)).toBe(5000);
 	});
 
-	it("is symmetric, integer, bounded and never certain", () => {
-		fc.assert(
+	it("is symmetric, integer, bounded and never certain", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: -1e9, max: 1e9 }), (edge) => {
 				const p = chance(edge);
 				expect(Number.isSafeInteger(p)).toBe(true);
@@ -20,8 +20,8 @@ describe("chance", () => {
 		);
 	});
 
-	it("grows with the edge", () => {
-		fc.assert(
+	it("grows with the edge", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: -1e8, max: 1e8 }),
 				fc.integer({ min: 1, max: 1e6 }),

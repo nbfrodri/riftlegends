@@ -1,5 +1,5 @@
 import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
@@ -82,8 +82,8 @@ test("first blood pays the killer and a single shared extra assist bag", () => {
 	);
 });
 
-test("shutdown gold grows with a surviving spree and resets on death", () => {
-	fc.assert(
+test("shutdown gold grows with a surviving spree and resets on death", async () => {
+	await fc.assert(
 		fc.property(fc.integer({ min: 1, max: 12 }), (length) => {
 			let state = base();
 			for (let count = 1; count <= length; count++) {
@@ -139,8 +139,8 @@ const falls = (victims: readonly Role[], assists: readonly Role[] = []) =>
 		fightSecond: i,
 	}));
 
-test("an ace is the kill that leaves the five opponents down, whatever order they fell in", () => {
-	fc.assert(
+test("an ace is the kill that leaves the five opponents down, whatever order they fell in", async () => {
+	await fc.assert(
 		fc.property(
 			fc.shuffledSubarray([...ROLES], { minLength: 1 }),
 			(victims) => {
@@ -174,10 +174,10 @@ test("an opponent who assists after dying is still down for the ace (#540)", () 
 	expect(fight?.causes).toContainEqual({ key: "ace", points: 0 });
 });
 
-test("a kill outside the fight completes the ace while the others are still down (#540)", () => {
+test("a kill outside the fight completes the ace while the others are still down (#540)", async () => {
 	const [early, late] = resolvesFirst([100, 101]);
 	const respawn = respawnTime(fictionalMatchContent.rules.deathTimer, 1, 0);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.subarray([...ROLES], { minLength: 1, maxLength: 4 }),
 			fc.integer({ min: 1, max: 2 * respawn }),
@@ -289,10 +289,10 @@ const stealSeeds = [
 	...new Set([
 		117,
 		334,
-		...fc.sample(fc.integer({ min: 0, max: 5000 }), {
+		...(await fc.sample(fc.integer({ min: 0, max: 5000 }), {
 			numRuns: 98,
 			seed: 508,
-		}),
+		})),
 	]),
 ];
 /** Their games, in blocks played once, so no single test pays for all (#1967). */

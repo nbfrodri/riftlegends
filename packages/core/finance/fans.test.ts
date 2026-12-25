@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
 import type { Fixed } from "../math/fixed";
@@ -89,8 +89,8 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 		);
 	});
 
-	it("A2: the league's total never changes, whatever the rounding", () => {
-		fc.assert(
+	it("A2: the league's total never changes, whatever the rounding", async () => {
+		await fc.assert(
 			fc.property(anyLeague, ({ tariffs, clubs }) => {
 				expect(sum(yearlyFans(tariffs, clubs).map(({ fans }) => fans))).toBe(
 					sum(clubs.map(({ fans }) => fans)),
@@ -119,8 +119,8 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 		expect(clubs[0]?.fans).toBeLessThan(hundredths(60));
 	});
 
-	it("A5: nobody moves over the yearly cap nor leaves the bounds", () => {
-		fc.assert(
+	it("A5: nobody moves over the yearly cap nor leaves the bounds", async () => {
+		await fc.assert(
 			fc.property(anyLeague, ({ tariffs, clubs }) => {
 				const [most = 0] = tariffs;
 				const moved = yearlyFans(tariffs, clubs);
@@ -142,8 +142,8 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 		expect(change(clubs, "t9").by).toBe(hundredths(8));
 	});
 
-	it("A6: the reasons add up to the change", () => {
-		fc.assert(
+	it("A6: the reasons add up to the change", async () => {
+		await fc.assert(
 			fc.property(anyLeague, ({ tariffs, clubs }) => {
 				const moved = yearlyFans(tariffs, clubs);
 				expect(moved).toHaveLength(clubs.length);
@@ -156,8 +156,8 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 		);
 	});
 
-	it("A3: a better place, more titles or a better known squad never lose fans", () => {
-		fc.assert(
+	it("A3: a better place, more titles or a better known squad never lose fans", async () => {
+		await fc.assert(
 			fc.property(
 				anyLeague,
 				fc.nat(),

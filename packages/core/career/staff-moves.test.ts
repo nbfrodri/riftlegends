@@ -3,7 +3,7 @@ import {
 	contentDatabase,
 	type StaffPositions,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Fact, reread } from "./career.fixtures";
 import type { Move } from "./history";
@@ -286,7 +286,7 @@ describe("Q3 one post, in one's own club", () => {
 		return { clubs, moves, staff: staffOf(game) };
 	}
 
-	it("holds over any sequence of moves, in blocks of any size, reopened too", () => {
+	it("holds over any sequence of moves, in blocks of any size, reopened too", async () => {
 		const { game } = staffedCareer(STAFF);
 		// An AI club can also have its posts saved.
 		savePosts(game, "shoal", { headCoach: "gus", analysts: ["flo"] });
@@ -294,7 +294,7 @@ describe("Q3 one post, in one's own club", () => {
 		// A saved career keeps the content it started with, so one reading does.
 		const opened = reread(initial.state);
 		const steps = fc.array(step, { maxLength: 12 });
-		fc.assert(
+		await fc.assert(
 			fc.property(steps, fc.integer({ min: 2, max: 4 }), (taken, size) => {
 				game.restore(initial);
 				const single = play(game, taken, 1);

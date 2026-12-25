@@ -18,7 +18,7 @@ import {
 	PLAYER_ATTRIBUTES,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
 	type CareerLibrary,
@@ -1035,7 +1035,7 @@ describe("refusing a file that is not a career of this build (X2, X5)", () => {
 			.filter((value) => name.safeParse(value).success)
 			.map((value) => name.parse(value));
 		try {
-			fc.assert(
+			await fc.assert(
 				fc.property(text, (value) => {
 					rename.run(value);
 					expect(checkImport(path)).toMatchObject({ status: "ok" });
@@ -1062,7 +1062,7 @@ describe("export then import (X4)", () => {
 	it("gives the same facts and state", async () => {
 		let run = 0;
 		await fc.assert(
-			fc.asyncProperty(
+			fc.property(
 				fc.array(fc.integer({ min: 1, max: 50 }), { maxLength: 8 }),
 				async (adds) => {
 					run += 1;

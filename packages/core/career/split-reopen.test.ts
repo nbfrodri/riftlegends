@@ -1,5 +1,5 @@
 import { checkSavedCareer } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CareerSetup } from "./career";
 import { careerCore, draftTurn, type Fact } from "./career.fixtures";
@@ -160,10 +160,10 @@ const played = () => {
 };
 
 describe("a career's first split closed and reopened at random points (X1, A5)", () => {
-	it("gives the facts and the state of playing on without closing", () => {
+	it("gives the facts and the state of playing on without closing", async () => {
 		const expected = played();
 		expect(expected.drafted).toBe(true);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(fc.option(fc.integer({ min: 1, max: 4 }), { nil: null }), {
 					minLength: 1,

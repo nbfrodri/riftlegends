@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { SCOPES } from "./scopes";
 import { deriveSeed } from "./seeds";
@@ -40,8 +40,8 @@ describe("deriveSeed", () => {
 		expect(new Set(seeds).size).toBe(3);
 	});
 
-	test("G1: matches the reference for any input and returns a uint32", () => {
-		fc.assert(
+	test("G1: matches the reference for any input and returns a uint32", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: MAX }),
 				fc.constantFrom(...Object.values(SCOPES)),

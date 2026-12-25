@@ -5,7 +5,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import { compositionTable } from "./composition/table";
@@ -338,8 +338,8 @@ describe("P6 · monotonicity with mental values (D5)", () => {
 	const roles = fc.subarray([...ROLES]);
 	const name = fc.constantFrom(...NAMES);
 
-	it("one more player up never lowers his side's chance, whatever his mental", () => {
-		fc.assert(
+	it("one more player up never lowers his side's chance, whatever his mental", async () => {
+		await fc.assert(
 			fc.property(
 				values,
 				values,
@@ -377,7 +377,7 @@ describe("P6 · monotonicity with mental values (D5)", () => {
 		);
 	});
 
-	it("inverting the sides inverts the chance", () => {
+	it("inverting the sides inverts the chance", async () => {
 		const twins = lazy(
 			(): MatchState => ({
 				...base(),
@@ -390,7 +390,7 @@ describe("P6 · monotonicity with mental values (D5)", () => {
 				},
 			}),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(values, roles, name, (mental, down, contest) => {
 				const state = withMinds(twins(), mind(mental), mind(mental));
 				const blue = contestOf(without(state, "blue", down), contest).blue;

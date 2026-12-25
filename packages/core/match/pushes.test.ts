@@ -1,5 +1,5 @@
 import { ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import towers from "../content/real/pro-towers.json";
@@ -43,8 +43,8 @@ describe("E4 · pushes start at 15:00", () => {
 		expect(push.due({ ...base(), minute: 16 })).toBe(true);
 	});
 
-	it("takes no structure before then, whatever the seed (property)", () => {
-		fc.assert(
+	it("takes no structure before then, whatever the seed (property)", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 1, max: 5000 }), (seed) => {
 				const state = matchOf(seed);
 				const { events } = playMinute(
@@ -133,8 +133,8 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 		).toBe(chance(withBase([0, 0]), 4, at(30, 20)));
 	});
 
-	it("never goes over 10,000, however many buffs the side has (property)", () => {
-		fc.assert(
+	it("never goes over 10,000, however many buffs the side has (property)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(1, 2, 3, 4) as fc.Arbitrary<1 | 2 | 3 | 4>,
 				fc.integer({ min: at(16), max: at(60) }),

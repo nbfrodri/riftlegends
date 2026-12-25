@@ -3,7 +3,7 @@ import {
 	GAP_RATING,
 	seriesSummary,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { fictionalMatchContent } from "../match/fixtures/content";
@@ -135,14 +135,14 @@ describe("summarizeSeries (Q5)", () => {
 		).toBe("b-jungle");
 	});
 
-	it("#437: the MVP is always the best player of the series winner (property)", () => {
+	it("#437: the MVP is always the best player of the series winner (property)", async () => {
 		const rating = fc.integer({ min: 0, max: 100 });
 		const game = fc.record({
 			blue: fc.array(rating, { minLength: 5, maxLength: 5 }),
 			red: fc.array(rating, { minLength: 5, maxLength: 5 }),
 			winner: fc.constantFrom("a", "b"),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(game, { minLength: 1, maxLength: 5 }), (games) => {
 				const wins = (team: string) =>
 					games.filter((g) => g.winner === team).length;

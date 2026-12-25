@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import {
 	type AvailabilityInput,
@@ -15,8 +15,8 @@ const draft: AvailabilityInput = {
 	picks: {},
 };
 
-test("F7: every pool champion starts free in series order, including after an empty ban", () => {
-	fc.assert(
+test("F7: every pool champion starts free in series order, including after an empty ban", async () => {
+	await fc.assert(
 		fc.property(
 			fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 1 }),
 			(pool) => {

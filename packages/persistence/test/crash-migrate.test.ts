@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { careerLibrary, SCHEMA_VERSION } from "../index";
 import { arm, disarm } from "./crash";
@@ -106,7 +106,7 @@ describe("a career killed while it is migrated (#975)", () => {
 				}
 
 				// Opening a few of them, picked at random, finishes the migration.
-				fc.assert(
+				await fc.assert(
 					fc.property(fc.nat(images.length - 1), (at) => {
 						const image = images[at];
 						if (!image) throw new Error("no image");

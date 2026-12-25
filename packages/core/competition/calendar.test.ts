@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import firstStand from "../content/real/formats/first-stand.json";
 import msi from "../content/real/formats/msi.json";
@@ -296,8 +296,8 @@ describe("calendar properties", () => {
 		"daily capacity",
 		"fixture conservation",
 		"determinism",
-	] as const)("preserves %s across league calendars", (property) => {
-		fc.assert(
+	] as const)("preserves %s across league calendars", async (property) => {
+		await fc.assert(
 			fc.property(alternatives, ({ size, rounds, leagues }) => {
 				const rosters = Array.from({ length: leagues }, (_, i) =>
 					roster(size, `league-${i}`),

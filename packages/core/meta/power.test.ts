@@ -4,7 +4,7 @@ import {
 	type Role,
 	TIERS,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { loadRealContent, packagedDraftContent } from "../content";
 import { metaTiers, patchZero } from "./power";
@@ -78,7 +78,7 @@ describe("patch zero (M1)", () => {
 		]);
 	});
 
-	it("gives the tiers of any content, whatever its distribution and power", () => {
+	it("gives the tiers of any content, whatever its distribution and power", async () => {
 		const position = fc.record(
 			{
 				tier: fc.constantFrom(...TIERS),
@@ -86,7 +86,7 @@ describe("patch zero (M1)", () => {
 			},
 			{ requiredKeys: ["tier"] },
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(position, { maxLength: 40 }), (positions) => {
 				const champions = midLaners(positions as Omit<Position, "role">[]);
 				expect(tiersAt(champions)).toEqual(tiersOfContent(champions));
@@ -113,10 +113,12 @@ describe("the tiers of a later patch (M3)", () => {
 		expect(tiers.mid.get(best)).toBe("D");
 	});
 
-	it("keeps the quotas of each role of the real content", () => {
-		fc.assert(
+	it("keeps the quotas of each role of the real content", async () => {
+		await fc.assert(
 			fc.property(
-				fc.infiniteStream(fc.integer({ min: 0, max: 10000 })),
+				fc.iterator(fc.integer({ min: 0, max: 10000 }), {
+					minLength: Number.POSITIVE_INFINITY,
+				}),
 				(values) => {
 					const { power } = patchZero(real);
 					const shuffled = (role: Role) =>

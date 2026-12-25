@@ -5,7 +5,7 @@ import {
 	ROLES,
 } from "@rift-legends/contracts";
 import { draftDispatcher } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { playSeriesSession } from "../../../packages/core/test/play-series";
 import { readGame } from "../src/renderer/draft/result-data";
@@ -80,8 +80,8 @@ function checkGame(view: MatchView, winner: unknown) {
 }
 
 describe("the series header and the result screen read the core's facts (plan 44)", () => {
-	it("S3, R1, R2 for any format, sides and team order", () => {
-		fc.assert(
+	it("S3, R1, R2 for any format, sides and team order", async () => {
+		await fc.assert(
 			fc.property(options, ({ reversed, ...o }) => {
 				const teams = reversed ? ([TEAMS[1], TEAMS[0]] as const) : TEAMS;
 				const { facts, session } = playSeriesSession({

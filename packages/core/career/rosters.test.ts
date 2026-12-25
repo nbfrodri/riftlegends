@@ -3,7 +3,7 @@ import {
 	contentDatabase,
 	seriesOptions,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { CONTENT_VERSION } from "../version";
@@ -35,14 +35,14 @@ function start(game = careerCore()) {
 	return game;
 }
 
-it("the last move decides each player's only club without changing the saved copy (Q1, Q2)", () => {
+it("the last move decides each player's only club without changing the saved copy (Q1, Q2)", async () => {
 	const game = start();
 	const initial = game.session();
 	const content = careerContent(initial.state);
 	const players = () =>
 		(game.query("content.database", {}) as ContentDatabase).players;
 	const original = players();
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.array(
 				fc.record({

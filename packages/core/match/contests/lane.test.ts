@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import plays from "../../content/real/pro-plays.json";
 import { int } from "../../rng/helpers";
@@ -144,9 +144,9 @@ function botVictims(state: MatchState, seeds: Iterable<number>) {
 describe("#410 · bot-lane victims by role, not always the ADC", () => {
 	const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 
-	it("property: a bot-lane kill takes the loser's ADC or support, one who is up (#1567)", () => {
+	it("property: a bot-lane kill takes the loser's ADC or support, one who is up (#1567)", async () => {
 		const down = fc.subarray([...ROLES]);
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.nat(), down, down, (seed, blue, red) => {
 				const state = withDown(base(), { blue, red });
 				for (const victim of botVictims(state, [seed])) {

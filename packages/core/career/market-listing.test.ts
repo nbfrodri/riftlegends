@@ -1,5 +1,5 @@
 import type { PlayerContract } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { reread } from "./career.fixtures";
 import {
@@ -116,11 +116,11 @@ describe("whoever is for sale (K3)", () => {
 	});
 });
 
-it("K6: is remembered after closing and opening the career", () => {
+it("K6: is remembered after closing and opening the career", async () => {
 	const start = marketCareer();
 	const session = start.session();
 	const players = [SUB, "forge-top", "forge-mid"];
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.array(fc.tuple(fc.constantFrom(...players), fc.boolean())),
 			(steps) => {

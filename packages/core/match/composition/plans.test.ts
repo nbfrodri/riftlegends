@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { proLines } from "../calibration/pro-crossings";
 import { PHASES } from "../profile";
@@ -71,8 +71,8 @@ describe("J1 · what each identity goes for and avoids (plan 08)", () => {
 			for (const phase of PHASES) expect(alone(null)[play][phase]).toBe(10_000);
 	});
 
-	it("weighs a primary 75 % and a secondary 25 %, as the crossings", () => {
-		fc.assert(
+	it("weighs a primary 75 % and a secondary 25 %, as the crossings", async () => {
+		await fc.assert(
 			fc.property(
 				identity,
 				identity,
@@ -108,8 +108,8 @@ describe("what the player is told of a plan (#355)", () => {
 });
 
 describe("J2 · who imposes his play (plan 08)", () => {
-	it("two equal plans leave the chance and the rate as they were", () => {
-		fc.assert(
+	it("two equal plans leave the chance and the rate as they were", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: 10_000 }), weight, (chance, w) => {
 				expect(imposed(chance, w, w)).toBe(chance);
 				expect(jointWeight(w, w)).toBe(w);
@@ -118,8 +118,8 @@ describe("J2 · who imposes his play (plan 08)", () => {
 		expect(planPoints(10_000)).toBe(0);
 	});
 
-	it("the team that looks for the play more imposes it more, and the other side mirrors it", () => {
-		fc.assert(
+	it("the team that looks for the play more imposes it more, and the other side mirrors it", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 10_000 }),
 				weight,

@@ -1,5 +1,5 @@
 import { careerFacts, careerViews } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { stageKey } from "../competition/stage-model";
 import type { Career } from "./career";
@@ -368,8 +368,8 @@ describe("W3 the career ends with no club when the season starts", () => {
 			);
 	});
 
-	it("ends or goes on by the user's answers, with any seed", () => {
-		fc.assert(
+	it("ends or goes on by the user's answers, with any seed", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 2 ** 32 - 1 }),
 				fc.nat(3),

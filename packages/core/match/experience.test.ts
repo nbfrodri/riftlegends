@@ -1,5 +1,5 @@
 import { type MatchEvent, ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { packagedMatchContent } from "../content";
 import { idiv } from "../math/int";
@@ -31,8 +31,8 @@ describe("L1 · level from experience (#338)", () => {
 			expect(steps[i]).toBe((steps[i - 1] as number) + 100);
 	});
 
-	it("never goes down with more experience, and stays within 1 to 18 (L3)", () => {
-		fc.assert(
+	it("never goes down with more experience, and stays within 1 to 18 (L3)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.nat({ max: 40_000 }),
 				fc.nat({ max: 5000 }),

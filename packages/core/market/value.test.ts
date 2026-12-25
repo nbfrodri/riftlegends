@@ -6,7 +6,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math/int";
 import { agePeak } from "../players/age";
@@ -138,8 +138,8 @@ describe("V1: pure and deterministic, in whole dollars", () => {
 		});
 	});
 
-	test("the same input and seed always give the same safe integer", () => {
-		fc.assert(
+	test("the same input and seed always give the same safe integer", async () => {
+		await fc.assert(
 			fc.property(inputArb, seedArb, (input, seed) => {
 				const first = playerMarketValue(input, seed);
 				expect(Number.isSafeInteger(first.value)).toBe(true);
@@ -150,8 +150,8 @@ describe("V1: pure and deterministic, in whole dollars", () => {
 });
 
 describe("V2 and V3: monotone in level, league, form and titles", () => {
-	test("V2: one more level point never lowers the value", () => {
-		fc.assert(
+	test("V2: one more level point never lowers the value", async () => {
+		await fc.assert(
 			fc.property(inputArb, seedArb, (input, seed) => {
 				const level = min(input.level, 99);
 				const lower = playerMarketValue({ ...input, level }, seed);
@@ -166,8 +166,8 @@ describe("V2 and V3: monotone in level, league, form and titles", () => {
 		expect(playerMarketValue(still({ level: 100 }), 1).value).toBe(6_600_000);
 	});
 
-	test("V3: a league that pays more, better form or more titles never lower the value", () => {
-		fc.assert(
+	test("V3: a league that pays more, better form or more titles never lower the value", async () => {
+		await fc.assert(
 			fc.property(
 				inputArb,
 				seedArb,
@@ -241,8 +241,8 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 		expect(young.value).toBeGreaterThan(old.value);
 	});
 
-	test("V4: a year younger never lowers the value", () => {
-		fc.assert(
+	test("V4: a year younger never lowers the value", async () => {
+		await fc.assert(
 			fc.property(inputArb, seedArb, (input, seed) => {
 				const older = playerMarketValue({ ...input, age: input.age + 1 }, seed);
 				expect(playerMarketValue(input, seed).value).toBeGreaterThanOrEqual(
@@ -252,8 +252,8 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 		);
 	});
 
-	test("V4: more work ethic never lowers the value", () => {
-		fc.assert(
+	test("V4: more work ethic never lowers the value", async () => {
+		await fc.assert(
 			fc.property(
 				inputArb,
 				seedArb,
@@ -341,8 +341,8 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 		expect(value(97)).toBeGreaterThanOrEqual(value(96));
 	});
 
-	test("V5: two careers give the same value when the player's peak is the same", () => {
-		fc.assert(
+	test("V5: two careers give the same value when the player's peak is the same", async () => {
+		await fc.assert(
 			fc.property(inputArb, seedArb, seedArb, (input, a, b) => {
 				fc.pre(agePeak(a, input.id) === agePeak(b, input.id));
 				expect(playerMarketValue(input, a)).toEqual(
@@ -365,8 +365,8 @@ describe("V4 and V5: age against the curve and the hidden peak", () => {
 });
 
 describe("V6 to V8: the breakdown, the limits and the role", () => {
-	test("V6: the parts add up to the value", () => {
-		fc.assert(
+	test("V6: the parts add up to the value", async () => {
+		await fc.assert(
 			fc.property(inputArb, seedArb, (input, seed) => {
 				const { value, parts } = playerMarketValue(input, seed);
 				expect(sum(parts)).toBe(value);
@@ -389,8 +389,8 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 		});
 	});
 
-	test("V7: always within the limits, in safe integers", () => {
-		fc.assert(
+	test("V7: always within the limits, in safe integers", async () => {
+		await fc.assert(
 			fc.property(inputArb, seedArb, (input, seed) => {
 				const { value } = playerMarketValue(input, seed);
 				expect(value).toBeGreaterThanOrEqual(MARKET_VALUE.limits.min);
@@ -417,11 +417,11 @@ describe("V6 to V8: the breakdown, the limits and the role", () => {
 		).toThrow(RangeError);
 	});
 
-	test("V8: with the role factors all equal, the role adds nothing", () => {
+	test("V8: with the role factors all equal, the role adds nothing", async () => {
 		expect(new Set(Object.values(MARKET_VALUE.role))).toEqual(
 			new Set([10_000]),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(inputArb, seedArb, (input, seed) => {
 				expect(playerMarketValue(input, seed).parts.role).toBe(0);
 			}),
