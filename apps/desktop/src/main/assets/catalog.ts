@@ -268,6 +268,17 @@ export function ultPath(champion: Pick<LocalizedChampionAsset, "id">) {
 const ultPattern =
 	/^\/lol-game-data\/assets\/assets\/characters\/([a-z0-9]{1,64})\/hud\/icons2d\/([a-z0-9_]{1,64})\.png$/;
 
+/** The champion's R in its untrusted game data, or undefined. */
+function rSpell(
+	champion: Pick<LocalizedChampionAsset, "key">,
+	data: unknown,
+): unknown {
+	if (!isRecord(data) || data.id !== champion.key) return undefined;
+	return Array.isArray(data.spells)
+		? data.spells.find((entry) => isRecord(entry) && entry.spellKey === "r")
+		: undefined;
+}
+
 /**
  * The champion's R icon (64×64 PNG, #1183) named by its untrusted game data,
  * or undefined when the data does not match the shape CommunityDragon serves.
@@ -278,10 +289,7 @@ export function ultFile(
 	champion: Pick<LocalizedChampionAsset, "id" | "key">,
 	data: unknown,
 ): AssetFile | undefined {
-	if (!isRecord(data) || data.id !== champion.key) return undefined;
-	const spell = Array.isArray(data.spells)
-		? data.spells.find((entry) => isRecord(entry) && entry.spellKey === "r")
-		: undefined;
+	const spell = rSpell(champion, data);
 	if (
 		!isRecord(spell) ||
 		typeof spell.abilityIconPath !== "string" ||
@@ -404,10 +412,7 @@ export function ultimateName(
 	champion: Pick<LocalizedChampionAsset, "key">,
 	data: unknown,
 ): string | undefined {
-	if (!isRecord(data) || data.id !== champion.key) return undefined;
-	const spell = Array.isArray(data.spells)
-		? data.spells.find((entry) => isRecord(entry) && entry.spellKey === "r")
-		: undefined;
+	const spell = rSpell(champion, data);
 	const name = isRecord(spell) ? spell.name : undefined;
 	return localizedNameSchema.shape.en.safeParse(name).data;
 }
