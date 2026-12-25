@@ -7,6 +7,7 @@ import {
 	PLAYER_PERSONALITIES,
 	type PlayerContract,
 	type PlayerPersonality,
+	type Residency,
 } from "@rift-legends/contracts";
 import { ceilDiv, idiv, max, min } from "../math/int";
 import { int } from "../rng/helpers";
@@ -28,7 +29,7 @@ export interface Prospects {
 export interface Club extends Prospects {
 	/** Best other player at the position, or null for a vacancy. */
 	readonly rivalLevel: number | null;
-	readonly residency: "local" | "resident" | "import";
+	readonly residency: Residency["status"];
 }
 
 /** The contract someone has now. */

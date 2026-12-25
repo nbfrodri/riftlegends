@@ -18,6 +18,7 @@ const terms = (id: string, patch: Partial<MarketTerms> = {}) =>
 		value: { min: 100_000, max: 200_000 },
 		price: null,
 		personality: "balanced",
+		residency: { status: "local" },
 		...patch,
 	}) as MarketPlayers[number];
 

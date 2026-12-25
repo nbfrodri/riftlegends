@@ -8,9 +8,9 @@ import {
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
-	residencyIn,
 } from "./market-people";
 import { squadsOf } from "./market-squads";
+import { residencyIn } from "./residency";
 
 // The import slots of a league (plan 17, D6; plan 52, F3; #1619): they count
 // the five starters, so whoever would not start takes none. They give way only
