@@ -18,8 +18,9 @@ import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
 import { ATTRIBUTE_FLOOR, type Chart, StatsChart } from "./card/chart";
 import { ContractView } from "./card/contract/contract-view";
-import { Honours, Popularity } from "./card/honours";
+import { Honours } from "./card/honours";
 import { compareItem, PersonCard, type PersonView } from "./card/person-card";
+import { Popularity, PopularityAndHonours } from "./card/popularity";
 import type { StatChoice } from "./card/use-card-stats";
 import { VersusRow } from "./card/versus";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
@@ -246,10 +247,10 @@ export function PlayerDialog({
 				career && (
 					<>
 						<PlayerValue player={player} players={players} />
-						<div className="grid grid-cols-[160px_minmax(0,1fr)] items-start gap-5">
-							<Popularity sessionId={career.session} player={player.id} />
-							<Honours sessionId={career.session} player={player.id} />
-						</div>
+						<PopularityAndHonours
+							sessionId={career.session}
+							player={player.id}
+						/>
 					</>
 				)
 			}
@@ -262,10 +263,10 @@ export function PlayerDialog({
 								<PlayerValue player={who} players={players} plain />
 							))}
 							{row(t("player.popularity.title"), (who) => (
-								<Popularity sessionId={career.session} player={who.id} bare />
+								<Popularity sessionId={career.session} player={who.id} />
 							))}
 							{row(t("player.honours.title"), (who) => (
-								<Honours sessionId={career.session} player={who.id} bare />
+								<Honours sessionId={career.session} player={who.id} />
 							))}
 						</>
 					)}

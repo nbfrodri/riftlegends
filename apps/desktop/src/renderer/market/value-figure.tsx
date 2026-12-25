@@ -8,12 +8,13 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { useCareerSession } from "../careers/career-session";
 import { useContentDatabase } from "../competition/season";
+import { WeightBlocks } from "../weight-blocks";
 import { useAppraisal } from "./market-data";
 import { useMoneyRange } from "./value-text";
 
 type Reason = MarketAppraisal["reasons"][number];
 
-const WEIGHTS = [1, 2, 3] as const;
+type Weight = 1 | 2 | 3;
 
 /** What a reason says; a low level is not an average one, as on its scale. */
 const reasonKey = ({ part, effect, weight }: Reason) =>
@@ -29,21 +30,11 @@ function Reasons({ reasons }: { reasons: readonly Reason[] }) {
 			{reasons.map((reason) => (
 				<span key={reason.part} className="contents">
 					<span>{t(reasonKey(reason))}</span>
-					<span className="flex gap-[2px]">
-						{WEIGHTS.map((step) => (
-							<span
-								key={step}
-								className={cn(
-									"h-2 w-7",
-									step > reason.weight
-										? "bg-surface"
-										: reason.effect === "up"
-											? "bg-good"
-											: "bg-bad",
-								)}
-							/>
-						))}
-					</span>
+					<WeightBlocks
+						weight={reason.weight}
+						up={reason.effect === "up"}
+						size="h-2 w-7"
+					/>
 				</span>
 			))}
 		</span>
@@ -81,7 +72,7 @@ export function ValueFigure({
 		...(source ? [source] : []),
 		...reasons.map(
 			(reason) =>
-				`${t(reasonKey(reason))}: ${t(`market.weight.${reason.effect}.${reason.weight as (typeof WEIGHTS)[number]}`)}`,
+				`${t(reasonKey(reason))}: ${t(`market.weight.${reason.effect}.${reason.weight as Weight}`)}`,
 		),
 	].join(". ");
 	return (
