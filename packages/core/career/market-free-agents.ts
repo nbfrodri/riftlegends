@@ -1,4 +1,4 @@
-import { chooseFreeAgentOffer } from "../market/decision";
+import { chooseFreeAgentOffer } from "../market/free-agent";
 import type { Career } from "./career";
 import { askPlayer, limitRefusal } from "./market-answers";
 import { canTrade } from "./market-calendar";

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fightScores } from "./timeline-fight-scores.ts";
+import { fightScores, fightsBySpan } from "./timeline-fight-scores.ts";
 import { emptyPlayers } from "./timeline-players.ts";
 import type { GameDigest } from "./timelines.ts";
 
@@ -73,4 +73,34 @@ test("a side that lost more than five in one fight, a respawn inside it, is left
 	const [mid, late] = fightScores([game(deaths)]);
 	expect(mid).toEqual(empty());
 	expect(late).toEqual(empty());
+});
+
+test("the pros' fights of two or more deaths and the seconds played from 14:00, 22:00 and 28:00 (#2005)", () => {
+	const played = game([
+		// Before 14:00: not counted.
+		[830, 1],
+		[835, 6],
+		[840, 1],
+		// 14:00 to 22:00: two, one past its end.
+		[860, 2],
+		[861, 7],
+		[1315, 3],
+		[1325, 8],
+		// 23:00: a lone death is not a fight.
+		[1380, 4],
+		// 28:00, in its first second.
+		[1680, 6],
+		[1681, 1],
+	]);
+	expect(fightsBySpan([played])).toEqual([
+		[2, 480],
+		[0, 360],
+		[1, 720],
+	]);
+	// A game that ends in a span only has its seconds to the end.
+	expect(fightsBySpan([played, { ...played, end: 1600, deaths: [] }])).toEqual([
+		[2, 960],
+		[0, 640],
+		[1, 720],
+	]);
 });
