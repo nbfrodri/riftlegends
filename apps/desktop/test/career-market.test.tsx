@@ -23,7 +23,7 @@ beforeEach(() => {
 	setViewportHeight(720);
 });
 
-const header = (name = "Ventana y límites") =>
+const header = (name: string | RegExp = "Ventana y límites") =>
 	screen.getByRole("region", { name });
 const headers = () =>
 	screen.getAllByRole("columnheader").map(({ textContent }) => textContent);
@@ -162,6 +162,61 @@ describe("the header (E1, E2)", () => {
 		expect(screen.getByText("2 de 2 importados").className).not.toContain(
 			"text-bad",
 		);
+	});
+
+	const starting = (...lacks: [handle: string, seasonsLeft: number][]) =>
+		({
+			overview: (view) => ({
+				...view,
+				imports: { starters: lacks.length, max: 2 },
+				importPlayers: lacks.map(([handle, seasonsLeft]) => ({
+					player: handle as never,
+					handle,
+					seasonsLeft,
+				})),
+			}),
+		}) satisfies Setup;
+	const imports = () =>
+		within(header(/Ventana|Window/)).getByRole("img", {
+			name: /^(Titulares importados|Import starters): /,
+		});
+	test.each([
+		[
+			"es-ES",
+			[
+				["Kilnara", 1],
+				["Ruvo", 3],
+			],
+			"Titulares importados: 2 de 2 plazas. Kilnara: le falta 1 temporada. Ruvo: le faltan 3 temporadas. Kilnara dejará libre su plaza al completar una temporada más.",
+		],
+		[
+			"es-ES",
+			[
+				["Kilnara", 1],
+				["Ruvo", 1],
+			],
+			"Titulares importados: 2 de 2 plazas. Kilnara: le falta 1 temporada. Ruvo: le falta 1 temporada. Kilnara y Ruvo dejarán libres sus plazas al completar una temporada más.",
+		],
+		[
+			"en-US",
+			[["Kilnara", 1]],
+			"Import starters: 1 of 2 slots. Kilnara: 1 season to go. Kilnara will free their slot after one more full season.",
+		],
+	] as [string, [string, number][], string][])(
+		"in %s, whose import slot is about to be free",
+		async (locale, lacks, told) => {
+			await open({ locale, ...starting(...lacks) });
+			expect(imports().getAttribute("aria-label")).toBe(told);
+			expect(imports().querySelector("svg")).not.toBeNull();
+		},
+	);
+
+	test("no mark while no import is one season away", async () => {
+		await open(starting(["Kilnara", 2]));
+		expect(imports().getAttribute("aria-label")).toBe(
+			"Titulares importados: 1 de 2 plazas. Kilnara: le faltan 2 temporadas",
+		);
+		expect(imports().querySelector("svg")).toBeNull();
 	});
 
 	test("the wages left are the league's when its cap leaves less", async () => {

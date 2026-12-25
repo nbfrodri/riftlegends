@@ -384,6 +384,45 @@ describe("the alerts", () => {
 		expect(router.state.location.pathname).toBe("/carrera/equipo/shoal");
 	});
 
+	test.each([
+		[
+			"es-ES",
+			"Avisos",
+			"Contrato",
+			/^Kilnara ya es residente Ya no ocupa plaza de importado$/,
+		],
+		[
+			"en-US",
+			"Alerts",
+			"Contract",
+			/^Kilnara is now a resident No longer takes an import slot$/,
+		],
+	])(
+		"in %s, a player who became a resident, before the news of the managers",
+		async (locale, title, contract, text) => {
+			careers.create({ name: "Forge" });
+			const { user } = await open((apis) => {
+				four(apis);
+				withView(apis, "career.offers", () => []);
+				overview(() => ({
+					residents: [{ player: "forge-mid", handle: "Kilnara" }] as never,
+				}))(apis);
+			}, locale);
+			const list = await screen.findByRole("list", { name: title });
+			await waitFor(() =>
+				expect(within(list).getAllByRole("listitem")).toHaveLength(3),
+			);
+			expect(within(list).getAllByRole("listitem")[1]?.textContent).toMatch(
+				text,
+			);
+			await user.click(within(list).getByRole("button", { name: text }));
+			const dialog = within(await screen.findByRole("dialog"));
+			expect(
+				dialog.getByRole<HTMLInputElement>("radio", { name: contract }).checked,
+			).toBe(true);
+		},
+	);
+
 	test("several offers are one alert, until the first one expires", async () => {
 		careers.create({ name: "Forge" });
 		await open((apis) => {
