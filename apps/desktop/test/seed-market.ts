@@ -25,7 +25,7 @@ export const offer = (terms: object = {}) => {
 		kind: "transfer",
 		round: 1,
 		fee: 10_000,
-		salary: 900_000,
+		salary: 1_500_000,
 		years: 2,
 		season: 2026,
 		window: 0,

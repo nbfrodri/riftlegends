@@ -15,8 +15,16 @@ type Why = (
 	t: Translate,
 ) => string;
 
-const money: Why = ({ effect }, { whose }, _, t) =>
-	whose === "free"
+const money: Why = ({ effect }, { whose, matter }, _, t) => {
+	if (matter?.kind === "offer")
+		return t(
+			goes(effect, [
+				"contract.why.money.offerUp",
+				"contract.why.money.offerEven",
+				"contract.why.money.offerDown",
+			] as const),
+		);
+	return whose === "free"
 		? t("contract.why.money.offer")
 		: t(
 				goes(effect, [
@@ -25,13 +33,20 @@ const money: Why = ({ effect }, { whose }, _, t) =>
 					"contract.why.money.down",
 				] as const),
 			);
+};
 
 /** What a club plays for, from the least to the most. */
 const GOALS = [null, "international", "title"] as const;
 
-const ambition: Why = ({ effect }, { whose, player }, { name, outlook }, t) => {
-	if (whose === "own") return t("contract.why.ambition.own");
-	if (whose === "free")
+const ambition: Why = (
+	{ effect },
+	{ whose, player, matter },
+	{ name, outlook },
+	t,
+) => {
+	const asks = matter?.kind === "request";
+	if (whose === "own" && !asks) return t("contract.why.ambition.own");
+	if (whose === "free" || asks)
 		return t(
 			effect < 0
 				? "contract.why.ambition.freeDown"
@@ -63,14 +78,18 @@ export function aheadOf({ player, rows }: ContractFile, { outlook }: Club) {
 	return { rival, isAhead: rival !== undefined && rival.level > player.level };
 }
 
+/** Another club's offer for a player of the user's. */
+const isReceived = ({ matter }: ContractFile) =>
+	matter?.kind === "offer" && matter.received;
+
 /** By level, as it counts for him: who starts is another matter (#1705). */
 const minutes: Why = (_, file, club, t) => {
 	const { rival, isAhead } = aheadOf(file, club);
 	const own = file.whose === "own";
 	if (!rival || !isAhead)
-		return t(
-			own ? "contract.why.minutes.ownBest" : "contract.why.minutes.best",
-		);
+		return isReceived(file)
+			? t("contract.why.minutes.bestAt", { club: club.name })
+			: t(own ? "contract.why.minutes.ownBest" : "contract.why.minutes.best");
 	return t("contract.why.minutes.below", { rival: rival.handle });
 };
 
@@ -84,10 +103,13 @@ const home: Why = (_, { whose }, { outlook }, t) => {
 	);
 };
 
-const loyalty: Why = ({ effect }, { whose, player }, { outlook }, t) => {
+const loyalty: Why = ({ effect }, file, { outlook }, t) => {
+	const { whose, player } = file;
 	const seasons = outlook.now?.seasons;
 	if (seasons === undefined) return t("contract.why.loyalty.free");
-	if (whose === "own" && effect < 0) return t("contract.why.loyalty.upset");
+	// What ties him to his club weighs the other way in what another offers.
+	const upset = isReceived(file) ? effect > 0 : whose === "own" && effect < 0;
+	if (upset) return t("contract.why.loyalty.upset");
 	if (seasons > 0)
 		return t("contract.why.loyalty.years", {
 			count: seasons,
@@ -98,8 +120,12 @@ const loyalty: Why = ({ effect }, { whose, player }, { outlook }, t) => {
 	);
 };
 
-const stability: Why = ({ effect }, _, { outlook }, t) => {
+const stability: Why = ({ effect }, { matter, season }, { outlook }, t) => {
 	const prefers = t(`contract.why.stability.${outlook.prefers}`);
+	if (matter?.kind === "offer") {
+		const year = season + matter.years - 1;
+		return `${t("contract.why.stability.offer", { year })} ${prefers}`;
+	}
 	return effect === 0
 		? prefers
 		: `${t("contract.why.stability.ends")} ${prefers}`;
@@ -140,8 +166,9 @@ export function guessTexts(reason: Reason, file: ContractFile, t: Translate) {
 }
 
 /** With nothing on the table, the money and the years are still to be said. */
-const isOpen = ({ factor }: Reason, { whose, club }: ContractFile) =>
+const isOpen = ({ factor }: Reason, { whose, club, matter }: ContractFile) =>
 	club !== null &&
+	matter === undefined &&
 	whose === "free" &&
 	(factor === "money" || factor === "stability");
 

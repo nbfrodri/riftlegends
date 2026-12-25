@@ -8,6 +8,7 @@ import type { MarketTerms } from "../../../market-rows";
 import { useMoney } from "../../../money";
 import type { Club, ContractFile } from "./contract-data";
 import { Money } from "./factor-detail";
+import { Big, Label } from "./figures";
 
 // Beside the wheel with nothing lit: his contract, what he costs and what the
 // user has for it (plan 17, F1; #1885).
@@ -39,19 +40,6 @@ export function ContractTerms({ file }: { file: ContractFile }) {
 	);
 }
 
-const Label = ({ children }: { children: ReactNode }) => (
-	<span className="text-[14px] text-muted leading-none">{children}</span>
-);
-
-const Big = ({ children, size }: { children: ReactNode; size: number }) => (
-	<b
-		className="whitespace-nowrap font-bold font-display tabular-nums leading-none tracking-[-0.03em]"
-		style={{ fontSize: size }}
-	>
-		{children}
-	</b>
-);
-
 function Free() {
 	const { t } = useTranslation();
 	return (
@@ -66,7 +54,7 @@ function Free() {
 	);
 }
 
-function Signed({ file: { player, season } }: { file: ContractFile }) {
+export function Signed({ file: { player, season } }: { file: ContractFile }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
 	const { contract } = player.market;

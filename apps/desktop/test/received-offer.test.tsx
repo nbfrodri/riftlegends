@@ -68,6 +68,8 @@ async function openCard(
 			const id = (await button(name)).getAttribute("aria-describedby");
 			return plain(id && document.getElementById(id)?.textContent);
 		},
+		isOff: async (name: string | RegExp) =>
+			(await button(name)).getAttribute("aria-disabled") === "true",
 		press: async (name: string | RegExp) =>
 			opened.user.click(await button(name)),
 	};
@@ -97,7 +99,12 @@ describe("Inicio", () => {
 		}));
 		const lines = within(await alerts())
 			.getAllByRole("button")
-			.map(({ textContent }) => plain(textContent));
+			.map((button) => {
+				const read = button.cloneNode(true) as HTMLElement;
+				for (const hidden of read.querySelectorAll("[aria-hidden]"))
+					hidden.remove();
+				return plain(read.textContent);
+			});
 		expect(lines).toEqual([
 			"Kilnara quiere renovar su contrato Hasta el 2 ene",
 			"Shoal ofrece 0,61 M$ por forge sub Hasta el 5 ene",
@@ -180,9 +187,9 @@ describe("an offer received", () => {
 	test("the wheel is of the club that offers", async () => {
 		const { user, view, text } = await openCard(offers({}));
 		view.getByRole("slider").focus();
-		expect(view.getByRole("heading", { name: "Dinero" })).toBeTruthy();
+		await view.findByRole("heading", { name: "Dinero" });
 		// Salaries in full, or two alike would read the same.
-		expect(text()).toContain("900.000 $");
+		expect(text()).toContain("1.500.000 $");
 		await user.keyboard("{ArrowRight}");
 		expect(view.getByRole("heading", { name: "Ganar" })).toBeTruthy();
 		expect(text()).toContain("Shoal");
@@ -197,7 +204,7 @@ describe("an offer received", () => {
 	});
 
 	test("selling tells it, and he is no longer the user's", async () => {
-		const { press, text, noteOf, view } = await openCard(offers({}));
+		const { press, noteOf, view } = await openCard(offers({}));
 		expect(await noteOf("Vender")).toBe("Se va hoy");
 		await press("Vender");
 		await waitFor(() =>
@@ -205,9 +212,7 @@ describe("an offer received", () => {
 				"forge sub ficha por Shoal",
 			),
 		);
-		await waitFor(() =>
-			expect(text()).toContain("Qué puedes hacer"[0] as string),
-		);
+		await view.findByLabelText("Qué puedes hacer");
 		expect(view.queryByRole("button", { name: "Vender" })).toBeNull();
 	});
 
@@ -255,34 +260,36 @@ describe("an offer received", () => {
 	});
 
 	test("in the last round there is nothing more to ask for", async () => {
-		const { button, noteOf } = await openCard(offers({ round: 3 }));
-		const more = await button("Pedir más");
-		expect(more.getAttribute("aria-disabled")).toBe("true");
+		const { isOff, noteOf } = await openCard(offers({ round: 3 }));
+		expect(await isOff("Pedir más")).toBe(true);
 		expect(await noteOf("Pedir más")).toBe("Última ronda");
 	});
 
 	test("a clause that is paid cannot be refused, and says why", async () => {
-		const { button, noteOf, text } = await openCard((state) => ({
-			negotiations: [
-				offer({ kind: "buyout", fee: contractIn(state, PLAYER).buyout }),
-			],
-		}));
+		const { isOff, noteOf, text } = await openCard(
+			(state) => ({
+				negotiations: [
+					offer({ kind: "buyout", fee: contractIn(state, PLAYER).buyout }),
+				],
+			}),
+			/paga la cláusula/,
+		);
 		expect(text()).toContain("Pagan su cláusula");
 		for (const name of ["Rechazar", "Pedir más"]) {
-			expect((await button(name)).getAttribute("aria-disabled")).toBe("true");
+			expect(await isOff(name)).toBe(true);
 			expect(await noteOf(name)).toBe("Con la cláusula pagada, decide él");
 		}
-		expect((await button("Vender")).getAttribute("aria-disabled")).toBeNull();
+		expect(await isOff("Vender")).toBe(false);
 	});
 
 	test("the only one of his position cannot be sold, and says why", async () => {
-		const { button, noteOf, text } = await openCard(
+		const { isOff, noteOf, text } = await openCard(
 			offers({ player: "forge-mid" }),
 		);
 		expect(text()).toContain("Te quedas sin Mid");
-		expect((await button("Vender")).getAttribute("aria-disabled")).toBe("true");
+		expect(await isOff("Vender")).toBe(true);
 		expect(await noteOf("Vender")).toBe("Es tu único Mid");
-		expect((await button("Rechazar")).getAttribute("aria-disabled")).toBeNull();
+		expect(await isOff("Rechazar")).toBe(false);
 	});
 
 	test("two offers for him are told apart, from the one of the notice", async () => {
@@ -331,7 +338,7 @@ describe("the answer to an offer of the user's", () => {
 	test("tells what he asks for beside what he was offered and earns", async () => {
 		const { hub, text, noteOf } = await openCard(
 			own({ salary: 20_000, asks: { by: "player", amount: 32_000 } }),
-			/^shoal sub pide 32\.000 \$/,
+			/^shoal sub pide 32\.000\s\$/,
 		);
 		expect(hub()).toBe("Pide32.000 $al año");
 		expect(text()).toContain("Shoal lo vende");
@@ -347,7 +354,7 @@ describe("the answer to an offer of the user's", () => {
 			own({ salary: 20_000, asks: { by: "player", amount: 60_000 } }),
 			/^shoal sub pide/,
 		);
-		await press("Darle 60.000 $");
+		await press(/^Darle 60\.000/);
 		// The core asks his club again, which wants its price.
 		await waitFor(() =>
 			expect(text()).toMatch(/Shoal pide [\d,.]+ M?\$|firma/),
@@ -361,7 +368,7 @@ describe("the answer to an offer of the user's", () => {
 		);
 		expect(hub()).toBe("Equilibrado");
 		expect(text()).toContain("Shoal pide");
-		expect(await button(/^Pagar 0,09 M\$/)).toBeTruthy();
+		expect(await button(/^Pagar 0,09/)).toBeTruthy();
 	});
 
 	test("a renewal he asks more for can be signed there", async () => {
@@ -373,12 +380,12 @@ describe("the answer to an offer of the user's", () => {
 				years: 3,
 				salary: 20_000,
 				status: "open",
-				asks: { by: "player", amount: 60_000 },
+				asks: { by: "player", amount: 1_300_000 },
 			}),
-			/^forge sub pide 60\.000 \$/,
+			/^forge sub pide 1\.300\.000\s\$/,
 		);
 		expect(text()).toContain("Renovación hasta 2028");
-		await press("Darle 60.000 $");
+		await press(/^Darle 1\.300\.000/);
 		await waitFor(() => expect(text()).toContain("forge sub firma contigo"));
 	});
 });
