@@ -12,6 +12,8 @@ import { useStaffCard } from "../../database/staff-dialog";
 import { TeamStaff } from "../../database/team-staff";
 import { SeriesContentProvider } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
+import { NO_FANS, useClubFans, useFansText } from "../../fans/club-fans";
+import { FansLine } from "../../fans/fans-marks";
 import { useActiveSeason } from "../active-season";
 import { BackButton } from "../back-button";
 import { useContentDatabase, useSeasonOverview } from "../season";
@@ -75,21 +77,36 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 	if (view === "ranking")
 		return (
 			<>
-				<Header profile={data} view={view} setView={setView} />
+				<Header
+					sessionId={sessionId}
+					profile={data}
+					view={view}
+					setView={setView}
+				/>
 				<TeamRanking sessionId={sessionId} team={team} where={where} />
 			</>
 		);
 	if (view === "staff")
 		return (
 			<>
-				<Header profile={data} view={view} setView={setView} />
+				<Header
+					sessionId={sessionId}
+					profile={data}
+					view={view}
+					setView={setView}
+				/>
 				{inCareer && <ClubManager sessionId={sessionId} team={team} />}
 				<Staff sessionId={sessionId} team={team} />
 			</>
 		);
 	return (
 		<>
-			<Header profile={data} view={view} setView={setView} />
+			<Header
+				sessionId={sessionId}
+				profile={data}
+				view={view}
+				setView={setView}
+			/>
 			{inCareer && <ClubManager sessionId={sessionId} team={team} />}
 			{played ? (
 				<TeamSummary profile={data} />
@@ -143,11 +160,34 @@ function Staff({ team, sessionId }: { team: string; sessionId: number }) {
 	);
 }
 
+/** Its prestige in a career, which moves; its seed out of one (#2018). */
+function Standing({
+	sessionId,
+	team,
+}: {
+	sessionId: number;
+	team: TeamProfile["team"];
+}) {
+	const { t } = useTranslation();
+	const inCareer = useCareerSession() !== null;
+	const fans = useClubFans(sessionId, team.id, inCareer);
+	const text = useFansText(sessionId, fans.data ?? NO_FANS, {
+		card: true,
+	});
+	if (inCareer && fans.isPending) return <span className="min-h-lh" />;
+	if (fans.data) return <FansLine fans={fans.data} text={text} />;
+	return team.league
+		? t("draft.setup.leagueSeed", { league: team.league, n: team.seed })
+		: t("draft.setup.seed", { n: team.seed });
+}
+
 function Header({
+	sessionId,
 	profile,
 	view,
 	setView,
 }: {
+	sessionId: number;
 	profile: TeamProfile;
 	view: View;
 	setView: (view: View) => void;
@@ -167,19 +207,14 @@ function Header({
 					<h1 className="truncate font-bold font-display text-[clamp(24px,2.1vw,40px)] uppercase leading-none tracking-heading">
 						{team.name}
 					</h1>
-					<p className="mt-1 flex items-center gap-1.5 text-muted">
+					<div className="mt-1 flex items-center gap-1.5 text-muted">
 						{team.league && (
 							<span aria-hidden="true">
 								<LeagueLogo id={team.league} name={team.league} />
 							</span>
 						)}
-						{team.league
-							? t("draft.setup.leagueSeed", {
-									league: team.league,
-									n: team.seed,
-								})
-							: t("draft.setup.seed", { n: team.seed })}
-					</p>
+						<Standing sessionId={sessionId} team={team} />
+					</div>
 				</div>
 			</div>
 			<SegmentedControl

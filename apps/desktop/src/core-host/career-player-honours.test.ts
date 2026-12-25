@@ -108,6 +108,20 @@ describe("career.playerHonours", () => {
 			level: "popular",
 			parts: { recent: 60_000, legacy: 12_000, level: ofLevel },
 		});
+		// How it got there: last year he had won nothing yet (#2019).
+		const { course } = past(game, "forge-mid");
+		expect(
+			course.years.map(({ year, points, cup, estimated }) => [
+				year,
+				points,
+				cup,
+				estimated,
+			]),
+		).toEqual([
+			[2025, 0, "msi", true],
+			[2026, today.points, null, false],
+		]);
+		expect(course.direction).toBe("up");
 		expect(past(game, "nobody").today).toMatchObject({
 			points: 0,
 			level: "unknown",
