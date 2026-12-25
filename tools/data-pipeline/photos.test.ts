@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { encode } from "fast-png";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { encodePng } from "../../apps/desktop/src/main/assets/png.ts";
 import real from "../../packages/core/content/real/photos.json";
 import { cacheFile, StaleCache } from "./client.ts";
 import fixture from "./fixtures/lolesports/player-photos.json";
@@ -221,7 +221,7 @@ function portrait() {
 	fill(35, 10, 65, 45);
 	fill(42, 45, 58, 55);
 	fill(10, 55, 90, 80);
-	return Buffer.from(encode({ width, height, data, channels: 4, depth: 8 }));
+	return encodePng({ width, height, data });
 }
 const one = apiTeam("one", "One", "ONE", ["Ace"]);
 const readPhotos = async () =>

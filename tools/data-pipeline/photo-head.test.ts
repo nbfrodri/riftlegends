@@ -1,6 +1,6 @@
 import fc from "fast-check";
-import { encode } from "fast-png";
 import { describe, expect, test } from "vitest";
+import { encodePng } from "../../apps/desktop/src/main/assets/png.ts";
 import { headOf, measureHead, type Silhouette } from "./photo-head.ts";
 
 // #2066: the head in a cut-out photo, on silhouettes drawn here: the photos
@@ -162,37 +162,50 @@ describe("the head of a silhouette", () => {
 });
 
 describe("the head of a file", () => {
-	const png = (channels: number, alphaOf: (inside: number) => number) => {
-		const { mask, width, height } = draw(...person(FRONT));
-		const data = new Uint8Array(width * height * channels).fill(90);
-		if (channels % 2 === 0)
-			for (const [pixel, inside] of mask.entries())
-				data[(pixel + 1) * channels - 1] = alphaOf(inside);
-		return encode({ width, height, data, channels, depth: 8 });
+	/** A photo with room to the right of it, if wider than the drawing. */
+	const png = (alphaOf: (inside: number) => number, width = WIDTH) => {
+		const { mask } = draw(...person(FRONT));
+		const data = new Uint8Array(width * HEIGHT * 4);
+		for (let y = 0; y < HEIGHT; y++)
+			for (let x = 0; x < width; x++) {
+				const inside = x < WIDTH ? (mask[y * WIDTH + x] ?? 0) : 0;
+				data[(y * width + x) * 4 + 3] = alphaOf(inside);
+			}
+		return encodePng({ width, height: HEIGHT, data });
 	};
+	const cutOut = (inside: number) => inside * 255;
 
-	test.each([4, 2])(
-		"is read off the alpha of a PNG with %i channels",
-		(channels) => {
-			const head = measureHead(png(channels, (inside) => inside * 255));
-			expect(head).toEqual(headOf(draw(...person(FRONT))));
-		},
-	);
+	test("is read off its transparency", () => {
+		const { box } = headOf(draw(...person(FRONT))) ?? {};
+		expect(measureHead(png(cutOut))).toEqual({ image: [WIDTH, HEIGHT], box });
+		expect(measureHead(png(cutOut, 2048))).toEqual({
+			image: [2048, HEIGHT],
+			box,
+		});
+	});
 
 	test("does not count a faint halo as the person", () => {
-		const head = measureHead(png(4, (inside) => (inside ? 255 : 30)));
-		expect(head).toEqual(headOf(draw(...person(FRONT))));
+		const halo = png((inside) => (inside ? 255 : 30));
+		expect(measureHead(halo)).toEqual(headOf(draw(...person(FRONT))));
 	});
 
 	test("is not looked for in an image too large to be a photo", () => {
-		const huge = png(4, (inside) => inside * 255);
-		new DataView(huge.buffer, huge.byteOffset).setUint32(16, 50_000);
-		expect(() => measureHead(huge)).not.toThrow();
-		expect(measureHead(huge)).toBeUndefined();
+		expect(measureHead(png(cutOut, 2049))).toBeUndefined();
+		// A small file that says it is huge: nothing is reserved for it.
+		const claim = png(cutOut);
+		claim.writeUInt32BE(2 ** 31 - 1, 16);
+		claim.writeUInt32BE(2 ** 31 - 1, 20);
+		expect(measureHead(claim)).toBeUndefined();
 	});
 
-	test("is unknown without alpha, or when it cannot be read", () => {
-		expect(measureHead(png(3, () => 255))).toBeUndefined();
+	test("is not looked for in more pixels than the header says", () => {
+		const claim = png(cutOut);
+		claim.writeUInt32BE(20, 16);
+		expect(measureHead(claim)).toBeUndefined();
+	});
+
+	test("is unknown without transparency, or when it cannot be read", () => {
+		expect(measureHead(png(() => 255))).toBeUndefined();
 		expect(measureHead(Buffer.from("ffd8ffe0", "hex"))).toBeUndefined();
 	});
 });
