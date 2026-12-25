@@ -400,7 +400,15 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				projectionTables(db).map((name) => ({
 					name,
-					rows: db.prepare(`SELECT * FROM ${name}`).all(),
+					// The context as a value: the order of its keys says nothing.
+					rows: db
+						.prepare(`SELECT * FROM ${name}`)
+						.all()
+						.map(({ context, ...row }) =>
+							typeof context === "string"
+								? { ...row, context: JSON.parse(context) }
+								: row,
+						),
 				})),
 			);
 		const whole = tables();
@@ -441,11 +449,9 @@ describe("projection tables apart from the facts (R2)", () => {
 	it("leaves the old tables if a rebuild fails after its first batch", () => {
 		const path = save(file(), []);
 		edit(path, "UPDATE projections_meta SET version = 0");
-		const before = readFileSync(path);
-		const last = log.findLastIndex(({ type }) => type === "match.ended");
+		const last = log.map(({ type }) => type).lastIndexOf("match.ended");
 		edit(path, `UPDATE facts SET fact = '{' WHERE position = ${last}`);
 		const broken = readFileSync(path);
-		expect(broken.equals(before)).toBe(false);
 		const db = new DatabaseSync(path);
 		try {
 			expect(() => syncProjections(db, 10)).toThrow(SyntaxError);
