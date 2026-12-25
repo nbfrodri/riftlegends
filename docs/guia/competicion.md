@@ -57,7 +57,17 @@ Plazas de cada región en 2026:
 
 **Ejemplo:** la LEC gana el MSI y la LPL es la segunda región. Las dos llevan cuatro equipos, y el tercero de la LCK juega el play-in.
 
-Cada liga reparte sus plazas por sus reglas: ganador de una fase, puesto en una clasificación o puntos. Si un equipo ya tiene plaza, la siguiente baja por la tabla. La columna **«Destino»** de la clasificación dice qué da cada puesto.
+Cada liga reparte sus plazas por sus reglas: ganador de una fase, puesto en una clasificación o puntos. Si un equipo ya tiene plaza, la siguiente baja por la tabla. La columna **«Destino»** de la clasificación dice qué da cada puesto. En una fase que aún no ha empezado, una tabla dice qué puestos llevan a un internacional.
+
+**La plaza extra en «Destino»,** en la última fase de tu liga. El motivo sale al pasar el ratón:
+
+| Cuándo | Qué dice el puesto |
+| --- | --- |
+| Antes de que acabe el MSI | «Worlds, si la liga gana plaza en el MSI» |
+| Después, si la ganó | «Worlds», con «Plaza ganada por Hanwha Life Esports, campeón del MSI» o «Plaza de la segunda mejor región» |
+| Después, si no la ganó | Solo quedan las plazas fijas |
+
+Al acabar el MSI, si tu liga gana una plaza, «Continuar» para y te dice qué dos ligas la ganan, con qué equipo y cuántos llevan. Si no la gana, sale un aviso en Inicio hasta que vuelvas a jugar.
 
 **Prioridad del game 1:** en eliminatorias, el mejor sembrado; en liga y Swiss, sorteo. Después, el perdedor del mapa anterior (ver [draft](draft.md#antes-del-draft-lado-y-orden)).
 
