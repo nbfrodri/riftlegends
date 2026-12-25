@@ -19,6 +19,8 @@ export interface ConversionWindow {
 	readonly started: boolean;
 	/** A siege of the nexus the rival no longer stops: it only takes what is left up to it (#1951). */
 	readonly through?: boolean;
+	/** The winner is at the baron, which falls at `at` if nobody stops him (#2005). */
+	readonly pit?: boolean;
 }
 
 /** Deaths separated by at most this many seconds form one fight, as in the pro data (K20). */
@@ -59,24 +61,30 @@ function lastFights(players: Record<Side, SidePlayers>) {
 }
 
 /**
- * The winner of the last fight and when it started, while he has more players
- * up at `second`, for the minute after it at most (#1254); or none. A fight is
- * any run of deaths, won by the side that lost fewer, as in the pro data:
- * `timeline-barons.ts` tells the same seconds apart. Each player's last death
- * is enough to tell it.
+ * The winner of the last fight and when it started and ended, for the minute
+ * after it at most (#1254); or none. A fight is any run of deaths, won by the
+ * side that lost fewer, as in the pro data: `timeline-barons.ts` tells the same
+ * seconds apart. Each player's last death is enough to tell it.
  */
-export function pressesNumbers(
+export function wonFight(
 	players: Record<Side, SidePlayers>,
 	second: number,
-): { side: Side; since: number } | null {
+): { side: Side; since: number; last: number } | null {
 	const fight = lastFights(players)
 		.filter(({ last, balance }) => last < second && balance !== 0)
 		.at(-1);
 	if (!fight || second > fight.last + CONVERSION_TIME) return null;
-	const side: Side = fight.balance > 0 ? "blue" : "red";
-	return leadAt(players, side, second) > 0
-		? { side, since: fight.first }
-		: null;
+	const { first, last, balance } = fight;
+	return { side: balance > 0 ? "blue" : "red", since: first, last };
+}
+
+/** As `wonFight`, only while its winner has more players up at `second`. */
+export function pressesNumbers(
+	players: Record<Side, SidePlayers>,
+	second: number,
+) {
+	const fight = wonFight(players, second);
+	return fight && leadAt(players, fight.side, second) > 0 ? fight : null;
 }
 
 /** Second of the game of a fight's last kill, or of the fight with none. */

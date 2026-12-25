@@ -5,6 +5,7 @@ import {
 	baseWithoutReach,
 	nexusSieges,
 	pitsAfterFight,
+	stolenBarons,
 } from "./timeline-base-sieges.ts";
 import type { GameDigest } from "./timelines.ts";
 
@@ -240,4 +241,30 @@ test("the pits after a fight count while its winner presses his numbers, the bar
 	expect(
 		after([...soul, ...openBase, [1596, "dragon", 100]]).elderOpen,
 	).toEqual([1, 4]);
+});
+
+test("a baron is stolen when the rival takes it while the winner of a fight presses his numbers, of those with the rival's jungler up since that fight (#1924)", () => {
+	// Blue kills red's top and mid.
+	const fight: GameDigest["deaths"] = [
+		[1590, 6],
+		[1592, 8],
+	];
+	const barons = (
+		team: 100 | 200,
+		deaths: GameDigest["deaths"] = fight,
+		at = 1596,
+	) =>
+		stolenBarons([
+			game({ end: 1700, deaths, objectives: [[at, "baron", team]] }),
+		]);
+	expect(barons(200)).toEqual([1, 1]);
+	expect(barons(100)).toEqual([0, 1]);
+	// Red's jungler fell in the fight, or right after it.
+	expect(barons(200, [...fight, [1592, 7]])).toEqual([0, 0]);
+	// He fell in it and is back: he comes from his base.
+	expect(barons(200, [[1583, 7], ...fight], 1597)).toEqual([0, 0]);
+	// Back before it ended, he can go.
+	expect(barons(200, [[1560, 7], ...fight])).toEqual([1, 1]);
+	// Nobody presses numbers after a lone kill.
+	expect(barons(200, [[1592, 6]])).toEqual([0, 0]);
 });
