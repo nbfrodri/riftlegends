@@ -1,4 +1,4 @@
-import type { ElectronApplication, Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "../fixtures";
 import { hoverTooltip, withoutPointer } from "../hover";
 
@@ -101,13 +101,9 @@ export function captureScreen(
 }
 
 /** Captures the page with `trigger` hovered and its tooltip open (#780). */
-export async function captureHovered(
-	app: ElectronApplication,
-	name: string,
-	trigger: Locator,
-) {
+export async function captureHovered(name: string, trigger: Locator) {
 	const page = trigger.page();
 	await waitForCaptureAssets(page);
-	await hoverTooltip(app, trigger);
+	await hoverTooltip(trigger);
 	await expect(page).toHaveScreenshot(name);
 }
