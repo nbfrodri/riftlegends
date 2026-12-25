@@ -2,6 +2,7 @@ import type { CareerOffers, CareerOverview } from "@rift-legends/contracts";
 import { seasonOverview } from "../competition/season-overview";
 import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
+import { aiBoardView, userBoardView } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { everyone } from "./market-people";
 import { boardObjectives } from "./objectives";
@@ -9,8 +10,6 @@ import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
 import { prestigeContent } from "./prestige";
 import { type Reputation, reputationOf } from "./reputation";
-import { boardTrust } from "./sacking";
-import { currentSeason, isProtectedYear } from "./sacking-state";
 
 // The career's own queries (plan 14): its home and the offers it gets.
 
@@ -32,23 +31,6 @@ function nextSeries(
 		...(round && { round }),
 		fearless: format?.fearless ?? "hard",
 		opponent: teams.find((entrant) => entrant !== team) ?? null,
-	};
-}
-
-/** The board's trust and what moved it, from the verdicts so far (T4). */
-function boardOf(career: Career) {
-	const current = currentSeason(career);
-	const { trust, steps } = boardTrust([
-		...career.history,
-		...(current ? [current] : []),
-	]);
-	return {
-		trust,
-		steps: steps.map((step) => ({
-			...step,
-			objectives: step.objectives.map(({ id, met }) => ({ id, met })),
-		})),
-		protected: isProtectedYear(career),
 	};
 }
 
@@ -102,6 +84,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 	const { year, day } = seasonOverview(season.season);
 	const profile = teamProfile(season, { team });
 	const requests = openRequests(career);
+	const board = userBoardView(career);
 	return {
 		team,
 		content: set,
@@ -121,7 +104,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		recent: "recent" in profile ? profile.recent : [],
 		...(requests.length && { requests }),
 		...(season.season?.pending && { seriesPending: true as const }),
-		...(career.sacking && { board: boardOf(career) }),
+		...(board && { board }),
 		...(!career.sacking &&
 			!career.sackingChosen && { canEnableSacking: true as const }),
 		reputation: userReputation(career),
@@ -142,6 +125,8 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 		if (!club) return [];
 		const { competition, region } = club;
 		const { leagueRank, leagueSize } = boardObjectives(content, offer.team);
+		const board = aiBoardView(career, season, offer.team);
+		const { dismissed } = career.aiBoards.get(offer.team) ?? {};
 		return [
 			{
 				...offer,
@@ -150,6 +135,8 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 				leagueSize,
 				region,
 				...workingLanguage(region, home),
+				...(board && { board }),
+				...(dismissed && { managerSacked: true as const }),
 			},
 		];
 	});

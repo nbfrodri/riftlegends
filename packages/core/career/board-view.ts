@@ -1,0 +1,79 @@
+import type { CareerBoard } from "@rift-legends/contracts";
+import { canSack, ownVerdicts } from "./ai-boards";
+import type { Career } from "./career";
+import { type BoardSeason, boardObjectives } from "./objectives";
+import { prestigeContent } from "./prestige";
+import { boardTrust, inDanger, type SeasonResult } from "./sacking";
+import { currentSeason, isProtectedYear } from "./sacking-state";
+
+// How much a board trusts its manager, as the screens tell it: the user's
+// (plan 14 §6, T4) and those of the AI clubs (plan 52, part A).
+
+function viewOf(
+	closed: readonly SeasonResult[],
+	/** The season in play, or `null` before its first verdict. */
+	current: SeasonResult | null,
+	pending: number,
+	isProtected: boolean,
+): CareerBoard {
+	const { trust, steps } = boardTrust(current ? [...closed, current] : closed);
+	const soFar = current ?? { season: 0, objectives: [] };
+	return {
+		trust,
+		steps: steps.map((step) => ({
+			...step,
+			objectives: step.objectives.map(({ id, met }) => ({ id, met })),
+		})),
+		protected: isProtected,
+		inDanger: !isProtected && inDanger(closed, soFar, pending),
+	};
+}
+
+/** The user's board, from the verdicts so far; none with the sacking off. */
+export function userBoardView(career: Career): CareerBoard | undefined {
+	if (!career.sacking) return undefined;
+	return viewOf(
+		career.history,
+		currentSeason(career),
+		career.objectives.length - career.verdicts.length,
+		isProtectedYear(career),
+	);
+}
+
+/** The board of the AI club `team`; none without a manager or the sacking. */
+export function aiBoardView(
+	career: Pick<Career, "managers" | "aiBoards" | "sacking" | "finances">,
+	season: BoardSeason,
+	team: string,
+): CareerBoard | undefined {
+	const manager = career.managers.find((other) => other.team === team);
+	const board = career.aiBoards.get(team);
+	if (!career.sacking || !manager || !board) return undefined;
+	const { previous, current } = board;
+	const own = ownVerdicts(board);
+	const asked = boardObjectives(
+		prestigeContent(season, career.finances),
+		team,
+	).objectives;
+	return viewOf(
+		previous ? [previous] : [],
+		own.objectives.length ? own : null,
+		asked.length - current.objectives.length,
+		!canSack(manager.since, season.year),
+	);
+}
+
+/**
+ * The clubs whose next bad season sacks their manager. Only the preseason's
+ * offers read them (D1 of plan 52, part A: a proposal the user has not decided
+ * on), so this goes with them.
+ */
+export const impatientClubs = (
+	career: Parameters<typeof aiBoardView>[0],
+	season: BoardSeason,
+): ReadonlySet<string> =>
+	new Set(
+		[...career.aiBoards.keys()].filter(
+			(team) => aiBoardView(career, season, team)?.inDanger,
+		),
+	);

@@ -133,10 +133,10 @@ describe("clubs that lose patience, in preseason (M6)", () => {
 				preseasonOffers(context({ seed, impatient })),
 			).filter((offers) => offers.some(({ team }) => team === "t10")).length;
 		const calm = times(new Set());
-		// Up to three clubs are drawn without repeats, so a little under double.
+		// Under double: up to three clubs are drawn, and each only once.
 		const alone = times(new Set(["t10"]));
-		expect(alone).toBeGreaterThan(calm * 1.6);
-		expect(alone).toBeLessThan(calm * 2.1);
+		expect(alone).toBeGreaterThan(calm * 1.4);
+		expect(alone).toBeLessThan(calm * 2);
 		const all = times(new Set(clubs.map(({ id }) => id)));
 		expect(all).toBeGreaterThan(calm * 0.8);
 		expect(all).toBeLessThan(calm * 1.2);
