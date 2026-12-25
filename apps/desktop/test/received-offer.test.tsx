@@ -236,10 +236,14 @@ describe("an offer received", () => {
 			"Si pueden pagarlo, se vende hoy",
 		);
 		const before = plain(send.textContent);
+		const wouldHave = () => /tendrías ([\d,.]+)/.exec(text())?.[1];
+		const forTheirs = wouldHave();
+		expect(forTheirs).toBeTruthy();
 		fireEvent.change(slider, {
 			target: { value: (slider as HTMLInputElement).max },
 		});
 		expect(plain(send.textContent)).not.toBe(before);
+		expect(wouldHave()).not.toBe(forTheirs);
 		expect(slider.getAttribute("aria-valuetext")).toBeTruthy();
 		await press("Volver");
 		expect(await button("Pedir más")).toBe(document.activeElement);
