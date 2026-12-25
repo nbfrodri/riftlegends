@@ -4,9 +4,9 @@ import { SCALE } from "../../math";
 import { clamp, roundHalfEven } from "../../math/int";
 import type { Contest, Phase } from "../profile";
 import {
-	detectIdentities,
 	type IdentityChampion,
 	type IdentityId,
+	leadingPlans,
 } from "./identities";
 
 /** What the crossing reads of a team (plan 08, #351). */
@@ -252,7 +252,7 @@ export function crossingSide(
 	team: Readonly<Record<Role, IdentityChampion>>,
 ): CrossingSide {
 	const champions = ROLES.map((role) => team[role]);
-	const { primary, secondary, complete } = detectIdentities(
+	const { primary, secondary, complete } = leadingPlans(
 		ROLES.map((role) => ({ champion: team[role], role })),
 	);
 	return {

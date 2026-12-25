@@ -1,9 +1,10 @@
 import type { RealHonours } from "@rift-legends/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { StageGraph } from "../competition/stage-model";
 import { fromInt } from "../math/fixed";
 import { popularity } from "../players/popularity";
-import { type CareerRows, playerRecord } from "./player-record";
+import * as yearly from "./awards";
+import { type CareerRows, playerRecords } from "./player-record";
 
 // Plan 27, R1 to R3, and plan 16, F4 (#1721): what a player has won before
 // the career and in it, and the record his popularity is worked out of.
@@ -115,13 +116,29 @@ const recordOf = (
 	real: RealHonours | undefined = honours,
 	levels: readonly number[] = [],
 ) =>
-	playerRecord(player, {
-		honours: real,
-		firstSeason: 2027,
-		graph,
-		rows,
+	playerRecords({ honours: real, firstSeason: 2027, graph, rows })(
+		player,
 		levels,
-	});
+	);
+
+vi.mock("./awards", async (original) => {
+	const module = await original<typeof yearly>();
+	return { ...module, yearAwards: vi.fn(module.yearAwards) };
+});
+
+it("works the awards of a year out once, however many players are asked about (plan 30, D4)", () => {
+	const rows = join(
+		played(2027, "LCK", { faker: ["T1", 20], chovy: ["Gen.G", 20] }),
+		played(2028, "LCK", { faker: ["T1", 20], chovy: ["Gen.G", 20] }),
+	);
+	const source = { honours, firstSeason: 2027, graph, rows };
+	vi.mocked(yearly.yearAwards).mockClear();
+	const of = playerRecords(source);
+	const all = ["faker", "chovy", "canyon", "regen"].map((id) => of(id, []));
+	expect(yearly.yearAwards).toHaveBeenCalledTimes(2);
+	expect(all[0]).toEqual(recordOf("faker", rows));
+	expect(all[1]).toEqual(recordOf("chovy", rows));
+});
 
 describe("before the career", () => {
 	it("R1: tells each honour with its competition, team of that time and club", () => {
@@ -245,13 +262,12 @@ describe("before the career", () => {
 
 	it("R3: a career without them says so, and its own honours are the same", () => {
 		const rows = played(2027, "LCK", { faker: ["T1", 20] });
-		const old = playerRecord("faker", {
+		const old = playerRecords({
 			honours: undefined,
 			firstSeason: 2027,
 			graph,
 			rows,
-			levels: [],
-		});
+		})("faker", []);
 		expect(old.real).toBeNull();
 		expect(old.career).toEqual(recordOf("faker", rows).career);
 		expect(old.career.titles).toHaveLength(1);

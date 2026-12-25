@@ -99,6 +99,8 @@ const slow: Record<string, string[]> = {
 		// 80 property runs of the AI over the real content (#1304).
 		"packages/core/ai/memo.test.ts",
 		"packages/core/draft/ai-turn.test.ts",
+		// 6,000 decisions of the draft AI, 2,000 per difficulty (#352).
+		"packages/core/draft/crossings.test.ts",
 		"packages/core/competition/season-replay.test.ts",
 		// A whole year played once (#429).
 		"packages/core/competition/season-year.test.ts",
@@ -147,6 +149,8 @@ const slow: Record<string, string[]> = {
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",
+		// Creates six careers of each real league, to compare their clubs (#2007).
+		"packages/core/career/clubs-real.test.ts",
 		// Each plays a season until its end or until a club sacks its manager:
 		// 1 s idle, past 5 s with the CPU busy (#1618).
 		"packages/core/career/contract-end.test.ts",

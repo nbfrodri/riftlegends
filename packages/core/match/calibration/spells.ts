@@ -40,6 +40,7 @@ const noFlash = (
 export function flashProbes(games: number) {
 	const gains: number[] = [];
 	for (let seed = 0; seed < games; seed++) {
+		// Folds the minutes itself: a kill after the nexus can stay in the last states (#1991).
 		let state = createMatch(scenario(0, seed, "real"));
 		while (state.winner === null && state.minute < 14) {
 			state = playMinute(state, MATCH_CONTESTS).state;

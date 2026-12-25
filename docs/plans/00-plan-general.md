@@ -81,7 +81,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
   E20 ([#1251](https://github.com/nbfrodri/riftlegends/issues/1251) y [#355](https://github.com/nbfrodri/riftlegends/issues/355), `SIM_VERSION` 68) separa las composiciones del pro y hace que cada una elija sus jugadas. K10 y el P10 del top de K6 quedan como fallo esperado ([#1898](https://github.com/nbfrodri/riftlegends/issues/1898), [#1869](https://github.com/nbfrodri/riftlegends/issues/1869)) y el tope sigue en 19.
   E21 ([#354](https://github.com/nbfrodri/riftlegends/issues/354), `SIM_VERSION` 69) hace viables las composiciones tempranas, medias y tardías y desgasta a la temprana que no convierte, con K15 en verde. Cuatro bandas salen por poco hasta #1869 y el tope sube a 22.
   E22 ([#1347](https://github.com/nbfrodri/riftlegends/issues/1347) y [#910](https://github.com/nbfrodri/riftlegends/issues/910), `SIM_VERSION` 70) corrige la probabilidad pro del dragón, pasa las de las jugadas a `rules` y da tipo a cada dragón y al alma, sin efecto todavía.
-  Queda la IA de draft ([#352](https://github.com/nbfrodri/riftlegends/issues/352)). Los dragones están hechos ([#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
+  La IA de draft ya lee los cruces de composiciones ([#352](https://github.com/nbfrodri/riftlegends/issues/352), `SIM_VERSION` 79). Los dragones están hechos ([#911](https://github.com/nbfrodri/riftlegends/issues/911), [#912](https://github.com/nbfrodri/riftlegends/issues/912) y [#913](https://github.com/nbfrodri/riftlegends/issues/913)).
   Para cerrar la fase, todas las bandas deben pasar y el tope debe bajar a cero. Después vienen Stryker y la auditoría ([#1381](https://github.com/nbfrodri/riftlegends/issues/1381)).
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
@@ -114,7 +114,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7 | #1869 + #1577 + #1898 + #1916 | Quién muere según su campeón, el CS, el lado de los fosos y dónde se pelea, como en el pro (K73, K42, K43 y K10). Es E29 y baja el tope de fallos esperados a 2. |
 | 7, después de E29 | #1951 + #1982 + #1896 + lo que queda de #1869 | El barón, la base y el nexo al ritmo de los pros: primeros inhibidores con barón (K19), barones por partida (K35) y asedios al nexo con defensores vivos. Es E30 y deja el tope de fallos esperados en 0. |
 | 7, hecho antes de E25 | #1811 + #1255 | El grupo de control se juzga por tipo de campeón (K6 y K8; decisión del 22-12). Solo tests, sin `SIM_VERSION`. |
-| 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). |
+| 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |
 | Cierre | #1381 | Ejecutar Stryker y la auditoría rotativa. |
@@ -164,6 +164,7 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 - **Finanzas** (plan 30): ingresos, gastos, sueldos, traspasos y buyouts, reglas salariales por liga y presupuesto de la directiva.
 - **Segunda temporada de la carrera:** antes de crearla, los ids de serie llevan el año ([plan 13](13-persistencia.md#persistencia-packagespersistence)).
 - **Editor de formatos al crear la carrera** (decisión del 22-11; llega aquí por la decisión del 01-12 del [plan 14](14-carrera.md#5-decisiones-del-usuario-01-12-2026)): en la Fase 5 la carrera usa los formatos reales.
+- **Mundo vivo (petición del usuario, 24-12-2026):** [plazas de Worlds ganadas en el MSI](12-plazas-extra-de-worlds.md) (#2032–#2035) y [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (#2045–#2048).
 - **Salida:** 10 temporadas simuladas con distribuciones de edad, nivel, fichajes **y saldo de los clubes** dentro de bandas Monte Carlo acordadas (ningún club IA se arruina ni acumula dinero sin límite).
 - **Mercado vivo (petición del usuario, 23-11-2026):** los clubes de la IA también fichan. Hacen ofertas por jugadores de otros equipos, incluidos los del usuario, pagan buyouts y negocian renovaciones según sus necesidades de plantilla, su presupuesto y su ambición.
   - **Ofertas al usuario:** las que le llegan las puede aceptar, rechazar o contraofertar. Pagar el buyout fuerza la salida del jugador.
@@ -188,10 +189,11 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 - Moral, química y vestuario.
 - **Composiciones contra el rival (#320):** pasa a la Fase 3.5 (simulación por composiciones).
 - **Probabilidad de victoria (idea aprobada por el usuario, 03-12-2026, plan 37):** estimación Monte Carlo con semillas distintas de la real, para no adelantar el resultado. Antes de la serie, un rango que da el analista (más estrecho cuanto mejor es; sin analista, «favorito» o «igualado»), nunca una cifra exacta. Tras el draft, cuánto la movió el draft.
+- **Rivalidades y ánimo de la afición (petición del usuario, 24-12-2026):** [plan 54](54-rivalidades-y-animo-de-la-aficion.md) (#2036–#2040).
 - **Salida:** cada sistema influye en resultados de forma explicable (visible en el desglose) y probada con tests de propiedades.
 
 ### Fase 8 — Narrativa e historial
-- Noticias, titulares, prensa (ink si hace falta), rivalidades y premios (MVP, All-Pro).
+- **Noticias y rumores de fichajes** ([plan 22](22-noticias-y-rumores.md), aprobado el 24-12; #2041–#2044). Los premios son del [plan 27](27-historial.md) y las rivalidades, del [plan 54](54-rivalidades-y-animo-de-la-aficion.md).
 - **Historial completo:** palmarés por año y competición, historial de partidos de cualquier equipo, head-to-head, Hall of Fame y récords, Title Playground, y perfiles de jugadores y equipos con sus movimientos.
 - **Salida:** las historias se generan solo a partir de hechos; golden tests de narrativa por semilla.
 
@@ -233,7 +235,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 09 | [Draft rápido en la app: draft broadcast, partida y resultados](../archive/plans/09-draft-rapido-en-la-app.md) (hecho) | 2 |
 | 10 | [Contenido: dataset ficticio, iconos y caché de Data Dragon](../archive/plans/10-contenido.md) (hecho) | 2–3 |
 | 11 | [Datos reales: Leaguepedia, campeones reales y atributos de jugadores](11-datos-reales.md) (hecho) | 3 |
-| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho) | 4 |
+| 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho); [plazas extra de Worlds ganadas en el MSI](12-plazas-extra-de-worlds.md) (aprobado, #2009; troceado en #2032–#2035) | 4 y 6 |
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (aprobado) | 5 |
 | 15 | [Plantilla](15-plantilla.md) (aprobado; hecho #1889, sigue #1890) | 6 |
@@ -243,7 +245,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado; troceado en #1056 y #1636–#1641; hecho #1636) | 6 y 7 |
 | 20 | [Entrenamiento, maestría y scrims](20-entrenamiento-y-scrims.md) (aprobado; troceado en #1642–#1648, #1096 y #1489) | 7 |
 | 21 | [Moral, química e idioma](21-moral-y-quimica.md) (aprobado, #1055; troceado en #1649–#1655); [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (aprobado; troceado en #1770–#1780) | 7 |
-| 22 | Narrativa, noticias y premios | 8 |
+| 22 | [Noticias y rumores de fichajes](22-noticias-y-rumores.md) (aprobado, #2011; troceado en #2041–#2044) | 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
 | 25 | Empaquetado y publicación de releases | 11 |
@@ -273,8 +275,9 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (aprobado; troceado en #1709–#1713, #1715 y #1717–#1719) | 6 y 7 |
 | 50 | [Jugadores con varios roles y cambios de rol](50-roles-del-jugador.md) (aprobado, #1684; troceado en #1700–#1708) | 6 |
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (aprobado; hechos #1731–#1735, sigue #1736): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
-| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; troceado en #1758, #1760–#1769 y #1604) | 6 y 7 |
+| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; troceado en #1758, #1760–#1769 y #1604); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; troceado en #2045–#2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
+| 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 
 ## Riesgos y dependencias clave
 

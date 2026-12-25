@@ -21,15 +21,22 @@ test("creates a career from the menu and opens its home", async ({
 	await expect(
 		appWindow.getByRole("heading", { name: "New career", level: 1 }),
 	).toBeVisible();
-	await expect(
-		appWindow
-			.getByRole("radiogroup", { name: /teams$/ })
-			.getByRole("radio", { checked: true }),
-	).toHaveCount(1);
+	const clubs = appWindow.getByRole("radiogroup", { name: /teams$/ });
+	await expect(clubs.getByRole("radio", { checked: true })).toHaveCount(1);
+	// The club chosen in the comparison is the one of the career (#2007).
+	await appWindow.getByRole("button", { name: "Compare" }).click();
+	const rival = clubs.getByRole("radio", { checked: true });
+	const name = (await rival.getAttribute("aria-label"))?.split(",")[0] ?? "";
+	await appWindow.getByRole("button", { name: "Choose this club" }).click();
+	await appWindow.getByRole("button", { name: "Stop comparing" }).click();
+	await expect(appWindow.getByRole("region", { name })).toBeVisible();
 	await appWindow.getByRole("button", { name: "Next" }).click();
 	await expect(
 		appWindow.getByRole("heading", { name: "Career settings", level: 1 }),
 	).toBeVisible();
+	await expect(
+		appWindow.getByRole("region", { name: "Chosen team" }),
+	).toContainText(name);
 	await appWindow.getByRole("textbox", { name: "Name" }).fill("E2E career");
 	await enterCareer(electronApp, () =>
 		appWindow.getByRole("button", { name: "Start" }).click(),
@@ -130,9 +137,23 @@ test.describe("with the real content", () => {
 					),
 			).toBe(true);
 		};
+		await lpl.getByRole("radio").first().focus();
+		const poster = appWindow.getByRole("list", { name: /^Titulares de / });
 		await fits([
 			lpl,
-			appWindow.getByRole("region", { name: "Lo que espera la directiva" }),
+			poster,
+			appWindow.getByRole("img", { name: /^Para sueldos/ }),
+			appWindow.getByRole("button", { name: "Siguiente" }),
+		]);
+		// From the keyboard: the arrows move along the ladder (#2007).
+		const before = await poster.getAttribute("aria-label");
+		await appWindow.keyboard.press("ArrowRight");
+		await expect(poster).not.toHaveAttribute("aria-label", before ?? "");
+		await appWindow.getByRole("button", { name: "Comparar" }).click();
+		await fits([
+			lpl,
+			appWindow.getByRole("region", { name: "Cara a cara" }),
+			appWindow.getByRole("button", { name: "Elegir este club" }),
 			appWindow.getByRole("button", { name: "Siguiente" }),
 		]);
 		await appWindow.getByRole("button", { name: "Siguiente" }).click();

@@ -29,6 +29,7 @@ Cada club tiene una parte de la afición de su liga, y su puesto en ese reparto 
 | **Tu puesto final en la liga** | Te acerca a la afición que tiene un club de ese puesto. Acabar siempre quinto te deja con la de un quinto |
 | **Tus títulos** | Suman: Worlds lo que más, después MSI y First Stand, y después tu liga. Una final perdida, la mitad |
 | **Los títulos de tus rivales** | Restan un poco a todos: la afición de la liga es siempre la misma |
+| **Lo populares que son tus jugadores** | Suma si tus cinco jugadores más usados son más populares que la media de tu liga, y resta si lo son menos. Cuenta lo que ganaron en los últimos años, sin el año que acaba: fichar a una estrella se nota en la pretemporada siguiente |
 
 - **Poco a poco:** en un año, un club gana o pierde como mucho el 8 % de la afición con la que empezó el primero, y dos puestos.
 - **El dinero la sigue:** más afición es más dinero de afición y de patrocinio. El patrocinio cuenta además el nivel de tu liga.
@@ -95,5 +96,6 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 
 ## En camino
 
-- Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018), y que cuente la popularidad de tu plantilla (#2017).
+- Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018).
+- Ver en la ficha la popularidad de hoy de cada jugador, que sube y baja. La que sale ahora es la de toda su carrera (#2019).
 - Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).

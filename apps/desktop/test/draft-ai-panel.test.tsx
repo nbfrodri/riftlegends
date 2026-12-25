@@ -67,13 +67,14 @@ const reasonLabels: Record<string, string> = {
 	targetBan: "Rival player’s best champions",
 	threatBan: "Threat to the team",
 	lookahead: "Impact of the expected reply",
+	crossing: "Clash with the rival’s game plan",
 };
 
 const byWeight = (components: Decision["components"]) =>
 	[...components].sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
 
-// #407: one entry per decision, newest first, readable at a glance.
-test("shows each rival decision with portrait, role, player and reasons by weight", async () => {
+/** A draft of the user's Shoal, last to pick, against Forge's coach. */
+async function startDraft() {
 	vi.spyOn(crypto, "getRandomValues").mockReturnValue(new Uint32Array([7]));
 	const user = userEvent.setup();
 	const core = await renderWithDraftCore(
@@ -102,6 +103,12 @@ test("shows each rival decision with portrait, role, player and reasons by weigh
 			if (fact.type === "ai.decided") decisions.unshift(fact);
 		}
 	});
+	return { core, decisions, user };
+}
+
+// #407: one entry per decision, newest first, readable at a glance.
+test("shows each rival decision with portrait, role, player and reasons by weight", async () => {
+	const { core, decisions, user } = await startDraft();
 
 	expect(panel().hasAttribute("open")).toBe(false);
 	await act(async () => {
@@ -175,6 +182,45 @@ test("shows each rival decision with portrait, role, player and reasons by weigh
 	// Words and bars only: no fixed-point numbers, percentages or signs.
 	const body = panel().querySelector("[data-slot=panel-body]");
 	expect(body?.textContent).not.toMatch(/[0-9%+−]/);
+});
+
+// #352: the clash of both compositions reads like any other reason.
+test("names the clash of game plans among the reasons of a decision", async () => {
+	const { core, decisions, user } = await startDraft();
+	// Shoal shows a poke team, with spares for what the AI takes.
+	const poke =
+		"glasswake starloom riftchime bellwisp quillforge fumeledger briarshot gildedbrine rimefoil";
+	const picked = new Set<string>();
+	const freePoke = () => {
+		const taken = decisions.map((d) => d.champion);
+		const id = poke
+			.split(" ")
+			.find((c) => !taken.includes(c) && !picked.has(c));
+		picked.add(id as string);
+		return id;
+	};
+	// Bans, then picks, twice: `f` is Forge's turn, the AI's.
+	for (const phase of ["ban flflfl", "pick fllffl", "ban lflf", "pick lffl"]) {
+		const [action, turns = ""] = phase.split(" ");
+		await act(async () => {
+			for (const turn of turns)
+				if (turn === "f") core.act("draft.ai", {});
+				else
+					core.act(`draft.${action}`, {
+						team: "shoal",
+						champion: action === "pick" ? freePoke() : null,
+					});
+		});
+	}
+	const clashes = decisions.filter((d) =>
+		d.components.some((c) => c.key === "crossing"),
+	);
+	expect(clashes.length).toBeGreaterThan(0);
+
+	await user.click(within(panel()).getByText("AI decisions"));
+	expect(
+		within(panel()).getAllByText(reasonLabels.crossing as string),
+	).toHaveLength(clashes.length);
 });
 
 test("remembers opening and closing the panel across draft sessions", async () => {

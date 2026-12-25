@@ -12,10 +12,11 @@ const LEAD = 3000;
 /**
  * Plays only what the metric reads: the gold gap through the checkpoint, and
  * the rest of the game only for the games that were already decided by gold.
- * Same events and winners as `playMatch`, without snapshots or the tail of
+ * Same winners as `playMatch`, without snapshots or the tail of
  * the games that do not count.
  */
 function playUntilDecided(setup: MatchSetup) {
+	// Folds the minutes itself: a kill after the nexus stays, the winner is the same (#1991).
 	let state = createMatch(setup);
 	while (state.winner === null && state.minute < CHECKPOINT) {
 		state = playMinute(state, MATCH_CONTESTS).state;
