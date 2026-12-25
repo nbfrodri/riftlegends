@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+import { internationalsOf } from "../career/market-calendar";
+import { resolveObjectives } from "../career/objectives";
+import { readSeason, saveSeason } from "../career/saved-season";
+import { lazy } from "../test/lazy";
+import type { RunningSeason } from "./handlers";
+import { quickDay, quickYear } from "./quick-season.fixtures";
+import { earlierFormats, MSI_FINAL } from "./region-seats.fixtures";
+import { standingsView } from "./season-views";
+import { stageKey } from "./stage-model";
+
+// Plan 12, extra Worlds places from the MSI (#2032, #2033), over whole real
+// years without their games: the results change from one year to another.
+
+const SEED = 42;
+const years = lazy(() =>
+	[0, 1, 2, 3].map((results) => quickYear(SEED, results)),
+);
+
+const worldsOf = (season: RunningSeason) =>
+	[...season.qualifications.values()].filter(({ to }) => to === "worlds");
+const placesOf = (season: RunningSeason) => {
+	const count: Record<string, number> = {};
+	for (const { from } of worldsOf(season))
+		count[String(from)] = (count[String(from)] ?? 0) + 1;
+	return count;
+};
+const last = (days: readonly RunningSeason[]) => days.at(-1) as RunningSeason;
+/** The two leagues with a place from the MSI, by its final table. */
+const winnersOf = (season: RunningSeason) => {
+	const { rows } = season.stages.get(MSI_FINAL)?.standings ?? { rows: [] };
+	return [
+		...new Set(
+			rows.map(({ team }) => season.graph.teams.get(team)?.competition),
+		),
+	].slice(0, 2);
+};
+const afterMsi = (days: readonly RunningSeason[]) =>
+	days.find((season) => season.outcomes.has(MSI_FINAL)) as RunningSeason;
+
+const MSI_LEAGUES = ["LCK", "LPL", "LEC", "LCP", "LCS", "CBLOL"];
+
+describe("a year with the MSI's places", { timeout: 120_000 }, () => {
+	it("W1, W2: sends 19 teams, four of the two leagues that won a place", () => {
+		const seen = new Set<string | undefined>();
+		for (const days of years()) {
+			const season = last(days);
+			expect(season.outcomes.size).toBe(season.graph.nodes.size);
+			const winners = winnersOf(season);
+			for (const league of winners) seen.add(league);
+			expect(placesOf(season)).toEqual(
+				Object.fromEntries(
+					MSI_LEAGUES.map((league) => [
+						league,
+						(league === "CBLOL" ? 2 : 3) + (winners.includes(league) ? 1 : 0),
+					]),
+				),
+			);
+		}
+		// Not always the same two, or the years would prove nothing.
+		expect(seen.size).toBeGreaterThan(2);
+	});
+
+	it("W8: a club asked for Worlds is told no only when no place can come, and never wrongly", () => {
+		const objective = [
+			{ id: "qualify", kind: "qualify" as const, to: ["worlds"] },
+		];
+		for (const days of years()) {
+			const end = last(days);
+			const going = new Set(worldsOf(end).map(({ team }) => team));
+			for (const league of MSI_LEAGUES)
+				for (const { id, competition } of end.graph.teams.values()) {
+					if (competition !== league) continue;
+					const told = days
+						.map((season) => resolveObjectives(season, id, objective, [])[0])
+						.find((verdict) => verdict);
+					expect([id, told]).toEqual([
+						id,
+						{
+							objective: "qualify",
+							met: going.has(id),
+							qualified: going.has(id) ? "worlds" : null,
+						},
+					]);
+				}
+		}
+	});
+
+	it("W8: waits for the MSI when the league ended before it", () => {
+		const end = last(years()[0] as RunningSeason[]);
+		const league = winnersOf(end)[0] as string;
+		const rule = end.graph.awards.get("worlds")?.get(league)?.at(-1);
+		const table = end.stages.get(stageKey(rule?.stage as never))?.standings;
+		const fifth = table?.rows.find(({ rank }) => rank === 5)?.team as string;
+		const objective = [
+			{ id: "qualify", kind: "qualify" as const, to: ["worlds"] },
+		];
+		const stages = new Map(end.stages);
+		stages.delete(MSI_FINAL);
+		const qualifications = new Map(
+			[...end.qualifications].filter(
+				([, { team }]) =>
+					team !== fifth &&
+					// The fourth place is the MSI's.
+					table?.rows.find((row) => row.team === team)?.rank !== 4,
+			),
+		);
+		const waiting = { ...end, stages, qualifications };
+		expect(resolveObjectives(waiting, fifth, objective, [])).toEqual([]);
+	});
+
+	it("W9: locks the squad of every team that goes, and only of those", () => {
+		for (const days of years()) {
+			const season = last(days);
+			const locked = internationalsOf(season)
+				.filter(({ competition }) => competition === "worlds")
+				.map(({ team }) => team);
+			expect(locked).toHaveLength(19);
+			expect([...locked].sort()).toEqual(
+				worldsOf(season)
+					.map(({ team }) => team)
+					.sort(),
+			);
+		}
+	});
+
+	it("says in the table of the league how many places lead to Worlds", () => {
+		const season = afterMsi(years()[0] as RunningSeason[]);
+		const [league] = winnersOf(season);
+		const rule = season.graph.awards.get("worlds")?.get(String(league))?.at(-1);
+		const played = last(years()[0] as RunningSeason[]);
+		const view = standingsView(
+			{ season: played } as never,
+			rule?.stage as never,
+		) as { destinations: { competition: string; to: number }[] };
+		expect(
+			view.destinations.find(({ competition }) => competition === "worlds")?.to,
+		).toBe(league === "CBLOL" ? 3 : 4);
+	});
+
+	it("W12: gives the same places when saved and reopened after the MSI", () => {
+		const days = years()[1] as RunningSeason[];
+		const open = afterMsi(days);
+		const saved = saveSeason({ season: open });
+		let season = readSeason(saved, open.content).season as RunningSeason;
+		for (let next = quickDay(season, 1); next; next = quickDay(season, 1))
+			season = next.season;
+		expect(season.qualifications).toEqual(last(days).qualifications);
+	});
+});
+
+it.each([2027, 2030])(
+	"W10: a career with the earlier formats keeps 4, 4, 3, 3, 3 and 2 in %i",
+	(year) => {
+		for (const results of [0, 1]) {
+			const days = quickYear(SEED, results, {
+				year,
+				competitions: earlierFormats,
+			});
+			// An earlier save has no seats in its graph.
+			expect(last(days).graph.seatings?.size ?? 0).toBe(0);
+			expect(placesOf(last(days))).toEqual({
+				LCK: 4,
+				LPL: 4,
+				LEC: 3,
+				LCP: 3,
+				LCS: 3,
+				CBLOL: 2,
+			});
+		}
+	},
+	120_000,
+);
