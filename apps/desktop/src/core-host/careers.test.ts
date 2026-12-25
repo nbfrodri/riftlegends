@@ -8,7 +8,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, StatementSync } from "node:sqlite";
 import { SIM_VERSION } from "@rift-legends/core";
 import {
 	CareerUnreadable,
@@ -302,7 +302,7 @@ describe("career.load through the library (L6)", () => {
 			const load = () => counted((game) => game.attempt("career.load", { id }));
 			const restore = (copy: string) =>
 				counted((game) => game.library({ action: "restore", id, copy }));
-			return { id, edit, load, restore };
+			return { id, closed, edit, load, restore };
 		};
 
 		it("are read once, not every time it opens", async () => {
@@ -314,6 +314,70 @@ describe("career.load through the library (L6)", () => {
 			expect(first.closed).toBeGreaterThan(0);
 			expect(first.read).toBe(first.closed);
 			expect(second.read).toBe(0);
+		});
+
+		// #1837: a long career checked for the first time, as an imported one,
+		// is never whole in memory.
+		it("are checked one record at a time", async () => {
+			const { id, closed } = twoSeasons();
+			let [waiting, most, read] = [0, 0, 0];
+			const { iterate } = StatementSync.prototype;
+			vi.spyOn(StatementSync.prototype, "iterate").mockImplementation(
+				function* (this: StatementSync, ...args: Parameters<typeof iterate>) {
+					for (const row of iterate.apply(this, args)) {
+						if (closed.has(row.record)) {
+							most = Math.max(most, ++waiting);
+							read++;
+						}
+						yield row;
+					}
+				},
+			);
+			const { parse } = JSON;
+			vi.spyOn(JSON, "parse").mockImplementation((text, reviver) => {
+				if (closed.has(text)) waiting--;
+				return parse(text, reviver);
+			});
+			const reopened = host({ packaged: false });
+			try {
+				const loaded = client(reopened).attempt("career.load", { id });
+				expect(loaded).toMatchObject({ ok: true });
+			} finally {
+				vi.restoreAllMocks();
+				reopened.close();
+			}
+			expect(closed.size).toBeGreaterThan(1);
+			expect({ read, most, waiting }).toEqual({
+				read: closed.size,
+				most: 1,
+				waiting: 0,
+			});
+		});
+
+		// A disk that fails says nothing of the career (#1549).
+		it("that the disk fails to read are not damage", async () => {
+			const { id, load } = twoSeasons();
+			const { iterate } = StatementSync.prototype;
+			vi.spyOn(StatementSync.prototype, "iterate").mockImplementation(
+				function* (this: StatementSync, ...args: Parameters<typeof iterate>) {
+					for (const row of iterate.apply(this, args)) {
+						if (typeof row.record === "string")
+							throw Object.assign(new Error("disk"), {
+								code: "ERR_SQLITE_ERROR",
+								errcode: 10,
+							});
+						yield row;
+					}
+				},
+			);
+			const failing = await load();
+			vi.restoreAllMocks();
+			expect(failing.result).toEqual({
+				ok: false,
+				error: { code: "save-failed", params: { reason: "disk-error" } },
+			});
+			expect(await list()).toMatchObject({ careers: [{ id, status: "ok" }] });
+			expect((await load()).result).toMatchObject({ ok: true });
 		});
 
 		// #1978: the copy was checked before it took the career's place.
