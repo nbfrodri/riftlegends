@@ -135,20 +135,20 @@ describe("#1951 · the siege with the baron's buff", () => {
 		const windows = Array.from({ length: 300 }, (_, seed) => {
 			const state = sieged(seed, 1, 1);
 			const now = gameSecond(MINUTE, 5);
-			return stepWindow(
-				{
-					...state,
-					objectives: { ...state.objectives, baron: 0 },
-					window: {
-						side: "blue",
-						at: now,
-						until: now + 200,
-						lead: 4,
-						started: true,
-					},
-				},
-				createRng(seed),
-			);
+			const up = {
+				...state,
+				objectives: { ...state.objectives, baron: 0 },
+			};
+			const window = {
+				side: "blue",
+				at: now,
+				until: now + 200,
+				lead: 4,
+				started: true,
+			} as const;
+			// It goes for the baron, which falls at the end of its time (#2005).
+			const going = stepWindow({ ...up, window }, createRng(seed)).window;
+			return stepWindow({ ...up, window: going }, createRng(seed));
 		}).filter(({ events }) => events[0]?.kind === "baron");
 		expect(windows.length).toBeGreaterThan(5);
 		for (const { window } of windows) expect(window).toBeNull();

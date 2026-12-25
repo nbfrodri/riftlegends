@@ -2,7 +2,10 @@ import { z } from "zod";
 import { coreErrorSchema } from "../errors";
 import { contractMoney, money } from "../finance";
 import { playerId, staffId } from "../ids";
-import { PLAYER_PERSONALITY_IDS } from "../player-personalities";
+import {
+	DECISION_FACTORS,
+	PLAYER_PERSONALITY_IDS,
+} from "../player-personalities";
 import { staffPost } from "../staff";
 import {
 	MAX_ROUNDS,
@@ -150,6 +153,69 @@ export const marketAppraisal = z.strictObject({
 });
 export type MarketAppraisal = z.infer<typeof marketAppraisal>;
 
+/** What a club is for a player, as his decision reads it (plan 17, P2). */
+const clubOutlook = z.strictObject({
+	/** The mean of its starters. */
+	teamLevel: z.int().min(0).max(100),
+	/** The most its board asks for; `null` with less than an international. */
+	goal: z.enum(["title", "international"]).nullable(),
+	/** The best other player of his position there. */
+	rival: playerId.nullable(),
+	/** In his region, where he speaks the language, or neither. */
+	place: z.enum(["home", "language", "away"]),
+	/** Seasons he has been there. */
+	seasons: z.int().nonnegative(),
+});
+const action = z.strictObject({
+	/** Why the command would refuse it, whatever its figures: the same error. */
+	refusal: coreErrorSchema.nullable(),
+});
+
+/**
+ * How a player sees the user's club on the terms he has now, with a season
+ * more if they end, and what can be done with him (F1 to F3; #1885). It counts
+ * only what the user can see. Neither the points nor the bar an offer has to
+ * reach are here: only the answer to a real offer tells more.
+ */
+export const marketOutlook = z.strictObject({
+	/** In the order of `DECISION_FACTORS`. */
+	reasons: z
+		.array(
+			z.strictObject({
+				factor: z.enum(DECISION_FACTORS),
+				/** How much he minds it: 2 is twice as much. */
+				weight: z.int().min(1).max(2),
+				/** From a lot against (-3) to a lot in favour (3). */
+				effect: z.int().min(-3).max(3),
+				/** Something in it is only estimated, or the user cannot see it. */
+				estimated: z.boolean(),
+			}),
+		)
+		.length(DECISION_FACTORS.length),
+	/** The user's club. */
+	here: clubOutlook,
+	/** His club, the user's or not; `null` for a free agent. */
+	now: clubOutlook.nullable(),
+	/** The contract he likes by his age. */
+	prefers: z.enum(["long", "short"]),
+	/**
+	 * Whether he takes an import slot in the user's league (D6), or that of the
+	 * import he would start instead of; `null` if he takes none.
+	 */
+	importSlot: z.enum(["takes", "replaces"]).nullable(),
+	/** `null` for what does not apply to him (F2). */
+	actions: z.strictObject({
+		offer: action.nullable(),
+		/** To pay exactly his clause. */
+		clause: action.nullable(),
+		renew: action.nullable(),
+		/** Whether another club could buy him now. */
+		sell: action.nullable(),
+		release: action.extend({ cost: money }).nullable(),
+	}),
+});
+export type MarketOutlook = z.infer<typeof marketOutlook>;
+
 /** What the offer would be, sent now. It never says what they would answer. */
 export const marketQuote = z.strictObject({
 	/** Why the command would refuse it: the same error. */
@@ -212,6 +278,8 @@ export const marketQueries = {
 		z.strictObject({ player: playerId }),
 		z.strictObject({ staff: staffId }),
 	]),
+	/** How a player sees the user's club, and what can be done with him. */
+	"market.outlook": z.strictObject({ player: playerId }),
 	/** What `market.offer` or `staff.offer` would do with this payload. */
 	"market.quote": z.union([
 		marketCommands["market.offer"],

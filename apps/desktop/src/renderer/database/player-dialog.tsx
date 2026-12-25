@@ -17,6 +17,7 @@ import { PlayerValue } from "../market/value-in-card";
 import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
 import { ATTRIBUTE_FLOOR, type Chart, StatsChart } from "./card/chart";
+import { ContractView } from "./card/contract/contract-view";
 import { Honours, Popularity } from "./card/honours";
 import { compareItem, PersonCard, type PersonView } from "./card/person-card";
 import type { StatChoice } from "./card/use-card-stats";
@@ -218,9 +219,13 @@ export function PlayerDialog({
 			options={options}
 			compareId={compareId}
 			onCompare={setCompareId}
-			views={
-				stats ? ["profile", "attributes", "stats"] : ["profile", "attributes"]
-			}
+			views={[
+				"profile",
+				"attributes",
+				...(stats ? (["stats"] as const) : []),
+				...(career ? (["contract"] as const) : []),
+			]}
+			contract={career && <ContractView player={player} players={players} />}
 			view={view}
 			onView={setView}
 			attributes={attributes}

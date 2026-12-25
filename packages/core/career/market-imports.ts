@@ -16,6 +16,26 @@ import { residencyIn } from "./residency";
 // the five starters, so whoever would not start takes none. They give way only
 // to an AI club that could not play otherwise, on its last day to sign.
 
+/** Whether an import starts for `club` as `role`. */
+const startsImport = (state: MarketState, club: string, role: Role) =>
+	importsIn(state, club) > importsIn(state, club, role);
+
+/** What `player` does to the import slots of `club`: on the bench, nothing. */
+export function importSlotOf(
+	state: MarketState,
+	player: MarketPlayer,
+	club: string,
+) {
+	if (
+		residencyIn(state, player.id, leagueOf(state, club)) !== "import" ||
+		!squadsOf(state).wouldStart(player, club)
+	)
+		return null;
+	return player.team !== club && startsImport(state, club, player.role)
+		? "replaces"
+		: "takes";
+}
+
 /**
  * How many starters over the slots of its league `club` would have with an
  * import for `role`, unless he plays instead of another: a club already over
@@ -24,7 +44,7 @@ import { residencyIn } from "./residency";
 function overWith(state: MarketState, club: string, role: Role) {
 	const league = leagueOf(state, club);
 	const others = importsIn(state, club, role);
-	return importsIn(state, club) > others
+	return startsImport(state, club, role)
 		? 0
 		: max(0, others + 1 - leagueFinances(league).importSlots);
 }
@@ -40,8 +60,7 @@ export function importsOver(
 ) {
 	return state.beyondSlots ||
 		player.team === club ||
-		residencyIn(state, player.id, leagueOf(state, club)) !== "import" ||
-		!squadsOf(state).wouldStart(player, club)
+		importSlotOf(state, player, club) !== "takes"
 		? 0
 		: overWith(state, club, player.role);
 }
