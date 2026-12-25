@@ -10,11 +10,11 @@ import { LEAGUE_RULES } from "../content/league-rules";
 import { max, min } from "../math/int";
 import { deriveSeed, idWords } from "../rng/seeds";
 import {
-	chooseFreeAgentOffer,
 	decidePlayerOffer,
 	type PlayerOffer,
 	type PlayerSituation,
 } from "./decision";
+import { chooseFreeAgentOffer } from "./free-agent";
 
 function league(id: string) {
 	const rules = LEAGUE_RULES.find((row) => row.league === id);

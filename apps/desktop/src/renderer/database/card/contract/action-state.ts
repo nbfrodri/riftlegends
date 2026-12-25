@@ -1,0 +1,200 @@
+import {
+	MAX_CONTRACT_YEARS,
+	type MarketOutlook,
+} from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
+import type { windowText } from "../../../market/window-text";
+import type { ContractFile } from "./contract-data";
+
+// Where each thing the user can do with him stands (plan 17, F2 and F3;
+// #1885), in words. The buttons come with the offers (#1886).
+
+type Actions = MarketOutlook["actions"];
+type Refusal = NonNullable<NonNullable<Actions["offer"]>["refusal"]>;
+
+export interface ActionState {
+	readonly key: "sign" | "clause" | "release" | "sell" | "renew";
+	readonly text: string;
+	readonly note?: string | null;
+}
+
+interface Words {
+	readonly t: Translate;
+	readonly short: (dollars: number) => string;
+	readonly window: ReturnType<typeof windowText>;
+	readonly lockedBy: string | null;
+}
+
+/**
+ * Whether a day is half played, which stops everything at once: a refusal of
+ * one thing alone with that code is about him.
+ */
+const isMidDay = (actions: Actions, { player, whose }: ContractFile) =>
+	(whose !== "other" || player.market.price !== null) &&
+	Object.values(actions).every(
+		(action) => !action || action.refusal?.code === "wrong-action",
+	);
+
+/** With what to say when the core gives no reason of its own. */
+type Told = Words & {
+	readonly notNow: string;
+	readonly isOwn: boolean;
+};
+
+type Said = Omit<ActionState, "key">;
+
+/** With the market closed, ending the day changes nothing but a renewal. */
+function closedToo(actions: Actions): Actions {
+	const refusal: Refusal = { code: "window-closed", params: {} };
+	const { offer, clause, sell, release } = actions;
+	return {
+		...actions,
+		offer: offer && { refusal },
+		clause: clause && { refusal },
+		sell: sell && { refusal },
+		release: release && { ...release, refusal },
+	};
+}
+
+/** The market of the user's club today, and until when. */
+const marketNow = ({ t, window, lockedBy }: Told): Said => ({
+	text: lockedBy
+		? window.word
+		: t(window.open ? "contract.state.open" : "contract.state.closed"),
+	note: window.when,
+});
+
+/** What a limit of the league forbids: a place, an import or the wage. */
+function byRule({ params }: Refusal, { t, isOwn }: Told) {
+	if (params.rule === "maxRosterSize") return t("contract.state.full");
+	if (params.rule !== "importSlots") return t("contract.state.wages");
+	return t(isOwn ? "contract.state.importNext" : "contract.state.noSlots");
+}
+
+const byRoster = ({ params }: Refusal, { t, isOwn }: Told) => {
+	const { role } = params;
+	return typeof role === "string"
+		? t(isOwn ? "contract.state.onlyOne" : "contract.state.leftWithout", {
+				role: t(`market.role.${role}` as "market.role.top"),
+			})
+		: t("contract.state.tooFew");
+};
+
+/** Why the core refuses it, as it is about him and the user's club. */
+function whyNot(refusal: Refusal, words: Told): Said {
+	const { t, short, window } = words;
+	switch (refusal.code) {
+		case "window-closed":
+			// The user's is open: it is the other club that cannot trade.
+			return window.open
+				? { text: t("contract.state.theirClub") }
+				: marketNow(words);
+		case "over-budget":
+			return {
+				text: t("contract.state.short", {
+					amount: short(Number(refusal.params.by)),
+				}),
+			};
+		case "over-wage-cap":
+			return { text: t("contract.state.wages") };
+		case "league-rule":
+			return { text: byRule(refusal, words) };
+		case "roster-minimum":
+			return { text: byRoster(refusal, words) };
+		case "negotiation-over":
+			return { text: t("contract.state.over") };
+		case "invalid-command":
+			return { text: t("contract.state.staff") };
+		default:
+			return { text: words.notNow };
+	}
+}
+
+const release = (
+	{ refusal, cost }: NonNullable<Actions["release"]>,
+	words: Told,
+): Said => {
+	const costs = words.t("contract.state.cost", { amount: words.short(cost) });
+	if (!refusal) return { text: costs };
+	return refusal.code === "window-closed"
+		? { text: costs, note: words.window.when }
+		: { ...whyNot(refusal, words), note: costs };
+};
+
+const sell = (
+	{ refusal }: NonNullable<Actions["sell"]>,
+	{ player }: ContractFile,
+	words: Told,
+): Said => ({
+	text: words.t(
+		player.market.status === "listed"
+			? "contract.state.listed"
+			: "contract.state.notListed",
+	),
+	note:
+		refusal &&
+		(refusal.code === "window-closed"
+			? words.window.when
+			: whyNot(refusal, words).text),
+});
+
+const renew = (
+	{ refusal }: NonNullable<Actions["renew"]>,
+	{ player, season }: ContractFile,
+	words: Told,
+): Said => {
+	const { t } = words;
+	if (!refusal)
+		return {
+			text: t("contract.state.renewUntil", {
+				year: season + MAX_CONTRACT_YEARS - 1,
+			}),
+		};
+	return refusal.code === "invalid-command" && refusal.params.path === "years"
+		? {
+				text: t("contract.state.signedUntil", {
+					year: player.market.contract?.untilSeason,
+				}),
+			}
+		: whyNot(refusal, words);
+};
+
+/** In the order their buttons will have, the main one last. */
+export function actionStates(
+	file: ContractFile,
+	given: Actions,
+	texts: Words,
+): ActionState[] {
+	const midDay = isMidDay(given, file);
+	const actions = midDay && !texts.window.open ? closedToo(given) : given;
+	const { offer, clause } = actions;
+	const words: Told = {
+		...texts,
+		isOwn: file.whose === "own",
+		notNow: texts.t(midDay ? "contract.state.midDay" : "contract.state.notNow"),
+	};
+	return [
+		actions.release && {
+			key: "release" as const,
+			...release(actions.release, words),
+		},
+		actions.sell && {
+			key: "sell" as const,
+			...sell(actions.sell, file, words),
+		},
+		actions.renew && {
+			key: "renew" as const,
+			...renew(actions.renew, file, words),
+		},
+		clause && {
+			key: "clause" as const,
+			...(clause.refusal
+				? whyNot(clause.refusal, words)
+				: { text: words.t("contract.state.clauseOk") }),
+		},
+		offer && {
+			key: "sign" as const,
+			...(offer.refusal ? whyNot(offer.refusal, words) : marketNow(words)),
+		},
+	].filter((state) => state !== null);
+}
