@@ -1,6 +1,12 @@
+import { max } from "../math/int";
 import type { RunningSeason } from "./handlers";
 import { awardPlaces } from "./qualification";
-import { leagueRules } from "./region-seats";
+import {
+	extraPlaceOf,
+	type LeagueRule,
+	leagueRules,
+	withExtraPlace,
+} from "./region-seats";
 import { type StageRef, sourceRef, sourcesOf, stageKey } from "./stage-model";
 import type { Standings } from "./standings";
 
@@ -17,21 +23,26 @@ function rangesOf(ranks: readonly number[]) {
 	return ranges;
 }
 
+type Season = Pick<RunningSeason, "graph" | "outcomes">;
+type Rows = Standings["rows"];
+
 /**
- * The places of the table that lead to `event`, by the award itself with the
- * table as it stands, so the MSI champion shows its place wherever it is. While
- * an earlier rule of the league is still open, the places its rules name.
+ * The places of the table that lead to `event` by `rules`, by the award itself
+ * with the table as it stands, so the MSI champion shows its place wherever it
+ * is. Without a table, or while an earlier rule of the league is still open,
+ * the places the rules name.
  */
-function eventRanges(
-	{ graph, outcomes }: Pick<RunningSeason, "graph" | "outcomes">,
+function eventRanks(
+	{ graph, outcomes }: Season,
 	event: string,
 	ref: StageRef,
-	rows: Standings["rows"],
+	rows: Rows,
+	rules: readonly LeagueRule[],
 ) {
-	const rules = leagueRules(graph, event, ref.competition, outcomes).filter(
+	const own = rules.filter(
 		({ slot, stage }) => slot.rule !== "points" && stage.stage === ref.stage,
 	);
-	const last = rules.at(-1);
+	const last = own.at(-1);
 	if (!last) return [];
 	const key = stageKey(ref);
 	const standings = { rows, pending: [] };
@@ -41,13 +52,41 @@ function eventRanges(
 		ref.competition,
 		last.firstPlace + last.slot.count - 1,
 		new Map(outcomes).set(key, { ...outcomes.get(key), standings }),
+		rules,
 	);
-	if ("pending" in awarded)
-		return rules.map(({ slot }) => ({ from: 1, to: slot.count }));
+	if (!rows.length || "pending" in awarded) {
+		const count = own.reduce((most, { slot }) => max(most, slot.count), 0);
+		return Array.from({ length: count }, (_, index) => index + 1);
+	}
 	const going = new Set([...awarded.places.values()].map(({ team }) => team));
-	return rangesOf(
-		rows.filter(({ team }) => going.has(team)).map(({ rank }) => rank),
+	return rows.filter(({ team }) => going.has(team)).map(({ rank }) => rank);
+}
+
+/**
+ * The same as ranges, the extra place the league won or can still win on its
+ * own: the one its table would not give without it.
+ */
+function eventRanges(season: Season, event: string, ref: StageRef, rows: Rows) {
+	const { graph, outcomes } = season;
+	const league = ref.competition;
+	const fixed = graph.awards.get(event)?.get(league) ?? [];
+	const ranksBy = (rules: readonly LeagueRule[]) =>
+		eventRanks(season, event, ref, rows, rules);
+	const own = ranksBy(fixed);
+	const extra = extraPlaceOf(graph, event, league, outcomes);
+	if (!extra) return rangesOf(own);
+	const all = ranksBy(
+		extra.won
+			? leagueRules(graph, event, league, outcomes)
+			: withExtraPlace(fixed),
 	);
+	return [
+		...rangesOf(own),
+		...rangesOf(all.filter((rank) => !own.includes(rank))).map((range) => ({
+			...range,
+			extra,
+		})),
+	];
 }
 
 /**
@@ -55,11 +94,7 @@ function eventRanges(
  * place, read from the formats, then the international events its table gives
  * places at. A season-points slot reads no single table and is left out.
  */
-export function stageDestinations(
-	season: Pick<RunningSeason, "graph" | "outcomes">,
-	ref: StageRef,
-	rows: Standings["rows"],
-) {
+export function stageDestinations(season: Season, ref: StageRef, rows: Rows) {
 	const { graph } = season;
 	const key = stageKey(ref);
 	const stages = [...graph.nodes.values()].flatMap((next) =>

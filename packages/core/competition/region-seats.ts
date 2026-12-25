@@ -24,6 +24,8 @@ type Awards = ReadonlyMap<string, readonly AwardRule[]>;
 
 interface Leader {
 	readonly league: string;
+	/** Its best team in the table, if it has any. */
+	readonly team?: string;
 	/** The champion of the event that gives the seats, if it is of this league. */
 	readonly champion?: string;
 }
@@ -91,7 +93,11 @@ function leadersOf(
 	)) {
 		const league = teams.get(team)?.competition;
 		if (league && leagues.includes(league) && !found.has(league))
-			found.set(league, { league, ...(rank === 1 && { champion: team }) });
+			found.set(league, {
+				league,
+				team,
+				...(rank === 1 && { champion: team }),
+			});
 	}
 	// Without enough leagues in the table, the reference order goes on.
 	for (const league of leagues)
@@ -104,29 +110,88 @@ const leadersAt = (graph: StageGraph, event: string, results: Results) => {
 	return seating && leadersOf(seating, graph.teams, results);
 };
 
-/** The rules that give the places of `league` at `event`, with its extra one once won. */
-export function leagueRules(
-	graph: StageGraph,
-	event: string,
-	league: string,
-	results: Results,
-): readonly (AwardRule & { readonly champion?: string })[] {
-	const rules = graph.awards.get(event)?.get(league) ?? [];
+export type LeagueRule = AwardRule & { readonly champion?: string };
+
+/** `rules` with one more place in the last of them, `champion` its first owner. */
+export function withExtraPlace(
+	rules: readonly AwardRule[],
+	champion?: string,
+): readonly LeagueRule[] {
 	const last = rules.at(-1);
-	if (!last || !graph.seatings?.get(event)?.extraPlace) return rules;
-	const leader = leadersAt(graph, event, results)?.find(
-		(entry) => entry.league === league,
-	);
-	if (!leader) return rules;
+	if (!last) return rules;
 	const { slot } = last;
 	return [
 		...rules.slice(0, -1),
 		{
 			...last,
 			slot: { ...slot, count: slot.count + 1 },
-			...(leader.champion && { champion: leader.champion }),
+			...(champion && { champion }),
 		},
 	];
+}
+
+/** The rules that give the places of `league` at `event`, with its extra one once won. */
+export function leagueRules(
+	graph: StageGraph,
+	event: string,
+	league: string,
+	results: Results,
+): readonly LeagueRule[] {
+	const rules = graph.awards.get(event)?.get(league) ?? [];
+	if (!graph.seatings?.get(event)?.extraPlace) return rules;
+	const leader = leadersAt(graph, event, results)?.find(
+		(entry) => entry.league === league,
+	);
+	return leader ? withExtraPlace(rules, leader.champion) : rules;
+}
+
+/** Who won an extra place: the champion, or the best team of the next league. */
+const winnerOf = ({ team, champion }: Leader) => ({
+	...(team && { team }),
+	champion: champion !== undefined,
+});
+
+/**
+ * The extra place `league` can still win at `event` (without `won`) or has
+ * won, and in which event (`by`). Undefined if there is none for it.
+ */
+export function extraPlaceOf(
+	graph: StageGraph,
+	event: string,
+	league: string,
+	results: Results,
+) {
+	const seating = graph.seatings?.get(event);
+	if (!seating?.extraPlace || !seating.leagues.includes(league))
+		return undefined;
+	const by = seating.competition;
+	const leaders = leadersAt(graph, event, results);
+	if (!leaders) return { by };
+	const leader = leaders.find((entry) => entry.league === league);
+	return leader && { by, won: winnerOf(leader) };
+}
+
+/**
+ * The leagues with an extra place at `event`, the champion's first, and how
+ * many each one has with it. Undefined until the result is known.
+ */
+export function extraPlaces(
+	graph: StageGraph,
+	event: string,
+	results: Results,
+) {
+	const seating = graph.seatings?.get(event);
+	const leaders = seating?.extraPlace && leadersAt(graph, event, results);
+	if (!leaders) return undefined;
+	const { places } = eventPlaces(graph, event, results);
+	return {
+		by: seating.competition,
+		leagues: leaders.map((leader) => ({
+			league: leader.league,
+			...winnerOf(leader),
+			places: places.filter(({ league }) => league === leader.league).length,
+		})),
+	};
 }
 
 /**

@@ -1,9 +1,29 @@
 import { drawStatuses } from "./draw-view";
 import type { RunningSeason } from "./handlers";
+import { extraPlaces } from "./region-seats";
 import { nextSlot, slotById } from "./season-views";
 import { stageKey } from "./stage-model";
 
 type Status = "pending" | "live" | "finished";
+
+/** Who won the extra places of an event, and whether the user's league did. */
+function extraPlacesAt(
+	{ graph, outcomes, humanTeam }: RunningSeason,
+	event: string,
+) {
+	const extra = extraPlaces(graph, event, outcomes);
+	if (!extra) return undefined;
+	const league = graph.teams.get(humanTeam ?? "")?.competition;
+	return {
+		extraPlaces: {
+			...extra,
+			leagues: extra.leagues.map((entry) => ({
+				...entry,
+				mine: entry.league === league,
+			})),
+		},
+	};
+}
 
 /** The `season.overview` query (plan 31, Q1). */
 export function seasonOverview(season: RunningSeason | undefined) {
@@ -73,6 +93,7 @@ export function seasonOverview(season: RunningSeason | undefined) {
 				},
 			}),
 			...(champion && { champion }),
+			...extraPlacesAt(season, id),
 			stages,
 			draws: drawStatuses(season, id),
 		};

@@ -1,7 +1,7 @@
 import type { Competition } from "@rift-legends/contracts";
 import { min } from "../math/int";
 import type { BracketState } from "./bracket-state";
-import { leagueRules } from "./region-seats";
+import { type LeagueRule, leagueRules } from "./region-seats";
 import {
 	type AwardRule,
 	type StageGraph,
@@ -191,7 +191,7 @@ const wayIn = (
  * below it; out of the ranking, it lost it.
  */
 function candidatesFor(
-	rule: AwardRule & { readonly champion?: string },
+	rule: LeagueRule,
 	order: readonly Omit<Candidate, "rank">[],
 	open: (team: string) => boolean,
 ): Candidate[] {
@@ -215,6 +215,7 @@ export function awardPlaces(
 	league: string,
 	lastPlace: number,
 	outcomes: StageOutcomes,
+	rules: readonly LeagueRule[] = leagueRules(graph, event, league, outcomes),
 ):
 	| { places: ReadonlyMap<number, { team: string; source: Qualification }> }
 	| { pending: StageRef[] } {
@@ -223,7 +224,7 @@ export function awardPlaces(
 		order: NonNullable<ReturnType<typeof rankFor>>;
 	}[] = [];
 	const pending: StageRef[] = [];
-	for (const rule of leagueRules(graph, event, league, outcomes)) {
+	for (const rule of rules) {
 		if (rule.firstPlace > lastPlace) break;
 		const outcome = outcomes.get(stageKey(rule.stage));
 		const order = outcome && rankFor(graph, rule, outcome);
