@@ -43,36 +43,6 @@ export const baseEnv = display ? onDisplay(process.env, display) : process.env;
  * opened (#780, #828, #894, #961, #2053). Playwright's input goes straight to
  * the renderer, so it is not ignored.
  */
-async function strayProbe(app: ElectronApplication) {
-	const { x, y } = await app.evaluate(({ screen }) =>
-		screen.getCursorScreenPoint(),
-	);
-	const watch = ({ x, y }: { x: number; y: number }) => {
-		for (const type of ["pointerover", "pointerout", "pointermove"])
-			window.addEventListener(
-				type,
-				(e) => {
-					const p = e as PointerEvent;
-					if (Math.abs(p.screenX - x) < 1 && Math.abs(p.screenY - y) < 1)
-						console.log(
-							`STRAY ${Math.round(performance.now())} ${type} ${(p.target as Element).tagName} ${p.screenX},${p.screenY}`,
-						);
-				},
-				{ capture: true },
-			);
-	};
-	const listen = (page: Page) =>
-		page.on("console", (m) => {
-			if (m.text().startsWith("STRAY")) console.log(m.text());
-		});
-	app.context().on("page", listen);
-	app.context().pages().forEach(listen);
-	await app.context().addInitScript(watch, { x, y });
-	for (const page of app.context().pages())
-		await page.evaluate(watch, { x, y }).catch(() => {});
-	console.log(`CURSOR ${x},${y}`);
-}
-
 async function ignoreOsPointer(app: ElectronApplication): Promise<void> {
 	await app.evaluate(({ app, BrowserWindow }) => {
 		for (const window of BrowserWindow.getAllWindows())
@@ -117,8 +87,7 @@ export async function launchApp(
 			},
 		}),
 	);
-	if (!process.env.PROBE_RAW) await ignoreOsPointer(app);
-	await strayProbe(app);
+	await ignoreOsPointer(app);
 	return app;
 }
 
