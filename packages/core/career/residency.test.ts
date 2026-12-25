@@ -524,6 +524,21 @@ describe("what the screens say (#2047)", () => {
 		expect(told()).toEqual(expected && [he()]);
 	});
 
+	it("the new residents of another club are not told", () => {
+		reach(2030);
+		change(game, { team: clubOf("LEC", 1) });
+		expect(residencyOf(marketOf(game), imported.id, "LEC")).toEqual(
+			resident(2030),
+		);
+		expect(newResidents(marketOf(game))).toEqual([]);
+	});
+
+	it("a sacked user has none", () => {
+		reach(2030);
+		change(game, { sacked: { season: 2030, reason: "grave" } });
+		expect(told()).toBeUndefined();
+	});
+
 	it("the home tells it until the user plays a series", () => {
 		const series = (team: string) => ({ day: 10, teams: [team, "other"] });
 		reach(2030, [series(clubOf("LEC", 1))]);
