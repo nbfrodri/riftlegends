@@ -1,4 +1,8 @@
-import type { PlayerContract } from "@rift-legends/contracts";
+import type {
+	CareerOverview,
+	MarketOutlook,
+	PlayerContract,
+} from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { type Fact, playToTheEnd, reread } from "./career.fixtures";
 import {
@@ -121,23 +125,64 @@ describe("a contract that ends (R5)", () => {
 		expect(teamOf(game, "shoal-mid")).toBe("shoal");
 	});
 
-	it("is extended a season, for no less than before, until #1886", () => {
+	it("is extended a season for the salary it had, in any club", () => {
 		const game = atTheEnd();
-		const { state, ...session } = game.session();
-		const setup = { ...state.setup, userAnswersPlayers: false };
-		game.restore({ ...session, state: { ...state, setup } });
-		sign(game, "shoal-top", { untilSeason: 2026, salary: 9_000_000 });
-		sign(game, "shoal-sub", { untilSeason: 2026, salary: 1_000 });
-		const facts = game.send("career.nextSeason", {});
-		expect(idsOf(facts, "contract.renewed").sort()).toEqual([
-			"shoal-sub",
-			"shoal-top",
-		]);
-		expect(contractIn(game, "shoal-top")).toMatchObject({
-			salary: 9_000_000,
-			untilSeason: 2027,
+		sign(game, "forge-mid", { untilSeason: 2026, salary: 20_000 });
+		sign(game, "shoal-mid", { untilSeason: 2026, salary: 9_000_000 });
+		game.send("career.nextSeason", {});
+		for (const [id, salary] of [
+			["forge-mid", 20_000],
+			["shoal-mid", 9_000_000],
+		] as const)
+			expect(contractIn(game, id)).toMatchObject({ salary, untilSeason: 2027 });
+	});
+
+	describe("extended without asking the user (#1886)", () => {
+		const told = (game: MarketGame) => {
+			const home = game.query("career.overview", {}) as CareerOverview;
+			return home.extended?.map(({ player }) => player);
+		};
+		const onCard = (game: MarketGame, player: string) =>
+			(game.query("market.outlook", { player }) as MarketOutlook).extended;
+
+		it("is told on Home and in his card, and nobody else's is", () => {
+			const { game } = nextSeason(["forge-mid", "forge-sub", "shoal-mid"]);
+			expect(told(game)).toEqual(["forge-mid"]);
+			expect(onCard(game, "forge-mid")).toBe(true);
+			expect(onCard(game, "forge-top")).toBeUndefined();
+			expect(onCard(game, "shoal-mid")).toBeUndefined();
+			const saved = reread(game.session().state).career?.market;
+			expect(saved).toEqual(careerOf(game).market);
 		});
-		expect(contractIn(game, "shoal-sub")?.salary).toBeGreaterThan(1_000);
+
+		it("is no news with nobody extended", () => {
+			const { game } = nextSeason(["forge-sub"]);
+			expect(told(game)).toBeUndefined();
+			expect(careerOf(game).market.extended).toEqual([]);
+		});
+
+		it("is forgotten once he signs again or leaves", () => {
+			const { game } = nextSeason(["forge-mid", "forge-top", "forge-sub"]);
+			expect(told(game)).toEqual(["forge-top", "forge-mid"]);
+			game.send("market.offer", {
+				player: "forge-mid",
+				fee: 0,
+				salary: 900_000,
+				years: 3,
+			});
+			expect(contractIn(game, "forge-mid")?.untilSeason).toBe(2029);
+			expect(told(game)).toEqual(["forge-top"]);
+			expect(onCard(game, "forge-mid")).toBeUndefined();
+		});
+
+		it("leaves Home with the first series of the user, not his card", () => {
+			const { game } = nextSeason(["forge-mid"]);
+			playToTheEnd(game, "forge", undefined, (facts) =>
+				facts.some(({ type }) => type === "series.started"),
+			);
+			expect(told(game)).toBeUndefined();
+			expect(onCard(game, "forge-mid")).toBe(true);
+		});
 	});
 
 	it("leaves whoever is for sale so when it is only extended (#1882)", () => {
