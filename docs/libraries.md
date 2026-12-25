@@ -22,7 +22,7 @@ Rift Legends es una **app de escritorio instalable** (Electron), no una web: tie
 | Motor de compilación | `vite` | 8.3 | MIT | Dependencia par de electron-vite, compartida con Vitest |
 | Empaquetado | `electron-builder` | 26.18 | MIT | NSIS, AppImage, tar.gz |
 | Actualizaciones dentro de la app | `electron-updater` | 6.8 | MIT | Lee las releases del repo público; descargas diferenciales en NSIS y AppImage; canal beta opcional |
-| Lenguaje | `typescript` | 7.0 | Apache-2.0 | `strict` |
+| Lenguaje | `typescript` | 7.1 | Apache-2.0 | `strict` |
 
 ## Interfaz
 

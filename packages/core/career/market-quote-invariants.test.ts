@@ -23,6 +23,7 @@ import { closeWindows, signStaff, staffMarket } from "./staff-market.fixtures";
 
 const PLAYERS = [
 	"breakwater-sub",
+	"breakwater-top",
 	"sunspoke-sub",
 	"shoal-mid",
 	"shoal-sub",
@@ -234,6 +235,7 @@ it("reaches every reason", () => {
 		"negotiation-over",
 		"over-budget",
 		"over-wage-cap",
+		"roster-minimum",
 		"sent",
 		"short renewal (player)",
 		"short renewal (staff)",

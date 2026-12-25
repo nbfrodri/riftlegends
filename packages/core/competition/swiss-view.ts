@@ -2,8 +2,8 @@ import { min } from "../math/int";
 import type { RunningSeason } from "./handlers";
 import type { SeasonFixture } from "./season-series";
 import type { StageProgress } from "./season-stages";
-import { localFixtureId } from "./season-stages";
 import type { StageNode, StageRef } from "./stage-model";
+import { stageRecords } from "./stage-records";
 import { swissStandings } from "./swiss";
 
 // The Swiss part of `competition.standings` (plan 31, U7, #487): each round
@@ -29,11 +29,7 @@ export function swissView(
 ) {
 	const play = node.stage.play;
 	if (play.type !== "swiss") return undefined;
-	const records = new Map(
-		[...season.records.values()]
-			.filter((r) => r.competition === ref.competition && r.stage === ref.stage)
-			.map((r) => [localFixtureId(r.id), r.id]),
-	);
+	const records = stageRecords(season, ref);
 	const played = stage.played.filter(({ fixture }) => !fixture.tiebreaker);
 	const result = ({ fixture, winner }: (typeof played)[number]) => ({
 		winner,
@@ -66,7 +62,7 @@ export function swissView(
 	};
 	for (const { fixture, winner, result: games } of played) {
 		const [a] = fixture.teams;
-		const series = records.get(fixture.id);
+		const series = records.get(fixture.id)?.id;
 		roundOf(fixture).series.push({
 			teams: fixture.teams,
 			record: recordOf(fixture.round, a),

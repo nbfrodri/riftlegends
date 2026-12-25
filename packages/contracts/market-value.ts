@@ -27,6 +27,7 @@ interface MarketValueTables {
 		readonly international: number;
 		readonly max: number;
 	};
+	readonly awards: { readonly leagueMvp: number; readonly allPro1: number };
 	readonly staffPosition: Readonly<Record<StaffRole, number>>;
 	readonly transfer: {
 		readonly priceByYears: readonly [number, number, number, number];
@@ -105,8 +106,10 @@ export const MARKET_VALUE: MarketValueTables = {
 	 * the value 1 %, up to this share either way.
 	 */
 	form: 1500,
-	/** Titles of the last two seasons, each, and their cap. */
+	/** Titles of the last two seasons, each, and the cap they share with awards. */
 	titles: { league: 1000, international: 1500, max: 2500 },
+	/** Awards of the last two seasons, each: a league's MVP and its best team. */
+	awards: { leagueMvp: 1000, allPro1: 500 },
 	/** The staff value by the position held; no age projection (plan 29, E1). */
 	staffPosition: {
 		headCoach: 5000,

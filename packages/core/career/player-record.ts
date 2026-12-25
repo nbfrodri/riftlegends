@@ -45,7 +45,10 @@ const RENAMED: Readonly<Record<string, string>> = {
 	"LTA South": "CBLOL",
 };
 /** «LCK», of «LCK 2015 Spring» or of the «Champions 2014 Winter» it was. */
-function tournamentOf({ event, name }: HonourCompetition): string {
+export function tournamentOf({
+	event,
+	name,
+}: Pick<HonourCompetition, "event" | "name">): string {
 	if (event === "firstStand") return "first-stand";
 	if (event !== "league") return event;
 	const league = name.replace(/ \d{4}\b.*$/, "");

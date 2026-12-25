@@ -694,6 +694,10 @@ describe("queries that read only their rows (#1166)", () => {
 				from.players.filter((row) => row.player === player);
 			expect(lines(rows)).toEqual(lines(store.recordRows(player)));
 			expect(lines(rows)).not.toEqual([]);
+			// Kept until another competition ends (#2020).
+			prepare.mockClear();
+			expect(store.recordRows()).toBe(rows);
+			expect(prepare).not.toHaveBeenCalled();
 		} finally {
 			prepare.mockRestore();
 			store.close();

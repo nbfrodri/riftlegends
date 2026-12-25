@@ -1,13 +1,10 @@
-import { MANAGER_PROFILES } from "@rift-legends/contracts";
+import {
+	CLUB_DECISION_FACTORS,
+	MANAGER_PROFILES,
+} from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import {
-	DECISION_FACTORS,
-	type DecisionOption,
-	decide,
-	LIMITS,
-	rankOptions,
-} from "./decide";
+import { type DecisionOption, decide, LIMITS, rankOptions } from "./decide";
 
 // Plan 52, F1 to F4 (#1758): a decision is the user's breakdown of each option
 // weighed by the manager's profile. Nothing says which club is the user's.
@@ -15,7 +12,7 @@ import {
 const option = fc.record({
 	lines: fc.array(
 		fc.record({
-			factor: fc.constantFrom(...DECISION_FACTORS),
+			factor: fc.constantFrom(...CLUB_DECISION_FACTORS),
 			points: fc.integer({ min: -5000, max: 5000 }),
 		}),
 		{ maxLength: 6 },
@@ -45,7 +42,10 @@ const usersFirst = (all: readonly DecisionOption[]) =>
 		(a, b) => sum(b) - sum(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
 	)[0];
 
-const line = (factor: (typeof DECISION_FACTORS)[number], points: number) => ({
+const line = (
+	factor: (typeof CLUB_DECISION_FACTORS)[number],
+	points: number,
+) => ({
 	factor,
 	points,
 });

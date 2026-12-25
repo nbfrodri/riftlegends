@@ -1,9 +1,9 @@
 import type { StaffId } from "@rift-legends/contracts";
 import { reject } from "../server/reject";
 import type { MarketStep } from "./market-deals";
-import type { MarketState } from "./market-people";
+import { isUsers, type MarketState } from "./market-people";
 import { endContract, owedOn, releaseRefusal } from "./market-release";
-import { isUsers, type MarketOutcome } from "./negotiation";
+import type { MarketOutcome } from "./negotiation";
 import { coverHeadCoach, keepPosts, teamPositions } from "./staff";
 import {
 	playsUnderContract,

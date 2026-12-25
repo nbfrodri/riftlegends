@@ -11,6 +11,7 @@ import {
 	sourcesOf,
 	stageKey,
 } from "./stage-model";
+import { stageRecords } from "./stage-records";
 import { swissView } from "./swiss-view";
 
 type RawSlot = NonNullable<ReturnType<ReturnType<typeof projectEntry>>>;
@@ -172,11 +173,7 @@ export function bracketView(state: SeasonSession, ref: StageRef) {
 	if (!found || found instanceof QueryRejection) return found;
 	const { season, key, stage } = found;
 	const source = season.graph.nodes.get(key)?.bracket;
-	const records = new Map(
-		[...season.records.values()]
-			.filter((r) => r.competition === ref.competition && r.stage === ref.stage)
-			.map((r) => [localFixtureId(r.id), r]),
-	);
+	const records = stageRecords(season, ref);
 	return stage.bracket && source
 		? {
 				...stage.bracket,

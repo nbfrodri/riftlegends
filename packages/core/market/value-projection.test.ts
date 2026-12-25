@@ -30,6 +30,7 @@ test("V9: valuing the whole content projects each player two years, once", () =>
 				league: index % 2 ? "LCK" : "CBLOL",
 				form: index % 3 ? { rating: 6000 + (index % 900), median: 6200 } : null,
 				titles: { league: index % 2, international: index % 3 ? 0 : 1 },
+				awards: { leagueMvp: index % 2, allPro1: 0 },
 			},
 			42,
 		);
