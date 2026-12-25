@@ -28,9 +28,10 @@ Cada club tiene una parte de la afición de su liga, y su puesto en ese reparto 
 | --- | --- |
 | **Tu puesto final en la liga** | Te acerca a la afición que tiene un club de ese puesto. Acabar siempre quinto te deja con la de un quinto |
 | **Tus títulos** | Suman: Worlds lo que más, después MSI y First Stand, y después tu liga. Una final perdida, la mitad |
-| **Los títulos de tus rivales** | Restan un poco a todos: la afición de la liga es siempre la misma |
+| **Los títulos de tus rivales** | Lo que ganan los demás clubes de tu liga te resta un poco: la afición de la liga es siempre la misma. Tus títulos no te restan |
 | **Lo populares que son tus jugadores** | Suma si tus cinco jugadores más usados son más populares que la media de tu liga, y resta si lo son menos. Cuenta lo que ganaron en los últimos años, sin el año que acaba: fichar a una estrella se nota en la pretemporada siguiente |
 
+- **El campeón nunca pierde:** si ganas la última final del año de tu liga, esa pretemporada mantienes o subes tu afición, aunque ya tuvieras más de la que toca a un primero. Ganar solo un split anterior no basta.
 - **Poco a poco:** en un año, un club gana o pierde como mucho el 8 % de la afición con la que empezó el primero, y dos puestos.
 - **El dinero la sigue:** más afición es más dinero de afición y de patrocinio. El patrocinio cuenta además el nivel de tu liga.
 - **La directiva también:** con más prestigio [pide más](carrera.md#objetivos-de-la-directiva), y los jugadores ven a un club con más ambición.

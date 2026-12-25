@@ -21,10 +21,13 @@ export const clubFans = z.strictObject({
 	previousPlace: z.int().min(1),
 	/** In dollars. They add up to the change. */
 	parts: z.strictObject({
-		/** Its final place against the one its fans expect. */
+		/**
+		 * Its final place against the one its fans expect. To a champion with more
+		 * than those, it takes no more than the rest of the year gave (#2059).
+		 */
 		result: z.int(),
 		titles: money,
-		/** The titles of the league, shared out: zero or negative. */
+		/** What its rivals won, shared out: zero or negative. */
 		rivals: z.int().nonpositive(),
 		squad: z.int(),
 		/** What the yearly cap, the bounds and the fixed total take or give. */
