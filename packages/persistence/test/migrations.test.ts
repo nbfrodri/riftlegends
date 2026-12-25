@@ -205,6 +205,18 @@ describe("migrations (P7)", () => {
 		expect(readdirSync(dir())).toEqual(files);
 	});
 
+	it("opens a career with nothing to write while another connection writes", () => {
+		const path = fixture();
+		openCareer(path, []).close();
+		const other = new DatabaseSync(path);
+		try {
+			other.exec("BEGIN IMMEDIATE");
+			expect(() => openCareer(path, []).close()).not.toThrow();
+		} finally {
+			other.close();
+		}
+	});
+
 	it("creates a new career with the schema a migrated one has", () => {
 		const { migration } = naming();
 		const migrations = [migration, renaming];

@@ -3,6 +3,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -398,14 +399,39 @@ describe("a safety copy before replacing the file (B2)", () => {
 		);
 	});
 
-	it("leaves the career as it was and its copy when the migration fails", () => {
+	it("keeps the copy it had when the career turns out damaged", () => {
+		v1("old");
+		library().open("old").close();
+		const good = readFileSync(safety("old"));
+		rmSync(file("old"));
+		v1("old", "UPDATE state SET state = '{'");
+		const before = contents(file("old"));
+
+		expect(() => library().open("old")).toThrow(/career-damaged/);
+		expect(contents(file("old"))).toEqual(before);
+		expect(copiesOf("old")).toEqual(["safety-migrate.sqlite"]);
+		expect(readFileSync(safety("old")).equals(good)).toBe(true);
+	});
+
+	it("does not migrate a career whose copy cannot be published", () => {
+		v1("old");
+		// A folder in the copy's place: the rename onto it fails.
+		mkdirSync(join(safety("old"), "taken"), { recursive: true });
+		const before = contents(file("old"));
+
+		expect(() => library().open("old")).toThrow();
+		expect(contents(file("old"))).toEqual(before);
+		expect(copiesOf("old")).toEqual(["safety-migrate.sqlite"]);
+	});
+
+	it("leaves the career as it was, with no copy, when the migration fails", () => {
 		// The v2 migration adds `team`: a meta that already has it fails it.
 		v1("old", "ALTER TABLE meta ADD COLUMN team TEXT NOT NULL DEFAULT ''");
 		const before = contents(file("old"));
 
 		expect(() => library().open("old")).toThrow(/team/);
 		expect(contents(file("old"))).toEqual(before);
-		expect(contents(safety("old"))).toEqual(before);
+		expect(copiesOf("old")).toEqual([]);
 	});
 
 	it("copies a career saved with an earlier simulation before it is upgraded", () => {

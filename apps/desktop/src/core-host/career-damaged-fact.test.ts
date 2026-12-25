@@ -43,11 +43,18 @@ const STALE = "UPDATE projections_meta SET version = 0";
 const FIRST = "WHERE position = 0";
 const MALFORMED = `UPDATE facts SET fact = '{' ${FIRST}`;
 
+// SQLite's JSON functions read both of these; the game's parser neither.
+const JSON5 = `UPDATE facts SET fact = replace(fact, '"type":', 'type:') ${FIRST}`;
+const CONTROL_CHARACTER = `UPDATE facts
+	SET fact = replace(fact, '"type":"', '"type":"' || char(1)) ${FIRST}`;
+
 const damaged = { ok: false, error: { code: "career-damaged", params: {} } };
 
 describe("an old fact this build cannot read (#2070)", () => {
 	it.each([
 		["malformed JSON", MALFORMED],
+		["an unquoted key", JSON5],
+		["a raw control character", CONTROL_CHARACTER],
 		["JSON that is not an object", `UPDATE facts SET fact = '[]' ${FIRST}`],
 		[
 			"a fact without its type",
@@ -80,21 +87,35 @@ describe("an old fact this build cannot read (#2070)", () => {
 		expect(game.attempt("career.load", { id })).toMatchObject({ ok: true });
 	});
 
-	it("lets an ironman career that no longer opens restore its last copy", async () => {
-		const id = changedCareer(`${STALE}; ${MALFORMED}`, { ironman: true });
-		const game = client(host());
-		// Before opening it: the list does not know of the damage yet.
-		expect(await game.library({ action: "check", id })).toEqual({
-			ok: true,
-			health: "damaged",
-		});
-		expect(await game.library({ action: "list" })).toMatchObject({
-			careers: [{ id, status: "damaged" }],
-		});
-		expect(await game.library({ action: "restore", id, copy: COPY })).toEqual({
-			ok: true,
-		});
-	});
+	it.each([
+		["malformed JSON", `${STALE}; ${MALFORMED}`],
+		["an unquoted key", `${STALE}; ${JSON5}`],
+		["a raw control character", `${STALE}; ${CONTROL_CHARACTER}`],
+		[
+			"malformed JSON in the fact of a staff move",
+			`${MALFORMED}; INSERT INTO projections_moves
+			VALUES (0, 2026, 0, 'someone', 'staff', NULL, NULL, NULL, NULL)`,
+		],
+	])(
+		"lets an ironman career that no longer opens for %s restore its last copy",
+		async (_case, sql) => {
+			const id = changedCareer(sql, { ironman: true });
+			const game = client(host());
+			// Before opening it: the list does not know of the damage yet.
+			expect(await game.library({ action: "check", id })).toEqual({
+				ok: true,
+				health: "damaged",
+			});
+			expect(await game.library({ action: "list" })).toMatchObject({
+				careers: [{ id, status: "damaged" }],
+			});
+			expect(await game.library({ action: "restore", id, copy: COPY })).toEqual(
+				{
+					ok: true,
+				},
+			);
+		},
+	);
 
 	it("writes nothing when the damage shows after the projections are rebuilt", () => {
 		const id = changedCareer(`${STALE}; UPDATE state SET state = '{}'`);
@@ -113,7 +134,18 @@ describe("an old fact this build cannot read (#2070)", () => {
 		expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
 	});
 
-	// No session reads old facts: its projections tell the past.
+	it("does not stop a check of a sound career with projections of another version", async () => {
+		const id = changedCareer(`${STALE}; DROP TABLE projections_moves`);
+		const before = readFileSync(fileOf(id));
+		const game = client(host());
+		expect(await game.library({ action: "check", id })).toEqual({
+			ok: true,
+			health: "ok",
+		});
+		expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
+	});
+
+	// Opening reads some old facts even so, but not this one.
 	it("does not stop a career whose projections are up to date", () => {
 		const id = changedCareer(MALFORMED);
 		const game = client(host());
