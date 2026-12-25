@@ -6,7 +6,9 @@ import type { CSSProperties } from "react";
 
 /** Of the head, hair included, to the slot. */
 const HEAD_HEIGHT = 0.6;
-const HEAD_WIDTH = 0.9;
+const HEAD_WIDTH = 0.96;
+/** The head's height to the slot's width, so that faces are even in a narrow one. */
+const HEAD_TALL = 1.15;
 /** Air over the hair, of the slot's height. */
 const AIR = 0.05;
 /** Hair this close to the top of the photo is already cut in it. */
@@ -34,8 +36,8 @@ export function framing({ image, box, end }: PhotoHead): CSSProperties {
 	const air = cut ? 0 : AIR;
 	/** The photo's height by the slot's height: a head's size, or more to reach the bottom. */
 	const tall = Math.max(HEAD_HEIGHT / height, (1 - air) / (feet - y));
-	/** And by its width: as much as the head fits. */
-	const wide = HEAD_WIDTH / width;
+	/** And by its width: as much as the head fits, wide hair included. */
+	const wide = Math.min(HEAD_TALL / height, HEAD_WIDTH / width);
 	const size = (part: number) =>
 		`min(${round(part * tall * 100)}cqh, ${round(part * wide * 100)}cqw)`;
 	return {

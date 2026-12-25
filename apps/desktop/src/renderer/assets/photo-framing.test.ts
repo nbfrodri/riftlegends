@@ -193,9 +193,7 @@ describe("two rows of faces side by side", () => {
 				const height = head && place(head, slot).head.height;
 				return height ? [height] : [];
 			});
-			expect(
-				Math.min(...heights) / Math.max(...heights),
-			).toBeGreaterThan(0.78);
+			expect(Math.min(...heights) / Math.max(...heights)).toBeGreaterThan(0.78);
 		},
 	);
 });
