@@ -26,7 +26,7 @@ export interface FansClub {
 	readonly team: string;
 	/** Before the change, in dollars. */
 	readonly fans: Money;
-	/** Final place in its league, from 1. */
+	/** Final place in its league, from 1: whoever won the last final. */
 	readonly placement: number;
 	/** `honourPoints` of the year's titles and lost finals. */
 	readonly honours: Fixed;
@@ -102,32 +102,49 @@ export function yearlyFans(
 		roundHalfEven(first * rate * points, SCALE * SCALE);
 	const titles = ({ honours }: FansClub) => per(PACE.title, honours);
 	const known = ({ squad }: FansClub) => per(PACE.squad, squad);
-	const rivals = 0 - mean(clubs.map(titles));
 	const usual = mean(clubs.map(known));
+	const allTitles = total(clubs.map(titles));
 	const targets = clubs.map((club) => {
 		const { team, fans: before, placement } = club;
+		const champion = placement === 1;
 		const placed = (tariffs[placement - 1] ?? last) - before;
 		const reasons = {
 			result: roundHalfEven(placed * PACE.result, SCALE),
 			titles: titles(club),
-			rivals,
+			// What the others won, shared out among all but the one that won it.
+			rivals:
+				0 - roundHalfEven(allTitles - titles(club), max(1, clubs.length - 1)),
 			squad: known(club) - usual,
 		};
 		return {
 			team,
 			before,
+			champion,
 			reasons,
 			wanted: before + total(Object.values(reasons)),
-			// The bounds never push a club that is already past them.
-			low: min(before, max(before - cap, least)),
+			// The bounds never push a club that is already past them, and winning
+			// the league never costs fans (#2059).
+			low: champion ? before : min(before, max(before - cap, least)),
 			high: max(before, min(before + cap, most)),
 		};
 	});
 	return balanced(targets, total(clubs.map(({ fans }) => fans))).map(
-		({ team, fans, wanted, reasons }) => ({
-			team,
-			fans,
-			parts: { ...reasons, balance: fans - wanted },
-		}),
+		({ team, before, champion, fans, wanted, reasons }) => {
+			const balance = fans - wanted;
+			// What a champion is spared comes off what its place would take.
+			const spared =
+				champion && fans === before
+					? clamp(0 - reasons.result, 0, max(0, balance))
+					: 0;
+			return {
+				team,
+				fans,
+				parts: {
+					...reasons,
+					result: reasons.result + spared,
+					balance: balance - spared,
+				},
+			};
+		},
 	);
 }

@@ -155,7 +155,7 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 		);
 	});
 
-	it("A9: the reasons of a champion with more fans than a first place has say why it keeps them", () => {
+	it("A9: the reasons of a champion with more fans than a first place add up to none lost", () => {
 		// 130 % of the opening ones: the place alone would take 4.5 % away, and
 		// the title gives 0.9 %. The eighth club won Worlds.
 		const rich = changed(0, { fans: hundredths(130), honours: points(3) });
@@ -168,8 +168,6 @@ describe("the fans of a league after a year (A2 to A6)", () => {
 		// Its place takes back what the year gave it and nothing else.
 		expect(result).toBe(-titles - rivals);
 		expect(balance).toBe(0);
-		// The rest of the league makes room for it.
-		expect(change(clubs, "t5").parts.balance).toBeLessThan(0);
 	});
 
 	it("A9: the same club loses fans if it does not win", () => {
