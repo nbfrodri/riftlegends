@@ -1,0 +1,61 @@
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "vitest";
+
+// #2066: only `FramedPhoto` decides what shows of a person's photo, from where
+// the head is. A screen gives it a slot; it never crops, moves or enlarges it.
+const root = fileURLToPath(
+	new URL("../../../apps/desktop/src/renderer/", import.meta.url),
+);
+const FRAME = "assets/framed-photo.tsx";
+/** Who may ask for the address of a photo: to frame it, or to know if any. */
+const READERS = [
+	"assets/index.tsx",
+	"database/card/person-photo.tsx",
+	"draft/board/player-card.tsx",
+	"market/value-in-card.tsx",
+];
+
+const photoTag =
+	/<(?:FramedPhoto|PersonPhoto|PersonFace|PlayerPortrait|StaffPortrait)\b[^>]*?\/>/gs;
+// Bigger than its place, moved out of it, or with a fit of its own.
+const crop =
+	/object-[a-z]|scale-|translate-|(?<![\w-])-(?:top|left|right|bottom|inset|m[trblxy]?)-|(?:top|left|right|bottom|inset(?:-[xy])?)-\[-|[hw]-\[(?:1\d\d|[2-9]\d\d)(?:\.\d+)?%\]/;
+
+const files = globSync("**/*.{ts,tsx}", { cwd: root })
+	.map((path) => path.replaceAll("\\", "/"))
+	.filter((path) => !path.includes(".test."));
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+const crops = (source: string) =>
+	[...source.matchAll(photoTag)]
+		.map(([tag]) => tag)
+		.filter((tag) => crop.test(tag));
+
+test("the guard sees a crop, and lets a slot be", () => {
+	const photo = (classes: string) =>
+		`<PersonPhoto id={id} className="${classes}" />`;
+	for (const classes of [
+		"absolute top-[-11%] h-[168%] w-full",
+		"absolute -left-4 size-full",
+		"size-full object-cover object-top",
+		"size-full scale-150",
+	])
+		expect(crops(photo(classes)), classes).toHaveLength(1);
+	expect(crops(photo("absolute inset-0 size-full"))).toEqual([]);
+	expect(crops(photo("h-[88px] w-[62%] min-h-0"))).toEqual([]);
+});
+
+test("no screen crops the photo of a person by itself", () => {
+	expect(files.length).toBeGreaterThan(100);
+	expect(files.flatMap((path) => crops(read(path)))).toEqual([]);
+});
+
+test("a photo's address only goes to its frame", () => {
+	const readers = files.filter((path) =>
+		/\busePlayerPhotoSrc\b|\busePersonPhoto\b|\bheadIn\b/.test(read(path)),
+	);
+	expect(readers.sort()).toEqual([...READERS, FRAME].sort());
+	for (const path of READERS) expect(read(path), path).not.toMatch(/<img\b/);
+});

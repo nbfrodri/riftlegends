@@ -2,10 +2,13 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { encode } from "fast-png";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cacheFile } from "./client.ts";
+import real from "../../packages/core/content/real/photos.json";
+import { cacheFile, StaleCache } from "./client.ts";
 import fixture from "./fixtures/lolesports/player-photos.json";
 import { teamsUrl } from "./logos.ts";
+import { correctedHeads } from "./photo-heads.ts";
 import { writePhotos } from "./photos.ts";
 
 const retrievedAt = "2026-11-22T13:36:54.780Z";
@@ -205,4 +208,67 @@ test("accepts a 1 MB photo and rejects one over 2 MB", async () => {
 	expect(rejected.unmatched).toEqual([
 		{ player: "One-Huge", reason: "Image is too large" },
 	]);
+});
+
+/** A square head on a neck and shoulders. */
+function portrait() {
+	const [width, height] = [100, 80];
+	const data = new Uint8Array(width * height * 4);
+	const fill = (left: number, top: number, right: number, bottom: number) => {
+		for (let y = top; y < bottom; y++)
+			data.fill(255, (y * width + left) * 4, (y * width + right) * 4);
+	};
+	fill(35, 10, 65, 45);
+	fill(42, 45, 58, 55);
+	fill(10, 55, 90, 80);
+	return Buffer.from(encode({ width, height, data, channels: 4, depth: 8 }));
+}
+const one = apiTeam("one", "One", "ONE", ["Ace"]);
+const readPhotos = async () =>
+	JSON.parse(await readFile(join(root, "photos.json"), "utf8")).photos;
+
+test("measures where the head is on the bytes it signs (#2066)", async () => {
+	const result = await run(
+		[one],
+		[["One", "Ace"]],
+		() => new Response(portrait()),
+	);
+	expect(result.unmeasured).toEqual([]);
+	const [photo] = await readPhotos();
+	expect(photo.sha256).toBe(
+		createHash("sha256").update(portrait()).digest("hex"),
+	);
+	expect(photo.head.image).toEqual([100, 80]);
+	expect(photo.head.box.slice(0, 3)).toEqual([35, 10, 30]);
+});
+
+test("names the photos where no head was found, and keeps them", async () => {
+	const result = await run([one], [["One", "Ace"]]);
+	expect(result.unmeasured).toEqual(["One-Ace"]);
+	const [photo] = await readPhotos();
+	expect(photo).not.toHaveProperty("head");
+});
+
+test("a photo cached before it was measured is read again", async () => {
+	const url = "https://static.lolesports.com/players/Ace.png";
+	const old = { sha256: "a".repeat(64), size: 8, mime: "image/png" };
+	const stale = () =>
+		writeFile(cacheFile(root, url), JSON.stringify({ retrievedAt, body: old }));
+	await stale();
+	await run([one], [["One", "Ace"]], () => new Response(portrait()));
+	expect((await readPhotos())[0].head.image).toEqual([100, 80]);
+	await stale();
+	await expect(
+		writePhotos({ cacheDir: root, outputDir: root, offline: true }),
+	).rejects.toThrow(StaleCache);
+});
+
+test("a head corrected by hand is one of today's photos", () => {
+	const shas = new Set(real.photos.map(({ sha256 }) => sha256));
+	for (const [sha256, head] of correctedHeads) {
+		expect(shas).toContain(sha256);
+		expect(real.photos.find((photo) => photo.sha256 === sha256)?.head).toEqual(
+			head,
+		);
+	}
 });

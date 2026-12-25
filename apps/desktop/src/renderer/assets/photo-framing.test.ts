@@ -1,0 +1,236 @@
+import { readFileSync } from "node:fs";
+import {
+	type PhotoHead,
+	realPhotosSchema,
+} from "@rift-legends/contracts/real-photos";
+import fc from "fast-check";
+import { describe, expect, test } from "vitest";
+import { DRAWING, drawingFrame, framing } from "./photo-framing";
+
+// #2066: the numbers of every real photo in every slot of the app. The photos
+// are Riot's and never in the repo; where the head is in them, is.
+
+const { photos } = realPhotosSchema.parse(
+	JSON.parse(
+		readFileSync(
+			new URL(
+				"../../../../../packages/core/content/real/photos.json",
+				import.meta.url,
+			),
+			"utf8",
+		),
+	),
+);
+
+type Slot = readonly [width: number, height: number];
+
+/** Every slot, at 1280×720, 1366×768 and 1920×1080 where its size changes. */
+const SLOTS: Record<string, readonly Slot[]> = {
+	"draft board, MVP": [
+		[48, 64],
+		[64, 80],
+	],
+	"next series": [
+		[77, 60],
+		[82, 65],
+		[115, 91],
+		[77, 115],
+		[82, 123],
+		[115, 173],
+	],
+	"home alerts": [
+		[30, 36],
+		[31, 38],
+		[41, 50],
+	],
+	"team roster": [
+		[29, 36],
+		[31, 38],
+		[35, 44],
+	],
+	"player, team and staff lists": [
+		[18, 22],
+		[24, 28],
+	],
+	"result: what decided the draft": [
+		[39, 50],
+		[60, 78],
+	],
+	"roles of the draft": [
+		[58, 72],
+		[61, 77],
+		[86, 108],
+	],
+	"face to face": [
+		[50, 50],
+		[66, 66],
+	],
+	"club poster": [
+		[150, 330],
+		[165, 370],
+		[250, 620],
+	],
+	"club coach and substitutes": [
+		[76, 88],
+		[40, 44],
+	],
+	"clubs compared": [
+		[70, 300],
+		[80, 340],
+		[125, 560],
+	],
+	"player card": [
+		[500, 430],
+		[560, 480],
+		[820, 720],
+	],
+	"two player cards": [
+		[250, 300],
+		[280, 340],
+		[410, 520],
+	],
+	"market value": [
+		[74, 58],
+		[74, 82],
+	],
+};
+
+/** A length in container units, in the pixels of a slot. */
+function pixels(length: unknown, [width, height]: Slot): number {
+	const plain = String(length)
+		.replace(/(-?[\d.]+)cqh/g, (_, n) => String((n * height) / 100))
+		.replace(/(-?[\d.]+)cqw/g, (_, n) => String((n * width) / 100))
+		.replaceAll("0px", "0")
+		.replaceAll("calc", "");
+	const terms = plain.replace(/(min|max)\(/g, "Math.$1(");
+	if (!/^(?:Math\.(?:min|max)|[\d\s.,()*-])+$/.test(terms))
+		throw new Error(`Not a length this test knows: ${length}`);
+	return new Function(`return ${terms}`)();
+}
+
+/** Where the photo and its head end up, from the slot's top left corner. */
+function place({ image, box }: PhotoHead, slot: Slot) {
+	const style = framing({ image, box });
+	const scale = pixels(style.height, slot) / image[1];
+	const left = pixels(style.left, slot);
+	const bottom = slot[1] - pixels(style.bottom, slot);
+	const top = bottom - image[1] * scale;
+	const [x, y, width, height] = box;
+	return {
+		photo: { left, top, bottom, right: left + image[0] * scale },
+		head: {
+			left: left + x * scale,
+			top: top + y * scale,
+			right: left + (x + width) * scale,
+			bottom: top + (y + height) * scale,
+			width: width * scale,
+			height: height * scale,
+		},
+	};
+}
+
+/** Rounded lengths leave the edges a hair away. */
+const NEAR = 0.05;
+
+function expectWellFramed(measured: PhotoHead, slot: Slot) {
+	const [width, height] = slot;
+	const { head, photo } = place(measured, slot);
+	expect(head.left).toBeGreaterThan(0);
+	expect(head.right).toBeLessThan(width);
+	expect(head.top).toBeGreaterThanOrEqual(-NEAR);
+	expect(head.bottom).toBeLessThanOrEqual(height + NEAR);
+	expect(Math.abs((head.left + head.right) / 2 - width / 2)).toBeLessThan(NEAR);
+	expect(photo.bottom).toBeGreaterThan(height - NEAR);
+	return head;
+}
+
+describe("every real photo", () => {
+	test("has its head measured", () => {
+		expect(photos.length).toBeGreaterThan(300);
+		expect(
+			photos.filter(({ head }) => !head).map(({ player }) => player),
+		).toEqual([]);
+	});
+
+	test.each(Object.entries(SLOTS))("is well framed in: %s", (_, slots) => {
+		for (const slot of slots)
+			for (const { player, head: measured } of photos) {
+				if (!measured) continue;
+				const head = expectWellFramed(measured, slot);
+				const share = Math.max(head.width / slot[0], head.height / slot[1]);
+				// Nobody is a speck, and nobody is a face without a person.
+				expect(share, player).toBeGreaterThan(0.55);
+				expect(share, player).toBeLessThan(0.91);
+			}
+	});
+});
+
+describe("any photo", () => {
+	const heads = fc
+		.record({
+			width: fc.integer({ min: 40, max: 4000 }),
+			height: fc.integer({ min: 40, max: 4000 }),
+			parts: fc.tuple(
+				...[0, 1, 2, 3].map(() => fc.double({ min: 0, max: 1, noNaN: true })),
+			),
+		})
+		.map(
+			({ width, height, parts: [x = 0, y = 0, w = 0, h = 0] }): PhotoHead => {
+				const left = Math.floor(x * width * 0.8);
+				const top = Math.floor(y * height * 0.8);
+				return {
+					image: [width, height],
+					box: [
+						left,
+						top,
+						Math.max(1, Math.floor(w * (width - left))),
+						Math.max(1, Math.floor(h * (height - top))),
+					],
+				};
+			},
+		)
+		.filter(({ box: [, , w, h] }) => w > 8 && h > 8);
+	const slots = fc.tuple(
+		fc.integer({ min: 16, max: 1200 }),
+		fc.integer({ min: 16, max: 1200 }),
+	);
+
+	test("keeps the whole head inside, in the middle, and reaches the bottom", () => {
+		fc.assert(
+			fc.property(heads, slots, (head, slot) => {
+				expectWellFramed(head, slot);
+			}),
+		);
+	});
+
+	test("already cut at the top of the photo touches the top, without air", () => {
+		const cut: PhotoHead = { image: [784, 621], box: [200, 0, 380, 440] };
+		expect(Math.abs(place(cut, [64, 80]).photo.top)).toBeLessThan(NEAR);
+	});
+});
+
+describe("the drawing of someone without a photo", () => {
+	const place = (slot: Slot) => {
+		const style = drawingFrame();
+		const width = pixels(style.width, slot);
+		const height = pixels(style.height, slot);
+		const left = pixels(style.left, slot);
+		const top = slot[1] - pixels(style.bottom, slot) - height;
+		return { left, top, width, height };
+	};
+
+	test.each(Object.entries(SLOTS))(
+		"keeps its head whole in: %s",
+		(_, slots) => {
+			for (const slot of slots) {
+				const { left, top, width, height } = place(slot);
+				const head = (width * DRAWING.head) / DRAWING.width;
+				expect(head).toBeLessThan(slot[0]);
+				expect(Math.abs(left + width / 2 - slot[0] / 2)).toBeLessThan(NEAR);
+				expect(top).toBeGreaterThan(-NEAR);
+				expect(top + height).toBeGreaterThan(slot[1] - NEAR);
+				expect(width).toBeGreaterThan(slot[0] - NEAR);
+			}
+		},
+	);
+});
