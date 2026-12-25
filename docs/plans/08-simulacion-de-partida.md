@@ -2972,6 +2972,7 @@ Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es 
 | Peleas por minuto tras un inhibidor | (0,77) | 0,86 | 0,82 |
 | K19 torres de base por partida | 1,68 a 1,84 (1,76) | 1,76 | 1,75 |
 | K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (36,1) | 39,4 | 37,5 |
+| K15 temprana–media, media–tardía y temprana–tardía (%), 8.000 partidas | 45 a 55 | 49,2, 49,0 y 49,9 | 49,1, 50,2 y 50,7 |
 | Calles abiertas al primer inhibidor, 1 / 2 / 3 (%) | (17 / 38 / 44) | 20,5 / 39,0 / 40,5 | 20,6 / 41,0 / 38,4 |
 
 - **Bandas** en cuatro bloques de los pools real, empaquetado y control: sale **una fila que antes cumplía**, K5 del empaquetado en el bloque 82.000 (54,2 %, antes 53,9; máximo 54). En las 16.000 partidas no se mueve (52,58 y 52,56). Entra K19 del primer inhibidor con barón en el 78.000. K73 del support melee sigue fuera en el 74.000 (1,31), como antes.
