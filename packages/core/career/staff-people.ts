@@ -24,11 +24,13 @@ import {
 	type MarketState,
 	prospects,
 } from "./market-people";
-import { NO_TITLES } from "./market-value";
 import { teamPositions } from "./staff";
 
 // What the staff's answers read of a career (plan 29, hiring; #1941), as
 // `market-people.ts` does for the players.
+
+/** Nothing tells yet which titles each one of the staff won. */
+const NO_TITLES = { league: 0, international: 0 };
 
 /** A member of the staff in the season; whoever has no club can be hired. */
 export type StaffPerson = Omit<StaffMember, "team"> & {

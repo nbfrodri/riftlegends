@@ -1,6 +1,7 @@
 import {
 	type MarketNegotiation,
 	marketFacts,
+	money,
 	type PlayerContract,
 	type PlayerPersonality,
 	playerContract,
@@ -8,12 +9,15 @@ import {
 import type { SeasonContent } from "../competition/handlers";
 import { packagedDraftContent } from "../content";
 import { limitsLeft } from "../finance/limits";
+import { max } from "../math/int";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
 import { clubFinances } from "./market-budget";
+import { seasonWindows } from "./market-calendar";
 import { inMarket } from "./market-commands";
-import type { MarketState } from "./market-people";
+import { contractOf, type MarketState } from "./market-people";
+import type { Round } from "./market-shortlist";
 import { type ClubOffer, sendOffer } from "./negotiation";
 import { dayOf } from "./waiting";
 
@@ -111,6 +115,13 @@ export function marketOf(game: MarketGame): MarketState {
 	return { career, season, day: dayOf(career.season) };
 }
 
+/** The round of the last day of this league's window. */
+export const lastDay = (game: MarketGame): Round => ({
+	windows: seasonWindows(marketOf(game).season),
+	day: 4,
+	until: 5,
+});
+
 /** What `team` can still commit, without what its unanswered offers hold. */
 export function limitsOf(game: MarketGame, team: string) {
 	const club = clubFinances(marketOf(game), team);
@@ -123,6 +134,26 @@ export const spend = (game: MarketGame, team: string, amount: number) => {
 	const { salary = 0 } = contractIn(game, `${team}-mid`) ?? {};
 	sign(game, `${team}-mid`, { salary: salary + amount });
 };
+
+/** Gives `teams` money for whatever they fancy this season. */
+export function enrich(game: MarketGame, ...teams: readonly string[]) {
+	const { finances } = careerOf(game);
+	if (!finances) throw new Error("no finances");
+	const plenty = money.parse(200_000_000);
+	const clubs = new Map(finances.clubs);
+	for (const team of teams) {
+		const club = clubs.get(team);
+		if (!club) throw new Error(`${team} has no budget`);
+		const { transferBudget, wageCap } = club.budget;
+		const budget = {
+			...club.budget,
+			transferBudget: { ...transferBudget, value: plenty },
+			wageCap: { ...wageCap, value: plenty },
+		};
+		clubs.set(team, { ...club, budget });
+	}
+	change(game, { finances: { ...finances, clubs } });
+}
 
 /** The career as if the season had been played up to `day`. */
 export function onDay(game: MarketGame, day: number) {
@@ -216,4 +247,28 @@ export function playDay(game: MarketGame): Fact[] {
 	if (pending)
 		facts.push(...game.send("season.simulateSeries", { series: pending }));
 	return facts;
+}
+
+/** The user's offer, raised to whatever he asks; the code of a refusal. */
+export function buy(game: MarketGame, id: string, how: "clause" | "price") {
+	const { team: from } = careerOf(game);
+	for (let salary = 900_000; ; ) {
+		const state = marketOf(game);
+		const buyout = contractOf(state, id)?.buyout ?? 0;
+		const done = sendOffer(state, {
+			from,
+			player: id as PlayerContract["player"],
+			fee: how === "clause" ? buyout : max(0, buyout - 1),
+			salary,
+			years: 2,
+		});
+		if (!done.ok) return done.error;
+		change(game, { ...done.career });
+		const { asks, status } =
+			done.career.market.negotiations.find(
+				(offer) => "player" in offer && offer.player === id,
+			) ?? {};
+		if (status !== "open" || asks?.by !== "player") return null;
+		salary = asks.amount;
+	}
 }

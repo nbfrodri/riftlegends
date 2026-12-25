@@ -47,7 +47,7 @@
 | O1 | Al cambiar una cifra se ve cómo quedan los límites y la cláusula; si no se puede, «Ofrecer» se desactiva con el motivo | Respuesta de una cifra vieja que llega tarde: se descarta |
 | O2 | «Ofrecer» se envía una vez aunque se pulse dos; mientras responde, el formulario queda bloqueado | Rechazo del núcleo: el error, y las cifras siguen puestas |
 | O3 | Si piden más, la respuesta da la cifra y «Aceptar lo que pide» la ofrece; se ve la ronda («Ronda 2 de 3») | Tercera ronda: solo acepta o rechaza |
-| O4 | «Pagar la cláusula» rellena el traspaso con la cláusula y avisa de que el jugador aún puede negarse (N2) | Agente libre: no sale |
+| O4 | «Pagar la cláusula» rellena el traspaso con la cláusula y avisa de que el jugador aún puede negarse (N2) | Agente libre: no sale. Único de su posición sin sustituto a tiempo: `roster-minimum` |
 | O5 | Renovar usa el mismo formulario sin traspaso y funciona con la ventana cerrada | Sueldos por encima del tope: desactivado |
 | O6 | A un agente libre: «Le interesa» o lo que pide, y el día en que decide; se puede retirar la oferta hasta entonces | Elige a otro: club y motivo |
 | G1 | Negociaciones agrupa «Te toca responder», «Esperando respuesta» y «Cerradas en esta ventana»; la pestaña lleva el número de lo que te toca | Nada: explica cómo empezar una |
@@ -241,10 +241,10 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 #### Hecho en #1882 y #1883
 
 - **Comandos:** `market.setListed` y `contract.release`. Los botones van en Plantilla y en la ficha (#1885).
-- **Para cualquier club:** `setListedFrom` y `releaseFrom` reciben el club, así que la IA usa las mismas (K5). Que la IA oferte más por quien está en venta (K2) es de #1619.
+- **Para cualquier club:** `setListedFrom` y `releaseFrom` reciben el club, así que la IA usa las mismas (K5). La IA valora más a quien está en venta (K2) desde #1619.
 - **En venta:** se puede con la ventana cerrada. Se quita al vender, rescindir, acabar el contrato o renovar, sea del club que sea. La prórroga automática de un año no la quita. Si el usuario deja el club, sus jugadores siguen en venta. Poner en venta a quien pide salir atiende su petición.
 - **Promesa rota:** quitarlo de la venta en la misma ventana en que se atendió su petición cuenta como rechazarla: pierde lo ganado, se lo toma igual de mal y no vuelve a pedirlo en esa ventana. Da igual si se le puso en venta con el botón o respondiendo. No la rompen venderlo, rescindir, renovar ni quitarlo en una ventana posterior. Sin campo nuevo: la petición de salir atendida guarda la ventana en que se atendió.
-- **Rescindir:** mira, en este orden, que sea tuyo y nadie haya pagado su cláusula (N2), la ventana, la plantilla y el dinero. `roster-minimum` salta bajo el mínimo de la liga (`by`) o si nadie más juega en su posición (`role`), porque sin ella no se puede jugar el día. Quien se va por una cláusula ya pagada no cuenta como plantilla. Con el contrato ya acabado no cuesta nada.
+- **Rescindir:** mira, en este orden, que sea tuyo y nadie haya pagado su cláusula (N2), la ventana, la plantilla y el dinero. `roster-minimum` salta bajo el mínimo de la liga (`by`) o si nadie más juega en su posición (`role`), porque sin ella no se puede jugar el día. Quien se va por una cláusula ya pagada no cuenta como plantilla. Vender o perder por cláusula al único de una posición sigue la regla de N2 (24-12): solo con tiempo y a quién fichar. Si quien le sustituye como titular es un importado que pasa de las plazas, `league-rule` con `importSlots` (D6). Con el contrato ya acabado no cuesta nada.
 - **Al quedar libre:** caducan las ofertas de otros clubes por él. Su club puede volver a ficharlo, con las rondas que le quedaran en esa ventana.
 
 #### Hecho en #1884 y #1677

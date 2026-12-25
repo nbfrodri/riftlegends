@@ -1,90 +1,39 @@
 import type { MarketNegotiation } from "@rift-legends/contracts";
-import { chooseFreeAgentOffer } from "../market/free-agent";
 import { pendingOfferAtDayEnd, type TransferWindow } from "../market/windows";
+import { max } from "../math/int";
 import type { Career } from "./career";
-import { askPlayer, limitRefusal, resolveOffer } from "./market-answers";
+import { completeSquads, offersOf } from "./market-ai";
+import { resolveOffer } from "./market-answers";
 import { awaitsAnswer } from "./market-budget";
 import {
-	canTrade,
 	isMarketDay,
 	marketDays,
 	seasonWindows,
 	windowsOf,
 } from "./market-calendar";
-import { answerAll } from "./market-choice";
 import {
 	expireOffers,
 	inTurn,
 	type MarketStep,
 	type PlayerNegotiation,
 } from "./market-deals";
+import { chooseClub, on, stands } from "./market-free-agents";
 import {
 	contractFor,
-	type MarketPlayer,
+	isUsers,
 	type MarketState,
-	offerFrom,
 	playerIn,
-	situationOf,
 } from "./market-people";
+import { hush } from "./market-quiet";
 import { deny, isPlayers, letHimDecide } from "./market-received";
-import { isUsers } from "./negotiation";
+import type { Round } from "./market-shortlist";
 import { chooseStaffClub } from "./staff-market";
 import { dayOf } from "./waiting";
 
 // The days the market moves on its own (plan 17, W4; #1617): free agents
 // choose, paid clauses take effect and, when the window closes, whatever waits
-// expires. The AI starts no business here (#1619).
-
-/** Another club may have signed since: each step reads the career anew. */
-function on(career: Career, day: number): MarketState {
-	const { season } = career.season;
-	if (!season) throw new RangeError("The market needs a season");
-	return { career, season, day };
-}
-
-/** Whether the club can still sign him today, on the terms it offered. */
-const stands = (
-	state: MarketState,
-	player: MarketPlayer,
-	offer: PlayerNegotiation,
-) =>
-	canTrade(
-		state.season,
-		offer.kind,
-		offer.to === null ? [offer.from] : [offer.from, offer.to],
-		state.day,
-	) &&
-	!limitRefusal(state, offer, contractFor(state, player, offer.from, offer));
-
-/** A free agent chooses among the offers that interest him (P7). */
-function chooseClub(
-	state: MarketState,
-	player: MarketPlayer,
-	interested: readonly PlayerNegotiation[],
-): MarketStep {
-	const { career, day } = state;
-	const offers = interested.filter((offer) => stands(state, player, offer));
-	const [first] = offers;
-	if (!first) return { career, facts: [] };
-	const { choice, decisions } = chooseFreeAgentOffer(
-		{
-			...situationOf(state, player, first.from, first.window),
-			current: null,
-		},
-		offers.map((offer) => ({
-			...offerFrom(state, player, offer.from, { ...offer, id: offer.offerId }),
-			window: offer.window,
-		})),
-	);
-	const ask = (now: Career, offer: PlayerNegotiation) =>
-		askPlayer(
-			on(now, day),
-			player,
-			offer,
-			contractFor(state, player, offer.from, offer),
-		);
-	return answerAll(career, offers, { by: "player", choice, decisions, ask });
-}
+// expires. The AI clubs offer before that and complete their squads after it
+// (#1619, #1742), once the user can answer the players (#1886).
 
 /** What nobody has to answer any more: a paid clause, or an AI club's offer. */
 function resolveReceived(
@@ -96,17 +45,13 @@ function resolveReceived(
 	const waits = career.market.negotiations.includes(offer);
 	if (!player || !waits || !stands(state, player, offer))
 		return { career, facts: [] };
-	return offer.kind === "buyout"
-		? letHimDecide(state, player, offer)
-		: resolveOffer(state, player, offer);
+	if (offer.kind === "buyout") return letHimDecide(state, player, offer);
+	const contract = contractFor(state, player, offer.from, offer);
+	return resolveOffer(state, player, offer, contract);
 }
 
 /** One day of the market, in the leagues whose windows move on it. */
-function roundOn(
-	windows: readonly TransferWindow[],
-	start: Career,
-	day: number,
-): MarketStep {
+function roundOn(start: Career, { windows, day }: Round): MarketStep {
 	const { season } = on(start, day);
 	const windowsIn = (club: string | null) => windowsOf(windows, season, club);
 	const moves = ({ from }: MarketNegotiation) =>
@@ -180,15 +125,49 @@ function roundOn(
 	};
 }
 
+/** Every day: an international locks a squad on days without a round (W3). */
+const daysFrom = (from: number, until: number) =>
+	Array.from({ length: max(0, until - from) }, (_, i) => from + i);
+
+/** The market with the AI clubs in it. */
+function playWithClubs(
+	start: Career,
+	windows: readonly TransferWindow[],
+	until: number,
+): MarketStep {
+	const from = dayOf(start.season);
+	const rounds = new Set(marketDays(windows, from, until));
+	return inTurn(start, daysFrom(from, until), (career, day) => {
+		const round = { windows, day, until };
+		if (!rounds.has(day)) return hush(career, completeSquads(career, round));
+		const step = inTurn(
+			career,
+			[offersOf, roundOn, completeSquads],
+			(now, play) => play(now, round),
+		);
+		const closes = (club: string) =>
+			windowsOf(windows, on(career, day).season, club).some(
+				({ closeDay }) => closeDay === day,
+			);
+		return hush(career, step, closes);
+	});
+}
+
 /** The market's days from the last one played until `day`, which plays next. */
-export function playMarket(career: Career, day: number): MarketStep {
+export function playMarket(
+	career: Career,
+	day: number,
+	clubsTrade = false,
+): MarketStep {
 	const { season } = career.season;
-	if (!season || !career.market.negotiations.some(awaitsAnswer))
+	if (!season) return { career, facts: [] };
+	if (!clubsTrade && !career.market.negotiations.some(awaitsAnswer))
 		return { career, facts: [] };
 	const windows = seasonWindows(season);
+	if (clubsTrade) return playWithClubs(career, windows, day);
 	return inTurn(
 		career,
 		marketDays(windows, dayOf(career.season), day),
-		(now, marketDay) => roundOn(windows, now, marketDay),
+		(now, marketDay) => roundOn(now, { windows, day: marketDay, until: day }),
 	);
 }

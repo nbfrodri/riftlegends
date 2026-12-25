@@ -38,9 +38,9 @@ describe("the last dollar (Q6)", () => {
 	});
 
 	it("fits in the transfers, and one more does not", () => {
-		sign(game, "shoal-mid", { buyout: 100_000_000 });
+		sign(game, "shoal-top", { buyout: 100_000_000 });
 		const { transfers } = clubOverview(game).limits;
-		const offer = { ...terms, player: "shoal-mid" };
+		const offer = { ...terms, player: "shoal-top" };
 		expect(quoteOf(game, { ...offer, fee: transfers })).toMatchObject({
 			refusal: null,
 			offer: { kind: "transfer", fee: transfers, limits: { transfers: 0 } },

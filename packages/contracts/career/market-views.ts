@@ -102,8 +102,15 @@ export const marketStaff = z.array(
 );
 export type MarketStaff = z.infer<typeof marketStaff>;
 
-/** Why someone is worth what they are; a role or a title changes nothing yet. */
-const VALUE_REASONS = ["level", "age", "league", "post"] as const;
+/** Why someone is worth what they are; the role changes nothing yet. */
+const VALUE_REASONS = [
+	"level",
+	"age",
+	"league",
+	"post",
+	"titles",
+	"awards",
+] as const;
 
 /**
  * Who estimates the user's ranges and why someone is worth theirs (plan 30,

@@ -9,6 +9,7 @@ import {
 	careerOf,
 	change,
 	contractIn,
+	enrich,
 	limitsOf,
 	type MarketGame,
 	marketOf,
@@ -16,8 +17,12 @@ import {
 	onDay,
 	sign,
 } from "./market.fixtures";
+import { seasonWindows } from "./market-calendar";
 import { offerFrom, playerIn, situationOf } from "./market-people";
+import { purseFor } from "./market-pursuit";
 import { playMarket } from "./market-rounds";
+import { openDay, shortlist } from "./market-shortlist";
+import { squadsOf } from "./market-squads";
 import {
 	clubOverview,
 	negotiationsOf,
@@ -82,6 +87,33 @@ const terms = (player: string) => ({
 });
 const closed = { ok: false, error: { code: "window-closed", params: {} } };
 
+/** Another player of his position joins his club. */
+function signsAnother({
+	id,
+	role,
+	team,
+}: {
+	id: string;
+	role: string;
+	team: string;
+}) {
+	const other = players().find(
+		(player) =>
+			player.role === role &&
+			player.id !== id &&
+			player.team !== G2 &&
+			player.team !== team &&
+			!player.sub,
+	);
+	game.move({
+		type: "market.transferred",
+		player: other?.id,
+		from: other?.team,
+		to: team,
+		fee: 0,
+	});
+}
+
 /** `team` goes to First Stand, which starts on day 70 and locks from the 67th. */
 const qualify = (team: string) =>
 	change(game, {
@@ -118,6 +150,8 @@ describe("whether both clubs can trade", () => {
 		for (const team of [player.team, G2]) {
 			game.restore(opened);
 			qualify(team);
+			// On the last day before the lock, only its spare players can go.
+			signsAnother(player);
 			onDay(game, 66);
 			expect(game.attempt("market.offer", terms(player.id))).toMatchObject({
 				ok: true,
@@ -164,6 +198,48 @@ describe("whether a club can release one of its own (K4)", () => {
 			error: { code: "invalid-command", params: { path: "player" } },
 		});
 	});
+});
+
+it("W3: no AI club offers for a player the user could no longer sell", () => {
+	const buyer = starterOf("LEC");
+	const { role, team } = buyer;
+	const wanted = players().find((own) => own.team === G2 && own.role === role);
+	enrich(game, team);
+	sign(game, wanted?.id ?? "", { buyout: 200_000_000 });
+	game.move({ type: "contract.released", player: buyer.id, team });
+	onDay(game, 63);
+	/** Whom it would go for in a round before the series of day 70. */
+	const isWanted = () => {
+		const state = marketOf(game);
+		const windows = seasonWindows(state.season);
+		const squad = squadsOf(state).clubs.get(team);
+		const purse = purseFor(state, team, 0);
+		if (!squad || !purse) throw new Error(`no ${team}`);
+		const round = openDay(state, { windows, day: 63, until: 70 }, "vacancy");
+		return shortlist(state, round, squad, { role, starter: null }, purse).some(
+			({ player }) => player.id === wanted?.id,
+		);
+	};
+	expect(isWanted()).toBe(true);
+	const open = game.session();
+	for (const locked of [G2, team]) {
+		game.restore(open);
+		qualify(locked);
+		expect([locked, isWanted()]).toEqual([locked, false]);
+	}
+});
+
+it("W5: a club about to be locked signs on a day without a round", () => {
+	const { id, team } = starterOf("LEC");
+	enrich(game, team);
+	qualify(team);
+	// After the round of day 63; the next one is on the 70th.
+	onDay(game, 64);
+	game.move({ type: "contract.released", player: id, team });
+	const { facts } = playMarket(careerOf(game), 70, true);
+	expect(facts).toContainEqual(
+		expect.objectContaining({ type: "market.transferred", to: team, day: 66 }),
+	);
 });
 
 describe("the market's views of the whole content (#1881)", () => {
@@ -301,6 +377,13 @@ describe("two leagues that close on different days", () => {
 		const { from, id, salary } = suitor();
 		sign(game, id, { buyout: 1_000 });
 		offersFor(from, id, salary, 1_000);
+		const paid = game.session();
+		// By then G2 could not replace him, so he stays if nobody else has come.
+		expect(marketUntil(82)).toMatchObject([{ answer: "expired" }]);
+		game.restore(paid);
+		const him = players().find((player) => player.id === id);
+		if (!him) throw new Error("nobody");
+		signsAnother(him);
 		expect(marketUntil(82)).toMatchObject([
 			{ type: "market.offerAnswered", by: "player", answer: "accept" },
 			{ type: "market.transferred", player: id, to: from, day: 81 },
