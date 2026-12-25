@@ -24,7 +24,10 @@ const { photos } = realPhotosSchema.parse(
 
 type Slot = readonly [width: number, height: number];
 
-/** Every slot of the app, measured at 1280×720, 1366×768 and 1920×1080. */
+/**
+ * Every slot of the app, measured at 1280×720, 1366×768 and 1920×1080;
+ * those of choosing a club, at 2560×1440 too.
+ */
 const SLOTS: Record<string, readonly Slot[]> = {
 	"draft board, MVP": [
 		[48, 64],
@@ -73,8 +76,9 @@ const SLOTS: Record<string, readonly Slot[]> = {
 	],
 	"club poster": [
 		[202, 284],
-		[216, 320],
-		[304, 535],
+		[216, 311],
+		[304, 390],
+		[431, 532],
 	],
 	"club coach and substitutes": [
 		[76, 88],
@@ -83,8 +87,12 @@ const SLOTS: Record<string, readonly Slot[]> = {
 	"clubs compared": [
 		[120, 184],
 		[120, 211],
-		[129, 247],
-		[183, 458],
+		[129, 210],
+		[129, 237],
+		[183, 303],
+		[183, 312],
+		[246, 427],
+		[246, 436],
 	],
 	"player card": [
 		[357, 479],
