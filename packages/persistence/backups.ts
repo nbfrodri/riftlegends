@@ -24,6 +24,13 @@ const MONTHS_KEPT = 3;
 const MONTHLY = /^month-\d{4}-(0[1-9]|1[0-2])\.sqlite$/;
 type Pinned = ReturnType<typeof pinCopy>;
 
+/** A month whose copy waits for its turn on the disk. */
+interface Waiting {
+	readonly reached: string;
+	readonly pinned: Pinned;
+	readonly result: Pinned["result"];
+}
+
 /** The month of a game date (`2026-02-01` is `2026-02`), if it is one. */
 const monthOf = (gameDate: string) =>
 	/^(\d{4}-\d{2})-\d{2}$/.exec(gameDate)?.[1];
@@ -32,7 +39,9 @@ const monthOf = (gameDate: string) =>
  * The monthly copies of an open career whose file is at the game date
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
- * copy. A copy that fails goes to `onError`; if the disk is to blame,
+ * copy. Besides the copy being written, one month waits in memory at most: on
+ * a disk that has not caught up, a new month takes the place of the one that
+ * waits, which gets no copy (#1837). A copy that fails goes to `onError`; if the disk is to blame,
  * `status` says why until a later one is written. The saved command stays.
  * Closing drops queued writes. A write already running can finish.
  */
@@ -48,6 +57,7 @@ export function monthlyCopies(
 	let beforeSave: (() => void) | undefined;
 	const readers = new Set<Pinned>();
 	let publishing: Pinned | undefined;
+	let waiting: Waiting | undefined;
 	let pending = 0;
 	let failed: SaveFailure | null = null;
 	let closed = false;
@@ -70,18 +80,38 @@ export function monthlyCopies(
 			rmSync(path, { force: true });
 	};
 
-	const publishCopy =
-		(reached: string, pinned: Pinned, result: Pinned["result"]) => async () => {
-			const publish = !closed;
-			if (publish) publishing = pinned;
-			const snapshot = await result;
-			publishing = undefined;
-			if (!snapshot) return;
-			if ("error" in snapshot) throw snapshot.error;
-			if (!publish) return;
-			await copy(reached, snapshot.bytes);
-			if (!closed) failed = null;
-		};
+	/** The month that waits, whose turn it is: no other takes its place now. */
+	const takeWaiting = () => {
+		const next = waiting;
+		waiting = undefined;
+		return next;
+	};
+
+	const publish = async ({ reached, pinned, result }: Waiting) => {
+		const open = !closed;
+		if (open) publishing = pinned;
+		const snapshot = await result;
+		publishing = undefined;
+		if (!snapshot) return;
+		if ("error" in snapshot) throw snapshot.error;
+		if (!open) return;
+		await copy(reached, snapshot.bytes);
+		if (!closed) failed = null;
+	};
+
+	/** Reads the career as it is now, for the copy of the month `reached`. */
+	const read = (reached: string): Waiting => {
+		const pinned = pin();
+		readers.add(pinned);
+		beforeSave = pinned.beforeSave;
+		const result = pinned.result.then((snapshot) => {
+			readers.delete(pinned);
+			if (beforeSave === pinned.beforeSave) beforeSave = undefined;
+			return snapshot;
+		});
+		return { reached, pinned, result };
+	};
+
 	return {
 		beforeSave: () => beforeSave?.(),
 		/** Call after a save is on disk, with the game date it saved. */
@@ -89,17 +119,22 @@ export function monthlyCopies(
 			const reached = monthOf(gameDate);
 			if (!reached || reached === month) return;
 			month = reached;
-			pending++;
-			const pinned = pin();
-			readers.add(pinned);
-			beforeSave = pinned.beforeSave;
-			const result = pinned.result.then((snapshot) => {
-				readers.delete(pinned);
-				if (beforeSave === pinned.beforeSave) beforeSave = undefined;
-				return snapshot;
-			});
+			const skipped = waiting;
+			waiting = read(reached);
+			if (skipped) {
+				// Its turn is this month's now (#1837). Its bytes go with it, but its
+				// worker may still have the career open: `settled` waits for it.
+				const done = skipped.result.then(() => {});
+				copying = copying.then(() => done);
+				return;
+			}
+			// With no copy under way it is this month's turn: none can skip it.
+			const first = pending++ === 0 ? takeWaiting() : undefined;
 			copying = copying
-				.then(publishCopy(reached, pinned, result))
+				.then(() => {
+					const next = first ?? takeWaiting();
+					return next && publish(next);
+				})
 				.catch((error: unknown) => {
 					// Only the disk's reasons reach the player (#1367). A busy
 					// career or an unknown error is logged and retried next month.
