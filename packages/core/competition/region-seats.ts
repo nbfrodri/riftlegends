@@ -29,7 +29,7 @@ interface Leader {
 }
 
 /** The places of each league by its rules, one more for each of `extra`. */
-export function placesOf(
+function placesOf(
 	awards: Awards | undefined,
 	extra: readonly string[] = [],
 ): IncomingPlace[] {

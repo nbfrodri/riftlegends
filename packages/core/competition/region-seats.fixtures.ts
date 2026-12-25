@@ -71,7 +71,7 @@ export function seasonGraph(formats: readonly unknown[] = realFormats) {
 }
 
 /** A finished stage with `ids` in this order. */
-export const finished = (ids: readonly string[]) => ({
+const finished = (ids: readonly string[]) => ({
 	done: true,
 	standings: {
 		pending: [],
