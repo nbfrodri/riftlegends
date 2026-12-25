@@ -326,7 +326,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | **5** | 25–31 | 1,15 | 1,35 |
 | 8 o sin tope | 25–31 | 1,17 | 1,53 |
 
-  Los veteranos son los 42 con 3 años o más en su club, con la mejor oferta de otro club a dos años y sin límites de dinero. Con ningún tope aparece alguien imposible de fichar que no lo fuera ya: Faker rechaza a todos también sin esto.
+  Los veteranos son los 42 con 3 años o más en su club, con la mejor oferta de otro club a dos años y sin límites de dinero. Con ningún tope aparece alguien imposible de fichar que no lo fuera ya: Faker rechaza a todos también sin esto. Repetidos los fichajes con el código final, ya con #2063: 25–33 con el tope de 5 y 29–37 sin contar los años.
 - **R3:** los años reales no hacen que nadie pida salir: solo suben el apego. Mirando los clubes uno a uno el primer día, querría irse una sola persona, un suplente, y le pasa igual sin contarlos. Solo piden los jugadores del usuario; los de la IA no hacen peticiones.
 - **Carreras guardadas:** sin migración, porque no se guarda nada nuevo. Al abrir una anterior, quien no ha cambiado de club en la carrera (sin entrada en `market.joined`) gana sus años reales hasta la temporada anterior a la primera. Los hechos ya guardados no cambian; las respuestas siguientes sí los cuentan. El dato es el de la versión instalada: si una futura ya no tiene al jugador en ese club, vuelve a contar solo las temporadas de la carrera.
 
