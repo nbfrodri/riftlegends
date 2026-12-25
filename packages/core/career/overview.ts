@@ -3,12 +3,14 @@ import { seasonOverview } from "../competition/season-overview";
 import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
 import type { Career, CareerState } from "./career";
+import { clubMarket } from "./market-appraisal";
 import { everyone } from "./market-people";
 import { boardObjectives } from "./objectives";
 import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
 import { prestigeContent } from "./prestige";
 import { type Reputation, reputationOf } from "./reputation";
+import { newResidents } from "./residency-news";
 import { boardTrust } from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
 
@@ -96,12 +98,15 @@ function openRequests({ season: { season }, market }: Career) {
 }
 
 /** The `career.overview` query: `null` before `career.create` (I1). */
-export function careerOverview({ career }: CareerState): CareerOverview | null {
+export function careerOverview(state: CareerState): CareerOverview | null {
+	const { career } = state;
 	if (!career) return null;
 	const { team, set, season, objectives, verdicts } = career;
 	const { year, day } = seasonOverview(season.season);
 	const profile = teamProfile(season, { team });
 	const requests = openRequests(career);
+	const market = clubMarket(state);
+	const residents = market ? newResidents(market) : [];
 	return {
 		team,
 		content: set,
@@ -120,6 +125,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		}),
 		recent: "recent" in profile ? profile.recent : [],
 		...(requests.length && { requests }),
+		...(residents.length && { residents }),
 		...(season.season?.pending && { seriesPending: true as const }),
 		...(career.sacking && { board: boardOf(career) }),
 		...(!career.sacking &&

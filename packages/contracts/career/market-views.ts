@@ -47,6 +47,10 @@ const clubLimits = z.strictObject({
 });
 export type ClubLimits = z.infer<typeof clubLimits>;
 
+/** Full seasons in a row in a region that make an import a resident (plan 52, S1). */
+export const SEASONS_TO_RESIDE = 4;
+const seasonsLeft = z.int().min(1).max(SEASONS_TO_RESIDE);
+
 /** The user's club in the market. Days count from January 1 of the season. */
 export const marketOverview = z.strictObject({
 	/**
@@ -65,6 +69,10 @@ export const marketOverview = z.strictObject({
 	limits: clubLimits,
 	/** Imports among the five starters (D6). */
 	imports: z.strictObject({ starters: z.int(), max: z.int() }),
+	/** Each of those imports, with the full seasons he lacks (plan 52, #2047). */
+	importPlayers: z.array(
+		z.strictObject({ player: playerId, handle: z.string(), seasonsLeft }),
+	),
 	/** Posts of the staff with someone in them. */
 	posts: z.strictObject({ filled: z.int(), total: z.int() }),
 });
@@ -85,9 +93,6 @@ const listed = {
 	value: moneyRange,
 };
 
-/** Full seasons in a row in a region that make an import a resident (plan 52, S1). */
-export const SEASONS_TO_RESIDE = 4;
-
 /**
  * What a player is in the user's league; only an import takes a slot. The
  * years are an estimate of the game: nobody publishes who has a permit.
@@ -102,7 +107,7 @@ const residency = z.discriminatedUnion("status", [
 	/** Full seasons in a row he still has to play in the region. */
 	z.strictObject({
 		status: z.literal("import"),
-		seasonsLeft: z.int().min(1).max(SEASONS_TO_RESIDE),
+		seasonsLeft,
 	}),
 ]);
 export type Residency = z.infer<typeof residency>;

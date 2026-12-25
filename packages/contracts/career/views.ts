@@ -116,6 +116,13 @@ export const careerViews = {
 			.optional(),
 		/** What the user's players ask for (plan 17, R1 to R3); absent if nothing. */
 		requests: z.array(openRequest).optional(),
+		/**
+		 * The user's players who have become residents this season, until their
+		 * first series (plan 52, #2047); absent if nobody.
+		 */
+		residents: z
+			.array(z.strictObject({ player: playerId, handle: z.string() }))
+			.optional(),
 		/** The user's series waits or is in play: they cannot change club (C3). */
 		seriesPending: z.literal(true).optional(),
 		/** A career saved before the option can turn it on, once (I6). */
