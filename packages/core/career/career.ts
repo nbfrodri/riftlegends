@@ -48,9 +48,10 @@ export interface CareerSetup {
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
 	/**
-	 * What everyone has won in the career, read when a preseason asks for it:
-	 * the projections of its file, which the state does not keep (#2017).
-	 * Without it, the squads move no fans.
+	 * What everyone has won in the career, read when a preseason or a value asks
+	 * for it: the projections of its file, which the state does not keep (#2017).
+	 * Without it, the squads move no fans and nothing won in the career moves a
+	 * value. It gives the same rows until another competition ends (#2020).
 	 */
 	readonly recordRows?: () => CareerRows;
 	/**
@@ -149,6 +150,8 @@ export interface Career {
 	 * facts, never written to the save.
 	 */
 	readonly finances: SeasonFinances | null;
+	/** Of the setup, for whatever values a player; never written to the save. */
+	readonly recordRows: CareerSetup["recordRows"];
 }
 
 export interface CareerState {
@@ -254,6 +257,7 @@ export function createCareer(
 					finances: money.finances,
 				}),
 				finances: money.finances,
+				recordRows: state.setup.recordRows,
 			},
 		},
 		facts: [

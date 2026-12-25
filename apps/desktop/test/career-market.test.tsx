@@ -559,6 +559,31 @@ describe("the value in the cards (U6)", () => {
 		]);
 	});
 
+	test.each([
+		["es-ES", "Valor", ["Títulos recientes", "Premios recientes"]],
+		["en-US", "Value", ["Recent titles", "Recent awards"]],
+	])(
+		"%s: recent titles and awards are in the breakdown (#2020)",
+		async (locale, value, words) => {
+			const { user } = await open({
+				locale,
+				appraisal: {
+					by: null,
+					reasons: [
+						{ part: "titles", effect: "up", weight: 2 },
+						{ part: "awards", effect: "up", weight: 1 },
+					],
+				},
+			});
+			await user.click(rowOf("Kilnara"));
+			await user.hover(
+				await card().findByRole("img", { name: new RegExp(`^${value}: `) }),
+			);
+			const reasons = await screen.findByRole("tooltip");
+			for (const word of words) within(reasons).getByText(word);
+		},
+	);
+
 	/** Each row of the ranking as it is read. */
 	const ranking = async () =>
 		within(
