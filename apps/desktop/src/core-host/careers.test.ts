@@ -249,6 +249,10 @@ describe("career.load through the library (L6)", () => {
 			"malformed JSON in a loaded fact",
 			"UPDATE facts SET fact = '{' WHERE position = (SELECT last_expected FROM state)",
 		],
+		[
+			"malformed JSON in a series of a closed season",
+			"INSERT INTO series SELECT '2025:' || id, '{' FROM series LIMIT 1",
+		],
 		["malformed JSON in the state", "UPDATE state SET state = '{'"],
 		[
 			"a broken $map tag in the state",
