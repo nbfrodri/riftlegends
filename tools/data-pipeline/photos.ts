@@ -13,6 +13,7 @@ import {
 	OfflineCacheMiss,
 	StaleCache,
 } from "./client.ts";
+import { Permanent } from "./client-image.ts";
 import {
 	type ApiTeam,
 	httpsOf,
@@ -49,6 +50,13 @@ function photosText({ provenance, photos }: RealPhotos): string {
 	return `{\n\t"provenance": ${JSON.stringify(provenance)},\n\t"photos": ${list}\n}\n`;
 }
 
+/** The rows of the last `photos.json`, by player; none the first time. */
+async function lastPhotos(file: string) {
+	const text = await readFile(file, "utf8").catch(() => "null");
+	const photos = realPhotosSchema.safeParse(JSON.parse(text)).data?.photos;
+	return new Map(photos?.map((photo) => [photo.player, photo]));
+}
+
 /** Metadata from the same getTeams cache as logos, with no stored image bytes. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function writePhotos(
@@ -65,7 +73,10 @@ export async function writePhotos(
 	const eligible = players.filter((p) => !p.placeholder);
 	const playersByTeam = groupBy(eligible, (p) => p.team);
 	const photos: RealPhotos["photos"] = [];
+	const target = join(outputDir, "photos.json");
+	const last = await lastPhotos(target);
 	const unmatched: { player: string; reason: string }[] = [];
+	const kept: typeof unmatched = [];
 	const matches = new Map(
 		teams.map((team) => [team.id, matchTeam(team, apiTeams)]),
 	);
@@ -130,10 +141,11 @@ export async function writePhotos(
 		} catch (error) {
 			if (error instanceof OfflineCacheMiss || error instanceof StaleCache)
 				throw error;
-			unmatched.push({
-				player: id,
-				reason: error instanceof Error ? error.message : String(error),
-			});
+			const reason = error instanceof Error ? error.message : String(error);
+			// A download that fails says nothing of the photo: the last one stays.
+			const before = error instanceof Permanent ? undefined : last.get(id);
+			if (before) photos.push(before);
+			(before ? kept : unmatched).push({ player: id, reason });
 		}
 	}
 	const file = realPhotosSchema.parse({
@@ -145,7 +157,6 @@ export async function writePhotos(
 		},
 		photos,
 	});
-	const target = join(outputDir, "photos.json");
 	const body = photosText(file);
 	const temp = `${target}.${randomUUID()}.tmp`;
 	try {
@@ -157,6 +168,8 @@ export async function writePhotos(
 	return {
 		photos: photos.length,
 		unmatched,
+		/** Their download failed: they keep the row they had. */
+		kept,
 		/** The app shows these whole and small until someone corrects them. */
 		unmeasured: photos.filter(({ head }) => !head).map(({ player }) => player),
 		players: players.length,

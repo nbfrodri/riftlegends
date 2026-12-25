@@ -136,6 +136,8 @@ try {
 			console.log(`${result.photos} of ${result.players} player photos`);
 			for (const miss of result.unmatched)
 				console.log(`unmatched ${miss.player}: ${miss.reason}`);
+			for (const { player, reason } of result.kept)
+				console.log(`kept the last photo of ${player}: ${reason}`);
 			for (const player of result.unmeasured)
 				console.log(`no head found: correct ${player} in photo-heads.ts`);
 		} else if (positionals[0] === "timelines") {
