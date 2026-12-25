@@ -7,7 +7,8 @@ import { lazy } from "../test/lazy";
 import type { RunningSeason } from "./handlers";
 import { quickDay, quickYear } from "./quick-season.fixtures";
 import { earlierFormats, MSI_FINAL } from "./region-seats.fixtures";
-import { standingsView } from "./season-views";
+import { seasonOverview } from "./season-overview";
+import { destinationsView, standingsView } from "./season-views";
 import { stageKey } from "./stage-model";
 
 // Plan 12, extra Worlds places from the MSI (#2032, #2033), over whole real
@@ -87,6 +88,76 @@ describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 		}
 		// Not always the same two, or the years would prove nothing.
 		expect(seen.size).toBeGreaterThan(2);
+	});
+
+	it("W7: the last stage of each league, not started, tells the place at stake and then who won it", () => {
+		const tell = (season: RunningSeason, league: string) =>
+			competitionViews.standings.shape.destinations.parse(
+				destinationsView({ season } as never, lastStageOf(season, league)),
+			);
+		for (const days of years()) {
+			const [first] = days as [RunningSeason];
+			const decided = afterMsi(days);
+			const winners = winnersOf(decided);
+			const { team: champion } = championOf(decided);
+			const { rows } = decided.stages.get(MSI_FINAL)?.standings ?? { rows: [] };
+			for (const league of MSI_LEAGUES) {
+				const stage = stageKey(lastStageOf(decided, league));
+				expect(decided.stages.has(stage)).toBe(false);
+				const count = league === "CBLOL" ? 2 : 3;
+				const own = { from: 1, to: count, competition: "worlds" };
+				const extra = { from: count + 1, to: count + 1, competition: "worlds" };
+				expect(tell(first, league)).toEqual([
+					own,
+					{ ...extra, extra: { by: "msi" } },
+				]);
+				const best = rows.find(
+					({ team }) => decided.graph.teams.get(team)?.competition === league,
+				)?.team;
+				expect(tell(decided, league)).toEqual(
+					winners.includes(league)
+						? [
+								own,
+								{
+									...extra,
+									extra: {
+										by: "msi",
+										won: { team: best, champion: best === champion },
+									},
+								},
+							]
+						: [own],
+				);
+			}
+		}
+	});
+
+	it("D1: the overview names the leagues that win a place once the MSI ends, and the user's", () => {
+		const days = years()[0] as RunningSeason[];
+		const decided = afterMsi(days);
+		const before = days[days.indexOf(decided) - 1] as RunningSeason;
+		const extraOf = (season: RunningSeason, humanTeam?: string) =>
+			competitionViews.overview
+				.parse(seasonOverview({ ...season, humanTeam }))
+				.competitions.flatMap(({ id, extraPlaces }) =>
+					extraPlaces ? [{ id, ...extraPlaces }] : [],
+				);
+		expect(extraOf(before)).toEqual([]);
+		const { team, league } = championOf(decided);
+		const [found, ...others] = extraOf(decided, team);
+		expect(others).toEqual([]);
+		expect(found).toMatchObject({ id: "worlds", by: "msi" });
+		expect(found?.leagues.map((entry) => entry.league)).toEqual(
+			winnersOf(decided),
+		);
+		expect(found?.leagues[0]).toEqual({
+			league,
+			team,
+			champion: true,
+			mine: true,
+			places: league === "CBLOL" ? 3 : 4,
+		});
+		expect(found?.leagues[1]).toMatchObject({ champion: false, mine: false });
 	});
 
 	it("W8: a club asked for Worlds is told no only when no place can come, and never wrongly", () => {

@@ -37,6 +37,8 @@ interface Script {
 	readonly mine?: number;
 	/** Without a club: an offer of this batch is answered before the next. */
 	readonly offer?: At;
+	/** The batch from which the MSI's extra places at Worlds are known. */
+	readonly places?: At & { readonly mine: boolean };
 	/** Without a club at the start of this day's season: the career ends. */
 	readonly ends?: number;
 	/** The career was reopened with the user's series already waiting. */
