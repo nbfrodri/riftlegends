@@ -33,10 +33,11 @@ export const recordOf = <S>(
 
 /**
  * Runs a command with the pure dispatcher and saves what it applied before
- * answering. If the disk fails the write (plan 28, G2), it answers
- * `save-failed` with the reason and gives back the session it got, which is
- * the one on disk, so the next command tries again. Any other error throws,
- * and the caller keeps that session too.
+ * answering. If the disk fails the write (plan 28, G2), or a read the command
+ * asks the career's file for (#2017), it answers `save-failed` with the reason
+ * and gives back the session it got, which is the one on disk, so the next
+ * command tries again. Any other error throws, and the caller keeps that
+ * session too.
  */
 export const persistCommand = <S, C>(
 	store: CareerStore,
@@ -45,11 +46,12 @@ export const persistCommand = <S, C>(
 	command: C,
 	snapshot: Snapshot<S>,
 ): Handled<S> => {
-	const handled = handle(session, command);
-	// A rejected command or a retry leaves the position as it was.
-	if (handled.session.position === session.position) return handled;
 	try {
+		const handled = handle(session, command);
+		// A rejected command or a retry leaves the position as it was.
+		if (handled.session.position === session.position) return handled;
 		store.save(recordOf(handled.session, snapshot, session.state));
+		return handled;
 	} catch (error) {
 		const reason = saveFailure(error);
 		if (!reason) throw error;
@@ -61,5 +63,4 @@ export const persistCommand = <S, C>(
 			},
 		};
 	}
-	return handled;
 };

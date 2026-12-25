@@ -5,7 +5,8 @@ import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
 import { reviewAiBoards } from "./ai-boards";
 import type { Career, CareerState } from "./career";
-import { endContracts } from "./contract-end";
+import { movedFans } from "./club-fans";
+import { extendContracts, settleContracts } from "./contract-end";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
@@ -16,6 +17,7 @@ import { prestigeContent } from "./prestige";
 import { askInPreseason, closeRequests } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
+import { squadPopularity } from "./squad-popularity";
 import { handOver, retireIdle } from "./succession";
 import { dayOf } from "./waiting";
 
@@ -93,10 +95,13 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (!opened) return damaged;
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career, closed);
+	const rows = state.setup.recordRows?.();
+	const squads = rows && squadPopularity(career, rows);
 	const money = setBudgets(opened, {
 		closed,
 		content: undefined,
 		finances: career.finances,
+		fans: career.finances && movedFans(closed, career.finances, squads),
 	});
 	const { finances } = money;
 	const board = career.sacked
@@ -107,14 +112,13 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const market = expireOffers(career, () => true);
 	const requests = closeRequests(market.career, closed);
 	const { userAnswersPlayers = false } = state.setup;
-	const contracts = endContracts(
-		{
-			career: { ...requests.career, season: created.state, finances },
-			season: opened,
-			day: dayOf(created.state),
-		},
-		userAnswersPlayers,
-	);
+	const settle = userAnswersPlayers ? settleContracts : extendContracts;
+	const contracts = settle({
+		// The clubs renew with the money of the season that opens.
+		career: { ...requests.career, season: created.state, finances },
+		season: opened,
+		day: dayOf(created.state),
+	});
 	const hired = handOver({
 		...contracts.career,
 		objectives: board?.objectives ?? [],

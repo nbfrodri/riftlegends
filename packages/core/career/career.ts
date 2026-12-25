@@ -27,6 +27,7 @@ import { NO_MARKET } from "./market-deals";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import { openingMoney } from "./opening-money";
+import type { CareerRows } from "./player-record";
 import type { SeasonRecord } from "./reputation";
 import type { SackingReason, SeasonResult } from "./sacking";
 import { staffPromotions } from "./staff";
@@ -47,10 +48,18 @@ export interface CareerSetup {
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
 	/**
-	 * The user answers what their players ask for, and loses whoever they do
-	 * not renew (plan 17, R1 to R5). The app leaves it off until it has the
-	 * screens to do it: nobody asks, and the contracts that end are extended as
-	 * in an AI club. #1886 removes it.
+	 * What everyone has won in the career, read when a preseason or a value asks
+	 * for it: the projections of its file, which the state does not keep (#2017).
+	 * Without it, the squads move no fans and nothing won in the career moves a
+	 * value. It gives the same rows until another competition ends (#2020).
+	 */
+	readonly recordRows?: () => CareerRows;
+	/**
+	 * The whole market: the user answers what their players ask for and loses
+	 * whoever they do not renew (plan 17, R1 to R5), and the AI clubs renew,
+	 * sign and lose players by the same rules (M1, #1619). The app leaves it off
+	 * until it has the screens to do it: nobody asks nor offers, and every
+	 * contract that ends is extended. #1886 removes it.
 	 */
 	readonly userAnswersPlayers?: boolean;
 }
@@ -141,6 +150,8 @@ export interface Career {
 	 * facts, never written to the save.
 	 */
 	readonly finances: SeasonFinances | null;
+	/** Of the setup, for whatever values a player; never written to the save. */
+	readonly recordRows: CareerSetup["recordRows"];
 }
 
 export interface CareerState {
@@ -246,6 +257,7 @@ export function createCareer(
 					finances: money.finances,
 				}),
 				finances: money.finances,
+				recordRows: state.setup.recordRows,
 			},
 		},
 		facts: [

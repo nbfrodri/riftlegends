@@ -1,6 +1,11 @@
-import { MAX_ROUNDS, type MarketNegotiation } from "@rift-legends/contracts";
+import {
+	MAX_ROUNDS,
+	type MarketNegotiation,
+	type PlayerContract,
+} from "@rift-legends/contracts";
 import { limitsLeft } from "../finance/limits";
 import { max, min } from "../math/int";
+import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career } from "./career";
 import {
@@ -13,14 +18,18 @@ import {
 	termsOf,
 } from "./market-answers";
 import { canTrade } from "./market-calendar";
+import { lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
+import { departureRefusal } from "./market-imports";
 import {
 	contractFor,
+	isUsers,
 	type MarketPlayer,
 	type MarketState,
 	playerIn,
 } from "./market-people";
-import { askUser, isUsers, type MarketOutcome, madeFact } from "./negotiation";
+import { reasonsFor } from "./market-pursuit";
+import { askUser, type MarketOutcome, madeFact } from "./negotiation";
 
 // The user's answer to an offer for one of their players (plan 17, N2 to N4;
 // #1617), and what the AI club that made it does next.
@@ -33,6 +42,17 @@ export type Reply =
 export const isPlayers = (
 	offer: MarketNegotiation | undefined,
 ): offer is PlayerNegotiation => offer !== undefined && "player" in offer;
+
+/** The next round of the club that wants him, with its reasons. */
+function raisedFact(
+	state: MarketState,
+	player: MarketPlayer,
+	offer: PlayerNegotiation,
+	contract: PlayerContract,
+): Emitted {
+	const decision = reasonsFor(state, player, offer.from, offer);
+	return { ...madeFact(offer, contract), ...(decision && { decision }) };
+}
 
 /**
  * The player decides once his club has let him go. If he asks for more, the
@@ -54,7 +74,11 @@ export function letHimDecide(
 	const second = askPlayer(state, player, raised, contract);
 	return {
 		career: second.career,
-		facts: [...first.facts, madeFact(raised, contract), ...second.facts],
+		facts: [
+			...first.facts,
+			raisedFact(state, player, raised, contract),
+			...second.facts,
+		],
 	};
 }
 
@@ -121,7 +145,7 @@ function negotiate(
 		career: answer.career,
 		facts: [
 			answered(offer, "club", "counter", { ask: asked }),
-			madeFact(next, contract),
+			raisedFact(state, player, next, contract),
 			...answer.facts,
 		],
 	};
@@ -150,6 +174,11 @@ export function answerReceived(
 		return { ok: true, ...refuse(state, player, offer) };
 	if (!canTrade(season, offer.kind, [offer.from, career.team], day))
 		return reject("window-closed");
+	const refusal =
+		lossRefusal(state, player, offer.from) ??
+		// Nobody asks the club about a clause.
+		(offer.kind === "buyout" ? null : departureRefusal(state, player));
+	if (refusal) return refusal;
 	if (reply.answer === "sell")
 		return { ok: true, ...sell(state, player, offer) };
 	const { buyout } = termsOf(state, player);

@@ -119,8 +119,12 @@ export interface CareerStore {
 	): Projections["headToHead"][number] | undefined;
 	/** The player projection rows of `players` only (#1166). */
 	playerStats(players: readonly string[]): Projections["players"];
-	/** The rows what `player` won in the career is told from (plan 27). */
-	recordRows(player: string): ReturnType<typeof readRecordRows>;
+	/**
+	 * The rows what `player`, or everyone, won in the career is told from (plan
+	 * 27). Those of everyone are the same object until another competition ends:
+	 * whatever values a player reads them (#2020).
+	 */
+	recordRows(player?: string): ReturnType<typeof readRecordRows>;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/** Who took and lost each AI club (#1762). */
@@ -468,9 +472,13 @@ const readSaved = <T>(read: () => T): T => {
 	}
 };
 
+/** An honour comes with the last stage of its competition. */
+const endsStage = ({ type }: Fact) => type === "competition.stageFinished";
+
 export const storeOf = (db: DatabaseSync): CareerStore => {
 	/** The closed seasons of the last load, if any is still to remember. */
 	let toRemember: ReadonlyMap<number, string> = new Map();
+	let everyRecord: ReturnType<typeof readRecordRows> | undefined;
 	return {
 		load: () => {
 			const { closed, ...loaded } = readSaved(() => load(db));
@@ -492,11 +500,16 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));
+			if (record.last.facts.some(endsStage)) everyRecord = undefined;
 		},
 		projections: () => readProjections(db),
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
-		recordRows: (player) => readRecordRows(db, player),
+		recordRows: (player) => {
+			if (player !== undefined) return readRecordRows(db, player);
+			everyRecord ??= readRecordRows(db);
+			return everyRecord;
+		},
 		trajectoryRows: () => readTrajectoryRows(db),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),

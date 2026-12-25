@@ -20,6 +20,7 @@ import {
 	type Session,
 	statLeaders,
 	teamStatLines,
+	todayPopularity,
 	trajectory,
 } from "@rift-legends/core";
 import type { CareerStore } from "@rift-legends/persistence";
@@ -78,7 +79,7 @@ export function playerRecords(
 	return [...rows.values()];
 }
 
-/** `career.playerHonours` (plan 27, R1 to R3; plan 16, U2). */
+/** `career.playerHonours` (plan 27, R1 to R3; plan 16, U2; #2016). */
 export function playerHonours(
 	{ session, store }: OpenCareer,
 	player: string,
@@ -87,11 +88,12 @@ export function playerHonours(
 	if (!career || !store) return null;
 	const past = careerRecord(career, player, store.recordRows(player));
 	if (!past) return null;
-	const { real, career: won, record } = past;
+	const { real, record } = past;
 	const { starterYears, peakLevel } = record;
 	return {
 		real,
-		career: won,
+		career: past.career,
+		today: todayPopularity(past.won, past),
 		popularity: { ...popularity(record), starterYears, peakLevel },
 	};
 }

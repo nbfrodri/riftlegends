@@ -1,11 +1,8 @@
-import {
-	type PlayerContract,
-	type PlayerRequest,
-	ROLES,
-} from "@rift-legends/contracts";
+import type { PlayerContract, PlayerRequest } from "@rift-legends/contracts";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { Career } from "./career";
 import { careerCore, reread } from "./career.fixtures";
-import { endContracts } from "./contract-end";
+import { settleContracts } from "./contract-end";
 import {
 	careerOf,
 	change,
@@ -15,6 +12,8 @@ import {
 	onDay,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
+import type { MarketState } from "./market-people";
+import { squadsOf, vacanciesOf } from "./market-squads";
 import { askInPreseason, followRequests } from "./requests";
 
 // Plan 17, R1 to R5 (#1618) with the packaged real content: 58 clubs in
@@ -40,38 +39,45 @@ function in2027() {
 	return { ...state, day: -1, season: { ...state.season, year: 2027 } };
 }
 
+const marketAfter = (state: MarketState, career: Career): MarketState => ({
+	...state,
+	career,
+	season: career.season.season ?? state.season,
+});
+
 describe("a #1613 career played to 2027 without its contracts ending", () => {
-	it("keeps every club able to play, and frees only the user's covered players", () => {
+	it("keeps the user able to play; the AI clubs renew starters and lose the rest", () => {
 		const state = in2027();
 		const ended = state.career.contracts
 			.filter(isPlayer)
 			.filter(({ untilSeason }) => untilSeason < 2027);
 		expect(ended.length).toBeGreaterThan(200);
-		const { career, facts } = endContracts(state, true);
+		const { career, facts } = settleContracts(state);
 		expect(facts).toHaveLength(ended.length);
 		const signed = career.contracts.filter(isPlayer);
 		expect(signed.every(({ untilSeason }) => untilSeason >= 2027)).toBe(true);
-		for (const fact of facts)
-			if (fact.type === "contract.expired") expect(fact.team).toBe(G2);
-		const players =
-			career.season.season?.content.roster?.players ??
-			careerOf(game).content.content.players;
-		const under = new Set<string>(signed.map(({ player }) => player));
-		for (const { id } of state.season.graph.teams.values()) {
-			const roles = new Set(
-				players
-					.filter((p) => p.team === id && under.has(p.id))
-					.map((p) => p.role),
-			);
-			expect([id, roles.size]).toEqual([id, ROLES.length]);
+		const starters = new Set(
+			[...squadsOf(state).clubs.values()].flatMap((squad) =>
+				[...squad.starters.values()].map(({ id }): unknown => id),
+			),
+		);
+		const renewed = facts.filter(({ type }) => type === "contract.renewed");
+		expect(renewed.length).toBeGreaterThan(100);
+		expect(renewed.length).toBeLessThan(ended.length);
+		for (const fact of renewed) {
+			expect(starters).toContain(fact.player);
+			// The user's contracts are extended, not weighed.
+			expect(fact.decision !== undefined).toBe(fact.team !== G2);
 		}
+		const mine = squadsOf(marketAfter(state, career)).clubs.get(G2);
+		expect(mine && vacanciesOf(mine)).toEqual([]);
 	});
 
 	it("values each player at the age he has that year", () => {
 		const endIn = (year: number) => {
 			const state = in2027();
 			const season = { ...state.season, year };
-			return endContracts({ ...state, season }, true).career.contracts;
+			return settleContracts({ ...state, season }).career.contracts;
 		};
 		endIn(2027);
 		const after = endIn(2032);
@@ -87,7 +93,7 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 	it("leaves alone whoever only has a contract as staff", () => {
 		const staff = careerOf(game).contracts.filter((c) => !isPlayer(c));
 		expect(staff).toContainEqual(expect.objectContaining({ staff: "Luuukz" }));
-		const { career, facts } = endContracts(in2027(), true);
+		const { career, facts } = settleContracts(in2027());
 		expect(career.contracts.filter((c) => !isPlayer(c))).toEqual(staff);
 		expect(facts).not.toContainEqual(
 			expect.objectContaining({ player: "Luuukz" }),

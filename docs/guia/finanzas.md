@@ -29,6 +29,7 @@ Cada club tiene una parte de la afición de su liga, y su puesto en ese reparto 
 | **Tu puesto final en la liga** | Te acerca a la afición que tiene un club de ese puesto. Acabar siempre quinto te deja con la de un quinto |
 | **Tus títulos** | Suman: Worlds lo que más, después MSI y First Stand, y después tu liga. Una final perdida, la mitad |
 | **Los títulos de tus rivales** | Restan un poco a todos: la afición de la liga es siempre la misma |
+| **Lo populares que son tus jugadores** | Suma si tus cinco jugadores más usados son más populares que la media de tu liga, y resta si lo son menos. Cuenta lo que ganaron en los últimos años, sin el año que acaba: fichar a una estrella se nota en la pretemporada siguiente |
 
 - **Poco a poco:** en un año, un club gana o pierde como mucho el 8 % de la afición con la que empezó el primero, y dos puestos.
 - **El dinero la sigue:** más afición es más dinero de afición y de patrocinio. El patrocinio cuenta además el nivel de tu liga.
@@ -87,7 +88,10 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 | Edad, solo en jugadores | «Aún mejora» o «Va a menos», según lo que se espera de los dos próximos años |
 | Liga | «Liga que paga bien» o «Liga que paga poco» |
 | Puesto, solo en el staff | «Puesto bien pagado» o «Puesto menos pagado» |
+| Títulos, solo en jugadores | «Títulos recientes»: cada liga ganada en un año suma un 10 %, aunque sean varios splits, y cada internacional, un 15 % |
+| Premios, solo en jugadores | «Premios recientes»: ser MVP de una liga suma un 10 % y estar en su primer equipo ideal, un 5 % |
 
+- **Títulos y premios** cuentan si son de las dos últimas temporadas o de la que está en juego, y juntos suman como mucho un 25 %. Los títulos cuentan primero: si ya llegan al 25 %, los premios no suman nada y no salen en la lista. El sueldo que pide sigue al valor. Los contratos ya firmados no cambian.
 - **Sus rivales:** la ficha pone su foto entre las de quienes valen justo más y justo menos en su misma posición y liga, y dice su puesto. El asterisco avisa de que es una estimación: su rango se solapa con el de otro y el orden real puede ser distinto.
 - **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su buyout.
 
@@ -95,5 +99,6 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 
 ## En camino
 
-- Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018), y que cuente la popularidad de tu plantilla (#2017).
+- Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018).
+- Ver en la ficha la popularidad de hoy de cada jugador, que sube y baja. La que sale ahora es la de toda su carrera (#2019).
 - Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).

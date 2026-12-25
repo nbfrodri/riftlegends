@@ -1,4 +1,8 @@
-import type { MarketTerms, PlayerContract } from "@rift-legends/contracts";
+import type {
+	MarketTerms,
+	PlayerContract,
+	Role,
+} from "@rift-legends/contracts";
 import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { RunningSeason } from "../competition/handlers";
 import { indexContent } from "../content/content-index";
@@ -26,6 +30,8 @@ export interface MarketState {
 	readonly career: Career;
 	readonly season: RunningSeason;
 	readonly day: number;
+	/** An AI club may pass its import slots: it has nobody else to play with. */
+	readonly beyondSlots?: boolean;
 }
 
 /** Staying as he is scores zero, so that is what an offer has to reach. */
@@ -56,6 +62,9 @@ export const contractOf = ({ career }: MarketState, id: string) =>
 		(contract): contract is PlayerContract =>
 			"player" in contract && contract.player === id,
 	);
+
+export const isUsers = ({ team, sacked }: Career, club: string | null) =>
+	!sacked && team === club;
 
 /** A club the season does not play has no league to value its people by. */
 export const playsIn = (
@@ -101,6 +110,17 @@ export function residencyIn(
 export const startersOf = ({ season }: MarketState, team: string) => [
 	...(indexContent(season.content.content).rosters.get(team)?.values() ?? []),
 ];
+
+/**
+ * How many of the five starters of `team` take an import slot (D6), leaving out
+ * whoever plays `replaced`.
+ */
+export const importsIn = (state: MarketState, team: string, replaced?: Role) =>
+	startersOf(state, team).filter(
+		({ id, role }) =>
+			role !== replaced &&
+			residencyIn(state, id, leagueOf(state, team)) === "import",
+	).length;
 
 /** What `team` is like, whoever joins it. */
 export function prospects(

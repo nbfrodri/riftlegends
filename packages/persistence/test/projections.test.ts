@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { type Fact, type Projections, projectFacts } from "@rift-legends/core";
 import fc from "fast-check";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	careerCore,
 	playToTheEnd,
@@ -673,6 +673,33 @@ describe("queries that read only their rows (#1166)", () => {
 				teams: [],
 			});
 		} finally {
+			store.close();
+		}
+	});
+
+	it("recordRows without a player gives those of everyone, with one read of each table (plan 30, D4)", () => {
+		const path = save(file(), [100]);
+		const all = folded();
+		const store = openCareer(path);
+		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+		try {
+			const rows = store.recordRows();
+			expect(prepare).toHaveBeenCalledTimes(5);
+			expect(rows.honours).toEqual(all.honours);
+			expect(rows.placings).toEqual(all.placings);
+			expect(rows.rosters).toEqual(all.rosters);
+			expect(rows.teams).toHaveLength(all.teams.length);
+			const player = all.rosters[0]?.player ?? "";
+			const lines = (from: typeof rows) =>
+				from.players.filter((row) => row.player === player);
+			expect(lines(rows)).toEqual(lines(store.recordRows(player)));
+			expect(lines(rows)).not.toEqual([]);
+			// Kept until another competition ends (#2020).
+			prepare.mockClear();
+			expect(store.recordRows()).toBe(rows);
+			expect(prepare).not.toHaveBeenCalled();
+		} finally {
+			prepare.mockRestore();
 			store.close();
 		}
 	});
