@@ -114,6 +114,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7 | #1869 + #1577 + #1898 + #1916 | Quién muere según su campeón, el CS, el lado de los fosos y dónde se pelea, como en el pro (K73, K42, K43 y K10). Es E29 y baja el tope de fallos esperados a 2. |
 | 7, después de E29 | #1951 + #1982 + #1896 + lo que queda de #1869 | El barón, la base y el nexo al ritmo de los pros: primeros inhibidores con barón (K19), barones por partida (K35) y asedios al nexo con defensores vivos. Es E30 y deja el tope de fallos esperados en 0. |
 | 7, hecho antes de E25 | #1811 + #1255 | El grupo de control se juzga por tipo de campeón (K6 y K8; decisión del 22-12). Solo tests, sin `SIM_VERSION`. |
+| 7, después de #1991 | #2005 + #1924 + lo que queda de #1869 | El primer barón cuando lo toman los pros, robos tras una pelea, torres exteriores desde el 15:00, ritmo de las peleas (K35 y K25) y curvas de poder reajustadas (K15). `SIM_VERSION` 81. |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |

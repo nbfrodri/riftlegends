@@ -3,10 +3,9 @@ import { max } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
 import { withMarks } from "../attribution/champion-weights";
-import { type ConversionWindow, leadAt } from "../conversion-window";
+import type { ConversionWindow } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
-import { objectiveGold } from "../objective-gold";
-import { gameSecond } from "../player-state";
+import { gameSecond, minuteOfSecond } from "../player-state";
 import { upAt } from "../presence";
 import {
 	inhibitorDown,
@@ -22,7 +21,9 @@ import { edge, outcome } from "./edge";
 import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
+import { pitTake } from "./pit-take";
 import { type Reach, siegeMarks, windowReach } from "./reach";
+import { stealAfterFight } from "./steal";
 import {
 	type Loss,
 	structureEvent,
@@ -75,29 +76,31 @@ function structure(loser: Loss, at: number, how: Reach) {
 type Goal =
 	| { kind: "objective"; objective: Objective }
 	| { kind: "structure"; lane: Lane; next: Target };
+const BARON: Goal = { kind: "objective", objective: "baron" };
 
 /**
  * The way of `side` to the nexus through `lane` from second `at`: its first
  * structure and the second it ends, or none if `side` cannot take it all or
  * is still at it at `until`. Each step is the one the attempt at its second
  * would find (`target`) and costs what it would (`costOf`), with the ones
- * before it down. The reach is that of second `at`: a defender who comes back
- * on the way is not foreseen, and the attempt after that finds its own (#1869).
+ * before it down and the reach of that second: a defender who comes back on
+ * the way counts from then on (#1869).
  */
 function wayToNexus(
 	state: MatchState,
 	side: Side,
 	lane: Lane,
-	how: Reach,
 	at: number,
 	until: number,
 ): { first: Goal; end: number } | null {
 	const { rules } = state.context;
-	let loser: Loss = state[other(side)];
+	const rival = other(side);
+	let loser: MatchState["blue"] = state[rival];
 	let first: Goal | null = null;
 	let second = at;
 	while (second < until) {
-		const next = target(loser, lane, second, how);
+		const then = { ...state, minute: minuteOfSecond(second), [rival]: loser };
+		const next = target(loser, lane, second, windowReach(then, side, second));
 		if (!next) return null;
 		const step: Goal = { kind: "structure", lane, next };
 		first ??= step;
@@ -118,14 +121,13 @@ function wayToNexus(
 function finish(
 	state: MatchState,
 	side: Side,
-	how: Reach,
 	at: number,
 	until: number,
 ): Goal | null {
 	let quickest = until;
 	let first: Goal | null = null;
 	for (const lane of LANES) {
-		const way = wayToNexus(state, side, lane, how, at, quickest);
+		const way = wayToNexus(state, side, lane, at, quickest);
 		if (!way || way.end >= quickest) continue;
 		quickest = way.end;
 		first = way.first;
@@ -134,7 +136,8 @@ function finish(
 }
 
 /**
- * What the winner goes for at second `at` of the game: the end, if it has
+ * What the winner goes for at second `at` of the game: the baron he is already
+ * at, if nobody took it meanwhile (`pit`), or else the end, if it has
  * the time for it before `until` (`finish`), the nexus and its towers, then a
  * baron or an elder, as often as the pros do (#1254, #1951), then the rest.
  * The draw that leaves the baron stands with nothing else to take:
@@ -146,25 +149,23 @@ function finish(
  */
 function goal(
 	state: MatchState,
-	side: Side,
-	how: Reach,
+	{ side, until, pit }: ConversionWindow,
 	at: number,
-	until: number,
 ): Goal | null {
-	const end = finish(state, side, how, at, until);
+	if (pit) return objectiveUp(state, "baron", at) ? BARON : null;
+	const end = finish(state, side, at, until);
 	if (end) return end;
-	const found = structure(state[other(side)], at, how);
+	const found = structure(state[other(side)], at, windowReach(state, side, at));
 	if (found && progress(found.next) >= NEXUS_TOWER)
 		return { kind: "structure", ...found };
-	const players = { blue: state.blue.players, red: state.red.players };
 	const aims = (kind: Objective) => {
 		if (kind === "elder") return aimsElder(state, side, at);
-		if (kind !== "baron") return true;
-		return aimsBaron(state, side, leadAt(players, side, at), at);
+		return kind !== "baron" || aimsBaron(state, side, at);
 	};
 	const objective = OBJECTIVES.find(
 		(kind) => objectiveUp(state, kind, at) && aims(kind),
 	);
+	if (objective === "baron") return BARON;
 	if (objective) return { kind: "objective", objective };
 	return found ? { kind: "structure", ...found } : null;
 }
@@ -194,8 +195,9 @@ function costOf(
  * whether to go at all on the first one, then takes the next thing the state
  * offers if it wins the contest with the players that are up. What the
  * attempt costs in seconds is when the next one starts, never before an event
- * of the minute that is already told (`earliest`); the window ends when the
- * rival is level, the winner fails, has nobody up or takes a baron (#1951), or
+ * of the minute that is already told (`earliest`), but the baron falls at the
+ * end of its time, level again by then or not (#2005); the window ends when
+ * the rival is level, the winner fails, has nobody up or takes a baron (#1951), or
  * finds nothing left.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -210,7 +212,7 @@ export function stepWindow(
 	if (!open) return { events: [], window: null };
 	const start = gameSecond(state.minute, 0);
 	const now = max(open.at, start + earliest);
-	if (state.winner !== null || now >= open.until) {
+	if (state.winner !== null || (now >= open.until && !open.pit)) {
 		return { events: [], window: null };
 	}
 	if (now >= start + 60) return { events: [], window: open };
@@ -227,13 +229,19 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
-	const aim = goal(state, side, windowReach(state, side, now), now, open.until);
+	const aim = goal(state, open, now);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
 	// the defenders are back and stop it. It draws nothing.
 	const takes = costOf(rules.cost, aim, state[other(side)], now);
 	if (aim.kind === "structure" && now + takes >= open.until) {
 		return { events: [], window: null };
+	}
+	// The baron falls at the end of its time (#2005): the pros' median is 34 s
+	// after the last death.
+	if (aim === BARON && !open.pit) {
+		const pit = { ...open, at: now + takes, started: true, pit: true };
+		return { events: [], window: pit };
 	}
 	// One draw is kept apart: the contest below starts at the next one.
 	rng.next();
@@ -248,39 +256,35 @@ export function stepWindow(
 	if ((roll(rng, result.blue) ? "blue" : "red") !== side) {
 		return { events: [], window: null };
 	}
-	const marks =
-		aim.kind === "structure" ? siegeMarks(state, side, aim.next, now) : [];
-	const base = {
-		side,
-		second: now - start,
-		kills: [],
-		...withMarks(outcome(result, side), marks),
-	};
-	const { economy } = state.context.rules;
+	const second = now - start;
 	const event: ContestEvent =
 		aim.kind === "objective"
-			? {
-					...base,
-					kind: aim.objective,
-					zone:
-						aim.objective === "dragon" || aim.objective === "elder"
-							? "dragon-pit"
-							: "baron-pit",
-					...objectiveGold(
-						state,
-						aim.objective,
-						{ blue: 0, red: 0, [side]: 1 },
-						now,
-					),
-				}
+			? pitTake(
+					state,
+					aim.objective,
+					second,
+					result,
+					side,
+					aim.objective === "baron"
+						? stealAfterFight(state, side, now)
+						: undefined,
+				)
 			: structureEvent(
 					aim.next,
 					aim.lane,
 					side,
 					state[other(side)],
 					state.minute,
-					economy,
-					base,
+					state.context.rules.economy,
+					{
+						side,
+						second,
+						kills: [],
+						...withMarks(
+							outcome(result, side),
+							siegeMarks(state, side, aim.next, now),
+						),
+					},
 				).event;
 	const next = now + takes;
 	return {

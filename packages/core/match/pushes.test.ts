@@ -87,18 +87,48 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 	const chance = (state: MatchState, tier: 1 | 2 | 3 | 4, second = at(20, 0)) =>
 		pushChance(state, "blue", { kind: "tower", tier }, second);
 
-	it("the inner tower falls as the outer one (#1478), and the inhibitor tower more", () => {
+	it("the inner tower falls as the outer one did before its own pace (#1478), and the inhibitor tower more", () => {
 		const state = { ...base(), minute: 20 };
-		expect(chance(state, 2)).toBe(chance(state, 1));
+		// With the baron's buff the outer one has no pace of its own (#2005).
+		const pushing = withBaron({ ...base(), minute: 26 }, 29);
+		expect(chance(pushing, 2, at(26, 30))).toBe(chance(pushing, 1, at(26, 30)));
 		expect(chance(state, 3)).toBeGreaterThan(chance(state, 2));
 		expect(chance(state, 4)).toBeGreaterThan(chance(state, 3));
 	});
 
-	it("an inner tower's health is the reference: the inhibitor tower falls above the take chance of the side, the lane towers below", () => {
+	it("an inner tower's health is the reference: the inhibitor tower falls above the take chance of the side, the inner one below", () => {
 		const state = { ...base(), minute: 20 };
 		const take = takeChance(state, "blue", at(20, 0));
-		expect(chance(state, 1)).toBeLessThan(take);
+		expect(chance(state, 2)).toBeLessThan(take);
 		expect(chance(state, 3)).toBeGreaterThan(take);
+	});
+
+	it("an outer tower falls more to a side without the numbers or the baron's buff, each time more, from 15:00, 20:00 and 25:00 (#2005)", () => {
+		const state = { ...base(), minute: 16 };
+		const share = (minute: number, second = 0) =>
+			chance(state, 1, at(minute, second)) /
+			chance(state, 2, at(minute, second));
+		const spans = [16, 21, 26].map((minute) => share(minute));
+		expect(spans[0]).toBeGreaterThan(1.1);
+		expect(spans).toEqual([...spans].sort((a, b) => a - b));
+		expect(new Set(spans).size).toBe(3);
+		// Each one to its last second, and the last to the end.
+		expect(share(19, 59)).toBeCloseTo(spans[0] as number, 2);
+		expect(share(24, 59)).toBeCloseTo(spans[1] as number, 2);
+		expect(share(40)).toBeCloseTo(spans[2] as number, 2);
+	});
+
+	it("with the rival nearly beaten in numbers, an outer tower falls as an inner one (#2005)", () => {
+		const state = { ...base(), minute: 21 };
+		const away = { diedAt: at(21, 0), respawnAt: at(22, 0), busyUntil: 0 };
+		const { players } = state.red;
+		const down = Object.fromEntries(
+			ROLES.map((role) => [role, { ...players[role], ...away }]),
+		) as typeof players;
+		const beaten = { ...state, red: { ...state.red, players: down } };
+		const now = at(21, 30);
+		expect(chance(beaten, 1, now)).toBe(chance(beaten, 2, now));
+		expect(chance(state, 1, now)).toBeGreaterThan(chance(state, 2, now));
 	});
 
 	it("with the baron's buff, a push won takes the structure ahead of it nearly always (#1254)", () => {
@@ -115,7 +145,8 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 		expect(chance(state, 1, at(12, 0))).toBeLessThan(
 			chance(state, 1, at(14, 0)),
 		);
-		expect(chance(state, 1, at(15, 0))).toBe(chance(state, 1, at(30, 0)));
+		// The plates are gone from 15:00: its pace is one for minutes.
+		expect(chance(state, 1, at(16, 0))).toBe(chance(state, 1, at(19, 0)));
 	});
 
 	it("a rebuilt nexus tower falls more than a whole one", () => {
@@ -131,6 +162,20 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 		expect(
 			pushChance(state, "blue", { kind: "tower", tier: 4 }, at(30, 20), loser),
 		).toBe(chance(withBase([0, 0]), 4, at(30, 20)));
+	});
+
+	it("says why it took an outer tower without the numbers: the push keeps its causes (#2005)", () => {
+		const state = { ...base(), minute: 21 };
+		const outers = Array.from({ length: 200 }, (_, seed) =>
+			playMinute(
+				{ ...state, context: { ...state.context, seed } },
+				STRUCTURE_CONTESTS,
+			),
+		)
+			.flatMap(({ events }) => events)
+			.filter((e) => e.kind === "tower" && e.tier === 1);
+		expect(outers.length).toBeGreaterThan(20);
+		for (const { causes } of outers) expect(causes).not.toEqual([]);
 	});
 
 	it("never goes over 10,000, however many buffs the side has (property)", () => {

@@ -65,6 +65,10 @@ export const startPlayers = (
 export const gameSecond = (minute: number, second: number) =>
 	(minute - 1) * 60 + second;
 
+/** The minute (counted from 1) of a second of the game. */
+export const minuteOfSecond = (second: number) =>
+	(second - (second % 60)) / 60 + 1;
+
 /**
  * Whether the player can take part in something at `second` of the game: he is
  * back from his last death and out of the last exchange he was in.

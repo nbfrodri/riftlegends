@@ -15,7 +15,7 @@ import { baronAlone, fightPresses, pickedOff } from "./baron-choice";
 import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
-import { used } from "./resources";
+import { pitTake } from "./pit-take";
 import { trySteal } from "./steal";
 
 export type Objective = "dragon" | "herald" | "baron" | "elder";
@@ -189,27 +189,8 @@ const objective = (kind: Objective, id: number): Contest => ({
 		const controlling: Side = roll(rng, result.blue) ? "blue" : "red";
 		const stolen =
 			kind === "elder" ? undefined : trySteal(state, controlling, id, at);
-		const award = stolen
-			? {
-					...stolen,
-					...(result.down ? { down: result.down } : {}),
-					...used(result),
-				}
-			: {
-					side: controlling,
-					...outcome(result, controlling),
-				};
-		return [
-			{
-				kind,
-				zone:
-					kind === "dragon" || kind === "elder" ? "dragon-pit" : "baron-pit",
-				second,
-				kills: [],
-				...objectiveGold(state, kind, { blue: 0, red: 0, [award.side]: 1 }, at),
-				...withMarks(award, pickMarks(state, kind, award, at)),
-			},
-		];
+		const taken = pitTake(state, kind, second, result, controlling, stolen);
+		return [withMarks(taken, pickMarks(state, kind, taken, at))];
 	},
 });
 
