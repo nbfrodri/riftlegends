@@ -49,6 +49,10 @@ Plazas de cada región en 2026:
 | MSI | 2 | 2 | 2 | 2 | 2 | 1 |
 | Worlds, fijas | 3 | 3 | 3 | 3 | 3 | 2 |
 
+**First Stand da un pase directo del MSI:** el segundo equipo de la región ganadora entra en el cuadro sin jugar el play-in. Los segundos de las otras regiones lo juegan, y pasa uno. Si gana el CBLOL, que solo lleva un equipo, el pase es para la mejor de las demás regiones en First Stand. En las carreras empezadas antes de este cambio es siempre de la LPL.
+
+**Ejemplo:** la LCK gana First Stand. Sus dos equipos van directos al cuadro del MSI y el segundo de la LPL juega el play-in.
+
 **El MSI da otras dos plazas de Worlds** (en las carreras empezadas antes de este cambio son siempre de la LCK y la LPL):
 
 - Una para la liga del campeón y otra para la mejor de las demás. Si la final es entre dos equipos de la misma liga, la segunda va a la siguiente región.
