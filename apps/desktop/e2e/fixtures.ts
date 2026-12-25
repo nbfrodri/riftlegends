@@ -38,8 +38,9 @@ export const baseEnv = display ? onDisplay(process.env, display) : process.env;
 
 /**
  * The OS pointer never reaches the windows of `app`, only Playwright's does.
- * On Windows and under Xvfb it rests over the window, and any event the OS
- * sends for it takes the hover from Playwright: tooltips closed or never
+ * It rests over the window on Windows and under Xvfb. When the window of
+ * another worker opens or closes over it, the OS says it left or entered this
+ * one, and that takes the hover from Playwright: tooltips closed or never
  * opened (#780, #828, #894, #961, #2053). Playwright's input goes straight to
  * the renderer, so it is not ignored.
  */
@@ -87,7 +88,7 @@ export async function launchApp(
 			},
 		}),
 	);
-	if (!process.env.PROBE_RAW) await ignoreOsPointer(app);
+	await ignoreOsPointer(app);
 	return app;
 }
 
