@@ -172,9 +172,16 @@ export function headOf(silhouette: Silhouette): PhotoHead | undefined {
 export const headVersion = 1;
 /** Loose hair is half transparent; a halo or a shadow is fainter. */
 const OPAQUE = 64;
+/** Pixels a side; today's photos have 785 at most. */
+const LARGEST = 4096;
 
 /** The head in the bytes of a PNG with alpha; without alpha nobody can tell. */
 export function measureHead(bytes: Uint8Array): PhotoHead | undefined {
+	// The sides, in the header: decoding reserves memory for them.
+	const header = Buffer.from(bytes.subarray(0, 24));
+	if (header.length < 24) return undefined;
+	if (Math.max(header.readUInt32BE(16), header.readUInt32BE(20)) > LARGEST)
+		return undefined;
 	let png: ReturnType<typeof decode>;
 	try {
 		png = decode(bytes);

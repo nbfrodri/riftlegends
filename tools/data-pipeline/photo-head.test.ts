@@ -184,6 +184,13 @@ describe("the head of a file", () => {
 		expect(head).toEqual(headOf(draw(...person(FRONT))));
 	});
 
+	test("is not looked for in an image too large to be a photo", () => {
+		const huge = png(4, (inside) => inside * 255);
+		new DataView(huge.buffer, huge.byteOffset).setUint32(16, 50_000);
+		expect(() => measureHead(huge)).not.toThrow();
+		expect(measureHead(huge)).toBeUndefined();
+	});
+
 	test("is unknown without alpha, or when it cannot be read", () => {
 		expect(measureHead(png(3, () => 255))).toBeUndefined();
 		expect(measureHead(Buffer.from("ffd8ffe0", "hex"))).toBeUndefined();
