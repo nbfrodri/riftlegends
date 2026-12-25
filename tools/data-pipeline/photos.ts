@@ -43,7 +43,7 @@ function photoUrl(image: string | null) {
 }
 
 /** `photos.json`, one photo in each line. */
-export function photosText({ provenance, photos }: RealPhotos): string {
+function photosText({ provenance, photos }: RealPhotos): string {
 	const rows = photos.map((photo) => `\t\t${JSON.stringify(photo)}`);
 	const list = rows.length ? `[\n${rows.join(",\n")}\n\t]` : "[]";
 	return `{\n\t"provenance": ${JSON.stringify(provenance)},\n\t"photos": ${list}\n}\n`;
