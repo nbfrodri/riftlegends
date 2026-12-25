@@ -41,9 +41,10 @@ const monthOf = (gameDate: string) =>
  * copy, named by that month: one command that crosses two months makes one
  * copy. Besides the copy being written, one month waits in memory at most: on
  * a disk that has not caught up, a new month takes the place of the one that
- * waits, which gets no copy (#1837). A copy that fails goes to `onError`; if the disk is to blame,
- * `status` says why until a later one is written. The saved command stays.
- * Closing drops queued writes. A write already running can finish.
+ * waits, which gets no copy (#1837). A copy that fails goes to `onError`; if
+ * the disk is to blame, `status` says why until a later one is written. The
+ * saved command stays. Closing drops queued writes. A write already running
+ * can finish.
  */
 export function monthlyCopies(
 	dir: string,

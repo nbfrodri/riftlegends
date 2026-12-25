@@ -189,10 +189,11 @@ export async function stageImport(
 ): Promise<boolean> {
 	let source: number | undefined;
 	let target: number | undefined;
+	let chunks: ReturnType<typeof chunksOf> | undefined;
 	try {
 		source = openImport(from, max);
 		target = openSync(to, "wx");
-		const chunks = chunksOf(source, max);
+		chunks = chunksOf(source, max);
 		let total = 0;
 		// Every write is in this loop, so none is left once a file is closed.
 		for await (const chunk of isGzip(source) ? unpacked(chunks) : chunks) {
@@ -206,6 +207,9 @@ export async function stageImport(
 		if (error instanceof NotImportable || isBadGzip(error)) return false;
 		throw error;
 	} finally {
+		// The streams may ask for one chunk more: the file is about to close, and
+		// its number may then be another's.
+		chunks?.return();
 		if (target !== undefined) closeSync(target);
 		if (source !== undefined) closeSync(source);
 	}
