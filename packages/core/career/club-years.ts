@@ -7,7 +7,10 @@ import type { MarketPlayer, MarketState } from "./market-people";
 // `loyalty`; #2052). Nothing of it is saved: what the market keeps is the
 // season each signing of the career arrived in.
 
-/** Real years that count at most, measured so that everyone can be signed. */
+/**
+ * Real years that count at most. With it nobody can sign Faker on the first day
+ * of a career, which the user accepted (plan 17, #2052).
+ */
 export const REAL_YEARS_CAP = 5;
 
 interface ClubSeasons {

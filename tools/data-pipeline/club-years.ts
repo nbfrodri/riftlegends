@@ -4,8 +4,8 @@ import { presentClub } from "./club-names.ts";
 import { compare } from "./queries.ts";
 
 /**
- * Since when each player had been at the club he finished the last season in
- * (plan 17, #2052): his years in a row there up to the one before `season`. A
+ * Since when each player had been at his club (plan 17, #2052): a row for each
+ * one he played for in the year before `season`, with his years in a row there. A
  * year without games or without a known club ends them, and whoever has none in
  * the last one is left out. Only clubs of `teams` have a row.
  */

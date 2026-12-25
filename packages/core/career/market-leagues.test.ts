@@ -3,8 +3,9 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clubYearsOf } from "../content/club-years";
 import { staffMarketValue } from "../market/staff-value";
 import { withSigningBuyout } from "../market/transfer";
-import { max } from "../math/int";
+import { max, min } from "../math/int";
 import { careerCore } from "./career.fixtures";
+import { REAL_YEARS_CAP } from "./club-years";
 import {
 	answersIn,
 	careerOf,
@@ -535,7 +536,9 @@ describe("what a player weighs", () => {
 		const since = clubYearsOf("real").find(
 			(row) => row.id === id && row.team === team,
 		)?.since;
-		expect(situation(id, G2).current?.yearsAtClub).toBe(year - (since ?? 0));
+		expect(situation(id, G2).current?.yearsAtClub).toBe(
+			since === undefined ? 0 : min(year - since, REAL_YEARS_CAP),
+		);
 		change(game, {
 			market: { ...careerOf(game).market, joined: { [id]: year - 2 } },
 		});

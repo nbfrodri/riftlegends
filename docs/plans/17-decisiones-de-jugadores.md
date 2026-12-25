@@ -313,7 +313,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 **Hecho en #2052.** El apego cuenta los años reales de un jugador en su club, no solo los de la carrera (decisión del usuario, 24-12). En `club-years.ts` (`packages/core/career/`).
 
-- **Dato:** `club-years.json`, que `data:content` saca sin red de `player-careers.json`: el club donde acabó la última temporada y desde qué año sigue en él sin interrupción. Un cambio de nombre o un paso por su academia no cortan la cuenta, igual que en #1615. Un año sin partidas o sin club conocido sí.
+- **Dato:** `club-years.json`, que `data:content` saca sin red de `player-careers.json`: una fila por cada club en el que jugó la última temporada, con el año desde el que está en él sin interrupción. Solo cuenta la de su club actual. Un cambio de nombre o un paso por su academia no cortan la cuenta, igual que en #1615. Un año sin partidas o sin club conocido sí.
 - **Cuánto cuenta:** hasta 5 años reales, con el mismo peso que antes. Las temporadas de la carrera se suman aparte y sin tope, como hasta ahora. Al cambiar de club empieza de cero.
 - **Sin dato, como antes:** a los 14 jugadores sin partidas en 2025 no se les inventa una cifra.
 - **Los clubes de la IA** leen el mismo valor, porque deciden con la misma función.
@@ -326,7 +326,19 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | **5** | 25–31 | 1,15 | 1,35 |
 | 8 o sin tope | 25–31 | 1,17 | 1,53 |
 
-  Los veteranos son los 42 con 3 años o más en su club, con la mejor oferta de otro club a dos años y sin límites de dinero. Con ningún tope aparece alguien imposible de fichar que no lo fuera ya: Faker rechaza a todos también sin esto. Repetidos los fichajes con el código final, ya con #2063: 25–33 con el tope de 5 y 29–37 sin contar los años.
+  Los veteranos son los 42 con 3 años o más en su club, con la mejor oferta de otro club a dos años y sin límites de dinero. Repetidos los fichajes con el código final, ya con #2063: 25–33 con el tope de 5 y 29–37 sin contar los años.
+- **A quién se deja de poder fichar el primer día**, con ofertas de uno a tres años, sin límites de dinero y con la semilla 7: con el tope de 5, a Faker. Sin contar los años aceptaría tres años en Gen.G y BNK FEARX (1,71 veces su sueldo justo) o en DN SOOPers (1,80); desde un tope de 2 rechaza a todos, también con las semillas 11 y 23. El usuario lo aceptó el 25-12 y mantuvo el tope de 5. Otros tres pierden una duración, pero se les puede fichar con otra: Yeon la de un año, y Pop9 y Kakkun la de tres.
+- **Faker no queda cerrado para siempre.** Clubes que lo ficharían, de 57, con las semillas 7, 11 y 23:
+
+| Situación | Clubes |
+| --- | --- |
+| Primer día, con contrato en T1 hasta 2029 | 0, 0 y 0 |
+| Último año de ese contrato, ya con 8 años contados | 2, 3 y 4, solo por tres años y desde 1,76 veces su sueldo justo |
+| Sin equipo | 57 en las tres, por su sueldo justo |
+| Suplente en T1, con 5 años contados | 21, 18 y 19 por tres años |
+| T1 deja de aspirar al título y a un internacional | 3, 3 y 5, solo por tres años |
+
+  En cualquier otro club que lo fiche, algún otro lo ficharía después. Negarle peticiones pesa poco: hacen falta cinco.
 - **R3:** los años reales no hacen que nadie pida salir: solo suben el apego. Mirando los clubes uno a uno el primer día, querría irse una sola persona, un suplente, y le pasa igual sin contarlos. Solo piden los jugadores del usuario; los de la IA no hacen peticiones.
 - **Carreras guardadas:** sin migración, porque no se guarda nada nuevo. Al abrir una anterior, quien no ha cambiado de club en la carrera (sin entrada en `market.joined`) gana sus años reales hasta la temporada anterior a la primera. Los hechos ya guardados no cambian; las respuestas siguientes sí los cuentan. El dato es el de la versión instalada: si una futura ya no tiene al jugador en ese club, vuelve a contar solo las temporadas de la carrera.
 
