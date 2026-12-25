@@ -101,7 +101,7 @@ export const PRO_BY_KIND: Readonly<
  * dropped one 84 (bot mage, 1.8 pp), so any cutoff from 85 to 141 keeps the
  * same cells.
  */
-const MIN_LINES = 100;
+export const MIN_LINES = 100;
 
 const proOf = (role: Role, kind: ChampionKind | null) => {
 	const own = kind ? PRO_BY_KIND[role][kind] : null;

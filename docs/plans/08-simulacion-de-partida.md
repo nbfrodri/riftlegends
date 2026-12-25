@@ -481,7 +481,7 @@ Todo sale del mismo snapshot de Leaguepedia (4.756 equipos de seis ligas, 2026),
 | Sin azar nuevo | Las dos tiradas de forma ya existían; el daño no decide disputas. Solo cambian `damage` y `rating` de `match.ended` |
 | Nota | Con la cuota más abierta, la escala cóncava baja la media: las referencias del daño de top, mid y ADC se vuelven a fijar con el método de #348 (800 partidas de los pools real y de control, en `SIM_VERSION` 36): 2.175 (`main`: 2.252), 2.275 (2.430) y 2.412 (2.614). No se refijan en la 44, sobre #1197 y #410: el usuario aprobó el 10-12 no refijar la nota, y K8 queda a ≤ 5 en los cuatro pools |
 
-**Banda nueva K47** (1.000 partidas por pool, pools real y de campeones reales, como las bandas por tipo: el pro es el de sus tipos y los demás pools draftean campeones ficticios): por rol, la mediana del DPM a ≤ 5 % del pro y P10 y P90 a ≤ 10 %.
+**Banda nueva K47** (1.000 partidas por pool, pools real y de campeones reales, como las bandas por tipo: el pro es el de sus tipos y los demás pools draftean campeones ficticios): por rol, la mediana del DPM a ≤ 5 % del pro y P10 y P90 a ≤ 10 %. Desde el 25-12 el pro se pesa por los tipos de campeón del pool ([abajo](#k47-con-los-tipos-de-campeón-del-pool-2027)).
 
 | DPM P10 / mediana / P90 | Top | Jungla | Mid | ADC | Support |
 | --- | --- | --- | --- | --- | --- |
@@ -550,6 +550,35 @@ for c in range(n):
 print(len(rows), [round(a[i][n] / a[i][i], 3) for i in range(n)])
 PY
 ```
+
+#### K47 con los tipos de campeón del pool (#2027)
+
+Decisión del usuario del 25-12-2026. K47 compara el daño por minuto con las líneas de los pros **pesadas por los tipos de campeón que salen en el pool**. Los límites (5 % la mediana, 10 % P10 y P90), los cinco roles y los dos pools siguen igual. Solo cambian los tests y el informe: la simulación no se toca.
+
+**Por qué.** Los pools con campeones reales sacan por igual todos los campeones de cada rol. De 42 tops, 4 son de engage (10 %; en los pros, 24 %) y 5 son carry (12 %; en los pros, 4 %). El daño va por tipo, así que la mediana de todos los tops pro no es la de esa mezcla. Un tipo con menos de 100 líneas pro cuenta como todo el rol, igual que en su cuota de daño. La referencia sale de las líneas pro y de los campeones en cada ejecución (`calibration/pro-dpm.ts`).
+
+| P10 / mediana / P90 | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- |
+| Todos los pros (antes) | 347 / 590 / 876 | 248 / 428 / 686 | 410 / 640 / 935 | 454 / 732 / 1.104 | 112 / 195 / 334 |
+| Con los tipos del pool | 345 / 581 / 872 | 248 / 426 / 681 | 405 / 634 / 932 | 457 / 736 / 1.109 | 112 / 194 / 330 |
+
+El error típico de la mediana del top pesada es de 4,5 (un 0,8 %).
+
+Mediana frente al pro (%), 4.000 partidas en los bloques 0, 4.000 y 8.000, `SIM_VERSION` 82:
+
+| Pool | Referencia | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- | --- |
+| Campeones reales | Antes | **−5,1**, −4,1 y −4,6 | −2,0, −3,1 y −2,8 | −3,0, −3,0 y −3,8 | −2,0, −3,0 y −1,5 | −0,4, −0,4 y −1,1 |
+| Campeones reales | Ahora | −3,6, −2,6 y −3,1 | −1,6, −2,6 y −2,4 | −2,1, −2,1 y −2,9 | −2,5, −3,5 y −2,0 | 0,1, 0,1 y −0,5 |
+| Real | Antes | −2,3, −1,6 y −1,8 | 0,5, −0,2 y 0,1 | −0,6, −0,7 y −1,3 | 0,1, −0,9 y −0,2 | 1,5, 1,8 y 1,8 |
+| Real | Ahora | −0,8, −0,2 y −0,5 | 0,9, 0,3 y 0,5 | 0,3, 0,3 y −0,4 | −0,4, −1,5 y −0,6 | 2,1, 2,5 y 2,4 |
+
+**A tener en cuenta:**
+
+- Se encontró después de que la mediana del top saliera de su límite (5,12 % en las 4.000 partidas del test), no antes.
+- Explica un tercio de la diferencia. El resto es del propio pool de campeones reales: sus jugadores son todos iguales y cada equipo hace 13,4 bajas (14,2 en los pros y en el pool real), y con menos bajas hay menos daño. La forma del día de sus jugadores también varía un 15 % más que la de los titulares reales, pero pesa poco (0,3 puntos).
+- El reparto del daño está bien: con los marcadores de los pros da una mediana del top de 594 (pro 590). En el pool real, su media es de 603 por minuto (pro 604).
+- La mayor parte es anterior a #2027. En la versión 44 la mediana del top estaba en −0,4 y +0,1 %, y en la 75, en −4,5 y −3,3 (bloques 0 y 4.000). Entre las dos bajaron las bajas por equipo (de 13,9 a 13,5) y la cuota de bajas del top (de 19,4 a 18,4 %; pro 18,3), que hasta entonces tapaba la diferencia.
 
 ### Bandas observadas en competición
 
