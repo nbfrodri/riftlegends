@@ -54,7 +54,7 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 
 	// Advantage and disadvantage as short tags, coloured by their sign.
 	const causes = within(row).getByRole("img", {
-		name: "Ventaja por los jugadores vivos y las peleas de equipo. Desventaja por las estructuras enemigas destruidas.",
+		name: "Ventaja por los jugadores disponibles y las peleas de equipo. Desventaja por las estructuras enemigas destruidas.",
 	});
 	const tags = (sign: string) =>
 		[
@@ -62,7 +62,7 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 				`[data-sign=${sign}] [data-cause-tag]`,
 			),
 		].map((tag) => tag.textContent);
-	expect(tags("favored")).toEqual(["Vivos", "Peleas"]);
+	expect(tags("favored")).toEqual(["Disponibles", "Peleas"]);
 	expect(tags("against")).toEqual(["Estructuras"]);
 	expect(
 		causes.querySelector("[data-sign=favored]")?.getAttribute("class"),
@@ -73,22 +73,30 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 	// The tooltip lists the causes by section instead (#1050).
 	expect(causes.getAttribute("data-tooltip")).toBe("");
 
-	// Who contested: the numbers and every role icon, the dead ones dimmed.
+	// Who contested: the numbers and every role icon, the missing ones dimmed.
 	const numbers = within(row).getByRole("img", {
-		name: "Disputaron 1 contra 4: su top, su jungla, su mid y su ADC estaban muertos. Los rivales tampoco tenían a su top. Forge estaba en inferioridad.",
+		name: "Disputaron 1 contra 4: su top, su jungla, su mid y su ADC no estaban disponibles. Los rivales tampoco tenían a su top. Forge estaba en inferioridad.",
 	});
 	expect(numbers.getAttribute("data-tooltip")).toBe(
 		numbers.getAttribute("aria-label"),
 	);
 	expect(numbers.textContent).toMatch(/1\s*contra\s*4/);
-	const dead = (side: string) =>
+	const missing = (side: string) =>
 		[
 			...numbers.querySelectorAll<HTMLElement>(
 				`[data-team=${side}] [data-role]`,
 			),
-		].map((icon) => `${icon.dataset.role}${"dead" in icon.dataset ? "-" : ""}`);
-	expect(dead("blue")).toEqual(["top-", "jungle-", "mid-", "bot-", "support"]);
-	expect(dead("red")).toEqual(["top-", "jungle", "mid", "bot", "support"]);
+		].map(
+			(icon) => `${icon.dataset.role}${"missing" in icon.dataset ? "-" : ""}`,
+		);
+	expect(missing("blue")).toEqual([
+		"top-",
+		"jungle-",
+		"mid-",
+		"bot-",
+		"support",
+	]);
+	expect(missing("red")).toEqual(["top-", "jungle", "mid", "bot", "support"]);
 
 	// Ultimates on cooldown as small role icons.
 	const ults = within(row).getByRole("img", {
@@ -107,7 +115,7 @@ test("#1014: an event reads at a glance: short tags, a 1 against 4 marker and ro
 	expect(icons("red")).toEqual(["support"]);
 
 	// None of the long sentences is printed any more, and no middle dot.
-	expect(row.textContent).not.toMatch(/Ventaja por|Disputaron|muertos/);
+	expect(row.textContent).not.toMatch(/Ventaja por|Disputaron|disponibles\./);
 	expect(row.textContent).not.toContain("·");
 });
 
@@ -115,11 +123,11 @@ test("#1014: the tags read in English too", async () => {
 	await feed("en-US");
 	const row = screen.getByRole("listitem");
 	const causes = within(row).getByRole("img", {
-		name: /^Helped by the players alive and teamfighting\./,
+		name: /^Helped by the players available and teamfighting\./,
 	});
 	expect(
 		[...causes.querySelectorAll("[data-cause-tag]")].map((t) => t.textContent),
-	).toEqual(["Alive", "Teamfights", "Structures"]);
+	).toEqual(["Available", "Teamfights", "Structures"]);
 	expect(
 		within(row).getByRole("img", { name: /^Contested 1 against 4/ }),
 	).toBeTruthy();
@@ -153,11 +161,11 @@ test("#1014: only the three weightiest causes get a tag; the sentence keeps them
 		"es-ES",
 	);
 	const causes = screen.getByRole("img", {
-		name: "Ventaja por los jugadores vivos, las peleas de equipo y la visión. Desventaja por las estructuras enemigas destruidas y el oro del equipo.",
+		name: "Ventaja por los jugadores disponibles, las peleas de equipo y la visión. Desventaja por las estructuras enemigas destruidas y el oro del equipo.",
 	});
 	expect(
 		[...causes.querySelectorAll("[data-cause-tag]")].map((t) => t.textContent),
-	).toEqual(["Vivos", "Peleas", "Estructuras"]);
+	).toEqual(["Disponibles", "Peleas", "Estructuras"]);
 	// The rest unfold from a button beside the tags (#1271).
 	expect(screen.getByRole("button", { name: "y 2 más" })).toBeTruthy();
 });

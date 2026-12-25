@@ -1,5 +1,6 @@
 import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
+import { eventPlaces } from "../competition/region-seats";
 import { splitsOf, stageKey } from "../competition/stage-model";
 import type { Standings } from "../competition/standings";
 
@@ -190,7 +191,8 @@ const PLACEMENT_MET: Record<
 /**
  * Whether `team` qualified for one of `to`: known when it did, when every place
  * its league sends to each of them is filled, or when its league is over and
- * no place can fill any more.
+ * no place can fill any more. Never lost while an earlier event can still give
+ * its league a place more (the MSI for Worlds, #2033).
  */
 function qualification(
 	season: BoardSeason,
@@ -207,12 +209,15 @@ function qualification(
 		([key, node]) =>
 			node.ref.competition !== league || season.stages.get(key)?.done,
 	);
-	const filled = (event: string) =>
-		facts.filter((fact) => fact.to === event && fact.from === league).length >=
-		(season.graph.incoming.get(event) ?? []).filter(
-			(place) => place.league === league,
-		).length;
-	return over || to.every(filled) ? null : undefined;
+	const results = new Map([...season.stages].filter(([, { done }]) => done));
+	const lost = to.every((event) => {
+		const { places, decided } = eventPlaces(season.graph, event, results);
+		const filled = () =>
+			facts.filter((fact) => fact.to === event && fact.from === league)
+				.length >= places.filter((place) => place.league === league).length;
+		return decided && (over || filled());
+	});
+	return lost ? null : undefined;
 }
 
 /**

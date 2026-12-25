@@ -9,17 +9,19 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
+import type { DeadRoles } from "./respawns";
 import type { TeamNames } from "./scoreboard";
 import { TeamRoles } from "./team-roles";
 
 const SIDES = ["blue", "red"] as const;
 
 /**
- * Who was down when a contest began, as the cause `numbers` of the event
+ * Who was missing when a contest began, as the cause `numbers` of the event
  * (plan 08, #529): the side with fewer players up comes first, so "their"
  * is always the one that was short. It shows as a marker, «1 against 4» with
- * each team's role icons and the dead ones dimmed (#1014); the sentence is the
- * accessible name and the tooltip.
+ * each team's role icons and the missing ones dimmed (#1014); the sentence is
+ * the accessible name and the tooltip. The event's `down` mixes the dead with
+ * the ones still busy in another fight; `dead` tells them apart (#2023).
  */
 type NumbersEvent = Pick<MatchEvent, "kind" | "side" | "down">;
 
@@ -37,11 +39,12 @@ function byPlayersUp(
 
 /**
  * The sentence of a contest's numbers, «Contested 1 against 4: …», or none
- * when the event records no deaths. It names the marker and, in the event's
+ * when nobody was missing. It names the marker and, in the event's
  * tooltip, one of its points (#1050).
  */
 export function numbersSentence(
 	event: NumbersEvent,
+	dead: DeadRoles,
 	t: Translate,
 	list: Intl.ListFormat,
 ) {
@@ -55,14 +58,26 @@ export function numbersSentence(
 				}),
 			),
 		);
-	const missing = (items: readonly Role[]) =>
-		t("draft.match.numbers.down", {
-			count: items.length,
-			roles: roles(items),
-		});
+	const missing = (side: Side) => {
+		const isDead = (role: Role) => dead[side].includes(role);
+		const groups = [
+			["dead", down[side].filter(isDead)],
+			["busy", down[side].filter((role) => !isDead(role))],
+		] as const;
+		return list.format(
+			groups
+				.filter(([, items]) => items.length > 0)
+				.map(([why, items]) =>
+					t(`draft.match.numbers.${why}`, {
+						count: items.length,
+						roles: roles(items),
+					}),
+				),
+		);
+	};
 	if (event.kind === "lane") {
 		const short = SIDES.find((side) => down[side].length > 0) as Side;
-		return t("draft.match.numbers.lane", { down: missing(down[short]) });
+		return t("draft.match.numbers.lane", { down: missing(short) });
 	}
 	const { first, second, up } = byPlayersUp(event, down);
 	const text = t(
@@ -72,7 +87,7 @@ export function numbersSentence(
 		{
 			short: up(first),
 			long: up(second),
-			down: missing(down[first]),
+			down: missing(first),
 		},
 	);
 	return down[first].length > 0 && down[second].length > 0
@@ -81,15 +96,15 @@ export function numbersSentence(
 }
 
 /**
- * One side of the marker (#1273): its crest, its role icons with the dead
- * dimmed and how many were up; the side in numbers disadvantage says so.
+ * One side of the marker (#1273): its crest, its role icons with the
+ * missing dimmed and how many were up; the side in numbers disadvantage says so.
  */
 function ContestSide({
 	side,
 	id,
 	name,
 	up,
-	dead,
+	missing,
 	outnumbered,
 	mirror = false,
 }: {
@@ -99,14 +114,14 @@ function ContestSide({
 	id: string;
 	name: string;
 	up: number;
-	dead: readonly Role[];
+	missing: readonly Role[];
 	outnumbered: boolean;
 }) {
 	const parts = [
 		<span key="crest" data-crest={id} className="flex">
 			<TeamCrest id={id} name={name} className="h-5 w-5 object-contain" />
 		</span>,
-		<TeamRoles key="roles" side={side} roles={ROLES} dead={dead} tight />,
+		<TeamRoles key="roles" side={side} roles={ROLES} missing={missing} tight />,
 		<span key="up" data-up data-side={side} className="text-(--side)">
 			{up}
 		</span>,
@@ -124,16 +139,24 @@ function ContestSide({
 
 export function NumbersNote({
 	event,
+	dead,
 	names,
 	ids,
 }: {
 	event: NumbersEvent;
+	/** Who was dead when it began, among all the players. */
+	dead: DeadRoles;
 	names: TeamNames;
 	ids: TeamNames;
 }) {
 	const { t, i18n } = useTranslation();
 	const { down } = event;
-	const contest = numbersSentence(event, t, new Intl.ListFormat(i18n.language));
+	const contest = numbersSentence(
+		event,
+		dead,
+		t,
+		new Intl.ListFormat(i18n.language),
+	);
 	if (!down || contest === null) return null;
 	const order = event.kind === "lane" ? null : byPlayersUp(event, down);
 	const outnumbered =
@@ -164,7 +187,7 @@ export function NumbersNote({
 				<span className="font-normal text-muted">
 					{t("draft.match.numbers.noContest")}
 				</span>
-				<TeamRoles side={short} roles={down[short]} dead={down[short]} />
+				<TeamRoles side={short} roles={down[short]} missing={down[short]} />
 			</>,
 		);
 	}
@@ -175,7 +198,7 @@ export function NumbersNote({
 			id={ids[side]}
 			name={names[side]}
 			up={up(side)}
-			dead={down[side]}
+			missing={down[side]}
 			outnumbered={side === outnumbered}
 			mirror={mirror}
 		/>
