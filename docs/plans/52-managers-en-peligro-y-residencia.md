@@ -13,7 +13,7 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 
 | Dónde | Qué ve |
 | --- | --- |
-| Ficha del club, franja del manager | «Confianza alta», «media» o «baja», las palabras que ya usa la tuya; con baja, «En peligro» |
+| Ficha del club, franja del manager | «Confianza alta», «media» o «baja», las palabras que ya usa la tuya; si otra mala temporada lo despide, «En peligro» |
 | Tooltip | Los objetivos cumplidos y fallados que cuentan. En su primer año: «Recién llegado: la directiva no lo despide este año» |
 | Oferta de un club | Cómo acabó el manager anterior o qué confianza tiene el actual, y que tú empiezas con la confianza llena |
 | Ficha del jugador, vista «Contrato» | «Local», «Residente desde 2029» o «Importado: le faltan 2 temporadas» |
@@ -31,7 +31,15 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 | M5 | La oferta muestra la confianza del club que la hace | Vacante: «Despidió a su manager» |
 | M6 | [D1](#decisiones-del-usuario-24-12-2026): en pretemporada, un club con confianza baja cuenta el doble en el sorteo de ofertas; sin ninguno, sale lo mismo que hoy | Todos con la misma confianza |
 
-**Diseño.** `career/ai-boards.ts` ya tiene la confianza y los veredictos de cada club, y se rehacen al abrir. Basta con añadirlos a `career.manager` y a las ofertas. El corte del 50 % coincide con M2: una temporada mala quita al menos la mitad y dos seguidas, todo. **Sin migración ni hechos nuevos.** Los managers de la IA son personas inventadas.
+**Diseño.** `career/ai-boards.ts` ya tiene la confianza y los veredictos de cada club, y se rehacen al abrir. Basta con añadirlos a `career.manager` y a las ofertas. **Sin migración ni hechos nuevos.** Los managers de la IA son personas inventadas.
+
+**Hecho en #2045**, sin migración ni hechos nuevos.
+
+- **Una sola regla:** `inDanger` (`career/sacking.ts`) añade una temporada mala a las que cuentan y pregunta a `sackingReason`, la función que despide. No repite ningún corte.
+- **«En peligro» no es lo mismo que «Confianza baja».** Un club que falló el año pasado y este ya no puede acabar con más de la mitad de fallos sigue con la confianza baja, pero otra mala temporada no lo despide: la del año pasado ya no contará. En la pretemporada sí coinciden.
+- **Temporada en juego:** cuentan los objetivos pendientes. El aviso se quita cuando ya no puede ser mala y aparece si empieza mal.
+- **Dónde:** `career/board-view.ts` da la misma vista para tu directiva y las de la IA, en `career.manager` y `career.offers`. En la ficha de tu club ves la tuya; Inicio no cambia.
+- **D1 (M6), propuesta sin decidir por el usuario.** Para quitarla: `impatientClubs` (`board-view.ts`), el campo `impatient` de `offers.ts` y `offer-flow.ts`, su uso en `next-season.ts`, el bloque M6 de `offers.test.ts` y la frase del «doble de peso» de la guía. Sin ella, el sorteo es el de antes.
 
 ## Parte B: residencia
 
