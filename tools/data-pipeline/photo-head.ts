@@ -53,6 +53,9 @@ const COMPANION = 0.6;
 /** The chin can be a little under the narrowest row of a short neck. */
 const CHIN = 0.1;
 
+/** Of the width of the head: a row with less has nobody in it. */
+const SPECK = 0.5;
+
 const widthOf = ({ from, to }: Run) => to - from;
 const touch = (a: Run, b: Run) => a.from < b.to && b.from < a.to;
 
@@ -153,6 +156,15 @@ function headsOf(silhouette: Silhouette): Bounds[] {
 
 const wide = ({ left, right }: Bounds) => right - left;
 
+/** The row where the person ends; a speck under them is not a person. */
+function endOf({ width, height, mask }: Silhouette, head: number): number {
+	const filled = (y: number) =>
+		mask.subarray(y * width, (y + 1) * width).filter(Boolean).length;
+	let end = height;
+	while (end > 0 && filled(end - 1) < SPECK * head) end--;
+	return end;
+}
+
 /** The box of the head, hair included; of two people, the box of both. */
 export function headOf(silhouette: Silhouette): PhotoHead | undefined {
 	const { width, height } = silhouette;
@@ -164,10 +176,12 @@ export function headOf(silhouette: Silhouette): PhotoHead | undefined {
 	const left = Math.min(...people.map((head) => head.left));
 	const right = Math.max(...people.map((head) => head.right));
 	const neck = Math.max(...people.map(({ bottom }) => bottom));
-	const bottom = Math.min(height, Math.round(neck + CHIN * (neck - top)));
+	const end = endOf(silhouette, widest);
+	const bottom = Math.min(end, Math.round(neck + CHIN * (neck - top)));
 	return {
 		image: [width, height],
 		box: [left, top, right - left, bottom - top],
+		end,
 	};
 }
 

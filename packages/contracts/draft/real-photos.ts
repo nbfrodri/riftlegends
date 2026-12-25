@@ -25,18 +25,20 @@ export function parseRiotPhotoUrl(value: string): URL | undefined {
 const pixels = z.number().int().nonnegative();
 
 /**
- * Where the head is in a photo (#2066), hair included: the size of the image
- * and the box as x, y, width and height, in pixels. The data pipeline
+ * Where the head is in a photo (#2066), hair included: the size of the image,
+ * the box as x, y, width and height, and the row where the person ends, as
+ * some photos go on empty under them; in pixels. The data pipeline
  * measures it on the very bytes of the photo's `sha256`.
  */
 export const photoHeadSchema = z
 	.strictObject({
 		image: z.tuple([pixels.positive(), pixels.positive()]),
 		box: z.tuple([pixels, pixels, pixels.positive(), pixels.positive()]),
+		end: pixels.positive(),
 	})
 	.refine(
-		({ image, box: [x, y, width, height] }) =>
-			x + width <= image[0] && y + height <= image[1],
+		({ image, box: [x, y, width, height], end }) =>
+			x + width <= image[0] && y + height <= end && end <= image[1],
 	);
 export type PhotoHead = z.infer<typeof photoHeadSchema>;
 

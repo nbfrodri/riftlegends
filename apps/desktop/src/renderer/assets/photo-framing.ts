@@ -16,10 +16,10 @@ const round = (value: number) => Number(value.toFixed(4));
 
 /**
  * Sizes and places a photo in its slot, in container units, so that the whole
- * head is inside and in the middle and the photo reaches the bottom. A narrow
+ * head is inside and in the middle and the person reaches the bottom. A narrow
  * slot makes the photo smaller, never the head wider than the slot.
  */
-export function framing({ image, box }: PhotoHead): CSSProperties {
+export function framing({ image, box, end }: PhotoHead): CSSProperties {
 	// Everything in heights of the photo, which is what gets sized.
 	const [x, y, width, height] = box.map((side) => side / image[1]) as [
 		number,
@@ -27,9 +27,10 @@ export function framing({ image, box }: PhotoHead): CSSProperties {
 		number,
 		number,
 	];
+	const feet = end / image[1];
 	const air = y < CUT ? 0 : AIR;
 	/** The photo's height by the slot's height: a head's size, or more to reach the bottom. */
-	const tall = Math.max(HEAD_HEIGHT / height, (1 - air) / (1 - y));
+	const tall = Math.max(HEAD_HEIGHT / height, (1 - air) / (feet - y));
 	/** And by its width: as much as the head fits. */
 	const wide = HEAD_WIDTH / width;
 	const size = (part: number) =>
@@ -37,8 +38,8 @@ export function framing({ image, box }: PhotoHead): CSSProperties {
 	return {
 		height: size(1),
 		left: `calc(50cqw - ${size(x + width / 2)})`,
-		// Under the slot's edge what does not fit; never over it.
-		bottom: `min(0px, ${round((1 - air) * 100)}cqh - ${size(1 - y)})`,
+		// Under the slot's edge what does not fit of the person; never over it.
+		bottom: `calc(min(0px, ${round((1 - air) * 100)}cqh - ${size(feet - y)}) - ${size(1 - feet)})`,
 	};
 }
 
