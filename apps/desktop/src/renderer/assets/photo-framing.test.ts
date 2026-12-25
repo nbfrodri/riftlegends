@@ -24,7 +24,7 @@ const { photos } = realPhotosSchema.parse(
 
 type Slot = readonly [width: number, height: number];
 
-/** Every slot, at 1280×720, 1366×768 and 1920×1080 where its size changes. */
+/** Every slot of the app, measured at 1280×720, 1366×768 and 1920×1080. */
 const SLOTS: Record<string, readonly Slot[]> = {
 	"draft board, MVP": [
 		[48, 64],
@@ -52,9 +52,15 @@ const SLOTS: Record<string, readonly Slot[]> = {
 		[18, 22],
 		[24, 28],
 	],
+	finances: [
+		[40, 50],
+		[43, 54],
+		[60, 76],
+	],
 	"result: what decided the draft": [
-		[39, 50],
-		[60, 78],
+		[26, 34],
+		[28, 36],
+		[39, 51],
 	],
 	"roles of the draft": [
 		[58, 72],
@@ -66,32 +72,36 @@ const SLOTS: Record<string, readonly Slot[]> = {
 		[66, 66],
 	],
 	"club poster": [
-		[150, 330],
-		[165, 370],
-		[250, 620],
+		[202, 276],
+		[216, 312],
+		[304, 527],
 	],
 	"club coach and substitutes": [
 		[76, 88],
 		[40, 44],
 	],
 	"clubs compared": [
-		[70, 300],
-		[80, 340],
-		[125, 560],
+		[120, 176],
+		[129, 239],
+		[183, 450],
 	],
 	"player card": [
-		[500, 430],
-		[560, 480],
-		[820, 720],
+		[357, 479],
+		[380, 511],
+		[421, 677],
 	],
 	"two player cards": [
-		[250, 300],
-		[280, 340],
-		[410, 520],
+		[288, 506],
+		[307, 540],
+		[340, 709],
 	],
 	"market value": [
-		[74, 58],
-		[74, 82],
+		[74, 56],
+		[79, 60],
+		[87, 66],
+		[74, 80],
+		[79, 85],
+		[87, 95],
 	],
 };
 
@@ -216,6 +226,10 @@ describe("any photo", () => {
 			end: 621,
 		};
 		expect(Math.abs(place(cut, [64, 80]).top)).toBeLessThan(NEAR);
+		// In a narrow slot that edge is in sight: it fades out.
+		expect(framing(cut).maskImage).toContain("transparent");
+		const whole: PhotoHead = { ...cut, box: [200, 20, 380, 420] };
+		expect(framing(whole).maskImage).toBeUndefined();
 	});
 });
 
