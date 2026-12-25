@@ -590,6 +590,11 @@ describe("what can be done (F2, F3)", () => {
 			"No te quedan plazas de importado",
 		],
 		["roster-minimum", { role: "mid" }, "Otro equipo se quedaría sin Mid"],
+		[
+			"roster-minimum",
+			{ role: "mid", team: "forge" },
+			"Ember Forge se quedaría sin Mid",
+		],
 		["negotiation-over", {}, "Ya no negocia hasta la próxima ventana"],
 		["invalid-command", { path: "player" }, "Trabaja en el staff de un club"],
 		["career-ended", {}, "Ahora no se puede"],
@@ -622,8 +627,8 @@ describe("what can be done (F2, F3)", () => {
 	});
 
 	test.each([
-		[{ role: "mid" }, "Es tu único Mid"],
-		[{ by: 1 }, "Te faltarían jugadores"],
+		[{ role: "mid", team: "forge" }, "Es tu único Mid"],
+		[{ by: 1, team: "forge" }, "Te faltarían jugadores"],
 		[
 			{ rule: "importSlots" },
 			"Su sustituto no tiene plaza de importado",
