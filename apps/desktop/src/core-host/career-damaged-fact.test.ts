@@ -71,7 +71,9 @@ describe("an old fact this build cannot read (#2070)", () => {
 			health: "damaged",
 		});
 		expect(readFileSync(fileOf(id)).equals(before)).toBe(true);
-		expect(readdirSync(folder()).sort()).toEqual(["backups", `${id}.sqlite`]);
+		expect(new Set(readdirSync(folder()))).toEqual(
+			new Set(["backups", `${id}.sqlite`]),
+		);
 
 		const restore = { action: "restore", id, copy: COPY };
 		expect(await game.library(restore)).toEqual({ ok: true });

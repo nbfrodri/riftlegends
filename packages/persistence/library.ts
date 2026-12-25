@@ -38,6 +38,7 @@ import {
 } from "./leftovers";
 import { isNewer, readMeta, setMeta } from "./meta";
 import { careerRecovery, probeCareer } from "./restore";
+import { MIGRATIONS } from "./schema";
 import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
 import {
 	type CareerMeta,
@@ -358,8 +359,7 @@ export function careerLibrary(
 					safetyCopy(path, backupsOf(id), "safety-migrate");
 				let store: CareerStore | undefined;
 				try {
-					store = openCareer(path);
-					accept?.(store);
+					store = openCareer(path, MIGRATIONS, accept);
 					if (accept) damaged.clear(id);
 					setMeta(path, "last_opened = ?", now().toISOString());
 					// Last, so it never takes the space the stamp needs.

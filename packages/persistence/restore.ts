@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import type { CareerEntry, CareerHealth } from "@rift-legends/contracts";
+import type { CareerHealth } from "@rift-legends/contracts";
 import { claimTemporary } from "./atomic";
 import { type Copy, copiesIn, passes, restoreCopy } from "./backups";
 import type { careerCopies } from "./copies";
@@ -16,6 +16,7 @@ import { isLocked, saveFailure } from "./failure";
 import { recoverCopies, removeFiles } from "./leftovers";
 import type { CareerLibrary } from "./library";
 import { isNewer, readCareer, readMeta } from "./meta";
+import { areProjectionsUpToDate } from "./projections";
 import { copyAhead } from "./read-ahead";
 import { type CareerStore, openCareer, storeOf } from "./store";
 import { checkImport, forgetProjections, isRestorable } from "./transfer";
@@ -97,6 +98,13 @@ const probeStaged = (part: string, id: string, probe: Probe) => {
 export const probeCareer = (part: string, id: string, probe: Probe) =>
 	unlessLocked(id, () => probeStaged(part, id, probe));
 
+/** What reading the career's file finds before opening it. */
+interface Found {
+	readonly meta: NonNullable<ReturnType<typeof readMeta>>;
+	/** Opening it has to bring its projections up from its facts. */
+	readonly stale: boolean;
+}
+
 export function careerRecovery(
 	fileOf: (id: string) => string,
 	existing: (id: string) => string,
@@ -128,12 +136,12 @@ export function careerRecovery(
 	/** How opening it would find the career, without stamping or migrating it. */
 	const openingOf = (
 		id: string,
-		status: CareerEntry["status"] | undefined,
+		found: Found | undefined,
 		accept: (store: CareerStore) => void,
 	): CareerHealth => {
 		const path = fileOf(id);
-		if (!status) return "damaged";
-		if (status === "upgrade") {
+		if (!found) return "damaged";
+		if (found.stale || found.meta.status === "upgrade") {
 			const probe = { restoreTo: path, accept };
 			return probeFile(id, path, (part) =>
 				unlessLocked(id, () =>
@@ -194,13 +202,14 @@ export function careerRecovery(
 			const newer = isNewer(row);
 			const lost =
 				!isRestorable(db) || (newer && meta.status === "ok" && lacksRows(db));
-			return { meta, newer, lost };
+			// Only then does opening it read every fact again (#2070). It is
+			// worth trying on a copy only if some of them may be unreadable.
+			const stale = lost && !areProjectionsUpToDate(db);
+			return { meta, newer, lost, stale };
 		});
 		const meta = found?.meta;
 		// As opening it does: what a newer app wrote is never called damaged.
-		const opening = found?.newer
-			? "too-new"
-			: openingOf(id, meta?.status, accept);
+		const opening = found?.newer ? "too-new" : openingOf(id, found, accept);
 		if (opening === "damaged") damaged.mark(id, path);
 		else damaged.clear(id);
 		if (opening !== "damaged" && meta?.ironman)

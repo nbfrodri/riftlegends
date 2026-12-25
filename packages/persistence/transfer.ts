@@ -290,7 +290,7 @@ const rowOf = (db: DatabaseSync) => {
 
 /**
  * The meta of a career of a schema this build knows, if its tables are that
- * schema's and every fact is at its position. Malformed JSON throws.
+ * schema's and every fact has its type and is at its position. Malformed JSON throws.
  */
 const contentsOf = (db: DatabaseSync, row: Record<string, unknown>) => {
 	const meta = metaRow.safeParse(row).data;
@@ -300,6 +300,7 @@ const contentsOf = (db: DatabaseSync, row: Record<string, unknown>) => {
 	const mismatch = db
 		.prepare(
 			`SELECT 1 FROM facts WHERE json_type(fact, '$.position') IS NOT 'integer'
+			OR json_type(fact, '$.type') IS NOT 'text'
 			OR json_extract(fact, '$.position') != position LIMIT 1`,
 		)
 		.get();
