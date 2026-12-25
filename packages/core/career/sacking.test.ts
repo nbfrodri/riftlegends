@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	boardTrust,
+	inDanger,
 	type SeasonResult,
 	sackingReason,
 	TRUST_MAX,
@@ -202,5 +203,48 @@ describe("T3 a met season between two bad ones", () => {
 		const bad = (year: number) => season(1, 3, year);
 		expect(boardTrust([bad(1), middle, bad(3)]).trust).toBeGreaterThan(0);
 		expect(sackingReason([bad(1), middle, bad(3)])).toBeNull();
+	});
+});
+
+describe("M2 a manager in danger (plan 52, part A)", () => {
+	const none = season(0, 0, 9);
+
+	it("is one whom any other bad season would sack (property)", () => {
+		fc.assert(
+			fc.property(fc.array(shapes, { maxLength: 3 }), shapes, (list, next) => {
+				const past = list.map(({ met, total }, n) => season(met, total, n + 1));
+				const bad = season(next.met, next.total, 9);
+				// A grave season sacks whoever has it, so it tells nothing apart.
+				fc.pre(mostlyMissed(bad) && !grave(bad));
+				fc.pre(sackingReason(past) === null);
+				expect(inDanger(past, none, next.total)).toBe(
+					sackingReason([...past, bad]) !== null,
+				);
+			}),
+			{ numRuns: 500 },
+		);
+	});
+
+	it("starts one miss past half", () => {
+		expect(inDanger([season(2, 4)], none, 4)).toBe(false);
+		expect(inDanger([season(1, 4)], none, 4)).toBe(true);
+	});
+
+	it("ends once the season in play can no longer be bad", () => {
+		const past = [season(1, 4, 1)];
+		// Two of four met: at worst, half are missed.
+		expect(inDanger(past, season(1, 1, 2), 3)).toBe(true);
+		expect(inDanger(past, season(2, 2, 2), 2)).toBe(false);
+	});
+
+	it("starts in a season that goes badly, before it is over", () => {
+		const past = [season(3, 3, 1)];
+		expect(inDanger(past, none, 3)).toBe(false);
+		expect(inDanger(past, season(0, 1, 2), 2)).toBe(true);
+		expect(inDanger(past, season(1, 2, 2), 1)).toBe(false);
+	});
+
+	it("forgets a season in which the board could not sack", () => {
+		expect(inDanger([protectedSeason(0, 3)], none, 3)).toBe(false);
 	});
 });

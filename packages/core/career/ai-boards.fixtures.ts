@@ -16,6 +16,9 @@ export const vacancies = ["vacancy", "open vacancy"] as const;
 /** The user leaves Forge after its first split, already resolved (#1761). */
 export const departure = "departure";
 
+/** Every board can sack and Forge's misses its only objective (#2045). */
+export const badYear = "bad year";
+
 /**
  * Gives `team` more fans than any season takes away, so it stays first in its
  * league and its board goes on asking for the final.
@@ -119,11 +122,14 @@ export function secondSeason(sacking: boolean) {
 
 /** Forge misses its final. Two separate splits can trigger a grave failure. */
 export function boardCareer(
-	scenario: (typeof scenarios | typeof vacancies)[number] | typeof departure,
+	scenario:
+		| (typeof scenarios | typeof vacancies)[number]
+		| typeof departure
+		| typeof badYear,
 ) {
 	const vacancy = scenario === "vacancy" || scenario === "open vacancy";
 	const moves = scenario === "two moves" || scenario === departure;
-	const career = secondSeason(moves || vacancy);
+	const career = secondSeason(moves || vacancy || scenario === badYear);
 	const { game, facts, archived, club, change, send, play, close } = career;
 	const offer = (team: string, expires: number) => {
 		const offerId = `offer-${team}`;
