@@ -12,6 +12,7 @@ import {
 	careerCore,
 	type Fact,
 	forgeAt,
+	keepFans,
 	playToTheEnd,
 	reread,
 } from "./career.fixtures";
@@ -541,32 +542,6 @@ describe("five losing years with sacking off (plan 52, D3)", () => {
 		},
 	);
 });
-
-/**
- * Gives `team` more fans than any season takes away, so it stays first in its
- * league and its board goes on asking for the final.
- */
-function keepFans(game: ReturnType<typeof careerCore>, team: string) {
-	const state = career(game);
-	const { finances } = state;
-	const own = finances?.clubs.get(team);
-	if (!finances || !own) throw new Error(`${team} has no money`);
-	const { income } = own.budget;
-	const parts = { ...income.parts, fans: income.parts.fans * 10 };
-	const club = {
-		...own,
-		budget: { ...own.budget, income: { ...income, parts } },
-	};
-	const clubs = new Map(finances.clubs).set(team, club);
-	const session = game.session();
-	game.restore({
-		...session,
-		state: {
-			...session.state,
-			career: { ...state, finances: { ...finances, clubs } },
-		},
-	});
-}
 
 describe("the board at each split (plan 14 §6, plan 52)", () => {
 	it("reviews a split for the AI even without a user verdict", () => {

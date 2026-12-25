@@ -294,3 +294,27 @@ export const forgeAt =
 			version: CONTENT_VERSION,
 		};
 	};
+
+/**
+ * Gives `team` more fans than any season takes away, so it stays first in its
+ * league and its board goes on asking for the final.
+ */
+export function keepFans(game: ReturnType<typeof careerCore>, team: string) {
+	const session = game.session();
+	const { career } = session.state;
+	const own = career?.finances?.clubs.get(team);
+	if (!career?.finances || !own) throw new Error(`${team} has no money`);
+	const { income } = own.budget;
+	const parts = { ...income.parts, fans: income.parts.fans * 10 };
+	const clubs = new Map(career.finances.clubs).set(team, {
+		...own,
+		budget: { ...own.budget, income: { ...income, parts } },
+	});
+	game.restore({
+		...session,
+		state: {
+			...session.state,
+			career: { ...career, finances: { ...career.finances, clubs } },
+		},
+	});
+}

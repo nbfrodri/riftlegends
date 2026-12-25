@@ -1,6 +1,6 @@
 import type { Fact } from "../server/dispatcher";
 import type { Career } from "./career";
-import { careerCore, forgeAt, playToTheEnd } from "./career.fixtures";
+import { careerCore, forgeAt, keepFans, playToTheEnd } from "./career.fixtures";
 import { careerContent, saveCareer } from "./saved-career";
 import type { SeriesRow } from "./saved-season";
 
@@ -126,7 +126,11 @@ export function boardCareer(
 		change({ season: { ...club().season, season: { ...season, formats } } });
 	}
 	play(scenario === departure);
-	if (!twoSplits) close();
+	if (!twoSplits) {
+		// Else a second bad year may cost it the place its final is asked for.
+		keepFans(game, "forge");
+		close();
+	}
 	if (moves) move("breakwater");
 	else if (!club().sacking) send("career.enableSacking", {});
 	const { state } = game.session();
