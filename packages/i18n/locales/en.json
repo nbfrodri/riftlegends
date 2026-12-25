@@ -968,7 +968,7 @@
 	"contract.answer.pay": "Pay {{amount}}",
 	"contract.answer.give": "Give {{amount}}",
 	"contract.answer.closes": "If they can pay it, the sale closes today",
-	"contract.answer.closesIfPaid": "Leaves if they also pay the salary asked for",
+	"contract.answer.closesIfPaid": "Leaves if they also pay the salary",
 	"contract.answer.closesNot": "The player will say no",
 	"contract.answer.lastAsk": "Last round: the player could ask for no more",
 	"contract.answer.clausePaid": "With the buyout paid, the player decides",
