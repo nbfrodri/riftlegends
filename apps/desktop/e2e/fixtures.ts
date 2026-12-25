@@ -36,9 +36,27 @@ const gpuArgs =
 		: [];
 export const baseEnv = display ? onDisplay(process.env, display) : process.env;
 
+/**
+ * The OS pointer never reaches the windows of `app`, only Playwright's does.
+ * It rests over the window on Windows and under Xvfb. When the window of
+ * another worker opens or closes over it, the OS says it left or entered this
+ * one, and that takes the hover from Playwright: tooltips closed or never
+ * opened (#780, #828, #894, #961, #2053). Playwright's input goes straight to
+ * the renderer, so it is not ignored.
+ */
+async function ignoreOsPointer(app: ElectronApplication): Promise<void> {
+	await app.evaluate(({ app, BrowserWindow }) => {
+		for (const window of BrowserWindow.getAllWindows())
+			window.setIgnoreMouseEvents(true);
+		app.on("browser-window-created", (_event, window) =>
+			window.setIgnoreMouseEvents(true),
+		);
+	});
+}
+
 // Chromium's --lang sets app.getLocale() on every platform, so the UI
 // language does not depend on the machine running the tests.
-export function launchApp(
+export async function launchApp(
 	{ playwright }: Pick<PlaywrightWorkerArgs, "playwright">,
 	options: {
 		profileDir: string;
@@ -48,7 +66,7 @@ export function launchApp(
 		preArgs?: string[];
 	},
 ): Promise<ElectronApplication> {
-	return withLaunchRetry(() =>
+	const app = await withLaunchRetry(() =>
 		playwright._electron.launch({
 			args: [
 				...(options.preArgs ?? []),
@@ -70,6 +88,8 @@ export function launchApp(
 			},
 		}),
 	);
+	await ignoreOsPointer(app);
+	return app;
 }
 
 export const test = base.extend<{
