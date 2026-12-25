@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, StatementSync } from "node:sqlite";
 import {
 	careerContent,
 	dayReached,
@@ -8,7 +8,7 @@ import {
 	saveCareer,
 } from "@rift-legends/core";
 import fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { careerCore } from "../../core/career/career.fixtures";
 import { careerLibrary, createCareer, openCareer } from "../index";
 import { label, meta, storedFacts, tempDir } from "./toy";
@@ -292,7 +292,7 @@ it("P2/P4 keeps the closed week on Monday immediately after export and import", 
 	const { careers, rows } = pausedOnMonday();
 	const file = join(dir(), "monday.rlcareer");
 	await careers.export("first", file);
-	careers.import("copy", file);
+	await careers.import("copy", file);
 	const copy = careers.open("copy");
 	try {
 		expect(copy.projections()).toEqual(rows);
@@ -329,4 +329,56 @@ it("P4 rebuilds a current version that lost a table, so the next save works", ()
 	const whole = played("whole.sqlite");
 	expect(played("weeks.sqlite", "projections_ranking_weeks")).toEqual(whole);
 	expect(played("honours.sqlite", "projections_honours")).toEqual(whole);
+});
+
+// #1837: a rebuild reads the facts in batches, and only after the last one is
+// the career at the day it has reached.
+it("P2 closes the same weeks when an open rebuilds them from several batches", () => {
+	const SERIES = 2_500;
+	const perDay = 20;
+	const played = Array.from({ length: SERIES }, (_, i) =>
+		i % 2
+			? series(Math.floor(i / perDay), "c", "d")
+			: series(Math.floor(i / perDay)),
+	);
+	const facts = [career, season, ...played].map((fact, position) => ({
+		...fact,
+		position,
+	}));
+	const path = join(dir(), "career.sqlite");
+	const reached = SERIES / perDay + 7;
+	const store = createCareer(path, {
+		meta,
+		content,
+		record: { ...record(facts), reached },
+	});
+	const whole = store.projections();
+	store.close();
+	// The day reached closes a week that no series after it does.
+	const unreached = projectFacts(null, facts).rows.rankingWeeks;
+	expect(whole.rankingWeeks.length).toBeGreaterThan(unreached.length);
+
+	const db = new DatabaseSync(path);
+	db.exec("UPDATE projections_meta SET version = 0");
+	db.close();
+	const read: number[] = [];
+	const { all } = StatementSync.prototype;
+	const spy = vi
+		.spyOn(StatementSync.prototype, "all")
+		.mockImplementation(function (
+			this: StatementSync,
+			...args: Parameters<typeof all>
+		) {
+			const rows = all.apply(this, args);
+			if (this.sourceSQL.includes("LIMIT ?")) read.push(rows.length);
+			return rows;
+		});
+	const reopened = openCareer(path);
+	spy.mockRestore();
+	try {
+		expect(read).toEqual([1_000, 1_000, SERIES + 2 - 2_000]);
+		expect(reopened.projections()).toEqual(whole);
+	} finally {
+		reopened.close();
+	}
 });
