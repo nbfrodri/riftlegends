@@ -153,6 +153,8 @@ const slow: Record<string, string[]> = {
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",
+		// Creates a career with the whole real content, for its regions (#2046).
+		"packages/core/career/residency.test.ts",
 		// Creates six careers of each real league, to compare their clubs (#2007).
 		"packages/core/career/clubs-real.test.ts",
 		// Each plays a season until its end or until a club sacks its manager:
