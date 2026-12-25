@@ -32,7 +32,7 @@ const nothing = ({ error }: Rejected): MarketQuote => ({
 });
 
 /** The market the user can offer in now, as the commands require it. */
-function openMarket(state: CareerState) {
+export function openMarket(state: CareerState) {
 	if (state.career?.ended) return reject("career-ended");
 	if (state.career?.sacked) return reject("wrong-action");
 	return marketNow(state);

@@ -94,7 +94,7 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 
 - **Títulos y premios** cuentan si son de las dos últimas temporadas o de la que está en juego, y juntos suman como mucho un 25 %. Los títulos cuentan primero: si ya llegan al 25 %, los premios no suman nada y no salen en la lista. El sueldo que pide sigue al valor. Los contratos ya firmados no cambian.
 - **Sus rivales:** la ficha pone su foto entre las de quienes valen justo más y justo menos en su misma posición y liga, y dice su puesto. El asterisco avisa de que es una estimación: su rango se solapa con el de otro y el orden real puede ser distinto.
-- **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su buyout.
+- **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su [cláusula](mercado.md#el-contrato-de-un-jugador).
 
 **Ejemplo:** «1,6–2,1 M$» y «2.º ADC*» quiere decir que vale entre 1,6 y 2,1 millones y que, por lo que se ve, solo hay un ADC más caro en su liga.
 

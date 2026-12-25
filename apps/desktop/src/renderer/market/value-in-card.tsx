@@ -8,14 +8,14 @@ import {
 	type CardKind,
 	type CardPerson,
 	PersonCrest,
-	PersonPhoto,
+	PersonFace,
 	usePersonPhoto,
 } from "../database/card/person-photo";
 import type { DatabasePlayer } from "../database/database-filters";
 import type { Member } from "../database/staff-table";
 import { EstimatedText } from "../estimated-mark";
 import { useMarketRows, useMarketStaff } from "./market-data";
-import { byValue, placeAmong, rivalsOf } from "./rivals";
+import { byValue, neighbours, placeAmong, rivalsOf } from "./rivals";
 import { ValueFigure } from "./value-figure";
 import { useMoneyRange } from "./value-text";
 
@@ -152,9 +152,6 @@ function WorthOf({ plain, ...worth }: Worth & { plain: boolean | undefined }) {
 	);
 }
 
-/** The next one above, him and the next one below; at an end, three of it. */
-const SHOWN = 3;
-
 function Ranking({
 	own,
 	rivals,
@@ -164,16 +161,14 @@ function Ranking({
 }: Worth & { children: ReactNode }) {
 	const { t } = useTranslation();
 	const { short, spoken } = useMoneyRange();
-	const index = rivals.findIndex(({ person }) => person.id === own.person.id);
-	const from = Math.max(0, Math.min(index - 1, rivals.length - SHOWN));
+	const shown = neighbours(rivals, ({ person }) => person.id === own.person.id);
 	return (
 		<ol
 			aria-label={t("market.rivals.label", { role: what })}
 			className="grid gap-1.5"
 		>
-			{rivals.slice(from, from + SHOWN).map((row) => {
+			{shown.map(({ row, own: isOwn }) => {
 				const { person, value } = row;
-				const isOwn = person.id === own.person.id;
 				return (
 					<li
 						key={person.id}
@@ -185,7 +180,7 @@ function Ranking({
 							aria-hidden="true"
 							className="relative grid h-full place-items-center overflow-hidden"
 						>
-							<Face person={person} kind={kind} />
+							<PersonFace person={person} kind={kind} />
 						</span>
 						{isOwn ? (
 							<>
@@ -237,20 +232,6 @@ function Place({
 				<EstimatedText why={t("market.rivals.tied")}>{text}</EstimatedText>
 			)}
 		</span>
-	);
-}
-
-/** His face, or his club's crest in a box too small for a figure. */
-function Face({ person, kind }: { person: CardPerson; kind: CardKind }) {
-	const { src } = usePersonPhoto(person.id);
-	return src ? (
-		<PersonPhoto
-			person={person}
-			kind={kind}
-			className="absolute inset-x-0 top-[-11%] h-[168%] w-full"
-		/>
-	) : (
-		<PersonCrest person={person} className="h-[62%] w-[72%]" />
 	);
 }
 

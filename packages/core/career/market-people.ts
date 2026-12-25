@@ -155,21 +155,27 @@ export function prospects(
 	};
 }
 
+/** The best other player of his position in `team`; the first, if equal. */
+export const rivalIn = (
+	{ season }: MarketState,
+	player: MarketPlayer,
+	team: string,
+) =>
+	everyone(season)
+		.filter(
+			(other) =>
+				other.team === team &&
+				other.role === player.role &&
+				other.id !== player.id,
+		)
+		.sort((a, b) => b.level - a.level)[0];
+
 /** What `player` would find in `team`, or finds there now. */
 function clubFor(state: MarketState, player: MarketPlayer, team: string) {
-	const league = leagueOf(state, team);
-	const rivals = everyone(state.season).filter(
-		(other) =>
-			other.team === team &&
-			other.role === player.role &&
-			other.id !== player.id,
-	);
 	return {
 		...prospects(state, player, team),
-		rivalLevel: rivals.length
-			? rivals.map(({ level }) => level).reduce(max)
-			: null,
-		residency: residencyIn(state, player.id, league),
+		rivalLevel: rivalIn(state, player, team)?.level ?? null,
+		residency: residencyIn(state, player.id, leagueOf(state, team)),
 	};
 }
 

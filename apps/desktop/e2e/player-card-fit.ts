@@ -110,11 +110,14 @@ export async function measureCard(card: Locator): Promise<CardFit> {
 	return still.fit;
 }
 
-/** What does not fit in the card at some stop of its wheel, by what is lit. */
-export async function misfits(card: Locator) {
+/**
+ * What does not fit in the card at some stop of its wheel, by what is lit. The
+ * wheel must have more than `stops` of them.
+ */
+export async function misfits(card: Locator, stops = 20) {
 	const fits = await card.evaluate(inPage, true);
 	// The wheel must have been there to go round it.
-	expect(fits.length).toBeGreaterThan(20);
+	expect(fits.length).toBeGreaterThan(stops);
 	expect(new Set(fits.map(({ at }) => at)).size).toBe(fits.length);
 	return fits.filter(({ fit }) => !isDeepStrictEqual(fit, FITS));
 }

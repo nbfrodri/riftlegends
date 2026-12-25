@@ -26,6 +26,26 @@ export function rivalsOf(
 	return rivals.some((row) => row.id !== id) ? rivals : [];
 }
 
+/** How many a ranking shows. */
+const SHOWN = 3;
+
+/**
+ * Him between the next one above and the next one below or, at an end, the
+ * three of it; each with his index in `rows`.
+ */
+export function neighbours<Row>(
+	rows: readonly Row[],
+	isOwn: (row: Row) => boolean,
+) {
+	const from = Math.max(
+		0,
+		Math.min(rows.findIndex(isOwn) - 1, rows.length - SHOWN),
+	);
+	return rows
+		.slice(from, from + SHOWN)
+		.map((row, at) => ({ row, index: from + at, own: isOwn(row) }));
+}
+
 /**
  * His place by the centre shown. It is sure only if no other range touches
  * his; two with the same centre share it.
