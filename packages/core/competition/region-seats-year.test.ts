@@ -1,3 +1,4 @@
+import { competitionViews } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { internationalsOf } from "../career/market-calendar";
 import { resolveObjectives } from "../career/objectives";
@@ -39,6 +40,33 @@ const afterMsi = (days: readonly RunningSeason[]) =>
 	days.find((season) => season.outcomes.has(MSI_FINAL)) as RunningSeason;
 
 const MSI_LEAGUES = ["LCK", "LPL", "LEC", "LCP", "LCS", "CBLOL"];
+
+const lastStageOf = (season: RunningSeason, league: string) => {
+	const rule = season.graph.awards.get("worlds")?.get(league)?.at(-1);
+	if (!rule) throw new Error(`${league} has no place at Worlds`);
+	return rule.stage;
+};
+/** The MSI champion, its league and the stage where it keeps its place. */
+const championOf = (season: RunningSeason) => {
+	const { rows } = season.stages.get(MSI_FINAL)?.standings ?? { rows: [] };
+	const team = String(rows.find(({ rank }) => rank === 1)?.team);
+	const league = String(season.graph.teams.get(team)?.competition);
+	return { team, league, key: stageKey(lastStageOf(season, league)) };
+};
+/** The teams whose row says «Worlds» in the table that gives the places. */
+const toWorlds = (season: RunningSeason, league: string) => {
+	const { rows, destinations } = competitionViews.standings.parse(
+		standingsView({ season } as never, lastStageOf(season, league)),
+	);
+	return rows
+		.filter(({ rank }) =>
+			destinations.some(
+				({ competition, from, to }) =>
+					competition === "worlds" && from <= rank && rank <= to,
+			),
+		)
+		.map(({ team }) => team);
+};
 
 describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 	it("W1, W2: sends 19 teams, four of the two leagues that won a place", () => {
@@ -124,18 +152,56 @@ describe("a year with the MSI's places", { timeout: 120_000 }, () => {
 		}
 	});
 
-	it("says in the table of the league how many places lead to Worlds", () => {
-		const season = afterMsi(years()[0] as RunningSeason[]);
-		const [league] = winnersOf(season);
-		const rule = season.graph.awards.get("worlds")?.get(String(league))?.at(-1);
-		const played = last(years()[0] as RunningSeason[]);
-		const view = standingsView(
-			{ season: played } as never,
-			rule?.stage as never,
-		) as { destinations: { competition: string; to: number }[] };
-		expect(
-			view.destinations.find(({ competition }) => competition === "worlds")?.to,
-		).toBe(league === "CBLOL" ? 3 : 4);
+	it("names in the table of each league the teams that go to Worlds", () => {
+		let below = 0;
+		for (const days of years()) {
+			const season = last(days);
+			for (const league of MSI_LEAGUES) {
+				const going = worldsOf(season).filter(({ from }) => from === league);
+				below += going.filter(({ via }) => via === "champion").length;
+				expect([league, ...toWorlds(season, league)].sort()).toEqual(
+					[league, ...going.map(({ team }) => String(team))].sort(),
+				);
+			}
+		}
+		// Without a champion below its league's last place it would prove little.
+		expect(below).toBeGreaterThan(0);
+	});
+
+	it("names the MSI champion while the last stage of its league is played", () => {
+		let seen = 0;
+		for (const days of years()) {
+			const { team, league, key } = championOf(last(days));
+			for (const season of days) {
+				const stage = season.stages.get(key);
+				if (!stage || stage.done || !season.outcomes.has(MSI_FINAL)) continue;
+				if (!stage.standings.rows.some((row) => row.team === team)) continue;
+				seen++;
+				expect(toWorlds(season, league)).toContain(team);
+			}
+		}
+		expect(seen).toBeGreaterThan(0);
+	});
+
+	it("gives the place to the next team when the champion is not in the last stage", () => {
+		for (const days of years()) {
+			const season = last(days);
+			const { team, league, key } = championOf(season);
+			const stage = season.stages.get(key);
+			if (!stage) throw new Error(`${key} was not played`);
+			const rows = stage.standings.rows
+				.filter((row) => row.team !== team)
+				.map((row, index) => ({ ...row, rank: index + 1 }));
+			const without = { ...stage, standings: { ...stage.standings, rows } };
+			const table = {
+				...season,
+				stages: new Map(season.stages).set(key, without),
+				outcomes: new Map(season.outcomes).set(key, without),
+			};
+			expect(toWorlds(table, league)).toEqual(
+				rows.slice(0, league === "CBLOL" ? 3 : 4).map((row) => row.team),
+			);
+		}
 	});
 
 	it("W12: gives the same places when saved and reopened after the MSI", () => {
