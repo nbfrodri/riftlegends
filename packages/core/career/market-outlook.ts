@@ -19,7 +19,7 @@ import { type Rejected, termsOf } from "./market-answers";
 import { appraiserOf, clubMarket } from "./market-appraisal";
 import { canTrade, tradersOn } from "./market-calendar";
 import { coverOf } from "./market-cover";
-import { departureRefusal } from "./market-imports";
+import { departureRefusal, importSlotOf } from "./market-imports";
 import {
 	contractOf,
 	leagueOf,
@@ -34,7 +34,6 @@ import {
 } from "./market-people";
 import { openMarket } from "./market-quote";
 import { draftRelease } from "./market-release";
-import { squadsOf } from "./market-squads";
 import { agingOf, fairSalary, valueIn } from "./market-value";
 import { draftOffer } from "./negotiation";
 
@@ -243,9 +242,7 @@ export function marketOutlook(
 		),
 		now: current && clubView(state, player, current, current.yearsAtClub),
 		prefers: prefersLong(situation.age) ? "long" : "short",
-		// On the bench he takes none (D6).
-		importSlot:
-			here.residency === "import" && squadsOf(state).wouldStart(player, team),
+		importSlot: importSlotOf(state, player, team),
 		actions: actionsOf(state, player, open.ok ? null : open),
 	};
 }

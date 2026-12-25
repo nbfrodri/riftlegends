@@ -34,9 +34,7 @@ export function ContractTerms({ file }: { file: ContractFile }) {
 					/>
 				</>
 			)}
-			{club?.outlook.importSlot && (
-				<ImportSlot club={club} own={whose === "own"} />
-			)}
+			{club && <ImportSlot club={club} own={whose === "own"} />}
 		</div>
 	);
 }
@@ -259,11 +257,17 @@ function Have({
 
 function ImportSlot({ club, own }: { club: Club; own: boolean }) {
 	const { t } = useTranslation();
-	const { imports } = club.overview;
-	const isFull = !own && imports.starters >= imports.max;
+	const { importSlot, actions } = club.outlook;
+	if (!importSlot) return null;
+	const isRefused = actions.offer?.refusal?.params.rule === "importSlots";
 	return (
-		<p className={cn("text-[14px] leading-snug", isFull && "text-warn")}>
-			{t(own ? "contract.import.takes" : "contract.import.would", imports)}
+		<p className={cn("text-[14px] leading-snug", isRefused && "text-warn")}>
+			{importSlot === "replaces"
+				? t("contract.import.replaces")
+				: t(
+						own ? "contract.import.takes" : "contract.import.would",
+						club.overview.imports,
+					)}
 		</p>
 	);
 }

@@ -8,9 +8,16 @@ import { EstimatedText } from "../../../estimated-mark";
 import { neighbours } from "../../../market/rivals";
 import type { MarketRow } from "../../../market-rows";
 import { useMoney } from "../../../money";
+import { sentences } from "../card-groups";
 import { PersonFace } from "../person-photo";
 import type { Club, ContractFile, Factor, Reason } from "./contract-data";
-import { aheadOf, doubleText, guessText, whyText } from "./factor-text";
+import {
+	aheadOf,
+	doubleText,
+	guessTexts,
+	isGuessed,
+	whyText,
+} from "./factor-text";
 
 // Beside the wheel of the contract, what is lit (plan 17, F1; #1885): why it
 // is for or against, and the two things it compares.
@@ -26,7 +33,6 @@ export function FactorDetail({
 	const id = useId();
 	const Compared = file.club && COMPARED[reason.factor];
 	const double = doubleText(reason, file, t);
-	const guess = guessText(reason, file, t);
 	return (
 		<section
 			key={reason.factor}
@@ -42,8 +48,17 @@ export function FactorDetail({
 				</p>
 			</div>
 			{Compared && file.club && <Compared file={file} club={file.club} />}
-			{double && <p className="text-[14px] leading-snug">{double}</p>}
-			{guess && <p className="text-[13px] text-muted leading-snug">{guess}</p>}
+			{double && (
+				<p className="text-[14px] leading-snug">
+					{sentences([double])}
+					{isGuessed(file) && "*"}
+				</p>
+			)}
+			{guessTexts(reason, file, t).map((guess) => (
+				<p key={guess} className="text-[13px] text-muted leading-snug">
+					{guess}
+				</p>
+			))}
 		</section>
 	);
 }

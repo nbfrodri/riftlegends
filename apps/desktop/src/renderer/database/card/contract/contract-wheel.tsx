@@ -27,7 +27,7 @@ import {
 } from "../wheel-geometry";
 import { WheelSlider } from "../wheel-slider";
 import type { ContractFile, Factor, Reason } from "./contract-data";
-import { doubleText, effectWords, whyText } from "./factor-text";
+import { doubleText, effectWords, isGuessed, whyText } from "./factor-text";
 
 // What a player minds (plan 17, F1; #1885), on the wheel of the cards: as wide
 // as he minds it, out and green what is in favour of the user's club, in and
@@ -129,6 +129,8 @@ export function ContractWheel(props: ContractWheelProps) {
 /** A reason in words: which way, how much and why. */
 function useReading(file: ContractFile) {
 	const { t } = useTranslation();
+	const marked = (text: string, estimated: boolean) =>
+		estimated ? `${text} (${t("staff.estimatedText")})` : text;
 	return (reason: Reason) => {
 		const name = t(`contract.factor.${reason.factor}`);
 		const words = effectWords(reason, file, t);
@@ -139,10 +141,11 @@ function useReading(file: ContractFile) {
 				: words?.much
 					? t("contract.said", { name, effect, much: words.much })
 					: t("contract.saidEven", { name, effect });
+		const double = doubleText(reason, file, t);
 		return sentences([
-			reason.estimated ? `${said} (${t("staff.estimatedText")})` : said,
+			marked(said, reason.estimated),
 			whyText(reason, file, t),
-			doubleText(reason, file, t),
+			double && marked(double, isGuessed(file)),
 		]);
 	};
 }
@@ -219,9 +222,6 @@ function Effect({ effect, arc }: { effect: number; arc: GroupArc }) {
 		/>
 	);
 }
-
-const isGuessed = ({ player }: ContractFile) =>
-	player.estimated?.includes("personality") ?? false;
 
 /** What kind of person he is or, with something lit, which way it goes. */
 function Hub({

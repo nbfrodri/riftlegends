@@ -33,7 +33,7 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 | --- | --- |
 | **Dinero** | Si lo que cobra ahora es mucho o poco para lo que vale |
 | **Ganar** | El nivel de tu equipo y a qué aspira, frente al suyo |
-| **Jugar** | Si sería titular o suplente |
+| **Jugar** | Si tiene más nivel que los de su posición en tu equipo |
 | **Su región** | Si jugaría en su región y en un idioma que habla |
 | **Su club** | Las temporadas que lleva en él y, si es tuyo, cómo le has tratado |
 | **Años** | Si por su edad prefiere un contrato largo o corto |
@@ -42,7 +42,7 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 - **La cuña ancha** es lo que le importa el doble, por su personalidad, que está en el centro.
 - Pasa el ratón o usa las flechas para ver el porqué. El asterisco marca lo que es una estimación.
 
-**Al lado:** lo que cobra, hasta qué año, lo que pide su club y su **cláusula**, la cantidad fija que permite llevárselo sin negociar con su club. La barra verde es lo que tienes para fichar. De los tuyos ves lo que puedes pedir por ellos.
+**Al lado:** lo que cobra, hasta qué año, lo que pide su club y su **cláusula**, la cantidad fija que permite llevárselo sin negociar con su club. La barra es lo que tienes para fichar: verde si hoy puedes, gris con el mercado cerrado o la plantilla fija. También dice si ocuparía una plaza de importado o la de otro importado, y sale en amarillo si no te quedan. De los tuyos ves lo que puedes pedir por ellos.
 
 **Abajo:** qué puedes hacer con él y, si no puedes, por qué: «Te faltan 2,51 M$», «Mercado cerrado» o «Es tu único Top».
 

@@ -57,22 +57,21 @@ const ambition: Why = ({ effect }, { whose, player }, { name, outlook }, t) => {
 	);
 };
 
-/** Who is ahead of him in the user's club, if anybody is. */
+/** The best of the others of his position in the user's club, if any. */
 export function aheadOf({ player, rows }: ContractFile, { outlook }: Club) {
 	const rival = rows.find(({ id }) => id === outlook.here.rival);
 	return { rival, isAhead: rival !== undefined && rival.level > player.level };
 }
 
+/** By level, as it counts for him: who starts is another matter (#1705). */
 const minutes: Why = (_, file, club, t) => {
 	const { rival, isAhead } = aheadOf(file, club);
 	const own = file.whose === "own";
 	if (!rival || !isAhead)
 		return t(
-			own ? "contract.why.minutes.ownStarter" : "contract.why.minutes.starter",
+			own ? "contract.why.minutes.ownBest" : "contract.why.minutes.best",
 		);
-	return t(own ? "contract.why.minutes.ownSub" : "contract.why.minutes.sub", {
-		rival: rival.handle,
-	});
+	return t("contract.why.minutes.below", { rival: rival.handle });
 };
 
 const home: Why = (_, { whose }, { outlook }, t) => {
@@ -120,18 +119,24 @@ export const whyText = (reason: Reason, file: ContractFile, t: Translate) =>
 		? WHY[reason.factor](reason, file, file.club, t)
 		: t("contract.why.noClub");
 
-/** What in it is a guess; only these can be. */
-export function guessText(
-	{ factor, estimated }: Reason,
-	{ whose }: ContractFile,
-	t: Translate,
-) {
-	if (!estimated) return null;
-	const why =
-		factor === "money" || factor === "loyalty"
-			? t(`contract.guess.${factor}`)
-			: t(whose === "free" ? "contract.guess.age" : "contract.guess.stability");
-	return `* ${t("draft.board.estimated")}: ${why}`;
+/** Nobody published what kind of person he is. */
+export const isGuessed = ({ player }: ContractFile) =>
+	player.estimated?.includes("personality") ?? false;
+
+const guessKey = ({ factor }: Reason, { whose }: ContractFile) =>
+	factor === "money" || factor === "loyalty"
+		? (`contract.guess.${factor}` as const)
+		: whose === "free"
+			? "contract.guess.age"
+			: "contract.guess.stability";
+
+/** What in it is a guess, a sentence each. */
+export function guessTexts(reason: Reason, file: ContractFile, t: Translate) {
+	const isDouble = doubleText(reason, file, t) !== undefined;
+	return [
+		...(reason.estimated ? [t(guessKey(reason, file))] : []),
+		...(isDouble && isGuessed(file) ? [t("contract.guess.personality")] : []),
+	].map((why) => `* ${t("draft.board.estimated")}: ${why}`);
 }
 
 /** With nothing on the table, the money and the years are still to be said. */
@@ -155,7 +160,7 @@ export function effectWords(reason: Reason, file: ContractFile, t: Translate) {
 	};
 }
 
-/** «Es leal: esto le importa el doble.», of what he minds more. */
+/** «Es leal: esto le importa el doble», of what he minds more. */
 export const doubleText = (
 	{ weight }: Reason,
 	{ player }: ContractFile,

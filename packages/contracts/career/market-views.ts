@@ -175,8 +175,11 @@ export const marketOutlook = z.strictObject({
 	now: clubOutlook.nullable(),
 	/** The contract he likes by his age. */
 	prefers: z.enum(["long", "short"]),
-	/** Whether he takes an import slot in the user's league (D6). */
-	importSlot: z.boolean(),
+	/**
+	 * Whether he takes an import slot in the user's league (D6), or that of the
+	 * import he would start instead of; `null` if he takes none.
+	 */
+	importSlot: z.enum(["takes", "replaces"]).nullable(),
 	/** `null` for what does not apply to him (F2). */
 	actions: z.strictObject({
 		offer: action.nullable(),
