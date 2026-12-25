@@ -190,7 +190,7 @@ describe("why the fans of a club moved", () => {
 		});
 	});
 
-	it("names who won what, and folds what a champion's own titles take back", () => {
+	it("names who won what; a lost final of a rival counts, never the club itself (#2059)", () => {
 		const parts = { titles: 90_000, rivals: -20_000 };
 		const view = nextYear(
 			{ [seed2]: parts, [seed3]: { rivals: -20_000 } },
@@ -201,20 +201,28 @@ describe("why the fans of a club moved", () => {
 			placement: 1,
 			titles: [LEAGUE],
 			lostFinals: [],
-			rivals: [],
+			rivals: [{ team: seed3, titles: [], lostFinals: [LEAGUE] }],
 		});
-		expect(champion?.reasons).toEqual([
-			expect.objectContaining({ key: "titles", amount: 70_000 }),
+		expect(champion?.reasons.map(({ key, amount }) => [key, amount])).toEqual([
+			["titles", 90_000],
+			["rivals", -20_000],
 		]);
 		const finalist = view(seed3).moved;
 		expect(finalist).toMatchObject({
 			placement: 2,
 			titles: [],
 			lostFinals: [LEAGUE],
-			rivals: [{ team: seed2, competition: LEAGUE }],
+			rivals: [{ team: seed2, titles: [LEAGUE], lostFinals: [] }],
 		});
 		expect(finalist?.reasons.map(({ key }) => key)).toEqual(["rivals"]);
-		expect(view(seed4).moved?.placement).toBe(4);
+		expect(view(seed4).moved).toMatchObject({
+			placement: 4,
+			// Whoever took most goes first.
+			rivals: [
+				{ team: seed2, titles: [LEAGUE], lostFinals: [] },
+				{ team: seed3, titles: [], lostFinals: [LEAGUE] },
+			],
+		});
 	});
 
 	it("names its most used players of the year that closed", () => {

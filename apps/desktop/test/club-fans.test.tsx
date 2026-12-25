@@ -38,7 +38,7 @@ const fell: Moved = {
 	placement: 8,
 	titles: [],
 	lostFinals: [],
-	rivals: [{ team: "shoal", competition: LEAGUE }],
+	rivals: [{ team: "shoal", titles: [LEAGUE], lostFinals: ["msi"] }],
 	squad: ["forge-mid", "forge-top"],
 	asked: { now: "top4", before: "final" },
 };
@@ -83,7 +83,7 @@ describe("Finances, «Afición»", () => {
 	test("the picture is one image that says the place, the share and why", async () => {
 		const { stand } = await openFans({});
 		expect(named(stand)).toBe(
-			"3.ª afición de la Liga Rift. Baja 2 puestos. 12,3 % de la afición de la Liga Rift, estimado por el juego. 8.º en la liga: -390.000 $. Jugadores queridos: +80.000 $. Títulos de los rivales: -50.000 $. Reparto de la liga: +2.000 $. Ingresos por afición: -358.000 $. Patrocinio: -700.000 $",
+			"3.ª afición de la Liga Rift. Baja 2 puestos. 12,3 % de la afición de la Liga Rift, estimado por el juego. 8.º en la liga: -390.000 $. Jugadores queridos: +80.000 $. Lo que ganaron tus rivales: -50.000 $. Reparto de la liga: +2.000 $. Ingresos por afición: -358.000 $. Patrocinio: -700.000 $",
 		);
 		expect(stand.querySelectorAll("*").length).toBeLessThan(20);
 		expect(screen.getByText("3.ª afición")).toBeTruthy();
@@ -99,7 +99,7 @@ describe("Finances, «Afición»", () => {
 			).toEqual([
 				"8.º en la liga. Peor de lo que esperaba tu afición: -390.000 $",
 				"Jugadores queridos. Más populares que la media de la liga: +80.000 $. Kilnara y Emberjaw",
-				"Títulos de los rivales. Los títulos de la liga restan un poco a todos: -50.000 $. Shoal: Liga Rift",
+				"Lo que ganaron tus rivales. La afición de la liga es siempre la misma: -50.000 $. Shoal. Ganados: Liga Rift. Finales perdidas: MSI",
 				"Afición y patrocinio: -1.058.000 $. Ingresos por afición: -358.000 $. Patrocinio: -700.000 $",
 			]),
 		);
@@ -115,15 +115,16 @@ describe("Finances, «Afición»", () => {
 				placement: 1,
 				titles: ["worlds", LEAGUE],
 				lostFinals: ["msi"],
-				rivals: [],
+				rivals: [{ team: "shoal", titles: [], lostFinals: [LEAGUE] }],
 				reasons: [
 					{ key: "titles", amount: 430_000, weight: 3 },
 					{ key: "result", amount: -30_000, weight: 1 },
+					{ key: "rivals", amount: -25_000, weight: 1 },
 				],
 			},
 		});
 		const list = await screen.findByRole("list", { name: "Tu afición" });
-		const [titles, result] = within(list)
+		const [titles, result, rivals] = within(list)
 			.getAllByRole("img", { name: /\$/ })
 			.map(named);
 		expect(titles).toBe(
@@ -131,6 +132,10 @@ describe("Finances, «Afición»", () => {
 		);
 		expect(result).toBe(
 			"1.º en la liga. Ya tienes más afición de la que da un primer puesto: -30.000 $",
+		);
+		// No rival won anything: a lost final is told as one.
+		expect(rivals).toBe(
+			"Lo que ganaron tus rivales. La afición de la liga es siempre la misma: -25.000 $. Shoal. Finales perdidas: Liga Rift",
 		);
 		expect(screen.getByText("Nuevos este año")).toBeTruthy();
 		expect(screen.getByText("Crece")).toBeTruthy();
