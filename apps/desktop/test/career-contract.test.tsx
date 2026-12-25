@@ -593,7 +593,7 @@ describe("what can be done (F2, F3)", () => {
 		[
 			"roster-minimum",
 			{ role: "mid", team: "forge" },
-			"Ember Forge se quedaría sin Mid",
+			"Forge se quedaría sin Mid",
 		],
 		["negotiation-over", {}, "Ya no negocia hasta la próxima ventana"],
 		["invalid-command", { path: "player" }, "Trabaja en el staff de un club"],

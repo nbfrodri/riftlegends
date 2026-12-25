@@ -23,6 +23,7 @@ export interface Words {
 	readonly short: (dollars: number) => string;
 	readonly window: ReturnType<typeof windowText>;
 	readonly lockedBy: string | null;
+	readonly teamName: ContractFile["teamName"];
 }
 
 /**
@@ -71,13 +72,13 @@ function byRule({ params }: Refusal, { t, isOwn }: Told) {
 	return t(isOwn ? "contract.state.importNext" : "contract.state.noSlots");
 }
 
-const byRoster = ({ params }: Refusal, { t, isOwn }: Told) => {
-	const { role } = params;
-	return typeof role === "string"
-		? t(isOwn ? "contract.state.onlyOne" : "contract.state.leftWithout", {
-				role: t(`market.role.${role}` as "market.role.top"),
-			})
-		: t("contract.state.tooFew");
+const byRoster = ({ params }: Refusal, { t, isOwn, teamName }: Told) => {
+	if (typeof params.role !== "string") return t("contract.state.tooFew");
+	const role = t(`market.role.${params.role}` as "market.role.top");
+	if (isOwn) return t("contract.state.onlyOne", { role });
+	return typeof params.team === "string"
+		? t("contract.state.clubWithout", { club: teamName(params.team), role })
+		: t("contract.state.leftWithout", { role });
 };
 
 /** Why the core refuses it, as it is about him and the user's club. */
