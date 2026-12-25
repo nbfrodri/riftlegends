@@ -54,7 +54,6 @@ const clubStaff = z.strictObject({
 });
 const scheduleSlot = competitionViews.schedule.element.shape;
 
-/** What `career.overview` and `career.teams` answer (plan 14, I1 and E1). */
 /**
  * How much a board trusts its manager, from 0 to 10,000, and the seasons that
  * moved it (plan 14 §6, T4; plan 52, part A).
@@ -73,9 +72,12 @@ const board = z.strictObject({
 	protected: z.boolean(),
 	/** Another season of more than half missed would sack them (M2). */
 	inDanger: z.boolean(),
+	/** All verdicts of the season are misses: the next one sacks at once. */
+	nextMissSacks: z.boolean(),
 });
 export type CareerBoard = z.infer<typeof board>;
 
+/** What `career.overview` and `career.teams` answer (plan 14, I1 and E1). */
 export const careerViews = {
 	overview: z.strictObject({
 		team: teamId,

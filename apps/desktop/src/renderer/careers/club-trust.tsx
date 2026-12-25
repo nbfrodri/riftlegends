@@ -21,6 +21,13 @@ const spokenVerdicts = (t: Translate, { steps }: CareerBoard) =>
 		),
 	);
 
+const dangerWhy = ({ nextMissSacks }: CareerBoard, mine: boolean) => {
+	if (!nextMissSacks) return "career.clubTrust.dangerWhy";
+	return mine
+		? "career.clubTrust.nextMissMine"
+		: "career.clubTrust.nextMissWhy";
+};
+
 /** What the board may do next, if the trust alone does not say it. */
 function warningOf(
 	t: Translate,
@@ -37,10 +44,10 @@ function warningOf(
 	if (board.inDanger)
 		return {
 			mark: t("career.clubTrust.danger"),
-			why: t("career.clubTrust.dangerWhy"),
+			why: t(dangerWhy(board, mine)),
 		};
 	return trustLevel(board.trust) === "low"
-		? { why: t("career.clubTrust.lowWhy") }
+		? { why: t(`career.clubTrust.${mine ? "lowMine" : "lowWhy"}`) }
 		: null;
 }
 

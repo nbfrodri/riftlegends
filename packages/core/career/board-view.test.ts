@@ -6,9 +6,11 @@ import {
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import type { AiBoard } from "./ai-boards";
-import { badYear, boardCareer } from "./ai-boards.fixtures";
+import { badYear, boardCareer, inTwoSplits } from "./ai-boards.fixtures";
 import type { Career } from "./career";
 import { careerCore, forgeAt } from "./career.fixtures";
+import { boardObjectives } from "./objectives";
+import { prestigeContent } from "./prestige";
 import { TRUST_MAX } from "./sacking";
 import { parseCareer, readCareer } from "./saved-career";
 
@@ -49,6 +51,20 @@ function withBoard(
 	return { game, career: next };
 }
 
+/** Shoal's board in a season of two objectives, with these verdicts so far. */
+function inTwo(previous: AiBoard["previous"], ...met: boolean[]) {
+	const { season, finances } = withBoard(after()).career;
+	if (!season.season) throw new Error("no season");
+	const two = inTwoSplits(season.season);
+	const asked = boardObjectives(prestigeContent(two, finances), "shoal");
+	expect(asked.objectives).toHaveLength(2);
+	const current = { season: year, objectives: verdicts(...met) };
+	return withBoard(
+		{ ...after(), previous, current },
+		{ season: { ...season, season: two } },
+	).game;
+}
+
 type Game = ReturnType<typeof careerCore>;
 const boardOf = (game: Game, team = "shoal") => {
 	const view = game.query("career.manager", { team });
@@ -71,6 +87,7 @@ describe("the board of an AI club in its card", () => {
 			],
 			protected: false,
 			inDanger: true,
+			nextMissSacks: false,
 		});
 		expect(boardOf(withBoard(after(true, true, false)).game)).toMatchObject({
 			inDanger: false,
@@ -87,12 +104,45 @@ describe("the board of an AI club in its card", () => {
 		expect(boardOf(game, "forge")).toMatchObject({ inDanger: true });
 	});
 
+	it("counts only the objectives still to come (M2)", () => {
+		const { previous } = after(true, false, false);
+		expect(boardOf(inTwo(previous, true))).toMatchObject({ inDanger: false });
+		// Nothing is left to miss: half met is no bad season.
+		expect(boardOf(inTwo(previous, false, true))).toMatchObject({
+			inDanger: false,
+		});
+	});
+
+	it("says when the next miss alone sacks (M2)", () => {
+		const { previous } = after(true, true, true);
+		expect(boardOf(inTwo(previous, false))).toMatchObject({
+			inDanger: true,
+			nextMissSacks: true,
+		});
+		const { career } = withBoard(after());
+		const [asked] = career.objectives;
+		if (!asked) throw new Error("no objective");
+		const { game } = withBoard(after(), {
+			history: [{ season: year - 1, objectives: verdicts(true) }],
+			objectives: [asked, { ...asked, id: "forge-league/summer" }],
+			verdicts: [{ objective: asked.id, met: false, placement: 9 }],
+		});
+		expect(boardOf(game, "forge")).toMatchObject({
+			inDanger: true,
+			nextMissSacks: true,
+		});
+	});
+
 	it("says a newcomer cannot be sacked, never in danger (M3)", () => {
 		const { game } = withBoard(
 			{ ...after(), current: { season: year, objectives: verdicts(false) } },
 			{ since: year },
 		);
-		expect(boardOf(game)).toMatchObject({ protected: true, inDanger: false });
+		expect(boardOf(game)).toMatchObject({
+			protected: true,
+			inDanger: false,
+			nextMissSacks: false,
+		});
 	});
 
 	it("leaves out what the club missed before its manager came (M3)", () => {

@@ -103,6 +103,18 @@ export function sackingReason(
 	return last && grave(last) ? "grave" : "repeated";
 }
 
+/**
+ * Whether missing the next objective sacks at once: everything `current` has
+ * decided is missed, and something is still `pending` (plan 52, M2).
+ */
+export const nextMissSacks = (current: SeasonResult, pending: number) =>
+	pending > 0 &&
+	current.objectives.length > 0 &&
+	grave({
+		...current,
+		objectives: [...current.objectives, { id: "next", met: false }],
+	});
+
 /** Any season of more than half missed, but not of everything. */
 const BAD_SEASON: SeasonResult = {
 	season: 0,

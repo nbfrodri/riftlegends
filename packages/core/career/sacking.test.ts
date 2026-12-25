@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	boardTrust,
 	inDanger,
+	nextMissSacks,
 	type SeasonResult,
 	sackingReason,
 	TRUST_MAX,
@@ -242,6 +243,31 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 		expect(inDanger(past, none, 3)).toBe(false);
 		expect(inDanger(past, season(0, 1, 2), 2)).toBe(true);
 		expect(inDanger(past, season(1, 2, 2), 1)).toBe(false);
+	});
+
+	it("knows when the next miss alone sacks: everything missed so far", () => {
+		expect(nextMissSacks(season(0, 1), 1)).toBe(true);
+		expect(nextMissSacks(season(0, 1), 0)).toBe(false);
+		expect(nextMissSacks(season(1, 2), 2)).toBe(false);
+		expect(nextMissSacks(none, 3)).toBe(false);
+	});
+
+	it("puts in danger everyone whom the next miss sacks (property)", () => {
+		fc.assert(
+			fc.property(
+				fc.array(shapes, { maxLength: 3 }),
+				shapes,
+				fc.integer({ min: 0, max: 4 }),
+				(list, { met, total }, pending) => {
+					const past = list.map((shape, n) =>
+						season(shape.met, shape.total, n + 1),
+					);
+					const current = season(met, total, 9);
+					fc.pre(nextMissSacks(current, pending));
+					expect(inDanger(past, current, pending)).toBe(true);
+				},
+			),
+		);
 	});
 
 	it("forgets a season in which the board could not sack", () => {

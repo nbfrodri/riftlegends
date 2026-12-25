@@ -3,7 +3,12 @@ import { canSack, ownVerdicts } from "./ai-boards";
 import type { Career } from "./career";
 import { type BoardSeason, boardObjectives } from "./objectives";
 import { prestigeContent } from "./prestige";
-import { boardTrust, inDanger, type SeasonResult } from "./sacking";
+import {
+	boardTrust,
+	inDanger,
+	nextMissSacks,
+	type SeasonResult,
+} from "./sacking";
 import { currentSeason, isProtectedYear } from "./sacking-state";
 
 // How much a board trusts its manager, as the screens tell it: the user's
@@ -26,6 +31,7 @@ function viewOf(
 		})),
 		protected: isProtected,
 		inDanger: !isProtected && inDanger(closed, soFar, pending),
+		nextMissSacks: !isProtected && nextMissSacks(soFar, pending),
 	};
 }
 
@@ -64,9 +70,8 @@ export function aiBoardView(
 }
 
 /**
- * The clubs whose next bad season sacks their manager. Only the preseason's
- * offers read them (D1 of plan 52, part A: a proposal the user has not decided
- * on), so this goes with them.
+ * The clubs whose next bad season sacks their manager, for the preseason's
+ * offers (plan 52, D1).
  */
 export const impatientClubs = (
 	career: Parameters<typeof aiBoardView>[0],

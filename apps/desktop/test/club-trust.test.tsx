@@ -29,6 +29,7 @@ const board = (change: Partial<CareerBoard>): CareerBoard => ({
 	steps: [],
 	protected: false,
 	inDanger: false,
+	nextMissSacks: false,
 	...change,
 });
 const inDanger = board({
@@ -77,8 +78,8 @@ async function strip(
 }
 
 describe("the trust of a board", () => {
-	const show = (shown: CareerBoard, locale = "es-ES") =>
-		renderInLocale(<ClubTrust board={shown} />, locale);
+	const show = (shown: CareerBoard, locale = "es-ES", mine = false) =>
+		renderInLocale(<ClubTrust board={shown} mine={mine} />, locale);
 
 	test.each([
 		[
@@ -107,6 +108,29 @@ describe("the trust of a board", () => {
 			expect(tooltip.getAllByText(/Split$/)).toHaveLength(2);
 		},
 	);
+
+	test.each([
+		["es-ES", false, "Si falla el próximo objetivo, lo despide."],
+		["es-ES", true, "Si fallas el próximo objetivo, te despide."],
+		["en-US", false, "If they miss the next objective, they are sacked."],
+		["en-US", true, "If you miss the next objective, you are sacked."],
+	])(
+		"says when the next miss sacks, not another season (%s, own %s)",
+		async (locale, mine, why) => {
+			await show({ ...inDanger, nextMissSacks: true }, locale, mine);
+			const spoken = screen.getByRole("img").getAttribute("aria-label");
+			expect(spoken).toContain(why);
+			expect(spoken).not.toMatch(/Otra temporada|Another season/);
+		},
+	);
+
+	test.each([
+		["es-ES", "Duda de ti, pero"],
+		["en-US", "It has doubts about you, but"],
+	])("speaks to the user of their own low trust (%s)", async (locale, why) => {
+		await show(board({ trust: 4668 }), locale, true);
+		expect(screen.getByRole("img").getAttribute("aria-label")).toContain(why);
+	});
 
 	test("a calm board says its trust alone", async () => {
 		await show(board({ steps: [step(2025, 10_000, true, true)] }));
