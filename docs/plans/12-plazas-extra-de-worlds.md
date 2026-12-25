@@ -65,6 +65,7 @@ El MSI vale dos plazas de Worlds. El campeón se clasifica y su liga lleva un eq
 - **Formato.** El campo opcional `seating` de `worlds.json` dice de qué fase salen las plazas (`msi`, `bracket`), el orden de referencia de las ligas, cuántas van delante (2) y si cada una lleva un equipo más (`extraPlace`). `places` nombra asientos, no ligas fijas. Con `extraPlace: false` solo cambian los asientos: sirve para el pase directo de #2035.
 - **Código.** [`region-seats.ts`](../../packages/core/competition/region-seats.ts) calcula plazas y asientos; el resto le pregunta a él. Los hechos `competition.qualified` tienen la vía nueva `champion`.
 - **Mientras el MSI no acaba,** el objetivo «clasificarse» de quien se queda fuera de las plazas fijas sigue abierto, y el calendario guarda hueco a cualquier equipo de las seis ligas.
+- **«Destino»** sale del mismo reparto (`awardPlaces`) con la tabla como está: el campeón del MSI lleva «Worlds» en su fila aunque acabe octavo, y quien se queda fuera por él, no. También durante los playoffs.
 - **Plaza firme del campeón:** cuando acaban los playoffs finales de su liga.
 
 ## 4. Troceado

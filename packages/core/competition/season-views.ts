@@ -1,16 +1,11 @@
 import { type Emitted, QueryRejection } from "../server/dispatcher";
 import type { RunningSeason, ScheduleQuery, SeasonSession } from "./handlers";
 import { awardPlaces } from "./qualification";
-import { eventPlaces, leagueRules } from "./region-seats";
+import { eventPlaces } from "./region-seats";
 import { projectEntry, type Reservation } from "./schedule-entry";
 import { isUnusedReservation, localFixtureId } from "./season-stages";
-import {
-	type StageNode,
-	type StageRef,
-	sourceRef,
-	sourcesOf,
-	stageKey,
-} from "./stage-model";
+import { stageDestinations } from "./stage-destinations";
+import { type StageNode, type StageRef, stageKey } from "./stage-model";
 import { stageRecords } from "./stage-records";
 import { swissView } from "./swiss-view";
 
@@ -215,41 +210,6 @@ export function standingsView(state: SeasonSession, ref: StageRef) {
 		...stage.standings,
 		...(stage.groups && { groups: stage.groups }),
 		...(swiss && { swiss }),
-		destinations: stageDestinations(season, ref),
+		destinations: stageDestinations(season, ref, stage.standings.rows),
 	};
-}
-
-/**
- * Where the places of a stage lead, read from the formats: the later stages
- * that take teams by their place, then the international slots that read the
- * stage. A season-points slot reads no single table and is left out.
- */
-function stageDestinations(
-	{ graph, outcomes }: Pick<RunningSeason, "graph" | "outcomes">,
-	ref: StageRef,
-) {
-	const key = stageKey(ref);
-	const stages = [...graph.nodes.values()].flatMap((next) =>
-		sourcesOf(next.stage).flatMap((source) =>
-			source.kind === "standing" && stageKey(sourceRef(source, next)) === key
-				? [
-						{
-							from: source.from,
-							to: source.to,
-							...next.ref,
-							...(source.group && { group: source.group }),
-						},
-					]
-				: [],
-		),
-	);
-	const events = [...graph.awards.keys()].flatMap((to) =>
-		leagueRules(graph, to, ref.competition, outcomes).flatMap(
-			({ slot, stage }) =>
-				slot.rule !== "points" && stage.stage === ref.stage
-					? [{ from: 1, to: slot.count, competition: to }]
-					: [],
-		),
-	);
-	return [...stages, ...events];
 }
