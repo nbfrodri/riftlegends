@@ -16,13 +16,13 @@ import type { MarketStep } from "./market-deals";
 import {
 	contractOf,
 	everyone,
+	isUsers,
 	type MarketPlayer,
 	type MarketState,
 	offerFrom,
 	playerIn,
 	situationOf,
 } from "./market-people";
-import { isUsers } from "./negotiation";
 
 // Who asks the user's club for something, and for what (plan 17, R1 to R3;
 // #1618): to renew, to play more or to leave.

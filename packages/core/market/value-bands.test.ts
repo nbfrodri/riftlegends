@@ -1,6 +1,7 @@
 import { type PlayerAttribute, ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { careerCore } from "../career/career.fixtures";
+import { recentHonours } from "../career/recent-honours";
 import { indexContent } from "../content/content-index";
 import { ceilDiv, idiv } from "../math/int";
 import { developmentAge, roleMedianAges } from "../players/age";
@@ -26,12 +27,14 @@ function openCareer() {
 	const career = game.session().state.career;
 	const season = career?.season.season;
 	if (!career || !season) throw new Error("no career");
-	return { content: career.content, season };
+	return { career, season, day: 0 };
 }
 
-/** Every player on the first day: no series played and no titles yet. */
+/** Every player on the first day: no series played, and what he won before. */
 function squads() {
-	const { content, season } = openCareer();
+	const state = openCareer();
+	const { season } = state;
+	const { content } = state.career;
 	const { players } = content.content;
 	const leagueOf = new Map<string, string>(
 		[...season.graph.teams.values()].map(({ id, competition }) => [
@@ -65,7 +68,7 @@ function squads() {
 				level: player.level,
 				league,
 				form: null,
-				titles: { league: 0, international: 0 },
+				...recentHonours(state, player.id),
 			},
 		};
 	});

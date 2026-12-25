@@ -1,4 +1,4 @@
-import type { PlayerContract } from "@rift-legends/contracts";
+import { type PlayerContract, ROLES, type Role } from "@rift-legends/contracts";
 import { lineupsOf } from "../content/content-index";
 import { max } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
@@ -6,13 +6,15 @@ import { type MarketStep, signedTerms, withMarketFacts } from "./market-deals";
 import {
 	contractFor,
 	everyone,
+	isUsers,
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
 	playerIn,
 } from "./market-people";
+import { hush } from "./market-quiet";
+import { renewSquads } from "./market-renewals";
 import { fairSalary, valueIn } from "./market-value";
-import { isUsers } from "./negotiation";
 
 // The end of the players' contracts as the preseason opens (plan 17, R5;
 // #1618). The staff's do not end yet (#1945).
@@ -25,14 +27,37 @@ const inClub = (
 	player !== undefined && player.team !== null;
 
 /**
- * Who leaves: those of the user's club with someone under contract in their
- * position. AI clubs neither renew nor sign yet (#1619), and a club without a
- * position cannot play, so everyone else stays one more season (#1742).
+ * The positions with no more players than clubs, in which a club that loses
+ * its own has nobody to sign (W5): only a short league has them. The players
+ * of clubs out of the career are not in the market.
+ */
+function scarceRoles({ season }: MarketState): ReadonlySet<Role> {
+	const { teams } = season.graph;
+	const players = everyone(season).filter(
+		({ team }) => team === null || teams.has(team),
+	);
+	return new Set(
+		ROLES.filter(
+			(role) =>
+				players.filter((player) => player.role === role).length <= teams.size,
+		),
+	);
+}
+
+const slotOf = ({ team, role }: { team: string | null; role: Role }) =>
+	`${team}/${role}`;
+
+/**
+ * Who leaves. An AI club loses everyone it did not renew, as it can sign
+ * someone else (#1742). The user's club, which could not play without a
+ * position (#1743), and an AI club in a scarce one keep the starter unless
+ * someone under contract covers him.
  */
 function leavers(
-	{ career, season }: MarketState,
+	state: MarketState,
 	ending: readonly (MarketPlayer & { readonly team: string })[],
 ): ReadonlySet<PlayerId> {
+	const { career, season } = state;
 	const ids = new Set(ending.map(({ id }) => id));
 	const signed = new Set<string>(
 		career.contracts.flatMap((contract) =>
@@ -43,18 +68,16 @@ function leavers(
 	);
 	const covered = new Set(
 		everyone(season)
-			.filter(({ id, team }) => team === career.team && signed.has(id))
-			.map(({ role }) => role),
+			.filter(({ id }) => signed.has(id))
+			.map(slotOf),
 	);
-	const mine = ending.filter(({ team }) => isUsers(career, team));
-	const first = lineupsOf(mine).get(career.team);
-	return new Set(
-		mine
-			.filter(
-				({ id, role }) => covered.has(role) || first?.get(role)?.id !== id,
-			)
-			.map(({ id }) => id),
-	);
+	const first = lineupsOf(ending);
+	const scarce = scarceRoles(state);
+	const isReplaceable = (player: (typeof ending)[number]) =>
+		(!isUsers(career, player.team) && !scarce.has(player.role)) ||
+		covered.has(slotOf(player)) ||
+		first.get(player.team)?.get(player.role)?.id !== player.id;
+	return new Set(ending.filter(isReplaceable).map(({ id }) => id));
 }
 
 /** One more season, for no less than what he is worth now. */
@@ -70,12 +93,27 @@ function extension(
 }
 
 /**
- * Ends the contracts that do not reach the season of `state`. Without
- * `userLoses`, the user's club extends its own as an AI club does.
+ * The end of the players' contracts once clubs and players decide (R5). The AI
+ * clubs renew who they want and lose the rest; the user's, whose renewals were
+ * during the season, only whoever leaves nobody without a position (#1743).
  */
-export function endContracts(
+export function settleContracts(state: MarketState): MarketStep {
+	const renewed = renewSquads(state);
+	const ended = endContracts({ ...state, career: renewed.career }, leavers);
+	return hush(state.career, {
+		career: ended.career,
+		facts: [...renewed.facts, ...ended.facts],
+	});
+}
+
+/** Until the user can answer the players, every club extends its own (#1886). */
+export const extendContracts = (state: MarketState) =>
+	endContracts(state, () => new Set());
+
+/** Ends the contracts that do not reach the season of `state`. */
+function endContracts(
 	state: MarketState,
-	userLoses: boolean,
+	leaversOf: typeof leavers,
 ): MarketStep {
 	const { career, season, day } = state;
 	const ended = new Map(
@@ -88,7 +126,7 @@ export function endContracts(
 	const ending = [...ended.keys()]
 		.map((id) => playerIn(state, id))
 		.filter(inClub);
-	const leaving = userLoses ? leavers(state, ending) : new Set<PlayerId>();
+	const leaving = leaversOf(state, ending);
 	const kept = new Map<string, PlayerContract>();
 	const facts = ending.map((player): Emitted => {
 		const { id, team } = player;

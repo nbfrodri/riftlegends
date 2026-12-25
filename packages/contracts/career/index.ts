@@ -9,6 +9,7 @@ import { marketCommands } from "./market";
 import { marketQueries } from "./market-views";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
+export * from "./club-decision";
 export * from "./facts";
 export * from "./finances";
 export * from "./managers";
