@@ -100,7 +100,7 @@ describe("Finances, «Afición»", () => {
 				"8.º en la liga. Peor de lo que esperaba tu afición: -390.000 $",
 				"Jugadores queridos. Más populares que la media de la liga: +80.000 $. Kilnara y Emberjaw",
 				"Lo que ganaron tus rivales. La afición de la liga es siempre la misma: -50.000 $. Shoal. Ganados: Liga Rift. Finales perdidas: MSI",
-				"Afición y patrocinio: -1.058.000 $. Ingresos por afición: -358.000 $. Patrocinio: -700.000 $",
+				"Afición y patrocinio: -1.058.000 $. 8.º en la liga: -390.000 $. Jugadores queridos: +80.000 $. Lo que ganaron tus rivales: -50.000 $. Reparto de la liga: +2.000 $. Ingresos por afición: -358.000 $. Patrocinio: -700.000 $",
 			]),
 		);
 		expect(plain(list)).toContain("-1,06 M$");
@@ -139,6 +139,74 @@ describe("Finances, «Afición»", () => {
 		);
 		expect(screen.getByText("Nuevos este año")).toBeTruthy();
 		expect(screen.getByText("Crece")).toBeTruthy();
+	});
+
+	test("the reasons shown add up to the change: the income tells the league balance", async () => {
+		const reasons: Moved["reasons"] = [
+			{ key: "result", amount: 585_000, weight: 3 },
+			{ key: "titles", amount: 538_200, weight: 3 },
+			{ key: "rivals", amount: -67_860, weight: 1 },
+			{ key: "squad", amount: -17_550, weight: 0 },
+			{ key: "balance", amount: -413_790, weight: 0 },
+		];
+		const { user } = await openFans({
+			moved: { change: { fans: 624_000, sponsorship: 0 }, reasons },
+		});
+		const income = await screen.findByRole("img", {
+			name: /^Afición y patrocinio/,
+		});
+		expect(named(income)).toContain("Reparto de la liga: -413.790 $");
+		await user.hover(income);
+		const told = plain(await screen.findByRole("tooltip"));
+		for (const line of [
+			"8.º en la liga+585.000 $",
+			"Lo que ganaron tus rivales-67.860 $",
+			"Jugadores poco conocidos-17.550 $",
+			"Reparto de la liga-413.790 $",
+			"Ingresos por afición+624.000 $",
+		])
+			expect(told).toContain(line);
+	});
+
+	test("in euros, the fans change as much everywhere", async () => {
+		currency.set("eur");
+		const { stand } = await openFans({
+			moved: {
+				change: { fans: -300_037, sponsorship: -600_053 },
+				reasons: [{ key: "result", amount: -300_037, weight: 3 }],
+			},
+		});
+		expect(named(stand)).toContain(
+			"8.º en la liga: -265.519 €. Ingresos por afición: -265.519 €",
+		);
+	});
+
+	test("the last club, with fewer fans than its place brings, did no better", async () => {
+		await openFans({
+			clubs: ["shoal", "forge", "a"].map((team) => ({ team, fans: 100 })),
+			moved: {
+				placement: 3,
+				reasons: [{ key: "result", amount: 12_519, weight: 1 }],
+			},
+		});
+		expect(
+			named(await screen.findByRole("img", { name: /^3\.º en la liga/ })),
+		).toBe(
+			"3.º en la liga. Ya tienes menos afición de la que da un último puesto: +12.519 $",
+		);
+	});
+
+	test("a club that only lost a final is told no title", async () => {
+		await openFans({
+			moved: {
+				titles: [],
+				lostFinals: ["msi"],
+				reasons: [{ key: "titles", amount: 97_500, weight: 1 }],
+			},
+		});
+		expect(named(await screen.findByRole("img", { name: /^1 final/ }))).toBe(
+			"1 final. Llegar a una final también atrae afición: +97.500 $. Finales perdidas: MSI",
+		);
 	});
 
 	test("the first year has no arrow nor reasons: it says when it will move", async () => {
@@ -196,6 +264,12 @@ describe("on Inicio", () => {
 		).toBeTruthy();
 	});
 
+	test("without a reason that goes with the place, it only says the place", async () => {
+		await open({ moved: { main: null } });
+		await screen.findByText("Bajáis a la 3.ª afición de la Liga Rift");
+		expect(plain(alert())).not.toContain("en la liga");
+	});
+
 	test.each([
 		["the place is the same", { place: 1 }],
 		["the season is being played", { preseason: false }],
@@ -231,6 +305,41 @@ describe("in the preseason meeting", () => {
 		);
 	});
 
+	test("without a reason that goes with the place, only the move", async () => {
+		const band = await meeting({ moved: { main: null } });
+		expect(band.getByText("De 1.ª a 3.ª afición de la Liga Rift")).toBeTruthy();
+		expect(band.queryByText(/en la liga/)).toBeNull();
+	});
+
+	test.each([
+		["fail", { ok: false, error: { code: "internal-error", params: {} } }],
+		["are of no club", { ok: true, view: null }],
+	])("no empty band when the fans %s", async (_case, answer) => {
+		careers.create({ name: "Forge" });
+		const apis = careers.apis();
+		const query = apis.core.query.getMockImplementation();
+		apis.core.query.mockImplementation(async (request) =>
+			request.kind === "career.clubFans"
+				? (answer as never)
+				: (query?.(request) as never),
+		);
+		const { user, sidebar } = await openCareer({
+			...careers,
+			apis: () => apis,
+		});
+		await user.click(sidebar.getByRole("button", { name: "Continuar" }));
+		const dialog = await screen.findByRole("dialog", {
+			name: "Reunión con la directiva",
+		});
+		await waitFor(() =>
+			expect(
+				[...dialog.querySelectorAll('[class*="h-[92px]"]')].map(
+					(band) => band.querySelector('[role="alert"]') !== null,
+				),
+			).toEqual(answer.ok ? [] : [true]),
+		);
+	});
+
 	test("the first year, only the place", async () => {
 		const band = await meeting();
 		expect(band.getByText("1.ª afición de la Liga Rift")).toBeTruthy();
@@ -242,17 +351,28 @@ describe("in the preseason meeting", () => {
 	});
 });
 
-test("the card of a club says its prestige, not its seed", async () => {
-	const { router } = await open({});
-	await router.navigate({
-		to: "/carrera/equipo/$team",
-		params: { team: "shoal" },
-		search: true,
+describe("the card of another club", () => {
+	const line = async (change?: Change) => {
+		const { router } = await open(change);
+		await router.navigate({
+			to: "/carrera/equipo/$team",
+			params: { team: "shoal" },
+			search: true,
+		});
+		return screen.findByRole("img", { name: /ª afición de la Liga Rift/ });
+	};
+
+	test("says its prestige, not its seed, and speaks of that club", async () => {
+		const shoal = await line({});
+		expect(plain(shoal)).toContain("3.ª afición de la Liga Rift");
+		expect(named(shoal)).toContain("8.º en la liga: -390.000 $");
+		expect(named(shoal)).toContain("Lo que ganaron sus rivales: -50.000 $");
+		expect(screen.queryByText(/sembrado/)).toBeNull();
 	});
-	const line = await screen.findByRole("img", {
-		name: /^3\.ª afición de la Liga Rift/,
+
+	test("the first year, its fans will move by how it finishes", async () => {
+		expect(named(await line())).toMatch(
+			/Se moverá en la próxima pretemporada, según cómo acabe\.$/,
+		);
 	});
-	expect(plain(line)).toContain("3.ª afición de la Liga Rift");
-	expect(named(line)).toContain("8.º en la liga: -390.000 $");
-	expect(screen.queryByText(/sembrado/)).toBeNull();
 });

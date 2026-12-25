@@ -1,4 +1,8 @@
-import { type ClubFans, careerClubFans } from "@rift-legends/contracts";
+import {
+	type ClubFans,
+	careerClubFans,
+	type RealHonours,
+} from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
 import { roundHalfEven } from "../math/int";
@@ -40,7 +44,11 @@ const NONE = { result: 0, titles: 0, rivals: 0, squad: 0, balance: 0 };
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 
 /** The preseason after the first one, in which these clubs moved. */
-function nextYear(moves: Readonly<Record<string, Move>>, rows?: CareerRows) {
+function nextYear(
+	moves: Readonly<Record<string, Move>>,
+	rows?: CareerRows,
+	content = opened.content,
+) {
 	const game = careerCore();
 	game.restore(created);
 	const clubs = new Map(
@@ -64,6 +72,7 @@ function nextYear(moves: Readonly<Record<string, Move>>, rows?: CareerRows) {
 		}),
 	);
 	const patch: Partial<Career> = {
+		content,
 		finances: { ...finances, season: YEAR + 1, clubs },
 		season: { ...opened.season, season: { ...season, year: YEAR + 1 } },
 		recordRows: rows && (() => rows),
@@ -128,6 +137,21 @@ describe("the fans of a club in its first season", () => {
 		);
 	});
 
+	it("are no longer news once a day has been played", () => {
+		const game = careerCore();
+		game.restore(created);
+		const preseason = () =>
+			careerClubFans.parse(game.query("career.clubFans", { team: seed3 }))
+				.preseason;
+		expect(preseason()).toBe(true);
+		const { day } = game.query("season.overview", {}) as { day: number };
+		const [pending] = game.send("season.playDay", { day });
+		expect(pending?.type).toBe("competition.seriesPending");
+		expect(preseason()).toBe(true);
+		game.send("season.simulateSeries", { series: pending?.series });
+		expect(preseason()).toBe(false);
+	});
+
 	it("answers null for a club of no league and before the career", () => {
 		const game = careerCore();
 		expect(game.query("career.clubFans", { team: seed1 })).toBeNull();
@@ -190,6 +214,53 @@ describe("why the fans of a club moved", () => {
 		});
 	});
 
+	it("names no reason when the place and the fans go opposite ways", () => {
+		// The club above lost more, or the one below won more.
+		const up = nextYear({
+			[seed3]: { place: 2, squad: -50_000, titles: 9_000 },
+		});
+		expect(up(seed3).moved).toMatchObject({ trend: "falls", main: null });
+		const down = nextYear({
+			[seed3]: { place: 4, squad: 50_000, rivals: -9_000 },
+		});
+		expect(down(seed3).moved).toMatchObject({ trend: "grows", main: null });
+	});
+
+	it("names no reason against the change when only the balance goes its way", () => {
+		const { moved } = nextYear({
+			[seed3]: { titles: 20_000, balance: -60_000 },
+		})(seed3);
+		expect(moved).toMatchObject({ trend: "falls", main: null });
+	});
+
+	it("with the same fans, names the reason that goes with the place", () => {
+		const { moved } = nextYear({
+			[seed3]: { place: 4, squad: 50_000, result: -50_000 },
+		})(seed3);
+		expect(moved?.main?.key).toBe("result");
+	});
+
+	it("puts whoever won most first, whatever their seeds, and Worlds before a league", () => {
+		const league = leagueWonBy([seed4, seed1, seed2, seed3]);
+		const [won] = league.honours;
+		if (!won) throw new Error("nobody won");
+		const view = nextYear(
+			{},
+			{
+				...league,
+				honours: [
+					...league.honours,
+					{ ...won, competition: "worlds", mvp: null },
+				],
+			},
+		);
+		expect(view(seed4).moved?.titles).toEqual(["worlds", LEAGUE]);
+		expect(view(seed2).moved?.rivals.map(({ team }) => team)).toEqual([
+			seed4,
+			seed1,
+		]);
+	});
+
 	it("names who won what; a lost final of a rival counts, never the club itself (#2059)", () => {
 		const parts = { titles: 90_000, rivals: -20_000 };
 		const view = nextYear(
@@ -246,6 +317,64 @@ describe("why the fans of a club moved", () => {
 		);
 		expect(view(seed3).moved?.squad).toEqual([...played].reverse());
 		expect(view(seed4).moved?.squad).toEqual([]);
+	});
+
+	it("puts the best known first, also over the 40 points a player can count", () => {
+		const honours: RealHonours = {
+			competitions: Array.from({ length: 9 }, (_, index) => ({
+				year: YEAR - 1,
+				event: "worlds",
+				name: `Worlds ${index}`,
+				champion: { name: "Old", id: "old" },
+			})),
+			players: [
+				["known", 4],
+				["star", 5],
+			].map(([player, times]) => ({
+				player: String(player),
+				titles: Array.from({ length: Number(times) }, (_, index) => index),
+				lostFinals: [],
+				awards: [],
+				starterYears: [],
+			})),
+		};
+		const row = {
+			year: YEAR,
+			competition: LEAGUE,
+			team: seed3,
+			wins: 0,
+			best: 0,
+		};
+		const rosters = [
+			{ ...row, player: "known", role: "mid" as const, games: 11 },
+			{ ...row, player: "star", role: "top" as const, games: 10 },
+		];
+		const view = nextYear(
+			{},
+			{ ...leagueWonBy([seed2]), rosters },
+			{ ...opened.content, honours },
+		);
+		expect(view(seed3).moved?.squad).toEqual(["star", "known"]);
+	});
+
+	it("reads the year that closed once, however often it is asked", () => {
+		let reads = 0;
+		const rows = leagueWonBy([seed2]);
+		const view = nextYear(
+			{},
+			{
+				...rows,
+				get rosters() {
+					reads++;
+					return rows.rosters;
+				},
+			},
+		);
+		const before = view(seed3);
+		const once = reads;
+		expect(view(seed3)).toEqual(before);
+		expect(reads).toBe(once);
+		expect(once).toBeGreaterThan(0);
 	});
 
 	it("tells what the sponsors move with them, from what they paid last season", () => {

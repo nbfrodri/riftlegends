@@ -1,7 +1,7 @@
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { careerClubFans } from "@rift-legends/contracts";
+import { type ClubBudget, careerClubFans } from "@rift-legends/contracts";
 import { openCareer } from "@rift-legends/persistence";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -146,6 +146,36 @@ describe("the money of a career closed and reopened (H3)", () => {
 		}
 		expect([...places].sort()).toEqual([1, 2, 3, 4]);
 		expect(champions.size).toBeGreaterThan(0);
+		core.close();
+	});
+
+	it("tells what the sponsors pay more or less than the season before, year after year (#2018)", () => {
+		const core = hosts.host({ league: 4 });
+		const game = client(core);
+		const paidIn = (facts: readonly Fact[]) =>
+			new Map(
+				(budgetsOf(facts) as (ClubBudget & { team: string })[]).map(
+					({ team, income }) => [team, income.parts.sponsorship],
+				),
+			);
+		let before = paidIn(game.send("career.create", forge));
+		expect(before.size).toBe(4);
+		// The first change is from what the seeds were paid; the next, from its own.
+		for (const year of [2027, 2028]) {
+			playSeason(game);
+			const paid = paidIn(game.send("career.nextSeason", {}));
+			const change = (team: string) =>
+				(paid.get(team) ?? 0) - (before.get(team) ?? 0);
+			const teams = [...paid.keys()];
+			const told = teams.map((team) => {
+				const { season, moved } = fansOf(game, team);
+				expect(season).toBe(year);
+				return moved?.change.sponsorship;
+			});
+			expect(told).toEqual(teams.map(change));
+			expect(told.some(Boolean)).toBe(true);
+			before = paid;
+		}
 		core.close();
 	});
 

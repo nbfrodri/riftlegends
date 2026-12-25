@@ -7,6 +7,7 @@ import { Honours } from "../src/renderer/database/card/honours";
 import {
 	LegendBadge,
 	Popularity,
+	PopularityAndHonours,
 } from "../src/renderer/database/card/popularity";
 import type { CoreApi } from "../src/shared/bridge";
 import { fakeAssets } from "./fake-assets";
@@ -109,8 +110,7 @@ async function show(past: CareerPlayerHonours, locale = "es-ES") {
 	await renderWithCore(
 		<AssetsProvider api={assets.api}>
 			<LegendBadge sessionId={1} player="Faker" />
-			<Popularity sessionId={1} player="Faker" />
-			<Honours sessionId={1} player="Faker" />
+			<PopularityAndHonours sessionId={1} player="Faker" />
 		</AssetsProvider>,
 		core,
 		locale,
@@ -173,8 +173,8 @@ test("between two people, a failure says so in its cell and can be retried", asy
 	};
 	await renderWithCore(
 		<AssetsProvider api={fakeAssets().api}>
-			<Popularity sessionId={1} player="Faker" bare />
-			<Honours sessionId={1} player="Faker" bare />
+			<Popularity sessionId={1} player="Faker" />
+			<Honours sessionId={1} player="Faker" />
 		</AssetsProvider>,
 		core,
 	);
@@ -184,6 +184,30 @@ test("between two people, a failure says so in its cell and can be retried", asy
 	await userEvent.setup().click(cells[0] as Element);
 	expect(await screen.findByText("Unknown")).toBeTruthy();
 	expect(await screen.findByRole("img", { name: /^2 Worlds/ })).toBeTruthy();
+});
+
+test("on the card, a failure is told once for both and can be retried", async () => {
+	let fails = true;
+	const core: CoreApi = {
+		...hostCore(),
+		query: async () =>
+			fails
+				? { ok: false, error: { code: "internal-error", params: {} } }
+				: { ok: true, view: won },
+	};
+	await renderWithCore(
+		<AssetsProvider api={fakeAssets().api}>
+			<PopularityAndHonours sessionId={1} player="Faker" />
+		</AssetsProvider>,
+		core,
+	);
+	const retry = await screen.findByRole("button", { name: "Retry" });
+	// In the flow of the column, not over its neighbours.
+	expect(retry.closest(".absolute")).toBeNull();
+	fails = false;
+	await userEvent.setup().click(retry);
+	expect(await screen.findByRole("img", { name: /^2 Worlds/ })).toBeTruthy();
+	expect(screen.getByRole("img", { name: /^Popularity: / })).toBeTruthy();
 });
 
 test("a player who won nothing, in English", async () => {
@@ -290,7 +314,7 @@ test.each([
 		}),
 	};
 	await renderWithCore(
-		<Popularity sessionId={1} player="Faker" bare />,
+		<Popularity sessionId={1} player="Faker" />,
 		core,
 		"es-ES",
 	);
