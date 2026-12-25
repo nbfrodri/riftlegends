@@ -25,6 +25,10 @@
 	},
 	"plugins": [
 		{
+			"path": "./biome-plugins/no-floating-assert.grit",
+			"includes": ["**/*.{ts,tsx}"]
+		},
+		{
 			"path": "./biome-plugins/no-native-title.grit",
 			"includes": [
 				"apps/desktop/src/**/*.{jsx,tsx}",

@@ -1,0 +1,10 @@
+// Since fast-check 5, `fc.assert` returns a promise: as a statement, nobody
+// awaits it and a failing property passes. It does not see a helper that
+// returns the promise to a caller who drops it.
+language js
+
+JsExpressionStatement(expression=$call) where {
+	$call <: JsCallExpression(callee=$callee),
+	$callee <: `fc.assert`,
+	register_diagnostic(span=$call, message="Await or return fc.assert: a dropped promise passes the test.")
+}
