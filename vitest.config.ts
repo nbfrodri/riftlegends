@@ -112,6 +112,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-exhibition.test.ts",
 		// A real year without its games, played on from each open draw (#1927).
 		"packages/core/competition/season-kept-draw.test.ts",
+		// Twelve real years without their games, with other results each (#2032, #2035).
+		"packages/core/competition/region-seats-year.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
 		"packages/core/competition/draw-view.test.ts",
 		"packages/core/career/saved-season.test.ts",
@@ -168,6 +170,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/staff-leagues.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",
+		"packages/core/career/club-years-real.test.ts",
 		// Values the whole real content with 20 career seeds (plan 30, M2; #1678).
 		"packages/core/market/value-bands.test.ts",
 		// About 1,200 whole games of sampled series (plan 37, #1656).

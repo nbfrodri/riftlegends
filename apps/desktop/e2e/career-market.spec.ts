@@ -190,7 +190,6 @@ for (const {
 	market,
 	header,
 	value,
-	popularity,
 	menu,
 	career,
 	next,
@@ -203,7 +202,6 @@ for (const {
 		market: "Mercado",
 		header: "Ventana y límites",
 		value: "Valor",
-		popularity: "Popularidad",
 		menu: "Menú principal",
 		career: "Carrera",
 		next: "Continuar",
@@ -216,7 +214,6 @@ for (const {
 		market: "Market",
 		header: "Window and limits",
 		value: "Value",
-		popularity: "Popularity",
 		menu: "Main menu",
 		career: "Career",
 		next: "Continue",
@@ -301,25 +298,6 @@ for (const {
 			await page.keyboard.press("Escape");
 			await expect(dialog).toBeHidden();
 
-			// Another player, not read yet, with more titles than fit in one line.
-			await withManyHonours(app);
-			await main.locator("tr[data-row-id]").nth(1).click();
-			for (const [width, height] of [
-				[1280, 720],
-				[1366, 768],
-				[1920, 1080],
-			] as const) {
-				const at = `honours at ${width}x${height}`;
-				await page.setViewportSize({ width, height });
-				await expect
-					.poll(() => covered(dialog, popularity), at)
-					.toEqual({ overChampions: true, honours: 5, covered: [] });
-				await expect.poll(() => measureCard(dialog), at).toEqual(FITS);
-			}
-			await page.setViewportSize({ width: 1280, height: 720 });
-			await page.keyboard.press("Escape");
-			await expect(dialog).toBeHidden();
-
 			// A new session asks for the money and the window again.
 			await withTheWorst(app);
 			await page.getByRole("button", { name: menu }).click();
@@ -338,3 +316,40 @@ for (const {
 			await app.close();
 		}
 	});
+
+// In Spanish, whose words are the longest (#2019).
+test("a player who won five kinds of title fits in the card", async ({
+	playwright,
+}, testInfo) => {
+	const { app, page } = await careerWithStaff(playwright, {
+		profileDir: testInfo.outputPath("profile"),
+		systemLocale: "es-ES",
+		full: "Hanwha Life Esports",
+		none: "Dplus Kia",
+		keep: ["Gen.G"],
+	});
+	try {
+		await withManyHonours(app);
+		await page
+			.getByRole("complementary")
+			.first()
+			.getByRole("button", { name: "Mercado" })
+			.click();
+		await page.getByRole("main").locator("tr[data-row-id]").first().click();
+		const dialog = page.getByRole("dialog", { name: /Ficha de jugador/ });
+		for (const [width, height] of [
+			[1280, 720],
+			[1366, 768],
+			[1920, 1080],
+		] as const) {
+			const at = `at ${width}x${height}`;
+			await page.setViewportSize({ width, height });
+			await expect
+				.poll(() => covered(dialog, "Popularidad"), at)
+				.toEqual({ overChampions: true, honours: 5, covered: [] });
+			await expect.poll(() => measureCard(dialog), at).toEqual(FITS);
+		}
+	} finally {
+		await app.close();
+	}
+});

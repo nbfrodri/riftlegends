@@ -883,6 +883,7 @@
 	"contract.why.loyalty.new": "Attachment to a club grows with every season there.",
 	"contract.why.loyalty.years_one": "{{count}} season at {{club}}.",
 	"contract.why.loyalty.years_other": "{{count}} seasons at {{club}}.",
+	"contract.why.loyalty.counted": "{{counted}} count for the attachment.",
 	"contract.why.loyalty.upset": "Feels you did not give what was asked for.",
 	"contract.why.loyalty.pleased": "You gave what was asked for.",
 	"contract.why.stability.long": "At this age, prefers long contracts.",

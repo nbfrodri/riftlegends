@@ -1,10 +1,10 @@
 import { MAX_SERIES_PER_DAY } from "@rift-legends/contracts";
 import { max, min } from "../math/int";
 import { awardPlaces, type StageOutcomes } from "./qualification";
+import { enteringPlaces } from "./region-seats";
 import {
 	type StageGraph,
 	type StageNode,
-	selectedPlaces,
 	sourceRef,
 	sourcesOf,
 	stageKey,
@@ -70,6 +70,33 @@ export function stageOrder(graph: StageGraph) {
 	return order;
 }
 
+const teamsOf = (graph: StageGraph, league: string) =>
+	[...graph.teams.values()]
+		.filter(({ competition }) => competition === league)
+		.map(({ id }) => id);
+
+/** The teams that can still take the places of `source`, or that took them. */
+function qualifiersOf(
+	graph: StageGraph,
+	node: StageNode,
+	source: Parameters<typeof enteringPlaces>[2],
+	outcomes: StageOutcomes,
+) {
+	const { competition } = node.ref;
+	const seats = enteringPlaces(graph, node, source, outcomes);
+	// Until the result that gives the seats, any team of any league (W9).
+	if ("pending" in seats)
+		return [...(graph.awards.get(competition)?.keys() ?? [])].flatMap(
+			(league) => teamsOf(graph, league),
+		);
+	return seats.places.flatMap(({ league, place }) => {
+		const awarded = awardPlaces(graph, competition, league, place, outcomes);
+		if (!("places" in awarded)) return teamsOf(graph, league);
+		const entry = awarded.places.get(place);
+		return entry ? [entry.team] : [];
+	});
+}
+
 /** Calendar week 0 starts January 1, including for the Leaguepedia windows. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stageWindows(
@@ -111,25 +138,8 @@ export function stageWindows(
 				for (const team of windows.get(stageKey(origin))?.possibleTeams ?? [])
 					possibleTeams.add(team);
 			} else {
-				const { competition } = node.ref;
-				for (const { league, place } of selectedPlaces(graph, node, source) ??
-					[]) {
-					const awarded = awardPlaces(
-						graph,
-						competition,
-						league,
-						place,
-						outcomes,
-					);
-					if ("places" in awarded) {
-						const entry = awarded.places.get(place);
-						if (entry) possibleTeams.add(entry.team);
-					} else {
-						for (const team of graph.teams.values()) {
-							if (team.competition === league) possibleTeams.add(team.id);
-						}
-					}
-				}
+				for (const team of qualifiersOf(graph, node, source, outcomes))
+					possibleTeams.add(team);
 			}
 		}
 		const separateQualifiers = sources.every(

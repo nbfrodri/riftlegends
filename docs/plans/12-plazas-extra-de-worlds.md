@@ -1,7 +1,7 @@
 # Plan 12, ampliación: las plazas extra de Worlds se ganan en el MSI
 
 - **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§4](#4-troceado). Issue [#2009](https://github.com/nbfrodri/riftlegends/issues/2009).
-- **Fase:** 6. Amplía el [plan 12](12-formatos-de-competicion.md), que hoy fija la cuarta plaza de la LCK y la LPL.
+- **Fase:** 6. Amplía el [plan 12](12-formatos-de-competicion.md), que fijaba la cuarta plaza de la LCK y la LPL.
 - **Ya decidido:** solo en carreras nuevas (24-12). Las empezadas siguen con los formatos que guardaron.
 - **No espera a ningún PR.** No toca `core/match` ni `SIM_VERSION`.
 
@@ -60,6 +60,23 @@ El MSI vale dos plazas de Worlds. El campeón se clasifica y su liga lleva un eq
 - **Guardado.** Sin migración. La carrera ya guarda sus formatos y los reutiliza cada año. Cambia `content_version`. Una versión anterior de la app no abre una carrera con el campo nuevo.
 - **Editor de formatos (#1518).** Si alguien quita el MSI o cambia los cupos, las plazas extra tienen que cuadrar con el tamaño de Worlds; si no, el error de siempre (`slots-mismatch`).
 
+### Hecho en #2032 y #2033
+
+- **Formato.** El campo opcional `seating` de `worlds.json` dice de qué fase salen las plazas (`msi`, `bracket`), el orden de referencia de las ligas, cuántas van delante (2) y si cada una lleva un equipo más (`extraPlace`). `places` nombra asientos, no ligas fijas. Con `extraPlace: false` solo cambian los asientos: así funciona el pase directo del MSI (#2035).
+- **Código.** [`region-seats.ts`](../../packages/core/competition/region-seats.ts) calcula plazas y asientos; el resto le pregunta a él. Los hechos `competition.qualified` tienen la vía nueva `champion`.
+- **Mientras el MSI no acaba,** el objetivo «clasificarse» de quien se queda fuera de las plazas fijas sigue abierto, y el calendario guarda hueco a cualquier equipo de las seis ligas.
+- **«Destino»** sale del mismo reparto (`awardPlaces`) con la tabla como está: el campeón del MSI lleva «Worlds» en su fila aunque acabe octavo, y quien se queda fuera por él, no. También durante los playoffs.
+- **Plaza firme del campeón:** cuando acaban los playoffs finales de su liga.
+
+### Hecho en #2035
+
+- **Regla.** El segundo de la región que gana First Stand entra directo en el cuadro del MSI y los otros cuatro segundos juegan el play-in. Con la LPL ganadora, las entradas son las de antes.
+- **Gana el CBLOL (estimado,** no está en las fuentes leídas): su único equipo ya entra directo, así que el pase es para el segundo de la mejor de las demás regiones de First Stand. Siempre la hay: es la del otro finalista.
+- **Formato.** `msi.json` lleva `seating` con la fase final de First Stand, una sola liga delante y `extraPlace: false`. La región ganadora ocupa los asientos de la LPL, también su nivel en el sorteo del cuadro (estimado: Riot ordena los niveles con toda la clasificación de First Stand). Las demás conservan el orden de 2026.
+- **Sin `extraPlace`,** una liga con menos equipos que los asientos de delante no puede ocuparlos y pasa la siguiente. En Worlds no cambia nada.
+- **Lo demás no cambia:** las plazas del MSI se saben desde el principio, así que ni «Destino» ni el objetivo «clasificarse» esperan a First Stand. Hasta que acaba, el calendario del MSI guarda hueco a cualquier equipo de las seis ligas.
+- **Carreras empezadas:** siguen con el pase de la LPL. Sin migración.
+
 ## 4. Troceado
 
 | # | Issue | Tests | Depende de |
@@ -67,7 +84,7 @@ El MSI vale dos plazas de Worlds. El campeón se clasifica y su liga lleva un eq
 | 1 | [#2032](https://github.com/nbfrodri/riftlegends/issues/2032) `feat(core): extra Worlds slots from the MSI result` | W1–W6, W10–W12 | — |
 | 2 | [#2033](https://github.com/nbfrodri/riftlegends/issues/2033) `feat(career): objectives and calendar count the MSI slots` | W8, W9 | #2032 |
 | 3 | [#2034](https://github.com/nbfrodri/riftlegends/issues/2034) `feat(desktop): Worlds slots at stake in the standings and after MSI` | W7, captura | #2033 |
-| 4 | [#2035](https://github.com/nbfrodri/riftlegends/issues/2035) `feat(core): MSI byes follow First Stand` | Pase directo para la región que gana First Stand; con la LPL, igual que hoy | #2032 |
+| 4 | [#2035](https://github.com/nbfrodri/riftlegends/issues/2035) `feat(core): MSI byes follow First Stand` | Pase directo para la región que gana First Stand; con la LPL, igual que antes; si gana el CBLOL, para la siguiente región | #2032 |
 
 Cada uno actualiza la [guía de competición](../guia/competicion.md) en su PR si cambia lo que ve el jugador. #2032 y #2033 entran en `main` seguidos: con solo el primero, la directiva podría dar por fallado el objetivo de un cuarto que sí va a Worlds.
 
@@ -78,4 +95,4 @@ Todas las recomendaciones, aprobadas por el usuario.
 | # | Pregunta | Decisión |
 | --- | --- | --- |
 | D1 | ¿Cómo te enteras tras el MSI? | **«Continuar» para solo si tu liga gana una plaza;** si no, un aviso en Inicio |
-| D2 | ¿El pase directo del MSI sigue a First Stand? | **Sí,** en su propio issue (#2035): el segundo de la región que gana First Stand se salta el play-in. Hoy es siempre el de la LPL |
+| D2 | ¿El pase directo del MSI sigue a First Stand? | **Sí,** en su propio issue (#2035): el segundo de la región que gana First Stand se salta el play-in. Antes era siempre el de la LPL |

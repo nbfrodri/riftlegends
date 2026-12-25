@@ -883,6 +883,7 @@
 	"contract.why.loyalty.new": "El apego a su club crece con cada temporada que pasa en él.",
 	"contract.why.loyalty.years_one": "Lleva {{count}} temporada en {{club}}.",
 	"contract.why.loyalty.years_other": "Lleva {{count}} temporadas en {{club}}.",
+	"contract.why.loyalty.counted": "Para su apego cuentan {{counted}}.",
 	"contract.why.loyalty.upset": "Siente que no le has dado lo que pidió.",
 	"contract.why.loyalty.pleased": "Le has dado lo que pidió.",
 	"contract.why.stability.long": "Por su edad, prefiere contratos largos.",

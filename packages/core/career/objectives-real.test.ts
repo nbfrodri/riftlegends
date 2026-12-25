@@ -141,7 +141,7 @@ describe("the board with the real formats", () => {
 					fact.team === "Hanwha Life Esports",
 			),
 		);
-		// LCK's four Worlds places all come from its season playoffs.
+		// LCK's Worlds places, the MSI's one included, all come from its season playoffs.
 		expect(at("qualify")).toMatchObject({
 			block: finished("season-playoffs"),
 			met: worlds >= 0,

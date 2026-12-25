@@ -32,6 +32,7 @@ interface StageDef {
 interface Definition {
 	stages: readonly StageDef[];
 	tiebreak: Competition["tiebreak"];
+	seating?: Competition["seating"];
 	unverified: readonly string[];
 }
 
@@ -80,6 +81,7 @@ function playInRoutes(
 // (LPL), Wikipedia seeds the play-in LEC, LCK, LCS, LCP (1 v 4, 2 v 3, as the
 // real round 1 was played) and lists the bracket tiers LPL 1 and LEC 1, LCK 1
 // and LCS 1, LCP 1 and CBLOL 1, LPL 2 and the play-in winner.
+const msiRegions = ["LPL", "LEC", "LCK", "LCS", "LCP", "CBLOL"];
 const msiRoutes = playInRoutes(
 	"msi",
 	[2, 2, 2, 2, 2, 1],
@@ -89,11 +91,22 @@ const msiRoutes = playInRoutes(
 		["LCS", 2],
 		["LCP", 2],
 	],
-	["LPL", "LEC", "LCK", "LCS", "LCP", "CBLOL"],
+	msiRegions,
 );
-// Worlds: the MSI champion (LCK) and the runner-up region (LPL) give LCK and
-// LPL a fourth team; the play-in has the lowest seeds of LEC, LCP, CBLOL and
-// LCS. The Swiss pots are the consecutive runs of four places, in the order of
+// The region that wins First Stand takes the LPL's seats, and with them the
+// bye; the others keep this order. The CBLOL sends one team, so with it as the
+// winner the bye goes to the best of the others (estimated: not in the sources).
+const msiSeating: Competition["seating"] = {
+	competition: "first-stand",
+	stage: "knockout",
+	leagues: msiRegions,
+	leaders: 1,
+	extraPlace: false,
+};
+// Worlds: the region of the MSI champion and the best of the others send a
+// team more, LCK and LPL in 2026, so these places are theirs; `worldsSeating`
+// gives them to other regions when others win. The play-in has the lowest
+// seeds of LEC, LCP, CBLOL and LCS. The Swiss pots are the consecutive runs of four places, in the order of
 // the real 2026 draw pools (Wikipedia, 2026 World Championship); the play-in
 // winner closes pot 4.
 const worldsPlayIn: LeaguePlace[] = [
@@ -119,6 +132,13 @@ const worldsPots: LeaguePlace[] = [
 	["LPL", 4],
 	["LCK", 4],
 ];
+const worldsSeating: Competition["seating"] = {
+	competition: "msi",
+	stage: "bracket",
+	leagues: ["LCK", "LPL", "LCS", "LEC", "LCP", "CBLOL"],
+	leaders: 2,
+	extraPlace: true,
+};
 const worldsRoutes = {
 	opening: pool("worlds", worldsPlayIn),
 	main: [pool("worlds", worldsPots), winner("playin", "GF")],
@@ -214,8 +234,6 @@ const firstStandDraw: Stage["draw"] = { pots: 4, avoidSameLeague: true };
 // elimination bracket (primer, handbook). The Swiss advances and draws by
 // record only, so it ranks by series won and lost; inside a record Riot
 // publishes no order and none is needed, so the default criteria stay.
-// The routes that depend on earlier events (bye region, tiers, extra Worlds
-// teams, pots) are the 2026 ones; later seasons do not recompute them.
 const unverified = {
 	"first-stand": [],
 	msi: [],
@@ -261,6 +279,7 @@ export const internationalDefinitions: Record<EventId, Definition> = {
 	},
 	msi: {
 		tiebreak: [],
+		seating: msiSeating,
 		unverified: unverified.msi,
 		stages: [
 			{
@@ -302,6 +321,7 @@ export const internationalDefinitions: Record<EventId, Definition> = {
 			"tiebreakerSeries",
 			"draw",
 		],
+		seating: worldsSeating,
 		unverified: unverified.worlds,
 		stages: [
 			{
@@ -402,6 +422,7 @@ export function buildInternationalFormats(
 				draw: stage.draw,
 			})),
 			tiebreak: def.tiebreak,
+			seating: def.seating,
 			verified: def.unverified.length === 0,
 		});
 	}
