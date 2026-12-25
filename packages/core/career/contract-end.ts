@@ -1,6 +1,5 @@
 import { type PlayerContract, ROLES, type Role } from "@rift-legends/contracts";
 import { lineupsOf } from "../content/content-index";
-import { max } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import { type MarketStep, signedTerms, withMarketFacts } from "./market-deals";
 import {
@@ -14,7 +13,7 @@ import {
 } from "./market-people";
 import { hush } from "./market-quiet";
 import { renewSquads } from "./market-renewals";
-import { fairSalary, valueIn } from "./market-value";
+import { valueIn } from "./market-value";
 
 // The end of the players' contracts as the preseason opens (plan 17, R5;
 // #1618). The staff's do not end yet (#1945).
@@ -80,7 +79,7 @@ function leavers(
 	return new Set(ending.filter(isReplaceable).map(({ id }) => id));
 }
 
-/** One more season, for no less than what he is worth now. */
+/** One more season for the salary he had, as the user decided (#1886). */
 function extension(
 	state: MarketState,
 	player: MarketPlayer & { readonly team: string },
@@ -88,8 +87,7 @@ function extension(
 ) {
 	const league = leagueOf(state, player.team);
 	const value = valueIn(state, player, league);
-	const terms = { salary: max(salary, fairSalary(value, league)), years: 1 };
-	return contractFor(state, player, player.team, terms, value);
+	return contractFor(state, player, player.team, { salary, years: 1 }, value);
 }
 
 /**
@@ -143,11 +141,14 @@ function endContracts(
 			contract: signedTerms(contract),
 		};
 	});
-	if (!facts.length) return { career, facts };
 	const next = withMarketFacts(state, facts);
+	const extended = ending
+		.filter(({ id, team }) => kept.has(id) && isUsers(career, team))
+		.map(({ id }) => id);
 	return {
 		career: {
 			...next,
+			market: { ...next.market, extended },
 			contracts: next.contracts.map((contract) =>
 				"player" in contract
 					? (kept.get(contract.player) ?? contract)

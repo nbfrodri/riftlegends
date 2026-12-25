@@ -16,6 +16,7 @@ import { canTrade, tradersOn } from "./market-calendar";
 import { coverOf } from "./market-cover";
 import { departureRefusal, importSlotOf } from "./market-imports";
 import {
+	isUsers,
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
@@ -158,6 +159,10 @@ export function marketOutlook(
 		now: current && clubView(state, player, current),
 		prefers: prefersLong(situation.age) ? "long" : "short",
 		importSlot: importSlotOf(state, player, team),
+		...(isUsers(state.career, player.team) &&
+			state.career.market.extended.includes(player.id) && {
+				extended: true as const,
+			}),
 		actions: actionsOf(state, player, open.ok ? null : open),
 	};
 }

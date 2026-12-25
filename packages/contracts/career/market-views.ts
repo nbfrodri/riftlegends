@@ -198,6 +198,8 @@ export const marketOutlook = z.strictObject({
 	 * import he would start instead of; `null` if he takes none.
 	 */
 	importSlot: z.enum(["takes", "replaces"]).nullable(),
+	/** His contract got this season by itself: nobody else has his position. */
+	extended: z.literal(true).optional(),
 	/** `null` for what does not apply to him (F2). */
 	actions: z.strictObject({
 		offer: action.nullable(),
