@@ -20,9 +20,9 @@ import { projectSchedule } from "./season-views";
 // that depends only on its teams, its id and `results`, never on the season's
 // seed, so a season whose seed changes halfway still has the same results.
 
-function quickSeason(seed: number): RunningSeason {
+function quickSeason(body: object): RunningSeason {
 	const core = client();
-	accepted(core.send("season.create", realSeason(seed)));
+	accepted(core.send("season.create", body));
 	const { season } = core.state();
 	if (!season) throw new Error("no season");
 	return season;
@@ -78,9 +78,20 @@ export function quickDay(
 	return { season: closed.season, facts: log.facts };
 }
 
-/** The season after each day of its year, from its creation. */
-export function quickYear(seed: number, results = 0): RunningSeason[] {
-	const days = [quickSeason(seed)];
+/**
+ * The season after each day of its year, from its creation: the real one, or
+ * another year or other formats of it.
+ */
+export function quickYear(
+	seed: number,
+	results = 0,
+	other: Partial<
+		Pick<ReturnType<typeof realSeason>, "year"> & {
+			competitions: readonly object[];
+		}
+	> = {},
+): RunningSeason[] {
+	const days = [quickSeason({ ...realSeason(seed), ...other })];
 	for (let next = quickDay(days[0] as RunningSeason, results); next; ) {
 		days.push(next.season);
 		next = quickDay(next.season, results);

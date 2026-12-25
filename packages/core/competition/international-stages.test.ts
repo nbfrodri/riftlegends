@@ -45,7 +45,8 @@ function seasonFor(id: string, counts: readonly number[]) {
 	const parsed = validateFormat(files[`../content/real/formats/${id}.json`]);
 	expect(parsed).toMatchObject({ ok: true });
 	if (!parsed.ok) throw new Error("Invalid international format");
-	const event = parsed.competition;
+	// With fixed places; the ones a result gives are in region-seats.test.ts.
+	const { seating: _, ...event } = parsed.competition;
 	const domestic = leagues.map((league, i) => ({
 		id: league,
 		kind: "league",

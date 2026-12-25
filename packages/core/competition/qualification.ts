@@ -1,6 +1,7 @@
 import type { Competition } from "@rift-legends/contracts";
 import { min } from "../math/int";
 import type { BracketState } from "./bracket-state";
+import { leagueRules } from "./region-seats";
 import {
 	type AwardRule,
 	type StageGraph,
@@ -34,7 +35,7 @@ export interface Qualification {
 	readonly rule: NonNullable<Competition["slots"]>[number]["rule"];
 	readonly place: number;
 	readonly rank: number;
-	readonly via: "direct" | "cascade";
+	readonly via: "direct" | "cascade" | "champion";
 	readonly skipped: readonly string[];
 	readonly points?: number;
 	readonly leagueSeed?: number;
@@ -42,6 +43,10 @@ export interface Qualification {
 
 interface Candidate {
 	readonly team: string;
+	/** 1-based place in the ranking its rule reads. */
+	readonly rank: number;
+	/** Keeps the last place of its rule for its title in an earlier event. */
+	readonly champion?: true;
 	readonly points?: number;
 	readonly leagueSeed?: number;
 }
@@ -138,7 +143,7 @@ function rankFor(
 	graph: StageGraph,
 	rule: AwardRule,
 	outcome: StageOutcome,
-): Candidate[] | undefined {
+): Omit<Candidate, "rank">[] | undefined {
 	if (rule.slot.rule === "points") {
 		if (!outcome.points) return undefined;
 		return [...outcome.points]
@@ -174,6 +179,35 @@ function rankFor(
 	return ranked.map((team) => ({ team }));
 }
 
+const wayIn = (
+	{ champion }: Candidate,
+	skipped: readonly string[],
+): Qualification["via"] =>
+	champion ? "champion" : skipped.length ? "cascade" : "direct";
+
+/**
+ * The ranking of a rule for the teams it can still take. The champion of the
+ * event that gives the extra place moves up to the last one if it finished
+ * below it; out of the ranking, it lost it.
+ */
+function candidatesFor(
+	rule: AwardRule & { readonly champion?: string },
+	order: readonly Omit<Candidate, "rank">[],
+	open: (team: string) => boolean,
+): Candidate[] {
+	const ranked = order.map((entry, index) => ({ ...entry, rank: index + 1 }));
+	if (!rule.champion || !open(rule.champion)) return ranked;
+	const last = ranked.filter(({ team }) => open(team))[rule.slot.count - 1];
+	const champion = ranked.find(({ team }) => team === rule.champion);
+	if (!last || !champion || champion.rank < last.rank) return ranked;
+	const at = ranked.indexOf(last);
+	return [
+		...ranked.slice(0, at),
+		{ ...champion, champion: true },
+		...ranked.slice(at).filter((entry) => entry !== champion),
+	];
+}
+
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function awardPlaces(
 	graph: StageGraph,
@@ -184,9 +218,12 @@ export function awardPlaces(
 ):
 	| { places: ReadonlyMap<number, { team: string; source: Qualification }> }
 	| { pending: StageRef[] } {
-	const ready: { rule: AwardRule; order: Candidate[] }[] = [];
+	const ready: {
+		rule: AwardRule;
+		order: NonNullable<ReturnType<typeof rankFor>>;
+	}[] = [];
 	const pending: StageRef[] = [];
-	for (const rule of graph.awards.get(event)?.get(league) ?? []) {
+	for (const rule of leagueRules(graph, event, league, outcomes)) {
 		if (rule.firstPlace > lastPlace) break;
 		const outcome = outcomes.get(stageKey(rule.stage));
 		const order = outcome && rankFor(graph, rule, outcome);
@@ -201,9 +238,11 @@ export function awardPlaces(
 		let place = rule.firstPlace;
 		const end = min(lastPlace + 1, place + rule.slot.count);
 		const skipped: string[] = [];
-		for (const [index, candidate] of order.entries()) {
+		const open = (team: string) =>
+			!qualified.has(team) && graph.teams.get(team)?.competition === league;
+		for (const candidate of candidatesFor(rule, order, open)) {
 			if (place >= end) break;
-			const { team, points, leagueSeed } = candidate;
+			const { team, rank, points, leagueSeed } = candidate;
 			if (qualified.has(team)) {
 				if (rule.slot.cascade === "vacant") place++;
 				else skipped.push(team);
@@ -219,8 +258,8 @@ export function awardPlaces(
 					stage: rule.stage,
 					rule: rule.slot.rule,
 					place,
-					rank: index + 1,
-					via: skipped.length ? "cascade" : "direct",
+					rank,
+					via: wayIn(candidate, skipped),
 					skipped: [...skipped],
 					...(points === undefined || leagueSeed === undefined
 						? {}
