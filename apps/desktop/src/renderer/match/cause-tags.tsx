@@ -8,6 +8,7 @@ import { capitalize } from "../capitalize";
 import { causeText, type DrakesTaken, NO_DRAKES } from "./drake-causes";
 import { numbersSentence } from "./numbers-note";
 import { resourcesSentence } from "./resources-note";
+import type { DeadRoles } from "./respawns";
 
 import type { TeamNames } from "./scoreboard";
 
@@ -69,7 +70,7 @@ const LISTED = 5;
 /**
  * The tooltip of the tags (#1050): a section for what helped, one for what
  * held back (each cause with its share of the total weight) and one for the contest (who was
- * alive and who went without an ultimate or a spell). A section with nothing
+ * missing and who went without an ultimate or a spell). A section with nothing
  * to say is left out.
  */
 function CauseDetails({
@@ -149,19 +150,22 @@ function CauseDetails({
 
 /**
  * Why an event went its way, at a glance (#1014): short tags in the colour of
- * their sign («Vivos», «Peleas» in green, «Estructuras» in red). The whole
- * sentence («Helped by the players alive and teamfighting. Held back by …»)
+ * their sign («Disponibles», «Peleas» in green, «Estructuras» in red). The whole
+ * sentence («Helped by the players available and teamfighting. Held back by …»)
  * is the accessible name; the tooltip lists them by section (#1050). `causes` come weightiest first: only
  * the first three get a tag, and «and 4 more» says the sentence has the rest.
  */
 export function CauseTags({
 	causes,
 	event,
+	dead,
 	names,
 	drakes = NO_DRAKES,
 }: {
 	causes: readonly Cause[];
 	event: Contest;
+	/** Who was dead when the event began (#2023). */
+	dead: DeadRoles;
 	names: TeamNames;
 	/** The dragons each side had when the event began (#911). */
 	drakes?: DrakesTaken;
@@ -192,7 +196,7 @@ export function CauseTags({
 		)
 		.join(" ");
 	const contest = [
-		numbersSentence(event, t, list),
+		numbersSentence(event, dead, t, list),
 		resourcesSentence(event, names, t, list),
 		HEAVY_GOLD.has(event.kind) && causes.some(({ key }) => key === "gold")
 			? t("draft.match.causes.goldWeight")
