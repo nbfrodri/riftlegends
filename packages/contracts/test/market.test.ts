@@ -110,6 +110,16 @@ it("contract.renewed names one person and the terms signed", () => {
 	expect(accepts({ ...renewed, player: "rookie", staff: "coach" })).toBe(false);
 });
 
+it("an AI club's reasons are its points by factor and its manager's profile", () => {
+	const profile = { profile: "saver", points: -2 };
+	const withReasons = (decision: object) => accepts({ ...made, decision });
+	expect(withReasons({ points: { need: 10, cost: -3 } })).toBe(true);
+	expect(withReasons({ points: { need: 10 }, profile })).toBe(true);
+	expect(withReasons({ points: { luck: 10 } })).toBe(false);
+	expect(withReasons({ points: { need: 0.5 } })).toBe(false);
+	expect(withReasons({ profile })).toBe(false);
+});
+
 describe("market.offer", () => {
 	const schema = marketCommands["market.offer"];
 	const offer = { player: "rookie", ...terms };

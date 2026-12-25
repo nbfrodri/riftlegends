@@ -110,6 +110,10 @@ describe("an offer for a player of the user's (N3)", () => {
 				type: "market.offerMade",
 				round: 2,
 				salary: ask,
+				// The club says why it goes on, on its new terms.
+				decision: expect.objectContaining({
+					points: expect.objectContaining({ need: 5 }),
+				}),
 			}),
 		);
 		expect(teamOf(game, SUB)).toBe("forge");
@@ -171,6 +175,9 @@ describe("an offer for a player of the user's (N3)", () => {
 				type: "market.offerMade",
 				round: 2,
 				fee: asked,
+				decision: expect.objectContaining({
+					points: expect.objectContaining({ need: 5 }),
+				}),
 			}),
 		);
 		expect(offered(game)).toMatchObject({
