@@ -158,7 +158,11 @@ for (const text of [
 
 			// An import has the longest line of the card.
 			await page.getByRole("searchbox").fill(IMPORTS[1]);
-			await page.locator("tr[data-row-id]", { hasText: IMPORTS[1] }).click();
+			// His name: the team in the middle of the row filters by it.
+			await page
+				.locator("tr[data-row-id]")
+				.getByText(IMPORTS[1], { exact: true })
+				.click();
 			await dialog
 				.getByRole("radio", { name: /Contrato|Contract/ })
 				.check({ force: true });
