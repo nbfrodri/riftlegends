@@ -3009,10 +3009,10 @@ Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es 
 
 **Bloques del CI (0, 4.000 y 8.000)** ([antes](https://github.com/nbfrodri/riftlegends/actions/runs/51857403772), [ahora](https://github.com/nbfrodri/riftlegends/actions/runs/51858204683)). Entran tres filas del bloque 4.000: K5 del control (54,2 → 53,7), K73 de las muertes en pelea del support melee (1,32 → 1,33) y K9 frente al equipo a ciegas (−0,33 → 0,17). Salen dos:
 
-- **K47, mediana del top** (campeones reales, bloque 0): 562 → 560, a un 5,1 % del pro (máximo 5). Se corrige aparte, en la misma rama.
+- **K47, mediana del top** (campeones reales, bloque 0): 562 → 560, a un 5,1 % del pro (máximo 5). Con la referencia de los tipos del pool queda a un 3,6 % ([K47](#k47-con-los-tipos-de-campeón-del-pool-2027)).
 - **K9 frente al equipo a ciegas** (cruces, bloque 8.000): 0,00 → −0,17. En los otros dos bloques sube (0,67 → 0,83 y −0,33 → 0,17).
 
-Esta fila y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas por el usuario el 25-12.
+La fila de K9 y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas por el usuario el 25-12.
 
 **Descartado:**
 
