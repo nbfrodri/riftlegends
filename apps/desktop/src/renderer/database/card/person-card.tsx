@@ -21,7 +21,7 @@ import { ProfileView, WheelView } from "./views";
 // a view of them or, against somebody else, both portraits and what goes
 // between.
 
-export type PersonView = "profile" | "attributes" | "stats";
+export type PersonView = "profile" | "attributes" | "stats" | "contract";
 
 /** Whoever the person is compared with: somebody, or an average. */
 interface Compared {
@@ -49,6 +49,8 @@ interface PersonCardProps {
 	attributes: Chart;
 	/** Wraps the chart of the stats, which has its own queries. */
 	stats?: (draw: (chart: Chart) => ReactNode) => ReactNode;
+	/** The view of the contract, only of a player and in a career (J4). */
+	contract?: ReactNode;
 	/** Beside the wheel of the profile; nothing outside a career. */
 	worth: ReactNode;
 	/** Under what they are worth. */
@@ -125,29 +127,31 @@ export function PersonCard(props: PersonCardProps) {
 	);
 }
 
-/** Of the two compared: it has no profile, and an average has no stats. */
-const comparedView = ({ view, compared }: PersonCardProps): PersonView =>
-	view === "stats" && compared?.subject ? "stats" : "attributes";
+/** Two compared have no profile nor contract, and an average has no stats. */
+const isCompared = (view: PersonView, { subject }: Compared) =>
+	view === "attributes" || (view === "stats" && subject !== undefined);
+
+const comparedView = ({ view }: PersonCardProps, compared: Compared) =>
+	isCompared(view, compared) ? view : "attributes";
 
 function Controls(props: PersonCardProps) {
 	const { t } = useTranslation();
 	const { compared, options, compareId, onCompare, searchLabel } = props;
 	const views = compared
-		? props.views.filter(
-				(view) => view !== "profile" && (view !== "stats" || compared.subject),
-			)
+		? props.views.filter((view) => isCompared(view, compared))
 		: props.views;
 	const names = {
 		profile: t("card.profile"),
 		attributes: t("database.card.attributes"),
 		stats: t("database.card.stats"),
+		contract: t("card.contract"),
 	};
 	return (
 		<>
 			{views.length > 1 && (
 				<SegmentedControl
 					label={t("database.card.view")}
-					value={compared ? comparedView(props) : props.view}
+					value={compared ? comparedView(props, compared) : props.view}
 					onChange={props.onView}
 					options={views.map((value) => ({ value, label: names[value] }))}
 					className="shrink-0 text-[14px]"
@@ -202,7 +206,7 @@ function Body(props: PersonCardProps) {
 	const { subject, compared, attributes, stats } = props;
 	const name = subject.person.handle;
 	const hub = <Work subject={subject} />;
-	const view = compared ? comparedView(props) : props.view;
+	const view = compared ? comparedView(props, compared) : props.view;
 	if (view === "profile")
 		return (
 			<ProfileView
@@ -214,6 +218,7 @@ function Body(props: PersonCardProps) {
 				below={props.below}
 			/>
 		);
+	if (view === "contract") return props.contract;
 	const draw = (chart: Chart) =>
 		compared ? (
 			<Between
