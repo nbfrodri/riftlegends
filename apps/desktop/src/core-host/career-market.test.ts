@@ -71,6 +71,27 @@ function reopen(id: string) {
 	return { core, game };
 }
 
+it("#2052: a real career opens with the real years, and its facts are the same bytes", () => {
+	const core = host({ real: true });
+	const game = client(core);
+	const id = careerId(
+		game.send("career.create", { ...forge, team: "T1", content: "real" }),
+	);
+	const day = game.query("season.overview", {}).day as number;
+	game.send("season.playDay", { day });
+	core.close();
+	const { facts, state } = saved(folder(), id);
+	expect(facts.length).toBeGreaterThan(1);
+
+	const second = reopen(id);
+	const { now } = marketOutlook.parse(
+		second.game.query("market.outlook", { player: "Faker" }),
+	);
+	expect(now).toMatchObject({ seasons: 13, countedSeasons: 5 });
+	second.core.close();
+	expect(saved(folder(), id)).toMatchObject({ facts, state });
+});
+
 it("offers, negotiates over a close, signs, and keeps the player into the next season", () => {
 	const core = host({ fictional: marketContent() });
 	const game = client(core);

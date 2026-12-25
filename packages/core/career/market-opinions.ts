@@ -82,7 +82,7 @@ function receivedView(
 			ask: decision?.answer === "counter" ? decision.ask : null,
 			reasons,
 		},
-		club: clubView(state, player, club, 0),
+		club: clubView(state, player, club),
 		raise: raiseLeadsTo(state, player, offer),
 		upsets: offer.kind === "buyout" ? null : wouldUpset(state, player, offer),
 		sale: {

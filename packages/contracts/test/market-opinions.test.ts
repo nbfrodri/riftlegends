@@ -26,6 +26,7 @@ const received = {
 		rival: null,
 		place: "away",
 		seasons: 0,
+		countedSeasons: 0,
 	},
 	upsets: false,
 	raise: "sells",

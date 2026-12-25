@@ -141,8 +141,10 @@ const clubOutlook = z.strictObject({
 	rival: playerId.nullable(),
 	/** In his region, where he speaks the language, or neither. */
 	place: z.enum(["home", "language", "away"]),
-	/** Seasons he has been there. */
+	/** Seasons he has been there, the real ones before the career included. */
 	seasons: z.int().nonnegative(),
+	/** Those that count for his attachment (#2052). */
+	countedSeasons: z.int().nonnegative(),
 });
 /** How much a factor of his decision counts, in steps: never its points. */
 const reason = z.strictObject({
