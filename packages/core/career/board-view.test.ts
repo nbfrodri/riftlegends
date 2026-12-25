@@ -87,7 +87,8 @@ describe("the board of an AI club in its card", () => {
 			],
 			protected: false,
 			inDanger: true,
-			nextMissSacks: false,
+			// A bad year before: the first miss of this one repeats it.
+			nextMissSacks: true,
 		});
 		expect(boardOf(withBoard(after(true, true, false)).game)).toMatchObject({
 			inDanger: false,

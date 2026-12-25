@@ -31,7 +31,7 @@ function viewOf(
 		})),
 		protected: isProtected,
 		inDanger: !isProtected && inDanger(closed, soFar, pending),
-		nextMissSacks: !isProtected && nextMissSacks(soFar, pending),
+		nextMissSacks: !isProtected && nextMissSacks(closed, soFar, pending),
 	};
 }
 

@@ -72,7 +72,7 @@ const board = z.strictObject({
 	protected: z.boolean(),
 	/** Another season of more than half missed would sack them (M2). */
 	inDanger: z.boolean(),
-	/** All verdicts of the season are misses: the next one sacks at once. */
+	/** Missing the next objective sacks at once, with no other season needed. */
 	nextMissSacks: z.boolean(),
 });
 export type CareerBoard = z.infer<typeof board>;
