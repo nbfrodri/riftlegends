@@ -4,18 +4,17 @@ import {
 	createWriteStream,
 	fsyncSync,
 	openSync,
-	readFileSync,
 	readSync,
 	rmSync,
 	statSync,
-	writeFileSync,
 	writeSync,
 } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { pipeline } from "node:stream/promises";
-import { createGzip, gunzipSync } from "node:zlib";
+import { pipeline, Readable } from "node:stream";
+import { pipeline as pipelineAsync } from "node:stream/promises";
+import { createGunzip, createGzip } from "node:zlib";
 import { careerName, contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
@@ -36,6 +35,9 @@ import { LOCK_TIMEOUT, SnapshotTooLarge, snapshot } from "./snapshot";
 
 /** Larger files are not careers: a year of real content takes about 64 MB. */
 export const MAX_IMPORT_BYTES = 1024 ** 3;
+
+/** What an import reads, and unpacks, at a time. */
+export const IMPORT_CHUNK = 256 * 1024;
 
 const HEADER = "SQLite format 3\0";
 
@@ -85,7 +87,7 @@ export async function exportCareer(
 			}
 			// Import bounds both the unpacked SQLite and the gzip file.
 			if (statSync(plain).size > maxBytes) throw new SnapshotTooLarge();
-			await pipeline(
+			await pipelineAsync(
 				createReadStream(plain),
 				createGzip(),
 				createWriteStream(part),
@@ -98,9 +100,9 @@ export async function exportCareer(
 	});
 }
 
-function writeChunk(fd: number, chunk: Buffer, length: number) {
-	for (let offset = 0; offset < length; ) {
-		const written = writeSync(fd, chunk, offset, length - offset);
+function writeChunk(fd: number, chunk: Buffer) {
+	for (let offset = 0; offset < chunk.length; ) {
+		const written = writeSync(fd, chunk, offset, chunk.length - offset);
 		if (written === 0)
 			throw Object.assign(new Error("Import write made no progress"), {
 				code: "EIO",
@@ -109,69 +111,104 @@ function writeChunk(fd: number, chunk: Buffer, length: number) {
 	}
 }
 
-/**
- * Copies the user's file `from` to `to`, a new file of the careers folder,
- * reading at most `max` bytes. False when `from` is not a regular file this
- * process can read within the limit: a device or a pipe is never read, since
- * it might never end. Errors of the disk are thrown, as when it is full.
- */
-export function copyImport(from: string, to: string, max: number): boolean {
-	let source: number;
+/** A file that is not one to import: not regular, unreadable or too large. */
+class NotImportable extends Error {}
+
+/** What a bad gzip file makes `node:zlib` throw. */
+const isBadGzip = (error: unknown) =>
+	error instanceof Error &&
+	"code" in error &&
+	String(error.code).startsWith("Z_");
+
+/** Runs `read` on the user's file: only an error of the disk is thrown as it is. */
+const reading = <T>(read: () => T): T => {
 	try {
-		const stat = statSync(from);
-		if (!isAbsolute(from) || !stat.isFile() || stat.size > max) return false;
-		source = openSync(from, "r");
+		return read();
 	} catch (error) {
-		if (saveFailure(error) === "disk-error") throw error;
-		return false;
+		rethrowReadFailure(error);
+		throw new NotImportable();
 	}
-	try {
-		const target = openSync(to, "wx");
-		try {
-			const chunk = Buffer.alloc(1024 * 1024);
-			let total = 0;
-			for (;;) {
-				let read: number;
-				try {
-					read = readSync(source, chunk, 0, chunk.length, null);
-				} catch (error) {
-					rethrowReadFailure(error);
-					return false;
-				}
-				if (read === 0) break;
-				total += read;
-				// The file may grow after it was measured.
-				if (total > max) return false;
-				writeChunk(target, chunk, read);
-			}
-			fsyncSync(target);
-		} finally {
-			closeSync(target);
-		}
-	} finally {
-		closeSync(source);
-	}
-	return true;
-}
+};
 
 /**
- * Unpacks the gzip file at `path` in place when that is what it is (the
- * export since #981); a SQLite file of the previous format stays as it is.
- * Only bad gzip or output past `max` bytes returns false. Disk errors throw
- * so the host can report the cause. The unpacked copy is read, as the
- * file of the user is, only as data by `checkImport`.
+ * Opens the user's file, a regular one of at most `max` bytes: a device or a
+ * pipe is never read, since it might never end.
  */
-export function unpackImport(path: string, max: number): boolean {
-	const bytes = readFileSync(path);
-	if (!GZIP_MAGIC.every((byte, i) => bytes[i] === byte)) return true;
-	let unpacked: Buffer;
+const openImport = (from: string, max: number) => {
 	try {
-		unpacked = gunzipSync(bytes, { maxOutputLength: max });
-	} catch {
-		return false;
+		const stat = statSync(from);
+		if (isAbsolute(from) && stat.isFile() && stat.size <= max)
+			return openSync(from, "r");
+	} catch (error) {
+		if (saveFailure(error) === "disk-error") throw error;
 	}
-	writeFileSync(path, unpacked);
-	return true;
+	throw new NotImportable();
+};
+
+const isGzip = (source: number) => {
+	const magic = Buffer.alloc(GZIP_MAGIC.length);
+	reading(() => readSync(source, magic, 0, magic.length, 0));
+	return GZIP_MAGIC.every((byte, i) => magic[i] === byte);
+};
+
+/** The bytes of `source`, a chunk at a time, up to `max`. */
+function* chunksOf(source: number, max: number) {
+	for (let total = 0; ; ) {
+		// A new one each time: the last may still be waiting to be unpacked.
+		const chunk = Buffer.allocUnsafe(IMPORT_CHUNK);
+		const read = reading(() => readSync(source, chunk, 0, chunk.length, null));
+		if (read === 0) return;
+		total += read;
+		// The file may grow after it was measured.
+		if (total > max) throw new NotImportable();
+		yield chunk.subarray(0, read);
+	}
+}
+
+/** `chunks` unpacked as they are read; whoever reads it gets their errors. */
+const unpacked = (chunks: Iterable<Buffer>): AsyncIterable<Buffer> =>
+	pipeline(
+		Readable.from(chunks),
+		createGunzip({ chunkSize: IMPORT_CHUNK }),
+		() => {},
+	);
+
+/**
+ * Writes the user's file `from` to `to`, a new file of the careers folder,
+ * unpacked if it is a gzip file (the export since #981); a SQLite file of the
+ * previous format stays as it is. It holds a few chunks at a time, whatever
+ * the size of the career (#1837). False when `from` is not a regular file
+ * this process can read, is bad gzip or passes `max` bytes, packed or not.
+ * Errors of the disk are thrown, as when it is full. What is written is read,
+ * as the file of the user is, only as data by `checkImport`.
+ */
+export async function stageImport(
+	from: string,
+	to: string,
+	max: number,
+): Promise<boolean> {
+	let source: number | undefined;
+	let target: number | undefined;
+	try {
+		source = openImport(from, max);
+		target = openSync(to, "wx");
+		const chunks = chunksOf(source, max);
+		let total = 0;
+		// Every write is in this loop, so none is left once a file is closed.
+		for await (const chunk of isGzip(source) ? unpacked(chunks) : chunks) {
+			total += chunk.length;
+			if (total > max) return false;
+			writeChunk(target, chunk);
+		}
+		fsyncSync(target);
+		return true;
+	} catch (error) {
+		if (error instanceof NotImportable || isBadGzip(error)) return false;
+		throw error;
+	} finally {
+		if (target !== undefined) closeSync(target);
+		if (source !== undefined) closeSync(source);
+	}
 }
 
 /** The meta row of a career this build reads; v1 has no label columns. */
