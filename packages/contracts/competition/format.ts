@@ -248,6 +248,27 @@ const slot = z.strictObject({
 	cascade: z.enum(["next", "vacant"]),
 });
 
+/**
+ * The seats of an event that follow the final table of an earlier stage (plan
+ * 12, extra Worlds places from the MSI). The event's `places` name each seat
+ * with the leagues in the order of `leagues`; the best `leaders` leagues of
+ * the table go first and the rest keep the order.
+ */
+const seating = z
+	.strictObject({
+		competition: competitionId,
+		stage: stageId,
+		leagues: z.array(competitionId).min(1).max(32),
+		leaders: z.int().min(1).max(8),
+		/** Each leading league sends one team more, by its last rule. */
+		extraPlace: z.boolean(),
+	})
+	.refine(
+		({ leagues, leaders }) =>
+			new Set(leagues).size === leagues.length && leaders <= leagues.length,
+		"distinct leagues, at least one per leader",
+	);
+
 const rounds = (size: number) => Math.ceil(Math.log2(size));
 
 /** Series played in each upper round of `size` teams (byes play none). */
@@ -339,6 +360,8 @@ export const competitionSchema = z
 		/** Fearless mode of every series of the competition. */
 		fearless: z.enum(["hard", "soft", "off"]).default("hard"),
 		slots: z.array(slot).max(16).optional(),
+		/** Absent, the seats are always those the stages name. */
+		seating: seating.optional(),
 		/** False while the format is not checked against the rulebook. */
 		verified: z.boolean(),
 		provenance: z
