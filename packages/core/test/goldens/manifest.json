@@ -1,16 +1,16 @@
 {
-	"sim_version": 82,
+	"sim_version": 83,
 	"goldens": {
 		"rng/0.golden": "cebebdf879cdd1aec32cd3ff4be8783db7872de4d4ffe06d09dc52bf0a205a99",
 		"rng/2.golden": "1d6c57d32ee69bd23fd51773fe023a0dfc300bd7b221fd4d9bef569e5275a9bd",
 		"rng/4294967295.golden": "a6ebb6cdbb5f700ea9cb6b158d3a6cb7eb0c7bf4c94ed79267e6a5b6d16a6dd0",
 		"draft/2026.golden": "c39c9711618d4face26f3e1c4acdb36620f4a1f24fb339a43216a141033557a5",
-		"draft-ai/7.golden": "82df3d18c20219bf60c0cf2d5d42d42351824d56c246b138191541d498d7faf0",
-		"match/42.golden": "3336310ff49395a180de1ae37ea1ef16ba414a4b490f45610c11916b9aed705a",
-		"season/9.golden": "f55a175b10a0d4f437c818b6be2d62245dac41eda568619a4504d82750b4e175",
-		"season-year/9.golden": "3afe2068123f961a3b0fcd3ac4941c5942e46694327fb33a12b820d34879cff2",
-		"ranking/9.golden": "8e91837a3ad2c4b23c62cb98e6fe3efa3c6131c60e9b8df27e165e373cf34334",
-		"awards/9.golden": "ecd5a53cf95631ad217185d2b02c5781aa0221252397918712c0b178c46a71ac",
+		"draft-ai/7.golden": "4835ab061c87d57fd41e632c3d9dd0d6914bebd3665e321656d343a4afebe2d0",
+		"match/42.golden": "47356a18bc9cbbf65e11603ab9aac6b48f0c7b692c3d71239ac284ef2775a793",
+		"season/9.golden": "e0b72d08ba3c24ac1c3d1515f689822ec70badd0077572fadcb5ddd4c9b82b02",
+		"season-year/9.golden": "a08ed6b56f55e478ac86b6865697476bbf2ea2f6b0a0f82b13494ed540860f78",
+		"ranking/9.golden": "a4fac7b1245cd1280704d6fe1c43a15ad9d5ce41242edf43e23225a4350a9ec8",
+		"awards/9.golden": "c38ecef4fd8343fb0b15add8f31d3a43b472075bef80809ecc79c6e5caaab34e",
 		"pro-crossings/2026.golden": "b5f61bace07aa09fa882f355437af04f97f12831b13a1841ed1c2b1901d94e3f"
 	}
 }
