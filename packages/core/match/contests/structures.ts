@@ -17,7 +17,6 @@ import {
 	openLanes,
 	pushReach,
 	type Reach,
-	siegeMarks,
 } from "./reach";
 import {
 	BASE_TIER,
@@ -26,6 +25,7 @@ import {
 	CHAIN_WITHOUT_REACH,
 	outerPace,
 } from "./siege-chances";
+import { siegeMarks } from "./siege-marks";
 import {
 	type Loss,
 	structureEvent,
