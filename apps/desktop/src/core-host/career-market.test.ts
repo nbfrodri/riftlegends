@@ -3,6 +3,7 @@ import {
 	contentDatabase,
 	marketAppraisal,
 	marketNegotiations,
+	marketOutlook,
 	marketOverview,
 	marketPlayers,
 	marketQuote,
@@ -47,6 +48,7 @@ const views = (game: Client) => ({
 	appraisal: marketAppraisal.parse(
 		game.query("market.appraisal", { player: SUB }),
 	),
+	outlook: marketOutlook.parse(game.query("market.outlook", { player: SUB })),
 	quote: marketQuote.parse(
 		game.query("market.quote", {
 			player: SUB,

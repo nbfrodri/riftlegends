@@ -3,7 +3,7 @@ import type {
 	StaffId,
 	StaffPost,
 } from "@rift-legends/contracts";
-import { bestOffer } from "../market/decision";
+import { bestOffer } from "../market/free-agent";
 import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { analystIn, postToTake, reachable } from "../staff/positions";

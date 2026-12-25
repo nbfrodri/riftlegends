@@ -116,7 +116,7 @@ function Won({
 					className={cn(
 						"inline-flex w-fit flex-wrap items-center leading-none",
 						small
-							? "gap-x-2 gap-y-1 text-[14px]"
+							? "gap-x-1.5 gap-y-0.5 text-[14px]"
 							: "gap-x-3 gap-y-1.5 text-[17px]",
 						beside && "justify-end",
 					)}
@@ -130,7 +130,10 @@ function Won({
 						<span
 							key={tournament}
 							data-slot="honour"
-							className="inline-flex items-center gap-1"
+							className={cn(
+								"inline-flex items-center",
+								small ? "gap-0.5" : "gap-1",
+							)}
 						>
 							<LeagueLogo
 								id={competitionLogoId(tournament)}
