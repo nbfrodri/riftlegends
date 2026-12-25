@@ -265,7 +265,8 @@ function Course({
 	const level = LEVELS.indexOf(today.level);
 	return (
 		<section aria-labelledby={title} className="grid gap-3">
-			<div className="flex min-h-[25px] items-center gap-2 leading-none">
+			{/* Honours in two lines use the gaps around it: the card has no height to give. */}
+			<div className="flex h-[25px] items-center gap-2 leading-none">
 				<h3 id={title} className="shrink-0 text-[14px] text-muted">
 					{t("player.popularity.title")}
 				</h3>

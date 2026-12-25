@@ -54,7 +54,10 @@ const withManyHonours = (app: ElectronApplication) =>
 		};
 	});
 
-/** Texts and arrows of the popularity that the honours cover. */
+/**
+ * Texts and arrows of the popularity that the honours cover, and whether all of
+ * it is over the champions.
+ */
 const covered = (dialog: Locator, popularity: string) =>
 	dialog.getByRole("region", { name: popularity }).evaluate((region) => {
 		const honours = region.querySelectorAll('[data-slot="honour"]');
@@ -63,7 +66,11 @@ const covered = (dialog: Locator, popularity: string) =>
 		const others = [...region.querySelectorAll("h3, b, svg, li")].filter(
 			(el) => !won?.contains(el),
 		);
+		const champions = region.parentElement?.parentElement?.nextElementSibling;
 		return {
+			overChampions:
+				region.getBoundingClientRect().bottom <=
+				(champions?.getBoundingClientRect().top ?? 0),
 			honours: boxes.length,
 			covered: others
 				.filter((el) => {
@@ -306,7 +313,7 @@ for (const {
 				await page.setViewportSize({ width, height });
 				await expect
 					.poll(() => covered(dialog, popularity), at)
-					.toEqual({ honours: 5, covered: [] });
+					.toEqual({ overChampions: true, honours: 5, covered: [] });
 				await expect.poll(() => measureCard(dialog), at).toEqual(FITS);
 			}
 			await page.setViewportSize({ width: 1280, height: 720 });
