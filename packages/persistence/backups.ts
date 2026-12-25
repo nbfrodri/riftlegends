@@ -184,11 +184,7 @@ const copyCareer = (path: string, to: string) => {
 };
 
 /** Copies the closed career before replacing it. */
-function safetyCopy(
-	path: string,
-	dir: string,
-	beforePublish?: () => void,
-) {
+function safetyCopy(path: string, dir: string, beforePublish?: () => void) {
 	mkdirSync(dir, { recursive: true });
 	writeAtomic(join(dir, "safety.sqlite"), (to) => {
 		copyCareer(path, to);
