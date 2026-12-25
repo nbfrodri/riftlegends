@@ -18,10 +18,16 @@ const READERS = [
 ];
 
 const photoTag =
-	/<(?:FramedPhoto|PersonPhoto|PersonFace|Face|PlayerPortrait)\b[^>]*?\/>/gs;
+	/<(?:FramedPhoto|PersonPhoto|PersonFace|Face|PlayerPortrait)\b(?:=>|[^>])*?\/>/gs;
 // Bigger than its place, moved out of it, or with a fit or a gap of its own.
 const crop =
-	/object-[a-z]|scale-|translate-|(?<![\w-])-(?:top|left|right|bottom|inset|m[trblxy]?)-|(?:top|left|right|bottom|inset(?:-[xy])?)-\[-|(?<![\w-])p[trblxy]?-|[hw]-\[(?:1\d\d|[2-9]\d\d)(?:\.\d+)?%\]/;
+	/object-[a-z]|scale-|translate-|(?<![\w-])-(?:top|left|right|bottom|inset|m[trblxy]?)-|(?<![\w-])(?:top|left|right|bottom|inset(?:-[xy])?|m[trblxy]?)-\[-|(?<![\w-])p[trblxy]?-|(?<![\w-])(?:[hw]|size)-\[(?:1\d\d|[2-9]\d\d)(?:\.\d+)?%\]/;
+
+const fraction = /(?<![\w-])(?:[hw]|size)-(\d+)\/(\d+)/g;
+
+const isCrop = (tag: string) =>
+	crop.test(tag) ||
+	[...tag.matchAll(fraction)].some(([, part, of]) => Number(part) > Number(of));
 
 const files = globSync("**/*.{ts,tsx}", { cwd: root })
 	.map((path) => path.replaceAll("\\", "/"))
@@ -29,9 +35,7 @@ const files = globSync("**/*.{ts,tsx}", { cwd: root })
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 const crops = (source: string) =>
-	[...source.matchAll(photoTag)]
-		.map(([tag]) => tag)
-		.filter((tag) => crop.test(tag));
+	[...source.matchAll(photoTag)].map(([tag]) => tag).filter(isCrop);
 
 test("the guard sees a crop, and lets a slot be", () => {
 	const photo = (classes: string) =>
