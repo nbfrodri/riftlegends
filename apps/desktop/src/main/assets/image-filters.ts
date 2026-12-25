@@ -16,6 +16,19 @@ export const plane = (width: number, height: number): Plane => ({
 const clampIndex = (i: number, size: number) =>
 	i < 0 ? 0 : i >= size ? size - 1 : i;
 
+/** Adds the row of `source` at `from`, times `weight`, to the row of `out` at `to`. */
+function addRow(
+	out: Plane,
+	to: number,
+	source: Float32Array,
+	from: number,
+	weight: number,
+) {
+	for (let x = 0; x < out.width; x++)
+		out.data[to + x] =
+			(out.data[to + x] as number) + weight * (source[from + x] as number);
+}
+
 function gaussian(sigma: number) {
 	const radius = Math.max(1, Math.ceil(3 * sigma));
 	const weights = new Float32Array(2 * radius + 1);
@@ -50,10 +63,7 @@ export function blur({ width, height, data }: Plane, sigma: number): Plane {
 		for (let k = -radius; k <= radius; k++) {
 			const w = weights[k + radius] as number;
 			const from = clampIndex(y + k, height) * width;
-			const to = y * width;
-			for (let x = 0; x < width; x++)
-				out.data[to + x] =
-					(out.data[to + x] as number) + w * (across[from + x] as number);
+			addRow(out, y * width, across, from, w);
 		}
 	return out;
 }
@@ -140,10 +150,7 @@ export function resize(source: Plane, width: number, height: number): Plane {
 			const w = down.weights[t] as number;
 			if (w === 0) continue;
 			const from = (down.indices[t] as number) * width;
-			const to = y * width;
-			for (let x = 0; x < width; x++)
-				out.data[to + x] =
-					(out.data[to + x] as number) + w * (middle[from + x] as number);
+			addRow(out, y * width, middle, from, w);
 		}
 	return out;
 }
