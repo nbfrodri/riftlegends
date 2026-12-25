@@ -57,25 +57,22 @@ test("#2052: who changed club during the last season has a row for each", () => 
 });
 
 test("#2052: he was at the club every year since, and not the one before", () => {
-	const clubs = fc.uniqueArray(fc.constantFrom("T1", "Gen.G"));
+	const clubs = fc.uniqueArray(fc.constantFrom<string>("T1", "Gen.G"));
 	fc.assert(
-		fc.property(
-			fc.array(clubs, { minLength: 1, maxLength: 8 }),
-			(byYear) => {
-				const first = SEASON - byYear.length;
-				const rows = yearsOf(
-					Object.fromEntries(byYear.map((names, i) => [first + i, names])),
-				);
-				expect(rows.map(({ team }) => team)).toEqual(
-					[...(byYear.at(-1) ?? [])].sort(),
-				);
-				for (const { team, since } of rows) {
-					const stay = byYear.slice(since - first);
-					expect(stay.every((names) => names.includes(team))).toBe(true);
-					expect(byYear[since - first - 1] ?? []).not.toContain(team);
-				}
-			},
-		),
+		fc.property(fc.array(clubs, { minLength: 1, maxLength: 8 }), (byYear) => {
+			const first = SEASON - byYear.length;
+			const rows = yearsOf(
+				Object.fromEntries(byYear.map((names, i) => [first + i, names])),
+			);
+			expect(rows.map(({ team }) => team)).toEqual(
+				[...(byYear.at(-1) ?? [])].sort(),
+			);
+			for (const { team, since } of rows) {
+				const stay = byYear.slice(since - first);
+				expect(stay.every((names) => names.includes(team))).toBe(true);
+				expect(byYear[since - first - 1] ?? []).not.toContain(team);
+			}
+		}),
 	);
 });
 

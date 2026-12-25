@@ -24,6 +24,7 @@
 		"./real-contract-ends": "./draft/real-contract-ends.ts",
 		"./real-staff": "./draft/real-staff.ts",
 		"./real-legends": "./draft/real-legends.ts",
+		"./real-club-years": "./draft/real-club-years.ts",
 		"./real-player-careers": "./draft/real-player-careers.ts",
 		"./real-player-honours": "./draft/real-player-honours.ts",
 		"./player-personalities": "./player-personalities.ts",

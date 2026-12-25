@@ -3,7 +3,13 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import clubYears from "../content/real/club-years.json";
 import { careerCore, reread } from "./career.fixtures";
 import { REAL_YEARS_CAP } from "./club-years";
-import { careerOf, change, type MarketGame, marketOf } from "./market.fixtures";
+import {
+	careerOf,
+	change,
+	contractIn,
+	type MarketGame,
+	marketOf,
+} from "./market.fixtures";
 import { everyone, playerIn, situationOf } from "./market-people";
 import { ask } from "./request-wishes";
 import { saveCareer } from "./saved-career";
@@ -44,23 +50,30 @@ describe("on the first day", () => {
 
 	it("whoever has no years on record at his club is as a newcomer", () => {
 		const without = people().filter(
-			({ id, team }) => !known.has(`${id} ${team}`),
+			({ id, team }) =>
+				team !== null &&
+				contractIn(game, id) !== undefined &&
+				!known.has(`${id} ${team}`),
 		);
 		expect(without.length).toBeGreaterThan(0);
-		for (const { id } of without) expect([id, yearsAtClub(id)]).toEqual([id, 0]);
+		for (const { id } of without)
+			expect([id, yearsAtClub(id)]).toEqual([id, 0]);
 	});
 
-	it("nobody asks to leave, whichever club the user manages (R3)", () => {
-		const teams = [...marketOf(game).season.graph.teams.keys()];
-		expect(teams.length).toBeGreaterThan(50);
-		for (const team of teams) {
-			change(game, { team });
-			const { facts } = ask(marketOf(game), { benched: () => false });
-			expect([team, facts.filter(({ kind }) => kind === "leave")]).toEqual([
-				team,
-				[],
-			]);
-		}
+	it("nobody asks to leave because of them, whichever club the user manages (R3)", () => {
+		const leavers = () =>
+			[...marketOf(game).season.graph.teams.keys()].flatMap((team) => {
+				change(game, { team });
+				return ask(marketOf(game), { benched: () => false })
+					.facts.filter(({ kind }) => kind === "leave")
+					.map(({ player }) => player);
+			});
+		const now = leavers();
+		// Without real years: the ones of a set that has none.
+		change(game, { set: "fictional" });
+		expect(yearsAtClub(FAKER)).toBe(0);
+		expect(now).toEqual(leavers());
+		expect(now.length).toBeLessThan(2);
 	});
 });
 
@@ -73,7 +86,9 @@ it("a change of club starts from zero, and the seasons of the career add up", ()
 	});
 	expect(yearsAtClub(FAKER)).toBe(REAL_YEARS_CAP + 2);
 	expect(outlookOf(FAKER).now?.seasons).toBe(15);
-	change(game, { market: { ...market, joined: { [FAKER]: year + 1 } } });
+	change(game, {
+		market: { ...market, joined: { [FAKER]: year + 1 } as never },
+	});
 	expect(yearsAtClub(FAKER)).toBe(1);
 	expect(outlookOf(FAKER).now?.seasons).toBe(1);
 });

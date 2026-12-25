@@ -1,5 +1,6 @@
 import { marketOutlook, type PlayerContract } from "@rift-legends/contracts";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { clubYearsOf } from "../content/club-years";
 import { staffMarketValue } from "../market/staff-value";
 import { withSigningBuyout } from "../market/transfer";
 import { max } from "../math/int";
@@ -528,10 +529,13 @@ describe("what a player weighs", () => {
 		});
 	});
 
-	it("loyalty: the seasons since he joined, or since the career started", () => {
-		const { id } = starterOf("LEC");
+	it("loyalty: the seasons since he joined, or the real ones before the career", () => {
+		const { id, team } = starterOf("LEC");
 		const { year } = season();
-		expect(situation(id, G2).current?.yearsAtClub).toBe(0);
+		const since = clubYearsOf("real").find(
+			(row) => row.id === id && row.team === team,
+		)?.since;
+		expect(situation(id, G2).current?.yearsAtClub).toBe(year - (since ?? 0));
 		change(game, {
 			market: { ...careerOf(game).market, joined: { [id]: year - 2 } },
 		});
