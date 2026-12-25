@@ -809,7 +809,7 @@ Los arquetipos y requisitos de [detección](#detectar-identidades) activan el pl
 
 - **Peso.** [`plans.ts`](../../packages/core/match/composition/plans.ts) da a cada identidad un peso por jugada y fase (100 % es un equipo sin plan), con la principal al 75 % y la secundaria al 25 %. El plan cambia de fase al llegar a 14:00 y 26:00 en el reloj de partida. La [guía](../guia/composiciones.md#qué-busca-cada-identidad) recoge las preferencias.
 - **Cuántas hay.** La probabilidad del minuto se multiplica por la media de los dos pesos. En los drafts pro, el peso medio por fase queda entre el 98 y el 102 % para las jugadas cuya frecuencia cambia. [La prueba](../../packages/core/match/composition/plans.test.ts) excluye `engage`, `sidePush`, `midPush` y `pit`, que solo reparten la iniciativa entre los equipos.
-- **De quién es.** El peso multiplica las opciones de imponer la jugada que ya dan el oro, la fase, los cruces y los vivos. En una cazada, un gank, una invasión, un asedio, un empuje o un foso es la causa `gamePlan`. En un dive decide quién se tira, y en una pelea, quién la empieza (`initiator`, flujo 45), sin tocar quién la gana.
+- **De quién es.** El peso multiplica las opciones de imponer la jugada que ya dan el oro, la fase, los cruces y los vivos. En un gank, una invasión, un asedio, un empuje o un foso es la causa `gamePlan`. En un dive decide quién se tira, y en una pelea, quién la empieza (`initiator`, flujo 45), sin tocar quién la gana. En una cazada no decide nada: solo cuántas hay ([#2022](#el-plan-no-decide-las-cazadas-2022)).
 - **Objetivos.** Una pelea con dragón, heraldo, barón o anciano vivo es otra jugada: engage la busca más y pick la evita.
 - Sin identidades, los pesos son neutros y la partida es la misma (J4).
 
@@ -840,6 +840,28 @@ La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al
 Los efectos temporales indican lado y zona y caducan al terminar el minuto siguiente. Cada jugada resuelta emite el lado iniciador, el ganador, `zone`, `second` entre 0 y 59 y una causa traducible. Conservar `side` como el ganador del hecho y añadir el iniciador como dato opcional para leer logs antiguos. Si la cazada provoca una baja, mostrar el rol de la víctima. Si faltaba visión, indicarlo en la causa. Las bajas se cuentan por lado autor y las capturas y estructuras se contabilizan con sus hechos canónicos. Ordenar por segundo y validar que el objetivo o la estructura aún esté disponible al aplicar cada hecho. El replay y el minimapa consumen esos hechos.
 
 **Determinismo.** Reservar el ID 45 para el sorteo de iniciativa. Usar un flujo por ID con `deriveSeed(seed, SCOPES.match, game, minute, id)`, en orden canónico de propuestas. Conservar los ID existentes y las posiciones de las tiradas de resultado si se traslada una puerta de frecuencia al selector. Cada disputa nueva resuelve con su propio flujo. Al introducir el primer cambio de hechos de jugadas, subir `SIM_VERSION` y regenerar goldens según el [plan 05](05-rng-determinismo.md).
+
+#### El plan no decide las cazadas (#2022)
+
+`SIM_VERSION` 83. Sin migración ni constantes nuevas. Las composiciones de proteger al tirador (front-to-back) ganaban menos que las demás con los mismos jugadores, y los pros no lo muestran.
+
+- **Causa.** El plan contaba dos veces en una cazada: cambiaba cuántas hay y, además, sumaba o restaba puntos para ganarla. Front-to-back, que las evita, perdía las que había.
+- **Qué hace ahora.** El plan solo cambia cuántas hay, para los dos equipos. Quién caza a quién sale de los jugadores, el oro, los vivos y el resto de la disputa.
+- **Qué ve el jugador.** El desglose de una cazada ya no lleva «el plan de juego para esta jugada». Siguen la Visión, la Anticipación, el Posicionamiento, la Agresividad y lo demás. El «Plan de partida» no cambia: «Cazadas 30 % más» habla de cuántas hay.
+
+Con el mismo equipo en los dos lados y solo el plan distinto (3.000 semillas por lado desde la 2.600.000), y con los 5.052 drafts pro de 2026 y jugadores iguales (2 semillas cada uno). Cada ± es un error estándar:
+
+| Victorias de más, en pp | `SIM_VERSION` 82 | 83 | Pros |
+| --- | ---: | ---: | ---: |
+| Solo el plan de front-to-back | −4,37 ± 0,35 | −1,70 ± 0,30 | |
+| … su parte de las cazadas | −2,65 ± 0,23 | 0 | |
+| … su parte de los empujes | −1,32 ± 0,29 | igual | |
+| Solo el plan de Pick | +2,82 ± 0,23 | 0 | |
+| Drafts pro, front-to-back frente al resto | −4,03 ± 0,74 | −1,62 ± 0,75 | −0,44 ± 1,13 |
+
+En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,23 a −2,50 y los drafts pro de −2,79 ± 0,75 a −0,45 ± 0,76.
+
+**Lo que queda.** Los empujes: front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32 y −2,77 en las dos muestras). No se toca aquí porque K10 pide que split tome más torres laterales que front-to-back. También queda por mirar el escalado tardío, que en los drafts pro gana mucho menos que Pick en la simulación (−13 ± 4 pp con `SIM_VERSION` 81; pros −7 ± 6).
 
 #### Disponibilidad de definitivas (#339)
 
