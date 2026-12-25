@@ -67,6 +67,7 @@ function scriptedCore({
 	asksAfterMine,
 	mine,
 	offer,
+	places,
 	ends,
 	waiting,
 }: Script) {
@@ -96,6 +97,21 @@ function scriptedCore({
 					stages: [key.split("/")[1]],
 					status: reached(at) ? "ready" : "waiting",
 				})),
+			},
+			{
+				id: "worlds",
+				status: "pending",
+				stages: [],
+				draws: [],
+				...(places &&
+					reached(places) && {
+						extraPlaces: {
+							by: "msi",
+							leagues: [
+								{ league: "LCK", champion: true, places: 4, mine: places.mine },
+							],
+						},
+					}),
 			},
 		],
 	});
@@ -246,6 +262,22 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		const hook = advance(api);
 		expect(await next(hook)).toEqual(["requests"]);
 		expect(played()).toEqual([0, 0, 1, 1]);
+	});
+
+	test("a place at Worlds for the user's league stops it once the day is closed (plan 12, D1)", async () => {
+		const { api, played } = scriptedCore({
+			places: { day: 1, batch: 1, mine: true },
+		});
+		const hook = advance(api);
+		expect(await next(hook)).toEqual(["places"]);
+		expect(played()).toEqual([0, 0, 1, 1]);
+		// It has been told: the next one goes on.
+		expect(await next(hook)).toEqual(["end"]);
+	});
+
+	test("the places of other leagues do not stop it (plan 12, D1)", async () => {
+		const { api } = scriptedCore({ places: { day: 1, batch: 1, mine: false } });
+		expect(await next(advance(api))).toEqual(["end"]);
 	});
 
 	test("without a club, an offer to answer stops it, also halfway through a day (W2)", async () => {
