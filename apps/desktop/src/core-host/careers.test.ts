@@ -148,6 +148,21 @@ describe("deleting a career through the host (B6)", () => {
 	});
 });
 
+/** Calls `each` with every row SQLite hands over one at a time. */
+const eachRow = (each: (row: Record<string, unknown>) => void) => {
+	const { iterate } = StatementSync.prototype;
+	vi.spyOn(StatementSync.prototype, "iterate").mockImplementation(function* (
+		this: StatementSync,
+		...args: Parameters<typeof iterate>
+	) {
+		for (const row of iterate.apply(this, args)) {
+			each(row);
+			yield row;
+		}
+		return undefined;
+	});
+};
+
 describe("career.load through the library (L6)", () => {
 	it("refuses a file that is not a career", () => {
 		const id = "0b0e7c1e-2f43-4d3a-9a51-6f0e8f1c2d3b";
@@ -321,18 +336,12 @@ describe("career.load through the library (L6)", () => {
 		it("are checked one record at a time", async () => {
 			const { id, closed } = twoSeasons();
 			let [waiting, most, read] = [0, 0, 0];
-			const { iterate } = StatementSync.prototype;
-			vi.spyOn(StatementSync.prototype, "iterate").mockImplementation(
-				function* (this: StatementSync, ...args: Parameters<typeof iterate>) {
-					for (const row of iterate.apply(this, args)) {
-						if (closed.has(row.record)) {
-							most = Math.max(most, ++waiting);
-							read++;
-						}
-						yield row;
-					}
-				},
-			);
+			eachRow((row) => {
+				if (closed.has(row.record)) {
+					most = Math.max(most, ++waiting);
+					read++;
+				}
+			});
 			const { parse } = JSON;
 			vi.spyOn(JSON, "parse").mockImplementation((text, reviver) => {
 				if (closed.has(text)) waiting--;
@@ -357,19 +366,13 @@ describe("career.load through the library (L6)", () => {
 		// A disk that fails says nothing of the career (#1549).
 		it("that the disk fails to read are not damage", async () => {
 			const { id, load } = twoSeasons();
-			const { iterate } = StatementSync.prototype;
-			vi.spyOn(StatementSync.prototype, "iterate").mockImplementation(
-				function* (this: StatementSync, ...args: Parameters<typeof iterate>) {
-					for (const row of iterate.apply(this, args)) {
-						if (typeof row.record === "string")
-							throw Object.assign(new Error("disk"), {
-								code: "ERR_SQLITE_ERROR",
-								errcode: 10,
-							});
-						yield row;
-					}
-				},
-			);
+			eachRow((row) => {
+				if (typeof row.record === "string")
+					throw Object.assign(new Error("disk"), {
+						code: "ERR_SQLITE_ERROR",
+						errcode: 10,
+					});
+			});
 			const failing = await load();
 			vi.restoreAllMocks();
 			expect(failing.result).toEqual({

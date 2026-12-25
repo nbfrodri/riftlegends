@@ -55,6 +55,7 @@ function rowsRead() {
 			ids.push(row.id);
 			yield row;
 		}
+		return undefined;
 	});
 	return {
 		rows: () => ids,
