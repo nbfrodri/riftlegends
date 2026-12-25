@@ -62,7 +62,7 @@ const feed = (facts: readonly object[], locale = "es-ES") =>
 	renderInLocale(
 		<EventFeed
 			facts={facts as never}
-			second={21 * 60}
+			second={40 * 60}
 			names={teams}
 			ids={teams}
 			players={players}
@@ -110,5 +110,65 @@ test("#2023: who is back is not dead, from the second he respawns", async () => 
 	await contest(45);
 	expect(
 		latest().getByRole("img", { name: /their top was not available/ }),
+	).toBeTruthy();
+});
+
+/**
+ * The end of a real game (seed 30201 at `SIM_VERSION` 80), frozen so that no
+ * change of the simulation loses the case. Red's support was in the chase that
+ * went on as the nexus fell; his death after it was taken out (#1991).
+ */
+const chased = [
+	event(49, {
+		minute: 33,
+		side: "blue",
+		zone: "baron-pit",
+		kills: (
+			[
+				["red-bot", 0, 2021],
+				["red-jungle", 2, 2026],
+				["red-top", 8, 2035],
+			] as const
+		).map(([victim, fightSecond, respawnAt]) => ({
+			killer: "blue-mid",
+			victim,
+			assists: [],
+			fightSecond,
+			respawnAt,
+		})),
+	}),
+	event(27, {
+		minute: 34,
+		kind: "kill",
+		side: "blue",
+		down: { blue: [], red: ["top", "jungle", "bot"] },
+		kills: [
+			{
+				killer: "blue-jungle",
+				victim: "red-mid",
+				assists: [],
+				fightSecond: 0,
+				respawnAt: 2065,
+			},
+		],
+	}),
+	event(28, {
+		minute: 34,
+		kind: "nexus",
+		side: "blue",
+		zone: "base-red",
+		down: {
+			blue: ["top", "jungle", "mid", "support"],
+			red: ["top", "jungle", "mid", "bot", "support"],
+		},
+	}),
+];
+
+test("#2023: the nexus gives nobody as dead without a death in the log", async () => {
+	await feed(chased);
+	expect(
+		latest().getByRole("img", {
+			name: "Disputaron 0 contra 1: su top, su jungla, su mid y su ADC estaban muertos y su support no estaba disponible. Los rivales tampoco tenían a su top, su jungla, su mid y su support. Shoal estaba en inferioridad.",
+		}),
 	).toBeTruthy();
 });

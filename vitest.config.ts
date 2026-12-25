@@ -215,8 +215,6 @@ const slow: Record<string, string[]> = {
 	],
 	"desktop-dom": [
 		...realCoreScreens,
-		// Plays a game of the whole real content (#2023).
-		"apps/desktop/test/event-feed-absences-real.test.tsx",
 		// Imports the renderer's entry and its providers, cold (#852, #940).
 		"apps/desktop/test/startup.test.tsx",
 		// Imports the router cold in each test, for a fresh music player (#1326).
