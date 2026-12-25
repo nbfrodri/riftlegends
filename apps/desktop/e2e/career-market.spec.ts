@@ -35,6 +35,10 @@ const withTheWorst = (app: ElectronApplication) =>
 				view: {
 					...view,
 					lockedBy: "first-stand",
+					// The mark of a slot about to be free takes room too.
+					importPlayers: [
+						{ player: "Kiin" as never, handle: "Kiin", seasonsLeft: 1 },
+					],
 					limits: {
 						...view.limits,
 						roster: { players: 3, min: 5, max: 20 },

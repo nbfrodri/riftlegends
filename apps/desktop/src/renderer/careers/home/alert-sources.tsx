@@ -145,6 +145,21 @@ function useDealAlerts({
 
 const dayOf = ({ day }: HomeAlert) => day ?? Number.MAX_SAFE_INTEGER;
 
+/** The user's players who now take no import slot (plan 52, #2047). */
+function useResidentAlerts(
+	residents: CareerOverview["residents"],
+	openPlayer: OpenPlayerCard,
+): HomeAlert[] {
+	const { t } = useTranslation();
+	return (residents ?? []).map(({ player, handle }) => ({
+		key: `resident-${player}`,
+		picture: <PlayerPortrait id={player} handle={handle} size={portrait} />,
+		text: t("career.resident.text", { player: handle }),
+		detail: t("career.resident.detail"),
+		open: (trigger) => openPlayer({ player, trigger }),
+	}));
+}
+
 /** The clubs that want a user who has one (plan 14 §6, C6), in one alert. */
 function useOfferAlerts(
 	offers: CareerOffers,
@@ -285,10 +300,11 @@ export function useHomeAlerts({
 	// Without a club, the offers are the home itself (W2).
 	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
 	const copy = useCopyFailedAlerts(session);
+	const residents = useResidentAlerts(home.residents, openPlayer);
 	const managers = useManagerAlerts(
 		news,
 		teamName,
 		(team) => void navigate({ to: "/carrera/equipo/$team", params: { team } }),
 	);
-	return [...players, ...clubs, ...copy, ...managers];
+	return [...players, ...clubs, ...copy, ...residents, ...managers];
 }

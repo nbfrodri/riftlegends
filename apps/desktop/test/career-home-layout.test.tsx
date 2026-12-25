@@ -410,9 +410,9 @@ describe("the alerts", () => {
 			}, locale);
 			const list = await screen.findByRole("list", { name: title });
 			await waitFor(() =>
-				expect(within(list).getAllByRole("listitem")).toHaveLength(3),
+				expect(within(list).getAllByRole("listitem")).toHaveLength(4),
 			);
-			expect(within(list).getAllByRole("listitem")[1]?.textContent).toMatch(
+			expect(within(list).getAllByRole("listitem")[2]?.textContent).toMatch(
 				text,
 			);
 			await user.click(within(list).getByRole("button", { name: text }));
