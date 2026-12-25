@@ -22,10 +22,30 @@ export function parseRiotPhotoUrl(value: string): URL | undefined {
 	return new URL(value);
 }
 
+const pixels = z.number().int().nonnegative();
+
+/**
+ * Where the head is in a photo (#2066), hair included: the size of the image
+ * and the box as x, y, width and height, in pixels. The data pipeline
+ * measures it on the very bytes of the photo's `sha256`.
+ */
+export const photoHeadSchema = z
+	.strictObject({
+		image: z.tuple([pixels.positive(), pixels.positive()]),
+		box: z.tuple([pixels, pixels, pixels.positive(), pixels.positive()]),
+	})
+	.refine(
+		({ image, box: [x, y, width, height] }) =>
+			x + width <= image[0] && y + height <= image[1],
+	);
+export type PhotoHead = z.infer<typeof photoHeadSchema>;
+
 export const realPhotoSchema = z.strictObject({
 	player: z.string().min(1),
 	url: z.string().refine((value) => parseRiotPhotoUrl(value) !== undefined),
 	...riotImageMetadata(maxPlayerPhotoBytes),
+	/** Missing when the photo could not be measured: the app shows it whole. */
+	head: photoHeadSchema.optional(),
 });
 
 export const realPhotosSchema = z.strictObject({

@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { maxPlayerPhotoBytes } from "@rift-legends/contracts/real-logos";
 import {
 	parseRiotPhotoUrl,
 	type RealPhotos,
 	realPhotoSchema,
 	realPhotosSchema,
 } from "@rift-legends/contracts/real-photos";
-import { Client, type ClientOptions, OfflineCacheMiss } from "./client.ts";
+import {
+	Client,
+	type ClientOptions,
+	OfflineCacheMiss,
+	StaleCache,
+} from "./client.ts";
 import {
 	type ApiTeam,
 	httpsOf,
@@ -19,6 +23,7 @@ import {
 } from "./logos.ts";
 import { groupBy } from "./normalization.ts";
 import { handleKey } from "./official-starters.ts";
+import { correctedHeads } from "./photo-heads.ts";
 import { compare } from "./queries.ts";
 
 interface SnapshotPlayer {
@@ -35,6 +40,13 @@ function photoUrl(image: string | null) {
 	const url = image && parseRiotPhotoUrl(httpsOf(image));
 	if (url && !placeholder.test(url.pathname.split("/").at(-1) ?? ""))
 		return url;
+}
+
+/** `photos.json`, one photo in each line. */
+export function photosText({ provenance, photos }: RealPhotos): string {
+	const rows = photos.map((photo) => `\t\t${JSON.stringify(photo)}`);
+	const list = rows.length ? `[\n${rows.join(",\n")}\n\t]` : "[]";
+	return `{\n\t"provenance": ${JSON.stringify(provenance)},\n\t"photos": ${list}\n}\n`;
 }
 
 /** Metadata from the same getTeams cache as logos, with no stored image bytes. */
@@ -106,12 +118,18 @@ export async function writePhotos(
 			continue;
 		}
 		try {
-			const digest = await client.imageDigest(url.href, maxPlayerPhotoBytes);
+			const {
+				measured: _,
+				head: found,
+				...digest
+			} = await client.photoDigest(url.href);
+			const head = correctedHeads.get(digest.sha256) ?? found;
 			photos.push(
-				realPhotoSchema.parse({ player: id, url: url.href, ...digest }),
+				realPhotoSchema.parse({ player: id, url: url.href, ...digest, head }),
 			);
 		} catch (error) {
-			if (error instanceof OfflineCacheMiss) throw error;
+			if (error instanceof OfflineCacheMiss || error instanceof StaleCache)
+				throw error;
 			unmatched.push({
 				player: id,
 				reason: error instanceof Error ? error.message : String(error),
@@ -128,9 +146,7 @@ export async function writePhotos(
 		photos,
 	});
 	const target = join(outputDir, "photos.json");
-	const rows = file.photos.map((photo) => `\t\t${JSON.stringify(photo)}`);
-	const list = rows.length ? `[\n${rows.join(",\n")}\n\t]` : "[]";
-	const body = `{\n\t"provenance": ${JSON.stringify(file.provenance)},\n\t"photos": ${list}\n}\n`;
+	const body = photosText(file);
 	const temp = `${target}.${randomUUID()}.tmp`;
 	try {
 		await writeFile(temp, body);
@@ -141,6 +157,8 @@ export async function writePhotos(
 	return {
 		photos: photos.length,
 		unmatched,
+		/** The app shows these whole and small until someone corrects them. */
+		unmeasured: photos.filter(({ head }) => !head).map(({ player }) => player),
 		players: players.length,
 	};
 }
