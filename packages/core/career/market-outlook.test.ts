@@ -104,7 +104,10 @@ describe("the six reasons", () => {
 		change(game, { market: { ...careerOf(game).market, joined } });
 		expect(reasonOf(game, SUB, "loyalty")?.effect).toBe(-3);
 		expect(reasonOf(game, OWN, "loyalty")?.effect).toBe(3);
-		expect(outlookOf(game, SUB).now?.seasons).toBe(5);
+		expect(outlookOf(game, SUB).now).toMatchObject({
+			seasons: 5,
+			countedSeasons: 5,
+		});
 	});
 
 	it("a contract that ends is seen with one more year, which he likes or not", () => {
