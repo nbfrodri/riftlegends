@@ -1,10 +1,10 @@
 import { type Emitted, QueryRejection } from "../server/dispatcher";
 import type { RunningSeason, ScheduleQuery, SeasonSession } from "./handlers";
 import { awardPlaces } from "./qualification";
+import { eventPlaces, leagueRules } from "./region-seats";
 import { projectEntry, type Reservation } from "./schedule-entry";
 import { isUnusedReservation, localFixtureId } from "./season-stages";
 import {
-	type StageGraph,
 	type StageNode,
 	type StageRef,
 	sourceRef,
@@ -127,7 +127,8 @@ export function projectSchedule(
 
 export function recordQualifications(season: RunningSeason, facts: Emitted[]) {
 	const qualifications = new Map(season.qualifications);
-	for (const [to, places] of season.graph.incoming) {
+	for (const to of season.graph.incoming.keys()) {
+		const { places } = eventPlaces(season.graph, to, season.outcomes);
 		for (const { league: from, place } of places) {
 			const key = JSON.stringify([to, from, place]);
 			if (qualifications.has(key)) continue;
@@ -217,7 +218,7 @@ export function standingsView(state: SeasonSession, ref: StageRef) {
 		...stage.standings,
 		...(stage.groups && { groups: stage.groups }),
 		...(swiss && { swiss }),
-		destinations: stageDestinations(season.graph, ref),
+		destinations: stageDestinations(season, ref),
 	};
 }
 
@@ -226,7 +227,10 @@ export function standingsView(state: SeasonSession, ref: StageRef) {
  * that take teams by their place, then the international slots that read the
  * stage. A season-points slot reads no single table and is left out.
  */
-function stageDestinations(graph: StageGraph, ref: StageRef) {
+function stageDestinations(
+	{ graph, outcomes }: Pick<RunningSeason, "graph" | "outcomes">,
+	ref: StageRef,
+) {
 	const key = stageKey(ref);
 	const stages = [...graph.nodes.values()].flatMap((next) =>
 		sourcesOf(next.stage).flatMap((source) =>
@@ -242,11 +246,12 @@ function stageDestinations(graph: StageGraph, ref: StageRef) {
 				: [],
 		),
 	);
-	const events = [...graph.awards].flatMap(([to, leagues]) =>
-		(leagues.get(ref.competition) ?? []).flatMap(({ slot, stage }) =>
-			slot.rule !== "points" && stage.stage === ref.stage
-				? [{ from: 1, to: slot.count, competition: to }]
-				: [],
+	const events = [...graph.awards.keys()].flatMap((to) =>
+		leagueRules(graph, to, ref.competition, outcomes).flatMap(
+			({ slot, stage }) =>
+				slot.rule !== "points" && stage.stage === ref.stage
+					? [{ from: 1, to: slot.count, competition: to }]
+					: [],
 		),
 	);
 	return [...stages, ...events];

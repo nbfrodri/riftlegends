@@ -310,11 +310,17 @@ describe("formats", () => {
 				),
 			})),
 		).toMatchObject(mismatch);
-		expect(buildSeason(realFormats.filter(({ id }) => id !== "msi"))).toEqual({
+		// The stage that gives the seats is not in the season.
+		expect(
+			editing("worlds", (format) => ({
+				...format,
+				seating: { ...format.seating, stage: "final" },
+			})),
+		).toEqual({
 			ok: false,
 			error: {
 				code: "slots-mismatch",
-				params: expect.objectContaining({ competition: "worlds" }),
+				params: { competition: "worlds", actual: 17, expected: 19 },
 			},
 		});
 		expect(
@@ -329,8 +335,7 @@ describe("formats", () => {
 	});
 
 	it("can move the seats without giving a place, as a bye that follows a result", () => {
-		// Four leagues of three and two of two: the best two regions have no more
-		// teams, only the first seats.
+		// Every league keeps its places; only the order of the seats changes.
 		const formats = earlierFormats.map((format) =>
 			format.id === "worlds"
 				? {

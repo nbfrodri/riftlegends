@@ -7,6 +7,7 @@ import {
 	type StageOutcome,
 	type StageOutcomes,
 } from "./qualification";
+import { enteringPlaces } from "./region-seats";
 import {
 	drawStageGroup,
 	keptEntrants,
@@ -21,7 +22,6 @@ import {
 	type StageGraph,
 	type StageNode,
 	type StageRef,
-	selectedPlaces,
 	sourceRef,
 	sourcesOf,
 	stageError,
@@ -184,8 +184,13 @@ export function stageEntries(
 			if (resolved) entries.push(...resolved);
 			else waiting.set(key, stage);
 		} else {
-			const places = selectedPlaces(graph, node, source) ?? [];
-			entries.push(...qualifiedEntries(graph, node, places, outcomes, waiting));
+			const seats = enteringPlaces(graph, node, source, outcomes);
+			if ("pending" in seats)
+				waiting.set(stageKey(seats.pending), seats.pending);
+			else
+				entries.push(
+					...qualifiedEntries(graph, node, seats.places, outcomes, waiting),
+				);
 		}
 	}
 	if (waiting.size)

@@ -127,7 +127,7 @@ export const lck: LeagueDefinition = {
 	qualifiers: [
 		["cup-playoffs", 2],
 		["road-to-msi", 2],
-		["season-playoffs", 4],
+		["season-playoffs", 3],
 	],
 	notes: [
 		"Cup group composition and Super Week pairings use game seeding. An equal group score is resolved by a seeded draw pending confirmation of the official rule. Play-in lanes are inferred from the snapshot.",

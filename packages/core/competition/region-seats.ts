@@ -1,0 +1,220 @@
+import type { Competition, CoreError } from "@rift-legends/contracts";
+import {
+	type AwardRule,
+	type IncomingPlace,
+	type StageGraph,
+	type StageNode,
+	type StageRef,
+	selectedPlaces,
+	stageKey,
+} from "./stage-model";
+import type { Standings } from "./standings";
+
+// The seats of an event that follow the final table of an earlier one (plan
+// 12, extra Worlds places from the MSI). The format names every seat with the
+// leagues in a reference order; the result puts the best leagues first, and
+// each one takes the seats of the league it replaces.
+
+/** Final tables by stage: the season's outcomes, or what the facts tell. */
+type Results = ReadonlyMap<
+	string,
+	{ readonly standings?: Pick<Standings, "rows"> }
+>;
+type Awards = ReadonlyMap<string, readonly AwardRule[]>;
+
+interface Leader {
+	readonly league: string;
+	/** The champion of the event that gives the seats, if it is of this league. */
+	readonly champion?: string;
+}
+
+/** The places of each league by its rules, one more for each of `extra`. */
+export function placesOf(
+	awards: Awards | undefined,
+	extra: readonly string[] = [],
+): IncomingPlace[] {
+	const places = [...(awards ?? [])].flatMap(([league, rules]) => {
+		const count =
+			rules.reduce((sum, { slot }) => sum + slot.count, 0) +
+			(extra.includes(league) ? 1 : 0);
+		return Array.from({ length: count }, (_, index) => ({
+			league,
+			place: index + 1,
+		}));
+	});
+	// Stable tie order is the season's competition order, like the RNG indexes.
+	return places.sort((a, b) => a.place - b.place);
+}
+
+/** The seats of `seating` as its format names them, or why they do not fit. */
+export function referenceSeats(
+	{ id, seating }: Competition,
+	awards: Awards | undefined,
+	nodes: ReadonlyMap<string, StageNode>,
+): { seats: IncomingPlace[] } | { error: CoreError } {
+	const seats = placesOf(
+		awards,
+		seating?.extraPlace ? seating.leagues.slice(0, seating.leaders) : [],
+	);
+	const fits =
+		!seating ||
+		(nodes.has(stageKey(seating)) &&
+			seating.leagues.length === (awards?.size ?? 0) &&
+			seating.leagues.every((league) => awards?.has(league)));
+	if (fits) return { seats };
+	return {
+		error: {
+			code: "slots-mismatch",
+			params: {
+				competition: id,
+				actual: placesOf(awards).length,
+				expected: seats.length,
+			},
+		},
+	};
+}
+
+/**
+ * The leagues the result puts first: that of the best team, then that of the
+ * best team of another league, and so on. Undefined until the stage ends.
+ */
+function leadersOf(
+	{ leagues, leaders, ...result }: NonNullable<Competition["seating"]>,
+	teams: StageGraph["teams"],
+	results: Results,
+): Leader[] | undefined {
+	const table = results.get(stageKey(result))?.standings;
+	if (!table) return undefined;
+	const found = new Map<string, Leader>();
+	for (const { team, rank } of [...table.rows].sort(
+		(a, b) => a.rank - b.rank,
+	)) {
+		const league = teams.get(team)?.competition;
+		if (league && leagues.includes(league) && !found.has(league))
+			found.set(league, { league, ...(rank === 1 && { champion: team }) });
+	}
+	// Without enough leagues in the table, the reference order goes on.
+	for (const league of leagues)
+		if (!found.has(league)) found.set(league, { league });
+	return [...found.values()].slice(0, leaders);
+}
+
+const leadersAt = (graph: StageGraph, event: string, results: Results) => {
+	const seating = graph.seatings?.get(event);
+	return seating && leadersOf(seating, graph.teams, results);
+};
+
+/** The rules that give the places of `league` at `event`, with its extra one once won. */
+export function leagueRules(
+	graph: StageGraph,
+	event: string,
+	league: string,
+	results: Results,
+): readonly (AwardRule & { readonly champion?: string })[] {
+	const rules = graph.awards.get(event)?.get(league) ?? [];
+	const last = rules.at(-1);
+	if (!last || !graph.seatings?.get(event)?.extraPlace) return rules;
+	const leader = leadersAt(graph, event, results)?.find(
+		(entry) => entry.league === league,
+	);
+	if (!leader) return rules;
+	const { slot } = last;
+	return [
+		...rules.slice(0, -1),
+		{
+			...last,
+			slot: { ...slot, count: slot.count + 1 },
+			...(leader.champion && { champion: leader.champion }),
+		},
+	];
+}
+
+/**
+ * The places each league has at `event`. While the result that gives the extra
+ * ones is not known, only the fixed ones, and `decided` is false.
+ */
+export function eventPlaces(
+	graph: StageGraph,
+	event: string,
+	results: Results,
+): { readonly places: readonly IncomingPlace[]; readonly decided: boolean } {
+	const seating = graph.seatings?.get(event);
+	if (!seating)
+		return { places: graph.incoming.get(event) ?? [], decided: true };
+	const leaders = leadersAt(graph, event, results);
+	const extra = seating.extraPlace ? (leaders ?? []) : [];
+	return {
+		places: placesOf(
+			graph.awards.get(event),
+			extra.map(({ league }) => league),
+		),
+		decided: leaders !== undefined,
+	};
+}
+
+const seatKey = ({ league, place }: IncomingPlace) =>
+	JSON.stringify([league, place]);
+
+/**
+ * Who sits in each seat of the reference order. A league takes the seats of
+ * the one it replaces, its last team the last of them; the seats a smaller
+ * league leaves go, in order, to the next teams of the one that has more.
+ */
+function seatMap(
+	reference: readonly string[],
+	order: readonly string[],
+	seats: readonly IncomingPlace[],
+	places: readonly IncomingPlace[],
+) {
+	const sizeOf = (list: readonly IncomingPlace[], league: string) =>
+		list.filter((entry) => entry.league === league).length;
+	const taken = new Map<string, IncomingPlace>();
+	const empty: IncomingPlace[] = [];
+	const spare: IncomingPlace[] = [];
+	for (const [index, seat] of reference.entries()) {
+		const league = order[index] as string;
+		const own = sizeOf(places, league);
+		const size = sizeOf(seats, seat);
+		for (let place = 1; place <= size; place++) {
+			const from = { league: seat, place };
+			if (place > own) empty.push(from);
+			else
+				taken.set(seatKey(from), {
+					league,
+					place: place === size ? own : place,
+				});
+		}
+		for (let place = size; place < own; place++) spare.push({ league, place });
+	}
+	for (const [index, seat] of empty.entries())
+		taken.set(seatKey(seat), spare[index] as IncomingPlace);
+	return taken;
+}
+
+type QualifiedSource = Parameters<typeof selectedPlaces>[2];
+
+/** The places a stage takes from `source`, or the stage that decides them. */
+export function enteringPlaces(
+	graph: StageGraph,
+	node: StageNode,
+	source: QualifiedSource,
+	results: Results,
+): { places: readonly IncomingPlace[] } | { pending: StageRef } {
+	const event = node.ref.competition;
+	const seats = selectedPlaces(graph, node, source) ?? [];
+	const seating = graph.seatings?.get(event);
+	if (!seating) return { places: seats };
+	const { competition, stage, leagues } = seating;
+	const leaders = leadersAt(graph, event, results);
+	if (!leaders) return { pending: { competition, stage } };
+	const first = leaders.map(({ league }) => league);
+	const taken = seatMap(
+		leagues,
+		[...first, ...leagues.filter((league) => !first.includes(league))],
+		graph.incoming.get(event) ?? [],
+		eventPlaces(graph, event, results).places,
+	);
+	return {
+		places: seats.map((seat) => taken.get(seatKey(seat)) as IncomingPlace),
+	};
+}

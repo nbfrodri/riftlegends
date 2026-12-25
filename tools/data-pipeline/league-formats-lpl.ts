@@ -146,11 +146,11 @@ export const lpl: LeagueDefinition = {
 	qualifiers: [
 		["split-1-playoffs", 2],
 		["split-2-playoffs", 2],
-		["grand-finals", 4],
+		["grand-finals", 3],
 	],
 	notes: [
 		"Split 1 pools retain the historical memberships and use the game's initial seeds within each pool. The observed tiebreak is handled by the generic cut tiebreak rule.",
 		"Split 2 pools use split 1 regular-season ranks. Split 3 pools use the split 2 playoff field and the four play-in losers, as observed. The exact promotion rules and ladder seed order are unconfirmed.",
-		"Worlds takes the Grand Finals top four; the snapshot shows a different fourth China qualifier.",
+		"Worlds takes the Grand Finals top three, and the next team with a place from the MSI; the snapshot shows a different fourth China qualifier.",
 	],
 };
