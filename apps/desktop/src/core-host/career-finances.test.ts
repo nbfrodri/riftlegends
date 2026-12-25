@@ -1,6 +1,7 @@
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { careerClubFans } from "@rift-legends/contracts";
 import { openCareer } from "@rift-legends/persistence";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -63,6 +64,9 @@ const budgetsOf = (facts: readonly Fact[]) =>
 		[]) as object[];
 const money = (game: Client) => game.query("career.finances", {});
 
+const fansOf = (game: Client, team: string) =>
+	careerClubFans.parse(game.query("career.clubFans", { team }));
+
 /** Asks, plays the season and opens the next one, closing at each step or never. */
 function playOn(id: string, close: boolean) {
 	let { core, game } = load(id);
@@ -122,6 +126,28 @@ describe("the money of a career closed and reopened (H3)", () => {
 			expect(JSON.stringify(state)).not.toContain('"finances"');
 		},
 	);
+
+	it("tells who moved the fans of each club, the same once reopened (#2018)", () => {
+		const { core, game } = load(careerAfter(1));
+		const { clubs } = fansOf(game, forge.team);
+		expect(clubs).toHaveLength(4);
+		const places = new Set<number>();
+		const champions = new Set<string>();
+		for (const { team } of clubs) {
+			const { moved } = fansOf(game, team);
+			if (!moved) throw new Error(`the fans of ${team} did not move`);
+			expect(moved.reasons.reduce((sum, { amount }) => sum + amount, 0)).toBe(
+				moved.change.fans,
+			);
+			places.add(moved.placement ?? 0);
+			expect(moved.squad).toHaveLength(5);
+			if (moved.titles.length) champions.add(team);
+			expect(moved.rivals.map((won) => won.team)).not.toContain(team);
+		}
+		expect([...places].sort()).toEqual([1, 2, 3, 4]);
+		expect(champions.size).toBeGreaterThan(0);
+		core.close();
+	});
 
 	it("reads only the facts from the start of the season in play, which it finds once", () => {
 		const id = careerAfter(1);

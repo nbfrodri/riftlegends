@@ -15,7 +15,7 @@ const fixedShare = z.int().min(0).max(10_000);
  * (plan 30, fans and prestige). What they bring in is `income.parts.fans`, so
  * that minus the parts is what they brought in then.
  */
-const clubFans = z.strictObject({
+export const clubFans = z.strictObject({
 	/** The club's place in its league by its fans, from 1: its prestige. */
 	place: z.int().min(1),
 	previousPlace: z.int().min(1),
