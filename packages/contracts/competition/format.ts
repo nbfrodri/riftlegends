@@ -250,9 +250,9 @@ const slot = z.strictObject({
 
 /**
  * The seats of an event that follow the final table of an earlier stage (plan
- * 12, extra Worlds places from the MSI). The event's `places` name each seat
- * with the leagues in the order of `leagues`; the best `leaders` leagues of
- * the table go first and the rest keep the order.
+ * 12: extra Worlds places from the MSI, the MSI's bye from First Stand). The
+ * event's `places` name each seat with the leagues in the order of `leagues`;
+ * the best `leaders` leagues of the table go first and the rest keep the order.
  */
 const seating = z
 	.strictObject({
@@ -260,7 +260,10 @@ const seating = z
 		stage: stageId,
 		leagues: z.array(competitionId).min(1).max(32),
 		leaders: z.int().min(1).max(8),
-		/** Each leading league sends one team more, by its last rule. */
+		/**
+		 * Each leading league sends one team more, by its last rule. If not, only
+		 * a league with teams for every leading seat can lead.
+		 */
 		extraPlace: z.boolean(),
 	})
 	.refine(

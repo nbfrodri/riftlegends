@@ -85,14 +85,18 @@ const home: Why = (_, { whose }, { outlook }, t) => {
 };
 
 const loyalty: Why = ({ effect }, { whose, player }, { outlook }, t) => {
-	const seasons = outlook.now?.seasons;
-	if (seasons === undefined) return t("contract.why.loyalty.free");
+	if (!outlook.now) return t("contract.why.loyalty.free");
+	const { seasons, countedSeasons } = outlook.now;
 	if (whose === "own" && effect < 0) return t("contract.why.loyalty.upset");
-	if (seasons > 0)
-		return t("contract.why.loyalty.years", {
+	if (seasons > 0) {
+		const years = t("contract.why.loyalty.years", {
 			count: seasons,
 			club: player.teamName,
 		});
+		return seasons > countedSeasons
+			? `${years} ${t("contract.why.loyalty.counted", { counted: countedSeasons })}`
+			: years;
+	}
 	return t(
 		effect === 0 ? "contract.why.loyalty.new" : "contract.why.loyalty.pleased",
 	);

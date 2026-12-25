@@ -30,6 +30,7 @@ import {
 } from "@rift-legends/core";
 import {
 	type CareerStore,
+	type CommandRecord,
 	createCareer,
 	recordOf,
 	SCHEMA_VERSION,
@@ -313,6 +314,32 @@ export function measureGrowth(
 /** Why a career saved: the kind of command, as the app sends them. */
 type SaveKind = "draft" | "mid-day" | "day" | "series";
 
+/** What one command of `measureCareer` cost to save. */
+export interface CareerSave {
+	readonly kind: SaveKind;
+	readonly serialize: number;
+	readonly write: number;
+	/** The state, the facts and the series rows it wrote. */
+	readonly bytes: number;
+	/** The games already finished in the user's Bo5 in play (#1824). */
+	readonly bo5Games?: number | undefined;
+}
+
+const bytesOf = ({ state, series = [], last }: CommandRecord) =>
+	[
+		state,
+		...series.map(({ record }) => record),
+		...last.facts.map((fact) => encodeFact(fact)),
+	].reduce((sum, json) => sum + Buffer.byteLength(json), 0);
+
+/** The games finished in the user's Bo5, unless it is over: then it is closed. */
+function bo5Games({ career }: CareerState) {
+	const series = career?.season.human?.state;
+	return series?.config?.format === "bo5" && series.phase !== "over"
+		? series.matches.length
+		: undefined;
+}
+
 function openBenchCareer(): Session<CareerState> {
 	return openSession(
 		1,
@@ -350,7 +377,7 @@ export function measureCareer(team: string, seed: number, dir: string) {
 	let overviews = 0;
 	let session = openBenchCareer();
 	let store: CareerStore | undefined;
-	const saves: { kind: SaveKind; serialize: number; write: number }[] = [];
+	const saves: CareerSave[] = [];
 
 	const send = (kind: string, payload: object) => {
 		const startBatch = performance.now();
@@ -384,6 +411,8 @@ export function measureCareer(team: string, seed: number, dir: string) {
 				kind: saveKind(kind, session.state),
 				serialize: serialized - started,
 				write: written - serialized,
+				bytes: bytesOf(record),
+				bo5Games: bo5Games(session.state),
 			});
 		}
 		if (kind === "season.playDay")

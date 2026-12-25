@@ -102,7 +102,7 @@ describe("a career that plays two seasons (#1429)", () => {
 		const library = careerLibrary(hosts.folder());
 		const file = join(forks.folder(), "history.rlcareer");
 		await library.export(both.id, file);
-		library.import("rebuilt", file);
+		await library.import("rebuilt", file);
 		expect(read("rebuilt")).toEqual(after);
 		// #1835: without the closed season's rows it is not the career it was.
 		const db = new DatabaseSync(join(hosts.folder(), "rebuilt.sqlite"));

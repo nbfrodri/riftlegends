@@ -8,6 +8,7 @@ import { season } from "../../../../packages/core/competition/season.fixtures";
 import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
 import { judgeRounds, percentile } from "./save-p95.fixtures";
 import {
+	type CareerSave,
 	measureCareer,
 	measureGrowth,
 	measureSeason,
@@ -133,6 +134,35 @@ test.skipIf(!process.env.RIFT_BENCH)(
 	3_600_000,
 );
 
+/**
+ * #1824: every command saves the user's whole series in play, so a save costs
+ * more with each game finished. Only told, by games finished in a Bo5: its
+ * commands are already among those judged, and with four games there are few.
+ */
+function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
+	for (const games of [1, 2, 3, 4]) {
+		const of = careers.map((saves) =>
+			saves.filter(({ bo5Games }) => bo5Games === games),
+		);
+		const all = of.flat();
+		// No Bo5 of the user's goes that far in some versions of the simulation.
+		if (all.length === 0) continue;
+		const verdict = judgeRounds(
+			of.map((saves) => saves.map((save) => save.serialize + save.write)),
+			SAVE_P95_BUDGET_MS,
+		);
+		const median = (pick: (save: CareerSave) => number) =>
+			percentile(all.map(pick), 0.5);
+		const mb = (bytes: number) => (bytes / MB).toFixed(2);
+		console.log(
+			[
+				`save after ${games} games of a Bo5: ${of.map((saves) => saves.length).join(", ")} commands, median ${median((save) => save.serialize + save.write).toFixed(1)} ms (serialize ${median((save) => save.serialize).toFixed(1)}, write ${median((save) => save.write).toFixed(1)}), ${mb(median((save) => save.bytes))} MB per command, at most ${mb(Math.max(...all.map((save) => save.bytes)))} MB`,
+				verdictLine(`save after ${games} games of a Bo5`, verdict),
+			].join("\n"),
+		);
+	}
+}
+
 // #729, follow-up of #727: the bench above plays whole days; the app plays
 // them in adaptive batches, and the user drafts command by command. Each
 // kind of save must fit the same budget.
@@ -177,6 +207,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			);
 			return verdict;
 		});
+		reportBo5s(careers);
 		expect(kinds).toEqual(
 			expect.arrayContaining(["draft", "mid-day", "day", "series"]),
 		);
