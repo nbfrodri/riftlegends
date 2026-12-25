@@ -94,7 +94,8 @@ export function presetSlots(
 
 /** Replaces the places from the leagues with the chosen teams, slot by slot. */
 function fixPreset(preset: Preset, teams: readonly string[]): unknown {
-	const format = competitionSchema.parse(PRESETS[preset]);
+	// Alone, the event has no earlier result for its seats to follow.
+	const { seating: _, ...format } = competitionSchema.parse(PRESETS[preset]);
 	let next = 0;
 	let shared: string[] = [];
 	const stages = format.stages.map((stage) => {

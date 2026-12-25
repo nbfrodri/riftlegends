@@ -4,6 +4,7 @@ import {
 	validateFormat,
 } from "@rift-legends/contracts";
 import { bracketFor } from "./bracket";
+import { referenceSeats } from "./region-seats";
 import { collectSource, type Entrants } from "./stage-entrants";
 import {
 	type AwardRule,
@@ -27,7 +28,6 @@ const invalidFormat = (path: string): CoreError => ({
 
 function recordAward(
 	awards: Map<string, Map<string, AwardRule[]>>,
-	incoming: Map<string, IncomingPlace[]>,
 	slot: AwardRule["slot"],
 	stage: StageRef,
 ) {
@@ -38,11 +38,6 @@ function recordAward(
 	rules.push({ slot, stage, firstPlace });
 	byLeague.set(league, rules);
 	awards.set(slot.to, byLeague);
-	const places = incoming.get(slot.to) ?? [];
-	for (let offset = 0; offset < slot.count; offset++) {
-		places.push({ league, place: firstPlace + offset });
-	}
-	incoming.set(slot.to, places);
 }
 
 function awardRules(
@@ -50,7 +45,6 @@ function awardRules(
 	nodes: ReadonlyMap<string, StageNode>,
 ) {
 	const awards = new Map<string, Map<string, AwardRule[]>>();
-	const incoming = new Map<string, IncomingPlace[]>();
 	for (const competition of competitions) {
 		for (const slot of competition.slots ?? []) {
 			const target = competitions.find((c) => c.id === slot.to);
@@ -75,13 +69,34 @@ function awardRules(
 					} as CoreError,
 				};
 
-			recordAward(awards, incoming, slot, stage);
+			recordAward(awards, slot, stage);
 		}
 	}
-	// Stable tie order is the season's competition order, like the RNG indexes.
-	for (const places of incoming.values())
-		places.sort((a, b) => a.place - b.place);
-	return { awards, incoming };
+	return { awards };
+}
+
+/** The seats of every event that takes teams from the leagues. */
+function eventSeats(
+	competitions: readonly Competition[],
+	awards: StageGraph["awards"],
+	nodes: ReadonlyMap<string, StageNode>,
+) {
+	const incoming = new Map<string, readonly IncomingPlace[]>();
+	const seatings = new Map<string, NonNullable<Competition["seating"]>>();
+	// In the order the leagues first name them, which the facts follow.
+	for (const event of new Set([
+		...awards.keys(),
+		...competitions.flatMap(({ id, seating }) => (seating ? [id] : [])),
+	])) {
+		const competition = competitions.find(({ id }) => id === event);
+		if (!competition) continue;
+		const { seating } = competition;
+		const result = referenceSeats(competition, awards.get(event), nodes);
+		if ("error" in result) return result;
+		incoming.set(event, result.seats);
+		if (seating) seatings.set(event, seating);
+	}
+	return { incoming, seatings };
 }
 
 interface Edges {
@@ -251,12 +266,15 @@ export function buildStageGraph(
 	}
 	const allocations = awardRules(competitions, nodes);
 	if (allocations.error) return { ok: false, error: allocations.error };
+	const seats = eventSeats(competitions, allocations.awards, nodes);
+	if ("error" in seats) return { ok: false, error: seats.error };
 	const leagues = new Set(
 		competitions.filter((c) => c.kind === "league").map((c) => c.id),
 	);
 	const dependencies = new Map<string, ReadonlySet<string>>();
 	const graph: StageGraph = {
 		...allocations,
+		...seats,
 		nodes,
 		dependencies,
 		teams: teamById,

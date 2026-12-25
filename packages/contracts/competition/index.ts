@@ -209,7 +209,8 @@ const factCatalog = defineFacts({
 		to: id,
 		team: teamId,
 		rule: z.enum(["stageWinner", "standing", "points"]),
-		via: z.enum(["direct", "cascade"]),
+		/** `champion`: the extra place its title in an earlier event kept for it. */
+		via: z.enum(["direct", "cascade", "champion"]),
 	},
 	/** A bracket or group draw, before the first series of its stage (plan 12 §6). */
 	"competition.drawn": {

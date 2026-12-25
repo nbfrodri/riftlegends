@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import worlds from "../../core/content/real/formats/worlds.json" with {
+	type: "json",
+};
 import en from "../../i18n/locales/en.json" with { type: "json" };
 import es from "../../i18n/locales/es.json" with { type: "json" };
 import {
@@ -200,6 +203,24 @@ describe("validateFormat (V2)", () => {
 			},
 			"slots.0.stage",
 		);
+	});
+
+	it("takes seats that follow an earlier result, as Worlds has them (#2032)", () => {
+		expect(worlds.seating).toBeDefined();
+		expect(validateFormat(worlds)).toMatchObject({
+			ok: true,
+			competition: { seating: worlds.seating },
+		});
+	});
+
+	it("rejects seats with a league twice or more leaders than leagues", () => {
+		const { seating } = worlds;
+		const [first] = seating.leagues;
+		for (const wrong of [
+			{ leagues: [...seating.leagues, first] },
+			{ leaders: seating.leagues.length + 1 },
+		])
+			invalidAt({ ...worlds, seating: { ...seating, ...wrong } }, "seating");
 	});
 
 	it("rejects non-objects and unknown fields", () => {

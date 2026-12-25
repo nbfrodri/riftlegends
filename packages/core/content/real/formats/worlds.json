@@ -237,5 +237,19 @@
 	],
 	"tiebreakerBestOf": 3,
 	"fearless": "hard",
+	"seating": {
+		"competition": "msi",
+		"stage": "bracket",
+		"leagues": [
+			"LCK",
+			"LPL",
+			"LCS",
+			"LEC",
+			"LCP",
+			"CBLOL"
+		],
+		"leaders": 2,
+		"extraPlace": true
+	},
 	"verified": true
 }
