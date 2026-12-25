@@ -1,7 +1,8 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import type { CardGroup, CardItem } from "./card-groups";
 import type { Found, OnLight } from "./lit";
+import { FADE, RingBand, WheelFrame } from "./wheel-frame";
 import {
 	arcPath,
 	type GroupArc,
@@ -9,9 +10,7 @@ import {
 	leaderPath,
 	placeLabels,
 	RIM,
-	RING,
 	reach,
-	ringTextPath,
 	slicePath,
 	spread,
 	translate,
@@ -36,8 +35,6 @@ const NAMES = {
 };
 const WIDEST = 6;
 const TRIM = 0.012;
-const FADE =
-	"transition-opacity duration-[120ms] ease-out motion-reduce:transition-none";
 
 /** The wedge goes dark and its figure, which has to be read, light. */
 const DIMMED = cn("group-data-dim/wedge:opacity-25", FADE);
@@ -81,53 +78,42 @@ export function Drawing(props: PartProps) {
 	);
 	const named = namedSpokes(spokes, mode);
 	return (
-		<svg
-			viewBox={BOX[mode]}
-			aria-hidden="true"
-			className="size-full select-none peer-focus-visible:outline-2 peer-focus-visible:outline-action"
+		<WheelFrame
+			box={BOX[mode]}
+			hubRadius={HUB}
+			hub={<Hub {...props} />}
+			onLeave={() => onLight(null)}
 		>
-			<g onPointerLeave={() => onLight(null)}>
-				{/* Between two wedges is still the wheel, so nothing flickers. */}
-				<circle r={RING.outer} fill="transparent" />
-				{[floor === 0 ? 50 : 70, 100].map((value) => (
-					<circle
-						key={value}
-						r={reach(value, floor)}
-						fill="none"
-						stroke="var(--color-line)"
-						strokeOpacity={value === 100 ? 1 : 0.7}
-					/>
+			{[floor === 0 ? 50 : 70, 100].map((value) => (
+				<circle
+					key={value}
+					r={reach(value, floor)}
+					fill="none"
+					stroke="var(--color-line)"
+					strokeOpacity={value === 100 ? 1 : 0.7}
+				/>
+			))}
+			{groups.map((group, index) => {
+				const arc = arcs[index];
+				return (
+					arc && (
+						<GroupRing key={group.key} {...props} group={group} arc={arc} />
+					)
+				);
+			})}
+			{spokes.map((spoke) => (
+				<Wedge
+					key={spoke.item.key}
+					{...props}
+					spoke={spoke}
+					strong={named.includes(spoke)}
+				/>
+			))}
+			{mode !== "plain" &&
+				placeLabels(named, NAMES[mode].line, NAMES[mode].end).map((spot) => (
+					<Name key={spot.item.key} {...props} mode={mode} spot={spot} />
 				))}
-				{groups.map((group, index) => {
-					const arc = arcs[index];
-					return (
-						arc && (
-							<GroupRing key={group.key} {...props} group={group} arc={arc} />
-						)
-					);
-				})}
-				{spokes.map((spoke) => (
-					<Wedge
-						key={spoke.item.key}
-						{...props}
-						spoke={spoke}
-						strong={named.includes(spoke)}
-					/>
-				))}
-				{mode !== "plain" &&
-					placeLabels(named, NAMES[mode].line, NAMES[mode].end).map((spot) => (
-						<Name key={spot.item.key} {...props} mode={mode} spot={spot} />
-					))}
-				<foreignObject x={-HUB} y={-HUB} width={2 * HUB} height={2 * HUB}>
-					<div
-						data-slot="hub"
-						className="grid size-full place-content-center justify-items-center"
-					>
-						<Hub {...props} />
-					</div>
-				</foreignObject>
-			</g>
-		</svg>
+		</WheelFrame>
 	);
 }
 
@@ -154,7 +140,6 @@ function GroupRing({
 	found,
 	onLight,
 }: PartProps & { group: CardGroup; arc: GroupArc }) {
-	const id = useId();
 	const versus = mode === "versus";
 	return (
 		<g
@@ -165,32 +150,23 @@ function GroupRing({
 			}
 			className={cn("group/ring data-dim:opacity-60", FADE)}
 		>
-			<path
-				d={slicePath(arc, RING.outer, { inner: RING.inner })}
-				className="fill-surface group-data-lit/ring:fill-line"
-			/>
-			<path id={id} fill="none" d={ringTextPath(arc)} />
-			<text
-				className={cn(
-					"fill-text",
-					mode === "named" ? "text-[14px]" : "text-[17px]",
-				)}
-				textAnchor="middle"
+			<RingBand
+				arc={arc}
+				band="fill-surface group-data-lit/ring:fill-line"
+				text={mode === "named" ? "text-[14px]" : "text-[17px]"}
 			>
-				<textPath href={`#${id}`} startOffset="50%">
-					{group.name}
-					{group.average !== null && (
-						<tspan dx="6" className={cn("font-bold", versus && "fill-action")}>
-							{group.average}
-						</tspan>
-					)}
-					{versus && group.otherAverage !== undefined && (
-						<tspan dx="6" className="fill-warn font-bold">
-							{group.otherAverage}
-						</tspan>
-					)}
-				</textPath>
-			</text>
+				{group.name}
+				{group.average !== null && (
+					<tspan dx="6" className={cn("font-bold", versus && "fill-action")}>
+						{group.average}
+					</tspan>
+				)}
+				{versus && group.otherAverage !== undefined && (
+					<tspan dx="6" className="fill-warn font-bold">
+						{group.otherAverage}
+					</tspan>
+				)}
+			</RingBand>
 		</g>
 	);
 }

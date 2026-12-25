@@ -27,12 +27,14 @@ function mediansOf(players: AgedPlayers, today: string) {
 	return ages;
 }
 
-/** His age as the season starts. */
-export function ageOf({ career, season }: MarketState, player: MarketPlayer) {
+/** His age as the season starts, and whether it is known. */
+export function agingOf({ career, season }: MarketState, player: MarketPlayer) {
 	const today = `${season.year}-01-15`;
 	const medians = mediansOf(career.content.content.players, today);
-	return developmentAge(player, today, medians).age;
+	return developmentAge(player, today, medians);
 }
+export const ageOf = (state: MarketState, player: MarketPlayer) =>
+	agingOf(state, player).age;
 
 /** His market value in `league`, in whole dollars, and its parts. */
 export function valuationIn(
