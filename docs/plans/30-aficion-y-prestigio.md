@@ -224,7 +224,7 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 
 ## 7. Troceado
 
-En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #2017 y #2020. Los cinco primeros, sin nada nuevo en pantalla: la consulta `career.playerHonours` ya da la popularidad de hoy en `today`, aparte de la de siempre. #2020 añade dos motivos al tooltip del valor ([plan 30 §8.2](30-finanzas.md#valor-de-mercado)).
+En orden; cada uno cierra con sus tests. Hechos: del #2013 al #2020. Los cinco primeros, sin nada nuevo en pantalla. #2020 añade dos motivos al tooltip del valor ([plan 30 §8.2](30-finanzas.md#valor-de-mercado)).
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
@@ -239,6 +239,13 @@ En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #20
 | 9 | [#2021](https://github.com/nbfrodri/riftlegends/issues/2021) `test(calibration): fans and prestige over ten seasons` | B1–B4 | #2017, #1619 |
 
 #2014, #2015, #2018 y #2019 actualizan la [guía](../guia/finanzas.md) en su PR.
+
+**Pantallas (#2018 y #2019).** El núcleo da los datos ya calculados y la pantalla solo los pinta:
+
+- `career.clubFans` da, para cualquier club: puesto, parte, clubes de su liga, motivos del año y quién está detrás de cada uno. Los lee de `finance.budgetSet` y de los resultados.
+- `career.playerHonours` añade `course`: la popularidad de cada año, lo que se olvidará y lo que falta para cada nivel.
+- **Años anteriores a la carrera, estimados:** usan el nivel con el que empezó la carrera, como ya hace la afición del club. Se marcan con un trazo más fino y en el tooltip.
+- **Al conectar las curvas de edad ([#1432](https://github.com/nbfrodri/riftlegends/issues/1432))** hay que conservar el nivel de cada temporada pasada. Si no, esta curva usaría el nivel de hoy en años que ya se jugaron.
 
 **Qué cambia en otros planes al implementarlo:** plan 30 §3 (tamaño y patrocinio), plan 14 (los objetivos leen el puesto nuevo), plan 16 §5 y D12 (popularidad que baja) y plan 51 §3.6 (los objetivos, la ambición y el patrocinio ya no esperan al ranking mundial).
 

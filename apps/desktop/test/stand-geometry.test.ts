@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { STANDS, standOf } from "../src/renderer/fans/stand-geometry";
+import {
+	type Bowl,
+	STANDS,
+	standOf,
+} from "../src/renderer/fans/stand-geometry";
 
 // Plan 30, U1 (#2018): the fans of a league as one full stand, its clubs from
 // the first to the last, with the figures of each in proportion to its fans.
@@ -8,7 +12,7 @@ const clubs = [800, 700, 600, 500].map((fans, index) => ({
 	team: `c${index}`,
 	fans: fans * 10_000,
 }));
-const stand = (team: string, change: number, bowl = STANDS.big) =>
+const stand = (team: string, change: number, bowl: Bowl = STANDS.big) =>
 	standOf({ clubs, team, change }, bowl);
 const figures = (path: string) => path.split("M").length / 2 - 0.5;
 

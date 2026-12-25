@@ -3,11 +3,8 @@ import {
 	HONOUR_EVENTS,
 	type PastHonours,
 	type PlayerPast,
-	POPULARITY_LEVELS,
-	type PopularityParts,
 } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
@@ -15,10 +12,9 @@ import { competitionLogoId, competitionName } from "../../competition/names";
 import { useCoreQuery } from "../../core";
 import { StatsError } from "../stats-error";
 
-// What a player has won and how well known it makes him, in a career (plan 27,
-// R2 and R3; plan 16, U2).
+// What a player has won, in a career (plan 27, R2 and R3).
 
-interface CareerPlayer {
+export interface CareerPlayer {
 	sessionId: number;
 	player: string;
 	/** Without its title and closer, between two people. */
@@ -28,7 +24,7 @@ interface CareerPlayer {
 const never = () => false;
 
 /** The shared rule of the view says which facts change it. */
-const usePast = ({ sessionId, player }: CareerPlayer) =>
+export const usePast = ({ sessionId, player }: CareerPlayer) =>
 	useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -40,7 +36,7 @@ const usePast = ({ sessionId, player }: CareerPlayer) =>
 	);
 
 /** A title over what it names; `bare`, only the latter. */
-function Block({
+export function Block({
 	title,
 	bare,
 	children,
@@ -173,93 +169,4 @@ function useTitleWords() {
 						}),
 					),
 				);
-}
-
-const SCALE = 10_000;
-const PARTS = [
-	"honours",
-	"awards",
-	"starterYears",
-	"peakLevel",
-] as const satisfies readonly (keyof PopularityParts)[];
-
-/** A word and its step out of five; what adds it up, in the tooltip. */
-export function Popularity(props: CareerPlayer) {
-	const { t, i18n } = useTranslation();
-	const { data, error, refetch } = usePast(props);
-	// Beside the honours, their error is of both.
-	if (!data)
-		return error && props.bare ? (
-			<StatsError error={error} refetch={refetch} inline />
-		) : null;
-	const { points, level, parts, starterYears, peakLevel } = data.popularity;
-	const number = new Intl.NumberFormat(i18n.language);
-	const title = t("player.popularity.title");
-	const word = t(`player.popularity.level.${level}`);
-	const total = t("player.popularity.points", {
-		count: points / SCALE,
-		points: number.format(points / SCALE),
-	});
-	const rows = PARTS.map((part) => ({
-		part,
-		name: t(`player.popularity.part.${part}`, {
-			count: starterYears,
-			level: peakLevel,
-		}),
-		value: number.format(parts[part] / SCALE),
-	}));
-	return (
-		<Block title={title} bare={props.bare}>
-			<Tooltip
-				focusable
-				heading={`${title}: ${word}`}
-				content={total}
-				extra={
-					<span className="mt-1.5 grid grid-cols-[auto_auto] gap-x-5 gap-y-1">
-						{rows.map(({ part, name, value }) => (
-							<span key={part} className="contents">
-								<span>{name}</span>
-								<span className="text-right font-semibold tabular-nums">
-									{value}
-								</span>
-							</span>
-						))}
-					</span>
-				}
-			>
-				<span
-					role="img"
-					aria-label={[
-						`${title}: ${word}`,
-						total,
-						...rows.map(({ name, value }) => `${name}: ${value}`),
-					].join(". ")}
-					className="grid w-fit gap-2 leading-none"
-				>
-					<span
-						className={cn(
-							"font-bold font-display tracking-heading",
-							props.bare ? "text-[15px]" : "text-[17px]",
-						)}
-					>
-						{word}
-					</span>
-					<span className="flex gap-[3px]">
-						{POPULARITY_LEVELS.map((step, index) => (
-							<span
-								key={step}
-								data-slot="popularity-step"
-								className={cn(
-									"h-[7px] w-[26px]",
-									index <= POPULARITY_LEVELS.indexOf(level)
-										? "bg-action"
-										: "bg-line",
-								)}
-							/>
-						))}
-					</span>
-				</span>
-			</Tooltip>
-		</Block>
-	);
 }

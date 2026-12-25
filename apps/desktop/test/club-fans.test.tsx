@@ -98,7 +98,7 @@ describe("Finances, «Afición»", () => {
 				within(list).getAllByRole("img", { name: /\$/ }).map(named),
 			).toEqual([
 				"8.º en la liga. Peor de lo que esperaba tu afición: -390.000 $",
-				"Jugadores queridos. Más populares que la media de la liga: +80.000 $. Ashenveil y Emberjaw",
+				"Jugadores queridos. Más populares que la media de la liga: +80.000 $. Kilnara y Emberjaw",
 				"Títulos de los rivales. Los títulos de la liga restan un poco a todos: -50.000 $. Shoal: Liga Rift",
 				"Afición y patrocinio: -1.058.000 $. Ingresos por afición: -358.000 $. Patrocinio: -700.000 $",
 			]),

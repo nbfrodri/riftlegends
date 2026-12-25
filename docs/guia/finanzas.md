@@ -38,6 +38,31 @@ Cada club tiene una parte de la afición de su liga, y su puesto en ese reparto 
 
 **Ejemplo:** el décimo de la LCK gana la liga y Worlds. Sube lo máximo en un año: ingresa un 16 % más por afición y pasa a noveno. Si sigue ganándolo todo, es el primero en unos siete años.
 
+### Dónde ves tu afición
+
+| Sitio | Qué ves |
+| --- | --- |
+| **Finanzas > Afición** | Una grada con toda la afición de tu liga. Cada club llena su bloque, y el tuyo va iluminado: en verde, los nuevos de este año; en rojo y sin relleno, los que se han ido. Debajo, qué la movió, de más a menos, y cuánto dinero es |
+| **Finanzas > Dinero** | Lo que cambian este año la afición y el patrocinio, junto a cada uno |
+| **Reunión de pretemporada** | De qué puesto a cuál pasas, el motivo principal y, en el tooltip, lo que pide ahora la directiva |
+| **Inicio** | Un aviso en pretemporada, solo si has cambiado de puesto |
+| **Ficha de cualquier club** | Su puesto por afición y su flecha, con los motivos en el tooltip |
+
+- **La flecha** dice cuántos puestos sube o baja. Si no cambia de puesto, pone «Crece», «Estable» o «Baja».
+- **El porcentaje** solo sale en el tooltip y es una estimación del juego, no seguidores reales.
+- **El primer año** aún no hay flecha ni motivos: la grada se mueve en la pretemporada siguiente.
+
+## Popularidad de un jugador
+
+En una carrera, la ficha de cada jugador dice lo conocido que es hoy: Desconocido, Conocido, Popular o Estrella. Sube al ganar títulos y premios, y baja si deja de ganar: cada éxito se va olvidando en cinco años.
+
+- **La curva** la sigue año a año, con los trofeos en el año en que los ganó. La línea de puntos es el siguiente nivel. A su derecha, los cuatro niveles se llenan hasta donde está hoy, y el trozo verde o rojo es lo que ha cambiado en el último año.
+- **El tooltip** dice cuánto le falta para subir, el margen antes de bajar y lo que se olvida el año que viene si no gana nada.
+- **La parte más fina de la curva** son los años anteriores a tu carrera. Está estimada con su nivel inicial.
+- **«Leyenda»** es una insignia sobre su foto por todo lo que ganó. No se pierde nunca, aunque su popularidad de hoy baje.
+
+**Ejemplo:** en una carrera, Wunder llega a 2029 como «Leyenda» por sus cuatro ligas y su MSI, pero hoy es solo «Popular»: hace años que no gana.
+
 ## Pedir más
 
 En esa misma reunión puedes pedir más dinero para fichajes: un 25 % de tu presupuesto anual antes del recorte. Solo una vez por temporada y antes de jugar el primer día, también si cambias de club. Si cierras la reunión sin pedirlo, Inicio tiene el botón «Reunión con la directiva» bajo los objetivos, para volver.
@@ -56,7 +81,7 @@ La respuesta dice el motivo y los dos valores. Si te lo niega, no pasa nada más
 
 ## La pantalla Finanzas
 
-Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. Solo informa: aquí no se cambia nada.
+Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. Solo informa: aquí no se cambia nada. Tiene dos vistas, «Dinero» y «[Afición](#dónde-ves-tu-afición)». Esto es lo que hay en «Dinero»:
 
 | Parte | Qué dice |
 | --- | --- |
@@ -99,6 +124,4 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 
 ## En camino
 
-- Ver en pantalla tu puesto por afición, su flecha y sus motivos (#2018).
-- Ver en la ficha la popularidad de hoy de cada jugador, que sube y baja. La que sale ahora es la de toda su carrera (#2019).
 - Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).

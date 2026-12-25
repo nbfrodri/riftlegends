@@ -255,7 +255,7 @@ export function clubFansView(
 	return {
 		season: season.year,
 		team,
-		preseason: dayOf(season) < 0,
+		preseason: dayOf(career.season) < 0,
 		league: own.competition,
 		place: clubs.findIndex((club) => club.team === team) + 1,
 		share: roundHalfEven(fans * SCALE, all),
