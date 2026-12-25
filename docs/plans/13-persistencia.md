@@ -492,3 +492,28 @@ Antes y después, medianas de seis pasadas alternas, en milisegundos:
 - **Probado y descartado:** cotejar la posición con un solo operador JSON ahorra cerca del 5 %, dentro del ruido.
 - **Presupuesto (`long-career.bench`):** restaurar una copia recién hecha de una carrera de diez temporadas cuesta menos de 20 s, un tercio de los 60 s que main espera antes de dar el núcleo por colgado. Fijado antes de medir el código final. Dio 9,0 s con una copia recién hecha, que ya trae sus huellas; una copia sin proyecciones ni huellas tardó 12,0 s. Las dos cumplen.
 - **Tests en cada PR:** la copia se valida una vez y abrirla después no lee ningún registro de las temporadas cerradas (`careers.test.ts`); una ironman dañada hace dos `quick_check`, no tres (`restore.test.ts`).
+
+### Memoria con una carrera larga (#1837)
+
+Medido el 25-12 con la misma carrera de T1 (semilla 9), jugada diez temporadas. **Lo que se tiene en memoria a la vez ya no crece con las temporadas** al comprobar las series cerradas, rehacer las proyecciones o importar.
+
+Lo que se lee de una vez del fichero, antes y después:
+
+| | 1 temporada (85 MB) | 5 (378 MB) | 10 (759 MB) |
+| --- | --- | --- | --- |
+| Registros de las series cerradas, al abrir por primera vez, importar o restaurar | 0 | 71,4 → 1,1 MB | 164,8 → 1,1 MB |
+| Hechos al rehacer las proyecciones | 7,2 → 2,0 MB | 35,9 → 2,0 MB | 71,7 → 2,0 MB |
+
+Cuánto sube la memoria del proceso (pico del kernel, una pasada; con una temporada, dos o tres). Incluye la basura que V8 aún no ha recogido, así que sigue subiendo algo con el tamaño:
+
+| | 1 temporada | 5 | 10 |
+| --- | --- | --- | --- |
+| Importar | 181–194 → 88–180 MB | 803 → 215 MB | 1.622 → 338 MB |
+| Abrir por primera vez | 109–112 → 109–110 MB | 298 → 182 MB | 541 → 341 MB |
+| Abrir otra vez | 29–31 → 29–31 MB | 26 → 16 MB | 11 → 19 MB |
+| Abrir y rehacer las proyecciones | 47–48 → 55–56 MB | 100 → 63 MB | 124 → 142 MB |
+
+- **Abrir otra vez ya estaba acotado** desde #1966: no lee las series cerradas ya comprobadas.
+- **Rehacer las proyecciones** lee menos de una vez, pero el pico del proceso no baja de forma clara: lo tapa la basura.
+- **Los tiempos no valen:** la máquina estaba muy cargada (carga 13 a 29).
+- **Tests en cada PR:** cuentan registros y hechos leídos a la vez, bytes de la importación en curso e instantáneas mensuales retenidas; ninguno mide el tiempo ni la memoria del proceso.

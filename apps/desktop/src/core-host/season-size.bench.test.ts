@@ -136,10 +136,11 @@ test.skipIf(!process.env.RIFT_BENCH)(
 
 /**
  * #1824: every command saves the user's whole series in play, so a save costs
- * more with each game finished. The verdict of each count of games, in a Bo5.
+ * more with each game finished. Only told, by games finished in a Bo5: its
+ * commands are already among those judged, and with four games there are few.
  */
-function judgeBo5s(careers: readonly (readonly CareerSave[])[]) {
-	return [1, 2, 3, 4].map((games) => {
+function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
+	for (const games of [1, 2, 3, 4]) {
 		const of = careers.map((saves) =>
 			saves.filter(({ bo5Games }) => bo5Games === games),
 		);
@@ -157,8 +158,7 @@ function judgeBo5s(careers: readonly (readonly CareerSave[])[]) {
 				verdictLine(`save after ${games} games of a Bo5`, verdict),
 			].join("\n"),
 		);
-		return verdict;
-	});
+	}
 }
 
 // #729, follow-up of #727: the bench above plays whole days; the app plays
@@ -205,7 +205,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			);
 			return verdict;
 		});
-		verdicts.push(...judgeBo5s(careers));
+		reportBo5s(careers);
 		expect(kinds).toEqual(
 			expect.arrayContaining(["draft", "mid-day", "day", "series"]),
 		);
