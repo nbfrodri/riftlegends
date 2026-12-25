@@ -58,7 +58,7 @@ La política global vigente no se pudo leer: el reglamento de la LEC solo remite
 | S6 | [D4](#decisiones-del-usuario-24-12-2026): es local en la región de su nacionalidad | Nacionalidad sin dato: como hoy |
 | S7 | Los límites, la decisión del jugador y la IA leen el mismo dato (`residencyIn`) | El que se hace residente libera la plaza ese día |
 | S8 | Una carrera anterior cuenta desde sus propios hechos: los fichajes que ya tenía | Sin fichajes: donde empezó la carrera |
-| S9 | Bandas, 10 temporadas: importados titulares por liga antes y después | La LCK no se llena de residentes nuevos |
+| S9 | Bandas, 10 temporadas y más allá de 2031: importados titulares por liga antes y después, y también extranjeros **por origen** (ni de un país de la región ni empezaron en ella), porque la residencia solo cambia la etiqueta | La LCK no se llena de residentes nuevos |
 
 **Diseño.** Hoy `residencyIn` solo mira en qué liga empezó cada uno la carrera. Las temporadas en la región **no se guardan**: salen de los hechos de los fichajes, que la carrera ya lee al abrirse para rehacer las plantillas. Sin campo nuevo ni migración, y una carrera anterior cuenta bien también a quien cambió de club dentro de la región. No toca la partida.
 

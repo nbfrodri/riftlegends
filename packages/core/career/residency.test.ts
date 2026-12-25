@@ -186,6 +186,25 @@ describe("a season counts if it starts and ends in the region (S3)", () => {
 		expect(residency(korean, steps, 2031)).toEqual(resident(2031));
 	});
 
+	it("not the one a free agent signs in between splits", () => {
+		const steps: Step[] = [
+			[FIRST, OFFSEASON, null],
+			[FIRST, SPRING, G2],
+		];
+		expect(residency(korean, steps, 2027)).toEqual(left(4));
+		expect(residency(korean, steps, 2031)).toEqual(resident(2031));
+	});
+
+	it("not the one he spends in part in another region", () => {
+		const steps: Step[] = [
+			[FIRST, OFFSEASON, G2],
+			[2027, SPRING, clubOf("LPL")],
+			[2027, SPRING + 7, G2],
+		];
+		expect(residency(korean, steps, 2028)).toEqual(left(4));
+		expect(residency(korean, steps, 2032)).toEqual(resident(2032));
+	});
+
 	it("starts the first day its league plays", () => {
 		const league = marketOf(game).season.formats.find(({ id }) => id === "LEC");
 		const start = (league?.stages ?? [])
@@ -217,6 +236,16 @@ describe("starting again (S4)", () => {
 		expect(residency(korean, back, 2035)).toEqual(resident(2035));
 	});
 
+	it("also if he is back before the season starts", () => {
+		const back: Step[] = [
+			...earned,
+			[2030, OFFSEASON, clubOf("LPL")],
+			[2030, OFFSEASON + 7, G2],
+		];
+		expect(residency(korean, back, 2030)).toEqual(left(4));
+		expect(residency(korean, back, 2031)).toEqual(left(3));
+	});
+
 	it("also in a club that is not in the career", () => {
 		const gone: Step[] = [...earned, [2030, OFFSEASON, "an academy"]];
 		expect(residency(korean, gone, 2030)).toEqual(left(4));
@@ -243,6 +272,24 @@ describe("who needs no years", () => {
 		const { id } = someone("LCS", "KR");
 		expect(residency(id, [], FIRST, "LCK")).toEqual(local);
 		expect(residency(id, [], FIRST, "LPL")).toEqual(left(4));
+	});
+
+	it("S6: his country counts wherever its league gives residence", () => {
+		const { id, team } = players().find(
+			({ nationality }) => nationality === "AR",
+		) ?? { id: "", team: "" };
+		const { content } = careerOf(game);
+		// As if he had started far from both leagues.
+		const abroad = content.content.players.map((player) =>
+			player.id === id ? { ...player, team: clubOf("LCK") } : player,
+		);
+		expect(team).not.toBe("");
+		change(game, {
+			content: { ...content, content: { ...content.content, players: abroad } },
+		});
+		for (const league of ["LCS", "CBLOL"])
+			expect(residency(id, [], FIRST, league)).toEqual(local);
+		expect(residency(id, [], FIRST, "LEC")).toEqual(left(4));
 	});
 
 	it("S6: without a nationality, only where he started counts", () => {
