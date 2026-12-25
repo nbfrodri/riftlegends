@@ -233,16 +233,15 @@ export function internationalsOf(season: Season) {
 		});
 }
 
-/** Whether every club of `teams` can take part in `action` on `day` (W2, W3). */
-export function canTrade(
+/** Whether each club can take part in `action` on `day` (W2, W3). */
+export function tradersOn(
 	season: Season,
 	action: MarketAction,
-	teams: readonly string[],
 	day: number,
-) {
+): (team: string) => boolean {
 	const windows = seasonWindows(season);
 	const internationals = internationalsOf(season);
-	return teams.every((team) => {
+	return (team) => {
 		const league = season.graph.teams.get(team)?.competition;
 		return (
 			league !== undefined &&
@@ -254,5 +253,13 @@ export function canTrade(
 				internationals,
 			}).ok
 		);
-	});
+	};
 }
+
+/** Whether every club of `teams` can take part in `action` on `day`. */
+export const canTrade = (
+	season: Season,
+	action: MarketAction,
+	teams: readonly string[],
+	day: number,
+) => teams.every(tradersOn(season, action, day));

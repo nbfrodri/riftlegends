@@ -46,7 +46,12 @@ export interface OpeningContent {
 	};
 }
 
+/**
+ * The estimated wages leave out what each one had won: with it, champions
+ * would start over what their board or their league allows (#2020).
+ */
 const NO_TITLES = { league: 0, international: 0 };
+const NO_AWARDS = { leagueMvp: 0, allPro1: 0 };
 /** The own peak is hidden, so a contract must not give it away. */
 const NEUTRAL_PEAK = 0;
 
@@ -146,6 +151,7 @@ export function openingContracts(content: OpeningContent): {
 					league,
 					form: null,
 					titles: NO_TITLES,
+					awards: NO_AWARDS,
 				},
 				NEUTRAL_PEAK,
 			);

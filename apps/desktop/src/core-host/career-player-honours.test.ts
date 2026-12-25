@@ -1,5 +1,9 @@
 import { DatabaseSync } from "node:sqlite";
-import type { CareerPlayerHonours, RealHonours } from "@rift-legends/contracts";
+import {
+	type CareerPlayerHonours,
+	marketAppraisal,
+	type RealHonours,
+} from "@rift-legends/contracts";
 import { CONTENT_VERSION, packagedDraftContent } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
 import { shortLeague } from "../../../../packages/core/career/career.fixtures";
@@ -116,7 +120,12 @@ describe("career.playerHonours", () => {
 
 	it("R3: a career without them has none, and tells its own titles", () => {
 		const game = client(host({ league: 4 }));
-		game.send("career.create", forge);
+		const id = careerId(game.send("career.create", forge));
+		const raisedBy = (from: typeof game, player: string) =>
+			marketAppraisal
+				.parse(from.query("market.appraisal", { player }))
+				.reasons.map(({ part }) => part);
+		expect(raisedBy(game, "forge-mid")).not.toContain("titles");
 		const play = player(forge.team);
 		const champions = new Map<string, string>();
 		const lines: { team: string; player: string }[] = [];
@@ -135,6 +144,13 @@ describe("career.playerHonours", () => {
 		expect(career.titles).toContainEqual(
 			expect.objectContaining({ competition, team, club: team }),
 		);
+		// It raises his value at once, and also after reopening (#2020).
+		const again = client(host({ packaged: false }));
+		const valued = game.query("market.players", {});
+		expect(raisedBy(game, winner)).toContain("titles");
+		again.send("career.load", { id });
+		expect(raisedBy(again, winner)).toContain("titles");
+		expect(again.query("market.players", {})).toEqual(valued);
 	});
 
 	it("moves the fans of his club, with one read of the career for every squad (plan 30, D4)", () => {

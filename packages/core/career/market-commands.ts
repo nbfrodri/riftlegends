@@ -112,7 +112,11 @@ export const afterMarket =
 	): CommandHandler<CareerState, Command<"season.playDay">> =>
 	(state, payload) => {
 		if (!state.career) return playDay(state, payload);
-		const { career, facts } = playMarket(state.career, payload.day);
+		const { career, facts } = playMarket(
+			state.career,
+			payload.day,
+			state.setup.userAnswersPlayers,
+		);
 		const played = playDay({ ...state, career }, payload);
 		return played.ok
 			? { ...played, facts: [...facts, ...played.facts] }

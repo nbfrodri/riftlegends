@@ -57,7 +57,7 @@ describe("a window that opens between two days with series", () => {
 	// The first series of the day is Bilibili Gaming's.
 	it.each([
 		["Team Liquid", 2],
-		["Deep Cross Gaming", 6],
+		["Deep Cross Gaming", 5],
 		["Bilibili Gaming", 3],
 	])(
 		"has %s's players ask, however many series a command plays",

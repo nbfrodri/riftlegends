@@ -1,4 +1,5 @@
 import {
+	type ClubDecision,
 	MAX_ROUNDS,
 	type MarketNegotiation,
 	type MarketOfferKind,
@@ -19,12 +20,13 @@ import {
 	resolveOffer,
 	termsOf,
 } from "./market-answers";
-import { awaitsAnswer } from "./market-budget";
 import { canTrade, lastWindow, seasonWindows } from "./market-calendar";
+import { isClausePaid, lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
 import {
 	contractFor,
 	contractOf,
+	isUsers,
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
@@ -42,10 +44,9 @@ export type MarketOutcome = ({ readonly ok: true } & MarketStep) | Rejected;
 export interface ClubOffer extends MarketTerms {
 	readonly from: string;
 	readonly player: PlayerContract["player"];
+	/** Why an AI club makes it, which the fact tells. */
+	readonly decision?: ClubDecision;
 }
-
-export const isUsers = ({ team, sacked }: Career, club: string | null) =>
-	!sacked && team === club;
 
 /** A free agent says whether he will think about it (D2). */
 function askFreeAgent(
@@ -90,12 +91,10 @@ function kindOf(
 }
 
 /**
- * The offer's place among the ones of its window: its id and its round. A
- * person has one negotiation with a club, as a player or as staff. There is no
- * next round while the user has to answer it, nor after a deal or the last
- * one (P3), which can leave a free person still to choose.
+ * The negotiation of `from` with a person in its window: its id and how it
+ * stands. They have only one, as a player or as staff.
  */
-export function nextRound(state: MarketState, from: string, person: string) {
+export function talksIn(state: MarketState, from: string, person: string) {
 	const { season, career, day } = state;
 	const league = leagueOf(state, from);
 	const window = lastWindow(
@@ -106,6 +105,16 @@ export function nextRound(state: MarketState, from: string, person: string) {
 	const previous = career.market.negotiations.find(
 		(offer) => offer.offerId === offerId,
 	);
+	return { offerId, window, previous };
+}
+
+/**
+ * The offer's place among the ones of its window: its id and its round. There
+ * is no next round while the user has to answer it, nor after a deal or the last
+ * one (P3), which can leave a free person still to choose.
+ */
+export function nextRound(state: MarketState, from: string, person: string) {
+	const { offerId, window, previous } = talksIn(state, from, person);
 	const round = (previous?.round ?? 0) + 1;
 	if (previous?.status === "received") return reject("wrong-action");
 	if (previous?.status === "over" || round > MAX_ROUNDS)
@@ -140,21 +149,12 @@ export const worksUnderContract = (
 			contract.untilSeason >= season.year,
 	);
 
-/** Whether a club has paid his clause and waits for his answer (N2). */
-export const isClausePaid = ({ market }: Career, player: string) =>
-	market.negotiations.some(
-		(offer) =>
-			"player" in offer &&
-			offer.player === player &&
-			offer.kind === "buyout" &&
-			awaitsAnswer(offer),
-	);
-
-/** What the rules of the market say of an offer before its money. */
+/** What the rules say of an offer before its money; `price` is his club's. */
 function forbidden(
 	state: MarketState,
 	player: MarketPlayer,
 	offer: PlayerNegotiation,
+	price: number | null,
 ): Rejected | null {
 	const { career, season, day } = state;
 	const { kind, from, to, years, fee } = offer;
@@ -163,7 +163,7 @@ function forbidden(
 		return reject("invalid-command", { path: "player" });
 	if (kind === "sign" || kind === "renew") {
 		if (fee > 0) return reject("invalid-command", { path: "fee" });
-	} else if (termsOf(state, player).price === null)
+	} else if (price === null)
 		// Without a contract in force, his club has nothing to sell: only in a
 		// career from before contracts ended, until its next preseason.
 		return reject("wrong-action");
@@ -175,7 +175,9 @@ function forbidden(
 	}
 	const action = kind;
 	const clubs = to === null ? [from] : [from, to];
-	return canTrade(season, action, clubs, day) ? null : reject("window-closed");
+	return canTrade(season, action, clubs, day)
+		? lossRefusal(state, player, from)
+		: reject("window-closed");
 }
 
 /** An offer as it would be sent now, and why it cannot be, if so. */
@@ -208,7 +210,7 @@ export function draftOffer(
 	const next = nextRound(state, proposal.from, proposal.player);
 	if (!next.ok) return next;
 	const { offerId, window, round } = next;
-	const { buyout } = termsOf(state, player);
+	const { buyout, price } = termsOf(state, player);
 	const { from, fee, salary, years } = proposal;
 	const offer: PlayerNegotiation = {
 		offerId,
@@ -226,7 +228,8 @@ export function draftOffer(
 	};
 	const contract = contractFor(state, player, from, offer);
 	const refusal =
-		forbidden(state, player, offer) ?? limitRefusal(state, offer, contract);
+		forbidden(state, player, offer, price) ??
+		limitRefusal(state, offer, contract);
 	return { ok: true, player, offer, contract, refusal };
 }
 
@@ -243,7 +246,9 @@ export function sendOffer(
 	const { player, offer, contract, refusal } = draft;
 	if (refusal) return refusal;
 	const { career, facts } = answerTo(state, player, offer, contract);
-	return { ok: true, career, facts: [madeFact(offer, contract), ...facts] };
+	const { decision } = proposal;
+	const made = { ...madeFact(offer, contract), ...(decision && { decision }) };
+	return { ok: true, career, facts: [made, ...facts] };
 }
 
 function answerTo(
@@ -256,7 +261,7 @@ function answerTo(
 		return askFreeAgent(state, player, offer, contract);
 	if (offer.kind !== "renew" && isUsers(state.career, offer.to))
 		return askUser(state, player, offer);
-	return resolveOffer(state, player, offer);
+	return resolveOffer(state, player, offer, contract);
 }
 
 export const madeFact = (

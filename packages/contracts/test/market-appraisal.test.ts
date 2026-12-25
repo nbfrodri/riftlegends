@@ -8,6 +8,8 @@ const appraisal = {
 	reasons: [
 		{ part: "level", effect: "up", weight: 3 },
 		{ part: "age", effect: "down", weight: 1 },
+		{ part: "titles", effect: "up", weight: 2 },
+		{ part: "awards", effect: "up", weight: 1 },
 	],
 };
 const accepts = (view: object) => marketAppraisal.safeParse(view).success;

@@ -22,13 +22,14 @@ import {
 	type PlayerNegotiation,
 	personOf,
 } from "./market-deals";
+import { importRefusal } from "./market-imports";
 import {
-	contractFor,
 	contractOf,
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
 	offerFrom,
+	playerIn,
 	situationOf,
 } from "./market-people";
 import { valueIn } from "./market-value";
@@ -129,14 +130,17 @@ export function clubWithout(
 	return clubFinances({ ...state, career: { ...state.career, market } }, from);
 }
 
-/** Why `offer` breaks a limit of the club that makes it, if it does (N5). */
+/** Why `offer` breaks a limit of the club that makes it, if so (N5, D6). */
 export function limitRefusal(
 	state: MarketState,
 	offer: MarketNegotiation,
 	contract: Contract,
 ): Rejected | null {
-	return refusedBy(clubWithout(state, offer), (club) =>
-		reserveOffer(club, limitOffer(state, offer, contract)),
+	const player = "player" in offer && playerIn(state, offer.player);
+	return (
+		refusedBy(clubWithout(state, offer), (club) =>
+			reserveOffer(club, limitOffer(state, offer, contract)),
+		) ?? (player ? importRefusal(state, player, offer.from) : null)
 	);
 }
 
@@ -262,10 +266,10 @@ export function resolveOffer(
 	state: MarketState,
 	player: MarketPlayer,
 	offer: PlayerNegotiation,
+	contract: PlayerContract,
 ): MarketStep {
 	const club = askClub(state, player, offer);
 	if (!club.sells) return club;
-	const contract = contractFor(state, player, offer.from, offer);
 	const own = askPlayer(state, player, offer, contract);
 	return { career: own.career, facts: [...club.facts, ...own.facts] };
 }

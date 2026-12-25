@@ -33,6 +33,7 @@ test("V8: a role factor of 1.5 adds half the value before form and titles", () =
 		league: "LCK",
 		form: null,
 		titles: { league: 0, international: 0 },
+		awards: { leagueMvp: 0, allPro1: 0 },
 	};
 	const top = playerMarketValue({ ...player, role: "top" }, 1);
 	expect(top.parts.role).toBe(825_000);

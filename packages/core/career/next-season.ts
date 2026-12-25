@@ -6,7 +6,7 @@ import type { Outcome } from "../server/dispatcher";
 import { reviewAiBoards } from "./ai-boards";
 import type { Career, CareerState } from "./career";
 import { movedFans } from "./club-fans";
-import { endContracts } from "./contract-end";
+import { extendContracts, settleContracts } from "./contract-end";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
@@ -112,14 +112,13 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const market = expireOffers(career, () => true);
 	const requests = closeRequests(market.career, closed);
 	const { userAnswersPlayers = false } = state.setup;
-	const contracts = endContracts(
-		{
-			career: { ...requests.career, season: created.state, finances },
-			season: opened,
-			day: dayOf(created.state),
-		},
-		userAnswersPlayers,
-	);
+	const settle = userAnswersPlayers ? settleContracts : extendContracts;
+	const contracts = settle({
+		// The clubs renew with the money of the season that opens.
+		career: { ...requests.career, season: created.state, finances },
+		season: opened,
+		day: dayOf(created.state),
+	});
 	const hired = handOver({
 		...contracts.career,
 		objectives: board?.objectives ?? [],

@@ -7,7 +7,7 @@ import {
 	valueRange,
 } from "../market/value-range";
 import { emptyPositions } from "../staff/positions";
-import type { CareerState } from "./career";
+import type { Career, CareerState } from "./career";
 import { leagueOf, type MarketState } from "./market-people";
 import { teamPositions } from "./staff";
 import { dayOf } from "./waiting";
@@ -29,29 +29,29 @@ export function clubMarket(state: CareerState): MarketState | null {
 	return market?.career.sacked ? null : market;
 }
 
-/** Whom the user can ask for a value; without a club there is nobody. */
-const appraisers = ({ career, season }: MarketState) =>
-	[
-		career.sacked ? emptyPositions() : teamPositions(career, career.team),
-		season.content.match.staff ?? [],
-	] as const;
+/** The staff who tell the user the values; without a club there is nobody. */
+const userPositions = (career: Career) =>
+	career.sacked ? emptyPositions() : teamPositions(career, career.team);
 
 /** The analyst who tells the user the values, if any. */
-export const analystOf = (state: MarketState) =>
-	appraiserIn(...appraisers(state));
+export const analystOf = ({ career, season }: MarketState) =>
+	appraiserIn(userPositions(career), season.content.match.staff ?? []);
 
 /**
- * How the user's analyst sees a value (plan 30, R1 to R5): the same range all
- * season for the same person and value.
+ * How the analyst of `team` sees a value (plan 30, R1 to R5): the same range
+ * all season for the same person and value, whoever manages the club.
  */
-export function appraiserOf(state: MarketState) {
-	const { career, season } = state;
-	const quality = appraiserQuality(...appraisers(state));
+export function clubAppraiser(
+	{ career, season }: MarketState,
+	team: string,
+	positions = teamPositions(career, team),
+) {
+	const quality = appraiserQuality(positions, season.content.match.staff ?? []);
 	return (person: string, value: number): MoneyRange =>
 		valueRange(
 			{
 				careerSeed: season.seed,
-				userTeam: career.team,
+				userTeam: team,
 				person,
 				year: season.year,
 				quality,
@@ -59,6 +59,10 @@ export function appraiserOf(state: MarketState) {
 			{ value, parts: {} },
 		);
 }
+
+/** How the user sees it. Without a club there is no analyst. */
+export const appraiserOf = (state: MarketState) =>
+	clubAppraiser(state, state.career.team, userPositions(state.career));
 
 /** What the user's club has left, in the form of the views. */
 export function limitsView(
