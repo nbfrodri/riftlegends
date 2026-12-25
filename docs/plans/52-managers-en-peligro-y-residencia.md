@@ -17,8 +17,8 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 | Tooltip | Los objetivos cumplidos y fallados que cuentan. En su primer año: «Recién llegado: la directiva no lo despide este año» |
 | Oferta de un club | Cómo acabó el manager anterior o qué confianza tiene el actual, y que tú empiezas con la confianza llena |
 | Ficha del jugador, vista «Contrato» | «Local», «Residente desde 2029» o «Importado: le faltan 2 temporadas» |
-| Mercado, cabecera | Los importados, como hoy; el tooltip dice a quién le falta una temporada |
-| Inicio | Un aviso cuando un jugador tuyo se hace residente |
+| Mercado, cabecera | Los importados, como hoy, con un reloj de arena si a alguno le falta una temporada; el tooltip dice a quién |
+| Inicio | Un aviso cuando un jugador tuyo se hace residente, hasta tu primera serie |
 
 ## Parte A: managers en peligro
 
@@ -66,6 +66,7 @@ La política global vigente no se pudo leer: el reglamento de la LEC solo remite
 
 - **Cuenta** la temporada en que está en un club de la región desde el primer día de su liga y también al final. Una a medias no suma, pero tampoco rompe la racha; la rompen otra región o una temporada entera sin club.
 - **Para #2047:** `market.players` da `residency` en la liga del usuario: `local`, `resident` con `since` (`null` si ya lo era al empezar) o `import` con `seasonsLeft`. El aviso de Inicio es un jugador suyo con `since` igual a la temporada en juego.
+- **Hecho en #2047:** `market.overview` da `importPlayers` (los titulares importados y lo que le falta a cada uno) y `career.overview`, `residents`, hasta la primera serie del usuario.
 - **País sin región conocida:** cuenta solo dónde empezó, como antes.
 
 **Un fallo de hoy que resuelve S6.** Un coreano que empieza la carrera en la LCS cuenta como importado si vuelve a la LCK, porque solo se mira su liga inicial. S6 usa una tabla de países por región, que servirá también a los regens ([plan 16](16-regens-y-retiradas.md), N4).
