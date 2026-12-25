@@ -11,6 +11,8 @@ const HEAD_WIDTH = 0.9;
 const AIR = 0.05;
 /** Hair this close to the top of the photo is already cut in it. */
 const CUT = 0.004;
+/** Hides that straight edge where a narrow slot leaves it in sight. */
+const FADE = "linear-gradient(transparent, black 5%)";
 
 const round = (value: number) => Number(value.toFixed(4));
 
@@ -28,7 +30,8 @@ export function framing({ image, box, end }: PhotoHead): CSSProperties {
 		number,
 	];
 	const feet = end / image[1];
-	const air = y < CUT ? 0 : AIR;
+	const cut = y < CUT;
+	const air = cut ? 0 : AIR;
 	/** The photo's height by the slot's height: a head's size, or more to reach the bottom. */
 	const tall = Math.max(HEAD_HEIGHT / height, (1 - air) / (feet - y));
 	/** And by its width: as much as the head fits. */
@@ -40,6 +43,7 @@ export function framing({ image, box, end }: PhotoHead): CSSProperties {
 		left: `calc(50cqw - ${size(x + width / 2)})`,
 		// Under the slot's edge what does not fit of the person; never over it.
 		bottom: `calc(min(0px, ${round((1 - air) * 100)}cqh - ${size(feet - y)}) - ${size(1 - feet)})`,
+		...(cut && { maskImage: FADE }),
 	};
 }
 
