@@ -144,11 +144,13 @@ function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
 		const of = careers.map((saves) =>
 			saves.filter(({ bo5Games }) => bo5Games === games),
 		);
+		const all = of.flat();
+		// No Bo5 of the user's goes that far in some versions of the simulation.
+		if (all.length === 0) continue;
 		const verdict = judgeRounds(
 			of.map((saves) => saves.map((save) => save.serialize + save.write)),
 			SAVE_P95_BUDGET_MS,
 		);
-		const all = of.flat();
 		const median = (pick: (save: CareerSave) => number) =>
 			percentile(all.map(pick), 0.5);
 		const mb = (bytes: number) => (bytes / MB).toFixed(2);

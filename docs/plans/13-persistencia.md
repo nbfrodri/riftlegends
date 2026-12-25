@@ -493,6 +493,21 @@ Antes y después, medianas de seis pasadas alternas, en milisegundos:
 - **Presupuesto (`long-career.bench`):** restaurar una copia recién hecha de una carrera de diez temporadas cuesta menos de 20 s, un tercio de los 60 s que main espera antes de dar el núcleo por colgado. Fijado antes de medir el código final. Dio 9,0 s con una copia recién hecha, que ya trae sus huellas; una copia sin proyecciones ni huellas tardó 12,0 s. Las dos cumplen.
 - **Tests en cada PR:** la copia se valida una vez y abrirla después no lee ningún registro de las temporadas cerradas (`careers.test.ts`); una ironman dañada hace dos `quick_check`, no tres (`restore.test.ts`).
 
+### Guardar a mitad de un Bo5 del usuario (#1824)
+
+Medido el 25-12 con `season-size.bench` (T1, semilla 9), en el portátil cargado. **No cumple con margen:** cada game terminado añade unos 0,25 a 0,3 MB por comando y unos 5 a 9 ms, casi todo serializar. A partir del segundo, el p95 pasó del límite de 50 ms en alguna pasada. Falta medirlo en reposo: lo imprime `bench.yml` cada semana.
+
+La ejecución 1 es de antes de traer la simulación de #2065 (carga 12 a 20); la 2, de después (carga 7 a 15). En la 2 ningún Bo5 del usuario llega a cuatro games terminados.
+
+| Games terminados | Escrito por comando (mediana) | Mediana | p95 por pasada, ejecución 1 | p95 por pasada, ejecución 2 | Juzgado (1 y 2) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,40 y 1,19 MB | 12,6 y 13,1 ms | 47,4, 23,6, 20,8 | 20,9, 16,9, 66,1 | 23,6 y 20,9 ms |
+| 2 | 1,67 y 1,45 MB | 18,4 y 17,7 ms | 34,7, 30,2, 36,9 | 51,5, 18,8, 57,6 | 34,7 y 51,5 ms |
+| 3 | 2,00 y 1,75 MB | 30,5 y 21,5 ms | 67,8, 48,9, 59,3 | 20,9, 34,4, 85,6 | 59,3 y 34,4 ms |
+| 4 | 2,10 MB | 34,7 ms | 50,4, 93,6, 30,7 | sin datos | 50,4 ms |
+
+Con cuatro games solo hay 25 comandos por pasada, así que su p95 es casi el peor. El bench imprime estas cifras sin juzgarlas: esos comandos ya cuentan en «cada comando del draft», que dio 41,9 y 26,4 ms.
+
 ### Memoria con una carrera larga (#1837)
 
 Medido el 25-12 con la misma carrera de T1 (semilla 9), jugada diez temporadas. **Lo que se tiene en memoria a la vez ya no crece con las temporadas** al comprobar las series cerradas, rehacer las proyecciones o importar.
