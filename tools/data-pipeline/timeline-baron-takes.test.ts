@@ -207,3 +207,35 @@ test("a baron in the minute of two won fights is of the last of them", () => {
 		[1, 1],
 	]);
 });
+
+test("a later fight won by the rival, a lone kill or more, takes the baron from the one before it", () => {
+	const takes = (later: GameDigest["deaths"]) =>
+		baronTakes([
+			digest({
+				deaths: [[1300, 6], [1301, 7], ...later],
+				objectives: [[1340, "baron", 100]],
+			}),
+		]).fights.first[1];
+	expect(takes([])).toEqual([
+		[0, 0],
+		[1, 1],
+		[0, 0],
+	]);
+	expect(takes([[1320, 1]])).toEqual([
+		[0, 0],
+		[0, 1],
+		[0, 0],
+	]);
+	// Three for two: red chooses too, with one more player up.
+	expect(
+		takes([
+			[1320, 1],
+			[1321, 2],
+			[1322, 3],
+		]),
+	).toEqual([
+		[0, 1],
+		[0, 1],
+		[0, 0],
+	]);
+});

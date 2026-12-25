@@ -6,6 +6,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { edge } from "./contests/edge";
+import { LATE_GOT } from "./contests/fight-rate";
 import { FIGHT_CONTEST, fightChance } from "./contests/fights";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "./loop";
@@ -203,12 +204,10 @@ it("from 14:00, fights start more often from 22:00 and from 28:00, as with the p
 			const [fights, seconds] = proFights.rate[i] ?? [0, 1];
 			return fights / seconds;
 		};
+		const got = (LATE_GOT[span] ?? 1) / (LATE_GOT[span + 1] ?? 1);
 		const rise = chance(next) / chance(start);
-		const expected = pro(span + 1) / pro(span);
-		// Within what the simulation gets of each draw, a tenth at most.
 		expect(rise).toBeGreaterThan(1);
-		expect(rise / expected).toBeGreaterThan(0.9);
-		expect(rise / expected).toBeLessThan(1.1);
+		expect(rise).toBeCloseTo((pro(span + 1) / pro(span)) * got, 2);
 	});
 });
 
@@ -226,10 +225,11 @@ it("from 25:00, fights come at the pros' rate after an inhibitor for 30 s after 
 	const [late, lateSeconds] = proFights.rate[2];
 	const ratio = fights / seconds / (late / lateSeconds);
 	const plain = fightChance(state, now);
-	const rise = fightChance(fell(now - 10), now) / plain;
-	// The plain rate is a tenth lower for what each draw gets (#2005).
-	expect(rise).toBeGreaterThan(ratio);
-	expect(rise).toBeLessThan(ratio * 1.12);
+	// Only the plain rate is over what the simulation gets of each draw (#2005).
+	expect(fightChance(fell(now - 10), now) / plain).toBeCloseTo(
+		(ratio * LATE_GOT[2]) / 10_000,
+		2,
+	);
 	expect(fightChance(fell(now - 30), now)).toBe(plain);
 	// Before 25:00 the phase's rate holds.
 	const early = { ...state, minute: 24 };

@@ -33,7 +33,7 @@ const LATE_STARTS = [840, 1320, 1680] as const;
  * fights, 0.217, 0.299 and 0.380. Seeds 16,000 to 19,999, which set none of
  * them, check the result.
  */
-const LATE_GOT = [11_180, 10_801, 10_842] as const;
+export const LATE_GOT = [11_180, 10_801, 10_842] as const;
 
 /**
  * The fight chance at second `now` of the game, per 10,000 of the base: the

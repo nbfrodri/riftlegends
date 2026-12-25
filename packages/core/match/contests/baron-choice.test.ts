@@ -2,6 +2,7 @@ import type { Role, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import pros from "../../content/real/pro-barons.json";
 import siege from "../../content/real/pro-base.json";
+import { SCALE } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { createRng } from "../../rng/streams";
 import { gap } from "../calibration/band-math";
@@ -11,7 +12,7 @@ import { chanceWithin } from "../minute-chance";
 import { gameSecond } from "../player-state";
 import { VARIABLE } from "../schedule";
 import { createMatch, type MatchState } from "../state";
-import { aimsBaron, aimsElder } from "./baron-choice";
+import { aimsBaron, aimsElder, RATE_GOT } from "./baron-choice";
 import { baronChance, elderChance, objectiveContests } from "./objectives";
 
 const minute = (at: number, taken = 0): MatchState => {
@@ -48,21 +49,39 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 	const chance = (at: number, taken = 0) =>
 		baronChance(minute(at, taken), gameSecond(at, 0));
 
-	it("O19 · the first more and more often as its spans go by, the rest twice as often, near the pros' (#2005)", () => {
-		const first = [21, 22, 25, 26, 31].map((at) => chance(at));
-		expect(first).toEqual([...first].sort((a, b) => a - b));
-		expect(new Set(first).size).toBe(5);
-		const later = [28, 31].map((at) => chance(at, 1));
-		for (const [own, rate] of [
-			...first.map((own, i) => [own, pros.quiet.first[i]] as const),
-			...later.map((own, i) => [own, pros.quiet.later[i]] as const),
-		]) {
-			const pro = rate?.perMinuteBp ?? 0;
-			// What the simulation gets of each draw is close to one take.
-			expect(own / pro).toBeGreaterThan(0.75);
-			expect(own / pro).toBeLessThan(1.1);
-		}
-	});
+	/** As `chance` a second after picking off a rival for 40 s. */
+	const afterPick = (at: number, taken = 0) => {
+		const died = gameSecond(at, 0);
+		return baronChance(
+			fallen([["red", "top", died, died + 40]], minute(at, taken)),
+			died + 1,
+		);
+	};
+
+	it.each([
+		["with nobody picked off", "quiet", chance],
+		["after picking off a rival", "picked", afterPick],
+	] as const)(
+		"O19 · %s, at the pros' rate of each span over what the simulation gets of a draw, the first apart from the rest (#2005)",
+		(_, kind, own) => {
+			// Minute 21 starts at 20:00: one minute in each span.
+			const spans = { first: [21, 22, 25, 26, 31], later: [28, 31] };
+			for (const [order, taken] of [
+				["first", 0],
+				["later", 1],
+			] as const) {
+				const rates = pros[kind][order].map(({ perMinuteBp }) => perMinuteBp);
+				const measured = spans[order].map((at) => own(at, taken));
+				expect(rates).toHaveLength(measured.length);
+				for (const [i, rate] of rates.entries())
+					expect(
+						gap(measured[i] as number, (rate * SCALE) / RATE_GOT[kind][order]),
+						`${order} ${i}`,
+					).toBeLessThanOrEqual(1);
+				expect(measured).toEqual([...measured].sort((a, b) => a - b));
+			}
+		},
+	);
 
 	it("each span holds until the next one starts", () => {
 		// Minute 22 is the one from 21:00.

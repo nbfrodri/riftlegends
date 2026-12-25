@@ -60,7 +60,7 @@ export function pickedOff(state: MatchState, at: number): Side | undefined {
  * ones, which measure 11,119 ± 410 and 10,346 ± 353, and 862 and 431 after a
  * pick, 13,155 ± 448 and 10,885 ± 524.
  */
-const RATE_GOT = {
+export const RATE_GOT = {
 	quiet: { first: 11_119, later: 10_346 },
 	picked: { first: 13_155, later: 10_885 },
 } as const;

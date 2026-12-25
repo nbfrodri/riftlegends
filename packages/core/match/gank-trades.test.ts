@@ -8,7 +8,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { meleeWeighted } from "./attribution/champion-weights";
 import type { Contest, ContestEvent } from "./contests/contest";
-import { phaseShape } from "./contests/fight-rate";
+import { LATE_GOT, phaseShape } from "./contests/fight-rate";
 import { withGankTrades } from "./contests/gank-trades";
 import { kill, laneContests } from "./contests/lane";
 import { matchSetup } from "./fixtures/setup";
@@ -468,8 +468,9 @@ describe("the early fights leave the gank moments to the ganks (#1535)", () => {
 		const [mid, midSeconds] = proFights.rate[0];
 		const expected = early / earlySeconds / (mid / midSeconds);
 		const measured = phaseShape(300) / phaseShape(900);
-		// The rate from 14:00 is a tenth lower for what each draw gets (#2005).
-		expect(measured).toBeGreaterThan(expected);
-		expect(measured).toBeLessThan(expected * 1.12);
+		// Only the rate from 14:00 is over what the simulation gets of each draw (#2005).
+		expect((measured - (expected * LATE_GOT[0]) / 10_000) ** 2).toBeLessThan(
+			0.002 ** 2,
+		);
 	});
 });
