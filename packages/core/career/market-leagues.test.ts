@@ -289,7 +289,7 @@ describe("the market's views of the whole content (#1881)", () => {
 				(player) => player.sub && clubsOf("LPL").includes(player.team),
 			) ?? {};
 		if (!id) throw new Error("nobody to sign");
-		expect(takesSlot(id)).toBe(false);
+		expect(takesSlot(id)).toBeNull();
 		game.move({
 			type: "market.transferred",
 			player: id,
@@ -298,13 +298,13 @@ describe("the market's views of the whole content (#1881)", () => {
 			fee: 0,
 		});
 		expect(clubOverview(game).imports.starters).toBe(0);
-		expect(takesSlot(id)).toBe(false);
+		expect(takesSlot(id)).toBeNull();
 		const holder = players().find(
 			(own) => own.team === G2 && own.role === role && !own.sub,
 		);
 		game.move({ type: "contract.released", player: holder?.id, team: G2 });
 		expect(clubOverview(game).imports.starters).toBe(1);
-		expect(takesSlot(id)).toBe(true);
+		expect(takesSlot(id)).toBe("takes");
 	});
 
 	it("shows an offer only while its window is the last to open", () => {

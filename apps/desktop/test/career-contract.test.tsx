@@ -233,6 +233,49 @@ describe("the wheel of what he minds", () => {
 		);
 	});
 
+	test.each([
+		["Tidewren", 95, "Sería el mejor de su posición en tu equipo."],
+		["Tidewren", 10, "Kilnara tiene más nivel en su posición."],
+		["Kilnara", 95, "Es el mejor de su posición en tu equipo."],
+		["Kilnara", 10, "Tidewren tiene más nivel en su posición."],
+	])("playing is about his level: %s with %i", async (handle, level, why) => {
+		const [id, rival] =
+			handle === "Kilnara"
+				? ["forge-mid", "shoal-mid"]
+				: ["shoal-mid", "forge-mid"];
+		const { user, wedge, text, view } = await openContract(handle, {
+			levels: { [id as string]: level, [rival as string]: 50 },
+			outlook: (view) => ({
+				...view,
+				here: { ...view.here, rival: rival as never },
+			}),
+		});
+		const said = within(view.getByRole("list")).getByText(/^Jugar/);
+		expect(said.textContent).toContain(why);
+		await user.hover(wedge("minutes"));
+		expect(text().split(why)).toHaveLength(3);
+		expect(text()).not.toMatch(/titular|suplente/);
+	});
+
+	test.each([true, false])(
+		"what matters twice is a guess with his personality: %s",
+		async (guess) => {
+			const { user, wedge, view, text } = await openContract("Tidewren", {
+				players: { "shoal-mid": { personality: "loyal" } },
+				guessed: guess ? ["shoal-mid"] : [],
+				outlook: reasons({ loyalty: { weight: 2 } }),
+			});
+			const double = "Es leal: esto le importa el doble";
+			const said = guess ? `${double} (estimado).` : `${double}.`;
+			const listed = within(view.getByRole("list")).getByText(/^Su club/);
+			expect(listed.textContent).toContain(said);
+			await user.hover(wedge("loyalty"));
+			expect(view.getByText(guess ? `${double}.*` : `${double}.`)).toBeTruthy();
+			const why = "* Estimado: su personalidad no consta.";
+			expect(text().includes(why)).toBe(guess);
+		},
+	);
+
 	test("the money has those who earn most like him", async () => {
 		const pay = (salary: number) => ({
 			contract: { salary, untilSeason: 2027, buyout: null, estimated: [] },
@@ -409,12 +452,41 @@ describe("the contract (F1)", () => {
 		expect(text()).toContain("Depende de lo que le ofrezcas.");
 	});
 
-	test("says whether he takes an import slot, and how many are left", async () => {
-		const { text } = await openContract("Tidewren", {
-			overview: (view) => ({ ...view, imports: { starters: 1, max: 2 } }),
-			outlook: (view) => ({ ...view, importSlot: true }),
-		});
-		expect(text()).toContain("Ocuparía plaza de importado: usas 1 de 2");
+	const slots = (
+		starters: number,
+		importSlot: Outlook["importSlot"],
+		offer: Outlook["actions"]["offer"] = { refusal: null },
+	): Setup => ({
+		overview: (view) => ({ ...view, imports: { starters, max: 2 } }),
+		outlook: (view) => ({
+			...view,
+			importSlot,
+			actions: { ...view.actions, offer },
+		}),
+	});
+	const third = refused("league-rule", { rule: "importSlots", by: 1 });
+	const would = (used: number) =>
+		`Ocuparía plaza de importado: usas ${used} de 2`;
+	const REPLACES = "Ocuparía la plaza de otro importado";
+	test.each([
+		["with room", slots(1, "takes"), would(1), false],
+		["one too many", slots(2, "takes", third), would(2), true],
+		[
+			"none left, but refused by something else",
+			slots(2, "takes", refused("window-closed")),
+			would(2),
+			false,
+		],
+		["instead of another import", slots(2, "replaces"), REPLACES, false],
+	])("the import slot he would take: %s", async (_, setup, told, warns) => {
+		const { view } = await openContract("Tidewren", setup);
+		expect(view.getByText(told).classList.contains("text-warn")).toBe(warns);
+		if (told === REPLACES) expect(view.queryByText(/usas/)).toBeNull();
+	});
+
+	test("nothing of the slots if he takes none", async () => {
+		const { view } = await openContract("Tidewren", slots(2, null));
+		expect(view.queryByText(/plaza/)).toBeNull();
 	});
 
 	test("in euros and in English", async () => {

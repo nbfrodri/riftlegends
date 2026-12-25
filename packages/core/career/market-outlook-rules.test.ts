@@ -145,14 +145,29 @@ describe("the import slots", () => {
 		release("shoal-top", "forge-top", "forge-sub");
 		startAbroad(game, "forge-mid", "forge-bot", "shoal-top");
 		expect(refusalsOf("shoal-top")).toMatchObject({ offer: tooMany });
-		expect(outlookOf("shoal-top").importSlot).toBe(true);
+		expect(outlookOf("shoal-top").importSlot).toBe("takes");
 	});
 
 	it("are not for a substitute", () => {
 		release("shoal-top");
 		startAbroad(game, "forge-mid", "forge-bot", "shoal-top");
 		expect(refusalsOf("shoal-top")).toMatchObject({ offer: null });
-		expect(outlookOf("shoal-top").importSlot).toBe(false);
+		expect(outlookOf("shoal-top").importSlot).toBeNull();
+	});
+
+	it("are enough for whoever starts instead of another import", () => {
+		release("forge-mid");
+		game.move({
+			type: "market.transferred",
+			player: "sunspoke-mid",
+			from: "sunspoke",
+			to: "forge",
+			fee: 0,
+		});
+		startAbroad(game, "sunspoke-mid", "forge-bot", "shoal-mid", "shoal-top");
+		expect(outlookOf("shoal-mid").importSlot).toBe("replaces");
+		expect(refusalsOf("shoal-mid")).toMatchObject({ offer: null });
+		expect(outlookOf("sunspoke-mid").importSlot).toBe("takes");
 	});
 
 	it("keep a starter whose place would go to a third", () => {

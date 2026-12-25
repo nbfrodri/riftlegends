@@ -21,7 +21,7 @@ const outlook = {
 	here: club,
 	now: null,
 	prefers: "long",
-	importSlot: false,
+	importSlot: null,
 	actions: {
 		offer: { refusal: { code: "window-closed", params: {} } },
 		clause: { refusal: null },
@@ -40,6 +40,8 @@ describe("market.outlook", () => {
 	it.each([
 		{},
 		{ now: { ...club, goal: null, rival: null } },
+		{ importSlot: "takes" },
+		{ importSlot: "replaces" },
 		reasons({ effect: -3, weight: 2, estimated: true }),
 		{
 			actions: {

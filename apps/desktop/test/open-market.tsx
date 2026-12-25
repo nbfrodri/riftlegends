@@ -46,6 +46,8 @@ export interface Setup {
 	free?: readonly string[];
 	/** Ids whose personality nobody published. */
 	guessed?: readonly string[];
+	/** The level of some players, by id. */
+	levels?: Record<string, number>;
 	/** The query that the core fails to answer. */
 	failing?: QueryKind;
 	wagesLeft?: number;
@@ -62,6 +64,7 @@ export async function openMarket({
 	players = {},
 	free = [],
 	guessed = [],
+	levels = {},
 	failing,
 	coaches = {},
 	wagesLeft,
@@ -109,6 +112,7 @@ export async function openMarket({
 			teams: view.teams.map((team) => ({ ...team, league: "LCK" })),
 			players: view.players.map((player) => ({
 				...player,
+				level: levels[player.id] ?? player.level,
 				...(free.includes(player.id) && { team: null }),
 				...(guessed.includes(player.id) && {
 					estimated: ["personality" as const],
