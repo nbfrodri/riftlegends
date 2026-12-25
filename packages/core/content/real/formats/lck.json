@@ -606,7 +606,7 @@
 			"to": "worlds",
 			"rule": "standing",
 			"stage": "season-playoffs",
-			"count": 4,
+			"count": 3,
 			"cascade": "next"
 		}
 	],

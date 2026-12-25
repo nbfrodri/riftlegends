@@ -32,6 +32,7 @@ interface StageDef {
 interface Definition {
 	stages: readonly StageDef[];
 	tiebreak: Competition["tiebreak"];
+	seating?: Competition["seating"];
 	unverified: readonly string[];
 }
 
@@ -91,9 +92,10 @@ const msiRoutes = playInRoutes(
 	],
 	["LPL", "LEC", "LCK", "LCS", "LCP", "CBLOL"],
 );
-// Worlds: the MSI champion (LCK) and the runner-up region (LPL) give LCK and
-// LPL a fourth team; the play-in has the lowest seeds of LEC, LCP, CBLOL and
-// LCS. The Swiss pots are the consecutive runs of four places, in the order of
+// Worlds: the region of the MSI champion and the best of the others send a
+// team more, LCK and LPL in 2026, so these places are theirs; `worldsSeating`
+// gives them to other regions when others win. The play-in has the lowest
+// seeds of LEC, LCP, CBLOL and LCS. The Swiss pots are the consecutive runs of four places, in the order of
 // the real 2026 draw pools (Wikipedia, 2026 World Championship); the play-in
 // winner closes pot 4.
 const worldsPlayIn: LeaguePlace[] = [
@@ -119,6 +121,13 @@ const worldsPots: LeaguePlace[] = [
 	["LPL", 4],
 	["LCK", 4],
 ];
+const worldsSeating: Competition["seating"] = {
+	competition: "msi",
+	stage: "bracket",
+	leagues: ["LCK", "LPL", "LCS", "LEC", "LCP", "CBLOL"],
+	leaders: 2,
+	extraPlace: true,
+};
 const worldsRoutes = {
 	opening: pool("worlds", worldsPlayIn),
 	main: [pool("worlds", worldsPots), winner("playin", "GF")],
@@ -214,8 +223,8 @@ const firstStandDraw: Stage["draw"] = { pots: 4, avoidSameLeague: true };
 // elimination bracket (primer, handbook). The Swiss advances and draws by
 // record only, so it ranks by series won and lost; inside a record Riot
 // publishes no order and none is needed, so the default criteria stay.
-// The routes that depend on earlier events (bye region, tiers, extra Worlds
-// teams, pots) are the 2026 ones; later seasons do not recompute them.
+// The MSI routes that depend on First Stand (bye region, tiers) are the 2026
+// ones; later seasons do not recompute them.
 const unverified = {
 	"first-stand": [],
 	msi: [],
@@ -302,6 +311,7 @@ export const internationalDefinitions: Record<EventId, Definition> = {
 			"tiebreakerSeries",
 			"draw",
 		],
+		seating: worldsSeating,
 		unverified: unverified.worlds,
 		stages: [
 			{
@@ -402,6 +412,7 @@ export function buildInternationalFormats(
 				draw: stage.draw,
 			})),
 			tiebreak: def.tiebreak,
+			seating: def.seating,
 			verified: def.unverified.length === 0,
 		});
 	}

@@ -1,7 +1,7 @@
 # Plan 12, ampliación: las plazas extra de Worlds se ganan en el MSI
 
 - **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§4](#4-troceado). Issue [#2009](https://github.com/nbfrodri/riftlegends/issues/2009).
-- **Fase:** 6. Amplía el [plan 12](12-formatos-de-competicion.md), que hoy fija la cuarta plaza de la LCK y la LPL.
+- **Fase:** 6. Amplía el [plan 12](12-formatos-de-competicion.md), que fijaba la cuarta plaza de la LCK y la LPL.
 - **Ya decidido:** solo en carreras nuevas (24-12). Las empezadas siguen con los formatos que guardaron.
 - **No espera a ningún PR.** No toca `core/match` ni `SIM_VERSION`.
 
@@ -59,6 +59,14 @@ El MSI vale dos plazas de Worlds. El campeón se clasifica y su liga lleva un eq
 - **Objetivos de la directiva.** No cambian: se piden por el prestigio del club. Al que cumple con el cuarto puesto le resulta más fácil o más difícil según el MSI. El campeón del MSI lo cumple cuando su plaza es firme, no antes.
 - **Guardado.** Sin migración. La carrera ya guarda sus formatos y los reutiliza cada año. Cambia `content_version`. Una versión anterior de la app no abre una carrera con el campo nuevo.
 - **Editor de formatos (#1518).** Si alguien quita el MSI o cambia los cupos, las plazas extra tienen que cuadrar con el tamaño de Worlds; si no, el error de siempre (`slots-mismatch`).
+
+### Hecho en #2032 y #2033
+
+- **Formato.** El campo opcional `seating` de `worlds.json` dice de qué fase salen las plazas (`msi`, `bracket`), el orden de referencia de las ligas, cuántas van delante (2) y si cada una lleva un equipo más (`extraPlace`). `places` nombra asientos, no ligas fijas. Con `extraPlace: false` solo cambian los asientos: sirve para el pase directo de #2035.
+- **Código.** [`region-seats.ts`](../../packages/core/competition/region-seats.ts) calcula plazas y asientos; el resto le pregunta a él. Los hechos `competition.qualified` tienen la vía nueva `champion`.
+- **Mientras el MSI no acaba,** el objetivo «clasificarse» de quien se queda fuera de las plazas fijas sigue abierto, y el calendario guarda hueco a cualquier equipo de las seis ligas.
+- **«Destino»** sale del mismo reparto (`awardPlaces`) con la tabla como está: el campeón del MSI lleva «Worlds» en su fila aunque acabe octavo, y quien se queda fuera por él, no. También durante los playoffs.
+- **Plaza firme del campeón:** cuando acaban los playoffs finales de su liga.
 
 ## 4. Troceado
 
