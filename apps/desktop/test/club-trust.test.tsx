@@ -189,4 +189,30 @@ describe("the offers", () => {
 			expect(await screen.findByText(fresh)).toBeTruthy();
 		},
 	);
+
+	test("say that the club sacked its manager", async () => {
+		const [id] = careers.create({ name: "Forge 2026", league: 4 });
+		careers.edit(id as string, (state) => {
+			state.offers = [offer("shoal")];
+		});
+		const apis = careers.apis;
+		const { user } = await openCareer({
+			...careers,
+			apis() {
+				const vacant = apis();
+				withView(vacant, "career.offers", (offers) =>
+					offers.map(({ board: _, ...rest }) => ({
+						...rest,
+						managerSacked: true as const,
+					})),
+				);
+				return vacant;
+			},
+		});
+		await user.click(
+			await screen.findByRole("button", { name: "Ver ofertas" }),
+		);
+		const dialog = within(await screen.findByRole("dialog"));
+		expect(dialog.getByText("Despidió a su manager")).toBeTruthy();
+	});
 });
