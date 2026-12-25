@@ -23,6 +23,7 @@ const file = {
 	baronTowers: {
 		outer: [440, 43_000],
 		inner: rates,
+		innerBySpan: { even: rates, numbers: rates },
 		afterFight: [
 			[137, 174],
 			[112, 217],

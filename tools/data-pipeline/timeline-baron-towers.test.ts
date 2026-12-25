@@ -32,12 +32,29 @@ test("a tower counts nothing without the buff, in the 30 s after the baron or wi
 	const turrets: GameDigest["turrets"] = [topOuter, [1529, 200, "top", 2]];
 	expect(count({ turrets, objectives: [] }).outer).toEqual(none);
 	expect(count({ turrets }).inner[0]).toEqual(none);
-	// Red's five fall at 26:00 and are back long after the buff.
+	// Red's five fall at 26:00.
 	const deaths = [6, 7, 8, 9, 10].map((pid): [number, number] => [1560, pid]);
 	const levels = Array.from({ length: 10 }, () => Array(17).fill(60));
-	const { inner } = count({ turrets: [topOuter], deaths, levels });
+	const { inner, innerBySpan } = count({ turrets: [topOuter], deaths, levels });
 	expect(inner[0]?.[1]).toBeLessThan(150);
 	expect(inner[0]?.[1]).toBeGreaterThanOrEqual(31);
+	// Those with the numbers have a count of their own.
+	const seconds = (rates: readonly number[][]) =>
+		rates.reduce((sum, [, of = 0]) => sum + of, 0);
+	expect(seconds(innerBySpan.even)).toBe(inner[0]?.[1]);
+	expect(seconds(innerBySpan.even) + seconds(innerBySpan.numbers)).toBe(150);
+});
+
+test("an inner tower counts from 20:00, 25:00 and 30:00 apart", () => {
+	const { innerBySpan } = count({
+		// The buff counts from 29:10 to 31:39.
+		objectives: [[1720, "baron", 100]],
+		turrets: [topOuter, [1810, 200, "top", 2]],
+	});
+	expect(innerBySpan).toEqual({
+		even: [none, [0, 50], [1, 11]],
+		numbers: [none, none, none],
+	});
 });
 
 test("a fight won with the buff and an inner tower exposed counts whether one falls in 60 s, and a second one", () => {
