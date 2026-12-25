@@ -47,7 +47,10 @@ export const careerClubFans = z.strictObject({
 			change: z.strictObject({ fans: z.int(), sponsorship: z.int() }),
 			/** They add up to `change.fans`; the one that counted most, first. */
 			reasons: z.array(reason),
-			/** The one that tells the change best. */
+			/**
+			 * The one that tells the change best; `null` if none goes its way, or if
+			 * the place and the fans went opposite ways: another club moved more.
+			 */
 			main: reason.nullable(),
 			/** Where it finished its league; `null` if nobody kept it. */
 			placement: z.int().min(1).nullable(),

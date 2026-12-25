@@ -28,27 +28,25 @@ const finishedIn = (
 		}),
 	);
 
-/** What the clubs of the league did in the season that closed. */
-export function closedYear(
+interface League {
+	readonly season: BoardSeason;
+	readonly rivals: readonly string[];
+}
+
+function readClosed(
 	career: Career,
-	{ season, rivals }: { season: BoardSeason; rivals: readonly string[] },
+	{ season, rivals }: League,
 	team: string,
-	rows: CareerRows | undefined,
+	rows: CareerRows,
 ) {
 	const year = season.year - 1;
-	if (!rows)
-		return {
-			placement: null,
-			titles: [],
-			lostFinals: [],
-			rivals: [],
-			squad: [],
-		};
-	const finals = careerFinals({ graph: season.graph, rows })
-		.filter((final) => final.year === year)
-		.sort(
-			(a, b) => HONOUR_EVENTS.indexOf(a.event) - HONOUR_EVENTS.indexOf(b.event),
-		);
+	const honours = rows.honours.filter((row) => row.year === year);
+	const finals = careerFinals({
+		graph: season.graph,
+		rows: { ...rows, honours },
+	}).sort(
+		(a, b) => HONOUR_EVENTS.indexOf(a.event) - HONOUR_EVENTS.indexOf(b.event),
+	);
 	const resultsOf = (club: string) => ({
 		titles: finals.filter(({ champion }) => champion === club),
 		lostFinals: finals.filter(({ second }) => second === club),
@@ -57,7 +55,7 @@ export function closedYear(
 		titles: titles.map(({ competition }) => competition),
 		lostFinals: lostFinals.map(({ competition }) => competition),
 	});
-	const squad = knownSquads(career, rows, year).get(team) ?? [];
+	const squad = knownSquads(career, rows, year, team).get(team) ?? [];
 	return {
 		placement:
 			seasonRecord(
@@ -81,4 +79,40 @@ export function closedYear(
 			.map(({ club, results }) => ({ team: club, ...named(results) })),
 		squad: [...squad].sort((a, b) => b.points - a.points).map(({ id }) => id),
 	};
+}
+
+type Closed = ReturnType<typeof readClosed>;
+const NOBODY_KEPT_IT = {
+	placement: null,
+	titles: [],
+	lostFinals: [],
+	rivals: [],
+	squad: [],
+};
+
+interface Known {
+	readonly rows: CareerRows;
+	readonly year: number;
+	readonly of: Map<string, Closed>;
+}
+/** The last year each career read, by its copy of the content: it is closed. */
+const known = new WeakMap<object, Known>();
+
+/** What the clubs of the league did in the season that closed. */
+export function closedYear(
+	career: Career,
+	league: League,
+	team: string,
+	rows: CareerRows | undefined,
+): Closed | typeof NOBODY_KEPT_IT {
+	if (!rows) return NOBODY_KEPT_IT;
+	const { year } = league.season;
+	let last = known.get(career.content);
+	if (last?.rows !== rows || last.year !== year) {
+		last = { rows, year, of: new Map() };
+		known.set(career.content, last);
+	}
+	const read = last.of.get(team) ?? readClosed(career, league, team, rows);
+	last.of.set(team, read);
+	return read;
 }

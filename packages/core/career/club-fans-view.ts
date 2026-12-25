@@ -135,7 +135,10 @@ function movedOf(
 	const change = total(Object.values(parts));
 	const reasons = reasonsOf(parts, first);
 	const counted = reasons.filter(({ weight }) => weight > 0);
-	const way = sign(previousPlace - place || change);
+	const climbed = sign(previousPlace - place);
+	const way = sign(change) || climbed;
+	// Up while losing fans, or down while gaining them: another club moved more.
+	const opposite = climbed !== 0 && climbed !== way;
 	const notable = idiv(idiv(first * MOST_A_YEAR, SCALE) * NOTABLE, SCALE);
 	const trend: Trend =
 		abs(change) < notable ? "steady" : change > 0 ? "grows" : "falls";
@@ -145,7 +148,7 @@ function movedOf(
 		change: { fans: change, sponsorship: sponsorsChange(league, team) },
 		reasons,
 		main:
-			counted.find(({ amount }) => sign(amount) === way) ?? counted[0] ?? null,
+			(!opposite && counted.find(({ amount }) => sign(amount) === way)) || null,
 		...closedYear(career, league, team, rows),
 		asked: askedOf(league, team),
 	};
