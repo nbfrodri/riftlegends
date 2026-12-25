@@ -18,7 +18,6 @@ import {
 } from "./stage-draw";
 import {
 	drawnGroup,
-	type IncomingPlace,
 	type StageGraph,
 	type StageNode,
 	type StageRef,
@@ -125,19 +124,21 @@ function completedEntries(
 function qualifiedEntries(
 	graph: StageGraph,
 	node: StageNode,
-	places: readonly IncomingPlace[],
+	source: Parameters<typeof enteringPlaces>[2],
 	outcomes: StageOutcomes,
 	waiting: Map<string, StageRef>,
 ): Entry[] {
-	const byLeague = new Map<string, ReadonlyMap<number, Entry>>();
-	const lastPlaceByLeague = new Map<string, number>();
-	for (const { league, place } of places) {
-		lastPlaceByLeague.set(
-			league,
-			max(lastPlaceByLeague.get(league) ?? 0, place),
-		);
+	const seats = enteringPlaces(graph, node, source, outcomes);
+	if ("pending" in seats) {
+		waiting.set(stageKey(seats.pending), seats.pending);
+		return [];
 	}
-	for (const [league, lastPlace] of lastPlaceByLeague) {
+	const { places } = seats;
+	const byLeague = new Map<string, ReadonlyMap<number, Entry>>();
+	const lastPlaces = new Map<string, number>();
+	for (const { league, place } of places)
+		lastPlaces.set(league, max(lastPlaces.get(league) ?? 0, place));
+	for (const [league, lastPlace] of lastPlaces) {
 		const resolved = awardPlaces(
 			graph,
 			node.ref.competition,
@@ -184,13 +185,7 @@ export function stageEntries(
 			if (resolved) entries.push(...resolved);
 			else waiting.set(key, stage);
 		} else {
-			const seats = enteringPlaces(graph, node, source, outcomes);
-			if ("pending" in seats)
-				waiting.set(stageKey(seats.pending), seats.pending);
-			else
-				entries.push(
-					...qualifiedEntries(graph, node, seats.places, outcomes, waiting),
-				);
+			entries.push(...qualifiedEntries(graph, node, source, outcomes, waiting));
 		}
 	}
 	if (waiting.size)
