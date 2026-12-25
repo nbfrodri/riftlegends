@@ -1,18 +1,52 @@
 import type { ElectronApplication, Locator } from "@playwright/test";
-import type { CareerFinances } from "@rift-legends/contracts";
+import type { CareerClubFans, CareerFinances } from "@rift-legends/contracts";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 import { careerWithStaff, misfits, windowScroll } from "./team-staff-flow";
 
 declare const riftCore: { query(body: string): Promise<unknown> };
 
-/** Main answers the money of a season with every band of the flow at once. */
+/**
+ * Main answers the money of a season with every band of the flow at once, and
+ * the fans of a club with every reason they can have.
+ */
 const withEveryBand = (app: ElectronApplication) =>
 	app.evaluate(() => {
 		const query = riftCore.query.bind(riftCore);
 		riftCore.query = async (body) => {
+			const { kind } = JSON.parse(body);
+			if (kind === "career.clubFans") {
+				const { view, ...answer } = (await query(body)) as {
+					view: CareerClubFans;
+				};
+				const reason = (
+					key: "result" | "titles" | "squad" | "rivals",
+					amount: number,
+					weight: 1 | 3,
+				) => ({ key, amount, weight });
+				const main = reason("result", -390_000, 3);
+				const moved: CareerClubFans["moved"] = {
+					previousPlace: view.place + 1,
+					trend: "falls",
+					change: { fans: -358_000, sponsorship: -700_000 },
+					reasons: [
+						main,
+						reason("squad", -80_000, 1),
+						reason("rivals", -50_000, 1),
+						reason("titles", 40_000, 1),
+					],
+					main,
+					placement: 10,
+					titles: ["worlds", "msi"],
+					lostFinals: ["first-stand"],
+					rivals: [],
+					squad: [],
+					asked: null,
+				};
+				return { ...answer, view: { ...view, moved } };
+			}
 			const answer = (await query(body)) as { view: CareerFinances };
-			if (JSON.parse(body).kind !== "career.finances") return answer;
+			if (kind !== "career.finances") return answer;
 			const { view } = answer;
 			const money: Partial<CareerFinances> = {
 				income: {
@@ -94,6 +128,8 @@ for (const {
 	systemLocale,
 	finances,
 	contracts,
+	fans,
+	yourFans,
 	collapse,
 	expand,
 	menu,
@@ -106,6 +142,8 @@ for (const {
 		systemLocale: "es-ES",
 		finances: "Finanzas",
 		contracts: "Contratos",
+		fans: "Afición",
+		yourFans: "Tu afición",
 		collapse: "Contraer",
 		expand: "Expandir",
 		menu: "Menú principal",
@@ -118,6 +156,8 @@ for (const {
 		systemLocale: "en-US",
 		finances: "Finances",
 		contracts: "Contracts",
+		fans: "Fans",
+		yourFans: "Your fans",
 		collapse: "Collapse",
 		expand: "Expand",
 		menu: "Main menu",
@@ -196,6 +236,22 @@ for (const {
 			for (const [i, count] of [6, 3, 7].entries())
 				await expect(bands[i] as Locator).toHaveCount(count);
 			await fits("1280x720, every band");
+			// The stand of the fans with four reasons (plan 30, U2; #2018).
+			await main.locator("label", { hasText: fans }).click();
+			const reasons = main.getByRole("list", { name: yourFans });
+			await expect(reasons.getByRole("listitem")).toHaveCount(5);
+			for (const [width, height] of [
+				[1280, 720],
+				[1920, 1080],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await expect(page.getByTestId("stand")).toBeInViewport({ ratio: 1 });
+				await expect(reasons).toBeInViewport({ ratio: 1 });
+				await expect
+					.poll(() => misfits(reasons), `fans at ${width}`)
+					.toEqual([]);
+				await expect.poll(() => windowScroll(page), `fans at ${width}`).toBe(0);
+			}
 		} finally {
 			await app.close();
 		}

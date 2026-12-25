@@ -25,50 +25,40 @@ const Edge = ({ path, up }: { path: string; up: boolean }) => (
 	/>
 );
 
-/** Without `label` it only draws what the text next to it says. */
+const useStand = (
+	{ clubs, team, moved }: CareerClubFans,
+	size: keyof typeof STANDS,
+) => {
+	const change = moved?.change.fans ?? 0;
+	return useMemo(
+		() => standOf({ clubs, team, change }, STANDS[size]),
+		[clubs, team, change, size],
+	);
+};
+
+/** Only the drawing: what it says goes in words next to it or around it. */
 export function Stand({
 	fans,
 	size,
-	label,
 	className,
-	text,
 }: {
 	fans: CareerClubFans;
 	size: keyof typeof STANDS;
-	label?: string;
 	className: string;
-	/** Names the clubs over their blocks. */
-	text?: FansText;
 }) {
 	const bowl = STANDS[size];
-	const { clubs, team, moved } = fans;
-	const change = moved?.change.fans ?? 0;
-	const { blocks, edge } = useMemo(
-		() => standOf({ clubs, team, change }, bowl),
-		[clubs, team, change, bowl],
-	);
-	const drawing = (
-		<>
-			{blocks.map(({ team, tone, people }) => (
-				<path key={team} d={people} fill={FILL[tone]} />
-			))}
-			{edge && <Edge path={edge} up={change > 0} />}
-		</>
-	);
+	const change = fans.moved?.change.fans ?? 0;
+	const { blocks, edge } = useStand(fans, size);
 	return (
 		<svg
 			viewBox={`0 0 ${bowl.width} ${bowl.height}`}
 			className={className}
-			{...(!label && { "aria-hidden": true })}
+			aria-hidden="true"
 		>
-			{label ? (
-				<g role="img" aria-label={label} data-testid="stand">
-					{drawing}
-				</g>
-			) : (
-				drawing
-			)}
-			{text && <Crests blocks={blocks} text={text} />}
+			{blocks.map(({ team, tone, people }) => (
+				<path key={team} d={people} fill={FILL[tone]} />
+			))}
+			{edge && <Edge path={edge} up={change > 0} />}
 		</svg>
 	);
 }
@@ -76,53 +66,67 @@ export function Stand({
 /** How far from the centre the crests are, and the room of each. */
 const CREST = { radius: 585, width: 68, height: 50 };
 
-function Crests({
-	blocks,
+/** The crests of the clubs over their blocks, in a layer on the big stand. */
+export function StandCrests({
+	fans,
 	text,
+	className,
 }: {
-	blocks: ReturnType<typeof standOf>["blocks"];
+	fans: CareerClubFans;
 	text: FansText;
+	className: string;
 }) {
 	const { t } = useTranslation();
-	const [cx, cy] = STANDS.big.centre;
+	const { blocks } = useStand(fans, "big");
+	const {
+		centre: [cx, cy],
+		width,
+		height,
+	} = STANDS.big;
 	return (
-		<foreignObject
-			width={STANDS.big.width}
-			height={STANDS.big.height}
-			className="pointer-events-none"
+		<svg
+			role="presentation"
+			viewBox={`0 0 ${width} ${height}`}
+			className={className}
 		>
-			<ul aria-label={t("career.fans.clubs", { league: text.league })}>
-				{blocks.map(({ team, tone, angle }) => {
-					const name = text.clubName(team);
-					return (
-						<li
-							key={team}
-							className="absolute"
-							style={{
-								left: cx + CREST.radius * Math.sin(angle) - CREST.width / 2,
-								top: cy - CREST.radius * Math.cos(angle) - CREST.height / 2,
-								width: CREST.width,
-								height: CREST.height,
-							}}
-						>
-							<Tooltip content={name}>
-								<div
-									role="img"
-									aria-label={name}
-									className="pointer-events-auto grid h-full place-items-center"
-								>
-									<TeamCrest
-										id={team}
-										name={name}
-										className={tone === "mine" ? "size-[50px]" : "size-9"}
-									/>
-								</div>
-							</Tooltip>
-						</li>
-					);
-				})}
-			</ul>
-		</foreignObject>
+			<foreignObject
+				width={width}
+				height={height}
+				className="pointer-events-none"
+			>
+				<ul aria-label={t("career.fans.clubs", { league: text.league })}>
+					{blocks.map(({ team, tone, angle }) => {
+						const name = text.clubName(team);
+						return (
+							<li
+								key={team}
+								className="absolute"
+								style={{
+									left: cx + CREST.radius * Math.sin(angle) - CREST.width / 2,
+									top: cy - CREST.radius * Math.cos(angle) - CREST.height / 2,
+									width: CREST.width,
+									height: CREST.height,
+								}}
+							>
+								<Tooltip content={name}>
+									<div
+										role="img"
+										aria-label={name}
+										className="pointer-events-auto grid h-full place-items-center"
+									>
+										<TeamCrest
+											id={team}
+											name={name}
+											className={tone === "mine" ? "size-[50px]" : "size-9"}
+										/>
+									</div>
+								</Tooltip>
+							</li>
+						);
+					})}
+				</ul>
+			</foreignObject>
+		</svg>
 	);
 }
 

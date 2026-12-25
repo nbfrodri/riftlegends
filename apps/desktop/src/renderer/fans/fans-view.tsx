@@ -19,7 +19,7 @@ import {
 	useFansText,
 } from "./club-fans";
 import { AmountLines, FansChange } from "./fans-marks";
-import { FanMark, Stand } from "./stand";
+import { FanMark, Stand, StandCrests } from "./stand";
 
 // Carrera > Finanzas > Afición (plan 30, U1; #2018): the stand of the league
 // and, under it, what moved the fans of the club this year.
@@ -54,10 +54,16 @@ function Fans({
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-[clamp(10px,1.8vh,22px)]">
 			<div className="relative mx-auto min-h-0 w-full max-w-[calc((100vh-200px)*2.2)] flex-1">
-				<Stand
+				<div
+					role="img"
+					aria-label={text.spoken}
+					data-testid="stand"
+					className="absolute inset-0"
+				>
+					<Stand fans={fans} size="big" className="size-full" />
+				</div>
+				<StandCrests
 					fans={fans}
-					size="big"
-					label={text.spoken}
 					text={text}
 					className="absolute inset-0 size-full"
 				/>

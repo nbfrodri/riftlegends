@@ -1,4 +1,5 @@
 import { type CareerClubFans, CONTRACT_VERSION } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
 import { objectiveTarget } from "../careers/objective-text";
 import { competitionName } from "../competition/names";
@@ -33,6 +34,106 @@ export const toneOf = (amount: number) =>
 export const withSign = (amount: number, text: string) =>
 	`${amount > 0 ? "+" : amount < 0 ? "−" : ""}${text}`;
 
+type Join = (items: readonly string[]) => string;
+
+function plainTitle(t: Translate, { key, amount }: Reason) {
+	if (key === "result") return t("career.fans.reason.inLeague");
+	if (key === "squad")
+		return t(`career.fans.reason.squad.${amount > 0 ? "up" : "down"}`);
+	return t(`career.fans.reason.${key}`);
+}
+
+/** «2 titles and 1 final». */
+function honoursTitle(
+	t: Translate,
+	list: Join,
+	moved: CareerClubFans["moved"],
+) {
+	const { titles = [], lostFinals = [] } = moved ?? {};
+	const counts = [
+		...(titles.length
+			? [t("career.fans.titles", { count: titles.length })]
+			: []),
+		...(lostFinals.length
+			? [t("career.fans.finals", { count: lostFinals.length })]
+			: []),
+	];
+	return counts.length ? list(counts) : t("career.fans.reason.titles");
+}
+
+/** Why it counted, to who manages the club. */
+function noteOf(
+	t: Translate,
+	{ key, amount }: Reason,
+	placement: number | null | undefined,
+) {
+	if (key === "titles" || key === "rivals") return t(`career.fans.note.${key}`);
+	if (key === "balance") return undefined;
+	const way = amount > 0 ? "up" : "down";
+	return key === "result" && way === "down" && placement === 1
+		? t("career.fans.note.result.top")
+		: t(`career.fans.note.${key}.${way}`);
+}
+
+const wonAndLost = (
+	t: Translate,
+	events: Join,
+	{ titles, lostFinals }: Moved,
+) => [
+	...(titles.length ? [t("career.fans.won", { list: events(titles) })] : []),
+	...(lostFinals.length
+		? [t("career.fans.lost", { list: events(lostFinals) })]
+		: []),
+];
+
+/** What each rival won, one line for each. */
+const rivalsWon = (
+	t: Translate,
+	events: Join,
+	clubName: (id: string) => string,
+	{ rivals }: Moved,
+) =>
+	[...new Set(rivals.map(({ team }) => team))].map((club) =>
+		t("career.fans.wonBy", {
+			club: clubName(club),
+			list: events(
+				rivals
+					.filter(({ team }) => team === club)
+					.map(({ competition }) => competition),
+			),
+		}),
+	);
+
+/** The places won or lost, or how the fans go if none; `null` before both. */
+function changeOf(t: Translate, place: number, moved: CareerClubFans["moved"]) {
+	if (!moved) return null;
+	const climbed = moved.previousPlace - place;
+	if (!climbed) {
+		const trend = t(`career.fans.trend.${moved.trend}`);
+		const direction = { grows: 1, steady: 0, falls: -1 }[moved.trend];
+		return { climbed, direction, shown: trend, spoken: trend };
+	}
+	const count = Math.abs(climbed);
+	return {
+		climbed,
+		direction: climbed,
+		shown: String(count),
+		spoken: t(climbed > 0 ? "career.fans.climbed" : "career.fans.dropped", {
+			count,
+		}),
+	};
+}
+
+/** What the board asks of each split, and what it did if it changed. */
+function askedOf(t: Translate, moved: CareerClubFans["moved"]) {
+	if (!moved?.asked) return null;
+	const now = objectiveTarget(t, moved.asked.now);
+	const before = objectiveTarget(t, moved.asked.before);
+	return now === before
+		? t("career.fans.asks", { now })
+		: t("career.fans.asksNow", { now, before });
+}
+
 /** While they are being read. */
 export const NO_FANS: CareerClubFans = {
 	season: 0,
@@ -64,63 +165,25 @@ export function useFansText(session: number, fans: CareerClubFans) {
 		moved?.placement &&
 		t("career.fans.finish", { count: moved.placement, ordinal: true });
 
-	const titleOf = ({ key, amount }: Reason) => {
-		if (key === "result")
-			return finish
-				? t("career.fans.reason.result", { place: finish })
-				: t("career.fans.reason.inLeague");
-		if (key === "squad")
-			return t(`career.fans.reason.squad.${amount > 0 ? "up" : "down"}`);
-		if (key !== "titles") return t(`career.fans.reason.${key}`);
-		const { titles = [], lostFinals = [] } = moved ?? {};
-		const counts = [
-			titles.length && t("career.fans.titles", { count: titles.length }),
-			lostFinals.length &&
-				t("career.fans.finals", { count: lostFinals.length }),
-		].filter((count) => count !== 0);
-		return counts.length ? list(counts) : t("career.fans.reason.titles");
-	};
-	/** Why it counted, to who manages the club. */
-	const noteOf = ({ key, amount }: Reason) => {
-		if (key === "titles" || key === "rivals")
-			return t(`career.fans.note.${key}`);
-		if (key === "balance") return undefined;
-		const way = amount > 0 ? "up" : "down";
-		if (key === "result" && way === "down" && moved?.placement === 1)
-			return t("career.fans.note.result.top");
-		return t(`career.fans.note.${key}.${way}`);
-	};
-	/** Who is behind it. */
-	const whoOf = ({ key }: Reason): string[] => {
-		if (!moved) return [];
-		if (key === "titles")
-			return [
-				...(moved.titles.length
-					? [t("career.fans.won", { list: events(moved.titles) })]
-					: []),
-				...(moved.lostFinals.length
-					? [t("career.fans.lost", { list: events(moved.lostFinals) })]
-					: []),
-			];
-		if (key === "rivals")
-			return [...new Set(moved.rivals.map(({ team }) => team))].map((club) =>
-				t("career.fans.wonBy", {
-					club: clubName(club),
-					list: events(
-						moved.rivals
-							.filter(({ team }) => team === club)
-							.map(({ competition }) => competition),
-					),
-				}),
-			);
-		if (key !== "squad") return [];
-		const players = playersOf(moved.squad).map(({ handle }) => handle);
-		return players.length ? [list(players)] : [];
-	};
 	const playersOf = (ids: readonly string[]) =>
 		ids.flatMap(
 			(id) => database?.players.find((player) => player.id === id) ?? [],
 		);
+	const titleOf = (reason: Reason) => {
+		if (reason.key === "titles") return honoursTitle(t, list, moved);
+		if (reason.key === "result" && finish)
+			return t("career.fans.reason.result", { place: finish });
+		return plainTitle(t, reason);
+	};
+	/** Who is behind it. */
+	const whoOf = ({ key }: Reason): string[] => {
+		if (!moved) return [];
+		if (key === "titles") return wonAndLost(t, events, moved);
+		if (key === "rivals") return rivalsWon(t, events, clubName, moved);
+		const players =
+			key === "squad" ? playersOf(moved.squad).map(({ handle }) => handle) : [];
+		return players.length ? [list(players)] : [];
+	};
 
 	/** Every reason in whole money, which adds up to what the fans changed. */
 	const reasonLines = () => {
@@ -158,19 +221,8 @@ export function useFansText(session: number, fans: CareerClubFans) {
 			},
 		];
 	};
-	const climbed = moved ? moved.previousPlace - fans.place : 0;
-	/** The places won or lost, or how the fans go if none; `null` before both. */
-	const change = moved && {
-		direction: climbed || { grows: 1, steady: 0, falls: -1 }[moved.trend],
-		shown: climbed
-			? String(Math.abs(climbed))
-			: t(`career.fans.trend.${moved.trend}`),
-		spoken: climbed
-			? t(climbed > 0 ? "career.fans.climbed" : "career.fans.dropped", {
-					count: Math.abs(climbed),
-				})
-			: t(`career.fans.trend.${moved.trend}`),
-	};
+	const change = changeOf(t, fans.place, moved);
+	const climbed = change?.climbed ?? 0;
 	const named = { place: place(fans.place), league };
 	const placeInLeague = t("career.fans.placeInLeague", named);
 	const share = t("career.fans.share", {
@@ -202,19 +254,11 @@ export function useFansText(session: number, fans: CareerClubFans) {
 		clubName,
 		playersOf,
 		titleOf,
-		noteOf,
+		noteOf: (reason: Reason) => noteOf(t, reason, moved?.placement),
 		whoOf,
 		reasonLines,
 		changeLines,
-		/** What the board asks of each split, and what it did if it changed. */
-		asked:
-			moved?.asked &&
-			(moved.asked.now === moved.asked.before
-				? t("career.fans.asks", { now: objectiveTarget(t, moved.asked.now) })
-				: t("career.fans.asksNow", {
-						now: objectiveTarget(t, moved.asked.now),
-						before: objectiveTarget(t, moved.asked.before),
-					})),
+		asked: askedOf(t, moved),
 		exact: (amount: number) => withSign(amount, money(Math.abs(amount))),
 		signed: (amount: number) => withSign(amount, short(Math.abs(amount))),
 		/** Everything the picture and its tooltip show. */

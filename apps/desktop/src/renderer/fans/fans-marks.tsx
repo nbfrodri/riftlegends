@@ -74,7 +74,7 @@ export const AmountLines = ({ lines }: { lines: readonly Line[] }) => (
 );
 
 /** Its share, which is the game's estimate, and every reason in money. */
-export function FansTooltip({
+function FansTooltip({
 	fans,
 	text,
 	children,
