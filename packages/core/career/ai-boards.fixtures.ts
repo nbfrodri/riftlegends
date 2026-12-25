@@ -1,6 +1,6 @@
 import type { Fact } from "../server/dispatcher";
 import type { Career } from "./career";
-import { careerCore, forgeAt, keepFans, playToTheEnd } from "./career.fixtures";
+import { careerCore, forgeAt, playToTheEnd } from "./career.fixtures";
 import { careerContent, saveCareer } from "./saved-career";
 import type { SeriesRow } from "./saved-season";
 
@@ -15,6 +15,30 @@ export const vacancies = ["vacancy", "open vacancy"] as const;
 
 /** The user leaves Forge after its first split, already resolved (#1761). */
 export const departure = "departure";
+
+/**
+ * Gives `team` more fans than any season takes away, so it stays first in its
+ * league and its board goes on asking for the final.
+ */
+export function keepFans(game: ReturnType<typeof careerCore>, team: string) {
+	const session = game.session();
+	const { career } = session.state;
+	const own = career?.finances?.clubs.get(team);
+	if (!career?.finances || !own) throw new Error(`${team} has no money`);
+	const { income } = own.budget;
+	const parts = { ...income.parts, fans: income.parts.fans * 10 };
+	const clubs = new Map(career.finances.clubs).set(team, {
+		...own,
+		budget: { ...own.budget, income: { ...income, parts } },
+	});
+	game.restore({
+		...session,
+		state: {
+			...session.state,
+			career: { ...career, finances: { ...career.finances, clubs } },
+		},
+	});
+}
 
 /** A career of Shoal's, its facts and the series rows of its closed seasons. */
 function openCareer() {

@@ -7,12 +7,12 @@ import { describe, expect, it } from "vitest";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
+import { keepFans } from "./ai-boards.fixtures";
 import type { CareerState } from "./career";
 import {
 	careerCore,
 	type Fact,
 	forgeAt,
-	keepFans,
 	playToTheEnd,
 	reread,
 } from "./career.fixtures";
