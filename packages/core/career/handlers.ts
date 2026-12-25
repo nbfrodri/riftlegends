@@ -29,6 +29,7 @@ import {
 } from "./market-commands";
 import { marketPlayers, marketStaff } from "./market-lists";
 import { marketNegotiations } from "./market-negotiations";
+import { marketOutlook } from "./market-outlook";
 import { marketOverview } from "./market-overview";
 import { marketQuote } from "./market-quote";
 import { marketAppraisal } from "./market-reasons";
@@ -281,6 +282,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"market.players": marketPlayers,
 			"market.staff": marketStaff,
 			"market.appraisal": marketAppraisal,
+			"market.outlook": marketOutlook,
 			"market.quote": marketQuote,
 			"market.negotiations": marketNegotiations,
 			"career.manager": clubManager,

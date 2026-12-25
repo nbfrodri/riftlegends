@@ -32,6 +32,9 @@ function useMarketQuery<K extends Extract<QueryKind, `market.${string}`>>(
 export const useMarketOverview = () => useMarketQuery("market.overview", {});
 export const useAppraisal = (person: QueryParams<"market.appraisal">) =>
 	useMarketQuery("market.appraisal", person);
+/** How a player sees the user's club; `null` for a user without one. */
+export const useOutlook = (params: QueryParams<"market.outlook">) =>
+	useMarketQuery("market.outlook", params);
 
 /**
  * The terms with their values as they are on screen, in the currency chosen:

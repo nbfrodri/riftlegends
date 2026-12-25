@@ -75,6 +75,29 @@ export const PersonCrest = ({
 	/>
 );
 
+/**
+ * His face, to fill a small box that clips it, or his club's crest where a
+ * figure would not fit.
+ */
+export function PersonFace({
+	person,
+	kind,
+}: {
+	person: CardPerson;
+	kind: CardKind;
+}) {
+	const { src } = usePersonPhoto(person.id);
+	return src ? (
+		<PersonPhoto
+			person={person}
+			kind={kind}
+			className="absolute inset-x-0 top-[-11%] h-[168%] w-full"
+		/>
+	) : (
+		<PersonCrest person={person} className="h-[62%] w-[72%]" />
+	);
+}
+
 const SKIN = "color-mix(in srgb, var(--color-line) 78%, var(--color-muted))";
 /** Where the club goes: on the chest of a jersey, on the lapel of a suit. */
 const CREST = {
