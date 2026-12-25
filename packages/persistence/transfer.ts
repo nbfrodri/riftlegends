@@ -290,16 +290,19 @@ const rowOf = (db: DatabaseSync) => {
 
 /**
  * The meta of a career of a schema this build knows, if its tables are that
- * schema's and every fact has its type and is at its position. Malformed JSON throws.
+ * schema's
+ * and every fact has its type and is at its position.
  */
 const contentsOf = (db: DatabaseSync, row: Record<string, unknown>) => {
 	const meta = metaRow.safeParse(row).data;
 	if (!meta || objectsOf(db) !== schemaOf(meta.schema_version))
 		return undefined;
-	// Opening a career checks only the facts of its last command.
+	// Opening a career reads only some of its facts. SQLite's functions take
+	// JSON the parser does not, as JSON5: only `json_valid` is as strict.
 	const mismatch = db
 		.prepare(
-			`SELECT 1 FROM facts WHERE json_type(fact, '$.position') IS NOT 'integer'
+			`SELECT 1 FROM facts WHERE NOT json_valid(fact)
+			OR json_type(fact, '$.position') IS NOT 'integer'
 			OR json_type(fact, '$.type') IS NOT 'text'
 			OR json_extract(fact, '$.position') != position LIMIT 1`,
 		)

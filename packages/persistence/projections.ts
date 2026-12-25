@@ -10,7 +10,7 @@ import {
 import { addHistory, HISTORY_TABLES } from "./history";
 import { contextOf, metaRow } from "./projection-rows";
 import { addRanking, RANKING_TABLES, savedRatings } from "./ranking";
-import { factAt, position } from "./rows";
+import { factAt, position, readSaved } from "./rows";
 import { transaction } from "./transaction";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
@@ -114,7 +114,7 @@ export function project(
 	const before = meta.context === null ? null : contextOf(meta.context);
 	const ratings =
 		!before?.ranking && facts.some((f) => f.type === "season.created")
-			? savedRatings(db)
+			? readSaved(() => savedRatings(db))
 			: undefined;
 	const { context, rows } = projectFacts(before, facts, ratings, reached);
 	add(db, rows);
@@ -262,6 +262,18 @@ function foldFacts(
 	}
 }
 
+/** Whether the next command can go on from the saved context. */
+const isContext = (json: unknown) => {
+	if (json === null) return true;
+	try {
+		contextOf(String(json));
+		return true;
+	} catch {
+		// It is a cache of the facts: they are folded again (#2070).
+		return false;
+	}
+};
+
 /** What the tables of the file hold, and whether they need no work. */
 function projectionsState(db: DatabaseSync) {
 	const tables = new Set(projectionTables(db));
@@ -270,9 +282,10 @@ function projectionsState(db: DatabaseSync) {
 		: undefined;
 	const current =
 		meta?.version === PROJECTIONS_VERSION &&
-		CURRENT_TABLES.every((table) => tables.has(table));
-	const { position: end } = position.parse(
-		db.prepare("SELECT position FROM state").get(),
+		CURRENT_TABLES.every((table) => tables.has(table)) &&
+		isContext(meta.context);
+	const { position: end } = readSaved(() =>
+		position.parse(db.prepare("SELECT position FROM state").get()),
 	);
 	return { meta, current, end, upToDate: current && meta?.position === end };
 }
@@ -283,7 +296,7 @@ export const areProjectionsUpToDate = (db: DatabaseSync) =>
 
 /**
  * Makes the tables of an opened career current: with one missing, or of
- * another version, they are dropped and every fact is folded again, up to
+ * another version, or a context it cannot read, they are dropped and every fact is folded again, up to
  * the day reached in the saved career. Then it projects any fact
  * they have not seen yet.
  */

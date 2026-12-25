@@ -12,12 +12,13 @@ import {
 	readingCareer,
 	unlessLocked,
 } from "./damage";
-import { isLocked, saveFailure } from "./failure";
+import { isLocked, rethrowReadFailure, saveFailure } from "./failure";
 import { recoverCopies, removeFiles } from "./leftovers";
 import type { CareerLibrary } from "./library";
 import { isNewer, readCareer, readMeta } from "./meta";
 import { areProjectionsUpToDate } from "./projections";
 import { copyAhead } from "./read-ahead";
+import { MIGRATIONS } from "./schema";
 import { type CareerStore, openCareer, storeOf } from "./store";
 import { checkImport, forgetProjections, isRestorable } from "./transfer";
 
@@ -101,8 +102,10 @@ export const probeCareer = (part: string, id: string, probe: Probe) =>
 /** What reading the career's file finds before opening it. */
 interface Found {
 	readonly meta: NonNullable<ReturnType<typeof readMeta>>;
-	/** Opening it has to bring its projections up from its facts. */
-	readonly stale: boolean;
+	/** Opening it migrates it or brings its projections up from its facts. */
+	readonly writes: boolean;
+	/** A restore would not take a copy of it (#1948). */
+	readonly lost: boolean;
 }
 
 export function careerRecovery(
@@ -112,25 +115,27 @@ export function careerRecovery(
 	{ ahead, closed }: Pick<ReturnType<typeof careerCopies>, "ahead" | "closed">,
 	damaged: ReturnType<typeof damageMarks>,
 ): Pick<CareerLibrary, "backups" | "check" | "restore"> {
-	/** How `probe` finds a throwaway copy of `source`, which stays as it is. */
-	const probeFile = (
-		id: string,
-		source: string,
-		probe: (part: string) => void,
-	): CareerHealth => {
-		const path = fileOf(id);
-		const part = claimTemporary(path);
+	/** Runs `run` on a throwaway copy of `source`, which stays as it is. */
+	const onCopy = (id: string, source: string, run: (part: string) => void) => {
+		const part = claimTemporary(fileOf(id));
 		try {
 			copyAhead(source, part);
-			probe(part);
-			return "ok";
-		} catch (error) {
-			if (!(error instanceof CareerFileError) || error.code === "career-busy")
-				throw error;
-			return error.code === "career-too-new" ? "too-new" : "damaged";
+			run(part);
 		} finally {
 			removeFiles(part);
 		}
+	};
+
+	/** Opens the career as the game does, on a copy if that would write it. */
+	const tryOpening = (
+		id: string,
+		{ writes }: Found,
+		accept: (store: CareerStore) => void,
+	) => {
+		const path = fileOf(id);
+		if (writes)
+			onCopy(id, path, (part) => openCareer(part, MIGRATIONS, accept).close());
+		else readCareer(path, (db) => accept(storeOf(db)));
 	};
 
 	/** How opening it would find the career, without stamping or migrating it. */
@@ -139,23 +144,19 @@ export function careerRecovery(
 		found: Found | undefined,
 		accept: (store: CareerStore) => void,
 	): CareerHealth => {
-		const path = fileOf(id);
 		if (!found) return "damaged";
-		if (found.stale || found.meta.status === "upgrade") {
-			const probe = { restoreTo: path, accept };
-			return probeFile(id, path, (part) =>
-				unlessLocked(id, () =>
-					openStaged(part, id, probe, { keepSchema: false }),
-				),
-			);
-		}
 		try {
-			unlessLocked(id, () => readCareer(path, (db) => accept(storeOf(db))));
+			unlessLocked(id, () => tryOpening(id, found, accept));
 			return "ok";
 		} catch (error) {
 			if (isDamage(error)) return "damaged";
 			if (error instanceof CareerFileError && error.code === "career-too-new")
 				return "too-new";
+			rethrowReadFailure(error);
+			// What a migration or a rebuild throws is a bug if the file is sound
+			// (#2070). If it is not, the file is to blame.
+			if (found.writes && found.lost && !(error instanceof CareerFileError))
+				return "damaged";
 			throw error;
 		}
 	};
@@ -202,10 +203,10 @@ export function careerRecovery(
 			const newer = isNewer(row);
 			const lost =
 				!isRestorable(db) || (newer && meta.status === "ok" && lacksRows(db));
-			// Only then does opening it read every fact again (#2070). It is
-			// worth trying on a copy only if some of them may be unreadable.
-			const stale = lost && !areProjectionsUpToDate(db);
-			return { meta, newer, lost, stale };
+			// What a newer app wrote is not opened: its tables are not judged.
+			const writes =
+				!newer && (meta.status === "upgrade" || !areProjectionsUpToDate(db));
+			return { meta, newer, lost, writes };
 		});
 		const meta = found?.meta;
 		// As opening it does: what a newer app wrote is never called damaged.
@@ -235,12 +236,19 @@ export function careerRecovery(
 		copies: readonly Copy[],
 		accept: (store: CareerStore) => void,
 	) =>
-		copies.find(
-			({ copy }) =>
-				probeFile(id, join(backupsOf(id), `${copy}.sqlite`), (part) =>
-					probeCareer(part, id, { restoreTo: fileOf(id), accept }),
-				) === "ok",
-		);
+		copies.find(({ copy }) => {
+			const probe = { restoreTo: fileOf(id), accept };
+			try {
+				onCopy(id, join(backupsOf(id), `${copy}.sqlite`), (part) =>
+					probeCareer(part, id, probe),
+				);
+				return true;
+			} catch (error) {
+				if (!(error instanceof CareerFileError) || error.code === "career-busy")
+					throw error;
+				return false;
+			}
+		});
 
 	return {
 		backups: (id, accept = onlyReads) => {

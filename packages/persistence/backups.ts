@@ -6,9 +6,9 @@ import type {
 	CareerCopyStatus,
 	SaveFailure,
 } from "@rift-legends/contracts";
-import { writeAtomic } from "./atomic";
+import { claimTemporary, finish, writeAtomic } from "./atomic";
 import { saveFailure } from "./failure";
-import { JOURNALS, parkSafety } from "./leftovers";
+import { JOURNALS, parkSafety, removeFiles } from "./leftovers";
 import { inspect, readMeta } from "./meta";
 import { copyAhead } from "./read-ahead";
 import { type pinCopy, writePaced } from "./snapshot";
@@ -169,30 +169,55 @@ export function monthlyCopies(
 	};
 }
 
-/**
- * The safety copies: `safety` before a restore, which restoring it undoes
- * (#809), and `safety-migrate` before a build migrates or upgrades the career
- * (B2). Each keeps only its last copy, so a migration never replaces the undo.
- */
-export type SafetyCopy = "safety" | "safety-migrate";
+// The safety copies: `safety` before a restore, which restoring it undoes
+// (#809), and `safety-migrate` before a build migrates or upgrades the career
+// (B2). Each keeps only its last copy, so a migration never replaces the undo.
 
-/** Copies the closed career before replacing it or migrating it. */
+/** Writes a copy of the closed career at `path` to `to`, an empty file. */
+const copyCareer = (path: string, to: string) => {
+	const db = new DatabaseSync(path);
+	try {
+		db.prepare("VACUUM INTO ?").run(to);
+	} finally {
+		db.close();
+	}
+};
+
+/** Copies the closed career before replacing it. */
 export function safetyCopy(
 	path: string,
 	dir: string,
-	name: SafetyCopy,
 	beforePublish?: () => void,
 ) {
 	mkdirSync(dir, { recursive: true });
-	writeAtomic(join(dir, `${name}.sqlite`), (to) => {
-		const db = new DatabaseSync(path);
-		try {
-			db.prepare("VACUUM INTO ?").run(to);
-		} finally {
-			db.close();
-		}
+	writeAtomic(join(dir, "safety.sqlite"), (to) => {
+		copyCareer(path, to);
 		beforePublish?.();
 	});
+}
+
+/**
+ * Runs `open`, which migrates the closed career at `path` in one transaction
+ * and calls `publish` just before its commit. The copy of the career as it was
+ * takes the place of the last one only then (#2070): a career that does not
+ * open keeps the copy it had, and a process killed at any point leaves no
+ * migrated career without its copy.
+ */
+export function withMigrationCopy<T>(
+	path: string,
+	dir: string,
+	open: (publish: () => void) => T,
+): T {
+	mkdirSync(dir, { recursive: true });
+	const target = join(dir, "safety-migrate.sqlite");
+	const copy = claimTemporary(target);
+	try {
+		copyCareer(path, copy);
+		return open(() => finish(copy, target));
+	} finally {
+		// Nothing is left there once it is published.
+		removeFiles(copy);
+	}
 }
 
 /** The name of a copy: a safety copy or `month-AAAA-MM`, never a path. */
@@ -264,7 +289,7 @@ export function restoreCopy({
 			copyAhead(join(dir, `${copy}.sqlite`), part);
 			validate(part);
 			if (keep) {
-				safetyCopy(path, dir, "safety", () => {
+				safetyCopy(path, dir, () => {
 					previous = parkSafety(dir, part);
 				});
 			}

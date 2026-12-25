@@ -16,7 +16,7 @@ import {
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
 import { finish } from "./atomic";
-import { copiesIn, passes, safetyCopy } from "./backups";
+import { copiesIn, passes, withMigrationCopy } from "./backups";
 import { careerCopies } from "./copies";
 import {
 	assertExportable,
@@ -352,14 +352,21 @@ export function careerLibrary(
 			}
 			// Before opening it, which may write its projections (#1835).
 			if (meta.newer) throw new CareerFileError("career-too-new", id);
-			// The schema migration below and the simulation upgrade of
-			// `career.load` (#730) replace the career: a copy goes first (B2).
+			const openIt = (publish?: () => void) =>
+				openCareer(path, MIGRATIONS, (opened) => {
+					accept?.(opened);
+					publish?.();
+				});
+			// The schema migration and the simulation upgrade of `career.load`
+			// (#730) replace the career: a copy goes first (B2).
+			const replaces =
+				meta.status === "upgrade" || meta.simVersion < SIM_VERSION;
 			return unlessLocked(id, () => {
-				if (meta.status === "upgrade" || meta.simVersion < SIM_VERSION)
-					safetyCopy(path, backupsOf(id), "safety-migrate");
 				let store: CareerStore | undefined;
 				try {
-					store = openCareer(path, MIGRATIONS, accept);
+					store = replaces
+						? withMigrationCopy(path, backupsOf(id), openIt)
+						: openIt();
 					if (accept) damaged.clear(id);
 					setMeta(path, "last_opened = ?", now().toISOString());
 					// Last, so it never takes the space the stamp needs.

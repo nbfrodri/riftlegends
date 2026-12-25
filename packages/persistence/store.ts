@@ -11,7 +11,6 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
-import { isMalformedJson } from "./failure";
 import { readMoves, readRecordRows } from "./history";
 import {
 	readHeadToHead,
@@ -33,6 +32,7 @@ import {
 	factAt,
 	factOf,
 	position as positionRow,
+	readSaved,
 } from "./rows";
 import {
 	MIGRATIONS,
@@ -459,26 +459,6 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 	});
 };
 
-/**
- * Runs `read`, which decodes rows an earlier save wrote: those of `load`, of a
- * migration or of a rebuild of the projections (#2070). Text that is not JSON
- * or not such a row is a damaged career. Any other error goes on as it is: a
- * lock, the disk or a bug says nothing of the file.
- */
-const readSaved = <T>(read: () => T): T => {
-	try {
-		return read();
-	} catch (error) {
-		if (
-			error instanceof z.ZodError ||
-			error instanceof SyntaxError ||
-			isMalformedJson(error)
-		)
-			throw new CareerUnreadable(error);
-		throw error;
-	}
-};
-
 /** An honour comes with the last stage of its competition. */
 const endsStage = ({ type }: Fact) => type === "competition.stageFinished";
 
@@ -617,10 +597,8 @@ export const openCareer = (
 		const store = storeOf(db);
 		// It takes the write lock only if there is something to write.
 		const open = () => {
-			readSaved(() => {
-				migrate(db, migrations);
-				syncProjections(db);
-			});
+			readSaved(() => migrate(db, migrations));
+			syncProjections(db);
 			accept?.(store);
 		};
 		transaction(db, open, "BEGIN");
