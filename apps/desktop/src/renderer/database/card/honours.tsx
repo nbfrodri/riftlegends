@@ -3,32 +3,27 @@ import {
 	HONOUR_EVENTS,
 	type PastHonours,
 	type PlayerPast,
-	POPULARITY_LEVELS,
-	type PopularityParts,
 } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import { competitionLogoId, competitionName } from "../../competition/names";
 import { useCoreQuery } from "../../core";
 import { StatsError } from "../stats-error";
 
-// What a player has won and how well known it makes him, in a career (plan 27,
-// R2 and R3; plan 16, U2).
+// What a player has won, in a career (plan 27, R2 and R3).
 
-interface CareerPlayer {
+export interface CareerPlayer {
 	sessionId: number;
 	player: string;
-	/** Without its title and closer, between two people. */
-	bare?: boolean;
 }
 
 const never = () => false;
 
 /** The shared rule of the view says which facts change it. */
-const usePast = ({ sessionId, player }: CareerPlayer) =>
+export const usePast = ({ sessionId, player }: CareerPlayer) =>
 	useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -39,53 +34,53 @@ const usePast = ({ sessionId, player }: CareerPlayer) =>
 		{ affectedBy: never },
 	);
 
-/** A title over what it names; `bare`, only the latter. */
-function Block({
+/** Named for the screen reader: its row, or its place, tells the eye. */
+export const Block = ({
 	title,
-	bare,
 	children,
 }: {
 	title: string;
-	bare: boolean | undefined;
 	children: ReactNode;
-}) {
-	const id = useId();
-	return (
-		<section
-			{...(bare ? { "aria-label": title } : { "aria-labelledby": id })}
-			className="grid content-start gap-2.5"
-		>
-			{!bare && (
-				<h3 id={id} className="text-[14px] text-muted leading-none">
-					{title}
-				</h3>
-			)}
-			{children}
-		</section>
-	);
-}
+}) => (
+	<section aria-label={title} className="grid content-start gap-2.5">
+		{children}
+	</section>
+);
 
 /**
  * The logo of each competition won and how many times. The tooltip tells the
  * real titles and those of the career apart.
  */
-export function Honours(props: CareerPlayer) {
+export function Honours({
+	beside = false,
+	...props
+}: CareerPlayer & {
+	/** At the end of a line that has something else: many go smaller. */
+	beside?: boolean;
+}) {
 	const { t } = useTranslation();
 	const { data, error, refetch } = usePast(props);
 	return (
-		<Block title={t("player.honours.title")} bare={props.bare}>
-			{error && (
-				<StatsError error={error} refetch={refetch} inline={props.bare} />
-			)}
+		<Block title={t("player.honours.title")}>
+			{error && <StatsError error={error} refetch={refetch} inline />}
 			{data === undefined && !error && (
 				<span className="text-[14px] text-muted">{t("draft.loading")}</span>
 			)}
-			{data && <Won past={data} />}
+			{data && <Won past={data} beside={beside} />}
 		</Block>
 	);
 }
 
-function Won({ past: { real, career } }: { past: PlayerPast }) {
+/** The kinds of title that fit in full size beside the longest word. */
+const FULL_SIZE = 3;
+
+function Won({
+	past: { real, career },
+	beside,
+}: {
+	past: PlayerPast;
+	beside: boolean;
+}) {
 	const { t } = useTranslation();
 	const wordsOf = useTitleWords();
 	const partOf = (label: string, { titles, lostFinals, awards }: PastHonours) =>
@@ -95,6 +90,8 @@ function Won({ past: { real, career } }: { past: PlayerPast }) {
 			awards: awards.length,
 		})}`;
 	const all = [...(real?.titles ?? []), ...career.titles];
+	const counts = countsOf(all);
+	const small = beside && counts.length > FULL_SIZE;
 	const lines = [
 		real
 			? partOf(t("player.honours.before"), real)
@@ -116,19 +113,32 @@ function Won({ past: { real, career } }: { past: PlayerPast }) {
 				<span
 					role="img"
 					aria-label={[`${wordsOf(all)}.`, ...lines].join(" ")}
-					className="inline-flex w-fit flex-wrap items-center gap-x-3 gap-y-1.5 text-[17px] leading-none"
+					className={cn(
+						"inline-flex w-fit flex-wrap items-center leading-none",
+						small
+							? "gap-x-1.5 gap-y-0.5 text-[14px]"
+							: "gap-x-3 gap-y-1.5 text-[17px]",
+						beside && "justify-end",
+					)}
 				>
 					{all.length === 0 && (
 						<span className="font-semibold text-[15px]">
 							{t("player.honours.none")}
 						</span>
 					)}
-					{countsOf(all).map(([tournament, count]) => (
-						<span key={tournament} className="inline-flex items-center gap-1">
+					{counts.map(([tournament, count]) => (
+						<span
+							key={tournament}
+							data-slot="honour"
+							className={cn(
+								"inline-flex items-center",
+								small ? "gap-0.5" : "gap-1",
+							)}
+						>
 							<LeagueLogo
 								id={competitionLogoId(tournament)}
 								name={competitionName(t, tournament)}
-								className="size-[25px]"
+								className={small ? "size-[17px]" : "size-[25px]"}
 							/>
 							<span className="font-bold font-display tabular-nums">
 								{count}
@@ -173,93 +183,4 @@ function useTitleWords() {
 						}),
 					),
 				);
-}
-
-const SCALE = 10_000;
-const PARTS = [
-	"honours",
-	"awards",
-	"starterYears",
-	"peakLevel",
-] as const satisfies readonly (keyof PopularityParts)[];
-
-/** A word and its step out of five; what adds it up, in the tooltip. */
-export function Popularity(props: CareerPlayer) {
-	const { t, i18n } = useTranslation();
-	const { data, error, refetch } = usePast(props);
-	// Beside the honours, their error is of both.
-	if (!data)
-		return error && props.bare ? (
-			<StatsError error={error} refetch={refetch} inline />
-		) : null;
-	const { points, level, parts, starterYears, peakLevel } = data.popularity;
-	const number = new Intl.NumberFormat(i18n.language);
-	const title = t("player.popularity.title");
-	const word = t(`player.popularity.level.${level}`);
-	const total = t("player.popularity.points", {
-		count: points / SCALE,
-		points: number.format(points / SCALE),
-	});
-	const rows = PARTS.map((part) => ({
-		part,
-		name: t(`player.popularity.part.${part}`, {
-			count: starterYears,
-			level: peakLevel,
-		}),
-		value: number.format(parts[part] / SCALE),
-	}));
-	return (
-		<Block title={title} bare={props.bare}>
-			<Tooltip
-				focusable
-				heading={`${title}: ${word}`}
-				content={total}
-				extra={
-					<span className="mt-1.5 grid grid-cols-[auto_auto] gap-x-5 gap-y-1">
-						{rows.map(({ part, name, value }) => (
-							<span key={part} className="contents">
-								<span>{name}</span>
-								<span className="text-right font-semibold tabular-nums">
-									{value}
-								</span>
-							</span>
-						))}
-					</span>
-				}
-			>
-				<span
-					role="img"
-					aria-label={[
-						`${title}: ${word}`,
-						total,
-						...rows.map(({ name, value }) => `${name}: ${value}`),
-					].join(". ")}
-					className="grid w-fit gap-2 leading-none"
-				>
-					<span
-						className={cn(
-							"font-bold font-display tracking-heading",
-							props.bare ? "text-[15px]" : "text-[17px]",
-						)}
-					>
-						{word}
-					</span>
-					<span className="flex gap-[3px]">
-						{POPULARITY_LEVELS.map((step, index) => (
-							<span
-								key={step}
-								data-slot="popularity-step"
-								className={cn(
-									"h-[7px] w-[26px]",
-									index <= POPULARITY_LEVELS.indexOf(level)
-										? "bg-action"
-										: "bg-line",
-								)}
-							/>
-						))}
-					</span>
-				</span>
-			</Tooltip>
-		</Block>
-	);
 }
