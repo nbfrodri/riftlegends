@@ -638,6 +638,25 @@ describe("importing a career (X2, X3)", () => {
 		expect(most).toBeLessThanOrEqual(5 * IMPORT_CHUNK);
 	});
 
+	// The number of a closed file may already be another file's.
+	it("reads nothing more of a compressed file once it refuses it", async () => {
+		const max = 8 * IMPORT_CHUNK;
+		const from = join(outside(), "long.rlcareer");
+		writeFileSync(
+			from,
+			gzipSync(Buffer.concat([Buffer.alloc(max), randomBytes(max / 2)])),
+		);
+		expect(await stageImport(from, join(outside(), "x"), max)).toBe(false);
+		disk.reads = 0;
+		// What the streams had under way ends in the next turns of the loop.
+		for (let turn = 0; turn < 10; turn++)
+			await new Promise((done) => setImmediate(done));
+		const { reads } = disk;
+		disk.reads = Infinity;
+		// Each read, which fails, would take one more.
+		expect(reads).toBe(0);
+	});
+
 	it.each([
 		["a write of the unpacked career", "writes"],
 		["a read of the compressed file", "reads"],
