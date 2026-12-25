@@ -36,7 +36,7 @@ Cada disputa es de un tipo (línea, jungla, pelea, objetivo o asedio) y cada tip
 | Jugadores | Los 25 atributos (ver abajo), la maestría con su campeón y la forma del día |
 | Draft | Meta (tier), sinergias, matchups, curva de poder y [composición](composiciones.md) |
 | Estado | Oro, dragones y alma, heraldo, barón, anciano, estructuras caídas, rachas |
-| Vivos | Solo cuentan los vivos: un muerto aporta 0 y un lado sin nadie pierde sin tirada |
+| Disponibles | Solo cuentan los que pueden ir: un muerto, o quien sigue ocupado en otra pelea, aporta 0, y un lado sin nadie pierde sin tirada |
 | Recursos | Ultis y hechizos listos de quien participa; al usarlos entran en recarga |
 | Nivel y objetos | Cada nivel y cada objeto de más sobre el rival de tu mismo rol suman un poco (ver [nivel y objetos](#nivel-y-objetos)) |
 | Mental y equipo | Temple, experiencia, resistencia, concentración, comunicación, shotcalling, inercia, adaptación y lado |
@@ -171,8 +171,8 @@ Si la partida tarda en cargar, verás el número de mapa de la serie, los escudo
 
 | Dónde | Qué ves | Cómo usarlo |
 | --- | --- | --- |
-| Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién estaba vivo, ultis y hechizos en recarga); las secciones vacías no salen. «y N más» las despliega todas en el propio registro | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
-| Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto», «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas sin vivos o sin ultis se pierden; el mental señala a quién |
+| Registro de eventos | Etiquetas con las causas principales. Al pasar el ratón: «Le ayudó» y «Le frenó» (cada causa con su peso) y «Disputa» (quién faltó y por qué, ultis y hechizos en recarga); las secciones vacías no salen. «y N más» las despliega todas en el propio registro | Qué factor gana tus jugadas: si siempre es «las peleas de equipo» del rival, evita peleas |
+| Notas bajo un evento | «Pelearon 4 contra 5: su jungla estaba muerto» (o «no estaba disponible», si seguía ocupado en otra pelea), «Pelearon sin la ulti de su jungla» (con el icono de la ulti de cada campeón), «Su mid acusó la presión» | Peleas con menos jugadores o sin ultis se pierden; el mental señala a quién |
 | Cara a cara | Nivel del campeón («Nv»), K/D/A, CS, oro y visión. Los objetos van bajo el nombre y el retrato identifica al campeón. En recarga, una sombra se retira en sentido horario sobre los hechizos y la ulti; lo mismo en la foto de un jugador muerto, que además cuenta los segundos hasta que reaparece. Los hechizos muestran cuánto falta en m:ss. Para ver el tiempo de la ulti, pasa el ratón por su icono o el del campeón | Antes de un objetivo, compara niveles y objetos y mira quién tiene ultis y Flash |
 | Fosos | Próximo objetivo, con el tipo si es un dragón, y cuánto falta. Al pasar el ratón: la hora exacta y, con el mapa elemental fijado, qué alma dará | Prepara el dragón con prioridad de línea |
 | Resultado | Arriba, los logos de los equipos (su nombre, al pasar el ratón). Junto a los dragones de cada equipo, un icono por el tipo de cada uno y su alma. «Todas las estadísticas» (se cierra también pulsando fuera) reúne K/D/A, CS y CS por minuto, oro, daño, visión, participación, **GD@15** (oro sobre el rival de su posición en el minuto 15; «—» si el mapa acaba antes), **solo kills** (bajas en la calle de top o mid sin asistencias), **nota** de 0 a 100 y el nivel y los objetos finales de cada jugador | Quién rindió |

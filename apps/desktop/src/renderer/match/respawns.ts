@@ -1,4 +1,4 @@
-import type { MatchView } from "@rift-legends/contracts";
+import type { MatchView, Role, Side } from "@rift-legends/contracts";
 
 type Death = { died: number; back: number };
 
@@ -48,6 +48,28 @@ export function respawnCountdowns(
 			back - second,
 		]),
 	);
+}
+
+/** The roles of each side that are dead at some second. */
+export type DeadRoles = Readonly<Record<Side, readonly Role[]>>;
+
+export const NOBODY_DEAD: DeadRoles = { blue: [], red: [] };
+
+/**
+ * Who was dead at `second`, by side. The players a contest counts as `down`
+ * are these and the ones still busy in another fight (#2023).
+ */
+export function deadRolesAt(
+	facts: MatchView["facts"],
+	second: number,
+	players: ReadonlyMap<string, { side: Side; role: Role }>,
+): DeadRoles {
+	const dead: Record<Side, Role[]> = { blue: [], red: [] };
+	for (const id of currentDeaths(facts, second).keys()) {
+		const player = players.get(id);
+		if (player) dead[player.side].push(player.role);
+	}
+	return dead;
 }
 
 /** The share of each dead player's whole death still to wait, for the clock sweep (#1496). */

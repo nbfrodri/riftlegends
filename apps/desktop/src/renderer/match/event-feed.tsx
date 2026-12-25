@@ -23,6 +23,7 @@ import { isPlayName } from "./play-marks";
 import { clockTime } from "./playback";
 import { groupQuietLanes, PlatesNote, QuietLanesRow } from "./quiet-lanes";
 import { ResourcesNote } from "./resources-note";
+import { type DeadRoles, deadRolesAt, NOBODY_DEAD } from "./respawns";
 import type { TeamNames } from "./scoreboard";
 import { SoulNote } from "./soul-note";
 import { StealNote } from "./steal-note";
@@ -44,6 +45,7 @@ const TOLD = [
 const EventRow = memo(function EventRow({
 	event,
 	drakes,
+	dead,
 	after,
 	teams,
 	players,
@@ -52,6 +54,8 @@ const EventRow = memo(function EventRow({
 	event: MatchEvent;
 	/** The dragons each side had when it began (#911). */
 	drakes: DrakesTaken;
+	/** Who was dead when it began (#2023). */
+	dead: DeadRoles;
 	/** What the winner of a fight took after it (#1272). */
 	after: readonly MatchEvent[];
 	/** Both teams' names and ids; the event's side is its own. */
@@ -112,9 +116,15 @@ const EventRow = memo(function EventRow({
 					names={teams.names}
 					causes={causes}
 					event={event}
+					dead={dead}
 					drakes={drakes}
 				/>
-				<NumbersNote event={event} names={teams.names} ids={teams.ids} />
+				<NumbersNote
+					event={event}
+					dead={dead}
+					names={teams.names}
+					ids={teams.ids}
+				/>
 				<PlatesNote event={event} />
 				<GoldNote event={event} players={players} />
 				<StruggleNote event={event} players={players} />
@@ -161,9 +171,12 @@ export function EventFeed({
 				index,
 				at: when(event),
 				drakes: taken[index] ?? NO_DRAKES,
+				dead: event.down
+					? deadRolesAt(facts, when(event), players)
+					: NOBODY_DEAD,
 			}))
 			.sort((a, b) => b.at - a.at || b.index - a.index);
-	}, [facts]);
+	}, [facts, players]);
 	const teams = useMemo(() => ({ names, ids }), [names, ids]);
 	const all = useMemo(() => events.map(({ event }) => event), [events]);
 	const sideOf = (id: string) => players.get(id)?.side;
@@ -192,12 +205,13 @@ export function EventFeed({
 									lanes={item.lanes.map(({ event }) => event)}
 								/>
 							);
-						const { event, index, drakes } = item.entry;
+						const { event, index, drakes, dead } = item.entry;
 						return (
 							<EventRow
 								key={index}
 								event={event}
 								drakes={drakes}
+								dead={dead}
 								after={
 									event.kind === "fight"
 										? takenAfter(event, all, sideOf, second)
