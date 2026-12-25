@@ -161,7 +161,11 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.schedule": seasonFact,
 	"season.overview": seasonFact,
 	"career.overview": (fact) =>
-		newSeason(fact) || careerFact(fact) || fact.type.startsWith("player."),
+		newSeason(fact) ||
+		careerFact(fact) ||
+		fact.type.startsWith("player.") ||
+		// It tells who of the squad became a resident.
+		rosterFact(fact),
 	"career.offers": (fact) => newSeason(fact) || careerFact(fact),
 	"career.finances": (fact) =>
 		newSeason(fact) ||
