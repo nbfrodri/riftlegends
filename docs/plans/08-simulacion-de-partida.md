@@ -2932,7 +2932,9 @@ En los cuatro pools solo sale **una fila en un bloque**: K73, muertes en ganks b
 | K5 azul, control (50 a 54 %) | 53,7, 52,3 y **54,05** | 53,2, **54,2** y 53,8 |
 | K73 muertes en peleas, support melee frente a ranged, real (1,32 a 1,45) | 1,34, 1,34 y 1,35 | 1,34, **1,32** (justo por debajo) y 1,35 |
 
-Las dos ya estaban cerca de su límite. Que sea ruido del bloque es una lectura, no una prueba. En 16.000 partidas con las mismas semillas, el control se mueve 0,14 ± 0,33 puntos (en el bloque 4.000, 1,95 ± 0,67) y K73 pasa de 1,343 a 1,338. En las semillas de la confirmación cumplen las dos, y K73 mejora (1,318 a 1,330).
+También cambia de signo en el bloque 4.000 K9 «pick over a blind team» (0,33 → −0,33 pp en 600 pares, dos partidas netas). Ningún test la juzga, porque su efecto es menor que lo que K9 distingue. Con 4.000 pares sube de 0,33 a 0,40.
+
+Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es una lectura, no una prueba. En 16.000 partidas con las mismas semillas, el control se mueve 0,14 ± 0,33 puntos (en el bloque 4.000, 1,95 ± 0,67) y K73 pasa de 1,343 a 1,338. En las semillas de la confirmación cumplen las dos, y K73 mejora (1,318 a 1,330).
 
 **Acabar sin defensores no empeora.** Con la base abierta, nadie vivo y dos atacantes o más, la partida acaba en 60 s el 89 % de las veces, como antes (pro 96 %).
 
