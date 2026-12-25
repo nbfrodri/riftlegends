@@ -2872,11 +2872,15 @@ El ganador de una pelea inicia el barón y el jungla rival se lo puede quitar.
 | Peleas ganadas a las que sigue un barón del ganador (%) | 40,5 | 39,2 |
 | Muertes por partida (4.000 partidas) | 28,3 | 29,0 |
 
+**Tras caer un inhibidor se pelea de más.** En los 30 s siguientes, desde el 25:00, la simulación pelea 0,87 ± 0,02 veces por minuto (8.000 partidas, semillas 50.000 a 57.999) y los pros, 0,77. Antes de #2005 ya daba 0,87 ± 0,03. `LATE_GOT` corrige el ritmo normal y no el de después de un inhibidor (`INHIBITOR_SHAPE`). Queda en [#2027](https://github.com/nbfrodri/riftlegends/issues/2027).
+
 **Cómo se eligieron los tramos de las peleas.** El orden importa, así que va tal cual:
 
 1. El primer corte (14:00, 22:00 y 28:00) salió de mirar la cuenta pro por tramos de 2 a 5 minutos, antes de medir ninguna banda con él.
 2. Después se probaron tramos de 5 minutos, como los de otras tablas: 41,3 % de partidas con dos o más barones, fuera (máximo 41,1). Y celdas de 2 minutos, sin elegir cortes: 40,9 %.
-3. La regla que decide se aplicó al final, ya vistas esas cifras, y solo mira la cuenta pro: dentro de un tramo, el ritmo de cada 2 minutos no debe variar más que por azar. El primer corte la cumple (chi cuadrado 6,6, 3,4 y 4,3 con 3, 2 y 4 grados de libertad). Los de 5 minutos, no (51 con 2 y 31 con 1).
+3. La regla que decide se aplicó al final, ya vistas esas cifras, y solo mira la cuenta pro: dentro de un tramo, el ritmo de cada 2 minutos no debe variar más que por azar. El primer corte la cumple (chi cuadrado 6,6, 3,4 y 4,3 con 3, 2 y 4 grados de libertad). Los de 5 minutos, no (46,5 del 20:00 al 25:00 y 22,1 del 25:00 al 30:00, los dos con 2).
+
+Las cifras de estos pasos (41,3 y 40,9 %) son de las semillas 0 a 11.999, los bloques del CI. El corte elegido da ahí 39,9 % y ya estaba medido antes de probar los otros. Por eso los bloques del CI no son una muestra nueva para esta elección. La confirmación en las semillas 50.000 a 65.999 sí lo es.
 
 Como la regla llegó después, la prueba de verdad son semillas que nadie había usado. En las 30.000 a 45.999 cumplió todo el pool real (39,0 % con dos o más barones y 1,96 shutdowns). Luego hizo falta el reajuste de abajo, así que las cifras que valen son las de la confirmación.
 
