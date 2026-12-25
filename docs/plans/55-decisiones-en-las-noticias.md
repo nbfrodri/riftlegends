@@ -1,6 +1,6 @@
 # Plan 55: decisiones en las noticias
 
-- **Estado:** propuesta (26-12-2026), pendiente del usuario. Faltan las [preguntas de §8](#8-por-decidir). Los issues se abren al aprobarlo.
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)).
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.
@@ -371,7 +371,7 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 
 ### Lo que toca de otros planes
 
-| Plan | Qué cambia si se aprueba |
+| Plan | Qué cambia |
 | --- | --- |
 | [14](14-carrera.md) | La confianza lee los objetivos con sus cambios. Sus reglas no cambian: un fallo aislado nunca despide |
 | [30](30-finanzas.md) | Una línea nueva en fichajes y en el tope de sueldos, y un hecho de dinero. El patrocinio base no cambia |
@@ -382,32 +382,32 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 
 ## 6. Troceado
 
-Propuesta; se abren al aprobar el plan. El 1, el 2 y el 3 pueden empezar ya; hasta #1886 el dinero para fichar no se puede gastar en pantalla, así que el 7 no se publica antes.
+El 1, el 2 y el 3 pueden empezar ya. «Depende de» cita los pasos de esta tabla por su número y los issues de otros planes con #. Hasta #1886 el dinero para fichar no se puede gastar en pantalla, así que el 7 no se publica antes.
 
-| # | Issue | Tests | Fase | Depende de |
-| --- | --- | --- | --- | --- |
-| 1 | `feat(core): dilemmas as data and their pure pick` | S1–S6, R4, X3 | 6 | — |
-| 2 | `feat(career): ranking, awards and past clubs for the core's commands` | K3 en su parte | 6 | — |
-| 3 | `feat(core): one source for a club's objectives and board money` | B1–B4, K6 | 6 | — |
-| 4 | `feat(career): open, answer, expire and save a dilemma` | S7 sin ventanas, R1–R3, R5–R7, K1–K5, K7, K8, X2 | 6 | 1–3 |
-| 5 | `feat(core): promises and fair bets settled by the career's facts` | P1–P6 | 6 | 4 |
-| 6 | `feat(career): first board dilemmas` (D1, D2, D5) | Un caso por fila, X1 | 6 | 5 |
-| 7 | `feat(desktop): answer a dilemma in the news, with its promises and Home notice` | U1, U2 | 6 | 6, #1886, #2044 |
-| 8 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila | 6 | 5, #1620, #1741, #1743, #1886 |
-| 9 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila | 6 | 5, #1741, #1886 |
-| 10 | `feat(career): transfer window dilemmas` (B1, B3, B4) | Un caso por fila | 6 | 8 |
-| 11 | `feat(career): assistant and academy dilemmas` (G1, G3) | Un caso por fila | 6 | 5, #1705, #1765, #1802 |
-| 12 | `feat(core): AI clubs answer their dilemmas by manager profile` | I1, I2 | 6 | 6, #1763 |
-| 13 | `test(calibration): how often dilemmas come up and that no answer wins` | M1–M5 de la Fase 6 | 6 | 8–12 |
-| 14 | `feat(core): dilemma effects on morale, trust and the fans` | R3, R4 | 7 | 5, #1649, #1777, #2037 |
-| 15 | `feat(core): dilemma effects on training, scrims, pace and rival knowledge` | R3, R4 | 7 | 5, #1637, #1642, #1645, #1650, #1651 |
-| 16 | `feat(career): press and fans dilemmas` (A1–A3, A5, A6, C3, C4, C7–C9, H2) | Un caso por fila | 7 | 14, 15, #1693, #2036 |
-| 17 | `feat(career): sponsor, open doors and friendly dilemmas` (C2, C5, C6) | Un caso por fila | 7 | 14, 15 |
-| 18 | `feat(career): lineup and head coach dilemmas` (E1, E5, E6, G2) | Un caso por fila | 7 | 14, 15, #1705, #1772, #1778 |
-| 19 | `feat(career): training and language dilemmas` (E2, E3, F2, F3) | Un caso por fila | 7 | 14, 15, #999 |
-| 20 | `feat(career): tournament dilemmas` (F1, F4) | Un caso por fila | 7 | 14, 15, #1639 |
-| 21 | `test(calibration): dilemmas with the whole catalogue` | M1–M5 | 7 | 16–20 |
-| 22 | `feat(career): dilemmas from transfer rumours` (B5–B7) | Un caso por fila | 8 | 14, #1637, #2036, #2041 |
+| Paso | Issue | Título | Tests | Fase | Depende de |
+| --- | --- | --- | --- | --- | --- |
+| 1 | #2084 | `feat(core): dilemmas as data and their pure pick` | S1–S6, R4, X3 | 6 | — |
+| 2 | #2085 | `feat(career): ranking, awards and past clubs for the core's commands` | K3 en su parte | 6 | — |
+| 3 | #2086 | `feat(core): one source for a club's objectives and board money` | B1–B4, K6 | 6 | — |
+| 4 | #2087 | `feat(career): open, answer, expire and save a dilemma` | S7 sin ventanas, R1–R3, R5–R7, K1–K5, K7, K8, X2 | 6 | 1–3 |
+| 5 | #2088 | `feat(core): promises and fair bets settled by the career's facts` | P1–P6 | 6 | 4 |
+| 6 | #2089 | `feat(career): first board dilemmas` (D1, D2, D5) | Un caso por fila, X1 | 6 | 5 |
+| 7 | #2090 | `feat(desktop): answer a dilemma in the news, with its promises and Home notice` | U1, U2 | 6 | 6, #1886, #2044 |
+| 8 | #2091 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila | 6 | 5, #1620, #1741, #1743, #1886 |
+| 9 | #2092 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila | 6 | 5, #1741, #1886 |
+| 10 | #2093 | `feat(career): transfer window dilemmas` (B1, B3, B4) | Un caso por fila | 6 | 8 |
+| 11 | #2094 | `feat(career): assistant and academy dilemmas` (G1, G3) | Un caso por fila | 6 | 5, #1705, #1765, #1802 |
+| 12 | #2095 | `feat(core): AI clubs answer their dilemmas by manager profile` | I1, I2 | 6 | 6, #1763 |
+| 13 | #2096 | `test(calibration): how often dilemmas come up and that no answer wins` | M1–M5 de la Fase 6 | 6 | 8–12 |
+| 14 | #2097 | `feat(core): dilemma effects on morale, trust and the fans` | R3, R4 | 7 | 5, #1649, #1777, #2037 |
+| 15 | #2098 | `feat(core): dilemma effects on training, scrims, pace and rival knowledge` | R3, R4 | 7 | 5, #1637, #1642, #1645, #1650, #1651 |
+| 16 | #2099 | `feat(career): press and fans dilemmas` (A1–A3, A5, A6, C3, C4, C7–C9, H2) | Un caso por fila | 7 | 14, 15, #1693, #2036 |
+| 17 | #2100 | `feat(career): sponsor, open doors and friendly dilemmas` (C2, C5, C6) | Un caso por fila | 7 | 14, 15 |
+| 18 | #2101 | `feat(career): lineup and head coach dilemmas` (E1, E5, E6, G2) | Un caso por fila | 7 | 14, 15, #1705, #1772, #1778 |
+| 19 | #2102 | `feat(career): training and language dilemmas` (E2, E3, F2, F3) | Un caso por fila | 7 | 14, 15, #999 |
+| 20 | #2103 | `feat(career): tournament dilemmas` (F1, F4) | Un caso por fila | 7 | 14, 15, #1639 |
+| 21 | #2104 | `test(calibration): dilemmas with the whole catalogue` | M1–M5 | 7 | 16–20 |
+| 22 | #2105 | `feat(career): dilemmas from transfer rumours` (B5–B7) | Un caso por fila | 8 | 14, #1637, #2036, #2041 |
 
 El 7 amplía la página `docs/guia/noticias.md` que crea #2044. El diseño de la tarjeta se elige con capturas.
 
@@ -417,17 +417,17 @@ El 7 amplía la página `docs/guia/noticias.md` que crea #2044. El diseño de la
 | --- | --- |
 | Siempre hay una respuesta buena | X3 sobre los datos, M3 y M4 en carreras jugadas |
 | Se repiten | Descanso de una temporada entera, familias alternas, tipos que descansan y tres textos |
-| En la Fase 6 salen pocas y casi todas de dinero | [Pregunta 2](#8-por-decidir); la variedad llega con la moral y la afición |
+| En la Fase 6 salen pocas y casi todas de dinero | [Decisión 2](#8-decisiones-del-usuario-26-12-2026); la variedad llega con la moral y la afición |
 | Demasiados efectos pequeños | Lista cerrada, una línea con el nombre de la decisión y topes al año |
 | Los efectos de la IA disparan sus despidos o su dinero | Mismos topes y M5 |
 | Un disparador con frecuencias estimadas a mano | M1 y M2 las miden con temporadas jugadas; se retoca el dato |
 
-## 8. Por decidir
+## 8. Decisiones del usuario (26-12-2026)
 
-| # | Pregunta | Recomendación | Otras opciones |
-| --- | --- | --- | --- |
-| 1 | Si aceptas el reto de la directiva y lo fallas, ¿puede acercarte al despido? | **Sí, como cualquier objetivo fallado.** Se avisa antes de elegir, y hay otra opción en la que solo te juegas dinero | Que solo cueste dinero |
-| 2 | ¿Cuándo empieza? | **En la Fase 6, con las 21 que ya caben,** aunque salgan de 2 a 4 al año y casi todas de dinero, directiva y fichajes. Las 8 a 10 llegan en la Fase 7 | Esperar a la Fase 7 y estrenarlo todo junto |
-| 3 | Responder a rumores pide que existan los rumores, que siguen en la Fase 8. ¿Los adelantamos? | **No.** En la Fase 6 respondes a ofertas de verdad (B1, D6) y los rumores se suman en la 8 | Adelantar #2041 a la Fase 7 |
-| 4 | ¿Se leen en Noticias las decisiones de los otros managers? | **Sí, solo de tu liga y una por semana como mucho.** Son managers inventados: nada se pone en boca de alguien real | De todas las ligas; o ninguna |
-| 5 | ¿Puede una decisión pesar en la temporada siguiente (un adelanto que se devuelve)? | **Sí, solo en la siguiente,** con lo pendiente a la vista en Finanzas | Que todo acabe con la temporada, y se pierden las de más peso |
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| 1 | Si aceptas el reto de la directiva y lo fallas, ¿puede acercarte al despido? | **Sí, como cualquier objetivo fallado.** Se avisa antes de elegir, y hay otra opción en la que solo te juegas dinero |
+| 2 | ¿Cuándo empieza? | **En la Fase 6, con las 21 que ya caben,** aunque salgan de 2 a 4 al año y casi todas de dinero, directiva y fichajes. Las 8 a 10 llegan en la Fase 7 |
+| 3 | Responder a rumores pide que existan los rumores, que siguen en la Fase 8. ¿Se adelantan? | **No.** En la Fase 6 respondes a ofertas de verdad (B1, D6) y los rumores se suman en la 8 |
+| 4 | ¿Se leen en Noticias las decisiones de los otros managers? | **Sí, solo de tu liga y una por semana como mucho.** Son managers inventados: nada se pone en boca de alguien real |
+| 5 | ¿Puede una decisión pesar en la temporada siguiente (un adelanto que se devuelve)? | **Sí, solo en la siguiente,** con lo pendiente siempre a la vista en Finanzas |
