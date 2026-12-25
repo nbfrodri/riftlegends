@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { encodePng } from "../../apps/desktop/src/main/assets/png.ts";
-import real from "../../packages/core/content/real/photos.json";
+import { realPhotosSchema } from "../../packages/contracts/draft/real-photos.ts";
 import { cacheFile, StaleCache } from "./client.ts";
 import fixture from "./fixtures/lolesports/player-photos.json";
 import { teamsUrl } from "./logos.ts";
@@ -263,12 +263,18 @@ test("a photo cached before it was measured is read again", async () => {
 	).rejects.toThrow(StaleCache);
 });
 
-test("a head corrected by hand is one of today's photos", () => {
-	const shas = new Set(real.photos.map(({ sha256 }) => sha256));
-	for (const [sha256, head] of correctedHeads) {
-		expect(shas).toContain(sha256);
-		expect(real.photos.find((photo) => photo.sha256 === sha256)?.head).toEqual(
-			head,
-		);
-	}
+test("a head corrected by hand is one of today's photos", async () => {
+	const { photos } = realPhotosSchema.parse(
+		JSON.parse(
+			await readFile(
+				new URL(
+					"../../packages/core/content/real/photos.json",
+					import.meta.url,
+				),
+				"utf8",
+			),
+		),
+	);
+	for (const [sha256, head] of correctedHeads)
+		expect(photos.find((photo) => photo.sha256 === sha256)?.head).toEqual(head);
 });
