@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, StatementSync } from "node:sqlite";
 import { CLOSED_SEASON_CHECK } from "@rift-legends/contracts";
 import { openSession, type Session, SIM_VERSION } from "@rift-legends/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +41,28 @@ function start() {
 		record: recordOf(session, withSeries, fresh.state),
 	});
 	return { store, session };
+}
+
+/** The ids of the series rows SQLite hands over one at a time from here on. */
+function rowsRead() {
+	let ids: unknown[] = [];
+	const { iterate } = StatementSync.prototype;
+	vi.spyOn(StatementSync.prototype, "iterate").mockImplementation(function* (
+		this: StatementSync,
+		...args: Parameters<typeof iterate>
+	) {
+		for (const row of iterate.apply(this, args)) {
+			ids.push(row.id);
+			yield row;
+		}
+		return undefined;
+	});
+	return {
+		rows: () => ids,
+		clear: () => {
+			ids = [];
+		},
+	};
 }
 
 const storedSeries = () =>
@@ -133,12 +155,32 @@ describe("series rows of a closed season", () => {
 		]);
 	});
 
-	it("loads the rows of the closed season too, for the host to check them", () => {
+	it("loads the rows of the closed season apart, for the host to check them", () => {
 		closeSeason().close();
 		const reopened = openCareer(file());
-		const loaded = reopened.load();
+		const { series, closedSeries } = reopened.load();
+		const closed = [...closedSeries];
 		reopened.close();
-		expect(loaded.series).toEqual(storedSeries());
+		expect(series).toEqual([{ id: "day-1", record: '{"season":2027}' }]);
+		expect([...closed, ...series]).toEqual(storedSeries());
+	});
+
+	// #1837: a career of many seasons is never whole in memory to be checked.
+	it("reads the rows of closed seasons one at a time, as they are asked for", () => {
+		closeSeason().close();
+		const read = rowsRead();
+		const reopened = openCareer(file());
+		const { closedSeries } = reopened.load();
+		read.clear();
+		const rows = closedSeries[Symbol.iterator]();
+		expect(read.rows()).toEqual([]);
+		rows.next();
+		expect(read.rows()).toEqual(["2026:day-1"]);
+		rows.next();
+		expect(read.rows()).toEqual(["2026:day-1", "2026:day-2"]);
+		rows.return?.();
+		vi.restoreAllMocks();
+		reopened.close();
 	});
 
 	// #1835: the rows left look like a shorter career; the facts tell where it
@@ -301,9 +343,11 @@ describe("series rows of a closed season", () => {
 			closeSeason().close();
 			checkedSeasons({ accept: true });
 			const store = openCareer(file());
-			const { series } = store.load();
+			const { series, closedSeries } = store.load();
+			const closed = [...closedSeries];
 			store.close();
 			expect(series).toEqual([{ id: "day-1", record: '{"season":2027}' }]);
+			expect(closed).toEqual([]);
 		});
 
 		it("never include the season in play", () => {

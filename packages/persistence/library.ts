@@ -48,11 +48,10 @@ import {
 	openCareer,
 } from "./store";
 import {
-	copyImport,
 	exportCareer,
 	MAX_IMPORT_BYTES,
+	stageImport,
 	uniqueName,
-	unpackImport,
 } from "./transfer";
 
 export { CareerFileError } from "./damage";
@@ -148,7 +147,7 @@ export interface CareerLibrary {
 			/** The largest file it reads; 1 GB by default. */
 			maxBytes?: number;
 		},
-	): void;
+	): Promise<void>;
 	/**
 	 * Deletes what a killed core left in the folder: unfinished imports,
 	 * temporaries of its writes (#1164) and of exports, and the copies of a
@@ -423,7 +422,7 @@ export function careerLibrary(
 			}
 		},
 
-		import: (id, from, { accept, maxBytes = MAX_IMPORT_BYTES } = {}) => {
+		import: async (id, from, { accept, maxBytes = MAX_IMPORT_BYTES } = {}) => {
 			const path = fileOf(id);
 			unused(path);
 			mkdirSync(folder, { recursive: true });
@@ -431,7 +430,7 @@ export function careerLibrary(
 			// and is not listed until it is renamed to `<id>.sqlite`.
 			const part = `${path}.part`;
 			try {
-				if (!copyImport(from, part, maxBytes) || !unpackImport(part, maxBytes))
+				if (!(await stageImport(from, part, maxBytes)))
 					throw new CareerFileError("career-invalid", id);
 				const name = probeCareer(part, id, { accept });
 				const taken = new Set(
