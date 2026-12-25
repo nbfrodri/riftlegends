@@ -221,7 +221,7 @@ function portrait() {
 	fill(35, 10, 65, 45);
 	fill(42, 45, 58, 55);
 	fill(10, 55, 90, 80);
-	return encodePng({ width, height, data });
+	return new Uint8Array(encodePng({ width, height, data }));
 }
 const one = apiTeam("one", "One", "ONE", ["Ace"]);
 const readPhotos = async () =>

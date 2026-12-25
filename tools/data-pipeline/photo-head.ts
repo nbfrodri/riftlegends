@@ -1,5 +1,8 @@
 import type { PhotoHead } from "@rift-legends/contracts/real-photos";
-import { decode } from "fast-png";
+import {
+	decodePng,
+	type RgbaImage,
+} from "../../apps/desktop/src/main/assets/png.ts";
 
 // Where the head is in the cut-out photo of a person (#2066), read off its
 // alpha silhouette: a head is a shape that widens, narrows at the neck and
@@ -172,27 +175,24 @@ export function headOf(silhouette: Silhouette): PhotoHead | undefined {
 export const headVersion = 1;
 /** Loose hair is half transparent; a halo or a shadow is fainter. */
 const OPAQUE = 64;
-/** Pixels a side; today's photos have 785 at most. */
-const LARGEST = 4096;
+/** Pixels a side; today's photos have 788 at most. */
+const LARGEST = 2048;
 
-/** The head in the bytes of a PNG with alpha; without alpha nobody can tell. */
+/**
+ * The head in the bytes of a PNG with transparency. `undefined` for any other
+ * file: `decodePng` refuses, before reserving memory, what is too large or not
+ * what its header says.
+ */
 export function measureHead(bytes: Uint8Array): PhotoHead | undefined {
-	// The sides, in the header: decoding reserves memory for them.
-	const header = Buffer.from(bytes.subarray(0, 24));
-	if (header.length < 24) return undefined;
-	if (Math.max(header.readUInt32BE(16), header.readUInt32BE(20)) > LARGEST)
-		return undefined;
-	let png: ReturnType<typeof decode>;
+	let image: RgbaImage;
 	try {
-		png = decode(bytes);
+		image = decodePng(bytes, LARGEST);
 	} catch {
 		return undefined;
 	}
-	const { width, height, channels, depth, data } = png;
-	const hasAlpha = channels === 2 || channels === 4;
-	if (depth !== 8 || !hasAlpha) return undefined;
-	const mask = new Uint8Array(width * height);
-	for (let pixel = 0; pixel < mask.length; pixel++)
-		mask[pixel] = Number((data[(pixel + 1) * channels - 1] ?? 0) >= OPAQUE);
+	const { width, height, data } = image;
+	const mask = Uint8Array.from({ length: width * height }, (_, pixel) =>
+		Number((data[pixel * 4 + 3] ?? 0) >= OPAQUE),
+	);
 	return headOf({ width, height, mask });
 }
