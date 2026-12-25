@@ -35,7 +35,7 @@ export function ClubVersus({
 	return (
 		<section
 			aria-label={t("draft.match.faceToFace")}
-			className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-[2px]"
+			className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-[2px]"
 		>
 			<p role="status" className="sr-only">
 				{t("newCareer.comparing", { team: club.name, rival: rival.name })}
@@ -143,7 +143,7 @@ function Pair({
 const Score = ({ value, best }: { value: number; best: boolean }) => (
 	<span
 		className={cn(
-			"font-display text-[clamp(26px,3.7vh,40px)] leading-none tracking-[-0.03em]",
+			"font-display text-[clamp(26px,3.7vh,54px)] leading-none tracking-[-0.03em]",
 			best ? "font-bold" : "text-muted",
 		)}
 	>
@@ -152,7 +152,7 @@ const Score = ({ value, best }: { value: number; best: boolean }) => (
 );
 
 const Handle = ({ player }: { player: Player }) => (
-	<span className="mt-1.5 flex min-w-0 items-center justify-center gap-1.5 text-[clamp(13px,1.6vh,17px)] leading-tight">
+	<span className="mt-1.5 flex min-w-0 items-center justify-center gap-1.5 text-[clamp(13px,1.6vh,22px)] leading-tight">
 		<span className="truncate">{player.handle}</span>
 		<CountryFlag
 			country={player.nationality}

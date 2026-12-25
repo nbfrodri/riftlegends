@@ -45,7 +45,7 @@ export function ClubPoster({
 	return (
 		<section
 			aria-labelledby={title}
-			className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-[2px]"
+			className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-[2px]"
 		>
 			<div className="grid min-h-0 grid-cols-[clamp(212px,17.5vw,340px)_minmax(0,1fr)]">
 				<div className="flex min-h-0 min-w-0 flex-col justify-between gap-2 bg-panel p-[clamp(14px,2.2vh,28px)]">
