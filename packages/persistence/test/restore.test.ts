@@ -742,6 +742,18 @@ describe("how a restore finds the career (#1948)", () => {
 		},
 	);
 
+	// #1837: those rows are read when they are asked for, after the load.
+	it("reads the rows of closed seasons too, to tell a damaged one", async () => {
+		const { careers, id } = await withCopies();
+		run(
+			file(id),
+			`DROP TABLE series; CREATE TABLE series (id TEXT PRIMARY KEY, record);
+			INSERT INTO series VALUES ('2025:day-1', x'00')`,
+		);
+		expect(careers.check(id)).toBe("damaged");
+		expect(careers.list()[0]?.status).toBe("damaged");
+	});
+
 	it("scans the career's file once", async () => {
 		const { careers, id } = await withCopies();
 		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
