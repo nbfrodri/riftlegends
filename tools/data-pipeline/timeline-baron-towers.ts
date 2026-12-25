@@ -10,16 +10,17 @@ import {
 import type { GameDigest, Lane, Team } from "./timelines.ts";
 
 // The outer and inner towers the pros take with the baron's buff (#2027): how
-// often one falls per second it stands exposed without the numbers, and how
-// often a fight won with it is followed by an inner one, and by a second.
+// often one falls per second it stands exposed, and how often a fight won with
+// it is followed by an inner one, and by a second.
 
 type BaronTowers = RealProBase["baronTowers"];
 type Count = [number, number];
 
 const lanes: readonly Lane[] = ["top", "mid", "bot"];
 const teams: readonly Team[] = [100, 200];
-/** No baron falls before it. */
-const from = 20 * 60;
+/** Where the spans of the inner towers start; no baron falls before the first. */
+const spans = [20 * 60, 25 * 60, 30 * 60];
+const from = spans[0] ?? 0;
 
 /** When the outer and the inner tower of each lane of `team`'s rival fall. */
 const towersOf = (game: GameDigest, team: Team) =>
@@ -34,34 +35,43 @@ const towersOf = (game: GameDigest, team: Team) =>
 
 type Towers = ReturnType<typeof towersOf>;
 
-/** Adds the towers `team` had in reach each second with the buff and without the numbers, and those that fell. */
-function countPace(found: BaronTowers, game: GameDigest, team: Team) {
+/** Adds to `rate` the towers that stood at `second`, by when each falls, and those that fell in it. */
+function addSecond(
+	rate: Count | undefined,
+	falls: readonly number[],
+	second: number,
+) {
+	if (!rate) return;
+	rate[0] += falls.filter((fall) => fall === second).length;
+	rate[1] += falls.length;
+}
+
+/** Adds the towers `team` had in reach each second with the buff, and those that fell. */
+function countPace(
+	{ outer, inner, innerBySpan }: BaronTowers,
+	game: GameDigest,
+	team: Team,
+	towers: Towers,
+) {
 	const up = playersUp(game);
-	const towers = towersOf(game, team);
-	const add = (rate: Count, falls: readonly number[], second: number) => {
-		rate[0] += falls.filter((fall) => fall === second).length;
-		rate[1] += falls.length;
-	};
 	for (let second = from; second <= game.end; second++) {
 		if (buffOf(game, team, second) !== "buffed") continue;
-		if (hasNumbers(up, team, second - 1)) continue;
-		const standing = towers.filter(({ outer }) => second <= outer);
-		const exposed = towers.filter(
-			({ outer, inner }) => outer < second && second <= inner,
-		);
-		const open = towers.filter(({ inner }) => inner < second).length;
-		add(
-			found.outer,
-			standing.map(({ outer }) => outer),
+		const exposed = towers
+			.filter((tower) => tower.outer < second && second <= tower.inner)
+			.map((tower) => tower.inner);
+		const span = spans.filter((start) => second >= start).length - 1;
+		const numbers = hasNumbers(up, team, second - 1);
+		const bySpan = innerBySpan[numbers ? "numbers" : "even"];
+		addSecond(bySpan[span], exposed, second);
+		if (numbers) continue;
+		const open = towers.filter((tower) => tower.inner < second).length;
+		addSecond(inner[open], exposed, second);
+		const standing = towers.map((tower) => tower.outer);
+		addSecond(
+			outer,
+			standing.filter((fall) => second <= fall),
 			second,
 		);
-		const rate = found.inner[open];
-		if (rate)
-			add(
-				rate,
-				exposed.map(({ inner }) => inner),
-				second,
-			);
 	}
 }
 
@@ -98,13 +108,18 @@ export function baronTowers(games: readonly GameDigest[]): BaronTowers {
 	const found: BaronTowers = {
 		outer: none(),
 		inner: [none(), none(), none()],
+		innerBySpan: {
+			even: [none(), none(), none()],
+			numbers: [none(), none(), none()],
+		},
 		afterFight: [none(), none(), none()],
 		second: [none(), none()],
 	};
 	for (const game of games)
 		for (const team of teams) {
-			countPace(found, game, team);
-			countFights(found, game, team, towersOf(game, team));
+			const towers = towersOf(game, team);
+			countPace(found, game, team, towers);
+			countFights(found, game, team, towers);
 		}
 	return found;
 }

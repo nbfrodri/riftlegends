@@ -58,6 +58,11 @@ export const realProBaseSchema = z.strictObject({
 		outer: rate,
 		/** Inner ones without the numbers, by second one stood exposed: with none, one and two lanes open. */
 		inner: byLanes,
+		/** Inner ones without the numbers and with them, by second one stood exposed, from 20:00, 25:00 and 30:00. */
+		innerBySpan: z.strictObject({
+			even: z.tuple([rate, rate, rate]),
+			numbers: z.tuple([rate, rate, rate]),
+		}),
 		/** Fights of two or more deaths won with an inner tower exposed, and those it followed within 60 s: with none, one and two lanes open. */
 		afterFight: z.tuple([share, share, share]),
 		/** Of those followed by one, those with a second in the same 60 s: with none and one lane open. */
