@@ -346,12 +346,13 @@ describe.each(POOLS)(
 		// K21 and K35. K18 counts a pentakill in 2 % of games (about 25 of 1,000)
 		// and K19 an inhibitor in a few hundred takes: one event moved their
 		// verdict.
-		// Played before the tests, 1,000 games a hook: the first test to read
-		// them would pay for all of them, over its 60 s on a busy machine (#1869).
+		// Played before the tests, 250 games a hook: the first test to read them
+		// would pay for all of them, over its 60 s on a busy machine (#1869), and
+		// hooks of 1,000 and of 500 games went over it too (#2022).
 		const four = [...even];
-		for (const from of [1000, 2000, 3000])
+		for (let from = 1000; from < 4000; from += 250)
 			beforeAll(() => {
-				four.push(...sample(1000, 0, pool, from));
+				four.push(...sample(250, 0, pool, from));
 			}, 60_000);
 		const big = () => four;
 
