@@ -64,18 +64,15 @@ function finalPerTournament(finals: CargoRow[]) {
 const topLeague = (row: CargoRow) =>
 	leagueId(row.League ?? "", Number(row.Year));
 
-function candidate(
-	row: CargoRow,
-	topGames: CargoRow[],
+/** The seasons of a player in top leagues, from the games and the finals. */
+export function topSeasons(
+	games: CargoRow[],
 	results: CargoRow[],
-	occupied: "staff" | "roster" | undefined,
+	events = playedEvents(games),
 ) {
-	const id = row.Link ?? "";
-	const games = [...topGames, ...lastYearElsewhere(row)];
-	const finals = finalPerTournament(results);
 	const top = games.filter(topLeague);
-	const events = playedEvents(games);
-	const years = Array.from(
+	const finals = finalPerTournament(results);
+	return Array.from(
 		groupBy(top, (r) => r.Year ?? ""),
 		([y, lines]) => {
 			const year = Number(y);
@@ -91,6 +88,19 @@ function candidate(
 			};
 		},
 	).sort((a, b) => a.year - b.year);
+}
+
+function candidate(
+	row: CargoRow,
+	topGames: CargoRow[],
+	results: CargoRow[],
+	occupied: "staff" | "roster" | undefined,
+) {
+	const id = row.Link ?? "";
+	const games = [...topGames, ...lastYearElsewhere(row)];
+	const finals = finalPerTournament(results);
+	const events = playedEvents(games);
+	const years = topSeasons(games, finals, events);
 	return {
 		id,
 		handle: id.split("~")[0] ?? id,
@@ -108,7 +118,7 @@ function candidate(
 		finals,
 		history: years,
 		games,
-		top,
+		top: games.filter(topLeague),
 	};
 }
 const controls =
