@@ -65,7 +65,7 @@ Cada semana tus jugadores tienen unas sesiones de entrenamiento, menos si la sem
 | C2 | **Aceptación** por nivel, reputación, relación y si os enfrentáis en los próximos días; misma petición, misma respuesta; el motivo sale en la respuesta | Rival de la siguiente serie oficial: rechaza |
 | C3 | Un bloque ocupa las sesiones de entrenamiento de ese día ([P4](#7-decisiones-del-usuario-16-12-2026)); no se puede pedir en un día con serie oficial | Bloque el día antes de una serie |
 | C4 | Los games del scrim del usuario se simulan con la partida normal, con flujos propios del ámbito `scrim`; ningún flujo de la competición se mueve | Scrim el mismo día que series de la IA |
-| C5 | **Efectos:** forma (entrada de #1453), maestría (M1), avance de la lectura del meta (`practice` del plan 18) y química (entrada del plan 21) | Scrim perdido 0–3: los efectos también cuentan |
+| C5 | **Efectos:** forma (saca antes de una mala racha, sin poner a nadie en alza: C1 del [plan 57](57-forma-de-los-jugadores.md)), maestría (M1), avance de la lectura del meta (`practice` del plan 18) y química (entrada del plan 21) | Scrim perdido 0–3: los efectos también cuentan |
 | C6 | **Información:** cada campeón jugado en un scrim sube el conocimiento del otro equipo (plan 19) en los dos sentidos; con «Esconder pockets» no se juegan y no suben su maestría | Pocket del rival visto en scrim: sale en el informe |
 | C7 | El draft del scrim lo hace el coach; si el usuario quiere, lo juega él | Draft a medias: el coach termina |
 | C8 | **Fuera de las estadísticas** (#1489): los games de un scrim seguidos de una serie oficial no cambian `projections_players` ni `projections_teams` | Scrim entre dos series de la misma competición |

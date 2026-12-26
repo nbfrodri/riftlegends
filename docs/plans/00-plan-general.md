@@ -178,7 +178,7 @@ Revisado el 26-12-2026. Cada oleada empieza cuando se libera lo que necesita de 
 
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
-| **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #2043, #2084–#2086, #2050, #1799; #1056, #1690 y #1708, #1230 y #1415; planes 56 (correo), de #1276 y 57 | #1886 primero; #2044 (tras #2043), #2034, #2047, #2108; #1782, #1336 y #1338 |
+| **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #2043, #2084–#2086, #2050, #1799; #1056, #1690 y #1708, #1230 y #1415; planes 56 (correo) y de #1276 | #1886 primero; #2044 (tras #2043), #2034, #2047, #2108; #1782, #1336 y #1338 |
 | **1, tras #1886, #2043 y #2084–#2086** | La 3.5, si sigue abierta | #1595 y #1741, y después #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo, pasos 1 y 2; #1722 y #2109; #1911 y #1800 | #1887 y #1888, #1943, #1890, #1944; #1723 y #1724 |
 | **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #1276, #1625 | #1743, #1434, #1712; correo, paso 3, y #2090; #1626, #1783, #2080, #2081 |
 | **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695 |
@@ -206,7 +206,7 @@ Revisado el 26-12-2026. Cada oleada empieza cuando se libera lo que necesita de 
 - Scouting e información imperfecta: de rivales y **búsqueda de talento** (lista abierta más ojeadores por región, únicos que descubren regens; [IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - Entrenamiento con coste de oportunidad (elegir qué atributos de cada jugador mejorar) y **scrims** ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)). Para el plan 20: los games de un scrim no son oficiales; o registran su propia serie o el pliegue de las proyecciones los filtra, porque si no cuentan en la competición de la siguiente serie oficial ([plan 13](13-persistencia.md), #1333).
 - Moral, química y vestuario.
-- **Forma de los jugadores:** [plan 57](57-forma-de-los-jugadores.md) (#1453), pendiente de aprobar. Pasa aquí desde la Fase 6 (decisión del usuario, 26-12).
+- **Forma de los jugadores:** [plan 57](57-forma-de-los-jugadores.md) (#1453), aprobado el 26-12. Pasa aquí desde la Fase 6 (decisión del usuario, 26-12).
 - **Composiciones contra el rival (#320):** pasa a la Fase 3.5 (simulación por composiciones).
 - **Probabilidad de victoria (idea aprobada por el usuario, 03-12-2026, plan 37):** estimación Monte Carlo con semillas distintas de la real, para no adelantar el resultado. Antes de la serie, un rango que da el analista (más estrecho cuanto mejor es; sin analista, «favorito» o «igualado»), nunca una cifra exacta. Tras el draft, cuánto la movió el draft.
 - **Rivalidades y ánimo de la afición (petición del usuario, 24-12-2026):** [plan 54](54-rivalidades-y-animo-de-la-aficion.md) (#2036–#2040).
@@ -300,7 +300,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; troceado en #2084–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
-| 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (pendiente de aprobar, #1453) | 7 |
+| 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; por trocear) | 7 |
 
 ## Riesgos y dependencias clave
 

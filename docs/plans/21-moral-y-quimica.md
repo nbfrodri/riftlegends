@@ -40,7 +40,7 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | O1 | Cada cambio de moral es un hecho con su motivo; la moral es el pliegue de esos hechos, entre 0 y 100 | Muchos motivos el mismo día: se suman con tope diario |
-| O2 | Victoria y buena nota suben; derrota, banquillo y oferta rechazada que quería bajan; una final pesa más que la fase regular | Victoria con nota muy baja |
+| O2 | Una victoria sube; derrota, banquillo y oferta rechazada que quería bajan; una final pesa más que la fase regular | Victoria con nota muy baja: sube igual. La nota solo cuenta en la forma ([plan 57](57-forma-de-los-jugadores.md#8-decisiones-del-usuario-26-12-2026), D2) |
 | O3 | **Vuelta al centro:** sin motivos, la moral se acerca a su base cada semana; **mejor psicólogo, vuelta más rápida desde abajo** (fast-check sobre Motivación) | Sin psicólogo: valor base del plan 29 |
 | O4 | La personalidad del plan 17 pesa los motivos: al ambicioso le pesan más las derrotas; al mercenario, el contrato | Personalidad estimada |
 | O5 | **Efecto en la partida:** a igual resto, más moral nunca baja la probabilidad de ganar una disputa (fast-check); el efecto entra en temple y concentración con tope | Moral 0 y 100 |
@@ -90,7 +90,7 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 ### Moral
 
 - Estado entero 0–100 por jugador, base 60. Se ve en cinco palabras (cortes a calibrar).
-- **Motivos** con su peso: resultado de la serie (más en playoffs, finales e internacionales), nota del jugador, minutos (titular o no), contrato y peticiones (plan 17), charla de la preparación (P3). La personalidad multiplica cada peso (O4).
+- **Motivos** con su peso: resultado de la serie (más en playoffs, finales e internacionales), minutos (titular o no), contrato y peticiones (plan 17), charla de la preparación (P3). La personalidad multiplica cada peso (O4).
 - **Vuelta al centro** semanal hacia la base; la calidad del psicólogo (Motivación, Temple) la acelera desde abajo.
 - **En la partida:** la media de la moral del equipo, centrada en 60, ajusta temple y concentración de cada jugador con un tope pequeño ([P1](#7-decisiones-del-usuario-16-12-2026)). Causa nueva `morale`.
 

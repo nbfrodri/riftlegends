@@ -1,6 +1,6 @@
 # Plan 57: forma de los jugadores
 
-- **Estado:** pendiente de aprobar por el usuario. Issue [#1453](https://github.com/nbfrodri/riftlegends/issues/1453).
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026); los issues de [§6](#6-troceado), por crear. Issue [#1453](https://github.com/nbfrodri/riftlegends/issues/1453).
 - **Fase:** 7, con el entrenamiento y la moral (decisión del usuario, 26-12-2026). Los pasos 1 y 2 no tocan la partida y no esperan a nada de la fase; el 3 va por la cadena `sim:`.
 - **Depende de:** Plantilla ([plan 15](15-plantilla.md)), la forma del día ([plan 08](08-simulacion-de-partida.md#constancia-por-jugador-implementada-770-01-12-2026)), la moral ([plan 21](21-moral-y-quimica.md)) y los scrims ([plan 20](20-entrenamiento-y-scrims.md)).
 - **Ya decidido y no se reabre:** la forma se ve con icono y palabra, «en alza», «estable» o «en baja», sin signo (24-11, [estilo-visual.md](../decisions/estilo-visual.md)); los scrims mejoran la forma (21-11); toda mecánica se ve con su valor y su línea (16-12).
@@ -53,7 +53,7 @@ Mientras falten partidas para saberlo, sale «Estable» y el tooltip lo dice: «
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| C1 | Un bloque de scrim acerca a 0 una forma en baja, con tope; nunca pone a nadie en alza ([D3](#8-decisiones-para-el-usuario)) | Jugador estable: nada |
+| C1 | Un bloque de scrim acerca a 0 una forma en baja, con tope; nunca pone a nadie en alza ([D3](#8-decisiones-del-usuario-26-12-2026)) | Jugador estable: nada |
 | C2 | La misma regla para los clubes de la IA | Scrims de la IA, que no simulan partidas |
 | B1 | **Bandas** (grupo lento, un año real con 3 semillas): entre el 12 y el 28 % de los titulares en alza y otro tanto en baja; racha mediana de una a tres semanas | Primeras semanas, fuera de la muestra |
 | B2 | **No se alimenta sola:** lo que la forma predice de la serie siguiente, quitado el azar, queda entre 0,08 y 0,24, como en la realidad | — |
@@ -105,7 +105,7 @@ forma     = (reciente − lo suyo) × n / (n + 8), entre −12 y +12
 - **Círculo:** jugar bien sube la forma, y la forma hace jugar mejor. Cada punto de forma devuelve unos 0,15 de nota y el factor de la muestra lo deja en la mitad, así que el círculo añade menos de un 10 %. Además, lo reciente pasa a ser «lo suyo» a las tres semanas. Lo vigila B2.
 - **Bola de nieve:** dentro de un equipo las formas casi suman cero, porque cada uno se mide contra sus compañeros. La forma cambia **quién** brilla, apenas quién gana.
 - **Doble cuenta con el nivel:** se le compara consigo mismo, no con un 60 fijo. Si no, las estrellas estarían siempre en alza.
-- **Doble cuenta con la moral:** la moral lee resultados; la forma, su parte. Queda un cruce, la nota, que es la [decisión D2](#8-decisiones-para-el-usuario).
+- **Doble cuenta con la moral:** la moral lee resultados; la forma, su parte. La nota solo cuenta en la forma ([D2](#8-decisiones-del-usuario-26-12-2026)).
 
 ### Paridad con la IA
 
@@ -127,7 +127,7 @@ La misma función para todos los jugadores de las ligas que se juegan. La IA no 
 
 ## 6. Troceado
 
-Fase 7. Los issues se crean al aprobar el plan; #1453 se cierra con él.
+Fase 7. Issues por crear; #1453 se cierra con este plan.
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ El paso 2 sale sin la frase «En la partida…» del tooltip; la añade el 3, pa
 
 | Objeción | Respuesta |
 | --- | --- |
-| **Basta con enseñarla, sin efecto.** Da casi la misma sensación y ahorra el paso 3 | Es cierto, y por eso los pasos 1 y 2 se entregan solos. El 3 es barato (sin estado, sin migración y sin tocar bandas) y evita una flecha que no hace nada. Decide el usuario: [D1](#8-decisiones-para-el-usuario) |
+| **Basta con enseñarla, sin efecto.** Da casi la misma sensación y ahorra el paso 3 | Es cierto, y por eso los pasos 1 y 2 se entregan solos. El 3 es barato (sin estado, sin migración y sin tocar bandas) y evita una flecha que no hace nada. El usuario eligió que pese poco: [D1](#8-decisiones-del-usuario-26-12-2026) |
 | **Casi todas las rachas que se ven son suerte** | También en la realidad (§3). El tooltip cuenta lo que pasó, con sus cifras, y el efecto es del tamaño real |
 | **Rachas ocultas por semilla**, que la nota solo deja intuir: no hay círculo posible | Más limpio en teoría, pero nadie podría explicar por qué alguien está en baja y los scrims no harían nada |
 | **Un equipo que lo gana todo puede tener a alguien en baja** | Sí: brilla menos que sus compañeros de lo que solía. Que el equipo va bien ya lo dicen sus últimas series y la moral |
@@ -150,18 +150,20 @@ El paso 2 sale sin la frase «En la partida…» del tooltip; la añade el 3, pa
 | **Un estado que sube y baja cada semana** | Pide guardar, migrar y calibrar un ritmo. La ventana de 21 días hace lo mismo con lo que ya hay |
 | **La jungla y el support apenas lo notan en su nota** | Es así también con la forma del día. S1 lo prueba en las disputas, no en la nota |
 
-## 8. Decisiones para el usuario
+## 8. Decisiones del usuario (26-12-2026)
 
-| # | Pregunta | Opciones | Recomendación |
-| --- | --- | --- | --- |
-| D1 | ¿Cuánto pesa la forma en la partida? | **A.** Nada: solo se ve. **B.** Poco, como en la realidad: hasta unos 2 puntos de nota. **C.** Que se note: el triple | **B.** Con C, la suerte de tres semanas decidiría partidas |
-| D2 | ¿Una buena nota sube también la moral? Hoy el plan 21 dice que sí | **A.** No: la moral va por resultados, minutos y contrato, y la forma, por cómo juega. **B.** Sí, en las dos | **A.** La misma partida no cuenta dos veces |
-| D3 | ¿Qué hacen los scrims por la forma? | **A.** Sacan antes de una mala racha, sin poner a nadie en alza. **B.** La suben siempre | **A.** Con B, quien más scrims pide tendría a todos en alza |
+Las tres recomendaciones, aprobadas por el usuario.
 
-## 9. Qué cambia en otros planes al aprobarlo
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| D1 | ¿Cuánto pesa la forma en la partida? | **Poco, como en la realidad:** hasta unos 2 puntos de nota |
+| D2 | ¿Una buena nota sube también la moral? | **No, solo la forma.** La moral va por resultados, minutos y contrato. Cambia lo que decía el plan 21 |
+| D3 | ¿Qué hacen los scrims por la forma? | **Sacar antes de una mala racha,** sin poner a nadie en alza |
 
-- [Plan 21](21-moral-y-quimica.md): con D2 A, O2 y «Motivos» dejan de leer la nota.
+## 9. Qué cambia en otros planes
+
+- [Plan 21](21-moral-y-quimica.md): O2 y «Motivos» ya no leen la nota.
 - [Plan 20](20-entrenamiento-y-scrims.md): C5 apunta a C1 de este plan.
-- [Plan 30](30-finanzas.md#82-diseño): la parte «forma» del valor sigue comparando con la liga y no lee esta. Se llamará «rendimiento reciente», para que «forma» signifique una sola cosa.
-- [Plan 19](19-scouting.md#soloq): el SoloQ (#1056, Fase 6) sale antes que la forma; la suma cuando exista el paso 1.
+- [Plan 30](30-finanzas.md#82-diseño): su parte «forma» compara con la liga y no lee esta; pasa a llamarse «rendimiento reciente», para que «forma» signifique una sola cosa.
+- [Plan 19](19-scouting.md#soloq): el SoloQ (#1056, Fase 6) sale antes que la forma y la suma cuando exista el paso 1.
 - [Glosario](../glossary.md): «Forma» (*recent form*) y «Forma del día» (*form of the day*), con el paso 1.

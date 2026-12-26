@@ -106,7 +106,7 @@ En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo
 ### SoloQ
 
 - Un ladder por región de liga (KR, CN, EUW, NA, BR y LCP), solo la cima: unas 300 plazas de Master hacia arriba.
-- Cada semana, LP nuevo por jugador desde su nivel, su forma ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)) y una tirada; el orden da el rango por cupos (Q3).
+- Cada semana, LP nuevo por jugador desde su nivel, su forma ([plan 57](57-forma-de-los-jugadores.md); neutra hasta que exista, en la Fase 7) y una tirada; el orden da el rango por cupos (Q3).
 - Dentro: los pros de la región, sus segundas divisiones y los regens del plan 16, que nacen aquí.
 - Emblemas oficiales (Hierro a Challenger) desde CommunityDragon a la caché, como el resto de assets de Riot.
 
