@@ -3,7 +3,12 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
-import { Honours, Popularity } from "../src/renderer/database/card/honours";
+import { Honours } from "../src/renderer/database/card/honours";
+import {
+	LegendBadge,
+	Popularity,
+	PopularityAndHonours,
+} from "../src/renderer/database/card/popularity";
 import type { CoreApi } from "../src/shared/bridge";
 import { fakeAssets } from "./fake-assets";
 import { hostCore, renderWithCore } from "./season-core";
@@ -43,6 +48,19 @@ const today: CareerPlayerHonours["today"] = {
 	level: "unknown",
 	parts: { recent: 0, legacy: 0, level: 0 },
 };
+const course: CareerPlayerHonours["course"] = {
+	direction: "steady",
+	years: [2026, 2027].map((year) => ({
+		year,
+		points: 0,
+		height: 0,
+		cup: null,
+		estimated: false,
+	})),
+	forgotten: 0,
+	next: { level: "known", missing: 40_000 },
+	below: null,
+};
 const won: CareerPlayerHonours = {
 	real: {
 		titles: [
@@ -62,12 +80,14 @@ const won: CareerPlayerHonours = {
 	},
 	career: { ...none, titles: [result("league", 2027, "LCK")] },
 	today,
+	course,
 	popularity,
 };
 const nothing: CareerPlayerHonours = {
 	real: none,
 	career: none,
 	today,
+	course,
 	popularity: {
 		points: 0,
 		level: "unknown",
@@ -89,8 +109,8 @@ async function show(past: CareerPlayerHonours, locale = "es-ES") {
 	);
 	await renderWithCore(
 		<AssetsProvider api={assets.api}>
-			<Popularity sessionId={1} player="Faker" />
-			<Honours sessionId={1} player="Faker" />
+			<LegendBadge sessionId={1} player="Faker" />
+			<PopularityAndHonours sessionId={1} player="Faker" />
 		</AssetsProvider>,
 		core,
 		locale,
@@ -128,8 +148,8 @@ test("R2: the words of the logos tell the real titles and those of the career ap
 	expect(label).toContain("2 Worlds, 1 MSI, 3 LCK y 1 LMS.");
 	expect(label).toContain(before);
 	expect(label).toContain(during);
-	await userEvent.setup().tab();
-	await userEvent.setup().tab();
+	const user = userEvent.setup();
+	for (let i = 0; i < 2; i++) await user.tab();
 	const tooltip = await screen.findByRole("tooltip");
 	expect(tooltip.textContent).toContain(before);
 	expect(tooltip.textContent).toContain(during);
@@ -153,8 +173,8 @@ test("between two people, a failure says so in its cell and can be retried", asy
 	};
 	await renderWithCore(
 		<AssetsProvider api={fakeAssets().api}>
-			<Popularity sessionId={1} player="Faker" bare />
-			<Honours sessionId={1} player="Faker" bare />
+			<Popularity sessionId={1} player="Faker" />
+			<Honours sessionId={1} player="Faker" />
 		</AssetsProvider>,
 		core,
 	);
@@ -162,47 +182,144 @@ test("between two people, a failure says so in its cell and can be retried", asy
 	expect(cells).toHaveLength(2);
 	fails = false;
 	await userEvent.setup().click(cells[0] as Element);
-	expect(await screen.findByText("Legend")).toBeTruthy();
+	expect(await screen.findByText("Unknown")).toBeTruthy();
 	expect(await screen.findByRole("img", { name: /^2 Worlds/ })).toBeTruthy();
+});
+
+test("on the card, a failure is told once for both and can be retried", async () => {
+	let fails = true;
+	const core: CoreApi = {
+		...hostCore(),
+		query: async () =>
+			fails
+				? { ok: false, error: { code: "internal-error", params: {} } }
+				: { ok: true, view: won },
+	};
+	await renderWithCore(
+		<AssetsProvider api={fakeAssets().api}>
+			<PopularityAndHonours sessionId={1} player="Faker" />
+		</AssetsProvider>,
+		core,
+	);
+	const retry = await screen.findByRole("button", { name: "Retry" });
+	// In the flow of the column, not over its neighbours.
+	expect(retry.closest(".absolute")).toBeNull();
+	fails = false;
+	await userEvent.setup().click(retry);
+	expect(await screen.findByRole("img", { name: /^2 Worlds/ })).toBeTruthy();
+	expect(screen.getByRole("img", { name: /^Popularity: / })).toBeTruthy();
 });
 
 test("a player who won nothing, in English", async () => {
 	const region = await show(nothing, "en-US");
 	expect(await region.findByText("No titles")).toBeTruthy();
-	expect(
-		screen.getByRole("img", { name: /^Popularity: Unknown\. 0 points\./ }),
-	).toBeTruthy();
+	const chart = screen.getByRole("img", { name: /^Popularity: Unknown\./ });
+	expect(chart.getAttribute("aria-label")).toBe(
+		"Popularity: Unknown. Same as last year. From 2026 to 2027. To reach Known: 4",
+	);
+	expect(screen.queryByText("Legend")).toBeNull();
 });
 
-test("U2: the popularity in a word, and what adds it up in its tooltip", async () => {
-	await show(won);
-	const word = await screen.findByRole("img", { name: /^Popularidad/ });
-	expect(word.textContent).toBe("Leyenda");
-	expect(word.getAttribute("aria-label")).toBe(
-		"Popularidad: Leyenda. 50,5 puntos. Títulos y finales: 37. Premios: 5. 1 año de titular: 1. Mejor nivel, 90: 7,5",
+const faker: CareerPlayerHonours = {
+	...won,
+	today: {
+		points: 474_000,
+		level: "star",
+		parts: { recent: 113_000, legacy: 321_000, level: 40_000 },
+	},
+	course: {
+		direction: "down",
+		years: [
+			{ year: 2025, points: 0, height: 0, cup: "worlds", estimated: true },
+			{
+				year: 2026,
+				points: 540_000,
+				height: 35_000,
+				cup: null,
+				estimated: false,
+			},
+			{
+				year: 2027,
+				points: 474_000,
+				height: 34_083,
+				cup: null,
+				estimated: false,
+			},
+		],
+		forgotten: 66_000,
+		next: null,
+		below: { level: "popular", margin: 294_000 },
+	},
+};
+const chartOf = async () =>
+	screen.findByRole("img", { name: /^Popularidad: / });
+
+test("J4: today's word goes down while the badge of a legend stays (#2019)", async () => {
+	await show(faker);
+	const chart = await chartOf();
+	expect(chart.getAttribute("aria-label")).toBe(
+		"Popularidad: Estrella. Baja desde el año pasado. De 2025 a 2027. Antes de tu carrera, estimado con su nivel inicial. Lo ganado en cinco años: 11,3. Su legado: 32,1. Su nivel, si es titular: 4. Margen antes de bajar a Popular: 29,4. Se olvida el año que viene si no gana nada: 6,6",
 	);
-	await userEvent.setup().tab();
+	expect(
+		screen.getByRole("region", { name: "Popularidad" }).textContent,
+	).toContain("Estrella");
+	const badge = screen.getByRole("img", { name: /^Leyenda/ });
+	expect(badge.getAttribute("aria-label")).toBe(
+		"Leyenda. Por todo lo que ganó en su carrera. No se pierde nunca. 50,5 puntos. Títulos y finales: 37. Premios: 5. 1 año de titular: 1. Mejor nivel, 90: 7,5",
+	);
+});
+
+test("the tooltip opens from the keyboard with what adds up today", async () => {
+	await show(faker);
+	await chartOf();
+	const user = userEvent.setup();
+	for (let i = 0; i < 3; i++) await user.tab();
 	const tooltip = await screen.findByRole("tooltip");
-	expect(tooltip.textContent).toContain("50,5 puntos");
-	expect(tooltip.textContent).toContain("Títulos y finales37");
-	expect(tooltip.textContent).toContain("Mejor nivel, 907,5");
+	expect(tooltip.textContent).toContain("Su legado32,1");
+	expect(tooltip.textContent).toContain("Margen antes de bajar a Popular29,4");
+	expect(tooltip.textContent).toContain("−6,6");
+});
+
+test("the curve marks the years nobody kept and the next word", async () => {
+	await show({
+		...faker,
+		today: { ...faker.today, level: "popular" },
+		course: { ...faker.course, next: { level: "star", missing: 10_000 } },
+	});
+	const chart = await chartOf();
+	expect(chart.querySelectorAll('[data-slot="estimated"]')).toHaveLength(1);
+	expect(chart.querySelectorAll('[data-slot="next"]')).toHaveLength(1);
+	expect(chart.getAttribute("aria-label")).toContain(
+		"Le faltan para Estrella: 1",
+	);
+	cleanup();
+	await show(faker);
+	expect((await chartOf()).querySelectorAll('[data-slot="next"]')).toHaveLength(
+		0,
+	);
 });
 
 test.each([
-	["unknown", "Desconocido"],
-	["known", "Conocido"],
-	["popular", "Popular"],
-	["star", "Estrella"],
-] as const)("U2: %s reads %s", async (level, name) => {
-	await show({ ...nothing, popularity: { ...popularity, level } });
+	["unknown", "Desconocido", 1],
+	["known", "Conocido", 2],
+	["popular", "Popular", 3],
+	["star", "Estrella", 4],
+] as const)("between two people, %s reads %s", async (level, name, steps) => {
+	const core: CoreApi = {
+		...hostCore(),
+		query: async () => ({
+			ok: true,
+			view: { ...faker, today: { ...today, level } },
+		}),
+	};
+	await renderWithCore(
+		<Popularity sessionId={1} player="Faker" />,
+		core,
+		"es-ES",
+	);
 	expect(await screen.findByText(name)).toBeTruthy();
-});
-
-test("U2: the word is a step out of five, drawn as well as said", async () => {
-	await show({ ...nothing, popularity: { ...popularity, level: "popular" } });
-	await screen.findByText("Popular");
-	const steps = [
+	const filled = [
 		...document.querySelectorAll('[data-slot="popularity-step"]'),
 	].map((step) => step.classList.contains("bg-action"));
-	expect(steps).toEqual([true, true, true, false, false]);
+	expect(filled).toEqual([1, 2, 3, 4].map((step) => step <= steps));
 });

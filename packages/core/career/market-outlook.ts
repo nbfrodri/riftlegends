@@ -15,6 +15,7 @@ import {
 import { idiv, max } from "../math/int";
 import { reject } from "../server/reject";
 import type { CareerState } from "./career";
+import { clubSeasons, countedSeasons } from "./club-years";
 import { type Rejected, termsOf } from "./market-answers";
 import { appraiserOf, clubMarket } from "./market-appraisal";
 import { canTrade, tradersOn } from "./market-calendar";
@@ -133,15 +134,19 @@ const clubView = (
 	state: MarketState,
 	player: MarketPlayer,
 	club: Club,
-	seasons: number,
 ): MarketOutlook["here"] => {
 	const rival = rivalIn(state, player, club.team);
+	const been =
+		player.team === club.team
+			? clubSeasons(state, player)
+			: { before: 0, inCareer: 0 };
 	return {
 		teamLevel: club.teamLevel,
 		goal: goalOf(club),
 		rival: rival ? playerId.parse(rival.id) : null,
 		place: placeOf(club),
-		seasons,
+		seasons: been.before + been.inCareer,
+		countedSeasons: countedSeasons(been),
 	};
 };
 
@@ -234,13 +239,8 @@ export function marketOutlook(
 	const open = openMarket(career);
 	return {
 		reasons: reasonsOf(state, player, situation, here),
-		here: clubView(
-			state,
-			player,
-			here,
-			player.team === team ? (current?.yearsAtClub ?? 0) : 0,
-		),
-		now: current && clubView(state, player, current, current.yearsAtClub),
+		here: clubView(state, player, here),
+		now: current && clubView(state, player, current),
 		prefers: prefersLong(situation.age) ? "long" : "short",
 		importSlot: importSlotOf(state, player, team),
 		actions: actionsOf(state, player, open.ok ? null : open),

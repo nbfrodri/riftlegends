@@ -17,7 +17,6 @@ import {
 	openLanes,
 	pushReach,
 	type Reach,
-	siegeMarks,
 } from "./reach";
 import {
 	BASE_TIER,
@@ -26,6 +25,7 @@ import {
 	CHAIN_WITHOUT_REACH,
 	outerPace,
 } from "./siege-chances";
+import { siegeMarks } from "./siege-marks";
 import {
 	type Loss,
 	structureEvent,
@@ -76,7 +76,8 @@ export function takeChance(state: MatchState, winner: Side, at: number) {
 
 /**
  * Chance, per 10,000, that a push won by `winner` takes `next` at second `at`
- * of the game from `loser`, as the push has left it: a tower's goes with the
+ * of the game from `loser`, as the push has left it, though the pace of an
+ * inner one counts the lanes open when the minute began: a tower's goes with the
  * inverse of its effective health (E5), an inner tower's as the outer one's
  * (#1478) before the pace of each (`paced`), and none goes over 10,000. With
  * the baron's buff and without the numbers every push won takes an outer tower:
@@ -117,7 +118,8 @@ const baronOnly = (state: MatchState, side: Side, at: number) =>
 /**
  * `chance` of a push of `side` at a tower of `tier` at second `at`, at the pros'
  * pace without the numbers: an outer one without the baron's buff (`outerPace`,
- * #2005) and an inner one with it (`baronInnerPace`, #2027).
+ * #2005) and an inner one with it (`baronInnerPace`, #2027), by the lanes open
+ * in `state`: one opened in the same minute does not count yet (#2073).
  */
 function paced(
 	state: MatchState,

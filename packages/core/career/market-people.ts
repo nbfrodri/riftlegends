@@ -3,7 +3,6 @@ import type {
 	PlayerContract,
 	Role,
 } from "@rift-legends/contracts";
-import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { RunningSeason } from "../competition/handlers";
 import { indexContent } from "../content/content-index";
 import { leagueFinances } from "../content/league-finances";
@@ -16,10 +15,12 @@ import type {
 import { withSigningBuyout } from "../market/transfer";
 import { max, roundHalfEven } from "../math/int";
 import type { Career } from "./career";
+import { clubSeasons, countedSeasons } from "./club-years";
 import { clubContracts } from "./contracts";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 import { boardObjectives } from "./objectives";
 import { prestigeContent } from "./prestige";
+import { homeOf, residencyIn } from "./residency";
 
 // What the market's decisions read of a career (plans 17 and 30; #1617): a
 // player's situation, what a club offers him and what the club can pay. They
@@ -72,15 +73,6 @@ export const playsIn = (
 	{ team }: { readonly team: string | null },
 ) => team === null || season.graph.teams.has(team);
 
-/** The region where he started the career, which is his home. */
-function homeOf({ career, season }: MarketState, id: string) {
-	const { content, match } = career.content;
-	const start = [...content.players, ...(match.staff ?? [])].find(
-		(person) => person.id === id,
-	);
-	return start && season.graph.teams.get(start.team);
-}
-
 /**
  * The league whose money values him: his club's or, for a free agent, his
  * home's, whoever offers. Without either, the one of `buyer`.
@@ -93,18 +85,6 @@ export const leagueValuing = (
 	player.team
 		? leagueOf(state, player.team)
 		: (homeOf(state, player.id)?.competition ?? leagueOf(state, buyer));
-
-/** What someone who started at `home` is in `league` (D6). */
-export function residencyIn(
-	state: MarketState,
-	id: string,
-	league: string,
-): PlayerOffer["residency"] {
-	const home = homeOf(state, id)?.competition;
-	if (home === league) return "local";
-	const { residentFrom } = leagueFinances(league);
-	return residentFrom.some((from) => from === home) ? "resident" : "import";
-}
 
 /** Who plays for `team`, one per role. */
 export const startersOf = ({ season }: MarketState, team: string) => [
@@ -187,13 +167,12 @@ export function situationOf(
 	window: number,
 ): PlayerSituation {
 	const { career, season } = state;
-	const { market, content } = career;
+	const { market } = career;
 	const contract = contractOf(state, player.id);
 	// A free agent compares every offer with the same salary: his home's.
 	const league = leagueValuing(state, player, buyer);
 	const unsettled =
 		player.team === buyer && market.unsettled.includes(player.id);
-	const joined = market.joined[player.id] ?? content.season ?? FICTIONAL_YEAR;
 	return {
 		seed: season.seed,
 		season: season.year,
@@ -212,7 +191,7 @@ export function situationOf(
 						salary: contract.salary,
 						// Whoever plays on without one could leave this season.
 						untilSeason: max(contract.untilSeason, season.year),
-						yearsAtClub: max(0, season.year - joined),
+						yearsAtClub: countedSeasons(clubSeasons(state, player)),
 						requestsMet: market.treatment[player.id] ?? 0,
 					},
 	};

@@ -399,6 +399,11 @@ describe("the career's own queries (plan 14, E1 and I1)", () => {
 		expect(query("career.teams", { content: "beta" }).ok).toBe(false);
 	});
 
+	it("reads the fans of one club (plan 30, U1)", () => {
+		expect(query("career.clubFans", { team: "T1" }).ok).toBe(true);
+		expect(query("career.clubFans", {}).ok).toBe(false);
+	});
+
 	it("asks who manages by one club or one manager, never both (plan 52, V1)", () => {
 		expect(query("career.manager", { team: "T1" }).ok).toBe(true);
 		expect(query("career.manager", { manager: "manager-3" }).ok).toBe(true);

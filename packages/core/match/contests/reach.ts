@@ -2,7 +2,6 @@ import type { Side } from "@rift-legends/contracts";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
-import type { MatchCause } from "../cause-keys";
 import { inhibitorDownIn, towersDownAt } from "../map-state";
 import { BUFF_MINUTES } from "../objective-state";
 import { gameSecond, minuteOfSecond } from "../player-state";
@@ -17,7 +16,6 @@ import {
 import { fightWinner } from "./baron-choice";
 import { roll } from "./contest";
 import {
-	BASE_TIER,
 	baronSiegeChance,
 	baseTurretChance,
 	firstInhibitorChance,
@@ -246,27 +244,6 @@ function goesForInhibitor(state: MatchState, side: Side, at: number) {
 		? baronSiegeChance(open, hasNumbers(state, side, at))
 		: firstInhibitorChance(open);
 	return goes(state, side, CONTEST_IDS.firstInhibitor, chance);
-}
-
-/** The marks of a siege against defenders who are up: with the baron, or with only the lanes open. */
-const BARON_SIEGE: MatchCause = { key: "baronSiege", points: 0 };
-const OPEN_LANES: MatchCause = { key: "openLanes", points: 0 };
-
-/**
- * Why `side` takes its first structures of the base at second `at` from a
- * rival who is not beaten in numbers (#1951): marks of no points, which moved
- * no chance of the event.
- */
-export function siegeMarks(
-	state: MatchState,
-	side: Side,
-	next: { readonly kind: string; readonly tier?: number },
-	at: number,
-): readonly MatchCause[] {
-	const inBase = next.kind === "inhibitor" || next.tier === BASE_TIER;
-	if (!inBase || inhibitorDown(state[other(side)], at)) return [];
-	if (hasNumbers(state, side, at)) return [];
-	return [baronPressure(state, side, at) ? BARON_SIEGE : OPEN_LANES];
 }
 
 /**
