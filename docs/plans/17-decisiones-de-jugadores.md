@@ -372,5 +372,5 @@ Todas las recomendaciones, aprobadas por el usuario.
 | P5 | ¿Qué pasa si rechazas una oferta que el jugador quería? | **Pide salir y le cuesta más renovar**; la moral llega con el plan 21 |
 | P6 | ¿Cuándo hay ventanas de fichajes? | **En la offseason y entre splits** (propuesta del 21-11) |
 | P7 | ¿Cuánto dura la offseason? | **Fechas reales:** del tercer martes de noviembre al bloqueo de cada liga (7–9 semanas), como días negativos de la temporada nueva |
-| P8 | ¿La pretemporada espera al usuario con la ventana abierta? | **Parada «Mercado» al abrir** y después solo cuando algo te toca (una oferta por un jugador tuyo, una respuesta, un agente libre que elige); la IA sigue con «Continuar» |
+| P8 | ¿La pretemporada espera al usuario con la ventana abierta? | **Parada «Mercado» al abrir** y después solo cuando algo te toca (una oferta por un jugador tuyo, una respuesta, un agente libre que elige, la lista de una [búsqueda](58-busqueda-de-candidatos.md)); la IA sigue con «Continuar» |
 | P9 | ¿Qué pasa el último día? | **Parada «Último día del mercado»** solo con negociaciones abiertas o la plantilla bajo el mínimo; con menos del mínimo no se pasa del cierre; lo pendiente caduca |

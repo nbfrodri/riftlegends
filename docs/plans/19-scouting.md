@@ -1,19 +1,19 @@
 # Plan 19: scouting, información imperfecta y SoloQ
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hecho #1636. Issue [#1056](https://github.com/nbfrodri/riftlegends/issues/1056) (SoloQ).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hecho #1636. El 26-12 los ojeadores pasaron a ser el encargo del [plan 58](58-busqueda-de-candidatos.md), que hace una persona del staff. Issue [#1056](https://github.com/nbfrodri/riftlegends/issues/1056) (SoloQ).
 - **Fase:** 7.
 - **Depende de:** staff ([plan 29](29-staff.md): el analista y su Detectar talento), finanzas ([plan 30](30-finanzas.md): el coste de los ojeadores), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): la personalidad), regens ([plan 16, regens y retiradas](16-regens-y-retiradas.md)), meta ([plan 18](18-meta-y-parches.md), decisión 4) y persistencia ([plan 13](13-persistencia.md)).
 - **Ya decidido y no se reabre:** lista abierta con todos los jugadores conocidos y atributos aproximados, ojeadores por región que afinan los rangos y son la única forma de descubrir regens, y que cuestan dinero (23-11, [IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)); los atributos de los rivales se ven según el scouting (21-11, [simulacion.md](../decisions/simulacion.md)); la naturaleza se ve siempre ([plan 40](40-naturalezas-de-jugador.md), D11); el scouting lo mejora el analista con Detectar talento ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); la lectura del meta de otras regiones solo llega como estimación con error ([plan 18](18-meta-y-parches.md#9-decisiones-del-usuario-03-12-2026), decisión 4); sin SoloQ real ni red (#1056).
 
 ## 1. Objetivo y alcance
 
-En la carrera el usuario ya no ve los números exactos de quien no es suyo. Ve **rangos** que se estrechan cuanto más sabe de cada jugador. Sabe más viendo partidas, con el **informe del rival** antes de cada serie y con **ojeadores** que vigilan una región y su **SoloQ** simulado, donde aparecen los regens.
+En la carrera el usuario ya no ve los números exactos de quien no es suyo. Ve **rangos** que se estrechan cuanto más sabe de cada jugador. Sabe más viendo partidas, con el **informe del rival** antes de cada serie y mandando a alguien del staff a vigilar una región y su **SoloQ** simulado, donde aparecen los regens.
 
 | Entra | Queda fuera |
 | --- | --- |
 | Conocimiento del usuario por jugador y rangos de atributos en Mercado, Base de datos, fichas y draft de la carrera | Draft rápido, Torneo y Sandbox: siguen con los números exactos |
 | Informe del rival antes de cada serie, con su acierto según el analista | Crear regens (ampliación del plan 16); aquí solo dónde aparecen y cómo se descubren |
-| Ojeadores por región: encargo, coste y lo que descubren | Contratar y despedir staff (ampliación del plan 29) |
+| Enviar a alguien del staff a una región: coste y lo que descubre | Contratar y despedir staff (ampliación del plan 29); buscar entre los conocidos ([plan 58](58-busqueda-de-candidatos.md)) |
 | Ladder de SoloQ simulado por región (Master, Grandmaster y Challenger) con emblemas descargados | SoloQ real: exige la API de Riot, clave y red |
 | Personalidad (plan 17) y pico propio (plan 16) ocultos: se muestran como estimación (S7), la cifra real solo con conocimiento alto | Estadísticas de partidas, que son públicas y se ven siempre ([plan 42](42-estadisticas-pro.md)) |
 | Estimación de la lectura del meta de otras regiones (plan 18, decisión 4) | |
@@ -21,14 +21,14 @@ En la carrera el usuario ya no ve los números exactos de quien no es suyo. Ve *
 
 ## Cómo se le explica al jugador
 
-En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo como un **rango** («68–76»), más estrecho cuanto más sabes de él: los titulares de las ligas top se conocen bastante; los de segunda división, poco; los del SoloQ, nada hasta que alguien los descubre. Sabes más al jugar contra ellos, con el **informe del rival** que tu analista prepara antes de cada serie y con **ojeadores**: los mandas a una región, cuestan dinero del presupuesto de fichajes y, cuanto mejor es tu analista, antes afinan y más talento encuentran. Solo un ojeador descubre a los jugadores del **SoloQ**, donde salen los jóvenes que aún no juegan en ninguna liga; su rango (Master, Grandmaster o Challenger) dice cómo van, pero no decide partidas.
+En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo como un **rango** («68–76»), más estrecho cuanto más sabes de él: los titulares de las ligas top se conocen bastante; los de segunda división, poco; los del SoloQ, nada hasta que alguien los descubre. Sabes más al jugar contra ellos, con el **informe del rival** que tu analista prepara antes de cada serie y mandando a alguien de tu staff a una **región**: cuesta dinero del presupuesto de fichajes, deja su puesto mientras tanto y, cuanto mejor detecta el talento, antes afina y más encuentra. Solo así se descubre a los jugadores del **SoloQ**, donde salen los jóvenes que aún no juegan en ninguna liga; su rango (Master, Grandmaster o Challenger) dice cómo van, pero no decide partidas.
 
 | Dónde | Qué ve |
 | --- | --- |
 | Mercado, Base de datos y ficha de un jugador ajeno | Rangos por atributo y por nivel, con «Conocimiento: bajo, medio o alto»; la naturaleza y las estadísticas, siempre. El pico y la personalidad también como estimación: «Pico: 24–27 años (estimado)», «Probablemente Ambicioso (confianza media)»; con conocimiento alto, «Pico: 25 años» y «Ambicioso» |
 | Previa de la serie | **Informe del rival**: campeones que más juega, vetos habituales, plan de partida habitual, posibles pockets y cómo lee el meta su región, cada línea con la confianza del analista |
 | Draft de la carrera, pestaña «Pools» | Del rival, lo jugado en partidas oficiales y los pockets que descubrió tu staff; la maestría como «alta», «media» o «baja» |
-| Scouting (pantalla nueva de la carrera) | Ojeadores activos con su región, coste y semanas; jugadores seguidos; descubiertos recientes |
+| Scouting (pantalla nueva de la carrera) | Quién está en qué región, con su coste y sus semanas; jugadores seguidos; descubiertos recientes |
 | SoloQ (pestaña en Scouting) | Ladder de cada región con emblema, LP y si es un pro, un descubierto o un desconocido |
 | Guía | Una página nueva, `docs/guia/scouting.md`, al implementar |
 
@@ -56,7 +56,7 @@ En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo
 | G4 | Un ojeador descubre jugadores del SoloQ **solo en su región**; sin ojeador nadie los descubre (propiedad sobre 10 temporadas) | Regen que llega a Challenger sin ojeador: sigue sin ficha |
 | G5 | Una racha que sube a Challenger hace más probable que el ojeador de esa región lo descubra | Dos ojeadores en la misma región: no suman más que el tope |
 | G6 | «Seguir» a un jugador sube su conocimiento cada semana, con un número máximo de seguidos | Seguir a uno propio: no hace nada |
-| G7 | El coste del ojeador sale del presupuesto de fichajes al encargarlo; sin presupuesto, el botón se desactiva con el motivo | Presupuesto exacto |
+| G7 | El coste de enviar a alguien a una región sale del presupuesto de fichajes al encargarlo; sin presupuesto, el botón se desactiva con el motivo | Presupuesto exacto |
 
 ### Informe del rival y draft
 
@@ -100,13 +100,13 @@ En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo
 
 ### Ojeadores
 
-- **Encargo**, no persona ([P2](#7-decisiones-del-usuario-16-12-2026)): región, duración en semanas y coste del presupuesto de fichajes (P3). Cada semana sube el conocimiento de la región y tira para descubrir jugadores de su SoloQ. La calidad es el Detectar talento del mejor analista.
+- **El encargo del [plan 58](58-busqueda-de-candidatos.md#un-solo-sistema-con-los-ojeadores)** con una región ([P2](#7-decisiones-del-usuario-16-12-2026)): lo hace una persona del staff, que deja su puesto mientras tanto. Lleva duración en semanas y coste del presupuesto de fichajes (P3). Cada semana sube el conocimiento de la región y tira para descubrir jugadores de su SoloQ. La calidad es el Detectar talento de quien va. En los tests, «ojeador» es esa persona.
 - **Descubrir:** el jugador del SoloQ pasa a la lista abierta con conocimiento bajo y se le puede fichar (plan 17).
 
 ### SoloQ
 
 - Un ladder por región de liga (KR, CN, EUW, NA, BR y LCP), solo la cima: unas 300 plazas de Master hacia arriba.
-- Cada semana, LP nuevo por jugador desde su nivel, su forma ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)) y una tirada; el orden da el rango por cupos (Q3).
+- Cada semana, LP nuevo por jugador desde su nivel, su forma ([plan 57](57-forma-de-los-jugadores.md); neutra hasta que exista, en la Fase 7) y una tirada; el orden da el rango por cupos (Q3).
 - Dentro: los pros de la región, sus segundas divisiones y los regens del plan 16, que nacen aquí.
 - Emblemas oficiales (Hierro a Challenger) desde CommunityDragon a la caché, como el resto de assets de Riot.
 
@@ -114,7 +114,7 @@ En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo
 
 | Hecho | Campos |
 | --- | --- |
-| `scouting.assigned` | `region`, `weeks`, `cost` |
+| `search.started` (plan 58) | Se le añaden `region`, `weeks` y `cost` |
 | `scouting.discovered` | `player`, `region`, `rank` |
 | `scouting.followed` | `player`, `on` |
 
@@ -130,7 +130,7 @@ Issues en el tablero: #1636 y #1056, en la Fase 6; el resto, en la Fase 7. Ningu
 | 1 | [#1636](https://github.com/nbfrodri/riftlegends/issues/1636) `scouting`: player knowledge and attribute ranges in the core | S1–S7 |
 | 2 | [#1637](https://github.com/nbfrodri/riftlegends/issues/1637) `scouting`: official games and followed players raise knowledge | G1, G2, G6 |
 | 3 | [#1056](https://github.com/nbfrodri/riftlegends/issues/1056) `scouting`: simulated solo queue ladder per region | Q1–Q6 |
-| 4 | [#1638](https://github.com/nbfrodri/riftlegends/issues/1638) `scouting`: regional scouts, their cost and the players they discover | G3–G5, G7 |
+| 4 | [#1638](https://github.com/nbfrodri/riftlegends/issues/1638) `scouting`: send a staff member to a region to discover its solo queue players (paso 5 del plan 58) | G3–G5, G7 |
 | 5 | [#1639](https://github.com/nbfrodri/riftlegends/issues/1639) `scouting`: rival report and the career Pools tab | R1–R5 |
 | 6 | [#1640](https://github.com/nbfrodri/riftlegends/issues/1640) `scouting`: AI valuation error and saved career migration | I1, I2 |
 | 7 | [#1641](https://github.com/nbfrodri/riftlegends/issues/1641) `ui`: attribute ranges, the Scouting screen, solo queue tab and ranked emblems | U1–U4 |
@@ -153,12 +153,12 @@ Issues en el tablero: #1636 y #1056, en la Fase 6; el resto, en la Fase 7. Ningu
 
 ## 7. Decisiones del usuario (16-12-2026)
 
-Todas las recomendaciones, aprobadas por el usuario.
+Todas las recomendaciones, aprobadas por el usuario. P2 cambió el 26-12.
 
 | # | Pregunta | Decisión |
 | --- | --- | --- |
 | P1 | ¿Cómo se ven los atributos de un jugador ajeno? | **Rango por atributo** («68–76»), más estrecho con más conocimiento |
-| P2 | ¿Qué es un ojeador? | **Un encargo pagado** (región y semanas); su calidad, la del mejor analista. Sin puesto nuevo en el staff |
+| P2 | ¿Qué es un ojeador? | **Una persona de tu staff con un encargo** en una región; su calidad, la suya. Sin puesto nuevo. Cambiado por el usuario el 26-12 ([plan 58](58-busqueda-de-candidatos.md#8-decisiones-del-usuario-26-12-2026), D3): antes, un encargo pagado sin persona |
 | P3 | ¿De dónde sale su coste? | **Del presupuesto de fichajes** |
 | P4 | ¿Qué es público de un rival? | **Lo jugado en partidas oficiales**; pockets y maestría exacta, con scouting |
 | P5 | ¿Cada cuánto cambia el SoloQ? | **Cada semana, solo la cima** (Master, Grandmaster y Challenger) |
