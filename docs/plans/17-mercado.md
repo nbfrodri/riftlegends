@@ -52,7 +52,7 @@
 | O6 | A un agente libre: «Le interesa» o lo que pide, y el día en que decide; se puede retirar la oferta hasta entonces | Elige a otro: club y motivo |
 | G1 | Negociaciones agrupa «Te toca responder», «Esperando respuesta» y «Cerradas en esta ventana»; la pestaña lleva el número de lo que te toca | Nada: explica cómo empezar una |
 | G2 | Abrir una fila lleva a la ficha en «Contrato»; al cerrarla, el foco vuelve a la fila | La oferta caducó: la fila pasa a «Cerradas» |
-| V1 | Movimientos: fecha, jugador, de, a, precio y motivo en una línea; primero los nuevos | Ventana sin movimientos; fichaje sin coste |
+| V1 | Movimientos: cada club de una liga con quien llega arriba, quien se va debajo y lo que gasta; al elegir a un jugador, su fecha, de, a, precio y motivo (diseño elegido el 26-12; antes, una línea por fichaje) | Ventana sin movimientos; fichaje sin coste; club con muchos movimientos |
 | A1 | Todo se hace con teclado: tabla, vistas, ficha, formulario y respuesta; la respuesta se anuncia y Esc devuelve el foco | Lector: «entre 1,2 y 1,6 millones de dólares» |
 | A2 | ES y EN sin claves sueltas; dinero con el formato de cada idioma | Cifras de 20.000 $ y de 10 M$ |
 | A3 | A 1280×720, con la barra lateral desplegada, no hay scroll de página ni horizontal, y la ficha cabe entera; capturas de las tres vistas y de la ficha | Nombre de equipo largo en EN |
@@ -161,17 +161,16 @@ Tras responder, la columna derecha muestra la respuesta (desglose de #1620):
 
 ```
 Te toca responder
-  Aro    Shoal ofrece 1,1 M$                      Hasta el 24 nov         [ Responder ]
-  Teo    Pide 210.000 $ al año                    Ronda 2 de 3            [ Seguir ]
-Esperando respuesta
-  Kane   Agente libre. Le interesa tu oferta      Decide el 24 nov        [ Ver ]
+  Jugador            Su club             Tú               El jugador
+  Aro Mid            Shoal: 1,1 M$       ¿Lo vendes?      Se iría por 300.000 $     Hasta el 24 nov
+Esperan respuesta
+  Kane Top           Está libre          Ofreces 230.000  Le interesa               Elige el 24 nov
 Cerradas en esta ventana
-  Lys    Eligió a Forge: equipo más fuerte        18 nov                  [ Ver ]
+  Lys ADC            Forge               Ofreciste        Eligió a Forge            18 nov
 
-Movimientos
-  Fecha   Jugador   De       A        Precio    Motivo
-  18 nov  Lys       Libre    Forge    Sin coste Necesitaba un ADC; su manager es Comprador
-  17 nov  Oren      Shoal    Tide     1,3 M$    Cláusula pagada
+Movimientos: LCK
+  Gen.G    + 2 llegan    - 1 se va    Gasta 1,3 M$     (caras; el nombre, en el tooltip)
+  Pie: Lys, ADC. De: libre. A: Forge. 18 nov. Sin coste. Necesitaban un ADC
 ```
 
 ### Cuándo responden
@@ -217,12 +216,12 @@ Varias cosas del mismo día van en un solo diálogo, como los veredictos de la d
 | Valor, contrato y estado | `market.players` y `market.staff` | Paso 2, sobre #1608, #1609, #1675 y #1676 |
 | Previsión de la oferta | `market.quote` | Paso 2, sobre #1611 |
 | Ofertar y responder | `market.offer`, `market.withdraw` y `market.answer` | Existe (#1617) |
-| Negociaciones | `market.negotiations` | Paso 2, sobre el estado de #1617 |
+| Negociaciones | `market.negotiations`; las que acabaron, `market.closed` | Existe (#1617, #1887) |
 | Peticiones | `career.overview` | Existe (#1618). Salen en Inicio (#1620) |
 | Venta y rescisión | `market.setListed`, `contract.release` | Pasos 3 y 4 |
 | Lo que le importa y qué se puede hacer | `market.outlook` | Existe (#1885) |
 | Lo que opina de las ofertas en curso y de lo que pide | `market.opinions` | Existe (#1620) |
-| Movimientos | `market.moves`, desde `projections_moves` | Proyección: #1716; motivo: #1763; consulta: paso 9 |
+| Movimientos | `market.moves`, desde los hechos de la ventana | Existe (#1888) |
 
 El renderer no repite ninguna regla: los límites y sus motivos vienen del núcleo.
 
@@ -237,7 +236,7 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Límites:** cuentan lo que reservan las ofertas sin responder, también en el tamaño de la plantilla.
 - **Una oferta es «acordada»** si la negociación guardada lleva `signed`, que se escribe al cerrar el trato. No hay migración: un trato cerrado antes de #1881 sale como «cerrado» hasta la ventana siguiente.
 - **Una oferta es «cerrada»** si la rechazaron sin pedir más, aunque queden rondas. La que pide más te toca mientras se pueda seguir.
-- **Falta:** el día, el motivo y las ofertas caducadas de «Cerradas» están en los hechos y no en el estado: los necesita #1887.
+- El día, el motivo y las ofertas caducadas de «Cerradas» salen de los hechos ([#1887](#hecho-en-1887-y-1888)).
 
 #### Hecho en #1882 y #1883
 
@@ -285,6 +284,17 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Interruptor:** `userAnswersPlayers` sigue apagado (lo enciende #1886), así que en la app no llega ninguna oferta. Los tests ponen las ofertas en la carrera guardada.
 - **Límite:** en la tercera ronda, el no de su club se deduce de su precio de hoy, porque el estado no guarda la respuesta. Si ya no está en ese club, no se dice nada de él.
 - **Falta:** «Cambiar la oferta» y renovar tras una petición (#1886) y parar «Continuar» por una oferta recibida (#1743).
+
+#### Hecho en #1887 y #1888
+
+- **Diseños elegidos** por el usuario (26-12): «los tres síes» en Negociaciones y «quién se refuerza» en Movimientos ([registro](../decisions/estilo-visual.md)). Ninguna de las dos negocia: una fila abre la ficha en «Contrato».
+- **No repite** las peticiones de renovar o de irse, que siguen en los avisos de Inicio.
+- **Consultas nuevas:** `market.closed`, con el día y el motivo de cada negociación tuya que acabó, también las caducadas, y `market.moves`, con lo que cambió de club en la última ventana de cada liga. Lo que dice cada jugador de las ofertas abiertas sale de `market.opinions`.
+- **Se leen los hechos, no el estado,** y solo desde que abrió la ventana: el coste no crece con la carrera. Sin migración y sin tocar `SIM_VERSION`.
+- **Día en los hechos:** `market.offerMade` y `market.offerAnswered` llevan `day`, opcional. Los anteriores no lo tienen y la fila sale sin fecha.
+- **Motivo de un fichaje:** el que más pesó en la decisión de la IA, en una línea. No da los puntos.
+- **Tu turno también caduca:** cuando te piden más, la consulta dice hasta qué día puedes contestar (el cierre de la primera de las dos ventanas). Inicio lo enseña y lo ordena por ese día. Al renovar no hay prisa.
+- **La cláusula que otro club paga** por un jugador tuyo va en «Esperan respuesta»: decide él.
 
 ### Paridad con la IA
 
