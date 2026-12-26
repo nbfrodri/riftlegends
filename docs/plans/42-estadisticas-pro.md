@@ -1,6 +1,7 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
 - **Estado (15-12-2026):** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333), E6 (#1334), E7 (#1335) y E9 (#1337). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
+- **Ampliación (26-12):** [GD@15 y solo kills](#10-ampliación-26-12-gd15-y-solo-kills-1301) (#1301).
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
 - **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.
 - **Depende de:** [plan 08](08-simulacion-de-partida.md) (estadísticas de la partida), [plan 11](11-datos-reales.md) (Leaguepedia), [plan 13](13-persistencia.md) (hechos compactos y proyecciones) y [plan 14](14-carrera.md).
@@ -16,7 +17,7 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | Peleas y visión: KDA, KP %, DTH %, solo kills, participación en primera sangre, VSPM, guardianes puestos y quitados por minuto, guardianes de control | Estadísticas en el panel del draft (no hay sitio, decisión del 02-12) |
 | Equipo: % de primera torre, dragón, heraldo y Barón, control de dragones y duración media | Bloque de estadísticas en la página del equipo (después, si se pide) |
 | Pestaña «Estadísticas» en la ficha, comparador de 2 a 4 jugadores, radar de 6 ejes, tabla de líderes en Base de datos | Percentiles en internacionales (§8, P4) |
-| Temporada anterior real desde el pipeline, también fuera de la carrera | Usar en la partida algo que no sea GD@15 o solo kills (#1301) |
+| Temporada anterior real desde el pipeline, también fuera de la carrera | Usar estas estadísticas en la partida, el MVP o la forma ([§10](#10-ampliación-26-12-gd15-y-solo-kills-1301)) |
 
 ### Criterios de aceptación
 
@@ -61,7 +62,7 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | --- | --- | --- | --- |
 | S1 | `gold10`, `cs10` y `xp10` son el oro, el CS y la experiencia de la instantánea de las 10:00; lo mismo con las 15:00 | Un mapa de 14:59 no tiene campos de 15 | R1 |
 | S2 | La diferencia `gold15` contra el rival de rol es igual a `goldDiffAt15` de #1300 con las mismas instantáneas | Lados cambiados entre mapas | R1 |
-| S3 | `soloKills` cuenta los `soloKill` de los eventos del jugador | 0 no se escribe | R1 |
+| S3 | `soloKills` cuenta las bajas del jugador sin asistencias ([PG2](#decisiones-1301)) | 0 no se escribe | R1 |
 | S4 | `firstBlood` marca al autor (`kill`) y a sus asistentes (`assist`) de la primera baja con `firstBlood` | Un mapa sin bajas no tiene ninguno | R1 |
 | S5 | `firsts` da el lado de la primera torre, el primer dragón, el heraldo y el primer Barón, y `null` si nadie lo tomó | Un mapa sin Barón | R1 |
 | S6 | `dragons` por lado cuenta los dragones elementales tomados, sin el anciano | Alma y anciano en el mismo mapa | R1 |
@@ -317,7 +318,7 @@ Diseño elegido por el usuario el 24-12 ([registro](../decisions/estilo-visual.m
 
 | Estadística | Uso |
 | --- | --- |
-| GD@15, solo kills | MVP de la serie y forma del jugador (#1301, con su peso en el desglose) |
+| GD@15, solo kills | Solo se muestran: ni MVP ni forma (decisión del 26-12, [§10](#10-ampliación-26-12-gd15-y-solo-kills-1301)) |
 | K/D/A, participación, oro, daño y visión | Ya están en la nota por rol (#348); no cambia |
 | Todas las demás | Solo se muestran |
 
@@ -336,7 +337,7 @@ Cada jugador tiene sus estadísticas de pro play: cuánta ventaja saca a su riva
 | Comparador | De 2 a 4 jugadores, el mejor de cada fila resaltado y el radar de 6 ejes superpuesto |
 | Base de datos, «Líderes» | Tabla por rol, liga y temporada, con grupos de columnas; vista de equipos |
 | Resultado del mapa | GD@15 y Solo por jugador (#1300) |
-| Guía | Página nueva `docs/guia/estadisticas.md`: cada sigla, su fórmula, el percentil, la temporada anterior y qué entra en MVP y forma |
+| Guía | Página nueva `docs/guia/estadisticas.md`: cada sigla, su fórmula, el percentil, la temporada anterior y que GD@15 y solo kills no cuentan para el MVP |
 
 ## 5. Troceado en issues
 
@@ -398,3 +399,70 @@ Milestone «Fase 6 — Jugadores, mercado y temporadas». Cada issue con la plan
 | E7–E10 | Codex para el diseño visual (el usuario elige modelo y effort) más implementer | `apps/desktop/src/renderer/database/*`, `attribute-radar.tsx`, `packages/i18n/locales/*` | Pantallas con estadísticas: modelo más capaz (política del 09-12) |
 
 E1, E2 y E4 no comparten ficheros y pueden ir en paralelo.
+
+## 10. Ampliación (26-12): GD@15 y solo kills (#1301)
+
+- **Estado:** aprobada (26-12-2026), con estas [decisiones](#decisiones-1301). Issue [#1301](https://github.com/nbfrodri/riftlegends/issues/1301), Fase 6, cadena `sim:`.
+- **Depende de:** E4 (#1332). Las bandas pro por rol ya están en `timelines.json` (#1329).
+
+**Conclusión.** Medidas con los datos pro, GD@15 y solo kills **no mejoran ni el MVP de la serie ni la forma**. No cuentan: ya se ven en cada mapa y en la ficha. Lo que sí hace falta es arreglar la simulación: sus ventajas al minuto 15 son **la mitad** de las reales.
+
+### Lista de tests (#1301)
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| K61 | El P90 de GD@15 de cada rol queda a ±20 % del pro, en el pool real. El ±20 % es lo que se separan entre sí las cinco ligas con timelines | La media y el P10 no se miden: una ventaja es la desventaja del rival, así que siempre son 0 y −P90 |
+| G1 | Un mapa que acaba antes de las 15:00 no cuenta en K61 | Mapa de 14:59 |
+| G2 | `soloKills` cuenta las bajas sin asistencias, como los datos reales ([PG2](#decisiones-1301)); cambia S3 | Baja de una torre: no cuenta |
+| G3 | El MVP y la nota no cambian: mismas líneas, mismo MVP que hoy | — |
+
+### Qué se ha medido
+
+Datos: 1.703 partidas de 2026 con timeline y sus marcadores (LCK, LEC, LCS, LCP y CBLOL; la LPL no tiene). La nota es la del juego sin la presión de línea del top ni los objetivos del jungla, que los marcadores no traen. Por eso lo que aportan aquí es, como mucho, lo que aportarían en el juego.
+
+| Pregunta | Respuesta |
+| --- | --- |
+| ¿La nota ya las recoge? | En parte: su correlación con la nota de la partida es de 0,3–0,4 (GD@15) y de 0–0,2 (solo kills) |
+| **MVP de la serie:** ¿acierta más con ellas? Acertar es elegir a alguien que los expertos pusieron en un equipo ideal de ese split (210 series en las que el ganador tiene de los dos tipos) | **No.** Sin ellas, 66 %. Con GD@15 al 10 %, 64 % (−2,4 ± 2,9) y cambia uno de cada nueve MVP; al 20 %, igual. Con 5 puntos por solo kill, 64 % (−1,9 ± 2,3) |
+| ¿Y los MVP reales de las nueve finales con timeline? | La nota sola acierta 3; con GD@15 al 10 %, 2; al 20 %, 3. Es una muestra muy pequeña |
+| **Forma:** sabiendo ya la nota de las tres últimas semanas, ¿predicen la siguiente? | **No.** GD@15 añade 0,007 (± 0,042) por punto y las solo kills, nada que se distinga de cero; la nota, 0,13 (± 0,05) |
+| **Equipo ideal del split:** ¿ayudan a reconocer a los mejores de cada posición? | **GD@15, un poco.** Con nota y victorias se ordena bien el 87,4 % de las parejas de jugadores; con GD@15, el 89,6 %. Las solo kills no añaden nada más |
+
+Lo más probable es que en un mapa suelto el oro al minuto 15 dependa también del enfrentamiento y de la jungla, y que solo al sumar un split entero diga algo del jugador.
+
+**Con el [plan 57](57-forma-de-los-jugadores.md)** no hay choque: la forma se calcula con las notas, y así se queda.
+
+### Qué hace hoy la simulación
+
+600 partidas del pool real, con la versión de `main`. Es una muestra corta: K61 lo medirá con las de calibración.
+
+| Rol | P90 de GD@15 pro | Simulado | Solo kills por mapa, pro | Bajas sin asistencias, simulado | Marcadas `soloKill` |
+| --- | --- | --- | --- | --- | --- |
+| Top | 1.133 | 674 (59 %) | 0,30 | 0,31 | 0,10 |
+| Jungla | 964 | 427 (44 %) | 0,13 | 0,16 | 0 |
+| Mid | 1.024 | 688 (67 %) | 0,24 | 0,27 | 0,07 |
+| ADC | 1.309 | 662 (51 %) | 0,11 | 0,12 | 0 |
+| Support | 552 | 256 (46 %) | 0,02 | 0,04 | 0 |
+
+- **GD@15:** se sacan ventajas más pequeñas que en la realidad. Agrandarlas hace pesar más el principio de la partida, así que hay que volver a medir remontadas, ritmo y favorito (K1 y K4) en el mismo paso.
+- **Solo kills:** la simulación ya tiene las que tocan. Lo que falla es contarlas: el evento marca solo las de la fase de líneas y el dato real cuenta toda baja sin asistencias. Con la marca, un top pasaría de 0,30 en su temporada real a 0,10 en la simulada sin jugar peor.
+
+### Dónde lo ve el jugador
+
+Nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
+
+### Troceado (#1301)
+
+| Orden | Issue | Qué hace |
+| --- | --- | --- |
+| 1 | #1332 (E4) | Cuenta las solo kills como bajas sin asistencias (G2); la columna «Solo» de cada mapa, igual |
+| 2 | #1301, que queda en «calibrate gold difference at 15 by role» | Ensancha GD@15 y añade K61 (K61, G1, G3). Paso `sim:` propio, con recalibración |
+
+### Decisiones (#1301)
+
+| # | Pregunta | Decisión | De quién |
+| --- | --- | --- | --- |
+| PG1 | ¿Cuentan GD@15 y solo kills en el MVP y en la forma? | **No; solo se muestran.** Sustituye a la petición del 09-12 | Usuario, 26-12 |
+| PG2 | ¿Qué es una solo kill? | **Toda baja sin asistencias**, como en los datos reales. Cambia S3 | Técnica |
+| PG3 | GD@15 sale a la mitad de lo real. ¿Cuándo se añade la banda? | **Junto con el arreglo del oro**, en un solo paso `sim:`, sin fallo esperado | Técnica |
+| PG4 | ¿Entra GD@15 en el equipo ideal ([plan 27](27-historial.md))? | **No.** La mejora es pequeña (2 de cada 100 parejas) y en la simulación la nota ya recoge más de la línea | Técnica |
