@@ -834,6 +834,103 @@ describe("queries that read only their rows (#1166)", () => {
 		}
 	});
 
+	it("historyRows reads the rows of a year, a club or a player, and no other (plan 27, H4)", () => {
+		const path = save(file(), [100]);
+		const all = folded();
+		const [title] = all.titles;
+		if (!title?.runnerUp) throw new Error("no final");
+		const { year, team, runnerUp } = title;
+		const player =
+			all.rosters.find((row) => row.team === team)?.player ?? "nobody";
+		// Another year, which nobody asks about, that cannot be read.
+		edit(
+			path,
+			`INSERT INTO projections_honours VALUES (${year - 1},'bad','x',0,'{');
+			INSERT INTO projections_titles
+				VALUES (${year - 1},'bad','','s','x',0,0,NULL,NULL,'{');
+			INSERT INTO projections_placings VALUES (${year - 1},'bad','s','x',1,0);
+			INSERT INTO projections_rosters
+				VALUES (${year - 1},'bad','x','x','mid','',1,1,1,1,1,1,1);`,
+		);
+		const store = openCareer(path);
+		try {
+			const byYear = store.historyRows({ year });
+			expect(byYear.titles).toEqual(all.titles);
+			expect(byYear.honours).toEqual(all.honours);
+			expect(byYear.placings).toEqual(all.placings);
+			expect(byYear.rosters).toEqual(all.rosters);
+			expect(store.historyRows({ year: year + 1 })).toEqual({
+				titles: [],
+				honours: [],
+				placings: [],
+				rosters: [],
+				moves: [],
+			});
+
+			const byTeam = store.historyRows({ team: runnerUp });
+			expect(byTeam.titles).toEqual(
+				all.titles.filter(
+					(r) => r.team === runnerUp || r.runnerUp === runnerUp,
+				),
+			);
+			expect(byTeam.titles).toContainEqual(title);
+			expect(byTeam.rosters).toEqual(
+				all.rosters.filter((row) => row.team === runnerUp),
+			);
+			const entered = new Set(
+				all.placings
+					.filter((row) => row.team === runnerUp)
+					.map(({ competition }) => competition),
+			);
+			expect(byTeam.placings).toEqual(
+				all.placings.filter(({ competition }) => entered.has(competition)),
+			);
+
+			const byPlayer = store.historyRows({ player, club: team });
+			const played = new Set(
+				all.rosters
+					.filter((row) => row.player === player)
+					.map(({ competition }) => competition),
+			);
+			for (const key of ["titles", "honours", "placings", "rosters"] as const)
+				expect<readonly { competition: string }[]>(byPlayer[key], key).toEqual(
+					all[key].filter(({ competition }) => played.has(competition)),
+				);
+		} finally {
+			store.close();
+		}
+	});
+
+	it("finalSeries gives the last series of a stage, in play or closed (#1595)", () => {
+		const path = save(file(), []);
+		const record = (day: number) =>
+			JSON.stringify({ id: "x", day, games: [{ winner: "a", lines: [] }] });
+		const id = (stage: string, match: string) =>
+			JSON.stringify(["cup", stage, match]);
+		const insert = (key: string, day: number) =>
+			edit(
+				path,
+				`INSERT INTO series (id, record) VALUES ('${key}', '${record(day)}')`,
+			);
+		insert(id("final", "z"), 1);
+		insert(id("final", "a"), 2);
+		insert(id("final-2", "a"), 3);
+		insert(`2025:${id("final", "b")}`, 4);
+		const store = openCareer(path);
+		try {
+			const last = (year?: number) =>
+				store.finalSeries({ competition: "cup", stage: "final" }, year);
+			expect(last()).toEqual({
+				series: id("final", "a"),
+				games: [[]],
+			});
+			expect(last(2025)?.series).toBe(id("final", "b"));
+			expect(last(2024)).toBeUndefined();
+		} finally {
+			store.close();
+		}
+	});
+
 	it("trajectoryRows gives the trajectory and honours, as the full read does", () => {
 		const path = save(file(), [100]);
 		const { trajectory, honours } = folded();
