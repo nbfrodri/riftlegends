@@ -309,6 +309,7 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Motivo de un fichaje:** el que más pesó en la decisión de la IA, en una línea. No da los puntos.
 - **Tu turno también caduca:** cuando te piden más, la consulta dice hasta qué día puedes contestar (el cierre de la primera de las dos ventanas). Inicio lo enseña y lo ordena por ese día. Al renovar no hay prisa.
 - **La cláusula que otro club paga** por un jugador tuyo va en «Esperan respuesta»: decide él.
+- **Ningún plazo sale en pasado:** la barra lateral enseña el próximo día que se juega y el mercado puede ir por detrás. Un plazo anterior dice «Antes de continuar» o «Elige al continuar», también en Inicio y en la ficha.
 
 ### Paridad con la IA
 
