@@ -33,7 +33,7 @@ it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 	expect(buy(game, first.id, "clause")).toBeNull();
 	expect(buy(game, second.id, "clause")).toEqual({
 		code: "roster-minimum",
-		params: { role: "bot" },
+		params: { role: "bot", team: "Dignitas" },
 	});
 	playYear(game, undefined, 21);
 	expect(marketOf(game).day).toBe(21);
@@ -41,7 +41,7 @@ it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 
 /** The market until `day`, as if nobody had played before it. */
 function marketUntil(game: MarketGame, day: number) {
-	change(game, playMarket(careerOf(game), day, true).career);
+	change(game, playMarket(careerOf(game), day).career);
 	onDay(game, day);
 }
 
