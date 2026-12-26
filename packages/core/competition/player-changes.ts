@@ -78,3 +78,16 @@ export function withChanges(
 		},
 	};
 }
+
+/**
+ * Whether a pair of `teams` did not count, as who is in it did not start.
+ * Until the first player moves every pair of the career's content does.
+ */
+export function chemistryCut(set: SeasonContent, teams: readonly string[]) {
+	const pairs = (match: SeasonContent["match"]) =>
+		match.teams
+			.filter(({ id }) => teams.includes(id))
+			.reduce((sum, { chemistry }) => sum + chemistry.length, 0);
+	const original = set.roster?.original;
+	return original !== undefined && pairs(set.match) < pairs(original.match);
+}

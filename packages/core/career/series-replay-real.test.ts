@@ -137,6 +137,8 @@ it("replays the series played before a player moved once he has", () => {
 }, 120_000);
 
 it("finds out how a series was played when its record does not tell", () => {
-	const records = moved.records.map(({ ...record }) => record);
+	const records = moved.records.map(
+		({ lineupChemistry: _, ...record }) => record,
+	);
 	expect(wrong(closed, moved.career, records)).toEqual([]);
 }, 120_000);

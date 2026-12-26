@@ -66,6 +66,11 @@ export interface SeriesRecord {
 	readonly timeline?: SeriesTimeline;
 	/** What its starters had that day unlike the career's content (#1595). */
 	readonly starters?: readonly PlayerChanges[];
+	/**
+	 * The chemistry was cut to its lineups' pairs. Absent in the others, and in
+	 * those of before it was kept (#1595).
+	 */
+	readonly lineupChemistry?: boolean;
 	readonly games: readonly {
 		readonly winner: string;
 		readonly duration: number;
@@ -105,6 +110,9 @@ function recordOf(state: SeasonSession, { series, season: year }: SeriesRef) {
 	return { season, record };
 }
 
+const unavailable = ({ id: series }: SeriesRecord) =>
+	new QueryRejection({ code: "replay-unavailable", params: { series } });
+
 /**
  * The timeline of a series: the user's as stored; an AI series' played again,
  * only with the simulation and content it was played with (plan 13, D4).
@@ -115,13 +123,10 @@ function timelineOf(
 	record: SeriesRecord,
 	owner: object,
 ) {
-	const { timeline, versions, id: series } = record;
+	const { timeline, versions } = record;
 	if (timeline) return withPlayedCs(timeline, content, versions.sim);
 	if (versions.sim !== SIM_VERSION || versions.content !== content.version)
-		return new QueryRejection({
-			code: "replay-unavailable",
-			params: { series },
-		});
+		return unavailable(record);
 	return replayed(content, record, owner);
 }
 
@@ -143,7 +148,11 @@ const lastReplays = new WeakMap<
  * a series; since then any of them may have changed club, or have none, and
  * have other attributes.
  */
-function replayContent(set: SeasonContent, record: SeriesRecord) {
+function replayContent(
+	set: SeasonContent,
+	record: SeriesRecord,
+	lineupChemistry: boolean,
+) {
 	const original = set.roster?.original ?? set;
 	const teams = new Map(
 		record.games[0]?.lines.map((line) => [line.player, line.team]),
@@ -153,24 +162,53 @@ function replayContent(set: SeasonContent, record: SeriesRecord) {
 		const team = teams.get(player.id);
 		return team === undefined ? [] : [{ ...player, team }];
 	});
-	return lineupContent(then, players);
+	return lineupChemistry
+		? lineupContent(then, players)
+		: { content: { ...then.content, players }, match: then.match };
 }
 
+/** What each game was, without the figures worked out from it, as the rating. */
+const resultOf = (games: SeriesRecord["games"]) =>
+	JSON.stringify(
+		games.map(({ winner, duration, lines }) => [
+			winner,
+			duration,
+			lines.map((line) => [
+				line.player,
+				line.champion,
+				line.kills,
+				line.deaths,
+				line.assists,
+				line.gold,
+				line.damage,
+			]),
+		]),
+	);
+
+/**
+ * Plays the series again. A replay that is not the series the record tells is
+ * never shown, whatever the reason (#1595).
+ */
 function replayed(content: SeasonContent, record: SeriesRecord, owner: object) {
 	const kept = lastReplays.get(owner);
 	if (kept?.record === record) return kept.timeline;
-	const played = playSeasonSeries(
-		replayContent(content, record),
-		record.fixture,
-		record.seed,
-		record.fearless,
-		record.seriesStage,
-	);
-	if (!played.ok)
-		return new QueryRejection({ code: played.error.code, params: {} });
-	const { matches, maps } = played.state;
-	lastReplays.set(owner, { record, timeline: { matches, maps } });
-	return { matches, maps };
+	// A record without the mark may be of before it was kept.
+	for (const cut of record.lineupChemistry ? [true] : [false, true]) {
+		const played = playSeasonSeries(
+			replayContent(content, record, cut),
+			record.fixture,
+			record.seed,
+			record.fearless,
+			record.seriesStage,
+		);
+		if (!played.ok)
+			return new QueryRejection({ code: played.error.code, params: {} });
+		const { matches, maps } = played.state;
+		if (resultOf(gamesOf(matches.flat())) !== resultOf(record.games)) continue;
+		lastReplays.set(owner, { record, timeline: { matches, maps } });
+		return { matches, maps };
+	}
+	return unavailable(record);
 }
 
 /**
