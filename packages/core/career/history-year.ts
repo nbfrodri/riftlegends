@@ -155,7 +155,7 @@ function realSplits(
 ): HistorySplit[] {
 	return competitions.flatMap((competition, index) => {
 		if (competition.year !== year || !competition.champion) return [];
-		const lineup = realSquad(players, names, ({ titles }) =>
+		const lineup = realSquad(players, names, year, ({ titles }) =>
 			titles.includes(index),
 		);
 		const mvp = players.find(({ awards }) =>

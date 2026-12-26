@@ -153,6 +153,7 @@ function realFive(
 	return realSquad(
 		players,
 		names,
+		year,
 		({ titles, lostFinals }) =>
 			titles.some((at) => isOwn(at, "champion")) ||
 			lostFinals.some((at) => isOwn(at, "runnerUp")),
