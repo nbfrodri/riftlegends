@@ -13,7 +13,7 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 | **Para sueldos** | El margen hasta el tope. Si lo pasas, dice por cuánto y sale en rojo |
 | **Jugadores** | Los que tienes, con una marca por plaza, y cuántos de tus titulares son importados |
 
-- **Con ofertas sin respuesta:** en morado, junto al dinero, lo que reservan, y entre las plazas, las que ocuparían. Se libera si las retiras o te dicen que no.
+- **Con ofertas sin respuesta:** en morado, junto a la barra, lo que reservan, y entre las plazas, las que ocuparían. Se libera si las retiras o te dicen que no.
 - Los dos números son los de [Finanzas](finanzas.md#la-pantalla-finanzas), con el mismo desglose al pasar el ratón.
 - **Plantilla fija:** mientras juegas un internacional no puedes fichar, aunque la ventana esté abierta.
 
