@@ -1,14 +1,17 @@
 import type {
 	CareerHeadToHead,
 	CareerManagerNews,
+	CareerNews,
 	CareerPlayerHonours,
 	CareerPlayerRecords,
 	CareerTrajectory,
+	NewsWeekRef,
 	SeasonStats,
 	StatLeaders,
 } from "@rift-legends/contracts";
 import {
 	type CareerState,
+	careerNews,
 	careerRecord,
 	type LeadersFilter,
 	managerNews,
@@ -132,6 +135,15 @@ export function careerManagerNews({
 		.trajectoryRows()
 		.trajectory.flatMap((row) => (row.kind === "arrived" ? [row.team] : []));
 	return managerNews(career, store.managers(), clubs);
+}
+
+/** `career.news` (plan 22): a week that is over, from only its own facts. */
+export function weekNews(
+	{ session, store }: OpenCareer,
+	at?: NewsWeekRef,
+): CareerNews | null {
+	const { career } = session.state;
+	return career && store ? careerNews(career, store, at) : null;
 }
 
 type Career = NonNullable<CareerState["career"]>;

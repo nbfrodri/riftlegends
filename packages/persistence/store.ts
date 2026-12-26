@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type {
 	Fact,
+	NewsFile,
 	PlayerSums,
 	Projections,
 	SeriesRow,
@@ -12,6 +13,7 @@ import type {
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
 import { readMoves, readRecordRows } from "./history";
+import { readNewsRows, readWeeks } from "./news";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -99,7 +101,7 @@ interface LoadedCareer {
 	readonly last: LastCommand;
 }
 
-export interface CareerStore {
+export interface CareerStore extends NewsFile {
 	load(): LoadedCareer;
 	/**
 	 * Keeps the closed seasons of the last `load` as checked, once the host has
@@ -520,10 +522,13 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
 		recordRows: (player) => {
-			if (player !== undefined) return readRecordRows(db, player);
+			if (player !== undefined) return readRecordRows(db, { player });
 			everyRecord ??= readRecordRows(db);
 			return everyRecord;
 		},
+		awardRows: (year) => readRecordRows(db, { year }),
+		newsWeeks: () => readWeeks(db),
+		newsRows: (week, end, types) => readNewsRows(db, week, end, types),
 		trajectoryRows: () => readTrajectoryRows(db),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),

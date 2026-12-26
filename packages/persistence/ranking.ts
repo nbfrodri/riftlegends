@@ -104,7 +104,11 @@ export function addRanking(
 }
 
 const key = { year: z.int(), week: z.int(), team: z.string() };
-const weekRow = z.object({ ...key, points: z.int(), place: z.int() });
+export const rankingWeekRow = z.object({
+	...key,
+	points: z.int(),
+	place: z.int(),
+});
 const seriesRow = z.object({
 	...key,
 	position: z.int(),
@@ -120,12 +124,12 @@ const seriesRow = z.object({
 	change: z.int(),
 });
 
-function seriesOf(row: unknown): RankingRows["rankingSeries"][number] {
+export function seriesOf(row: unknown): RankingRows["rankingSeries"][number] {
 	const { wins, losses, ...data } = seriesRow.parse(row);
 	return { ...data, score: [wins, losses] };
 }
 
-const standing = weekRow.extend({
+const standing = rankingWeekRow.extend({
 	previousPlace: z.int().nullable(),
 	previousPoints: z.int().nullable(),
 	bestPlace: z.int(),
@@ -159,7 +163,7 @@ export function readRankingWeeks(db: DatabaseSync, team: string) {
 		.prepare(`SELECT * FROM projections_ranking_weeks
 		WHERE team = ? ORDER BY year, week`)
 		.all(team)
-		.map((row) => weekRow.parse(row));
+		.map((row) => rankingWeekRow.parse(row));
 }
 
 export interface RankingWindow {
@@ -200,6 +204,6 @@ export function readRanking(db: DatabaseSync): RankingRows {
 				"SELECT * FROM projections_ranking_weeks ORDER BY year, week, team",
 			)
 			.all()
-			.map((row) => weekRow.parse(row)),
+			.map((row) => rankingWeekRow.parse(row)),
 	};
 }

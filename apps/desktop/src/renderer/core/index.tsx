@@ -185,6 +185,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.negotiations": anyFact,
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
 	"career.managerNews": (fact) => newSeason(fact) || careerFact(fact),
+	// The notice also follows whom the user negotiates with.
+	"career.news": anyFact,
 	"competition.standings": careerFact,
 	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.

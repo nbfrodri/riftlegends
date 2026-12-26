@@ -1,4 +1,5 @@
 import type { CareerBoard } from "@rift-legends/contracts";
+import type { Emitted } from "../server/dispatcher";
 import { canSack, ownVerdicts } from "./ai-boards";
 import type { Career } from "./career";
 import { type BoardSeason, boardObjectives } from "./objectives";
@@ -82,3 +83,22 @@ export const impatientClubs = (
 			(team) => aiBoardView(career, season, team)?.inDanger,
 		),
 	);
+
+/**
+ * `career.managerInDanger` for each AI club whose manager is in danger in
+ * `after` and was not in `before`: only the change is news (plan 22, N1).
+ */
+export function newlyInDanger(before: Career, after: Career): Emitted[] {
+	const inDangerIn = ({ season: { season }, ...career }: Career) => {
+		const clubs = season ? impatientClubs(career, season) : new Set<string>();
+		return career.managers.flatMap(({ id, team }) =>
+			team !== null && clubs.has(team) ? [{ team, manager: id }] : [],
+		);
+	};
+	const known = new Set(
+		inDangerIn(before).map(({ manager, team }) => `${manager} ${team}`),
+	);
+	return inDangerIn(after)
+		.filter(({ manager, team }) => !known.has(`${manager} ${team}`))
+		.map((club) => ({ type: "career.managerInDanger", ...club }));
+}

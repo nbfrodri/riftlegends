@@ -2,6 +2,7 @@ import { z } from "zod";
 import { contentSet } from "../draft/index";
 import { defineFacts } from "../facts";
 import { money, signedContract } from "../finance";
+import { playerId } from "../ids";
 import { metaPatchedFact } from "../meta/patch";
 import { staffId, staffPositions, staffPost } from "../staff";
 import { aiManager } from "./managers";
@@ -72,6 +73,27 @@ const factCatalog = defineFacts({
 	},
 	/** An AI manager, new or from the pool, takes a club without one. */
 	"career.managerHired": { team: teamId, manager: aiManager.shape.id },
+	/**
+	 * An AI club's next bad season sacks its manager (plan 52, M2), which was
+	 * not so before: nothing else tells the day it came to it (plan 22, N1).
+	 */
+	"career.managerInDanger": { team: teamId, manager: aiManager.shape.id },
+	/**
+	 * Who became a star, or a legend for good, with what he won in the season
+	 * that closes, and the club he played most for in it (plan 22, N1). Told as
+	 * the next one opens: his level moves the popularity later.
+	 */
+	"career.playersAcclaimed": {
+		players: z
+			.array(
+				z.strictObject({
+					player: playerId,
+					team: teamId,
+					level: z.enum(["star", "legend"]),
+				}),
+			)
+			.min(1),
+	},
 	/** A club let its manager go: it can offer the user the bench (plan 14 §6, O12). */
 	"career.vacancyOpened": { team: teamId },
 	/** A club offers the user its bench (plan 14 §6, O9). */

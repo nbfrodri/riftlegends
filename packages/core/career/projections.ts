@@ -31,6 +31,7 @@ import {
 	WaitingGames,
 } from "./stat-rows";
 import type { TrajectoryRow } from "./trajectory";
+import { type CareerWeek, weekStarted } from "./weeks";
 
 export { championRoster, finalPlacings } from "./history";
 
@@ -80,6 +81,8 @@ export interface ProjectionContext {
 	 */
 	readonly pending?: PendingGames | undefined;
 	readonly ranking?: RankingContext | undefined;
+	/** The week its facts have reached, which the news are read by. */
+	readonly week?: number | undefined;
 }
 
 export interface Projections {
@@ -94,6 +97,8 @@ export interface Projections {
 	readonly headToHead: readonly HeadToHead[];
 	readonly trajectory: readonly TrajectoryRow[];
 	readonly managers: readonly ManagerRow[];
+	/** The first fact of each week, to read only that week later (plan 22). */
+	readonly weeks: readonly CareerWeek[];
 }
 
 interface StageFinished {
@@ -129,6 +134,7 @@ export function projectFacts(
 	const trajectory: TrajectoryRow[] = [];
 	const managers: ManagerRow[] = [];
 	const honours: Honour[] = [];
+	const weeks: CareerWeek[] = [];
 	const totals = new SeriesTotals();
 	function record(
 		state: ProjectionContext,
@@ -271,7 +277,14 @@ export function projectFacts(
 				finals: {},
 				candidates: {},
 			};
-		else if (current) current = step(current, fact);
+		else if (current) {
+			current = step(current, fact);
+			const started = weekStarted(fact, current.year, current.week);
+			if (started) {
+				weeks.push(started);
+				current = { ...current, week: started.week };
+			}
+		}
 	}
 	if (reached !== undefined) ranking.reach(reached);
 	return {
@@ -289,6 +302,7 @@ export function projectFacts(
 			...totals.rows(),
 			trajectory,
 			managers,
+			weeks,
 		},
 	};
 }

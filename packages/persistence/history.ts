@@ -204,20 +204,27 @@ const recordTeamRow = z.object({ ...entry, games: z.int() });
 
 /**
  * Every row of the competitions `player` played, which decide their titles and
- * awards (plan 27, H4), or of all of them without a player: one read of each
+ * awards (plan 27, H4), those of a season, or all of them: one read of each
  * table for everyone (plan 30, D4). The champions of a player and role come
  * added up.
  */
-export function readRecordRows(db: DatabaseSync, player?: string) {
+export function readRecordRows(
+	db: DatabaseSync,
+	of: { readonly player?: string; readonly year?: number } = {},
+) {
+	const { player, year } = of;
 	const played =
-		player === undefined
-			? ""
-			: `WHERE (year, competition) IN
-				(SELECT year, competition FROM projections_rosters WHERE player = ?)`;
+		player !== undefined
+			? `WHERE (year, competition) IN
+				(SELECT year, competition FROM projections_rosters WHERE player = ?)`
+			: year !== undefined
+				? "WHERE year = ?"
+				: "";
+	const [value] = [player, year].filter((given) => given !== undefined);
 	const select = (columns: string, table: string, order: string) =>
 		db
 			.prepare(`SELECT ${columns} FROM projections_${table} ${played} ${order}`)
-			.all(...(player === undefined ? [] : [player]));
+			.all(...(value === undefined ? [] : [value]));
 	return {
 		honours: select("*", "honours", "ORDER BY year, competition").map(honourOf),
 		placings: select(

@@ -7,6 +7,7 @@ import {
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { applyAiVerdicts } from "./ai-boards";
+import { newlyInDanger } from "./board-view";
 import {
 	type Career,
 	type CareerState,
@@ -71,7 +72,8 @@ const inSeason =
 		if (!outcome.ok) return outcome;
 		const season = outcome.state;
 		const board = userBoard(career, season);
-		const ai = outcome.facts.some(isBoardResult)
+		const judged = outcome.facts.some(isBoardResult);
+		const ai = judged
 			? applyAiVerdicts(career, season.season)
 			: {
 					aiBoards: career.aiBoards,
@@ -96,6 +98,7 @@ const inSeason =
 				...ai.facts,
 				...offers.facts,
 				...next.facts,
+				...(judged ? newlyInDanger(career, next.career) : []),
 			],
 		};
 	};

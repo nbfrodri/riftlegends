@@ -7,6 +7,8 @@ export * from "./career/day-reached";
 export { careerDispatcher } from "./career/handlers";
 export { managerTrajectory } from "./career/manager-history";
 export { managerNews } from "./career/manager-news";
+export { careerNews } from "./career/news/index";
+export type { NewsFile, NewsRows } from "./career/news/read";
 export { careerRecord } from "./career/player-record";
 export * from "./career/projections";
 export { openingRanking } from "./career/ranking-projection";
@@ -14,6 +16,7 @@ export * from "./career/saved-career";
 export * from "./career/saved-season";
 export * from "./career/trajectory";
 export { upgradeCareer } from "./career/upgrade";
+export type { CareerWeek } from "./career/weeks";
 export { buildCalendar } from "./competition/calendar";
 export {
 	type SeasonSession,

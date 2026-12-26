@@ -3,8 +3,9 @@ import { createSeason, type RunningSeason } from "../competition/handlers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
+import { acclaimedPlayers } from "./acclaimed";
 import { reviewAiBoards } from "./ai-boards";
-import { impatientClubs } from "./board-view";
+import { impatientClubs, newlyInDanger } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { movedFans } from "./club-fans";
 import { extendContracts, settleContracts } from "./contract-end";
@@ -56,6 +57,16 @@ function closedResult(career: Career, year: number): SeasonResult | null {
 	return result && forgiven ? { ...result, protected: true } : result;
 }
 
+/** What changed with the season and no other fact tells (plan 22, N1). */
+const toldInNews = (
+	before: Career,
+	after: Career,
+	rows: ReturnType<NonNullable<CareerState["setup"]["recordRows"]>> | undefined,
+) => [
+	...(rows ? acclaimedPlayers(before, after.season, rows) : []),
+	...newlyInDanger(before, after),
+];
+
 /**
  * The `career.nextSeason` command: only at the final stop. A sacked user
  * answers every offer first (W2); without a club, the new season has no user
@@ -64,8 +75,8 @@ function closedResult(career: Career, year: number): SeasonResult | null {
  * `career.objectivesSet`, then the closed season's offers that lapse and the
  * preseason's (plan 14 §6, O7), then the market's and the players' requests
  * that nobody answered, the contracts that end (plan 17, R5), the managers
- * that vacant clubs hire and those that retire (plan 52), and what the players
- * ask of the new season.
+ * that vacant clubs hire and those that retire (plan 52), what the players
+ * ask of the new season, and what only the news tell (plan 22, N1).
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
  */
@@ -161,6 +172,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 			...hired.facts,
 			...retired.facts,
 			...asked.facts,
+			...toldInNews(career, asked.career, rows),
 		],
 	};
 }

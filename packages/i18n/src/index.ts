@@ -3,6 +3,8 @@ import { initReactI18next } from "react-i18next";
 import en from "../locales/en.json" with { type: "json" };
 import es from "../locales/es.json" with { type: "json" };
 
+export { type NewsNames, newsText } from "./news";
+
 export const LOCALES = ["es", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 

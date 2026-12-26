@@ -3,7 +3,6 @@ import {
 	type StageRef,
 	stageKey,
 } from "../competition/stage-model";
-import { idiv } from "../math/int";
 import type { Fact } from "../server/dispatcher";
 import {
 	initialRanking,
@@ -12,6 +11,7 @@ import {
 	rankingPlaces,
 	rankSeries,
 } from "./ranking";
+import { weekOf } from "./weeks";
 
 type Play = RankingSeries["play"];
 type Entry = readonly [string, number];
@@ -52,14 +52,6 @@ type Series = ReturnType<typeof rankSeries>["changes"][number] & {
 	readonly week: number;
 	readonly position: number;
 };
-
-// Day zero is January 1. Count Mondays since then, with the opening
-// (possibly partial) week numbered zero. 1 January 1 was a Monday.
-function weekOf(year: number, day: number) {
-	const y = year - 1;
-	const offset = (y + idiv(y, 4) - idiv(y, 100) + idiv(y, 400)) % 7;
-	return idiv(day + offset, 7);
-}
 
 function startingPoints(
 	teams: readonly SeasonTeam[],

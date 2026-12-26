@@ -45,6 +45,7 @@ import {
 	headToHead,
 	playerHonours,
 	playerRecords,
+	weekNews,
 } from "./career-views";
 import { failureOf } from "./careers";
 import type { HostResult, Report } from "./host";
@@ -367,6 +368,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 							};
 						case "career.managerNews":
 							return { ok: true, view: careerManagerNews(open) };
+						case "career.news":
+							return { ok: true, view: weekNews(open, query.params.at) };
 						case "career.ranking":
 							return { ok: true, view: careerRanking(open, query.params) };
 						case "career.teamRanking":
