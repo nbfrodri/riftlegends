@@ -98,7 +98,8 @@ function CareerMarket({ session }: { session: number }) {
 	};
 	return (
 		<section className={SCREEN}>
-			<header className="flex min-h-[34px] shrink-0 items-center justify-between gap-4">
+			{/* As tall as the title: the views stick out into the gaps. */}
+			<header className="flex h-[clamp(24px,2.1vw,40px)] shrink-0 items-center justify-between gap-4">
 				<h1 className={cn(TITLE, "text-[clamp(24px,2.1vw,40px)]")}>
 					{t("shell.nav.market")}
 				</h1>
